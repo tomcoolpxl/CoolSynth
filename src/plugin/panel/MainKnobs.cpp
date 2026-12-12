@@ -216,6 +216,33 @@ namespace coolsynth::panel::mainKnobs
         return out;
     }
 
+    Settings ampEgSettings(int layer)
+    {
+        const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
+        const auto env = [part](const char* field) { return pv::envelopeParameterId(part, 1, field); };
+        Settings out;
+        out.main = { Setting { env("attack"), "Attack" }, Setting { env("decay"), "Decay" }, Setting { env("sustain"), "Sustain" },
+                     Setting { env("release"), "Release" } };
+        out.rest = { { pv::mixParameterId(part, "level"), "Level" }, { pv::mixParameterId(part, "pan"), "Pan" },
+                     { pv::mixParameterId(part, "transpose"), "Pitch" }, { env("velocity"), "Velocity" }, { env("times"), "Times" },
+                     { env("delay"), "Delay" }, { env("hold"), "Hold" }, { env("attackCurve"), "Atk Curve" }, { env("decayCurve"), "Dec Curve" },
+                     { env("releaseCurve"), "Rel Curve" }, { env("keyTime"), "Key Time" }, { env("loop"), "Loop" }, { env("oneShot"), "One Shot" } };
+        return out;
+    }
+
+    Settings egSettings(int layer)
+    {
+        const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
+        const auto env = [part](const char* field) { return pv::envelopeParameterId(part, 2, field); };
+        Settings out;
+        out.main = { Setting { env("attack"), "Attack" }, Setting { env("decay"), "Decay" }, Setting { env("sustain"), "Sustain" },
+                     Setting { env("release"), "Release" } };
+        out.rest = { { env("velocity"), "Velocity" }, { env("times"), "Times" }, { env("delay"), "Delay" }, { env("hold"), "Hold" },
+                     { env("attackCurve"), "Atk Curve" }, { env("decayCurve"), "Dec Curve" }, { env("releaseCurve"), "Rel Curve" },
+                     { env("keyTime"), "Key Time" }, { env("loop"), "Loop" }, { env("oneShot"), "One Shot" } };
+        return out;
+    }
+
     Settings notesSettings(int layer, bool ownArp)
     {
         const auto part = layer == 1 ? pv::Part::b : pv::Part::a;

@@ -76,6 +76,8 @@ namespace coolsynth::kit
         juce::Colour track, knobCap;                // a knob's value track and its cap (knobEdge: the cap's thin edge on Ice)
         juce::Colour hair;                          // hairlines, the other layer's box
         juce::Colour floatGround;                   // menus and the knob's box
+        juce::Colour raisedInner, raisedOuter;      // what lies over the panel (WP34, q12 A): a 1 px line inside, one outside it
+        juce::Colour sideTabPlate, sideTabEdge;     // a card's side tab (WP34, q7 C): its plate and its 1 px edge
         juce::Colour topInk, topDim, topButton;     // the top bar's lettering and buttons
         juce::Colour button, buttonInk, buttonEdge; // buttons and unchosen tabs; the edge only on Ice (WP28's repair)
         juce::Colour tabOn, tabOnInk;               // the chosen tab, in ink (WP27 finding 19)

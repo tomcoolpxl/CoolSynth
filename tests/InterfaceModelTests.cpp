@@ -3773,10 +3773,10 @@ public:
 
 static PanelSnapshotTests panelSnapshotTests;
 
-/* 0.10.4: the README's three pictures (panel-readme-closed.png, panel-readme-lid.png, panel-readme-ice.png), 1280 wide
-   at 100 %, from a board of their own while Supersaw plays C E G through its arp: the lid closed (a step lit, the chain's
-   bars, the scope's trace), the lid open on layer A with the Pinned strip and P1's first knob pinned on knob 1, and the
-   same in Ice; the hint line at rest, no notice, the name not "(edited)". */
+/* 0.10.4: the README's three pictures, 1280 wide at 100 %, from a board of their own while Supersaw plays C E G through its
+   arp. 0.11.0: in Ice, the default look: panel-readme-closed.png (the lid closed: a step lit, the chain's bars, the
+   scope's trace) and panel-readme-lid.png (the lid open on layer A with the Pinned strip and P1's first knob pinned on
+   knob 1); panel-readme-fresh.png the same lid open in Fresh. The hint line at rest, no notice, the name not "(edited)". */
 class PanelReadmeSnapshotTests final : public juce::UnitTest
 {
 public:
@@ -3785,7 +3785,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("The lid closed with the arp following C E G, the lid open with a pin, the same in Ice; sounding, the hint at rest");
+        beginTest("In Ice the lid closed with the arp following C E G and the lid open with a pin, the lid open in Fresh; sounding, the hint at rest");
         namespace ids = coolsynth::parameters::ids;
         auto synth = std::make_unique<SynthAudioProcessor>();
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
@@ -3804,7 +3804,7 @@ public:
             return;
         auto& board = panel->board();
         auto& strip = board.playStrip();
-        board.setSkin(0, true);
+        board.setSkin(1, true); // 0.11.0: Ice, the default look
         const auto soundName = synth->getPatchName();
         // the sound's arp on; the name kept as it loads (the picture shows a sound, not an edit)
         if (auto* p = synth->getValueTreeState().getParameter(juce::String(ids::arpOfLayer(ids::soundArp, ids::arpEnabled))))
@@ -3876,9 +3876,9 @@ public:
         play(0.5);
         expect(! board.pinBadgesShown().isEmpty(), "the pin's square on the card's knob");
         shoot("lid");
-        board.setSkin(1, true);
+        board.setSkin(0, true);
         play(0.3);
-        shoot("ice");
+        shoot("fresh"); // 0.11.0: the lid open in Fresh
 
         board.setSkin(0, true);
         for (const int note : { 60, 64, 67 })

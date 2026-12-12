@@ -103,15 +103,15 @@ namespace coolsynth::ui
             return true;
         }
 
-        /** The cards of a layer's rack rows, by code. The Amp and Notes cards are no slot: "AMP" and "NOTES" are their
+        /** The cards of a layer's rack rows, by code. The Amp EG and EG cards are no slot: "AMP" and "EG" are their
             keys and the drawing's printed tags. Empty slots are listed too. */
         [[nodiscard]] static juce::StringArray rowCards(int layer, int row)
         {
             const juce::String l = layer == 1 ? "B." : "A.";
             switch (row)
             {
-                case 0: return { l + "G1", l + "G2", l + "G3", l + "AMP" };
-                case 1: return { l + "P1", l + "P2", l + "P3", l + "NOTES" };
+                case 0: return { l + "G1", l + "G2", l + "G3", l + "AMP" }; // AMP: the Amp EG card (WP34; its MCP name card.X.AMPEG)
+                case 1: return { l + "P1", l + "P2", l + "P3", l + "EG" };
                 default:
                 {
                     juce::StringArray cards;
@@ -132,10 +132,10 @@ namespace coolsynth::ui
                 lastLayerTab = tab;
         }
 
-        /** True when the card holds a type (the Amp and Notes cards always do). */
+        /** True when the card holds a type (the Amp EG and EG cards always do). */
         [[nodiscard]] bool filled(int layer, const juce::String& card) const
         {
-            return card.endsWith(".AMP") || card.endsWith(".NOTES") || filledCards[layer == 1 ? 1u : 0u].count(card) > 0;
+            return card.endsWith(".AMP") || card.endsWith(".EG") || filledCards[layer == 1 ? 1u : 0u].count(card) > 0;
         }
 
         /** True when every filled card of the row (0 Sources, 1 Filters) of the layer is compact, and it has one: its

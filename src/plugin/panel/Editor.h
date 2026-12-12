@@ -57,7 +57,8 @@ namespace coolsynth::panel
         class Tab;
         class Other;
         class LayerSetting;
-        /** Balance, Detune and Spread (D404, D406 "way 2"): in the tab row on every tab. */
+        /** Balance, Detune and Spread (D404, D406 "way 2"): in the tab row on every tab; 3 to 6 the layer in view's Mode,
+            Voices, Glide and Bend (WP34). */
         [[nodiscard]] LayerSetting& layerSetting(int i) { return *settings[static_cast<std::size_t>(i)]; }
         /** "Solo", "Muted" or nothing: the small tag a layer's tab carries now (D406). */
         [[nodiscard]] juce::String tagOf(int layer) const;
@@ -68,6 +69,8 @@ namespace coolsynth::panel
 
     private:
         [[nodiscard]] juce::String otherNow() const;
+        [[nodiscard]] bool ownArpOn() const;
+        void ownArpWords();
         /** The tab row on whole pixels (D406): the tabs 8 apart from 17, the other layer's box 16 after them to 1263. */
         void layOutRow();
         juce::Rectangle<float> otherArea;
@@ -79,7 +82,11 @@ namespace coolsynth::panel
         std::function<void(int)> showTab;
         std::function<void()> changed;
         std::array<std::unique_ptr<Tab>, 3> tabs;
-        std::array<std::unique_ptr<LayerSetting>, 3> settings;
+        std::array<std::unique_ptr<LayerSetting>, 7> settings; // Balance, Detune, Spread; Mode, Voices, Glide, Bend (WP34)
+        std::unique_ptr<CapButton> ownArp;                     // WP34 (q5 A)
+        juce::Rectangle<float> ownArpArea;
+        float hairX = 0.0f;
+        int shownOwnLayer = -1;
         std::unique_ptr<Other> other;
         int shownSolo = -2;
         int shownTab = -1;

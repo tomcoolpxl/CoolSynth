@@ -14,7 +14,7 @@
 */
 namespace coolsynth::panel::mainKnobs
 {
-    enum class Kind { source, filter, effect, amp, notes };
+    enum class Kind { source, filter, effect, amp, notes, eg }; // eg: the Filter env lane's card (WP34), Env 2
 
     struct Line
     {
@@ -71,6 +71,12 @@ namespace coolsynth::panel::mainKnobs
     [[nodiscard]] Settings ampSettings(int layer);
     /** The Notes card: under "more", the arp and chord the layer plays (D380): its own with `ownArp`, else the sound's. */
     [[nodiscard]] Settings notesSettings(int layer, bool ownArp = false);
+    /** The Amp EG card (WP34, q6 A): Env 1's Attack, Decay, Sustain and Release, then Level, Pan, Pitch, Velocity, Times,
+        Delay, Hold, the three curves, Key Time, Loop and One Shot (17). */
+    [[nodiscard]] Settings ampEgSettings(int layer);
+    /** The EG card (WP34): Env 2's Attack, Decay, Sustain, Release, Velocity, Times, Delay, Hold, the curves, Key Time,
+        Loop and One Shot (14). */
+    [[nodiscard]] Settings egSettings(int layer);
 
     /** What is wrong with the table, one line each: a type of the engine with no line, a line for no type, a name its
         type does not have. Empty when the table is whole (the package's check). */

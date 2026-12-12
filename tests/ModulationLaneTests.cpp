@@ -5,6 +5,8 @@
 // four groups; the modulator row's panel under the chips, its picture at x 160 and its knobs from x 512; no value of the
 // row cut. Read through the map and the MCP's calls, as an agent reads the panel. Groups "Modulation lane (0.10.0):
 // ...". The processors and editors live on the heap (MSVC Debug frames).
+// 0.11.0 (WP34, q4 C and q6 A): the lane 8 under the Filters lane (its top 466), the effects lane 8 under it; no Env 1
+// or Env 2 chip (they are the Amp EG and EG cards); the chosen chip by default the first one shown.
 
 #include <cmath>
 #include <memory>
@@ -47,7 +49,8 @@ namespace
         PanelEditor* panel = nullptr;
     };
 
-    /** The editor on Supersaw, the lid open on layer A's tab, Env 1 chosen; no panel: null. */
+    /** The editor on Supersaw, the lid open on layer A's tab, Env 1 asked for as a new sound has it (0.11.0, WP34: it has
+        no chip, so the first chip shown is chosen); no panel: null. */
     Opened openLid()
     {
         Opened o;
@@ -115,10 +118,11 @@ namespace
         return false;
     }
 
-    /** The drawing's worst case's order of sources (MODS_ALL less Env 1): routed one by one until `count` chips show. */
+    /** The drawing's worst case's order of sources (MODS_ALL less Env 1; 0.11.0, WP34: less Env 2 too, neither has a
+        chip): routed one by one until `count` chips show. */
     void useUntil(SynthAudioProcessor& synth, PanelEditor& panel, int count)
     {
-        for (const char* key : { "env2", "env3", "genv", "lfo1", "lfo2", "glfo1", "step", "chaos", "velocity", "key", "random", "wheel", "bend", "glfo2",
+        for (const char* key : { "env3", "genv", "lfo1", "lfo2", "glfo1", "step", "chaos", "velocity", "key", "random", "wheel", "bend", "glfo2",
                                  "drift", "releaseVelocity", "aftertouch", "expression" })
         {
             panel.frameNow();
@@ -177,36 +181,44 @@ public:
             return shownOn(c, &board) ? board.getLocalArea(c, c->getLocalBounds()) : juce::Rectangle<int>();
         };
 
+        // 0.11.0 (WP34, q6 A): Env 1's "always shown" rule went; Env 1 and Env 2 have no chip (the Amp EG and EG cards)
         beginTest("The chips: Env 1 and the sources the layer uses, in the page's order; no others");
         const auto used = usedKeys(synth, 0);
+        const auto onCards = [](const juce::String& key) { return key == "env1" || key == "env2"; };
         juce::StringArray expected;
         for (const auto& s : sources::all())
-            if (s.key == "env1" || used.contains(s.key))
+            if (used.contains(s.key) && ! onCards(s.key))
                 expected.add(s.key);
         logMessage("in use: " + used.joinIntoString(", ") + "; chips: " + shownChips(board).joinIntoString(", "));
         expectEquals(shownChips(board).joinIntoString(","), expected.joinIntoString(","), "the chips shown");
         expect(shownChips(board).size() < static_cast<int>(sources::all().size()), "not all nineteen");
+        expectEquals(synth.getViewState().selectedModulator, expected[0], "Env 1 asked for: the first chip shown chosen (WP34)");
         const auto screen = panel.describeForMcp(true);
         juce::String notShown;
         for (const auto& s : sources::all())
             if (! expected.contains(s.key))
             {
-                notShown = s.key;
+                if (! onCards(s.key))
+                    notShown = s.key;
                 expect(! screen.contains("  source." + s.key + ": "), "read_screen does not list source." + s.key);
             }
         expect(notShown.isNotEmpty(), "a source without a chip");
         if (notShown.isNotEmpty())
         {
+            const auto chosenBefore = synth.getViewState().selectedModulator;
             const auto answer = panel.clickForMcp("source." + notShown);
             expect(answer.startsWith("Not clicked") && answer.contains("not shown") && answer.contains("source.add"), answer);
-            expectEquals(synth.getViewState().selectedModulator, juce::String("env1"), "nothing chosen by it");
+            expectEquals(synth.getViewState().selectedModulator, chosenBefore, "nothing chosen by it");
         }
         expect(screen.contains("  source.add: "), "read_screen lists the \"+ Add modulator\" tile");
 
+        // 0.11.0 (WP34, q4 C): the lane 8 under the Filters lane, the effects lane 8 under it, the hint line under those
         beginTest("The lane: 8 under the effects lane, 170 high, its label upright at x 20; the window 869 high");
+        const auto filtersLabel = area("rack.A.filters");
+        const int laneTop = filtersLabel.getBottom() + 4 + 8;
+        expectEquals(laneTop, 466, "the Filters lane ends at 458, the modulation lane 8 under it");
         const auto effectsLabel = area("rack.A.effects");
-        const int laneTop = effectsLabel.getBottom() + 4 + 8;
-        expectEquals(laneTop, 596, "the effects lane ends at 588, the modulation lane 8 under it");
+        expectEquals(effectsLabel.getY() - 4, laneTop + 170 + 8, "the effects lane 8 under the modulation lane");
         const auto strip = drawnBy(board.rack().strip());
         if (const auto label = firstOf(strip, "label", "Modulation"))
         {
@@ -232,7 +244,7 @@ public:
             oldLabel = oldLabel || p.text.containsIgnoreCase("Drag onto a knob");
         expect(! oldLabel, "the strip's old label is gone");
         expectEquals(panel.designHeight(), 869, "the lid open: WP29's 869");
-        expectEquals(board.hintLine().getY(), laneTop + 170 + 8, "the hint line 8 under the lane");
+        expectEquals(board.hintLine().getY(), effectsLabel.getBottom() + 4 + 8, "the hint line 8 under the effects lane, the last (WP34)");
 
         beginTest("The chips 120 by 48 from x 40, 6 apart; \"+ Add modulator\" 140 wide after them");
         const auto chips = shownChips(board);
@@ -274,16 +286,24 @@ public:
         }
         else
             expect(false, "the picture drawn");
-        if (auto* attack = dynamic_cast<Knob*>(map.find("modrow.attack")); shownOn(attack, &board))
-            expectWithinAbsoluteError(board.getLocalPoint(attack, attack->centre()).x, 534.0f, 0.51f, "the first knob's 44 from x 512");
+        // 0.11.0 (WP34): the panel is on the first chip shown (Supersaw's LFO 1), not Env 1: its first knob
+        const auto rowKnobs = board.rack().modulatorRow().knobs();
+        if (auto* first = rowKnobs.empty() ? nullptr : rowKnobs.front(); shownOn(first, &board))
+            expectWithinAbsoluteError(board.getLocalPoint(first, first->centre()).x, 534.0f, 0.51f, "the first knob's 44 from x 512 (" + first->name + ")");
         else
-            expect(false, "modrow.attack in view");
+            expect(false, "the modulator row's first knob in view");
 
         beginTest("The chosen chip filled in its colour with a 2 px edge; a click on a chip chooses it");
-        expect(panel.clickForMcp("source.env1").startsWith("Clicked"));
-        expect(board.rack().strip().says().contains("the chosen one Env 1"), board.rack().strip().says());
-        expect(lineOfScreen(panel.describeForMcp(true), "  source.env1: ").contains("chosen"), "read_screen: Env 1 chosen");
-        expect(! panel.describeForMcp(true).contains("  source.env1: chip, Env 1, not used"), "Env 1 shown as used by the amp");
+        // 0.11.0 (WP34): a chip that is still in the lane (Velocity's, Supersaw uses it); Env 1's use by the amp is said on
+        // read_screen's Amp env line, its card's
+        expect(panel.clickForMcp("source.velocity").startsWith("Clicked"));
+        expect(board.rack().strip().says().contains("the chosen one Velocity"), board.rack().strip().says());
+        expect(lineOfScreen(panel.describeForMcp(true), "  source.velocity: ").contains("chosen"), "read_screen: Velocity chosen");
+        {
+            const auto screenNow = panel.describeForMcp(true);
+            expect(screenNow.contains("Amp env: Amp EG (Env 1, ") && ! screenNow.contains("Amp env: Amp EG (Env 1, not used)"), "Env 1 shown as used by the amp");
+        }
+        expect(panel.clickForMcp("source." + expected[0]).startsWith("Clicked"), "the first chip chosen again");
 
         beginTest("The row folded: the lane 86 lower, the chips kept");
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
@@ -349,7 +369,7 @@ public:
             bool shownListed = false, envOne = false;
             for (const auto& r : menu.rows())
             {
-                envOne = envOne || r.text == "Env 1";
+                envOne = envOne || r.text == "Env 1" || r.text == "Env 2"; // 0.11.0 (WP34): neither is a chip to add
                 for (const auto& key : before)
                     if (const auto* s = sources::find(key); s != nullptr && r.text.equalsIgnoreCase(s->name))
                         shownListed = true;
@@ -429,7 +449,8 @@ public:
             panel.frameNow();
             expect(! usedKeys(synth, 0).contains("env3"), "no longer in use");
             expect(shownChips(board).contains("env3"), "its chip stays");
-            expect(panel.clickForMcp("source.env1").startsWith("Clicked"));
+            // a chip the sound uses chosen, so none of those added stays as the chosen one (0.11.0, WP34: Env 1 has no chip)
+            expect(panel.clickForMcp("source.lfo1").startsWith("Clicked"));
             synth.setCurrentProgram(juce::jmax(0, factorySound("Supersaw")));
             panel.frameNow();
             expect(! shownChips(board).contains("env3"), "gone after the next load");
@@ -442,7 +463,8 @@ public:
             const auto chips = shownChips(board);
             logMessage("chips: " + chips.joinIntoString(", "));
             expectEquals(chips.size(), 13, "thirteen chips");
-            const int top = area("source.env1").getY();
+            const int top = area("source." + chips[0]).getY(); // the first line's (0.11.0, WP34: Env 1 has no chip)
+            expectEquals(top, 470, "the first line 4 under the lane's top (466)");
             for (int i = 0; i < chips.size(); ++i)
             {
                 const auto a = area("source." + chips[i]);
@@ -478,6 +500,10 @@ class ModLaneValuesTests final : public juce::UnitTest
 public:
     ModLaneValuesTests() : juce::UnitTest("Modulation lane (0.10.0): every factory sound's Env 1 values fit", "Interface") {}
 
+    // 0.11.0 (WP34, q6 A): Env 1 has no chip; it is the Amp EG card, Env 2 the EG card. The envelopes' values are read on
+    // Env 3's modulator row (the same envelope settings and texts) and on the Amp EG and EG cards, opened when they hide
+    // settings. The chip chosen by default (the first shown, often an LFO) is read too, its cuts only logged: they are
+    // not this test's subject (an LFO's Shape names), and are left to the lead.
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
@@ -488,29 +514,73 @@ public:
             return;
         auto& panel = *o.panel;
         auto& synth = *o.synth;
-        int cut = 0, seen = 0;
-        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+        auto& board = panel.board();
+        auto& rack = board.rack();
+        int cut = 0, seen = 0, otherCut = 0;
+        // a knob's value: true when it fits its room; a cut one is a failure (`failing`) or a log line
+        const auto fits = [&](Knob* k, const juce::String& sound, const juce::String& where, bool failing)
         {
-            synth.setCurrentProgram(i);
-            (void) panel.clickForMcp("source.env1");
-            panel.frameNow();
-            for (auto* k : panel.board().rack().modulatorRow().knobs())
-            {
+            if (failing)
                 ++seen;
-                const float room = k->numberArea().getWidth();
-                const float w = coolsynth::panel::widthOf(Knob::numberFont(), k->shownValue());
-                if (w > room + 0.01f)
+            const float room = k->numberArea().getWidth();
+            const float w = coolsynth::panel::widthOf(Knob::numberFont(), k->shownValue());
+            const auto says = sound + ": " + where + " " + k->name + " \"" + k->shownValue() + "\" " + juce::String(w, 1) + " wide in "
+                            + juce::String(room, 1) + " (the parameter's \"" + k->valueText() + "\")";
+            if (w > room + 0.01f)
+            {
+                if (failing)
                 {
                     ++cut;
                     if (cut <= 20)
-                        expect(false, coolsynth::presets::getFactoryPreset(i).name + ": Env 1 " + k->name + " \"" + k->shownValue() + "\" "
-                                          + juce::String(w, 1) + " wide in " + juce::String(room, 1) + " (the parameter's \"" + k->valueText() + "\")");
+                        expect(false, says);
                 }
-                else if (k->shownValue() != k->valueText())
-                    logMessage(coolsynth::presets::getFactoryPreset(i).name + ": \"" + k->valueText() + "\" shown \"" + k->shownValue() + "\"");
+                else
+                {
+                    ++otherCut;
+                    logMessage("cut, not an envelope: " + says);
+                }
+            }
+            else if (failing && k->shownValue() != k->valueText())
+                logMessage(sound + ": \"" + k->valueText() + "\" shown \"" + k->shownValue() + "\"");
+        };
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+        {
+            synth.getViewState().selectedModulator = "env1"; // as a new session has it: the lane chooses its first chip
+            synth.setCurrentProgram(i);
+            const auto sound = coolsynth::presets::getFactoryPreset(i).name;
+            board.viewChanged();
+            panel.frameNow();
+            // the chip chosen as the sound loads: logged only
+            for (auto* k : rack.modulatorRow().knobs())
+                fits(k, sound, synth.getViewState().selectedModulator, false);
+            // Env 3's row: its chip when shown, else picked from "+ Add modulator"
+            const auto said = shownChips(board).contains("env3") ? panel.clickForMcp("source.env3")
+                                                                  : panel.clickForMcp("source.add", std::nullopt, "Env 3");
+            panel.frameNow();
+            expect(said.startsWith("Clicked") && synth.getViewState().selectedModulator == "env3", sound + ": Env 3 chosen: " + said);
+            for (auto* k : rack.modulatorRow().knobs())
+                fits(k, sound, "Env 3", true);
+            // the Amp EG and EG cards: opened by their side tab when they hide settings, else their own knobs
+            for (const juce::String card : { "card.A.AMPEG", "card.A.EG" })
+            {
+                const auto where = card.fromLastOccurrenceOf(".", false, false) == "AMPEG" ? juce::String("Amp EG") : juce::String("EG");
+                if (shownOn(board.map().find(card + ".arrow"), &board))
+                {
+                    expect(panel.clickForMcp(card + ".arrow").startsWith("Clicked"), sound + ": " + where + " opened");
+                    panel.frameNow();
+                    for (auto* k : rack.unfolded().knobs())
+                        if (k->isVisible())
+                            fits(k, sound, where, true);
+                    rack.closeAll();
+                    panel.frameNow();
+                }
+                else
+                    for (int n = 1; n <= 14; ++n)
+                        if (auto* k = dynamic_cast<Knob*>(board.map().find(card + ".knob." + juce::String(n))); shownOn(k, &board))
+                            fits(k, sound, where, true);
             }
         }
-        logMessage(juce::String(seen) + " values read, " + juce::String(cut) + " cut");
+        logMessage(juce::String(seen) + " envelope values read, " + juce::String(cut) + " cut; " + juce::String(otherCut) + " cut on other chips (logged)");
         expectEquals(cut, 0, "no value cut");
         expect(seen > 0, "values read");
         (void) panel.clickForMcp("lid");

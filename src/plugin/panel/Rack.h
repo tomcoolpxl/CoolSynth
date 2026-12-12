@@ -63,24 +63,29 @@ namespace coolsynth::panel
             bool kept = false;      // Keep this size: shrinks only when no other card can
         };
 
-        /** A card's size: its knobs, or very narrow. */
+        /** A card's size: its knobs, or very narrow; `tab`: its side tab (WP34), on a card that hides settings. */
         struct Fit
         {
             int knobs = 4;
             bool slim = false;
+            bool tab = false;
             bool operator==(const Fit&) const = default;
         };
 
-        inline constexpr float base = 84.0f, pitch = 52.0f, gap = 8.0f, slimWidth = 58.0f;
-        [[nodiscard]] inline float widthOf(const Fit& f) { return f.slim ? slimWidth : base + pitch * static_cast<float>(f.knobs); }
+        inline constexpr float base = 84.0f, pitch = 52.0f, gap = 8.0f, slimWidth = 58.0f, tabWidth = 14.0f;
+        [[nodiscard]] inline float widthOf(const Fit& f)
+        {
+            return f.slim ? slimWidth : base + pitch * static_cast<float>(f.knobs) + (f.tab ? tabWidth : 0.0f);
+        }
         /** The cards and the gaps between them. */
         [[nodiscard]] float widthOf(const std::vector<Fit>&);
 
         /** The lane's rule for `cells` in `space` (the cards and the 8 between each two). `order` holds every cell's
             index, the one to shrink or turn very narrow first among equals first (the effects: touched longest ago, D391;
-            the Sources and Filters: the row's order). With pastEven (the effects lane, 0.10.1) the room left after the
-            even share goes on to the cards with the most settings hidden, a knob at a time, the first in place order
-            among equals. */
+            the Sources and Filters: the row's order). WP34: a card that hides settings keeps 14 for its side tab; a card
+            showing all it has, or very narrow, gives it back. With pastEven (the effects lane; WP33 fork 1 A) the room
+            left after the even share goes to the card showing the fewest knobs that still hides settings, a knob at a
+            time (the most hidden, then the first in place order, among equals), until one does not fit. */
         [[nodiscard]] std::vector<Fit> fit(const std::vector<Cell>& cells, const std::vector<int>& order, float space, bool pastEven = false);
         /** "3 knobs", "very narrow". */
         [[nodiscard]] juce::String word(const Fit&);
@@ -96,7 +101,7 @@ namespace coolsynth::panel
     /** A card as it shows: its slot and what it holds. Compared on "look again"; a difference makes it anew. */
     struct CardView
     {
-        juce::String code;              // "G1", "AMP", "NOTES", "I3", "F2"
+        juce::String code;              // "G1", "AMP" (Amp EG), "EG", "I3", "F2"
         juce::String owner;             // "A", "B", or "M" for a master effect
         int layer = 0;                  // the layer tab it shows on
         int section = -1, slot = -1;    // InterfaceModel's section and slot; -1 for the Amp and Notes cards
@@ -107,7 +112,8 @@ namespace coolsynth::panel
         mainKnobs::Settings settings;
         int ownArp = -1;                // the Notes card's Own arp switch (D380): 0 off, 1 on; -1 another card
         [[nodiscard]] juce::String where() const;
-        [[nodiscard]] juce::String nameBase() const { return "card." + owner + "." + code; }
+        /** Its MCP name: "card.A.G1"; the Amp EG card "card.A.AMPEG" (WP34; its code stays "AMP"). */
+        [[nodiscard]] juce::String nameBase() const { return "card." + owner + "." + (code == "AMP" ? juce::String("AMPEG") : code); }
         bool operator==(const CardView&) const = default;
     };
 
@@ -156,8 +162,10 @@ namespace coolsynth::panel
         static constexpr int layoutsKept = 3;
     };
 
-    /** An unfolded card: the card grown downward over the rows below, its header reading "Less", the rest of its
-        settings in rows of 4 knobs under the main four (state "A card unfolded"). Floats with the crisp shadow. */
+    /** The opened card (WP34, q7 C; the unfolded card before it): every setting its card has, in rows of at most 15,
+        the rows balanced, on its card's top; a Sources, Filters or effects card's grows right and moves left to end at
+        its lane's card edge, Amp EG's and EG's grow left to end at 1260. Raised (q12 A): the menus' ground, two 1 px
+        lines, the float shadow; its side tab "‹" closes it. Named card.X.Y.opened; the card's knob names lead to its. */
     class Unfolded final : public Section
     {
     public:
@@ -181,8 +189,11 @@ namespace coolsynth::panel
         /** Each of its knobs' controller number, 1 to 8, or 0 (WP11 bundle 4), as drawn. */
         [[nodiscard]] const std::vector<int>& controllerNumbers() const noexcept { return numbersShown; }
         [[nodiscard]] float cardHeight() const noexcept { return height; }
-        /** Its card's knobs, as many across as its rows of further settings (WP29). */
+        /** Its knobs across and its rows (WP34). */
         [[nodiscard]] int knobsAcrossNow() const noexcept { return knobsAcross; }
+        [[nodiscard]] int rowsNow() const noexcept { return rows; }
+        /** read_screen's line (WP34): "card.A.G2, 14 across, 1 row, 826 by 114 at 40, 210". */
+        [[nodiscard]] juce::String says() const;
 
         class Header;
 
@@ -201,8 +212,12 @@ namespace coolsynth::panel
         std::unique_ptr<juce::Component> screen;
         std::array<std::unique_ptr<juce::Component>, 5> header; // the arrow, the type, "Less", × (Clear, WP29), the power dot (WP10)
         int used = 0;
-        int knobsAcross = 4; // its card's knobs: its rows of further settings as many across (WP29)
-        float width = 292.0f;
+        int knobsAcross = 4; // its knobs across (WP34: rows of at most 15, balanced)
+        int rows = 1;
+        float width = 292.0f, plateWidth = 278.0f; // all of it, and its plate without the side tab
+        juce::String detailWords;                  // Amp EG's and EG's "Env 1 · 1 destination" (WP34)
+        juce::String shownBase;                    // its card's name, whose ".knob" leads to its knobs while open
+        juce::Rectangle<float> cardShownAt;        // its card's place in the board when laid out
         bool hasClear = false;
         juce::RangedAudioParameter* lampParameter = nullptr; // the slot's switch (WP10); none for the Amp and Notes cards
         bool lampOff = false;
@@ -331,6 +346,9 @@ namespace coolsynth::panel
         /** The modulation lane's chips took a second line or gave it up (WP29, ViewState::modulatorLines): the window's
             height follows (while the rack lays out, the board's layout sees it at its end). */
         void modulatorLinesChanged();
+        /** The modulation lane chose another chip by itself (WP34: the first shown, when the chosen one has no chip): the
+            modulator row follows, the choice kept with the view. */
+        void modulatorChosenAgain();
         /** A lane's upright label and a dashed "+" tile with its words' font, as the lanes letter theirs (WP29's lane()
             and plusTile()): for the modulation lane. */
         static void paintLaneLabel(juce::Graphics&, const kit::Skin&, const juce::String& text, juce::Rectangle<float> box, juce::Colour tab, juce::Colour words);

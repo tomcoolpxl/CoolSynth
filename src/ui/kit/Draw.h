@@ -64,6 +64,9 @@ namespace coolsynth::kit
         top, as the buttons have (D421: way C of coolsynth-etched-questions-5.html). Noted as a "plate". `ground`: its
         fill where it is not --card (the sound browser's, --bg: coolsynth-etched-questions-8.html ?q=1 way B). */
     void drawFloatingBox(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, std::optional<juce::Colour> ground = {});
+    /** What lies over the panel (WP34, q12 A): a 1 px line in raisedOuter at the box's edge and one in raisedInner
+        inside it, both within `plate`. The floating box's, and the opened card's. */
+    void drawRaisedEdge(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float corner = 6.0f);
 
     // The whole window's own parts (WP04), as coolsynth-etched-window.html draws them; the lettering is the caller's.
     /** A button (.cap2) in the low bevel (D407): 2 round, a 1 px edge, a hairline of light on top and of shade at its

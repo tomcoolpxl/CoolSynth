@@ -132,8 +132,9 @@ namespace coolsynth::panel
             }
             choices(multi, { "Auto", "Off" }, [this](int i) { return synth.multiCore() == (i == 0); }, [this](int i) { synth.chooseMultiCore(i == 0); });
             choices(curve, { "Soft", "Normal", "Hard" }, [this](int i) { return synth.velocityCurve() == i; }, [this](int i) { synth.chooseVelocityCurve(i); });
-            choices(theme, { "Fresh", "Ice" }, [this](int i) { return synth.panelTheme() == i; },
-                    [this](int i) { if (owner.actions.theme) owner.actions.theme(i); });
+            // the looks, Ice first (0.11.0: Ice is the default); the saved numbers stay 0 Fresh, 1 Ice
+            choices(theme, { "Ice", "Fresh" }, [this](int i) { return synth.panelTheme() == 1 - i; },
+                    [this](int i) { if (owner.actions.theme) owner.actions.theme(1 - i); });
             choices(arcs, { "On", "Off" }, [this](int i) { return synth.panelValueMarks() == (i == 0); },
                     [this](int i) { if (owner.actions.valueArcs) owner.actions.valueArcs(i == 0); });
             choices(mcp, { "Off", "On" }, [this](int i) { return (synth.mcpServerOn && synth.mcpServerOn()) == (i == 1); },
@@ -492,8 +493,8 @@ namespace coolsynth::panel
         named.push_back({ "prefs.velocity.soft", plate->curve[0].get() });
         named.push_back({ "prefs.velocity.normal", plate->curve[1].get() });
         named.push_back({ "prefs.velocity.hard", plate->curve[2].get() });
-        named.push_back({ "prefs.theme.graphite", plate->theme[0].get() });
-        named.push_back({ "prefs.theme.silver", plate->theme[1].get() });
+        named.push_back({ "prefs.theme.silver", plate->theme[0].get() });   // Ice, listed first (0.11.0); its name kept
+        named.push_back({ "prefs.theme.graphite", plate->theme[1].get() }); // Fresh
         named.push_back({ "prefs.valueArcs.on", plate->arcs[0].get() });
         named.push_back({ "prefs.valueArcs.off", plate->arcs[1].get() });
         for (std::size_t i = 0; i < windowSizes.size(); ++i)

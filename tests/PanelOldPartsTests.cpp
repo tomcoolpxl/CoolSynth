@@ -42,24 +42,6 @@ namespace
         return -1;
     }
 
-    /** The visible knobs of the board by their name (a card's, the Play strip's). */
-    std::vector<coolsynth::controls::Knob*> knobsNamed(juce::Component& top, const juce::String& name)
-    {
-        std::vector<coolsynth::controls::Knob*> found;
-        std::function<void(juce::Component&)> walk = [&](juce::Component& c)
-        {
-            if (! c.isVisible())
-                return; // a hidden section's knobs are not in view
-            if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(&c); k != nullptr && k->isVisible() && k->name == name)
-                found.push_back(k);
-            for (auto* child : c.getChildren())
-                walk(*child);
-        };
-        for (auto* child : top.getChildren())
-            walk(*child);
-        return found;
-    }
-
     /** The list's rows as read_screen has them, without its title line. */
     juce::StringArray listRows(coolsynth::panel::SoundList& list)
     {
@@ -490,8 +472,10 @@ public:
                 expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"), "folded again");
                 panel->frameNow();
             }
-            // the browse knob with the lid open: Supersaw's layer A has G1, the Amp, P1, P2, Notes, then F1 and F2
-            const juce::StringArray order { "A.AMP", "A.P1", "A.P2", "A.NOTES", "M.F1", "M.F2" };
+            // the browse knob with the lid open: Supersaw's layer A has G1, the Amp EG, P1, P2, the EG, then F1 and F2.
+            // 0.11.0 (WP34): the Notes card is gone and the EG card (Env 2) is in its place; "Amp EG and EG can be the
+            // card in hand" (WP34's MiniLab line). The Amp EG card's code stays "AMP" (its MCP name card.A.AMPEG).
+            const juce::StringArray order { "A.AMP", "A.P1", "A.P2", "A.EG", "M.F1", "M.F2" };
             for (const auto& next : order)
             {
                 model.browseKnob(1);
@@ -849,24 +833,31 @@ public:
             panel->frameNow();
             expect(! glide->idle() && ! glide->hint().contains("idle:"), glide->hint());
 
-            // the Notes card unfolded: the arp's settings pale while the arp is off
+            // 0.11.0 (WP34): the Notes card is gone. Its Mode and Voices are the tab row's read-outs (tab.mode,
+            // tab.voices, for the layer in view); its arp and chord knobs are on the lid closed's Arp and Chord lanes only.
+            // The arp's settings pale while the arp is off: Rate on the Arp lane (arp.rate); Chord and Mode act.
             if (! view.lidOpen)
                 expect(panel->clickForMcp("lid").startsWith("Clicked"));
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
-            expect(panel->clickForMcp("card.A.NOTES.more").startsWith("Clicked"));
             panel->frameNow();
-            const auto rates = knobsNamed(board, "Rate");
-            expect(! rates.empty(), "the unfolded Notes card shows Rate");
-            if (rates.empty())
+            if (auto* mode = board.map().find("tab.mode"))
+                expect(mode->getHelpText().startsWith("Layer A") && ! mode->getHelpText().contains("idle:"), "Mode acts with the arp off: " + mode->getHelpText());
+            else
+                expect(false, "tab.mode on the tab row");
+            expect(panel->clickForMcp("lid").startsWith("Clicked"), "the lid closed: the Arp and Chord lanes");
+            panel->frameNow();
+            auto* rate = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("arp.rate"));
+            expect(rate != nullptr && rate->isVisible() && rate->name == "Rate", "the Arp lane shows Rate");
+            if (rate == nullptr)
                 return;
-            auto* rate = rates.front();
             expect(rate->idle() && rate->idleReason() == "arp off", rate->idleReason());
             expect(rate->hint().contains(dot + "idle: arp off, turn on Arp" + dot + "drag"), rate->hint()); // the step after the value (0.9.8)
-            for (const char* acting : { "Chord", "Mode" })
-                for (auto* k : knobsNamed(board, acting))
-                    expect(! k->idle(), juce::String(acting) + " acts with the arp off");
+            if (auto* chord = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("chord.type")))
+                expect(! chord->idle(), "Chord acts with the arp off: " + chord->idleReason());
+            else
+                expect(false, "chord.type on the Chord lane");
 
-            // its picture in both themes, the arp off
+            // its picture in both themes, the arp off (the Arp and Chord lanes, where the Notes card's arp went)
             const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
             auto* card = rate->getParentComponent();
             for (int t = 0; t < 2; ++t)
@@ -887,11 +878,14 @@ public:
                 arp->setValueNotifyingHost(1.0f);
             panel->frameNow();
             expect(! rate->idle() && ! rate->hint().contains("idle:"), rate->hint());
-            // layer B alone: layer A's Notes card says solo
+            // layer B alone: layer A's Voices says solo (0.11.0 (WP34): the tab row's read-out, the lid open on layer A)
+            expect(panel->clickForMcp("lid").startsWith("Clicked"), "the lid open again");
             model.doLayerAction(6, 1); // Solo B, as the tab's menu does
             panel->frameNow();
-            for (auto* k : knobsNamed(board, "Voices"))
-                expectEquals(k->idleReason(), juce::String("solo"));
+            if (auto* voices = board.map().find("tab.voices"))
+                expect(voices->getHelpText().startsWith("Layer A") && voices->getHelpText().contains(dot + "idle: solo"), voices->getHelpText());
+            else
+                expect(false, "tab.voices on the tab row");
             synth->setSoloLayer(-1);
             if (auto* arp = synth->getValueTreeState().getParameter("arpEnabled"))
                 arp->setValueNotifyingHost(0.0f);

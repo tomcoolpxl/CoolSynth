@@ -1273,7 +1273,7 @@ private:
         if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.g1.type")))
             type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(type->choices.indexOf("Sample"))));
         panel.frameNow();
-        (void) clickNamed("card.A.G1.more");
+        (void) clickNamed("card.A.G1.arrow"); // 0.11.0 (WP34): the side tab opens the card (was "N more")
         auto line = lineWith(readScreen(), "Normalize");
         expect(line.contains("idle: built-in instrument"), "a built-in instrument: " + line);
         synth.setUserFile(0, 1, "McpLastPolish/Mine.wav");
@@ -1283,7 +1283,8 @@ private:
         auto screen = readScreen();
         line = lineWith(screen, "Normalize");
         expect(! line.contains("idle") && line.contains("gain +3.3 dB"), "the player's file: " + line);
-        expect(lineOf(screen, "card.A.G1.knob.1").contains("gain +3.3 dB"), "the chooser: " + lineOf(screen, "card.A.G1.knob.1"));
+        // 0.11.0 (WP34): while the card is open, read_screen names its knobs card.A.G1.opened.knob.N
+        expect(lineOf(screen, "card.A.G1.opened.knob.1").contains("gain +3.3 dB"), "the chooser: " + lineOf(screen, "card.A.G1.opened.knob.1"));
         synth.setUserFile(0, 1, {});
         panel.frameNow();
 
@@ -1502,7 +1503,7 @@ private:
         (void) clickNamed("card.A.G1.lamp");
         expect(! lineOf(readScreen(), "card.A.G1.knob.1").contains("idle:"), "on again");
 
-        // E15: a hidden setting of G1 modulated: "N more"'s dot read and pictured (WP29: G2 and G3 filled, so G1 is a card
+        // E15: a hidden setting of G1 modulated: the side tab's dot read and pictured (WP29: G2 and G3 filled, so G1 is a card
         // of four knobs with the rest hidden; alone in its lane it would show them all)
         for (int i = 1; i < 3; ++i)
             if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(synth.getInterfaceModel().slotsOf(0, 0)[static_cast<std::size_t>(i)].typeId)))
@@ -1517,10 +1518,11 @@ private:
         expect(hidden.isNotEmpty() && routings.add(0, static_cast<int>(sv3::ModSource::lfo1), hidden, 0.25f) >= 0, "a hidden setting modulated");
         panel.frameNow();
         screen = readScreen();
-        expect(lineOf(screen, "card.A.G1.more.dot").startsWith("dot, in the ring colour of ") && lineOf(screen, "card.A.G1.more.dot").contains("LFO 1"),
-               lineOf(screen, "card.A.G1.more.dot"));
-        expect(lineOf(screen, "card.A.G1.more").contains("modulated: "), lineOf(screen, "card.A.G1.more"));
-        (void) isPicture("card.A.G1.more.dot");
+        // 0.11.0 (WP34): "N more" is the side tab, read_screen's card.A.G1.arrow and its dot card.A.G1.arrow.dot
+        expect(lineOf(screen, "card.A.G1.arrow.dot").startsWith("dot, in the ring colour of ") && lineOf(screen, "card.A.G1.arrow.dot").contains("LFO 1"),
+               lineOf(screen, "card.A.G1.arrow.dot"));
+        expect(lineOf(screen, "card.A.G1.arrow").contains("modulated: "), lineOf(screen, "card.A.G1.arrow"));
+        (void) isPicture("card.A.G1.arrow.dot");
         for (const auto& r : routings.movers(hidden))
             if (r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
                 routings.remove(r);
@@ -1660,9 +1662,14 @@ private:
         (void) clickNamed("card.A.P1.knob.1.menu");
         (void) clickNamed("card.A.P1.knob.1.menu.Unlock");
         expect(! synth.isLocked("pA.p1.p1"), "unlocked by name");
-        // the modulator row's menu (WP29: Env 2's chip shown by + Add modulator)
-        (void) panel.clickForMcp("source.add", std::nullopt, "Env 2");
+        // the modulator row's menu (WP29: an envelope's chip shown by + Add modulator). 0.11.0 (WP34): Env 1 and Env 2 are
+        // the Amp EG and EG cards, not in + Add modulator; Env 3 is the envelope chosen here (its chip clicked if shown)
+        if (readScreen().contains("  source.env3: "))
+            (void) clickNamed("source.env3");
+        else
+            (void) panel.clickForMcp("source.add", std::nullopt, "Env 3");
         panel.frameNow();
+        expectEquals(synth.getViewState().selectedModulator, juce::String("env3"), "Env 3 the chosen modulator");
         (void) clickNamed("modrow.menu");
         expect(menu.showing() && menu.spec().mapName == "modrow.menu");
         screen = readScreen();
@@ -2453,13 +2460,14 @@ private:
             panel.frameNow();
             screen = readScreen();
             expect(lineOf(screen, "  card.A.G1.knob.1: ").contains("Sample = Mcp Loud"), "the file's name: " + lineOf(screen, "  card.A.G1.knob.1: "));
-            (void) clickNamed("card.A.G1.more");
+            // 0.11.0 (WP34): the side tab (card.X.Y.arrow) opens the card; the opened card's knobs are card.A.G1.opened.knob.N
+            (void) clickNamed("card.A.G1.arrow");
             screen = readScreen();
             juce::String normalize;
             for (int k = 1; k <= 24 && normalize.isEmpty(); ++k)
-                if (lineOf(screen, "  card.A.G1.knob." + juce::String(k) + ": ").contains("Normalize"))
-                    normalize = "card.A.G1.knob." + juce::String(k);
-            expect(normalize.isNotEmpty(), "Normalize on the unfolded Sample card");
+                if (lineOf(screen, "  card.A.G1.opened.knob." + juce::String(k) + ": ").contains("Normalize"))
+                    normalize = "card.A.G1.opened.knob." + juce::String(k);
+            expect(normalize.isNotEmpty(), "Normalize on the opened Sample card");
             if (normalize.isNotEmpty())
             {
                 logMessage(normalize + ": " + lineOf(screen, "  " + normalize + ": "));

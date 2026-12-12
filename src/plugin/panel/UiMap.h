@@ -31,6 +31,13 @@ namespace coolsynth::panel
             aliases.push_back({ alias, name });
         }
 
+        /** Takes a second name out (the opened card's knobs, which the card's names lead to while it is open). */
+        void removeAlias(const juce::String& alias)
+        {
+            for (auto i = aliases.begin(); i != aliases.end();)
+                i = i->alias == alias ? aliases.erase(i) : i + 1;
+        }
+
         /** Takes every name of the component out, its aliases with them. */
         void remove(juce::Component& component)
         {

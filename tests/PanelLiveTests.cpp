@@ -296,8 +296,9 @@ public:
         panel.frameNow();
         const int editorTop = board.rack().editorTop();
         // a chip's mark at the strip's left, a knob's dot at the effects row's far right end, the "Out" meter's cells
-        const juce::Rectangle<int> chip { 73, editorTop + 414, 114, 40 };
-        const juce::Rectangle<int> knob { 1205, editorTop + 290 + 26, 50, 50 };
+        // 0.11.0 (WP34): the modulation lane's chips at 302 + 4, the effects lane at 480 (rack.measures())
+        const juce::Rectangle<int> chip { 73, editorTop + 302 + 4, 114, 40 };
+        const juce::Rectangle<int> knob { 1205, editorTop + 480 + 26, 50, 50 };
         const juce::Rectangle<int> meterCells { 1074, 57 + 20, 45, 86 };
         juce::RectangleList<int> three;
         three.add(chip);
@@ -332,8 +333,10 @@ public:
         auto& rack = board.rack();
         const int editorTop = rack.editorTop();
         const auto m = rack.measures();
-        expectWithinAbsoluteError(m.stripTop, 432.0f, 0.01f, "the modulation lane 8 under the effects lane (0.10.0 bundle 3: three lanes of 122 from 42), as the lanes (D406)");
-        expectWithinAbsoluteError(m.modulatorTop, 488.0f, 0.01f, "the modulator row's panel 4 under the chips' 48, 4 in the lane (WP29 bundle 4)");
+        // 0.11.0 (WP34, q4 C): the modulation lane 8 under the Filters lane (two lanes of 122 from 42), the effects 8 under it
+        expectWithinAbsoluteError(m.stripTop, 302.0f, 0.01f, "the modulation lane 8 under the Filters lane (two lanes of 122 from 42), as the lanes (D406)");
+        expectWithinAbsoluteError(m.modulatorTop, 358.0f, 0.01f, "the modulator row's panel 4 under the chips' 48, 4 in the lane (WP29 bundle 4)");
+        expectWithinAbsoluteError(m.effectsTop, 480.0f, 0.01f, "the effects lane 8 under the modulation lane's 170");
         expectWithinAbsoluteError(m.laneHeight, 170.0f, 0.01f, "the lane 170 high");
         expectEquals(board.getHeight(), 869, "the open lid");
         auto& strip = rack.strip();
@@ -346,7 +349,7 @@ public:
             auto& chip = strip.chip(i);
             const auto inBoard = board.getLocalArea(&chip, chip.getLocalBounds());
             expectEquals(inBoard.getX(), 40 + 126 * column, "chip " + juce::String(i) + "'s place across (WP29: 120 wide, 6 apart, from 40)");
-            expectEquals(inBoard.getY(), editorTop + 432 + 4, "chip " + juce::String(i) + "'s line");
+            expectEquals(inBoard.getY(), editorTop + 302 + 4, "chip " + juce::String(i) + "'s line");
             expect(strip.getBounds().contains(inBoard), "inside the strip: " + inBoard.toString());
             ++column;
         }
@@ -433,8 +436,9 @@ public:
         expectEquals(static_cast<int>(row.knobs().size()), 1, "Chaos's one");
         expect(panel.clickForMcp("source.velocity").startsWith("Clicked"));
         expect(row.knobs().empty() && row.says().contains("nothing to set"), row.says());
-        // a knob of the row turns its setting, one undo step; its name opens the knob's box
-        expect(chooseSource(panel, "env2").startsWith("Clicked"));
+        // a knob of the row turns its setting, one undo step; its name opens the knob's box (0.11.0, WP34: on Env 3, Env 2
+        // has no chip now, it is the EG card)
+        expect(chooseSource(panel, "env3").startsWith("Clicked"));
         if (auto* attack = dynamic_cast<Knob*>(map.find("modrow.attack")))
         {
             auto* p = attack->parameter();
@@ -444,7 +448,7 @@ public:
             expect(synth.undo(), "one undo step");
             expectWithinAbsoluteError(p->getValue(), before, 1.0e-5f);
             expect(panel.clickForMcp("modrow.attack.name").startsWith("Clicked"));
-            expect(panel.board().rack().box().isOpen() && panel.board().rack().box().place().setting.id == "pA.env2.attack", "its box");
+            expect(panel.board().rack().box().isOpen() && panel.board().rack().box().place().setting.id == "pA.env3.attack", "its box");
             panel.board().rack().box().close();
         }
         else
@@ -458,12 +462,12 @@ public:
         coolsynth::ui::storeViewState(view, file);
         coolsynth::ui::ViewState back;
         coolsynth::ui::restoreViewState(back, file);
-        expectEquals(back.selectedModulator, juce::String("env2"), "the choice comes back with the session");
+        expectEquals(back.selectedModulator, juce::String("env3"), "the choice comes back with the session");
         file.getFile().deleteFile();
         // read_screen says the chosen one and which are used
         const auto screen = panel.describeForMcp();
-        expect(screen.contains("the chosen one Env 2") && screen.contains("used:"), screen.fromFirstOccurrenceOf("Sources of layer", true, false).substring(0, 200));
-        expect(panel.clickForMcp("source.env1").startsWith("Clicked"));
+        expect(screen.contains("the chosen one Env 3") && screen.contains("used:"), screen.fromFirstOccurrenceOf("Sources of layer", true, false).substring(0, 200));
+        expect(panel.clickForMcp("source.lfo1").startsWith("Clicked")); // back to a chip Supersaw uses (WP34: Env 1 has none)
     }
 
     void stepped(SynthAudioProcessor& synth, PanelEditor& panel)
@@ -506,7 +510,7 @@ public:
         expect(synth.undo(), "one undo step");
         expect((slide->getValue() >= 0.5f) == slid);
         // the step's picture on its chip has sixteen steps
-        expect(panel.clickForMcp("source.env1").startsWith("Clicked"));
+        expect(panel.clickForMcp("source.lfo1").startsWith("Clicked")); // 0.11.0 (WP34): a chip Supersaw shows; Env 1 has none
     }
 
     void marks(SynthAudioProcessor& synth, PanelEditor& panel)
@@ -527,11 +531,12 @@ public:
         board.showLive(madeUpRecord(), 10.0);
         const auto markOf = [&](const juce::String& key) { return strip.markArea(chipIndex(key)); };
         const auto chipOf = [&](const juce::String& key) { return strip.chip(chipIndex(key)).getBounds(); };
-        // Env 1 in its decay at 0.8: on its decay, under the peak
-        if (const auto m = markOf("env1"))
-            expect(chipOf("env1").contains(*m) && m->getCentreY() > chipOf("env1").getY() + 6, "Env 1's mark on its decay: " + m->toString());
+        // 0.11.0 (WP34): Env 1 has no chip (its mark is the Amp EG card's screen, "Panel: the envelope marks"); Env 3, held
+        // on its sustain at 0.5: inside its chip, under the peak
+        if (const auto m = markOf("env3"))
+            expect(chipOf("env3").contains(*m) && m->getCentreY() > chipOf("env3").getY() + 6, "Env 3's mark on its sustain: " + m->toString());
         else
-            expect(false, "Env 1's mark");
+            expect(false, "Env 3's mark");
         expect(! markOf("genv").has_value(), "Global Env idle in this record (stage 0): no mark");
         // LFO 1 at 0.3 of its sine: 4 + 0.3 of the picture's width in, near its top (sin 0.6 pi = 0.95)
         if (const auto m = markOf("lfo1"))
@@ -558,7 +563,7 @@ public:
         auto quiet = madeUpRecord();
         quiet.layers[0].envelopeStage = {};
         board.showLive(quiet, 10.1);
-        expect(! markOf("env1").has_value(), "no note sounding: no mark on Env 1");
+        expect(! markOf("env3").has_value(), "no note sounding: no mark on Env 3");
         // a source not used: no mark
         while (synth.undo())
             ;
@@ -742,8 +747,9 @@ public:
         // its fold folds it again; another chip unfolds it with that source
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
         expect(view.modulatorRowFolded, "folded again");
-        expect(chooseSource(panel, "env2").startsWith("Clicked"));
-        expect(! view.modulatorRowFolded && boundTo("modrow.attack") == "pA.env2.attack", "Env 2 in the row");
+        // 0.11.0 (WP34): Env 3, Env 2 has no chip now (the EG card)
+        expect(chooseSource(panel, "env3").startsWith("Clicked"));
+        expect(! view.modulatorRowFolded && boundTo("modrow.attack") == "pA.env3.attack", "Env 3 in the row");
         expect(map.find("modrow.close") == nullptr, "no ×");
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
         // with the effects row folded too, a click unfolds the modulator row
@@ -755,7 +761,7 @@ public:
         expectEquals(board.getHeight(), both + 86, "the window grows by the row");
         expect(panel.clickForMcp("rack.A.effects").startsWith("Clicked"));
         expect(! view.effectsFolded && ! view.modulatorRowFolded);
-        expect(panel.clickForMcp("source.env1").startsWith("Clicked"));
+        expect(panel.clickForMcp("source.lfo1").startsWith("Clicked")); // 0.11.0 (WP34): a chip Supersaw shows; Env 1 has none
     }
 
     void smallStates(SynthAudioProcessor& synth, PanelEditor& panel)
@@ -971,7 +977,14 @@ public:
             expect(! area.isEmpty() && section->getBounds().contains(area), e.name + " " + area.toString() + " inside " + section->getBounds().toString());
             ++checked;
         }
-        expect(checked >= 19 + 14 + 1, "the names checked: " + juce::String(checked));
+        // 0.11.0 (WP34): no Env 1 chip and its fourteen knobs in the row; at least every chip shown, the chosen source's
+        // knobs and the meter, counted from the panel rather than a fixed sum
+        int least = 1;
+        for (const auto& s : coolsynth::panel::sources::all())
+            least += shownWithin(board.map().find("source." + s.key), &board) ? 1 : 0;
+        for (auto* k : board.rack().modulatorRow().knobs())
+            least += shownWithin(k, &board) ? 1 : 0;
+        expect(least > 1 + 1 && checked >= least, "the names checked: " + juce::String(checked) + " of at least " + juce::String(least));
         logMessage(juce::String(checked) + " names of the strip, the row and the meter checked");
     }
 
@@ -1017,12 +1030,13 @@ public:
             board.setSkin(t, true);
             view.modulatorRowFolded = false;
             board.viewChanged();
-            for (const auto* key : { "env1", "lfo1", "step", "velocity" })
+            // 0.11.0 (WP34): the envelope's picture on Env 3, Env 1 has no chip (it is the Amp EG card)
+            for (const auto* key : { "env3", "lfo1", "step", "velocity" })
             {
-                expect(panel.clickForMcp("source." + juce::String(key)).startsWith("Clicked"));
-                shoot(juce::String("live-") + (juce::String(key) == "env1" ? "envelope" : juce::String(key) == "lfo1" ? "lfo" : juce::String(key) == "step" ? "step" : "nothing"));
+                expect(chooseSource(panel, key).startsWith("Clicked"));
+                shoot(juce::String("live-") + (juce::String(key) == "env3" ? "envelope" : juce::String(key) == "lfo1" ? "lfo" : juce::String(key) == "step" ? "step" : "nothing"));
             }
-            expect(panel.clickForMcp("source.env1").startsWith("Clicked"));
+            expect(panel.clickForMcp("source.lfo1").startsWith("Clicked"));
             expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
             shoot("live-folded");
             expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
@@ -1044,6 +1058,8 @@ public:
             board.setSkin(t, true);
             for (const auto& s : coolsynth::panel::sources::all())
             {
+                if (s.key == "env1" || s.key == "env2") // 0.11.0 (WP34): no chip, not in "+ Add modulator" (the Amp EG and EG cards)
+                    continue;
                 expect(chooseSource(panel, s.key).startsWith("Clicked")); // WP29: + Add modulator for one without a chip
                 panel.frameNow();
                 const auto who = row.whoArea(), plate = row.plateArea().reduced(1.0f);
@@ -1056,7 +1072,7 @@ public:
             }
         }
         board.setSkin(0, true);
-        expect(panel.clickForMcp("source.env1").startsWith("Clicked"));
+        expect(panel.clickForMcp("source.lfo1").startsWith("Clicked")); // 0.11.0 (WP34): a chip Supersaw shows; Env 1 has none
     }
 
     void asItLoads(SynthAudioProcessor& synth, PanelEditor& panel)
@@ -1564,11 +1580,14 @@ public:
         {
             const char* chip;
             int tab;
-            const char* card;
+            const char* card;           // the scope's stage, "card." and its code
+            const char* named = nullptr; // the card's map name where it differs from its code
         };
+        // 0.11.0 (WP34): the Amp card is Amp EG, card.B.AMPEG in the map (card.B.AMP an alias), its stage still B.AMP
         for (const auto& c : { Case { "chain.A.G1", 0, "card.A.G1" }, Case { "chain.B.G1", 1, "card.B.G1" }, Case { "chain.A.P2", 0, "card.A.P2" },
-                               Case { "chain.B.amp", 1, "card.B.AMP" }, Case { "chain.master.F2", 1, "card.M.F2" } })
+                               Case { "chain.B.amp", 1, "card.B.AMP", "card.B.AMPEG" }, Case { "chain.master.F2", 1, "card.M.F2" } })
         {
+            const juce::String cardName = c.named != nullptr ? c.named : c.card;
             expect(board.map().find(c.chip) != nullptr, juce::String(c.chip) + " on the chain");
             const auto said = panel.clickForMcp(c.chip);
             expect(said.startsWith("Clicked"), said);
@@ -1576,10 +1595,10 @@ public:
             expect(view.lidOpen, juce::String(c.chip) + ": the lid open");
             expectEquals(view.tab, c.tab, juce::String(c.chip) + ": its layer's tab (a master effect's: the layer in view)");
             expectEquals(strip.chosenStage(), juce::String(c.card).fromFirstOccurrenceOf("card.", false, false), juce::String(c.chip) + ": chosen for the scope");
-            const auto card = valueOf(board, c.card);
-            expect(card.isNotEmpty(), juce::String(c.card) + " in view");
-            expect(! card.contains("(unfolded"), juce::String(c.card) + " not unfolded: " + card);
-            logMessage(juce::String(c.chip) + " clicked: " + c.card + " " + card + "; " + strip.scopeSays());
+            const auto card = valueOf(board, cardName);
+            expect(card.isNotEmpty(), cardName + " in view");
+            expect(! card.contains("(unfolded") && ! card.contains("(opened"), cardName + " not opened: " + card);
+            logMessage(juce::String(c.chip) + " clicked: " + cardName + " " + card + "; " + strip.scopeSays());
         }
         // a second click on the same chip keeps it chosen and its card in view, nothing unfolds or folds
         expect(panel.clickForMcp("chain.A.G1").startsWith("Clicked"));
@@ -1870,8 +1889,9 @@ public:
         auto& strip = rack.strip();
         auto& state = synth->getValueTreeState();
         expect(panel->clickForMcp("lid").startsWith("Clicked"));
-        // Env 1 and the global envelope with every stage 200 ms, a delay and a hold to move through (each a fifth of the
-        // four fifths the times share: 13 px or more on a chip, 9 on the Amp's glass), and both used
+        // Env 1, Env 3 and the global envelope with every stage 200 ms, a delay and a hold to move through (each a fifth of
+        // the four fifths the times share: 13 px or more on a chip, 9 on the Amp EG's glass); Env 3 and the global one used.
+        // 0.11.0 (WP34): Env 1 has no chip (its mark is the Amp EG card's screen, below); the chips' rule on Env 3's chip
         const auto setUnits = [this, &state](const juce::String& id, float units)
         {
             auto* p = state.getParameter(id);
@@ -1882,16 +1902,19 @@ public:
         for (const char* field : { "delay", "attack", "hold", "decay", "release" })
         {
             setUnits(pv::envelopeParameterId(pv::Part::a, 1, field), 200.0f);
+            setUnits(pv::envelopeParameterId(pv::Part::a, 3, field), 200.0f);
             setUnits(pv::globalEnvelopeParameterId(pv::Part::a, field), 200.0f);
         }
         setUnits(pv::envelopeParameterId(pv::Part::a, 1, "sustain"), 0.5f); // the global envelope's is 1 as it comes
+        setUnits(pv::envelopeParameterId(pv::Part::a, 3, "sustain"), 0.5f);
         setUnits(pv::globalEnvelopeParameterId(pv::Part::a, "sustain"), 0.5f);
-        for (const char* key : { "env1", "genv" })
+        for (const char* key : { "env3", "genv" })
             if (! strip.used(chipIndex(key)))
                 if (const auto* s = sources::find(key))
                     (void) synth->getModRoutings().add(0, s->id, "pA.g1.p1", 0.1f);
         panel->frameNow();
-        expect(strip.used(chipIndex("env1")) && strip.used(chipIndex("genv")), "Env 1 and Global Env used");
+        expect(strip.used(chipIndex("env3")) && strip.used(chipIndex("genv")), "Env 3 and Global Env used");
+        expect(strip.shown(chipIndex("env3")) && strip.shown(chipIndex("genv")), "their chips shown");
 
         double seconds = 80.0;
         const auto chipX = [&](const juce::String& key, auto set) -> float
@@ -1902,15 +1925,15 @@ public:
             const auto m = strip.markArea(chipIndex(key));
             return m.has_value() ? m->toFloat().getCentreX() : -100.0f;
         };
-        const auto env1 = [&](int stage, float level, float progress)
+        const auto env3 = [&](int stage, float level, float progress)
         {
-            return chipX("env1", [=](sv3::LiveLayer& l) { l.envelopeStage[0] = stage; l.envelopeLevel[0] = level; l.envelopeProgress[0] = progress; });
+            return chipX("env3", [=](sv3::LiveLayer& l) { l.envelopeStage[2] = stage; l.envelopeLevel[2] = level; l.envelopeProgress[2] = progress; });
         };
         const auto global = [&](int stage, float level, float progress)
         {
             return chipX("genv", [=](sv3::LiveLayer& l) { l.globalEnvelopeStage = stage; l.globalEnvelope = level; l.globalEnvelopeProgress = progress; });
         };
-        for (const auto& [what, markAt] : { std::pair<juce::String, std::function<float(int, float, float)>> { "Env 1", env1 },
+        for (const auto& [what, markAt] : { std::pair<juce::String, std::function<float(int, float, float)>> { "Env 3", env3 },
                                             std::pair<juce::String, std::function<float(int, float, float)>> { "Global Env", global } })
         {
             const float delay0 = markAt(1, 0.0f, 0.0f), delayHalf = markAt(1, 0.0f, 0.5f), delay1 = markAt(1, 0.0f, 1.0f);
