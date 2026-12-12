@@ -243,13 +243,14 @@ namespace coolsynth::panel::arppattern
         return once;
     }
 
-    Pattern make(const Settings& settingsIn, const std::vector<int>& notes)
+    Pattern make(const Settings& settingsIn, const std::vector<int>& notes, int firstPick)
     {
         const Settings s = clamped(settingsIn);
         const auto kind = static_cast<Choice>(s.pattern);
 
         Pattern pattern;
         pattern.example = notes.empty();
+        pattern.firstPick = pattern.example ? 0 : std::max(0, firstPick);
         const auto held = workingSet(s, pattern.example ? exampleNotes() : notes);
         const int n = static_cast<int>(held.size());
         const int total = n * s.octaves;
@@ -278,7 +279,7 @@ namespace coolsynth::panel::arppattern
                 continue;
             }
 
-            const int pick = picks++;
+            const int pick = pattern.firstPick + picks++;
             step.shift = (pick & 1) != 0 ? s.swing * 0.5f : 0.0f;
 
             if (kind == Choice::chord)
@@ -336,5 +337,143 @@ namespace coolsynth::panel::arppattern
     {
         const int slots = static_cast<int>(pattern.steps.size());
         return juce::jmax(1, (slots + slotsPerPage - 1) / slotsPerPage);
+    }
+
+    namespace
+    {
+        /** Where the engine's step lies in a pattern: its slot, whether the slot holds that very step of the notes'
+            cycle, and the firstPick that would make it hold it. */
+        struct Found
+        {
+            int slot = -1;
+            bool exact = true;
+            int firstPick = 0;
+        };
+
+        Found locate(const Settings& s, const Pattern& pattern, int picked, int euclidStep)
+        {
+            Found found;
+            found.firstPick = pattern.firstPick;
+            const int slots = static_cast<int>(pattern.steps.size());
+            const int cycle = pattern.cycle;
+            if (pattern.example || slots == 0 || cycle <= 0)
+                return found;
+            const auto kind = static_cast<Choice>(s.pattern);
+
+            // The pick each slot holds (the engine's melodicStepIndex from the walk's start), -1 on a rest; and its
+            // place among the slots' picks, from 0.
+            std::vector<int> pickAt(static_cast<std::size_t>(slots), -1), indexAt(static_cast<std::size_t>(slots), -1);
+            int picks = 0;
+            for (int k = 0; k < slots; ++k)
+                if (! pattern.steps[static_cast<std::size_t>(k)].rest)
+                {
+                    indexAt[static_cast<std::size_t>(k)] = picks;
+                    pickAt[static_cast<std::size_t>(k)] = pattern.firstPick + picks++;
+                }
+
+            // Two picks play the same step of the notes' cycle; Random Walk's are the same once its range is open (from
+            // pick cycle - 1 on), else only the same pick (its range still opening).
+            const auto same = [&](int a, int b)
+            {
+                if (kind == Choice::randomWalk)
+                    return a == b || (a >= cycle - 1 && b >= cycle - 1);
+                return a % cycle == b % cycle;
+            };
+            // the firstPick that puts pick `p` at the slot whose place among the picks is `index`
+            const auto aligning = [&](int p, int index)
+            {
+                const int first = p - index;
+                return kind == Choice::randomWalk ? juce::jmax(0, first) : ((first % cycle) + cycle) % cycle;
+            };
+
+            if (! s.euclidean)
+            {
+                if (picked <= 0)
+                    return found;
+                const int p = juce::jmax(0, picked - 1 - pattern.firstPick);
+                if (kind == Choice::randomWalk)
+                {
+                    const int open = juce::jlimit(0, slots - 1, cycle - 1);
+                    found.slot = p < slots ? p : open + (p - open) % (slots - open);
+                    return found;
+                }
+                const int whole = slots - slots % cycle; // the whole cycles that fit in the slots
+                found.slot = p % (whole > 0 ? whole : slots);
+                return found;
+            }
+
+            if (euclidStep < 0 || euclidStep >= s.steps)
+                return found;
+            const auto rhythm = coolsynth::synth::makeEuclideanCycle(s.pulses, s.steps, s.rotation);
+            int first = -1;
+            if (rhythm[static_cast<std::size_t>(euclidStep)])
+            {
+                // a pulse: pick picked - 1 played there
+                const int p = picked - 1;
+                const Step* played = nullptr;
+                if (p >= 0)
+                    for (int k = 0; k < slots && played == nullptr; ++k)
+                        if (const int q = pickAt[static_cast<std::size_t>(k)]; q >= 0 && same(q, p))
+                            played = &pattern.steps[static_cast<std::size_t>(k)];
+                int sameNotes = -1;
+                for (int k = euclidStep; k < slots; k += s.steps)
+                {
+                    const int q = pickAt[static_cast<std::size_t>(k)];
+                    if (q < 0)
+                        continue;
+                    if (first < 0)
+                        first = k;
+                    if (p >= 0 && same(q, p))
+                    {
+                        found.slot = k;
+                        return found;
+                    }
+                    const auto& step = pattern.steps[static_cast<std::size_t>(k)];
+                    if (sameNotes < 0 && played != nullptr && step.range == played->range && step.notes == played->notes && step.low == played->low
+                        && step.high == played->high)
+                        sameNotes = k;
+                }
+                found.slot = sameNotes >= 0 ? sameNotes : first;
+                found.exact = p < 0 || first < 0;
+                if (! found.exact)
+                    found.firstPick = aligning(p, indexAt[static_cast<std::size_t>(first)]);
+                return found;
+            }
+            // a rest: the next pick is `picked` (from 0), the rest lit is the one before it where the screen has one
+            const int next = juce::jmax(0, picked);
+            int firstNextIndex = -1;
+            for (int k = euclidStep; k < slots; k += s.steps)
+            {
+                int at = (k + 1) % slots;
+                while (pickAt[static_cast<std::size_t>(at)] < 0 && at != k)
+                    at = (at + 1) % slots;
+                const int q = pickAt[static_cast<std::size_t>(at)];
+                if (first < 0)
+                {
+                    first = k;
+                    firstNextIndex = q >= 0 ? indexAt[static_cast<std::size_t>(at)] : -1;
+                }
+                if (q >= 0 && same(q, next))
+                {
+                    found.slot = k;
+                    return found;
+                }
+            }
+            found.slot = first;
+            found.exact = first < 0 || firstNextIndex < 0;
+            if (! found.exact)
+                found.firstPick = aligning(next, firstNextIndex);
+            return found;
+        }
+    }
+
+    int playingSlot(const Settings& settings, const Pattern& pattern, int picked, int euclidStep)
+    {
+        return locate(clamped(settings), pattern, picked, euclidStep).slot;
+    }
+
+    int alignedFirstPick(const Settings& settings, const Pattern& pattern, int picked, int euclidStep)
+    {
+        return locate(clamped(settings), pattern, picked, euclidStep).firstPick;
     }
 }

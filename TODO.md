@@ -1445,6 +1445,20 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - The faders' meters take the mouse over their second column (cx + 11 to cx + 14, as Volume's OUT meter did
         since 0.10.0), so a press there gives the meter's hint and does not move the fader; now on all four faders.
         Whether the meter should pass presses to its fader is a small follow-up.
+      - The compressor's dot uses the panel's own copy of the curve's law (screens::compressorOutDb), held against
+        the real Compressor by ScreensTruthTests. The engine's computeGainReductionDb is private to Compressor.cpp.
+        An exported function in the engine would make the law one source.
+      - The compressor's dot sits on the static curve at the detector's input peak, not at the gain reduction the
+        compressor applies at that moment (attack and release lag it). A second mark for the live reduction would
+        need the engine to report it.
+      - Under a Euclidean rhythm the pattern screen redraws from the pick where the engine's walk met the rhythm
+        (ArpScreen::follow, arppattern::alignedFirstPick). Its swing shifts then follow that pick's parity, and the
+        engine's swing count (patternStepCounter, reset only in prepare) can differ, as ArpPattern.cpp's top comment
+        says.
+      - With C3 E3 G3 C4 at velocity 100, the bus stages read amber far more often than the voice stages do ("Levels
+        (0.10.2)"). The Amp is amber in 128 of 209 sounds, the inserts in 103 of 157 and the master effects in 11
+        of 19. The voice stages are amber in 33 of 533 (6.2 %). WP32 tunes only voiceFullScale. Whether a four-note
+        chord should light the Amp's amber in most sounds is a question for WP32's follow-up.
 
 ## Standing notes
 

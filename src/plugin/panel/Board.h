@@ -184,6 +184,8 @@ namespace coolsynth::panel
 
         /** Tests: a board that is not on screen counts as showing, so its frames do their work. */
         void setShowingForTesting(bool showing) noexcept { showingForTesting = showing; }
+        /** The newest live record the frame read (what the live parts show now); for tests. */
+        [[nodiscard]] const coolsynth::synth::v3::LiveFrame& liveForTesting() const noexcept { return live; }
         /** The control the pointer rests on (Shift+F10 and the Menu key open its menu, WP11), or null. */
         [[nodiscard]] juce::Component* pointedAt() const noexcept { return hovered.getComponent(); }
         /** Tests: the pointer resting on a control, as a mouse move onto it says. */

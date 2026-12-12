@@ -3194,3 +3194,108 @@ public:
 };
 
 static McpFaderMeterTests mcpFaderMeterTests;
+
+/* 0.10.2 (WP32 bundle 5, D504): the last parts' MCP reach. read_screen on a compressor's card gives its input peak and
+   reduction (none at rest), and arp.screen the notes held and the step playing; both pictured by name; the card and
+   the screen clicked by name; a fader set by a click with a value (the control the faders have). The records made up. */
+class McpCompressorArpTests final : public juce::UnitTest
+{
+public:
+    McpCompressorArpTests() : juce::UnitTest("MCP server (0.10.2): the compressor's dot, the arp's screen, a fader set", "Tools") {}
+
+    void runTest() override
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        namespace ids = coolsynth::parameters::ids;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("read_screen on card.A.I1 (a Compressor): the input peak and the reduction; pictured and clicked by name");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == "Supersaw")
+                synth->setCurrentProgram(i);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        juce::Component* shown = editor.get();
+        coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
+        auto call = [&](const juce::String& arguments) { return server.handleMessage(request(34, "tools/call", json(arguments))); };
+        auto readScreen = [&] { return firstText(call(R"({"name":"read_screen","arguments":{}})")); };
+        const auto lineOf = [](const juce::String& screen, const juce::String& start)
+        { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
+        auto& model = synth->getInterfaceModel();
+        auto& state = synth->getValueTreeState();
+        if (! synth->getViewState().lidOpen)
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"lid"}})")).startsWith("Clicked"), "the lid opened");
+        expect(firstText(call(R"({"name":"click","arguments":{"name":"tab.layerA"}})")).startsWith("Clicked"), "layer A's tab");
+        {
+            const auto slots = model.slotsOf(3, 0);
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slots[0].typeId));
+            expect(choice != nullptr);
+            if (choice != nullptr)
+                model.setSlotType(0, 3, 0, std::max(0, choice->choices.indexOf("Compressor")));
+            if (auto* p = state.getParameter(slots[0].typeId.upToLastOccurrenceOf(".", false, false) + ".p1"))
+                p->setValueNotifyingHost(p->convertTo0to1(0.4f));
+        }
+        panel->frameNow();
+        panel->frameNow();
+        auto line = lineOf(readScreen(), "  card.A.I1: ");
+        expect(line.contains("Compressor") && line.contains("its screen: the curve, no input (no dot)"), line);
+        sv3::LiveFrame f {};
+        f.layers[0].voices = 1;
+        f.meters.compressorIn[0][0] = juce::Decibels::decibelsToGain(-4.0f);
+        double now = 500.0;
+        panel->board().showLive(f, now += 0.1);
+        line = lineOf(readScreen(), "  card.A.I1: ");
+        expect(line.contains("its screen: input peak -4.0 dB, turned down 3.7 dB (the dot on the curve at -4.0 dB in, -7.7 dB out)"), line);
+        const auto shot = call(R"({"name":"screenshot","arguments":{"area":"card.A.I1","zoom":2}})");
+        expect(shot["result"]["content"][0]["type"].toString() == "image", "card.A.I1 pictured: " + shot["result"]["content"][0]["text"].toString());
+        expect(firstText(call(R"({"name":"click","arguments":{"name":"card.A.I1"}})")).startsWith("Clicked card.A.I1"), "the card clicked by name");
+        panel->board().showLive(sv3::LiveFrame {}, now += 10.0);
+        line = lineOf(readScreen(), "  card.A.I1: ");
+        expect(line.contains("no input (no dot)"), "fallen to rest: " + line);
+
+        beginTest("A fader set by a click with a value (fader.layerA to 0.5): its parameter follows");
+        {
+            const auto said = firstText(call(R"({"name":"click","arguments":{"name":"fader.layerA","value":0.5}})"));
+            expect(said.startsWith("Clicked fader.layerA to 0.500"), said);
+            if (auto* p = state.getParameter("volumeA"))
+                expectWithinAbsoluteError(p->getValue(), 0.5f, 0.01f, "Layer A's fader at half");
+        }
+
+        beginTest("read_screen on arp.screen: the notes held and the step playing, from the record; pictured and clicked by name");
+        expect(firstText(call(R"({"name":"click","arguments":{"name":"lid"}})")).startsWith("Clicked"), "the lid closed");
+        if (auto* p = state.getParameter(ids::arpOfLayer(ids::soundArp, ids::arpEnabled)))
+            p->setValueNotifyingHost(1.0f);
+        if (auto* p = state.getParameter(ids::arpOfLayer(ids::soundArp, ids::arpOctaveRange)))
+            p->setValueNotifyingHost(p->convertTo0to1(2.0f));
+        panel->frameNow();
+        line = lineOf(readScreen(), "  arp.screen: ");
+        expect(line.contains("shown on C E G, no notes held"), line);
+        sv3::LiveFrame a {};
+        a.arps[0].on = 1;
+        a.arps[0].steps = 8;
+        a.arps[0].length = 6;
+        a.arps[0].noteCount = 3;
+        a.arps[0].notes[0] = 60;
+        a.arps[0].notes[1] = 64;
+        a.arps[0].notes[2] = 67;
+        panel->board().showLive(a, now += 0.1);
+        line = lineOf(readScreen(), "  arp.screen: ");
+        expect(line.contains("notes held C E G"), line);
+        expect(line.contains("step 8 playing"), line);
+        const auto arpShot = call(R"({"name":"screenshot","arguments":{"area":"arp.screen","zoom":2}})");
+        expect(arpShot["result"]["content"][0]["type"].toString() == "image", "arp.screen pictured: " + arpShot["result"]["content"][0]["text"].toString());
+        const auto clicked = firstText(call(R"({"name":"click","arguments":{"name":"arp.screen"}})"));
+        expect(clicked.startsWith("Clicked arp.screen") || clicked.startsWith("Not clicked"), clicked);
+        panel->board().showLive(sv3::LiveFrame {}, now += 0.1);
+        line = lineOf(readScreen(), "  arp.screen: ");
+        expect(line.contains("no notes held"), "the arp's record off: " + line);
+        while (synth->undo())
+            ;
+        editor.reset();
+    }
+};
+
+static McpCompressorArpTests mcpCompressorArpTests;

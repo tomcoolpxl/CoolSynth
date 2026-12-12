@@ -24,12 +24,16 @@ The top bar:
 
 The chain and the scope:
 - Each layer's chips read in order, as "VA › Ladder › Amp", a filter's mode or a VA's wave on a second line; the master effects follow the bracket.
-- Click a chip: the scope shows that stage, all voices, and the lid opens on its card.
+- Click a chip: the scope shows that stage, and the lid opens on its card. On a source or filter it is one voice, the newest; on an effect, all voices. Hold a note: does the picture stand still?
+- Play a chord: each chip's bar moves. Turn a filter's drive up: does its bar turn amber with the notch? Point at the chip: do the hint's words say what bends?
+- Click "→ Out": the scope shows the main output.
 - With the lid open, switch a card's power dot off: watch its chip in the chain. Is it clear the slot is off?
 
 Always, the faders and the Macros strip:
 - Look along the rows: labels, plates and names should share their lines.
-- Drag the Layer A, Layer B, Effects and Volume faders, wheel them, double-click to reset. Volume goes up to +12.0 dB; its meter moves with the sound, and a clip stays red about 1.5 s with "Clip".
+- Drag the Layer A, Layer B, Effects and Volume faders, wheel them, double-click to reset. Volume goes up to +12.0 dB; its meter moves with the sound, and a clip stays red about 1.5 s with "Clip". Each of the four faders has its meter: push a layer past 0 dB and its small triangle fills amber, nothing red.
+- Put a Compressor in the effects and play: a dot rides its curve. Is the dot easy to follow?
+- Arp on, hold a chord: the pattern screen shows your notes and lights the step playing. Does it keep up?
 - Lid closed, the Macros strip sits above the hint line; the Macros button hides it and the window gets shorter, and it stays hidden at the next start. Lid open, Macros ▾ opens it under the tab row. A macro the sound does not use reads "Free", drawn faint. Is "Free" on the names' line?
 - Open and close the lid: its button stays in one place. Does the eye find it again at once?
 - GLIDE is the glide of the layer in view: open layer B's tab and GLIDE is layer B's at once. Is that what you expect?

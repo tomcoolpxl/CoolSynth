@@ -381,15 +381,20 @@ namespace coolsynth::panel
                 showLive(live, secondsNow);
             }
             else if (secondsNow - lastFrameAt >= PlayStrip::restAfterSeconds)
+            {
                 play->rest(secondsNow); // no record (the host stopped calling): the meter falls, the glass goes flat
+                cards->restLive(secondsNow); // a compressor's dot falls (0.10.2)
+                arps->restLive();            // the pattern screen as set, on C E G, no step (0.10.2)
+            }
         }
         // 5. The fades of controls that asked for one: none in this package.
     }
 
     void Board::showLive(const coolsynth::synth::v3::LiveFrame& frame, double secondsNow)
     {
-        cards->showLive(frame);
+        cards->showLive(frame, secondsNow);
         play->showLive(frame, secondsNow);
+        arps->showLive(frame); // the pattern screen follows the arp (0.10.2, D504)
     }
 
     void Board::catchUp()

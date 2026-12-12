@@ -5,11 +5,13 @@
 // Group "Interface".
 // The processor and the editor live on the heap (MSVC Debug frames).
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <memory>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -26,6 +28,7 @@
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"
+#include "synth/v3/LiveTap.h"
 #include "presets/FactoryPresets.h"
 #include "ui/controls/Knob.h"
 
@@ -624,7 +627,7 @@ private:
         expectEquals(static_cast<int>(shown.pattern().steps.size()), 16, "Up over C E G: 16 steps, one page");
         expectEquals(shown.pages(), 1);
         expect(shown.pattern().example && shown.says().contains("shown on C E G"), "no notes known: C E G, said");
-        expect(shown.says().contains("not following the step playing"), "0.10.1 follows no step (D504)");
+        expect(shown.says().contains("no notes held") && shown.position() < 0, "nothing held: no step playing (0.10.2)");
         expect(valueOfName(board, "arp.screen").contains("Up, 1 octave: 16 steps"), valueOfName(board, "arp.screen"));
         // Random: every step a range
         setPlain(synth, ids::arpPattern, 8.0f);
@@ -897,3 +900,135 @@ private:
 };
 
 static PanelChordLaneTests panelChordLaneTests;
+
+/* 0.10.2 (D504): the pattern screen follows the arp through the processor. A chord held on Supersaw with the sound's
+   arp on (Up over 2 octaves): after every frame the screen draws the notes the engine's record holds, in press order,
+   and lights the step whose notes hold the newest voice's key (the scope's note in the same record); the keys let go,
+   C E G again with no step. The processor and editor on the heap (MSVC Debug frames). */
+class PanelArpFollowTests final : public juce::UnitTest
+{
+public:
+    PanelArpFollowTests() : juce::UnitTest("Panel (0.10.2): the pattern screen follows the arp", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("A chord held, the sound's arp on: the screen's notes the record's, the step lit holds the note the engine just started");
+        namespace ids = coolsynth::parameters::ids;
+        coolsynth::midi::ControllerSetup::instance().useForTesting({});
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == "Supersaw")
+                synth->setCurrentProgram(i);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        if (synth->getViewState().lidOpen)
+            (void) panel->clickForMcp("lid");
+        auto& state = synth->getValueTreeState();
+        const auto setPlain = [&state](const char* layerAId, float plain)
+        {
+            if (auto* p = state.getParameter(ids::arpOfLayer(ids::soundArp, layerAId)))
+                p->setValueNotifyingHost(p->convertTo0to1(plain));
+        };
+        setPlain(ids::arpEnabled, 1.0f);
+        setPlain(ids::arpPattern, 0.0f); // Up
+        setPlain(ids::arpOctaveRange, 2.0f);
+        setPlain(ids::arpRhythm, 0.0f);
+        setPlain(ids::arpRateDivision, 3.0f); // 1/16
+        panel->frameNow();
+        auto& board = panel->board();
+        auto& box = board.arpBox();
+        auto& screen = box.patternScreen();
+        synth->prepareToPlay(48000.0, 256);
+        juce::AudioBuffer<float> buffer(2, 256);
+        board.setShowingForTesting(true);
+        double now = 300.0;
+        const auto frame = [&](const std::vector<int>& on, const std::vector<int>& off)
+        {
+            for (int b = 0; b < 3; ++b)
+            {
+                juce::MidiBuffer midi;
+                if (b == 0)
+                {
+                    for (const int note : on)
+                        midi.addEvent(juce::MidiMessage::noteOn(1, note, static_cast<juce::uint8>(100)), 0);
+                    for (const int note : off)
+                        midi.addEvent(juce::MidiMessage::noteOff(1, note), 0);
+                }
+                buffer.clear();
+                synth->processBlock(buffer, midi);
+            }
+            board.frame(now += 1.0 / 60.0);
+        };
+        for (int i = 0; i < 5; ++i)
+            frame({}, {});
+        expect(screen.pattern().example && screen.position() < 0, "nothing held: C E G, no step: " + screen.says());
+        const std::vector<int> chord { 64, 60, 67 }; // pressed E, C, G
+        frame(chord, {});
+        // The scope's note is the newest voice's once two cycles of it are written (SoundUnit::finishLive), a frame or so
+        // after the step starts: each step is judged on its last frame, the lit step's notes against the newest voice's
+        // key then.
+        int checked = 0, lit = 0, notesSame = 0, frames = 0, lastSteps = -1, scopeNote = -1;
+        std::vector<int> litNotes;
+        juce::String firstWrong, litWords;
+        const auto judge = [&]
+        {
+            if (lastSteps <= 0 || scopeNote < 0)
+                return;
+            ++checked;
+            const bool holds = std::find(litNotes.begin(), litNotes.end(), scopeNote) != litNotes.end();
+            lit += holds ? 1 : 0;
+            if (! holds && firstWrong.isEmpty())
+                firstWrong = "steps " + juce::String(lastSteps) + ", the newest voice's key " + juce::String(scopeNote) + ": " + litWords;
+        };
+        for (int i = 0; i < 200; ++i)
+        {
+            frame({}, {});
+            const auto& record = board.liveForTesting();
+            const auto& arp = record.arps[static_cast<std::size_t>(box.followedLayer())];
+            if (arp.on == 0 || arp.noteCount == 0)
+                continue;
+            ++frames;
+            std::vector<int> held;
+            for (int k = 0; k < arp.noteCount; ++k)
+                held.push_back(arp.notes[static_cast<std::size_t>(k)]);
+            notesSame += screen.notesHeld() == held ? 1 : 0;
+            if (arp.steps != lastSteps)
+            {
+                judge(); // the step before, on its last frame
+                const int slot = screen.position();
+                litNotes = slot >= 0 && slot < static_cast<int>(screen.pattern().steps.size()) ? screen.pattern().steps[static_cast<std::size_t>(slot)].notes : std::vector<int> {};
+                litWords = screen.says();
+                lastSteps = arp.steps;
+            }
+            scopeNote = record.scope.who != 0 ? static_cast<int>(record.scope.note) : -1;
+        }
+        logMessage("over " + juce::String(frames) + " frames with the record's notes: the screen's notes the record's in " + juce::String(notesSame) + "; " + juce::String(checked)
+                   + " steps started, the step lit holding the newest voice's key in " + juce::String(lit) + "; now: " + screen.says());
+        expect(frames > 150, "the arp's record arrives");
+        expectEquals(notesSame, frames, "the screen's notes the record's");
+        expect(screen.notesHeld() == chord, "in press order: E C G");
+        expectEquals(box.followedLayer(), 0, "the sound's arp: layer A's record, the layer in view");
+        expect(checked >= 12, "a dozen steps or more checked: " + juce::String(checked));
+        expectEquals(lit, checked, "the step lit holds the note the engine played: " + firstWrong);
+        expect(screen.says().contains("notes held") && screen.says().contains("playing"), screen.says());
+        const auto read = panel->describeForMcp();
+        expect(read.contains("notes held") && read.contains("playing"), "read_screen: the notes held and the step playing");
+
+        beginTest("The keys let go: C E G again, no step");
+        frame({}, chord);
+        for (int i = 0; i < 5; ++i)
+            frame({}, {});
+        expect(screen.pattern().example && screen.position() < 0, "after the keys: " + screen.says());
+        board.setShowingForTesting(false);
+        synth->releaseResources();
+        while (synth->undo())
+            ;
+        editor.reset();
+    }
+};
+
+static PanelArpFollowTests panelArpFollowTests;

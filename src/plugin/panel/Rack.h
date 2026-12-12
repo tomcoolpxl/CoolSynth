@@ -36,7 +36,7 @@ namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
     Every component is made once and kept: a card shows another type, a slot or another layer by being told so, and
     rows of the knob's box are hidden, never deleted, so nothing is deleted inside its own click. Message thread.
 */
-namespace coolsynth::synth::v3 { struct LiveFrame; }
+namespace coolsynth::synth::v3 { struct LiveFrame; struct LiveMeters; }
 
 namespace coolsynth::panel
 {
@@ -133,6 +133,8 @@ namespace coolsynth::panel
         void place(float top, float height, bool compact, bool folded);
         /** The live pass (WP08): its cards' knobs' live dots. */
         void showLive(const coolsynth::synth::v3::LiveFrame&);
+        /** No record for a while: its compressors' dots fall (0.10.2). */
+        void restLive();
         [[nodiscard]] juce::String says() const;
         /** The card a controller's knobs are on in this row, with the knob each main knob has (D406): "A.G1 1 2 3 4", or
             empty. For tests and read_screen. */
@@ -172,6 +174,8 @@ namespace coolsynth::panel
         void show(RackRow::Card* from);
         /** The live pass (WP08): its knobs' live dots, as the card's. */
         void showLive(const coolsynth::synth::v3::LiveFrame&);
+        /** A compressor's dot and its words (0.10.2, WP32), as the card's. */
+        void showCompressor(const coolsynth::synth::v3::LiveMeters&);
         [[nodiscard]] RackRow::Card* source() const noexcept { return from; }
         [[nodiscard]] std::vector<coolsynth::controls::Knob*> knobs() const;
         /** Each of its knobs' controller number, 1 to 8, or 0 (WP11 bundle 4), as drawn. */
@@ -331,8 +335,17 @@ namespace coolsynth::panel
         static void paintLaneLabel(juce::Graphics&, const kit::Skin&, const juce::String& text, juce::Rectangle<float> box, juce::Colour tab, juce::Colour words);
         static void paintDashedTile(juce::Graphics&, juce::Rectangle<float> area, juce::Colour colour);
         [[nodiscard]] static juce::Font tileFont();
-        /** The live pass (WP08): the newest record; the marks, the live dots and the little screens move. */
-        void showLive(const coolsynth::synth::v3::LiveFrame&);
+        /** The live pass (WP08): the newest record; the marks, the live dots and the little screens move. `secondsNow`
+            the board's clock, for what falls with time (the compressor's dot, 0.10.2). */
+        void showLive(const coolsynth::synth::v3::LiveFrame&, double secondsNow = 0.0);
+        /** No record for a while (the host stopped calling): what falls falls as silence would draw it (the compressor's
+            dot). */
+        void restLive(double secondsNow);
+        /** The board's clock at the last live pass. */
+        [[nodiscard]] double liveSeconds() const noexcept { return liveNow; }
+        /** Where a compressor card's dot is now on its little screen and what its input and reduction are (0.10.2, WP32);
+            for tests. */
+        [[nodiscard]] juce::String compressorSaysOf(int row, int place);
         [[nodiscard]] Unfolded& unfolded() { return *floating; }
         /** The card whose More settings are open, as a screen reader names it ("A · P2 Ladder"); empty with none. */
         [[nodiscard]] juce::String unfoldedTitle() const;
@@ -504,6 +517,8 @@ namespace coolsynth::panel
         /** Where a card's little screen shows its mark now (the Amp card's envelope, WP10), in the card's own pixels;
             none when it shows none. For tests. */
         [[nodiscard]] std::optional<juce::Point<float>> screenMarkOf(int row, int place);
+        /** A card's little screen's place in the card's pixels; empty with none. For tests. */
+        [[nodiscard]] juce::Rectangle<int> screenAreaOf(int row, int place);
         /** A filter row's card's thin curve in use while a note sounds (0.9.7, WP24 1A), in the screen's 96 by 70 box;
             none at rest. For tests. */
         [[nodiscard]] std::optional<juce::Path> screenLiveCurveOf(int row, int place);
@@ -622,6 +637,7 @@ namespace coolsynth::panel
         std::vector<coolsynth::ui::RoutingRow> heldRings;     // its rings' rows at the press, their order kept
         juce::RangedAudioParameter* heldAmount = nullptr;     // the amount whose gesture the ring's drag opened (WP15)
         int top = 324, bottom = 979;
+        double liveNow = 0.0;   // the board's clock at the last live pass
         bool shownNow = false;
         bool layingOut = false; // in layOut: a change of the chips' lines waits for the board's layout to end
 

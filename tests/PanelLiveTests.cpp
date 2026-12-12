@@ -6,6 +6,7 @@
 #include <cmath>
 #include <functional>
 #include <map>
+#include <optional>
 #include <memory>
 #include <typeinfo>
 #include <vector>
@@ -15,6 +16,7 @@
 #include "interface/InterfaceModel.h"
 #include "interface/ModRoutings.h"
 #include "interface/ViewState.h"
+#include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/PanelEditor.h"
@@ -24,7 +26,9 @@
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"
+#include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Rack.h"
+#include "plugin/panel/Screens.h"
 #include "plugin/panel/Sources.h"
 #include "presets/FactoryPresets.h"
 #include "presets/PatchState.h"
@@ -3032,3 +3036,329 @@ public:
 };
 
 static PanelFaderMeterTests panelFaderMeterTests;
+
+/* 0.10.2 (WP32 bundle 5): the compressor's dot on its card's little screen. The dot is at (the input peak, the curve's
+   output there), riding the curve drawn (held within a pixel of it across the input's range); none at rest; it falls as
+   the chips' bars fall; Mix moves it with the curve; a master slot's dot reads the master's meter; the hint line's and
+   read_screen's words. Fed with made-up records of known levels, as the other live tests are. */
+class PanelCompressorDotTests final : public juce::UnitTest
+{
+public:
+    PanelCompressorDotTests() : juce::UnitTest("Panel: the compressor's dot", "Interface") {}
+
+    void runTest() override
+    {
+        namespace screens = coolsynth::panel::screens;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("On the curve within a pixel from -46 to 0 dB in; none at rest; over 0 dBFS at the curve's end");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Supersaw"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& board = panel->board();
+        auto& rack = board.rack();
+        auto& model = synth->getInterfaceModel();
+        auto& state = synth->getValueTreeState();
+        if (! synth->getViewState().lidOpen)
+            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+        const auto put = [&](int slot, const juce::String& type) -> juce::String
+        {
+            const auto slots = model.slotsOf(3, 0);
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slots[static_cast<std::size_t>(slot)].typeId));
+            expect(choice != nullptr && choice->choices.contains(type), type);
+            if (choice == nullptr)
+                return {};
+            model.setSlotType(0, 3, slot, choice->choices.indexOf(type));
+            return slots[static_cast<std::size_t>(slot)].typeId.upToLastOccurrenceOf(".", false, false);
+        };
+        const auto setUnits = [&state](const juce::String& id, float units)
+        {
+            if (auto* p = state.getParameter(id))
+                p->setValueNotifyingHost(p->convertTo0to1(units));
+        };
+        const auto i1 = put(0, "Compressor");
+        setUnits(i1 + ".p1", 0.4f); // Amount 40 %
+        setUnits(i1 + ".p2", 1.0f); // Mix 100 %
+        panel->frameNow();
+        panel->frameNow();
+        const auto placeOf = [&rack](const juce::String& code)
+        {
+            for (int p = 0; p < 12; ++p)
+                if (rack.viewOf(2, p).code == code)
+                    return p;
+            return -1;
+        };
+        const int place = placeOf("I1");
+        expect(place >= 0, "I1's card on the effects row");
+        if (place < 0)
+            return;
+        double seconds = 5000.0;
+        const auto feed = [&](float inDb, bool master = false)
+        {
+            sv3::LiveFrame f {};
+            f.layers[0].voices = 1;
+            const float gain = inDb <= -99.0f ? 0.0f : juce::Decibels::decibelsToGain(inDb);
+            if (master)
+                f.meters.masterCompressorIn[0] = gain;
+            else
+                f.meters.compressorIn[0][0] = gain;
+            board.showLive(sv3::LiveFrame {}, seconds += 10.0); // the last level fallen away
+            board.showLive(f, seconds += 0.05);
+        };
+        const auto yAt = [](const juce::Path& p, float x) -> std::optional<float>
+        {
+            for (juce::PathFlatteningIterator i(p, {}, 0.005f); i.next();)
+                if (std::abs(i.x2 - i.x1) > 1.0e-6f && x >= std::min(i.x1, i.x2) && x <= std::max(i.x1, i.x2))
+                    return i.y1 + (i.y2 - i.y1) * (x - i.x1) / (i.x2 - i.x1);
+            return std::nullopt;
+        };
+        feed(-100.0f);
+        expect(! rack.screenMarkOf(2, place).has_value(), "at rest: no dot");
+        expect(rack.compressorSaysOf(2, place).contains("its screen: the curve, no input (no dot)"), rack.compressorSaysOf(2, place));
+        const auto glass = rack.screenAreaOf(2, place).toFloat();
+        expect(glass.getWidth() > 60.0f && glass.getHeight() > 60.0f, "the card's screen in view: " + glass.toString());
+        const auto curve = rack.screenOf(2, place).line; // in the screen's 96 by 70 box
+        const float sx = glass.getWidth() / screens::boxWidth, sy = glass.getHeight() / screens::boxHeight;
+        float worst = 0.0f, worstX = 0.0f;
+        int dots = 0;
+        for (float in = -46.0f; in <= 0.01f; in += 1.0f)
+        {
+            feed(in);
+            const auto m = rack.screenMarkOf(2, place);
+            expect(m.has_value(), "a dot at " + juce::String(in) + " dB in");
+            if (! m.has_value())
+                continue;
+            ++dots;
+            const float bx = (m->x - glass.getX()) / sx, by = (m->y - glass.getY()) / sy;
+            worstX = std::max(worstX, std::abs(bx - screens::compressorX(in)) * sx);
+            const auto drawn = yAt(curve, bx);
+            expect(drawn.has_value(), "the curve under the dot at " + juce::String(in) + " dB");
+            if (drawn.has_value())
+                worst = std::max(worst, std::abs(by - *drawn) * sy);
+        }
+        logMessage("the dot against the curve drawn, " + juce::String(dots) + " inputs from -46 to 0 dB: worst " + juce::String(worst, 3) + " px up or down, "
+                   + juce::String(worstX, 3) + " px across from its input (card pixels)");
+        expect(worst <= 1.0f, "the dot's height the curve's at its input, within a pixel: " + juce::String(worst, 3));
+        expect(worstX <= 0.5f, "the dot across at its input: " + juce::String(worstX, 3));
+        feed(3.0f);
+        const auto over = rack.screenMarkOf(2, place);
+        feed(0.0f);
+        const auto top = rack.screenMarkOf(2, place);
+        expect(over.has_value() && top.has_value() && over->getDistanceFrom(*top) < 0.01f, "over 0 dBFS: at the curve's right end");
+
+        beginTest("WP32's words: -4 dB in at Amount 40 % is turned down 3.7 dB (threshold -9.6 dB, ratio 3:1); read_screen's input and reduction");
+        feed(-4.0f);
+        const auto says = rack.compressorSaysOf(2, place);
+        logMessage(says);
+        expect(says.contains("hint: Compressor: input peak -4 dB, turned down 3.7 dB (Amount 40 %: threshold -9.6 dB, ratio 3:1)."), says);
+        expect(says.contains("its screen: input peak -4.0 dB, turned down 3.7 dB"), says);
+        const auto read = panel->describeForMcp();
+        expect(read.contains("input peak -4.0 dB, turned down 3.7 dB"), "read_screen gives the input and the reduction");
+        feed(-22.0f);
+        expect(rack.compressorSaysOf(2, place).contains("hint: Compressor: input peak -22 dB, turned down 0.0 dB"), rack.compressorSaysOf(2, place));
+        feed(-100.0f);
+        expect(! rack.compressorSaysOf(2, place).contains("hint: Compressor:"), "no dot: the card's own hint again");
+
+        beginTest("It falls as the bars fall (20 dB in 1.7 s); Mix 50 % moves it up with the curve; a master slot's reads the master's meter");
+        {
+            feed(-10.0f);
+            const auto at0 = rack.screenMarkOf(2, place);
+            sv3::LiveFrame silent {};
+            board.showLive(silent, seconds += 0.85);
+            const auto at1 = rack.screenMarkOf(2, place);
+            expect(at0.has_value() && at1.has_value(), "still a dot 0.85 s on");
+            if (at0.has_value() && at1.has_value())
+            {
+                const float fellDb = (at0->x - at1->x) / sx / 92.0f * 48.0f;
+                expectWithinAbsoluteError(fellDb, 10.0f, 1.0f, "fallen about 10 dB in 0.85 s");
+            }
+            board.showLive(silent, seconds += 5.0);
+            expect(! rack.screenMarkOf(2, place).has_value(), "fallen away");
+        }
+        {
+            feed(-4.0f);
+            const auto full = rack.screenMarkOf(2, place);
+            setUnits(i1 + ".p2", 0.5f);
+            panel->frameNow();
+            feed(-4.0f);
+            const auto half = rack.screenMarkOf(2, place);
+            expect(full.has_value() && half.has_value() && half->y < full->y - 1.0f, "Mix 50 %: less turned down, the dot higher");
+            setUnits(i1 + ".p2", 1.0f);
+            panel->frameNow();
+        }
+        {
+            // the master's F1 a Compressor: its dot from masterCompressorIn, not from the layer's
+            const auto slots = model.slotsOf(3, 0);
+            if (slots.size() > 6)
+            {
+                auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slots[6].typeId));
+                if (choice != nullptr && choice->choices.contains("Compressor"))
+                {
+                    model.setSlotType(0, 3, 6, choice->choices.indexOf("Compressor"));
+                    setUnits(slots[6].typeId.upToLastOccurrenceOf(".", false, false) + ".p1", 0.4f);
+                    panel->frameNow();
+                    panel->frameNow();
+                }
+            }
+            const int f1 = placeOf("F1");
+            if (f1 >= 0 && rack.viewOf(2, f1).typeName == "Compressor")
+            {
+                feed(-10.0f, true);
+                expect(rack.screenMarkOf(2, f1).has_value(), "the master's compressor: a dot from the master's meter");
+                expect(! rack.screenMarkOf(2, place).has_value(), "layer A's I1: none, its own meter silent");
+                feed(-10.0f, false);
+                expect(! rack.screenMarkOf(2, f1).has_value(), "the master's: none from layer A's meter");
+            }
+            else
+                logMessage("the master's F1 not on layer A's effects row in this layout: its dot not checked here");
+        }
+        while (synth->undo())
+            ;
+        editor.reset();
+    }
+};
+
+static PanelCompressorDotTests panelCompressorDotTests;
+
+/* 0.10.2: the frame time with every live part moving (WP32's budget, 3 ms a frame): a four-note chord on Supersaw
+   through the processor, the chips' bars, the scope, the four faders' meters; lid open with a Compressor in layer A's
+   I1, its dot in view; then lid closed with the sound's arp on, the pattern screen following it. Each frame as
+   "Panel: the live parts" measures it: three blocks of sound, the frame's work, then a paint of what asked, the software
+   renderer at 175 %, clipped as the window's peer clips it; the medians after the first ten frames, and what asked. */
+class PanelLiveFrameTimeTests final : public juce::UnitTest
+{
+public:
+    PanelLiveFrameTimeTests() : juce::UnitTest("Panel (0.10.2): the frame time with everything live", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("Lid open, the compressor's dot in view; lid closed, the arp's screen following: the frame's work and its paint");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Supersaw"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& board = panel->board();
+        auto& model = synth->getInterfaceModel();
+        auto& state = synth->getValueTreeState();
+        auto& repaints = board.repaints();
+        if (! synth->getViewState().lidOpen)
+            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+        {
+            const auto slots = model.slotsOf(3, 0);
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slots[0].typeId));
+            if (choice != nullptr)
+                model.setSlotType(0, 3, 0, choice->choices.indexOf("Compressor"));
+            if (auto* p = state.getParameter(slots[0].typeId.upToLastOccurrenceOf(".", false, false) + ".p1"))
+                p->setValueNotifyingHost(p->convertTo0to1(0.4f));
+        }
+        panel->frameNow();
+        synth->prepareToPlay(48000.0, 256);
+        juce::AudioBuffer<float> buffer(2, 256);
+        board.setShowingForTesting(true);
+        double now = 200.0;
+        const auto paintArea = [&board](const juce::RectangleList<int>& area)
+        {
+            juce::Image image(juce::Image::ARGB, juce::roundToInt(1280.0f * 1.75f), juce::roundToInt(static_cast<float>(board.getHeight()) * 1.75f), true, juce::SoftwareImageType());
+            juce::Graphics g(image);
+            juce::RectangleList<int> pixels;
+            for (const auto& r : area)
+                pixels.add((r.toFloat() * 1.75f).getSmallestIntegerContainer());
+            g.reduceClipRegion(pixels);
+            g.addTransform(juce::AffineTransform::scale(1.75f));
+            const double p0 = juce::Time::getMillisecondCounterHiRes();
+            board.paintEntireComponent(g, false);
+            return juce::Time::getMillisecondCounterHiRes() - p0;
+        };
+        const auto median = [](std::vector<double> v) { std::sort(v.begin(), v.end()); return v.empty() ? 0.0 : v[v.size() / 2]; };
+        std::map<juce::String, int> askedKinds;
+        const auto run = [&](int frames) -> std::pair<double, double>
+        {
+            std::vector<double> work, paint, whole;
+            askedKinds.clear();
+            for (int i = 0; i < frames; ++i)
+            {
+                for (int b = 0; b < 3; ++b)
+                {
+                    juce::MidiBuffer midi;
+                    if (i == 0 && b == 0)
+                        for (const int note : { 48, 52, 55, 60 })
+                            midi.addEvent(juce::MidiMessage::noteOn(1, note, static_cast<juce::uint8>(100)), 0);
+                    buffer.clear();
+                    synth->processBlock(buffer, midi);
+                }
+                repaints.forget();
+                now += 1.0 / 60.0;
+                const double t0 = juce::Time::getMillisecondCounterHiRes();
+                board.frame(now);
+                const double t1 = juce::Time::getMillisecondCounterHiRes();
+                juce::RectangleList<int> dirty;
+                for (std::size_t k = 0; k < repaints.since().size(); ++k)
+                    if (auto* c = repaints.since()[k]; c != nullptr)
+                        dirty.add(board.getLocalArea(c, repaints.areasSince()[k]));
+                const double ms = dirty.isEmpty() ? 0.0 : paintArea(dirty);
+                if (i >= 10)
+                {
+                    work.push_back(t1 - t0);
+                    paint.push_back(ms);
+                    whole.push_back(t1 - t0 + ms);
+                    for (auto* c : repaints.since())
+                        if (c != nullptr)
+                            ++askedKinds[juce::String(typeid(*c).name()).fromLastOccurrenceOf("::", false, false).fromLastOccurrenceOf(" ", false, false)];
+                }
+            }
+            juce::String who;
+            for (const auto& [k, n] : askedKinds)
+                who << k << " " << juce::String(static_cast<double>(n) / static_cast<double>(std::max(1, frames - 10)), 1) << "; ";
+            logMessage("  asked a frame (on average): " + who + "the frame's work and paint together, median " + juce::String(median(whole), 2) + " ms");
+            return { median(work), median(paint) };
+        };
+        const auto report = [&](const juce::String& what, std::pair<double, double> r)
+        {
+            logMessage(what + " (ms, median of the frames after the first ten, software renderer at 175 %): the frame's work " + juce::String(r.first, 3)
+                       + ", painting what moved " + juce::String(r.second, 2) + " (WP32's target: under 3 a frame)");
+            return r;
+        };
+        const auto open = report("lid open: a chord on Supersaw, the bars, the scope, the meters, the compressor's dot in view", run(90));
+        int place = -1;
+        for (int p = 0; p < 12 && place < 0; ++p)
+            if (board.rack().viewOf(2, p).code == "I1")
+                place = p;
+        expect(place >= 0 && board.rack().screenMarkOf(2, place).has_value(), "the compressor's dot showing while the chord plays");
+        expect(open.second < 7.5, "lid open, everything live, painting: " + juce::String(open.second, 2));
+        // release the chord, close the lid, the sound's arp on
+        {
+            juce::MidiBuffer midi;
+            for (const int note : { 48, 52, 55, 60 })
+                midi.addEvent(juce::MidiMessage::noteOff(1, note), 0);
+            buffer.clear();
+            synth->processBlock(buffer, midi);
+        }
+        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        namespace ids = coolsynth::parameters::ids;
+        if (auto* p = state.getParameter(ids::arpOfLayer(ids::soundArp, ids::arpEnabled)))
+            p->setValueNotifyingHost(1.0f);
+        if (auto* p = state.getParameter(ids::arpOfLayer(ids::soundArp, ids::arpOctaveRange)))
+            p->setValueNotifyingHost(p->convertTo0to1(2.0f));
+        panel->frameNow();
+        const auto closed = report("lid closed: the chord through the sound's arp, the bars, the scope, the meters, the pattern screen following", run(90));
+        auto& screen = board.arpBox().patternScreen();
+        expect(! screen.pattern().example && screen.position() >= 0, "the pattern screen following: " + screen.says());
+        expect(closed.second < 7.5, "lid closed, everything live, painting: " + juce::String(closed.second, 2));
+        board.setShowingForTesting(false);
+        synth->releaseResources();
+        while (synth->undo())
+            ;
+        editor.reset();
+    }
+};
+
+static PanelLiveFrameTimeTests panelLiveFrameTimeTests;
