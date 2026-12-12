@@ -11365,3 +11365,9 @@ them and dictated.
 - The user, on the builds left: "can't you bundle some of these things?" So the rest of 0.10.2 went into one build and one test run, and the same holds for 0.10.3 from its start.
 - The lead's call on the waiting time: the whole-bank sound runs for 785b3f2 are GitHub run 48981343960, and the 0.10.3 pins builder starts on this machine during them. The pins change nothing in the engine and the tag goes on 785b3f2 itself, so the run stays valid. Not taken: waiting 45 minutes with nothing building.
 - Not checked, with the plan: nothing was seen in the running app or a host (the lead through the MCP server when the app runs, else the user's eyes with the try-checklist's new lines); the scope with wide unison or fast vibrato and the Euclidean screen under a host's transport (parked in TODO 66); the 303 and the 808 against this engine (their next builds).
+
+## D513. 0.10.2 is released (2026-12-12)
+
+- The whole-bank sound runs for 785b3f2 are green: GitHub run 48981343960, 17 jobs in about 46 minutes (click, levelling, determinism, timing, engine, app). Tagged `v0.10.2` on that commit.
+- The Release run 48985880951 is green; https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.10.2 is published and marked latest, with its five Windows files. The Mac stays at 0.9.2.
+- The 0.10.3 pins builder was started during the sound runs (D512) and is still working.
