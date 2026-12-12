@@ -2975,3 +2975,68 @@ public:
 };
 
 static McpMatrixGridTests mcpMatrixGridTests;
+
+/* 0.10.2 (WP32 bundle 2): read_screen on a chain chip adds its bar's level, peak and state; the chip pictured and clicked
+   by name as every part is. The record made up, as the panel's live tests feed it. */
+class McpLevelBarTests final : public juce::UnitTest
+{
+public:
+    McpLevelBarTests() : juce::UnitTest("MCP server (0.10.2): the chips' level bars", "Tools") {}
+
+    void runTest() override
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("read_screen on chain.A.G1 and its neighbours: level, peak and state (rest, lit, hard, silent); each pictured and clicked by name");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == "Supersaw")
+                synth->setCurrentProgram(i);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        juce::Component* shown = editor.get();
+        coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
+        auto call = [&](const juce::String& arguments) { return server.handleMessage(request(31, "tools/call", json(arguments))); };
+        auto readScreen = [&] { return firstText(call(R"({"name":"read_screen","arguments":{}})")); };
+        const auto lineOf = [](const juce::String& screen, const juce::String& start)
+        { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
+        panel->frameNow();
+        const auto& chips = panel->board().playStrip().chainShown().chips;
+        expect(! chips.empty(), "Supersaw has a chain");
+        if (chips.empty())
+            return;
+        // nothing playing: every chip at rest
+        expect(lineOf(readScreen(), "  chain.A.G1: ").contains("bar rest"), lineOf(readScreen(), "  chain.A.G1: "));
+        // layer A playing: G1 at -10 dB a voice, the Amp at -4 dBFS (hot), the rest of A quiet (silent after half a second)
+        sv3::LiveFrame f {};
+        f.layers[0].voices = 1;
+        f.meters.layerStage[0][0] = 2.0f * juce::Decibels::decibelsToGain(-10.0f);
+        f.meters.layerStage[0][6] = juce::Decibels::decibelsToGain(-4.0f);
+        double now = 300.0;
+        for (int i = 0; i < 4; ++i)
+            panel->board().showLive(f, now += 0.2);
+        const auto screen = readScreen();
+        expect(lineOf(screen, "  chain.A.G1: ").contains("bar lit: level -10.0 dB a voice, peak -10.0 dB"), lineOf(screen, "  chain.A.G1: "));
+        expect(lineOf(screen, "  chain.A.amp: ").contains("bar hard: level -4.0 dB, peak -4.0 dB"), lineOf(screen, "  chain.A.amp: "));
+        for (const auto& c : chips)
+            if (c.row == 0 && c.block.code.isNotEmpty() && c.block.code != "G1")
+            {
+                const auto name = "  chain.A." + c.block.code + ": ";
+                expect(lineOf(screen, name).contains("bar silent"), lineOf(screen, name));
+            }
+        const auto shot = call(R"({"name":"screenshot","arguments":{"area":"chain.A.G1","zoom":2}})");
+        expect(shot["result"]["content"][0]["type"].toString() == "image", "chain.A.G1 pictured: " + shot["result"]["content"][0]["text"].toString());
+        expect(firstText(call(R"({"name":"click","arguments":{"name":"chain.A.G1"}})")).startsWith("Clicked chain.A.G1"), "clicked by name");
+        panel->frameNow();
+        expect(lineOf(readScreen(), "  chain.A.G1: ").contains("chosen") && lineOf(readScreen(), "  chain.A.G1: ").contains("bar lit"),
+               lineOf(readScreen(), "  chain.A.G1: "));
+        (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
+        panel->board().showLive(sv3::LiveFrame {}, now += 10.0);
+        expect(lineOf(readScreen(), "  chain.A.G1: ").contains("bar rest"), "at rest again");
+    }
+};
+
+static McpLevelBarTests mcpLevelBarTests;

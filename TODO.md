@@ -1434,6 +1434,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - Found while building 0.10.2, not built:
       - preset_loudness.csv at the top of the repo is still 0.9.4's whole-bank reading; its rows for Rolling
         Tines and Tremolo Garden no longer match their master. A whole levelling run writes it afresh.
+      - A "Top strip (0.10.0)" group run first (COOLSYNTH_TEST_ONLY="Top strip") crashes: its runTest calls
+        expect() before its first beginTest, and JUCE's runner has no result yet to add that pass to. After another
+        group ("strip", with Wheels first) it passes. Move each such expect after the first beginTest.
 
 ## Standing notes
 

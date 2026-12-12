@@ -1230,6 +1230,9 @@ public:
             // 0.10.1: TODO 66's loose ends, in their own block (looseEndStates)
             looseEndStates(*synth, *panel, shoot);
             drawnSound();
+            // 0.10.2, WP32 bundle 2: the chips' level bars and the hint line, in their own block (barStates)
+            barStates(*synth, *panel, shoot, t == 1);
+            drawnSound();
             model.openHomeFor(0);
             // WP10 chunk 7: the Arp and Chord box's states, in their own block (arpStates)
             arpStates(*synth, *panel, shoot);
@@ -2572,6 +2575,142 @@ public:
             (void) panel.clickForMcp("box.close");
             panel.frameNow();
         }
+    }
+
+    /** 0.10.2 (WP32 bundle 2): the chips' level bars in their states (lit, hard with its notch, a peak held, silent, at
+        rest), the crowded chain's short chips, and the hint line pointing at a hard chip; each the whole board, and the
+        chain twice its size beside it (panel-bars-*-chain.png) to set beside WP32's pictures. */
+    void barStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot, bool ice)
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        auto& model = synth.getInterfaceModel();
+        auto& state = synth.getValueTreeState();
+        auto& board = panel.board();
+        const auto put = [&](int layer, int section, int slot, const juce::String& type)
+        {
+            const auto slots = model.slotsOf(section, layer);
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slots[static_cast<std::size_t>(slot)].typeId));
+            expect(choice != nullptr);
+            if (choice == nullptr)
+                return;
+            const int index = type.isEmpty() ? 0 : choice->choices.indexOf(type);
+            expect(index >= 0, "the type " + type);
+            model.setSlotType(layer, section, slot, std::max(0, index));
+        };
+        const auto layer = [&](int which, const juce::StringArray& sources, const juce::StringArray& shapers, const juce::StringArray& inserts)
+        {
+            for (int i = 0; i < 3; ++i)
+            {
+                put(which, 0, i, sources[i]);
+                put(which, 1, i, shapers[i]);
+            }
+            for (int i = 0; i < 6; ++i)
+                put(which, 3, i, inserts[i]);
+        };
+        const auto master = [&](const juce::StringArray& effects)
+        {
+            for (int i = 0; i < 6; ++i)
+                put(0, 3, 6 + i, effects[i]);
+        };
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        const auto shootBoth = [&](const juce::String& nameText)
+        {
+            shoot(nameText);
+            // the chain's plate twice its size, beside the whole board's picture
+            auto image = board.createComponentSnapshot({ 0, 48, 844, 120 }, true, 2.0f);
+            const auto file = folder.getChildFile("panel-" + nameText + "-chain" + (ice ? "-ice" : "") + ".png");
+            file.deleteFile();
+            juce::FileOutputStream out(file);
+            juce::PNGImageFormat().writeImageToStream(image, out);
+        };
+        // levels in dB, each stage's peak first, then its level 0.3 s on (a peak held above the bar); a voice stage's 0 dB
+        // is 2.0, a bus stage's 1.0 (WP32's reference levels)
+        static double now = 500.0; // on from the first look's pictures: the bars' clock never runs back
+        struct Level
+        {
+            int layer, stage;
+            float db, peak;
+        };
+        const auto play = [&](const std::vector<Level>& stages, const std::array<float, 6>& masterDb, const std::array<float, 6>& masterPeak, std::array<int, 2> voices)
+        {
+            const auto record = [&](bool peaks)
+            {
+                sv3::LiveFrame f {};
+                f.layers[0].voices = voices[0];
+                f.layers[1].voices = voices[1];
+                for (const auto& s : stages)
+                {
+                    const float db = peaks ? s.peak : s.db;
+                    const float full = s.stage < 6 ? coolsynth::panel::levels::voiceFullScale : coolsynth::panel::levels::busFullScale;
+                    f.meters.layerStage[static_cast<std::size_t>(s.layer)][static_cast<std::size_t>(s.stage)] = db <= -99.0f ? 0.0f : full * juce::Decibels::decibelsToGain(db);
+                }
+                for (std::size_t i = 0; i < 6; ++i)
+                {
+                    const float db = peaks ? masterPeak[i] : masterDb[i];
+                    f.meters.masterStage[i] = db <= -99.0f ? 0.0f : juce::Decibels::decibelsToGain(db);
+                }
+                return f;
+            };
+            panel.frameNow();
+            board.showLive(record(true), now += 1.0);
+            board.showLive(record(false), now += 0.3);
+            board.showLive(record(false), now += 0.3); // a quiet stage silent after its half second
+        };
+        constexpr float none = -100.0f;
+        // WP32's typical sound: A two VAs into a Ladder, its LoFi; B a VA into an SVF, its Chorus; the master's Delay and
+        // Reverb; the drawing's levels (coolsynth-redesign-r3.html, typical())
+        layer(0, { "VA", "VA", "" }, { "Ladder", "", "" }, { "LoFi", "", "", "", "", "" });
+        layer(1, { "VA", "", "" }, { "SVF", "", "" }, { "Chorus", "", "", "", "", "" });
+        master({ "Delay", "Reverb", "", "", "", "" });
+        const auto typical = [&](float ladder, float ladderPeak, float g2)
+        {
+            play({ { 0, 0, -13.0f, -11.0f }, { 0, 1, g2, g2 <= none ? none : g2 + 2.0f }, { 0, 3, ladder, ladderPeak }, { 0, 6, -12.0f, -9.0f }, { 0, 7, -13.0f, -10.0f },
+                   { 1, 0, -15.0f, -13.0f }, { 1, 3, -17.0f, -15.0f }, { 1, 6, -19.0f, -16.0f }, { 1, 7, -18.0f, -15.0f } },
+                 { -12.0f, -13.0f, none, none, none, none }, { -10.0f, -11.0f, none, none, none, none }, { 2, 2 });
+        };
+        auto& strip = board.playStrip();
+        typical(-9.0f, -7.0f, -14.0f);
+        expect(strip.barOf("A.P1").has_value() && strip.barOf("A.P1")->state == coolsynth::panel::LevelBar::State::lit, "the Ladder lit");
+        shootBoth("bars-lit");
+        typical(-3.0f, -1.0f, -14.0f);
+        expect(strip.barOf("A.P1").has_value() && strip.barOf("A.P1")->state == coolsynth::panel::LevelBar::State::hard, "the Ladder hard");
+        shootBoth("bars-hard");
+        // the hint line pointing at the hard Ladder (WP32's words)
+        board.pointAtForTesting(board.map().find("chain.A.P1"));
+        expect(board.hintLine().says().startsWith("Ladder: -3 dB a voice, peak -1 dB: hot. Goes on to the Amp and LoFi"), board.hintLine().says());
+        shootBoth("bars-hint");
+        board.pointAtForTesting(nullptr);
+        // VA 2 quiet while the notes play: dim, "Silent", its bar empty
+        typical(-9.0f, -7.0f, none);
+        expect(strip.barOf("A.G2").has_value() && strip.barOf("A.G2")->state == coolsynth::panel::LevelBar::State::silent, "A's second VA silent");
+        shootBoth("bars-silent");
+        // nothing playing, long after: the tracks only
+        panel.frameNow();
+        board.showLive(sv3::LiveFrame {}, now += 10.0);
+        expect(strip.barOf("A.P1").has_value() && strip.barOf("A.P1")->state == coolsynth::panel::LevelBar::State::rest, "at rest");
+        shootBoth("bars-rest");
+        // the crowded chain (both layers full, six master effects), as WP32's: A's third source quiet (its bar dotted), the
+        // Ladders hot, the master's Drive hard
+        layer(0, { "Wavetable", "VA", "Sample" }, { "Ladder", "Drive", "Comb" }, { "LoFi", "Chorus", "Delay", "Reverb", "EQ", "Pump" });
+        layer(1, { "Wavetable", "VA", "Sample" }, { "Ladder", "Drive", "Comb" }, { "LoFi", "Chorus", "Delay", "Reverb", "EQ", "Pump" });
+        master({ "Compressor", "Delay", "Reverb", "Chorus", "EQ", "Drive" });
+        {
+            std::vector<Level> stages;
+            const std::array<float, 13> levels { -12.0f, -16.0f, -20.0f, -4.0f, -8.0f, -11.0f, -7.0f, -10.0f, -11.0f, -12.0f, -13.0f, -14.0f, -15.0f };
+            for (int l = 0; l < 2; ++l)
+                for (int s = 0; s < 13; ++s)
+                {
+                    const float db = l == 0 && s == 2 ? none : levels[static_cast<std::size_t>(s)] - (l == 1 && s == 6 ? 7.0f : 0.0f);
+                    stages.push_back({ l, s, db, db <= none ? none : db + 2.0f });
+                }
+            play(stages, { -9.0f, -10.0f, -11.0f, -12.0f, -13.0f, -3.0f }, { -7.0f, -8.0f, -9.0f, -10.0f, -11.0f, -1.0f }, { 2, 2 });
+        }
+        expect(strip.chainShown().crowded, "every slot filled: crowded");
+        expect(strip.barOf("A.G3").has_value() && strip.barOf("A.G3")->state == coolsynth::panel::LevelBar::State::silent, "A's Sample silent");
+        expect(strip.barOf("M.F6").has_value() && strip.barOf("M.F6")->state == coolsynth::panel::LevelBar::State::hard, "the master's Drive hard");
+        shootBoth("bars-crowded");
+        board.showLive(sv3::LiveFrame {}, now += 10.0);
+        panel.frameNow();
     }
 
     /** WP29 bundle 2, the top strip with the scope's trace from a made-up record: the typical chain, a stage chosen, the
