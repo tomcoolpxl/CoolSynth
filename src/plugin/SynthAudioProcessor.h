@@ -16,7 +16,6 @@
 #include "plugin/LiveState.h"
 #include "plugin/ParameterUndoHistory.h"
 #include "plugin/PreviewPhrases.h"
-#include "plugin/ProcessorScopeFifo.h"
 #include "plugin/UserFileLevel.h"
 #include "parameters/v3/PartParameters.h"
 #include "synth/SynthParameters.h"
@@ -557,7 +556,6 @@ public:
 
     coolsynth::synth::v3::Part& getPartForTesting() noexcept { return synthEngine.partForTesting(); }
 
-    coolsynth::plugin::ProcessorScopeFifo& getScopeFifo() noexcept { return scopeFifo; }
     /** What the engine just did, for a window to draw (D375, WP02). Message thread. */
     coolsynth::plugin::LiveState& getLiveState() noexcept { return liveState; }
 
@@ -898,8 +896,6 @@ private:
     std::atomic<uint64_t> droppedControllerEventCount { 0 };
     // Per part: a learned chord packed by the audio thread, applied on the message thread.
     std::array<std::atomic<std::uint32_t>, coolsynth::synth::v3::partCount> pendingLearnedChord {};
-    coolsynth::plugin::ProcessorScopeFifo scopeFifo;
-    std::vector<float> monoMixScratch;
     PluginMappedActionAsyncBridge mappedActionBridge;
 
     coolsynth::plugin::ParameterUndoHistory undoHistory;

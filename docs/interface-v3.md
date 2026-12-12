@@ -44,7 +44,7 @@ From left to right.
 
 ## The live picture
 
-A dark glass under the top bar draws the sound as it plays.
+A dark glass under the top bar draws the sound as it plays. A block too quiet to hear (under -60 dBFS), or a layer turned all the way down, stays flat.
 - Layer A on one line, layer B under it, each block in the order the sound passes through it: the sources, the filters and shapers, the Amp, then the layer's effects.
 - The master effects sit on a line between the two layers, after the point where both layers meet, and end at OUT.
 - A slot switched off is left out.
@@ -54,7 +54,7 @@ A block shows its slot's tag (G1, P2, I1, F1; the Amp has none), its name and a 
 - Where the line is full the names shorten (`DLY`, `REV`, `WT`), then show the tag alone.
 - Sources are joined by `+`, the other blocks by amber arrows.
 
-The OUT meter: two columns, green and amber up to -1 dB and red above; pointing at it gives the peak on the hint line.
+The OUT meter: two columns, green and amber up to -1 dB; red while the output clips, from -1.9 dBFS, and held 1.5 s so a short clip is seen. It catches every block's peak, and falls to rest when the host stops. Pointing at it gives the peak on the hint line.
 A click on a block opens the lid on its layer and unfolds the block's card. A master effect opens on layer A's tab.
 
 ## Macros and Always

@@ -21,6 +21,7 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Matrix.h"
+#include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/Screens.h"
 #include "plugin/panel/Sources.h"
@@ -1451,3 +1452,117 @@ public:
 };
 
 static ScreensMarksTests screensMarksTests;
+
+/*
+    The OUT meter and the glass (WP23): every block's peak and clip reach the meter, its red held 1.5 s; with no record
+    for 0.25 s the meter falls and the glass goes flat; an inaudible trace or a layer at the bottom of its Level flat.
+*/
+class ScreensMeterTests final : public juce::UnitTest
+{
+public:
+    ScreensMeterTests() : juce::UnitTest("Screens (0.9.7): the OUT meter and the glass at rest", "Interface") {}
+
+    void runTest() override
+    {
+        beginTest("One short peak among quiet blocks reaches the meter; its clip red 1.5 s");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        synth->prepareToPlay(48000.0, 128);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& board = panel->board();
+        auto& play = board.playStrip();
+        board.setShowingForTesting(true);
+        board.frame(100.0); // the tap wanted
+        juce::AudioBuffer<float> buffer(2, 128);
+        juce::MidiBuffer midi;
+        const auto block = [&](float peak)
+        {
+            buffer.clear();
+            synth->processBlock(buffer, midi);
+            if (peak > 0.0f) // a block the engine played this loud: what the processor holds from it
+                synth->getLiveState().holdOutput(peak, peak, peak > coolsynth::plugin::LiveState::clipKnee);
+        };
+        // twelve blocks between two frames (32 ms at 128 samples), the fourth a clip at -0.5 dBFS, the newest silent
+        for (int i = 0; i < 12; ++i)
+            block(i == 3 ? 0.944f : 0.0f);
+        board.frame(100.04);
+        logMessage("one clipped block in twelve: " + play.meterSays());
+        expectEquals(play.meterCells()[0], 10, "the short peak lit all ten");
+        expect(play.meterClipLit(), "its clip red");
+        block(0.0f);
+        board.frame(101.0);
+        expect(play.meterClipLit(), "still red a second on");
+        block(0.0f);
+        board.frame(101.6);
+        expect(! play.meterClipLit(), "dark after 1.5 s");
+
+        beginTest("No record for 0.25 s: the meter falls and the glass goes flat (the host stopped mid-note)");
+        {
+            // a note sounding, then no more blocks
+            midi.addEvent(juce::MidiMessage::noteOn(1, 60, 1.0f), 0);
+            for (int i = 0; i < 40; ++i)
+            {
+                buffer.clear();
+                synth->processBlock(buffer, midi);
+                midi.clear();
+            }
+            board.frame(102.0);
+            const auto peaks = play.tracePeaks();
+            const float sounding = peaks.empty() ? 0.0f : *std::max_element(peaks.begin(), peaks.end());
+            const int cells = play.meterCells()[0];
+            logMessage("mid-note: the meter " + juce::String(cells) + " cells, the largest trace " + juce::String(sounding, 2));
+            expect(cells > 0 && sounding > 0.1f, "a note on the meter and the glass");
+            board.frame(102.1); // under 0.25 s: as it was
+            expectEquals(play.meterCells()[0], cells, "under 0.25 s without a record: held");
+            board.frame(102.3);
+            board.frame(104.5);
+            const auto restPeaks = play.tracePeaks();
+            const float rest = restPeaks.empty() ? 1.0f : *std::max_element(restPeaks.begin(), restPeaks.end());
+            logMessage("2.5 s without a record: the meter " + juce::String(play.meterCells()[0]) + " cells, the largest trace " + juce::String(rest, 2));
+            expect(play.meterCells()[0] < cells, "the meter falls");
+            expect(rest < 0.01f, "the glass flat");
+        }
+
+        beginTest("A layer at the bottom of its Level: its traces flat");
+        {
+            sv3::LiveFrame f {};
+            for (auto& layer : f.layers)
+                for (auto& t : layer.traces)
+                {
+                    t.peak = 0.5f;
+                    for (std::size_t i = 0; i < t.points.size(); ++i)
+                        t.points[i] = static_cast<std::int8_t>(i % 16 < 8 ? 100 : -100);
+                }
+            f.layers[0].ampLevelDb = -60.0f;
+            const auto heardCount = [&] { int n = 0; for (const float p : play.tracePeaks()) n += p > 0.1f ? 1 : 0; return n; };
+            board.showLive(f, 110.0);
+            const int withAOff = heardCount();
+            f.layers[0].ampLevelDb = 0.0f;
+            board.showLive(f, 110.1);
+            const int withAOn = heardCount();
+            logMessage("blocks drawn moving: layer A off " + juce::String(withAOff) + ", on " + juce::String(withAOn));
+            expect(withAOff < withAOn && withAOff > 0, "layer A's blocks flat, the rest drawn");
+            float on = 0.0f;
+            for (const float p : play.tracePeaks())
+                on = std::max(on, p);
+            for (auto& layer : f.layers)
+                for (auto& t : layer.traces)
+                    t.peak = 0.0005f; // -66 dBFS
+            board.showLive(f, 110.2);
+            float quiet = 0.0f;
+            for (const float p : play.tracePeaks())
+                quiet = std::max(quiet, p);
+            logMessage("largest trace heard " + juce::String(on, 2) + ", at -66 dBFS " + juce::String(quiet, 2));
+            expect(on > 0.5f, "heard: drawn");
+            expect(quiet < 0.01f, "under -60 dBFS: flat");
+        }
+        board.setShowingForTesting(false);
+        editor.reset();
+    }
+};
+
+static ScreensMeterTests screensMeterTests;

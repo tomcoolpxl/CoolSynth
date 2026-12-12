@@ -1,5 +1,7 @@
 #pragma once
 
+#include <atomic>
+
 #include "synth/v3/EngineV3.h"
 #include "synth/v3/LiveTap.h"
 
@@ -29,9 +31,24 @@ namespace coolsynth::plugin
         /** Whether the engine is asked to fill the record now. */
         [[nodiscard]] bool wanted() const noexcept { return tap.wanted(); }
 
+        /** The level past which the engine's soft clip bends the main output (EngineV3::softClip's knee, -1.94 dBFS). */
+        static constexpr float clipKnee = 0.8f;
+
+        /** The OUT meter's peaks and clip since the window last took them (0.9.7, WP23): every block's, so a short
+            peak between two frames is seen. The audio thread holds a block's; the message thread takes them. */
+        struct HeldOutput
+        {
+            float left = 0.0f, right = 0.0f;
+            bool clipped = false;
+        };
+        void holdOutput(float left, float right, bool clipped) noexcept;
+        [[nodiscard]] HeldOutput takeOutput() noexcept;
+
     private:
         coolsynth::synth::v3::EngineV3& engine;
         coolsynth::synth::v3::LiveTap tap;
         int windowsShowing = 0;
+        std::atomic<float> heldLeft { 0.0f }, heldRight { 0.0f };
+        std::atomic<bool> heldClip { false };
     };
 }

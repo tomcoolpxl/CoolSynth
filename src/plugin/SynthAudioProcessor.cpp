@@ -822,8 +822,6 @@ void SynthAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
     startFlightRecorderIfWanted();
     synthEngine.prepare(sampleRate, samplesPerBlock, getTotalNumOutputChannels());
     setLatencySamples(synthEngine.getLatencySamples());
-    scopeFifo.clear();
-    monoMixScratch.resize(static_cast<size_t>(samplesPerBlock));
     duplicateNotes.prepare(sampleRate);
     samplesSoFar = 0;
     hostWasPlaying = false;
@@ -843,7 +841,6 @@ void SynthAudioProcessor::reset()
     synthEngine.restart(); // as freshly prepared, every random number from its seed: a defined start (D222)
     bounceGaveUp = false;
     keyboardDisplayCleared.store(true, std::memory_order_release); // hosts may call this on the audio thread: no lock here
-    scopeFifo.clear();
 }
 
 void SynthAudioProcessor::pushKey(juce::AbstractFifo& fifo, std::array<KeyEvent, keyQueueSize>& events, KeyEvent event) noexcept
@@ -1218,17 +1215,20 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     }
 
     const int numSamples = buffer.getNumSamples();
-    if (buffer.getNumChannels() >= 2 && numSamples <= static_cast<int>(monoMixScratch.size()))
+    // The OUT meter's peaks and clip, held from every block until the window reads them (0.9.7, WP23: the live record
+    // is the newest block's alone, so the meter saw one block a frame and missed short peaks). The main output, after
+    // the engine's soft clip: a sample past its knee's 0.8 there was past it before (EngineV3::softClip).
+    if (liveState.wanted() && buffer.getNumChannels() >= 1)
     {
-        const float* L = buffer.getReadPointer(0);
-        const float* R = buffer.getReadPointer(1);
+        float left = 0.0f, right = 0.0f;
+        const float* l = buffer.getReadPointer(0);
+        const float* r = buffer.getReadPointer(buffer.getNumChannels() >= 2 ? 1 : 0);
         for (int i = 0; i < numSamples; ++i)
-            monoMixScratch[static_cast<size_t>(i)] = (L[i] + R[i]) * 0.5f;
-        scopeFifo.write(monoMixScratch.data(), numSamples);
-    }
-    else if (buffer.getNumChannels() == 1)
-    {
-        scopeFifo.write(buffer.getReadPointer(0), numSamples);
+        {
+            left = std::max(left, std::abs(l[i]));
+            right = std::max(right, std::abs(r[i]));
+        }
+        liveState.holdOutput(left, right, std::max(left, right) > coolsynth::plugin::LiveState::clipKnee);
     }
     samplesSoFar += numSamples; // the duplicate-note filter's clock (D216)
 }

@@ -284,6 +284,7 @@ namespace coolsynth::panel
         int seenModelNotice = 0;
         bool showingForTesting = false, wanted = false;
         double lastLivePass = -1.0e9;
+        double lastFrameAt = -1.0e9; // when the last live record came: none for 0.25 s and the meter and glass rest (0.9.7)
         coolsynth::synth::v3::LiveFrame live {};
         FrameClock frameClock; // last: its first tick may come once the rest is made
     };
