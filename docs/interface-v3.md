@@ -123,6 +123,7 @@ A layer's tab has three rows of cards, then the source strip and the modulator r
 A card is one slot.
 - Its head: an arrow, the slot's tag, its type's name, its lamp, and at the right "N MORE".
 - Under the head: a little screen drawn from the card's settings (a VA's wave, a filter's curve, a delay's taps, a reverb's tail, an envelope) and the card's four main knobs.
+- While a note plays, a source's screen draws the shape, frame or cycle in use, modulation included; a filter or shaper keeps its set curve and adds a thin one for the response in use.
 - The lamp switches the slot on or off. The Amp and Notes cards have no lamp, nor has a compact card: its name goes pale while the slot is off.
 - An off slot's knobs and screen go pale, the hint says "slot off", and the knobs still turn.
 - A click on the type's name opens the list of types for that kind of slot.

@@ -447,6 +447,9 @@ namespace coolsynth::panel
         /** Where a card's little screen shows its mark now (the Amp card's envelope, WP10), in the card's own pixels;
             none when it shows none. For tests. */
         [[nodiscard]] std::optional<juce::Point<float>> screenMarkOf(int row, int place);
+        /** A filter row's card's thin curve in use while a note sounds (0.9.7, WP24 1A), in the screen's 96 by 70 box;
+            none at rest. For tests. */
+        [[nodiscard]] std::optional<juce::Path> screenLiveCurveOf(int row, int place);
         /** True when a card's little screen is drawn dim (WP15 E11: its slot switched off); for tests. */
         [[nodiscard]] bool screenDimmedOf(int row, int place);
         [[nodiscard]] int editorTop() const noexcept { return top; }
