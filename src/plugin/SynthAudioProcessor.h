@@ -545,6 +545,9 @@ public:
     [[nodiscard]] std::uint32_t structureEpoch() const noexcept { return structureChanges.load(std::memory_order_relaxed); }
     /** Rises when a sound loads into the processor or a layer (D158, D194): a preset, a saved sound, a state. */
     [[nodiscard]] std::uint32_t soundLoads() const noexcept { return soundGeneration.load(std::memory_order_relaxed); }
+    /** Rises with every sound loaded, into the processor or a layer, the same one again too (soundLoads rises only
+        when the values change): the modulation lane's kept chips go at the next load (WP28, WP29). */
+    [[nodiscard]] std::uint32_t loadsMade() const noexcept { return loadsCounted.load(std::memory_order_relaxed); }
     /** Raises the structure epoch: InterfaceModel calls it whenever its revision rises. Any thread. */
     void structureChanged() noexcept { structureChanges.fetch_add(1, std::memory_order_relaxed); }
     /** One step of a parameter from a wheel or a key, as a gesture of its own: it joins the newest undo step when the
@@ -771,6 +774,7 @@ private:
     std::atomic<std::uint32_t> settingsSequence { 0 }; // odd while a bulk edit runs
     std::atomic<int> bulkEditDepth { 0 };
     std::atomic<std::uint32_t> soundGeneration { 0 }; // counts presets and states loaded (D158)
+    std::atomic<std::uint32_t> loadsCounted { 0 };    // counts every load, changed or not (loadsMade)
     std::atomic<bool> multiCoreWanted { juce::SystemStats::getEnvironmentVariable("COOLSYNTH_MULTICORE", "1") != "0" };
     std::atomic<int> velocityCurveWanted { normalCurve }; // D175
     std::atomic<bool> screenHold { false }; // D184

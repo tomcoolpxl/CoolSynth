@@ -31,19 +31,15 @@ namespace coolsynth::ui
         // tallest plate (502 and its shadow 11) whole, as 0.9.8's 546 did; today's 195 would give 560 and 492.
         inline constexpr double lidRow = 34.0, macroStrip = 72.0, listClosed = 234.0;
         inline constexpr double lidClosed = topStrip + lidRow + macroStrip + listClosed + 26.0 + 69.0;
-        // Lid open on layer A or B, nothing folded or compact: the editor (tabs, Sources, Filters, the effects row,
-        // the source strip, the modulator row) is 665 in place of the list's 195. An unfolded card grows over the
-        // rows below it and changes nothing here. The drawing's editor is 655.3 with its strip 112.3 high; the strip
-        // is two lines of chips, 122 (D386, WP08), so 9.7 more.
-        // The strip stands 8 under the effects row as the rows stand 8 apart (D406), not the drawing's 10: 2 less.
-        inline constexpr double sourceStrip = 122.0, drawnSourceStrip = 112.3, stripGapTaken = 2.0;
-        // 0.10.0: the editor under the new top, its tab row 34 (the tabs at 172, 8 under the strip) where it was 36
-        // and the lanes 8 under the tabs where they were 10: 4 less.
-        inline constexpr double tabRowTaken = 4.0;
-        // 0.10.0 (WP29 bundle 3): the Sources, Filters and effects lanes are 122 high, the cards 114 with 4 of padding
-        // above and below, where the rows were 114: 8 more each, 24 for the three.
-        inline constexpr double lanePads = 24.0;
-        inline constexpr double layerOpen = 1074.64 + sourceStrip - drawnSourceStrip - stripGapTaken - (oldTop - topStrip) - tabRowTaken + lanePads;
+        // Lid open on layer A or B, nothing folded or compact (WP29, M.mod and the drawing's sum): the top 164, the tab
+        // row 34, the lanes 8 under it, the Sources, Filters and effects lanes 122 each and 8 apart, the modulation lane
+        // 170 (its chips 48 with 4 over them, the modulator row's panel 110 with 4 over and under it) 8 under the
+        // effects, the hint line 8 under it, 26, and the keys 69: 869. An unfolded card grows over the lanes below it
+        // and changes nothing here.
+        inline constexpr double tabRow = 34.0, laneGap = 8.0, lane = 122.0, modulationLane = 170.0;
+        inline constexpr double layerOpen = topStrip + tabRow + laneGap + 3.0 * (lane + laneGap) + modulationLane + laneGap + 26.0 + 69.0;
+        // Added, layer tabs only: more than 11 sources shown (WP29), a second line of chips 54 lower (48 and 6).
+        inline constexpr double modulatorLine = 54.0;
         // Lid open on the Matrix, as a list and as a grid, with the drawing's 13 routings; a row of the list is 32.
         // A note of what the drawing measures only: the Matrix is as tall as the layer tab last in view (D377), and
         // nothing computes with these.
@@ -54,7 +50,7 @@ namespace coolsynth::ui
         // Taken off, layer tabs only: the effects row folded to its line (its lane of 122 becomes 32: the line 24 and
         // the padding).
         inline constexpr double effectsFolded = 90.0;
-        // Taken off, layer tabs only: the modulator row folded to its line (110 becomes 24).
+        // Taken off, layer tabs only: the modulator row's panel folded to its line (110 becomes 24).
         inline constexpr double modulatorRowFolded = 86.0;
         // Taken off per rack row whose cards are all compact, layer tabs only. A row 114 high becomes 54; the Sources
         // row too (D406: the drawing kept it 60.75 for its label, which left 15 under it where every other row leaves
@@ -77,6 +73,9 @@ namespace coolsynth::ui
         // The Matrix list's connections the engine always makes, per layer: folded to one line, or open (D378). Kept
         // per computer with the other folds.
         std::array<bool, 2> fixedRowsOpen {};
+        /** The modulation lane's lines of chips in the layer tab last in view, 1 or 2 (WP29: a second line past 11
+            sources); the rack sets it as it shows the chips. Not kept: it follows the sound. */
+        int modulatorLines = 1;
 
         /** The slots that hold a type, per layer, by code ("A.G1", "M.F2"); the board tells it on "look again" (WP06).
             The Amp and Notes cards are always there and count as filled without being listed. */
@@ -167,6 +166,8 @@ namespace coolsynth::ui
             // the Matrix is as tall as the layer tab last in view, so a change of tab never resizes the window (D377)
             const int layer = (tab == 2 ? lastLayerTab : tab) == 1 ? 1 : 0;
             double height = h::layerOpen - keys + (macrosOpen ? h::macroStrip : 0.0);
+            if (modulatorLines >= 2)
+                height += h::modulatorLine;
             if (effectsFolded)
                 height -= h::effectsFolded;
             if (modulatorRowFolded)

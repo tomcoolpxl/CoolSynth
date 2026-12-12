@@ -650,32 +650,28 @@ public:
         for (std::size_t r = 1; r < rows.size(); ++r)
             if (! rows[r - 1].empty() && ! rows[r].empty())
                 same(rows[r].front().area.getY() - bottomOf(rows[r - 1]), 16.0f, what + ": lanes " + juce::String(static_cast<int>(r)) + " and " + juce::String(static_cast<int>(r + 1)) + " apart");
-        // the source strip
+        // the modulation lane (WP29 bundle 4): the chips in use and Env 1 on one line from 40, 6 apart; the panel 4
+        // under them from 40 to 1260
         // (the chain's chips in the top strip are chips too: only those under the tab row, 0.10.0)
         const auto chips = ofKind(parts, { "chip" }, [](const Part& p) { return p.area.getY() > 200.0f; });
-        expectEquals(static_cast<int>(chips.size()), 19, what + ": the strip's chips");
-        if (chips.size() == 19)
+        expectEquals(static_cast<int>(chips.size()), rack.strip().shownKeys().size(), what + ": the modulation lane's chips");
+        expect(rack.strip().shownKeys().size() <= 11, what + ": one line of chips");
+        if (! chips.empty())
         {
-            std::vector<Part> first, second;
+            gaps(chips, 6.0f, what + ": the chips' line");
+            same(chips.front().area.getX(), 40.0f, what + ": the chips start on 40, the cards' line");
             for (const auto& c : chips)
-                (c.area.getY() < chips.front().area.getY() + 30.0f && c.area.getY() > chips.front().area.getY() - 30.0f ? first : second).push_back(c);
-            if (first.front().area.getY() > second.front().area.getY())
-                std::swap(first, second);
-            gaps(first, 6.0f, what + ": the chips' first line");
-            gaps(second, 6.0f, what + ": the chips' second line");
-            same(first.front().area.getX(), 71.0f, what + ": the chips start on 71");
-            same(first.back().area.getRight(), 1263.0f, what + ": the chips end on 1263");
+                same(c.area.getY(), chips.front().area.getY(), what + ": a chip's top");
             const auto& effects = rack.row(2).isVisible() ? rows[2] : std::vector<Part> {};
             if (! effects.empty())
-                same(first.front().area.getY() - bottomOf(effects), 12.0f, what + ": the strip 8 under the effects lane (its cards 4 in)");
-            const auto plates = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getX() == 17.0f && p.area.getWidth() == 1246.0f; });
+                same(chips.front().area.getY() - bottomOf(effects), 16.0f, what + ": the modulation lane 8 under the effects lane (the cards and chips 4 in)");
+            const auto plates = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getX() == 40.0f && p.area.getWidth() == 1220.0f; });
+            expect(! plates.empty() || rack.view().modulatorRowFolded, what + ": the modulator row's panel");
             for (const auto& p : plates)
-                if (p.area.getY() > second.front().area.getY())
-                    same(p.area.getY() - second.front().area.getBottom(), 8.0f, what + ": the modulator row 8 under the strip");
-                else
-                    same(first.front().area.getY() - p.area.getBottom(), 8.0f, what + ": the strip 8 under the modulator row in the effects' place");
-            for (const auto& p : plates)
-                same(p.area.getRight(), 1263.0f, what + ": the modulator row on the right line");
+            {
+                same(p.area.getY() - chips.front().area.getBottom(), 4.0f, what + ": the modulator row's panel 4 under the chips");
+                same(p.area.getRight(), 1260.0f, what + ": the panel on the effects' right line");
+            }
         }
     }
 

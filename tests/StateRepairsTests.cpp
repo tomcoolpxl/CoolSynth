@@ -188,7 +188,9 @@ public:
         {
             rig.lid(true);
             expect(rig.click("tab.layerA"));
-            expect(rig.panel->dragForMcp("source.lfo1", "card.A.P1.knob.1").isNotEmpty(), "a routing: LFO 1 onto P1's first knob");
+            // WP29 bundle 4: LFO 1's chip from "+ Add modulator" where the sound does not use it
+            expect(rig.panel->clickForMcp("source.add", std::nullopt, "LFO 1").startsWith("Clicked"), "LFO 1's chip");
+            expect(rig.panel->dragForMcp("source.lfo1", "card.A.P1.knob.1").startsWith("Dragged"), "a routing: LFO 1 onto P1's first knob");
             expect(rig.click("tab.matrix"));
             rig.panel->frameNow();
             auto& matrix = board.matrix();
@@ -281,10 +283,10 @@ public:
             { "A knob's typing box, a refused value", [&rig] { return rig.panel->clickForMcp("card.A.P1.knob.1", {}, "abc").isNotEmpty(); }, "is not a value", [&rig] { (void) rig.click("escape"); } },
             { "A menu open", click("card.A.P1.knob.1.menu"), "menu", [&rig] { (void) rig.click("escape"); } },
             // modulation
-            { "Hovering a source", [&rig] { return rig.panel->hoverForMcp("source.lfo1").isNotEmpty(); }, "OUTLINE: ", [&rig] { (void) rig.panel->hoverForMcp("nothing"); } },
+            { "Hovering a source", [&rig] { return rig.panel->clickForMcp("source.add", std::nullopt, "LFO 1").startsWith("Clicked") && rig.panel->hoverForMcp("source.lfo1").isNotEmpty(); }, "OUTLINE: ", [&rig] { (void) rig.panel->hoverForMcp("nothing"); } },
             { "A drag in progress", [&rig] { return rig.panel->dragForMcp("source.lfo1", "card.A.P1.knob.1", false).isNotEmpty(); }, "DRAG: ", [&rig] { (void) rig.click("escape"); } },
             { "The knob's box open", click("card.A.P1.knob.1.name"), "beside its knob", [&rig] { (void) rig.click("box.close"); } },
-            { "The chosen source", click("source.lfo2"), "the chosen one LFO 2", nothing },
+            { "The chosen source", [&rig] { return rig.panel->clickForMcp("source.add", std::nullopt, "LFO 2").startsWith("Clicked"); }, "the chosen one LFO 2", nothing }, // WP29: + Add modulator
             // setup and help
             { "MIDI learn waiting", clicks({ "card.A.P1.knob.1.menu", "card.A.P1.knob.1.menu.MIDI learn" }), "tagged Learn", [&rig] { (void) rig.click("escape"); } },
             { "The controller card open", clicks({ "prefs", "prefs.controller" }), "the controller setup", [&rig] { (void) rig.click("escape"); (void) rig.click("escape"); } },

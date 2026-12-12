@@ -181,7 +181,7 @@ public:
         expectEquals(area("rack.A.filters").getY(), 340, "the next lane 130 lower");
         expectEquals(area("rack.A.effects").getX(), 20, "the effects label at x 20");
         expectEquals(area("rack.A.effects").getY(), 470, "and 130 lower again");
-        expectEquals(panel.designHeight(), 942, "the lid open: 918 and 8 more under each of three lanes");
+        expectEquals(panel.designHeight(), 869, "the lid open: WP29's 869 (bundle 4: the modulation lane 170)");
 
         beginTest("Only loaded modules, packed left: the empty slots are not drawn, the cards 8 apart from x 40");
         expect(area("card.A.G3").isEmpty(), "the empty G3 not drawn");

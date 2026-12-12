@@ -1090,6 +1090,13 @@ public:
             for (const auto& r : routings.movers(id))
                 routings.remove(r);
             panel->frameNow();
+            // WP29 bundle 4: Env 2's chip from "+ Add modulator" where the sound does not use it
+            if (map.find("source.env2") == nullptr)
+            {
+                expect(panel->clickForMcp("source.add", std::nullopt, "Env 2").startsWith("Clicked"));
+                expect(panel->clickForMcp("source.env1").startsWith("Clicked"));
+                panel->frameNow();
+            }
             auto* chip = map.find("source.env2");
             auto* detune = dynamic_cast<Knob*>(map.find("card.A.G1.knob.3"));
             expect(chip != nullptr && detune != nullptr, "Env 2's chip and Detune");
@@ -1628,7 +1635,7 @@ public:
                 expectEquals(view.designHeight(), wanted, state);
                 expectEquals(board.getHeight(), view.designHeight(), state + ": the board");
             };
-            heightIs(942, "open");
+            heightIs(869, "open");
             // WP29: G1 alone in its lane shows every knob it has; with G2 and G3 filled it is a card of four with the
             // rest to unfold
             {
@@ -1644,7 +1651,7 @@ public:
             // WP29: the card shows as many knobs as its lane gives it; the first of the rest is the one after those
             const auto firstOfRest = "card.A.G1.knob." + juce::String(rack.unfolded().knobsAcrossNow() + 1);
             expect(map.find(firstOfRest) != nullptr, "the first of the rest: " + firstOfRest);
-            heightIs(942, "unfolded: over the rows below");
+            heightIs(869, "unfolded: over the rows below");
             expect(rack.unfolded().getBottom() > rack.row(1).getY(), "it lies over the filters");
             // a click elsewhere folds it, as the two-faces mock-up has it
             board.mouseDown(mouseOn(rack.row(2), { 600.0f, 50.0f }, juce::ModifierKeys::leftButtonModifier));
@@ -1658,7 +1665,7 @@ public:
             panel->frameNow();
 
             expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
-            heightIs(942, "G1 compact, the Amp card open: the row is not");
+            heightIs(869, "G1 compact, the Amp card open: the row is not");
             expect(shownWithin(map.find("card.A.G1.bar.1"), &board) && ! shownWithin(map.find("card.A.G1.knob.1"), &board), "bars, not knobs");
             expect(panel->clickForMcp("card.A.AMP.compact").startsWith("Clicked"));
             heightIs(juce::roundToInt(coolsynth::ui::designHeights::layerOpen - coolsynth::ui::designHeights::compactSources), "the sources compact");
@@ -1701,7 +1708,7 @@ public:
             expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
             expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
             expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"), "the sources' label opens the row's cards");
-            heightIs(942, "open again");
+            heightIs(869, "open again");
             expect(view.compactCards.empty(), "nothing compact");
         }
 
@@ -2303,6 +2310,10 @@ public:
         // WP09 (D443): the drag tool, a source in the air over its target, the names of the copy, the line and a macro's name
         {
             auto drag = [&](const juce::String& args) { return call(R"({"name":"drag","arguments":)" + args + "}"); };
+            // WP29 bundle 4: a chip for each source the drag uses, from "+ Add modulator" where the sound does not use it
+            for (const char* added : { "Env 2", "Global LFO 1" })
+                expect(click(R"({"name":"source.add","choice":")" + juce::String(added) + R"("})").startsWith("Clicked"), added);
+            expect(click(R"({"name":"source.env1"})").startsWith("Clicked"));
             screen = readScreen();
             for (const char* nameText : { "macro.1.name", "macro.8.name", "source.env2", "source.glfo1" })
                 expect(screen.contains("  " + juce::String(nameText) + ": "), juce::String("read_screen lacks ") + nameText);

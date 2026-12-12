@@ -1556,6 +1556,7 @@ void SynthAudioProcessor::applyProgram(int index)
     clearHeldMacros(0);
     clearHeldMacros(1);
     noteLoadedNow(); // Revert's snapshot (WP14)
+    loadsCounted.fetch_add(1, std::memory_order_relaxed);
 }
 
 juce::String SynthAudioProcessor::roomOf(int program)
@@ -2268,6 +2269,7 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
         noteLoadedNow();
     else
         noteLoadedLayer(layer, &before);
+    loadsCounted.fetch_add(1, std::memory_order_relaxed);
     if (ownStep)
     {
         undoHistory.commitEdit(captureNormalisedValues(), shownNames() != namesBefore || userFilesText() != filesBefore);
@@ -3173,6 +3175,7 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
             if (! readLoadedXml(xml->getChildByName("REVERT"), captureNormalisedValues()))
                 if (! isPatchDirty() || ! loadedFromSteps(xml->getStringAttribute("loaded")))
                     noteLoadedNow();
+            loadsCounted.fetch_add(1, std::memory_order_relaxed);
             undoHistory.clear();
             // Never "Init" (D198): the untouched default an older version saved gives way to the start sound; a saved
             // sound the player named "Init" stays (K4).
@@ -3353,6 +3356,7 @@ bool SynthAudioProcessor::loadMySoundWhole(const juce::File& file)
     readHeldMacros(0, root != nullptr ? root->getStringAttribute("heldMacrosA") : juce::String());
     readHeldMacros(1, root != nullptr ? root->getStringAttribute("heldMacrosB") : juce::String());
     noteLoadedNow(); // Revert's snapshot (WP14)
+    loadsCounted.fetch_add(1, std::memory_order_relaxed);
     return true;
 }
 

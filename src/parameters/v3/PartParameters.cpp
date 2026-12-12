@@ -31,7 +31,8 @@ namespace coolsynth::parameters::v3
         {
             return juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int)
             {
-                return v < 1000.0f ? juce::String(v, v < 10.0f ? 1 : 0) + " ms" : juce::String(v / 1000.0f, 2) + " s";
+                // 10 ms and more as whole milliseconds: juce::String's 0 places are "as many as needed" ("600.001 ms")
+                return v < 1000.0f ? (v < 10.0f ? juce::String(v, 1) : juce::String(juce::roundToInt(v))) + " ms" : juce::String(v / 1000.0f, 2) + " s";
             });
         }
 
