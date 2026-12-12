@@ -1060,9 +1060,12 @@ namespace coolsynth::ui
         view.normalised = p->getValue();
         view.active = true;
 
-        // A setting that does nothing at the moment shows dimmed, still turnable, with the reason (D201, D404).
-        view.why = idleReason(p->getParameterID());
-        view.idle = view.why.isNotEmpty();
+        // A setting that does nothing at the moment shows dimmed, still turnable, with the reason (D201, D404) and the
+        // step that wakes it (WP26, D489).
+        const auto idle = idleOf(p->getParameterID());
+        view.why = idle.reason;
+        view.step = idle.step;
+        view.idle = idle.idle();
 
         int part = 0, slot = 0;
         const bool source = sampleSourceOf(p->getParameterID(), part, slot);
@@ -1086,64 +1089,6 @@ namespace coolsynth::ui
             view.normalised = 1.0f;
         }
         return view;
-    }
-
-    juce::String InterfaceModel::idleReason(const juce::String& id) const
-    {
-        namespace ids = coolsynth::parameters::ids;
-        // a layer's own setting: nothing while the layer is empty, or while the other layer plays alone
-        const int layer = id.startsWith("pA.") ? 0 : id.startsWith("pB.") ? 1 : -1;
-        if (layer >= 0)
-        {
-            if (layerEmpty(layer))
-                return "layer empty";
-            if (synth.soloLayer() == 1 - layer)
-                return "solo";
-        }
-        // a slot's own setting while its switch is off (WP15 E11): "pA.g1.p3", "pB.p2.level", "f3.p1"; its type and
-        // its switch stay lit
-        {
-            const auto local = layer >= 0 ? id.substring(3) : id;
-            const auto slot = local.upToFirstOccurrenceOf(".", false, false);
-            const auto field = local.fromFirstOccurrenceOf(".", false, false);
-            const bool slotLike = slot.length() >= 2 && juce::String("gpif").containsChar(slot[0]) && slot.substring(1).containsOnly("0123456789");
-            if (slotLike && field.isNotEmpty() && field != "on" && field != "type")
-                if (auto* on = parameter(id.substring(0, id.length() - field.length()) + "on"); on != nullptr && on->getValue() < 0.5f)
-                    return "slot off";
-            // a source slot's Normalize (D446) levels only the player's own file: nothing on a built-in instrument (WP15
-            // bundle 7)
-            if (slotLike && layer >= 0 && slot[0] == 'g' && field == "norm" && synth.getUserFile(layer, slot.substring(1).getIntValue()).isEmpty())
-                return "built-in instrument";
-        }
-        // a Free macro (D401, WP15 E16): no name and no routing reads it; it turns, and moves nothing until one does.
-        // Read once per structure change, as the Play strip names it then (layerReadsMacro walks every setting).
-        if (id.startsWith("macro") && id.length() == 6)
-            if (macroIsFree(id.getLastCharacter() - '1'))
-                return "not assigned";
-        // what lies between the layers: nothing while one plays alone, or one is empty
-        if (id == pv::layerBalanceParameterId || id == pv::layerDetuneParameterId || id == pv::layerSpreadParameterId)
-        {
-            if (synth.soloLayer() >= 0)
-                return "solo";
-            if (layerEmpty(1))
-                return "layer B empty";
-            if (layerEmpty(0))
-                return "layer A empty";
-        }
-        // an arp's setting (the sound's, or a layer's own): nothing while that arp is off
-        const auto local = layer >= 0 ? id.substring(3) : id;
-        if (local.startsWith("arp") && local != juce::String(ids::arpEnabled).substring(3))
-        {
-            const int arp = layer >= 0 ? layer : ids::soundArp;
-            if (auto* on = parameter(ids::arpOfLayer(arp, ids::arpEnabled)); on != nullptr && on->getValue() < 0.5f)
-                return "arp off";
-            // the Euclidean numbers: nothing while that arp's Rhythm is Straight (WP10 chunk 7, WP11 "idle: rhythm straight")
-            const auto euclidean = [&local](const char* layerAId) { return local == juce::String(layerAId).substring(3); };
-            if (euclidean(ids::arpEuclideanPulses) || euclidean(ids::arpEuclideanSteps) || euclidean(ids::arpEuclideanRotation))
-                if (auto* rhythm = parameter(ids::arpOfLayer(arp, ids::arpRhythm)); rhythm != nullptr && rhythm->getValue() < 0.5f)
-                    return "rhythm straight";
-        }
-        return {};
     }
 
     void InterfaceModel::setNormalised(juce::RangedAudioParameter& p, float value)

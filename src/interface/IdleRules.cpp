@@ -1,0 +1,701 @@
+// Why a knob does nothing now, and what wakes it (D201, D404; WP26 "knobs that do nothing" and its picks, D489).
+//
+// A knob is idle wherever a switch or a mode elsewhere makes it do nothing (WP26 pick 6 A: Detune at Unison 1, Time
+// with Sync on, Voices under Legato, Strum with Chord Off and the rest), and where it belongs to an LFO, an envelope
+// or a named macro that nothing reads ("not routed", as the free macro's "not assigned"). Not for an amount at zero
+// elsewhere (pick 6 C, not taken). Each condition below is held by a render through the engine, offline, in
+// "Idle knobs (0.9.8)" (tests/IdleKnobsTests.cpp): the knob at two far-apart values gives the same output while the
+// condition holds, and different output once it is lifted. A condition the engine did not bear out is not here.
+//
+// Each reason comes with the step a player takes, in the panel's own control names ("turn on Arp", "set Mode to
+// Poly"), and, where one action does it, the knob menu's first line and what it sets.
+
+#include "InterfaceModel.h"
+
+#include <algorithm>
+#include <cmath>
+#include <initializer_list>
+
+#include "interface/ModRoutings.h"
+#include "parameters/ParameterIDs.h"
+#include "parameters/v3/PartParameters.h"
+#include "parameters/v3/SlotParameters.h"
+#include "plugin/SynthAudioProcessor.h"
+#include "synth/v3/EffectRoutes.h"
+#include "synth/v3/Modulation.h"
+#include "synth/v3/Part.h"
+#include "synth/v3/Samples.h"
+
+namespace coolsynth::ui
+{
+    namespace
+    {
+        namespace pv = coolsynth::parameters::v3;
+        namespace sv3 = coolsynth::synth::v3;
+        using Source = sv3::ModSource;
+
+        constexpr std::uint32_t bit(Source s) noexcept { return 1u << static_cast<unsigned>(s); }
+
+        /** True for a routing the engine plays now: a source, a destination, an amount, not bypassed, a target the
+            engine moves; an effect route only from a source the same for every voice (EffectRoutes.h). */
+        bool live(const RoutingRow& r)
+        {
+            if (r.source <= 0 || r.amount == 0.0f || r.bypassed || r.stale)
+                return false;
+            if (r.kind == RoutingRow::Kind::effectRoute)
+                return sv3::isPartWideSource(static_cast<Source>(r.source))
+                       && (r.via == 0 || sv3::isPartWideSource(static_cast<Source>(r.via)));
+            return r.kind == RoutingRow::Kind::builtIn || r.targetTag.isNotEmpty();
+        }
+
+        /** "pA.g2.p4": "g", 2 and "p4"; false for anything that is not a slot's own setting. */
+        bool splitSlot(const juce::String& local, juce::juce_wchar& kind, int& index, juce::String& field)
+        {
+            const auto slot = local.upToFirstOccurrenceOf(".", false, false);
+            if (slot.length() < 2 || ! juce::String("gpif").containsChar(slot[0]) || ! slot.substring(1).containsOnly("0123456789"))
+                return false;
+            kind = slot[0];
+            index = slot.substring(1).getIntValue();
+            field = local.fromFirstOccurrenceOf(".", false, false);
+            return field.isNotEmpty();
+        }
+
+        /** "p4": 4; 0 for any other field. */
+        int valueNumber(const juce::String& field)
+        {
+            return field.length() >= 2 && field[0] == 'p' && field.substring(1).containsOnly("0123456789") ? field.substring(1).getIntValue() : 0;
+        }
+    }
+
+    std::uint32_t InterfaceModel::sourcesRead(int layer) const
+    {
+        layer = juce::jlimit(0, 1, layer);
+        if (const auto parameters = synth.parameterEpoch(), structure = synth.structureEpoch();
+            parameters != readParameterEpoch || structure != readStructureEpoch)
+        {
+            readParameterEpoch = parameters;
+            readStructureEpoch = structure;
+            const auto& rows = synth.getModRoutings().rows();
+            for (int l = 0; l < 2; ++l)
+            {
+                const juce::String prefix = l == 1 ? "pB." : "pA.";
+                const auto slotPlays = [&](const juce::String& targetId)
+                {
+                    // a row to a slot switched off moves nothing (its type Off is already stale)
+                    juce::juce_wchar kind = 0;
+                    int index = 0;
+                    juce::String field;
+                    if (! targetId.startsWith(prefix) || ! splitSlot(targetId.substring(3), kind, index, field))
+                        return true;
+                    auto* on = parameter(targetId.upToLastOccurrenceOf(".", false, false) + ".on");
+                    return on == nullptr || on->getValue() >= 0.5f;
+                };
+                // A row to another modulator (its rate, its times, LFO 1's depth) counts only once that one is read:
+                // read in rounds until nothing more joins.
+                std::uint32_t read = bit(Source::env1); // the amplifier
+                for (int round = 0; round < 4; ++round)
+                {
+                    auto more = read;
+                    for (const auto& r : rows)
+                    {
+                        if (r.layer != l || ! live(r) || ! slotPlays(r.targetId))
+                            continue;
+                        // what the row moves, when that is a modulator of the layer
+                        Source moved = Source::none;
+                        if (r.targetId == prefix + "lfo1.rate" || (r.targetTag == "LFO" && r.targetType == "LFO 1"))
+                            moved = Source::lfo1;
+                        else if (r.targetId == prefix + "lfo2.rate" || (r.targetTag == "LFO" && r.targetType == "LFO 2"))
+                            moved = Source::lfo2;
+                        else if (r.targetTag == "ENV")
+                            moved = r.targetType == "Env 2" ? Source::env2 : r.targetType == "Env 3" ? Source::env3 : Source::env1;
+                        if (moved != Source::none && (read & bit(moved)) == 0)
+                            continue;
+                        more |= bit(static_cast<Source>(r.source));
+                        if (r.via > 0)
+                            more |= bit(static_cast<Source>(r.via));
+                    }
+                    if (more == read)
+                        break;
+                    read = more;
+                }
+                readSources[static_cast<std::size_t>(l)] = layerEmpty(l) ? 0u : read;
+            }
+        }
+        return readSources[static_cast<std::size_t>(layer)];
+    }
+
+    Idle InterfaceModel::idleOf(const juce::String& id) const
+    {
+        namespace ids = coolsynth::parameters::ids;
+        const auto make = [](juce::String reason, juce::String step, juce::String action = {}, std::vector<std::pair<juce::String, float>> sets = {})
+        {
+            Idle i;
+            i.reason = std::move(reason);
+            i.step = std::move(step);
+            i.action = std::move(action);
+            i.sets = std::move(sets);
+            return i;
+        };
+        const auto value = [this](const juce::String& pid) { auto* p = parameter(pid); return p != nullptr ? p->getValue() : 0.0f; };
+        const auto isOn = [&value](const juce::String& pid) { return value(pid) >= 0.5f; };
+        const auto plain = [this](const juce::String& pid) { auto* p = parameter(pid); return p != nullptr ? p->convertFrom0to1(p->getValue()) : 0.0f; };
+        const auto choiceOf = [this](const juce::String& pid)
+        {
+            auto* c = dynamic_cast<juce::AudioParameterChoice*>(parameter(pid));
+            return c != nullptr ? c->getIndex() : 0;
+        };
+        const auto choiceName = [this](const juce::String& pid)
+        {
+            auto* c = dynamic_cast<juce::AudioParameterChoice*>(parameter(pid));
+            return c != nullptr ? c->getCurrentChoiceName() : juce::String();
+        };
+        const auto letter = [](int layer) { return juce::String(layer == 1 ? "B" : "A"); };
+        const auto emptyLayer = [&](int layer)
+        {
+            auto i = make("layer " + letter(layer) + " empty", "choose a sound for " + letter(layer), "Choose a sound for " + letter(layer) + juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6")));
+            i.chooseSoundFor = layer;
+            return i;
+        };
+        const auto soloed = [&](int soloLayer)
+        {
+            auto i = make("solo", "unsolo " + letter(soloLayer), "Unsolo " + letter(soloLayer));
+            i.unsolo = soloLayer;
+            return i;
+        };
+
+        // ---- The layer, its slot, the free macro, what lies between the layers, the arp: as before (D404), each
+        // now with its step
+        const int layer = id.startsWith("pA.") ? 0 : id.startsWith("pB.") ? 1 : -1;
+        const juce::String prefix = layer == 1 ? "pB." : "pA.";
+        const auto local = layer >= 0 ? id.substring(3) : id;
+        if (layer >= 0)
+        {
+            if (layerEmpty(layer))
+            {
+                auto i = emptyLayer(layer);
+                i.reason = "layer empty";
+                return i;
+            }
+            if (synth.soloLayer() == 1 - layer)
+                return soloed(1 - layer);
+        }
+        // the faders of a layer (WP26 N7): as its own settings
+        if (id == ids::volumeA || id == ids::volumeB)
+        {
+            const int of = id == ids::volumeB ? 1 : 0;
+            if (layerEmpty(of))
+            {
+                auto i = emptyLayer(of);
+                i.reason = "layer empty";
+                return i;
+            }
+            if (synth.soloLayer() == 1 - of)
+                return soloed(1 - of);
+        }
+
+        juce::juce_wchar kind = 0;
+        int slotIndex = 0;
+        juce::String field;
+        const bool slotLike = splitSlot(local, kind, slotIndex, field);
+        const juce::String slotPrefix = slotLike ? id.substring(0, id.length() - field.length() - 1) : juce::String();
+        if (slotLike && field != "on" && field != "type")
+        {
+            // a slot's own setting while its switch is off (WP15 E11); its type and its switch stay lit
+            if (parameter(slotPrefix + ".on") != nullptr && ! isOn(slotPrefix + ".on"))
+                return make("slot off", "turn on the slot", "Turn on the slot", { { slotPrefix + ".on", 1.0f } });
+            // a source slot's Normalize (D446) levels only the player's own file (WP15 bundle 7)
+            if (layer >= 0 && kind == 'g' && field == "norm" && synth.getUserFile(layer, slotIndex).isEmpty())
+                return make("built-in instrument", "load your own file");
+        }
+        // a Free macro (D401, WP15 E16): no name and no routing reads it; a named one nothing reads (WP26 E25)
+        if (id.startsWith("macro") && id.length() == 6)
+        {
+            const int m = id.getLastCharacter() - '1';
+            if (macroIsFree(m))
+                return make("not assigned", "drag it onto a knob");
+            if (juce::isPositiveAndBelow(m, sv3::macroCount))
+            {
+                const auto source = bit(sv3::macroSource(m));
+                if ((sourcesRead(0) & source) == 0 && (sourcesRead(1) & source) == 0)
+                    return make("not routed", "drag it onto a knob");
+            }
+        }
+        // what lies between the layers: nothing while one plays alone, or one is empty
+        if (id == pv::layerBalanceParameterId || id == pv::layerDetuneParameterId || id == pv::layerSpreadParameterId)
+        {
+            if (synth.soloLayer() >= 0)
+                return soloed(synth.soloLayer());
+            if (layerEmpty(1))
+                return emptyLayer(1);
+            if (layerEmpty(0))
+                return emptyLayer(0);
+        }
+
+        // ---- The Layer page (WP26 E18)
+        if (id == pv::partModeParameterId || id == pv::velocitySplitParameterId || id == pv::velocityFadeParameterId)
+        {
+            if (layerEmpty(1))
+                return emptyLayer(1);
+            if (layerEmpty(0))
+                return emptyLayer(0);
+            if (id != pv::partModeParameterId && choiceOf(pv::partModeParameterId) != 2)
+                return make("Layer Mode " + choiceName(pv::partModeParameterId), "set Layer Mode to Velocity", "Set Layer Mode to Velocity",
+                            { { pv::partModeParameterId, 1.0f } });
+        }
+        if (layer >= 0 && (local == "mix.keyLow" || local == "mix.keyHigh" || local == "mix.velLow" || local == "mix.velHigh"))
+        {
+            if (layerEmpty(1 - layer))
+                return emptyLayer(1 - layer);
+            if (local.startsWith("mix.key") && choiceOf(pv::partModeParameterId) != 1)
+                return make("Layer Mode " + choiceName(pv::partModeParameterId), "set Layer Mode to Split", "Set Layer Mode to Split",
+                            { { pv::partModeParameterId, 0.5f } });
+        }
+        // the FX fader: the share through the master effects, nothing with none on (WP26 N7)
+        if (id == ids::volumeFx)
+        {
+            bool any = false;
+            for (int f = 1; f <= pv::masterEffectSlots && ! any; ++f)
+                any = choiceOf("f" + juce::String(f) + ".type") != 0 && isOn("f" + juce::String(f) + ".on");
+            if (! any)
+                return make("no master effects", "add an effect to F1");
+        }
+        // Brightness and Space (WP26 E15): every filter, every delay, reverb and room of the sound
+        if (id == ids::brightness || id == ids::space)
+        {
+            const bool bright = id == ids::brightness;
+            bool any = false;
+            for (int l = 0; l < 2 && ! any; ++l)
+            {
+                if (layerEmpty(l) || synth.soloLayer() == 1 - l)
+                    continue;
+                const juce::String p = l == 1 ? "pB." : "pA.";
+                for (int s = 1; s <= (bright ? pv::partProcessorSlots : pv::partInsertSlots) && ! any; ++s)
+                {
+                    const auto slot = p + (bright ? "p" : "i") + juce::String(s);
+                    const auto type = choiceName(slot + ".type");
+                    any = isOn(slot + ".on") && (bright ? (type == "Ladder" || type == "SVF") : (type == "Delay" || type == "Reverb" || type == "Room"));
+                }
+            }
+            for (int f = 1; f <= pv::masterEffectSlots && ! bright && ! any; ++f)
+            {
+                const auto type = choiceName("f" + juce::String(f) + ".type");
+                any = isOn("f" + juce::String(f) + ".on") && (type == "Delay" || type == "Reverb" || type == "Room");
+            }
+            if (! any)
+                return bright ? make("no filter", "add a Ladder or SVF") : make("no delay or reverb", "add a Delay, Reverb or Room");
+        }
+
+        // ---- The arps and chords (WP26 E19, E20)
+        const bool arpSetting = local.startsWith("arp") && local != ids::arpInternalTempoBpm; // the tempo is the synced effects' too
+        const bool chordSetting = local.startsWith("chord.");
+        if (arpSetting || chordSetting)
+        {
+            const int arp = layer >= 0 ? layer : ids::soundArp;
+            if (layer >= 0 && ! isOn(ids::ownArpOf(layer)))
+                return make("Own arp off", "turn on Own arp", "Turn on Own arp", { { ids::ownArpOf(layer), 1.0f } });
+            if (layer < 0)
+            {
+                // the sound's arp and chord play in the layers whose own arp is off
+                int own = 0, playing = 0, ownLayer = 0;
+                for (int l = 0; l < 2; ++l)
+                    if (! layerEmpty(l))
+                    {
+                        ++playing;
+                        if (isOn(ids::ownArpOf(l)))
+                        {
+                            ++own;
+                            ownLayer = l;
+                        }
+                    }
+                if (playing > 0 && own == playing)
+                    return playing == 1 ? make(letter(ownLayer) + " plays its own arp", "turn off Own arp", "Turn off Own arp",
+                                               { { ids::ownArpOf(ownLayer), 0.0f } })
+                                        : make("both layers play their own arp", "turn off Own arp");
+            }
+            const auto arpId = [arp](const char* layerAId) { return juce::String(ids::arpOfLayer(arp, layerAId)); };
+            const auto isArp = [&local](const char* layerAId) { return local == juce::String(layerAId).substring(3); };
+            if (arpSetting && ! isArp(ids::arpEnabled))
+            {
+                if (! isOn(arpId(ids::arpEnabled)))
+                    return make("arp off", "turn on Arp", "Turn on Arp", { { arpId(ids::arpEnabled), 1.0f } });
+                // the Euclidean numbers: nothing while Rhythm is Straight (WP10 chunk 7, WP11)
+                if ((isArp(ids::arpEuclideanPulses) || isArp(ids::arpEuclideanSteps) || isArp(ids::arpEuclideanRotation))
+                    && value(arpId(ids::arpRhythm)) < 0.5f)
+                    return make("rhythm straight", "set Rhythm to Euclidean", "Set Rhythm to Euclidean", { { arpId(ids::arpRhythm), 1.0f } });
+                // Rotation and Rhythm itself while the pulses fill every step: every step plays
+                if ((isArp(ids::arpEuclideanRotation) || isArp(ids::arpRhythm))
+                    && plain(arpId(ids::arpEuclideanPulses)) >= plain(arpId(ids::arpEuclideanSteps)))
+                    return make("Pulses fill the Steps", "lower Pulses");
+                if (isArp(ids::arpRatchetChance) && choiceOf(arpId(ids::arpRatchetCount)) == 0)
+                    return make("Ratchet Off", "choose a Ratchet");
+                if (isArp(ids::arpAccentAmount) && choiceOf(arpId(ids::arpAccentEvery)) == 0)
+                    return make("Accent Every Off", "choose Accent Every");
+                // Gate in Kit, where a note's end does nothing (Part.cpp), unless ratchets space the hits
+                if (isArp(ids::arpGate) && choiceOf(arpId(ids::arpRatchetCount)) == 0)
+                {
+                    bool fed = false, allKit = true;
+                    for (int l = 0; l < 2; ++l)
+                        if (! layerEmpty(l) && (arp == ids::soundArp ? ! isOn(ids::ownArpOf(l)) : l == arp))
+                        {
+                            fed = true;
+                            allKit = allKit && choiceOf(pv::playParameterId(l == 1 ? pv::Part::b : pv::Part::a, "mode")) == 4;
+                        }
+                    if (fed && allKit)
+                        return make("Mode Kit", "set Mode to Poly");
+                }
+            }
+            if (chordSetting)
+            {
+                const juce::String chord = layer >= 0 ? prefix + "chord." : juce::String("chord.");
+                const auto type = choiceOf(chord + "type");
+                const int learned = pv::chordTypeNames().size() - 1;
+                const auto notes = local.fromFirstOccurrenceOf("chord.", false, false);
+                if (notes.length() == 2 && notes[0] == 'n' && type != learned)
+                    return make("Chord " + choiceName(chord + "type"), "set Chord to Learned", "Set Chord to Learned", { { chord + "type", 1.0f } });
+                if (notes == "strum" && type == 0)
+                    return make("Chord Off", "choose a Chord");
+            }
+        }
+
+        // ---- A layer's play and voice settings (WP26 E1, E2, E14)
+        if (layer >= 0)
+        {
+            const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
+            const auto modeId = pv::playParameterId(part, "mode");
+            const int mode = choiceOf(modeId); // Poly, Mono, Legato, Unison, Kit
+            const auto modeWords = "Mode " + choiceName(modeId);
+            const auto setMode = [&](int to, const char* name)
+            {
+                return make(modeWords, juce::String("set Mode to ") + name, juce::String("Set Mode to ") + name, { { modeId, static_cast<float>(to) / 4.0f } });
+            };
+            if ((local == "play.voices" || local == "play.voiceSpread") && mode != 0)
+                return setMode(0, "Poly");
+            if ((local == "play.unison" || local == "play.unisonDetune" || local == "play.unisonSpread") && mode != 3)
+                return setMode(3, "Unison");
+            if (local == "play.priority" && (mode == 0 || mode == 4))
+                return setMode(1, "Mono");
+            const bool glideSetting = local == "voice.glide" || local == "voice.glideMode" || local == "voice.glideDown" || local == "play.glideLegato";
+            if (glideSetting && mode == 4)
+                return setMode(0, "Poly");
+            if (glideSetting && local != "voice.glide" && value(pv::voiceParameterId(part, "glide")) <= 0.0f)
+                return make("Glide 0 ms", "raise Glide");
+            // Key Track off on every source of the layer: what tunes the notes tunes nothing (Voice.cpp). Not Glide: the
+            // note it glides from reaches the sources as well (NoteContext::glideFromNote)
+            if (local == "play.bendRange" || local == "mix.fine" || local == "voice.drift")
+            {
+                bool sources = false, tracking = false;
+                std::vector<std::pair<juce::String, float>> turnOn;
+                for (int g = 1; g <= pv::partGeneratorSlots; ++g)
+                {
+                    const auto slot = prefix + "g" + juce::String(g);
+                    if (choiceOf(slot + ".type") == 0 || ! isOn(slot + ".on"))
+                        continue;
+                    sources = true;
+                    tracking = tracking || isOn(slot + ".key");
+                    turnOn.push_back({ slot + ".key", 1.0f });
+                }
+                for (int p = 1; p <= pv::partProcessorSlots && ! tracking; ++p)
+                {
+                    const auto slot = prefix + "p" + juce::String(p);
+                    const auto type = choiceName(slot + ".type");
+                    if ((type == "Ladder" || type == "SVF" || type == "Comb") && isOn(slot + ".on"))
+                        for (int k = 1; k <= pv::genericParameterCount; ++k)
+                            if (auto* q = dynamic_cast<pv::GenericSlotParameter*>(parameter(slot + ".p" + juce::String(k)));
+                                q != nullptr && q->isUsedByCurrentType() && pv::settingNameOf(*q) == "Key Track" && static_cast<juce::RangedAudioParameter*>(q)->getValue() > 0.0f)
+                                tracking = true;
+                }
+                if (sources && ! tracking)
+                    return make("Key Track off", "turn on Key Track", "Turn on Key Track", turnOn);
+            }
+            // Env 2 and Velocity to P1: nothing without a P1 playing
+            if (local == "voice.env2ToP1" || local == "voice.velToP1")
+            {
+                if (choiceOf(prefix + "p1.type") == 0)
+                    return make("P1 empty", "add a filter to P1");
+                if (! isOn(prefix + "p1.on"))
+                    return make("P1 off", "turn on P1", "Turn on P1", { { prefix + "p1.on", 1.0f } });
+            }
+        }
+
+        // ---- The modulators: one nothing reads (WP26 E24), then its own modes (E21 to E23)
+        if (layer >= 0)
+        {
+            Source source = Source::none;
+            if (local.startsWith("env2.")) source = Source::env2;
+            else if (local.startsWith("env3.")) source = Source::env3;
+            else if (local.startsWith("lfo1.") || local == "voice.wheelToLfo1") source = Source::lfo1;
+            else if (local.startsWith("lfo2.")) source = Source::lfo2;
+            else if (local.startsWith("glfo1.")) source = Source::glfo1;
+            else if (local.startsWith("glfo2.")) source = Source::glfo2;
+            else if (local.startsWith("genv.")) source = Source::genv;
+            else if (local.startsWith("step.")) source = Source::step;
+            else if (local.startsWith("chaos.")) source = Source::chaos;
+            if (source != Source::none && (sourcesRead(layer) & bit(source)) == 0)
+                return make("not routed", "drag " + synth.getModRoutings().sourceName(layer, static_cast<int>(source)) + " onto a knob");
+
+            // envelopes: at Sustain 100 % the decay goes nowhere; a velocity-shaped one decays to a new peak on a
+            // softer restrike, so not then
+            const bool envelope = local.startsWith("env") || local.startsWith("genv.");
+            if (envelope)
+            {
+                const auto env = local.upToFirstOccurrenceOf(".", true, false); // "env2." or "genv."
+                const auto what = local.fromFirstOccurrenceOf(".", false, false);
+                const bool global = env == "genv.";
+                const bool oneShot = ! global && isOn(prefix + env + "oneShot");
+                const bool flat = value(prefix + env + "sustain") >= 1.0f && (global || value(prefix + env + "velocity") <= 0.0f);
+                if (what == "loop" && oneShot)
+                    return make("One Shot on", "turn off One Shot", "Turn off One Shot", { { prefix + env + "oneShot", 0.0f } });
+                if ((what == "hold" || what == "decay" || what == "decayCurve" || what == "loop") && flat && ! oneShot)
+                    return make("Sustain 100 %", "lower Sustain");
+            }
+            // LFOs: Rate or Division by Sync; Phase only with Retrigger or One Shot; Retrigger under One Shot
+            const bool lfo = local.startsWith("lfo") || local.startsWith("glfo");
+            if (lfo)
+            {
+                const auto lfoPrefix = prefix + local.upToFirstOccurrenceOf(".", true, false);
+                const auto what = local.fromFirstOccurrenceOf(".", false, false);
+                const bool sync = isOn(lfoPrefix + "sync"), retrigger = isOn(lfoPrefix + "retrigger"), oneShot = isOn(lfoPrefix + "oneShot");
+                if (what == "rate" && sync)
+                    return make("Sync on", "turn off Sync", "Turn off Sync", { { lfoPrefix + "sync", 0.0f } });
+                if (what == "division" && ! sync)
+                    return make("Sync off", "turn on Sync", "Turn on Sync", { { lfoPrefix + "sync", 1.0f } });
+                if (what == "phase" && ! retrigger && ! oneShot && ! sync)
+                    return make("Retrigger off", "turn on Retrigger", "Turn on Retrigger", { { lfoPrefix + "retrigger", 1.0f } });
+                if (what == "retrigger" && oneShot)
+                    return make("One Shot on", "turn off One Shot", "Turn off One Shot", { { lfoPrefix + "oneShot", 0.0f } });
+            }
+            // the step modulator: steps past its Length; Glide with no Slide on
+            if (local.startsWith("step."))
+            {
+                const auto what = local.fromFirstOccurrenceOf(".", false, false);
+                const int length = juce::roundToInt(plain(prefix + "step.length"));
+                const int n = what.startsWith("slide") ? what.substring(5).getIntValue() : what.startsWith("s") ? what.substring(1).getIntValue() : 0;
+                if (n > length && (what == "s" + juce::String(n) || what == "slide" + juce::String(n)))
+                    return make("past Length", "raise Length");
+                if (what == "glide")
+                {
+                    bool slide = false;
+                    for (int i = 1; i <= length && ! slide; ++i)
+                        slide = isOn(prefix + "step.slide" + juce::String(i));
+                    if (! slide)
+                        return make("no Slide on", "turn on a Slide");
+                }
+            }
+        }
+
+        // ---- A slot's own settings, by its type (WP26 E3 to E16)
+        if (slotLike && (valueNumber(field) > 0 || (kind == 'g' && (field == "oct" || field == "semi" || field == "fine" || field == "key"
+                                                                   || field == "combine" || field == "amount"))))
+        {
+            auto* first = dynamic_cast<pv::GenericSlotParameter*>(parameter(slotPrefix + ".p1"));
+            if (first == nullptr)
+                return {};
+            const auto& d = first->currentDescriptor();
+            const juce::String type = d.name;
+            const auto indexOf = [&d](const char* name)
+            {
+                for (int k = 0; k < d.usedParams; ++k)
+                    if (juce::String(d.params[static_cast<std::size_t>(k)].name) == name)
+                        return k;
+                return -1;
+            };
+            const auto idOf = [&](const char* name) { return slotPrefix + ".p" + juce::String(indexOf(name) + 1); };
+            const auto units = [&](const char* name)
+            {
+                const int k = indexOf(name);
+                return k < 0 ? 0.0f : sv3::descriptorToUnits(d.params[static_cast<std::size_t>(k)], value(idOf(name)));
+            };
+            const auto option = [&](const char* name) { return static_cast<int>(std::lround(units(name))); };
+            const auto optionWord = [&](const char* name)
+            {
+                const int k = indexOf(name);
+                const char* options = k < 0 ? nullptr : d.params[static_cast<std::size_t>(k)].options;
+                return options == nullptr ? juce::String(option(name)) : juce::StringArray::fromTokens(options, "|", {})[option(name)];
+            };
+            const auto toOption = [&](const char* name, int to) -> std::pair<juce::String, float>
+            {
+                const int k = std::max(0, indexOf(name));
+                return { idOf(name), sv3::unitsToNormalised(d.params[static_cast<std::size_t>(k)], static_cast<float>(to)) };
+            };
+            // a setting a routing moves decides nothing alone: a condition on it holds only while no routing moves it
+            const auto moved = [&](const char* name)
+            {
+                for (const auto& r : synth.getModRoutings().movers(idOf(name)))
+                    if (live(r))
+                        return true;
+                return false;
+            };
+            auto* own = parameter(id);
+            if (own == nullptr)
+                return {};
+            const auto setting = valueNumber(field) > 0 ? pv::settingNameOf(*own) : juce::String();
+            const auto is = [&setting](std::initializer_list<const char*> names)
+            {
+                for (const auto* n : names)
+                    if (setting == n)
+                        return true;
+                return false;
+            };
+            const auto otherSlot = [&](int g) { return prefix + "g" + juce::String(g); };
+            const auto plays = [&](const juce::String& slot) { return choiceOf(slot + ".type") != 0 && isOn(slot + ".on"); };
+
+            if (kind == 'g' && layer >= 0)
+            {
+                // Combine and its Amount (E8, E13): the link with the slot before
+                const int combine = choiceOf(slotPrefix + ".combine"); // Off, Sync, Ring, FM, AM, Live
+                const bool grainLive = type == "Grain" && combine == 5 && slotIndex >= 2 && [&]
+                {
+                    for (int g = 2; g < slotIndex; ++g)
+                        if (choiceName(otherSlot(g) + ".type") == "Grain" && choiceOf(otherSlot(g) + ".combine") == 5)
+                            return false;
+                    return true;
+                }();
+                if ((field == "combine" || field == "amount") && slotIndex >= 2 && ! plays(otherSlot(slotIndex - 1))
+                    && ! (type == "VA" && (combine == 2 || combine == 4)))
+                {
+                    const auto before = "G" + juce::String(slotIndex - 1);
+                    if (choiceOf(otherSlot(slotIndex - 1) + ".type") == 0)
+                        return make(before + " empty", "add a source to " + before);
+                    return make(before + " off", "turn on " + before, "Turn on " + before, { { otherSlot(slotIndex - 1) + ".on", 1.0f } });
+                }
+                if (field == "amount" && slotIndex >= 2)
+                {
+                    static const char* const takesFm[] { "VA", "Wavetable", "FM2", "FM4", "Chip" };
+                    const bool fm = std::any_of(std::begin(takesFm), std::end(takesFm), [&type](const char* t) { return type == t; });
+                    if (combine == 0)
+                        return make("Combine Off", "choose a Combine");
+                    if (combine == 1)
+                        return make("Combine Sync", "choose Ring, FM or AM");
+                    if (combine == 5)
+                        return make("Combine Live", "choose Ring or AM");
+                    if (combine == 3 && ! fm)
+                        return make(type + " takes no FM", "choose Ring or AM");
+                }
+                // a live Grain plays the slot before it: its own sample and its Key Track do nothing
+                if (grainLive && (setting == "Sample" || field == "key"))
+                    return make("Combine Live", "set Combine to Off", "Set Combine to Off", { { slotPrefix + ".combine", 0.0f } });
+                // a source with no pitch of its own: Noise but Band and Chip, the 808s (E5, E12)
+                if (field == "oct" || field == "semi" || field == "fine" || field == "key")
+                {
+                    if (type == "Noise" && option("Type") != 2 && option("Type") != 3)
+                        return make("Type " + optionWord("Type"), "set Type to Band or Chip");
+                    if (type.startsWith("808"))
+                        return make("808 drums ignore pitch", "use the card's own knobs");
+                }
+                if (type == "VA")
+                {
+                    if (setting == "Pulse Width" && units("Shape") <= 2.0f + 1.0e-4f && ! moved("Shape"))
+                        return make("Shape not Pulse", "set Shape to Pulse", "Set Shape to Pulse", { toOption("Shape", 3) });
+                    if (is({ "Detune", "Spread", "Mix" }) && option("Unison") <= 1)
+                        return make("Unison 1", "raise Unison");
+                    if (setting == "Mix" && option("Unison") == 2)
+                        return make("Unison 2", "raise Unison");
+                }
+                if (type == "Wavetable" && is({ "Detune", "Spread" }) && option("Unison") <= 1)
+                    return make("Unison 1", "raise Unison");
+                if (type == "Noise")
+                {
+                    const int t = option("Type"); // White, Pink, Band, Chip, Brown
+                    if (setting == "Resonance" && t != 2)
+                        return make("Type " + optionWord("Type"), "set Type to Band", "Set Type to Band", { toOption("Type", 2) });
+                    if (is({ "Chip Mode", "Clock" }) && t != 3)
+                        return make("Type " + optionWord("Type"), "set Type to Chip", "Set Type to Chip", { toOption("Type", 3) });
+                    if (setting == "Width" && t == 3)
+                        return make("Type Chip", "set Type to White", "Set Type to White", { toOption("Type", 0) });
+                }
+                if (type == "FM2" && is({ "Index", "Carrier" }) && value(idOf("Mix")) >= 1.0f && ! moved("Mix"))
+                {
+                    // the carrier still drives a Sync in the slot after it
+                    const auto next = otherSlot(slotIndex + 1);
+                    const bool syncedAfter = slotIndex < pv::partGeneratorSlots && plays(next) && choiceOf(next + ".combine") == 1
+                                             && (choiceName(next + ".type") == "VA" || choiceName(next + ".type") == "Chip");
+                    if (! (setting == "Carrier" && syncedAfter))
+                        return make("Mix 100 %", "lower Mix");
+                }
+                if (type == "Sample" && is({ "Loop Start", "Loop End", "Loop Fade" }) && synth.getUserFile(layer, slotIndex).isEmpty()
+                    && option("Sample") < sv3::SampleBank::sampleCount && option("Loop") == 0)
+                    return make("Loop Off", "turn on Loop", "Turn on Loop", { toOption("Loop", 1) });
+                if (type == "Chip")
+                {
+                    const int chip = option("Chip"), wave = option("Wave");
+                    const bool pulse = wave == 0 || wave == 6 || wave == 7 || wave == 8;
+                    if (setting == "Duty" && ! pulse)
+                        return make("Wave " + optionWord("Wave"), "set Wave to Pulse", "Set Wave to Pulse", { toOption("Wave", 0) });
+                    if (setting == "Duty" && (chip == 4 || chip == 5))
+                        return make("Chip " + optionWord("Chip"), "set Chip to NES", "Set Chip to NES", { toOption("Chip", 0) });
+                    if (setting == "Table" && wave != 9)
+                        return make("Wave " + optionWord("Wave"), "set Wave to Table", "Set Wave to Table", { toOption("Wave", 9) });
+                    if (is({ "Speed", "Depth" }) && option("Sequence") == 0)
+                        return make("Sequence Off", "choose a Sequence");
+                    if (setting == "Output" && chip == 6)
+                        return make("Chip SCC", "choose another Chip");
+                }
+                if (type == "Kick" && value(idOf("Model")) >= 0.75f)
+                {
+                    if (setting == "Shape")
+                        return make("Model Modern", "set Model to 808", "Set Model to 808", { { idOf("Model"), 0.0f } });
+                    if (setting == "Punch Time" && units("Punch") <= 0.0f && ! moved("Punch"))
+                        return make("Punch 0 st", "raise Punch");
+                }
+            }
+            if (kind == 'p' && layer >= 0)
+            {
+                if (type == "Ladder")
+                {
+                    if (setting == "Bass" && option("Mode") >= 2)
+                        return make("Mode " + optionWord("Mode"), "set Mode to LP24", "Set Mode to LP24", { toOption("Mode", 0) });
+                    if (setting == "G3 To Cutoff" && ! plays(otherSlot(3)))
+                    {
+                        if (choiceOf(otherSlot(3) + ".type") == 0)
+                            return make("G3 empty", "add a source to G3");
+                        return make("G3 off", "turn on G3", "Turn on G3", { { otherSlot(3) + ".on", 1.0f } });
+                    }
+                }
+                if (type == "SVF")
+                {
+                    if (setting == "Morph" && option("Mode") != 4)
+                        return make("Mode " + optionWord("Mode"), "set Mode to LP>HP", "Set Mode to LP>HP", { toOption("Mode", 4) });
+                    if (setting == "Curve" && option("Character") == 0)
+                        return make("Character Clean", "set Character to SID 6581", "Set Character to SID 6581", { toOption("Character", 1) });
+                }
+            }
+            if (kind == 'i' || kind == 'f')
+            {
+                if (type == "Delay" || type == "Pitch")
+                {
+                    const char* timeName = type == "Delay" ? "Time" : "Delay";
+                    const bool sync = option("Sync") == 1;
+                    if (setting == timeName && sync)
+                        return make("Sync on", "turn off Sync", "Turn off Sync", { toOption("Sync", 0) });
+                    if (setting == "Division" && ! sync)
+                        return make("Sync off", "turn on Sync", "Turn on Sync", { toOption("Sync", 1) });
+                }
+                if (type == "Stutter" && is({ "Interval", "Offset", "Chance", "Gate" }) && option("Hold") == 1 && ! moved("Hold"))
+                    return make("Hold on", "turn off Hold", "Turn off Hold", { toOption("Hold", 0) });
+            }
+        }
+        return {};
+    }
+
+    bool InterfaceModel::wake(const Idle& idle)
+    {
+        if (idle.action.isEmpty() || idle.chooseSoundFor >= 0)
+            return false;
+        if (idle.unsolo >= 0)
+        {
+            // as the lid's Solo switch: a way of listening, not an edit of the sound, so no undo step
+            if (synth.soloLayer() == idle.unsolo)
+                synth.setSoloLayer(-1);
+            touched();
+            return true;
+        }
+        synth.performUndoableEdit(idle.action, [this, &idle]
+        {
+            for (const auto& [pid, to] : idle.sets)
+                if (auto* p = parameter(pid); p != nullptr && p->getValue() != to)
+                    p->setValueNotifyingHost(to);
+        });
+        touched();
+        return true;
+    }
+}

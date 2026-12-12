@@ -67,6 +67,22 @@ namespace coolsynth::ui
         bool pending = false; // an instrument chosen but not loaded yet: press or click to load (D156)
         bool idle = false;    // it can be set, but does nothing now (D201): shown dimmed, `why` says when it acts
         juce::String why;     // "both layers", "arp off", "B empty", "layer empty"
+        juce::String step;    // what wakes it, "turn on Arp" (WP26, D489); empty while it acts
+    };
+
+    /** Why a setting does nothing now and what wakes it (D201, D404; WP26 and D489): the reason ("arp off"), the step
+        a player takes ("turn on Arp"), and where one action does it, the knob menu's first line ("Turn on Arp") with
+        what it sets. An empty reason: the setting acts. InterfaceModel::idleOf. */
+    struct Idle
+    {
+        juce::String reason, step;
+        juce::String action;                              // the menu's line; empty where no one action does it
+        std::vector<std::pair<juce::String, float>> sets; // what the action sets, normalised, as one undo step
+        int chooseSoundFor = -1;                          // the action opens the sound list for that layer
+        int unsolo = -1;                                  // the action ends that layer's solo
+        [[nodiscard]] bool idle() const noexcept { return reason.isNotEmpty(); }
+        /** The hint line's words after "idle: ": "arp off, turn on Arp". */
+        [[nodiscard]] juce::String words() const { return step.isEmpty() ? reason : reason + ", " + step; }
     };
 
     struct ListView
@@ -411,10 +427,16 @@ namespace coolsynth::ui
         [[nodiscard]] juce::StringArray livePageNames() const;
         [[nodiscard]] Tint pageTint() const noexcept;         // the colour of knobs 1-4
         [[nodiscard]] KnobView knob(int knob) const;          // 1-4 and 6-8
-        /** Why a setting does nothing now, or empty when it acts (D201, D404): "layer empty", "solo" (the other layer
-            plays alone), "layer B empty" or "layer A empty" (Balance, Detune, Spread), "arp off". Still turnable; the
-            panel draws it pale with the reason at the end of its hint line. */
-        [[nodiscard]] juce::String idleReason(const juce::String& parameterId) const;
+        /** Why a setting does nothing now, or empty when it acts (D201, D404): "layer empty", "solo", "arp off", "Mode
+            Legato", "Unison 1", "not routed" and the rest of idleOf. Still turnable; the panel draws it pale. */
+        [[nodiscard]] juce::String idleReason(const juce::String& parameterId) const { return idleOf(parameterId).reason; }
+        /** The reason with its step and action (WP26, D489): also wherever a switch or a mode elsewhere makes the
+            setting do nothing (IdleRules.cpp, each condition held by a render in "Idle knobs (0.9.8)"), an LFO, an
+            envelope or a named macro nothing reads ("not routed"), and the faders of an empty or muted layer. */
+        [[nodiscard]] Idle idleOf(const juce::String& parameterId) const;
+        /** Does what an idle setting's action says, one undo step (the knob menu's first line). The sound list for a
+            layer (chooseSoundFor) is the panel's to open: false then, and nothing done. */
+        bool wake(const Idle& idle);
         [[nodiscard]] ListView list() const;                  // Home or the type list; empty rows in a section
         [[nodiscard]] std::vector<TrailItem> trail() const;
         [[nodiscard]] juce::String mainTurnRole() const;
@@ -587,6 +609,11 @@ namespace coolsynth::ui
         // Which macros are Free (WP15 E16: no name, no routing reads them), read again when the structure epoch moves
         mutable std::array<bool, 8> macroFree {};
         mutable std::uint32_t macroFreeEpoch = 0xffffffffu;
+        /** The modulation sources each layer's live routings read (a bit per ModSource), for "not routed" (WP26 E24,
+            E25): read again when either epoch moved. */
+        [[nodiscard]] std::uint32_t sourcesRead(int layer) const;
+        mutable std::array<std::uint32_t, 2> readSources {};
+        mutable std::uint32_t readParameterEpoch = 0xffffffffu, readStructureEpoch = 0xffffffffu;
         [[nodiscard]] static juce::String cardKey(const KnobsCard&);
         /** What a knob holding `p` shows, with the page's label when it has one. */
         [[nodiscard]] KnobView viewOf(juce::RangedAudioParameter* p, const juce::String& label) const;

@@ -307,9 +307,15 @@ public:
         for (const auto& [what, id] : arpNames())
             if (auto* k = knob(what))
                 expect(k->idle() && k->idleReason() == "arp off" && k->hint().endsWith("idle: arp off"), juce::String(what) + ": " + k->hint());
-        for (const char* what : { "chord.type", "chord.strum" })
-            if (auto* k = knob(what))
-                expect(! k->idle(), juce::String(what) + " is the chord's, not the arp's");
+        if (auto* k = knob("chord.type"))
+            expect(! k->idle(), "chord.type is the chord's, not the arp's");
+        if (auto* k = knob("chord.strum")) // idle for its own reason since 0.9.8 (WP26 E20): nothing to strum at Chord Off
+            expect(k->idleReason() == "Chord Off", "chord.strum is the chord's, not the arp's: " + k->hint());
+        // idle for their own switches since 0.9.8 (WP26 E19), not for the arp's
+        const auto ownReason = [](const juce::String& what)
+        {
+            return what == "arp.ratchetChance" ? juce::String("Ratchet Off") : what == "arp.accent" ? juce::String("Accent Every Off") : juce::String();
+        };
 
         set(synth, onId, 1.0f);
         set(synth, rhythmId, 0.0f); // Straight
@@ -319,6 +325,8 @@ public:
             {
                 if (euclidean(what))
                     expect(k->idle() && k->hint().endsWith(dot + "idle: rhythm straight"), juce::String(what) + ": " + k->hint());
+                else if (ownReason(what).isNotEmpty())
+                    expect(k->idleReason() == ownReason(what), juce::String(what) + ": " + k->hint());
                 else
                     expect(! k->idle(), juce::String(what) + " plays");
             }
