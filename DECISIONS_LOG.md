@@ -11231,3 +11231,9 @@ them and dictated.
 - What WP28 could not check, with its plan: whether 0.9.7 and older load a sound that holds a pin key or refuse it (the pins' builder tests both, bank and host state); whether hosts show a parameter the plugin moves without a host edit (the Hosted VST3 test with automation, then REAPER and Bitwig by the user's hands in write mode); the strip's widths read from stills (measured by the builder); the pinned strip's ring colours' contrast (measured with `contrastRatio`); a macro beside pins exists only in small drawings (drawn at true size before the pins' release).
 - Next: the build drawing of the first redesign release (the lid open, both looks, every part of today's panel accounted for) is made while the builder finishes 0.9.8. WP25's four held points (a card unfolded and grown at once, the Arp drawing's long patterns and Random, the zone lines) are asked before the release that builds them.
 - The whole-bank sound run on 0.9.7's tree (48908338202) ended green, 17 jobs.
+
+## D497. Overnight: the recommended option at every fork, logged (2026-12-12)
+
+- The user, going to sleep: "almost always I end up picking the recommended thing, right? So do that while I go to sleep. Instead of asking me 5,000 questions." Until they are back, no question is asked: at every fork the recommended option is taken and logged here with the options not taken.
+- This covers: the forks of the first redesign release's build drawing (WP29); WP25's four held points; the builders' calls; the 0.9.8 tag when its builder's work checks out (asked as a pick list four times, the recommended taken each time).
+- Held for the user all the same, because they go out to others and cannot be taken back, or because the user has not seen the thing: the tag of the first redesign release (a new panel they have not seen as built); any upload of the instrument library; any edit of a published release page.
