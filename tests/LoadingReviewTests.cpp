@@ -1104,7 +1104,8 @@ private:
             row->mouseWheelMove(mouseAt(*row, row->getLocalBounds().getCentre().toFloat(), 0), down);
         }
         panel.frameNow();
-        expect(model.browserList().cursor != cursor, "the cursor moved");
+        // WP27 pick 1 A: the wheel scrolls; the cursor, the lit row, stays on the sound playing
+        expectEquals(model.browserList().cursor, cursor, "the cursor stayed");
         expectEquals(synth.getPatchName(), before, "nothing loaded");
         while (model.inCategory())
             model.browserBack();

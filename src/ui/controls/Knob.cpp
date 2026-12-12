@@ -271,6 +271,32 @@ namespace coolsynth::controls
             model.dragTo(*binding.parameter, onStop(juce::jlimit(0.0f, 1.0f, normalised), steps));
     }
 
+    bool Knob::readLearning()
+    {
+        const bool now = binding.parameter != nullptr && model.learnTargetId().isNotEmpty()
+                         && model.learnTargetId() == binding.parameter->getParameterID();
+        if (now == learningNow)
+            return false;
+        learningNow = now;
+        describeState();
+        return true;
+    }
+
+    void Knob::setBoxOpen(bool open)
+    {
+        if (open == boxOpenNow)
+            return;
+        boxOpenNow = open;
+        describeState();
+        repaints.ask(*this);
+    }
+
+    float Knob::markRingRadius() const noexcept
+    {
+        // inside its square, every size: the small knob's 18 and the room its rings keep (3) give it 10
+        return isSmall(size) ? size * 0.5f + 1.0f : size * 0.5f - markRingWidth * 0.5f;
+    }
+
     bool Knob::readLocked()
     {
         const bool now = binding.parameter != nullptr && model.isLocked(*binding.parameter);
@@ -286,6 +312,10 @@ namespace coolsynth::controls
         // its value stays its value (WP12); what it does not show in words is its description, in the paper's order: the
         // idle reason, Locked, what moves it, the controller's knob on it
         juce::StringArray said;
+        if (learningNow)
+            said.add("MIDI learn waiting for a control"); // WP27 pick 3 A
+        if (boxOpenNow)
+            said.add("Its box open"); // WP27 pick 4 A
         if (idleWhy.isNotEmpty())
             said.add("idle: " + idleWords());
         if (lockedNow)
@@ -351,7 +381,7 @@ namespace coolsynth::controls
     bool Knob::refresh()
     {
         // another setting can make this one idle (the arp switched off, a layer emptied): read on every refresh
-        const bool idleMoved = readIdle() | readLocked();
+        const bool idleMoved = readIdle() | readLocked() | readLearning();
         if (! readValue())
         {
             events.changed(*this, false);
@@ -492,8 +522,24 @@ namespace coolsynth::controls
         if (lockedNow)
             drawPadlock(g, padlockArea(), skin.colours.number);
         endPale();
+        // a learn waiting: an amber ring (WP27 pick 3 A); its box open: a ring in ink (pick 4 A); at full strength
+        if (learningNow || boxOpenNow)
+        {
+            const float r = markRingRadius();
+            g.setColour(learningNow ? skin.colours.number : skin.colours.ink);
+            g.drawEllipse(juce::Rectangle<float>(2.0f * r, 2.0f * r).withCentre(centre()), markRingWidth);
+            coolsynth::kit::noteDrawn(learningNow ? "learn ring" : "box ring", juce::Rectangle<float>(2.0f * r, 2.0f * r).withCentre(centre()));
+        }
         if (isSmall(size))
             return; // no number
+        if (learningNow && typingBox == nullptr && ! numberElsewhere.has_value())
+        {
+            // the LEARN tag in its value line, amber, lettered as a tag
+            const juce::String tag("LEARN");
+            const float w = juce::jmin(numberArea().getWidth(), juce::GlyphArrangement::getStringWidth(coolsynth::kit::tagFont(), tag) + 10.0f);
+            coolsynth::kit::drawTag(g, skin, juce::Rectangle<float>(w, 16.0f).withCentre(numberArea().getCentre()), tag, skin.colours.number);
+            return;
+        }
         // K10: words in the value line ("→ Glide") are its section's, drawn at full strength in the still image
         if (typingBox == nullptr && ! numberElsewhere.has_value() && valueWords.isEmpty())
         {
