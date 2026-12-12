@@ -111,6 +111,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/parameters/v3/SlotParameters.cpp
     src/parameters/v3/PartParameters.cpp
     src/interface/InterfaceModel.cpp
+    src/interface/IdleRules.cpp
     src/interface/ModRoutings.cpp
     src/interface/SlotClipboard.cpp
     src/interface/ControllerInput.cpp
@@ -264,6 +265,7 @@ if(BUILD_TESTING)
             tests/KeepingFixesTests.cpp
             tests/HostNamesTests.cpp
             tests/ScreensTruthTests.cpp
+            tests/IdleKnobsTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests
