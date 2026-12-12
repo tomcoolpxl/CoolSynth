@@ -753,7 +753,7 @@ namespace coolsynth::panel
 
     KeysRow::KeysRow(Context c, juce::MidiKeyboardState& state, coolsynth::ui::InterfaceModel& m, UiMap& names,
                      std::function<void(const juce::MidiMessage&)> send, std::function<float()> range)
-        : Section(std::move(c)), model(m), map(names), bendRange(std::move(range))
+        : Section(std::move(c)), model(m), map(names), keyState(state), bendRange(std::move(range))
     {
         auto flat = std::make_unique<FlatKeyboard>(state, skin());
         flat->setWantsKeyboardFocus(false);
@@ -815,6 +815,12 @@ namespace coolsynth::panel
             text << "; the line over your keyboard's " << model.keyboardKeys() << " keys: "
                  << juce::MidiMessage::getMidiNoteName(model.keyboardLowKey(), true, true, 4) << " to "
                  << juce::MidiMessage::getMidiNoteName(model.keyboardLowKey() + model.keyboardKeySpan(), true, true, 4);
+        // the keys lit now (0.9.7): the notes played in, as the keys show them
+        juce::StringArray lit;
+        for (int n = 0; n < 128; ++n)
+            if (keyState.isNoteOnForChannels(0xffff, n))
+                lit.add(juce::MidiMessage::getMidiNoteName(n, true, true, 4));
+        text << "; lit: " << (lit.isEmpty() ? juce::String("none") : lit.joinIntoString(" "));
         return text;
     }
 

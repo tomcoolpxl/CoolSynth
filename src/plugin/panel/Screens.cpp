@@ -650,75 +650,6 @@ namespace coolsynth::panel::screens
         /** A wave's level -1 to 1 on the glass, as high as the FM2 page's (35, 26 either way). */
         float waveY(double v) { return juce::jlimit(2.0f, 68.0f, 35.0f - 26.0f * static_cast<float>(v)); }
 
-        /** FM4: the first cycle of a note (C4 at the voices' 96 kHz, 367 samples) from its start, as the generator makes it: its
-            algorithm, ratios, levels, feedback and waves; the carriers summed and normalised, each one's average off. */
-        juce::Path fm4Cycle(const std::function<float(const char*)>& units)
-        {
-            namespace sv3 = coolsynth::synth::v3;
-            using Fm4 = sv3::Fm4Generator;
-            constexpr double note = 261.6256, rate = voiceRate;
-            const int steps = juce::roundToInt(rate / note); // 367 at the voices' rate
-            const auto route = Fm4::routing(juce::roundToInt(units("Algorithm")));
-            const std::array<const char*, 3> ratios { "Op 2 Ratio", "Op 3 Ratio", "Op 4 Ratio" }, levels { "Op 2 Level", "Op 3 Level", "Op 4 Level" };
-            const std::array<const char*, 4> waveNames { "Op 1 Wave", "Op 2 Wave", "Op 3 Wave", "Op 4 Wave" };
-            std::array<double, 4> hz {}, index {}, level {}, average {};
-            std::array<int, 4> waves {};
-            hz[0] = note;
-            level[0] = 1.0;
-            for (std::size_t i = 0; i < 4; ++i)
-            {
-                waves[i] = juce::jlimit(0, Fm4::waveCount - 1, juce::roundToInt(units(waveNames[i])));
-                average[i] = Fm4::waveAverage(waves[i]);
-            }
-            for (std::size_t i = 1; i < 4; ++i)
-                hz[i] = note * juce::jlimit(0.25, 16.0, static_cast<double>(units(ratios[i - 1])));
-            for (std::size_t i = 1; i < 4; ++i)
-            {
-                const double setting = juce::jlimit(0.0, 1.0, static_cast<double>(units(levels[i - 1])));
-                if (route.carrier[i])
-                    level[i] = setting;
-                double limit = sv3::FmGenerator::maxIndex;
-                bool modulates = false;
-                for (std::size_t to = 0; to < 4; ++to)
-                    if (route.modulatedBy[to][i])
-                    {
-                        modulates = true;
-                        limit = std::min(limit, sv3::FmGenerator::indexLimit(hz[to], hz[i] * (waves[i] == 0 ? 1.0 : 3.0), rate));
-                    }
-                if (modulates)
-                    index[i] = std::min(Fm4::levelRadians * setting, limit);
-            }
-            const double feedback = Fm4::maxFeedbackRadians * juce::jlimit(0.0, 1.0, static_cast<double>(units("Feedback")))
-                                    * juce::jlimit(0.0, 1.0, (0.45 * rate / hz[3] - 1.0) / 20.0);
-            double feedback1 = 0.0, feedback2 = 0.0, weight = 0.0;
-            for (std::size_t i = 0; i < 4; ++i)
-                weight += route.carrier[i] ? level[i] : 0.0;
-            std::vector<double> cycle;
-            for (int s = 0; s <= steps; ++s)
-            {
-                std::array<double, 4> out {};
-                for (int i = 3; i >= 0; --i)
-                {
-                    const auto ui = static_cast<std::size_t>(i);
-                    double phase = juce::MathConstants<double>::twoPi * hz[ui] / rate * static_cast<double>(s);
-                    for (std::size_t from = 0; from < 4; ++from)
-                        if (route.modulatedBy[ui][from])
-                            phase += index[from] * out[from];
-                    if (i == 3)
-                        phase += feedback * 0.5 * (feedback1 + feedback2);
-                    out[ui] = Fm4::operatorWave(waves[ui], phase);
-                }
-                feedback2 = feedback1;
-                feedback1 = out[3];
-                double sum = 0.0;
-                for (std::size_t i = 0; i < 4; ++i)
-                    if (route.carrier[i])
-                        sum += level[i] * (out[i] - average[i]);
-                cycle.push_back(sum / std::max(1.0, weight));
-            }
-            return across(steps, [&](int i) { return waveY(cycle[static_cast<std::size_t>(i)]); });
-        }
-
         /** A source's sound as the engine plays it (0.9.7, WP23): the generator itself, at the voices' rate, a C4 struck
             at `velocity`, every setting the card's; one cycle from the start of cycle `cycle` (0: the note's first), its
             two samples' delay taken off, the left and right averaged. */
@@ -1167,17 +1098,6 @@ namespace coolsynth::panel::screens
             return peaks;
         }
 
-        /** The recording a screen shows of a style: the zone nearest middle C, its loudest velocity, its first take. */
-        Outline styleOutline(const coolsynth::synth::v3::LoadedStyle& style)
-        {
-            const coolsynth::synth::v3::SampleZone* best = nullptr;
-            const auto off = [](const coolsynth::synth::v3::SampleZone& z) { return std::abs(z.root - 60); };
-            for (const auto& z : style.zones)
-                if (best == nullptr || off(z) < off(*best) || (off(z) == off(*best) && (z.highVelocity > best->highVelocity
-                                                                                        || (z.highVelocity == best->highVelocity && z.take < best->take))))
-                    best = &z;
-            return best != nullptr ? peaksOf([best](int f) { return best->at(f, 0); }, best->frames) : Outline();
-        }
 
         /** One worker for the screens' reads, its results kept by key ("user:<name>:<modified>", "style:<i>:<s>").
             Shared while a card holds it (keepReads): it ends with the last panel, never at a plugin's unloading, where
@@ -1280,6 +1200,27 @@ namespace coolsynth::panel::screens
         return std::make_shared<juce::SharedResourcePointer<Reader>>();
     }
 
+    Outline styleOutline(const coolsynth::synth::v3::LoadedStyle& style)
+    {
+        // the zone the engine plays for a C4 at full velocity, its first take (0.9.7: the nearest root before, which a zone
+        // mapped over C4 from another root lost to)
+        const coolsynth::synth::v3::SampleZone* best = style.kit ? nullptr : style.pick(60.0f, 1.0f, 0);
+        if (style.kit) // a kit plays one file a key: the one nearest C4, as before
+        {
+            const auto off = [](const coolsynth::synth::v3::SampleZone& z) { return std::abs(z.root - 60); };
+            for (const auto& z : style.zones)
+                if (best == nullptr || off(z) < off(*best))
+                    best = &z;
+        }
+        return best != nullptr ? peaksOf([best](int f) { return best->at(f, 0); }, best->frames) : Outline();
+    }
+
+    double grainSecondsOf(double frames, double rate, double rootHz)
+    {
+        constexpr double c4 = 261.6255653005986;
+        return rate > 0.0 && rootHz > 0.0 ? frames / rate * rootHz / c4 : 0.0;
+    }
+
     std::shared_ptr<const Read> userFileRead(const juce::String& name)
     {
         if (name.isEmpty())
@@ -1296,6 +1237,8 @@ namespace coolsynth::panel::screens
             const auto loaded = sv3::UserLibrary::load(file);
             if (loaded.sample != nullptr)
                 out->outline = styleOutline(*loaded.sample);
+            if (const auto* grains = loaded.grains.get(); grains != nullptr) // as a Grain reads it (0.9.7)
+                out->grainSeconds = grainSecondsOf(grains->length, grains->rate, grains->rootHz);
             if (const auto* table = loaded.wavetable.get())
                 for (int f = 0; f < table->frameCount; ++f)
                 {
@@ -1362,7 +1305,8 @@ namespace coolsynth::panel::screens
 
     bool waitForReads(int milliseconds) { return juce::SharedResourcePointer<Reader>()->waitIdle(milliseconds); }
 
-    Picture pictureOf(int kind, const juce::String& type, const Reading& r, const Outline& outline, const std::vector<std::vector<float>>* frames)
+    Picture pictureOf(int kind, const juce::String& type, const Reading& r, const Outline& outline, const std::vector<std::vector<float>>* frames,
+                      double grainSeconds)
     {
         Picture out;
         const auto* page = pageOf(kind, type);
@@ -1450,15 +1394,20 @@ namespace coolsynth::panel::screens
                     }
                     else
                     {
-                        // Position, and the grain's Size against the recording's 4 seconds
+                        // Position, and the grain's Size against the recording as a grain at C4 reads it: the factory's
+                        // 4 seconds, a file's own (0.9.7)
+                        namespace sv3 = coolsynth::synth::v3;
+                        const double seconds = grainSeconds > 0.0 ? grainSeconds
+                                                                  : grainSecondsOf(sv3::SampleBank::length, sv3::SampleBank::sourceRate, sv3::SampleBank::rootHz);
                         const float at = units("Position");
                         mark(out.line, at);
-                        mark(out.line, at + units("Size") / 4000.0f);
+                        mark(out.line, at + static_cast<float>(units("Size") / 1000.0 / seconds));
                     }
                 }
             }
-            else if (t == "FM4") // drawn from its settings, not the page's operators (D381)
-                out.line = fm4Cycle(units);
+            else if (t == "FM4") // the note's first cycle at C4 as Fm4Generator plays it, scaled to the glass (0.9.7: a mirror
+                // of it before, the right shape at 1 / 1.41 of the level and up to 1.2 px off its shape)
+                out.line = cyclePath(playedCycle<coolsynth::synth::v3::Fm4Generator>(units, 0, 1.0f), true);
             else if (t == "Wavetable") // the frame at its Position (D381); the user's own table's when it plays one (0.9.6)
                 out.line = frames != nullptr && ! frames->empty() ? userFrame(*frames, units("Position"))
                                                                  : wavetableFrame(juce::roundToInt(units("Table")), units("Position"));

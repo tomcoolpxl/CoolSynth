@@ -995,7 +995,7 @@ namespace coolsynth::panel
                     picture.drawn = true;
                 }
                 else
-                    picture = screens::pictureOf(kind, type, reading, outline, read != nullptr ? &read->frames : nullptr);
+                    picture = screens::pictureOf(kind, type, reading, outline, read != nullptr ? &read->frames : nullptr, read != nullptr ? read->grainSeconds : 0.0);
                 if (combinedLine.has_value())
                 {
                     picture.line = *combinedLine;
@@ -1131,7 +1131,7 @@ namespace coolsynth::panel
                     liveCombined = combinedOf(reading);
                 if (drawing == Drawing::type)
                 {
-                    livePicture = screens::pictureOf(kind, type, reading, outline, read != nullptr ? &read->frames : nullptr);
+                    livePicture = screens::pictureOf(kind, type, reading, outline, read != nullptr ? &read->frames : nullptr, read != nullptr ? read->grainSeconds : 0.0);
                     if (liveCombined.has_value())
                     {
                         livePicture.line = *liveCombined;

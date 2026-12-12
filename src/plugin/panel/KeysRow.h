@@ -161,6 +161,7 @@ namespace coolsynth::panel
     private:
         coolsynth::ui::InterfaceModel& model;
         UiMap& map;
+        juce::MidiKeyboardState& keyState; // what lights the keys: the notes the audio heard and the keys clicked
         std::unique_ptr<juce::MidiKeyboardComponent> keys;
         std::function<float()> bendRange;
         std::array<std::unique_ptr<Strip>, 2> strips;
