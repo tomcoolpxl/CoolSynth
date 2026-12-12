@@ -11490,3 +11490,18 @@ them and dictated.
 - Parked: "Smooth Random" is cut on LFO 1's Shape (it was before); a click on Amp EG or EG selects nothing.
 - Frame time in the test program: 2.54 ms open (2.44 before), 1.66 ms closed (1.69), 3.37 ms with a card open and repainted every frame.
 - Not checked, with the plan: the CLAP pages in a real DAW, a screen reader on the read-outs and the side tab, the app's window at 125 and 150 % (only snapshot scales), an existing install turning Ice. Through the app's MCP server when the app runs; else the try checklist.
+
+## D523: 0.11.0's second bundle is built; the words and the pins become one bundle (2026-12-12)
+
+- Asked: "can't you bundle 3 and 4?" Taken: the words (names for slot codes, Distortion and Saturator) and the pins (pick mode, the drag, the rings) are one build, one test run and one commit: the pin hints and tags get their new wording once.
+- Built and pushed (8011110, 37246d2): the combine block (44 by 114: dot, mode in a well, Amount), the mode's word in the chain, the "Env" knob second on the first filter slot's card, and three fixes to the first bundle (the Layer B box without its cut chain, a "Voices" page for the controller and the DAW, Loop and One Shot on the envelope cards' screens). The new tests failed 320 checks before; 174 groups pass.
+- Kept, the builder's calls:
+  - Env is also second on the first filter slot's controller and DAW pages, so the controller's badges agree with the card. Not taken: Env on the card only.
+  - The chain shows "+" where the engine does nothing with the mode (Sync after a source with no wrap track).
+  - Own arp is not on the Voices page: 0.10.3's Notes page did not have it.
+  - "+ Add modulator" refuses Env 1 and Env 2 by name and says where they are.
+- Supersaw ships with Env at 0 %, so its EG card reads idle with "not routed · turn up Env on Filter 1"; with Env not at 0 nothing on EG is idle.
+- Into the combined bundle, the lead's: one shared rule for which combine modes a type has and when Sync acts (two tables exist); Amount's outer modulation ring is cut by about 4 px a side in the 44 block and must show whole; a lens on the block menu's "Pin to knob" row.
+- Frame time in the test program: 2.61 ms open, 1.69 ms closed, 3.44 ms with a card open.
+- Rule slips, the builder's, said in its report: two repair builds; two old test groups had not been run with the first bundle and were failing since (both repaired).
+- Not checked, with the plan: the Voices page on a real MiniLab and in a real CLAP host; the Loop line's visibility at 100 %. Through the app's MCP server when the app runs; else the try checklist.
