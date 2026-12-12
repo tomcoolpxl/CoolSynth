@@ -11322,3 +11322,7 @@ them and dictated.
 - The lead's call on the empty room in the effects lane (cards stopped at an even share, so Fizz Melody's six effects got one knob each with 250 px free): leftover room goes back to the cards as knobs, built in 0.10.1 with 0.10.0's other loose ends (the learn ring on Balance, Detune and Spread; "+N" beside Cutoff; the type list's head by name; Ice's off screen; the Velocity panel's words). Not taken: the room left empty as drawn.
 - Not checked, with the plan: the window's foot on the real screen at 100 and 125 % (the lead through the MCP server when the app runs, or the user's eyes); the 303 library's row-click test, which lives in the 303's repository and is untouched by this (its next build). Hands and eyes: dragging cards to swap them with a DAW's lanes still on the right settings, the shrink rule under automation, the learn ring and the box live, both looks at true size (`docs/try-checklist.md`).
 - The 0.10.1 builder starts now on WP30's five bundles and a sixth with the loose ends, without an engine change (D504).
+
+## D507. 0.10.0 is released (2026-12-12)
+
+- The Release run 48950737751 is green; https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.10.0 is published and marked latest, with its five Windows files. No sound run: the engine is untouched (D506). The Mac stays at 0.9.2.
