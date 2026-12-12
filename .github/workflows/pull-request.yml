@@ -1,0 +1,94 @@
+name: Pull request check
+
+# The check on a pull request against main, and by hand: the Release build of the VST3, the CLAP, the app and the app's
+# test program, then the app's tests without the groups the sound runs hold over the whole bank (the click detector and
+# determinism; sound-runs.yml). The six timing groups run alone afterwards, with one retry of a group that failed, as
+# in sound-runs.yml. The work is in scripts/ci/Common.ps1, the functions the other Windows workflows use.
+# A pull request from a fork gets a read-only token and no secrets; a first-time contributor's run waits for approval.
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull-request-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Build and test (Windows)
+    runs-on: windows-2022
+    # About 25 minutes of build and 15 of tests.
+    timeout-minutes: 90
+    env:
+      COOLSYNTH_RUNNER_IMAGE: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Build the plugins, the app and the test program
+        shell: pwsh
+        run: |
+          . ./scripts/ci/Common.ps1
+          $context = New-CoolSynthBuildContext -SourceRoot $PWD.Path -Configuration Release
+          New-Item -ItemType Directory -Path $context.LogsDirectory -Force | Out-Null
+          Invoke-CoolSynthBootstrap -SourceRoot $context.SourceRoot
+          Invoke-CoolSynthConfigure -BuildContext $context
+          Invoke-CoolSynthBuild -BuildContext $context -Targets @('CoolSynth_VST3', 'CoolSynth_CLAP', 'CoolSynth_Standalone', 'CoolSynthMidiLearnTests')
+
+      - name: Test
+        shell: pwsh
+        run: |
+          . ./scripts/ci/Common.ps1
+          $context = New-CoolSynthBuildContext -SourceRoot $PWD.Path -Configuration Release
+          $app = Get-CoolSynthTestCommand -BuildContext $context -TestName 'CoolSynthMidiLearnTests'
+          $timing = @($CoolSynthTimingGroups | ForEach-Object { "=$_" })
+          $failed = @()
+
+          # Everything but the click detector, determinism and the timing groups; Hosted VST3 must be among them.
+          $suiteLog = Join-Path $context.LogsDirectory 'app-suite.log'
+          $suitePassed = Invoke-CoolSynthTestProgram -Command $app -Title "The app's tests" `
+            -Environment @{ COOLSYNTH_TEST_SKIP = (@('Click detector', '=Determinism') + $timing) -join '|' } `
+            -TimeoutSeconds 2700 -LogPath $suiteLog
+          if (-not $suitePassed) { $failed += "the app's tests" }
+          if ((Read-CoolSynthRunLog -LogPath $suiteLog).ChosenNames -notcontains 'Hosted VST3') {
+            Write-Host '::error::Hosted VST3 was not among the groups chosen'
+            $failed += 'Hosted VST3 not chosen'
+          }
+
+          # The timing groups alone, then once more those that failed, in a fresh program.
+          $timingLog = Join-Path $context.LogsDirectory 'timing.log'
+          $timingPassed = Invoke-CoolSynthTestProgram -Command $app -Title 'The timing groups' `
+            -Environment @{ COOLSYNTH_TEST_ONLY = $timing -join '|' } -TimeoutSeconds 900 -LogPath $timingLog
+          $failedFirst = @((Read-CoolSynthRunLog -LogPath $timingLog).FailedGroups)
+          if (-not $timingPassed -and $failedFirst.Count -gt 0) {
+            Write-Host "::warning::The timing groups failed in $($failedFirst -join ', '); one retry of those"
+            $timingPassed = Invoke-CoolSynthTestProgram -Command $app -Title 'The timing groups, retry' `
+              -Environment @{ COOLSYNTH_TEST_ONLY = (@($failedFirst | ForEach-Object { "=$_" }) -join '|') } `
+              -TimeoutSeconds 900 -LogPath (Join-Path $context.LogsDirectory 'timing-retry.log')
+          }
+          if (-not $timingPassed) { $failed += 'the timing groups' }
+
+          if ($failed.Count -gt 0) {
+            throw "Failed: $($failed -join ', '). The logs are in the job's artefact."
+          }
+
+      - name: Upload the logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: pull-request-${{ github.run_id }}-logs
+          if-no-files-found: warn
+          retention-days: 7
+          path: build/ci-release/logs/**
