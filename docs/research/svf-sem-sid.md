@@ -2,6 +2,8 @@
 
 Research for TODO 20 and 21 (D229, D230), 2026-11-20. Nothing is built yet.
 
+Since D233: the LP>HP morph, the SID's two mixed modes and the Character choice (Clean, SID 6581, SID 8580) are built. The engine's files named here are now in `external/coolsynth-engine` (`src/synth/v3/`, `tests/`), except `tests/V3SvfTests.cpp`, which stays in CoolSynth.
+
 ## The SVF today
 
 `src/synth/v3/SvfProcessor.h`: Andy Simper's trapezoidal state-variable filter, 12 dB per octave (D38).

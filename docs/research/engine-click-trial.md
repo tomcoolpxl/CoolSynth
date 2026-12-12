@@ -5,6 +5,8 @@ This paper builds all four as trials, renders them on 201 sounds, measures how m
 The listening page is `build/click-trial/listen/four.html` (on the preview server, `http://localhost:47650/CoolSynth/build/click-trial/listen/four.html`).
 Nothing in the engine, the app or the bank was changed.
 
+Since then: what was built of these four fixes is in `docs/design/interface-packages/ENGINE-CLICK-FIXES.md`.
+
 ## The trial copy
 
 A plain source copy of CoolSynth at `c07269d` and the engine at `51faac6` (`git archive`, no worktree), with JUCE and clap-juce-extensions at their pinned commits, in `build/click-trial/src`; its own CMake folder `build/click-trial/bld`, optimised Debug, only `CoolSynthRender` built.

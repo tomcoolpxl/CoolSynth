@@ -27,15 +27,20 @@ the current state.
   in seconds, a layer never emptied by a pick for the other). 0.9.0 followed on 2026-12-06, Windows only (D376): the
   new panel (D375, packages 1 to 12), the Atelier and the Workshop's inits, 209 sounds; sounds and projects of
   0.8.0 and older do not load. 0.9.1 was stopped before it was public (D468). 0.9.2 is the loading repairs (D461,
-  D466), the editing repairs, the Matrix as picked (D464, D465), Atelier first and the controller repairs (D467);
-  its tag waits for the user. 0.9.3 is a UI release of known faults, Windows only, nothing of the sound (D473): the
+  D466), the editing repairs, the Matrix as picked (D464, D465), Atelier first and the controller repairs (D467),
+  released on 2026-12-07 (D472). 0.9.3 is a UI release of known faults, Windows only, nothing of the sound (D473): the
   first minutes (U2, U4, U6), the controllers (K5, K13, K14, a learn and a Remove undoable) and keeping (TODO 60,
   the host's preset field); the Mac stays on 0.9.2. 0.9.4 is the first sound release since the new interface,
   Windows only, the interface unchanged (D473): TODO 58's 17 knob repairs and Pure Sub's Punch, Acid's comment, a
   Grain note's cloud starting full (an engine change), the renderer's real reason, a bounce waiting a minute for an
   instrument. 0.9.5 is a UI release, Windows only, nothing of the sound (D474): the computer keyboard plays in the
   app by key position, the app's tempo with TAP, the opening on Quill Tines, a macro's targets in its hint, SAVE and
-  Ctrl+S, the strips following a keyboard's wheels. The instruments are still the 0.3.0 zips.
+  Ctrl+S, the strips following a keyboard's wheels. 0.9.6 (clearer names, the DAW's lanes renamed once), 0.9.7 (the
+  screens drawn from the sound) and 0.9.8 (a knob that does nothing says why) followed, UI releases. The redesign
+  (D496, D498) came in four releases on 2026-12-12: 0.10.0 the new panel with the lid open and the looks Fresh and
+  Ice, 0.10.1 the lid closed, 0.10.2 the level bars, the scope, the faders' meters and the arp's timing fix, 0.10.3
+  the pins (D502, D514). Releases are Windows only; the Mac's current version is 0.9.2 (`docs/design/MACOS.md`).
+  The instruments are still the 0.3.0 zips.
 - The engine lives in its own public repository, `tomcoolpxl/coolsynth-engine`, a submodule at
   `external/coolsynth-engine` (D265), shared with the planned CoolSynth 808. Its `src/synth`, `src/diagnostics`,
   circuit netlists (`tools/tr808`, `tools/kick808`, `tools/kick909`) and its own tests are there; paths below
@@ -44,22 +49,25 @@ the current state.
   needs presets or the plugin, the determinism and click tests among them, stays in this repository.
 - The V3 engine (`src/synth/v3/`): two layers, each with three generator slots, three processor slots, the sound's
   arpeggiator and chord or, with its Own arp on, its own (D380), and six effect slots (I1-I6); 8 macros for the whole
-  sound; six master effect slots (F1-F6) at the end, any of 14 effect types. 209 presets in 15 rooms
+  sound (on the panel's eight knobs, where since 0.10.3 a knob can instead be pinned to one setting, D494, D502); six master effect slots (F1-F6) at the end, any of 14 effect types. 209 presets in 15 rooms
   (`resources/presets/*.csbank`), including the recorded instruments of the Conservatory and the Museum's rebuilt
   classic synths.
 - The panel (`src/plugin/PanelEditor`, `src/plugin/panel/`) is the new interface (D375, TODO 42), described for the
-  player in `docs/interface-v3.md`: the Play strip with the live picture and macros, the sound list and the Arp and
-  Chord box under a lid that opens on the layers' cards and the Matrix, the browser over the window. Packages 1 to
-  12 are built, 12 being keyboard focus and screen readers (D453). `src/interface/InterfaceModel` drives the controllers'
+  player in `docs/interface-v3.md`. Since 0.10.0 it is the redesign (D496), in the looks Fresh (dark) and Ice
+  (light): the top strip with the chain of both layers, the scope and four faders; with the lid closed the Sounds,
+  Arp and Chord lanes and the Pinned strip of eight knobs above the keys; a lid that opens on the layers' lanes of
+  loaded modules and the Matrix; the browser over the window. Packages 1 to 12 are built, 12 being keyboard focus and
+  screen readers (D453). `src/interface/InterfaceModel` drives the controllers'
   knobs and the Arturia MiniLab 3 (`src/interface/MiniLab3Driver`, in the app and in the VST3 through Windows MIDI
   Services).
 - Any MIDI controller plays the panel through the computer's controller setup (`src/midi/ControllerSetup.h/.cpp`,
   its map and ready profiles in `src/midi/ControllerMap`, read by `src/interface/ControllerInput`;
-  `%APPDATA%\CoolSynth\controller.json`, D211). Knobs 1 to 8 hold the open card in pages of 8, the 8 macros with
-  the lid closed (D448). DAW scripts for the MiniLab's pads are in `resources/daw-scripts/`.
+  `%APPDATA%\CoolSynth\controller.json`, D211). Knobs 1 to 8 hold the open card in pages of 8, the Pinned
+  strip's eight knobs with the lid closed (D448). DAW scripts for the MiniLab's pads are in `resources/daw-scripts/`.
 - In a DAW (D216, `docs/design/CONTROLLERS.md`): the host's own mapping comes first. The first eight parameters are
-  the sound's 8 macros (D380), then glide, Brightness, Space and the master volume; the CLAP's remote control pages
-  are the macros, then every filled card of both layers and the master effects in pages of 8 (D447); a note reaching CoolSynth by two routes within 3 ms plays once (`src/midi/DuplicateNoteFilter.h`).
+  the eight knobs (D380; since 0.10.3 each a macro, a pin or a free knob 5 to 8's default, its lane named after what
+  it moves, as "1 Cutoff", D502), then glide, Brightness, Space and the master volume; the CLAP's remote control pages
+  are the eight knobs, then every filled card of both layers and the master effects in pages of 8 (D447); a note reaching CoolSynth by two routes within 3 ms plays once (`src/midi/DuplicateNoteFilter.h`).
 - A new CoolSynth starts on Atelier's Quill Tines (0.9.5, D474; Main Stage's Reese before, D212). Stop ends every sound (All Sound Off, after a 3 ms fade).
 - The app has an MCP server (D225, `src/mcp`): switched on in Prefs, on `http://127.0.0.1:47613/mcp`, registered
   for this project with `claude mcp add --transport http coolsynth http://127.0.0.1:47613/mcp`. Use it to read and set
@@ -72,7 +80,7 @@ the current state.
   `play` takes a `sequence` of timed, overlapping keys for lines with slides, and a `file` (a full path) to write
   what it played as a WAV, stereo 32-bit float at the device's rate, for measuring and the click detector (D443).
   Every part a build adds gets its name for `read_screen`, `click` and `screenshot` in the same build, as its package
-  paper lists them (the glass's `glass.A.G1`, a card's `card.A.G1.lamp`), with a test in `McpServerTests` (D443).
+  paper lists them (the chain's `chain.A.G1`, a card's `card.A.G1.lamp`), with a test in `McpServerTests` (D443).
 - Output is deterministic (D224): every random source restarts from its seed at a reset and when the host's
   transport starts, a bounce waits for sounds to load, and a voice cap by measured cost (`src/synth/v3/VoiceCost.h`)
   keeps a sound within half a block; `tests/DeterminismTests.cpp` holds every preset to it bit for bit.

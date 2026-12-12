@@ -1,7 +1,7 @@
 # The room Atelier: 62 sounds from the sound-design study
 
 The sounds the user kept from the sound-design study, as one room of the factory bank (D421, D428).
-The bank text is `build/bank-fixes/bank/01-atelier.csbank`; `docs/research/factory-bank-fixes.md`, section "For the builder", says how it goes into the repository with the rest of the bank's changes.
+The bank text is `build/bank-fixes/bank/01-atelier.csbank`; `docs/research/factory-bank-fixes.md`, section "For the builder", says how it goes into the repository with the rest of the bank's changes. It went in with D436: the room is now `resources/presets/01-atelier.csbank`.
 Nothing here was listened to; every number is measured from the offline renderer.
 The work and its tools are in `build/bank-fixes/atelier/` (`build.py`, `lab.py`, `growl.py`, `state.json`).
 
@@ -15,7 +15,7 @@ Fourteen from the study's first round (D421), text from `docs/research/sound-stu
 
 Left out:
 
-- Folded Reese, which is open until the engine's re-attack fix is built and it is heard again (D428).
+- Folded Reese, which is open until the engine's re-attack fix is built and it is heard again (D428). Since D435 it stays out.
 - Every take the picks call not named or dropped, and all four drum takes.
 
 By kind, in the order the browser lists kinds:

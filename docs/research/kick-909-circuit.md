@@ -4,6 +4,8 @@ Research for a circuit model of the 909 kick, after the 808 became its circuit (
 Today's 909 in `KickGenerator.h` is behavioural: a sine with a pitch envelope, a tanh shape, a click pulse and noise.
 Researched online on 2026-11-20, online implementations first, before anything is designed; every source is linked where it is used and listed at the end.
 
+Since D237 and D238: the 909 is its circuit too. The engine's files named here (`src/synth/v3/`, `tools/kick808`, `tools/kick909`, `tests/V3Tr909Tests.cpp`) are now in `external/coolsynth-engine`; `tools/ngspice` stays in CoolSynth.
+
 How to read the claims:
 - "Read" means the page was fetched and read through the fetch tool; "search summary" means only a search engine's summary was seen.
 - No PDF was opened. PDF-only sources are listed with their URLs and marked unopened.

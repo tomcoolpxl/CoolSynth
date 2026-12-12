@@ -8,6 +8,7 @@ Add a line whenever something is settled for now; take it out when it has been l
 - The README's panel chapter and the manual (`docs/drafts/`): drafted before packages 9 and 10.
   - Again after package 9 (drag to modulate) and after package 10 (the glass, the browser, the Arp box).
   - Again before the release, against the app as it is.
+  - Those moments passed with 0.9.0. The drafts were last touched for 0.9.5, before 0.10's panel; `docs/interface-v3.md` describes 0.10.3.
 
 ## Open points
 
@@ -59,12 +60,12 @@ Add a line whenever something is settled for now; take it out when it has been l
 - A ring press (WP09): on the 44 knob the band and body take a press to r + 5.3, the first ring to r + 9, the second to r + 12; on the 18 knob the ring from 8.9 to 12. The builder's measure (D425); look again if players turn the knob when they meant the ring.
 - A user's file levelled to -11.5 LUFS, the library's median loud note (D445): the library spreads from -21.1 to -1.4. Look again when the library changes, or if users' files sit loud against the presets.
 - A knob's count is left out where "+2" would come within 3 of the next knob's name or 4 of the card's edge (WP09): measured, Cutoff's misses by 8.93 beside RESONANCE, VA's Level's by 0.66 at the card's edge, Drive's fits with 0.34. Look again if players miss it.
-- The orange band on Silver measures 2.37 against its ground where the other marks are 3.9 or more: the approved colour; look again in the app.
+- The orange band on Silver measures 2.37 against its ground where the other marks are 3.9 or more: the approved colour; look again in the app. Silver gave way to Ice in 0.10.0.
 - The words (`docs/design/interface-packages/WP11-hint-words.md`): the user corrects single lines whenever one reads wrong.
 
 ## Built but never tried on the real thing
 
-- A real MIDI controller: the new setup card, the guided setup's 17 steps (WP11), knobs 1 to 8 on the open card's pages of 8 and the macros with the lid closed, the Page button, the browse knob stepping through cards, the outlined card. Built from tests only. Try a plain keyboard (MPK mini or Launchkey) and the MiniLab.
+- A real MIDI controller: the new setup card, the guided setup's 17 steps (WP11), knobs 1 to 8 on the open card's pages of 8 and the macros (the Pinned knobs since 0.10.3) with the lid closed, the Page button, the browse knob stepping through cards, the outlined card. Built from tests only. Try a plain keyboard (MPK mini or Launchkey) and the MiniLab.
 - A real MiniLab 3: its pads now do nothing and its pad lights go dark (D406); its screen's new lines with the lid open, the 1.5 s the turned setting stays on line 2, Shift with the main knob paging (WP11). Built from reading the driver and tests only.
 - The Novation Circuit / Circuit Tracks ready setup (WP11, D447): from Novation's guides, CC 80 to 87 on channels 1 and 2; never played. The colleague's Circuit in FL also answers whether FL passes its CCs on to a plugin.
 - The CLAP pages of 8 (WP11): whether Bitwig lists them and follows `suggest_page` on a card's change (D380). No other host is known to read them.
@@ -122,9 +123,10 @@ Add a line whenever something is settled for now; take it out when it has been l
   the app at 175 %: if still thin, raise it toward the irradiation's extra (Adobe's example goes near a full weight
   more); if heavy, lower it. The theme is one for the process: two windows in different themes share the grade
   of the last one switched. Silver's thin lines are not changed.
+  - Gone in 0.10.0: Ice sets its weights by measured contrast and the grade is 0 (WP29, `Board::setSkin`).
 
 - Always Glide follows the layer tab (E10), and a card pressed in the other layer; with the lid closed, the layer
-  in view last. Since 0.9.8 it names its layer while both layers play, "GLIDE A" and "A · Glide" (WP27). Look
+  in view last. Since 0.9.8 it names its layer while both layers play, "GLIDE A" and "A · Glide" (WP27; "Glide A" in 0.10's sentence case). Look
   again if a player turns Glide expecting the other layer.
 - With the lid open, Up, Down, the Page keys, Home, End, Enter, Escape and Backspace at the editor do nothing (TODO
   55): the old main knob they turned is gone. Look again if players want the arrows to step sounds with the lid open.
@@ -158,14 +160,14 @@ Add a line whenever something is settled for now; take it out when it has been l
 - A macro's name holds 12 characters, about what its name line holds at the macro's width. Look again if names are cut short in use, or a wider macro strip comes.
 - The dot for a hidden modulation sits at the top right of N MORE, 5 px, 3 px from the words. Look again if it is missed on the user's screen.
 - Fixed connections and bypassed rows give no dot by N MORE. Look again if players miss Env 2's sweep of P1 on a folded card.
-- An off slot's knobs and a Free macro's are drawn at the idle 40 %: about 3.2 to 1 dark and 2.4 to 1 Silver for their names, under 4.5 to 1, though they still turn. Look again if an off slot's settings are hard to read.
+- An off slot's knobs and a Free macro's are drawn at the idle 40 %: about 3.2 to 1 dark and 2.4 to 1 Silver (the 0.9 looks) for their names, under 4.5 to 1, though they still turn. Look again if an off slot's settings are hard to read.
 - The modulator row's in-effects view (`modRowFx`, `showEffectsAgain` in Rack.cpp) is no longer reached since a chip unfolds the row. Look again when Rack.cpp is next cleaned.
 - Knob names went from 9 to 9.25 px only (9.5 px meets FM4's Algorithm against the screen) and values stay 10 px ("12.00 kHz" fills 54 of its 56 line). Look again when the user approves a short name for Algorithm, or values get fewer digits.
 - A Sample setting is still a fraction of the instrument list for the host: a lane recorded now would shift if an instrument were added in the list's middle (saved sounds and projects would not). Look again before the engine's catalogue grows anywhere but its end.
 - The host's program list still starts with the Workshop, the panel with the Atelier (K17 keeps 0.9.0's numbers). Look again if players read the host's list and expect the panel's order.
 - An effects-row touch from outside waits while the pointer rests on the row, however long. Look again if players miss a card opening under automation they watch.
 - The panel counts a controller as set up when any MIDI input is open with mappings kept, not only the controller's own input (K9); in a host every input counts as open. Look again if the marks show for a device that is not plugged in.
-- The "→ GLIDE" arrow on a handed-over macro is drawn, 7 px long, head 2.5, stroke 1.2, because the panel's faces have no arrow sign. Look again if the faces change.
+- The "→ GLIDE" arrow on a handed-over macro is drawn, 7 px long, head 2.5, stroke 1.2, because the panel's faces have no arrow sign. Look again if the faces change. Gone in 0.10.3: knob 5 is Glide itself (WP31).
 - Pads get no mark on the panel: their notes play, nothing on the panel is theirs (MCP says "pads: not used"). Look again if pads are given panel actions.
 - The first start after an upgrade from 0.9.0 opens every MIDI input once, as a fresh install does. Look again if a player finds an input they had switched off turned on.
 - In a host, the closed lid's list takes the arrows only after a click on it; Tab onto a row works too. Look again if players in a host miss the arrows on the list.
@@ -206,7 +208,7 @@ Add a line whenever something is settled for now; take it out when it has been l
 - The grid's long names take two lines, the type 12 px over the setting; the widest line ends at x 151, 62 px before the cells.
 - The Matrix list bar's hint reads "double-click: 0", as a knob's reads its default. Look again if players expect the bar's own default.
 - A missing user file is looked for once a second, from the panel's timer. Look again if a slow network drive is seen stalling the panel.
-- "Missing" is painted in the alarm red on the card's plate, the glass keeps its own red for dark. Graphite 6.05 and Silver 6.37 to 1.
+- "Missing" is painted in the alarm red on the card's plate, the glass keeps its own red for dark. Graphite 6.05 and Silver 6.37 to 1 (the 0.9 looks; Fresh and Ice since 0.10.0).
 - The OUT meter says "Out: -inf dB" in silence, without "peak". Look again with a screen reader's user.
 - A drag's notice is cleared only when a source is dragged; other notices time out as before.
 - The browser's LOAD INTO is kept with a DAW's project, not in the app, which always opens with the browser closed.
@@ -216,7 +218,7 @@ Add a line whenever something is settled for now; take it out when it has been l
 - The SVF's clean HP keeps the drawing's path; its LP and the SID characters are drawn from the filter's own response. The clean HP goes with 0.9.7's screens (TODO 65).
 - 0.9.7's screens: Chip, the TB-303 and FM4 draw one played cycle scaled to the glass (the 303 unaccented, Chip and the 303 a cycle 31 ms in, FM4 and FM2 the first). Look again if players read the height as the level.
 - 0.9.7's live screens (picks 1A and 2A): a full layer with six modulated cards paints 2.68 ms a frame (median, software renderer at 175 %), against 1.98 before and WP10's 3 ms for a live pass. Look again if the panel stutters with both layers modulated.
-- Silver's envelope on the modulator row's dark screen is 3.05 to 1, its LFO 3.47: just over 3. Look again if Silver's purple or teal is changed.
+- Silver's envelope on the modulator row's dark screen is 3.05 to 1, its LFO 3.47: just over 3. Look again if Silver's purple or teal is changed. Silver gave way to Ice in 0.10.0.
 - The thin live curve is 0.75 px at 75 % and still reads in the panel pictures; at 50 % half a pixel. Look again if players at the smallest size ask for it.
 - A Combine whose slot before plays the user's own table is drawn with the factory table. Look again if a user's table is combined often.
 - The Amp card's little envelope has no Loop or One Shot marks; the chips and the modulator row do. Look again if players miss them there.

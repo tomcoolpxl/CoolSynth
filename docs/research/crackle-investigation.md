@@ -5,6 +5,8 @@ This paper finds the cause in Folded Reese, builds a detector for the general ki
 The tools and every variant render are in `build/crackle/` (not committed); the renderer is a copy of `build/sound-study/CoolSynthRender.exe` (same file, MD5 b12a2964...).
 No engine, app, bank or sound was changed.
 
+Since then: the raised-cosine re-attack was built in the engine (f772e7c, limited in 05465dc), and the further click fixes are in `docs/design/interface-packages/ENGINE-CLICK-FIXES.md`.
+
 ## Folded Reese
 
 ### What and where

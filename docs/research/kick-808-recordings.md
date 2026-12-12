@@ -25,7 +25,7 @@ Why the attack was dull, three causes on our side, in order of size:
   another 0.12 ms off the first lobe.
 - The model's own solver aids went with the ramp: the thesis's 6.8 nF C0 at Q41's base (the envelope a sample late)
   and C40's alpha transform (the spike 7 % low). The trigger's step now falls between two samples, and the ngspice
-  netlist (`tools/kick808/bassdrum.cir`) has the stage as drawn, the standard 1N4148, single-pole 3 MHz op-amps (an
+  netlist (`tools/kick808/bassdrum.cir`, now in `external/coolsynth-engine`) has the stage as drawn, the standard 1N4148, single-pole 3 MHz op-amps (an
   ideal one cannot pass the edge) and junction capacitances for its solver.
 
 DECAY 0 was only the knob: its table stopped at VR6 = 25 kOhm. VR6 at 0, as the real pot reaches, gives the units'

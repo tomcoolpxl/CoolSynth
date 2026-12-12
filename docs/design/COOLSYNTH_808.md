@@ -1,5 +1,7 @@
 # CoolSynth 808
 
+Built and released since (D267 on): the app, its manual and its release notes live in `tomcoolpxl/CoolSynth808`; this draft is the record of how it was specified.
+
 A standalone drum machine app built on CoolSynth's circuit-level TR-808 (D263). This is the specification draft:
 what the app does, how it is built, and in which order.
 Nothing here is built yet. The draft's open questions are answered at the end; the user approves it before work starts.

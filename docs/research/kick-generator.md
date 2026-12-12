@@ -3,6 +3,8 @@
 Research for TODO 30 and D229: a dedicated kick drum generator, a new generator slot type, that must also make a convincing Succession theme kick.
 Researched online on 2026-11-20; every source is linked where it is used and listed at the end.
 
+Since then: Option C was built as the Kick generator (D232, in `external/coolsynth-engine/src/synth/v3/KickGenerator.h`), and its 808 and 909 became full circuit models (D235 to D240; `kick-808-wdf.md`, `kick-909-circuit.md`).
+
 ## How the TR-808 bass drum works
 
 The 808's kick has no oscillator and no envelope on its tone: a trigger pulse rings a resonant filter, and the ring is the drum.

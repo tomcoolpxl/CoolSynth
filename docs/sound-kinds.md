@@ -1,6 +1,6 @@
 # Every sound by its kind
 
-Each factory sound has one kind, written in its bank file as `kind = ...` (D373). Home lists the sounds by room or by kind.
+Each factory sound has one kind, written in its bank file as `kind = ...` (D373). The sound list and the browser show the sounds by room or by kind.
 
 The kinds were given from the sounds' names, engines and bank notes, not by ear. To move a sound, change that one line in its bank file under `resources/presets/`.
 

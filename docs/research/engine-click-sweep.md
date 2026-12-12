@@ -5,6 +5,8 @@ This paper plays every block of the engine through the situations in which synth
 It measures; `engine-click-audit.md` reads the code, and its asks are measured here where the renderer can drive them.
 No engine, app, bank or sound was changed.
 
+Since then: the fixes that came from it, and which are built, are in `docs/design/interface-packages/ENGINE-CLICK-FIXES.md`.
+
 ## What was measured, and with what
 
 The build: the renderer copy `build/sound-study/CoolSynthRender.exe` (MD5 b12a2964fb49abd3b2641be06683cebb, file time 2026-12-04 11:11), the engine as it was before today's fixes (the re-attack fix, the D426 DC blockers).

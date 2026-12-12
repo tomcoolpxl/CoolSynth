@@ -111,7 +111,7 @@ Loop with Loop Start, Loop End and an equal-power Loop Fade, Reverse, a Hermite 
 band levels. `GrainGenerator` ("Grain", type 9): up to twelve grains per voice with Position,
 Scan (0 freezes), Size, Density, Spray, Pitch Spray and Spread, levelled by the root of the
 overlap. Grains from another generator and user samples are still to come (decisions D77 to
-D79).
+D79). (Your own files in a Sample slot came with package 10, D445.)
 
 Sampled instruments (2026-11-13, decisions D96 to D100): recordings of real instruments, played
 by the same Sample generator. `InstrumentCatalogue` (`src/synth/v3/InstrumentCatalogue.h`) reads
@@ -469,6 +469,7 @@ and an empty slot costs nothing. Parameters `f1.type` and `f1.p1` to `p12`; bank
 are gone; a state or patch saved with them is carried over (`src/presets/StateMigration.cpp`):
 each effect that was on takes the next slot in the old chain's order with its values, and a
 learned knob on one of its values follows it. The plugin's tail is the longest of the slots'.
+(Since D375 saves from 0.8.0 and older are refused, with no migration; `StateMigration.cpp` is gone.)
 
 Shipped (phase 2.4, 2026-11-13), on the V2 rack until the effect slots arrive: the delay has
 Sync with 14 note values (1/32 to one bar, dotted and triplet) and Mode Tape or Ping-Pong. The
@@ -657,6 +658,8 @@ The V2 suites stay and are ported to the new parameter struct. New suites:
 - Performance: the cost-12 patch at 16 voices, printed per run.
 
 ## 12. UI consequences (designed last)
+
+Since 0.9.0 the real panel has replaced the generic editor (D375); the panel of 0.10.3 is in `docs/interface-v3.md`.
 
 The real UI is designed after the engine, presets and arpeggiator are finished (plan phase 9),
 as a condensed view of everything the engine can do. Until then the UI is throwaway: since phase

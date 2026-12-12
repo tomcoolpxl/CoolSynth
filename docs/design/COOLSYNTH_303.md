@@ -1,5 +1,7 @@
 # CoolSynth 303
 
+Built and released since: the app, its manual and its release notes live in `tomcoolpxl/CoolSynth303`. CoolSynth itself still plays the Open303 rewrite (D242); the circuit has not replaced it.
+
 A standalone bass line app built on a circuit-level TB-303, the sibling of CoolSynth 808 (D275).
 This is the plan: what is decided, how the sound is built from the service notes, and in which order.
 The circuit is built in the engine (D290 to D295); the app's first working version is in `tomcoolpxl/CoolSynth303`

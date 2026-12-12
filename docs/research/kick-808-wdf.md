@@ -4,6 +4,8 @@ Research for the Kick generator's next step (D232 left "Werner's full circuit in
 Today's 808 is a struck resonator that does what Werner, Abel and Smith measured; this file plans the circuit itself.
 Researched online on 2026-11-20; every source is linked where it is used and listed at the end.
 
+Since D235 and D236: the full circuit was built in place of the struck resonator, on our own WDF code (`CircuitWdf.h`, no chowdsp_wdf), as `Tr808BassDrum.h`; the engine and its tests (`tests/V3KickTests.cpp`) are now in `external/coolsynth-engine`.
+
 ## What Werner modelled
 
 ### The DAFx 2014 model

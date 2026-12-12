@@ -3,6 +3,8 @@
 Preliminary research for TODO 24, 2026-11-20, for the user to discuss. How CoolSynth handles a player's own
 sounds today, how other plugins (and briefly hardware) do it, and options to choose from. Nothing is decided.
 
+Since then: you picked a full browser (D235, TODO 24), and 0.9.0 brought it, with filters, search, preview, stars and Revert; Save has its own button since 0.9.5. The panel, pads and Home rooms described below were replaced in 0.9.0, and again reworked in 0.10.0 to 0.10.3.
+
 ## CoolSynth today
 
 ### Starting a sound
