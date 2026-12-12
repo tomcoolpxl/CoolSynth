@@ -1062,7 +1062,8 @@ private:
         auto screen = readScreen();
         const auto line = screen.fromFirstOccurrenceOf("CONTROLLER: ", false, false).upToFirstOccurrenceOf("\n", false, false);
         expect(line.contains("its knobs follow " + model.cardWhere(model.controllerCard())) && line.contains("knob 1 " + model.controllerKnob(1).name)
-                   && line.contains("faders Layer A, Layer B, Effects, Volume"),
+                   // the faders only where the profile has them (WP26 C19): this one has none
+                   && line.contains(model.controllerHasFader(1) ? "faders Layer A" : "; no faders"),
                line);
 
         const auto lineOf = [](const juce::String& text, const juce::String& start)

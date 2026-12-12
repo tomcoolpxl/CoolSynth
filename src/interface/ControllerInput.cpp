@@ -154,6 +154,10 @@ namespace coolsynth::ui
                 model.turnKnobFromDevice(knob, steps, shift);
             else if (previous >= 0)
                 model.moveKnobFromController(knob, previous, event.value);
+            // a Sample or Style knob only browses, and a press of the browse knob loads; a profile that maps no such
+            // press loads what the knob shows, as the panel's knob does (WP26 C9)
+            if (cm::ControllerSetup::instance().map().linkOf(Place::mainPress) == nullptr)
+                model.pressKnob(knob);
             return;
         }
         if (place >= Place::fader1 && place <= Place::fader4)

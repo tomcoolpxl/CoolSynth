@@ -313,6 +313,12 @@ void PanelEditor::everyFrame()
         learningHere = false;
         panelBoard->setNotice({}, 1);
     }
+    // A learn listening in another CoolSynth window: every mapped control is silent here meanwhile, said (WP26 C13)
+    if (const bool elsewhere = setup.learningElsewhere(&synth.getControllerInput()); elsewhere != otherLearnSaid)
+    {
+        otherLearnSaid = elsewhere;
+        panelBoard->setNotice(elsewhere ? juce::String("A MIDI learn in another CoolSynth window is listening.") : juce::String(), elsewhere ? 0 : 1);
+    }
     // The controller's word (D211): a ready setup found, said once in this program for a while; not while a Learn listens.
     if (setup.noticeSerial() != shownSetupNotice && ! learningHere)
     {
@@ -1214,11 +1220,25 @@ juce::String PanelEditor::describeForMcp(bool withNames)
         for (int k = 1; k <= coolsynth::ui::InterfaceModel::knobsPerPage; ++k)
         {
             const auto knobView = model.controllerKnob(k);
-            knobs.add("knob " + juce::String(k) + " " + (knobView.active ? knobView.name + " = " + knobView.value : juce::String("nothing")));
+            // its idle reason and step, as the panel's knob says them (WP26 C8)
+            knobs.add("knob " + juce::String(k) + " " + (knobView.active ? knobView.name + " = " + knobView.value : juce::String("nothing"))
+                      + (knobView.active && knobView.idle ? " (idle: " + knobView.why + (knobView.step.isNotEmpty() ? ", " + knobView.step : juce::String()) + ")"
+                                                          : juce::String()));
         }
+        // the faders only where the controller has them (WP26 C19), each with its idle reason
+        juce::StringArray faders;
+        static const char* const faderWords[] { "Layer A", "Layer B", "Effects", "Volume" };
+        namespace pids = coolsynth::parameters::ids;
+        static const char* const faderIds[] { pids::volumeA, pids::volumeB, pids::volumeFx, pids::volumeMaster };
+        for (int f = 0; f < 4; ++f)
+            if (model.controllerHasFader(f + 1))
+            {
+                const auto idle = model.idleOf(faderIds[f]);
+                faders.add(juce::String(faderWords[f]) + (idle.idle() ? " (idle: " + idle.words() + ")" : juce::String()));
+            }
         out.add("CONTROLLER: " + who + "; its knobs follow " + model.cardWhere(model.controllerCard()) + ", page "
                 + juce::String(model.controllerPageIndex() + 1) + " of " + juce::String(juce::jmax(1, model.controllerPageCount())) + ": "
-                + knobs.joinIntoString(", ") + "; faders Layer A, Layer B, Effects, Volume"
+                + knobs.joinIntoString(", ") + (faders.isEmpty() ? juce::String("; no faders") : "; faders " + faders.joinIntoString(", "))
                 + (setup.isLearning() ? "; a learn is listening for a control" : juce::String()));
         // K10, K11 (0.9.2): the marks drawn on the Play strip's knobs, free macros' hand-off, the learned single settings
         // (each marked on its knob wherever it shows), the pads

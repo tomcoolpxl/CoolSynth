@@ -42,6 +42,14 @@ namespace coolsynth::ui
         /** Audio thread: a CoolSynth plugin in this program drives the MiniLab, so the MiniLab's control messages that
             the host passes on are not the sound's (D211). */
         [[nodiscard]] static bool drivenInPlugin() noexcept { return pluginDriving.load(std::memory_order_relaxed); }
+        /** Audio thread: the driver had this same control message from the MiniLab's own port within the last
+            `withinMilliseconds`. Only such a message is the host's copy of the MiniLab's; another controller's CC 14 or
+            pad note passes (WP26 C18: Komplete Kontrol's knobs 1 and 2, the MPK's pads). */
+        [[nodiscard]] static bool heardFromPort(const juce::MidiMessage& message, double withinMilliseconds = heardWindowMilliseconds) noexcept;
+        /** How far behind the driver's own copy the host's may come: a host's block and its MIDI path. */
+        static constexpr double heardWindowMilliseconds = 100.0;
+        /** Tests: as when a CoolSynth plugin here drives the MiniLab. */
+        static void setDrivenInPluginForTesting(bool driven) noexcept { pluginDriving.store(driven, std::memory_order_relaxed); }
 
         /** Tests: a driver that looks for no device, opens no port and runs no timer, as in a plugin; feedForTesting
             hands it a message as the MiniLab's port does (its MIDI callback), then does what its timer does with it. */
@@ -120,6 +128,12 @@ namespace coolsynth::ui
         // Who drives the MiniLab (D211): one driver in this program, and this program among others.
         static inline MiniLab3Driver* owner = nullptr;
         static inline std::atomic<bool> pluginDriving { false };
+        // The control messages the MiniLab's port brought lately (WP26 C18): its three bytes over the millisecond
+        // counter, written on the MIDI thread, read on the audio thread.
+        static void noteHeard(const juce::MidiMessage& message) noexcept;
+        static constexpr std::size_t heardCount = 64;
+        static inline std::array<std::atomic<std::uint64_t>, heardCount> heard {};
+        static inline std::atomic<std::uint32_t> heardNext { 0 };
         static juce::InterProcessLock& programLock();
         static inline bool programHoldsLock = false;
     };

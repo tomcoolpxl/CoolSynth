@@ -120,6 +120,9 @@ namespace coolsynth::midi
         [[nodiscard]] bool isLearning() const noexcept { return learning.load(std::memory_order_relaxed); }
         /** True while the learning with this token listens: false once it heard, was stopped or was taken over. */
         [[nodiscard]] bool learningWith(int token) const noexcept { return isLearning() && token == currentToken; }
+        /** True while a learn listens for another CoolSynth than `owner` (its ControllerInput): that window's controls
+            are silent meanwhile, and it says so (WP26 C13). */
+        [[nodiscard]] bool learningElsewhere(const void* owner) const noexcept { return isLearning() && learningOwner != owner; }
         /** Every CoolSynth passes on what its controller sent while learning goes on, with itself as the source. */
         void hear(const ControllerEvent& event, const void* source);
         /** The MiniLab 3's driver passes on its controls while learning goes on (K8): one device, one driver in this
