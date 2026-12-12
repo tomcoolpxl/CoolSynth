@@ -270,6 +270,7 @@ if(BUILD_TESTING)
             tests/PanelStatePicksTests.cpp
             tests/StateRepairsTests.cpp
             tests/TopStripTests.cpp
+            tests/LanesCardsTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests

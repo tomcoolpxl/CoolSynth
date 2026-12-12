@@ -398,7 +398,7 @@ public:
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
         panel.frameNow();
         logMessage("the lid open: " + juce::String(panel.designHeight()) + " high");
-        expectEquals(panel.designHeight(), 918, "the lid open, nothing folded: 1082 less the old strip's 160 and 4");
+        expectEquals(panel.designHeight(), 942, "the lid open, nothing folded: 1082 less the old strip's 160 and 4, and 24 of lane padding (bundle 3)");
         expectEquals(areaOf("tab.layerA").getY(), 172, "the tabs at 172");
         lid = areaOf("lid");
         const auto macros = areaOf("macros");
@@ -415,12 +415,12 @@ public:
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         panel.frameNow();
         expect(shownOn(map.find("macro.1"), &board), "macro.1 shown");
-        expectEquals(panel.designHeight(), 918 + 72, "72 higher");
+        expectEquals(panel.designHeight(), 942 + 72, "72 higher");
         expectEquals(board.rack().row(0).getY(), rowTop + 72, "the lanes 72 down");
         expect(lineOf(map, "macros").contains("open"), lineOf(map, "macros"));
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         panel.frameNow();
-        expect(panel.designHeight() == 918 && ! shownOn(map.find("macro.1"), &board), "closed again");
+        expect(panel.designHeight() == 942 && ! shownOn(map.find("macro.1"), &board), "closed again");
 
         beginTest("Every new name read, clicked and pictured; the old ones still there");
         expect(panel.clickForMcp("macros").startsWith("Clicked"));

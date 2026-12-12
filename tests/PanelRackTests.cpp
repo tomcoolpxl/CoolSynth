@@ -150,7 +150,8 @@ public:
                             const auto owner = slots[i].code.startsWith("F") ? juce::String("M") : l;
                             const auto nameText = "card." + owner + "." + slots[i].code;
                             auto* card = map.find(nameText);
-                            expect(card != nullptr && shownWithin(card, &board) == ! (row == 2 && view.effectsFolded), juce::String(sound) + ": " + nameText);
+                            // WP29: only loaded modules are drawn; an empty slot keeps its name, not shown
+                            expect(card != nullptr && shownWithin(card, &board) == ! (slots[i].empty || (row == 2 && view.effectsFolded)), juce::String(sound) + ": " + nameText);
                             const auto said = valueOf(map, nameText);
                             if (slots[i].empty)
                                 expect(said.startsWith("empty slot, " + slots[i].code + " empty"), juce::String(sound) + ": " + said);
@@ -1627,12 +1628,23 @@ public:
                 expectEquals(view.designHeight(), wanted, state);
                 expectEquals(board.getHeight(), view.designHeight(), state + ": the board");
             };
-            heightIs(918, "open");
+            heightIs(942, "open");
+            // WP29: G1 alone in its lane shows every knob it has; with G2 and G3 filled it is a card of four with the
+            // rest to unfold
+            {
+                const auto sources = model.slotsOf(0, 0);
+                for (int i = 1; i < 3; ++i)
+                    if (auto* t = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter(sources[static_cast<std::size_t>(i)].typeId)); t != nullptr && sources[static_cast<std::size_t>(i)].empty)
+                        model.setSlotType(0, 0, i, t->choices.indexOf("VA"));
+                panel->frameNow();
+            }
             expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
             expect(rack.unfolded().source() != nullptr && rack.unfolded().isVisible(), "unfolded");
             expect(valueOf(map, "card.A.G1.more").contains("Less"), valueOf(map, "card.A.G1.more"));
-            expect(map.find("card.A.G1.knob.5") != nullptr, "its fifth knob, the first of the rest");
-            heightIs(918, "unfolded: over the rows below");
+            // WP29: the card shows as many knobs as its lane gives it; the first of the rest is the one after those
+            const auto firstOfRest = "card.A.G1.knob." + juce::String(rack.unfolded().knobsAcrossNow() + 1);
+            expect(map.find(firstOfRest) != nullptr, "the first of the rest: " + firstOfRest);
+            heightIs(942, "unfolded: over the rows below");
             expect(rack.unfolded().getBottom() > rack.row(1).getY(), "it lies over the filters");
             // a click elsewhere folds it, as the two-faces mock-up has it
             board.mouseDown(mouseOn(rack.row(2), { 600.0f, 50.0f }, juce::ModifierKeys::leftButtonModifier));
@@ -1641,10 +1653,12 @@ public:
             expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"), "Less");
             expect(rack.unfolded().source() == nullptr && ! rack.unfolded().isVisible(), "folded again");
             expect(valueOf(map, "card.A.G1.more").contains("more"), valueOf(map, "card.A.G1.more"));
-            expect(map.find("card.A.G1.knob.5") == nullptr, "the rest's names went with it");
+            expect(map.find(firstOfRest) == nullptr, "the rest's names went with it");
+            expect(synth->undo() && synth->undo(), "G2 and G3 empty again");
+            panel->frameNow();
 
             expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
-            heightIs(918, "G1 compact, the Amp card open: the row is not");
+            heightIs(942, "G1 compact, the Amp card open: the row is not");
             expect(shownWithin(map.find("card.A.G1.bar.1"), &board) && ! shownWithin(map.find("card.A.G1.knob.1"), &board), "bars, not knobs");
             expect(panel->clickForMcp("card.A.AMP.compact").startsWith("Clicked"));
             heightIs(juce::roundToInt(coolsynth::ui::designHeights::layerOpen - coolsynth::ui::designHeights::compactSources), "the sources compact");
@@ -1687,7 +1701,7 @@ public:
             expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
             expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
             expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"), "the sources' label opens the row's cards");
-            heightIs(918, "open again");
+            heightIs(942, "open again");
             expect(view.compactCards.empty(), "nothing compact");
         }
 
@@ -1829,6 +1843,18 @@ public:
             expect(bar.getHelpText().contains(w.name), sound + ": the hint line names " + w.name + " whole: " + bar.getHelpText());
             expect(bar.getHelpText().contains(": " + w.value), sound + ": the hint line has the value " + w.value + " whole: " + bar.getHelpText());
         };
+        // WP29: the cards of a lane share its room, so a card alone takes all its knobs; three sources make G1 the four-knob
+        // card (292) these measures were made on. The empty source slots get a VA each.
+        const auto threeSources = [&]
+        {
+            auto& tree = synth->getValueTreeState();
+            const auto slots = model.slotsOf(0, 0);
+            for (int i = 1; i < 3; ++i)
+                if (slots[static_cast<std::size_t>(i)].empty)
+                    if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(tree.getParameter(slots[static_cast<std::size_t>(i)].typeId)))
+                        model.setSlotType(0, 0, i, type->choices.indexOf("VA"));
+            panel->frameNow();
+        };
         const auto compactLayerA = [&]
         {
             for (int row = 0; row < 3; ++row)
@@ -1888,6 +1914,8 @@ public:
             {
                 synth->setCurrentProgram(presetNumber(sound));
                 panel->frameNow();
+                if (sound == "Supersaw")
+                    threeSources();
                 compactLayerA();
                 juce::StringArray cards; // "A.G1": the compact cards with bars in view
                 for (const auto& e : map.all())
@@ -2005,6 +2033,7 @@ public:
                                  { "FM4", 1, "Algorithm", 4.0f, 5.0f, "One Into Three", "One Into Thr" } };
             synth->setCurrentProgram(presetNumber("Supersaw"));
             panel->frameNow();
+            threeSources();
             const auto g1 = model.slotsOf(0, 0)[0];
             auto* type = dynamic_cast<juce::AudioParameterChoice*>(tree.getParameter(g1.typeId));
             expect(type != nullptr, "G1's type");
@@ -2218,8 +2247,11 @@ public:
         expect(click(R"({"name":"lid"})").startsWith("Clicked lid"));
         auto screen = readScreen();
         expect(screen.contains("RACK: the rack of layer A:"), "the rack as text");
-        expect(screen.contains("G1 VA (open, 10 more): Shape Saw, Unison 7, Detune 50 ct"), "G1 with its four values");
-        expect(screen.contains("F1 Delay (whole, 2 more): Time 375 ms"), "the master's F1, its size in a word (WP06 effects row)");
+        // WP29: a card says its size and knob count; G1 alone in its lane shows every knob it has, its first values first
+        const auto g1Line = screen.fromFirstOccurrenceOf("G1 VA (open, ", true, false).upToFirstOccurrenceOf("\n", false, false);
+        expect(g1Line.isNotEmpty() && g1Line.contains("knobs") && g1Line.contains("): Shape Saw, Unison 7, Detune 50 ct"), "G1 with its values: " + g1Line);
+        const auto f1Line = screen.fromFirstOccurrenceOf("F1 Delay (", true, false).upToFirstOccurrenceOf("\n", false, false);
+        expect(f1Line.startsWith("F1 Delay (open, ") && f1Line.contains("): Time 375 ms"), "the master's F1, its size in a word (WP29 effects lane): " + f1Line);
         for (const char* nameText : { "card.A.G1", "card.A.G1.type", "card.A.G1.more", "card.A.G1.compact", "card.A.G1.knob.1", "card.A.G1.knob.1.name",
                                   "card.A.G1.bar.1", "card.A.G2", "card.A.G2.type", "card.A.AMP", "card.A.NOTES.knob.2", "card.M.F1.knob.1", "card.A.I1",
                                   "rack.A.sources", "rack.A.filters", "rack.A.effects", "box", "box.close", "box.matrix", "box.reset" })
@@ -2318,37 +2350,43 @@ public:
 static McpRackTests mcpRackTests;
 
 /*
-    The crowded effects row (D382, D384, WP06-effects-row.md): an effect's card whole, narrow or very narrow, the rule
-    that fits the row, the pin, the arrow and the click that opens, what touches a card, the names; the page's rows
-    (coolsynth-etched-effects-row.html) rebuilt on slots filled here. The processor and editor live on the heap.
+    The crowded effects lane (D382, D384, WP06-effects-row.md, WP29): every card 84 + 52 per knob, the lane's rule
+    (the largest card loses a knob from its right, then the card touched longest ago turns very narrow), Keep this size,
+    the arrow and the click that opens, what touches a card, the names; the page's rows (coolsynth-etched-effects-row.html)
+    rebuilt on slots filled here. The processor and editor live on the heap.
 */
 class PanelEffectsRowTests final : public juce::UnitTest
 {
 public:
     PanelEffectsRowTests() : juce::UnitTest("Panel: the effects row", "Interface") {}
 
-    /** The page's rows: the slots filled (I1 to I6, F1 to F6), the order of touching, newest first, and the pins. */
+    /** The page's rows: the slots filled (I1 to I6, F1 to F6), the order of touching, newest first, the kept cards, and
+        the cards WP29's rule turns very narrow (worked out by hand from the lane's 1220 and each card's 84 + 52 a knob). */
     struct PageRow
     {
         const char* name;
         std::vector<std::pair<const char*, const char*>> filled;
-        std::vector<const char*> newestFirst, pins;
-        std::vector<const char*> whole, narrow; // the page's result; every other filled card very narrow
+        std::vector<const char*> newestFirst, kept;
+        std::vector<const char*> slim;
     };
 
     static std::vector<PageRow> pageRows()
     {
+        const std::vector<const char*> twelveOrder { "F2", "F1", "I5", "F3", "F4", "I3", "I6", "I1", "I2", "I4", "F5", "F6" };
+        const std::vector<const char*> twelveSlim { "F6", "F5", "I4", "I2", "I1", "I6", "I3" };
         return {
-            { "two", { { "F1", "Delay" }, { "F2", "Reverb" } }, { "F2", "F1" }, {}, { "F1", "F2" }, {} },
-            { "three", { { "I2", "Chorus" }, { "F1", "Delay" }, { "F2", "Reverb" } }, { "I2", "F2", "F1" }, {}, { "I2", "F2" }, {} },
+            { "two", { { "F1", "Delay" }, { "F2", "Reverb" } }, { "F2", "F1" }, {}, {} },
+            { "three", { { "I2", "Chorus" }, { "F1", "Delay" }, { "F2", "Reverb" } }, { "I2", "F2", "F1" }, {}, {} },
             { "five", { { "I1", "Drive" }, { "I2", "Chorus" }, { "F1", "Delay" }, { "F2", "Reverb" }, { "F3", "EQ" } },
-              { "F2", "I2", "F3", "F1", "I1" }, {}, { "F2" }, { "I2" } },
-            { "five-pinned", { { "I1", "Drive" }, { "I2", "Chorus" }, { "F1", "Delay" }, { "F2", "Reverb" }, { "F3", "EQ" } },
-              { "F2", "I2", "F3", "F1", "I1" }, { "F1" }, { "F1" }, { "F2" } },
+              { "F2", "I2", "F3", "F1", "I1" }, {}, {} },
+            { "five-kept", { { "I1", "Drive" }, { "I2", "Chorus" }, { "F1", "Delay" }, { "F2", "Reverb" }, { "F3", "EQ" } },
+              { "F2", "I2", "F3", "F1", "I1" }, { "F1" }, {} },
+            // eight at one knob each are 1144 in the lane's 1104: the card touched longest ago, Drive, very narrow
             { "eight", { { "I1", "Drive" }, { "I2", "Chorus" }, { "I3", "Phaser" }, { "I4", "Compressor" }, { "F1", "Delay" }, { "F2", "Reverb" }, { "F3", "EQ" }, { "F4", "Room" } },
-              { "F2", "F1", "I2", "F3", "F4", "I3", "I4", "I1" }, {}, { "F2" }, { "F1" } },
-            { "twelve", twelve(), { "F2", "F1", "I5", "F3", "F4", "I3", "I6", "I1", "I2", "I4", "F5", "F6" }, {}, { "F2" }, {} },
-            { "twelve-pinned", twelve(), { "F2", "F1", "I5", "F3", "F4", "I3", "I6", "I1", "I2", "I4", "F5", "F6" }, { "F1", "F2", "I5", "F3" }, { "F2" }, {} },
+              { "F2", "F1", "I2", "F3", "F4", "I3", "I4", "I1" }, {}, { "I1" } },
+            // twelve at one knob are 1720 in 1200: the seven touched longest ago very narrow
+            { "twelve", twelve(), twelveOrder, {}, twelveSlim },
+            { "twelve-kept", twelve(), twelveOrder, { "F1", "F2", "I5", "F3" }, twelveSlim },
         };
     }
 
@@ -2362,7 +2400,7 @@ public:
     static juce::String cardOf(const juce::String& code) { return (code.startsWith("F") ? "M." : "A.") + code; }
     static juce::String nameOf(const juce::String& code) { return "card." + cardOf(code); }
 
-    /** Fills layer A's effects row as the page's row, sets its order of touching and pins, and lays it out. */
+    /** Fills layer A's effects lane as the page's row, sets its order of touching and kept cards, and lays it out. */
     static void build(SynthAudioProcessor& synth, PanelEditor& panel, const PageRow& row)
     {
         auto& model = synth.getInterfaceModel();
@@ -2382,36 +2420,48 @@ public:
         for (const auto* c : row.newestFirst)
             view.touchedCards.add(cardOf(c));
         view.pinnedCards.clear();
-        for (const auto* c : row.pins)
+        for (const auto* c : row.kept)
             view.pinnedCards.insert(cardOf(c));
         view.cardSizes.clear();
         panel.board().rack().row(2).lookAgain();
         panel.frameNow();
     }
 
-    /** Where the effects row ends: its cards' and tiles' right edge, farthest (the row lies at the board's left). */
-    static int rowRight(coolsynth::panel::UiMap& map)
+    /** Where the effects lane's cards and "+" end, farthest right, in the board. */
+    static int rowRight(coolsynth::panel::UiMap& map, juce::Component& board)
     {
         int right = 0;
+        juce::StringArray parts { "add.A.effects", "add.master" };
         for (int i = 0; i < 12; ++i)
-            if (auto* c = map.find(nameOf((i < 6 ? "I" : "F") + juce::String(i % 6 + 1))))
-                right = juce::jmax(right, c->getRight());
+            parts.add(nameOf((i < 6 ? "I" : "F") + juce::String(i % 6 + 1)));
+        for (const auto& p : parts)
+            if (auto* c = map.find(p); c != nullptr && shownWithin(c, &board))
+                right = juce::jmax(right, board.getLocalArea(c, c->getLocalBounds()).getRight());
         return right;
     }
 
-    /** A card's size as read_screen says it. */
+    /** A card's size as read_screen says it: "very narrow", "3 knobs", "unfolded", "compact". */
     static juce::String sizeOf(coolsynth::panel::UiMap& map, const juce::String& code)
     {
         const auto said = valueOf(map, nameOf(code));
-        for (const auto* word : { "very narrow", "narrow", "whole", "unfolded" })
+        for (const auto* word : { "very narrow", "unfolded", "compact" })
             if (said.contains(juce::String("(") + word))
                 return word;
+        if (said.contains("(open, "))
+            return said.fromFirstOccurrenceOf("(open, ", false, false).upToFirstOccurrenceOf(",", false, false).upToFirstOccurrenceOf(")", false, false);
         return "none: " + said;
+    }
+
+    /** A card's knobs as read_screen says them, 0 when very narrow or not open. */
+    static int knobsOf(coolsynth::panel::UiMap& map, const juce::String& code)
+    {
+        const auto size = sizeOf(map, code);
+        return size.endsWith("knobs") || size.endsWith("knob") ? size.getIntValue() : 0;
     }
 
     void runTest() override
     {
-        beginTest("The rule alone: the page's widths give the page's sizes; pins step down last; a card set by hand starts at its size");
+        beginTest("The rule alone: the even share, never past a card's places; the largest loses a knob first; then the oldest very narrow; kept last");
         ruleAlone();
 
         const juce::ScopedJuceInitialiser_GUI gui;
@@ -2424,24 +2474,24 @@ public:
             return;
         expect(panel->clickForMcp("lid").startsWith("Clicked"));
 
-        beginTest("The page's seven rows: which card has which size, every row within its room");
+        beginTest("The page's seven rows: which card is very narrow, every card 84 + 52 a knob, every row within the lane");
         pageRowsInThePanel(*synth, *panel);
 
-        beginTest("No row wider than its room, for 0 to 12 filled slots of every type");
+        beginTest("No lane wider than its room, for 0 to 12 filled slots of every type");
         everyCount(*synth, *panel);
 
         beginTest("A very narrow card of every type: nothing outside its box or on another part");
         everyType(*synth, *panel);
 
-        beginTest("A small knob turns its setting, one undo step; the arrow, the click that opens, the pin; the names");
+        beginTest("A small knob turns its setting, one undo step; the arrow, the click that opens, Keep this size; the names");
         byHand(*synth, *panel);
         slimLight(*synth, *panel);
 
         beginTest("What touches a card: a setting changed from outside, not a routing; a sound loaded starts every card whole");
         touches(*synth, *panel);
 
-        beginTest("An effect's card unfolded shows its pin in its head, where the whole card has it; lit when pinned (D391)");
-        unfoldedPin(*synth, *panel);
+        beginTest("An effect's card unfolded: its own width, rows of its own knob count under its knobs, Less; folded, its names back");
+        unfoldedEffect(*synth, *panel);
 
         beginTest("The frame time of a layer tab with twelve effects, two of them automated in turn");
         frameTimes(*synth, *panel);
@@ -2455,76 +2505,89 @@ public:
 
     void ruleAlone()
     {
-        using coolsynth::panel::effectsRow::Cell;
-        using coolsynth::panel::effectsRow::Size;
-        // the page's cards as it measures them, rounded up (build/wp06fx-measure/): narrow Delay, Reverb, LoFi, Flanger,
-        // Room, Pitch and Stutter 222, Chorus and EQ 170, Drive 145, Phaser and Compressor by their heads
-        const std::map<juce::String, float> narrow { { "Delay", 222.0f }, { "Reverb", 222.0f }, { "LoFi", 222.0f }, { "Flanger", 222.0f }, { "Room", 222.0f },
-                                                     { "Pitch", 222.0f }, { "Stutter", 222.0f }, { "Chorus", 170.0f }, { "EQ", 170.0f }, { "Drive", 145.0f },
-                                                     { "Phaser", 152.0f }, { "Compressor", 176.0f } };
-        for (const auto& row : pageRows())
+        namespace fx = coolsynth::panel::effectsRow;
+        using fx::Cell;
+        using fx::Fit;
+        const auto cellsOf = [](std::initializer_list<int> places)
         {
             std::vector<Cell> cells;
-            for (int i = 0; i < 12; ++i)
+            for (const int p : places)
             {
-                const auto code = (i < 6 ? "I" : "F") + juce::String(i % 6 + 1);
                 Cell c;
-                c.card = cardOf(code);
-                for (const auto& [slot, type] : row.filled)
-                    if (code == slot)
-                    {
-                        c.filled = true;
-                        c.widths = { 292.0f, narrow.at(type), 58.0f };
-                    }
-                for (const auto* p : row.pins)
-                    c.pinned = c.pinned || code == p;
+                c.card = "c" + juce::String(static_cast<int>(cells.size()));
+                c.places = p;
                 cells.push_back(c);
             }
-            juce::StringArray order;
-            for (const auto* c : row.newestFirst)
-                order.add(cardOf(c));
-            const auto sizes = coolsynth::panel::effectsRow::fit(cells, order);
-            for (int i = 0; i < 12; ++i)
-            {
-                if (! cells[static_cast<std::size_t>(i)].filled)
-                    continue;
-                const auto code = (i < 6 ? "I" : "F") + juce::String(i % 6 + 1);
-                Size wanted = Size::slim;
-                for (const auto* w : row.whole)
-                    if (code == w)
-                        wanted = Size::whole;
-                for (const auto* n : row.narrow)
-                    if (code == n)
-                        wanted = Size::narrow;
-                expect(sizes[static_cast<std::size_t>(i)] == wanted, juce::String(row.name) + ": " + code + " is "
-                       + coolsynth::panel::effectsRow::word(sizes[static_cast<std::size_t>(i)]) + ", the page " + coolsynth::panel::effectsRow::word(wanted));
-            }
-            const float used = coolsynth::panel::effectsRow::widthOf(cells, sizes);
-            expect(used <= coolsynth::panel::effectsRow::room, juce::String(row.name) + ": " + juce::String(used));
-            logMessage(juce::String(row.name) + ", the page's widths: the row uses " + juce::String(used, 0) + " of 1246");
-        }
-        // a card stepped down by hand starts there; one held by the pin is stepped down only when nothing else can be
-        std::vector<Cell> two(12);
-        for (int i = 0; i < 12; ++i)
-            two[static_cast<std::size_t>(i)].card = "c" + juce::String(i);
-        for (const int i : { 6, 7 })
+            return cells;
+        };
+        const auto inOrder = [](std::size_t n, bool lastFirst)
         {
-            two[static_cast<std::size_t>(i)].filled = true;
-            two[static_cast<std::size_t>(i)].widths = { 292.0f, 222.0f, 58.0f };
+            std::vector<int> order;
+            for (std::size_t i = 0; i < n; ++i)
+                order.push_back(lastFirst ? static_cast<int>(n - 1 - i) : static_cast<int>(i));
+            return order;
+        };
+        // two cards of 8 in the lane's 1104: the even share 8 each, all their settings
+        auto cells = cellsOf({ 8, 8 });
+        auto fits = fx::fit(cells, inOrder(2, false), 1104.0f);
+        expect(fits[0] == Fit { 8, false } && fits[1] == Fit { 8, false }, "two of 8: " + fx::word(fits[0]) + ", " + fx::word(fits[1]));
+        // a card never shows more knobs than its places: 3 and 12 places in the Sources' 892, the share 6
+        cells = cellsOf({ 3, 12 });
+        fits = fx::fit(cells, inOrder(2, false), 892.0f);
+        expect(fits[0].knobs == 3 && fits[1].knobs == 6, "3 and 12 places: " + fx::word(fits[0]) + ", " + fx::word(fits[1]));
+        // a card kept at 8 knobs: the others give way, the largest first, a knob at a time, the first in the order first
+        cells = cellsOf({ 8, 8, 8 });
+        cells[0].kept = true;
+        cells[0].startKnobs = 8;
+        fits = fx::fit(cells, inOrder(3, false), 892.0f);
+        expect(fits[0].knobs == 8 && fits[1].knobs == 2 && fits[2].knobs == 2, "kept at 8: " + fx::word(fits[0]) + ", " + fx::word(fits[1]) + ", " + fx::word(fits[2]));
+        expect(fx::widthOf(fits) <= 892.0f, "within: " + juce::String(fx::widthOf(fits)));
+        // twelve never touched in 1200: one knob each is 1720; the last in the row turn very narrow first, seven of them
+        cells = cellsOf({ 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4 });
+        fits = fx::fit(cells, inOrder(12, true), 1200.0f);
+        int slim = 0;
+        for (std::size_t i = 0; i < fits.size(); ++i)
+        {
+            slim += fits[i].slim ? 1 : 0;
+            expect(fits[i].slim == (i >= 5), "twelve: c" + juce::String(static_cast<int>(i)) + " " + fx::word(fits[i]));
+            expect(fits[i].slim || fits[i].knobs == 1, "the rest at one knob");
         }
-        two[6].start = Size::narrow;
-        auto sizes = coolsynth::panel::effectsRow::fit(two, { "c7", "c6" });
-        expect(sizes[6] == Size::narrow && sizes[7] == Size::whole, "by hand: narrow though there is room");
-        for (auto& c : two)
-            c.filled = true, c.widths = { 292.0f, 222.0f, 58.0f };
-        two[6].start = Size::whole;
-        sizes = coolsynth::panel::effectsRow::fit(two, {});
-        expect(sizes[0] == Size::whole && std::count(sizes.begin(), sizes.end(), Size::whole) == 1,
-               "twelve never touched: the last in the row steps down first, so the first stays whole");
-        two[0].pinned = two[1].pinned = true;
-        sizes = coolsynth::panel::effectsRow::fit(two, { "c0", "c1" });
-        expect(sizes[0] == Size::whole && sizes[1] == Size::slim && sizes[11] == Size::slim,
-               "two pinned of twelve: every unpinned card very narrow first, then the pinned one touched longest ago");
+        expectEquals(slim, 7, "seven very narrow");
+        expect(fx::widthOf(fits) <= 1200.0f, "within: " + juce::String(fx::widthOf(fits)));
+        // two kept of twelve, touched last: every other card very narrow before them
+        cells[0].kept = cells[11].kept = true;
+        fits = fx::fit(cells, inOrder(12, true), 1200.0f);
+        expect(! fits[0].slim && ! fits[11].slim, "the kept cards stay");
+        expect(fx::widthOf(fits) <= 1200.0f, "within: " + juce::String(fx::widthOf(fits)));
+        // a card very narrow by hand stays so, though there is room
+        cells = cellsOf({ 6, 6 });
+        cells[0].startSlim = true;
+        fits = fx::fit(cells, inOrder(2, false), 1104.0f);
+        expect(fits[0].slim && ! fits[1].slim && fits[1].knobs == 6, "by hand: very narrow though there is room");
+        expect(fx::widthOf(Fit { 3, false }) == 240.0f && fx::widthOf(Fit { 1, true }) == 58.0f, "84 + 52 a knob, very narrow 58");
+    }
+
+    /** The lane's cards as they show: each card 84 + 52 a knob or 58, inside 40 to 1260, 8 apart and on no other. */
+    void checkLane(SynthAudioProcessor& synth, PanelEditor& panel, const juce::String& what)
+    {
+        auto& board = panel.board();
+        auto& map = board.map();
+        juce::Array<juce::Rectangle<int>> placed;
+        for (int i = 0; i < 12; ++i)
+        {
+            const auto code = (i < 6 ? "I" : "F") + juce::String(i % 6 + 1);
+            auto* c = map.find(nameOf(code));
+            if (c == nullptr || ! shownWithin(c, &board))
+                continue;
+            const auto at = board.getLocalArea(c, c->getLocalBounds());
+            const int w = at.getWidth();
+            expect(w == 58 || (w - 84) % 52 == 0, what + ": " + code + " " + juce::String(w) + " wide");
+            expect(at.getX() >= 40 && at.getRight() <= 1260, what + ": " + code + " in the lane: " + at.toString());
+            for (const auto& other : placed)
+                expect(! other.expanded(7, 0).intersects(at), what + ": " + code + " 8 from the next");
+            placed.add(at);
+        }
+        juce::ignoreUnused(synth);
     }
 
     void pageRowsInThePanel(SynthAudioProcessor& synth, PanelEditor& panel)
@@ -2534,23 +2597,26 @@ public:
         {
             build(synth, panel, row);
             juce::StringArray said;
+            int most = 0;
+            for (const auto& [code, type] : row.filled)
+                most = juce::jmax(most, knobsOf(map, code));
             for (const auto& [code, type] : row.filled)
             {
-                juce::String wanted = "very narrow";
-                for (const auto* w : row.whole)
-                    if (juce::String(code) == w)
-                        wanted = "whole";
-                for (const auto* n : row.narrow)
-                    if (juce::String(code) == n)
-                        wanted = "narrow";
+                bool slim = false;
+                for (const auto* s : row.slim)
+                    slim = slim || juce::String(code) == s;
                 const auto size = sizeOf(map, code);
-                expectEquals(size, wanted, juce::String(row.name) + ": " + code + " " + type);
+                if (slim)
+                    expectEquals(size, juce::String("very narrow"), juce::String(row.name) + ": " + code + " " + type);
+                else
+                    // within one of the most, or every knob the card has shown (a card of fewer settings stops there)
+                    expect(knobsOf(map, code) >= 1 && (knobsOf(map, code) >= most - 1 || ! valueOf(map, nameOf(code)).upToFirstOccurrenceOf("):", false, false).contains(" more")), juce::String(row.name) + ": " + code + " " + type + " " + size + ", the most " + juce::String(most));
                 said.add(juce::String(code) + " " + size);
             }
-            // the row's right end: the last card or tile within the room (1263, the drawing's row from 17)
-            const int right = rowRight(map);
-            expect(right <= 1263, juce::String(row.name) + ": the row ends at " + juce::String(right));
-            logMessage(juce::String(row.name) + ": " + said.joinIntoString(", ") + "; the row uses " + juce::String(right - 17) + " of 1246");
+            checkLane(synth, panel, row.name);
+            const int right = rowRight(map, panel.board());
+            expect(right <= 1260, juce::String(row.name) + ": the lane ends at " + juce::String(right));
+            logMessage(juce::String(row.name) + ": " + said.joinIntoString(", ") + "; the lane ends at " + juce::String(right) + " of 1260");
         }
     }
 
@@ -2571,11 +2637,11 @@ public:
                 synth.getViewState().cardSizes.clear();
                 synth.getViewState().pinnedCards.clear();
                 panel.frameNow();
-                const int right = rowRight(panel.board().map());
-                widest = juce::jmax(widest, right - 17);
-                expect(right <= 1263, juce::String(filled) + " filled from type " + juce::String(shift + 1) + ": the row ends at " + juce::String(right));
+                const int right = rowRight(panel.board().map(), panel.board());
+                widest = juce::jmax(widest, right);
+                expect(right <= 1260, juce::String(filled) + " filled from type " + juce::String(shift + 1) + ": the lane ends at " + juce::String(right));
             }
-        logMessage("every count of every type: the widest row " + juce::String(widest) + " of 1246");
+        logMessage("every count of every type: the lane's farthest right " + juce::String(widest) + " of 1260");
     }
 
     void everyType(SynthAudioProcessor& synth, PanelEditor& panel)
@@ -2602,8 +2668,8 @@ public:
             const auto box = card->getLocalBounds();
             expectEquals(box.getWidth(), 58, type + ": 58 wide");
             expectEquals(box.getHeight(), 114, type + ": 114 high, as a whole card (D406)");
-            // the name upright in the 80 under the top line, beside the knobs' column (12 to 24, the knobs from 28)
-            const float nameLength = coolsynth::kit::shapedWidth(coolsynth::panel::type::silk(), type);
+            // the name upright in the 80 under the power dot, beside the knobs' column (9 to 21, the knobs from 30)
+            const float nameLength = coolsynth::kit::shapedWidth(coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 10.0f, 0.0f), type);
             expect(nameLength <= 80.0f, type + ": its name " + juce::String(nameLength, 1) + " long, the body 80");
             juce::Array<juce::Rectangle<int>> parts;
             int knobs = 0;
@@ -2611,7 +2677,6 @@ public:
                 if (auto* knob = dynamic_cast<Knob*>(map.find("card.M.F1.knob." + juce::String(k))))
                 {
                     ++knobs;
-                    // its box: the room around it is for its ring (WP09), measured mark to mark in the pictures
                     const auto at = card->getLocalArea(knob->getParentComponent(), knob->box());
                     expect(knob->isVisible() && at.getWidth() == 18 && at.getHeight() == 18, type + ": a small knob of 18");
                     expect(box.contains(at), type + ": knob " + juce::String(k) + " " + at.toString() + " in its card");
@@ -2621,19 +2686,17 @@ public:
                     parts.add(at);
                 }
             expect(knobs >= 1, type + ": its knobs");
-            if (auto* pin = map.find("card.M.F1.pin"))
+            expect(map.find("card.M.F1.pin") == nullptr, type + ": no pin (WP29: Keep this size in the head's menu)");
+            if (auto* lamp = map.find("card.M.F1.lamp"))
             {
-                const auto at = card->getLocalArea(pin, pin->getLocalBounds());
-                expect(pin->isVisible() && box.contains(at), type + ": the pin in its card");
-                expect(at.getY() + at.getHeight() <= 26, type + ": the pin on the top line");
+                const auto at = card->getLocalArea(lamp, lamp->getLocalBounds());
+                expect(lamp->isVisible() && box.contains(at), type + ": the power dot in its card");
+                expect(at.getBottom() <= 26, type + ": the power dot at the top");
                 for (const auto& other : parts)
-                    expect(! other.intersects(at), type + ": the pin on a knob");
-                // the tag, then the lamp 6 after it (7 across): clear of the pin
-                const float lampRight = 5.0f + coolsynth::kit::shapedWidth(coolsynth::kit::tagFont(), "F1") + 10.0f + 6.0f + 7.0f;
-                expect(lampRight <= static_cast<float>(at.getX()), type + ": the lamp ends at " + juce::String(lampRight, 1) + ", the pin starts at " + juce::String(at.getX()));
+                    expect(! other.intersects(at), type + ": the power dot on a knob");
             }
             else
-                expect(false, type + ": no pin");
+                expect(false, type + ": its power dot");
         }
         view.cardSizes.clear();
     }
@@ -2643,7 +2706,10 @@ public:
         beginTest("0.9.6 (TODO 52): a very narrow card where only some small knobs take the dragged source: those light, each on its own");
         auto& map = panel.board().map();
         auto& rack = panel.board().rack();
-        build(synth, panel, pageRows()[2]); // Delay (F1) very narrow
+        build(synth, panel, pageRows()[2]);
+        synth.getViewState().cardSizes["M.F1"] = 2; // Delay (F1) very narrow by hand
+        rack.row(2).lookAgain();
+        panel.frameNow();
         expectEquals(sizeOf(map, "F1"), juce::String("very narrow"));
         auto* from = map.find("card.M.F1");
         expect(from != nullptr, "card.M.F1");
@@ -2680,6 +2746,7 @@ public:
             expect(lit.contains(w), w + " lights: " + lit.joinIntoString(", "));
         expect(! lit.contains("card.M.F1"), "not the card's outline: not every knob takes it");
         (void) rack.dropDrag({ 2.0f, 2.0f });
+        synth.getViewState().cardSizes.clear();
         panel.frameNow();
     }
 
@@ -2687,8 +2754,9 @@ public:
     {
         auto& map = panel.board().map();
         auto& view = synth.getViewState();
-        auto& state = synth.getValueTreeState();
-        build(synth, panel, pageRows()[5]); // all twelve: Reverb whole, the rest very narrow
+        auto& model = synth.getInterfaceModel();
+        build(synth, panel, pageRows()[5]); // all twelve: the seven touched longest ago very narrow
+        expectEquals(sizeOf(map, "I1"), juce::String("very narrow"), "Drive, touched long ago");
         // a press on a small knob turns its setting, one undo step
         if (auto* knob = dynamic_cast<Knob*>(map.find("card.A.I1.knob.1")))
         {
@@ -2704,11 +2772,10 @@ public:
                 knob->mouseUp(mouseOn(*knob, at.translated(0.0f, -30.0f), {}, 1, true));
                 expectWithinAbsoluteError(p->getValue(), juce::jmin(1.0f, before + 30.0f / 180.0f), 0.002f, "30 pixels up, as a large knob");
                 expect(knob->hint().contains(knob->name) && knob->hint().contains(p->getCurrentValueAsText()), "the hint line: " + knob->hint());
-                // the turn touched Drive (read on the frame; the mouse's own press is a listener the direct calls skip):
-                // it opens, and the card touched longest ago gives way (the page: "the card you touch opens")
+                // the turn touched Drive (read on the frame): it opens, and the open card touched longest ago, Room, gives way
                 panel.frameNow();
-                expectEquals(sizeOf(map, "I1"), juce::String("whole"), "Drive, touched last, whole");
-                expectEquals(sizeOf(map, "F2"), juce::String("very narrow"), "Reverb gave way");
+                expect(knobsOf(map, "I1") >= 1, "Drive, touched last, open: " + sizeOf(map, "I1"));
+                expectEquals(sizeOf(map, "F4"), juce::String("very narrow"), "Room gave way");
                 expectEquals(view.touchedCards[0], juce::String("A.I1"));
                 expect(synth.undo(), "one undo step");
                 expectWithinAbsoluteError(p->getValue(), before, 1.0e-5f);
@@ -2718,38 +2785,39 @@ public:
         else
             expect(false, "card.A.I1.knob.1");
 
-        // the arrow steps a card down by hand: whole, narrow, very narrow
+        // the arrow turns a card very narrow by hand (WP29: the knobs-only size is gone)
         expect(panel.clickForMcp("card.A.I1.compact").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(sizeOf(map, "I1"), juce::String("narrow"), "the arrow: narrow");
-        expect(panel.clickForMcp("card.A.I1.compact").startsWith("Clicked"));
-        panel.frameNow();
-        expectEquals(sizeOf(map, "I1"), juce::String("very narrow"), "the arrow again: very narrow");
+        expectEquals(sizeOf(map, "I1"), juce::String("very narrow"), "the arrow: very narrow");
+        expectEquals(view.cardSizes["A.I1"], 2, "by hand");
         // a click on a very narrow card opens it whole and touches it
-        expect(panel.clickForMcp("card.M.F3").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.M.F6").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(sizeOf(map, "F3"), juce::String("whole"), "EQ opened");
-        expectEquals(view.touchedCards[0], juce::String("M.F3"), "and touched");
-        // the pin holds a card at its size: EQ pinned whole, then Room clicked open: EQ stays whole, though touched
-        // before Room, while something unpinned can give way; with twelve filled only one stays whole, so EQ gives way
-        expect(panel.clickForMcp("card.M.F3.pin").startsWith("Clicked"));
-        expect(view.pinnedCards.count("M.F3") == 1, "pinned");
-        expect(valueOf(map, "card.M.F3.pin").contains("held"), valueOf(map, "card.M.F3.pin"));
-        build(synth, panel, pageRows()[2]); // five: Reverb whole, Chorus narrow, Drive, Delay and EQ very narrow
-        expect(panel.clickForMcp("card.M.F1.pin").startsWith("Clicked")); // Delay held very narrow
-        expect(panel.clickForMcp("card.M.F2.compact").startsWith("Clicked")); // Reverb narrow by hand: room for more
+        expect(knobsOf(map, "F6") >= 1, "Stutter opened: " + sizeOf(map, "F6"));
+        expectEquals(view.touchedCards[0], juce::String("M.F6"), "and touched");
+        // Keep this size: Delay kept at its 2 knobs of five; three slots emptied, Reverb grows and Delay stays
+        build(synth, panel, pageRows()[2]);
+        const int delayKnobs = knobsOf(map, "F1");
+        expect(delayKnobs >= 1, "Delay at " + sizeOf(map, "F1"));
+        expect(map.find("card.M.F1.pin") == nullptr, "no pin (WP29)");
+        expect(panel.clickForMcp("card.M.F1.keep").startsWith("Clicked"));
+        expect(view.pinnedCards.count("M.F1") == 1, "kept");
+        expect(valueOf(map, "card.M.F1.keep").contains("on"), valueOf(map, "card.M.F1.keep"));
+        for (const int slot : { 0, 1, 8 }) // I1, I2 and F3 emptied
+            model.setSlotType(0, 3, slot, 0);
         panel.frameNow();
-        expectEquals(sizeOf(map, "F1"), juce::String("very narrow"), "the pin holds Delay at its size though there is room");
-        expectEquals(sizeOf(map, "F2"), juce::String("narrow"), "Reverb narrow by hand");
-        expect(panel.clickForMcp("card.M.F1.pin").startsWith("Clicked"));
-        expect(view.pinnedCards.count("M.F1") == 0 && valueOf(map, "card.M.F1.pin").contains("free"), "let go");
-        expect(panel.clickForMcp("card.M.F1").startsWith("Clicked"));
+        panel.board().rack().row(2).lookAgain();
         panel.frameNow();
-        expectEquals(sizeOf(map, "F1"), juce::String("whole"), "a click opens it again");
-        // read_screen says each effect card's size in a word
+        expectEquals(knobsOf(map, "F1"), delayKnobs, "Keep this size holds Delay at its knobs though there is room");
+        expect(knobsOf(map, "F2") > delayKnobs, "Reverb grows: " + sizeOf(map, "F2"));
+        expect(panel.clickForMcp("card.M.F1.keep").startsWith("Clicked"));
+        panel.frameNow();
+        expect(view.pinnedCards.count("M.F1") == 0 && valueOf(map, "card.M.F1.keep").contains("off"), "let go");
+        expect(knobsOf(map, "F1") > delayKnobs, "let go, Delay grows: " + sizeOf(map, "F1"));
+        // read_screen says each effect card's size in words
         const auto screen = panel.describeForMcp();
-        expect(screen.contains("F1 Delay (whole") && screen.contains("F3 EQ (very narrow)"), screen.fromFirstOccurrenceOf("Effects:", false, false).substring(0, 400));
-        // every name inside its section, with the row crowded
+        expect(screen.contains("F1 Delay (open, "), screen.fromFirstOccurrenceOf("Effects:", false, false).substring(0, 400));
+        // every name inside its section, with the lane crowded
         build(synth, panel, pageRows()[6]);
         int checked = 0;
         for (const auto& e : map.all())
@@ -2765,8 +2833,7 @@ public:
             expect(! area.isEmpty() && section->getBounds().contains(area), e.name + " " + area.toString() + " inside " + section->getBounds().toString());
             ++checked;
         }
-        logMessage("twelve filled, four pinned: " + juce::String(checked) + " card names checked");
-        juce::ignoreUnused(state);
+        logMessage("twelve filled, four kept: " + juce::String(checked) + " card names checked");
     }
 
     void touches(SynthAudioProcessor& synth, PanelEditor& panel)
@@ -2775,18 +2842,19 @@ public:
         auto& view = synth.getViewState();
         auto& state = synth.getValueTreeState();
         auto& board = panel.board();
-        build(synth, panel, pageRows()[5]); // Reverb whole, the rest very narrow
+        build(synth, panel, pageRows()[5]); // the seven touched longest ago very narrow, Stutter among them
         board.setShowingForTesting(true);
         double now = 200.0;
         const auto frame = [&] { now += 1.0 / 60.0; board.frame(now); };
         frame();
-        // a setting changed from outside (a controller, the host): its card is touched and opens; Reverb gives way
+        expectEquals(sizeOf(map, "F6"), juce::String("very narrow"), "Stutter, touched longest ago");
+        // a setting changed from outside (a controller, the host): its card is touched and opens; Room gives way
         auto* stutter = state.getParameter("f6.p1");
         stutter->setValueNotifyingHost(stutter->getValue() < 0.5f ? 0.8f : 0.2f);
         frame();
         expectEquals(view.touchedCards[0], juce::String("M.F6"), "touched by a setting changed from outside");
-        expectEquals(sizeOf(map, "F6"), juce::String("whole"), "Stutter opened");
-        expectEquals(sizeOf(map, "F2"), juce::String("very narrow"), "Reverb gave way");
+        expect(knobsOf(map, "F6") >= 1, "Stutter opened: " + sizeOf(map, "F6"));
+        expectEquals(sizeOf(map, "F4"), juce::String("very narrow"), "Room gave way");
         // a routing moves no setting: an effect route from GLFO 1 on Delay's first setting, played, touches nothing
         {
             namespace pv = coolsynth::parameters::v3;
@@ -2817,79 +2885,64 @@ public:
             synth.releaseResources();
             frame();
             expect(view.touchedCards == before, "an effect route playing touches nothing: " + view.touchedCards.joinIntoString(" "));
-            expectEquals(sizeOf(map, "F6"), juce::String("whole"), "Stutter still whole");
+            expect(knobsOf(map, "F6") >= 1, "Stutter still open");
         }
-        // the same card again: the row is not laid out again (only when the outcome changes)
+        // the same card again: the lane is not laid out again (only when the outcome changes)
         auto& repaints = board.repaints();
         repaints.forget();
         stutter->setValueNotifyingHost(stutter->getValue() < 0.5f ? 0.8f : 0.2f);
         frame();
         for (auto* c : repaints.since())
-            expect(c != static_cast<juce::Component*>(&board.rack().row(2)), "the row not made anew for a card already touched last");
+            expect(c != static_cast<juce::Component*>(&board.rack().row(2)), "the lane not made anew for a card already touched last");
         // a sound loaded is no touch: every card starts whole, and the rule fits them
         view.cardSizes["M.F1"] = 2;
         synth.setCurrentProgram(presetNumber("Supersaw")); // Delay and Reverb in F1 and F2
         frame();
         expect(view.cardSizes.empty(), "every card whole again");
-        expectEquals(sizeOf(map, "F1"), juce::String("whole"));
-        expectEquals(sizeOf(map, "F2"), juce::String("whole"));
+        expect(knobsOf(map, "F1") >= 1 && knobsOf(map, "F2") >= 1, "Delay " + sizeOf(map, "F1") + ", Reverb " + sizeOf(map, "F2"));
         expectEquals(view.touchedCards[0], juce::String("M.F6"), "the load touched nothing");
         board.setShowingForTesting(false);
     }
 
-    void unfoldedPin(SynthAudioProcessor& synth, PanelEditor& panel)
+    void unfoldedEffect(SynthAudioProcessor& synth, PanelEditor& panel)
     {
         auto& map = panel.board().map();
-        auto& view = synth.getViewState();
         auto& rack = panel.board().rack();
-        build(synth, panel, pageRows()[0]); // Delay and Reverb, both whole
-        auto* cardPin = map.find("card.M.F1.pin");
+        auto& board = panel.board();
+        build(synth, panel, pageRows()[2]); // five: Delay at the lane's share
         auto* card = map.find("card.M.F1");
-        expect(cardPin != nullptr && card != nullptr, "the whole card's pin");
-        if (cardPin == nullptr || card == nullptr)
+        const int n = knobsOf(map, "F1");
+        expect(card != nullptr && n >= 1, "Delay open: " + sizeOf(map, "F1"));
+        if (card == nullptr)
             return;
-        const auto onCard = cardPin->getBounds(); // in its card
+        auto* more = map.find("card.M.F1.more");
+        expect(more != nullptr && more->isVisible(), "Delay hides some of its settings");
+        if (more == nullptr || ! more->isVisible())
+            return;
+        const auto cardArea = board.getLocalArea(card, card->getLocalBounds());
         expect(panel.clickForMcp("card.M.F1.more").startsWith("Clicked"));
         panel.frameNow();
         auto& unfolded = rack.unfolded();
         expect(unfolded.isVisible() && unfolded.source() != nullptr, "unfolded");
-        auto* pin = map.find("card.M.F1.pin");
-        expect(pin != nullptr && pin->getParentComponent() == &unfolded, "the pin's name is the unfolded card's");
-        if (pin == nullptr || pin->getParentComponent() != &unfolded)
-            return;
-        expect(pin->isVisible(), "shown");
-        expectEquals(pin->getBounds().toString(), onCard.toString(), "where the whole card has it");
-        expect(pin->getBottom() <= 27 && pin->getY() >= 1, "inside the head (26 under the edge): " + pin->getBounds().toString());
-        for (auto* other : unfolded.getChildren())
-            if (other != pin && other->isVisible() && map.nameOf(*other).isNotEmpty())
-                expect(! other->getBounds().intersects(pin->getBounds()), "on no other part: " + map.nameOf(*other) + " " + other->getBounds().toString());
-        // lit when pinned: only the pin's place changes in the picture
-        const auto picture = [&]
-        {
-            juce::Image image(juce::Image::ARGB, unfolded.getWidth(), unfolded.getHeight(), true, juce::SoftwareImageType());
-            juce::Graphics g(image);
-            unfolded.paintEntireComponent(g, false);
-            return image;
-        };
-        const auto free = picture();
-        expect(panel.clickForMcp("card.M.F1.pin").startsWith("Clicked"));
-        panel.frameNow();
-        expect(view.pinnedCards.count("M.F1") == 1 && valueOf(map, "card.M.F1.pin").contains("held"), valueOf(map, "card.M.F1.pin"));
-        expect(unfolded.source() != nullptr, "still unfolded");
-        const auto held = picture();
-        int inside = 0, outside = 0;
-        const auto pinArea = pin->getBounds().expanded(1);
-        for (int y = 0; y < free.getHeight(); ++y)
-            for (int x = 0; x < free.getWidth(); ++x)
-                if (free.getPixelAt(x, y) != held.getPixelAt(x, y))
-                    ++(pinArea.contains(x, y) ? inside : outside);
-        expect(inside > 0 && outside == 0, "pinned: the pin drawn lit, nothing else changed (" + juce::String(inside) + " inside, " + juce::String(outside) + " outside)");
-        // let go from the unfolded card; folded, the name goes back to the card
-        expect(panel.clickForMcp("card.M.F1.pin").startsWith("Clicked"));
-        expect(view.pinnedCards.count("M.F1") == 0, "let go");
+        expectEquals(unfolded.getX(), cardArea.getX(), "over its card");
+        expectEquals(unfolded.getWidth(), cardArea.getWidth(), "its card's width");
+        expect(sizeOf(map, "F1") == "unfolded", sizeOf(map, "F1"));
+        // its first row is the card's knobs; the next rows as many across, on the same columns, 76 apart from 122
+        for (int k = 1; k <= n + n && map.find("card.M.F1.knob." + juce::String(k)) != nullptr; ++k)
+            if (auto* knob = dynamic_cast<Knob*>(map.find("card.M.F1.knob." + juce::String(k))); knob != nullptr && knob->isVisible())
+            {
+                expect(knob->getParentComponent() == &unfolded, "knob " + juce::String(k) + " the unfolded card's");
+                const auto c = unfolded.getLocalPoint(knob, knob->centre());
+                const int column = (k - 1) % n, line = (k - 1) / n;
+                expectWithinAbsoluteError(c.x, 105.0f + 52.0f * static_cast<float>(column), 0.51f, "knob " + juce::String(k) + " across");
+                expectWithinAbsoluteError(c.y, line == 0 ? 58.0f : 144.0f + 76.0f * static_cast<float>(line - 1), 0.51f, "knob " + juce::String(k) + " down");
+            }
+        expect(valueOf(map, "card.M.F1.more").contains("Less"), valueOf(map, "card.M.F1.more"));
         expect(panel.clickForMcp("card.M.F1.more").startsWith("Clicked"));
         panel.frameNow();
-        expect(map.find("card.M.F1.pin") == cardPin, "folded: the card's own pin again");
+        expect(unfolded.source() == nullptr, "folded");
+        if (auto* knob = map.find("card.M.F1.knob.1"))
+            expect(knob->getParentComponent() == card, "folded: the card's own knob again");
     }
 
     void frameTimes(SynthAudioProcessor& synth, PanelEditor& panel)
@@ -2902,7 +2955,7 @@ public:
         double now = 300.0;
         std::vector<coolsynth::panel::Section*> parts { &board.editor(), &rack.row(0), &rack.row(1), &rack.row(2) };
         const auto editorArea = board.editor().getBounds();
-        // what a frame costs: the frame's bookkeeping (touches read, the row laid out again when its sizes change)
+        // what a frame costs: the frame's bookkeeping (touches read, the lane laid out again when its sizes change)
         // and the layer tab painted, the software renderer at 175 %
         const auto paintTab = [&]
         {
@@ -2918,7 +2971,8 @@ public:
             }
         };
         paintTab(); // kept images made at this scale once
-        // two effects automated in turn: Delay's Mix and Drive's Amount, each change a touch that opens its card
+        // two effects automated in turn: Delay's Mix and Drive's Amount (Drive very narrow), each change a touch that
+        // opens its card
         auto* a = state.getParameter("f1.p3");
         auto* b = state.getParameter("pA.i1.p1");
         std::vector<double> frames, paints;
@@ -2938,10 +2992,21 @@ public:
         const auto median = [](std::vector<double> v) { std::sort(v.begin(), v.end()); return v[v.size() / 2]; };
         const auto most = [](const std::vector<double>& v) { return *std::max_element(v.begin(), v.end()); };
         logMessage("two effects automated in turn, twelve filled (ms, software renderer at 175 %): the frame's bookkeeping median "
-                   + juce::String(median(frames), 3) + ", most " + juce::String(most(frames), 3) + "; the layer tab painted, its effects row laid out again "
+                   + juce::String(median(frames), 3) + ", most " + juce::String(most(frames), 3) + "; the layer tab painted, its effects lane laid out again "
                    + "each time (from the kept picture of each layout after the first two), median " + juce::String(median(paints), 2) + ", most " + juce::String(most(paints), 2));
-        // the row laid out again shows the pixels it shows made anew (WP08): each of the two layouts, from its kept picture
-        // and made anew, pixel for pixel, and the two differ
+        // the lane laid out again shows the pixels it shows made anew (WP08): each of the two layouts, from its kept
+        // picture and made anew, pixel for pixel, and the two differ. WP29: twelve cards leave five with one knob and the
+        // seven touched longest ago very narrow, so two touched in turn both stay open; four others kept at one knob
+        // leave one open place, which the two take in turn
+        auto& view = synth.getViewState();
+        for (const char* code : { "A.I2", "A.I3", "M.F2", "M.F3" })
+        {
+            view.pinnedCards.insert(code);
+            view.cardSizes[code] = 101;
+        }
+        rack.row(2).lookAgain();
+        now += 1.0 / 60.0;
+        board.frame(now);
         {
             auto& effects = rack.row(2);
             const auto picture = [&]
@@ -2986,6 +3051,11 @@ public:
             expect(differing(anewA, anewB) > 0, "the two layouts differ");
             expect(effects.keptCount() <= 3, "at most three layouts kept: " + juce::String(effects.keptCount()));
         }
+        view.pinnedCards.clear();
+        view.cardSizes.clear();
+        rack.row(2).lookAgain();
+        now += 1.0 / 60.0;
+        board.frame(now);
         // the same with nothing automated: a quiet frame and the tab from its kept images
         std::vector<double> quiet;
         for (int i = 0; i < 9; ++i)
@@ -2997,7 +3067,7 @@ public:
             quiet.push_back(juce::Time::getMillisecondCounterHiRes() - t0);
         }
         logMessage("twelve filled, nothing changing: a frame and the tab painted from its kept images, median " + juce::String(median(quiet), 2) + " ms");
-        // the effects row alone made anew: twelve filled, and the page's two (a section made anew, budget 30, printed)
+        // the effects lane alone made anew: twelve filled, and the page's two (a section made anew, budget 30, printed)
         auto& row = rack.row(2);
         const auto rowAnew = [&](juce::Graphics& g)
         {
@@ -3007,7 +3077,7 @@ public:
         const double twelveMs = medianOfNine(row.getWidth(), row.getHeight(), rowAnew);
         build(synth, panel, pageRows()[0]);
         const double twoMs = medianOfNine(row.getWidth(), row.getHeight(), rowAnew);
-        logMessage("the effects row made anew (ms, median of 9, software renderer at 175 %): twelve filled " + juce::String(twelveMs, 1)
+        logMessage("the effects lane made anew (ms, median of 9, software renderer at 175 %): twelve filled " + juce::String(twelveMs, 1)
                    + ", two filled " + juce::String(twoMs, 1) + " (a section made anew, budget 30, printed)");
         board.setShowingForTesting(false);
     }
@@ -3016,9 +3086,9 @@ public:
 static PanelEffectsRowTests panelEffectsRowTests;
 
 /*
-    A card's lamp is its slot's switch (WP10, chunk 4): lit while the slot plays, a click switches it off and on, one undo
-    step each; off, look B of coolsynth-etched-states.html: the lamp unlit and the card's name pale, on a whole, narrow,
-    very narrow, compact and unfolded card; its hint line in WP11's words; its name card.<layer>.<slot>.lamp. The
+    A card's lamp is its slot's switch (WP10, chunk 4), since WP29 a power dot: filled in its section's colour while the
+    slot plays, hollow when off; a click switches it off and on, one undo step each; off, the card's name pale, on a
+    whole, very narrow, compact and unfolded card; its hint line in WP11's words; its name card.<layer>.<slot>.lamp. The
     processor and editor live on the heap (MSVC Debug frames).
 */
 class PanelLampTests final : public juce::UnitTest
@@ -3078,23 +3148,31 @@ public:
             else
                 expect(false, juce::String(nameText) + " shown");
 
-        // one card's lamp: on, a click off, its look, its words, undone; two clicks two undo steps
+        // one card's power dot: on, a click off, its look, its words, undone; two clicks two undo steps. WP29: the dot
+        // filled in the section's colour when on, hollow (its ring in the off ink) when off; the name in the section's
+        // colour (Fresh), pale when off
         const auto lampOf = [&](const juce::String& card) { return map.find(card + ".lamp"); };
+        const auto hueOf = [&](const juce::String& card)
+        {
+            using Kind = coolsynth::panel::mainKnobs::Kind;
+            const auto code = card.fromLastOccurrenceOf(".", false, false);
+            return rack.sectionColour(code.startsWith("G") ? Kind::source : code.startsWith("P") ? Kind::filter : Kind::effect);
+        };
         const auto lit = [&](const juce::String& card)
         {
             auto* spot = lampOf(card);
-            return spot != nullptr && pixelsLike(board, *spot, spot->getLocalBounds(), colours.lampOn) > 0;
+            return spot != nullptr && pixelsLike(board, *spot, spot->getLocalBounds(), hueOf(card)) > 0;
         };
         const auto unlit = [&](const juce::String& card)
         {
             auto* spot = lampOf(card);
-            return spot != nullptr && pixelsLike(board, *spot, spot->getLocalBounds(), colours.lampOn) == 0
-                   && pixelsLike(board, *spot, spot->getLocalBounds(), colours.lampOff) > 0;
+            return spot != nullptr && pixelsLike(board, *spot, spot->getLocalBounds(), hueOf(card)) == 0
+                   && pixelsLike(board, *spot, spot->getLocalBounds(), colours.offInk) > 0;
         };
         const auto nameInk = [&](const juce::String& card)
         {
             auto* type = map.find(card + ".type");
-            return type == nullptr ? -1 : pixelsLike(board, *type, type->getLocalBounds(), colours.ink);
+            return type == nullptr ? -1 : pixelsLike(board, *type, type->getLocalBounds(), hueOf(card));
         };
         const auto oneCard = [&](const juce::String& card, const juce::String& id, const juce::String& where, const juce::String& size)
         {
@@ -3105,7 +3183,7 @@ public:
                 return;
             expect(on->getValue() >= 0.5f, size + ": " + id + " on as the sound loads");
             expect(lit(card), size + ": " + card + "'s lamp lit");
-            expect(nameInk(card) > 0 || size == "very narrow", size + ": its name in the lettering's ink");
+            expect(nameInk(card) > 0 || size == "very narrow", size + ": its name in its section's colour");
             expectEquals(spot->getHelpText(), where + ": on" + dot + "click: off", size + ": the hint line, on");
             expect(valueOf(map, card + ".lamp").startsWith("lamp, on"), valueOf(map, card + ".lamp"));
             expect(panel->clickForMcp(card + ".lamp").startsWith("Clicked"), size + ": " + card + ".lamp clicked");
@@ -3113,7 +3191,7 @@ public:
             expect(on->getValue() < 0.5f, size + ": a click switches " + id + " off");
             expect(unlit(card), size + ": the lamp unlit");
             if (size != "very narrow")
-                expectEquals(nameInk(card), 0, size + ": the name pale (--dim), none of it in the lettering's ink");
+                expectEquals(nameInk(card), 0, size + ": the name pale (the off ink), none of it in its section's colour");
             expectEquals(lampOf(card)->getHelpText(), where + ": off" + dot + "click: on", size + ": the hint line, off");
             expect(valueOf(map, card + ".lamp").startsWith("lamp, off"), valueOf(map, card + ".lamp"));
             expect(valueOf(map, card).contains(", off)"), size + ": the card says it is off: " + valueOf(map, card));
@@ -3138,24 +3216,17 @@ public:
         oneCard("card.A.P2", "pA.p2.on", "A" + dot + "P2 Ladder", "whole");
         oneCard("card.M.F1", "f1.on", "Master" + dot + "F1 Delay", "whole");
 
-        beginTest("A narrow and a very narrow effect card's lamp; the very narrow card's upright name pale");
-        view.cardSizes["M.F1"] = 1;
-        rack.row(2).lookAgain();
-        panel->frameNow();
-        expect(valueOf(map, "card.M.F1").contains("(narrow"), valueOf(map, "card.M.F1"));
-        oneCard("card.M.F1", "f1.on", "Master" + dot + "F1 Delay", "narrow");
+        beginTest("A very narrow effect card's lamp; its upright name pale (WP29: no narrow size)");
         view.cardSizes["M.F1"] = 2;
         rack.row(2).lookAgain();
         panel->frameNow();
         expect(valueOf(map, "card.M.F1").contains("(very narrow"), valueOf(map, "card.M.F1"));
         if (auto* card = map.find("card.M.F1"))
         {
-            // the upright name (.vname) about x 18 in the body under the top line, clear of the small knobs from 28
-            const juce::Rectangle<int> vname { 12, 26, 12, 80 };
+            // the upright name 9 to 21 across in the body under the power dot, clear of the small knobs from 30
+            const juce::Rectangle<int> vname { 9, 26, 12, 80 };
             expect(pixelsLike(board, *card, vname, colours.ink) > 0, "very narrow: the name in the lettering's ink");
             oneCard("card.M.F1", "f1.on", "Master" + dot + "F1 Delay", "very narrow");
-            if (auto* spot = map.find("card.M.F1.lamp"); spot != nullptr && map.find("card.M.F1.pin") != nullptr)
-                expect(! spot->getBounds().intersects(map.find("card.M.F1.pin")->getBounds()), "very narrow: the lamp's spot clear of the pin's");
             expect(panel->clickForMcp("card.M.F1.lamp").startsWith("Clicked"));
             panel->frameNow();
             expectEquals(pixelsLike(board, *card, vname, colours.ink), 0, "very narrow, off: the name pale");
@@ -3168,14 +3239,14 @@ public:
         rack.row(2).lookAgain();
         panel->frameNow();
 
-        beginTest("A compact card has no lamp (the drawing's has none); its slot off, its name pale");
+        beginTest("A compact card has no power dot (the drawing's has none); its slot off, its name pale");
         expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
         panel->frameNow();
         expect(valueOf(map, "card.A.G1").contains("(compact"), valueOf(map, "card.A.G1"));
         expect(! shownWithin(map.find("card.A.G1.lamp"), &board), "compact: no lamp shown");
         if (auto* on = state.getParameter("pA.g1.on"))
         {
-            expect(nameInk("card.A.G1") > 0, "compact, on: the name in the lettering's ink");
+            expect(nameInk("card.A.G1") > 0, "compact, on: the name in its section's colour");
             on->setValueNotifyingHost(0.0f);
             panel->frameNow();
             expectEquals(nameInk("card.A.G1"), 0, "compact, off: the name pale");

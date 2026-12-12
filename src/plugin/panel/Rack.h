@@ -21,14 +21,17 @@ class SynthAudioProcessor;
 namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
 
 /*
-    The rack (D375, WP06): a layer tab's cards under the open lid (coolsynth-etched-window.html, states "Lid open",
-    "A card unfolded, a knob's box" and "Compact and folded"). Three rows, each a section with one kept image: the
-    sources (G1 to G3 and the Amp card), the filters and shapers (P1 to P3 and the Notes card), the effects (the
-    layer's I1 to I6 and the master's F1 to F6), which folds to one line; an effect's card is whole, narrow or very
-    narrow, as the row's rule gives room (WP06 effects row). A card has its tag, its type's name, a lamp (lit
-    while its slot plays, a click switches the slot, WP10), "N more", a little screen and its 4 main knobs (MainKnobs.h); compact, a grid of 4 bars. "N more" unfolds it over
-    the rows below as a section of its own; a knob's name opens its box (what moves it). Under the effects, the source
-    strip and the modulator row (WP08, Sources.h).
+    The rack (D375, WP06, WP29's lanes, coolsynth-redesign-r1.html): a layer tab's cards under the open lid. Three
+    lanes, each a section with one kept image: Sources (G1 to G3) with the Amp card in its right-hand column, Filters
+    (P1 to P3) with the Notes card, and one effects lane across the width (the layer's I1 to I6, the upright "Master
+    effects", the master's F1 to F6), which folds to one line. Only loaded modules are drawn, packed left, each ending
+    group with its "+" (the type menu at the "+"); a slot keeps its place, its parameters and its names. A card is
+    84 + 52 per knob, the lane's rule giving every card of a lane the same knob count and turning the effect touched
+    longest ago very narrow when even one knob each will not fit. A card has its type's name (its type list), a power
+    dot (WP10), "N more", x (Clear), a little screen and its knobs (MainKnobs.h); compact, a grid of 4 bars; dragged by
+    its head onto another card of its lane, the two slots swap (WP28). "N more" unfolds it over the lanes below as a
+    section of its own; a knob's name opens its box (what moves it). Under the effects, the source strip and the
+    modulator row (WP08, Sources.h).
 
     Every component is made once and kept: a card shows another type, a slot or another layer by being told so, and
     rows of the knob's box are hidden, never deleted, so nothing is deleted inside its own click. Message thread.
@@ -42,36 +45,43 @@ namespace coolsynth::panel
     class ModulatorRow;
     class DragLayer;
 
-    /** A crowded effects row (D382, D384, docs/design/interface-packages/WP06-effects-row.md): an effect's card in three
-        sizes, and the rule that fits the row, as coolsynth-etched-effects-row.html's fit() has it. */
+    /** A lane's cards (WP29, coolsynth-redesign-r1.html's sizeLane()): every card 84 + 52 per knob, the cards of a lane
+        at one knob count, the most that fits and never more than a card's own places; while the lane is too narrow the
+        card with the most knobs loses one from its right, its screen kept; when every card is at one knob, the card
+        touched longest ago turns very narrow (58). The effects lane holds the layer's and the master's effects. */
     namespace effectsRow
     {
-        enum class Size { whole = 0, narrow = 1, slim = 2 }; // slim: "very narrow"
+        enum class Size { whole = 0, slim = 2 }; // slim: "very narrow"
 
-        /** One of the row's twelve places as the rule sees it. */
+        /** One filled card as the rule sees it, in lane order. */
         struct Cell
         {
-            juce::String card;               // "A.I1", "M.F2": the view's card codes
-            bool filled = false;
-            std::array<float, 3> widths {};  // whole, narrow, very narrow, as laid out
-            Size start = Size::whole;        // a size set by hand or held by the pin
-            bool pinned = false;
+            juce::String card;    // "A.I1", "M.F2": the view's card codes
+            int places = 1;       // its settings: the most knobs it can show
+            int startKnobs = 0;   // a kept card's knob count (Keep this size), 0 none
+            bool startSlim = false; // very narrow by hand (its arrow) or kept so
+            bool kept = false;      // Keep this size: shrinks only when no other card can
         };
 
-        // The row (.fxrow): a label 46 wide, six places, the master's label, six places, 8 apart, in a room of 1246
-        inline constexpr float room = 1246.0f, labelWidth = 46.0f, gap = 8.0f, tileWidth = 44.0f; // the rack's label column (D406)
-        inline constexpr float wholeWidth = 292.0f, slimWidth = 58.0f;
+        /** A card's size: its knobs, or very narrow. */
+        struct Fit
+        {
+            int knobs = 4;
+            bool slim = false;
+            bool operator==(const Fit&) const = default;
+        };
 
-        /** Every card starts at its start size; while the row is wider than `roomWidth`, the card touched longest ago
-            that is not pinned steps down one size (whole, narrow, very narrow), the same again if it can, then the next;
-            pinned ones only when no other can, the one touched longest ago first. `newestFirst` is the order of
-            touching; cards not in it count as touched longest ago. Between cards never touched the last in the row
-            steps down first, so the first stays whole and the row shrinks from its right end (the user's pick, D391). */
-        [[nodiscard]] std::vector<Size> fit(const std::vector<Cell>& cells, const juce::StringArray& newestFirst, float roomWidth = room);
-        /** The row's width as the rule counts it: each card's width rounded up, as the page measures its cards. */
-        [[nodiscard]] float widthOf(const std::vector<Cell>& cells, const std::vector<Size>& sizes);
-        /** "whole", "narrow", "very narrow". */
-        [[nodiscard]] juce::String word(Size);
+        inline constexpr float base = 84.0f, pitch = 52.0f, gap = 8.0f, slimWidth = 58.0f;
+        [[nodiscard]] inline float widthOf(const Fit& f) { return f.slim ? slimWidth : base + pitch * static_cast<float>(f.knobs); }
+        /** The cards and the gaps between them. */
+        [[nodiscard]] float widthOf(const std::vector<Fit>&);
+
+        /** The lane's rule for `cells` in `space` (the cards and the 8 between each two). `order` holds every cell's
+            index, the one to shrink or turn very narrow first among equals first (the effects: touched longest ago, D391;
+            the Sources and Filters: the row's order). */
+        [[nodiscard]] std::vector<Fit> fit(const std::vector<Cell>& cells, const std::vector<int>& order, float space);
+        /** "3 knobs", "very narrow". */
+        [[nodiscard]] juce::String word(const Fit&);
     }
 
     /** One setting's place on a card: as the card shows it, what moves it, and its words for the hint line. */
@@ -89,6 +99,7 @@ namespace coolsynth::panel
         int layer = 0;                  // the layer tab it shows on
         int section = -1, slot = -1;    // InterfaceModel's section and slot; -1 for the Amp and Notes cards
         juce::String typeId, typeName;  // the slot's type parameter and its type ("VA"); the Amp's "Env 1", the Notes' "Voices"
+        juce::String label;             // its head's name (WP29): the type, numbered where its group holds two ("VA 2"); "Amp", "Notes"
         bool empty = true;
         mainKnobs::Kind kind = mainKnobs::Kind::source;
         mainKnobs::Settings settings;
@@ -111,6 +122,7 @@ namespace coolsynth::panel
 
         class Card;
         class Label;
+        class Add;
         [[nodiscard]] Card& card(int place) { return *cards[static_cast<std::size_t>(place)]; }
         [[nodiscard]] int cardCount() const noexcept { return static_cast<int>(cards.size()); }
         [[nodiscard]] int row() const noexcept { return which; }
@@ -130,11 +142,12 @@ namespace coolsynth::panel
         const int which;
         std::vector<std::unique_ptr<Card>> cards;
         std::unique_ptr<Label> label, foldLine;
+        std::array<std::unique_ptr<Add>, 2> adds; // the "+" tiles (WP29): the row's, or the layer's effects' and the master's
         juce::Component masterLabel; // the effects row's upright "Master effects": its words on the hint line (WP11)
-        float rowTop = 0.0f, rowHeight = 114.0f;
+        float rowTop = 0.0f, rowHeight = 122.0f; // the cards' top in the row (the lane's 4 of padding) and the lane's height
         bool shownCompact = false, shownFolded = false;
         juce::String shownLabel, shownFold;
-        std::vector<effectsRow::Size> shownSizes; // the effects row's, as laid out
+        std::vector<effectsRow::Fit> shownFits; // the effects lane's, as laid out
         // the effects row keeps the pictures of its last three layouts (WP08): 2.5 MB each at 200 %
         static constexpr int layoutsKept = 3;
     };
@@ -162,6 +175,8 @@ namespace coolsynth::panel
         /** Each of its knobs' controller number, 1 to 8, or 0 (WP11 bundle 4), as drawn. */
         [[nodiscard]] const std::vector<int>& controllerNumbers() const noexcept { return numbersShown; }
         [[nodiscard]] float cardHeight() const noexcept { return height; }
+        /** Its card's knobs, as many across as its rows of further settings (WP29). */
+        [[nodiscard]] int knobsAcrossNow() const noexcept { return knobsAcross; }
 
         class Header;
 
@@ -178,9 +193,11 @@ namespace coolsynth::panel
         /** Where each knob's count is lettered; true when that changed. */
         bool placeCounts();
         std::unique_ptr<juce::Component> screen;
-        std::array<std::unique_ptr<juce::Component>, 5> header; // the arrow, the type, "Less", an effect's pin (D391), the lamp (WP10)
+        std::array<std::unique_ptr<juce::Component>, 5> header; // the arrow, the type, "Less", × (Clear, WP29), the power dot (WP10)
         int used = 0;
-        bool hasPin = false, shownPinned = false;
+        int knobsAcross = 4; // its card's knobs: its rows of further settings as many across (WP29)
+        float width = 292.0f;
+        bool hasClear = false;
         juce::RangedAudioParameter* lampParameter = nullptr; // the slot's switch (WP10); none for the Amp and Notes cards
         bool lampOff = false;
         /** Reads the slot's switch; true when it changed. */
@@ -351,23 +368,34 @@ namespace coolsynth::panel
         void toggleRowCompact(int row);
         void toggleEffects();
 
-        // The effects row's cards (WP06 effects row, D382, D384)
-        /** The sizes of the effects row of the layer in view, by the rule, for its cards' views in row order. */
-        [[nodiscard]] std::vector<effectsRow::Size> effectSizes(const std::vector<CardView>&) const;
-        /** A narrow card's width: as wide as its head and its knobs need. */
-        [[nodiscard]] static float narrowWidth(const CardView&);
+        // The effects lane's cards (WP06 effects row, D382, D384; WP29's shrink rule)
+        /** The sizes of the effects lane of the layer in view, by the rule, for its twelve cards' views in place order
+            (an empty slot's is none and not drawn). */
+        [[nodiscard]] std::vector<effectsRow::Fit> effectFits(const std::vector<CardView>&) const;
+        /** A card's settings: the most knobs it can show (its main four, then the rest). */
+        [[nodiscard]] static int placesOf(const CardView&);
         /** A mouse press on an effect's card: it is touched. */
         void touchCard(const CardView&);
-        /** The arrow of a whole or narrow card: one size smaller, by hand. */
-        void stepDown(const CardView&, effectsRow::Size shown);
+        /** The arrow of an effect's card: very narrow, by hand. */
+        void stepDown(const CardView&);
         /** A click on a very narrow card: whole again, and touched. */
         void openWhole(const CardView&);
-        /** The pin: it holds the card at the size it has, or lets it go. */
-        void togglePin(const CardView&, effectsRow::Size shown);
+        /** Keep this size (WP29, the pin's heir in the head's menu): the card keeps the size it has, or is let go. */
+        void toggleKeep(const CardView&, effectsRow::Fit shown);
         /** The frame: a setting of an effect's slot changed from outside (a controller, the host's automation) touches
             its card; a sound loaded starts every card whole. The row is laid out again only when the sizes change. */
         void noteTouches(bool parametersMoved);
-        [[nodiscard]] bool pinned(const CardView& v) const;
+        [[nodiscard]] bool kept(const CardView& v) const;
+        /** × on a card's head (WP29): Clear, one undo step, its notice on the hint line. */
+        void clearSlot(const CardView&);
+        /** A "+" tile (WP29 fork 2 A): today's type menu at the "+", no Off in it; a pick fills the group's first empty
+            slot, one undo step. `row` 0 sources, 1 filters, 2 effects; `master` the master's effects. Named
+            `<tile>.menu`. */
+        void showAddMenu(int row, bool master, juce::Component& near, const juce::String& mapName);
+        [[nodiscard]] juce::StringArray addChoices(int row, bool master) const;
+        bool addType(int row, bool master, const juce::String& type, juce::String& said);
+        /** The first empty slot of a group of the layer in view, or -1. */
+        [[nodiscard]] int firstEmptySlot(int row, bool master) const;
         /** Where the pointer rests (the board's hovered part, every frame), not the keys' focus: on the effects row, no
             card moves or changes size by itself until it leaves (WP15 bundle 7); the player's own press is laid out
             when it is let go (D391). */
@@ -507,6 +535,15 @@ namespace coolsynth::panel
         /** Esc (D429): nothing made, nothing stays lit. */
         void cancelDrag();
 
+        // A card dragged by its head onto another (WP29, WP28): the two slots swap, one undo step
+        /** A press on a card's head (`part`, the card or a part of it) moved 5: the held card dims, the card under the
+            pointer that it can swap with takes the ink frame and a "Swap" tag. False when `part` is on no filled card. */
+        bool startCardDrag(const juce::Component& part);
+        /** The card a card drag would swap with at the tip (a filled card of the same lane, the same layer or the
+            master's), or null. */
+        [[nodiscard]] juce::Component* swapTargetAt(juce::Point<float> tip) const;
+        [[nodiscard]] bool cardDragOn() const noexcept { return dragCard != nullptr && dragOn(); }
+
         // What moves what (WP15 E14)
         /** Every knob, bar and very narrow card `source` moves in the layer in view outlined in its colour, as a drag
             lights what could take it; 0 clears it. Read again on each call: cheap while nothing is outlined. */
@@ -556,6 +593,8 @@ namespace coolsynth::panel
         std::unique_ptr<Unfolded> floating;
         std::unique_ptr<KnobBox> knobBox;
         std::unique_ptr<DragLayer> dragging;
+        RackRow::Card* dragCard = nullptr; // a card held by its head (WP29)
+        [[nodiscard]] juce::String cardDragWords(const juce::Component* target) const;
         int dragSource = 0, dragLayerIndex = 0;
         juce::String dragWords;
         juce::StringArray lit;

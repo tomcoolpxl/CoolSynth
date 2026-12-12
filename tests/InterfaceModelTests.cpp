@@ -1215,6 +1215,8 @@ public:
             }
             // WP29 bundle 2: the top strip's states, in their own block (topStates)
             topStates(*synth, *panel, shoot);
+            // WP29 bundle 3: the lanes and cards' states, in their own block (laneStates)
+            laneStates(*synth, *panel, shoot);
             drawnSound();
             model.openHomeFor(0);
             // WP10 chunk 7: the Arp and Chord box's states, in their own block (arpStates)
@@ -1296,14 +1298,14 @@ public:
                 view.modulatorRowFolded = true;
                 panel->board().toggleKeys();
                 shoot("compact");
-                expectEquals(panel->designHeight(), 554, "compact and folded: the drawing's 717, the strip's two lines (WP08), both compact rows 54 and the strip 8 under the effects (D406)");
+                expectEquals(panel->designHeight(), 578, "compact and folded: both compact lanes 62 and the folded effects 32 (WP29: 554 and 8 of lane padding each), the strip 8 under the effects (D406)");
                 panel->board().toggleKeys();
                 view.modulatorRowFolded = false;
                 expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
                 expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
                 expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
                 panel->board().viewChanged();
-                expectEquals(panel->designHeight(), 918, "open again");
+                expectEquals(panel->designHeight(), 942, "open again");
             }
             {
                 // D381: the other 31 little screens at their types' starting settings, three sources, three filters and
@@ -1366,8 +1368,8 @@ public:
                 drawnSound();
             }
             {
-                // WP06 effects row (D382): coolsynth-etched-effects-row.html's rows rebuilt on slots filled here, each
-                // with the page's order of touching (newest first) and its pins
+                // WP06 effects row (D382), WP29's lane: coolsynth-etched-effects-row.html's rows rebuilt on slots filled
+                // here, each with the page's order of touching (newest first) and its kept cards (Keep this size)
                 struct Row { const char* name; juce::StringArray types, newestFirst, pins; };
                 const juce::StringArray twelve { "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Compressor", "Delay", "Reverb", "EQ", "Room", "Pitch", "Stutter" };
                 const juce::StringArray twelveOrder { "F2", "F1", "I5", "F3", "F4", "I3", "I6", "I1", "I2", "I4", "F5", "F6" };
@@ -1375,11 +1377,11 @@ public:
                     { "2", { "", "", "", "", "", "", "Delay", "Reverb" }, { "F2", "F1" }, {} },
                     { "3", { "", "Chorus", "", "", "", "", "Delay", "Reverb" }, { "I2", "F2", "F1" }, {} },
                     { "5", { "Drive", "Chorus", "", "", "", "", "Delay", "Reverb", "EQ" }, { "F2", "I2", "F3", "F1", "I1" }, {} },
-                    { "5-pinned", { "Drive", "Chorus", "", "", "", "", "Delay", "Reverb", "EQ" }, { "F2", "I2", "F3", "F1", "I1" }, { "F1" } },
+                    { "5-kept", { "Drive", "Chorus", "", "", "", "", "Delay", "Reverb", "EQ" }, { "F2", "I2", "F3", "F1", "I1" }, { "F1" } },
                     { "8", { "Drive", "Chorus", "Phaser", "Compressor", "", "", "Delay", "Reverb", "EQ", "Room" },
                       { "F2", "F1", "I2", "F3", "F4", "I3", "I4", "I1" }, {} },
                     { "12", twelve, twelveOrder, {} },
-                    { "12-pinned", twelve, twelveOrder, { "F1", "F2", "I5", "F3" } },
+                    { "12-kept", twelve, twelveOrder, { "F1", "F2", "I5", "F3" } },
                 };
                 auto& view = synth->getViewState();
                 const auto cardOf = [](const juce::String& code) { return (code.startsWith("F") ? "M." : "A.") + code; };
@@ -1405,19 +1407,22 @@ public:
                 view.touchedCards.clear();
                 view.pinnedCards.clear();
                 drawnSound();
-                // D391: an effect's card unfolded with its pin in its head, held; Reverb beside it with its pin free
+                // D391, WP29: an effect's card kept at its size (Keep this size), unfolded; Reverb beside it
                 panel->frameNow();
-                expect(panel->clickForMcp("card.M.F1.pin").startsWith("Clicked"));
-                expect(panel->clickForMcp("card.M.F1.more").startsWith("Clicked"));
-                shoot("card-unfolded-effect");
-                expect(panel->clickForMcp("card.M.F1.more").startsWith("Clicked"));
-                expect(panel->clickForMcp("card.M.F1.pin").startsWith("Clicked"));
+                expect(panel->clickForMcp("card.M.F1.keep").startsWith("Clicked"));
+                if (panel->board().map().find("card.M.F1.more") != nullptr && panel->board().map().find("card.M.F1.more")->isVisible())
+                {
+                    expect(panel->clickForMcp("card.M.F1.more").startsWith("Clicked"));
+                    shoot("card-unfolded-effect");
+                    expect(panel->clickForMcp("card.M.F1.more").startsWith("Clicked"));
+                }
+                expect(panel->clickForMcp("card.M.F1.keep").startsWith("Clicked"));
                 view.pinnedCards.clear();
                 view.cardSizes.clear();
             }
             {
                 // WP10: a card's lamp off, look B of coolsynth-etched-states.html (the lamp unlit, the name pale): G1, P2
-                // and F1 whole; F1 narrow and very narrow; G1 compact (no lamp there, the name pale) and unfolded.
+                // and F1 whole; F1 very narrow (WP29: no narrow size); G1 compact (no lamp there, the name pale) and unfolded.
                 // Then the envelope marks from a made-up record: Env 1 chosen, held at the middle of its sustain and
                 // mid-attack (its chip, the modulator row's picture, the Amp card's screen); the Global Env chosen, held.
                 auto& view = synth->getViewState();
@@ -1431,9 +1436,6 @@ public:
                 for (const char* id : { "pA.g1.on", "pA.p2.on", "f1.on" })
                     switchSlot(id, false);
                 shoot("lamp-off");
-                view.cardSizes["M.F1"] = 1;
-                rack.row(2).lookAgain();
-                shoot("lamp-off-narrow");
                 view.cardSizes["M.F1"] = 2;
                 rack.row(2).lookAgain();
                 shoot("lamp-off-very-narrow");
@@ -2518,6 +2520,122 @@ public:
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         shootLive("top-lid-closed", record());
+    }
+
+    /** WP29 bundle 3, the lanes and cards: the typical sound, the factory sound with the most modules (both tabs), one card
+        in a row and an empty row, an empty layer B, a card unfolded, a drag in flight (the Swap state), a missing file.
+        Called once a theme: each picture with its -ice twin. Leaves the lid closed. */
+    void laneStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot)
+    {
+        auto& model = synth.getInterfaceModel();
+        auto& state = synth.getValueTreeState();
+        const auto put = [&](int layer, int section, int slot, const juce::String& type)
+        {
+            const auto slots = model.slotsOf(section, layer);
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slots[static_cast<std::size_t>(slot)].typeId));
+            expect(choice != nullptr);
+            if (choice == nullptr)
+                return;
+            const int index = type.isEmpty() ? 0 : choice->choices.indexOf(type);
+            expect(index >= 0, "the type " + type);
+            model.setSlotType(layer, section, slot, std::max(0, index));
+        };
+        const auto layer = [&](int which, const juce::StringArray& sources, const juce::StringArray& shapers, const juce::StringArray& inserts)
+        {
+            for (int i = 0; i < 3; ++i)
+            {
+                put(which, 0, i, sources[i]);
+                put(which, 1, i, shapers[i]);
+            }
+            for (int i = 0; i < 6; ++i)
+                put(which, 3, i, inserts[i]);
+        };
+        const auto master = [&](const juce::StringArray& effects)
+        {
+            for (int i = 0; i < 6; ++i)
+                put(0, 3, 6 + i, effects[i]);
+        };
+        const auto typical = [&]
+        {
+            layer(0, { "VA", "VA", "" }, { "Ladder", "", "" }, { "LoFi", "Reverb", "", "", "", "" });
+            layer(1, { "VA", "", "" }, { "SVF", "", "" }, { "Chorus", "", "", "", "", "" });
+            master({ "Delay", "Reverb", "", "", "", "" });
+            if (auto* off = state.getParameter("pA.i2.on")) // the drawing's Reverb switched off
+                off->setValueNotifyingHost(0.0f);
+        };
+        if (! synth.getViewState().lidOpen)
+            expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+        typical();
+        panel.frameNow();
+        shoot("lanes-typical");
+        // a card unfolded: VA 2's further settings in rows of its own knob count
+        expect(panel.clickForMcp("card.A.G2.more").startsWith("Clicked"));
+        shoot("lanes-unfolded");
+        expect(panel.clickForMcp("card.A.G2.more").startsWith("Clicked"));
+        // a drag in flight: VA 2 held by its head over VA 1, the Swap state
+        {
+            const auto said = panel.dragForMcp("card.A.G2.drag", "card.A.G1", false);
+            expect(said.startsWith("In the air"), said);
+            shoot("lanes-drag");
+            (void) panel.clickForMcp("escape");
+        }
+        if (auto* on = state.getParameter("pA.i2.on"))
+            on->setValueNotifyingHost(1.0f);
+        // one card in a row and an empty row: a VA alone, no filter, no layer effect, one master effect
+        layer(0, { "VA", "", "" }, { "", "", "" }, { "", "", "", "", "", "" });
+        master({ "Reverb", "", "", "", "", "" });
+        panel.frameNow();
+        shoot("lanes-one-card");
+        // an empty layer B on its tab
+        typical();
+        layer(1, { "", "", "" }, { "", "", "" }, { "", "", "", "", "", "" }); // nothing in layer B (Clear layer keeps a fresh layer's own)
+        expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
+        panel.frameNow();
+        shoot("lanes-empty-b");
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+        // a file of the player's own that is not there: Missing with "!" in the Sample card's first place
+        {
+            layer(0, { "VA", "Sample", "" }, { "Ladder", "", "" }, { "LoFi", "", "", "", "", "" });
+            const juce::String nameText = "CoolSynth snapshot test/gone.wav";
+            const auto path = coolsynth::synth::v3::UserLibrary::instance().folder().getChildFile(nameText);
+            path.getParentDirectory().deleteRecursively();
+            synth.setUserFile(0, 2, nameText);
+            synth.followMissingFiles(true);
+            panel.frameNow();
+            shoot("lanes-missing");
+            synth.setUserFile(0, 2, {});
+            synth.followMissingFiles(true);
+        }
+        // the factory sound with the most modules, both tabs: the worst case the bank has
+        {
+            int worst = 0, most = -1;
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            {
+                synth.setCurrentProgram(i);
+                int filled = 0;
+                for (int l = 0; l < 2; ++l)
+                    for (const int section : { 0, 1, 3 })
+                        for (const auto& slot : model.slotsOf(section, l))
+                            filled += slot.empty || (l == 1 && slot.code.startsWith("F")) ? 0 : 1;
+                if (filled > most)
+                {
+                    most = filled;
+                    worst = i;
+                }
+            }
+            synth.setCurrentProgram(worst);
+            logMessage("the factory sound with the most modules: " + coolsynth::presets::getFactoryPreset(worst).name + ", " + juce::String(most));
+            expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+            panel.frameNow();
+            shoot("lanes-worst");
+            expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
+            panel.frameNow();
+            shoot("lanes-worst-b");
+            expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+        }
+        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        panel.frameNow();
     }
 };
 

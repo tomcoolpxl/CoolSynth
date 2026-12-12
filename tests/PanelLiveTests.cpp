@@ -317,9 +317,9 @@ public:
         auto& rack = board.rack();
         const int editorTop = rack.editorTop();
         const auto m = rack.measures();
-        expectWithinAbsoluteError(m.stripTop, 408.0f, 0.01f, "the strip 8 under the effects row (400; 0.10.0: the lanes at 42, where they were at 46), as the rows (D406)");
-        expectWithinAbsoluteError(m.modulatorTop, 538.0f, 0.01f, "the modulator row 8 under the strip's 122");
-        expectEquals(board.getHeight(), 918, "the open lid");
+        expectWithinAbsoluteError(m.stripTop, 432.0f, 0.01f, "the strip 8 under the effects lane (0.10.0 bundle 3: three lanes of 122 from 42), as the lanes (D406)");
+        expectWithinAbsoluteError(m.modulatorTop, 562.0f, 0.01f, "the modulator row 8 under the strip's 122");
+        expectEquals(board.getHeight(), 942, "the open lid");
         auto& strip = rack.strip();
         expectEquals(strip.chipCount(), 19, "nineteen chips");
         for (int i = 0; i < strip.chipCount(); ++i)
@@ -329,7 +329,7 @@ public:
             const int line = i < 10 ? 0 : 1, column = i - line * 10;
             const float x = coolsynth::panel::SourceStrip::chipX(column); // on the rack's lines, whole widths (D406)
             expectWithinAbsoluteError(static_cast<float>(inBoard.getX()), x, 0.5f, "chip " + juce::String(i) + "'s place across");
-            expectWithinAbsoluteError(inBoard.getY(), editorTop + 408 + 64 * line, 1, "chip " + juce::String(i) + "'s line");
+            expectWithinAbsoluteError(inBoard.getY(), editorTop + 432 + 64 * line, 1, "chip " + juce::String(i) + "'s line");
             expect(strip.getBounds().contains(inBoard), "inside the strip: " + inBoard.toString());
             // its name fits on one line, 3 from each side (the page's own check)
             const auto nameText = coolsynth::panel::sources::all()[static_cast<std::size_t>(i)].name;
@@ -341,10 +341,10 @@ public:
         auto& view = synth.getViewState();
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
         expect(view.modulatorRowFolded, "folded");
-        expectEquals(board.getHeight(), 918 - 86, "folded, 86 lower");
+        expectEquals(board.getHeight(), 942 - 86, "folded, 86 lower");
         expectEquals(rack.modulatorRow().getHeight(), 24 + 6);
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
-        expect(! view.modulatorRowFolded && board.getHeight() == 918, "shown again");
+        expect(! view.modulatorRowFolded && board.getHeight() == 942, "shown again");
     }
 
     void usedAndOff(SynthAudioProcessor& synth, PanelEditor& panel)

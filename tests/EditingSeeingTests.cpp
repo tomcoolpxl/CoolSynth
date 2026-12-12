@@ -208,6 +208,11 @@ public:
         auto& rack = board.rack();
         auto& map = board.map();
         auto& routings = o.synth->getModRoutings();
+        // WP29: a card alone in its lane shows all its knobs; with G2 and G3 filled G1 has four, the rest hidden
+        for (int i = 1; i < 3; ++i)
+            if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(o.synth->getValueTreeState().getParameter(o.synth->getInterfaceModel().slotsOf(0, 0)[static_cast<std::size_t>(i)].typeId)))
+                o.synth->getInterfaceModel().setSlotType(0, 0, i, type->choices.indexOf("VA"));
+        o.panel->frameNow();
         const auto view = rack.viewOf(0, 0);
         expect(view.settings.rest.size() >= 2, "G1 has more settings");
         if (view.settings.rest.size() < 2)

@@ -13,7 +13,7 @@ The window has two faces.
 
 It is 1280 wide at its design size.
 - Lid closed it is 614 high, 546 with the keys folded.
-- Lid open on a layer it is about 1080 high; a folded effects row, a folded modulator row, a compact Sources or Filters row and folded keys each make it shorter.
+- Lid open on a layer it is 942 high; a folded effects row, a folded modulator row, a compact Sources or Filters row and folded keys each make it shorter.
 - The Matrix tab is as tall as the layer tab shown last, so changing tab never changes the window's height.
 
 The corner resizes the window and keeps its shape, from half the design size up to the screen's height.
@@ -112,27 +112,29 @@ A right click on a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Ot
 - Then `Copy layer`, `Paste into layer A` and `Paste into layer B`: the whole layer through the clipboard, from this or another CoolSynth. The Paste rows are dim until a layer is copied.
 - Each action says on the hint line what it did and to which layer; Double what it sets (WP15 bundle 7).
 
-A layer's tab has three rows of cards, then the source strip and the modulator row.
-- SOURCES: G1 to G3 and the Amp card.
-- FILTERS: P1 to P3 and the Notes card.
-- LAYER A EFFECTS: I1 to I6, then MASTER EFFECTS: F1 to F6, shared by both layers.
-- A click on SOURCES or FILTERS makes the row's cards compact or opens them again; a click on the effects label folds the row to one line, as `EFFECTS: DELAY, REVERB`. A label lights while the pointer is on it.
+A layer's tab has three lanes of cards, then the source strip and the modulator row.
+- Sources: the loaded G1 to G3, with the Amp card in a column of its own at the right.
+- Filters: the loaded P1 to P3, with the Notes card under the Amp card.
+- Effects, one lane across the width: the layer's I1 to I6, then Master effects: F1 to F6, shared by both layers.
+- Only loaded modules are drawn, packed to the left; a slot keeps its place, its DAW parameters and its learned controls.
+- A dashed `+` at the end of each group opens the list of types and fills its first empty slot. An empty lane shows one wide `+ Add a source`, `+ Add a filter or shaper`, `+ Add an effect`; an empty layer `+ Add a source to start Layer B`.
+- A click on Sources or Filters makes the lane's cards compact or opens them again; a click on the effects label folds the lane to one line, as `Effects: Delay, Reverb`. A label lights while the pointer is on it.
 
 ## Cards
 
 A card is one slot.
-- Its head: an arrow, the slot's tag, its type's name, its lamp, and at the right "N MORE".
-- Under the head: a little screen drawn from the card's settings (a VA's wave, a filter's curve, a delay's taps, a reverb's tail, an envelope) and the card's four main knobs.
+- Its head: an arrow, its type's name (numbered, `VA 2`, where a group holds two), its power dot, and at the right "N more" and `x` (Clear, one undo step; a card of one or two knobs shows "+N" and no `x`).
+- Under the head: a little screen drawn from the card's settings (a VA's wave, a filter's curve, a delay's taps, a reverb's tail, an envelope) and as many knobs as the lane gives it: a card is 84 wide and 52 more a knob, every card of a lane the same knob count.
+- A card dragged by its head onto another card of its lane swaps the two slots, one undo step; the DAW's lanes and learned controls stay with the place.
 - While a note plays, a source's screen draws the shape, frame or cycle in use, modulation included; a filter or shaper keeps its set curve and adds a thin one for the response in use.
-- The lamp switches the slot on or off. The Amp and Notes cards have no lamp, nor has a compact card: its name goes pale while the slot is off.
+- The power dot switches the slot on or off: filled when on, hollow when off. The Amp and Notes cards have none, nor has a compact card: its name goes pale while the slot is off.
 - An off slot's knobs and screen go pale, the hint says "slot off", and the knobs still turn.
 - A click on the type's name opens the list of types for that kind of slot.
   - Sources: VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip, Kick, TB-303, 808 Drums, 808 Metal, 808 Snare & Clap, Off.
   - Filters and shapers: Ladder, SVF, Crusher, Folder, Drive, Formant, Comb, Off.
   - Effects: Drive, LoFi, Phaser, Flanger, Chorus, Delay, Reverb, Compressor, EQ, Pump, Grain, Room, Pitch, Stutter, Off.
-- An empty slot reads `+ ADD A SOURCE` or `+ ADD A FILTER OR SHAPER`; an empty effect slot is a narrow tile with a `+`. A click opens the list of types.
 
-"N MORE" unfolds the card over the rows below with all its settings, four to a row; LESS or a click outside folds it. One card unfolds at a time.
+"N more" unfolds the card downward over the lanes below with all its settings, in rows of the card's own knob count; LESS or a click outside folds it. One card unfolds at a time.
 - A dot by "N MORE", in the ring colour, shows a hidden setting is modulated; its hint names the hidden settings changed from the type's start.
 The arrow makes a card compact: its four main settings become bars with name and value, dragged left or right. Compact cards and rows stay so until opened.
 
@@ -147,13 +149,12 @@ On a Sample or Grain card the sample's name stands in the first knob's place. A 
 - A file of your own that is not there reads `Missing` in red in the name's place, its path on the hint line; its block on the glass reads MISSING. Within a second of the file coming back, its name returns.
 - The card's screen draws the recording it plays, your own file or a library instrument too, once it is read; a Wavetable card playing your own table draws that table's frame.
 
-## The effects row
+## The effects lane
 
-An effect card is whole (with its screen), narrow (knobs only) or very narrow (its name upright and small knobs in a column).
-- The arrow makes a card one size smaller; a click on a very narrow card makes it whole again.
-- When the row is too full, the card touched longest ago shrinks first.
-- While the pointer rests on the row, a touch from automation or a controller waits: nothing moves under it until it leaves.
-- The pin keeps a card at its size; pinned cards shrink last.
+An effect card keeps its screen at every size; when the lane is too full the card with the most knobs loses one from its right, and when every card is down to one knob the card touched longest ago turns very narrow (its name upright and small knobs in a column). Twelve effects fit.
+- The arrow makes a card very narrow; a click on a very narrow card opens it whole again.
+- While the pointer rests on the lane, a touch from automation or a controller waits: nothing moves under it until it leaves.
+- Keep this size, in the card's right-click menu, keeps a card at its size; kept cards shrink last.
 - Loading a sound makes every card whole again.
 
 ## The source strip and the modulator row

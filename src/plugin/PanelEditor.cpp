@@ -1465,6 +1465,35 @@ juce::String PanelEditor::dragForMcp(const juce::String& from, const juce::Strin
         return c != nullptr;
     };
     auto* start = panelBoard->map().find(from);
+    // a card by its head onto another card of its lane (WP29): the two slots swapped, one undo step
+    if (from.startsWith("card.") && from.endsWith(".drag"))
+    {
+        if (start == nullptr || ! shownOnBoard(start) || ! rack.startCardDrag(*start))
+            return "Nothing called '" + from + "' to drag: a card's head (card.A.G2.drag), as read_screen lists them.";
+        juce::Point<float> tip { 2.0f, 2.0f };
+        if (onto.isNotEmpty() && onto != "nothing")
+        {
+            auto* target = panelBoard->map().find(onto);
+            if (target == nullptr || ! shownOnBoard(target))
+            {
+                rack.cancelDrag();
+                return "Nothing called '" + onto + "' to drop onto; a card (card.A.G1), or 'nothing'.";
+            }
+            tip = panelBoard->getLocalArea(target, target->getLocalBounds()).toFloat().getCentre();
+        }
+        rack.moveDrag(tip);
+        panelBoard->hintDrag();
+        if (! drop)
+        {
+            frameNow();
+            return "In the air: " + rack.dragSays() + ". The hint line: " + rack.dragLine();
+        }
+        const auto said = rack.dropDrag(tip);
+        panelBoard->hintDrag();
+        panelBoard->catchUp();
+        frameNow();
+        return "Dragged " + from + " onto " + (onto.isEmpty() ? juce::String("nothing") : onto) + ": " + said;
+    }
     int source = 0;
     if (from.startsWith("source."))
         if (const auto* s = coolsynth::panel::sources::find(from.fromFirstOccurrenceOf("source.", false, false)))

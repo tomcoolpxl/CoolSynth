@@ -1494,7 +1494,12 @@ private:
         (void) clickNamed("card.A.G1.lamp");
         expect(! lineOf(readScreen(), "card.A.G1.knob.1").contains("idle:"), "on again");
 
-        // E15: a hidden setting of G1 modulated: "N more"'s dot read and pictured
+        // E15: a hidden setting of G1 modulated: "N more"'s dot read and pictured (WP29: G2 and G3 filled, so G1 is a card
+        // of four knobs with the rest hidden; alone in its lane it would show them all)
+        for (int i = 1; i < 3; ++i)
+            if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(synth.getInterfaceModel().slotsOf(0, 0)[static_cast<std::size_t>(i)].typeId)))
+                synth.getInterfaceModel().setSlotType(0, 0, i, type->choices.indexOf("VA"));
+        panel.frameNow();
         auto& routings = synth.getModRoutings();
         juce::String hidden;
         for (const auto& s : panel.board().rack().viewOf(0, 0).settings.rest)

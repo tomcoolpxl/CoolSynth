@@ -600,34 +600,46 @@ public:
                 continue;
             }
             const auto bounds = board.getLocalArea(&row, row.getLocalBounds()).toFloat();
-            const auto cards = ofKind(parts, { "plate", "slot" }, [&bounds](const Part& p) { return bounds.contains(p.area.getTopLeft()) && p.area.getHeight() >= 50.0f; });
-            rows.push_back(cards);
+            // WP29: the loaded cards packed left from 40 (the left lanes' to 932, the effects' to 1260); the Amp and
+            // Notes cards in the right-hand column at 968; no slot tag in a head
+            const auto all = ofKind(parts, { "plate" }, [&bounds](const Part& p) { return bounds.contains(p.area.getTopLeft()) && p.area.getHeight() >= 50.0f; });
+            std::vector<Part> cards, right;
+            for (const auto& c : all)
+                (r < 2 && c.area.getX() >= 944.0f ? right : cards).push_back(c);
+            rows.push_back(all);
             const auto nameText = what + ", row " + juce::String(r + 1);
-            expect(! cards.empty(), nameText + ": cards");
-            if (cards.empty())
+            expect(! all.empty(), nameText + ": cards");
+            if (all.empty())
                 continue;
-            same(cards.front().area.getX(), 71.0f, nameText + " starts on 71");
+            if (! cards.empty())
+                // on 40; in the effects lane of a layer with none of its own, after its wide "+" (150), 8 and the upright
+                // Master effects label (16) and 4: on 218
+                same(cards.front().area.getX(), r == 2 && cards.front().area.getX() > 100.0f ? 218.0f : 40.0f, nameText + " starts on 40 (218 after the wide \"+\")");
             if (r < 2)
-                same(cards.back().area.getRight(), 1263.0f, nameText + " ends on 1263");
-            for (const auto& c : cards)
             {
-                same(c.area.getY(), cards.front().area.getY(), nameText + ": a " + c.kind + "'s top");
+                expectEquals(static_cast<int>(right.size()), 1, nameText + ": the Amp or Notes card in the right-hand column");
+                if (! right.empty())
+                {
+                    same(right.front().area.getX(), 968.0f, nameText + ": the right-hand card on 968");
+                    same(right.front().area.getRight(), 1260.0f, nameText + ": and to 1260");
+                }
+                if (! cards.empty())
+                    expect(cards.back().area.getRight() <= 932.0f, nameText + ": the left lane's cards end by 932: " + juce::String(cards.back().area.getRight()));
+            }
+            else if (! cards.empty())
+                expect(cards.back().area.getRight() <= 1260.0f, nameText + ": the effects end by 1260: " + juce::String(cards.back().area.getRight()));
+            for (const auto& c : all)
+            {
+                same(c.area.getY(), all.front().area.getY(), nameText + ": a card's top");
                 if (! compact || r == 2)
-                    same(c.area.getBottom(), cards.front().area.getBottom(), nameText + ": a " + c.kind + "'s bottom");
-                // a card's head tag: 6 down in a whole card's head, 7 in a compact one's (on its bars' middle)
-                if (c.kind == "plate")
-                    for (const auto& t : ofKind(parts, { "tag" }, [&c](const Part& p) { return c.area.contains(p.area.getTopLeft()) && p.area.getY() < c.area.getY() + 12.0f; }))
-                        same(t.area.getY() - c.area.getY(), c.area.getHeight() < 60.0f ? 7.0f : 6.0f, nameText + ": " + t.text + "'s tag in its head");
+                    same(c.area.getBottom(), all.front().area.getBottom(), nameText + ": a card's bottom");
+                expect(ofKind(parts, { "tag" }, [&c](const Part& p) { return c.area.contains(p.area.getTopLeft()); }).empty(), nameText + ": no slot tag on a card (WP29)");
             }
             if (r < 2)
                 gaps(cards, 8.0f, nameText);
             knobLines(board, row, nameText);
         }
-        // the Sources and Filters columns
-        if (rows[0].size() == 4 && rows[1].size() == 4)
-            for (std::size_t c = 0; c < 4; ++c)
-                same(rows[0][c].area.getX(), rows[1][c].area.getX(), what + ": column " + juce::String(static_cast<int>(c + 1)));
-        // the rows 8 apart
+        // the lanes 8 apart: a card's top 16 under the cards above (8 between the lanes, 4 of padding in each)
         const auto bottomOf = [](const std::vector<Part>& cards)
         {
             float b = 0.0f;
@@ -637,7 +649,7 @@ public:
         };
         for (std::size_t r = 1; r < rows.size(); ++r)
             if (! rows[r - 1].empty() && ! rows[r].empty())
-                same(rows[r].front().area.getY() - bottomOf(rows[r - 1]), 8.0f, what + ": rows " + juce::String(static_cast<int>(r)) + " and " + juce::String(static_cast<int>(r + 1)) + " apart");
+                same(rows[r].front().area.getY() - bottomOf(rows[r - 1]), 16.0f, what + ": lanes " + juce::String(static_cast<int>(r)) + " and " + juce::String(static_cast<int>(r + 1)) + " apart");
         // the source strip
         // (the chain's chips in the top strip are chips too: only those under the tab row, 0.10.0)
         const auto chips = ofKind(parts, { "chip" }, [](const Part& p) { return p.area.getY() > 200.0f; });
@@ -655,7 +667,7 @@ public:
             same(first.back().area.getRight(), 1263.0f, what + ": the chips end on 1263");
             const auto& effects = rack.row(2).isVisible() ? rows[2] : std::vector<Part> {};
             if (! effects.empty())
-                same(first.front().area.getY() - bottomOf(effects), 8.0f, what + ": the strip 8 under the effects");
+                same(first.front().area.getY() - bottomOf(effects), 12.0f, what + ": the strip 8 under the effects lane (its cards 4 in)");
             const auto plates = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getX() == 17.0f && p.area.getWidth() == 1246.0f; });
             for (const auto& p : plates)
                 if (p.area.getY() > second.front().area.getY())
@@ -803,7 +815,7 @@ public:
         rack(board, "layer B");
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
 
-        beginTest("An unfolded card: its further knobs on the four columns of the main ones; the knob's box");
+        beginTest("An unfolded card: its further knobs on the columns of its own; the knob's box");
         expect(panel.clickForMcp("card.A.G1.more").startsWith("Clicked"));
         panel.frameNow();
         {
@@ -816,7 +828,7 @@ public:
                     if (std::none_of(columns.begin(), columns.end(), [x](float at) { return std::abs(at - x) < 1.0f; }))
                         columns.push_back(x);
                 }
-            expectEquals(static_cast<int>(columns.size()), 4, "four columns of knobs");
+            expectEquals(static_cast<int>(columns.size()), unfolded.knobsAcrossNow(), "as many columns as its card's knobs (WP29)");
             const auto parts = partsOf(board, &unfolded);
             wholePixels(parts, "the unfolded card");
         }
@@ -838,7 +850,7 @@ public:
         expect(panel.clickForMcp("card.A.G1.more").startsWith("Clicked"));
         modulatedKnob(panel, synth);
 
-        beginTest("Both rows compact: one top, the head tags on the bars' middle, the rows 8 apart");
+        beginTest("Both rows compact: one top, the lanes 8 apart");
         expect(panel.clickForMcp("rack.A.sources").startsWith("Clicked"));
         expect(panel.clickForMcp("rack.A.filters").startsWith("Clicked"));
         panel.frameNow();
