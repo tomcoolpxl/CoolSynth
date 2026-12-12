@@ -153,6 +153,11 @@ The keys:
   - The arrow makes the card compact: the bars have an orange fill. Look at a Modal or VA blend and at Chip's and FM4's bars: do the short forms read ("Mtl>Glss 85%", "Tri+Saw+Pls")?
   - The side tab at a card's right opens it: all its settings in rows, raised, inside its lane. Its tab, Escape or a click outside closes it. Modulate a hidden setting: a dot shows on the side tab; is it seen?
   - The Amp EG card beside Sources and the EG card beside Filters: open each; Amp EG grows left. Is "Env 1 · 1 destination" right after the name?
+  - Turn Loop on in the opened Amp EG: a thin line on its small screen; One Shot: the sustain dashed.
+  - Two VAs: between them the combine block. Click its word: Sync, Ring, FM, AM; the chain shows the word in place of "+". Its dot turns it off and back to the same mode. Change VA 2 to Noise while on Sync: the word and Amount go pale and the hint offers Ring.
+  - The Env knob second on the first filter's card: turn it and watch the Matrix's fixed Env 2 row follow. Change that filter to Crusher: Env reads 0 %.
+  - The Layer B box in the tab row reads "Layer B" and "Edit", nothing cut.
+- With a MiniLab, the browse knob on the lid: after EG it stops on Voices; the screen reads "A · Voices" and knob 1 turns Mode.
   - The type's name: the list of types, Off last.
 - The effects lane: fill it with effects and watch the cards lose knobs from the right, then the one touched longest ago turn very narrow; right-click a card's head > Keep this size and it holds. Load a sound: every card whole again.
   - With automation moving an effect, rest the pointer on the lane: nothing moves until it leaves.

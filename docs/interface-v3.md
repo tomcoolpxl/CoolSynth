@@ -53,6 +53,7 @@ Two plates under the top bar, the same with the lid open or closed.
 The chain, on the left plate: layer A on one line, layer B under it, each a row of named chips in the order the sound passes through them.
 - The sources, the filters and shapers, then the Amp; then, after a bracket joining both layers, the master effects and Out.
 - A chip's second line names a filter's mode, a VA's wave, or `! Missing` for a sample file that is gone.
+- Between two sources, the + becomes the combine mode's word (Sync, Ring, FM, AM, Live) while the mode is on and the sources play it.
 - A slot switched off is left out; a muted layer and an empty layer B are drawn faint; where a line is crowded the chips narrow.
 - A click on a chip chooses it: the scope shows that stage, and its card is the card in hand (see Controllers); with the lid closed it opens the lid on that layer.
 - Each chip has a level bar along its foot, -48 to +6 dB, a peak tick held 1 s, falling as the meters do.
@@ -148,7 +149,7 @@ With the lid open, a row under the top strip.
   - A click on Mode also opens its list: Poly, Mono, Legato, Unison, Kit.
   - Own arp gives the layer its own arp and chord; off, the layer plays the sound's.
 - These settings work as knobs do: drag left or right, Shift, the wheel, a double-click to reset, Ctrl-click or Enter to type, the knob's right-click menu with MIDI learn and Lock; a locked one shows a padlock beside its value.
-- On a layer's tab, a box names the other layer and its chain, as `Layer B  VA → Amp` with Edit at its right, or `Layer B  Empty`; a click shows that layer.
+- On a layer's tab, a box names the other layer, as `Layer B` with Edit at its right; its hint names that layer's chain; a click shows that layer.
 - At the right end: `Pinned (N)`, then "Close the lid ▴".
 
 A right click on a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Other layer: octave down`, `Other layer: octave up`, `Solo`, `Clear`.
@@ -189,10 +190,19 @@ The arrow makes a card compact: its four main settings become bars with name and
 The Amp EG card: Env 1, the amp envelope, which always moves the layer's level. Attack, Decay, Sustain and Release show; opened, the layer's Level, Pan and Pitch, Velocity and the rest of the envelope: Times, Delay, Hold, the three curves, Key time, Loop and One shot.
 - Its screen draws envelope 1 with a dot moving along it while a note plays.
 The EG card: Env 2, the filter envelope, the same without Level, Pan and Pitch.
+- Its screen, as the Amp EG card's, draws Loop as a thin line at the sustain and One shot dashed.
 - Opened, both say after their name what the envelope moves, as `Env 1 · 1 destination`.
 
+Between two source cards sits the combine block: how the second source plays with the one before.
+- Its dot switches Combine on or off; on, it goes back to the mode last set.
+- The mode in its well: a click or the wheel steps through the modes the type has (VA and Chip: Sync, Ring, FM, AM; FM2, FM4 and Wavetable: Ring, FM, AM; Grain: Ring, AM, Live; the rest: Ring, AM); a right click lists them with Off.
+- Amount, a knob as any other: it can be pinned and modulated. It is pale while the mode takes no amount (Off, Sync, Live) or the type lacks the mode, and the hint says what to choose.
+- The first source has none; neither has a third source after an empty second.
+
+The first filter's card has Env second, beside its first setting: how far Env 2 moves Cutoff (or the shaper's first setting), -100 to +100 %. It is the Matrix's fixed Env 2 row, so the two move together; a controller's and the DAW's pages of that card have it second too. With the first filter slot empty no card has it.
+
 On a Sample or Grain card the sample's name stands in the first knob's place. A click opens the browser's Samples tab for that card.
-- The Sample and Grain cards have Normalize, Off or On, right after Key track (on G2 and G3 Combine and Amount follow it). It starts On, which levels a file of your own; Off plays the file at its own level.
+- The Sample and Grain cards have Normalize, Off or On, right after Key track. It starts On, which levels a file of your own; Off plays the file at its own level.
   - Its hint and the file's name say the gain the file was levelled by; on a library instrument it is idle, "built-in instrument". A Sample's instrument is saved by name, and copied by name too.
 - A file of your own that is not there reads `Missing` in red in the name's place, its path on the hint line; its chip in the chain reads `! Missing`. Within a second of the file coming back, its name returns.
 - The Sample card's Slices cuts a sample across the keys, in equal pieces or at its hits.
@@ -447,6 +457,7 @@ What a set-up controller does.
 - The card in hand is the one last pressed or chosen in the chain.
 - A learned Page button, or Shift with the browse knob, steps through a card's pages of eight; without either, its first page.
 - The browse knob steps from card to card with the lid open and through the sound list with it closed.
+- On each layer the browse knob also stops on Voices, after EG: Mode, Voices, Glide, Bend, then the arp and chord. The MiniLab's screen reads `A · Voices`; the panel outlines no card, as these are the tab row's read-outs.
 - With the lid closed the knobs hold the Pinned strip's eight knobs: a pin moves its setting, a macro its settings, a free knob 5 to 8 its default (Glide, Brightness, Space, Volume).
 - Faders 1 to 4: Layer A, Layer B, Effects and Volume, badged F1 to F4; fader 4 reaches +12 dB at the top.
 - Pads do nothing.
@@ -477,7 +488,7 @@ The DAW's own mapping comes first (`docs/design/CONTROLLERS.md`): MIDI Map in Li
 - The DAW's preset field names the factory sound loaded, or `My sounds: <name>` for a saved sound; that last entry of the list loads nothing when picked there. Choosing a sound there is one undo step, as every load.
 - The first parameters are the eight knobs, each named after what it moves, as `1 Warmth`, `1 Cutoff` or `5 Glide A`, then layer A's Glide, Brightness, Space and the master volume.
 - Every other setting is listed with its place first, as `A P2 Cutoff`, `A Env 1 Attack` or `F1 Size`, an unused one as `A P3 (unused 7)`; where the DAW has under 12 characters of room, the setting alone. The names follow a slot's type. The parameters' IDs and order are those of 0.9.5, so automation keeps its setting.
-- The CLAP gives the DAW pages of 8: Macros first, then every filled card of both layers with the Amp EG and EG cards, then the master effects. A card's pages are named after its place, as `A · P2 Ladder`, and numbered, as `Ladder 1`, `Ladder 2`; the open card is suggested to the DAW.
+- The CLAP gives the DAW pages of 8: Macros first, then every filled card of both layers with the Amp EG, EG and Voices pages, then the master effects. A card's pages are named after its place, as `A · P2 Ladder`, and numbered, as `Ladder 1`, `Ladder 2`; the open card is suggested to the DAW.
 - Random parts (LFOs, arpeggios, chance) start again with the transport, so an exported bounce sounds as you heard it. A bounce waits up to a minute for an instrument still loading.
 - A project from a CoolSynth version that cannot read it is not loaded and kept untouched: saving the project writes it back as it came, until you load or edit a sound.
 
@@ -497,7 +508,7 @@ In the app, Prefs › MCP server › On lets Claude Code read and work the runni
 - `panel` turns the MiniLab's knobs and main knob and presses its Page button; `read_log` reads the flight log.
 - `controller` sends a CC, a note or an endless knob's step as a controller would, and says what it reached and moved; `read_screen`'s CONTROLLER line says which card and page the knobs follow, its CONTROLLER MARKS line which badges show where.
 
-Names follow the panel: `macro.3` (the Pinned strip's knob 3, whatever it holds), `macro.3.name`, `macro.3.menu`, `macro.3.menu.unpin`, `card.A.P2.knob.1.menu.pin.3`, `pinned` (the Pinned button, also `macros`), `lid`, `chain.A.G1`, `scope`, `fader.layerA`, `fader.volume`, `play.arp`, `list.row.2.menu`, `tab.matrix`, `tab.layerA.menu`, `tab.balance`, `tab.other`, `card.A.P2.knob.1`, `card.A.P2.knob.1.menu`, `card.A.P2.knob.1.ring.1`, `card.A.P2.menu`, `card.A.P2.keep`, `card.A.P2.clear`, `card.A.G1.lamp`, `add.A.sources`, `source.env2`, `source.add`, `box.reset`, `matrix.row.3.amount`, `matrix.cell.Warmth.A.P2.Ladder.Cutoff` (a knob, or an empty socket's button), `matrix.box.bypass`, `controller.*`, `browser.*`, `saveSound.*`, `prefs.*`, and `escape` for the Escape key.
+Names follow the panel: `macro.3` (the Pinned strip's knob 3, whatever it holds), `macro.3.name`, `macro.3.menu`, `macro.3.menu.unpin`, `card.A.P2.knob.1.menu.pin.3`, `pinned` (the Pinned button, also `macros`), `lid`, `chain.A.G1`, `scope`, `fader.layerA`, `fader.volume`, `play.arp`, `list.row.2.menu`, `tab.matrix`, `tab.layerA.menu`, `tab.balance`, `tab.other`, `card.A.P2.knob.1`, `card.A.P2.knob.1.menu`, `card.A.P2.knob.1.ring.1`, `card.A.P2.menu`, `card.A.P2.keep`, `card.A.P2.clear`, `card.A.G1.lamp`, `add.A.sources`, `card.A.AMPEG`, `card.A.G2.arrow`, `card.A.G2.combine` (with `.power`, `.mode`, `.amount`), `chain.A.G2.join`, `source.env3`, `source.add`, `box.reset`, `matrix.row.3.amount`, `matrix.cell.Warmth.A.P2.Ladder.Cutoff` (a knob, or an empty socket's button), `matrix.box.bypass`, `controller.*`, `browser.*`, `saveSound.*`, `prefs.*`, and `escape` for the Escape key.
 - The faders still answer to their names before 0.10.0: `volumeA`, `volumeB`, `volumeFx` and `volume`.
 - Since 0.10.2 `read_screen` gives levels as numbers: a chip's bar (state, level, peak), `scope` (stage, who, note, frequency, synced or free), each fader's meter (level, peak, over or clip), a Compressor card's input peak and reduction, and `arp.screen`'s notes held and step playing; `chain.out` chooses the output for the scope.
 Out of its reach: Audio and MIDI settings…, Reset sound…, the server's own switch, and the MiniLab 3 driver's switch, which it reads only.
