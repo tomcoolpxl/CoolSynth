@@ -11342,3 +11342,9 @@ them and dictated.
 - Found and parked, not built: in the engine the arp's swing is cut at the audio block's end and ratchet hits past the block's end are lost. A fault in the sound, so not part of 0.10.2, whose engine change must leave the sound as it is; it gets its own engine fix with a sound run after the four releases.
 - Not checked, with the plan: the window on the real screen at 100 and 125 % (the lead through the MCP server when the app runs, or the user's eyes); the pattern screen against the playing arp (0.10.2's test); cut names in My Sounds (the snapshot searched the factory bank only; a made-up long name in the next UI build's test).
 - The 0.10.2 builder starts now: the engine first and alone, proved byte-equal, then the app. Its tag waits for a green whole-bank sound run on GitHub.
+
+## D510. The arp's block-edge fault is fixed in 0.10.2 (2026-12-12)
+
+- The user, on the fault D509 parked (the arp's swing cut at the audio block's end, ratchet hits past the block's end lost): "FIX THE ARP THING NOW", then "fix it in 10.2", "do it together" and "just add the arp to 10.2". So it goes out with 0.10.2, in that release's engine work; D509's "its own engine fix after the four releases" is withdrawn, and there is no separate release and no renumbering.
+- How, the lead's: the 0.10.2 builder, already in the engine, fixes it with tests that fail first (the same pattern at several block sizes, note-ons and note-offs on the same samples, no ratchet hit missing), as an engine commit of its own beside the additive change, so that the additive change can still be proved byte-equal. One release, one sound run. Not taken: one mixed engine commit, where a moved sample could not be told from the fix.
+- 0.10.2's notes say that swing and ratchets now keep time at every buffer size and that an arp sound using them can play slightly differently; this release does not claim an unchanged sound.
