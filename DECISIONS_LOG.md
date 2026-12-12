@@ -11381,3 +11381,9 @@ them and dictated.
 - Drawn in WP31 and not built, parked in TODO 66 for 0.10.4's polish: pointing at a pinned knob rings both knobs; the hint line's word order; the badge on a fader. Not taken: holding 0.10.3 for them, against the short fixed list per release.
 - Known and in the notes: a DAW's "reset to default" on a pinned or default knob's lane writes the lane's 0, so the setting goes to its lowest value; on knob 8 that is Volume at its minimum. The lane's default cannot follow the pin without the VST3 wrapper hearing a changed default. In REVISIT.
 - Not checked, with the plan: a real DAW recording a pinned knob's lane and Narrator on the Pinned region (by hand, in the try-checklist); a learned and pinned knob's two marks touching (a snapshot in the next UI build).
+
+## D515. 0.10.3 is released; the four releases of the redesign are out; 0.10.4's build drawing starts (2026-12-12)
+
+- The Release run 48991225891 is green; https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.10.3 is published and marked latest, with its five Windows files. The Mac stays at 0.9.2.
+- With it the redesign's four releases are out: 0.10.0 the lid open, 0.10.1 the lid closed, 0.10.2 the bars, the scope, the meters and the arp fix, 0.10.3 the pins.
+- Next, the lead's call (D500): 0.10.4, the growing card and the drags of WP25 on the new layout, with what the four builds parked for a polish release: the three drawn parts of the pins not built (D514), the leftover-room rule in the effects lane (D509), and the amber mark of the stages from the Amp on (D512). A drawing agent writes its build drawing, researched online, as WP33; nothing is built until the drawing is in and checked. Not taken: stopping until the user has tried the four releases, against "never stop while work remains".
