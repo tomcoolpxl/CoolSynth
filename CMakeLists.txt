@@ -277,6 +277,7 @@ if(BUILD_TESTING)
             tests/LanesCardsTests.cpp
             tests/ModulationLaneTests.cpp
             tests/KnobStatesTests.cpp
+            tests/PinsTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests

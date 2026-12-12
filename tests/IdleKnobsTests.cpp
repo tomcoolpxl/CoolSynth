@@ -104,7 +104,9 @@ namespace
             for (int pass = 0; pass < 2; ++pass) // the types first, then each value at its type's start
                 for (auto* base : synth->getParameters())
                     if (auto* q = dynamic_cast<juce::RangedAudioParameter*>(base))
-                        if ((pass == 0) == q->getParameterID().endsWith(".type") && q->getValue() != q->getDefaultValue())
+                        if (auto* knob = dynamic_cast<coolsynth::parameters::v3::MacroParameter*>(q); knob != nullptr && knob->target() != nullptr)
+                            continue; // a knob 5 to 8 is its default's setting (WP31): its own 0 would turn Volume down
+                        else if ((pass == 0) == q->getParameterID().endsWith(".type") && q->getValue() != q->getDefaultValue())
                             q->setValueNotifyingHost(q->getDefaultValue());
         }
 

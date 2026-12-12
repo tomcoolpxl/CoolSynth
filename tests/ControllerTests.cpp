@@ -519,7 +519,7 @@ public:
                        "parameter " + juce::String(i + 1) + ": " + (ranged != nullptr ? ranged->getParameterID() : juce::String("?")));
             }
             expectEquals(all[0]->getName(32), juce::String("Macro 1"));
-            expectEquals(all[7]->getName(32), juce::String("Macro 8"));
+            expectEquals(all[7]->getName(32), juce::String("8 Volume"), "a free knob 5 to 8 is its default (WP31)");
         }
 
         beginTest("a host sees the playing sound's macro names (D248, D380)");
@@ -540,7 +540,7 @@ public:
                 processor->followMacroNames();
                 expectEquals(macro1->getName(64), "1 " + preset.macroNames[0], preset.name);
                 expect(processor->hostToHearOfNewNames(), "the host is told");
-                expectEquals(macro6->getName(64), juce::String("Macro 6"), "a knob the sound does not name keeps its plain name");
+                expectEquals(macro6->getName(64), juce::String("6 Brightness"), "a knob the sound does not name: a free 5 to 8 is its default (WP31)");
                 expectEquals(macro1->getName(6), ("1 " + preset.macroNames[0]).substring(0, 6), "cut to the host's length");
 
                 processor->loadSoundIntoLayer(named, 1);
@@ -555,7 +555,7 @@ public:
                 auto reopened = std::make_unique<SynthAudioProcessor>();
                 reopened->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
                 expectEquals(reopened->getParameters()[0]->getName(64), "1 " + preset.macroNames[0], "the reopened project's names");
-                expectEquals(reopened->getParameters()[5]->getName(64), juce::String("Macro 6"), "layer B emptied gave 5 to 8 back");
+                expectEquals(reopened->getParameters()[5]->getName(64), juce::String("6 Brightness"), "layer B emptied gave 5 to 8 back, to their defaults (WP31)");
                 expect(reopened->hostToHearOfNewNames(), "a VST3 host is told after the load");
 
                 processor->emptyLayer(0);
@@ -799,11 +799,8 @@ public:
             processor->getViewState().lidOpen = false;
             model.openSlot(0, 1, 0);
             expect(model.controllerCard().none());
-            for (int k = 1; k <= 8; ++k)
-                if (model.macroHandedTo(k - 1).isEmpty()) // K10: a free macro 5 to 8 hands its knob to an Always knob
-                    expectEquals(model.controllerPage().ids[static_cast<std::size_t>(k - 1)], "macro" + juce::String(k));
-                else
-                    expect(k >= 5 && model.controllerPage().ids[static_cast<std::size_t>(k - 1)] != "macro" + juce::String(k));
+            for (int k = 1; k <= 8; ++k) // the eight knobs themselves; a free 5 to 8 moves its default through its own (WP31)
+                expectEquals(model.controllerPage().ids[static_cast<std::size_t>(k - 1)], "macro" + juce::String(k));
             expectEquals(model.knobPagesOf({}).front().ids[7], juce::String("macro8"), "the host's Macros page keeps the macros");
             auto* macro3 = state.getParameter("macro3");
             macro3->setValueNotifyingHost(0.5f);
@@ -1146,30 +1143,33 @@ public:
         auto& state = processor->getValueTreeState();
         auto driver = std::make_unique<coolsynth::ui::MiniLab3Driver>(model, *processor, coolsynth::ui::MiniLab3Driver::ForTesting {});
         // a knob's count: the first value is where it stands, the next the clicks turned (D200)
-        const auto turn = [&driver](int knob, int from, int to)
+        const auto turn = [&driver, &processor](int knob, int from, int to)
         {
             for (int v : { from, to })
                 driver->feedForTesting(juce::MidiMessage::controllerEvent(1, ml::knobControllers[static_cast<std::size_t>(knob - 1)], v));
+            processor->mirrorPinsForTesting(); // the next audio block hands a knob's write to its setting (WP31)
         };
         const auto value = [&state](const juce::String& id) { return state.getParameter(id)->getValue(); };
         const auto glideId = pv::voiceParameterId(pv::Part::a, "glide");
         const juce::String volumeId = coolsynth::parameters::ids::volumeMaster;
 
+        // 0.10.3 (WP31, Part 14 A): the free knob 5 to 8 is its default everywhere, through the knob itself, so its lane
+        // records; the macro's own value moves nothing (no routing reads a free knob)
         beginTest("Supersaw, lid closed: knob 5 turns Glide, 6 Brightness, 7 Space, 8 Volume; macros 5 to 8 stay");
         expect(supersaw >= 0, "Supersaw");
         {
             const std::array<juce::String, 4> handed { glideId, coolsynth::parameters::ids::brightness, coolsynth::parameters::ids::space, volumeId };
-            const std::array<const char*, 4> names { "Glide", "Brightness", "Space", "Volume" };
+            const std::array<const char*, 4> names { "Glide A", "Brightness", "Space", "Volume" };
             for (int k = 5; k <= 8; ++k)
             {
                 const auto& id = handed[static_cast<std::size_t>(k - 5)];
                 const auto macroId = "macro" + juce::String(k);
-                const float before = value(id), macroBefore = value(macroId);
+                const float before = value(id);
                 turn(k, 60, k == 8 ? 54 : 66); // Volume down, the rest up from their default
                 expect(value(id) != before, juce::String("knob ") + juce::String(k) + " moved " + id);
-                expectEquals(value(macroId), macroBefore, macroId + " stayed");
+                expectEquals(value(macroId), value(id), macroId + " shows its default's value");
                 expectEquals(model.controllerKnob(k).name, juce::String(names[static_cast<std::size_t>(k - 5)]), "the MiniLab's screen names it");
-                expectEquals(model.macroHandedTo(k - 1), juce::String(names[static_cast<std::size_t>(k - 5)]));
+                expect(model.knobTarget(k) != nullptr && model.knobTarget(k)->getParameterID() == id, "knob " + juce::String(k) + "'s default");
             }
             const float warmth = value("macro1");
             turn(1, 60, 64);
@@ -1184,15 +1184,15 @@ public:
             turn(5, 66, 72); // on from where knob 5 stands
             expect(value("macro5") != macro5, "macro 5, named, moved");
             expectEquals(value(glideId), glide, "Glide stayed");
-            expect(model.macroHandedTo(4).isEmpty());
-            expectEquals(model.macroHandedTo(5), juce::String("Brightness"), "each knob decided alone");
+            expect(model.knobTarget(5) == nullptr);
+            expect(model.knobTarget(6) != nullptr && model.knobTarget(6)->getParameterID() == coolsynth::parameters::ids::brightness,
+                   "each knob decided alone");
             // 0.9.6 (TODO 62): the hand-off follows the card, not the lid: the lid open with no card open keeps it
             processor->getViewState().lidOpen = true;
             model.openHomeFor(0);
-            expectEquals(model.macroHandedTo(5), juce::String("Brightness"), "the lid open, no card: knob 6 still turns Brightness");
-            expectEquals(model.controllerKnob(6).name, juce::String("Brightness"));
+            expectEquals(model.controllerKnob(6).name, juce::String("Brightness"), "the lid open, no card: knob 6 still turns Brightness");
             model.openSlot(0, 1, 1); // A's P2, a card open
-            expect(model.macroHandedTo(5).isEmpty() && model.controllerKnob(6).name != "Brightness", "a card open: the card's");
+            expect(model.controllerKnob(6).name != "Brightness", "a card open: the card's");
             model.openHomeFor(0);
             processor->getViewState().lidOpen = false;
         }

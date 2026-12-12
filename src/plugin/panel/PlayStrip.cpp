@@ -1680,7 +1680,10 @@ namespace coolsynth::panel
         const bool connected = model.controllerSetUp();
         for (int m = 0; m < 8; ++m)
         {
-            const auto to = connected ? model.macroHandedTo(m) : juce::String();
+            static const char* const handed[] { "Glide", "Brightness", "Space", "Volume" };
+            const auto to = connected && m >= 4 && model.controllerCard().none()
+                                    && model.knobKind(m + 1) == coolsynth::ui::InterfaceModel::KnobKind::defaultPin
+                                ? juce::String(handed[m - 4]) : juce::String();
             const auto words = to.isEmpty() ? juce::String() : juce::String(juce::CharPointer_UTF8("\xe2\x86\x92 ")) + to;
             auto& k = *macros[static_cast<std::size_t>(m)];
             if (words != k.valueWordsShown())
@@ -1759,13 +1762,16 @@ namespace coolsynth::panel
             auto& k = *macros[static_cast<std::size_t>(i)];
             k.band = skin().colours.macro[static_cast<std::size_t>(i)];
             const auto& page = pages[static_cast<std::size_t>(i / 4)];
-            const bool named = synth.macroNames()[static_cast<std::size_t>(i)].isNotEmpty();
-            const bool free = ! named && ! synth.layerReadsMacro(0, i) && ! synth.layerReadsMacro(1, i);
+            // WP31: a pin and a free 5 to 8's default are named as their setting ("Cutoff", "Glide A")
+            const auto kind = model.knobKind(i + 1);
+            const bool free = kind == coolsynth::ui::InterfaceModel::KnobKind::free;
             // WP15 E16: a Free knob turns like any other, its macro's value kept with the sound for when a routing reads
             // it; it stays pale, idle with "not assigned" (InterfaceModel::idleReason)
             auto* p = state.getParameter(page.ids[static_cast<std::size_t>(i % 4)]);
             const auto& label = page.labels[static_cast<std::size_t>(i % 4)];
-            k.name = free ? juce::String("Free") : (label.isNotEmpty() ? label : "Macro " + juce::String(i + 1));
+            k.name = free ? juce::String("Free")
+                          : kind != coolsynth::ui::InterfaceModel::KnobKind::macro ? model.knobName(i + 1)
+                                                                                  : (label.isNotEmpty() ? label : "Macro " + juce::String(i + 1));
             freeShown[static_cast<std::size_t>(i)] = free;
             if (free && p != nullptr) // D444: the Free knob's line starts with its printed word, "Free · Macro 6: 50 %"
                 k.describe = [i, p] { return "Free" + dot + "Macro " + juce::String(i + 1) + ": " + p->getCurrentValueAsText(); };

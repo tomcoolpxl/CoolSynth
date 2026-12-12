@@ -578,6 +578,31 @@ namespace coolsynth::parameters::v3
         return (prefix + named).substring(0, maximumStringLength);
     }
 
+    float MacroParameter::getValue() const
+    {
+        // a pin or a default (WP31): the write waiting to be handed on, else the setting's own value
+        if (auto* t = target())
+        {
+            const float waiting = pending();
+            return std::isnan(waiting) ? t->getValue() : waiting;
+        }
+        return convertTo0to1(get());
+    }
+
+    juce::String MacroParameter::getText(float normalised, int maximumStringLength) const
+    {
+        if (auto* t = target())
+            return t->getText(normalised, maximumStringLength); // "1.69 kHz", "Saw": the setting's own words
+        return juce::String(static_cast<int>(std::round(convertFrom0to1(normalised) * 100.0f))) + " %"; // percentAttributes'
+    }
+
+    float MacroParameter::getValueForText(const juce::String& text) const
+    {
+        if (auto* t = target())
+            return t->getValueForText(text);
+        return coolsynth::parameters::FloatParameter::getValueForText(text);
+    }
+
     std::unique_ptr<juce::AudioParameterFloat> makeMacroParameter(int oneBasedMacro)
     {
         // "1 Bite": the number stays, as in Surge XT's macros, so a host's lane is still known when the sound changes.

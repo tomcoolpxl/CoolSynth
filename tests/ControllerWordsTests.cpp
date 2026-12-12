@@ -76,18 +76,18 @@ public:
         // the macros' page: a Free macro is "Free" on the MiniLab as on the panel (C4)
         const auto macros = model.controllerPage();
         int free = -1;
-        for (int m = 0; m < 8 && free < 0; ++m)
+        for (int m = 0; m < 4 && free < 0; ++m) // a free 5 to 8 shows its default (WP31)
             if (model.macroIsFree(m))
                 free = m;
-        expect(free >= 0, "a Free macro among the 8");
+        expect(free >= 0, "a Free knob among 1 to 4");
         if (free >= 0)
         {
             expectEquals(macros.labels[static_cast<std::size_t>(free)], juce::String("Free"), "the MiniLab names it Free");
             knob(free + 1, { 64, 65 });
-            const auto value = model.popup().value;
-            expect(value.endsWith("not assigned") || value.length() == 18, "the pop-up: " + value);
-            expect(value.length() <= 18, "18 characters at most: " + value);
-            expect(model.noticeText().contains("idle: not assigned, drag it onto a knob"), model.noticeText());
+            // WP31: "Knob 3" over "Free", the hint line with the step that fills it
+            expectEquals(model.popup().name, "Knob " + juce::String(free + 1));
+            expectEquals(model.popup().value, juce::String("Free"));
+            expect(model.noticeText().contains("idle: not assigned, right-click a setting, Pin to knob"), model.noticeText());
         }
 
         beginTest("An endless knob on a list: the pop-up from the first count, the step at 6 counts as before (C12)");
@@ -150,7 +150,7 @@ public:
                 auto screen = panel->describeForMcp(true);
                 const auto line = screen.fromFirstOccurrenceOf("CONTROLLER: ", false, false).upToFirstOccurrenceOf("\n", false, false);
                 logMessage(line);
-                expect(line.contains("(idle: not assigned, drag it onto a knob)"), "an idle knob's words");
+                expect(line.contains("(idle: not assigned, right-click a setting, Pin to knob"), "an idle knob's words");
                 expect(line.contains("; no faders"), "no faders with none set up");
                 model.setHardwareConnected(true);
                 screen = panel->describeForMcp(true);
