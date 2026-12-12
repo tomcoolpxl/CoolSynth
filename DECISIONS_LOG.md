@@ -11348,3 +11348,7 @@ them and dictated.
 - The user, on the fault D509 parked (the arp's swing cut at the audio block's end, ratchet hits past the block's end lost): "FIX THE ARP THING NOW", then "fix it in 10.2", "do it together" and "just add the arp to 10.2". So it goes out with 0.10.2, in that release's engine work; D509's "its own engine fix after the four releases" is withdrawn, and there is no separate release and no renumbering.
 - How, the lead's: the 0.10.2 builder, already in the engine, fixes it with tests that fail first (the same pattern at several block sizes, note-ons and note-offs on the same samples, no ratchet hit missing), as an engine commit of its own beside the additive change, so that the additive change can still be proved byte-equal. One release, one sound run. Not taken: one mixed engine commit, where a moved sample could not be told from the fix.
 - 0.10.2's notes say that swing and ratchets now keep time at every buffer size and that an arp sound using them can play slightly differently; this release does not claim an unchanged sound.
+
+## D511. 0.10.1 is released (2026-12-12)
+
+- The Release run 48961885425 is green; https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.10.1 is published and marked latest, with its five Windows files. No sound run: the engine is untouched (D509). The Mac stays at 0.9.2.
