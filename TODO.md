@@ -1329,6 +1329,34 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       and One Shot, an LFO's Delay, Fade and One Shot); the filter screens following the cutoff in use;
       `ProcessorScopeFifo` filled every block and read by nothing.
 
+66. Picked and not built, and asked for and not decided (D489, 2026-12-12):
+    - The knobs that do nothing (`docs/design/interface-packages/WP26-knobs-that-do-nothing.md`), the six picks
+      and the paper's repairs list: pale with a reason for every switch or mode elsewhere and for unrouted
+      modulators and named macros; the reason and the step right after the value on the hint line; the step as
+      the first line of the idle knob's menu; the MiniLab's screen and the hint line for a controller's dead
+      knob; an idle knob still turns; an empty knob place stays empty.
+    - The panel's state (`docs/design/interface-packages/WP27-the-panels-complete-state.md`), the four picks and
+      the paper's repairs: the sound list's wheel scrolls and the lit row stays on the sound playing; the chosen
+      source chip filled in its own colour; an amber ring and a LEARN tag on a knob waiting for MIDI learn; the
+      knob's box beside the knob with a tail; and Ctrl+C and Ctrl+V's target, GLIDE's layer, the MACROS and
+      ALWAYS headings in ink, the Silver tab's and the A/B mark's contrast, the learn words kept, the Matrix's
+      ring, read_screen's additions.
+    - Their unchecked points: the engine's "does nothing" cases rendered at two values by a sound-track worker;
+      the state list walked once through the MCP server after 0.9.7; three headless tests (a controller
+      unplugged and the card's outline, Ctrl+V's target after the lid closes, the Matrix's chosen routing after a
+      change of layer); the Silver pictures compared; two tries only the user's hands can do (knob 5 on the
+      MiniLab with the lid closed, a second controller's CC 14 and 15 in a DAW).
+    - The redesign asked for by the user (the other session's prototype in
+      `docs/design/mockups/simplified-layout/`, untracked) and the macros as performance knobs with one
+      destination: WP28 checks what is possible; the forks come as pick lists; nothing built before.
+    - WP25's seven picks for 0.9.8 are held until WP28 says which of them the redesign leaves standing.
+    - Distortion, the amp and the cabinets go to the very end of the queue (the user); Q2 of
+      `docs/design/sound-work/distortion-questions.md` (circuits, curves that follow the playing, or fixed
+      curves) is restated and not asked; its picture still shows the old three options.
+    - The reference manuals: the Serum 2 guide and the Pigments 7 manual did open in the browser pane (the
+      distortion check); Hive's and Diva's guides open as pages. The claims marked unconfirmed in WP23 to WP27
+      are to be rechecked against them after all the rest.
+
 ## Standing notes
 
 - Adding a bank file used to make the link fail (LNK1236 on the embedded bank library) because of stale
