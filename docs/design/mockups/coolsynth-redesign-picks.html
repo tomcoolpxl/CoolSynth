@@ -7,7 +7,7 @@
 <!-- WP28 (docs/design/interface-packages/WP28-redesign-as-a-theme.md). One part per pick list, each with only its
      options, from the stills beside this page (coolsynth-redesign-*.png: the other session's artboards and its clickable
      prototype shot in headless Chrome at each artboard's own size; today's panel from the PanelSnapshot test, 1280 by 1082
-     and 1280 by 614) or as small drawings. ?part=1 to ?part=14 shows one part alone, for the 1300-wide pictures.
+     and 1280 by 614) or as small drawings. ?part=1 to ?part=16 shows one part alone, for the 1300-wide pictures.
      window.__test() returns { ok, fails }: every picture loaded, no option's label, picture or caption overlapping
      another option's, no caption cut. -->
 <style>
@@ -69,8 +69,8 @@ const IMG = {
   main: ['coolsynth-redesign-main.png', 1280, 1000], iceClosed: ['coolsynth-redesign-ice-closed.png', 1280, 560],
   compact: ['coolsynth-redesign-ice-closed-compact.png', 1280, 510], todayLid: ['coolsynth-redesign-today-lid.png', 1280, 1082],
   todayClosed: ['coolsynth-redesign-today-closed.png', 1280, 614], protoOpen: ['coolsynth-redesign-prototype-open.png', 1280, 856],
-  protoOpenMacros: ['coolsynth-redesign-prototype-open-macros.png', 1280, 951], protoClosedMacros: ['coolsynth-redesign-prototype-closed-macros.png', 1280, 526],
-  protoClosed: ['coolsynth-redesign-prototype-closed.png', 1280, 431]
+  protoClosed: ['coolsynth-redesign-prototype-closed.png', 1280, 431], protoClosedPinned: ['coolsynth-redesign-prototype-closed-pinned.png', 1280, 517],
+  protoOpenPinned: ['coolsynth-redesign-prototype-open-pinned.png', 1280, 942], protoPinMenu: ['coolsynth-redesign-prototype-pin-menu.png', 1280, 942]
 };
 // a crop of a still: the source rectangle x, y, w, h shown at width `width`
 const crop = (k, x, y, w, h, width, over = '') => {
@@ -178,99 +178,148 @@ part(7, 'What goes first',
      ice(`<div class="tl"><span class="d">0.9.7</span><span class="d">0.9.8</span><span class="d">0.9.9</span><span class="n">New panel</span><span class="r">Only what is used</span><span class="r">Names</span><span class="m">Macros</span></div>`, 96),
      'The look changes before what it shows; the largest release first.'] ]);
 
-// ---------------- macros ----------------
-const knob = (label, val, v, hue, note = '') => {
+// ---------------- pinned parameters and macros ----------------
+const knob = (label, val, v, hue, note = '', w = 96) => {
   const a0 = -225, a1 = a0 + 270 * v, r = 15, c = 20;
   const p = (a) => [c + r * Math.cos(a * Math.PI / 180), c + r * Math.sin(a * Math.PI / 180)];
   const [x0, y0] = p(a0), [x1, y1] = p(a1), [x2, y2] = p(45);
   const big = (a1 - a0) > 180 ? 1 : 0;
-  return `<div style="display:inline-flex;flex-direction:column;align-items:center;width:96px;vertical-align:top">
+  return `<div style="display:inline-flex;flex-direction:column;align-items:center;width:${w}px;vertical-align:top">
     <svg width="40" height="40" viewBox="0 0 40 40"><path d="M${x0} ${y0} A${r} ${r} 0 1 1 ${x2} ${y2}" fill="none" stroke="#2b3740" stroke-width="4" stroke-linecap="round"/>
     ${v > 0 ? `<path d="M${x0} ${y0} A${r} ${r} 0 ${big} 1 ${x1} ${y1}" fill="none" stroke="${hue}" stroke-width="4" stroke-linecap="round"/>` : ''}
     <circle cx="20" cy="20" r="10" fill="#e9eff2"/><line x1="20" y1="20" x2="${20 + 8 * Math.cos(a1 * Math.PI / 180)}" y2="${20 + 8 * Math.sin(a1 * Math.PI / 180)}" stroke="#1f2a31" stroke-width="2" stroke-linecap="round"/></svg>
     <b style="font-size:11px;white-space:nowrap">${label}</b><span style="font:500 10px/1.2 ui-monospace,Consolas,monospace;white-space:nowrap">${val}</span>${note ? `<span class="lb" style="white-space:nowrap">${note}</span>` : ''}</div>`;
 };
-part(8, 'How a macro moves its one destination',
-  'Today a macro is a modulation source: each of its routings adds an amount to the destination knob\'s own value; 206 of the factory macros move more than one setting.',
-  [ ['A', 'By an amount from the knob\'s value, one routing', true,
-     ice(`${knob('Swell', '40 %', .4, '#b9a8ff', 'macro')}${knob('Cutoff', '1.20 kHz', .55, '#ff8a1f', 'ring: +40 %')}<p class="lb" style="margin:6px 0 0">The Cutoff knob keeps its own value; the macro adds up to +40 % on top. The engine and the saved format as today, capped at one routing.</p>`, 140),
-     'The smallest change; the 657 one-destination macros stay as they are.'],
-    ['B', 'Directly over a range, from and to', false,
-     ice(`${knob('Cutoff', '2.40 kHz', .6, '#ff8a1f', 'macro: 400 Hz–8 kHz')}${knob('Cutoff', '2.40 kHz', .6, '#7f909b', 'set by Macro 3')}<p class="lb" style="margin:6px 0 0">The macro is the setting, as a learned hardware knob, inside the range set for it; the card's knob follows it.</p>`, 140),
-     'Reads its own value; new engine mapping, new saved fields, two host lanes for one value.'] ]);
+const HU = { flt: '#ff8a1f', src: '#ff3d7a', fx: '#19d3a2', amp: '#7f909b', mac: '#b9a8ff' };
+const free = (n, w, txt = '+') => `<div style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:${w - 8}px;height:74px;margin:0 4px;border:1px dashed #8a99a3;border-radius:7px;color:#3a4852;vertical-align:top"><span class="lb">${n}</span><span style="font-size:15px">${txt}</span></div>`;
+const tagged = (label, val, v, hue, tag, w) => {
+  const k = knob(label, val, v, hue, '', w);
+  return k.replace(/<\/div>$/, `<span style="padding:0 4px;background:#141b20;color:${hue};border-radius:3px;font:600 9px/1.4 system-ui,sans-serif;white-space:nowrap">${tag}</span></div>`);
+};
+// one strip of eight: style 'a' (grey second line), 'b' (coloured tags), 'c' (no second line)
+const eight = (style, w) => {
+  const items = [
+    ['Cutoff', '1.69 kHz', .6, HU.flt, 'A Ladder'], ['Swell', '40 %', .4, HU.mac, 'Macro · 3 settings'],
+    ['Mix', '100 %', 1, HU.fx, 'A Lo-Fi'], null,
+    ['Glide', '0.0 ms', 0, HU.amp, 'Always'], ['Brightness', '0 %', .5, HU.amp, 'Always'],
+    ['Space', '+100 %', 1, HU.amp, 'Always'], ['Volume', '0.0 dB', .72, HU.amp, 'Always']];
+  return items.map((it, i) => {
+    if (!it) return free(i + 1, w);
+    const [l, v, x, h, sub] = it;
+    if (style === 'a') return knob(l, v, x, h, sub, w);
+    if (style === 'b') return tagged(l, v, x, h, i === 1 ? 'Macro' : sub, w);
+    return knob(l, v, x, h, '', w);
+  }).join('');
+};
+const lanes = (rows) => rows.map(([name, rec, line]) => `<div class="row"><span class="well" style="width:108px">${name}</span><svg width="150" height="22" viewBox="0 0 150 22">${line ? `<path d="M0 18 L40 18 L70 6 L110 14 L150 4" fill="none" stroke="${rec ? '#e8742a' : '#5d6d78'}" stroke-width="2"/>` : `<path d="M0 12 H150" stroke="#5d6d78" stroke-width="2"/>`}</svg><span class="lb">${rec}</span></div>`).join('');
+const menu = (rows, w = 250) => `<div class="menu" style="width:${w}px">${rows.map(r => `<div class="${r[1] || ''}" style="display:flex;justify-content:space-between;gap:8px"><span>${r[0]}</span><span class="lb" style="color:inherit">${r[2] || ''}</span></div>`).join('')}</div>`;
 
-part(9, 'How a macro gets its destination',
-  'Today one drags a macro\'s name onto a knob, or picks it under the knob\'s "Modulate with ›"; each drop adds one more routing.',
-  [ ['A', 'Drag or the knob\'s menu, as today', true,
-     ice(`<div class="row"><span class="card"><b>⠿ Swell</b></span><span class="lb">→ drop on a knob</span></div>
-          <div class="menu" style="width:200px"><div>Modulate with ›</div><div class="hi">Macro 3 Swell (moves Resonance)</div></div>
-          <p class="lb" style="margin:6px 0 0">A second drop moves the one destination; the hint says from where to where.</p>`, 140),
-     'Both exist; only the rule "one" is new.'],
-    ['B', 'Learn: click the macro\'s Assign, then a knob', false,
-     ice(`<div class="row"><span class="card"><b>Swell</b></span><span class="well">ASSIGN…</span></div><div class="hint">Click the setting Macro 3 should turn · Escape: cancel</div>`, 140),
-     'As Ableton\'s Map mode and Bitwig\'s remote controls; a new mode to build and to leave.'],
-    ['C', 'A list in the macro\'s own menu', false,
-     ice(`<div class="menu" style="width:230px"><div>Macro 3 ›</div><div>Layer A › Ladder › Cutoff</div><div class="hi">Layer A › Ladder › Resonance</div><div>Master › Reverb › Mix</div></div>`, 140),
-     'No pointing needed; a long list of 1,400 settings, grouped.'] ]);
+part(8, 'How a pin drives its setting',
+  'Picked: each of the eight knobs is a pin (one setting) or a macro (several, as today). A pin is the setting over its whole range, both ways; today\'s macro adds an amount around the setting\'s own value.',
+  [ ['A', 'A pointer, both ways', true,
+     ice(`${knob('Cutoff', '1.69 kHz', .6, HU.flt, 'knob 1')}<span style="font-size:20px;vertical-align:14px">⇄</span>${knob('Cutoff', '1.69 kHz', .6, HU.flt, 'A Ladder card')}<p class="lb" style="margin:6px 0 0">Turn either: both read the same. No routing; the saved sound gets "pin 1 = A P2 Cutoff".</p>`, 140),
+     'As a learned hardware knob. No engine change; list settings step; the DAW lane has the setting\'s own curve.'],
+    ['B', 'A routing at full depth', false,
+     ice(`${knob('Macro 1', '60 %', .6, HU.mac, 'knob 1')}<span style="font-size:20px;vertical-align:14px">→</span>${knob('Cutoff', '20 Hz', 0, HU.flt, 'ring +100 %')}<p class="lb" style="margin:6px 0 0">The card's knob sits at its minimum with a full ring; turning it does not move knob 1.</p>`, 140),
+     'Only settings a routing reaches; a matrix row used per pin; ranges differ per setting.'],
+    ['C', 'A pointer, one way', false,
+     ice(`${knob('Cutoff', '1.69 kHz', .6, HU.flt, 'knob 1')}<span style="font-size:20px;vertical-align:14px">→</span>${knob('Cutoff', '2.40 kHz', .7, HU.flt, 'turned by mouse')}<p class="lb" style="margin:6px 0 0">Knob 1 sets the setting; the card's own turn leaves the host's knob 1 behind.</p>`, 140),
+     'Simplest; the host and the MiniLab\'s pickup hold a stale value after a mouse turn.'] ]);
 
-part(10, 'What a macro knob shows',
-  'Today a macro shows the sound\'s own name for it, as WARMTH, and its value in percent; a free one reads FREE.',
-  [ ['A', 'Its own name if the sound gives one, the destination\'s value', true,
-     ice(`${knob('Swell', '2.40 s', .5, '#b9a8ff')}${knob('Cutoff', '1.20 kHz', .55, '#ff8a1f')}<p class="lb" style="margin:6px 0 0">Named macro: its name, the value in the setting's own unit. Unnamed: the setting's name.</p>`, 130),
-     'The 209 sounds keep their names; every macro reads a real value.'],
-    ['B', 'The destination\'s name and value only', false,
-     ice(`${knob('Env 1 Release', '2.40 s', .5, '#b9a8ff')}${knob('Ladder Cutoff', '1.20 kHz', .55, '#ff8a1f')}<p class="lb" style="margin:6px 0 0">As Ableton's macro with one mapping. Rename goes.</p>`, 130),
-     'No names to keep; long names at 96 px.'],
-    ['C', 'Its name and percent, as today', false,
-     ice(`${knob('Swell', '40 %', .4, '#b9a8ff')}${knob('Macro 6', '50 %', .5, '#7f909b')}<p class="lb" style="margin:6px 0 0">The destination on the hint line only.</p>`, 130),
-     'Nothing to build; the knob does not read what it does.'] ]);
+part(9, 'What the host records when a pinned knob moves',
+  'Knob 1 is a host parameter ("1 Cutoff") and the setting has its own lane ("A P2 Cutoff"). In a DAW\'s write mode, which lane records?',
+  [ ['A', 'What was touched records', true,
+     ice(lanes([['1 Cutoff', 'knob 1 turned: records', 1], ['A P2 Cutoff', 'follows, no lane', 0]]) + `<p class="lb" style="margin:6px 0 0">Turn the card's knob instead and its own lane records.</p>`, 112),
+     'One lane per move; two lanes in one project fight at playback, as two learned controllers would.'],
+    ['B', 'Always the setting\'s own lane', false,
+     ice(lanes([['1 Cutoff', 'stays flat', 0], ['A P2 Cutoff', 'records', 1]]), 112),
+     'One lane per setting whatever was turned; the host\'s lane for knob 1 never moves.'],
+    ['C', 'Both lanes record', false,
+     ice(lanes([['1 Cutoff', 'records', 1], ['A P2 Cutoff', 'records', 1]]), 112),
+     'Nothing to build; the same move twice, doubled at playback.'] ]);
 
-part(11, 'Factory sounds whose macros move several settings',
-  '206 macros in the factory sounds move more than one setting (164 two, 42 three to six), as Neon Brass\'s Swell on Env 1 time, Env 2 time and the reverb\'s size.',
-  [ ['A', 'The sound designer keeps the one that matters', true,
-     ice(`<div class="row"><span class="card"><b>Swell</b></span><span class="lb">Env 1 time · <s>Env 2 time</s> · <s>Reverb size</s></span></div><p class="lb">Each of the 206 decided by ear; the sound track's checks and renders.</p>`, 124),
-     'Every knob does one thing; sound work in the sound track.'],
-    ['B', 'Factory sounds keep theirs, new ones get one', false,
-     ice(`<div class="row"><span class="card"><b>Swell</b></span><span class="lb">several (3), drawn as today</span></div><p class="lb">Only new assignments are held to one.</p>`, 124),
-     'No sound work; two kinds of macro side by side.'],
-    ['C', 'Done by rule: the largest stays, the rest to free macros', false,
-     ice(`<div class="row"><span class="card"><b>Swell</b></span><span class="lb">Env 1 time</span></div><div class="row"><span class="card"><b>Swell 2</b></span><span class="lb">Env 2 time</span></div><p class="lb">Where no macro is free the rest is dropped.</p>`, 124),
-     'No ear needed; one turn no longer swells the sound.'] ]);
+part(10, 'How the strip shows which knob is a pin and which a macro',
+  'The designer calls the pinned strip chaotic: pins 200 px wide beside 40 px free places, so knobs move when one is removed; coloured place tags; "Cutoff" twice. Drawn here with a macro (knob 2) and free knobs 5 to 8 showing their defaults.',
+  [ ['A', 'Eight equal columns, a grey second line', true,
+     ice(`<div class="lane" style="justify-content:space-between">${eight('a', 74)}</div><p class="lb" style="margin:6px 0 0">Knob N stands where the MiniLab's knob N is. The strip keeps the name Macros.</p>`, 150),
+     'Pins and macros read the same way; the place, or "Macro · 3 settings", in grey under the value.'],
+    ['B', 'The designer\'s look, equal widths, coloured tags', false,
+     ice(`<div class="lane" style="justify-content:space-between">${eight('b', 74)}</div><p class="lb" style="margin:6px 0 0">The strip named Pinned; a macro gets a tag of its own.</p>`, 150),
+     'The section colour says where; four tag colours side by side.'],
+    ['C', 'One look for both, the place on the hint line', false,
+     ice(`<div class="lane" style="justify-content:space-between">${eight('c', 74)}</div><div class="hint" style="margin-top:6px">Knob 1 · pin · A · Ladder · Cutoff</div>`, 150),
+     'The quietest; a pin and a macro look alike until pointed at.'] ], 2);
 
-part(12, 'A player\'s own older sound with several destinations per macro',
-  'Sounds saved before the change may route one macro to several settings.',
-  [ ['A', 'Keep them all, marked "several"', true,
-     ice(`<div class="row"><span class="card"><b>Swell</b> <span class="lb">· several (3)</span></span></div><div class="hint">Swell moves 3 settings · remove all but one to make it a performance knob</div>`, 90),
-     'The sound plays as saved.'],
-    ['B', 'Keep the largest only', false,
-     ice(`<div class="row"><span class="card"><b>Swell</b></span><span class="lb">Env 1 time</span></div><div class="hint">Sound loaded · Swell kept Env 1 time, 2 others removed</div>`, 90),
-     'One rule everywhere; the sound changes on load.'],
-    ['C', 'Ask on load', false,
-     ice(`<div class="card" style="width:260px"><b>Swell moves 3 settings.</b><div class="row"><span class="well">KEEP ALL</span><span class="well">KEEP ENV 1 TIME</span></div></div>`, 90),
-     'A question at every such load, in a DAW too.'] ]);
+part(11, 'Pinning onto a knob that already holds something',
+  'The knob chosen may be free, a pin, or a macro with up to six routings and Scaled-by uses.',
+  [ ['A', 'Replace, the row says what goes', true,
+     ice(menu([['1 Cutoff · A Ladder', '', 'Replace'], ['2 Swell · macro, 3 settings', 'hi', 'Replace'], ['4 free', '', 'Pin here']]) + `<p class="lb" style="margin:6px 0 0">One undo step brings Swell's routings back.</p>`, 124),
+     'No box; nothing lost that Undo cannot return.'],
+    ['B', 'Ask before replacing a macro', false,
+     ice(`<div class="card" style="width:250px"><b>Swell moves 3 settings.</b><div class="lb">Pin Resonance in its place?</div><div class="row"><span class="well">REPLACE</span><span class="well">CANCEL</span></div></div>`, 124),
+     'A box only when sound design would be lost.'],
+    ['C', 'Refuse: free knobs and pins only', false,
+     ice(menu([['1 Cutoff · A Ladder', '', 'Replace'], ['<span style="opacity:.45">2 Swell · macro</span>', '', 'clear it first'], ['4 free', 'hi', 'Pin here']]), 124),
+     'Nothing lost by a slip; one more step for who wants it.'] ]);
 
-part(13, 'A macro as "Scaled by" of another routing',
-  'In 171 factory sounds a macro scales another routing, as Vibrato scaling LFO 1 on pitch (257 routings).',
-  [ ['A', 'Still allowed, and it is the macro\'s one destination', true,
-     ice(`<div class="row"><span class="card"><b>Vibrato</b></span><span class="lb">→ depth of LFO 1 → Pitch</span></div>`, 70),
-     'The mod-wheel vibrato stays a performance knob.'],
-    ['B', 'No longer allowed', false,
-     ice(`<div class="row"><span class="card"><b>Vibrato</b></span><span class="lb">→ LFO 1 Rate only</span></div>`, 70),
-     '171 sounds reworked.'],
-    ['C', 'Allowed beside its one destination', false,
-     ice(`<div class="row"><span class="card"><b>Vibrato</b></span><span class="lb">→ LFO 1 Rate + depth of LFO 1 → Pitch</span></div>`, 70),
-     'One knob, two things again.'] ]);
+part(12, 'A pin whose slot changes type or empties',
+  'Knob 1 holds A · Ladder · Cutoff; the slot becomes a Formant or is cleared. The host parameter stays, its meaning changes.',
+  [ ['A', 'The pin goes, the knob turns free', true,
+     ice(`${free(1, 96)}<p class="lb" style="margin:6px 0 0">Undo brings back the Ladder and the pin together.</p>`, 124),
+     'A knob never turns a setting the player did not choose.'],
+    ['B', 'The pin follows the new type', false,
+     ice(`${knob('Vowel', 'A', 0, HU.flt, 'A Formant')}<p class="lb" style="margin:6px 0 0">Knob 1 now moves the Formant's first setting.</p>`, 124),
+     'Nothing to build; the knob changes meaning without a word.'],
+    ['C', 'The pin waits', false,
+     ice(`<div style="opacity:.5;display:inline-block">${knob('Cutoff', '—', 0, HU.amp, 'Ladder gone')}</div><p class="lb" style="margin:6px 0 0">Dead until a Ladder comes back to that slot.</p>`, 124),
+     'A third state to draw and save.'] ]);
 
-part(14, 'When the eight macros are in view',
-  'Today the macros are always in view; with the lid closed the controller\'s knobs 1 to 8 hold them, with it open the open card. The prototype hides them behind "Macros (8)".',
-  [ ['A', 'In view with the lid closed, behind "Macros (8)" with it open', true,
-     `<div class="pic" style="height:${Math.round(W3 * 526 / 1280)}px">${whole('protoClosedMacros', W3)}</div>`,
-     'The panel shows what the controller\'s knobs hold. Open, the row costs 95 px when asked for.'],
+part(13, 'How a setting is pinned',
+  'The designer\'s right-click opens a centred box of eight rows; a click on a free place in the strip also starts a pick.',
+  [ ['A', '"Pin to knob ›" in the right-click menu', true,
+     ice(`<div style="display:flex;gap:4px;align-items:flex-start">${menu([['Modulate with', '', '›'], ['Pin to knob', 'hi', '›'], ['Learn', '', '']], 110)}${menu([['1 Cutoff · A Ladder'], ['2 Swell · macro'], ['3 Mix · A Lo-Fi'], ['4 free', 'hi'], ['5 Glide · default']], 150)}</div>`, 190),
+     'One line in an existing menu; "Unpin from knob 3" in the same place.'],
+    ['B', 'The designer\'s box', false,
+     `<div class="pic" style="height:190px;display:flex;justify-content:center">${crop('protoPinMenu', 410, 405, 460, 335, 261)}</div>`,
+     'The eight places in view while choosing; a box over the panel.'],
+    ['C', 'The menu, plus the strip\'s free "+"', false,
+     ice(`${free(4, 60)}<span style="vertical-align:30px"> then a knob</span><div class="hint" style="margin-top:8px">Click a knob to pin it to knob 4 · Cancel</div>`, 190),
+     'Two ways; the second a mode with its own Cancel.'] ]);
+
+part(14, 'Free knobs 5 to 8 (D467)',
+  'Today a free macro 5 to 8 hands the MiniLab\'s knob to Glide, Brightness, Space or Volume; those are pins in all but name.',
+  [ ['A', 'A free knob shows its default pin, everywhere', true,
+     ice(`${knob('Glide', '0.0 ms', 0, HU.amp, '', 70)}${knob('Brightness', '0 %', .5, HU.amp, '', 70)}${knob('Space', '+100 %', 1, HU.amp, '', 70)}${knob('Volume', '0.0 dB', .72, HU.amp, '', 70)}<p class="lb" style="margin:6px 0 0">The strip, the MiniLab and the host's lanes "5 Glide" to "8 Volume".</p>`, 140),
+     'No dead knob; Unpin returns to the default.'],
+    ['B', 'Defaults on the MiniLab and the strip only', false,
+     ice(`${knob('Glide', '0.0 ms', 0, HU.amp, '', 70)}${knob('Brightness', '0 %', .5, HU.amp, '', 70)}${knob('Space', '+100 %', 1, HU.amp, '', 70)}${knob('Volume', '0.0 dB', .72, HU.amp, '', 70)}<p class="lb" style="margin:6px 0 0">The host's "Macro 5" to "Macro 8" stay still while free.</p>`, 140),
+     'As today for a DAW; the strip shows a knob the host does not move.'],
+    ['C', 'No defaults', false,
+     ice(`${free(5, 70)}${free(6, 70)}${free(7, 70)}${free(8, 70)}`, 140),
+     'D467\'s dead knobs come back.'] ]);
+
+part(15, 'Whether a factory sound may ship pins',
+  'The factory sounds keep their macros; 612 of the 836 places on knobs 5 to 8 move nothing; only 4 of the 574 one-setting macros move it at full depth.',
+  [ ['A', 'No pins in factory sounds', true,
+     ice(`<div class="row"><span class="card"><b>Neon Brass</b></span><span class="lb">macros 1 to 4 as saved · 5 to 8 defaults</span></div>`, 70),
+     'The library unchanged; pins are the player\'s.'],
+    ['B', 'New and reworked sounds may ship pins', false,
+     ice(`<div class="row"><span class="card"><b>A new sound</b></span><span class="lb">knob 5 · pin · A Ladder Drive</span></div>`, 70),
+     'A sound can offer its key setting from now on.'],
+    ['C', 'Pins added across the bank', false,
+     ice(`<div class="row"><span class="card"><b>209 sounds</b></span><span class="lb">free knobs filled by the sound track</span></div>`, 70),
+     'Sound work across the bank; the defaults rarely seen.'] ]);
+
+part(16, 'When the eight knobs are in view',
+  'Today they are always in view. The updated prototype shows the strip with the lid closed and hides it with the lid open, behind "Pinned (4)".',
+  [ ['A', 'In view with the lid closed, behind a button open', true,
+     `<div class="pic" style="height:${Math.round(W3 * 517 / 1280)}px">${whole('protoClosedPinned', W3)}</div>`,
+     'As the prototype now does. Open, the strip costs 86 px when asked for.'],
     ['B', 'Always in view', false,
-     `<div class="pic" style="height:${Math.round(W3 * 526 / 1280)}px">${crop('protoOpenMacros', 0, 0, 1280, 526, W3)}</div>`,
-     'As today; the open panel is 95 px taller.'],
-    ['C', 'Behind "Macros (8)" everywhere, as drawn', false,
-     `<div class="pic" style="height:${Math.round(W3 * 526 / 1280)}px">${crop('protoClosed', 0, 0, 1280, 431, W3)}</div>`,
+     `<div class="pic" style="height:${Math.round(W3 * 517 / 1280)}px">${crop('protoOpenPinned', 0, 0, 1280, 517, W3)}</div>`,
+     'As today; the open panel 86 px taller (942).'],
+    ['C', 'Behind the button everywhere', false,
+     `<div class="pic" style="height:${Math.round(W3 * 517 / 1280)}px">${crop('protoClosed', 0, 0, 1280, 431, W3)}</div>`,
      'The knobs one performs with are a click away.'] ]);
 
 const links = document.getElementById('links');
@@ -278,7 +327,7 @@ links.innerHTML = parts.map(p => `<a href="?part=${p.n}">${p.n}</a>`).join(' ') 
 let html = SHOT ? '' : `<h1>The redesign: pick lists</h1><p class="ask">One part per question, only its options; the recommended option first. The paper: docs/design/interface-packages/WP28-redesign-as-a-theme.md.</p><div id="result"></div>`;
 for (const p of parts) {
   if (SHOT && String(p.n) !== SHOT) continue;
-  if (!SHOT && p.n === 8) html += `<h3 class="sec">Macros as performance knobs</h3>`;
+  if (!SHOT && p.n === 8) html += `<h3 class="sec">Pinned parameters and macros</h3>`;
   html += `<section class="partsec" data-n="${p.n}"><h2 class="part">Part ${p.n}: ${p.title}</h2><p class="ask">${p.ask}</p><div class="opts${p.section === 2 ? ' two' : ''}">` +
     p.opts.map(([l, t, rec, picHtml, cap]) => `<div class="opt"><div class="optlab">${l}. ${t}${rec ? '<span class="rec">RECOMMENDED</span>' : ''}</div>${picHtml}<p class="cap">${cap}</p></div>`).join('') +
     `</div></section>`;
