@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Question 8: the filter envelope's amount</title>
+<link rel="stylesheet" href="q.css">
+<!-- One question, its options only. ?look=fresh (default) or ?look=ice. True size: 1 CSS px = 1 panel px at 100 %. -->
+</head>
+<body>
+<div id="doc">
+<h1>Question 8: the filter envelope's amount</h1>
+<p class="ask">Where do you set how far the filter envelope (Env 2) opens the cutoff? Today it is a fixed 20 % on P1's first setting ("Env 2 to P1" in your DAW) and no knob on the panel sets it. Drawn on the layout you picked (question 4, C), with Env 2 at 20 %.</p>
+</div>
+<div id="result"></div>
+<script src="qbase.js"></script>
+<script src="qlib.js"></script>
+<script src="q5lib.js"></script>
+<script>
+'use strict';
+/* The sound: Supersaw (q5lib soundC) with Env 2 at its default 20 % on P1. Env 2 moves only slot P1's first setting
+   (Voice.cpp 746: processors[0].p[0]); its ring sits on P1's Cutoff (the SVF), from the value to value + 0.2 of the travel.
+   The Ladder's ring in q4 is Macro 1 (Warmth, -35 %), not Env 2: left out here. */
+const AMT = .2, CUT = .26; // 120 Hz on 20 Hz to 20 kHz, log: 0.26 of the travel
+const envRing = (f, a) => a ? [['ringEnv', f, Math.min(1, f + a)]] : [];
+const svf = (a = AMT) => m('A', 'P1', 'SVF', { patch: { Cutoff: { v: '120.0 Hz', f: CUT, rings: envRing(CUT, a) } } });
+const ladder = slot => m('A', slot, 'Ladder', { patch: { Cutoff: { v: '12.0 kHz', f: .85 } } });
+const drive = () => m('A', 'P1', 'Drive', { patch: { Drive: { v: '12.0 dB', f: .33 } } });
+const ENV_K = (v = '+20 %', f = .6) => S('Env', v, f, 1);
+const AMOUNT = (o = {}) => Object.assign(S('Amount', '+20 %', .6, 1), o);
+const withEnv = (mod, k = ENV_K()) => { mod.set.splice(1, 0, k); return mod; };
+function snd(flt) { const s = soundC(); s.touched = []; s.A.flt = flt; return s; }
+const names = p => p.knobs.filter(k => k.k).map(k => k.k.n).join(', ');
+const moreOf = (mod) => mod.set.length - mod.n;
+
+// crops: the Sources and Filters lanes with the right column; the Filters lane alone; the Filters lane with a box under it
+const LANES = [0, OPEN_Y - 4, M.W, 2 * M.lane.h + M.gap + 8];
+const FLT = [0, laneY(1) - 4, M.W, M.lane.h + 8];
+const FLT_BOX = [0, laneY(1) - 4, M.W, M.lane.h + 30];
+
+/* D's column: the EG card at five knobs (84 + 52 x 5 = 344) with no arrow (nothing left behind it); the column is
+   q5lib's geomC with that card. buildC5 reads geomC: it is wrapped here while D builds. */
+const geomC0 = geomC; let COL = null;
+geomC = arrow => COL || geomC0(arrow);
+function colFor(cw) { const rightW = M.lane.pad + M.lane.label + M.lane.labelGap + cw + M.lane.pad, rightX = M.W - M.margin - rightW;
+  return { arrow: true, cw, rightW, rightX, leftW: rightX - M.gap - M.margin, cardX: rightX + M.lane.pad + M.lane.label + M.lane.labelGap }; }
+
+/* The knob's box (qbase knobBox, Rack.cpp 4195 on) for B: the Env 2 row with its amount bar, no × (the connection is
+   always made: it goes to 0, it is not removed), the foot's links without "Remove all" (one routing) */
+function ringBox(ctx, id, ki, rows) {
+  const k = ctx.pos[id].knobs[ki], w = 320, h = 46 + 26 * rows.length + 8 + 30;
+  const x = k.cx + 34, y = k.cy - 30;
+  const f = floatPlate(ctx.root, x, y, w, h);
+  const tail = svg(ctx.root, x - 9, k.cy - 8, 10, 16); tail.style.zIndex = 21;
+  sv(tail, 'path', { d: 'M10 0 L0 8 L10 16 Z', fill: P.floatBg });
+  const nw = Math.ceil(tw(k.k.n, F.box)) + 1;
+  txt(f, k.k.n, 13, 9, nw, 16, F.box, P.ink);
+  const card = ctx.s.A.flt.find(c => c.layer + '.' + c.slot === id);
+  txt(f, 'A' + D + card.name, 13 + nw + 10, 9, 150, 16, F.small, P.dim);
+  txt(f, '×', w - 24, 8, 12, 16, F.name, P.dim, 'center');
+  txt(f, k.k.v, 13, 27, 100, 13, F.val, P.ink);
+  rows.forEach((r, i) => {
+    const ry = 46 + 26 * i;
+    div(f, 13, ry + 7, 9, 9, { borderRadius: '50%', background: P.ringEnv });
+    txt(f, r[0], 30, ry + 4, 76, 15, F.knob, P.ink);
+    const bar = div(f, 110, ry + 2, 150, 19, { background: P.well, borderRadius: '3px' });
+    div(bar, 75, 3, 1, 13, { background: P.wellDim });
+    if (r[1]) div(bar, r[1] >= 0 ? 75 : 75 + 75 * r[1], 5, Math.abs(75 * r[1]), 9, { background: P.env, borderRadius: '2px' });
+    txt(bar, (r[1] > 0 ? '+' : '') + Math.round(r[1] * 100) + ' %', 4, 0, 60, 19, F.val, P.wellInk);
+  });
+  const fy = 46 + 26 * rows.length + 8;
+  div(f, 13, fy - 4, w - 26, 1, { background: P.hair });
+  let fx = 13;
+  ['Show in the Matrix ›', 'Reset value'].forEach(l => { const lw = tw(l, F.small) + 1; txt(f, l, fx, fy + 4, lw, 16, F.small, P.ink); fx += lw + 16; });
+  return { x, y, w, h };
+}
+
+function render() {
+  const L = LOOK;
+  const room906 = geomC0(true).leftW - M.lane.pad * 2 - M.lane.label - M.lane.labelGap;
+
+  // ================= A: an "Env" knob on the filter card, beside Cutoff =================
+  const dA = option('A', 'An "Env" knob on P1\'s filter card, beside Cutoff: you set how far Env 2 opens the cutoff where you set the cutoff, as on a Minimoog, Prophet-5, Juno-106, Diva or Ableton Analog.', true);
+  sub(dA, '1. One filter: the SVF shows Cutoff, Env, Resonance and the rest; the ring on Cutoff shows Env 2\'s sweep as today');
+  const a1 = buildC5(L, snd([withEnv(svf())]));
+  cropOf(dA, a1, LANES);
+  sub(dA, '2. Two filters: Env sits only on P1\'s card (the SVF); the Ladder in P2 is not moved by Env 2');
+  const a2 = buildC5(L, snd([withEnv(svf()), ladder('P2')]));
+  cropOf(dA, a2, LANES);
+  sub(dA, '3. The worst case: three filters, the lane full at 906; P1 shows Cutoff, Env, Resonance, so Mode moves under "6 more"');
+  const a3s = snd([withEnv(svf()), ladder('P2'), m('A', 'P3', 'Comb')]);
+  const a3 = buildC5(L, a3s);
+  cropOf(dA, a3, FLT);
+  sub(dA, '4. A shaper in P1 (Drive): Env moves Drive\'s first setting, Drive; it reads 0 % (a type change to a shaper sets it to 0 today)');
+  const a4 = buildC5(L, snd([withEnv(drive(), ENV_K('0 %', .5)), ladder('P2')]));
+  cropOf(dA, a4, FLT);
+  sub(dA, '5. P1 empty (or a filter in P2 only): no card carries Env; Env 2 moves nothing, so nothing to set');
+  const a5 = buildC5(L, snd([]));
+  cropOf(dA, a5, FLT);
+  // measures
+  const plain3 = [svf(), ladder('P2'), m('A', 'P3', 'Comb')]; sizeLane(plain3, room906, []);
+  const a3p1 = a3s.A.flt[0];
+  meas('A one filter: P1 shows ' + names(a1.pos['A.P1']) + ' (' + a1.pos['A.P1'].knobs.length + ', "' + moreOf(a1.s.A.flt[0]) + ' more")');
+  meas('A two filters: P1 ' + names(a2.pos['A.P1']) + ' ("' + moreOf(a2.s.A.flt[0]) + ' more"); P2 ' + names(a2.pos['A.P2']) + '; card widths ' + a2.pos['A.P1'].w + ', ' + a2.pos['A.P2'].w);
+  meas('A worst (three filters at 906, room ' + room906 + '): P1 shows ' + names(a3.pos['A.P1']) + ', "' + moreOf(a3p1) + ' more"; without Env it would show ' + plain3[0].set.slice(0, plain3[0].n).map(k => k.n).join(', ') + ', "' + (plain3[0].set.length - plain3[0].n) + ' more"; P2 ' + names(a3.pos['A.P2']) + ', P3 ' + names(a3.pos['A.P3']) + '; widths ' + ['A.P1', 'A.P2', 'A.P3'].map(i => a3.pos[i].w).join(', '));
+  const ac = a2.pos['A.P1'].knobs, eg = a2.pos['EG'].knobs[0], lad = a2.pos['A.P2'].knobs[0];
+  meas('A lines: Env cx ' + ac[1].cx + ' - Cutoff cx ' + ac[0].cx + ' = ' + (ac[1].cx - ac[0].cx) + '; knob row y: Env ' + ac[1].cy + ', Ladder ' + lad.cy + ', EG ' + eg.cy + ' (offsets ' + (ac[1].cy - lad.cy) + ', ' + (ac[1].cy - eg.cy) + ')');
+
+  // ================= B: the arc on Cutoff, dragged =================
+  const dB = option('B', 'No new knob: you drag Env 2\'s ring on P1\'s Cutoff, as you drag any modulation ring today; the knob\'s box lists it with its amount bar.', false);
+  sub(dB, '1. One filter: you point at the ring on the SVF\'s Cutoff and drag it; the hint reads "Env 2 → Cutoff: +20 % · drag · Shift: fine"');
+  const b1 = buildC5(L, snd([svf()]));
+  const bk = b1.pos['A.P1'].knobs[0], [hx, hy] = pt(bk.cx, bk.cy, 18.5, CUT + AMT * .6);
+  pointer(b1.root, hx - 1, hy, 'hand');
+  cropOf(dB, b1, LANES);
+  sub(dB, '2. Two filters: the Cutoff knob\'s box, Env 2\'s row with its amount (no ×: the connection is always made)');
+  const b2 = buildC5(L, snd([svf(), ladder('P2')]));
+  const bx2 = ringBox(b2, 'A.P1', 0, [['Env 2', AMT]]);
+  cropOf(dB, b2, FLT_BOX);
+  sub(dB, '3. A shaper in P1 at 0 %: no ring to grab; you set it only in the knob\'s box (or the Matrix)');
+  const b3 = buildC5(L, snd([drive(), ladder('P2')]));
+  ringBox(b3, 'A.P1', 0, [['Env 2', 0]]);
+  cropOf(dB, b3, FLT_BOX);
+  sub(dB, '4. P1 empty: no knob, no ring; nothing to set');
+  cropOf(dB, buildC5(L, snd([])), FLT);
+  meas('B: ring on Cutoff at r 18.5, from ' + CUT + ' to ' + (CUT + AMT).toFixed(2) + ' of the travel (' + Math.round(AMT * 270) + ' degrees); box at (' + bx2.x + ', ' + bx2.y + ') ' + bx2.w + ' x ' + bx2.h + '; space taken on the card: 0');
+
+  // ================= C: Amount behind the EG card's arrow (the draft) =================
+  const egC = (o) => () => envMod('EG', 'EG', ADSR2().concat([AMOUNT(o)]), 4);
+  const dC = option('C', 'As the draft: "Amount" behind the EG card\'s arrow in "Filter env"; you open the arrow to see or set it.', false);
+  sub(dC, '1. One filter, at rest: the EG card shows Attack to Release; Amount is behind "›"');
+  const c1 = buildC5(L, snd([svf()]), { eg: egC() });
+  cropOf(dC, c1, LANES);
+  sub(dC, '2. Two filters, the arrow opened: the card grows left to 5 knobs, Amount last');
+  const c2 = buildC5(L, snd([svf(), ladder('P2')]), { eg: egC(), openSide: 'EG' });
+  const sC = sideOpen(c2, 'EG', { growLeft: true });
+  cropOf(dC, c2, LANES);
+  sub(dC, '3. P1 empty, opened: Amount drawn pale (idle) at 0 % (clearing P1 sets it to 0), its hint "P1 empty · add a filter to P1"');
+  const c3 = buildC5(L, snd([]), { eg: egC({ idle: true, v: '0 %', f: .5 }), openSide: 'EG' });
+  sideOpen(c3, 'EG', { growLeft: true });
+  cropOf(dC, c3, FLT);
+  const amK = sC.knobs[4];
+  meas('C: opened ' + sC.w + ' wide (card ' + (sC.w - C5.arrowW) + ' + arrow) at x ' + sC.x + ', y ' + sC.y + ', ' + sC.h + ' high; covers ' + (sC.covers.join(', ') || 'no card') + ', knobs ' + (sC.coveredKnobs.join(', ') || 'none') + '; left lane ends ' + (M.margin + c2.G.leftW) + '; Amount at (' + amK.cx + ', ' + amK.cy + '), row y = SVF\'s ' + c2.pos['A.P1'].knobs[0].cy + ' (offset ' + (amK.cy - c2.pos['A.P1'].knobs[0].cy) + ')');
+
+  // ================= D: Amount as a fifth knob on the EG card's face =================
+  const dD = option('D', '"Amount" as a fifth knob on the EG card: it does not fit in 334, so the right column grows to 372 and the Sources and Filters lanes shrink from 906 to 868.', false);
+  COL = colFor(cardW(5));
+  const rightD = (o) => (root, ctx, x, y, ri, mod) => {
+    if (ri === 0) { ctx.pos[mod.slot] = arrowCard(root, ctx, mod, x, y, {}); return; }
+    const e = envMod('EG', 'EG', ADSR2().concat([AMOUNT(o)]), 5);
+    ctx.pos.EG = drawCard(root, e, x, y, ctx); ctx.pos.EG.name = 'EG';
+  };
+  sub(dD, '1. One filter: EG shows Attack, Decay, Sustain, Release, Amount; the VA drops from 14 knobs to 13');
+  const d1 = buildC5(L, snd([svf()]), { rightCard: rightD() });
+  cropOf(dD, d1, LANES);
+  sub(dD, '2. Two filters: each filter card drops from 6 knobs to 5');
+  const d2 = buildC5(L, snd([svf(), ladder('P2')]), { rightCard: rightD() });
+  cropOf(dD, d2, LANES);
+  sub(dD, '3. P1 empty: Amount drawn pale (idle) at 0 % (clearing P1 sets it to 0), its hint "P1 empty · add a filter to P1"');
+  const d3 = buildC5(L, snd([]), { rightCard: rightD({ idle: true, v: '0 %', f: .5 }) });
+  cropOf(dD, d3, FLT);
+  const d4s = snd([svf(), ladder('P2'), m('A', 'P3', 'Comb')]);
+  const d4 = buildC5(L, d4s);
+  COL = null;
+  const ed = d2.pos.EG.knobs, egd = d2.pos.EG;
+  meas('D: EG card ' + egd.w + ' (needs ' + (egd.w + 28) + ' in its lane, ' + (egd.w + 28 + 14 - 334) + ' over 334 with an arrow, ' + (egd.w + 28 - 334 + 0) + ' over 334 without); column ' + d2.G.rightW + ' at x ' + d2.G.rightX + ', left lanes ' + d2.G.leftW + ' (was 906, -' + (906 - d2.G.leftW) + '); Amp EG 306 leaves ' + (d2.G.rightW - 28 - 306) + ' empty in its lane');
+  meas('D: VA shows ' + d1.pos['A.G1'].knobs.length + ' (at 906: ' + a1.pos['A.G1'].knobs.length + '); two filters ' + d2.pos['A.P1'].knobs.length + ' and ' + d2.pos['A.P2'].knobs.length + ' (at 906: 6 and 6 without Env); three filters ' + ['A.P1', 'A.P2', 'A.P3'].map(i => d4.pos[i].knobs.length).join(', ') + '; Amount at (' + ed[4].cx + ', ' + ed[4].cy + '), row y = SVF\'s ' + d2.pos['A.P1'].knobs[0].cy + ' (offset ' + (ed[4].cy - d2.pos['A.P1'].knobs[0].cy) + '); EG right edge ' + (egd.x + egd.w) + ', lane right ' + (d2.G.rightX + d2.G.rightW));
+}
+startPage(render);
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Question 10: slot codes in the hint line</title>
+<link rel="stylesheet" href="q.css">
+<!-- One question, its options only. ?look=fresh (default) or ?look=ice. True size: 1 CSS px = 1 panel px at 100 %. -->
+</head>
+<body>
+<div id="doc">
+<h1>Question 10: slot codes in the hint line</h1>
+<p class="ask">The cards and chips name a part by what it is ("VA 2", "Ladder"), but the hint line, the menus' heads, the knob's box, the notices and the Matrix still say its slot code ("G2 VA", "P2"). Which words should they use?</p>
+</div>
+<div id="result"></div>
+<script src="qbase.js"></script>
+<script src="qlib.js"></script>
+<script src="q9lib.js"></script>
+<script>
+'use strict';
+// Layer B with two of a kind in every group: VA 1 and VA 2, Ladder 1 and 2, Reverb 1 and 2; the master's Reverb 1 and 2
+function sound() {
+  const s = typical();
+  s.name = 'Twin Stack'; s.edited = true; s.room = 'My sounds · Pad · Stack'; s.voices = '0/0 voices'; s.cpu = 'CPU 0%';
+  s.tab = 'B'; s.otherBox = 'VA + VA → Ladder → Amp → LoFi';
+  s.B = { src: nameRow([m('B', 'G1', 'VA'), m('B', 'G2', 'VA', { patch: { Detune: { v: '12 ct', f: .25 } } })]),
+          flt: nameRow([m('B', 'P1', 'Ladder'), m('B', 'P2', 'Ladder', { patch: { Cutoff: { v: '120 Hz', f: .25 } } })]),
+          ins: nameRow([m('B', 'I1', 'Reverb'), m('B', 'I2', 'Reverb')]) };
+  s.master = nameRow([m('M', 'F1', 'Delay'), m('M', 'F2', 'Reverb'), m('M', 'F3', 'Reverb')]);
+  s.mods = ['Env 1', 'Env 2', 'LFO 1']; s.modChosen = 'Env 2';
+  s.chainChosen = null; s.cardChosen = null; s.touched = [];
+  s.knobs = plainKnobs();
+  return s;
+}
+const TAIL = D + 'drag' + D + 'Shift: fine' + D + 'double-click: reset' + D + 'right-click: menu';
+const MOD = D + 'mod: Env 2 100 %, Global LFO 2 -100 %, Mod wheel 100 %';
+// a part's place: today "B · G3 808 Snare & Clap" (CardView::where, Rack.cpp 317-326); A and C "B · 808 Snare & Clap 2",
+// the card head's name (numbered in its group where it holds two of its type, Rack.cpp 4657-4668)
+const place = (o, owner, code, type, label) => o === 'B' ? owner + D + code + ' ' + type : owner + D + label;
+// the longest names a hint can carry, one per kind of part
+const WORST = [
+  ['a source knob', ['B', 'G3', '808 Snare & Clap', '808 Snare & Clap 2'], 'Snappy Decay: 100 %'],
+  ['a filter knob', ['B', 'P3', 'Ladder', 'Ladder 2'], 'G3 To Cutoff: -100 %'],
+  ['a layer effect knob', ['B', 'I6', 'Compressor', 'Compressor 2'], 'Amount: 100 %'],
+  ['a master effect knob', ['Master', 'F6', 'Reverb', 'Reverb 2'], 'Modulation: 100 %']];
+const hintOf = (o, w, mod) => place(o, ...w[1]) + D + w[2] + (mod ? MOD : '') + TAIL;
+
+function knobMenuItems(head) {
+  return [{ t: 'Reset', right: 'Double-click' }, { t: 'Enter value…', right: 'Ctrl-click' }, { t: 'Modulate with', right: '›' }, { t: 'Pin to knob', right: '›' }, { rule: true },
+    { t: 'MIDI learn' }, { t: 'Remove MIDI mapping', dim: true }, { t: 'MIDI controller setup…' }, { rule: true }, { t: 'Lock through sound changes' }, { t: 'Host', right: '›' }];
+}
+
+function panelParts(d, o) {
+  const L = LOOK;
+  // the knob menu and the knob's box, on VA 2's Detune
+  sub(d, 'The knob menu\'s head: a right-click on VA 2\'s Detune');
+  const c1 = buildPanel(L, sound(), { hoverCard: 'B.G2.2' });
+  const k = c1.pos['B.G2'].knobs[2];
+  const head = place(o, 'B', 'G2', 'VA', 'VA 2') + D + 'Detune';
+  const mb = realMenu(c1, { x: k.cx - 22, y: k.cy - 22, w: 44, h: 44 }, { head, columns: [{ items: knobMenuItems() }] });
+  pointer(c1.root, k.cx + 4, k.cy + 3, 'arrow');
+  cropOf(d, c1, [0, laneY(0) - 4, M.W, mb.y + mb.h + 16 - (laneY(0) - 4)]);
+  const worstHead = place(o, ...WORST[0][1]) + D + 'Snappy Decay';
+  meas(o + ' knob menu head "' + head + '" ' + Math.ceil(tw(head, MN.silk)) + ' px; menu ' + mb.w + ' wide; the worst head "' + worstHead + '" ' + Math.ceil(tw(worstHead, MN.silk)) + ' px needs ' + Math.ceil(12 + tw(worstHead, MN.silk) + 12 + 2) + ' (the menu is at least 190)');
+  sub(d, 'The knob\'s box: a click on Detune\'s name');
+  const c2 = buildPanel(L, sound(), { hoverCard: 'B.G2.2' });
+  const k2 = c2.pos['B.G2'].knobs[2];
+  const bx = knobBoxReal(c2.root, k2.cx + 22 + 10, k2.cy - 30, 'Detune', place(o, 'B', 'G2', 'VA', 'VA 2'), '12 ct', [['Env 2', 'ringEnv', .35]]);
+  cropOf(d, c2, [0, laneY(0) - 4, M.W, M.lane.h + 60]);
+  const ww = tw('Snappy Decay', F.box) + 10 + tw(place(o, ...WORST[0][1]), F.small);
+  meas(o + ' knob box head: "Detune" then "' + place(o, 'B', 'G2', 'VA', 'VA 2') + '" ends at ' + Math.ceil(bx.endX) + ' of the box\'s 290 (the × at 296); the worst, "Snappy Decay" and "' + place(o, ...WORST[0][1]) + '", ends at ' + Math.ceil(13 + ww));
+  // a notice
+  sub(d, 'A notice on the hint line: Copy with modulation from VA 2\'s menu');
+  const notice = 'Copied ' + place(o, 'B', 'G2', 'VA', 'VA 2') + ' with 2 modulations';
+  hintCrop(d, buildPanel(L, sound(), { hint: notice, notice: true }));
+  meas(o + ' notice "' + notice + '" ' + Math.ceil(tw(notice, F.hint)) + ' px');
+  // the Matrix
+  sub(d, 'The Matrix\'s rows, the "Moves" column');
+  const rowsB = o === 'B'
+    ? [{ src: ['Env 2', 'env'], amt: .35, tag: 'G2', kind: 'src', target: 'VA · Detune' }, { src: ['LFO 1', 'lfo'], amt: -.2, tag: 'P2', kind: 'flt', target: 'Ladder · Cutoff' },
+       { src: ['Mod wheel', 'ink'], amt: .5, tag: 'I2', kind: 'fx', target: 'Reverb · Mix' }]
+    : [{ src: ['Env 2', 'env'], amt: .35, tag: 'VA 2', kind: 'src', target: 'Detune' }, { src: ['LFO 1', 'lfo'], amt: -.2, tag: 'Ladder 2', kind: 'flt', target: 'Cutoff' },
+       { src: ['Mod wheel', 'ink'], amt: .5, tag: 'Reverb 2', kind: 'fx', target: 'Mix' }];
+  const mp = matrixPanel(L, 'Layer B', rowsB); frame(d, mp);
+  const mm = matrixPanel(L, 'Master effects', [o === 'B' ? { src: ['Macro 3', 'ink'], amt: .4, tag: 'F3', kind: 'fx', target: 'Reverb · Size' } : { src: ['Macro 3', 'ink'], amt: .4, tag: 'Reverb 2', kind: 'fx', target: 'Size' }]); frame(d, mm);
+  meas(o + ' Matrix tags ' + mp.rows.concat(mm.rows).map(r => '"' + r.tag + '" ' + r.tagW).join(', ') + '; the longest words end at ' + Math.ceil(Math.max(...mp.rows.concat(mm.rows).map(r => r.wordsEnd))) + ' (Scaled by starts at 953)');
+}
+
+function hintsOf(d, o) {
+  const L = LOOK;
+  WORST.forEach(w => {
+    sub(d, 'The hint line on ' + w[0] + ', the longest names, three modulations');
+    const h = hintOf(o, w, true);
+    hintCrop(d, buildPanel(L, sound(), { hint: h, hintStrong: true }));
+    const shown = fitted(h);
+    meas(o + ' ' + w[0] + ': ' + Math.ceil(tw(h, F.hint)) + ' px whole, room 1128' + (shown === h ? ', fits' : ', cut to "' + shown + '"') + '; without the mod list ' + Math.ceil(tw(hintOf(o, w, false), F.hint)) + ' px');
+  });
+  sub(d, 'The hint line on a pinned knob (knob 3, Layer B\'s VA 2 Detune)');
+  const ph = 'Knob 3' + D + place(o, 'B', 'G2', 'VA', 'VA 2') + D + 'Detune: 12 ct' + D + 'Env 2 moves it' + TAIL;
+  hintCrop(d, buildPanel(L, sound(), { hint: ph, hintStrong: true }));
+  meas(o + ' pinned knob hint ' + Math.ceil(tw(ph, F.hint)) + ' px');
+}
+
+function render() {
+  const L = LOOK;
+  // ---- A ----
+  let d = option('A', 'Names on the whole panel: the hint line, the knob menu\'s head, the knob\'s box, the notices and the Matrix\'s tags say the part as its card does, "B · VA 2 · Detune" (the layer\'s letter as today, the number only where its group holds two of the type); the master\'s effects "Master · Reverb 2". The DAW\'s parameter names and the MiniLab\'s screen stay as they are.', true);
+  hintsOf(d, 'A');
+  panelParts(d, 'A');
+  sub(d, 'What A does not tell apart, 1: a Grain source\'s Size in Layer A (today "A · G1 Grain · Size")');
+  hintCrop(d, buildPanel(L, sound(), { hint: 'A' + D + 'Grain' + D + 'Size: 120 ms' + TAIL, hintStrong: true }));
+  sub(d, 'What A does not tell apart, 2: a Grain effect\'s Size in the same layer (today "A · I2 Grain · Size"): the same words');
+  hintCrop(d, buildPanel(L, sound(), { hint: 'A' + D + 'Grain' + D + 'Size: 120 ms' + TAIL, hintStrong: true }));
+  meas('A "Layer B · 808 Snare & Clap 2" instead of "B · …": ' + Math.ceil(tw('Layer B · ', F.hint) - tw('B · ', F.hint)) + ' px more on every line');
+
+  // ---- B ----
+  d = option('B', 'As today: the panel names a part by its slot code and type, "B · G2 VA · Detune", "Master · F6 Reverb"; the Matrix\'s tag is the code ("G2") with "VA · Detune" after it.', false);
+  hintsOf(d, 'B');
+  panelParts(d, 'B');
+
+  // ---- C ----
+  d = option('C', 'As A, and the DAW\'s parameter names change too: "B VA 2 Detune" for today\'s "B G2 Detune". The parameter IDs stay, so a project\'s automation stays on its parameter; the names a DAW lists change whenever a type or a numbering changes. The panel is drawn as in A.', false);
+  sub(d, 'Six of the names a DAW lists, today and under C');
+  const pairs = [['pB.g2.p3', 'B G2 Detune', 'B VA 2 Detune'], ['pB.p2.p1', 'B P2 Cutoff', 'B Ladder 2 Cutoff'], ['pB.i6.p1', 'B I6 Amount', 'B Compressor 2 Amount'],
+    ['f3.p1', 'F3 Size', 'Master Reverb 2 Size'], ['pA.g1.type', 'A G1 Type', 'A Noise Type'], ['pA.g1.p1', 'A G1 Noise Type', 'A Noise Noise Type']];
+  P = PAL[L];
+  const pn = document.createElement('div'); pn.className = 'panel'; pn.dataset.look = L;
+  Object.assign(pn.style, { width: M.W + 'px', height: (30 + 24 * pairs.length + 8) + 'px', background: L === 'ice' ? P.face : P.frame });
+  txt(pn, 'Parameter ID (kept)', 17, 6, 200, 16, F.small, P.dim); txt(pn, 'Today', 240, 6, 200, 16, F.small, P.dim); txt(pn, 'Under C', 480, 6, 200, 16, F.small, P.dim);
+  pairs.forEach((r, i) => { const y = 30 + 24 * i; div(pn, 12, y, 700, 22, { background: P.card, borderRadius: '4px' });
+    txt(pn, r[0], 17, y + 4, 200, 14, F.val, P.dim); txt(pn, r[1], 240, y + 4, 230, 14, F.mono11, P.ink); txt(pn, r[2], 480, y + 4, 230, 14, F.mono11, P.ink); });
+  frame(d, { root: pn });
+  meas('C names: today up to ' + Math.max(...pairs.map(p => p[1].length)) + ' characters, under C up to ' + Math.max(...pairs.map(p => p[2].length)) + '; "A G1 Type" (the slot\'s type) and "A G1 Noise Type" (Noise\'s own Type) become "A Noise Type" and "A Noise Noise Type"');
+}
+start(render);
+</script>
+</body>
+</html>

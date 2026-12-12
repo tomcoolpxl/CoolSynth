@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Question 7: how the envelope cards unfold</title>
+<link rel="stylesheet" href="q.css">
+<!-- One question, its options only. ?look=fresh (default) or ?look=ice. True size: 1 CSS px = 1 panel px at 100 %. -->
+</head>
+<body>
+<div id="doc">
+<h1>Question 7: how the envelope cards unfold</h1>
+<p class="ask">Every card opens its hidden settings with "N more" in its head, downward. The draft gives the two envelope cards (Amp EG and EG) an arrow at their side instead. Which way should the envelope cards open?</p>
+</div>
+<div id="result"></div>
+<script src="qbase.js"></script>
+<script src="qlib.js"></script>
+<script src="q5lib.js"></script>
+<script>
+'use strict';
+/* The envelope cards as the draft has them: Amp EG shows Attack, Decay, Sustain, Release and hides Level, Pan, Pitch,
+   Velocity (the Amp card's four, MainKnobs.cpp ampSettings); EG shows the filter envelope's four and hides Amount. */
+const AMOUNT = () => S('Amount', '+60 %', .8, 1);
+const ampMod = () => envMod('Amp EG', 'Amp EG', ADSR1().concat(AMP4()));
+const egMod = () => envMod('EG', 'EG', ADSR2().concat([AMOUNT()]));
+const ARROW = C5.arrowW;
+
+// the worst case (qbase worst(): 3 sources, 3 filters, 6 layer effects, 6 master effects); five modulators, so the
+// Modulation lane's chips stay inside it (the chips are not what this question measures)
+function worstC() {
+  const s = worst();
+  s.mods = ['Env 1', 'Env 2', 'LFO 1', 'Velocity', 'Pitch bend']; s.modChosen = 'Env 2';
+  return s;
+}
+
+/* C: the side arrow on every card. The fit keeps 14 for each card's arrow (fitFx and sizeLane given 14 less per card);
+   a card that hides nothing, or a very narrow one, gets no arrow and gives its 14 back to the lane's end. */
+let FX_ARROWS = false;
+const fitFx0 = fitFx;
+fitFx = (cards, space, rule, touched) => fitFx0(cards, space - (FX_ARROWS ? ARROW * cards.length : 0), rule, touched);
+function arrowLane(root, ctx, cards, x0, cy, room, kind) {
+  const hasPlus = cards.length < 3;
+  sizeLane(cards, room - (hasPlus ? M.card.plusW + M.gap : 0) - ARROW * cards.length, ctx.s.touched);
+  let x = x0;
+  cards.forEach(c => {
+    const id = c.layer + '.' + c.slot, hid = c.set.length - c.n;
+    if (!c.vn && hid > 0) { ctx.pos[id] = arrowCard(root, ctx, c, x, cy); x += cardW(c.n) + ARROW + M.gap; }
+    else { ctx.pos[id] = drawCard(root, c, x, cy, ctx); x += (c.vn ? M.card.vnW : cardW(c.n)) + M.gap; }
+  });
+  if (hasPlus) { plusTile(root, x, cy, M.card.plusW, M.card.h, hueOf(kind)); ctx.pos['plus.' + kind] = { x, y: cy, w: M.card.plusW, h: M.card.h }; x += M.card.plusW; }
+  ctx.laneEnd = Object.assign(ctx.laneEnd || {}, { [kind]: x });
+}
+function arrowFx(root, ctx, c, x, y) {
+  const hid = c.set.length - c.n;
+  if (c.vn || hid <= 0) { c.extraW = 0; return drawCard(root, c, x, y, ctx); }
+  c.extraW = ARROW; return arrowCard(root, ctx, c, x, y);
+}
+function buildArrowsEverywhere(look, s, o = {}) {
+  FX_ARROWS = true;
+  try { return buildC5(look, s, Object.assign({ amp: ampMod, eg: egMod, laneCards: arrowLane, fxCard: arrowFx }, o)); }
+  finally { FX_ARROWS = false; }
+}
+
+/* A: "N more" on an envelope card, unfolded as 0.10.4 builds the unfolded card (WP33 fork 3 A): at least 292 wide and
+   four across, rows of 76 from 122 under a line at 113, 122 + 76 per row + 1 high, over its card, inside its lane. */
+function unfoldEnv(ctx, mod, opt = {}) {
+  const pos = ctx.pos[mod.slot], ice = ctx.look === 'ice';
+  const w = Math.max(pos.w, GROW.w), n = Math.min(mod.set.length, across(w));
+  const right = ctx.G.rightX + ctx.G.rightW - M.lane.pad;
+  let x = pos.x; if (x + w > right) x = right - w;
+  const rows = Math.max(0, Math.ceil((mod.set.length - n) / n)), h = 122 + 76 * rows + 1, y = pos.y;
+  const f = div(ctx.root, x, y, w, h, { background: P.card, borderRadius: '6px', boxShadow: P.floatShadow, zIndex: 20, overflow: 'hidden' }, 'float');
+  drawCard(f, Object.assign({}, mod, { vn: false, n, forceW: w }), 0, 0, Object.assign({}, ctx, { unfold: mod.layer + '.' + mod.slot, s: Object.assign({}, ctx.s, { cardChosen: null }) }));
+  div(f, 0, 113, w, 1, { background: P.hair });
+  const hue = ice ? hueOnWell(mod.kind) : hueOf(mod.kind), knobs = [];
+  for (let i = n; i < mod.set.length; i++) {
+    const k = mod.set[i], col = (i - n) % n, rw = Math.floor((i - n) / n);
+    const cx = M.card.knob0 + M.card.pitch * col, cy = 122 + 22 + 76 * rw;
+    knob(f, cx, cy, k, { hue, ice }); knobWords(f, cx, cy + 22, k); knobs.push({ cx: x + cx, cy: y + cy, k });
+  }
+  ctx.unfolded = { x, y, w, h, rows, across: n, knobs, edgeGap: M.W - (x + w) };
+  return ctx.unfolded;
+}
+
+// what a float lies over: cards (by id), knobs (any part of a knob's ring, 19 round its middle), the modulator chips
+function coverOf(ctx, b, self) {
+  const hit = (x, y, w, h) => x < b.x + b.w && x + w > b.x && y < b.y + b.h && y + h > b.y;
+  const cards = Object.keys(ctx.pos).filter(k => k !== self && !/^plus/.test(k)).filter(k => { const p = ctx.pos[k]; return hit(p.x, p.y, p.outerW || p.w, p.h || M.card.h); });
+  const knobs = allKnobs(ctx).filter(k => !k.id.startsWith(self + '.') && !k.strip && hit(k.cx - 19, k.cy - 19, 38, 38)).map(k => k.id.replace(/\.\d+$/, '') + ' ' + k.k.n);
+  const chips = Object.keys(ctx.modChips || {}).filter(c => { const p = ctx.modChips[c]; return hit(p.x, p.y, p.w, p.h); });
+  const lanes = [];
+  [['Sources', ctx.rows.src], ['Filters', ctx.rows.flt], ['Modulation', ctx.rows.mod], ['effects', ctx.rows.fx]].forEach(r => {
+    const h = r[0] === 'Modulation' ? M.mod.h : M.lane.h;
+    const leftEnd = r[0] === 'Sources' || r[0] === 'Filters' ? M.margin + ctx.G.leftW : M.W - M.margin;
+    if (hit(M.margin, r[1], leftEnd - M.margin, h)) lanes.push(r[0] + ' ' + Math.round(Math.min(b.x + b.w, leftEnd) - Math.max(b.x, M.margin)) + ' by ' + Math.round(Math.min(b.y + b.h, r[1] + h) - Math.max(b.y, r[1])));
+  });
+  return { cards, knobs, chips, lanes };
+}
+const sayCover = c => (c.cards.length ? 'cards ' + c.cards.join(', ') : 'no card') + '; ' + c.knobs.length + ' knobs' + (c.knobs.length ? ' (' + c.knobs.join(', ') + ')' : '') + (c.chips.length ? '; chips ' + c.chips.join(', ') : '') + '; lanes: ' + (c.lanes.join(', ') || 'none');
+const box = b => b.w + ' by ' + b.h + ' at (' + b.x + ', ' + b.y + ')';
+
+// knobs a lane shows at the worst case (very narrow cards count 0)
+const laneKnobs = (ctx, ids) => ids.reduce((a, id) => { const p = ctx.pos[id]; return a + (p && p.knobs ? p.knobs.filter(k => k.k).length : 0); }, 0);
+const laneSay = (ctx, ids) => ids.map(id => { const p = ctx.pos[id]; return id + ' ' + (p.knobs ? p.knobs.length : 0); }).join(', ');
+const fxKnobs = ctx => ctx.fxShown.reduce((a, c) => a + c.n, 0);
+const fxNarrow = ctx => ctx.fxShown.filter(c => c.vn).length;
+
+function render() {
+  const L = LOOK, ice = L === 'ice';
+  const SRC = ['A.G1', 'A.G2', 'A.G3'], FLT = ['A.P1', 'A.P2', 'A.P3'];
+  // the worst case under each option, built off the page for the numbers
+  const wA = buildC5(L, worstC(), { arrow: false, amp: ampMod, eg: egMod });
+  const wB = buildC5(L, worstC(), { amp: ampMod, eg: egMod });
+  const kA = { s: laneKnobs(wA, SRC), f: laneKnobs(wA, FLT), fx: fxKnobs(wA) }, kB = { s: laneKnobs(wB, SRC), f: laneKnobs(wB, FLT), fx: fxKnobs(wB) };
+  const GA = geomC(false), GB = geomC(true);
+
+  /* ---------------- A ---------------- */
+  const a1 = buildC5(L, soundC(), { arrow: false, amp: ampMod, eg: egMod });
+  const a2 = buildC5(L, soundC(), { arrow: false, amp: ampMod, eg: egMod });
+  const ua = unfoldEnv(a2, ampMod()); const ca = coverOf(a2, ua, 'Amp EG');
+  pointer(a2.root, ua.x + ua.w - 19, ua.y + 22, 'hand');
+  const a3 = buildC5(L, soundC(), { arrow: false, amp: ampMod, eg: egMod });
+  const ue = unfoldEnv(a3, egMod()); const ce = coverOf(a3, ue, 'EG');
+  pointer(a3.root, ue.x + ue.w - 19, ue.y + 22, 'hand');
+  const dA = option('A', '"4 more" on Amp EG and "1 more" on EG, as on every other card: a click unfolds the card downward over the lane under it, and "Less" folds it. Without the arrows the right column goes back to 320, so Sources and Filters get 14 px more: at a full lane (three cards) each card shows '
+    + (kA.s / 3) + ' knobs instead of ' + (kB.s / 3) + '.', true);
+  sub(dA, 'Folded: Amp EG and EG show their four, "4 more" and "1 more" in their heads');
+  frame(dA, a1);
+  sub(dA, 'Amp EG unfolded (' + ua.w + ' by ' + ua.h + '): Level, Pan, Pitch and Velocity in a row under its four; it lies over EG');
+  cropOf(dA, a2, [560, 200, 720, 330]);
+  sub(dA, 'EG unfolded (' + ue.w + ' by ' + ue.h + '): Amount under its four; it lies over the top of the Modulation lane\'s right end');
+  cropOf(dA, a3, [560, 330, 720, 260]);
+  sub(dA, 'The worst case, folded: three sources and three filters at ' + (kA.s / 3) + ' knobs each, 12 effects');
+  frame(dA, wA);
+
+  /* ---------------- B ---------------- */
+  const b1 = buildC5(L, soundC(), { amp: ampMod, eg: egMod });
+  const b2 = buildC5(L, soundC(), { amp: ampMod, eg: egMod, openSide: 'Amp EG' });
+  const sa = Object.assign({}, sideOpen(b2, 'Amp EG', { growLeft: true })); const cba = coverOf(b2, sa, 'Amp EG');
+  pointer(b2.root, sa.x + sa.w - 6, sa.y + 68, 'hand');
+  const b3 = buildC5(L, soundC(), { amp: ampMod, eg: egMod, openSide: 'EG' });
+  const se = Object.assign({}, sideOpen(b3, 'EG', { growLeft: true })); const cbe = coverOf(b3, se, 'EG');
+  pointer(b3.root, se.x + se.w - 6, se.y + 68, 'hand');
+  const dB = option('B', 'The side arrow on Amp EG and EG only, as in the draft; every other card keeps "N more". The panel\'s edge is ' + (M.W - (GB.cardX + GB.cw)) + ' px past the arrow, so the card cannot open to the right: it opens to the left, over the end of Sources or Filters. The right column stays 334 wide.', false);
+  sub(dB, 'Shut: each envelope card shows its four and the arrow "›"');
+  frame(dB, b1);
+  sub(dB, 'Amp EG opened (' + sa.w + ' by ' + sa.h + '): its eight settings in one row, grown ' + (sa.w - GB.cw) + ' px to the left over Sources');
+  cropOf(dB, b2, [420, 200, 860, 140]);
+  sub(dB, 'EG opened (' + se.w + ' by ' + se.h + '): Amount beside its four, grown ' + (se.w - GB.cw) + ' px to the left');
+  cropOf(dB, b3, [420, 330, 860, 140]);
+
+  /* ---------------- C ---------------- */
+  const c1 = buildArrowsEverywhere(L, worstC());
+  const kC = { s: laneKnobs(c1, SRC), f: laneKnobs(c1, FLT), fx: fxKnobs(c1) };
+  const c2 = buildArrowsEverywhere(L, worstC(), { openSide: 'A.G1' });
+  const g1 = c2.pos['A.G1'];
+  const so = Object.assign({}, sideOpen(c2, 'A.G1', { right: GB.leftW + M.margin - M.lane.pad })); const cco = coverOf(c2, so, 'A.G1');
+  pointer(c2.root, so.x + so.w - 6, so.y + 68, 'hand');
+  const c3 = buildArrowsEverywhere(L, worstC());
+  const fxId = 'A.I1', f1 = c3.pos[fxId];
+  const fo = Object.assign({}, sideOpen(c3, fxId, { right: FX_RIGHT })); const cfo = coverOf(c3, fo, fxId);
+  pointer(c3.root, fo.x + fo.w - 6, fo.y + 68, 'hand');
+  const dC = option('C', 'The side arrow on every card instead of "N more": each card costs 14 px more, so a full lane shows fewer knobs (worst case: Sources ' + kC.s + ' instead of ' + kA.s + ', Filters ' + kC.f + ' instead of ' + kA.f + ', effects ' + kC.fx + ' instead of ' + kA.fx + '). A card opens to the right, in one row, over its neighbours.', false);
+  sub(dC, 'Shut, the worst case: every card that hides settings has the arrow');
+  frame(dC, c1);
+  sub(dC, 'The Wavetable opened (' + so.w + ' by ' + so.h + '): its ' + g1.full.length + ' settings in one row, over the VA and the Sample');
+  cropOf(dC, c2, [0, 200, M.W, 140]);
+  sub(dC, 'An effect opened, the LoFi (' + fo.w + ' by ' + fo.h + '): its ' + f1.full.length + ' settings in one row, over the effects to its right');
+  cropOf(dC, c3, [0, c3.rows.fx - 8, M.W, 140]);
+
+  /* ---------------- the measures ---------------- */
+  meas('code: Rack.cpp 45-47 column 320 at 944, cards 292 at 968; Unfolded::setUp 3410-3422 (card width, knobsShown across, 122 + 76 rows + 1); headOf 1610-1621 ("N more", "Less"); Rack::unfold 5725 (one at a time); MainKnobs.cpp 210-231 (Amp four, Notes 4 + "7 more")');
+  meas('geometry: arrow column ' + GB.rightW + ' at ' + GB.rightX + ', card ' + GB.cardX + ' to ' + (GB.cardX + C5.card) + ', arrow to ' + (GB.cardX + GB.cw) + ', lane to ' + (GB.rightX + GB.rightW) + ', panel edge ' + M.W + ' (' + (M.W - (GB.cardX + GB.cw)) + ' past the arrow); left lanes ' + GB.leftW + ' (cards room ' + (GB.leftW - 28) + '). Without: column ' + GA.rightW + ' at ' + GA.rightX + ', card ' + GA.cardX + ' to ' + (GA.cardX + C5.card) + ', left lanes ' + GA.leftW + ' (room ' + (GA.leftW - 28) + '), gain ' + (GA.leftW - GB.leftW));
+  meas('A folded: Amp EG top ' + a1.pos['Amp EG'].y + ' = VA top ' + a1.pos['A.G1'].y + ' (offset ' + (a1.pos['Amp EG'].y - a1.pos['A.G1'].y) + '), knob rows ' + a1.pos['Amp EG'].knobs[0].cy + ' / ' + a1.pos['A.G1'].knobs[0].cy + '; EG top ' + a1.pos['EG'].y + ' = SVF ' + a1.pos['A.P1'].y + ', knob rows ' + a1.pos['EG'].knobs[0].cy + ' / ' + a1.pos['A.P1'].knobs[0].cy + '; VA shows ' + a1.pos['A.G1'].knobs.length + ' (B ' + b1.pos['A.G1'].knobs.length + ')');
+  meas('A Amp EG unfolded ' + box(ua) + ', ' + ua.across + ' across, ' + ua.rows + ' row more, right edge ' + (ua.x + ua.w) + ' (' + ua.edgeGap + ' to the panel edge); covers ' + sayCover(ca));
+  meas('A EG unfolded ' + box(ue) + '; covers ' + sayCover(ce));
+  meas('B Amp EG opened ' + box(sa) + ', right edge ' + (sa.x + sa.w) + ' (' + sa.edgeGap + ' to the panel edge), grown left ' + (sa.w - GB.cw) + '; covers ' + sayCover(cba));
+  meas('B EG opened ' + box(se) + ', grown left ' + (se.w - GB.cw) + '; covers ' + sayCover(cbe));
+  const wB2 = buildC5(L, worstC(), { amp: ampMod, eg: egMod, openSide: 'Amp EG' });
+  const swb = Object.assign({}, sideOpen(wB2, 'Amp EG', { growLeft: true }));
+  meas('B Amp EG opened at the worst case ' + box(swb) + '; covers ' + sayCover(coverOf(wB2, swb, 'Amp EG')));
+  const wA2 = buildC5(L, worstC(), { arrow: false, amp: ampMod, eg: egMod });
+  const uwa = unfoldEnv(wA2, ampMod());
+  meas('A Amp EG unfolded at the worst case ' + box(uwa) + '; covers ' + sayCover(coverOf(wA2, uwa, 'Amp EG')));
+  meas('B instead downward (4 across, the arrow\'s card): ' + (GB.cw) + ' by ' + ua.h + ' at (' + GB.cardX + ', ' + b1.pos['Amp EG'].y + '), the same cover as A\'s unfold');
+  meas('worst knobs shown: A Sources ' + kA.s + ' (' + laneSay(wA, SRC) + '), Filters ' + kA.f + ', effects ' + kA.fx + ' (very narrow ' + fxNarrow(wA) + '); B ' + kB.s + ' (' + laneSay(wB, SRC) + '), ' + kB.f + ', ' + kB.fx + ' (narrow ' + fxNarrow(wB) + '); C ' + kC.s + ' (' + laneSay(c1, SRC) + '), ' + kC.f + ' (' + laneSay(c1, FLT) + '), ' + kC.fx + ' (narrow ' + fxNarrow(c1) + ')');
+  meas('worst effects A: ' + wA.fxShown.map(c => c.id + ' ' + (c.vn ? 'vn' : c.n) + '/' + c.of).join(', '));
+  meas('worst effects C: ' + c1.fxShown.map(c => c.id + ' ' + (c.vn ? 'vn' : c.n) + '/' + c.of).join(', '));
+  meas('C Wavetable opened ' + box(so) + ' (' + so.across + ' across); covers ' + sayCover(cco));
+  meas('C LoFi opened ' + box(fo) + ' (card at ' + f1.x + ', ' + (f1.mod ? f1.mod.n : '?') + ' shown); covers ' + sayCover(cfo));
+  meas('marks: "›" ink on its tab ' + ratio(P.ink, P.btn).toFixed(2) + ':1; tab on card ' + ratio(P.btn, P.card).toFixed(2) + ':1 (' + L + ')');
+}
+startPage(render);
+</script>
+</body>
+</html>

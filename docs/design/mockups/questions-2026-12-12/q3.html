@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Question 3: two sources combined (Sync, Ring, FM, AM)</title>
+<link rel="stylesheet" href="q.css">
+<!-- One question, its options only. ?look=fresh (default) or ?look=ice. True size: 1 CSS px = 1 panel px at 100 %. -->
+</head>
+<body>
+<div id="doc">
+<h1>Question 3: two sources combined (Sync, Ring, FM, AM)</h1>
+<p class="ask">How should the panel show that a source is combined with the one before it, and where do its Combine and Amount sit?</p>
+</div>
+<div id="result"></div>
+<script src="qbase.js"></script>
+<script src="qlib.js"></script>
+<script>
+'use strict';
+// VA 2 combined with VA 1 by Sync (Amount idle: Sync takes no Amount, IdleRules "choose Ring, FM or AM"); with three
+// sources a Noise combined with VA 2 by Ring at 40 %. The sound otherwise as panel-097-combine-sync.png.
+function base() {
+  const s = typical();
+  s.name = 'Supersaw'; s.edited = true; s.room = 'Main Stage · Lead · Stack'; s.voices = '0/0 voices'; s.cpu = 'CPU 0%';
+  s.B = { src: [m('B', 'G1', 'VA', { patch: { Shape: { v: 'Sine', f: 0 } } })], flt: [], ins: [] };
+  s.master = [m('M', 'F1', 'Delay'), m('M', 'F2', 'Reverb')];
+  s.mods = ['Env 1', 'LFO 1', 'Velocity', 'Pitch bend']; s.modChosen = 'Env 1';
+  s.otherBox = 'VA → Amp'; s.chainChosen = null; s.cardChosen = null; s.touched = [];
+  s.knobs = plainKnobs();
+  return s;
+}
+const COMB = { Sync: { Combine: { v: 'Sync', f: .2 }, Amount: { v: '50 %', f: .5, idle: true } }, Ring: { Combine: { v: 'Ring', f: .4 }, Amount: { v: '40 %', f: .4 } } };
+// move Combine and Amount into the last two places the card shows (`shown` knobs)
+function surface(mod, shown) {
+  const c = mod.set.filter(k => k && (k.n === 'Combine' || k.n === 'Amount')), rest = mod.set.filter(k => !k || (k.n !== 'Combine' && k.n !== 'Amount'));
+  mod.set = rest.slice(0, shown - 2).concat(c, rest.slice(shown - 2)); return mod;
+}
+function sound(n, opt) { // n sources; opt: 'A' (chain words, knobs surfaced), 'B' (today), 'C' (chain words, Combine and Amount in blocks)
+  const s = base();
+  const src = [m('A', 'G1', 'VA', { patch: { Unison: { v: '7', f: .4 }, Detune: { v: '50 ct', f: .5 }, Level: { v: '85 %', f: .85 } } }),
+               m('A', 'G2', 'VA', { patch: Object.assign({ Level: { v: '80 %', f: .8 } }, COMB.Sync) })];
+  if (n === 3) src.push(m('A', 'G3', 'Noise', { patch: COMB.Ring }));
+  s.A = { src: nameRow(src), flt: [m('A', 'P1', 'SVF', { patch: { Cutoff: { v: '120.0 Hz', f: .2 } } }), m('A', 'P2', 'Ladder', { patch: { Cutoff: { v: '12.0 kHz', f: .85 } } })], ins: [] };
+  if (opt !== 'B') { s.joinWords = { 'A.G2': 'Sync' }; if (n === 3) s.joinWords['A.G3'] = 'Ring'; }
+  if (opt === 'A') { const shown = n === 3 ? 4 : 6; s.A.src.slice(1).forEach(c => surface(c, shown)); }
+  if (opt === 'C') s.A.src.forEach(c => { c.set = c.set.filter(k => !k || (k.n !== 'Combine' && k.n !== 'Amount')); });
+  return s;
+}
+function fullest() { // Everything On (r5's worst case): three sources, three filters, six inserts, six master effects
+  const s = worst(); s.tab = 'A'; s.mods = ['Env 1', 'LFO 1']; s.modChosen = 'Env 1'; s.joinWords = { 'A.G2': 'Sync', 'A.G3': 'Ring' }; return s;
+}
+// C: the block between two source cards, 60 wide, 114 high like a card: its power dot and the mode (a click steps
+// Off, Sync, Ring, FM, AM, Live) on the head line, the Amount knob on the cards' knob row
+const BW = 60;
+function block(par, x, y, mode, amt, ice) {
+  const g = div(par, x, y, BW, M.card.h, { background: P.card, borderRadius: '6px', boxShadow: ice ? P.shadow + ', inset 0 1px 0 #f3f7f9' : 'none' });
+  const hue = hueOf('src');
+  div(g, 7, 9, 10, 10, { borderRadius: '50%', border: `1.5px solid ${ice ? P.ink : hue}`, background: hue }, 'sign-dot');
+  const w = div(g, 22, 6, 32, 16, { background: P.well, borderRadius: '4px' });
+  txt(w, mode, 0, 0, 32, 16, '600 10px ASC', P.wellInk, 'center');
+  knob(g, BW / 2, M.card.knobY, amt, { hue: ice ? hueOnWell('src') : hue, ice });
+  knobWords(g, BW / 2, M.card.nameY, amt);
+  return g;
+}
+function srcLaneC(n) {
+  return (root, ctx, x0, cy, room) => {
+    const ice = ctx.look === 'ice', cards = ctx.s.A.src, hasPlus = cards.length < 3;
+    const blocks = cards.length - 1, taken = blocks * (BW + M.gap);
+    sizeLane(cards, room - taken - (hasPlus ? M.card.plusW + M.gap : 0), []);
+    let x = x0; const modes = [null, ['Sync', S('Amount', '50 %', .5, 0)], ['Ring', S('Amount', '40 %', .4)]];
+    modes[1][1].idle = true;
+    cards.forEach((c, i) => {
+      if (i) { block(root, x, cy, modes[i][0], modes[i][1], ice); x += BW + M.gap; }
+      ctx.pos[c.layer + '.' + c.slot] = drawCard(root, c, x, cy, ctx); x += cardW(c.n) + M.gap; });
+    if (hasPlus) plusTile(root, x, cy, M.card.plusW, M.card.h, hueOf('src'));
+    ctx.laneC = { blocks, taken, n: cards.map(c => c.n), plus: hasPlus, end: x + (hasPlus ? M.card.plusW : -M.gap) };
+  };
+}
+const chainCrop = (d, ctx) => cropOf(d, ctx, [0, 48, 844, 120]);
+const laneCrop = (d, ctx) => cropOf(d, ctx, [0, laneY(0) - 4, M.W, M.lane.h + 8]);
+function show(d, words, s, o = {}) {
+  sub(d, words);
+  const r = row(d);
+  const c1 = buildPanel(LOOK, s(), o); chainCrop(r, c1);
+  const c2 = buildPanel(LOOK, s(), o); laneCrop(d, c2);
+  return c2;
+}
+function render() {
+  // ---- A ----
+  let d = option('A', 'The chain tells it: between the two chips the "+" becomes the mode, as "Sync →"; while the mode is not Off, Combine and Amount are among the second source\'s visible knobs.', true);
+  const a2 = show(d, 'Two sources: VA 2 synced to VA 1', () => sound(2, 'A'));
+  const a3 = show(d, 'Three sources: the Noise ring-modulated by VA 2; the chain no longer fits its 568 and turns to its crowded lines, as today\'s fullest sounds do', () => sound(3, 'A'));
+  sub(d, 'The fullest chain (three sources, three filters, six effects a layer, six master effects), crowded');
+  const af = buildPanel(LOOK, fullest(), {}); chainCrop(d, af);
+  const s2 = sound(2, 'A'), s3 = sound(3, 'A'), s2b = sound(2, 'B'), s3b = sound(3, 'B');
+  [s2, s3, s2b, s3b].forEach(s => buildPanel('fresh', s, {}));
+  const sf = fullest(); buildPanel('fresh', sf, {}); const sfb = worst(); sfb.tab = 'A'; sfb.mods = ['Env 1']; sfb.modChosen = 'Env 1'; buildPanel('fresh', sfb, {});
+  meas('A join "Sync" ' + joinWidth('Sync', false) + ' wide (the "+" 14), "Ring" ' + joinWidth('Ring', false) + '; crowded "Sync" ' + joinWidth('Sync', true) + ', "Ring" ' + joinWidth('Ring', true) + ' (the "+" 10); words 600 11 ASC at full size, 600 10 crowded, ink');
+  meas('chain right end, the room ends at 612: two sources A ' + s2._chainRight + ' (B ' + s2b._chainRight + '); three sources A ' + s3._chainRight + ' crowded ' + s3._chainCrowded + ' (B ' + s3b._chainRight + ' crowded ' + s3b._chainCrowded + ')');
+  meas('three sources A crowded line A ends ' + JSON.stringify(s3._crowdLines.A) + '; fullest A line ' + JSON.stringify(sf._crowdLines.A) + ', B ' + JSON.stringify(sf._crowdLines.B) + '; fullest today line A ' + JSON.stringify(sfb._crowdLines.A));
+  meas('A two sources: cards ' + a2.pos['A.G1'].w + ' and ' + a2.pos['A.G2'].w + ' (' + (a2.pos['A.G2'].knobs.length) + ' knobs each); three: ' + a3.pos['A.G1'].w + ' (' + a3.pos['A.G1'].knobs.length + ' knobs)');
+
+  // ---- B ----
+  d = option('B', 'As today: the chain reads "VA + VA" whatever the mode; Combine and Amount wait under "N more" on the second and third source\'s cards.', false);
+  show(d, 'Two sources', () => sound(2, 'B'));
+  show(d, 'Three sources', () => sound(3, 'B'));
+
+  // ---- C ----
+  const c2 = buildPanel('fresh', sound(2, 'C'), { srcLane: srcLaneC(2) }), c3 = buildPanel('fresh', sound(3, 'C'), { srcLane: srcLaneC(3) });
+  d = option('C', 'A block between the two source cards holds the mode (a click steps through it), the Amount knob and an on/off dot; the chain as in A. With two sources the block takes '
+    + c2.laneC.taken + ' px of the lane and each card shows ' + c2.laneC.n[0] + ' knobs (6 today), ' + (932 - c2.laneC.end) + ' px of the lane left empty; with three the two blocks take ' + c3.laneC.taken + ' px and each card shows ' + c3.laneC.n[0] + ' (4 today), ' + (932 - c3.laneC.end) + ' px left empty.', false);
+  show(d, 'Two sources', () => sound(2, 'C'), { srcLane: srcLaneC(2) });
+  show(d, 'Three sources', () => sound(3, 'C'), { srcLane: srcLaneC(3) });
+  meas('C two: blocks ' + c2.laneC.taken + ' px, cards ' + c2.laneC.n.join(', ') + ' knobs, lane end ' + c2.laneC.end + ' (room ends 932); three: ' + c3.laneC.taken + ' px, cards ' + c3.laneC.n.join(', ') + ', end ' + c3.laneC.end);
+  meas('C block: top and foot on the cards\' (114 high, same y), Amount\'s centre y 58 = the cards\' knob row (offset 0), its words at 80/92 = the cards\' (offset 0); the mode well 16 high at y 6, the card names\' line 7 to 21 (middle 14 = the well\'s 14)');
+}
+start(render);
+</script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Question 6: the rest of the envelope</title>
+<link rel="stylesheet" href="q.css">
+<!-- One question, its options only. ?look=fresh (default) or ?look=ice. True size: 1 CSS px = 1 panel px at 100 %. -->
+</head>
+<body>
+<div id="doc">
+<h1>Question 6: the rest of the envelope</h1>
+<p class="ask">The Amp EG and EG cards show Attack, Decay, Sustain and Release. Env 1 and Env 2 also have Times, Delay, Hold, Atk Curve, Dec Curve, Rel Curve, Velocity, Key Time, Loop and One Shot. Where do those live, and do Env 1 and Env 2 keep their chips in the Modulation lane?</p>
+</div>
+<div id="result"></div>
+<script src="qbase.js"></script>
+<script src="qlib.js"></script>
+<script src="q5lib.js"></script>
+<script>
+'use strict';
+/* Env 1's and Env 2's settings as built (Sources.cpp 1694-1700: Attack, Decay, Sustain, Release, Times, then Delay, Hold,
+   Atk Curve, Dec Curve, Rel Curve, Velocity, Key Time, Loop, One Shot; the same list for both). The Amp card's Velocity is
+   Env 1's (MainKnobs.cpp 215), so it shows once. The side arrow opens the card's own extras first, as q4 C has them. */
+const AMP_ALL = () => ADSR1().concat(AMP4(), ENV_REST().filter(k => k.n !== 'Velocity')); // 17
+const EG_ALL = () => ADSR2().concat([S('Amount', '-25 %', .375, 1)], ENV_REST());      // 15
+const ACROSS = 9; // two rows for both cards; 9 is the most that keeps row 2 no longer than row 1 for 17
+const VEL1 = { Velocity: { v: '100 %', f: 1 } }; // Env 1's Velocity in its Modulation panel, as the card has it
+// the sound with the chips as today, or without Env 1 and Env 2 (the chosen one then the first left: LFO 1)
+function sound(noEnvChips) {
+  const s = soundC();
+  if (noEnvChips) { s.mods = s.mods.filter(n => !/^Env [12]$/.test(n)); s.modChosen = s.mods[0]; }
+  return s;
+}
+const box = b => b.x + ',' + b.y + ' ' + b.w + 'x' + b.h;
+// what an opened card covers in the Modulation lane: its chips and its panel's knobs
+function overMod(ctx, b) {
+  const hit = [];
+  Object.keys(ctx.modChips || {}).forEach(k => { const c = ctx.modChips[k]; if (c.x < b.x + b.w && c.x + c.w > b.x && c.y < b.y + b.h && c.y + c.h > b.y) hit.push('chip ' + k); });
+  (ctx.modKnobs || []).forEach(k => { if (k.cx + 22 > b.x && k.cx - 22 < b.x + b.w && k.cy + 22 > b.y && k.cy - 22 < b.y + b.h) hit.push('Modulation ' + k.k.n); });
+  return hit;
+}
+function chipsRow(ctx) {
+  const names = Object.keys(ctx.modChips), last = ctx.modChips[names[names.length - 1]];
+  const x0 = ctx.modChips[names[0]].x, end = last.x + last.w + M.mod.chipGap + M.mod.addW;
+  return names.length + ' chips (' + names.join(', ') + ') + "+ Add modulator": ' + x0 + ' to ' + end + ', ' + (end - x0) + ' wide';
+}
+function sideMeas(tag, ctx, id) {
+  const sd = ctx.side, src = ctx.pos['A.G1'].knobs[0].cy;
+  const r1 = sd.knobs[0].cy, r2 = sd.knobs[sd.across] ? sd.knobs[sd.across].cy : null;
+  meas(tag + ': ' + id + ' opened ' + box(sd) + ' (card ' + (sd.w - C5.arrowW) + ' + arrow ' + C5.arrowW + '), ' + sd.across + ' across, ' + sd.rows + ' rows, ' + sd.knobs.length + ' settings; right edge gap ' + sd.edgeGap
+    + '; knob row 1 y ' + r1 + ' (VA ' + src + ', offset ' + (r1 - src) + ')' + (r2 ? ', row 2 y ' + r2 + ' (+' + (r2 - r1) + ')' : '')
+    + '; covers cards: ' + (sd.covers.join(', ') || 'none') + '; covers knobs: ' + sd.coveredKnobs.length + ' (' + sd.coveredKnobs.join(', ') + ')'
+    + '; in Modulation: ' + (overMod(ctx, sd).join(', ') || 'nothing'));
+}
+
+function render() {
+  const L = LOOK;
+  // ---- A: everything on the card; Env 1 and Env 2 leave the Modulation lane ----
+  const a = buildC5(L, sound(true), { openSide: 'Amp EG', hint: 'Amp EG' + D + 'the whole of Env 1: the arrow closes it' });
+  const d = option('A', 'Everything on the card: Amp EG and EG show Attack, Decay, Sustain and Release, and the arrow opens the rest of the envelope. Env 1 and Env 2 leave the Modulation lane; you pick them as a source with "Modulate with ›".', true);
+  sideOpen(a, 'Amp EG', { set: AMP_ALL(), across: ACROSS, growLeft: true });
+  sub(d, 'The Amp EG card opened: Env 1\'s 16 settings and the Amp\'s Level, Pan and Pitch in two rows of nine. The Modulation lane keeps LFO 1, Velocity and Pitch bend; LFO 1 is chosen.');
+  frame(d, a);
+  sideMeas('A', a, 'Amp EG');
+  meas('A: Modulation lane without Env 1 and Env 2: ' + chipsRow(a) + '; chosen ' + a.s.modChosen);
+  const a2 = buildC5(L, sound(true), { openSide: 'EG' });
+  sideOpen(a2, 'EG', { set: EG_ALL(), across: ACROSS, growLeft: true });
+  sub(d, 'The EG card opened: Env 2\'s 15 settings with Amount; its foot reaches 2 px over the top of LFO 1\'s knobs.');
+  const top = OPEN_Y - 6;
+  cropOf(d, a2, [0, top, M.W, a2.rows.mod + M.mod.h + 6 - top]);
+  sideMeas('A', a2, 'EG');
+  // the knob menu on the SVF's Cutoff (PanelEditor.cpp 750-799): Modulate with › lists every source the knob can take,
+  // in four groups with a rule between, the macros by their names; Env 1 and Env 2 stay in it
+  const a3 = buildC5(L, sound(true), {});
+  const k = a3.pos['A.P1'].knobs[0];
+  const rows = [R('Reset', { key: 'Double-click' }), R('Enter value…', { key: 'Ctrl-click' }), R('Modulate with', { sub: true, hot: true }), R('Pin to knob', { sub: true }), RULE,
+    R('MIDI learn'), R('Remove MIDI mapping', { dim: true }), R('MIDI controller setup…'), RULE, R('Lock through sound changes'), R('Host', { sub: true })];
+  const mm = menu2(a3, k.cx + 30, k.cy - 16, 'A' + D + 'SVF' + D + 'Cutoff', rows);
+  const srcRows = ['Env 1', 'Env 2', 'Env 3', 'Global Env', '|', 'LFO 1', 'LFO 2', 'Global LFO 1', 'Global LFO 2', 'Step Seq', 'Chaos', 'Drift', '|',
+    'Velocity', 'Rel Velocity', 'Key', 'Random', 'Aftertouch', 'Mod Wheel', 'Pitch Bend', 'Expression', '|', 'Warmth', 'Thickness', 'Macro 3', 'Macro 4', 'Macro 5', 'Macro 6', 'Macro 7', 'Macro 8']
+    .map(t => t === '|' ? RULE : R(t, { hot: t === 'Env 1' }));
+  const sm = menu2(a3, mm.x + mm.w + 2, mm.at['Modulate with'].y - 6, null, srcRows);
+  pointer(a3.root, sm.x + 70, sm.at['Env 1'].y + 9, 'arrow');
+  sub(d, 'Env 1 as a source for another setting: the knob\'s menu, "Modulate with ›", lists Env 1 and Env 2 first, as it does today.');
+  frame(d, a3);
+  meas('A: knob menu ' + box(mm) + ', Modulate with › ' + box(sm) + ' (' + srcRows.filter(r => !r.rule).length + ' rows, 3 rules), Env 1 row at y ' + sm.at['Env 1'].y);
+
+  // ---- B: the four on the card; the chips and panels stay in Modulation ----
+  const b = buildC5(L, sound(false), { hint: 'Amp EG' + D + 'click the picture: show Env 1 in Modulation', hintStrong: true, modKnobState: VEL1 });
+  const scr = b.pos['Amp EG'];
+  pointer(b.root, scr.x + M.card.screenX + 34, scr.y + M.card.screenY + 34, 'hand');
+  const d2 = option('B', 'The cards show Attack, Decay, Sustain and Release; Env 1 and Env 2 keep their chips and whole panels in Modulation. Card and panel move together, and a click on the card\'s picture chooses its chip.', false);
+  sub(d2, 'At rest, the pointer on the Amp EG card\'s picture; Env 1 chosen in Modulation.');
+  frame(d2, b);
+  const b2 = buildC5(L, sound(false), { openSide: 'Amp EG', modKnobState: VEL1 });
+  sideOpen(b2, 'Amp EG', { set: ADSR1().concat(AMP4()), growLeft: true });
+  sub(d2, 'The arrow opened, as question 4\'s pick has it: Level, Pan, Pitch and Velocity.');
+  const sb = b2.side;
+  cropOf(d2, b2, [0, top, M.W, sb.y + sb.h + 12 - top]);
+  sideMeas('B', b2, 'Amp EG');
+  meas('B: Modulation lane as today: ' + chipsRow(b) + '; Amp EG picture ' + (scr.x + M.card.screenX) + ',' + (scr.y + M.card.screenY) + ' 68x70');
+
+  // ---- C: the whole envelope on the card AND the chips and panels stay ----
+  const c = buildC5(L, sound(false), { openSide: 'Amp EG', modKnobState: VEL1 });
+  const d3 = option('C', 'Both: the arrow opens the whole envelope on the card, and Env 1 and Env 2 keep their chips and panels in Modulation, so each setting shows in two places.', false);
+  sideOpen(c, 'Amp EG', { set: AMP_ALL(), across: ACROSS, growLeft: true });
+  sub(d3, 'The Amp EG card opened over the same panel as B: Env 1\'s settings on the card and in the Modulation lane at once.');
+  frame(d3, c);
+  sideMeas('C', c, 'Amp EG');
+  meas('C: Modulation lane as today: ' + chipsRow(c) + '; panel height ' + c.H);
+}
+startPage(render);
+</script>
+</body>
+</html>

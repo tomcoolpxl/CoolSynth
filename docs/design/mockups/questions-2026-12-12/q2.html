@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Question 2: from a pinned knob to its setting</title>
+<link rel="stylesheet" href="q.css">
+<!-- One question, its options only. ?look=fresh (default) or ?look=ice. True size: 1 CSS px = 1 panel px at 100 %. -->
+</head>
+<body>
+<div id="doc">
+<h1>Question 2: from a pinned knob to its setting</h1>
+<p class="ask">How do you get from a pinned knob to the setting it moves, when that setting is not on screen?</p>
+</div>
+<div id="result"></div>
+<script src="qbase.js"></script>
+<script src="qlib.js"></script>
+<script>
+'use strict';
+// The hardest case: the lid closed, Layer A in view, knob 3 pinned to Layer B's VA 2 Semitone, which sits under "10 more"
+function sound() {
+  const s = typical();
+  s.name = 'Supersaw'; s.edited = true; s.room = 'Main Stage · Lead · Stack'; s.voices = '0/0 voices'; s.cpu = 'CPU 0%';
+  s.A = { src: [m('A', 'G1', 'VA', { patch: { Unison: { v: '7', f: .4 }, Detune: { v: '50 ct', f: .5 }, Level: { v: '85 %', f: .85 }, Spread: { v: '100 %', f: 1 } } })],
+          flt: [m('A', 'P1', 'SVF', { patch: { Cutoff: { v: '120.0 Hz', f: .2 } } }), m('A', 'P2', 'Ladder', { patch: { Cutoff: { v: '12.0 kHz', f: .85 } } })], ins: [] };
+  s.B = { src: nameRow([m('B', 'G1', 'VA', { patch: { Shape: { v: 'Sine', f: 0 } } }), m('B', 'G2', 'VA', { patch: { Semitone: { v: '+7', f: .79 }, Level: { v: '60 %', f: .6 } } })]), flt: [], ins: [] };
+  s.master = [m('M', 'F1', 'Delay'), m('M', 'F2', 'Reverb', { patch: { Modulation: { v: '50 %', f: .5 } } })];
+  s.mods = ['Env 1', 'LFO 1', 'Velocity', 'Pitch bend']; s.modChosen = 'Env 1';
+  s.otherBox = 'VA + VA → Amp'; s.chainChosen = null; s.cardChosen = null; s.touched = [];
+  s.knobs = [PIN('Cutoff', '120.0 Hz', .2, 'flt', 'A · SVF', { id: 'A.P1.0' }), MAC('Thickness', '20 %', .2, 2),
+    PIN('Semitone', '+7', .79, 'src', 'B · VA 2', { id: 'B.G2.11', bip: true }), MAC('Vibrato', '30 %', .3, 1), DFT(4), DFT(5), DFT(6), DFT(7)];
+  return s;
+}
+const HOVER = 'Knob 3' + D + 'B' + D + 'G2 VA 2' + D + 'Semitone: +7' + D + 'drag' + D + 'Shift: fine' + D + 'double-click: reset' + D + 'right-click: menu';
+
+function render() {
+  const L = LOOK;
+  // ---- A ----
+  let d = option('A', 'The ring on both knobs, plus "Show setting" in the pinned knob\'s right-click menu: it opens the lid, switches to the setting\'s layer, unfolds its card and rings the knob for a moment.', true);
+  sub(d, '1. The lid closed, Layer A in view: you right-click knob 3 (Layer B\'s Semitone, under "10 more")');
+  let c1 = buildClosed(L, sound(), { hot: 3, hint: HOVER, hintStrong: true });
+  const p3 = c1.strip[2];
+  const rows = [R('Reset', { key: 'Double-click' }), R('Enter value…', { key: 'Ctrl-click' }), R('Rename…'), RULE, R('Unpin Semitone'), R('Show setting', { hot: true }), RULE,
+    R('MIDI learn'), R('Remove MIDI mapping', { dim: true }), R('MIDI controller setup…'), RULE, R('Lock through sound changes')];
+  const hM = 26 + rows.reduce((a, r) => a + (r.rule ? 9 : 22), 0) + 6;
+  const mb = menu2(c1, p3.x, p3.y - hM - 4, 'Macro 3' + D + 'Semitone', rows);
+  pointer(c1.root, mb.x + 70, mb.at['Show setting'].y + 12, 'arrow');
+  frame(d, c1);
+  meas('A menu ' + mb.w + ' x ' + mb.h + ' at ' + mb.x + ',' + mb.y + '; its foot ' + (mb.y + mb.h) + ' over the strip (top ' + c1.stripY + ')');
+  sub(d, '2. After "Show setting": the lid open, Layer B in view, VA 2 unfolded, Semitone ringed for a moment');
+  const s2 = sound(); s2.tab = 'B'; s2.otherBox = 'VA → SVF → Ladder → Amp';
+  let c2 = buildPanel(L, s2, { pinnedOpen: true, hot: 3, hint: 'B' + D + 'G2 VA 2' + D + 'Semitone: +7' + D + 'pinned to knob 3', hintStrong: true });
+  drawUnfold(c2, 'B.G2', { ring: 11 });
+  const sk = c2.unfolded.knobs.find(k => k.i === 11);
+  frame(d, c2);
+  meas('A unfolded VA 2: ' + c2.unfolded.w + ' x ' + c2.unfolded.h + ' at ' + c2.unfolded.x + ',' + c2.unfolded.y + ', ' + c2.unfolded.across + ' across, ' + c2.unfolded.rows + ' rows; ends ' + (c2.unfolded.y + c2.unfolded.h) + ', the hint line at ' + c2.hintY + '; Semitone at ' + sk.cx + ',' + sk.cy + ' (row 1, column 6); its row\'s centres ' + (sk.cy - c2.unfolded.y) + ' below the card top, the card row\'s at ' + M.card.knobY + ' (76 apart: ' + (sk.cy - c2.unfolded.y - M.card.knobY) + ')');
+
+  // ---- B ----
+  d = option('B', 'The ring on both knobs only, as being built: pointing at knob 3 rings it and the setting\'s own knob, but only while that knob is on screen; here it is not, so nothing else shows.', false);
+  sub(d, 'The same case: you point at knob 3 with the lid closed');
+  let cb = buildClosed(L, sound(), { hot: 3, hint: HOVER, hintStrong: true });
+  pointer(cb.root, cb.strip[2].cx + 4, cb.strip[2].cy + 3, 'hand');
+  frame(d, cb);
+
+  // ---- C ----
+  d = option('C', 'A click on the pinned knob\'s tag ("B · VA 2") does what A\'s menu row does; the tag lies inside the knob\'s hit area, where a drag turns the knob.', false);
+  sub(d, 'You point at the tag: it lights and underlines, the hand pointer shows (dashed: the knob\'s hit area, 112 by 60, where a press and drag turns it)');
+  let cc = buildClosed(L, sound(), { tagHover: 3, hint: 'Knob 3' + D + 'Semitone: +7' + D + 'click the tag: show the setting' + D + 'drag: turn', hintStrong: true });
+  const q = cc.strip[2];
+  div(cc.root, q.x, q.y + 4, 112, 60, { border: `1.5px dashed ${P.ink}`, borderRadius: '3px', zIndex: 7 }, 'sign-hit');
+  pointer(cc.root, q.tag.x + 22, q.tag.y + 8, 'hand');
+  cropOf(d, cc, [0, 364, 640, cc.hintY + M.hint.h - 364]);
+  meas('C tag ' + q.tag.w + ' x 15 at x ' + (q.tag.x - q.x) + ' to ' + (q.tag.x - q.x + q.tag.w) + ' in its place (hit area 0 to 112); tag y ' + (q.tag.y - q.y) + ' to ' + (q.tag.y - q.y + 15) + ' (hit 4 to 64); the longest tag "Master · Reverb" ' + Math.min(94, Math.ceil(tw('Master · Reverb', F.tag)) + 12) + ' wide ends at ' + (52 + Math.min(94, Math.ceil(tw('Master · Reverb', F.tag)) + 12)) + ', the widest (94) at 146');
+}
+start(render);
+</script>
+</body>
+</html>

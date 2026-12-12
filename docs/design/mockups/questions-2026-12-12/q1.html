@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Question 1: pinning from the Pinned strip</title>
+<link rel="stylesheet" href="q.css">
+<!-- One question, its options only. ?look=fresh (default) or ?look=ice. True size: 1 CSS px = 1 panel px at 100 %. -->
+</head>
+<body>
+<div id="doc">
+<h1>Question 1: pinning from the Pinned strip</h1>
+<p class="ask">What should a click on a free "+" on the Pinned strip do?</p>
+</div>
+<div id="result"></div>
+<script src="qbase.js"></script>
+<script src="qlib.js"></script>
+<script>
+'use strict';
+// Supersaw as 0.10.3's pictures have it (panel-pins-strip.png), knobs 3 and 4 free
+function sound() {
+  const s = typical();
+  s.name = 'Supersaw'; s.edited = true; s.room = 'Main Stage · Lead · Stack'; s.voices = '0/0 voices'; s.cpu = 'CPU 0%';
+  s.A = { src: [m('A', 'G1', 'VA', { patch: { Unison: { v: '7', f: .4 }, Detune: { v: '50 ct', f: .5 }, Level: { v: '85 %', f: .85 }, 'Pulse Width': { idle: true }, Spread: { v: '100 %', f: 1 }, Mix: { v: '75 %', f: .75 }, 'Key Track': { v: 'On', f: 1 } } })],
+          flt: [m('A', 'P1', 'SVF', { patch: { Cutoff: { v: '120.0 Hz', f: .2 } } }), m('A', 'P2', 'Ladder', { patch: { Cutoff: { v: '12.0 kHz', f: .85 } } })], ins: [] };
+  s.B = { src: [m('B', 'G1', 'VA', { patch: { Shape: { v: 'Sine', f: 0 } } })], flt: [], ins: [] };
+  s.master = [m('M', 'F1', 'Delay'), m('M', 'F2', 'Reverb', { patch: { Modulation: { v: '50 %', f: .5 } } })];
+  s.mods = ['Env 1', 'LFO 1', 'Velocity', 'Pitch bend']; s.modChosen = 'Env 1';
+  s.otherBox = 'VA → Amp'; s.chainChosen = null; s.cardChosen = null; s.touched = [];
+  s.knobs = [PIN('Cutoff', '120.0 Hz', .2, 'flt', 'A · SVF', { id: 'A.P1.0' }), MAC('Thickness', '20 %', .2, 2), FREE(), FREE(), DFT(4), DFT(5), DFT(6), DFT(7)];
+  return s;
+}
+function picked() { // the result: Reverb's Modulation on knob 3 (the longest tag, "Master · Reverb")
+  const s = sound();
+  s.knobs[2] = PIN('Modulation', '50 %', .5, 'fx', 'Master · Reverb', { id: 'M.F2.6' });
+  return s;
+}
+const PICK_HINT = 'Click a setting to pin it to knob 3' + D + 'Esc cancels';
+// the knob under the pointer: Reverb's Modulation
+const target = ctx => ctx.pos['M.F2'].knobs[6];
+function ringPickable(ctx, pointed) {
+  allKnobs(ctx).forEach(k => { if (!pinnable(k.k)) return;
+    const on = pointed && Math.abs(k.cx - pointed.cx) < 1 && Math.abs(k.cy - pointed.cy) < 1;
+    ringAt(ctx.root, k.cx, k.cy, k.rings, on ? 'bold' : 'dashed'); });
+  (ctx.s._faders || []).forEach(f => div(ctx.root, f.cx - 14, M.strip.y + 4, 30, 70, { border: `2px dashed ${P.ink}`, borderRadius: '6px', zIndex: 6 }));
+}
+
+function render() {
+  const L = LOOK;
+  // ---- A: pick mode ----
+  let d = option('A', 'Pick mode: a click on a free "+" lights its place, opens the lid if it is closed and rings every setting you can pin; your next click on a setting pins it there; a click anywhere else or Escape cancels. The right-click menu stays.', true);
+  sub(d, '1. The lid closed: you point at knob 3\'s "+" and click');
+  let c1 = buildClosed(L, sound(), { litPlace: 3, hint: 'Knob 3' + D + 'Free' + D + 'click: pick a setting to pin to it', hintStrong: true });
+  pointer(c1.root, c1.strip[2].cx + 4, c1.strip[2].cy + 3, 'hand');
+  frame(d, c1);
+  meas('A1 closed panel height ' + c1.H + '; strip y ' + c1.stripY + ', hint y ' + c1.hintY);
+  sub(d, '2. Pick mode: the lid opened, place 3 lit, every setting you can pin ringed; you point at Reverb\'s Modulation');
+  let c2 = buildPanel(L, sound(), { pinnedOpen: true, litPlace: 3, hint: PICK_HINT, hintStrong: true });
+  ringPickable(c2, target(c2));
+  const t2 = target(c2); pointer(c2.root, t2.cx + 3, t2.cy + 2, 'hand');
+  frame(d, c2);
+  const rings = allKnobs(c2).filter(k => pinnable(k.k)).length;
+  meas('A2 open panel height ' + c2.H + '; rings drawn ' + rings + ' knobs + 4 faders; pointed ring r ' + (18.5 + 1) + ' bold 3; dashed r 19.5 (2 wide), the strip plate edge to the first lane: ' + (laneY(0, true) - (OPEN_Y + M.pinned.h)) + ' px');
+  sub(d, '3. The result: Modulation on knob 3, its pin badge on Reverb\'s knob');
+  let c3 = buildPanel(L, picked(), { pinnedOpen: true, notice: true, hint: 'Modulation pinned to knob 3' });
+  frame(d, c3);
+
+  // ---- B: as today ----
+  d = option('B', 'As today: the click only puts how to pin on the hint line; you pin with a right-click on a setting, "Pin to knob ›", then a row.', false);
+  sub(d, 'After the click on knob 3\'s "+" (the lid closed: the strip sits over the hint line)');
+  let cb = buildClosed(L, sound(), { hint: 'Knob 3 is free: right-click any setting, Pin to knob › 3', notice: true });
+  pointer(cb.root, cb.strip[2].cx + 4, cb.strip[2].cy + 3, 'hand');
+  cropOf(d, cb, [0, 364, M.W, cb.hintY + M.hint.h - 364]);
+
+  // ---- C: drag ----
+  d = option('C', 'Drag: you drag the free place onto a setting; the setting under the pointer is ringed and takes the pin when you let go.', false);
+  sub(d, '1. The drag in flight from place 3 onto Reverb\'s Modulation');
+  let cc = buildPanel(L, sound(), { pinnedOpen: true, litPlace: 3, hint: 'Knob 3' + D + 'drop onto a setting: pin it', hintStrong: true });
+  const tc = target(cc), p3 = cc.strip[2];
+  ringAt(cc.root, tc.cx, tc.cy, 0, 'bold');
+  dotted(cc.root, p3.cx, p3.cy, tc.cx - 4, tc.cy - 40, P.ink);
+  const g = ghost(cc.root, tc.cx - 4, tc.cy - 40, 'Knob 3', P.ink);
+  pointer(cc.root, tc.cx + 2, tc.cy - 36, 'arrow');
+  frame(d, cc);
+  meas('C ghost ' + Math.round(g.w) + ' x ' + g.h + ' at ' + Math.round(g.x) + ',' + Math.round(g.y) + '; its foot ' + Math.round(g.y + g.h) + ' to the Reverb card\'s top ' + cc.pos['M.F2'].y + ': ' + Math.round(cc.pos['M.F2'].y - g.y - g.h));
+  sub(d, '2. The result, as in A');
+  let cr = buildPanel(L, picked(), { pinnedOpen: true, notice: true, hint: 'Modulation pinned to knob 3' });
+  cropOf(d, cr, [0, 196, M.W, 82]);
+  cropOf(d, buildPanel(L, picked(), { pinnedOpen: true, notice: true, hint: 'Modulation pinned to knob 3' }), [0, 538, M.W, 128]);
+  sub(d, 'Beside it, as today: a macro\'s grip (Thickness, knob 2) dragged onto a knob modulates it, so two drags from the strip would mean two things');
+  const s2 = sound();
+  let cm = buildPanel(L, s2, { pinnedOpen: true, hint: 'Thickness' + D + 'drop onto a highlighted knob: modulate', hintStrong: true });
+  const col = P.macro[1];
+  const noMod = ['Unison', 'Octave', 'Fine', 'Semitone', 'Key Track', 'Mode', 'Sync', 'Division', 'Phase Rand', 'Pitch', 'Velocity', 'Pulse Width'];
+  Object.keys(cm.pos).forEach(id => { if (/NOTES/.test(id)) return; const p = cm.pos[id]; (p.knobs || []).forEach(k => { if (k.k && !noMod.includes(k.k.n)) dragArc(cm.root, k.cx, k.cy, col); }); });
+  const grip = cm.strip[1], dest = cm.pos['A.G1'].knobs[6];
+  dotted(cm.root, grip.wx + 3, grip.y + 17, dest.cx, dest.cy - 42, col);
+  ghost(cm.root, dest.cx, dest.cy - 42, 'Thickness', col);
+  pointer(cm.root, dest.cx + 6, dest.cy - 38, 'arrow');
+  cropOf(d, cm, [0, 196, M.W, 540 - 196]);
+  cropOf(d, buildPanel(L, sound(), { pinnedOpen: true, hint: 'Thickness' + D + 'drop onto a highlighted knob: modulate', hintStrong: true }), [0, 838, M.W, 34]);
+}
+start(render);
+</script>
+</body>
+</html>
