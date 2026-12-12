@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "ModRoutings.h"
 #include "SlotClipboard.h"
 #include "midi/ControllerSetup.h"
 #include "midi/MiniLab3Protocol.h"
@@ -21,6 +22,7 @@
 namespace coolsynth::ui
 {
     namespace pv = coolsynth::parameters::v3;
+    namespace sv = coolsynth::synth::v3;
 
     namespace
     {
@@ -1675,6 +1677,10 @@ namespace coolsynth::ui
                               && ! (playsFiles(type->getCurrentChoiceName()) && playsFiles(type->choices[typeIndex]));
         typeChangeSaid.clear();
         const auto spot = clip::Spot::ofPrefix(prefix);
+        std::vector<int> pinnedHere; // the knobs pinned to the slot's own settings: they go with the old type (WP31)
+        for (int k = 0; k < sv::macroCount; ++k)
+            if (synth.pinOf(k).parameterId.startsWith(prefix + ".") && synth.pinOf(k).slotType.isNotEmpty())
+                pinnedHere.push_back(k);
         int removed = 0;
         juce::String fixed;
         synth.performUndoableEdit(stepName, [&]
@@ -1700,6 +1706,9 @@ namespace coolsynth::ui
             said.add("your file let go");
         said.add(clip::removedWords(removed));
         said.add(fixed);
+        for (const int k : pinnedHere)
+            if (synth.pinOf(k).empty())
+                said.add("knob " + juce::String(k + 1) + "'s pin went with it");
         said.removeEmptyStrings();
         typeChangeSaid = said.joinIntoString("; ");
         return true;
@@ -1735,7 +1744,8 @@ namespace coolsynth::ui
     void InterfaceModel::resetToDefault(juce::RangedAudioParameter& p)
     {
         // a slot's setting answers its type's start (GenericSlotParameter::getDefaultValue, WP15 E1)
-        setNormalised(p, p.getDefaultValue());
+        // a pinned knob or a default (WP31): its setting's start, written to the knob so its lane records it
+        setNormalised(p, stepRuleOf(p).getDefaultValue());
     }
 
     void InterfaceModel::refuse(const juce::String& words)
@@ -1743,6 +1753,14 @@ namespace coolsynth::ui
         notice = words;
         importantNotice = true;
         noticeFor = 6000;
+        ++notices;
+    }
+
+    void InterfaceModel::say(const juce::String& words)
+    {
+        notice = words;
+        importantNotice = false;
+        noticeFor = 4000;
         ++notices;
     }
 
@@ -2134,6 +2152,124 @@ namespace coolsynth::ui
             if (auto* target = knob->target())
                 return *target;
         return p;
+    }
+
+    InterfaceModel::PinTag InterfaceModel::pinTagOf(const juce::String& id) const
+    {
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        namespace pids = coolsynth::parameters::ids;
+        if (id == pids::brightness || id == pids::space)
+            return { "Always", Section::amp };
+        if (id.startsWith("volume") || id == pids::masterBoost)
+            return { "Faders", Section::amp };
+        if (id.startsWith("part."))
+            return { "Layers", Section::amp };
+        const bool layered = id.startsWith("pA.") || id.startsWith("pB.");
+        const juce::String layer = layered ? juce::String(id.startsWith("pB.") ? "B" : "A") : juce::String("Master");
+        const auto rest = layered ? id.substring(3) : id;
+        const auto slot = rest.upToFirstOccurrenceOf(".", false, false);
+        const bool numbered = slot.length() >= 2 && slot.substring(1).containsOnly("0123456789");
+        if (numbered && juce::String("gpif").containsChar(slot[0]))
+        {
+            const auto section = slot[0] == 'g' ? Section::sources : slot[0] == 'p' ? Section::filters : Section::effects;
+            auto* type = dynamic_cast<juce::AudioParameterChoice*>(parameter((layered ? id.substring(0, 3) : juce::String()) + slot + ".type"));
+            return { layer + dot + (type != nullptr ? type->getCurrentChoiceName() : slot.toUpperCase()), section };
+        }
+        const auto number = slot.retainCharacters("0123456789");
+        if (slot.startsWith("genv"))
+            return { layer + dot + "Global Env", Section::modulation };
+        if (slot.startsWith("glfo"))
+            return { layer + dot + "Global LFO " + number, Section::modulation };
+        if (slot.startsWith("env"))
+            return { layer + dot + "Env " + number, Section::modulation };
+        if (slot.startsWith("lfo"))
+            return { layer + dot + "LFO " + number, Section::modulation };
+        if (! layered)
+            return { "Always", Section::amp };
+        if (slot.startsWith("voice") || slot.startsWith("play"))
+            return { layer + dot + "Voices", Section::amp };
+        if (rest.startsWith("arp") || rest.startsWith("ownArp") || slot.startsWith("step"))
+            return { layer + dot + "Arp", Section::amp };
+        if (slot.startsWith("chord"))
+            return { layer + dot + "Chord", Section::amp };
+        return { layer + dot + "Amp", Section::amp };
+    }
+
+    int InterfaceModel::macroSettingCount(int knobNumber) const
+    {
+        juce::StringArray targets;
+        for (const auto& row : synth.getModRoutings().rows())
+            if (row.source == static_cast<int>(sv::macroSource(knobNumber - 1)) && ! row.stale && ! row.bypassed
+                && std::abs(row.amount) > 1.0e-6f && row.targetName.isNotEmpty())
+                targets.addIfNotAlreadyThere(row.targetName);
+        return targets.size();
+    }
+
+    juce::String InterfaceModel::knobTag(int knobNumber) const
+    {
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        switch (knobKind(knobNumber))
+        {
+            case KnobKind::pin:
+                return pinTagOf(synth.pinOf(knobNumber - 1).parameterId).words;
+            case KnobKind::defaultPin:
+                return "Default";
+            case KnobKind::macro:
+            {
+                const int n = macroSettingCount(knobNumber);
+                return "Macro" + dot + juce::String(n) + (n == 1 ? " setting" : " settings");
+            }
+            case KnobKind::free:
+                break;
+        }
+        return {};
+    }
+
+    juce::String InterfaceModel::pinRowWords(int knobNumber, const juce::String& parameterId) const
+    {
+        const auto n = juce::String(knobNumber) + "  ";
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        switch (knobKind(knobNumber))
+        {
+            case KnobKind::free:
+                return n + "Free";
+            case KnobKind::defaultPin:
+                return n + knobName(knobNumber) + dot + "default";
+            case KnobKind::macro:
+            {
+                const int count = macroSettingCount(knobNumber);
+                return n + "Replace " + knobName(knobNumber) + dot + "macro, " + juce::String(count) + (count == 1 ? " setting" : " settings");
+            }
+            case KnobKind::pin:
+                break;
+        }
+        if (synth.pinOf(knobNumber - 1).parameterId == parameterId)
+            return n + knobName(knobNumber) + dot + "pinned here " + juce::String(juce::CharPointer_UTF8("\xe2\x9c\x93"));
+        return n + "Replace " + knobName(knobNumber) + dot + pinTagOf(synth.pinOf(knobNumber - 1).parameterId).words.replace(dot, " ");
+    }
+
+    juce::String InterfaceModel::movedBy(const juce::String& parameterId) const
+    {
+        auto& routings = synth.getModRoutings();
+        juce::StringArray sources;
+        for (const auto& row : routings.rows())
+            if (row.targetId == parameterId && ! row.stale && ! row.bypassed && std::abs(row.amount) > 1.0e-6f)
+                sources.addIfNotAlreadyThere(routings.sourceName(row.layer, row.source));
+        sources.removeEmptyStrings();
+        if (sources.isEmpty())
+            return {};
+        const auto last = sources[sources.size() - 1];
+        sources.remove(sources.size() - 1);
+        return (sources.isEmpty() ? last : sources.joinIntoString(", ") + " and " + last) + (sources.isEmpty() ? " moves it" : " move it");
+    }
+
+    int InterfaceModel::pinnedCount() const
+    {
+        int n = 0;
+        for (int k = 1; k <= sv::macroCount; ++k)
+            if (const auto kind = knobKind(k); kind == KnobKind::pin || kind == KnobKind::macro)
+                ++n;
+        return n;
     }
 
     // ---- A controller's eight knobs: pages of 8 (WP11 bundle 4, D447, D448) ---------------------------------------------

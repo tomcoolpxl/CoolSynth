@@ -107,6 +107,8 @@ public:
     enum KnobRow { knobRowReset = 1, knobRowType, knobRowLearn, knobRowForget, knobRowSetup, knobRowLock, knobRowHost, knobRowModulate, knobRowRemoveAll,
                    knobRowRename /* a macro's Rename… (WP15 E16) */,
                    knobRowWake /* an idle knob's first row, its step done ("Turn on Arp", WP26 pick 2 A) */,
+                   knobRowPin /* Pin to knob › (WP31) */, knobRowUnpin /* Unpin from knob N, the strip's Unpin Cutoff */,
+                   knobRowPinFirst = 20 /* Pin to knob ›'s rows: 20 plus the knob, 0 to 7 */,
                    knobRowHostFirst = 100,
                    knobRowRemoveFirst = 200 /* a modulation's Remove (WP15 E13): 200 plus its place in the list */,
                    knobRowModFirst = 300 /* Modulate with ›'s rows: 300 plus the source (WP12) */ };

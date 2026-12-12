@@ -195,6 +195,8 @@ namespace coolsynth::ui
         /** A refusal on the hint line, said over what is being said (WP15 bundle 6: a typed text that says no value):
             the next notice, marked important. */
         void refuse(const juce::String& words);
+        /** Words on the hint line for a while, not a refusal (WP31: a click on a free "+"). */
+        void say(const juce::String& words);
         /** True when the last notice is a refusal. */
         [[nodiscard]] bool noticeImportant() const noexcept { return importantNotice; }
         /** Locked through sound changes (WP11 bundle 3): its knob shows a padlock on its cap, its value lettered as unlocked; a slot's
@@ -276,6 +278,26 @@ namespace coolsynth::ui
         /** The setting a knob's turns are worked out for: a pinned or default knob's target (a list steps, semitones step,
             WP31), else the knob's own. */
         [[nodiscard]] static const juce::RangedAudioParameter& stepRuleOf(const juce::RangedAudioParameter& p);
+        /** A pin's tag on the Pinned strip (WP31 "The tags"): its words ("A · Ladder", "Master · Reverb", "A · Env 2",
+            "Always", "Faders", "Layers") and its section, as the lanes are coloured. */
+        enum class Section { sources, filters, effects, amp, modulation };
+        struct PinTag
+        {
+            juce::String words;
+            Section section = Section::amp;
+        };
+        [[nodiscard]] PinTag pinTagOf(const juce::String& parameterId) const;
+        /** How many settings a macro moves (its routings' targets, each once). */
+        [[nodiscard]] int macroSettingCount(int knobNumber) const;
+        /** The knob's tag as the strip prints it: a pin's where, "Macro · 3 settings", "Default"; empty for a free knob. */
+        [[nodiscard]] juce::String knobTag(int knobNumber) const;
+        /** "Pin to knob ›"'s row for knob N with `parameterId` (WP31): "3  Free", "5  Glide A · default", "2  Replace
+            Swell · macro, 3 settings", "1  Cutoff · pinned here ✓", "1  Replace Cutoff · A Ladder". */
+        [[nodiscard]] juce::String pinRowWords(int knobNumber, const juce::String& parameterId) const;
+        /** "Env 2 and LFO 1 move it": the routings that move a setting now, or empty. */
+        [[nodiscard]] juce::String movedBy(const juce::String& parameterId) const;
+        /** Pins and macros, not defaults or free knobs: the Pinned button's count. */
+        [[nodiscard]] int pinnedCount() const;
 
         // ---- A controller's eight knobs: pages of 8 (WP11 bundle 4, D447, D448) ---------------------------------
         /** Eight knobs' settings: a card's in its own order (its four main knobs on knobs 1-4, a place it leaves empty

@@ -553,10 +553,11 @@ public:
                 const auto pictureText = [&](const juce::String& area)
                 { return call(R"({"name":"screenshot","arguments":{"area":")" + area + R"(","zoom":1}})")["result"]["content"][1]["text"].toString(); };
                 // 0.10.1 (WP30): the lanes always open, nothing folds; arp.more gone. The drawing's 837 and 403 are 829 and 411 here:
-                // the lanes follow the Macros button, which JUCE's text puts at 1095, not the drawing's 1087
-                expect(pictureText("arpBox").contains("829 x 192"), "the Arp and Chord lanes, " + pictureText("arpBox"));
+                // the lanes follow the Macros button, which JUCE's text puts at 1095, not the drawing's 1087. 0.10.3: the
+                // Pinned button, the wider of "Pinned (8) ▾" and "▴", at 1082: the Chord 13 wider, the Sounds 13 narrower
+                expect(pictureText("arpBox").contains("842 x 192"), "the Arp and Chord lanes, " + pictureText("arpBox"));
                 expect(pictureText("lane.arp").contains("652 x 192"), "the Arp lane, " + pictureText("lane.arp"));
-                expect(pictureText("lane.sounds").contains("411 x 192"), "the Sounds lane, " + pictureText("lane.sounds"));
+                expect(pictureText("lane.sounds").contains("398 x 192"), "the Sounds lane, " + pictureText("lane.sounds"));
                 screenNow = readScreen();
                 expect(lineOf(screenNow, "  lane.arp: ").contains("lane, Arp"), lineOf(screenNow, "  lane.arp: "));
                 expect(lineOf(screenNow, "  lane.chord: ").contains("lane, Chord"), lineOf(screenNow, "  lane.chord: "));
@@ -567,7 +568,7 @@ public:
                 // 0.10.1 bundles 3 and 4: the pattern screen and the Chord's keys pictured and read; the zone lines read
                 expect(pictureText("arp.screen").contains("244 x 141"), "the pattern screen, " + pictureText("arp.screen"));
                 expect(lineOf(screenNow, "  arp.screen: ").contains("pattern screen: "), lineOf(screenNow, "  arp.screen: "));
-                expect(pictureText("chord.keys").contains("123 x 38"), "the Chord's keys, " + pictureText("chord.keys"));
+                expect(pictureText("chord.keys").contains("136 x 38"), "the Chord's keys, " + pictureText("chord.keys"));
                 expect(lineOf(screenNow, "  chord.keys: ").contains("chord keys: "), lineOf(screenNow, "  chord.keys: "));
                 expect(lineOf(screenNow, "  keys.zones: ").contains("zone lines"), lineOf(screenNow, "  keys.zones: "));
                 expect(! screenNow.contains("  arp.more: "), "arp.more gone");
@@ -1342,8 +1343,9 @@ private:
         for (const auto* wanted : { "Macro 1 Warmth 1", "Macro 4 Vibrato 4", "Glide A 5", "Brightness 6", "Space 7", "Layer A F1", "Layer B F2",
                                     "Effects F3", "Volume 8", "Volume F4", "pads: not used" })
             expect(marks.contains(wanted), juce::String("lacks \"") + wanted + "\": " + marks);
-        expect(marks.contains(juce::String(juce::CharPointer_UTF8("Macro 5 \xe2\x86\x92 Glide"))) && marks.contains(juce::String(juce::CharPointer_UTF8("Macro 8 \xe2\x86\x92 Volume"))),
-               "the free macros' words: " + marks);
+        // WP31: K10's "→ Glide" words are gone; knobs 5 to 8 are their defaults themselves ("Macro 5 Glide A 5")
+        expect(! marks.contains(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92 Glide"))) && marks.contains("Macro 5 Glide A 5") && marks.contains("Macro 8 Volume 8"),
+               "the free knobs as their defaults: " + marks);
         const auto controller = lineOf("CONTROLLER: ");
         expect(controller.contains("knob 5 Glide A = ") && controller.contains("knob 8 Volume = "), controller);
 
@@ -1358,7 +1360,7 @@ private:
         (void) panel.clickForMcp("lid");
         model.openHomeFor(0);
         marks = lineOf("CONTROLLER MARKS: ");
-        expect(marks.contains("Glide A 5") && marks.contains(juce::String(juce::CharPointer_UTF8("Macro 5 \xe2\x86\x92 Glide"))), "the lid open, no card: " + marks);
+        expect(marks.contains("Glide A 5") && marks.contains("Macro 5 Glide A 5"), "the lid open, no card: " + marks);
         // a card open: the knobs on the card, the faders' four keep F1 to F4, no free macro's words
         model.openSlot(0, 1, 1);
         marks = lineOf("CONTROLLER MARKS: ");
@@ -3302,3 +3304,122 @@ public:
 };
 
 static McpCompressorArpTests mcpCompressorArpTests;
+
+class McpPinsTests final : public juce::UnitTest
+{
+public:
+    McpPinsTests() : juce::UnitTest("MCP server (0.10.3): the Pinned strip, Pin to knob, unpin, the badge (WP31)", "Tools") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("pinned button, Pin to knob 1 by name, get_sound's fields, read_screen's PINNED line, the badge, unpin, the refusal");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->loadSound(SynthAudioProcessor::startSoundIndex());
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        juce::Component* shown = editor.get();
+        coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
+        auto call = [&](const juce::String& arguments) { return server.handleMessage(request(33, "tools/call", json(arguments))); };
+        auto click = [&](const juce::String& name) { return firstText(call(R"({"name":"click","arguments":{"name":")" + name + R"("}})")); };
+        auto screen = [&] { return firstText(call(R"({"name":"read_screen","arguments":{}})")); };
+        auto lineOf = [&](const juce::String& start)
+        {
+            for (const auto& l : juce::StringArray::fromLines(screen()))
+                if (l.trimStart().startsWith(start))
+                    return l.trim();
+            return juce::String();
+        };
+        auto& model = synth->getInterfaceModel();
+        panel->frameNow();
+        if (! synth->getViewState().lidOpen)
+            (void) click("lid");
+        if (! synth->getViewState().macrosOpen)
+            expect(click("pinned").startsWith("Clicked"), "the Pinned button by its new name");
+        panel->frameNow();
+        expect(synth->getViewState().macrosOpen, "the Pinned strip open");
+        const auto button = lineOf("pinned:");
+        logMessage(button);
+        expect(button.contains("\"Pinned (" + juce::String(model.pinnedCount()) + ")"), "the button's words with N: " + button);
+        expect(panel->board().map().find("macros") != nullptr, "macros kept as its second name");
+        // knob 5, free on this sound or not, is a default or a macro; a default reads its Glide
+        logMessage(lineOf("PINNED:"));
+        if (model.knobKind(5) == coolsynth::ui::InterfaceModel::KnobKind::defaultPin)
+            expect(lineOf("PINNED:").contains("(default p") && lineOf("PINNED:").contains(".voice.glide, Default)"), lineOf("PINNED:"));
+
+        // Pin to knob › 1 on layer A's P1 knob 2, by its names
+        auto* cardKnob = dynamic_cast<coolsynth::controls::Knob*>(panel->board().map().find("card.A.P1.knob.2"));
+        expect(cardKnob != nullptr && cardKnob->parameter() != nullptr, "layer A's P1 knob 2 shows");
+        if (cardKnob == nullptr || cardKnob->parameter() == nullptr)
+            return;
+        const auto id = cardKnob->parameter()->getParameterID();
+        expect(click("card.A.P1.knob.2.menu").startsWith("Clicked"), "its menu");
+        const auto menu = screen();
+        expect(menu.contains("Pin to knob"), "Pin to knob in its menu");
+        expect(click("card.A.P1.knob.2.menu.pin").startsWith("Clicked"), "Pin to knob opened by its second name");
+        const auto rows = screen();
+        expect(rows.contains("1  "), "its eight rows");
+        expect(click("card.A.P1.knob.2.menu.pin.1").startsWith("Clicked"), "row 1 by its second name");
+        panel->frameNow();
+        expectEquals(synth->pinOf(0).parameterId, id, "knob 1 is a pin to it");
+        const auto sound = json(firstText(call(R"({"name":"get_sound","arguments":{}})")));
+        const auto first = sound["macros"][0];
+        expectEquals(first["kind"].toString(), juce::String("pin"));
+        expectEquals(first["target"].toString(), id);
+        expect(first["where"].toString().startsWith("A " + juce::String(juce::CharPointer_UTF8("\xc2\xb7 "))), "where: " + first["where"].toString());
+        expectEquals(first["value"].toString(), cardKnob->parameter()->getCurrentValueAsText(), "the target's value");
+        expect(first["type"].toString().isNotEmpty(), "its slot's type");
+        const auto pinned = lineOf("PINNED:");
+        logMessage(pinned);
+        expect(pinned.contains("knob 1 " + cardKnob->name + " (pin " + id), pinned);
+        expect(pinned.contains("pin badges: " + cardKnob->name + " 1"), "the badge on the card's knob: " + pinned);
+        const auto strip1 = lineOf("macro.1:");
+        expect(strip1.contains("a pin to A "), strip1);
+        // control on macro.1 moves the setting (through the knob's lane)
+        const auto before = cardKnob->parameter()->getValue();
+        (void) call(R"({"name":"click","arguments":{"name":"macro.1","value":0.25}})");
+        synth->mirrorPinsForTesting();
+        expect(std::abs(cardKnob->parameter()->getValue() - before) > 1.0e-4f || std::abs(before - 0.25f) < 1.0e-3f,
+               "control on macro.1 moved the setting: " + juce::String(before) + " to " + juce::String(cardKnob->parameter()->getValue()));
+        // the screenshot holds the strip
+        const auto picture = call(R"({"name":"screenshot","arguments":{}})");
+        expectEquals(picture["result"]["content"][0]["type"].toString(), juce::String("image"), "a screenshot");
+        // Modulate with leaves the pinned knob out; the Matrix refuses it as a source
+        auto& routings = synth->getModRoutings();
+        expect(routings.reach(0, static_cast<int>(coolsynth::synth::v3::macroSource(0)), id) == coolsynth::ui::ModRoutings::Reach::cannot,
+               "a pinned knob reaches nothing");
+        // the strip knob's menu: Unpin Cutoff, by its second name
+        expect(click("macro.1.menu").startsWith("Clicked"), "the strip knob's menu");
+        expect(screen().contains("Unpin " + cardKnob->name), "Unpin <name> in it");
+        expect(click("macro.1.menu.unpin").startsWith("Clicked"), "unpin by its second name");
+        panel->frameNow();
+        expect(synth->pinOf(0).empty(), "knob 1 let go");
+        expect(screen().contains("unpinned from knob 1"), "the notice on the hint line");
+        expect(lineOf("PINNED:").contains("pin badges: none"), lineOf("PINNED:"));
+        // another setting on knob 1: the strip menu's second name follows the new row
+        if (auto* firstKnob = dynamic_cast<coolsynth::controls::Knob*>(panel->board().map().find("card.A.P1.knob.1"));
+            firstKnob != nullptr && firstKnob->parameter() != nullptr && synth->canPin(firstKnob->parameter()->getParameterID()))
+        {
+            synth->pinToKnob(firstKnob->parameter()->getParameterID(), 0);
+            panel->frameNow();
+            expect(click("macro.1.menu").startsWith("Clicked"), "the strip knob's menu again");
+            expect(click("macro.1.menu.unpin").startsWith("Clicked"), "unpin again by its second name");
+            panel->frameNow();
+            expect(synth->pinOf(0).empty(), "the second pin let go");
+        }
+        // a free 1 to 4 clicked: the hint line says how to pin
+        for (int k = 1; k <= 4; ++k)
+            if (model.knobKind(k) == coolsynth::ui::InterfaceModel::KnobKind::free)
+            {
+                (void) click("macro." + juce::String(k));
+                expect(model.noticeText().contains("is free: right-click any setting, Pin to knob"), "the free + click: " + model.noticeText());
+                break;
+            }
+        editor.reset();
+    }
+};
+
+static McpPinsTests mcpPinsTests;

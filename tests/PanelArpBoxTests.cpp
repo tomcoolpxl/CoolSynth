@@ -509,7 +509,7 @@ public:
         juce::StringArray names;
         for (const auto& r : board.regions())
             names.add(r.name);
-        expectEquals(names.joinIntoString(", "), juce::String("Top bar, Picture, Global, Sound list, Arp, Chord, Macros, Keys"));
+        expectEquals(names.joinIntoString(", "), juce::String("Top bar, Picture, Global, Sound list, Arp, Chord, Pinned, Keys"));
     }
 
     /** Every name of the box and the cap inside its section's bounds and in view (as PanelLidTests). */

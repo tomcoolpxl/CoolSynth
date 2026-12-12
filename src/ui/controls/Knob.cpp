@@ -570,7 +570,7 @@ namespace coolsynth::controls
 
     void Knob::paint(juce::Graphics& g)
     {
-        if (binding.parameter == nullptr)
+        if (binding.parameter == nullptr || drawsNothing)
             return; // a knob without a setting never moves: its section keeps all of it, faint (the drawing's "free")
         // an idle knob at 40 %, as the unused macro knob (D404), its value at full strength in the dim ink (D483, WP22
         // pick 3 A: 5.46 to 1 on Graphite, 7.46 on Silver); its section draws its still part and name so too

@@ -99,6 +99,10 @@ namespace coolsynth::ui
         [[nodiscard]] juce::String builtInAmountId(const RoutingRow&) const;
         void rebuild();
 
+        /** The knob (1 to 8) a source is when that knob is pinned (WP31), 0 otherwise. */
+        [[nodiscard]] int pinnedKnobOfSource(int source) const;
+        /** A routing from a pinned knob refused with the hint "Knob N is a pin: unpin it first"; true when refused. */
+        bool refusePinnedKnob(int source);
         SynthAudioProcessor& synth;
         std::vector<RoutingRow> cache;
         bool built = false;

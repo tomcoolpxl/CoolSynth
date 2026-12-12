@@ -566,13 +566,30 @@ public:
             same(plate[0].area.getRight(), 1264.0f, what + ": to 1264");
             same(plate[0].area.getHeight(), 64.0f, what + ": 64 high");
         }
-        // a free macro has no grip (WP29's macroStrip: nothing to drag)
+        // only a macro has a grip (WP31: a pin, a default and a free knob have nothing to drag)
         const auto grips = ofKind(macroParts, { "grip" });
-        int freeMacros = 0;
-        for (int i = 1; i <= 8; ++i)
-            if (auto* k = dynamic_cast<Knob*>(board.map().find("macro." + juce::String(i))); k != nullptr && k->name == "Free")
-                ++freeMacros;
-        expectEquals(static_cast<int>(grips.size()), 8 - freeMacros, what + ": a grip for every macro that is not free (" + juce::String(freeMacros) + " free)");
+        int macroKnobs = 0;
+        for (int i = 0; i < 8; ++i)
+            if (strip.hasGrip(i))
+                ++macroKnobs;
+        expectEquals(static_cast<int>(grips.size()), macroKnobs, what + ": a grip for every macro (" + juce::String(macroKnobs) + " macros)");
+        // the Pinned strip's places (WP31): place N's number at 44 + 152 (N - 1) + 2, its tag at the words' x 52 in, y 40,
+        // 15 high, at most 94 wide
+        for (const auto& tag : ofKind(macroParts, { "tag" }))
+        {
+            const float rel = tag.area.getX() - 44.0f - 52.0f;
+            const int place = juce::roundToInt(rel / 152.0f);
+            same(rel - 152.0f * static_cast<float>(place), 0.0f, what + ": tag " + tag.text + " at its place's words");
+            same(tag.area.getY() - plate[0].area.getY(), 40.0f, what + ": tag " + tag.text + " at y 40");
+            same(tag.area.getHeight(), 15.0f, what + ": tag " + tag.text + " 15 high");
+            expect(tag.area.getWidth() <= 94.0f, what + ": tag " + tag.text + " at most 94 wide");
+        }
+        for (const auto& ring : ofKind(macroParts, { "free ring" }))
+        {
+            const int place = juce::roundToInt((ring.area.getCentreX() - 44.0f - 24.0f) / 152.0f);
+            same(ring.area.getCentreX(), 44.0f + 152.0f * static_cast<float>(place) + 24.0f, what + ": a free ring on its knob's middle");
+            same(ring.area.getCentreY() - plate[0].area.getY(), 32.0f, what + ": a free ring on the strip's middle");
+        }
         juce::StringArray offsets;
         for (const auto& grip : grips)
         {

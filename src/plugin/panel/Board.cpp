@@ -28,6 +28,92 @@
 
 namespace coolsynth::panel
 {
+    namespace
+    {
+        /** WP31's pin badge on a pinned setting's own knob, wherever it shows (the cards, the Amp and Voices cards, the
+            modulators' panels, Always): a 13 square at the knob's top left (22 left of its middle, 25 over it), a 1.5
+            ink edge, radius 2, the knob's number in Plex 9 in the ink. Over the sections, clicks pass through; the
+            strip's own eight knobs never wear one (their setting is the macro). */
+        class PinBadges final : public juce::Component
+        {
+        public:
+            PinBadges(const kit::Skin& s, coolsynth::ui::InterfaceModel& m) : skin(s), model(m)
+            {
+                setInterceptsMouseClicks(false, false);
+                setAccessible(false);
+            }
+
+            /** The knobs that wear a badge now and where, found again each catch-up while any setting is pinned (a pin
+                made or let go, a tab or a card laid out again); repainted only when that changed. */
+            void follow(juce::Component& board)
+            {
+                bool any = false;
+                for (int k = 1; k <= 8 && ! any; ++k)
+                    any = model.pinTargetOf(k) != nullptr;
+                if (! any && worn.empty())
+                    return;
+                std::vector<Worn> now;
+                std::function<void(juce::Component&)> walk = [&](juce::Component& c)
+                {
+                    for (auto* child : c.getChildren())
+                    {
+                        if (child == this || ! child->isVisible())
+                            continue;
+                        if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(child))
+                            if (auto* p = knob->parameter(); p != nullptr && ! knob->fader)
+                                if (const int n = any ? model.pinnedKnobOf(p->getParameterID()) : 0; n > 0)
+                                    now.push_back({ knob, n, getLocalPoint(knob, knob->centre()) });
+                        walk(*child);
+                    }
+                };
+                walk(board);
+                if (now != worn)
+                {
+                    worn = std::move(now);
+                    repaint();
+                }
+            }
+
+            /** For the MCP and the tests: "Cutoff 1" for each badge that shows. */
+            [[nodiscard]] juce::StringArray shown() const
+            {
+                juce::StringArray said;
+                for (const auto& w : worn)
+                    if (w.knob != nullptr)
+                        said.add(w.knob->name + " " + juce::String(w.number));
+                return said;
+            }
+
+            void paint(juce::Graphics& g) override
+            {
+                for (const auto& w : worn)
+                {
+                    if (w.knob == nullptr)
+                        continue;
+                    const juce::Rectangle<float> badge { w.centre.x - 22.0f, w.centre.y - 25.0f, 13.0f, 13.0f };
+                    kit::noteDrawn("pin badge", badge, juce::String(w.number));
+                    g.setColour(skin.colours.ink);
+                    g.drawRoundedRectangle(badge.reduced(0.75f), 2.0f, 1.5f);
+                    kit::wordInk(g, skin.colours.ink);
+                    g.setFont(kit::cssFont(kit::Face::monoBold, 9.0f));
+                    kit::shapedText(g, juce::String(w.number), badge.reduced(1.5f), juce::Justification::centred, false);
+                }
+            }
+
+        private:
+            struct Worn
+            {
+                juce::Component::SafePointer<coolsynth::controls::Knob> knob;
+                int number = 0;
+                juce::Point<float> centre;
+                bool operator==(const Worn& o) const { return knob == o.knob && number == o.number && centre == o.centre; }
+            };
+            const kit::Skin& skin;
+            coolsynth::ui::InterfaceModel& model;
+            std::vector<Worn> worn;
+        };
+    }
+
     Board::Board(SynthAudioProcessor& s, Host h)
         : synth(s), model(s.getInterfaceModel()), host(std::move(h)),
           frameClock(*this, [this](double now) { frame(now); })
@@ -137,6 +223,8 @@ namespace coolsynth::panel
         arps->nameRegion("Arp");
         hint->nameRegion("Hint line");
         keys->nameRegion("Keys");
+        pinBadges = std::make_unique<PinBadges>(look, model);
+        addAndMakeVisible(*pinBadges);
         // a source dragged onto a knob (WP09): its copy, line and lit targets over every section, under the boxes; the
         // mouse's alone, left out of the screen reader's tree (WP12)
         addAndMakeVisible(cards->dragLayer());
@@ -330,6 +418,7 @@ namespace coolsynth::panel
         show(*routings, open && view.tab == 2);
         show(*keys, ! folded);
         cards->dragLayer().setBounds(getLocalBounds());
+        pinBadges->setBounds(getLocalBounds());
         preferences->setBounds(getLocalBounds());
         controllerSetup->setBounds(getLocalBounds());
         sounds->setBounds(getLocalBounds()); // 16 in from the window's edges, at whatever height it has (D417)
@@ -404,10 +493,11 @@ namespace coolsynth::panel
         // Only the sections in view: one coming into view looks again then (layOut). A learn or a Remove changes which
         // hardware knob holds which card knob: the cards' numbers follow it at once (K5).
         const int setupRevision = coolsynth::midi::ControllerSetup::instance().revision();
-        if (const auto e = synth.structureEpoch(); e != seenStructure || setupRevision != seenControllerSetup)
+        if (const auto e = synth.structureEpoch(); e != seenStructure || setupRevision != seenControllerSetup || synth.pinChanges() != seenPins)
         {
             seenStructure = e;
             seenControllerSetup = setupRevision;
+            seenPins = synth.pinChanges();
             // the slots each layer has filled: a compact row's height can follow (WP06)
             cards->noteFilled();
             if (designHeight() != getHeight())
@@ -466,6 +556,12 @@ namespace coolsynth::panel
             hoverOver(hovered.getComponent()); // a value that changed under the mouse; a row made anew under it
         placeFocusMark();
         followOutline(); // a routing made or gone, a section shown or moved: what the source moves now
+        static_cast<PinBadges&>(*pinBadges).follow(*this); // WP31: the pinned settings' knobs wear their number
+    }
+
+    juce::StringArray Board::pinBadgesShown() const
+    {
+        return static_cast<const PinBadges&>(*pinBadges).shown();
     }
 
     void Board::followOutline()
@@ -795,7 +891,7 @@ namespace coolsynth::panel
                 return name.startsWith("chain.") || name == "scope" ? 1 : name.startsWith("macro.") ? 2
                        : global.contains(name) || name.startsWith("fader.") ? 3 : 0;
             };
-            static const char* const playRegions[] { "Top bar", "Picture", "Macros", "Global" };
+            static const char* const playRegions[] { "Top bar", "Picture", "Pinned", "Global" };
             // the lid closed (WP30): the top bar, the strip, Sounds, Arp, Chord, then the Macros strip over the keys
             const bool closed = ! synth.getViewState().lidOpen;
             for (int r : closed ? std::initializer_list<int> { 0, 1, 3 } : std::initializer_list<int> { 0, 1, 2, 3 })

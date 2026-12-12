@@ -257,6 +257,8 @@ namespace coolsynth::panel
             const auto text = at.item->text;
             const bool enabled = at.item->enabled;
             const bool holds = ! at.item->children.empty();
+            if (at.item->name.isNotEmpty()) // its second name (WP31): "card.A.P1.knob.2.menu.pin"
+                namedIn->addAlias(shownSpec.mapName + "." + at.item->name, shownSpec.mapName + "." + text);
             namedIn->add(shownSpec.mapName + "." + text, spot, [this, text, enabled, holds]
             {
                 return "menu row, " + text + (enabled ? juce::String() : juce::String(" (dim: does not apply)"))
@@ -1053,6 +1055,8 @@ namespace coolsynth::panel
                 continue;
             const auto text = item->text;
             const bool enabled = item->enabled, ticked = item->ticked;
+            if (item->name.isNotEmpty()) // its second name (WP31): "<menu>.pin.3"
+                namedIn->addAlias(base + "." + item->name, base + "." + text);
             namedIn->add(base + "." + text, spot, [text, enabled, ticked]
             {
                 return "menu row, " + text + (ticked ? juce::String(" (current)") : juce::String())

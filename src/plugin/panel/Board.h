@@ -213,6 +213,10 @@ namespace coolsynth::panel
 
     private:
         void timerCallback() override;
+    public:
+        /** WP31: the pin badges that show, "Cutoff 1" each (the MCP's read_screen, the tests). */
+        [[nodiscard]] juce::StringArray pinBadgesShown() const;
+    private:
         void layOut();
         void hoverOver(juce::Component*);
         /** What the source under the pointer, or under the keys' focus while the hint line follows it, moves, outlined
@@ -233,6 +237,8 @@ namespace coolsynth::panel
         std::unique_ptr<Matrix> routings;  // the Matrix tab, laid over the editor under its tabs
         std::unique_ptr<Rack> cards;       // a layer tab's rack (WP06), its rows laid over the editor under its tabs
         std::unique_ptr<HintLine> hint;
+        /** WP31's pin badge: over every section, under the boxes, the menus and the drag; the mouse's alone. */
+        std::unique_ptr<juce::Component> pinBadges;
         std::unique_ptr<KeysRow> keys;
         std::unique_ptr<ComputerKeys> typingKeys; // the computer keyboard's reader (0.9.5)
         std::unique_ptr<ArpBox> arps;      // over the list's panel, and open over the hint line
@@ -285,6 +291,7 @@ namespace coolsynth::panel
         std::uint32_t seenStructure = 0, seenParameters = 0;
         int seenScreenReads = 0; // the screens' worker's reads finished (0.9.6): the cards read their values again
         int seenControllerSetup = -1; // K5: a learn or a Remove changes the knobs' numbers on the cards
+        int seenPins = -1;            // WP31: a pin made or let go: the Pinned strip, the badges, the names
         int seenModelNotice = 0;
         bool showingForTesting = false, wanted = false;
         double lastLivePass = -1.0e9;

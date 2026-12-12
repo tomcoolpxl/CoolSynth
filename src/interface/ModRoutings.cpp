@@ -405,12 +405,33 @@ namespace coolsynth::ui
         return true;
     }
 
+    int ModRoutings::pinnedKnobOfSource(int source) const
+    {
+        for (int k = 0; k < sv3::macroCount; ++k)
+            if (source == static_cast<int>(sv3::macroSource(k)) && ! synth.pinOf(k).empty())
+                return k + 1;
+        return 0;
+    }
+
+    bool ModRoutings::refusePinnedKnob(int source)
+    {
+        // a routing from a pinned knob (WP31): refused, the hint line says why
+        if (const int knob = pinnedKnobOfSource(source); knob > 0)
+        {
+            synth.getInterfaceModel().refuse("Knob " + juce::String(knob) + " is a pin: unpin it first");
+            return true;
+        }
+        return false;
+    }
+
     ModRoutings::Reach ModRoutings::reach(int layer, int source, const juce::String& parameterId)
     {
         layer = juce::jlimit(0, 1, layer);
         Destination d;
         if (source <= 0 || source >= sv3::ModSources::count || ! destinationOf(layer, parameterId, d))
             return Reach::cannot;
+        if (pinnedKnobOfSource(source) > 0)
+            return Reach::cannot; // a pinned knob is one setting, no macro (WP31): Modulate with leaves it out
         const auto& state = synth.getValueTreeState();
         if ((d.kind == Kind::matrix ? matrixTarget(state, layer, d.number) : effectTarget(state, layer, d.number)).stale)
             return Reach::cannot;
@@ -549,6 +570,8 @@ namespace coolsynth::ui
     {
         if (row.kind == Kind::builtIn)
             return;
+        if (refusePinnedKnob(source))
+            return;
         synth.performUndoableEdit("Modulation source", [&]
         {
             setPlain(synth.getValueTreeState(), rowParameterId(row, "src"), static_cast<float>(juce::jlimit(0, sv3::ModSources::count - 1, source)));
@@ -558,6 +581,8 @@ namespace coolsynth::ui
     void ModRoutings::setVia(const RoutingRow& row, int via)
     {
         if (row.kind == Kind::builtIn)
+            return;
+        if (refusePinnedKnob(via))
             return;
         synth.performUndoableEdit("Modulation via", [&]
         {

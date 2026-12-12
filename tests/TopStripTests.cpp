@@ -425,7 +425,7 @@ public:
         expect(shownOn(map.find("macro.1"), &board), "macro.1 shown");
         expectEquals(panel.designHeight(), 869 + 72, "72 higher");
         expectEquals(board.rack().row(0).getY(), rowTop + 72, "the lanes 72 down");
-        expect(lineOf(map, "macros").contains("open"), lineOf(map, "macros"));
+        expect(lineOf(map, "pinned").contains("open"), lineOf(map, "pinned")); // WP31: macros its second name
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         panel.frameNow();
         expect(panel.designHeight() == 869 && ! shownOn(map.find("macro.1"), &board), "closed again");
@@ -434,7 +434,7 @@ public:
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         panel.frameNow();
         const auto screen = panel.describeForMcp();
-        for (const auto* name : { "scope", "fader.layerA", "fader.layerB", "fader.effects", "fader.volume", "macros", "lid", "meter.out",
+        for (const auto* name : { "scope", "fader.layerA", "fader.layerB", "fader.effects", "fader.volume", "pinned", "lid", "meter.out",
                                   "macro.1", "macro.8", "macro.1.name", "glide", "brightness", "space", "chain.A.G1", "chain.A.amp" })
         {
             expect(screen.contains("  " + juce::String(name) + ": "), juce::String(name) + " in read_screen");

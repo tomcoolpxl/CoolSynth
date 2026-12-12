@@ -171,8 +171,17 @@ public:
                 p->setValueNotifyingHost(p->getValue() > 0.6f ? 0.3f : 0.8f); // as a host's automation, a controller, the MCP
             expect(repaints.since().empty(), "nothing before the frame");
             frame();
-            expectEquals(static_cast<int>(repaints.since().size()), 1, "one repaint");
-            expect(! repaints.since().empty() && repaints.since().front() == brightness, "Brightness's knob");
+            // WP31: the Pinned strip's knob 6 is Brightness while free (its default), so it follows too, and nothing else
+            auto* six = board.map().find("macro.6");
+            int others = 0;
+            bool own = false;
+            for (auto* c : repaints.since())
+            {
+                own = own || c == brightness;
+                others += c != brightness && c != six ? 1 : 0;
+            }
+            expect(own, "Brightness's knob");
+            expectEquals(others, 0, "nothing but Brightness's knob and the strip's knob 6");
             repaints.forget();
             frame();
             expect(repaints.since().empty(), "and nothing on the next frame");
@@ -984,7 +993,9 @@ public:
         board.toggleKeys();
         expectEquals(board.getHeight(), 471);
         glide->onMenu();
-        expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), rows, "every other knob the same menu, without Rename");
+        // WP31: a setting's knob adds Pin to knob › after Enter value…
+        expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), rows.replace("Enter value" + ellipsis, "Enter value" + ellipsis + " | Pin to knob"),
+                     "every other knob the same menu, without Rename");
         expectEquals(menu.heads().joinIntoString(""), juce::String("Glide A")); // both layers play: GLIDE names its layer (WP27)
         inside(panel, "learn, the window 471");
         menu.mouseDown(mouseAt(menu, { 2.0f, 2.0f }, juce::ModifierKeys::leftButtonModifier));

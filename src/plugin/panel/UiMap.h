@@ -23,7 +23,13 @@ namespace coolsynth::panel
         }
 
         /** A second name for a name already in the map. */
-        void addAlias(const juce::String& alias, const juce::String& name) { aliases.push_back({ alias, name }); }
+        void addAlias(const juce::String& alias, const juce::String& name)
+        {
+            // one meaning per second name: a menu opened again names its rows anew (WP31's "menu.pin", "menu.unpin")
+            for (auto i = aliases.begin(); i != aliases.end();)
+                i = i->alias == alias ? aliases.erase(i) : i + 1;
+            aliases.push_back({ alias, name });
+        }
 
         /** Takes every name of the component out, its aliases with them. */
         void remove(juce::Component& component)

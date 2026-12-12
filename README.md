@@ -1,6 +1,6 @@
 # CoolSynth
 
-![CoolSynth with the lid closed: the sound, the chain of both layers with the scope, the faders, the sound list, the arp with its pattern screen, the chord and the macros](screenshot.png)
+![CoolSynth with the lid closed: the sound, the chain of both layers with the scope, the faders, the sound list, the arp with its pattern screen, the chord and the eight knobs](screenshot.png)
 
 ![CoolSynth with the lid open on layer A: the tab row, its lanes of cards, the effects, the modulation lane and the open envelope](screenshot-lid.png)
 
@@ -98,7 +98,7 @@ The top bar, left to right:
 
 Under it, the chain shows each layer as a row of named chips, sources, filters, Amp, then the master effects, each with a level bar along its foot that turns amber where it drives the next stage hard, and the scope draws the sound of the chip you click, or of the main output when you click "→ Out", two cycles synced to the note's pitch with the note and its frequency under it; the click also makes its card the one a controller's knobs hold. Beside them, **Always** has Glide, Brightness and Space, and four faders set the volumes of Layer A, Layer B and the Effects and the master Volume, each with its meter.
 
-**Macros** are the sound's eight knobs, named by the sound, shared by both layers; right-click one and choose **Rename…** to name it yourself. The **Macros** button beside **Open the lid** shows and hides them.
+The **Pinned** strip holds the eight knobs, shared by both layers. A knob is one of the sound's macros, or a setting you pinned to it: right-click any setting with a knob and choose **Pin to knob ›**, and the knob is that setting both ways, its own knob marked with the knob's number. A free knob 5 to 8 is Glide, Brightness, Space or Volume. Right-click a knob and choose **Rename…** to name it yourself, or **Unpin** to let a pin go. The **Pinned** button beside **Open the lid** shows and hides the strip.
 
 With the lid closed:
 

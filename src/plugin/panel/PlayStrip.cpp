@@ -881,8 +881,10 @@ namespace coolsynth::panel
 
     juce::Rectangle<float> PlayStrip::macrosButtonArea()
     {
-        // macX = lidX - 8 - macW, macW = tw('Macros ▾') + 28
-        const float w = CapButton::roomyWidth(juce::String(juce::CharPointer_UTF8("Macros \xe2\x96\xbe")));
+        // WP31's pinnedButton(): right-aligned 8 left of the lid's, the wider of "Pinned (N) ▾" and "▴" + 28, so it never
+        // jumps (the figures are one width: N's 8 stands for any)
+        const float w = std::max(CapButton::roomyWidth(juce::String(juce::CharPointer_UTF8("Pinned (8) \xe2\x96\xbe"))),
+                                 CapButton::roomyWidth(juce::String(juce::CharPointer_UTF8("Pinned (8) \xe2\x96\xb4"))));
         return { lidButtonArea(true).getX() - 8.0f - w, 172.0f, w, 26.0f };
     }
 
@@ -893,7 +895,7 @@ namespace coolsynth::panel
           prefs(skin(), repaints(), "Prefs", false),
           panic(skin(), repaints(), "Panic", false),
           lid(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Open the lid \xe2\x96\xbe")), false),
-          macrosButton(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Macros \xe2\x96\xbe")), false),
+          macrosButton(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Pinned (0) \xe2\x96\xbe")), false),
           arp(skin(), repaints(), "Arp", true),
           tap(skin(), repaints(), "Tap", false),
           revert(skin(), repaints(), "Revert", false),
@@ -1027,11 +1029,11 @@ namespace coolsynth::panel
         // the Macros button (0.10.0): the Macros strip under the tab row, shown or hidden; filled while it shows
         macrosButton.centred = true;
         macrosButton.kind = CapButton::Kind::fold;
-        macrosButton.speakAs("Macros");
+        macrosButton.speakAs("Pinned");
         macrosButton.lit = [this] { return synth.getViewState().macrosShown(); };
         macrosButton.onClick = [this]
         {
-            trace("the Macros button clicked");
+            trace("the Pinned button clicked");
             if (actions.toggleMacros)
                 actions.toggleMacros();
         };
@@ -1120,6 +1122,17 @@ namespace coolsynth::panel
             at.hit = { 0.0f, macroPlateTop + 4.0f, 112.0f, macroPlateH - 4.0f }; // the dial, the value and the tag
             knob->placement = at;
             // the knob menu (WP11): its one learn row learns the macro itself (D448), its head the place, "Macro 3 · Warmth"
+            knob->onClick = [this, i]
+            {
+                // a free "+" (WP31, Part 13 C not taken): the hint line says how
+                if (kindsShown[static_cast<std::size_t>(i)] == static_cast<int>(coolsynth::ui::InterfaceModel::KnobKind::free))
+                {
+                    model.say("Knob " + juce::String(i + 1) + " is free: right-click any setting, Pin to knob "
+                              + juce::String(juce::CharPointer_UTF8("\xe2\x80\xba ")) + juce::String(i + 1));
+                    if (actions.changed)
+                        actions.changed();
+                }
+            };
             knob->onMenu = [this, i]
             {
                 auto& k = *macros[static_cast<std::size_t>(i)];
@@ -1260,7 +1273,8 @@ namespace coolsynth::panel
                        + (k.locked() ? juce::String(", locked (a padlock on its cap)") : juce::String()) // WP15 bundle 6
                        + (k.idle() ? ", idle: " + k.idleWords() : juce::String())
                        + (tag.isNotEmpty() ? ", its tag " + tag : juce::String())
-                       + (macroPlate->isVisible() ? juce::String() : juce::String(", in the Macros strip, hidden (the macros button shows it)"));
+                       + ", " + kindWords(i)
+                       + (macroPlate->isVisible() ? juce::String() : juce::String(", in the Pinned strip, hidden (the pinned button shows it)"));
             });
             // its name and grip, dragged onto a knob (WP09, D443): the MCP's drag takes it; its right click the knob's menu
             map.add("macro." + juce::String(i + 1) + ".name", *macroNames[static_cast<std::size_t>(i)],
@@ -1296,15 +1310,18 @@ namespace coolsynth::panel
         {
             return juce::String("button, ") + (lid.isLit() ? "the lid open, lit (a click closes it)" : "the lid closed, unlit (a click opens it)");
         });
-        map.add("macros", macrosButton, [this]
+        map.add("pinned", macrosButton, [this]
         {
             // 0.10.1 (WP30): in both faces at one place; each face keeps its own (open: under the tab row; closed: above
-            // the hint line)
+            // the hint line). 0.10.3 (WP31): "Pinned (N)", WP29's `macros` kept as its second name for one release
             const bool open = synth.getViewState().macrosShown();
             const juce::String where = lidShownOpen ? "under the tab row" : "above the hint line";
-            return juce::String("button, ") + (open ? "the Macros strip open " + where + ", filled (a click closes it)"
-                                                    : "the Macros strip closed (a click opens it " + where + ")");
+            return juce::String("button, \"") + macrosButton.text() + "\", "
+                   + (open ? "the Pinned strip open " + where + ", filled (a click closes it)"
+                           : "the Pinned strip closed (a click opens it " + where + ")")
+                   + ", " + juce::String(model.pinnedCount()) + " pins and macros";
         });
+        map.addAlias("macros", "pinned");
 
         name.titleOf = [](const juce::String& shown) // WP12, before the first poll: "Sound: Supersaw", "Sound: Supersaw, edited"
         { return "Sound: " + (shown.endsWith(" (edited)") ? shown.dropLastCharacters(9) + ", edited" : shown); };
@@ -1640,10 +1657,13 @@ namespace coolsynth::panel
 
     void PlayStrip::showMacrosButton()
     {
+        // WP31: "Pinned (N) ▾" while the strip is hidden, filled and "▴" while it shows; N counts pins and macros
         macrosShownOpen = synth.getViewState().macrosShown();
+        pinnedShownCount = model.pinnedCount();
         macrosButton.filled = macrosShownOpen;
-        macrosButton.setText(juce::String(juce::CharPointer_UTF8(macrosShownOpen ? "Macros \xe2\x96\xb4" : "Macros \xe2\x96\xbe")));
-        macrosButton.setHelpText((macrosShownOpen ? juce::String("Macros: hide the Macros strip") : juce::String("Macros: show the Macros strip"))
+        macrosButton.setText("Pinned (" + juce::String(pinnedShownCount) + ") "
+                             + juce::String(juce::CharPointer_UTF8(macrosShownOpen ? "\xe2\x96\xb4" : "\xe2\x96\xbe")));
+        macrosButton.setHelpText((macrosShownOpen ? juce::String("Pinned: hide the Pinned strip") : juce::String("Pinned: show the Pinned strip"))
                                  + dot + "click");
         macrosButton.refresh();
         lidRowSection->remake();
@@ -1677,21 +1697,13 @@ namespace coolsynth::panel
             marksShown[i] = badges[i];
             all[i]->setControllerMarks(badges[i]); // WP12: its description says them
         }
-        const bool connected = model.controllerSetUp();
-        for (int m = 0; m < 8; ++m)
-        {
-            static const char* const handed[] { "Glide", "Brightness", "Space", "Volume" };
-            const auto to = connected && m >= 4 && model.controllerCard().none()
-                                    && model.knobKind(m + 1) == coolsynth::ui::InterfaceModel::KnobKind::defaultPin
-                                ? juce::String(handed[m - 4]) : juce::String();
-            const auto words = to.isEmpty() ? juce::String() : juce::String(juce::CharPointer_UTF8("\xe2\x86\x92 ")) + to;
-            auto& k = *macros[static_cast<std::size_t>(m)];
-            if (words != k.valueWordsShown())
+        // WP31: K10's "→ Glide" stand-in is gone; knob 5 is Glide itself now, its tag "Default"
+        for (auto& k : macros)
+            if (k->valueWordsShown().isNotEmpty())
             {
-                k.setValueWords(words);
+                k->setValueWords({});
                 changed = true;
             }
-        }
         changed = followTags() || changed;
         return changed;
     }
@@ -1710,19 +1722,8 @@ namespace coolsynth::panel
 
     juce::String PlayStrip::macroTagOf(int macro) const
     {
-        // the drawing's tag: "2 settings" a macro moves, "→ Glide" where a free macro's controller knob went; none for a
-        // macro that moves nothing and was handed nowhere
-        const auto& k = *macros[static_cast<std::size_t>(macro)];
-        if (freeShown[static_cast<std::size_t>(macro)] && k.valueWordsShown().isNotEmpty())
-            return k.valueWordsShown();
-        juce::StringArray targets;
-        for (const auto& row : synth.getModRoutings().rows())
-            if (row.source == static_cast<int>(coolsynth::synth::v3::macroSource(macro)) && ! row.stale && ! row.bypassed
-                && std::abs(row.amount) > 1.0e-6f && row.targetName.isNotEmpty())
-                targets.addIfNotAlreadyThere(row.targetName);
-        if (targets.isEmpty())
-            return k.valueWordsShown(); // a named macro handed to a knob: where it went
-        return targets.size() == 1 ? juce::String("1 setting") : juce::String(targets.size()) + " settings";
+        // WP31's tags: a pin's "A · Ladder", a macro's "Macro · 3 settings", a default's "Default", none on a free knob
+        return model.knobTag(macro + 1);
     }
 
     juce::Point<float> PlayStrip::marksOrigin(int knob)
@@ -1760,7 +1761,6 @@ namespace coolsynth::panel
         for (int i = 0; i < 8; ++i)
         {
             auto& k = *macros[static_cast<std::size_t>(i)];
-            k.band = skin().colours.macro[static_cast<std::size_t>(i)];
             const auto& page = pages[static_cast<std::size_t>(i / 4)];
             // WP31: a pin and a free 5 to 8's default are named as their setting ("Cutoff", "Glide A")
             const auto kind = model.knobKind(i + 1);
@@ -1773,8 +1773,53 @@ namespace coolsynth::panel
                           : kind != coolsynth::ui::InterfaceModel::KnobKind::macro ? model.knobName(i + 1)
                                                                                   : (label.isNotEmpty() ? label : "Macro " + juce::String(i + 1));
             freeShown[static_cast<std::size_t>(i)] = free;
+            kindsShown[static_cast<std::size_t>(i)] = static_cast<int>(kind);
+            k.drawsNothing = free; // the dashed "+" ring in its place (WP31)
+            // the knob drawn as its setting's own (WP31): a pin's arc in its section's colour, a default's in Amp's, a
+            // macro's in its own
+            {
+                using Section = coolsynth::ui::InterfaceModel::Section;
+                const auto& c = skin().colours;
+                const auto hueOf = [&c](Section section)
+                {
+                    switch (section)
+                    {
+                        case Section::sources: return c.source;
+                        case Section::filters: return c.filter;
+                        case Section::effects: return c.effect;
+                        case Section::modulation: return c.envelope;
+                        case Section::amp: break;
+                    }
+                    return c.amp;
+                };
+                // Ice's macro colours lightened by 45 % on the strip's dark track (WP31 "The tags", as WP29's tags)
+                juce::Colour hue = c.light ? c.macro[static_cast<std::size_t>(i)].interpolatedWith(juce::Colours::white, 0.45f)
+                                           : c.macro[static_cast<std::size_t>(i)];
+                if (kind == coolsynth::ui::InterfaceModel::KnobKind::pin)
+                    hue = hueOf(model.pinTagOf(synth.pinOf(i).parameterId).section);
+                else if (kind == coolsynth::ui::InterfaceModel::KnobKind::defaultPin)
+                    hue = c.amp;
+                k.band = hue;
+                tagHues[static_cast<std::size_t>(i)] = hue;
+            }
             if (free && p != nullptr) // D444: the Free knob's line starts with its printed word, "Free · Macro 6: 50 %"
                 k.describe = [i, p] { return "Free" + dot + "Macro " + juce::String(i + 1) + ": " + p->getCurrentValueAsText(); };
+            else if (p != nullptr && kind != coolsynth::ui::InterfaceModel::KnobKind::macro)
+            {
+                // a pin or a default (WP31): "Knob 1 · Cutoff: A · Ladder · Cutoff, 1.69 kHz · Env 2 and LFO 1 move it ·
+                // right-click to unpin"
+                const bool pinned = kind == coolsynth::ui::InterfaceModel::KnobKind::pin;
+                k.describe = [this, i, p, &k, pinned]
+                {
+                    const auto tag = model.knobTag(i + 1);
+                    auto words = "Knob " + juce::String(i + 1) + dot + k.name + ": " + (pinned ? tag + dot : juce::String()) + k.name + ", "
+                                 + p->getCurrentValueAsText() + (pinned ? juce::String() : dot + "Default");
+                    if (auto* target = model.knobTarget(i + 1))
+                        if (const auto moved = model.movedBy(target->getParameterID()); moved.isNotEmpty())
+                            words << dot << moved;
+                    return words + (pinned ? dot + "right-click to unpin" : juce::String());
+                };
+            }
             else if (p != nullptr) // U8 (0.9.5): its name and value, then what it moves, "moves A · P2 Ladder Cutoff +40 %"
                 k.describe = [this, i, p, &k] { return k.name + ": " + p->getCurrentValueAsText() + macroMoves(i); };
             else
@@ -1831,13 +1876,40 @@ namespace coolsynth::panel
         return lineMiddle - font.getHeight() * 0.5f + font.getAscent() - capHeightOf(font) * 0.5f;
     }
 
+    juce::String PlayStrip::kindWords(int macro) const
+    {
+        using Kind = coolsynth::ui::InterfaceModel::KnobKind;
+        const auto kind = static_cast<Kind>(kindsShown[static_cast<std::size_t>(juce::jlimit(0, 7, macro))]);
+        auto* target = model.knobTarget(macro + 1);
+        switch (kind)
+        {
+            case Kind::pin:
+                return "a pin to " + model.knobTag(macro + 1) + dot + macros[static_cast<std::size_t>(macro)]->name
+                       + (target != nullptr ? " (" + target->getParameterID() + ")" : juce::String());
+            case Kind::defaultPin:
+                return "its default, " + macros[static_cast<std::size_t>(macro)]->name
+                       + (target != nullptr ? " (" + target->getParameterID() + ")" : juce::String());
+            case Kind::macro:
+                return "a macro moving " + model.knobTag(macro + 1).fromFirstOccurrenceOf(dot, false, false);
+            case Kind::free:
+                break;
+        }
+        return "free (a click says how to pin a setting to it)";
+    }
+
+    bool PlayStrip::hasGrip(int macro) const
+    {
+        return kindsShown[static_cast<std::size_t>(juce::jlimit(0, 7, macro))] == static_cast<int>(coolsynth::ui::InterfaceModel::KnobKind::macro);
+    }
+
     juce::Rectangle<float> PlayStrip::macroNameArea(int macro) const
     {
         // the grip and the name, from the grip's left to the name's end (in its 90), the name's line high
         const auto& k = *macros[static_cast<std::size_t>(juce::jlimit(0, 7, macro))];
         const float wx = macroPlaceX(juce::jlimit(0, 7, macro)) + 52.0f;
-        const float w = std::min(macroPlace - 62.0f, std::ceil(widthOf(macroNameFont(), k.name)));
-        return { wx, macroPlateTop + 10.0f, 8.0f + w, 14.0f };
+        const float grip = hasGrip(macro) ? 8.0f : 0.0f; // WP31: only a macro has its six drag dots
+        const float w = std::min(macroPlace - 54.0f - grip, std::ceil(widthOf(macroNameFont(), k.name)));
+        return { wx, macroPlateTop + 10.0f, grip + w, 14.0f };
     }
 
     void PlayStrip::placeMacroNames()
@@ -1847,6 +1919,7 @@ namespace coolsynth::panel
             auto& spot = *macroNames[static_cast<std::size_t>(i)];
             const auto& k = *macros[static_cast<std::size_t>(i)];
             spot.setBounds(whole(macroNameArea(i)));
+            spot.setVisible(hasGrip(i)); // WP31: a pin and a default are one setting, no source to drag
             // WP11 (D429): "Warmth · drag onto a knob: modulate", a Free one "Free · drag onto a knob: modulate"
             spot.setHelpText(k.name + dot + "drag onto a knob: modulate");
         }
@@ -2517,6 +2590,8 @@ namespace coolsynth::panel
         // "Look again" (WP03's structure epoch): rebinds the knobs (another layer, another sound's macro names) and
         // makes the kept images again only when what is printed changed
         bindKnobs();
+        if (model.pinnedCount() != pinnedShownCount) // "Pinned (N)" (WP31)
+            showMacrosButton();
         auto now = pictureNow();
         std::array<juce::String, 8> names;
         for (int i = 0; i < 8; ++i)
@@ -3041,17 +3116,37 @@ namespace coolsynth::panel
                 g.setColour(p.plate);
                 g.fillRoundedRectangle(label, 4.0f);
             }
-            letterUpright(g, labelFont(), p.light ? p.ink : p.dim, "Macros", label.withTrimmedLeft(2.0f).withWidth(12.0f));
+            letterUpright(g, labelFont(), p.light ? p.ink : p.dim, "Pinned", label.withTrimmedLeft(2.0f).withWidth(12.0f));
         }
         for (int i = 0; i < 8; ++i)
         {
+            // WP31's pinnedStrip(): the number, the knob drawn as its setting's own, the name, the value and the tag
             const auto& k = *macros[static_cast<std::size_t>(i)];
-            const bool free = freeShown[static_cast<std::size_t>(i)];
+            const auto kind = static_cast<coolsynth::ui::InterfaceModel::KnobKind>(kindsShown[static_cast<std::size_t>(i)]);
+            const bool free = kind == coolsynth::ui::InterfaceModel::KnobKind::free;
+            const bool macro = kind == coolsynth::ui::InterfaceModel::KnobKind::macro;
             const float px = macroPlaceX(i), wx = px + 52.0f;
-            const auto colour = p.macro[static_cast<std::size_t>(i)];
-            paintKnobStill(g, k, k.getPosition().toFloat(), free, false, false);
             letter(g, macroNumberFont(), p.dim, juce::String(i + 1), px + 2.0f, y + 6.0f + 6.0f, 10.0f);
-            if (! free) // the grip: 2 by 3 dots of 0.8 (D420)
+            if (free)
+            {
+                // a free 1 to 4: a dashed ring of 30 with "+", and "Free", both dim
+                const auto centre = k.getPosition().toFloat() + k.centre();
+                const auto ring = juce::Rectangle<float>(30.0f, 30.0f).withCentre(centre).reduced(0.75f);
+                kit::noteDrawn("free ring", ring);
+                juce::Path edge, dashed;
+                edge.addEllipse(ring);
+                const float dashes[] { 3.0f, 3.0f };
+                juce::PathStrokeType(1.5f).createDashedStroke(dashed, edge, dashes, 2);
+                g.setColour(p.dim);
+                g.fillPath(dashed);
+                const float arm = 5.0f;
+                g.fillRect(juce::Rectangle<float>(2.0f * arm, 1.6f).withCentre(centre));
+                g.fillRect(juce::Rectangle<float>(1.6f, 2.0f * arm).withCentre(centre));
+                letter(g, macroNameFont(), p.dim, k.name, wx, y + 10.0f + 7.0f, macroPlace - 58.0f);
+                continue;
+            }
+            paintKnobStill(g, k, k.getPosition().toFloat(), false, false, false);
+            if (macro) // the grip: 2 by 3 dots of 0.8 (D420), a macro's only
             {
                 const auto grip = gripArea(i);
                 kit::noteDrawn("grip", grip);
@@ -3060,28 +3155,40 @@ namespace coolsynth::panel
                     for (int r = 0; r < 3; ++r)
                         g.fillEllipse(grip.getX() + 1.0f + 3.0f * static_cast<float>(c) - 0.8f, grip.getY() + 1.0f + 3.0f * static_cast<float>(r) - 0.8f, 1.6f, 1.6f);
             }
-            const bool dimName = free || (k.hasSetting() && k.idle());
-            letter(g, macroNameFont(), dimName ? p.dim : p.ink, k.name, wx + 8.0f, y + 10.0f + 7.0f, macroPlace - 62.0f);
-            // its tag on a well: what it moves, or where a free macro's knob went
+            const bool dimName = k.hasSetting() && k.idle();
+            const float nx = wx + (macro ? 8.0f : 0.0f);
+            letter(g, macroNameFont(), dimName ? p.dim : p.ink, k.name, nx, y + 10.0f + 7.0f, macroPlace - 58.0f - (nx - wx));
+            // its tag at y 40, 15 high, at most 94 wide, words 5 in (WP31 "The tags"): a pin's words in its section's
+            // colour on the well, Fresh with an edge in it; a macro's in the well's ink, a neutral edge; a default's
+            // "Default" in the dim ink on no fill, a dashed edge
             if (const auto& tag = macroTags[static_cast<std::size_t>(i)]; tag.isNotEmpty())
             {
                 const auto font = macroTagFont();
-                const bool arrow = tag.startsWith(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92")));
-                const auto words = arrow ? tag.fromFirstOccurrenceOf(" ", false, false) : tag;
-                const float space = widthOf(font, " ");
-                const float tw = (arrow ? 7.0f + space : 0.0f) + widthOf(font, words);
-                const juce::Rectangle<float> box { wx, y + 41.0f, std::ceil(tw) + 10.0f, 13.0f };
+                const float room = macroPlace - 58.0f;
+                const juce::Rectangle<float> box { wx, y + 40.0f, std::min(room, std::ceil(widthOf(font, tag)) + 12.0f), 15.0f };
                 kit::noteDrawn("tag", box, tag);
-                g.setColour(p.well);
-                g.fillRoundedRectangle(box, 3.0f);
-                const auto ink = free ? p.wellDim : p.light ? colour.interpolatedWith(juce::Colours::white, 0.45f) : colour;
-                float x = box.getX() + 5.0f;
-                if (arrow)
+                const auto inner = box.reduced(0.5f);
+                if (kind == coolsynth::ui::InterfaceModel::KnobKind::defaultPin)
                 {
-                    arrowAt(g, ink, x, box.getCentreY(), 7.0f, 1.1f);
-                    x += 7.0f + space;
+                    juce::Path edge, dashed;
+                    edge.addRoundedRectangle(inner, 3.0f);
+                    const float dashes[] { 3.0f, 2.0f };
+                    juce::PathStrokeType(1.0f).createDashedStroke(dashed, edge, dashes, 2);
+                    g.setColour(p.dim);
+                    g.fillPath(dashed);
+                    letter(g, font, p.dim, tag, box.getX() + 5.0f, box.getCentreY(), box.getWidth() - 10.0f);
                 }
-                letter(g, font, ink, words, x, box.getCentreY());
+                else
+                {
+                    const auto hue = tagHues[static_cast<std::size_t>(i)];
+                    g.setColour(p.well);
+                    g.fillRoundedRectangle(box, 3.0f);
+                    const auto edge = macro ? (p.light ? p.well : p.dim) : (p.light ? p.well : hue);
+                    g.setColour(edge);
+                    g.drawRoundedRectangle(inner, 3.0f, 1.0f);
+                    const auto ink = macro ? p.wellInk : hue;
+                    letter(g, font, ink, tag, box.getX() + 5.0f, box.getCentreY(), box.getWidth() - 10.0f);
+                }
             }
             if (const auto& marks = marksShown[static_cast<std::size_t>(i)]; ! marks.isEmpty())
             {

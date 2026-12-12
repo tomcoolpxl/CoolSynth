@@ -1243,6 +1243,9 @@ public:
             // 0.10.2, WP32 bundle 5: the compressor's dot, in its own block (compressorStates)
             compressorStates(*synth, *panel, shoot, t == 1);
             drawnSound();
+            // 0.10.3, WP31: the Pinned strip's states, in their own block (pinStates)
+            pinStates(*synth, *panel, shoot);
+            drawnSound();
             model.openHomeFor(0);
             // WP10 chunk 7: the Arp and Chord box's states, in their own block (arpStates)
             arpStates(*synth, *panel, shoot);
@@ -2840,6 +2843,74 @@ public:
         I1, as WP32's three cards: at rest (no dot), under the knee (input -22 dB, the dot on the straight line) and over
         it (input -4 dB, the dot on the bend, turned down 3.7 dB), and over it with the hint line pointing at the card
         (WP32's words); each the whole board and the card three times its size (panel-compressor-*-card.png). */
+    /** 0.10.3, WP31: the Pinned strip with pins, macros and defaults (the badge on the card's knob below it), Pin to knob ›
+        open, the strip knob's menu, the unpin notice, a type change's notice, the lid closed with the strip shown and
+        hidden, a sound with a free knob. Leaves the pins let go and the lid open. */
+    void pinStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot)
+    {
+        using Kind = coolsynth::ui::InterfaceModel::KnobKind;
+        auto& model = synth.getInterfaceModel();
+        auto& map = panel.board().map();
+        panel.frameNow();
+        if (! synth.getViewState().lidOpen)
+            (void) panel.clickForMcp("lid");
+        (void) panel.clickForMcp("tab.layerA");
+        if (! synth.getViewState().macrosOpen)
+            (void) panel.clickForMcp("pinned");
+        panel.frameNow();
+        auto* first = dynamic_cast<coolsynth::controls::Knob*>(map.find("card.A.P1.knob.1"));
+        auto* other = dynamic_cast<coolsynth::controls::Knob*>(map.find("card.A.G1.knob.2"));
+        expect(first != nullptr && first->parameter() != nullptr, "layer A's P1 shows");
+        if (first == nullptr || first->parameter() == nullptr)
+            return;
+        synth.pinToKnob(first->parameter()->getParameterID(), 0);
+        if (other != nullptr && other->parameter() != nullptr && synth.canPin(other->parameter()->getParameterID()))
+            synth.pinToKnob(other->parameter()->getParameterID(), 2);
+        panel.frameNow();
+        shoot("pins-strip"); // with the badge on P1's first knob
+        expect(panel.clickForMcp("card.A.P1.knob.1.menu").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.P1.knob.1.menu.pin").startsWith("Clicked"));
+        shoot("pins-pin-menu");
+        (void) panel.clickForMcp("escape");
+        (void) panel.clickForMcp("escape");
+        expect(panel.clickForMcp("macro.1.menu").startsWith("Clicked"));
+        shoot("pins-strip-menu");
+        expect(panel.clickForMcp("macro.1.menu.unpin").startsWith("Clicked"));
+        shoot("pins-unpinned");
+        synth.pinToKnob(first->parameter()->getParameterID(), 0);
+        if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter("pA.p1.type")))
+            (void) model.changeType("pA.p1.type", (type->getIndex() + 1) % type->choices.size() == 0 ? 1 : (type->getIndex() + 1) % type->choices.size(), "Type");
+        panel.frameNow();
+        shoot("pins-type-change");
+        (void) synth.undo();
+        (void) panel.clickForMcp("lid");
+        if (! synth.getViewState().macrosShown())
+            (void) panel.clickForMcp("pinned");
+        shoot("pins-closed");
+        (void) panel.clickForMcp("pinned");
+        shoot("pins-closed-hidden");
+        (void) panel.clickForMcp("pinned");
+        (void) panel.clickForMcp("lid");
+        for (int k = 0; k < 8; ++k)
+            synth.unpinKnob(k);
+        // a factory sound with a free knob 1 to 4: the dashed "+"
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+        {
+            synth.setCurrentProgram(i);
+            bool free = false;
+            for (int k = 1; k <= 4; ++k)
+                free = free || model.knobKind(k) == Kind::free;
+            if (free)
+            {
+                panel.frameNow();
+                shoot("pins-free");
+                break;
+            }
+        }
+        if (synth.getViewState().macrosOpen)
+            (void) panel.clickForMcp("pinned");
+    }
+
     void compressorStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot, bool ice)
     {
         namespace sv3 = coolsynth::synth::v3;
