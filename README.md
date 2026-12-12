@@ -61,11 +61,11 @@ Beside it are Glide, Brightness and Space, and faders for Layer A, Layer B, the 
 
 The Pinned strip's eight knobs belong to the sound: each is a macro, or any setting you pin to it with a right-click and Pin to knob.
 
-![CoolSynth with the lid open on layer A: the Pinned strip with Cutoff pinned to knob 1, the source and filter cards, the Amp and Notes cards, the effects and the modulation lane with envelope 1](screenshot-lid.png)
+![CoolSynth with the lid open on layer A: the Pinned strip with Cutoff pinned to knob 1, the source and filter cards with the Amp EG and EG cards beside them, the modulation lane and the effects](screenshot-lid.png)
 
-Two looks, Fresh (dark) and Ice (light), are in Preferences.
+Two looks, Ice (light, the default) and Fresh (dark), are in Preferences.
 
-![The Ice look with the lid open: two VA sources, the Ladder filter, the layer's and the master effects, and the scope drawing the note](screenshot-ice.png)
+![The Fresh look with the lid open: the Pinned strip, the source and filter cards with the Amp EG and EG cards beside them, the modulation lane and the effects](screenshot-fresh.png)
 
 ## More
 
