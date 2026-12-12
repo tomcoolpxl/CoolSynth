@@ -11184,3 +11184,10 @@ them and dictated.
 - New in its list, from WP26's unchecked point: every idle condition is proved by a render through the engine (the knob at two values, the output the same while the condition holds and different when it is lifted); a condition that fails is not made idle.
 - The screens' new parts (the growing card, the drags, the Arp and Chord box's drawing; D486, D487, D490) move one release back and start when WP28 says which of them stand. The polish (the window-size row, the on colours) follows as before. Not taken: holding the builder until WP28 reports; building the growing card now and risking it against a changed layout.
 - The user's order of D487 ("the screens first") is kept in spirit: what of the screens is settled and independent of the layout (the sample's Loop marks, the 2-second trace, the envelope drag) goes with the screens' release, not dropped.
+
+## D493. The prototype was updated: pinned parameters in place of macros (2026-12-12)
+
+- The design project behind WP28 changed after its zip was exported: the artifact's prototype is 841 lines against the zip's 719. WP28 now reads the current version through the artifact (one read, approved by the user) and keeps it untracked in `docs/design/mockups/simplified-layout-2/`.
+- The designer's note, relayed by the user: pinned parameters instead of macros, because a macro moves several settings at once; a right-click on a parameter assigns it from a small menu; the look is still basic and the pinned strip chaotic, for later.
+- This replaces D489's reading ("a macro is a performance knob with one destination"). The wish is the same (eight knobs for playing, each on one thing); the name and the mechanism differ: a pin points at a parameter, a macro stays a source that moves several.
+- Open, for the user by pick list when WP28 reports: pins replace the macros, pins beside the macros, or macros limited to one destination; and with it what the first eight host parameters and the MiniLab's knobs hold, and what happens to the factory sounds' macros.
