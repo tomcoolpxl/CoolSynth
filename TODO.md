@@ -1468,6 +1468,11 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - BankFile has no pinN key: a factory sound cannot ship with pins. Add one if a factory sound should.
       - The pin badge sits at the knob's top left where a learned control's CC mark also starts; on one knob with both
         they may touch. Not seen in the snapshots; check with a learned and pinned setting.
+      - Drawn in WP31, not built: pointing at a pinned knob rings both the strip's knob and the setting's own knob in
+        ink. Build a hover ring pass with a snapshot of the state.
+      - Drawn in WP31, not built: the hint line names the place before the setting; today the setting's name comes
+        first. Fix with a hint-line test.
+      - The pin badge is left off faders, where the drawn position does not fit. Decide where a fader's square goes.
 
 ## Standing notes
 
