@@ -189,6 +189,8 @@ namespace coolsynth::controls
 
     juce::String Knob::shownValue() const
     {
+        if (const auto shorter = shortValues.getValue(binding.text, {}); shorter.isNotEmpty())
+            return shorter; // WP30: a value word over 8 letters printed short
         const auto& text = binding.text;
         const float room = numberArea().getWidth();
         const auto font = numberFont();

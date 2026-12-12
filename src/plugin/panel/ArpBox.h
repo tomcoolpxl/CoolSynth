@@ -5,6 +5,7 @@
 #include <memory>
 #include <vector>
 
+#include "plugin/panel/ArpScreen.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/UiMap.h"
 #include "ui/controls/Knob.h"
@@ -67,6 +68,9 @@ namespace coolsynth::panel
             coordinates. */
         [[nodiscard]] juce::Rectangle<float> screenArea() const;
         [[nodiscard]] juce::Rectangle<float> keysArea() const;
+        /** The pattern screen (WP30 bundle 3): the pattern as set; 0.10.2 feeds it the notes and the step playing
+            (ArpScreen::setNotes, ArpScreen::setPosition). */
+        [[nodiscard]] ArpScreen& patternScreen() noexcept { return *screen; }
 
         /** The arp the lanes show: 0 or 1 a layer's own, ids::soundArp the sound's. */
         [[nodiscard]] int arpShown() const noexcept { return shownArp; }
@@ -95,6 +99,9 @@ namespace coolsynth::panel
 
         CapButton onSwitch, latch, newPatterns, learn;
         std::unique_ptr<Spot> arpSpot, arpLaneSpot, chordLaneSpot;
+        std::unique_ptr<ArpScreen> screen; // "arp.screen"
+        /** The screen shown the arp in view's settings, as the engine gets them. */
+        void showPattern();
         std::array<std::unique_ptr<coolsynth::controls::Knob>, arpKnobCount + chordKnobCount> pool;
         // the heads laid out, on whole pixels (D406)
         juce::Rectangle<float> onArea, latchArea, newPatternsArea, learnArea;
