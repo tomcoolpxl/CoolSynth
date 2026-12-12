@@ -11307,3 +11307,7 @@ them and dictated.
 - On a 1080-high screen at 125 % Windows scaling the app opens closed at 100 % and fits; opening the lid fits the window to the screen (90 %, 79 % at worst) and closing gives 100 % back; the WINDOW SIZE row marks the sizes too large for the screen.
 - To carry into the later releases: WP31's closed-lid strip follows WP30's place (above the keys, 539 high), not its own 599; WP32's engine bundle adds the arp block with the meters and the scope.
 - Not checked, with the plan: JUCE's text widths (the snapshot's text-fit check); the Random Walk drawing against the arp's real notes (a test over one cycle); the 1080-screen sums (computed from the measured heights; a real screen at 125 % by the user's eyes); real long sound names (the snapshot searches the bank and lists any name a row cuts).
+
+## D505. 0.9.8 is released (2026-12-12)
+
+- The Release run 48922576285 is green; https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.9.8 is published and marked latest, with its five Windows files (the installer, three archives, the checksums). No sound run: nothing in the sound changed (D503). The Mac stays at 0.9.2.
