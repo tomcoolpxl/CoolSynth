@@ -2,6 +2,7 @@
 
 #include "interface/InterfaceModel.h"
 #include "interface/ViewState.h"
+#include "parameters/v3/PartParameters.h"
 
 /*
     Layout: coolsynth-etched-window.html, state "Lid closed": the hint line (.hintline) 26 high, its words at 16 in
@@ -763,6 +764,81 @@ namespace coolsynth::panel
             setHelpText(words);
     }
 
+    /** The zone lines (0.10.1, WP30 bundle 4): in the 7 under the keys, over the keys' ground's width; drawn from
+        KeysRow::zoneLines() in the ink of the band they lie on (Fresh's ink, Ice's top bar ink). */
+    class KeysRow::Zones final : public juce::Component
+    {
+    public:
+        explicit Zones(KeysRow& o) : owner(o)
+        {
+            setInterceptsMouseClicks(false, false);
+            setTitle("Zone lines");
+        }
+
+        static juce::Font font() { return kit::cssFont(kit::Face::labelBold, 8.0f, 0.0f); } // the drawing's '700 8px ASC'
+
+        void paint(juce::Graphics& g) override
+        {
+            const auto& p = owner.skin().colours;
+            const float x0 = static_cast<float>(getX());
+            for (const auto& line : owner.zoneLines())
+            {
+                letterCaps(g, font(), p.topInk, line.letter, line.letterX - x0, 3.5f);
+                g.setColour(p.topInk);
+                g.fillRoundedRectangle(juce::Rectangle<float>(line.left - x0, 2.5f, line.right - line.left, 2.0f), 1.0f);
+            }
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::image);
+        }
+
+    private:
+        KeysRow& owner;
+    };
+
+    float KeysRow::keyLeft(int note) const
+    {
+        auto& k = static_cast<juce::MidiKeyboardComponent&>(*keys);
+        return static_cast<float>(k.getX()) + k.getRectangleForKey(note).getX();
+    }
+
+    int KeysRow::splitNote() const
+    {
+        namespace pv3 = coolsynth::parameters::v3;
+        if (model.wholeValueOf(pv3::partModeParameterId, 0) != 1) // PartMode::split
+            return -1;
+        const auto lowOf = [this](pv3::Part part) { return model.wholeValueOf(pv3::mixParameterId(part, "keyLow"), 0); };
+        return std::max(lowOf(pv3::Part::a), lowOf(pv3::Part::b));
+    }
+
+    std::vector<KeysRow::ZoneLine> KeysRow::zoneLines() const
+    {
+        namespace pv3 = coolsynth::parameters::v3;
+        std::vector<ZoneLine> lines;
+        if (splitNote() < 0)
+            return lines;
+        // WP30: A from the keys' left to the split, B from the split to the right, 2 short of the line between them; a
+        // layer's own range as set, so a gap or an overlap shows as it is
+        const int first = shownStart, last = shownStart + shownKeySpan;
+        for (const auto part : { pv3::Part::a, pv3::Part::b })
+        {
+            const auto plain = [this, part](const char* field, int otherwise) { return model.wholeValueOf(pv3::mixParameterId(part, field), otherwise); };
+            ZoneLine line;
+            line.letter = part == pv3::Part::a ? "A" : "B";
+            line.low = plain("keyLow", 0);
+            line.high = plain("keyHigh", 127);
+            if (line.high < line.low || line.high < first || line.low > last)
+                continue; // none of its keys in view
+            line.letterX = line.low <= first ? groundArea.getX() : keyLeft(line.low) + 2.0f;
+            line.left = line.letterX + std::ceil(widthOf(Zones::font(), line.letter)) + 1.0f + 3.0f;
+            line.right = line.high >= last ? groundArea.getRight() : keyLeft(line.high + 1) - 2.0f;
+            if (line.right > line.left)
+                lines.push_back(line);
+        }
+        return lines;
+    }
     KeysRow::KeysRow(Context c, juce::MidiKeyboardState& state, coolsynth::ui::InterfaceModel& m, UiMap& names,
                      std::function<void(const juce::MidiMessage&)> send, std::function<float()> range)
         : Section(std::move(c)), model(m), map(names), keyState(state), bendRange(std::move(range))
@@ -797,6 +873,21 @@ namespace coolsynth::panel
             });
             strips[static_cast<std::size_t>(i)] = std::move(strip);
         }
+        zones = std::make_unique<Zones>(*this);
+        zones->setBounds(juce::Rectangle<float>(groundArea.getX(), groundArea.getBottom(), groundArea.getWidth(), 7.0f).toNearestInt());
+        addChildComponent(*zones);
+        map.add("keys.zones", *zones, [this]
+        {
+            const auto lines = zoneLines();
+            if (lines.empty())
+                return juce::String("display, no zone lines (Split off)");
+            juce::StringArray each;
+            for (const auto& line : lines)
+                each.add(line.letter + " " + juce::MidiMessage::getMidiNoteName(line.low, true, true, 4) + " to "
+                         + juce::MidiMessage::getMidiNoteName(line.high, true, true, 4));
+            return "display, zone lines " + each.joinIntoString(", ") + "; split at "
+                   + juce::MidiMessage::getMidiNoteName(splitNote(), true, true, 4);
+        });
         poll();
     }
 
@@ -874,6 +965,19 @@ namespace coolsynth::panel
             {
                 lettersShown = now;
                 keys->repaint();
+            }
+        }
+        // the zone lines (WP30 bundle 4): drawn again when Split or a layer's keys change, or the keys move
+        if (zones != nullptr)
+        {
+            juce::String now;
+            for (const auto& line : zoneLines())
+                now << line.letter << line.letterX << ' ' << line.left << ' ' << line.right << ';';
+            if (now != zonesShown)
+            {
+                zonesShown = now;
+                zones->setVisible(now.isNotEmpty());
+                zones->repaint();
             }
         }
         // a keyboard's wheels: the strips follow each new move (0.9.5, TODO 41)

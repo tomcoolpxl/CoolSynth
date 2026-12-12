@@ -562,6 +562,12 @@ public:
                 // 0.10.1 bundle 2: the scroll mark pictured and read (read only), the rows' pills read
                 expect(pictureText("list.scroll").contains("3 x 140"), "the scroll mark, " + pictureText("list.scroll"));
                 expect(lineOf(screenNow, "  list.scroll: ").contains("rows ") && lineOf(screenNow, "  list.scroll: ").contains(" in view"), lineOf(screenNow, "  list.scroll: "));
+                // 0.10.1 bundles 3 and 4: the pattern screen and the Chord's keys pictured and read; the zone lines read
+                expect(pictureText("arp.screen").contains("244 x 141"), "the pattern screen, " + pictureText("arp.screen"));
+                expect(lineOf(screenNow, "  arp.screen: ").contains("pattern screen: "), lineOf(screenNow, "  arp.screen: "));
+                expect(pictureText("chord.keys").contains("123 x 38"), "the Chord's keys, " + pictureText("chord.keys"));
+                expect(lineOf(screenNow, "  chord.keys: ").contains("chord keys: "), lineOf(screenNow, "  chord.keys: "));
+                expect(lineOf(screenNow, "  keys.zones: ").contains("zone lines"), lineOf(screenNow, "  keys.zones: "));
                 expect(! screenNow.contains("  arp.more: "), "arp.more gone");
                 expect(lineOf(screenNow, "ARP AND CHORD: ").contains("Ratchet Chance"), lineOf(screenNow, "ARP AND CHORD: "));
             }

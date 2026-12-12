@@ -191,6 +191,9 @@ namespace coolsynth::controls
     {
         if (const auto shorter = shortValues.getValue(binding.text, {}); shorter.isNotEmpty())
             return shorter; // WP30: a value word over 8 letters printed short
+        if (printShort)
+            if (const auto printed = printShort(binding.text); printed.isNotEmpty())
+                return printed;
         const auto& text = binding.text;
         const float room = numberArea().getWidth();
         const auto font = numberFont();

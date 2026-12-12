@@ -3,6 +3,7 @@
 #include <array>
 #include <functional>
 #include <memory>
+#include <vector>
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
@@ -161,6 +162,21 @@ namespace coolsynth::panel
             controls::ValueEvents events;
         };
         [[nodiscard]] Strip& pitchStrip() noexcept { return *strips[0]; }
+
+        /** A zone line (0.10.1, WP30 bundle 4): while Split is on, each layer's keys in view, 2 high in the 7 under the
+            keys, its letter at its left end. In the row's coordinates: from left to right, the letter from letterX. */
+        struct ZoneLine
+        {
+            juce::String letter;
+            int low = 0, high = 127;
+            float letterX = 0.0f, left = 0.0f, right = 0.0f;
+        };
+        /** The zone lines as drawn now; none while Split is off. */
+        [[nodiscard]] std::vector<ZoneLine> zoneLines() const;
+        /** The split note: the upper layer's lowest key, -1 while Split is off. */
+        [[nodiscard]] int splitNote() const;
+        /** Where a note's key starts in the row, from its left (the line between it and the key below). */
+        [[nodiscard]] float keyLeft(int note) const;
         [[nodiscard]] Strip& modStrip() noexcept { return *strips[1]; }
 
     private:
@@ -170,6 +186,9 @@ namespace coolsynth::panel
         std::unique_ptr<juce::MidiKeyboardComponent> keys;
         std::function<float()> bendRange;
         std::array<std::unique_ptr<Strip>, 2> strips;
+        class Zones;
+        std::unique_ptr<Zones> zones; // "keys.zones"
+        juce::String zonesShown;      // the zone lines as last drawn, one string
         int shownStart = -1, shownLow = -1, shownKeys = -1;
         std::function<juce::String(int)> letters;
         juce::String lettersShown; // the letters as last drawn, one string
