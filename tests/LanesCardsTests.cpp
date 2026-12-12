@@ -197,12 +197,14 @@ public:
         expectEquals(g1.getX(), 40, "G1 at the label's right + 4");
         expectEquals(g1.getY(), 210, "the cards 4 under the lane's top");
         // 0.11.0 (WP34): the room 878, each card keeping 14 for its side tab
-        expectEquals(g1.getWidth(), 84 + 52 * 6 + 14, "two VAs in 878: six knobs each and the side tab");
-        expectEquals(g2.getX(), g1.getRight() + 8, "G2 8 after G1");
+        // 0.11.0 (WP34 bundle 2): the combine block between them, 5 + 44 + 3: five knobs each (816 of 878)
+        expectEquals(g1.getWidth(), 84 + 52 * 5 + 14, "two VAs in 878 with the combine block: five knobs each and the side tab");
+        expectEquals(g2.getX(), g1.getRight() + 5 + 44 + 3, "G2 after G1's combine block");
         expectEquals(g2.getWidth(), g1.getWidth(), "every card of a row the same knobs");
         expectEquals(p1.getX(), 40, "P1 at 40");
         expectEquals(p1.getY(), 340, "on the Filters lane");
-        expectEquals(p1.getWidth(), 84 + 52 * 8, "the Ladder alone: all its eight settings");
+        // 0.11.0 (WP34 bundle 2): the Env knob is a place on P1's card
+        expectEquals(p1.getWidth(), 84 + 52 * 9, "the Ladder alone: all its eight settings and Env");
 
         beginTest("The \"+\" at each row's end: 40 wide, dashed, 8 after the last card");
         const auto addSources = area("add.A.sources"), addFilters = area("add.A.filters");

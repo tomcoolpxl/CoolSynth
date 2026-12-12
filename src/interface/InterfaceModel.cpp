@@ -582,15 +582,16 @@ namespace coolsynth::ui
             const auto cards = cardsOf(layer);
             const auto same = std::find_if(cards.begin(), cards.end(), [&now](const KnobsCard& c)
             {
-                return c.amp == now.amp && c.notes == now.notes && c.section == now.section && c.slot == now.slot;
+                return c.amp == now.amp && c.notes == now.notes && c.voices == now.voices && c.section == now.section && c.slot == now.slot;
             });
             if (same == cards.end() && ! cards.empty())
             {
                 const auto& first = cards.front();
-                if (first.amp || first.notes)
+                if (first.amp || first.notes || first.voices)
                 {
                     openHome();
                     currentLivePage = first.amp ? ampPage : voicePage;
+                    egHeld = first.notes;
                 }
                 else
                 {
@@ -608,6 +609,7 @@ namespace coolsynth::ui
         currentPart = 0;
         synth.getViewState().lastLayerTab = 0; // sounds load into layer A again (D404)
         currentLivePage = 0;
+        egHeld = false;
         openHome();
         touched();
     }
@@ -2004,7 +2006,9 @@ namespace coolsynth::ui
         {
             at.layer = currentPart;
             at.amp = currentLivePage == ampPage;
-            at.notes = ! at.amp;
+            // Home's Voice page: the Voices card (D522), or the EG card when the browse knob put the knobs there
+            at.notes = ! at.amp && egHeld;
+            at.voices = ! at.amp && ! egHeld;
         }
         return at;
     }
@@ -2285,7 +2289,7 @@ namespace coolsynth::ui
     {
         if (card.none())
             return "macros";
-        return juce::String(card.layer) + (card.amp ? ".amp" : card.notes ? ".notes" : "." + juce::String(card.section) + "." + juce::String(card.slot));
+        return juce::String(card.layer) + (card.amp ? ".amp" : card.notes ? ".notes" : card.voices ? ".voices" : "." + juce::String(card.section) + "." + juce::String(card.slot));
     }
 
     std::vector<InterfaceModel::KnobsCard> InterfaceModel::cardsOf(int layer) const
@@ -2304,7 +2308,12 @@ namespace coolsynth::ui
             cards.push_back({ layer, -1, -1, true, false });
         addSection(1, pv::partProcessorSlots);
         if (! empty)
+        {
             cards.push_back({ layer, -1, -1, false, true });
+            // D522: the voice settings and the Notes card's arp and chord, in 0.10.3's Notes place after EG, so nothing
+            // a controller or the DAW reached then is out of reach (on the panel they are the tab row's read-outs)
+            cards.push_back({ layer, -1, -1, false, false, true });
+        }
         addSection(3, pv::partInsertSlots);
         return cards;
     }
@@ -2325,8 +2334,8 @@ namespace coolsynth::ui
         if (card.none())
             return "Macros";
         const juce::String layer = card.layer == 1 ? "B" : "A";
-        if (card.amp || card.notes)
-            return layer + dot + (card.amp ? "Amp EG" : "EG"); // WP34 (the Amp and Notes cards before)
+        if (card.amp || card.notes || card.voices)
+            return layer + dot + (card.amp ? "Amp EG" : card.notes ? "EG" : "Voices"); // WP34, D522 (the Amp and Notes cards before)
         const auto slots = slotsOf(card.section, card.layer);
         if (card.slot < 0 || card.slot >= static_cast<int>(slots.size()))
             return layer;
@@ -2367,6 +2376,13 @@ namespace coolsynth::ui
             settings = mk::egSettings(card.layer); // WP34: the EG card (Env 2) in the Notes card's place
             title = "EG";
         }
+        else if (card.voices)
+        {
+            // D522: 0.10.3's Notes page whole: Mode, Voices, Glide, Bend, then the arp and chord the layer plays
+            auto* own = parameter(coolsynth::parameters::ids::ownArpOf(card.layer));
+            settings = mk::notesSettings(card.layer, own != nullptr && own->getValue() >= 0.5f);
+            title = "Voices";
+        }
         else
         {
             const auto slots = slotsOf(card.section, card.layer);
@@ -2376,6 +2392,8 @@ namespace coolsynth::ui
             const auto prefix = slot.typeId.upToLastOccurrenceOf(".", false, false);
             const auto kind = card.section == 0 ? mk::Kind::source : card.section == 1 ? mk::Kind::filter : mk::Kind::effect;
             settings = mk::settingsOf(state, kind, prefix, slot.typeName);
+            if (card.section == 1 && card.slot == 0)
+                settings = mk::withEnvKnob(std::move(settings), card.layer); // WP34 bundle 2: P1's pages as its card, Env second
             title = slot.typeName;
         }
         // the card's own order (WP06, D379): its four main knobs on knobs 1-4, a place it leaves empty left still, then
@@ -2487,10 +2505,15 @@ namespace coolsynth::ui
         if (next == index)
             return;
         const auto& card = cards[static_cast<std::size_t>(next)];
-        if (card.amp || card.notes)
+        if (card.amp || card.notes || card.voices)
         {
             openHomeFor(layer);
             clickPage(card.amp ? ampPage : voicePage);
+            if (card.notes)
+            {
+                egHeld = true; // EG shares Home's Voice page with Voices (D522)
+                touched();
+            }
         }
         else
             openSlot(layer, card.section, card.slot);
@@ -2674,7 +2697,10 @@ namespace coolsynth::ui
             return;
         cancelPendingChoice();
         if (currentView == View::home)
+        {
             currentLivePage = clampInt(page, 0, livePageCount - 1);
+            egHeld = false; // Home's Voice page clicked is the Voices card (D522)
+        }
         else
         {
             const auto slot = currentSlot();
@@ -2926,8 +2952,8 @@ namespace coolsynth::ui
         if (! card.none())
         {
             const juce::String layer = card.layer == 1 ? "B" : "A";
-            if (card.amp || card.notes)
-                where = slotWords = card.amp ? "Amp EG" : "EG"; // WP34
+            if (card.amp || card.notes || card.voices)
+                where = slotWords = card.amp ? "Amp EG" : card.notes ? "EG" : "Voices"; // WP34, D522
             else if (const auto slots = slotsOf(card.section, card.layer); card.slot >= 0 && card.slot < static_cast<int>(slots.size()))
             {
                 const auto& slot = slots[static_cast<std::size_t>(card.slot)];

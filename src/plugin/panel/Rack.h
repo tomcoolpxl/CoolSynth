@@ -131,6 +131,7 @@ namespace coolsynth::panel
         class Card;
         class Label;
         class Add;
+        class Combine; // WP34 bundle 2: the combine block before G2 and G3
         [[nodiscard]] Card& card(int place) { return *cards[static_cast<std::size_t>(place)]; }
         [[nodiscard]] int cardCount() const noexcept { return static_cast<int>(cards.size()); }
         [[nodiscard]] int row() const noexcept { return which; }
@@ -153,6 +154,7 @@ namespace coolsynth::panel
         std::vector<std::unique_ptr<Card>> cards;
         std::unique_ptr<Label> label, foldLine;
         std::array<std::unique_ptr<Add>, 2> adds; // the "+" tiles (WP29): the row's, or the layer's effects' and the master's
+        std::array<std::unique_ptr<Combine>, 2> combines; // the Sources row's combine blocks, before G2 and before G3 (WP34)
         juce::Component masterLabel; // the effects row's upright "Master effects": its words on the hint line (WP11)
         float rowTop = 0.0f, rowHeight = 122.0f; // the cards' top in the row (the lane's 4 of padding) and the lane's height
         bool shownCompact = false, shownFolded = false;
@@ -514,6 +516,10 @@ namespace coolsynth::panel
         /** The knob's own line for read_screen. */
         [[nodiscard]] juce::String knobSays(const coolsynth::controls::Knob&, const Place&);
         [[nodiscard]] juce::String describe(const Place&) const;
+        /** WP34 bundle 2 (q8 A): the Env knob's setting on P1's card, `pX.voice.env2ToP1`; and what Env 2 moves through
+            it, P1's first setting ("Cutoff", "Bits"). */
+        [[nodiscard]] static juce::String envKnobId(int layer);
+        [[nodiscard]] juce::String envMoves(int layer) const;
         /** A source slot's Normalize, or a Sample or Grain card's Sample, with the player's file: the gain it was levelled
             by, "gain +3.3 dB", "gain +3.3 dB when on" with Normalize off, "gain: measuring"; empty for anything else. */
         [[nodiscard]] juce::String gainWords(const Place&) const;

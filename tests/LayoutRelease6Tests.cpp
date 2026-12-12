@@ -209,9 +209,11 @@ public:
         beginTest("The Sources' and Filters' cards end at 918: 906 wide from 16, the cards from 40");
         const auto g1 = area("card.A.G1"), g2 = area("card.A.G2"), p1 = area("card.A.P1");
         expectEquals(g1.getX(), 40, "G1 at 40");
-        expectEquals(g1.getWidth(), 84 + 52 * 6 + 14, "two VAs in 878 less the +: six knobs each and the tab");
-        expectEquals(g2.getX(), g1.getRight() + 8, "G2 8 after G1");
-        expectEquals(p1.getWidth(), 84 + 52 * 8, "the Ladder alone: all eight, no tab");
+        // 0.11.0 (WP34 bundle 2): the combine block between them, 5 + 44 + 3: five knobs each (816 of 878)
+        expectEquals(g1.getWidth(), 84 + 52 * 5 + 14, "two VAs in 878 less the + and the combine block: five knobs each and the tab");
+        expectEquals(g2.getX(), g1.getRight() + 5 + 44 + 3, "G2 after G1's combine block");
+        // 0.11.0 (WP34 bundle 2): the Env knob is a place on P1's card, so nine
+        expectEquals(p1.getWidth(), 84 + 52 * 9, "the Ladder alone: all eight and Env, no tab");
         expect(area("add.A.sources").getRight() <= 918, "the + inside 918: " + area("add.A.sources").toString());
 
         beginTest("q7 C: the side tab, 14 by 114 on the card's right side, its count; none on a card hiding nothing");
@@ -236,7 +238,7 @@ public:
         {
             auto& routings = board.rack().routings();
             expect(! shownOn(map.find("card.A.G1.arrow.dot"), &board), "no dot with nothing hidden modulated");
-            // Pan is hidden on a VA at six knobs (WP34's picture)
+            // Pan is hidden on a VA at five knobs (WP34's picture; 0.11.0 (WP34 bundle 2): five beside the combine block)
             const juce::String panId = "pA.g1.pan";
             expect(routings.add(0, static_cast<int>(coolsynth::synth::v3::ModSource::lfo1), panId, 0.3f) >= 0, "LFO 1 on Pan");
             panel.frameNow();
@@ -327,8 +329,9 @@ public:
         expect(area("card.A.G1.opened").isEmpty(), "VA 1 closed");
         const auto second = area("card.A.G2.opened");
         expect(second.getRight() <= 918, "inside the lane's card edge: " + juce::String(second.getRight()));
-        expectEquals(second.getWidth(), 84 + 52 * 8 + 14, "the same rule: VA 2's 16 places (Combine and Amount too) in two rows of 8");
-        expect(lineOf(map, "card.A.G2.opened").contains("8 across, 2 rows"), lineOf(map, "card.A.G2.opened"));
+        // 0.11.0 (WP34 bundle 2): Combine and Amount are on the combine block, so VA 2 has VA 1's 14
+        expectEquals(second.getWidth(), 84 + 52 * 14 + 14, "the same rule: VA 2's 14 places in one row, as VA 1's");
+        expect(lineOf(map, "card.A.G2.opened").contains("14 across, 1 row"), lineOf(map, "card.A.G2.opened"));
 
         beginTest("Closed by its tab");
         expect(panel.clickForMcp("card.A.G2.opened.arrow").startsWith("Clicked"));
@@ -797,7 +800,6 @@ public:
         auto& synth = *o.synth;
         auto& board = panel.board();
         auto& rack = board.rack();
-        auto& state = synth.getValueTreeState();
         const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
         juce::String theme;
         const auto shoot = [&](const juce::String& name, float scale = 1.0f)
@@ -809,11 +811,6 @@ public:
             juce::FileOutputStream out(file);
             juce::PNGImageFormat().writeImageToStream(image, out);
             expect(image.isValid(), name);
-        };
-        const auto setTo = [&](const juce::String& id, float value)
-        {
-            if (auto* p = state.getParameter(id))
-                p->setValueNotifyingHost(p->convertTo0to1(value));
         };
         for (int t = 0; t < 2; ++t)
         {
@@ -839,14 +836,7 @@ public:
             (void) panel.clickForMcp("add.A.sources");
             shoot("menu-raised");
             board.menu().close(0);
-            // the tab row at its longest values: Legato, 16, 999 ms, 24
-            const auto part = pv::Part::a;
-            if (auto* mode = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(pv::playParameterId(part, "mode"))))
-                mode->setValueNotifyingHost(mode->convertTo0to1(static_cast<float>(juce::jmax(0, mode->choices.indexOf("Legato")))));
-            setTo(pv::playParameterId(part, "voices"), 16.0f);
-            setTo(pv::voiceParameterId(part, "glide"), 999.0f);
-            setTo(pv::playParameterId(part, "bendRange"), 24.0f);
-            shoot("tabrow-longest");
+            // the tab row at its longest values: panel-layout-tabrow-longest, in LayoutChainFixesTests (0.11.0 b2)
             synth.setCurrentProgram(juce::jmax(0, soundNamed("Supersaw")));
             worst(synth);
             shoot("worst");

@@ -456,7 +456,8 @@ public:
             expectEquals(m.getX(), b.getRight() + 8.0f, when + ": Matrix 8 after");
             const auto parts = drawnOn(board, &board.editor());
             const auto wells = ofKind(parts, "well");
-            expectEquals(static_cast<int>(wells.size()), 3, when + ": three wells");
+            // 0.11.0 (WP34 q5 A): Balance, Detune, Spread, then the layer's Mode, Voices, Glide and Bend
+            expectEquals(static_cast<int>(wells.size()), 7, when + ": seven wells");
             const juce::String names[] { "tab.balance", "tab.detune", "tab.spread" };
             const float widths[] { 58.0f, 58.0f, 50.0f };
             float lastRight = m.getRight() + 20.0f - 14.0f;
@@ -477,7 +478,11 @@ public:
             const auto other = area("tab.other");
             const auto macros = coolsynth::panel::PlayStrip::macrosButtonArea();
             logMessage(when + ": the other layer's box " + other.toString() + ", Macros at " + juce::String(macros.getX()));
-            expectWithinAbsoluteError(other.getX(), lastRight + 16.0f, 0.51f, when + ": the box 16 after the last well");
+            // 0.11.0 (WP34 q5 A): the layer's read-outs and Own arp come between Spread and the box, which takes the rest
+            float wellsEnd = 0.0f;
+            for (const auto& w : wells)
+                wellsEnd = juce::jmax(wellsEnd, w.area.getRight());
+            expect(other.getX() >= wellsEnd + 16.0f - 0.51f, when + ": the box after the last well and Own arp");
             expectWithinAbsoluteError(other.getRight(), macros.getX() - 10.0f, 0.51f, when + ": 10 before Macros");
             expectEquals(other.getY(), 172.0f, when + ": the box in the row");
             expectEquals(other.getHeight(), 26.0f, when + ": 26 high");
@@ -521,7 +526,8 @@ public:
             for (const auto& t : ofKind(parts, "text", [&](const Drawn& d) { return other.contains(d.area.getCentre()); }))
                 emptyWords.add(t.text);
             logMessage("layer B empty: " + emptyWords.joinIntoString(" | "));
-            expect(emptyWords.contains("Empty") && ! emptyWords.contains("Edit"), "\"Empty\", no Edit: " + emptyWords.joinIntoString(" | "));
+            // 0.11.0 (WP34 q5 A, D522): the box of 112 reads "Layer B" and "Edit", an empty layer too, as q5's page
+            expect(emptyWords.contains("Layer B") && emptyWords.contains("Edit") && ! emptyWords.contains("Empty"), "\"Layer B\" and Edit: " + emptyWords.joinIntoString(" | "));
             expect(rig.synth->undo(), "undone");
             panel.frameNow();
         }
@@ -553,9 +559,9 @@ public:
                 const auto& p = board.skin().colours;
                 const juce::String which = look == 0 ? "Fresh" : "Ice";
                 const auto wells = ofKind(drawnOn(board, &board.editor()), "well");
-                if (wells.size() != 3)
+                if (wells.size() != 7) // 0.11.0 (WP34 q5 A): three shared and the layer's four
                 {
-                    expect(false, which + ": three wells");
+                    expect(false, which + ": seven wells");
                     continue;
                 }
                 const auto w = wells[2].area.toNearestInt();
@@ -676,12 +682,13 @@ public:
         auto& board = panel.board();
         auto& map = board.map();
         auto& routings = rig.synth->getModRoutings();
-        auto* cutoff = dynamic_cast<Knob*>(map.find("card.A.P1.knob.1"));
-        auto* next = dynamic_cast<Knob*>(map.find("card.A.P1.knob.2"));
-        expect(cutoff != nullptr && next != nullptr && cutoff->parameter() != nullptr, "P1's first two knobs");
+        // 0.11.0 (WP34 bundle 2): P1's second knob is Env, a short name; Supersaw's P2 Ladder keeps Cutoff beside Resonance
+        auto* cutoff = dynamic_cast<Knob*>(map.find("card.A.P2.knob.1"));
+        auto* next = dynamic_cast<Knob*>(map.find("card.A.P2.knob.2"));
+        expect(cutoff != nullptr && next != nullptr && cutoff->parameter() != nullptr, "P2's first two knobs");
         if (cutoff == nullptr || next == nullptr || cutoff->parameter() == nullptr)
             return;
-        logMessage("P1's first two knobs: " + cutoff->name + ", " + next->name);
+        logMessage("P2's first two knobs: " + cutoff->name + ", " + next->name);
         const auto id = cutoff->parameter()->getParameterID();
         // three more modulations from sources the sound does not route there yet: two rings, then a count
         int added = 0;
@@ -704,7 +711,7 @@ public:
         const auto nextName = coolsynth::panel::Rack::nameTextArea(*next);
         logMessage("beside the name as it stands: " + juce::String(nextName.getX() - 3.0f - (std::ceil(unmoved.getRight() + 3.0f) + countWidth), 2)
                    + " px left (negative: no room)");
-        auto* count = map.find("card.A.P1.knob.1.count");
+        auto* count = map.find("card.A.P2.knob.1.count");
         expect(shownOn(count, &board), "the count shown (0.10.0 left it out)");
         if (shownOn(count, &board))
         {
@@ -723,7 +730,7 @@ public:
                                       { return d.text == coolsynth::panel::Rack::countText(cutoff->count) && spot.expanded(1.0f).contains(d.area); });
             expectEquals(static_cast<int>(texts.size()), 1, "the count drawn at its spot");
             // 0.10.4: the name's click spot follows the moved name, centred on it within 1 px
-            auto* nameSpot = map.find("card.A.P1.knob.1.name");
+            auto* nameSpot = map.find("card.A.P2.knob.1.name");
             expect(nameSpot != nullptr, "the name's spot");
             if (nameSpot != nullptr)
             {
@@ -735,7 +742,7 @@ public:
                 expect(spotAt.contains(drawnName.getX() + 1.0f, drawnName.getCentreY()), "a click on the moved name's left part finds it");
             }
         }
-        const auto line = lineOf(panel.describeForMcp(true), "  card.A.P1.knob.1.count:");
+        const auto line = lineOf(panel.describeForMcp(true), "  card.A.P2.knob.1.count:");
         logMessage(line);
         expect(line.isNotEmpty(), "read_screen lists the count");
 

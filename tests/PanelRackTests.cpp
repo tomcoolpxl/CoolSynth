@@ -603,7 +603,7 @@ public:
 
         beginTest("A choice steps and shows its name");
         {
-            auto* mode = dynamic_cast<Knob*>(map.find("card.A.P1.knob.3"));
+            auto* mode = dynamic_cast<Knob*>(map.find("card.A.P1.knob.4")); // 0.11.0 (WP34 bundle 2): Env is P1's second, Mode one on
             expect(mode != nullptr && mode->name == "Mode", "SVF's Mode");
             if (mode != nullptr)
             {
@@ -1753,8 +1753,8 @@ public:
                 frame();
             expectEquals(repaints.asked(), before, "no repaint asked for");
             auto* drive = state.getParameter("pA.p1.p3"); // SVF's Drive: on no little screen, moved by nothing
-            auto* knob = map.find("card.A.P1.knob.4");
-            expect(dynamic_cast<Knob*>(knob) != nullptr && dynamic_cast<Knob*>(knob)->parameter() == drive, "P1's fourth knob is its Drive");
+            auto* knob = map.find("card.A.P1.knob.5"); // 0.11.0 (WP34 bundle 2): Env is P1's second knob, Drive one on
+            expect(dynamic_cast<Knob*>(knob) != nullptr && dynamic_cast<Knob*>(knob)->parameter() == drive, "P1's fifth knob is its Drive");
             repaints.forget();
             drive->setValueNotifyingHost(0.4f);
             frame();
@@ -1875,7 +1875,8 @@ public:
                        sound + ": " + where + " cut with an ellipsis or given way: " + w.lettered);
             expect(w.lettered != ellipsis && w.lettered != "...", sound + ": " + where + " no ellipsis standing alone");
             expect(bar.getHelpText().contains(w.name), sound + ": the hint line names " + w.name + " whole: " + bar.getHelpText());
-            expect(bar.getHelpText().contains(": " + w.value), sound + ": the hint line has the value " + w.value + " whole: " + bar.getHelpText());
+            // 0.11.0 (WP34 bundle 2): Env's hint signs its value ("Env: +6 %") where its bar reads "6 %"
+            expect(bar.getHelpText().contains(": " + w.value) || bar.getHelpText().contains(": +" + w.value), sound + ": the hint line has the value " + w.value + " whole: " + bar.getHelpText());
         };
         // WP29: the cards of a lane share its room, so a card alone takes all its knobs; three sources make G1 the four-knob
         // card (292) these measures were made on (0.11.0, WP34: a card of 3 knobs and the side tab's 14, 254, in the 878
@@ -2352,9 +2353,10 @@ public:
         expect(g1 != nullptr && picture["result"]["content"][1]["text"].toString().contains(juce::String(g1->getWidth()) + " x " + juce::String(g1->getHeight())),
                picture["result"]["content"][1]["text"].toString());
         const auto pictureOf = [&](const char* area) { return call(R"({"name":"screenshot","arguments":{"area":")" + juce::String(area) + R"(","zoom":1}})")["result"]["content"][0]["data"].toString(); };
-        const auto before = pictureOf("card.A.P1.knob.4");
+        // 0.11.0 (WP34 bundle 2): Env is P1's second knob, so SVF's Drive is its fifth
+        const auto before = pictureOf("card.A.P1.knob.5");
         expect(firstTextOf(call(R"({"name":"set_values","arguments":{"values":{"pA.p1.p3":"12 dB"}}})")).contains("pA.p1.p3"));
-        expect(pictureOf("card.A.P1.knob.4") != before, "a value set from outside is in a picture taken at once");
+        expect(pictureOf("card.A.P1.knob.5") != before, "a value set from outside is in a picture taken at once");
 
         // WP09 (D443): the drag tool, a source in the air over its target, the names of the copy, the line and a macro's name
         {

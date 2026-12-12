@@ -2631,8 +2631,9 @@ public:
         panel->frameNow();
         expect(access("card.A.P1.knob.1").contains("Controller knob 1"), access("card.A.P1.knob.1"));
 
-        click("card.A.P1.knob.2.menu");
-        click("card.A.P1.knob.2.menu.MIDI learn");
+        // 0.11.0 (WP34 bundle 2): Env is P1's second knob; Resonance, learned here, its third
+        click("card.A.P1.knob.3.menu");
+        click("card.A.P1.knob.3.menu.MIDI learn");
         setup.learnStartedAgoForTesting(5100.0);
         setup.finishLearningNow();
         auto hint = lineOf(readScreen(), "HINT LINE: ");
@@ -2641,11 +2642,11 @@ public:
             play(juce::MidiMessage::controllerEvent(1, 70, v));
         setup.finishLearningNow();
         expect(! access("card.A.P1.knob.1").contains("Controller knob 1"), "K5: knob 1 no longer on the card's knob 1: " + access("card.A.P1.knob.1"));
-        expect(access("card.A.P1.knob.2").contains("CC 70"), "the learned CC said: " + access("card.A.P1.knob.2"));
+        expect(access("card.A.P1.knob.3").contains("CC 70"), "the learned CC said: " + access("card.A.P1.knob.3"));
         auto undo = lineOf(readScreen(), "  undo: ");
         expect(undo.contains("MIDI learn"), "the learn on Undo's line: " + undo);
-        click("card.A.P1.knob.2.menu");
-        click("card.A.P1.knob.2.menu.Remove MIDI mapping");
+        click("card.A.P1.knob.3.menu");
+        click("card.A.P1.knob.3.menu.Remove MIDI mapping");
         expect(access("card.A.P1.knob.1").contains("Controller knob 1"), "Remove gives knob 1 back: " + access("card.A.P1.knob.1"));
         undo = lineOf(readScreen(), "  undo: ");
         expect(undo.contains("Remove MIDI mapping"), "the Remove on Undo's line: " + undo);
@@ -2715,8 +2716,8 @@ public:
         synth->getInterfaceModel().openSlot(0, 1, 0);
         panel->frameNow();
         coolsynth::panel::focus::forgetForTesting();
-        click("card.A.P1.knob.2.menu");
-        click("card.A.P1.knob.2.menu.MIDI learn");
+        click("card.A.P1.knob.3.menu"); // 0.11.0 (WP34 bundle 2): Resonance is P1's third knob, after Env
+        click("card.A.P1.knob.3.menu.MIDI learn");
         expect(setup.isLearning(), "the learn waits");
         const auto answer = firstText(call(R"({"name":"keys","arguments":{"keys":["Escape"]}})"));
         logMessage(answer.substring(0, 200));
@@ -3416,19 +3417,19 @@ public:
         if (model.knobKind(5) == coolsynth::ui::InterfaceModel::KnobKind::defaultPin)
             expect(lineOf("PINNED:").contains("(default p") && lineOf("PINNED:").contains(".voice.glide, Default)"), lineOf("PINNED:"));
 
-        // Pin to knob › 1 on layer A's P1 knob 2, by its names
-        auto* cardKnob = dynamic_cast<coolsynth::controls::Knob*>(panel->board().map().find("card.A.P1.knob.2"));
-        expect(cardKnob != nullptr && cardKnob->parameter() != nullptr, "layer A's P1 knob 2 shows");
+        // Pin to knob › 1 on layer A's P1 Resonance, by its names (0.11.0, WP34 bundle 2: its knob 3, after Env)
+        auto* cardKnob = dynamic_cast<coolsynth::controls::Knob*>(panel->board().map().find("card.A.P1.knob.3"));
+        expect(cardKnob != nullptr && cardKnob->parameter() != nullptr, "layer A's P1 knob 3 shows");
         if (cardKnob == nullptr || cardKnob->parameter() == nullptr)
             return;
         const auto id = cardKnob->parameter()->getParameterID();
-        expect(click("card.A.P1.knob.2.menu").startsWith("Clicked"), "its menu");
+        expect(click("card.A.P1.knob.3.menu").startsWith("Clicked"), "its menu");
         const auto menu = screen();
         expect(menu.contains("Pin to knob"), "Pin to knob in its menu");
-        expect(click("card.A.P1.knob.2.menu.pin").startsWith("Clicked"), "Pin to knob opened by its second name");
+        expect(click("card.A.P1.knob.3.menu.pin").startsWith("Clicked"), "Pin to knob opened by its second name");
         const auto rows = screen();
         expect(rows.contains("1  "), "its eight rows");
-        expect(click("card.A.P1.knob.2.menu.pin.1").startsWith("Clicked"), "row 1 by its second name");
+        expect(click("card.A.P1.knob.3.menu.pin.1").startsWith("Clicked"), "row 1 by its second name");
         panel->frameNow();
         expectEquals(synth->pinOf(0).parameterId, id, "knob 1 is a pin to it");
         const auto sound = json(firstText(call(R"({"name":"get_sound","arguments":{}})")));

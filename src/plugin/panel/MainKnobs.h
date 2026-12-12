@@ -77,6 +77,10 @@ namespace coolsynth::panel::mainKnobs
     /** The EG card (WP34): Env 2's Attack, Decay, Sustain, Release, Velocity, Times, Delay, Hold, the curves, Key Time,
         Loop and One Shot (14). */
     [[nodiscard]] Settings egSettings(int layer);
+    /** WP34 bundle 2 (q8 A, D520): a first filter slot's settings with the layer's Env 2 amount to P1
+        (`pX.voice.env2ToP1`, "Env") second, whatever type P1 holds, the other places one on; a place the type leaves
+        empty among its four gives Env its room. The card and the controller's and the DAW's pages of P1 use it. */
+    [[nodiscard]] Settings withEnvKnob(Settings, int layer);
 
     /** What is wrong with the table, one line each: a type of the engine with no line, a line for no type, a name its
         type does not have. Empty when the table is whole (the package's check). */

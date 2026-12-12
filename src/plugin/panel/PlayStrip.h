@@ -199,6 +199,9 @@ namespace coolsynth::panel
             juce::String mode;
             // K15 (0.9.6): a source whose own file is not there: its path; the chip reads "! Missing" in the red
             juce::String missing;
+            // WP34 (0.11.0): a source's combine mode while it acts on the source before it ("Sync", "Ring", "FM", "AM",
+            // "Live"), printed in the "+"'s place; empty: the "+"
+            juce::String join;
             bool operator==(const Block&) const = default;
         };
         struct Picture
@@ -224,9 +227,13 @@ namespace coolsynth::panel
         {
             juce::Rectangle<float> area;
             juce::String text;
-            int kind = 0;       // 0 a "+", 1 an arrow (drawn: the faces lack U+2192), 2 an arrow then text, 3 text then an arrow
+            int kind = 0;       // 0 a "+" or a combine mode's word (WP34), 1 an arrow (drawn: the faces lack U+2192), 2 an arrow then text, 3 text then an arrow
             bool small = false; // the crowded lines' 11 for 12
+            juce::String card;  // a join between two sources: the card of the source after it ("A.G2"); else empty
         };
+        /** A join's width before a source (WP34): the "+"'s 14 (10 crowded), or 3 + its mode's word + 3 in Archivo
+            SemiCondensed 600 11 (10 crowded). */
+        [[nodiscard]] static float joinWidthOf(const juce::String& word, bool crowded);
         struct Chain
         {
             std::vector<Chip> chips;
@@ -276,6 +283,17 @@ namespace coolsynth::panel
         void showPicture(Picture);
         /** The slots' switches, one bit each, on: what the chain leaves out follows them. */
         [[nodiscard]] std::uint64_t switchesNow() const;
+        /** The sources' combine modes (WP34), 3 bits a slot, A's G1 to G3 then B's: the chain's words follow them. */
+        [[nodiscard]] std::uint32_t combinesNow() const;
+        std::vector<std::atomic<float>*> combines; // pA.g1.combine … pB.g3.combine
+        std::uint32_t shownCombines = 0;
+        /** A layer's source as the panel names it (WP34's rule): its type, numbered "VA 2" when the layer's sources hold
+            two or more of it, in slot order. */
+        [[nodiscard]] juce::String sourceNameOf(int layer, const juce::String& code) const;
+        /** The joins between sources (WP34): each its view, named chain.A.G2.join, its click the chip's after it. */
+        class JoinView;
+        std::vector<std::unique_ptr<JoinView>> joinViews;
+        void showJoins();
         /** The second-line settings of the stages the picture shows, with their values now: one changed, the chain
             follows it. */
         void watchModes();
