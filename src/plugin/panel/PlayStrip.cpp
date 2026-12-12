@@ -500,9 +500,9 @@ namespace coolsynth::panel
         }
     };
 
-    /** The lid's row (0.10.0): with the lid closed a row of 34 under the strip, the lid's button at the tab row's right
-        end ("Open the lid ▾"); with the lid open the right end of the tab row, the Macros button and the lid's button
-        ("Close the lid ▴"). Its buttons are the strip's, their bodies in this row's kept image. */
+    /** The lid's row (0.10.0; 0.10.1, WP30: the same in both faces): the right end of the tab row under the strip, the
+        Macros button and the lid's button ("Close the lid ▴", "Open the lid ▾"), over the Chord lane with the lid closed.
+        Its buttons are the strip's, their bodies in this row's kept image. */
     class PlayStrip::LidRow final : public Section
     {
     public:
@@ -516,17 +516,16 @@ namespace coolsynth::panel
             paintPanel(g);
             const auto o = getPosition().toFloat();
             strip.lid.paintStill(g, PlayStrip::lidButtonArea(strip.lidShownOpen) - o);
-            if (strip.lidShownOpen)
-                strip.macrosButton.paintStill(g, PlayStrip::macrosButtonArea() - o);
+            strip.macrosButton.paintStill(g, PlayStrip::macrosButtonArea() - o);
         }
 
-        /** Its buttons where they stand on the board, whatever its own place. */
+        /** Its buttons where they stand on the board, whatever its own place: both faces show both (WP30 fork 1 A). */
         void place()
         {
             const auto o = getPosition().toFloat();
             strip.lid.setBounds(whole(PlayStrip::lidButtonArea(strip.lidShownOpen) - o));
             strip.macrosButton.setBounds(whole(PlayStrip::macrosButtonArea() - o));
-            strip.macrosButton.setVisible(strip.lidShownOpen);
+            strip.macrosButton.setVisible(true);
             remake();
         }
 
@@ -563,9 +562,10 @@ namespace coolsynth::panel
     juce::Rectangle<float> PlayStrip::lidButtonArea(bool open)
     {
         // WP29's tabRow: lidW = tw('Close the lid ▴') + 28, its right end 16 from the board's; with the lid closed its
-        // button stands at the same place, as wide as its own words
-        const auto words = juce::String(juce::CharPointer_UTF8(open ? "Close the lid \xe2\x96\xb4" : "Open the lid \xe2\x96\xbe"));
-        const float w = CapButton::roomyWidth(words);
+        // button stands at the very same place and width (WP30 fork 1 A), so it never moves. The drawing's 1169, 95 wide
+        // is 1173, 91 wide by JUCE's text; the Macros button and the Chord lane under it follow.
+        juce::ignoreUnused(open);
+        const float w = CapButton::roomyWidth(juce::String(juce::CharPointer_UTF8("Close the lid \xe2\x96\xb4")));
         return { 1264.0f - w, 172.0f, w, 26.0f };
     }
 
@@ -718,7 +718,7 @@ namespace coolsynth::panel
         macrosButton.centred = true;
         macrosButton.kind = CapButton::Kind::fold;
         macrosButton.speakAs("Macros");
-        macrosButton.lit = [this] { return synth.getViewState().macrosOpen; };
+        macrosButton.lit = [this] { return synth.getViewState().macrosShown(); };
         macrosButton.onClick = [this]
         {
             trace("the Macros button clicked");
@@ -987,10 +987,12 @@ namespace coolsynth::panel
         });
         map.add("macros", macrosButton, [this]
         {
-            const bool open = synth.getViewState().macrosOpen;
-            return juce::String("button, ") + (open ? "the Macros strip open under the tab row, filled (a click closes it)"
-                                                    : "the Macros strip closed (a click opens it under the tab row)")
-                   + (lidShownOpen ? juce::String() : juce::String(", shown only with the lid open (the strip always shows with the lid closed)"));
+            // 0.10.1 (WP30): in both faces at one place; each face keeps its own (open: under the tab row; closed: above
+            // the hint line)
+            const bool open = synth.getViewState().macrosShown();
+            const juce::String where = lidShownOpen ? "under the tab row" : "above the hint line";
+            return juce::String("button, ") + (open ? "the Macros strip open " + where + ", filled (a click closes it)"
+                                                    : "the Macros strip closed (a click opens it " + where + ")");
         });
 
         name.titleOf = [](const juce::String& shown) // WP12, before the first poll: "Sound: Supersaw", "Sound: Supersaw, edited"
@@ -1122,7 +1124,7 @@ namespace coolsynth::panel
 
     void PlayStrip::showMacrosButton()
     {
-        macrosShownOpen = synth.getViewState().macrosOpen;
+        macrosShownOpen = synth.getViewState().macrosShown();
         macrosButton.filled = macrosShownOpen;
         macrosButton.setText(juce::String(juce::CharPointer_UTF8(macrosShownOpen ? "Macros \xe2\x96\xb4" : "Macros \xe2\x96\xbe")));
         macrosButton.setHelpText((macrosShownOpen ? juce::String("Macros: hide the Macros strip") : juce::String("Macros: show the Macros strip"))
@@ -2069,7 +2071,7 @@ namespace coolsynth::panel
         const auto& view = synth.getViewState();
         if (view.lidOpen != lidShownOpen)
             showLid(view.lidOpen); // its words and width are in the lid row's kept image
-        if (view.macrosOpen != macrosShownOpen)
+        if (view.macrosShown() != macrosShownOpen)
             showMacrosButton();
         if (view.tab != tabShown) // the chain's letter of the layer in view in ink
         {

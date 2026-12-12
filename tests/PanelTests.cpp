@@ -620,29 +620,30 @@ public:
         expect(image.isValid());
     }
 
-    /** Its rows in their order, each inside its column; the plate whole in the board at its full size; no line cut. */
-    HINT_TEST_APART void checkLayout(PanelEditor& panel, const juce::String& view, const juce::StringArray& left, const juce::StringArray& right)
+    /** Its rows in their order, each inside its column; the plate whole in the board at its full size; no line cut. Two
+        columns (760 wide), or three (1106 wide) on a board too low for two (0.10.1). */
+    HINT_TEST_APART void checkLayout(PanelEditor& panel, const juce::String& view, const std::vector<juce::StringArray>& columns)
     {
         panel.frameNow();
         auto& board = panel.board();
         auto& prefs = board.prefs();
         expect(prefs.showing(), view + ": shown");
-        juce::StringArray shownLeft, shownRight;
+        std::vector<juce::StringArray> shown(3);
         const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
         for (const auto& row : prefs.rows())
         {
-            (row.column == 0 ? shownLeft : shownRight).add(row.label);
+            shown[static_cast<std::size_t>(juce::jlimit(0, 2, row.column))].add(row.label);
             const auto column = prefs.columnArea(row.column);
             expect(row.area.getX() >= column.getX() - 0.01f && row.area.getRight() <= column.getRight() + 0.01f
                        && row.area.getY() >= column.getY() - 0.01f && row.area.getBottom() <= column.getBottom() + 0.5f,
                    view + ": " + row.label + " " + row.area.toString() + " inside its column " + column.toString());
             expect(! row.says.endsWith(ellipsis) && ! row.says.endsWith("..."), view + ": " + row.label + "'s line cut: " + row.says);
         }
-        expectEquals(shownLeft.joinIntoString(", "), left.joinIntoString(", "), view + ": the left column");
-        expectEquals(shownRight.joinIntoString(", "), right.joinIntoString(", "), view + ": the right column");
+        for (std::size_t c = 0; c < 3; ++c)
+            expectEquals(shown[c].joinIntoString(", "), c < columns.size() ? columns[c].joinIntoString(", ") : juce::String(), view + ": column " + juce::String(static_cast<int>(c) + 1));
         const auto plate = prefs.plateArea();
         expect(board.getLocalBounds().toFloat().contains(plate.withHeight(plate.getHeight() + 11.0f)), view + ": the plate and its shadow inside the board");
-        expectEquals(prefs.plateSection().getWidth(), 760, view + ": at full size");
+        expectEquals(prefs.plateSection().getWidth(), columns.size() == 3 ? 1106 : 760, view + ": at full size");
         expect(prefs.getTransform().isIdentity() && prefs.plateSection().getTransform().isIdentity(), view + ": never drawn smaller");
         for (const auto& line : prefs.footLines())
             expect(coolsynth::panel::widthOf(coolsynth::controls::Knob::numberFont(), line) <= 718.0f, view + ": the foot's line fits: " + line);
@@ -695,7 +696,7 @@ public:
             synth.mcpServerOn = nullptr;
             synth.mcpServerStatus = nullptr;
             panel.showPreferences();
-            checkLayout(panel, "in a host", hostLeft, hostRight);
+            checkLayout(panel, "in a host", { hostLeft, hostRight });
             shoot(panel, "host");
             prefs.hide();
 
@@ -705,7 +706,7 @@ public:
             synth.mcpServerOn = [&mcpOn] { return mcpOn; };
             synth.mcpServerStatus = [&mcpOn] { return mcpOn ? juce::String("On: http://127.0.0.1:47613/mcp") : juce::String("Off"); };
             panel.showPreferences();
-            checkLayout(panel, "in the app", appLeft, appRight);
+            checkLayout(panel, "in the app", { appLeft, appRight });
             shoot(panel, "app");
 
             // the longest lines, Reset asking
@@ -719,13 +720,24 @@ public:
             if (auto* reset = capCalled(prefs, juce::String(juce::CharPointer_UTF8("Reset sound\xe2\x80\xa6"))))
                 reset->click();
             expect(prefs.confirmingReset(), "Reset asks");
-            checkLayout(panel, "in the app, the longest lines, Reset asking", appLeft, appRight);
+            checkLayout(panel, "in the app, the longest lines, Reset asking", { appLeft, appRight });
             shoot(panel, "longest");
+            // 0.10.1: the lid closed with the keys hidden (471) and the Macros strip too (399): three columns, the foot's
+            // lines in the head
+            const std::vector<juce::StringArray> three { { "Sound", "Audio and MIDI", "MIDI controller", "Keyboard size" },
+                                                         { "Reset", "Multicore", "Velocity curve" },
+                                                         { "Theme", "Knob value arcs", "MCP server" } };
             board.toggleKeys();
-            expectEquals(board.getHeight(), 531, "the keys hidden");
-            checkLayout(panel, "the same, the keys hidden", appLeft, appRight);
+            expectEquals(board.getHeight(), 471, "the keys hidden");
+            checkLayout(panel, "the same, the keys hidden", three);
             shoot(panel, "longest-keys-hidden");
+            board.toggleMacros();
+            expectEquals(board.getHeight(), 399, "and the Macros strip hidden");
+            checkLayout(panel, "the same, the keys and the Macros strip hidden", three);
+            shoot(panel, "longest-399");
+            board.toggleMacros();
             board.toggleKeys();
+            checkLayout(panel, "the keys and the Macros strip back", { appLeft, appRight });
             prefs.hide();
             prefs.words = realWords;
             synth.showAudioSettings = nullptr;
@@ -966,15 +978,15 @@ public:
         expectEquals(menu.heads().joinIntoString(" | "), "Macro 1" + dot + macro->name, "the place as its head (D448)");
         expectEquals(menu.spec().mapName, juce::String("macro.1.menu"), "its name for the MCP");
         expect(menu.opener() == macro, "it remembers what opened it (WP12)");
-        inside(panel, "learn, the window 599");
+        inside(panel, "learn, the window 539");
         shoot(panel, "learn");
         expect(menu.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && ! menu.showing(), "Escape closes it");
         board.toggleKeys();
-        expectEquals(board.getHeight(), 531);
+        expectEquals(board.getHeight(), 471);
         glide->onMenu();
         expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), rows, "every other knob the same menu, without Rename");
         expectEquals(menu.heads().joinIntoString(""), juce::String("Glide A")); // both layers play: GLIDE names its layer (WP27)
-        inside(panel, "learn, the window 531");
+        inside(panel, "learn, the window 471");
         menu.mouseDown(mouseAt(menu, { 2.0f, 2.0f }, juce::ModifierKeys::leftButtonModifier));
         expect(! menu.showing(), "a click outside closes it");
         board.toggleKeys();

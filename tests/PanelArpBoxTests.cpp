@@ -1,7 +1,8 @@
-// The Arp and Chord box (WP10 chunk 7; D390, D392, D395, D404, D415, D429): its knobs bound to the sound's arp and, with
-// a layer's Own arp on, to that layer's; the top bar's Arp cap and the box's switch switching the same arp, one undo
-// step each; "On" and "Off"; Latch, New Patterns, "10 more" and "Less"; Learn's states; the pale knobs; the knobs' MIDI
-// learn; WP11's words; every new name inside its section, folded and open, and never over the keys. Group "Interface".
+// The Arp and Chord lanes (0.10.1, WP30; before, WP10 chunk 7's box: D390, D392, D395, D404, D415, D429): their knobs bound to
+// the sound's arp and, with a layer's Own arp on, to that layer's; the top bar's Arp cap and the lane's switch switching the
+// same arp, one undo step each; "On" and "Off"; Latch, New Patterns; Learn's states; the pale knobs; the knobs' MIDI learn;
+// WP11's words; the lid closed's frame: its heights, the buttons' places, the Macros strip's own memory, the regions.
+// Group "Interface".
 // The processor and the editor live on the heap (MSVC Debug frames).
 
 #include <array>
@@ -23,6 +24,7 @@
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Parts.h"
+#include "plugin/panel/PlayStrip.h"
 #include "presets/FactoryPresets.h"
 #include "ui/controls/Knob.h"
 
@@ -40,6 +42,7 @@ public:
     using Knob = coolsynth::controls::Knob;
     using CapButton = coolsynth::panel::CapButton;
     using ArpBox = coolsynth::panel::ArpBox;
+    using PlayStrip = coolsynth::panel::PlayStrip;
 
     static int presetIndex(const juce::String& nameText)
     {
@@ -85,7 +88,7 @@ public:
         learn(*panel, *synth);
         pale(*panel, *synth);
         midiLearn(*panel);
-        unfolded(*panel, *synth);
+        frame(*panel, *synth);
     }
 
     void set(SynthAudioProcessor& synth, const juce::String& id, float normalised)
@@ -107,17 +110,47 @@ public:
 
     ARP_TEST_APART void placed(PanelEditor& panel)
     {
+        // WP30 "The measures": the Arp lane 652 wide, the lanes at 172, 192 high; the Chord lane under the Macros button
+        // and the lid's, from the Macros button's left to the right line 1264, from 206; the cards 24 in, 4 from the
+        // other edges. The drawing's Macros button stands at 1087; JUCE's text puts the open lid's at m = 1095, and
+        // the lanes follow it (the Chord lane 169 wide, the Arp lane from 435, the Sounds lane 411).
         auto& board = panel.board();
         auto& box = board.arpBox();
-        expect(box.isVisible() && ! box.isOpen(), "shown, folded, with the lid closed");
-        expectEquals(box.getBounds().toString(), juce::Rectangle<int>(495, 280, 768, 124).toString(), "its place and its plate's shadow (0.10.0: 10 under the list's top at 270)");
-        expectEquals(juce::roundToInt(box.arpPlate().getWidth()), 550);
-        expectEquals(juce::roundToInt(box.chordPlate().getX() - box.arpPlate().getRight()), 8, "the Chord plate 8 after the Arp's");
-        expectEquals(box.getX() + juce::roundToInt(box.chordPlate().getRight()), 1263, "the Chord plate on the panel's right line");
-        expectEquals(juce::roundToInt(box.arpPlate().getHeight()), 120);
-        expectEquals(juce::roundToInt(box.chordPlate().getHeight()), 120);
-        // only the plates take the mouse
-        expect(box.hitTest(300, 60) && box.hitTest(600, 60) && ! box.hitTest(554, 60) && ! box.hitTest(300, 122), "the plates, not the gap or the shadow");
+        const float m = PlayStrip::macrosButtonArea().getX();
+        const float arpX = m - 8.0f - 652.0f;
+        const float chordW = 1264.0f - m;
+        expect(box.isVisible(), "shown with the lid closed");
+        expectEquals(box.getBounds().toString(), juce::Rectangle<float>(arpX, 172.0f, 1264.0f - arpX, 192.0f).toNearestInt().toString(), "from the Arp lane's left to the right line, the lanes' top to their foot");
+        expectEquals(box.arpLane().toString(), juce::Rectangle<float>(0.0f, 0.0f, 652.0f, 192.0f).toString(), "the Arp lane");
+        expectEquals(box.chordLane().toString(), juce::Rectangle<float>(660.0f, 34.0f, chordW, 158.0f).toString(), "the Chord lane, 8 after the Arp's, from 206");
+        expectEquals(box.arpCard().toString(), juce::Rectangle<float>(24.0f, 4.0f, 624.0f, 184.0f).toString(), "the Arp card 624 by 184");
+        expectEquals(box.chordCard().toString(), juce::Rectangle<float>(684.0f, 38.0f, chordW - 28.0f, 150.0f).toString(), "the Chord card 150 high, 24 in");
+        expectEquals(box.screenArea().toString(), juce::Rectangle<float>(33.0f, 39.0f, 244.0f, 141.0f).toString(), "the pattern screen 244 by 141 at the card's (9, 35)");
+        expectEquals(box.keysArea().toString(), juce::Rectangle<float>(693.0f, 70.0f, chordW - 46.0f, 38.0f).toString(), "the Chord's keys 38 high at the card's (9, 32), 9 from its right");
+        // only the lanes take the mouse: not the gap between them, nor the buttons' place over the Chord lane
+        expect(box.hitTest(300, 60) && box.hitTest(700, 100) && ! box.hitTest(655, 60) && ! box.hitTest(700, 10), "the lanes, not the gap or the buttons' place");
+        for (const char* lane : { "lane.sounds", "lane.arp", "lane.chord" })
+            expect(board.map().find(lane) != nullptr, juce::String(lane) + " in the map");
+        expect(board.map().find("arp.more") == nullptr, "arp.more gone: nothing folds (WP30)");
+        // the fourteen in two rows of seven, 52 apart, their lines at the card's 58 and 130
+        const std::array<const char*, 14> order { "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing", "arp.ratchet", "arp.ratchetChance",
+                                                  "arp.chance", "arp.accentEvery", "arp.accent", "arp.rhythm", "arp.pulses", "arp.steps", "arp.rotation" };
+        for (std::size_t i = 0; i < order.size(); ++i)
+            if (auto* k = dynamic_cast<Knob*>(board.map().find(order[i])))
+            {
+                const auto centre = board.getLocalPoint(k, k->centre());
+                const juce::Point<float> want { arpX + 24.0f + 281.0f + 52.0f * static_cast<float>(i % 7), 172.0f + 4.0f + (i < 7 ? 58.0f : 130.0f) };
+                expect(centre.getDistanceFrom(want) < 0.01f, juce::String(order[i]) + " at " + centre.toString() + ", wanted " + want.toString());
+                expect(k->isVisible(), juce::String(order[i]) + " shown");
+            }
+        // Chord and Strum 26 each side of the card's middle (whole pixels), their line at the card's 96
+        const float mid = m + 24.0f + std::floor((chordW - 28.0f) / 2.0f);
+        for (const auto& [what, x] : { std::pair<const char*, float> { "chord.type", mid - 26.0f }, std::pair<const char*, float> { "chord.strum", mid + 26.0f } })
+            if (auto* k = dynamic_cast<Knob*>(board.map().find(what)))
+            {
+                const auto centre = board.getLocalPoint(k, k->centre());
+                expect(centre.getDistanceFrom({ x, 210.0f + 96.0f }) < 0.01f, juce::String(what) + " at " + centre.toString() + ", wanted " + juce::String(x));
+            }
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
         expect(! box.isVisible(), "the lid open: the box goes with the list");
@@ -163,7 +196,8 @@ public:
         set(synth, ids::ownArpA, 0.0f);
         set(synth, ids::ownArpB, 0.0f);
         boundTo(ids::soundArp, "the sound's arp");
-        const auto plateWords = [&box] { auto* spot = box.getComponentAt(juce::Point<int>(300, 100)); return spot != nullptr ? spot->getHelpText() : juce::String(); };
+        // the card's ground in its head, between New patterns and whose arp it is
+        const auto plateWords = [&box] { auto* spot = box.getComponentAt(juce::Point<int>(400, 14)); return spot != nullptr ? spot->getHelpText() : juce::String(); };
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         expectEquals(plateWords(), "Arp" + dot + "sets both layers", "the plate's line (WP11)");
         expect(box.says().startsWith("Arp (the sound's arp, sets both layers): "), box.says());
@@ -208,8 +242,9 @@ public:
         expect(on->text() == "Off" && ! on->isLit() && ! cap->isLit(), "off: \"Off\", both lenses unlit");
         expectEquals(cap->getHelpText(), "Arp: off" + dot + "click: on");
         expectEquals(on->getHelpText(), "Arp: off" + dot + "click: on");
-        const int latchWhenOff = latch->getX(), switchWhenOff = on->getWidth();
-        same(static_cast<float>(latch->getX() - on->getRight()), 8.0f, "Latch 8 after \"Off\"");
+        const int latchWhenOff = latch->getX();
+        same(static_cast<float>(latch->getX() - on->getRight()), 6.0f, "Latch 6 after \"Off\" (WP30)");
+        expectEquals(on->getHeight(), 20, "the head's switches 20 high");
 
         for (const char* what : { "play.arp", "arp.on" })
         {
@@ -218,8 +253,7 @@ public:
             expect(valueOf(synth, sound) > 0.5f, juce::String(what) + " switched the sound's arp on");
             expect(on->text() == "On" && on->isLit() && cap->isLit(), juce::String(what) + ": \"On\", both lenses lit");
             expectEquals(cap->getHelpText(), "Arp: on" + dot + "click: off");
-            same(static_cast<float>(latch->getX() - on->getRight()), 8.0f, "Latch 8 after \"On\"");
-            expect((latch->getX() != latchWhenOff) == (on->getWidth() != switchWhenOff), "Latch moves with the switch's width");
+            expectEquals(latch->getX(), latchWhenOff, "Latch stays: the switch as wide as \"Off\" (WP30's capW('Off'))");
             expect(synth.undo(), "one undo");
             panel.frameNow();
             expect(valueOf(synth, sound) < 0.5f && on->text() == "Off", juce::String(what) + ": undone");
@@ -375,66 +409,110 @@ public:
         }
     }
 
-    ARP_TEST_APART void unfolded(PanelEditor& panel, SynthAudioProcessor& synth)
+    ARP_TEST_APART void frame(PanelEditor& panel, SynthAudioProcessor& synth)
     {
-        beginTest("\"10 more\" unfolds the box one line downward, 198 open, its nine knobs and New Patterns; \"Less\" folds it; never over the keys");
+        beginTest("The lid closed (WP30): 539 high, 467 with the Macros strip hidden, 471 with the keys hidden, 399 with both; the buttons at their open-lid places");
         auto& board = panel.board();
-        auto& box = board.arpBox();
+        auto& view = synth.getViewState();
         auto& map = board.map();
-        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        auto* more = map.find("arp.more");
-        expect(more != nullptr);
-        if (more == nullptr)
-            return;
-        expectEquals(more->getHelpText(), "Arp" + dot + "click: show all 10 more");
-        const auto further = [&map]
+        view.keysFolded = false;
+        view.closedMacrosShown = true;
+        view.macrosOpen = false;
+        board.viewChanged();
+        panel.frameNow();
+        const auto onBoard = [&board](juce::Component* c) { return c != nullptr ? board.getLocalArea(c, c->getLocalBounds()) : juce::Rectangle<int>(); };
+        const auto shownOnBoard = [&board](juce::Component* c)
         {
-            int shown = 0;
-            for (const char* nameText : { "arp.chance", "arp.ratchet", "arp.ratchetChance", "arp.accentEvery", "arp.accent", "arp.rhythm",
-                                      "arp.pulses", "arp.steps", "arp.rotation", "arp.newPatterns" })
-                if (auto* c = map.find(nameText); c != nullptr && c->isVisible())
-                    ++shown;
-            return shown;
+            for (; c != nullptr && c != &board; c = c->getParentComponent())
+                if (! c->isVisible())
+                    return false;
+            return c == &board;
         };
-        expectEquals(further(), 0, "folded: the nine and New Patterns hidden");
-        insideSections(panel, "folded");
+        // the open lid's places, the same in both faces: the lid's button ending on the right line, the Macros button 8
+        // before it (WP30 draws them at 1169, 95 wide, and 1087, 74 wide; JUCE's text makes them 91 and 70)
+        const auto lidPlace = PlayStrip::lidButtonArea(true).toNearestInt();
+        const auto macrosPlace = PlayStrip::macrosButtonArea().toNearestInt();
+        expect(lidPlace.getRight() == 1264 && lidPlace.getY() == 172 && lidPlace.getHeight() == 26, "the lid's button on the right line: " + lidPlace.toString());
+        expectEquals(lidPlace.getX() - macrosPlace.getRight(), 8, "the Macros button 8 before it");
+        const auto buttons = [&](const juce::String& state)
+        {
+            expectEquals(onBoard(map.find("lid")).toString(), lidPlace.toString(), state + ": the lid's button at its open-lid place");
+            expectEquals(onBoard(map.find("macros")).toString(), macrosPlace.toString(), state + ": the Macros button at its open-lid place");
+            expect(shownOnBoard(map.find("macros")), state + ": the Macros button shown");
+        };
+        expectEquals(board.getHeight(), 539, "the lid closed, the keys and the Macros strip shown");
+        buttons("closed");
+        auto& strip = board.playStrip().macroStrip();
+        expect(strip.isVisible() && strip.getY() == 364 && strip.getHeight() == 72, "the Macros strip under the lanes: " + strip.getBounds().toString());
+        expectEquals(board.hintLine().getY(), 444, "the hint line 8 under the strip's plate");
+        insideSections(panel, "closed");
 
-        expect(panel.clickForMcp("arp.more").startsWith("Clicked"));
+        // the Macros button hides the strip with the lid closed, kept apart from the open lid's (shown by default)
+        expect(panel.clickForMcp("macros").startsWith("Clicked"));
         panel.frameNow();
-        expect(box.isOpen(), "open");
-        expectEquals(juce::roundToInt(box.arpPlate().getHeight()), 198);
-        expectEquals(box.getHeight(), 209, "with the unfolded card's shadow");
-        expectEquals(further(), 10, "the nine and New Patterns shown");
-        expectEquals(more->getHelpText(), "Arp" + dot + "click: show less");
-        expect(box.getBottom() <= board.keysRow().getY(), "clear of the keys: " + juce::String(box.getBottom()) + " and " + juce::String(board.keysRow().getY()));
-        // the nine in one line, 60 apart, under the first five
-        if (auto* chance = map.find("arp.chance"); chance != nullptr)
-            if (auto* rotation = map.find("arp.rotation"); rotation != nullptr)
-            {
-                expectEquals(rotation->getX() - chance->getX(), 8 * 60, "the nine 60 apart");
-                expectEquals(rotation->getY(), chance->getY(), "on one line");
-                expectEquals(rotation->getRight(), juce::roundToInt(box.arpPlate().getRight()) - 11, "the last on the plate's inside right");
-            }
-        expect(box.says().contains("Ratchet Chance") && box.says().contains("New Patterns"), box.says());
-        insideSections(panel, "open");
-        synth.getViewState().keysFolded = true;
-        board.viewChanged();
+        expect(! view.closedMacrosShown && ! view.macrosOpen, "the closed lid's own: hidden; the open lid's untouched");
+        expectEquals(board.getHeight(), 467, "the Macros strip hidden");
+        expect(! strip.isVisible(), "the strip gone");
+        expectEquals(board.hintLine().getY(), 372, "the hint line 8 under the lanes");
+        buttons("closed, Macros hidden");
+        board.toggleKeys();
         panel.frameNow();
-        expect(box.getBottom() <= board.getHeight(), "inside the window with the keys hidden");
-        synth.getViewState().keysFolded = false;
-        board.viewChanged();
+        expectEquals(board.getHeight(), 399, "and the keys hidden");
+        board.toggleKeys();
+        panel.frameNow();
+        expect(panel.clickForMcp("macros").startsWith("Clicked"));
+        panel.frameNow();
+        expect(view.closedMacrosShown, "shown again");
+        board.toggleKeys();
+        panel.frameNow();
+        expectEquals(board.getHeight(), 471, "the keys hidden, the Macros strip shown");
+        board.toggleKeys();
         panel.frameNow();
 
-        expect(panel.clickForMcp("arp.more").startsWith("Clicked"));
+        // the open lid keeps its own: closed by default there; its heights do not move (869, 941)
+        expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
-        expect(! box.isOpen() && box.getHeight() == 124 && further() == 0, "\"Less\" folds it");
+        expect(view.lidOpen && ! view.macrosOpen, "the lid open, its Macros strip closed");
+        expectEquals(board.getHeight(), 869, "the open lid's 869");
+        buttons("open");
+        expect(panel.clickForMcp("macros").startsWith("Clicked"));
+        panel.frameNow();
+        expectEquals(board.getHeight(), 941, "the open lid's 941 with the Macros strip");
+        expect(view.closedMacrosShown, "the closed lid's own untouched");
+        expect(panel.clickForMcp("macros").startsWith("Clicked"));
+        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        panel.frameNow();
+        expectEquals(board.getHeight(), 539, "closed again at 539");
+
+        // kept per computer, apart
+        {
+            juce::PropertiesFile::Options o;
+            o.applicationName = "CoolSynthTestViewState";
+            o.filenameSuffix = ".settings";
+            o.folderName = juce::File::getSpecialLocation(juce::File::tempDirectory).getFullPathName();
+            juce::PropertiesFile options(o);
+            coolsynth::ui::ViewState written;
+            written.closedMacrosShown = false;
+            written.macrosOpen = true;
+            coolsynth::ui::storeViewState(written, options);
+            coolsynth::ui::ViewState read;
+            coolsynth::ui::restoreViewState(read, options);
+            expect(! read.closedMacrosShown && read.macrosOpen, "both kept, each its own");
+            options.getFile().deleteFile();
+        }
+
+        beginTest("The regions with the lid closed (WP30): the top bar, the strip, Sounds, Arp, Chord, Macros, the keys");
+        juce::StringArray names;
+        for (const auto& r : board.regions())
+            names.add(r.name);
+        expectEquals(names.joinIntoString(", "), juce::String("Top bar, Picture, Global, Sound list, Arp, Chord, Macros, Keys"));
     }
 
     /** Every name of the box and the cap inside its section's bounds and in view (as PanelLidTests). */
     void insideSections(PanelEditor& panel, const juce::String& state)
     {
         auto& board = panel.board();
-        for (const char* what : { "play.arp", "arp.on", "arp.latch", "arp.newPatterns", "arp.more", "arp.rate", "arp.pattern", "arp.octaves",
+        for (const char* what : { "play.arp", "arp.on", "arp.latch", "arp.newPatterns", "lane.arp", "lane.chord", "lane.sounds", "arp.rate", "arp.pattern", "arp.octaves",
                                   "arp.gate", "arp.swing", "arp.chance", "arp.ratchet", "arp.ratchetChance", "arp.accentEvery", "arp.accent",
                                   "arp.rhythm", "arp.pulses", "arp.steps", "arp.rotation", "chord.type", "chord.strum", "chord.learn" })
         {

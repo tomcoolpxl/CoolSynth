@@ -237,7 +237,7 @@ public:
             auto& board = panel->board();
             panel->screenForTesting = 700;
             panel->frameForTesting = 0;
-            editor->setSize(1280, 599);
+            editor->setSize(1280, 539);
             expectWithinAbsoluteError(synth->keptEditorScale(), 1.0, 0.001, "the player's size: 1");
             board.toggleLid();
             logMessage("open on a screen 700 high: " + juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()));
@@ -245,16 +245,16 @@ public:
             expectWithinAbsoluteError(synth->keptEditorScale(), 1.0, 0.001, "the size the screen forced is not kept as the player's");
             board.toggleLid();
             logMessage("closed again: " + juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()));
-            expectEquals(editor->getHeight(), 599, "the closed lid back at the player's size");
+            expectEquals(editor->getHeight(), 539, "the closed lid back at the player's size");
 
-            editor->setSize(1024, juce::roundToInt(599 * 0.8)); // the player's own smaller size
+            editor->setSize(1024, juce::roundToInt(539 * 0.8)); // the player's own smaller size
             expectWithinAbsoluteError(synth->keptEditorScale(), 0.8, 0.01, "the player's choice kept");
             board.toggleLid();
             board.toggleLid();
-            expectWithinAbsoluteError(editor->getHeight(), juce::roundToInt(599 * 0.8), 1, "and come back to after the lid");
+            expectWithinAbsoluteError(editor->getHeight(), juce::roundToInt(539 * 0.8), 1, "and come back to after the lid");
             expectWithinAbsoluteError(synth->keptEditorScale(), 0.8, 0.01, "still the player's");
 
-            editor->setSize(1280, 599);
+            editor->setSize(1280, 539);
             board.toggleLid();
             juce::MemoryBlock state;
             synth->getStateInformation(state);
@@ -272,13 +272,13 @@ public:
                 return;
             panel->screenForTesting = 700;
             panel->frameForTesting = 26;
-            editor->setSize(1280, 599);
+            editor->setSize(1280, 539);
             panel->board().toggleLid();
             logMessage("open, a frame of 26 on a screen 700 high: " + juce::String(editor->getHeight()));
             expect(editor->getHeight() + 26 <= 700, "the window with its frame fits the work area");
-            panel->screenForTesting = 630;
+            panel->screenForTesting = 570;
             panel->board().toggleLid(); // the lid closed on a screen too small for the closed window with its frame
-            expect(editor->getHeight() + 26 <= 630, "closed on a screen 630 high: " + juce::String(editor->getHeight()));
+            expect(editor->getHeight() + 26 <= 570, "closed on a screen 570 high: " + juce::String(editor->getHeight()));
         }
 
         beginTest("The app's window is placed with its frame inside the work area, its title bar in view");

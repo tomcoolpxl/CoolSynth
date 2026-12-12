@@ -550,7 +550,7 @@ public:
         {
             // docs/design/mockups/coolsynth-etched-window.html, the frame's height in each of its states at width 1280.
             coolsynth::ui::ViewState view;
-            expectEquals(view.designHeight(), 599, "lid closed");
+            expectEquals(view.designHeight(), 539, "lid closed (WP30)");
             view.lidOpen = true;
             expectEquals(view.designHeight(), 869, "lid open on layer A");
             // the Matrix is as tall as the layer tab last in view (D377); the drawing's 1028 and 974 are its example's
@@ -588,7 +588,7 @@ public:
             expectEquals(view.designHeight(), layerB, "the Matrix after layer B");
             expectEquals(view.lastLayerTab, 1);
             view.lidOpen = false;
-            expectEquals(view.designHeight(), 531, "closed, the keys folded");
+            expectEquals(view.designHeight(), 471, "closed, the keys folded (WP30)");
         }
     }
 };

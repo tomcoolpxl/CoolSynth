@@ -278,6 +278,16 @@ namespace coolsynth::panel
         /** 0.10.0 (WP29's tab row): filled in the chosen tab's ink, lettered in its ground ("Macros ▴" while the strip is
             open); and its words centred in it, as the tab row's buttons letter them. */
         bool filled = false, centred = false;
+        /** 0.10.1 (WP30's cap with o.sw): a switch, filled in the chosen tab's ink while lit, with a 10 px dot 9 in (a
+            hollow ring off; filled on), its words from 25 in. Its section remakes its kept image when refresh() says
+            the state moved. */
+        bool switchDot = false;
+        /** 0.10.1 (WP30's By room and By kind): filled in the chosen tab's ink while lit, its words centred; no lens. */
+        bool fillWhenLit = false;
+        /** A switch cap's width for `words` (WP30's capW(label, true)): the words, 34 more. */
+        [[nodiscard]] static float switchWidth(const juce::String& words) { return std::ceil(widthOf(type::cap(), words) + 34.0f); }
+        /** A plain cap's width for `words` (WP30's capW(label)): the words, 24 more. */
+        [[nodiscard]] static float plainWidth(const juce::String& words) { return std::ceil(widthOf(type::cap(), words) + 24.0f); }
         /** The width the tab row's buttons take for `words` (the drawing's tw + 28): the words, a ▾ or ▴ after them, and
             14 each side. */
         [[nodiscard]] static float roomyWidth(const juce::String& words)
@@ -331,11 +341,34 @@ namespace coolsynth::panel
         void paintStill(juce::Graphics& g, juce::Rectangle<float> area) const
         {
             // WP29: the top bar's buttons on its dark band in both looks, the others in the button's colour
+            const bool fill = filled || ((switchDot || fillWhenLit) && shownLit);
             if (onTop)
                 kit::drawTopCap(g, skin, area);
             else
-                kit::drawCap(g, skin, area, filled);
-            const auto ink = onTop ? skin.colours.topInk : filled ? skin.colours.tabOnInk : skin.colours.capInk;
+                kit::drawCap(g, skin, area, fill);
+            const auto ink = onTop ? skin.colours.topInk : fill ? skin.colours.tabOnInk : skin.colours.capInk;
+            if (switchDot)
+            {
+                // the dot: 10 across, 9 in, its ring 1.5 wide (on: the tab's ink, filled in the LFOs' colour, on Ice in
+                // the tab's ink; off: the dim ink, hollow); the words 25 in (the drawing's inset of Ice's 1 px edge kept)
+                const auto& p = skin.colours;
+                const juce::Rectangle<float> dotArea { area.getX() + 9.0f, area.getCentreY() - 5.0f, 10.0f, 10.0f };
+                kit::noteDrawn("dot", dotArea, shownLit ? "on" : "off");
+                if (shownLit)
+                {
+                    g.setColour(p.light ? p.tabOnInk : p.lfo);
+                    g.fillEllipse(dotArea);
+                }
+                g.setColour(shownLit ? p.tabOnInk : p.dim);
+                g.drawEllipse(dotArea.reduced(0.75f), 1.5f);
+                letterCaps(g, type::cap(), ink, label, area.getX() + 25.0f, area.getCentreY());
+                return;
+            }
+            if (fillWhenLit)
+            {
+                letterCaps(g, type::cap(), ink, label, area.getX(), area.getCentreY(), area.getWidth(), juce::Justification::centred);
+                return;
+            }
             if (arrow != 0)
             {
                 undoArrow(g, ink.withMultipliedAlpha(isEnabled() ? 1.0f : 0.4f), area.getCentre(), arrow == 2);

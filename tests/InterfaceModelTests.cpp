@@ -1911,13 +1911,12 @@ public:
         if (synth.getViewState().lidOpen)
             expect(panel.clickForMcp("lid").startsWith("Clicked"));
         auto& box = panel.board().arpBox();
-        if (box.isOpen())
-            expect(panel.clickForMcp("arp.more").startsWith("Clicked"));
-        shoot("arp-folded");
-        expect(panel.clickForMcp("arp.more").startsWith("Clicked"));
-        shoot("arp-open");
-        expect(box.isOpen(), "open");
-        expect(panel.clickForMcp("arp.more").startsWith("Clicked"));
+        // 0.10.1 (WP30): the lanes are always open; the lid closed with the arp off and on
+        setTo(soundOn, 0.0f);
+        shoot("closed");
+        setTo(soundOn, 1.0f);
+        shoot("arp-on");
+        setTo(soundOn, soundWas);
         setTo(ids::ownArpA, 1.0f);
         setTo(ids::arpEnabled, 1.0f);
         shoot("arp-own-on");

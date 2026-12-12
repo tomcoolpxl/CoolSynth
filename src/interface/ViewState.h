@@ -25,12 +25,12 @@ namespace coolsynth::ui
         // 0.10.0 (WP29 bundle 2, docs/design/mockups/coolsynth-redesign-r1.html): the top bar and the strip are 164
         // (the strip's plates from 52 to 164), where the top bar, the picture's strip and the knobs' strip were 324.34.
         inline constexpr double topStrip = 164.0, oldTop = 324.34;
-        // Lid closed, keys shown: the top 164, the lid's row 34 (8 and its button 26), the Macros strip 72 (8 and its
-        // plate 64), the list 234, the hint line 26, the keys 56, their margin 12 and the frame's edge 1: WP29's 599.
-        // The list is 39 taller than 0.9.8's 195 so that the board with the keys folded (531) still holds Preferences'
-        // tallest plate (502 and its shadow 11) whole, as 0.9.8's 546 did; today's 195 would give 560 and 492.
-        inline constexpr double lidRow = 34.0, macroStrip = 72.0, listClosed = 234.0;
-        inline constexpr double lidClosed = topStrip + lidRow + macroStrip + listClosed + 26.0 + 69.0;
+        // Lid closed, keys shown (0.10.1, WP30 "The measures"): the top 164, the lanes 8 under it and 192 high (the lid's
+        // and the Macros button at their open-lid places over the Chord lane), the Macros strip 72 (8 and its plate 64),
+        // 8 of ground, the hint line 26, the keys 56, their margin 12 and the frame's edge 1: 539. 467 with the Macros
+        // strip hidden by its button, 471 with the keys folded, 399 with both.
+        inline constexpr double macroStrip = 72.0, lanesClosed = 8.0 + 192.0, groundClosed = 8.0;
+        inline constexpr double lidClosed = topStrip + lanesClosed + macroStrip + groundClosed + 26.0 + 69.0;
         // Lid open on layer A or B, nothing folded or compact (WP29, M.mod and the drawing's sum): the top 164, the tab
         // row 34, the lanes 8 under it, the Sources, Filters and effects lanes 122 each and 8 apart, the modulation lane
         // 170 (its chips 48 with 4 over them, the modulator row's panel 110 with 4 over and under it) 8 under the
@@ -70,6 +70,10 @@ namespace coolsynth::ui
         juce::String selectedModulator { "env1" };
         bool matrixAsGrid = true;                 // WP16: the knob grid first, the list a click away
         bool macrosOpen = false;                  // 0.10.0: the Macros strip open under the tab row (the lid open)
+        bool closedMacrosShown = true;            // 0.10.1 (WP30): the Macros strip above the hint line with the lid closed,
+                                                  // shown unless its button hid it; kept apart from macrosOpen
+        /** Whether the Macros strip shows in the face in view: the lid open's or the lid closed's own setting. */
+        [[nodiscard]] bool macrosShown() const noexcept { return lidOpen ? macrosOpen : closedMacrosShown; }
         // The Matrix list's connections the engine always makes, per layer: folded to one line, or open (D378). Kept
         // per computer with the other folds.
         std::array<bool, 2> fixedRowsOpen {};
@@ -162,7 +166,7 @@ namespace coolsynth::ui
             namespace h = designHeights;
             const double keys = keysFolded ? h::keysFolded : 0.0;
             if (! lidOpen)
-                return h::lidClosed - keys;
+                return h::lidClosed - keys - (closedMacrosShown ? 0.0 : h::macroStrip);
             // the Matrix is as tall as the layer tab last in view, so a change of tab never resizes the window (D377)
             const int layer = (tab == 2 ? lastLayerTab : tab) == 1 ? 1 : 0;
             double height = h::layerOpen - keys + (macrosOpen ? h::macroStrip : 0.0);
@@ -187,6 +191,7 @@ namespace coolsynth::ui
         options.setValue("view.modulatorRowFolded", view.modulatorRowFolded);
         options.setValue("view.keysFolded", view.keysFolded);
         options.setValue("view.macrosOpen", view.macrosOpen);
+        options.setValue("view.closedMacrosShown", view.closedMacrosShown);
         options.setValue("view.fixedRowsOpenA", view.fixedRowsOpen[0]);
         options.setValue("view.fixedRowsOpenB", view.fixedRowsOpen[1]);
         juce::StringArray cards;
@@ -210,6 +215,7 @@ namespace coolsynth::ui
         view.modulatorRowFolded = options.getBoolValue("view.modulatorRowFolded", false);
         view.keysFolded = options.getBoolValue("view.keysFolded", false);
         view.macrosOpen = options.getBoolValue("view.macrosOpen", false);
+        view.closedMacrosShown = options.getBoolValue("view.closedMacrosShown", true);
         view.fixedRowsOpen = { options.getBoolValue("view.fixedRowsOpenA", false), options.getBoolValue("view.fixedRowsOpenB", false) };
         view.compactCards.clear();
         for (const auto& card : juce::StringArray::fromTokens(options.getValue("view.compactCards"), " ", ""))

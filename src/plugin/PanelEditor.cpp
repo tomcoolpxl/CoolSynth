@@ -1150,11 +1150,12 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     out.add("  the chain: " + board.playStrip().pictureSays());
     out.add("  " + board.playStrip().scopeSays());
     out.add("  the Macros strip: " + juce::String(view.lidOpen ? (view.macrosOpen ? "open under the tab row" : "closed (its button: macros)")
-                                                          : "shown under the lid's row"));
+                                                          : (view.closedMacrosShown ? "shown above the hint line (its button: macros)"
+                                                                                    : "hidden (its button: macros)")));
     if (! view.lidOpen)
     {
         out.add("SOUND LIST: " + board.soundList().says().trimStart());
-        out.add("ARP AND CHORD: " + board.arpBox().says()); // WP10 chunk 7, beside the list
+        out.add("ARP AND CHORD: " + board.arpBox().says()); // WP30: the lanes beside the Sounds lane
     }
     else
     {
@@ -1226,8 +1227,8 @@ juce::String PanelEditor::describeForMcp(bool withNames)
             "box.row.N.amount take a value, a card's .type a type by name, and a card, its .compact, .more, .knob.N.name, a row's "
             "rack.A.sources, .filters, .effects and box.close, box.matrix, box.reset are clicked; a knob's .ring.1 and .ring.2 (its two "
             "largest modulations) are read and pictured, its .count (\"+2\", the rest) is clicked and opens its box as its name does; with the lid closed the Arp and Chord "
-            "box's arp.rate and the other arp.* knobs, chord.type and chord.strum take a value, and play.arp, arp.on, arp.latch, "
-            "arp.newPatterns, arp.more and chord.learn are clicked; in the browser browser.search and in Save sound saveSound.name take "
+            "lanes' arp.rate and the other arp.* knobs, chord.type and chord.strum take a value, and play.arp, arp.on, arp.latch, "
+            "arp.newPatterns and chord.learn are clicked; in the browser browser.search and in Save sound saveSound.name take "
             "their text as a choice, saveSound.kind a kind by name, and the rest of browser.* and saveSound.* are clicked)");
     out.add("SECOND NAMES: layer.A, layer.B: Home on that layer, its rooms and sounds in the sound list; chain.A.<code>, "
             "chain.B.<code> (G1, P2, E1, L1, I3, F2) not on the chain (a slot switched off or empty): that slot of the sound for "

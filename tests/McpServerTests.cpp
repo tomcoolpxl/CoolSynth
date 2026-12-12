@@ -322,8 +322,8 @@ public:
             expect(firstText(call(R"({"name":"click","arguments":{"name":"keys.fold"}})")).startsWith("Clicked keys.fold"));
             expect(synth->getViewState().keysFolded);
             expectEquals(panel->board().getHeight(), synth->getViewState().designHeight());
-            expectEquals(panel->board().getHeight(), 531, "599 less the keys' 68");
-            expectEquals(editor->getHeight(), juce::roundToInt(static_cast<double>(tall) * 531 / 599), "the window keeps its scale");
+            expectEquals(panel->board().getHeight(), 471, "539 less the keys' 68 (0.10.1)");
+            expectEquals(editor->getHeight(), juce::roundToInt(static_cast<double>(tall) * 471 / 539), "the window keeps its scale");
             (void) call(R"({"name":"click","arguments":{"name":"keys.fold"}})");
             expect(! synth->getViewState().keysFolded);
             expectEquals(editor->getHeight(), tall);
@@ -499,22 +499,21 @@ public:
                 ;
             (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
 
-            // D443, WP10 chunk 7: the top bar's Arp cap and the Arp and Chord box, each name read, clicked and pictured, what
-            // a click changed undone; the box pictured open, floating over the hint line, whole
+            // D443, WP10 chunk 7, WP30: the top bar's Arp cap and the Arp and Chord lanes, each name read, clicked and
+            // pictured, what a click changed undone; the three lanes pictured whole
             {
                 panel->frameNow();
                 if (synth->getViewState().lidOpen)
                     (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
                 screenNow = readScreen();
                 expect(screenNow.contains("ARP AND CHORD: Arp"), lineOf(screenNow, "ARP AND CHORD: "));
-                expect(lineOf(screenNow, "  arpBox: ").contains("folded"), lineOf(screenNow, "  arpBox: "));
+                expect(lineOf(screenNow, "  arpBox: ").contains("always open"), lineOf(screenNow, "  arpBox: "));
                 for (const char* switchName : { "play.arp", "arp.on", "arp.latch", "arp.newPatterns", "chord.learn" })
                 {
                     const juce::String nameText(switchName);
                     const auto before = lineOf(readScreen(), "  " + nameText + ": ");
                     expect(before.contains(nameText == "play.arp" ? ": button, " : ": switch, "), before);
-                    if (nameText != "arp.newPatterns") // shown with "10 more" open, pictured below
-                        (void) isPicture(nameText);
+                    (void) isPicture(nameText);
                     const auto clicked = firstText(call(R"({"name":"click","arguments":{"name":")" + nameText + R"("}})"));
                     expect(clicked.startsWith("Clicked " + nameText), clicked.substring(0, 120));
                     panel->frameNow();
@@ -545,27 +544,23 @@ public:
                     expectWithinAbsoluteError(p->getValue(), valueBefore, 1.0e-4f, nameText + " back");
                     panel->frameNow();
                 }
-                for (const char* nameText : { "arpBox", "arp.more", "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing", "chord.type", "chord.strum" })
+                for (const char* nameText : { "arpBox", "lane.sounds", "lane.arp", "lane.chord", "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing",
+                                              "arp.newPatterns", "arp.chance", "arp.ratchet", "arp.ratchetChance", "arp.accentEvery", "arp.accent",
+                                              "arp.rhythm", "arp.pulses", "arp.steps", "arp.rotation", "chord.type", "chord.strum" })
                     (void) isPicture(nameText);
                 const auto pictureText = [&](const juce::String& area)
                 { return call(R"({"name":"screenshot","arguments":{"area":")" + area + R"(","zoom":1}})")["result"]["content"][1]["text"].toString(); };
-                expect(pictureText("arpBox").contains("768 x 124"), "folded: the plates and their shadow, " + pictureText("arpBox"));
-
-                // "10 more" unfolds the box one line downward; its picture holds the whole floating box
-                expect(lineOf(readScreen(), "  arp.more: ").contains("10 more"), lineOf(readScreen(), "  arp.more: "));
-                expect(firstText(call(R"({"name":"click","arguments":{"name":"arp.more"}})")).startsWith("Clicked arp.more"));
-                panel->frameNow();
+                // 0.10.1 (WP30): the lanes always open, nothing folds; arp.more gone. The drawing's 837 and 403 are 829 and 411 here:
+                // the lanes follow the Macros button, which JUCE's text puts at 1095, not the drawing's 1087
+                expect(pictureText("arpBox").contains("829 x 192"), "the Arp and Chord lanes, " + pictureText("arpBox"));
+                expect(pictureText("lane.arp").contains("652 x 192"), "the Arp lane, " + pictureText("lane.arp"));
+                expect(pictureText("lane.sounds").contains("411 x 192"), "the Sounds lane, " + pictureText("lane.sounds"));
                 screenNow = readScreen();
-                expect(lineOf(screenNow, "  arp.more: ").contains("Less"), lineOf(screenNow, "  arp.more: "));
-                expect(lineOf(screenNow, "  arpBox: ").contains("open"), lineOf(screenNow, "  arpBox: "));
+                expect(lineOf(screenNow, "  lane.arp: ").contains("lane, Arp"), lineOf(screenNow, "  lane.arp: "));
+                expect(lineOf(screenNow, "  lane.chord: ").contains("lane, Chord"), lineOf(screenNow, "  lane.chord: "));
+                expect(lineOf(screenNow, "  lane.sounds: ").contains("lane, Sounds"), lineOf(screenNow, "  lane.sounds: "));
+                expect(! screenNow.contains("  arp.more: "), "arp.more gone");
                 expect(lineOf(screenNow, "ARP AND CHORD: ").contains("Ratchet Chance"), lineOf(screenNow, "ARP AND CHORD: "));
-                expect(pictureText("arpBox").contains("768 x 209"), "open: the 198 of the plate and its float shadow, " + pictureText("arpBox"));
-                for (const char* nameText : { "arp.newPatterns", "arp.chance", "arp.ratchet", "arp.ratchetChance", "arp.accentEvery", "arp.accent",
-                                          "arp.rhythm", "arp.pulses", "arp.steps", "arp.rotation" })
-                    (void) isPicture(nameText);
-                expect(firstText(call(R"({"name":"click","arguments":{"name":"arp.more"}})")).startsWith("Clicked arp.more"));
-                panel->frameNow();
-                expect(lineOf(readScreen(), "  arpBox: ").contains("folded"), "\"Less\" folded it");
             }
 
             // D443, WP10 chunk 6: the sound list's row menu (the panel's own Menu, not a JUCE PopupMenu) and its rows, the

@@ -2,24 +2,34 @@
 
 #include "interface/InterfaceModel.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/ClosedLid.h"
 #include "plugin/panel/Menu.h"
+#include "plugin/panel/Rack.h"
 #include "plugin/panel/SmallBox.h"
 
 /*
-    Layout: coolsynth-etched-window.html, state "Lid closed": the list's section is the drawing's 324.34 to 519.34,
-    195 high, here at 324 (0.34 higher, see PlayStrip.cpp); in its own coordinates the search field, its two buttons
-    and the list are where the drawing has them.
+    Layout (0.10.1, WP30 soundsLane): the section reaches from under the strip (164) to the hint line, the lanes' ground;
+    in it the Sounds lane (16, 8, 403 by 192 in its coordinates), its head and display from the lane's x 24 (no card: the
+    head and the display lie on the lane): the search well, By room and By kind 26 high at the lane's y 4, the display
+    (a well) at its y 36, 152 high, five rows of 28 inside 6 of padding, the row's box 4 in.
 */
 namespace coolsynth::panel
 {
     namespace
     {
-        constexpr float headTop = 10.0f, headHeight = 26.0f, headGap = 8.0f, listRight = 487.0f;
-        /** A cap's width as the drawing's .cap2 with a lens: its 1 px edges, 11 each side, the lens 7 and 7 after it. */
-        float capWidth(const juce::String& text) { return std::ceil(2.0f + 22.0f + 14.0f + widthOf(type::cap(), text)); }
-        const juce::Rectangle<float> listArea { 17.0f, 42.0f, 470.0f, 142.0f };
-        constexpr float rowHeight = 28.0f;
+        // measured at first use, not at start-up: the lanes' places come from the buttons' lettering (fonts)
+        juce::Rectangle<float> soundsLane() { return closedLid::soundsLane() - juce::Point<float>(0.0f, static_cast<float>(PlayStrip::height)); }
+        float laneIn() { return soundsLane().getX() + closedLid::cardInset; }
+        float listRight() { return soundsLane().getRight() - closedLid::pad; }
+        float headTop() { return soundsLane().getY() + closedLid::pad; }
+        constexpr float headHeight = 26.0f, headGap = 8.0f;
+        /** WP30's capW: the words, 12 each side. */
+        float capWidth(const juce::String& text) { return CapButton::plainWidth(text); }
+        juce::Rectangle<float> listArea() { return { laneIn(), soundsLane().getY() + 36.0f, listRight() - laneIn(), 152.0f }; }
+        constexpr float rowHeight = 28.0f, listPad = 6.0f, rowInset = 4.0f;
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        /** F.tag: the pills' 700 9px. */
+        juce::Font pillFont() { return kit::cssFont(kit::Face::labelBold, 9.0f); }
     }
 
     /** A sound row's menu in the map, "list.row.N.menu" (D443): the MCP's click opens it as a right-click on the row
@@ -75,7 +85,7 @@ namespace coolsynth::panel
         juce::StringArray pills;
         juce::String marks; // a sound's row: the layers that have it loaded, "A", "B", "AB" (WP14)
         juce::String notInstalled; // the library instrument it plays that is not here: greyed, as the browser's (0.9.6)
-        bool back = false, cursor = false, used = false, lastShown = false;
+        bool back = false, cursor = false, used = false, lastShown = false, lineAbove = false;
 
         void resized() override { menuSpot.setBounds(getLocalBounds()); }
 
@@ -111,14 +121,45 @@ namespace coolsynth::panel
         /** Where the name's lettering ends, in the row (the menu opens 16 after it). */
         [[nodiscard]] float nameEnd() const
         {
-            const float w = static_cast<float>(getWidth());
-            const float x = 12.0f + (back ? 0.0f : 7.0f + 10.0f);
-            float right = w - 12.0f;
-            const auto engine = type::engine();
-            for (int i = pills.size() - 1; i >= 0; --i)
-                right -= widthOf(engine, pills[i]) + 10.0f + 10.0f;
-            return x + juce::jmax(0.0f, juce::jmin(widthOf(type::item(), text), right - x));
+            const float x = nameX();
+            return x + juce::jmax(0.0f, juce::jmin(widthOf(nameFont(), text), nameRoom()));
         }
+
+        /** The pills from the right (WP30): "Not installed" rightmost, then the row's own; each the words' width and 10,
+            6 apart, the last one's right 8 in. */
+        [[nodiscard]] std::vector<std::pair<juce::String, juce::Rectangle<float>>> pillPlaces() const
+        {
+            juce::StringArray all;
+            if (notInstalled.isNotEmpty())
+                all.add("Not installed");
+            for (int i = pills.size() - 1; i >= 0; --i)
+                all.add(pills[i]);
+            std::vector<std::pair<juce::String, juce::Rectangle<float>>> out;
+            float px = static_cast<float>(getWidth()) - 8.0f;
+            for (const auto& p : all)
+            {
+                const float pw = std::ceil(widthOf(pillFont(), p)) + 10.0f;
+                px -= pw;
+                out.emplace_back(p, juce::Rectangle<float> { px, (rowHeight - 15.0f) * 0.5f, pw, 15.0f });
+                px -= 6.0f;
+            }
+            return out;
+        }
+
+        /** The name's place: 30 in (10 for Back), up to 6 before the leftmost pill (WP30's nameW). */
+        [[nodiscard]] float nameX() const { return back ? 10.0f : 30.0f; }
+        [[nodiscard]] juce::Font nameFont() const { return back ? type::silk() : type::item(); }
+        [[nodiscard]] float nameRoom() const
+        {
+            if (back)
+                return 120.0f;
+            const auto places = pillPlaces();
+            const float right = places.empty() ? static_cast<float>(getWidth()) - 8.0f : places.back().second.getX() - 6.0f;
+            return right - nameX();
+        }
+
+        /** Whether its name is cut (an ellipsis): for the snapshot's list of cut names. */
+        [[nodiscard]] bool nameCut() const { return widthOf(nameFont(), text) > nameRoom(); }
 
         void mouseUp(const juce::MouseEvent& e) override
         {
@@ -136,42 +177,50 @@ namespace coolsynth::panel
 
         void paint(juce::Graphics& g) override
         {
+            // WP30's row in the display (a well): the cursor's row lit (the cursor loads, D389) with a bar at its left;
+            // a hairline between unlit rows; the layers' marks (WP14) or a room's dot while it holds the sound playing;
+            // the name; the pills at the right
             const auto& p = owner.skin().colours;
-            const float w = static_cast<float>(getWidth()), middle = 13.5f;
-            // the drawing marks one row, which both plays and has the cursor: the cursor loads (D389), so the cursor's
-            // row is lit (.it.is) and the lens marks the sound playing or the type in use
+            const float w = static_cast<float>(getWidth()), middle = rowHeight * 0.5f;
             if (cursor)
             {
-                g.setColour(p.selection);
-                g.fillRect(0.0f, 0.0f, w, rowHeight);
+                g.setColour(p.well.interpolatedWith(p.wellInk, 0.16f));
+                g.fillRoundedRectangle(0.0f, 0.0f, w, rowHeight, 4.0f);
+                g.setColour(p.wellInk);
+                g.fillRoundedRectangle(0.0f, 5.0f, 2.0f, rowHeight - 10.0f, 1.0f);
+                kit::noteDrawn("lit", { 0.0f, 0.0f, w, rowHeight });
             }
-            if (! lastShown)
+            if (lineAbove)
             {
-                g.setColour(p.line);
-                g.fillRect(0.0f, rowHeight - 1.0f, w, 1.0f);
+                g.setColour(p.hair.withMultipliedAlpha(0.35f));
+                g.fillRect(6.0f, 0.0f, w - 12.0f, 1.0f);
             }
-            float x = 12.0f;
             if (! back)
             {
-                // a loaded sound's layers where the lens is (WP14); a room's lens lit while it holds the sound playing
                 if (marks.isNotEmpty())
-                    letterLayerMarks(g, owner.skin(), marks, x, middle);
-                else
-                    kit::drawLens(g, owner.skin(), { x + 3.5f, middle }, used && ! menuSpot.sound);
-                x += 7.0f + 10.0f;
+                    letterCaps(g, type::silk(), p.wellInk, marks, 8.0f, middle);
+                else if (used && ! menuSpot.sound)
+                {
+                    const juce::Rectangle<float> d { 10.0f, middle - 5.0f, 10.0f, 10.0f };
+                    kit::noteDrawn("dot", d, "on");
+                    g.setColour(p.wellInk);
+                    g.fillEllipse(d);
+                }
             }
-            float right = w - 12.0f;
-            const auto engine = type::engine();
-            for (int i = pills.size() - 1; i >= 0; --i)
+            for (const auto& [words, pill] : pillPlaces())
             {
-                const float bw = widthOf(engine, pills[i]) + 10.0f;
-                const juce::Rectangle<float> pill { right - bw, 6.0f, bw, 15.0f };
-                g.setColour(p.dash);
-                g.drawRoundedRectangle(pill.reduced(0.5f), 1.5f, 1.0f);
-                letter(g, engine, p.dim, pills[i], pill.getX() + 5.0f, pill.getCentreY());
-                right = pill.getX() - 10.0f;
+                const auto ink = words == "Not installed" ? p.wellInk : p.wellDim;
+                g.setColour(ink);
+                g.drawRoundedRectangle(pill.reduced(0.5f), 2.5f, 1.0f);
+                kit::noteDrawn("pill", pill, words);
+                letterCaps(g, pillFont(), ink, words, pill.getX() + 4.0f, pill.getCentreY(), pill.getWidth() - 10.0f, juce::Justification::centred);
             }
-            letter(g, type::item(), back || notInstalled.isNotEmpty() ? p.dim : p.ink, text, x, middle, right - x);
+            const auto font = nameFont();
+            g.setFont(font);
+            kit::wordInk(g, back || notInstalled.isNotEmpty() ? p.wellDim : p.wellInk);
+            const float baseline = middle + capHeightOf(font) * 0.5f;
+            kit::shapedText(g, text, juce::Rectangle<float>(nameX(), baseline - font.getAscent(), nameRoom(), font.getHeight()), juce::Justification::topLeft, true);
+            noteText(font, text, nameX(), nameRoom(), middle, juce::Justification::centredLeft);
         }
 
         /** A list item to a screen reader (WP12): selected on the cursor; press as Return; a sound's row its menu by showMenu;
@@ -229,12 +278,12 @@ namespace coolsynth::panel
 
     SoundList::SoundList(Context c, coolsynth::ui::InterfaceModel& m, UiMap& names, std::function<void()> onChange)
         : Section(std::move(c)), model(m), map(names), changed(std::move(onChange)),
-          byRoom(skin(), repaints(), "By room", true), byKind(skin(), repaints(), "By kind", true)
+          byRoom(skin(), repaints(), "By room", false), byKind(skin(), repaints(), "By kind", false)
     {
         search = std::make_unique<SearchField>(*this);
         auto& field = *search;
         const auto& p = skin().colours;
-        field.setFont(type::wellNumber());
+        field.setFont(kit::cssFont(kit::Face::mono, 11.0f)); // WP30's F.mono11
         field.setIndents(10, 0);
         field.setBorder({});
         field.setJustification(juce::Justification::centredLeft);
@@ -243,7 +292,7 @@ namespace coolsynth::panel
         field.setColour(juce::TextEditor::focusedOutlineColourId, juce::Colours::transparentBlack);
         field.setColour(juce::TextEditor::textColourId, p.wellInk);
         field.setColour(juce::CaretComponent::caretColourId, p.wellInk);
-        field.setTextToShowWhenEmpty("Search sounds", p.wellHint); // the words list's wording (D414)
+        field.setTextToShowWhenEmpty("Search sounds", p.wellDim); // the words list's wording (D414); WP30's wellDim
         field.setSelectAllWhenFocused(true);
         field.setTitle("Search every sound");
         field.setHelpText("Search sounds" + dot + "Ctrl+F");
@@ -286,12 +335,26 @@ namespace coolsynth::panel
         // no Into here (WP14): a click loads the whole sound; a layer is the row menu's "Load into layer A / B" or the
         // browser's Load into
 
+        // the lane's name for the MCP (WP30), behind everything, taking nothing
+        laneSpot = std::make_unique<juce::Component>();
+        laneSpot->setInterceptsMouseClicks(false, false);
+        laneSpot->setWantsKeyboardFocus(false);
+        laneSpot->setAccessible(false);
+        laneSpot->setBounds(laneArea().getSmallestIntegerContainer());
+        addAndMakeVisible(*laneSpot);
+        laneSpot->toBack();
+        map.add("lane.sounds", *laneSpot, [] { return juce::String("lane, Sounds: the search, By room and By kind, five rows in view"); });
+
         // WP12: the rows in a list of their own; Sort as choices (radio buttons) to a screen reader
         box = std::make_unique<RowsBox>();
-        box->setBounds(listArea.reduced(1.0f).getSmallestIntegerContainer());
+        // the rows' box: inside the display's 6 of padding, the rows 4 in from its sides (WP30)
+        box->setBounds(listArea().reduced(rowInset, listPad).getSmallestIntegerContainer());
         addAndMakeVisible(*box);
         for (auto* b : { &byRoom, &byKind })
+        {
             b->kind = CapButton::Kind::radio;
+            b->fillWhenLit = true; // WP30: the chosen one in the tab's ink, no lens
+        }
 
         map.add("soundList", *this);
         map.add("search", field, [this] { return "text field, " + (search->isEmpty() ? juce::String("empty") : "\"" + search->getText() + "\""); });
@@ -307,9 +370,10 @@ namespace coolsynth::panel
             map.remove(*r);
             map.remove(r->menuSpot);
         }
+        map.remove(*laneSpot);
     }
 
-    juce::Rectangle<float> SoundList::listOnBoard() const { return listArea + getPosition().toFloat(); }
+    juce::Rectangle<float> SoundList::listOnBoard() const { return listArea() + getPosition().toFloat(); }
 
     void SoundList::nameOpeners()
     {
@@ -402,9 +466,9 @@ namespace coolsynth::panel
     void SoundList::layOutHead()
     {
         // from the list's right edge leftward, every edge on a whole pixel (D406): By kind ends with the list
-        byKindArea = { listRight - capWidth("By kind"), headTop, capWidth("By kind"), headHeight };
-        byRoomArea = { byKindArea.getX() - headGap - capWidth("By room"), headTop, capWidth("By room"), headHeight };
-        searchArea = { 17.0f, headTop, byRoomArea.getX() - headGap - 17.0f, headHeight };
+        byKindArea = { listRight() - capWidth("By kind"), headTop(), capWidth("By kind"), headHeight };
+        byRoomArea = { byKindArea.getX() - headGap - capWidth("By room"), headTop(), capWidth("By room"), headHeight };
+        searchArea = { laneIn(), headTop(), byRoomArea.getX() - headGap - laneIn(), headHeight };
     }
 
     void SoundList::chooseKinds(bool kinds)
@@ -528,12 +592,16 @@ namespace coolsynth::panel
             auto& row = *rows[static_cast<std::size_t>(i)];
             const bool shown = i >= first && i < first + visibleRows;
             const bool last = i == juce::jmin(n, first + visibleRows) - 1;
-            if (shown) // in the rows' box, which starts 1 inside the plate
-                row.setBounds(juce::Rectangle<float>(0.0f, rowHeight * static_cast<float>(i - first), listArea.getWidth() - 2.0f, rowHeight)
+            if (shown) // in the rows' box, 4 in from the display's sides; 6 narrower with the scroll mark beside them
+                row.setBounds(juce::Rectangle<float>(0.0f, rowHeight * static_cast<float>(i - first),
+                                                     listArea().getWidth() - 2.0f * rowInset - (n > visibleRows ? 6.0f : 0.0f), rowHeight)
                                   .getSmallestIntegerContainer());
-            if (row.isVisible() != shown || row.lastShown != last)
+            // a hairline above a row, not the first in view, where neither it nor the row above is lit (WP30)
+            const bool line = shown && i > first && ! row.cursor && ! rows[static_cast<std::size_t>(i - 1)]->cursor;
+            if (row.isVisible() != shown || row.lastShown != last || row.lineAbove != line)
             {
                 row.lastShown = last;
+                row.lineAbove = line;
                 row.setVisible(shown);
                 if (shown)
                     repaints().ask(row);
@@ -675,8 +743,10 @@ namespace coolsynth::panel
 
     void SoundList::poll()
     {
-        byRoom.refresh();
-        byKind.refresh();
+        // the chosen one filled in the kept image (WP30)
+        const bool room = byRoom.refresh();
+        if (byKind.refresh() || room)
+            remake();
     }
 
     juce::String SoundList::says() const
@@ -724,6 +794,10 @@ namespace coolsynth::panel
             changed();
     }
 
+    juce::Rectangle<float> SoundList::laneArea() { return soundsLane(); }
+
+    bool SoundList::hitTest(int x, int y) { return soundsLane().contains(static_cast<float>(x), static_cast<float>(y)); }
+
     void SoundList::mouseDown(const juce::MouseEvent& e)
     {
         if (e.mods.isPopupMenu()) // the list's ground: back one level, as built (D429)
@@ -736,11 +810,23 @@ namespace coolsynth::panel
 
     void SoundList::paintStill(juce::Graphics& g)
     {
+        // the lanes' ground; the Sounds lane (WP30), its label in the amp tint's way (Fresh: no tab, its words dim; Ice:
+        // the amp tab), the search well, the two caps and the display, a well
+        const auto& p = skin().colours;
         paintPanel(g);
-        kit::drawWell(g, skin(), searchArea);
+        const auto lane = soundsLane();
+        g.setColour(p.laneAmp);
+        g.fillRoundedRectangle(lane, 8.0f);
+        kit::noteDrawn("lane", lane);
+        Rack::paintLaneLabel(g, skin(), "Sounds", closedLid::labelOf(lane), p.amp, p.dim);
+        g.setColour(p.well);
+        g.fillRoundedRectangle(searchArea, 6.0f);
+        kit::noteDrawn("well", searchArea);
         byRoom.paintStill(g, byRoomArea);
         byKind.paintStill(g, byKindArea);
-        kit::drawPlate(g, skin(), listArea, false);
+        g.setColour(p.well);
+        g.fillRoundedRectangle(listArea(), 6.0f);
+        kit::noteDrawn("screen", listArea());
         paintRule(g, static_cast<float>(getHeight()) - 1.0f); // 0.10.0: the section to the hint line (Board::layOut)
     }
 }

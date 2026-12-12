@@ -157,7 +157,7 @@ private:
         for (const auto& r : regions)
             names.add(r.name);
         logMessage("regions, lid closed: " + names.joinIntoString(", "));
-        expect(names.joinIntoString(", ") == "Top bar, Picture, Macros, Global, Sound list, Arp, Keys", names.joinIntoString(", "));
+        expect(names.joinIntoString(", ") == "Top bar, Picture, Global, Sound list, Arp, Chord, Macros, Keys", names.joinIntoString(", ")); // WP30
         // Tab: every control once, in the regions' order, round to the first
         std::vector<juce::Component*> order;
         for (const auto& r : regions)

@@ -190,7 +190,7 @@ public:
 
     ALIGN_TEST_APART void closedLid(PanelEditor& panel, SynthAudioProcessor& synth)
     {
-        beginTest("The lid closed: the top bar, the top strip, the lid's row, the Macros strip, the sound list");
+        beginTest("The lid closed: the top bar, the top strip, the Sounds lane's head and display");
         auto& board = panel.board();
         synth.getInterfaceModel().openHomeFor(0);
         panel.frameNow();
@@ -233,106 +233,116 @@ public:
 
         topStrip(board, "lid closed");
 
-        // the sound list's head: the search and its caps on one top and bottom, 8 apart, By kind ending with the list
-        // (0.10.0: the list at 270, under the Macros strip, where it was at 324)
-        const auto head = ofKind(parts, { "cap", "well" }, [](const Part& p) { return p.area.getY() > 270.0f && p.area.getY() < 286.0f && p.area.getX() < 500.0f; });
+        // the Sounds lane's head (0.10.1, WP30): the search and its caps on one top and bottom at the lane's y 4, 8 apart,
+        // By kind ending with the display
+        const auto head = ofKind(parts, { "cap", "well" }, [](const Part& p) { return p.area.getY() > 170.0f && p.area.getY() < 180.0f && p.area.getX() < 420.0f; });
         expect(head.size() >= 3, "the search and its caps");
         for (const auto& p : head)
         {
-            same(p.area.getY(), head.front().area.getY(), "the list's head: top");
+            same(p.area.getY(), 176.0f, "the list's head: top at the lane's y 4");
             same(p.area.getBottom(), head.front().area.getBottom(), "the list's head: bottom");
         }
         expectEquals(static_cast<int>(head.size()), 3, "the search, By room, By kind (no Into since WP14)");
         if (head.size() == 3)
             gaps({ head[0], head[1], head[2] }, 8.0f, "the list's head");
         expect(ofKind(parts, { "text" }, [](const Part& p) { return p.text == "Into"; }).empty(), "no Into over the list");
-        const auto plates = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getY() > 286.0f && p.area.getX() < 500.0f; });
-        if (! plates.empty() && ! head.empty())
-            same(head.back().area.getRight(), plates.front().area.getRight(), "By kind ends with the list");
-        for (const auto& t : ofKind(parts, { "text" }, [&head](const Part& p) { return ! head.empty() && p.area.getX() < 500.0f
+        const auto display = ofKind(parts, { "screen" }, [](const Part& p) { return p.area.getY() > 200.0f && p.area.getX() < 420.0f; });
+        expectEquals(static_cast<int>(display.size()), 1, "the display");
+        if (! display.empty() && ! head.empty())
+        {
+            same(head.back().area.getRight(), display.front().area.getRight(), "By kind ends with the display");
+            same(head.front().area.getX(), display.front().area.getX(), "the search starts with the display");
+            same(display.front().area.getY(), 208.0f, "the display at the lane's y 36");
+        }
+        for (const auto& t : ofKind(parts, { "text" }, [&head](const Part& p) { return ! head.empty() && p.area.getX() < 420.0f
                                                                                      && p.area.getCentreY() > head.front().area.getY() && p.area.getCentreY() < head.front().area.getBottom(); }))
             same(t.area.getCentreY(), head.front().area.getCentreY(), "the list's head: \"" + t.text + "\" on its middle");
     }
 
-    /** The Play face's body (WP10 chunk 7, D406): the sound list, the Arp plate and the Chord plate share their top; the
-        two plates their bottom folded; the Arp's and the Chord's heads one middle; their knob names one line and their
-        values one line, the nine's too when open; the Chord plate ends on 1263; the top bar's Arp cap 8 from the room
-        line's place and from the tempo. The list's bottom and the widths go to the log. */
+    /** The lid closed's lanes (0.10.1, WP30, D406): Sounds, Arp and Chord at 172 to 364, 8 apart, the Chord lane under the
+        Macros button and the lid's from 206 to the right line; the Sounds head, the Arp card and the display share their
+        tops and bottoms with the cards; the Arp head's switches on one middle, 20 high, 6 apart; the Arp's second knob row
+        and the Chord's knobs on one name line and one value line; the top bar's Arp cap 8 from the room line's place and
+        from the tempo. */
     ALIGN_TEST_APART void arpBoxLines(PanelEditor& panel)
     {
-        beginTest("The Arp and Chord box: one top with the list, one bottom folded, the heads on one middle, knob lines, the right line; the Arp cap");
+        beginTest("The lanes: one top and foot, 8 apart, the cards' bottoms, the heads, the knob lines, the right line; the Arp cap");
         auto& board = panel.board();
         auto& box = board.arpBox();
         panel.frameNow();
-        expect(box.isVisible() && ! box.isOpen(), "the box shown, folded");
-        const auto inBox = [&box](const Part& p) { return box.getBounds().toFloat().contains(p.area.getCentre()); };
-        const auto heads = [&box, &inBox](const Part& p) { return inBox(p) && p.area.getBottom() < static_cast<float>(box.getY()) + 40.0f; };
-        const auto check = [&](const juce::String& state)
+        expect(box.isVisible(), "the lanes shown");
+        const auto parts = partsOf(board);
+        wholePixels(parts, "the lanes");
+        const auto lanes = ofKind(parts, { "lane" }, [](const Part& p) { return p.area.getY() >= 171.0f && p.area.getBottom() <= 365.0f; });
+        expectEquals(static_cast<int>(lanes.size()), 3, "Sounds, Arp and Chord");
+        if (lanes.size() == 3)
         {
-            const auto parts = partsOf(board);
-            wholePixels(parts, state);
-            const auto plates = ofKind(parts, { "plate" }, inBox);
-            expectEquals(static_cast<int>(plates.size()), 2, state + ": the Arp and Chord plates");
-            if (plates.size() == 2)
-            {
-                same(plates[0].area.getY(), plates[1].area.getY(), state + ": the plates' tops");
-                if (! box.isOpen())
-                    same(plates[0].area.getBottom(), plates[1].area.getBottom(), state + ": the plates' bottoms");
-                same(plates[1].area.getRight(), 1263.0f, state + ": the Chord plate on the panel's right line");
-                same(plates[1].area.getX() - plates[0].area.getRight(), 8.0f, state + ": the plates 8 apart");
-                // the list's top is its search well's; the list's plate 8 before the Arp plate
-                const auto wells = ofKind(parts, { "well" }, [](const Part& p) { return p.area.getY() > 270.0f && p.area.getY() < 286.0f && p.area.getX() < 495.0f; });
-                if (! wells.empty())
-                    same(wells.front().area.getY(), plates[0].area.getY(), state + ": the list's top and the box's");
-                const auto list = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getY() > 286.0f && p.area.getRight() <= 495.0f; });
-                if (! list.empty())
-                {
-                    same(plates[0].area.getX() - list.front().area.getRight(), 8.0f, state + ": the Arp plate 8 after the list");
-                    logMessage(state + ": widths " + juce::String(list.front().area.getWidth(), 1) + ", " + juce::String(plates[0].area.getWidth(), 1) + " and "
-                               + juce::String(plates[1].area.getWidth(), 1) + "; the list's bottom " + juce::String(list.front().area.getBottom(), 1)
-                               + ", the plates' " + juce::String(plates[0].area.getBottom(), 1) + " and " + juce::String(plates[1].area.getBottom(), 1));
-                }
-            }
-            // the heads: every cap and word of both on one middle
-            const auto caps = ofKind(parts, { "cap" }, heads);
-            expect(caps.size() >= 3, state + ": the switch, Latch and Learn");
-            if (caps.empty())
+            for (const auto& l : lanes)
+                same(l.area.getBottom(), 364.0f, "a lane's foot at 364");
+            same(lanes[0].area.getY(), 172.0f, "the Sounds lane at 172");
+            same(lanes[1].area.getY(), 172.0f, "the Arp lane at 172");
+            same(lanes[2].area.getY(), 206.0f, "the Chord lane at 206, under the buttons");
+            same(lanes[0].area.getX(), 16.0f, "the Sounds lane on the left line");
+            same(lanes[2].area.getRight(), 1264.0f, "the Chord lane on the right line");
+            gaps(lanes, 8.0f, "the lanes");
+            if (auto* macros = board.map().find("macros"))
+                same(lanes[2].area.getX(), board.getLocalArea(macros, macros->getLocalBounds()).toFloat().getX(), "the Chord lane under the Macros button");
+            if (auto* lid = board.map().find("lid"))
+                same(board.getLocalArea(lid, lid->getLocalBounds()).toFloat().getRight(), 1264.0f, "the lid's button on the right line");
+        }
+        const auto inBox = [&box](const Part& p) { return box.getBounds().toFloat().contains(p.area.getCentre()); };
+        const auto cards = ofKind(parts, { "plate" }, inBox);
+        expectEquals(static_cast<int>(cards.size()), 2, "the Arp and Chord cards");
+        const auto display = ofKind(parts, { "screen" }, [](const Part& p) { return p.area.getY() > 200.0f && p.area.getX() < 420.0f; });
+        if (cards.size() == 2)
+        {
+            same(cards[0].area.getY(), 176.0f, "the Arp card's top with the Sounds head's");
+            same(cards[0].area.getBottom(), cards[1].area.getBottom(), "the cards' bottoms");
+            if (! display.empty())
+                same(display.front().area.getBottom(), cards[0].area.getBottom(), "the Sounds display's bottom with the cards'");
+            logMessage("the cards " + cards[0].area.toString() + " and " + cards[1].area.toString());
+        }
+        // the Arp head: its switches on one middle, 20 high, 6 apart; whose arp it is on that middle
+        const auto arpHead = [](const Part& p) { return p.area.getX() > 427.0f && p.area.getRight() < 1079.0f && p.area.getY() > 176.0f && p.area.getBottom() < 202.0f; };
+        const auto caps = ofKind(parts, { "cap" }, arpHead);
+        expectEquals(static_cast<int>(caps.size()), 3, "On or Off, Latch, New patterns");
+        for (const auto& c : caps)
+        {
+            same(c.area.getY(), 179.0f, "a switch at the card's y 3");
+            same(c.area.getHeight(), 20.0f, "a switch 20 high");
+        }
+        gaps(caps, 6.0f, "the Arp head's switches");
+        if (! caps.empty())
+            for (const auto& t : ofKind(parts, { "text" }, arpHead))
+                same(t.area.getCentreY(), caps.front().area.getCentreY(), "\"" + t.text + "\" on the Arp head's middle");
+        // Learn at the Chord card's head, 9 in from its right
+        const auto learn = ofKind(parts, { "cap" }, [](const Part& p) { return p.area.getX() > 1100.0f && p.area.getY() > 206.0f && p.area.getY() < 220.0f; });
+        expectEquals(static_cast<int>(learn.size()), 1, "Learn");
+        if (learn.size() == 1 && cards.size() == 2)
+        {
+            same(learn.front().area.getY(), cards[1].area.getY() + 3.0f, "Learn at the Chord card's y 3");
+            same(learn.front().area.getRight(), cards[1].area.getRight() - 9.0f, "Learn 9 in from the card's right");
+        }
+        // the knobs' lines: the Arp's first row; its second with the Chord's two
+        std::vector<Knob*> first, second;
+        for (auto* k : box.knobs())
+            if (k->isVisible())
+                (k->getY() + box.getY() > 240 ? second : first).push_back(k);
+        const auto lines = [&](const std::vector<Knob*>& row, const juce::String& what)
+        {
+            if (row.size() < 2)
                 return;
-            const float middle = caps.front().area.getCentreY();
-            for (const auto& c : caps)
+            const auto at = [&board](Knob& k, juce::Rectangle<float> r) { return r + board.getLocalPoint(&k, juce::Point<int>()).toFloat(); };
+            for (auto* k : row)
             {
-                same(c.area.getCentreY(), middle, state + ": a cap of the heads on their middle");
-                same(c.area.getHeight(), 26.0f, state + ": a head's cap 26 high");
+                same(at(*k, k->nameArea()).getCentreY(), at(*row.front(), row.front()->nameArea()).getCentreY(), what + ": " + k->name + "'s name line");
+                same(at(*k, k->numberArea()).getCentreY(), at(*row.front(), row.front()->numberArea()).getCentreY(), what + ": " + k->name + "'s value line");
             }
-            for (const auto& t : ofKind(parts, { "text" }, heads))
-                same(t.area.getCentreY(), middle, state + ": \"" + t.text + "\" on the heads' middle");
-            // the knobs' lines: the first five and the Chord's two; the nine apart, on their own
-            std::vector<Knob*> first, further;
-            for (auto* k : box.knobs())
-                if (k->isVisible())
-                    (k->getY() > 100 ? further : first).push_back(k);
-            const auto lines = [&](const std::vector<Knob*>& row, const juce::String& what)
-            {
-                if (row.size() < 2)
-                    return;
-                const auto at = [&board](Knob& k, juce::Rectangle<float> r) { return r + board.getLocalPoint(&k, juce::Point<int>()).toFloat(); };
-                for (auto* k : row)
-                {
-                    same(at(*k, k->nameArea()).getCentreY(), at(*row.front(), row.front()->nameArea()).getCentreY(), what + ": " + k->name + "'s name line");
-                    same(at(*k, k->numberArea()).getCentreY(), at(*row.front(), row.front()->numberArea()).getCentreY(), what + ": " + k->name + "'s value line");
-                }
-            };
-            lines(first, state + ", the first line and the Chord's");
-            expectEquals(static_cast<int>(first.size()), 7, state + ": the first five and Chord, Strum");
-            lines(further, state + ", the nine");
-            expectEquals(static_cast<int>(further.size()), box.isOpen() ? 9 : 0, state + ": the nine");
         };
-        check("the Arp box folded");
-        expect(panel.clickForMcp("arp.more").startsWith("Clicked"));
-        panel.frameNow();
-        check("the Arp box open");
-        expect(panel.clickForMcp("arp.more").startsWith("Clicked"));
-        panel.frameNow();
+        lines(first, "the Arp's first row");
+        expectEquals(static_cast<int>(first.size()), 7, "seven in the first row");
+        lines(second, "the Arp's second row and the Chord's");
+        expectEquals(static_cast<int>(second.size()), 9, "seven in the second row and Chord, Strum");
 
         // the top bar's Arp cap: 8 after the room line's place, 8 before the tempo (D406)
         auto* cap = board.map().find("play.arp");
