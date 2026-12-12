@@ -59,13 +59,14 @@ come from before the layers were called layers.
 
 ### Changing sound while notes ring
 
-The engine (`EngineV3`, `src/synth/v3/EngineV3.h`) keeps four sound units: the one being played, up to two
-earlier sounds still ringing, and one fading out. When the preset changes while notes sound, the notes held on
-the keys or the pedal go on with the sound they started with, its effects included, and only new notes take
-the new preset. An earlier sound hears only what ends or bends its notes: key releases, the sustain pedal,
-pitch bend, All Notes Off. Five seconds after its last key and the pedal are up it fades out over half a
-second, and so does the oldest when a third earlier sound would ring or when the processor runs short of
-time; with none left and a dropout near, the playing sound's quietest released voice fades out. The units are
+Since 0.10.4 (D517, in place of D158's earlier sounds ringing on) a real sound change ends the sound before: it
+fades out over 10 ms, the raised cosine Stop uses, with its held and released notes, the notes on the pedal, its
+arp and its effects' tails. The new sound starts in a fresh unit, told where the pedal, the bend and the wheels
+are; a key held through the change is silent until pressed again. So a load never needs Panic. A load, a load
+into one layer, Revert, the host's program and state, and an undo or redo step that brings back another sound in
+a layer all count (`NewSoundScope` in `SynthAudioProcessor`). The engine (`EngineV3`, `src/synth/v3/EngineV3.h`)
+keeps four sound units, the one being played and up to three fading out, so quick changes each fade on their own.
+With a dropout near, the playing sound's quietest released voice fades out. The units are
 summed, take the Master fader and the Master Boost above it (0 to +12 dB, D225), and pass through a 5 Hz DC
 blocker (D426) and one soft clipper to the output.
 
@@ -167,12 +168,12 @@ pitch, and key tracking per slot.
 MPE, each note with its own bend, pressure and slide, is planned and not built.
 
 The live tap (`src/synth/v3/LiveTap.h`, D375) is the one way modulation reaches the screen: once per block the playing sound's unit fills a record, per layer the newest sounding voice's sources, what each slot was given, its envelopes and LFOs, the inserts after the effect routes and the peak, and for the whole sound the master effects and its peak.
-- Since D382 the engine publishes it after its sum and soft clip, adding the main output's peak (earlier sounds' tails included) and whether the clip worked; the effects' values are those they are processed with, after Space.
+- Since D382 the engine publishes it after its sum and soft clip, adding the main output's peak (a sound fading out after a change included) and whether the clip worked; the effects' values are those they are processed with, after Space.
 - Since WP10 it carries each block's waveform for the glass (`src/synth/v3/LiveTrace.h`): two cycles of the lowest note from a rising zero crossing, every voice of the slot summed, 128 points, taken 60 times a second; how far each envelope is through its stage, the global envelope's stage, and the Amp's level and pan in use. 6356 bytes, about 20 us of a 128-sample block with every slot filled.
-- Since 0.10.2 (WP32) three blocks follow, the old fields unmoved: the meters (every stage's peak, voice stages as the loudest single voice, held by the engine until a window takes the record), the scope (two cycles of the newest voice or a bus, period-locked, 192 min-max columns, its stage asked with `LiveTap::askScope`) and each layer's arp (step, cycle, Euclidean step, notes held). 7152 bytes, about 7 us more a block; with no window showing none of it runs.
+- Since 0.10.2 (WP32) three blocks follow, the old fields unmoved: the meters (every stage's peak, voice stages as the loudest single voice, held by the engine until a window takes the record), the scope (two cycles of the newest voice or a bus, period-locked, since 0.10.4 starting at the latest rising crossing when it loses the lock, as under a fast vibrato; 192 min-max columns, its stage asked with `LiveTap::askScope`) and each layer's arp (step, cycle, Euclidean step, notes held). 7152 bytes, about 7 us more a block; with no window showing none of it runs.
 - It sits behind a sequence lock for one writer, so a window copies it without the audio ever waiting; `src/plugin/LiveState` owns it and counts the windows showing.
 - The record is the newest block's, so since 0.9.7 `LiveState` also holds the main output's highest peaks and any clip from every block until the window takes them (atomics, from the processor after the engine renders), and the meter's red stays 1.5 s; with no record for 0.25 s the meters and the scope rest.
-- Since 0.9.7 the cards' screens draw from the record too while a note sounds: a source's picture at its values in use, a filter's thin second curve.
+- Since 0.9.7 the cards' screens draw from the record too while a note sounds: a source's picture at its values in use, a filter's thin second curve. The Compressor's curve comes from the engine's own `Compressor::staticGainReductionDb` (0.10.4).
 - With no window showing nothing is filled or published, and the sound is bit for bit the same either way.
 
 ## The note layer
@@ -187,6 +188,7 @@ chord and arpeggiator settings, with it on its own (D380); the engine is given o
    press is a step of a line of up to 64, the same key again too; As Played plays the line as pressed, the other
    patterns each of its notes once (D373). On its own clock the first key after silence starts the clock at its own
    sample, and no step plays a key before it went down (D416); with a host playing the steps keep to its beat.
+   Swing counts the arp's own steps, so a new chord after silence starts on its key (0.10.4).
 3. **The play mode**: poly, mono, legato, unison (2 to 8 voices on one note, spread in pitch and across the
    stereo field) or kit (one voice holds a drum kit's generators, each note strikes its instrument there and
    note-offs are ignored; strikes that land while the voice's note waits to start wait with it, D252), with glide,
@@ -297,13 +299,14 @@ Three things drive the same model and read it back:
   names (`Rack.h`; a drag swaps two slots with `clip::swap`), and the modulation lane (`Sources.h`). The heights
   are summed in `src/interface/ViewState.h`. Since 0.10.1 (WP30) the closed lid has three lanes: the Sounds lane
   (`SoundList.h`), and the Arp and Chord lanes (`ArpBox.h`) with the pattern screen (`ArpScreen.h`, drawn from
-  `ArpPattern.h`, a model of the engine's arp walk) and the chord's keys (`ChordKeys.h`). Since 0.10.2 (WP32) the
+  `ArpPattern.h`, a model of the engine's arp walk, its swing from the engine's step count) and the chord's keys (`ChordKeys.h`). Since 0.10.2 (WP32) the
   scope asks the engine for one stage with `LiveState::askScope` (the chosen chip, "→ Out" or the Amp of the layer in
   view) and draws the record's 192 min-max columns of two cycles synced to the note's pitch. Since 0.10.3 (WP31,
   D502) the strip of eight knobs is the Pinned strip: each knob is a pin (one setting, moved both ways), a macro or
   free, a free knob 5 to 8 moving its default (Glide, Brightness, Space, Volume). A setting's menu has Pin to knob and
   Unpin, and its knob wears the knob's number (`PinBadges` in `Board.cpp`); the processor keeps the pins
-  (`SynthAudioProcessor::Pin`) and hands each knob's writes to its setting at the next block.
+  (`SynthAudioProcessor::Pin`) and hands each knob's writes to its setting at the next block. Since 0.10.4 (WP33)
+  pointing at a pin or at its setting rings both knobs.
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
   its screen and pad colours in step with the model. In the app it also passes the keys, bend, wheel and
@@ -320,7 +323,7 @@ Three things drive the same model and read it back:
 - **In a DAW** (D216, [design/CONTROLLERS.md](design/CONTROLLERS.md)) the host's own mapping comes first: the
   first parameters are the eight knobs of the Pinned strip, then Glide, Brightness, Space and the master volume, and the CLAP
   publishes remote control pages that follow the panel's page (`src/plugin/RemoteControlPages.h`). The eight knobs'
-  host names follow what each one moves, as "1 Cutoff" (`MacroParameter`, D248; pins and defaults since 0.10.3). Every other setting's host name puts its place first,
+  host names follow what each one moves, as "1 Cutoff" (`MacroParameter`, D248; pins and defaults since 0.10.3); since 0.10.4 a pinned or default lane's default is its setting's, so a host's reset puts the setting at its own default, and the host is told when the target changes. Every other setting's host name puts its place first,
   "A P2 Cutoff", and follows the slot's type; IDs and order stay 0.9.5's (`tests/data/host-parameters-0.9.5.txt`).
 
 The panel as a player sees it is described in [interface-v3.md](interface-v3.md), and the MiniLab 3 protocol, as tested on the
