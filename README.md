@@ -1,6 +1,6 @@
 # CoolSynth
 
-![CoolSynth with the lid closed: the sound, the chain of both layers with the scope, the faders, the macros, the sound list and the arp](screenshot.png)
+![CoolSynth with the lid closed: the sound, the chain of both layers with the scope, the faders, the sound list, the arp with its pattern screen, the chord and the macros](screenshot.png)
 
 ![CoolSynth with the lid open on layer A: the tab row, its lanes of cards, the effects, the modulation lane and the open envelope](screenshot-lid.png)
 
@@ -86,7 +86,7 @@ Every preset is levelled to the same loudness, with room to spare in a mix. For 
 
 ## The panel
 
-The window has a lid. Closed, it shows what you need to play: the sound, its chain and scope, the faders, the macros, the sound list and the arp. Open, it shows the whole sound to edit. Two looks, Fresh (dark) and Ice (light), are in Preferences.
+The window has a lid. Closed, it shows what you need to play: the sound, its chain and scope, the faders, the sound list, the arp and chord, and the macros above the keys. Open, it shows the whole sound to edit. Two looks, Fresh (dark) and Ice (light), are in Preferences.
 
 The top bar, left to right:
 
@@ -98,13 +98,15 @@ The top bar, left to right:
 
 Under it, the chain shows each layer as a row of named chips, sources, filters, Amp, then the master effects, and the scope draws the sound of the chip you click; the click also makes its card the one a controller's knobs hold. Beside them, **Always** has Glide, Brightness and Space, and four faders set the volumes of Layer A, Layer B and the Effects and the master Volume, with the output meter.
 
-**Macros** are the sound's eight knobs, named by the sound, shared by both layers; right-click one and choose **Rename…** to name it yourself. With the lid open, the **Macros** button shows them.
+**Macros** are the sound's eight knobs, named by the sound, shared by both layers; right-click one and choose **Rename…** to name it yourself. The **Macros** button beside **Open the lid** shows and hides them.
 
 With the lid closed:
 
-- the sound list: **By room**, **By kind**, the search field (Ctrl+F); a click or the arrow keys load the whole sound, the wheel only scrolls, and a loaded sound's row shows **A**, **B** or **AB**
+- the Sounds lane: **By room**, **By kind**, the search field (Ctrl+F); a click or the arrow keys load the whole sound, the wheel only scrolls, and a loaded sound's row shows **A**, **B** or **AB**
 - right-click a sound to load it into one layer, or to rename or delete one of your own (a deleted sound goes to the Recycle Bin)
-- the Arp and Chord box: the sound's arp and chord, which both layers play, with **10 more** for the rest of its settings
+- the Arp lane: the sound's arp, which both layers play, all its settings in view beside a screen that draws the pattern as set
+- the Chord lane: **Learn**, the chord drawn on a small keyboard, and Strum
+- while the layers are split, lines lettered A and B under the keys
 
 **Open the lid** shows the tabs **Layer A**, **Layer B** and **Matrix**, with Balance, Detune and Spread for the two layers and a box naming the other layer's chain. A layer's tab has lanes of cards:
 
@@ -128,7 +130,7 @@ The browser opens over the whole window from the sound's name: filter by room, k
 
 A project from a version of CoolSynth that cannot read it is not loaded and is kept untouched: saving the project in your DAW writes it back as it came, until you load or edit a sound. Later versions open 0.9.0's projects and sounds. Choosing a sound in your DAW's program list is one undo step, as every load. Your DAW lists each setting with its place first, as "A P2 Cutoff" or "F1 Size". A project keeps the lid, the tab and the window's size. In a DAW, Ctrl+Z with nothing to undo is the DAW's, and the arrows work the sound list only after a click on it.
 
-Preferences also hold the look, **Fresh** or **Ice**, and **Knob value arcs** to switch off the arc on every knob.
+Preferences also hold the look, **Fresh** or **Ice**, **Knob value arcs** to switch off the arc on every knob, and **Window size**, the size new windows open at, 75 to 200 %.
 
 ## Your own samples
 

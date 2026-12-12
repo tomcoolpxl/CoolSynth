@@ -676,9 +676,12 @@ public:
         auto& board = panel.board();
         auto& prefs = board.prefs();
         const juce::StringArray hostLeft { "Sound", "MIDI controller", "Keyboard size", "Reset" };
-        const juce::StringArray hostRight { "Multicore", "Velocity curve", "Theme", "Knob value arcs" };
-        const juce::StringArray appLeft { "Sound", "Audio and MIDI", "MIDI controller", "Keyboard size", "Reset" };
-        const juce::StringArray appRight { "Multicore", "Velocity curve", "Theme", "Knob value arcs", "MCP server" };
+        const juce::StringArray hostRight { "Multicore", "Velocity curve", "Theme", "Knob value arcs", "Window size" };
+        // 0.10.1: in the app the Window size row makes two columns too tall for the closed lid's 539: three, Window size
+        // under Knob value arcs (WP22 pick 1 A), the foot's lines in the head
+        const std::vector<juce::StringArray> three { { "Sound", "Audio and MIDI", "MIDI controller", "Keyboard size" },
+                                                     { "Reset", "Multicore", "Velocity curve" },
+                                                     { "Theme", "Knob value arcs", "Window size", "MCP server" } };
         // the longest words: the longest ready controller's name, the MCP's longest line, a computer of 64 cores (the page's)
         juce::String longestController;
         for (const auto& p : coolsynth::midi::readyProfiles())
@@ -706,7 +709,7 @@ public:
             synth.mcpServerOn = [&mcpOn] { return mcpOn; };
             synth.mcpServerStatus = [&mcpOn] { return mcpOn ? juce::String("On: http://127.0.0.1:47613/mcp") : juce::String("Off"); };
             panel.showPreferences();
-            checkLayout(panel, "in the app", { appLeft, appRight });
+            checkLayout(panel, "in the app", three);
             shoot(panel, "app");
 
             // the longest lines, Reset asking
@@ -720,13 +723,9 @@ public:
             if (auto* reset = capCalled(prefs, juce::String(juce::CharPointer_UTF8("Reset sound\xe2\x80\xa6"))))
                 reset->click();
             expect(prefs.confirmingReset(), "Reset asks");
-            checkLayout(panel, "in the app, the longest lines, Reset asking", { appLeft, appRight });
+            checkLayout(panel, "in the app, the longest lines, Reset asking", three);
             shoot(panel, "longest");
-            // 0.10.1: the lid closed with the keys hidden (471) and the Macros strip too (399): three columns, the foot's
-            // lines in the head
-            const std::vector<juce::StringArray> three { { "Sound", "Audio and MIDI", "MIDI controller", "Keyboard size" },
-                                                         { "Reset", "Multicore", "Velocity curve" },
-                                                         { "Theme", "Knob value arcs", "MCP server" } };
+            // 0.10.1: the lid closed with the keys hidden (471) and the Macros strip too (399): three columns as well
             board.toggleKeys();
             expectEquals(board.getHeight(), 471, "the keys hidden");
             checkLayout(panel, "the same, the keys hidden", three);
@@ -737,7 +736,7 @@ public:
             shoot(panel, "longest-399");
             board.toggleMacros();
             board.toggleKeys();
-            checkLayout(panel, "the keys and the Macros strip back", { appLeft, appRight });
+            checkLayout(panel, "the keys and the Macros strip back", three);
             prefs.hide();
             prefs.words = realWords;
             synth.showAudioSettings = nullptr;
@@ -769,7 +768,8 @@ public:
         panel.showPreferences();
         for (const char* nameText : { "prefs.close", "prefs.controller", "prefs.saveSound", "prefs.keyboard.off", "prefs.keyboard.61", "prefs.multicore.auto", "prefs.multicore.off",
                                   "prefs.velocity.soft", "prefs.velocity.normal", "prefs.velocity.hard", "prefs.theme.graphite", "prefs.theme.silver",
-                                  "prefs.valueArcs.on", "prefs.valueArcs.off" })
+                                  "prefs.valueArcs.on", "prefs.valueArcs.off", "prefs.windowSize.75", "prefs.windowSize.100", "prefs.windowSize.125",
+                                  "prefs.windowSize.150", "prefs.windowSize.200", "prefs.windowSize.says" })
             expect(board.map().find(nameText) != nullptr, juce::String("named ") + nameText);
         expect(click("prefs.keyboard.61"));
         expectEquals(coolsynth::midi::ControllerSetup::instance().keyboardKeys(), 61, "your keyboard's 61 keys");

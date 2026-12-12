@@ -108,6 +108,20 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
         synth.choosePanelValueMarks(on);
         panelBoard->setSkin(synth.panelTheme(), synth.panelValueMarks());
     };
+    // WINDOW SIZE (0.10.1, WP22 pick 1 A): the window at the size chosen, fitted where the screen is smaller (WP22's
+    // rules as before); its line names the sizes too large for this screen
+    prefs.actions.windowSize = [this](int percent)
+    {
+        synth.chooseWindowSize(percent);
+        fitToDesign();
+    };
+    prefs.words.windowSize = [this]
+    {
+        auto closed = synth.getViewState(), open = closed;
+        closed.lidOpen = false;
+        open.lidOpen = true;
+        return windowSizeWords(screenHeight(), closed.designHeight(), open.designHeight(), synth.keptEditorScale());
+    };
     // The computer keyboard as piano keys, the app's (0.9.5, D474): the hint line's group and the letters on the keys
     auto& typing = panelBoard->typing();
     coolsynth::panel::HintLine::Typing group;
@@ -196,6 +210,22 @@ juce::BorderSize<int> PanelEditor::windowFrame() const
     if (const int extra = window->getHeight() - getHeight(); extra > 0 && extra < 200)
         frame.setTop(frame.getTop() + extra);
     return frame;
+}
+
+juce::String PanelEditor::windowSizeWords(int screen, int closedHeight, int openHeight, double scale)
+{
+    // too large: the closed lid at that size taller than the screen (WP30: 150 and 200 at 785); the open lid is fitted
+    // where the size in use makes it taller than the screen
+    juce::StringArray tooLarge;
+    for (const int percent : coolsynth::panel::Prefs::windowSizes)
+        if (juce::roundToInt(closedHeight * percent / 100.0) > screen)
+            tooLarge.add(juce::String(percent));
+    juce::String words;
+    if (! tooLarge.isEmpty())
+        words << "Too large here: " << tooLarge.joinIntoString(", ") << ".";
+    if (juce::roundToInt(openHeight * scale) > screen)
+        words << (words.isEmpty() ? "" : " ") << "The open lid is fitted.";
+    return words;
 }
 
 juce::Point<int> PanelEditor::placeOnScreen(juce::Rectangle<int> window, int frameTop, int frameBottom, juce::Rectangle<int> area)
