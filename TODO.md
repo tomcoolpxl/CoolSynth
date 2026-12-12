@@ -1486,6 +1486,26 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - Docs, found while updating for 0.10.4: `docs/interface-v3.md`'s MCP section does not list the `keys` tool;
         four pointers still say "the panel of 0.10.3" (DESIGN_V3 662, IMPLEMENTATION_PLAN_V3 5, INTERFACE_PLAN 3,
         REVISIT 11); line 95 here uses an old click test name.
+    - Found while building 0.11.0 bundle 1 (WP34), not built:
+      - The modulator row's LFO Shape value "Smooth Random" is cut (78 wide in 56). Seen on Whisper Air now that a
+        sound opens on its first chip (LFO 1) instead of Env 1; it was there before for anyone who chose LFO 1.
+      - The worst effects lane is 4 cards of 150 and 8 very narrow, not WP34's 3 and 9: WP34's count left out the 14
+        a very narrow card gives back.
+      - A click on Amp EG or EG selects nothing; the controller reaches them only by its browse knob. WP34 says the
+        card in hand follows the selection.
+      - The controller's and the CLAP's pages: the Amp card is now Amp EG (Env 1, three pages of 8), the Notes card's
+        place is EG (Env 2, two pages). The DAW's Notes page (Mode, Voices, Glide, Bend, the arp) is gone; the
+        parameters and their names are unchanged.
+      - The lane's room-left pass stops at the first card it cannot grow; a cheaper step on another card (a last
+        knob that also drops the tab, +38) is never tried. No factory sound or test page hits it.
+      - `RackRow::outlinedCard()` calls Amp EG "A.AMP" (its code) while the map names it card.A.AMPEG.
+      - Amp EG's small screen does not mark Loop and One Shot yet.
+      - The opened card's side tab shows no count (WP34 leaves it open).
+      - An MCP click reaches a card's side tab while no tab is drawn (a card showing everything), as it reaches any
+        hidden part; a mouse cannot.
+      - With three sources G1's compact bars are 70 wide and Detune's name gives way to "50 ct" (D438 allows it).
+      - The frame-time test now paints the opened card whole each frame (3.35 ms against 2.53 without it in the
+        Debug test program); a real frame repaints it only when one of its knobs moves.
 
 ## Standing notes
 

@@ -84,7 +84,7 @@ The Arp and Chord lanes:
 - Chord: turn it through Major, Minor 9 and Minor 11; the small keyboard lights the chord on C, a dot on the root. Off lights none.
 - Learn, then play a chord: Chord reads "Learned", Learn goes off and the keyboard shows what you played, on C.
 - Strum fully left: "-200 ms", without a decimal.
-- Open the lid, switch Own arp on layer A's Notes card, close the lid: the Arp lane reads "Arp · Layer A" and its head says whose arp it is.
+- Open the lid, switch OWN ARP on in layer A's tab row, close the lid: the Arp lane reads "Arp · Layer A" and its head says whose arp it is.
 
 The keys:
 - Play with the mouse: held keys are orange.
@@ -146,11 +146,13 @@ The keys:
   - The Paste rows are dim until `Copy layer`. Copy layer A, Paste into layer B: layer B plays as A did; "Pasted <name> into layer B".
   - Double: the hint line reads "Doubled A onto B: Detune 14.0 ct, Spread 50 %, both levels 3 dB down"; Copy to, Swap and the octaves say what they did too.
 - BALANCE, DETUNE and SPREAD: drag each left and right, the wheel, a double-click resets, Ctrl-click types ("A 20" on Balance), right-click for the knob's menu with MIDI learn and Lock. Do the bars read as settings to turn?
+- MODE, VOICES, GLIDE, BEND and OWN ARP after Spread: they follow the tab, A or B. A click on MODE opens its list; in Kit, Glide goes pale. Is the Layer B box still readable at its new width?
 - A card: turn its knobs, double-click one anywhere: it resets; Ctrl-click a knob to type a value, click a knob's name for its box.
   - Type "abc" and Enter: the hint line says `"abc" is not a value` and the box stays open; Escape keeps the old value.
-  - The power dot: the slot goes silent with no click, and starts fresh when switched on. The Amp and Notes cards have none. Off, are its pale knobs and screen clear enough?
+  - The power dot: the slot goes silent with no click, and starts fresh when switched on. The Amp EG and EG cards have none. Off, are its pale knobs and screen clear enough?
   - The arrow makes the card compact: the bars have an orange fill. Look at a Modal or VA blend and at Chip's and FM4's bars: do the short forms read ("Mtl>Glss 85%", "Tri+Saw+Pls")?
-  - "N MORE" unfolds the card over the rows below; LESS or a click outside folds it. Modulate a hidden setting: a dot shows by N MORE; is it seen?
+  - The side tab at a card's right opens it: all its settings in rows, raised, inside its lane. Its tab, Escape or a click outside closes it. Modulate a hidden setting: a dot shows on the side tab; is it seen?
+  - The Amp EG card beside Sources and the EG card beside Filters: open each; Amp EG grows left. Is "Env 1 · 1 destination" right after the name?
   - The type's name: the list of types, Off last.
 - The effects lane: fill it with effects and watch the cards lose knobs from the right, then the one touched longest ago turn very narrow; right-click a card's head > Keep this size and it holds. Load a sound: every card whole again.
   - With automation moving an effect, rest the pointer on the lane: nothing moves until it leaves.
@@ -197,7 +199,7 @@ Lock:
 - Save the project in a DAW, close it, open it: the padlock is still there. Prefs > RESET SOUND… clears every lock.
 
 On a card's head:
-- Right-click a filled card's head: `Change type ›`, `Copy` (Ctrl+C), `Copy with modulation`, `Paste` (Ctrl+V), `Swap with ›`, `Reset`, `Clear`. The Amp and Notes cards have none.
+- Right-click a filled card's head: `Change type ›`, `Copy` (Ctrl+C), `Copy with modulation`, `Paste` (Ctrl+V), `Swap with ›`, `Reset`, `Clear`. The Amp EG and EG cards have none.
   - Copy a filter, right-click another filter slot, Paste: "Pasted A · P2 Ladder into B · P1". On a source card the Paste row is dim.
   - Copy with modulation, then Paste: the modulations come along; the notice says how many, and how many were left out when the layer had no free row.
   - Swap with ›: the slots of the same kind in both layers, each with what it holds; the modulations follow their slot.
@@ -310,7 +312,7 @@ The MiniLab 3, its driver On:
 
 ## The new panel (0.10.0)
 
-- Prefs > Theme: Fresh and Ice. A project saved in Graphite opens in Fresh, one in Silver in Ice. Do the lettering and the dark wells read well in both?
+- Prefs > Theme: Ice and Fresh, Ice first. A first start, or a computer that never chose, opens in Ice; a computer that chose Fresh stays Fresh. A project saved in Graphite opens in Fresh, one in Silver in Ice. Do the lettering and the dark wells read well in both?
 - Open the lid: the window is 869 high, 941 with the Macros strip open. On a 1080 screen at 125 % Windows scaling it is made smaller to fit; close the lid and it is back at your size.
 - The lanes show only the loaded modules, packed to the left, each lane ending in a dashed "+".
   - Click a "+": the list of types opens at the "+"; a pick fills the first empty slot. Ctrl+Z takes it away in one step.

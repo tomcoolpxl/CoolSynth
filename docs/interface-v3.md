@@ -142,7 +142,12 @@ With the lid open, a row under the top strip.
 - The tabs Layer A, Layer B and Matrix; the tab shown is filled in ink.
 - A layer's tab carries a Solo or Muted tag while a layer is soloed.
 - Balance, Detune and Spread for the two layers, each its name and a dark well with its value and a thin line at its foot showing where it stands (from the middle for Balance).
-  - They work as knobs do: drag left or right, Shift, the wheel, a double-click to reset, Ctrl-click or Enter to type, the knob's right-click menu with MIDI learn and Lock; a locked one shows a padlock beside its value.
+- After a hair line, the layer in view's Mode, Voices, Glide and Bend (the bend range), then Own arp.
+  - On the Matrix they are the layer last open.
+  - They go pale when a rule makes them idle, as Voices outside Poly; the hint says why.
+  - A click on Mode also opens its list: Poly, Mono, Legato, Unison, Kit.
+  - Own arp gives the layer its own arp and chord; off, the layer plays the sound's.
+- These settings work as knobs do: drag left or right, Shift, the wheel, a double-click to reset, Ctrl-click or Enter to type, the knob's right-click menu with MIDI learn and Lock; a locked one shows a padlock beside its value.
 - On a layer's tab, a box names the other layer and its chain, as `Layer B  VA → Amp` with Edit at its right, or `Layer B  Empty`; a click shows that layer.
 - At the right end: `Pinned (N)`, then "Close the lid ▴".
 
@@ -152,10 +157,11 @@ A right click on a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Ot
 
 ## The lanes
 
-A layer's tab has lanes of cards, each with its name upright at its left, then the modulation lane.
-- Sources: the layer's loaded sources, with the Amp card in a column of its own at the right.
-- Filters: the loaded filters and shapers, with the Voices column and its Notes card under the Amp.
-- Effects, one lane across the width: the layer's own effects, then Master effects, shared by both layers.
+A layer's tab has lanes of cards, each with its name upright at its left.
+- Sources: the layer's loaded sources; beside them at the right, the Amp env lane with the Amp EG card.
+- Filters: the loaded filters and shapers; beside them, the Filter env lane with the EG card.
+- Then the modulation lane.
+- Effects last, one lane across the width: the layer's own effects, then Master effects, shared by both layers.
 - Only loaded slots are drawn, packed to the left; a slot keeps its place, its DAW parameters and its learned controls.
 - A dashed `+` ends each group and opens the list of types; it fills the group's first empty slot. An empty lane shows one wide `+ Add a source`, `+ Add a filter or shaper` or `+ Add an effect`; an empty layer `+ Add a source to start Layer B`.
 - A click on Sources or Filters makes the lane's cards compact or opens them again; a click on the effects label folds the lane to one line, as `Effects: Delay, Reverb`. A label lights while the pointer is on it.
@@ -163,25 +169,27 @@ A layer's tab has lanes of cards, each with its name upright at its left, then t
 ## Cards
 
 A card is one slot.
-- Its head: an arrow, its type's name in the lane's colour (numbered, `VA 2`, where a group holds two), its power dot, and at the right "N more" and ×, which clears it (one undo step). A card of one or two knobs shows "+N" and no ×.
+- Its head: an arrow, its type's name in the lane's colour (numbered, `VA 2`, where a group holds two), its power dot, and at the right ×, which clears it (one undo step).
+- A card that hides settings has a side tab at its right, 14 wide: the number hidden, a ›, and a dot in the ring colour when a hidden setting is modulated. Its hint names the hidden settings changed from the type's start.
 - Under the head: a little screen drawn from the card's settings (a VA's wave, a filter's curve, a delay's taps, a reverb's tail, an envelope) and its knobs: a card is 84 wide and 52 more a knob.
 - A card dragged by its head onto another card of its group swaps the two slots, one undo step; the DAW's lanes and learned controls stay with the place, and the hint line says so.
 - While a note plays, a source's screen draws the shape, frame or cycle in use, modulation included; a filter or shaper keeps its set curve and adds a thin one for the response in use.
-- The power dot switches the slot on or off: filled when on, hollow when off. The Amp and Notes cards have none, nor has a compact card: its name goes pale while the slot is off.
+- The power dot switches the slot on or off: filled when on, hollow when off. The Amp EG and EG cards have none, nor has a compact card: its name goes pale while the slot is off.
 - An off slot's knobs and screen go pale, the hint says "slot off", and the knobs still turn.
 - A click on the type's name opens the list of types for that kind of slot.
   - Sources: VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip, Kick, TB-303, 808 Drums, 808 Metal, 808 Snare & Clap, Off.
   - Filters and shapers: Ladder, SVF, Crusher, Folder, Drive, Formant, Comb, Off.
   - Effects: Drive, LoFi, Phaser, Flanger, Chorus, Delay, Reverb, Compressor, EQ, Pump, Grain, Room, Pitch, Stutter, Off.
 
-"N more" unfolds the card downward over the lanes below with all its settings, in rows of the card's own knob count; Less or a click outside folds it. One card unfolds at a time.
-- A dot by "N more", in the ring colour, shows a hidden setting is modulated; its hint names the hidden settings changed from the type's start.
+A click on the side tab opens the card: all its settings in rows of up to 15, raised over the lanes below on the card's top.
+- It grows right and moves left to stay in its lane; Amp EG and EG grow left.
+- Its tab, Escape or a click outside closes it. One card opens at a time.
 The arrow makes a card compact: its four main settings become bars with name and value, dragged left or right. Compact cards and lanes stay so until opened.
 
-The Amp card: Amp with Env 1, the layer's Level, Pan, Pitch and the envelope's Velocity; its screen draws envelope 1 with a dot moving along it while a note plays.
-The Notes card: the knobs Mode, Voices, Glide and Bend (the bend range).
-- "7 more" adds the arp's Rate, Pattern, Octaves, Gate and Swing and the chord's Chord and Strum.
-- Own arp in its head gives the layer its own arp and chord; off, the layer plays the sound's, and those knobs' names are lettered dim with "Sound's arp, both layers" in the hint.
+The Amp EG card: Env 1, the amp envelope, which always moves the layer's level. Attack, Decay, Sustain and Release show; opened, the layer's Level, Pan and Pitch, Velocity and the rest of the envelope: Times, Delay, Hold, the three curves, Key time, Loop and One shot.
+- Its screen draws envelope 1 with a dot moving along it while a note plays.
+The EG card: Env 2, the filter envelope, the same without Level, Pan and Pitch.
+- Opened, both say after their name what the envelope moves, as `Env 1 · 1 destination`.
 
 On a Sample or Grain card the sample's name stands in the first knob's place. A click opens the browser's Samples tab for that card.
 - The Sample and Grain cards have Normalize, Off or On, right after Key track (on G2 and G3 Combine and Amount follow it). It starts On, which levels a file of your own; Off plays the file at its own level.
@@ -202,7 +210,7 @@ An effect card keeps its screen at every size; when the lane is too full the car
 
 ## The modulation lane
 
-The lane labelled Modulation has a chip for each modulation source the layer uses, and Env 1 always.
+The lane labelled Modulation has a chip for each modulation source the layer uses. Env 1 and Env 2 have none: they are the Amp EG and EG cards, and a knob's Modulate with still picks them.
 - Each chip draws its source moving: an envelope's shape, an LFO's cycle, the steps, a line at the value.
 - The chips narrow as more are shown; past a line's room they take a second line, and the window grows by 54.
 - A chip whose last modulation goes stays until the next load.
@@ -210,7 +218,7 @@ The lane labelled Modulation has a chip for each modulation source the layer use
 - A click on a chip chooses it, filled in its colour with an edge; a drag modulates (see Drag to modulate).
 
 Under the chips, the chosen source's panel: its name, how many settings it moves in the layer, a sentence on what it does, a picture and its knobs.
-- An envelope: Attack, Decay, Sustain, Release, Times, then Delay, Hold, the three curves, Velocity, Key time, Loop and One shot. Envelope 1 always moves the layer's level.
+- An envelope: Attack, Decay, Sustain, Release, Times, then Delay, Hold, the three curves, Velocity, Key time, Loop and One shot.
 - An LFO: Shape, Rate, Delay, Fade, then Sync, Division, Phase, Retrigger and One shot, and Wheel on LFO 1.
 - The step sequencer: Division, Length, Glide and Retrigger, and 16 steps: drag a step up or down, click its top to slide into it.
 - Chaos has Rate; the playing sources (Velocity, Key, Mod wheel and the rest) have no settings.
@@ -363,7 +371,7 @@ Every knob, on a card, in the Pinned strip, an Always knob, a fader, in the Arp 
 A locked setting keeps its value when a sound loads into its layer, from the list, the browser or the DAW.
 - Locks are kept with the project. Reset sound… and loading the Init sound clear them.
 
-A right click on a card's head opens its slot menu; the Amp and Notes cards have none.
+A right click on a card's head opens its slot menu; the Amp EG and EG cards have none.
 - `Change type ›`, `Copy` (Ctrl+C), `Copy with modulation`, `Paste` (Ctrl+V; only when the clipboard holds a slot of the same kind), `Swap with ›` (the slots of the same kind in both layers), `Reset` (the type's defaults), `Clear` (the slot empty), and on an effect `Keep this size`.
 - A copied slot pastes into another CoolSynth too, in this or another DAW.
 - The modulator panel has `Copy`, `Paste` and `Reset`.
@@ -408,7 +416,7 @@ Prefs or a click on the CPU reading opens Preferences, two columns with CoolSynt
 - Reset: Reset sound…, which loads the default sound and clears layer B after asking.
 - Multicore: Auto or Off (voices on several CPU cores, or everything on the audio thread).
 - Velocity curve: Soft, Normal, Hard.
-- Theme: Fresh, Ice.
+- Theme: Ice, Fresh.
 - Knob value arcs: On, Off.
 - Window size: 75, 100, 125, 150, 200, the one in use lit; under it the sizes too large for this screen, as `Too large here: 150, 200. The open lid is fitted.`
 - MCP server: Off, On, in the app only.
@@ -416,7 +424,7 @@ Prefs or a click on the CPU reading opens Preferences, two columns with CoolSynt
 
 ## Looks
 
-Fresh, dark, and Ice, light. A project or computer that chose Graphite opens in Fresh, one that chose Silver in Ice.
+Ice, light, and Fresh, dark. Ice is the default where no look was ever chosen; a look once chosen is kept. A project or computer that chose Graphite opens in Fresh, one that chose Silver in Ice.
 - Both are drawn flat: plates and wells with no grain or bevels, buttons 6 round, the top bar on a dark band.
 - Colour is kept for meaning: each lane's colour (sources orange, filters yellow, effects blue, modulation violet in Fresh), the modulation rings and chips, the amber of MIDI learn, the red of a clip, and what moves.
 
@@ -469,7 +477,7 @@ The DAW's own mapping comes first (`docs/design/CONTROLLERS.md`): MIDI Map in Li
 - The DAW's preset field names the factory sound loaded, or `My sounds: <name>` for a saved sound; that last entry of the list loads nothing when picked there. Choosing a sound there is one undo step, as every load.
 - The first parameters are the eight knobs, each named after what it moves, as `1 Warmth`, `1 Cutoff` or `5 Glide A`, then layer A's Glide, Brightness, Space and the master volume.
 - Every other setting is listed with its place first, as `A P2 Cutoff`, `A Env 1 Attack` or `F1 Size`, an unused one as `A P3 (unused 7)`; where the DAW has under 12 characters of room, the setting alone. The names follow a slot's type. The parameters' IDs and order are those of 0.9.5, so automation keeps its setting.
-- The CLAP gives the DAW pages of 8: Macros first, then every filled card of both layers with the Amp and Notes cards, then the master effects. A card's pages are named after its place, as `A · P2 Ladder`, and numbered, as `Ladder 1`, `Ladder 2`; the open card is suggested to the DAW.
+- The CLAP gives the DAW pages of 8: Macros first, then every filled card of both layers with the Amp EG and EG cards, then the master effects. A card's pages are named after its place, as `A · P2 Ladder`, and numbered, as `Ladder 1`, `Ladder 2`; the open card is suggested to the DAW.
 - Random parts (LFOs, arpeggios, chance) start again with the transport, so an exported bounce sounds as you heard it. A bounce waits up to a minute for an instrument still loading.
 - A project from a CoolSynth version that cannot read it is not loaded and kept untouched: saving the project writes it back as it came, until you load or edit a sound.
 

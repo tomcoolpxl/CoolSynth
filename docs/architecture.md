@@ -294,7 +294,7 @@ Three things drive the same model and read it back:
   (`Browser.h`) over the board, and Preferences opens Save sound (`SaveSound.h`); a row's preview loads the sound and plays its
   kind's phrase (`PreviewPhrases.h`) on the audio thread, the sound in work kept and given back after; the stars
   live in `ratings.json` beside My Sounds (`src/presets/Ratings.h`). Since 0.10.0 (WP29) the board is the
-  redesign's: the palettes Fresh and Ice (`src/ui/kit/Skin.h`), the top strip's chain, scope and faders
+  redesign's: the palettes Fresh and Ice (`src/ui/kit/Skin.h`; Ice the default since 0.11.0), the top strip's chain, scope and faders
   (`PlayStrip.h`), lanes that draw only the loaded slots packed left while each slot keeps its place, IDs and
   names (`Rack.h`; a drag swaps two slots with `clip::swap`), and the modulation lane (`Sources.h`). The heights
   are summed in `src/interface/ViewState.h`. Since 0.10.1 (WP30) the closed lid has three lanes: the Sounds lane
@@ -306,7 +306,10 @@ Three things drive the same model and read it back:
   free, a free knob 5 to 8 moving its default (Glide, Brightness, Space, Volume). A setting's menu has Pin to knob and
   Unpin, and its knob wears the knob's number (`PinBadges` in `Board.cpp`); the processor keeps the pins
   (`SynthAudioProcessor::Pin`) and hands each knob's writes to its setting at the next block. Since 0.10.4 (WP33)
-  pointing at a pin or at its setting rings both knobs.
+  pointing at a pin or at its setting rings both knobs. Since 0.11.0 (WP34) the right-hand column holds the Amp EG
+  and EG cards (Env 1 and Env 2 left the modulation lane), a card's hidden settings sit behind a side tab that opens
+  it raised (`Unfolded` in `Rack.cpp`, rows of up to 15), and the tab row (`Editor.cpp`) carries the layer's Mode,
+  Voices, Glide, Bend and Own arp in place of the Notes card.
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
   its screen and pad colours in step with the model. In the app it also passes the keys, bend, wheel and

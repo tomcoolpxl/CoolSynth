@@ -234,6 +234,15 @@ Add a line whenever something is settled for now; take it out when it has been l
 - The closed lid's Chord lane still starts under the button: the wider "Pinned (8) ▾" moves it 13 px left, the Sounds lane 398 wide (411 in 0.10.1), the Chord's keys 136. Look again if a row's name is cut more often.
 - Ice's macro knobs on the strip are lightened by 45 %, as the drawing's arcs on the dark track; Fresh's keep their colour.
 
+## The layout (0.11.0, WP34 bundle 1, settled by the builder)
+
+- Ice is the default look where none was saved: an install that never chose a look turns Ice at the update; a saved Fresh stays. The look lives in this computer's options file only, never in a project or a sound. Look again if players who never chose miss Fresh.
+- The raised edge's outer line is drawn inside the box (the mock-up draws it outside), so nothing spills over a neighbour. Look again if the edge reads too heavy on small boxes.
+- A compact card drops the side tab's 14, in the left lanes as in the right-hand column. Look again with bundle 4's pin square on the tab.
+- The tab row's read-outs are 48, 28, 50 and 28 wide with a 64 Own arp switch; the other layer's box gets the rest (about 112). Look again if a long chain name gets cut too soon.
+- When the chosen modulator has no chip (a new sound's Env 1), the lane chooses its first chip; with no chips, none, and the row shows its folded line. The view's stored default stays "env1". Look again if the row should open on the first chip after a load too.
+- An opened effect card closes when its card turns very narrow; otherwise it follows its card.
+
 ## A sound change (0.10.4, D517, settled by the builder)
 
 - Loading a sound into layer B also ends layer A's held notes: one unit plays both layers, so the 10 ms fade takes both. Look again if playing one layer while swapping the other's sound is wanted; it needs the layers in separate units.
