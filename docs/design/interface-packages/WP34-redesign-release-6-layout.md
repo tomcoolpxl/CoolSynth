@@ -97,7 +97,7 @@ Keyboard and screen readers: the side tab takes the "More" spot's role (fold "Mo
 - Target: 14 by 114. The 24 px circle round its middle starts where the last knob's 48 box ends (cardW − 5): 0 apart, so WCAG 2.5.8's spacing exception holds.
 - Hint: "A · VA 2 · 11 more · mod: Pan · changed: Detune · pinned: Fine on knob 3 · click: open"; on the opened card "A · VA 2 · click: close".
 - The lane room: every card that could show a tab keeps 14 (Sources and Filters: space = 878 − 48 when there is a "+" − 14 per card − 44 per combine block; effects: `effectsRow::fit`'s space − 14 per card; a very narrow card or one hiding nothing gives its 14 back).
-  - Worst case, measured: Sources 3 + 3 + 3, Filters 3 + 3 + 3, effects 3 cards of one knob and 9 very narrow (today 12, 12, and 5 with 7 very narrow; D518 said this).
+  - Worst case, measured: Sources 3 + 3 + 3, Filters 3 + 3 + 3, effects 4 cards of one knob and 8 very narrow, as built in 0.11.0 (this line said 3 and 9 and left out the 14 a very narrow card gives back; today 12, 12, and 5 with 7 very narrow; D518 said this).
 - WP33's lane-room rule (fork 1, the room left to the card showing fewest) stands, applied after the 14.
 
 ## The opened card

@@ -54,7 +54,7 @@ The chain, on the left plate: layer A on one line, layer B under it, each a row 
 - The sources, the filters and shapers, then the Amp; then, after a bracket joining both layers, the master effects and Out.
 - A chip's second line names a filter's mode, a VA's wave, or `! Missing` for a sample file that is gone.
 - Between two sources, the + becomes the combine mode's word (Sync, Ring, FM, AM, Live) while the mode is on and the sources play it.
-- A slot switched off is left out; a muted layer and an empty layer B are drawn faint; where a line is crowded the chips narrow to short words (Sat, Dist, Comp), and a chip that still does not fit to its first three letters.
+- A slot switched off is left out; a muted layer and an empty layer B are drawn faint; where a line is crowded the chips narrow to short words (Sat, Dist, Comp), and a chip that still does not fit to its first three letters; every chip of one type on a line reads alike.
 - A click on a chip chooses it: the scope shows that stage, and its card is the card in hand (see Controllers); with the lid closed it opens the lid on that layer.
 - Each chip has a level bar along its foot, -48 to +6 dB, a peak tick held 1 s, falling as the meters do.
   - Sources and filters read the loudest single voice before the Amp ("a voice", 0 dB = 2.0); from the Amp on, the bus in dBFS.
@@ -74,6 +74,7 @@ The right plate holds Always and four faders.
   - Brightness moves every filter's cutoff of the sound together and Space makes every reverb and delay wetter or drier; both read 0 % at their middle, where the sound is as designed.
 - The faders Layer A, Layer B, Effects and Volume: the volumes of the two layers, of the effects, and the master volume up to +12.0 dB. Every factory sound is levelled to the same loudness with room to spare at 0 dB; past it, Volume makes it up to 12 dB louder.
   - They work as knobs do: drag, Shift, the wheel, a double-click to reset, typing, the knob menu.
+  - Knob 8 on Volume reads and turns as the Volume fader, the +12 dB above 0 dB included, and so does the MCP's knob 8.
 - Each fader has a meter beside it: left and right, -60 to 0 dB in a straight scale, amber above the -6 dB mark, a peak tick held 1 s.
   - Layer A and B read the layer after its fader, Effects the effects' bus, Volume the output.
   - Over 0 dBFS, the small triangle above a layer's or the Effects' meter fills amber for 1.5 s; nothing clips there.
@@ -93,7 +94,7 @@ The Pinned strip (0.10.3, was Macros): eight knobs for the whole sound, shared b
   - A card's side tab wears the pin's numbered square while a pinned setting hides under it; the faders wear it too.
 - A macro carries the sound's own name for it, as `Warmth`, its own colour and a tag `Macro · 3 settings`.
 - A free knob 5 to 8 is its default, with a dashed `Default` tag: 5 Glide of the layer playing, 6 Brightness, 7 Space, 8 Volume. A free 1 to 4 is a dashed `+`.
-  - A click on it starts pick mode: its place lights, the lid opens, every setting you can pin gets a dashed ring, and the next click on one pins it. A click elsewhere, Esc or the `+` again ends it; the layer tabs and side tabs still work.
+  - Pointing at it lights its place. A click starts pick mode: the place stays lit, the lid opens, every setting the knob menu's Pin to knob takes gets a dashed ring (the tab row's read-outs too; on/off switches cannot be pinned), and the next click on one pins it. A click elsewhere, Esc or the `+` again ends it; the layer tabs and side tabs still work.
   - Dragging the `+` onto a setting pins it there; a drop anywhere else does nothing.
 - The host's lane for a pinned or default knob is the setting: its name ("1 Cutoff"), its value text, and a move of either reaches the other at the next audio block, with no automation written by CoolSynth. The DAW's reset on that lane puts the setting at its own default.
 - Pins are kept as `pin1` to `pin8` in the host state, the My Sound file, undo and Revert; 0.9.7 to 0.10.2 load such a sound without them.
@@ -186,7 +187,7 @@ A card is one slot.
   - Filters and shapers: Ladder, SVF, Crusher, Folder, Saturator, Formant, Comb, Off.
   - Effects: Distortion, LoFi, Phaser, Flanger, Chorus, Delay, Reverb, Compressor, EQ, Pump, Grain, Room, Pitch, Stutter, Off.
 
-A click on the side tab opens the card: all its settings in rows of up to 15, raised over the lanes below on the card's top.
+A click on the side tab opens the card: all its settings in rows of up to 15, raised over the lanes below on the card's top, with a soft shadow as the knob's box, the Matrix's box and the menus have. A card that hides nothing has no side tab.
 - It grows right and moves left to stay in its lane; Amp EG and EG grow left.
 - Its tab, Escape or a click outside closes it. One card opens at a time.
 The arrow makes a card compact: its four main settings become bars with name and value, dragged left or right. Compact cards and lanes stay so until opened.
@@ -229,6 +230,7 @@ The lane labelled Modulation has a chip for each modulation source the layer use
 - Each chip draws its source moving: an envelope's shape, an LFO's cycle, the steps, a line at the value.
 - The chips narrow as more are shown; past a line's room they take a second line, and the window grows by 54.
 - A chip whose last modulation goes stays until the next load.
+- The lane starts on the first source in use; a source not in use (Env 3, Global Env) has no chip until `+ Add modulator` adds it.
 - `+ Add modulator` opens a menu of the sources not shown, in four groups: Envelopes, LFOs, Sequencers and random, and Performance. A pick shows its chip and chooses it.
 - A click on a chip chooses it, filled in its colour with an edge; a drag modulates (see Drag to modulate).
 
@@ -399,7 +401,7 @@ The sound list's and the layer tab's menus are under their parts above.
 ## Keys on the computer keyboard
 
 - Ctrl+Z and Ctrl+Y: undo and redo, 200 steps. Every load, Clear layer and the list's Undo row is a step; only a project opened by the host starts the steps afresh. A step that brings back another sound ends the sound playing as a load does.
-  - The hint line names the step with its layer and slot, as "Undo: B · P1 Ladder · Cutoff", and adds "(in layer B)" when that layer is not in view; "Nothing to undo" with none. A learned chord is a step of its own.
+  - The hint line names the step with its layer and part, as "Undo: B · Ladder · Cutoff" or "Undo: Sample into A · Sample", and adds "(in layer B)" when that layer is not in view; "Nothing to undo" with none. A learned chord is a step of its own.
   - While a knob is held, Ctrl+Z, Ctrl+Y and Ctrl+V wait: "Let go of the mouse first". A held drag is one step.
   - In a DAW, Ctrl+Z and Ctrl+Y with nothing to undo or redo go to the DAW's own undo.
 - In the app, the computer keys play: A S D F G H J K L ; ' are C4 to F5, W E T Y U O P the black keys, Z and X the octave, C and V the velocity (1, 20, 40 … 120, 127), Space Hold. They go by the key's place, so AZERTY plays Q S D F … M Ù with W and X for the octave. Ctrl and Alt shortcuts, text fields, menus and boxes keep their keys; a key held while the window loses the focus is let go.

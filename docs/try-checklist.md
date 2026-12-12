@@ -161,6 +161,8 @@ The keys:
   - Two Ladders: the hint line, the knob's box and the Matrix say "Ladder 1" and "Ladder 2", never "P1". A Drive shaper reads Saturator, a Drive effect Distortion; old sounds with Drive still load.
   - Click a free "+" in the Pinned strip: the lid opens, its place lights and settings get dashed rings. Click Cutoff: pinned. Again, then Esc: nothing pinned. Drag a free "+" onto a knob: pinned on release.
   - Pin a setting a card hides, close the lid and point at its knob: its chip in the chain is ringed; on the other layer's tab, the tab; the card's side tab wears the knob's number.
+  - Push Volume or the MiniLab's fader 4 past 0 dB: knob 8 reads the same +dB as the fader. Switch Fresh and Ice with a sound open: the cards change colour at once. Restart: the Modulation lane starts on a source in use, never an unused Env 3.
+  - Open a card, a knob's box, the Matrix's box and a menu: each has a soft shadow, no bands. Point at a free "+": its place lights.
 - With a MiniLab, the browse knob on the lid: after EG it stops on Voices; the screen reads "A · Voices" and knob 1 turns Mode.
   - The type's name: the list of types, Off last.
 - The effects lane: fill it with effects and watch the cards lose knobs from the right, then the one touched longest ago turn very narrow; right-click a card's head > Keep this size and it holds. Load a sound: every card whole again.

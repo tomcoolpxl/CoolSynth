@@ -317,7 +317,10 @@ Three things drive the same model and read it back:
   stored "Drive"; `InterfaceModel::panelWhere` for the panel, `cardWhere` kept for the DAW's pages), share one rule
   for when a combine mode acts (`combine::idleWhy` in `CombineModes.h`), and add pick mode and the pin drag from a
   free "+" (`Board::startPick` with its `PickCover`, `Rack::startPinDrag`) and the rings that show the way to a
-  pinned setting off screen.
+  pinned setting off screen. Its repair draws the raised boxes' soft shadow from a kept picture (`kit::drawSoftShadow`;
+  `FloatShadow.h` behind a box with no room round it), reads Volume one way for the fader, knob 8 and get_sound
+  (`InterfaceModel::volumeText`), rebinds the cards on a skin change, and gives the panel's setting names in words
+  (`mainKnobs::panelWords`: "Src 3 > Cut").
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
   its screen and pad colours in step with the model. In the app it also passes the keys, bend, wheel and
