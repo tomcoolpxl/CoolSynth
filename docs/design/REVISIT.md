@@ -233,3 +233,9 @@ Add a line whenever something is settled for now; take it out when it has been l
 - Pin badges are drawn by one layer over the sections, found again each catch-up while a pin exists; a section repainting under a badge repaints the layer there too. Look again if the frame time with pins grows.
 - The closed lid's Chord lane still starts under the button: the wider "Pinned (8) ▾" moves it 13 px left, the Sounds lane 398 wide (411 in 0.10.1), the Chord's keys 136. Look again if a row's name is cut more often.
 - Ice's macro knobs on the strip are lightened by 45 %, as the drawing's arcs on the dark track; Fresh's keep their colour.
+
+## A sound change (0.10.4, D517, settled by the builder)
+
+- Loading a sound into layer B also ends layer A's held notes: one unit plays both layers, so the 10 ms fade takes both. Look again if playing one layer while swapping the other's sound is wanted; it needs the layers in separate units.
+- A key held through a load is silent until pressed again, as u-he does. Look again if players expect the new sound to take over held keys.
+- The scope under wide unison still wanders (58 columns): it shows the stack, not one voice. Look again with the scope's design.
