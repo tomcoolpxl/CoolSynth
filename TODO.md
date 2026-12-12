@@ -1405,6 +1405,15 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         running takes screenshot and read_screen, lid closed, open, Macros open, 13 sources.
       - Unchecked: the 303 library's row-click test (D358) lives in the CoolSynth303 repo, which none of these
         changes touch. Plan: it runs in that repo's next build.
+    - Found while building 0.10.1, not built:
+      - The engine's swing is cut at the audio block's end: Arpeggiator::generateEventsForBlock clamps a swung
+        step's start to the block's last sample, so in a host the swing depends on the buffer size (480-sample
+        blocks put a 50 % swing at 1/16, 120 BPM 239 or 479 samples in instead of 1500). Found by reading.
+      - A ratchet's later hits are written past the block's end and Part::renderChunk stops at the chunk's end,
+        so with 512-sample buffers most hits after the first never play. Found by reading.
+      - In play the arp can start elsewhere than the pattern screen's first step: the swing count resets only
+        when the arp is prepared, the Euclidean position runs on with no keys held, a key added to a held chord
+        keeps the walk where it was. 0.10.2's feed of the playing step makes this visible; check it there.
 
 ## Standing notes
 

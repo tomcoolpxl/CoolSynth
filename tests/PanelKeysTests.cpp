@@ -220,12 +220,13 @@ private:
         // a read-out that only shows takes no keys
         if (auto* tempo = rig.named("tempo"))
             expect(! tempo->getWantsKeyboardFocus(), "the tempo is no stop of the keys");
-        // the Arp box's "10 more"
-        rig.focusOn("arp.more");
-        const bool open = rig.board().arpBox().isOpen();
-        expect(rig.press("Return") && rig.board().arpBox().isOpen() != open, "the Arp box's more");
-        rig.focusOn("arp.more");
-        expect(rig.press("Space") && rig.board().arpBox().isOpen() == open, "and back");
+        // the Arp lane's Latch (0.10.1: nothing folds there, "10 more" gone)
+        auto* latch = dynamic_cast<coolsynth::panel::CapButton*>(rig.named("arp.latch"));
+        rig.focusOn("arp.latch");
+        const bool latched = latch != nullptr && latch->isLit();
+        expect(rig.press("Return") && latch != nullptr && latch->isLit() != latched, "the Arp lane's Latch");
+        rig.focusOn("arp.latch");
+        expect(rig.press("Space") && latch != nullptr && latch->isLit() == latched, "and back");
         // a card's spot and the knob's box's links, the lid open on layer A
         rig.openLid(0);
         const auto compactWords = [&] { return rig.valueOf("card.A.P1.compact"); };

@@ -25,7 +25,7 @@ namespace coolsynth::panel
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
 
-        constexpr float plateWidth = 760.0f, edge = 1.0f, padTop = 16.0f, padSide = 20.0f, padBottom = 14.0f;
+        constexpr float edge = 1.0f, padTop = 16.0f, padSide = 20.0f, padBottom = 14.0f;
         constexpr float headHeight = 26.0f, headGap = 16.0f;
         constexpr float columnWidth[2] { 345.0f, 346.0f }, columnGap = 28.0f;
         // every row on whole pixels (D406; the page's 15.5, 47.5 and 41.5 put the caps' edges and the line over CPU
@@ -196,29 +196,53 @@ namespace coolsynth::panel
                     out.push_back(b.get());
                 return out;
             };
+            // two columns: the app's and the sound's rows left, the panel's right; three: Reset to Velocity curve in the
+            // middle one, Theme on in the right one
+            const bool three = columns == 3;
             all.push_back({ "Sound", { &save }, nullptr, 0 });
             if (withAudio)
                 all.push_back({ "Audio and MIDI", { &audio }, audioSays.get(), 0 }); // the device playing, or why none (U2)
             all.push_back({ "MIDI controller", { &controller }, controllerSays.get(), 0 });
             all.push_back({ "Keyboard size", caps(keySize), keysSays.get(), 0 });
             if (confirming)
-                all.push_back({ "Reset", { &resetYes, &resetNo }, resetSays.get(), 0 });
+                all.push_back({ "Reset", { &resetYes, &resetNo }, resetSays.get(), three ? 1 : 0 });
             else
-                all.push_back({ "Reset", { &reset }, nullptr, 0 });
+                all.push_back({ "Reset", { &reset }, nullptr, three ? 1 : 0 });
             all.push_back({ "Multicore", caps(multi), multiSays.get(), 1 });
             all.push_back({ "Velocity curve", caps(curve), curveSays.get(), 1 });
-            all.push_back({ "Theme", caps(theme), nullptr, 1 });
-            all.push_back({ "Knob value arcs", caps(arcs), nullptr, 1 });
+            all.push_back({ "Theme", caps(theme), nullptr, three ? 2 : 1 });
+            all.push_back({ "Knob value arcs", caps(arcs), nullptr, three ? 2 : 1 });
             if (withMcp)
-                all.push_back({ "MCP server", caps(mcp), mcpSays.get(), 1 });
+                all.push_back({ "MCP server", caps(mcp), mcpSays.get(), three ? 2 : 1 });
             return all;
         }
 
-        /** A column's left edge: the right one 1 back over the gap, where its 1 px line is (.col2 + .col2: margin -1). */
-        [[nodiscard]] static float columnX(int c) { return c == 0 ? contentX : contentX + columnWidth[0] + columnGap - 1.0f; }
-        /** Its content: the right one's after its line and 28 (padding-left). */
-        [[nodiscard]] static float contentXOf(int c) { return c == 0 ? contentX : columnX(1) + 1.0f + columnGap; }
+        /** A column's left edge: a further one 1 back over the gap, where its 1 px line is (.col2 + .col2: margin -1); a
+            third (0.10.1, a board too low for two) as wide as the second, after it. */
+        [[nodiscard]] static float columnX(int c)
+        {
+            return c == 0 ? contentX : contentX + columnWidth[0] + columnGap - 1.0f + static_cast<float>(c - 1) * columnWidth[1];
+        }
+        /** Its content: a further one's after its line and 28 (padding-left). */
+        [[nodiscard]] static float contentXOf(int c) { return c == 0 ? contentX : columnX(c) + 1.0f + columnGap; }
         [[nodiscard]] static float contentWidthOf(int c) { return c == 0 ? columnWidth[0] : columnWidth[1] - columnGap - 1.0f; }
+        /** The plate's width: 760 in two columns, 1106 in three. */
+        [[nodiscard]] float width() const { return 2.0f * (edge + padSide) + columnWidth[0] + columnGap - 1.0f + static_cast<float>(columns - 1) * columnWidth[1]; }
+        /** The head's and the foot's width inside the plate: 718 in two columns. */
+        [[nodiscard]] float innerWidth() const { return width() - 2.0f * (edge + padSide); }
+
+        /** Two columns where the plate and its shadow fit the board's height, else three, the foot's CPU lines in the
+            head then (0.10.1: the lid closed at 471, 467 and 399; never drawn smaller). */
+        void fitTo(float boardHeight)
+        {
+            columns = 2;
+            layOut();
+            if (height + 11.0f > boardHeight)
+            {
+                columns = 3;
+                layOut();
+            }
+        }
 
         /** Places everything for the rows as they show; its height follows. */
         void layOut()
@@ -229,7 +253,7 @@ namespace coolsynth::panel
                 r->setVisible(false);
             shown = items();
             const float colsTop = contentTop + headHeight + headGap;
-            std::array<float, 2> y { colsTop, colsTop };
+            std::array<float, 3> y { colsTop, colsTop, colsTop };
             // each row a group named by its label to a screen reader (WP12, TODO 56), its caps and words inside it
             while (groups.size() < shown.size())
             {
@@ -266,17 +290,30 @@ namespace coolsynth::panel
                 }
                 at += rowHeight + rowGap;
             }
-            colsBottom = juce::jmax(y[0], y[1]) - rowGap;
-            footTop = colsBottom + footGap;
-            height = footTop + footHeight + padBottom + edge;
+            colsBottom = juce::jmax(y[0], y[1], y[2]) - rowGap;
             // the head: the title, the version, the × at the right
             const float closeWidth = capWidth(close);
-            closeArea = { contentX + 718.0f - closeWidth, contentTop, closeWidth, headHeight };
+            closeArea = { contentX + innerWidth() - closeWidth, contentTop, closeWidth, headHeight };
             close.setBounds(whole(closeArea));
             capAreas[&close] = closeArea;
             close.setVisible(true);
-            cpuLoad.setBounds(whole({ contentX, footTop + footLine1, 718.0f, lineHeight }));
-            cpuCores.setBounds(whole({ contentX, footTop + footLine2, 718.0f, lineHeight }));
+            if (columns == 3)
+            {
+                // the foot's two lines in the head, after the title and "CPU": 1.5 and 13.5 under its top
+                footTop = 0.0f;
+                height = colsBottom + padBottom + edge;
+                cpuX = contentX + std::ceil(widthOf(titleFont(), "Preferences")) + 32.0f;
+                const float linesX = cpuX + std::ceil(widthOf(type::silk(), "CPU")) + 10.0f;
+                cpuLoad.setBounds(whole({ linesX, contentTop + 1.5f, 718.0f, lineHeight }));
+                cpuCores.setBounds(whole({ linesX, contentTop + 13.5f, 718.0f, lineHeight }));
+            }
+            else
+            {
+                footTop = colsBottom + footGap;
+                height = footTop + footHeight + padBottom + edge;
+                cpuLoad.setBounds(whole({ contentX, footTop + footLine1, 718.0f, lineHeight }));
+                cpuCores.setBounds(whole({ contentX, footTop + footLine2, 718.0f, lineHeight }));
+            }
             remake();
         }
 
@@ -302,7 +339,7 @@ namespace coolsynth::panel
         void paintStill(juce::Graphics& g) override
         {
             const auto& p = skin().colours;
-            const juce::Rectangle<float> outline { 0.0f, 0.0f, plateWidth, height };
+            const juce::Rectangle<float> outline { 0.0f, 0.0f, width(), height };
             kit::drawFloatingBox(g, skin(), outline); // D421
             // the head
             const float middle = contentTop + headHeight * 0.5f;
@@ -317,13 +354,19 @@ namespace coolsynth::panel
                 for (auto* b : item.caps)
                     b->paintStill(g, capAreas[b]);
             }
-            // the right column's line, as high as the columns
+            // the further columns' lines, as high as the columns
             const float colsTop = contentTop + headHeight + headGap;
             g.setColour(p.line);
-            g.fillRect(columnX(1), colsTop, 1.0f, colsBottom - colsTop);
-            // the foot: its line, "CPU"
-            g.fillRect(contentX, footTop, 718.0f, 1.0f);
-            letter(g, type::silk(), p.dim, "CPU", contentX, footTop + footLabelDown + 4.75f);
+            for (int c = 1; c < columns; ++c)
+                g.fillRect(columnX(c), colsTop, 1.0f, colsBottom - colsTop);
+            // the foot: its line, "CPU"; in three columns "CPU" in the head, on its first line
+            if (columns == 3)
+                letter(g, type::silk(), p.dim, "CPU", cpuX, contentTop + 1.5f + lineHeight * 0.5f);
+            else
+            {
+                g.fillRect(contentX, footTop, innerWidth(), 1.0f);
+                letter(g, type::silk(), p.dim, "CPU", contentX, footTop + footLabelDown + 4.75f);
+            }
         }
 
         Prefs& owner;
@@ -336,7 +379,8 @@ namespace coolsynth::panel
         std::vector<Item> shown;
         std::vector<std::unique_ptr<RowGroup>> groups; // the rows to a screen reader, pooled
         juce::Rectangle<float> closeArea;
-        float height = 400.0f, colsBottom = 0.0f, footTop = 0.0f;
+        float height = 400.0f, colsBottom = 0.0f, footTop = 0.0f, cpuX = 0.0f;
+        int columns = 2;
         bool withAudio = false, withMcp = false, confirming = false;
     };
 
@@ -458,10 +502,12 @@ namespace coolsynth::panel
 
     void Prefs::resized()
     {
-        // centred in the board, on whole pixels; never drawn smaller (it fits the closed window, 546 with the keys hidden)
-        const float x = std::round((static_cast<float>(getWidth()) - plateWidth) * 0.5f);
+        // centred in the board, on whole pixels; never drawn smaller: two columns where they fit, else three (0.10.1)
+        if (isVisible())
+            plate->fitTo(static_cast<float>(getHeight()));
+        const float x = std::round((static_cast<float>(getWidth()) - plate->width()) * 0.5f);
         const float y = std::round((static_cast<float>(getHeight()) - plate->height) * 0.5f);
-        plate->setBounds(whole({ x, y, plateWidth, plate->height + 12.0f }));
+        plate->setBounds(whole({ x, y, plate->width(), plate->height + 12.0f }));
     }
 
     void Prefs::poll()
@@ -485,7 +531,7 @@ namespace coolsynth::panel
 
     juce::Rectangle<float> Prefs::plateArea() const
     {
-        return juce::Rectangle<float>(plateWidth, plate->height).withPosition(plate->getPosition().toFloat()) + getPosition().toFloat();
+        return juce::Rectangle<float>(plate->width(), plate->height).withPosition(plate->getPosition().toFloat()) + getPosition().toFloat();
     }
 
     juce::Rectangle<float> Prefs::columnArea(int c) const

@@ -3,6 +3,7 @@
 
 #include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Browser.h"
+#include "plugin/panel/ClosedLid.h"
 #include "plugin/panel/Controller.h"
 #include "plugin/panel/Drag.h"
 #include "plugin/panel/SaveSound.h"
@@ -254,10 +255,11 @@ namespace coolsynth::panel
 
     void Board::layOut()
     {
-        // WP29's sections, top to bottom: the top bar and the strip 0 to 164. The lid closed: the lid's row (34) and the
-        // Macros strip (72), then the sound list. The lid open: the editor from 164 to the hint line, its tab row with the
-        // lid's row at its right end, the Macros strip under it while its button has it open (the rack's rows and the
-        // Matrix 72 lower then). The hint line, 26; the keys, 69 (none with the keys folded).
+        // WP29's sections, top to bottom: the top bar and the strip 0 to 164. The lid closed (WP30): the lanes Sounds,
+        // Arp and Chord at 172, 192 high, the Macros and the lid's buttons at their open-lid places over the Chord lane,
+        // the Macros strip (72) under the lanes while its button shows it, 8 of ground. The lid open: the editor from 164
+        // to the hint line, its tab row with the lid's row at its right end, the Macros strip under it while its button
+        // has it open (the rack's rows and the Matrix 72 lower then). The hint line, 26; the keys, 69 (none folded).
         const auto& view = synth.getViewState();
         const bool folded = view.keysFolded, open = view.lidOpen;
         setSize(designWidth, designHeight());
@@ -267,19 +269,18 @@ namespace coolsynth::panel
         y += PlayStrip::height;
         auto& lidRow = play->lidRow();
         auto& macroStrip = play->macroStrip();
-        const bool macrosShown = ! open || view.macrosOpen;
-        if (open) // the tab row's right end, from 5 before the Macros button
+        const bool macrosShown = view.macrosShown();
         {
+            // the tab row's right end, from 5 before the Macros button, in both faces (WP30 fork 1 A: the buttons at
+            // their open-lid places with the lid closed too)
             const int left = static_cast<int>(std::floor(PlayStrip::macrosButtonArea().getX())) - 5;
             lidRow.setBounds(left, y, designWidth - left, PlayStrip::lidRowHeight);
         }
-        else
-            lidRow.setBounds(0, y, designWidth, PlayStrip::lidRowHeight);
-        macroStrip.setBounds(0, y + PlayStrip::lidRowHeight, designWidth, PlayStrip::macroStripHeight);
-        const int listY = y + PlayStrip::lidRowHeight + PlayStrip::macroStripHeight;
-        // the list's section reaches the hint line: its drawn parts keep 0.9.8's 195 (SoundList::height), the 39 the
-        // closed lid's 599 adds lie under them as the panel's ground (ViewState.h, designHeights)
-        list->setBounds(0, listY, designWidth, std::max(SoundList::height, y + body - listY));
+        // the Macros strip: with the lid open under the tab row; closed, under the lanes and above the hint line (WP30)
+        macroStrip.setBounds(0, open ? y + PlayStrip::lidRowHeight : static_cast<int>(closedLid::macrosTop), designWidth, PlayStrip::macroStripHeight);
+        // the lid closed: the list's section is the lanes' ground from the strip to the hint line, the Sounds lane drawn
+        // in it; the Arp and Chord lanes (ArpBox) and the Macros strip lie over it (WP30)
+        list->setBounds(0, y, designWidth, body);
         lidFace->setBounds(0, y, designWidth, body);
         const int matrixTop = Editor::tabRowHeight + (open && view.macrosOpen ? PlayStrip::macroStripHeight : 0);
         routings->setBounds(0, y + matrixTop, designWidth, body - matrixTop);
@@ -323,7 +324,7 @@ namespace coolsynth::panel
         show(*list, ! open);
         show(lidRow, true);
         show(macroStrip, macrosShown);
-        arps->setBounds(arps->boundsOnBoard()); // the plates' top 10 under the list's (D406)
+        arps->setBounds(arps->boundsOnBoard()); // the Arp and Chord lanes (WP30)
         show(*arps, ! open);
         show(*lidFace, open);
         show(*routings, open && view.tab == 2);
@@ -582,8 +583,7 @@ namespace coolsynth::panel
             view.effectsFolded ? "Effects row closed" : "Effects row open",
             view.modulatorRowFolded ? "Modulators closed" : "Modulators open",
             view.fixedRowsOpen[0] ? "Layer A fixed routings open" : "Layer A fixed routings closed",
-            view.fixedRowsOpen[1] ? "Layer B fixed routings open" : "Layer B fixed routings closed",
-            arps->isOpen() ? "More arp settings open" : "More arp settings closed" };
+            view.fixedRowsOpen[1] ? "Layer B fixed routings open" : "Layer B fixed routings closed" };
         const auto cardNow = cards->unfoldedTitle();
         const bool acted = focus::playerActedWithin(2000);
         if (! foldsSeen.isEmpty() && acted)
@@ -791,7 +791,9 @@ namespace coolsynth::panel
                        : global.contains(name) || name.startsWith("fader.") ? 3 : 0;
             };
             static const char* const playRegions[] { "Top bar", "Picture", "Macros", "Global" };
-            for (int r = 0; r < 4; ++r)
+            // the lid closed (WP30): the top bar, the strip, Sounds, Arp, Chord, then the Macros strip over the keys
+            const bool closed = ! synth.getViewState().lidOpen;
+            for (int r : closed ? std::initializer_list<int> { 0, 1, 3 } : std::initializer_list<int> { 0, 1, 2, 3 })
             {
                 focus::Region region { playRegions[r], {} };
                 for (auto* c : all)
@@ -800,14 +802,32 @@ namespace coolsynth::panel
                 if (! region.controls.empty())
                     out.push_back(std::move(region));
             }
+            if (closed)
+            {
+                add("Sound list", { list.get() });
+                // the Arp lane's controls, then the Chord lane's, each a region of its own
+                for (int lane = 0; lane < 2; ++lane)
+                {
+                    std::vector<juce::Component*> laneControls;
+                    if (focus::shownWithin(arps.get(), this))
+                        focus::collect(*arps, laneControls);
+                    focus::Region region { lane == 0 ? "Arp" : "Chord", {} };
+                    for (auto* c : laneControls)
+                        if (names.nameOf(*c).startsWith("chord.") == (lane == 1))
+                            region.controls.push_back(c);
+                    if (! region.controls.empty())
+                        out.push_back(std::move(region));
+                }
+                focus::Region region { playRegions[2], {} };
+                for (auto* c : all)
+                    if (regionOf(c) == 2)
+                        region.controls.push_back(c);
+                if (! region.controls.empty())
+                    out.push_back(std::move(region));
+            }
         }
         const auto& view = synth.getViewState();
-        if (! view.lidOpen)
-        {
-            add("Sound list", { list.get() });
-            add("Arp", { arps.get() });
-        }
-        else
+        if (view.lidOpen)
         {
             add("Tabs", { lidFace.get() });
             if (view.tab == 2)
@@ -1008,10 +1028,14 @@ namespace coolsynth::panel
     {
         cards->closeAll();
         auto& view = synth.getViewState();
-        view.macrosOpen = ! view.macrosOpen;
+        // each face keeps its own (WP30): the open lid's under the tab row, the closed lid's above the hint line
+        if (view.lidOpen)
+            view.macrosOpen = ! view.macrosOpen;
+        else
+            view.closedMacrosShown = ! view.closedMacrosShown;
         synth.rememberViewState();
-        trace("the Macros strip " + juce::String(view.macrosOpen ? "open" : "closed") + ", design height " + juce::String(designHeight()));
-        saying->say(view.macrosOpen ? "Macros open" : "Macros closed");
+        trace("the Macros strip " + juce::String(view.macrosShown() ? "open" : "closed") + ", design height " + juce::String(designHeight()));
+        saying->say(view.macrosShown() ? "Macros open" : "Macros closed");
         layOut();
         if (host.heightChanged)
             host.heightChanged();

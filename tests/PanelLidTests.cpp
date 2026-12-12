@@ -94,9 +94,9 @@ public:
         auto& matrix = board.matrix();
         auto& map = board.map();
 
-        beginTest("The lid: a click opens it, 869 high, the window keeps its scale; a second closes it; with the keys folded 801 and 531");
+        beginTest("The lid: a click opens it, 869 high, the window keeps its scale; a second closes it; with the keys folded 801 and 471");
         {
-            editor->setSize(640, 300); // half the design size, 599 / 2 rounded
+            editor->setSize(640, 270); // half the design size, 539 / 2 rounded
             const double halfScale = 0.5;
             auto* lid = dynamic_cast<coolsynth::panel::CapButton*>(map.find("lid"));
             expect(lid != nullptr, "the lid's button is in the map");
@@ -112,25 +112,25 @@ public:
                 expect(map.find("lid") != nullptr && board.editor().isVisible() && ! board.soundList().isVisible(), "the editor in the list's place");
                 lid->click();
                 expect(! view.lidOpen);
-                expectEquals(board.getHeight(), 599);
-                expectEquals(editor->getHeight(), 300);
+                expectEquals(board.getHeight(), 539);
+                expectEquals(editor->getHeight(), 270);
                 board.toggleKeys();
-                expectEquals(board.getHeight(), 531);
+                expectEquals(board.getHeight(), 471);
                 lid->click();
                 expectEquals(board.getHeight(), 801, "open with the keys folded");
                 expectEquals(editor->getHeight(), juce::roundToInt(halfScale * 801)); // the player's scale kept: a fitted size's whole pixels do not change it (0.10.0)
                 lid->click();
-                expectEquals(board.getHeight(), 531);
+                expectEquals(board.getHeight(), 471);
                 board.toggleKeys();
-                expectEquals(board.getHeight(), 599);
+                expectEquals(board.getHeight(), 539);
             }
         }
 
         beginTest("The window asked to open taller than the screen lowers its scale and is no taller than the screen");
         {
             const int screen = panel->screenHeight();
-            const double scale = 0.95 * screen / 599.0; // closed, it fits; open, at that scale it would not
-            editor->setSize(juce::roundToInt(1280.0 * scale), juce::roundToInt(599.0 * scale));
+            const double scale = 0.95 * screen / 539.0; // closed, it fits; open, at that scale it would not
+            editor->setSize(juce::roundToInt(1280.0 * scale), juce::roundToInt(539.0 * scale));
             expect(scale * 869.0 > screen, "the test's scale is large enough: " + juce::String(scale, 3));
             (void) clickOn(*panel, "lid");
             logMessage("open at a scale of " + juce::String(scale, 3) + ": the window " + juce::String(editor->getWidth()) + " x "
@@ -138,7 +138,7 @@ public:
             expect(editor->getHeight() <= screen, "no taller than the screen");
             expectWithinAbsoluteError(static_cast<double>(editor->getWidth()) / editor->getHeight(), 1280.0 / 869.0, 0.01, "the shape kept");
             (void) clickOn(*panel, "lid");
-            editor->setSize(1280, 599);
+            editor->setSize(1280, 539);
         }
 
         beginTest("Layer A, Layer B and the Matrix have the same height; switching between them asks for no new window size");
@@ -1004,7 +1004,7 @@ public:
 static PanelMatrixCurveWordTests panelMatrixCurveWordTests;
 
 /* The window's heights of 0.10.0 (WP29 "The totals", bundle 5): 869 with the lid open, 941 with the Macros strip, 923
-   and 995 when the modulator chips take a second line (more than 11 sources in use), 599 with the lid closed (today's
+   and 995 when the modulator chips take a second line (more than 11 sources in use), 539 with the lid closed (0.10.1, WP30; before, 599; earlier
    1082 and 614). The board follows each. */
 class PanelHeightsTests final : public juce::UnitTest
 {
@@ -1013,7 +1013,7 @@ public:
 
     void runTest() override
     {
-        beginTest("869 lid open, 941 with the Macros strip, 923 and 995 with a second line of chips, 599 lid closed");
+        beginTest("869 lid open, 941 with the Macros strip, 923 and 995 with a second line of chips, 539 lid closed");
         const juce::ScopedJuceInitialiser_GUI gui;
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetIndex("Supersaw"));
@@ -1032,7 +1032,7 @@ public:
         };
         if (synth->getViewState().lidOpen)
             (void) clickOn(*panel, "lid");
-        height(599, "the lid closed");
+        height(539, "the lid closed");
         expect(clickOn(*panel, "lid").startsWith("Clicked"));
         expect(clickOn(*panel, "tab.layerA").startsWith("Clicked"));
         height(869, "the lid open");
@@ -1071,7 +1071,7 @@ public:
         height(995, "and the Macros strip");
         expect(clickOn(*panel, "macros").startsWith("Clicked"));
         expect(clickOn(*panel, "lid").startsWith("Clicked"));
-        height(599, "the lid closed again");
+        height(539, "the lid closed again");
         editor.reset();
     }
 };

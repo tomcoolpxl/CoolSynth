@@ -14,7 +14,7 @@ namespace coolsynth::ui { class InterfaceModel; struct ListView; }
     controller's knobs are on (D404). Each row is a
     component and in the map ("list.row.1" is the list's first row, "row.1" too). Up and down, the wheel and a right click work it as
     the old screen did. A click loads the whole sound (WP14: no hidden Into); a row's menu loads into a layer. The Arp
-    and Chord plates beside it are ArpBox (WP10 chunk 7).
+    and Chord lanes beside it are ArpBox (0.10.1, WP30).
 */
 namespace coolsynth::panel
 {
@@ -30,6 +30,11 @@ namespace coolsynth::panel
 
         void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
         void mouseDown(const juce::MouseEvent&) override;
+        /** Only the Sounds lane takes the mouse (0.10.1): the section is the lanes' ground from the strip to the hint
+            line, the Arp, Chord and Macros lying over the rest. */
+        bool hitTest(int x, int y) override;
+        /** The Sounds lane in its coordinates (WP30: 16, 8, 403 by 192). */
+        [[nodiscard]] static juce::Rectangle<float> laneArea();
 
         /** As if typed into the search field, at once. */
         void typeSearch(const juce::String& text);
@@ -80,6 +85,7 @@ namespace coolsynth::panel
         juce::Rectangle<float> searchArea, byRoomArea, byKindArea;
         std::vector<std::unique_ptr<Row>> rows;
         std::unique_ptr<RowsBox> box; // the rows' parent, a list to a screen reader (WP12)
+        std::unique_ptr<juce::Component> laneSpot; // "lane.sounds" for the MCP: no mouse, no keys
         juce::String typed;
         juce::uint32 typedAt = 0;
         juce::String shownTitle;

@@ -377,20 +377,21 @@ public:
             return c == nullptr ? juce::Rectangle<int>() : board.getLocalArea(c, c->getLocalBounds());
         };
 
-        beginTest("The lid closed: the lid's row under the strip, the Macros strip, the sound list; its height");
+        beginTest("The lid closed (WP30): the lanes under the strip, the buttons at their open-lid places, the Macros strip above the hint line; its height");
         logMessage("the lid closed: " + juce::String(panel.designHeight()) + " high");
-        expectEquals(panel.designHeight(), 599, "the lid closed: 164 + 34 + 72 + the list 234 + the hint line and the keys 95");
+        expectEquals(panel.designHeight(), 539, "the lid closed: 164 + the lanes 8 and 192 + the Macros strip 72 + 8 + the hint line and the keys 95");
         auto lid = areaOf("lid");
         expectEquals(lid.getY(), 172, "the lid's button at 172");
         expectEquals(lid.getHeight(), 26, "26 high");
         expectEquals(lid.getRight(), 1264, "16 from the right");
         expect(map.find("macro.1") != nullptr && shownOn(map.find("macro.1"), &board), "the Macros strip shows with the lid closed");
-        expect(! shownOn(map.find("macros"), &board), "no Macros button with the lid closed");
+        expect(shownOn(map.find("macros"), &board), "the Macros button with the lid closed too (WP30)");
+        expectEquals(areaOf("macros").getRight(), lid.getX() - 8, "Macros 8 before the lid's button");
         if (auto* m1 = dynamic_cast<Knob*>(map.find("macro.1")))
         {
             const auto c = board.getLocalPoint(m1, m1->centre());
             expectWithinAbsoluteError(c.x, 44.0f + 24.0f, 0.51f, "macro 1's knob 24 into its place");
-            expectWithinAbsoluteError(c.y, 206.0f + 32.0f, 0.51f, "on the strip's middle");
+            expectWithinAbsoluteError(c.y, 372.0f + 32.0f, 0.51f, "on the strip's middle, the plate at 372 (WP30)");
         }
 
         beginTest("The lid open: the tab row at 172, Macros and the lid's button at its right end, the lanes at 206");
