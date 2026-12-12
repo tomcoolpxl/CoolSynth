@@ -11473,3 +11473,20 @@ them and dictated.
 - The drawings: every new page and picture is Ice first, Fresh second. The pages of today and before stay as they are.
 - The README's lead picture becomes Ice with that bundle.
 - Not taken: the app only; the drawings only.
+
+## D522: 0.11.0's first bundle is built; the controller's and the DAW's pages follow the cards (2026-12-12)
+
+- Built and pushed (c93698c, b4f9951): the lanes, Amp EG and EG with the whole envelope, the side tab and the opened card, the raised look on every box over the panel, the tab row's read-outs, Ice by default. The new tests failed 145 checks before; all groups the bundle touches pass, Hosted VST3 included. The engine, parameters and the state's format are untouched.
+- Kept, the builder's calls:
+  - The controller's Amp card is Amp EG and the Notes card's place is EG (found by a helper: the browse knob still stopped on the hidden Notes card).
+  - The CLAP remote pages follow: "Amp" becomes "Amp EG" (three pages of Env 1), "Notes" becomes "EG" (two pages of Env 2). Parameters and their names stay.
+  - The card's code stays AMP; AMPEG is its name through the MCP server, with the old name as an alias. ".more" stays as an alias of ".arrow".
+  - The worst effects lane is four cards and eight very narrow ones, not WP34's three and nine: a very narrow card gives its 14 px back.
+  - The raised outer line is drawn inside the box, not outside as question 12's page has it.
+- Sent back with the second bundle, the lead's, after looking at the pictures in Ice:
+  - The Layer B box in the tab row shows its chain cut to "V…": it shows "Layer B" and "Edit" only, as question 5's page.
+  - The voice settings (Mode, Voices, Glide, Bend) lost their page on the controller and in the DAW's remote pages with the Notes card: they get a page again.
+  - Amp EG's and EG's small screens mark Loop and One Shot, as WP34 says.
+- Parked: "Smooth Random" is cut on LFO 1's Shape (it was before); a click on Amp EG or EG selects nothing.
+- Frame time in the test program: 2.54 ms open (2.44 before), 1.66 ms closed (1.69), 3.37 ms with a card open and repainted every frame.
+- Not checked, with the plan: the CLAP pages in a real DAW, a screen reader on the read-outs and the side tab, the app's window at 125 and 150 % (only snapshot scales), an existing install turning Ice. Through the app's MCP server when the app runs; else the try checklist.
