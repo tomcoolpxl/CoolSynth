@@ -164,10 +164,10 @@ public:
         o.panel->frameNow();
         expectEquals(model.idleReason("pA.g1.norm"), juce::String("built-in instrument"), "a built-in instrument: Normalize does nothing");
         expectEquals(model.idleReason("pA.g1.p2"), juce::String(), "the card's other settings stay lit");
-        expect(o.panel->clickForMcp("card.A.G1.more").startsWith("Clicked"), "unfolded");
+        expect(o.panel->clickForMcp("card.A.G1.arrow").startsWith("Clicked"), "opened by its side tab"); // 0.11.0 (WP34): was "N more"
         o.panel->frameNow();
         auto [nameText, k] = knobOf(map, "pA.g1.norm");
-        expect(k != nullptr, "Normalize's knob on the unfolded card");
+        expect(k != nullptr, "Normalize's knob on the opened card");
         if (k == nullptr)
             return;
         expect(k->idle() && k->idleReason() == "built-in instrument", "drawn idle: " + k->idleReason());
@@ -198,14 +198,15 @@ public:
         synth.setUserFileGain(0, 1, -12.0f);
         o.panel->frameNow();
         expect(k->hint().contains("gain -12.0 dB"), k->hint());
-        // the file's own hint and line: its name, then the gain
-        if (auto* file = map.find("card.A.G1.knob.1"))
+        // the file's own hint and line: its name, then the gain. 0.11.0 (WP34): the card is open, so its knobs' lines
+        // are card.A.G1.opened.knob.N (card.A.G1.knob.N only leads there)
+        if (auto* file = map.find("card.A.G1.opened.knob.1"))
         {
             expect(file->getHelpText().contains("gain -12.0 dB"), file->getHelpText());
-            expect(lineOf(map, "card.A.G1.knob.1").contains("gain -12.0 dB"), lineOf(map, "card.A.G1.knob.1"));
+            expect(lineOf(map, "card.A.G1.opened.knob.1").contains("gain -12.0 dB"), lineOf(map, "card.A.G1.opened.knob.1"));
         }
         else
-            expect(false, "card.A.G1.knob.1");
+            expect(false, "card.A.G1.opened.knob.1");
         expect(picture(board, *o.panel, onBoard(board, *k).expanded(60, 10), "normalize-gain"));
         o.editor.reset();
     }

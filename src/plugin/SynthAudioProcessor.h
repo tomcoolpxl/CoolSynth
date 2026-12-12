@@ -554,6 +554,9 @@ public:
     [[nodiscard]] int panelTheme() const noexcept { return panelThemeChosen; }
     [[nodiscard]] bool panelValueMarks() const noexcept { return panelValueMarksChosen; }
     void choosePanelTheme(int theme);
+    /** The look this computer's options file chose (0.11.0): its saved number, 0 Fresh or 1 Ice, kept as it is; Ice
+        when nothing is saved (a fresh install, or one that never chose). */
+    [[nodiscard]] static int panelThemeIn(const juce::PropertySet& options) { return juce::jlimit(0, 1, options.getIntValue("panel.theme", 1)); }
     void choosePanelValueMarks(bool on);
     /** The standalone app, not a host or a test (0.9.5: the computer keys, TAP and the opening are the app's); a test
         acts as the app with actAsAppForTesting. */

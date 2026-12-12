@@ -789,9 +789,18 @@ public:
             logMessage(juce::String(types) + " types paged, " + juce::String(twoPages) + " of them on more than one page");
             expect(types > 30 && twoPages > 0);
             const auto amp = model.knobPagesOf({ 0, -1, -1, true, false });
-            expect(amp.size() == 1 && amp[0].ids[4].isEmpty(), "the Amp card: its four, then blanks");
-            const auto notes = model.knobPagesOf({ 0, -1, -1, false, true });
-            expectEquals(static_cast<int>(notes.size()), 2, "the Notes card: 4 and 7 more, two pages");
+            // 0.11.0 (WP34): the Amp card is Amp EG (Env 1's 17 places), the Notes card's place the EG card (Env 2's 14)
+            namespace pv3 = coolsynth::parameters::v3;
+            expect(amp.size() == 3 && amp[2].ids[1].isEmpty(), "the Amp EG card: 17 settings, three pages, the last with one");
+            if (! amp.empty())
+            {
+                expectEquals(amp[0].ids[0], pv3::envelopeParameterId(pv3::Part::a, 1, "attack"), "Amp EG's knob 1: Env 1's Attack");
+                expectEquals(amp[0].name, juce::String("Amp EG 1"));
+            }
+            const auto eg = model.knobPagesOf({ 0, -1, -1, false, true });
+            expectEquals(static_cast<int>(eg.size()), 2, "the EG card: 14 settings, two pages");
+            if (! eg.empty())
+                expectEquals(eg[0].ids[0], pv3::envelopeParameterId(pv3::Part::a, 2, "attack"), "EG's knob 1: Env 2's Attack");
         }
 
         beginTest("The lid closed, the knobs hold the 8 macros; open, the open card's page");

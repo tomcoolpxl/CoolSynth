@@ -498,6 +498,11 @@ bool PanelEditor::closeCards()
         box.close();
         return true;
     }
+    if (auto& rack = panelBoard->rack(); rack.unfolded().source() != nullptr) // the opened card (WP34), after the knob's box
+    {
+        rack.fold();
+        return true;
+    }
     if (auto& box = panelBoard->saveSound(); box.showing())
     {
         box.pressCancel(); // its Replace step back to the name first, as its Cancel (D429)
@@ -1765,6 +1770,13 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
     // a control's menu by its name (WP11): "card.A.P2.knob.1.menu", "macro.3.menu", "tab.layerA.menu", as its right
     // click opens it; while open, the name is the menu's own
     // WP29: a source without a chip in the modulation lane is not there to click; "+ Add modulator" shows it
+    if (c == nullptr && (name == "source.env1" || name == "source.env2"))
+    {
+        // WP34 (q6 A): Env 1 and Env 2 left the Modulation lane for the Amp EG and EG cards
+        const auto layer = juce::String(panelBoard->rack().layer() == 1 ? "B" : "A");
+        return name == "source.env1" ? "Not clicked: Env 1 is on the Amp EG card (card." + layer + ".AMPEG); a knob menu's Modulate with still picks it."
+                                     : "Not clicked: Env 2 is on the EG card (card." + layer + ".EG); a knob menu's Modulate with still picks it.";
+    }
     if (c == nullptr && name.startsWith("source."))
         if (const auto* s = coolsynth::panel::sources::find(name.fromFirstOccurrenceOf("source.", false, false)))
             return "Not clicked: " + s->name + " is not shown: it has no chip in Layer " + juce::String(panelBoard->rack().layer() == 1 ? "B" : "A")

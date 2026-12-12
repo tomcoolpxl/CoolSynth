@@ -1,6 +1,6 @@
 // The editing review's bundle 5 (WP15, docs/design/interface-packages/WP15-ux-review-editing.md): seeing what the panel
 // holds. E10, one layer in view: a tab opened takes the card pressed last, a controller's knobs and GLIDE with it, and the
-// Notes card's sound-wide knobs say so; E11, an off slot's knobs idle and its screen dim; E15, a folded card's "N more"
+// arp's sound-wide knobs say so (0.11.0: on the lid closed's Arp lane, the Notes card gone); E11, an off slot's knobs idle and its screen dim; E15, a folded card's "N more"
 // with a dot for a hidden modulation and the changed settings in its hint, a chip that unfolds the modulator row, row
 // labels that light as buttons; E16, Rename… in a macro's menu and a Free macro that turns. Group "Interface". The
 // processors and the editor live on the heap (MSVC Debug frames).
@@ -198,8 +198,7 @@ public:
 
     SEEING_TEST_APART void moreDot()
     {
-        beginTest("E15: a folded card's \"N more\" carries a dot in the ring colour for a hidden modulation; its hint names the changed settings");
-        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("E15: a folded card's \"N more\" carries a dot in the ring colour for a hidden modulation; its hint names the changed settings");        const juce::ScopedJuceInitialiser_GUI gui;
         auto o = openOnLayerA();
         expect(o.panel != nullptr);
         if (o.panel == nullptr)
@@ -239,16 +238,18 @@ public:
         if (modId.isEmpty() || movedId.isEmpty())
             return;
         o.panel->frameNow();
-        expect(! shownOnBoard(map.find("card.A.G1.more.dot"), &board), "no dot with nothing hidden modulated");
+        // 0.11.0 (WP34): "N more" is the side tab card.A.G1.arrow, its dot card.A.G1.arrow.dot (".more" only an alias,
+        // so the map's own lines are under the new names)
+        expect(! shownOnBoard(map.find("card.A.G1.arrow.dot"), &board), "no dot with nothing hidden modulated");
 
         expect(routings.add(0, src(sv3::ModSource::lfo1), modId, 0.3f) >= 0);
         o.panel->frameNow();
-        auto* dot = map.find("card.A.G1.more.dot");
+        auto* dot = map.find("card.A.G1.arrow.dot");
         expect(shownOnBoard(dot, &board), "the dot shows");
-        expect(lineOf(map, "card.A.G1.more.dot").contains("LFO 1") && lineOf(map, "card.A.G1.more.dot").contains(modName), lineOf(map, "card.A.G1.more.dot"));
-        auto* more = map.find("card.A.G1.more");
-        expect(more != nullptr && more->getHelpText().contains("mod: " + modName), more != nullptr ? more->getHelpText() : juce::String("no more"));
-        expect(lineOf(map, "card.A.G1.more").contains("modulated"), lineOf(map, "card.A.G1.more"));
+        expect(lineOf(map, "card.A.G1.arrow.dot").contains("LFO 1") && lineOf(map, "card.A.G1.arrow.dot").contains(modName), lineOf(map, "card.A.G1.arrow.dot"));
+        auto* more = map.find("card.A.G1.arrow");
+        expect(more != nullptr && more->getHelpText().contains("mod: " + modName), more != nullptr ? more->getHelpText() : juce::String("no side tab"));
+        expect(lineOf(map, "card.A.G1.arrow").contains("modulated"), lineOf(map, "card.A.G1.arrow"));
 
         // a hidden setting moved from its type's start: the hint names it
         auto* moved = o.synth->getValueTreeState().getParameter(movedId);
@@ -263,7 +264,7 @@ public:
 
         clearMovers(routings, modId);
         o.panel->frameNow();
-        expect(! shownOnBoard(map.find("card.A.G1.more.dot"), &board), "gone with the modulation");
+        expect(! shownOnBoard(map.find("card.A.G1.arrow.dot"), &board), "gone with the modulation");
         o.editor.reset();
     }
 
@@ -374,43 +375,40 @@ public:
 
     SEEING_TEST_APART void notesSoundWide()
     {
-        beginTest("E10: the Notes card's arp knobs with Own arp off say \"Sound's arp, both layers\"");
+        // 0.11.0 (WP34): the Notes card is gone; the arp's and chord's knobs are on the lid closed's Arp and Chord lanes
+        // only, so the check moved there: with layer A's Own arp off the lanes are the sound's ("Sets both layers"), their
+        // knobs the sound's settings; with it on, layer A's own. (PanelArpBoxTests walks the lanes' words in full.)
+        beginTest("E10: the arp's knobs with Own arp off are the sound's, both layers (the lid closed's Arp lane)");
         const juce::ScopedJuceInitialiser_GUI gui;
         auto o = openOnLayerA();
         expect(o.panel != nullptr);
         if (o.panel == nullptr)
             return;
         namespace ids = coolsynth::parameters::ids;
-        auto& board = o.panel->board();
-        auto& map = board.map();
+        auto& map = o.panel->board().map();
         auto* own = o.synth->getValueTreeState().getParameter(ids::ownArpOf(0));
         expect(own != nullptr);
         if (own == nullptr)
             return;
+        if (o.panel->describeForMcp(false).contains("the lid open"))
+            expect(o.panel->clickForMcp("lid").startsWith("Clicked"), "the lid closed");
+        o.synth->getInterfaceModel().setLoadLayer(0);
         setValue(*own, 0.0f);
         o.panel->frameNow();
-        expect(o.panel->clickForMcp("card.A.NOTES.more").startsWith("Clicked"));
-        o.panel->frameNow();
-        auto* rate = dynamic_cast<Knob*>(map.find("card.A.NOTES.knob.5"));
-        expect(rate != nullptr && rate->parameter() != nullptr, "the Notes card's Rate");
-        if (rate != nullptr)
+        const auto boundId = [&map](const char* nameText)
         {
-            expect(rate->hint().contains("Sound's arp, both layers"), rate->hint());
-            expect(lineOf(map, "card.A.NOTES.knob.5").contains("Sound's arp, both layers"), lineOf(map, "card.A.NOTES.knob.5"));
-        }
-        if (auto* chord = dynamic_cast<Knob*>(map.find("card.A.NOTES.knob.10")))
-            expect(chord->hint().contains("Sound's chord, both layers"), chord->hint());
-        expect(picture(board, *o.panel, onBoard(board, board.rack().unfolded()).expanded(4), "notes-sound-arp"));
-        board.rack().fold();
-        o.panel->frameNow();
+            auto* k = dynamic_cast<Knob*>(map.find(nameText));
+            return k != nullptr && k->parameter() != nullptr ? k->parameter()->getParameterID() : juce::String();
+        };
+        expect(lineOf(map, "lane.arp").contains("Sets both layers"), lineOf(map, "lane.arp"));
+        expectEquals(boundId("arp.rate"), juce::String(ids::arpOfLayer(ids::soundArp, ids::arpRateDivision)), "the Arp lane's Rate is the sound's");
+        expectEquals(boundId("chord.type"), pv::soundChordParameterId("type"), "the Chord lane's Chord is the sound's");
 
         setValue(*own, 1.0f);
         o.panel->frameNow();
-        expect(o.panel->clickForMcp("card.A.NOTES.more").startsWith("Clicked"));
-        o.panel->frameNow();
-        rate = dynamic_cast<Knob*>(map.find("card.A.NOTES.knob.5"));
-        if (rate != nullptr)
-            expect(! rate->hint().contains("Sound's arp"), "Own arp on: the layer's own");
+        expect(lineOf(map, "lane.arp").contains("Layer A's own arp"), lineOf(map, "lane.arp"));
+        expectEquals(boundId("arp.rate"), juce::String(ids::arpOfLayer(0, ids::arpRateDivision)), "Own arp on: the layer's own Rate");
+        setValue(*own, 0.0f);
         o.editor.reset();
     }
 

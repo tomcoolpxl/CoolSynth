@@ -2326,7 +2326,7 @@ namespace coolsynth::ui
             return "Macros";
         const juce::String layer = card.layer == 1 ? "B" : "A";
         if (card.amp || card.notes)
-            return layer + dot + (card.amp ? "Amp" : "Notes");
+            return layer + dot + (card.amp ? "Amp EG" : "EG"); // WP34 (the Amp and Notes cards before)
         const auto slots = slotsOf(card.section, card.layer);
         if (card.slot < 0 || card.slot >= static_cast<int>(slots.size()))
             return layer;
@@ -2359,14 +2359,13 @@ namespace coolsynth::ui
         juce::String title;
         if (card.amp)
         {
-            settings = mk::ampSettings(card.layer);
-            title = "Amp";
+            settings = mk::ampEgSettings(card.layer); // WP34: the Amp EG card, Env 1 first
+            title = "Amp EG";
         }
         else if (card.notes)
         {
-            auto* own = parameter(coolsynth::parameters::ids::ownArpOf(card.layer));
-            settings = mk::notesSettings(card.layer, own != nullptr && own->getValue() >= 0.5f);
-            title = "Notes";
+            settings = mk::egSettings(card.layer); // WP34: the EG card (Env 2) in the Notes card's place
+            title = "EG";
         }
         else
         {
@@ -2928,7 +2927,7 @@ namespace coolsynth::ui
         {
             const juce::String layer = card.layer == 1 ? "B" : "A";
             if (card.amp || card.notes)
-                where = slotWords = card.amp ? "Amp" : "Notes";
+                where = slotWords = card.amp ? "Amp EG" : "EG"; // WP34
             else if (const auto slots = slotsOf(card.section, card.layer); card.slot >= 0 && card.slot < static_cast<int>(slots.size()))
             {
                 const auto& slot = slots[static_cast<std::size_t>(card.slot)];

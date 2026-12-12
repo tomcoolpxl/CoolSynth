@@ -278,7 +278,9 @@ public:
             { "Arp on", click("play.arp"), "on, lit (a click switches it off)", [&rig] { (void) rig.click("play.arp"); } },
             { "Solo B", clicks({ "tab.layerB.menu", "tab.layerB.menu.Solo" }), "Solo on layer B", [&rig] { (void) rig.click("tab.layerB.menu"); (void) rig.click("tab.layerB.menu.Solo"); } },
             // shaping a layer
-            { "A card unfolded", click("card.A.P1.more"), "unfolded", [&rig] { (void) rig.click("escape"); } },
+            // 0.11.0 (WP34): "unfolded" is the opened card, opened by its side tab (card.X.Y.arrow); read_screen says
+            // "opened: card.A.P1, ..."; Escape closes it
+            { "A card opened", click("card.A.P1.arrow"), "opened: card.A.P1", [&rig] { (void) rig.click("escape"); } },
             { "A card compact", click("card.A.P1.compact"), "compact", [&rig] { (void) rig.click("card.A.P1.compact"); } },
             { "A knob's typing box, a refused value", [&rig] { return rig.panel->clickForMcp("card.A.P1.knob.1", {}, "abc").isNotEmpty(); }, "is not a value", [&rig] { (void) rig.click("escape"); } },
             { "A menu open", click("card.A.P1.knob.1.menu"), "menu", [&rig] { (void) rig.click("escape"); } },

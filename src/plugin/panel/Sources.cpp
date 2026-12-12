@@ -26,6 +26,9 @@ namespace coolsynth::panel
     {
         namespace pv = coolsynth::parameters::v3;
         namespace sv3 = coolsynth::synth::v3;
+
+        /** Env 1 and Env 2 (WP34, q6 A): on the Amp EG and EG cards, no chip in the Modulation lane. */
+        bool onCards(const juce::String& key) { return key == "env1" || key == "env2"; }
         using coolsynth::controls::Knob;
 
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
@@ -968,7 +971,7 @@ namespace coolsynth::panel
         juce::StringArray out;
         for (const auto& g : sources::groups())
             for (const auto& key : g.keys)
-                if (! shownNow.contains(key))
+                if (! shownNow.contains(key) && ! onCards(key))
                     if (const auto* s = sources::find(key))
                         out.add(sources::lettered(*s));
         return out;
@@ -995,7 +998,7 @@ namespace coolsynth::panel
             Menu::Column column;
             column.head = g.head;
             for (const auto& key : g.keys)
-                if (! shownNow.contains(key))
+                if (! shownNow.contains(key) && ! onCards(key))
                     for (std::size_t i = 0; i < sources::all().size(); ++i)
                         if (sources::all()[i].key == key)
                         {
@@ -1037,16 +1040,25 @@ namespace coolsynth::panel
                 for (std::size_t i = 0; i < chips.size(); ++i)
                     if (chips[i]->source.id == row.source)
                         nowUsed[i] = true;
-        // the chips: Env 1, the sources in use, those kept since the last load, the chosen one
+        // the chips: the sources in use, those kept since the last load, the chosen one; WP34 (q6 A): never Env 1 and
+        // Env 2, which are on the Amp EG and EG cards
         auto& keptHere = kept[static_cast<std::size_t>(layer == 1 ? 1 : 0)];
         juce::StringArray nowShown;
         for (std::size_t i = 0; i < chips.size(); ++i)
         {
             const auto& key = chips[i]->source.key;
+            if (onCards(key))
+                continue;
             if (nowUsed[i])
                 keptHere.insert(key);
-            if (key == "env1" || keptHere.count(key) > 0 || key == rack.view().selectedModulator)
+            if (keptHere.count(key) > 0 || key == rack.view().selectedModulator)
                 nowShown.add(key);
+        }
+        // the chosen chip: the first shown while none of those shown is (a new sound's "env1"), none with none shown
+        if (auto& chosen = rack.view().selectedModulator; ! nowShown.contains(chosen))
+        {
+            chosen = nowShown.isEmpty() ? juce::String() : nowShown[0];
+            rack.modulatorChosenAgain();
         }
         bool still = nowUsed != shownUsed || rack.view().selectedModulator != shownChosen || layer != shownLayer;
         if (nowShown != shownNow)
@@ -1915,7 +1927,7 @@ namespace coolsynth::panel
         // round corners at the section's foot (its top lies over the section's, under the chips)
         g.setColour(p.laneModulation);
         g.fillRoundedRectangle({ SourceStrip::laneX - boardX, -100.0f, SourceStrip::laneWidth, static_cast<float>(getHeight()) + 100.0f }, 8.0f);
-        if (folded)
+        if (folded || shown == nullptr) // WP34: no chip chosen (none shown) shows the folded line too
         {
             // .fold: 24 high, a dashed edge, 4 round; the drawing's words
             juce::Path edge, dashed;

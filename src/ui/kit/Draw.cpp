@@ -152,8 +152,18 @@ namespace coolsynth::kit
         drawFloatShadow(g, skin, plate, corner);
         g.setColour(ground.value_or(p.floatGround));
         g.fillRoundedRectangle(plate, corner);
-        g.setColour(p.boxEdge);
+        drawRaisedEdge(g, skin, plate, corner);
+    }
+
+    void drawRaisedEdge(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> plate, float corner)
+    {
+        // WP34 (q12 A): two 1 px lines, the dark (Fresh) or light (Ice) one outermost, the other inside it; both inside
+        // the box's bounds, so a box keeps its size and place (the drawing's outer line lies 1 outside it)
+        const auto& p = skin.colours;
+        g.setColour(p.raisedOuter);
         g.drawRoundedRectangle(plate.reduced(0.5f), corner - 0.5f, 1.0f);
+        g.setColour(p.raisedInner);
+        g.drawRoundedRectangle(plate.reduced(1.5f), juce::jmax(0.0f, corner - 1.5f), 1.0f);
     }
 
     void drawSetInEdge(juce::Graphics&, const Skin&, juce::Rectangle<float>, float)

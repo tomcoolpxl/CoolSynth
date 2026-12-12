@@ -91,6 +91,10 @@ namespace coolsynth::kit
         p.strip = C(0xff191b20);       // plate: the top strip's and the Macros strip's
         p.well = C(0xff0e1013);
         p.floatGround = C(0xff23262c);
+        p.raisedInner = C(0xffd8d5cc); // WP34 q12 A
+        p.raisedOuter = C(0xff0b0c0e);
+        p.sideTabPlate = C(0xff1d2026); // WP34 q7 C: the button's plate, the off ink's edge
+        p.sideTabEdge = C(0xff8b8d92);
         p.ink = C(0xffe9e6df);
         p.dim = C(0xffa3a5aa);
         p.offInk = C(0xff8b8d92);
@@ -174,6 +178,10 @@ namespace coolsynth::kit
         p.strip = C(0xffc0ccd3);       // plates and lanes
         p.well = C(0xff141b20);
         p.floatGround = C(0xffeef3f6);
+        p.raisedInner = C(0xff1f2a31); // WP34 q12 A
+        p.raisedOuter = C(0xfff4f8fa);
+        p.sideTabPlate = C(0xffeef3f6); // WP34 q7 C: the menus' ground, the button's edge
+        p.sideTabEdge = C(0xff5d6d78);
         p.ink = C(0xff1f2a31);
         p.dim = C(0xff3f4d57);
         p.offInk = C(0xff53626c);
