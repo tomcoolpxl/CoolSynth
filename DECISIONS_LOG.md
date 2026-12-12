@@ -11191,3 +11191,10 @@ them and dictated.
 - The designer's note, relayed by the user: pinned parameters instead of macros, because a macro moves several settings at once; a right-click on a parameter assigns it from a small menu; the look is still basic and the pinned strip chaotic, for later.
 - This replaces D489's reading ("a macro is a performance knob with one destination"). The wish is the same (eight knobs for playing, each on one thing); the name and the mechanism differ: a pin points at a parameter, a macro stays a source that moves several.
 - Open, for the user by pick list when WP28 reports: pins replace the macros, pins beside the macros, or macros limited to one destination; and with it what the first eight host parameters and the MiniLab's knobs hold, and what happens to the factory sounds' macros.
+
+## D494. Each of the eight knobs is a pin or a macro (2026-12-12)
+
+- The user, on the pinned parameters of D493 ("what does this mean for macros? Then we do not have them anymore at all. How do we do this then?"): each of the eight performance knobs is either a pin (one setting, by a right-click "Pin to knob N", showing that setting's own name and value) or a macro (several settings, as today).
+- The eight stay the first eight host parameters and the MiniLab's eight knobs; saved sounds and the factory sounds keep their macros.
+- Not taken: pins only, no macros (every factory sound's macros reworked into single settings, and one knob moving several things gone, which the reference synths all have); a second strip of pins beside the macros (more on screen, and the MiniLab and the first eight host parameters can hold only one strip).
+- Open, for WP28: how a pin drives its setting directly over its range and what the engine and the saved format need for it; how the strip shows which knob is a pin and which a macro; pinning onto a taken knob; a pin on a slot whose type changes; what the hand-over of free macros 5 to 8 (D467) becomes. Nothing built before those are picked.
