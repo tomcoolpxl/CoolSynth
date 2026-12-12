@@ -212,6 +212,7 @@ namespace coolsynth::panel
         bool readNumbers();
         std::vector<int> numbersShown; // each knob's controller number, 0 none
         std::vector<juce::StringArray> marksShown; // each knob's marks as painted: its number, a learned control (K11)
+        std::vector<bool> pinsShown;               // each knob pinned as painted: its marks beside the square (WP33)
     };
 
     /** A knob's box (state "A card unfolded, a knob's box"): the setting's name and slot, its value, a row per routing
@@ -588,6 +589,10 @@ namespace coolsynth::panel
         [[nodiscard]] const juce::StringArray& outlinedNames() const noexcept { return outlinedParts; }
         /** read_screen's OUTLINE line: the source and what it outlines; empty while nothing is. */
         [[nodiscard]] juce::String outlineSays() const;
+        /** WP33's hover ring: the knobs, compact bars and very narrow cards of the layer in view that show `parameterId`,
+            as a drag lights them (only what shows and is not covered); their names to `names`. None while a drag is on
+            or the rack is hidden. Board coordinates. */
+        [[nodiscard]] std::vector<DragLayer::Lit> partsShowing(const juce::String& parameterId, juce::StringArray& names);
         [[nodiscard]] bool dragOn() const;
         /** The hint line while a drag is on (WP11's words for packages 9 and 10). */
         [[nodiscard]] juce::String dragLine() const { return dragWords; }

@@ -80,7 +80,8 @@ namespace coolsynth::panel
         focus::noteKeys();
         coolsynth::controls::keyOnlyShowsMark() = false; // the MCP's keys act at once (U5 is for a key after a click)
         auto* target = focus::current();
-        if (target == nullptr || (target != &top && ! top.isParentOf(target)))
+        // a focus left on something hidden (a closed menu keeps it) does not take the key: the top does (0.10.4)
+        if (target == nullptr || (target != &top && (! top.isParentOf(target) || ! focus::shownWithin(target, &top))))
             target = &top;
         for (auto* at = target; at != nullptr; at = at->getParentComponent())
         {

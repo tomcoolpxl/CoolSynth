@@ -704,13 +704,14 @@ public:
         for (auto* c : play.getChildren())
             if (c->getTitle() == "Out")
                 out = c;
-        expect(out != nullptr && out->getHelpText() == "Out: -inf dB", out != nullptr ? out->getHelpText() : juce::String("no meter"));
+        const juce::String toFader(juce::CharPointer_UTF8(" \xc2\xb7 drag: Volume fader")); // WP33: its presses are the fader's
+        expect(out != nullptr && out->getHelpText() == "Out: -inf dB" + toFader, out != nullptr ? out->getHelpText() : juce::String("no meter"));
         if (out != nullptr && out->getAccessibilityHandler() != nullptr && out->getAccessibilityHandler()->getValueInterface() != nullptr)
             expectEquals(out->getAccessibilityHandler()->getValueInterface()->getCurrentValueAsString(), juce::String("-inf dB"), "a screen reader the same");
         expect(play.meterSays().contains("left -inf dB"), "read_screen the same: " + play.meterSays());
         f.outputPeakLeft = 0.52f;
         board.showLive(f, 41.1);
-        expect(out != nullptr && out->getHelpText() == "Out: -5.7 dB peak", "a sound: its peak as before: " + (out != nullptr ? out->getHelpText() : juce::String()));
+        expect(out != nullptr && out->getHelpText() == "Out: -5.7 dB peak" + toFader, "a sound: its peak as before: " + (out != nullptr ? out->getHelpText() : juce::String()));
         f = {};
         board.showLive(f, 51.1);
     }
@@ -3007,7 +3008,7 @@ public:
             f.meters.layerFader[0] = { at(0.5f), at(-1.0f) };
             board.showLive(f, now += 0.1);
             if (layerA != nullptr)
-                expectEquals(layerA->getHelpText(), juce::String("Layer A meter: 0.5 dB peak, over 0 dB"));
+                expectEquals(layerA->getHelpText(), juce::String(juce::CharPointer_UTF8("Layer A meter: 0.5 dB peak, over 0 dB \xc2\xb7 drag: Layer A fader")));
         }
 
         beginTest("Every new colour pair at 3 to 1 or more, both looks (WP32 \"The colours added\")");

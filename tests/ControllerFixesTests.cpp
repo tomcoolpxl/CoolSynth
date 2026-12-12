@@ -287,6 +287,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("K13: the app with no MIDI input on: after 5 s the hint line says so, where to turn one on and Esc");
         auto& setup = cm::ControllerSetup::instance();
         setup.useForTesting({});
         auto synth = std::make_unique<SynthAudioProcessor>();
@@ -304,7 +305,6 @@ public:
             expect(setup.isLearning(), "listening");
         };
 
-        beginTest("K13: the app with no MIDI input on: after 5 s the hint line says so, where to turn one on and Esc");
         setup.setOpenInputs({});
         learn();
         setup.finishLearningNow();
@@ -362,6 +362,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("K14: at Browse knob press, a key on the keys' channel is refused with 'That was a key'; a pad is taken");
         auto& setup = cm::ControllerSetup::instance();
         setup.useForTesting({});
         auto synth = std::make_unique<SynthAudioProcessor>();
@@ -372,7 +373,6 @@ public:
         if (panel == nullptr)
             return;
 
-        beginTest("K14: at Browse knob press, a key on the keys' channel is refused with 'That was a key'; a pad is taken");
         play(*synth, juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(100)));
         play(*synth, juce::MidiMessage::noteOff(1, 60));
         panel->showControllerSetup();
@@ -413,6 +413,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("Start: Knob 1 first; Cancel puts the mapping back as it was and ends the setup");
         auto& setup = cm::ControllerSetup::instance();
         const auto* mpk = cm::readyProfile("akai.mpkmini3");
         expect(mpk != nullptr);
@@ -429,7 +430,6 @@ public:
             return;
         auto& card = panel->board().controllerCard();
 
-        beginTest("Start: Knob 1 first; Cancel puts the mapping back as it was and ends the setup");
         panel->showControllerSetup();
         panel->frameNow();
         expect(panel->clickForMcp("controller.guided").startsWith("Clicked"));

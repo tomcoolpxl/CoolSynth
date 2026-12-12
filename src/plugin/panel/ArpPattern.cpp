@@ -22,8 +22,9 @@
 
     A Euclidean rest picks nothing: the pattern, the swing's count and the accent's count stay where they were.
 
-    Swing: patternStepCounter counts the picks (a pick whose note falls outside 0..127 too); an odd count starts
-    swing * half a step late. Accent: emittedStepCounter counts the steps that sounded; a step whose count % N is 0
+    Swing (engine 2a4f53f, CoolSynth 0.10.4): melodicStepIndex, the walk's count of picks (a pick whose note falls
+    outside 0..127 too); an odd count starts swing * half a step late. The screen takes the phase from the live
+    record's count (swingPhaseAt). Accent: emittedStepCounter counts the steps that sounded; a step whose count % N is 0
     is accented. Ratchet: the gate split into `ratchet` equal hits when Ratchet Chance lets it.
 
     Chord: every working-set note, (melodicStepIndex % octaves) octaves up; out-of-range notes left out of the chord.
@@ -35,8 +36,6 @@
     those indices; it opens fully at pick total - 2.
 
     Where the engine's phase can differ from the screen's start (the screen draws the pattern as set, from its start):
-    - patternStepCounter resets only when the arp is prepared (panic), never on a new chord, a pattern change or the
-      arp switching on; so in play the first step of a chord can be the swung one.
     - The Euclidean position runs on with every step while the arp is on, keys or none, and with a host playing it
       follows the bar; a key does not restart it.
     - melodicStepIndex restarts when a key goes down with nothing held, on a pattern change and when the arp switches
@@ -243,7 +242,7 @@ namespace coolsynth::panel::arppattern
         return once;
     }
 
-    Pattern make(const Settings& settingsIn, const std::vector<int>& notes, int firstPick)
+    Pattern make(const Settings& settingsIn, const std::vector<int>& notes, int firstPick, int swingPhase)
     {
         const Settings s = clamped(settingsIn);
         const auto kind = static_cast<Choice>(s.pattern);
@@ -251,6 +250,7 @@ namespace coolsynth::panel::arppattern
         Pattern pattern;
         pattern.example = notes.empty();
         pattern.firstPick = pattern.example ? 0 : std::max(0, firstPick);
+        pattern.swingPhase = pattern.example ? 0 : swingPhase < 0 ? (pattern.firstPick & 1) : (swingPhase & 1);
         const auto held = workingSet(s, pattern.example ? exampleNotes() : notes);
         const int n = static_cast<int>(held.size());
         const int total = n * s.octaves;
@@ -279,8 +279,8 @@ namespace coolsynth::panel::arppattern
                 continue;
             }
 
+            step.shift = ((pattern.swingPhase + picks) & 1) != 0 ? s.swing * 0.5f : 0.0f; // the engine's walk count's parity
             const int pick = pattern.firstPick + picks++;
-            step.shift = (pick & 1) != 0 ? s.swing * 0.5f : 0.0f;
 
             if (kind == Choice::chord)
             {
@@ -331,6 +331,18 @@ namespace coolsynth::panel::arppattern
             pattern.steps.push_back(std::move(step));
         }
         return pattern;
+    }
+
+    int swingPhaseAt(const Pattern& pattern, int slot, int steps)
+    {
+        const int slots = static_cast<int>(pattern.steps.size());
+        if (pattern.example || slot < 0 || slot >= slots)
+            return pattern.swingPhase;
+        int before = 0; // the played slots before it
+        for (int k = 0; k < slot; ++k)
+            before += pattern.steps[static_cast<std::size_t>(k)].rest ? 0 : 1;
+        const int pick = pattern.steps[static_cast<std::size_t>(slot)].rest ? steps : steps - 1;
+        return ((pick - before) % 2 + 2) % 2;
     }
 
     int pages(const Pattern& pattern)

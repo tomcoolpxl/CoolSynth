@@ -48,7 +48,9 @@ namespace
             else if (dynamic_cast<juce::AudioParameterFloat*>(p) != nullptr)
                 kind = "float";
             line << "|" << kind << "|" << p->getNumSteps() << "|" << (p->isDiscrete() ? 1 : 0) << (p->isBoolean() ? 1 : 0)
-                 << "|" << number(p->getDefaultValue()) << "|" << static_cast<int>(p->getCategory()) << (p->isAutomatable() ? 1 : 0);
+                 // a knob's own start: since 0.10.4 a pin's or a default's lane answers its setting's (MacroParameter)
+                 << "|" << number(dynamic_cast<pv3::MacroParameter*>(p) != nullptr ? static_cast<pv3::MacroParameter*>(p)->ownDefaultValue() : p->getDefaultValue())
+                 << "|" << static_cast<int>(p->getCategory()) << (p->isAutomatable() ? 1 : 0);
             if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*>(p))
             {
                 const auto& r = ranged->getNormalisableRange();

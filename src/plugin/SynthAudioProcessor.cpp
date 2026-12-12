@@ -3207,6 +3207,7 @@ void SynthAudioProcessor::followPins()
             {
                 (void) proxy->takePending(); // a write meant for the knob's last target is not this one's
                 proxy->setTarget(now);
+                parameterNamesChanged.store(true, std::memory_order_release); // the lane's default is the new target's (0.10.4)
             }
         }
 }
@@ -4069,7 +4070,7 @@ bool SynthAudioProcessor::buildSanitizedParameterStateTree(const juce::ValueTree
             if (! seenKnownParameters[static_cast<size_t>(i)])
                 if (auto* p = parameters.getParameter(knownParameterIds[i]))
                     if (auto child = sanitizedChildById.find(knownParameterIds[i]); child != sanitizedChildById.end())
-                        child->second.setProperty(apvtsParameterValueProperty, p->convertFrom0to1(p->getDefaultValue()), nullptr);
+                        child->second.setProperty(apvtsParameterValueProperty, p->convertFrom0to1(coolsynth::parameters::v3::ownDefaultOf(*p)), nullptr);
     }
     else
     {
@@ -4128,7 +4129,7 @@ void SynthAudioProcessor::resetAutomatableParametersToDefaults()
 {
     for (auto* parameterBase : getParameters())
         if (auto* parameter = dynamic_cast<juce::RangedAudioParameter*>(parameterBase))
-            applyNormalizedParameterValue(*parameter, parameter->getDefaultValue());
+            applyNormalizedParameterValue(*parameter, coolsynth::parameters::v3::ownDefaultOf(*parameter)); // a knob its own start, not its pin's
     // The init patch plays no file of the user's.
     parameters.state.removeChild(parameters.state.getChildWithName(coolsynth::parameters::v3::userFilesTag), nullptr);
 }

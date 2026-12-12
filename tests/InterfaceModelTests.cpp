@@ -1147,24 +1147,7 @@ public:
         {
             theme = t == 0 ? juce::String() : juce::String("-ice");
             panel->board().setSkin(t, true);
-            if (t == 0)
-            {
-                // TODO 54 (WP12's papers): the README's two pictures, the closed window and the open lid on a sound as it
-                // loads, unedited
-                synth->setCurrentProgram(indexOf("Supersaw"));
-                model.openHomeFor(0);
-                panel->frameNow();
-                expect(! synth->isPatchDirty(), "the README's sound unedited");
-                // a controller found on the machine running the tests puts its notice on the hint line: not the README's
-                panel->board().setNotice({}, 0);
-                panel->frameNow();
-                shoot("readme-closed");
-                expect(panel->clickForMcp("lid").startsWith("Clicked"));
-                expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
-                shoot("readme-lid");
-                expect(panel->clickForMcp("lid").startsWith("Clicked"));
-                drawnSound();
-            }
+            // the README's pictures: PanelReadmeSnapshotTests (0.10.4), from a board of their own with a sound playing
             model.openHomeFor(0);
             shoot("play"); // as it opens: the Play strip, the sound's room in the list
             {
@@ -2868,6 +2851,31 @@ public:
             synth.pinToKnob(other->parameter()->getParameterID(), 2);
         panel.frameNow();
         shoot("pins-strip"); // with the badge on P1's first knob
+        {
+            // 0.10.4, WP33: the hover ring from strip knob 1 (on it and on P1's first knob), then from the card's knob;
+            // a learned mark beside the square, and left out on the card in hand where the controller's circle stands
+            auto& board = panel.board();
+            board.pointAtForTesting(map.find("macro.1"));
+            expect(board.hoverRingsShown().startsWith("hover ring: knob 1 and "), "the strip knob rings: " + board.hoverRingsShown());
+            shoot("pins-hover-strip");
+            board.pointAtForTesting(first);
+            expect(board.hoverRingsShown().startsWith("hover ring: knob 1 and "), "the card's knob rings: " + board.hoverRingsShown());
+            shoot("pins-hover-card");
+            board.pointAtForTesting(nullptr);
+            namespace cm = coolsynth::midi;
+            cm::ControllerMap learned;
+            learned.link(first->parameter()->getParameterID(), { cm::ControlId::Kind::cc, 1, 74 }, cm::Encoding::absolute);
+            if (other != nullptr && other->parameter() != nullptr)
+                learned.link(other->parameter()->getParameterID(), { cm::ControlId::Kind::cc, 1, 1 }, cm::Encoding::absolute);
+            cm::ControllerSetup::instance().useForTesting(learned);
+            model.setHardwareConnected(true);
+            (void) panel.clickForMcp("card.A.G1"); // G1 in hand: its pinned knob 2 wears the circle, its CC1 left out
+            panel.frameNow();
+            shoot("pins-marks");
+            model.setHardwareConnected(false);
+            cm::ControllerSetup::instance().useForTesting({});
+            panel.frameNow();
+        }
         expect(panel.clickForMcp("card.A.P1.knob.1.menu").startsWith("Clicked"));
         expect(panel.clickForMcp("card.A.P1.knob.1.menu.pin").startsWith("Clicked"));
         shoot("pins-pin-menu");
@@ -3764,6 +3772,124 @@ public:
 };
 
 static PanelSnapshotTests panelSnapshotTests;
+
+/* 0.10.4: the README's three pictures (panel-readme-closed.png, panel-readme-lid.png, panel-readme-ice.png), 1280 wide
+   at 100 %, from a board of their own while Supersaw plays C E G through its arp: the lid closed (a step lit, the chain's
+   bars, the scope's trace), the lid open on layer A with the Pinned strip and P1's first knob pinned on knob 1, and the
+   same in Ice; the hint line at rest, no notice, the name not "(edited)". */
+class PanelReadmeSnapshotTests final : public juce::UnitTest
+{
+public:
+    PanelReadmeSnapshotTests() : juce::UnitTest("PanelSnapshot (0.10.4): the README's pictures", "CoolSynth") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The lid closed with the arp following C E G, the lid open with a pin, the same in Ice; sounding, the hint at rest");
+        namespace ids = coolsynth::parameters::ids;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == "Supersaw")
+                synth->setCurrentProgram(i);
+        synth->getInterfaceModel().openHomeFor(0);
+        synth->getInterfaceModel().setLoadLayer(0);
+        constexpr double rate = 48000.0;
+        constexpr int block = 128;
+        synth->setPlayConfigDetails(0, 2, rate, block);
+        synth->prepareToPlay(rate, block);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& board = panel->board();
+        auto& strip = board.playStrip();
+        board.setSkin(0, true);
+        const auto soundName = synth->getPatchName();
+        // the sound's arp on; the name kept as it loads (the picture shows a sound, not an edit)
+        if (auto* p = synth->getValueTreeState().getParameter(juce::String(ids::arpOfLayer(ids::soundArp, ids::arpEnabled))))
+            p->setValueNotifyingHost(1.0f);
+        synth->setPatchIdentity(soundName, false);
+        board.setShowingForTesting(true);
+        double now = 4000.0;
+        juce::AudioBuffer<float> buffer(2, block);
+        juce::MidiBuffer midi;
+        // the audio and the board's frames as the app runs them: a frame every 1/30 s
+        const auto play = [&](double seconds)
+        {
+            const int blocks = juce::roundToInt(seconds * rate / block);
+            double nextFrame = now;
+            for (int b = 0; b < blocks; ++b)
+            {
+                buffer.clear();
+                synth->processBlock(buffer, midi);
+                midi.clear();
+                now += block / rate;
+                if (now >= nextFrame)
+                {
+                    nextFrame = now + 1.0 / 30.0;
+                    board.frame(now);
+                }
+            }
+        };
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        const auto shoot = [&](const juce::String& state)
+        {
+            board.pointAtForTesting(nullptr);
+            board.setNotice({}, 0); // a controller on the machine running the tests, a pin's notice: not the README's
+            panel->frameNow();
+            const auto hint = board.hintLine().says();
+            const auto scope = strip.scopeShown();
+            logMessage(state + ": the hint line \"" + hint + "\"; " + strip.says() + "; the scope " + (scope.resting ? "resting" : "moving")
+                       + "; the arp: " + board.arpBox().patternScreen().says());
+            expectEquals(hint, juce::String("Point at a control to see what it does."), state + ": the hint line at rest");
+            expect(! synth->isPatchDirty(), state + ": the name not edited");
+            expect(! scope.resting, state + ": the scope's trace");
+            auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
+            const auto file = folder.getChildFile("panel-readme-" + state + ".png");
+            file.deleteFile();
+            juce::FileOutputStream out(file);
+            juce::PNGImageFormat().writeImageToStream(image, out);
+            expectEquals(image.getWidth(), PanelEditor::designWidth, state + ": 1280 wide at 100 %");
+        };
+        if (synth->getViewState().lidOpen)
+            (void) panel->clickForMcp("lid");
+        board.frame(now); // the tap wanted
+        play(0.1);
+        for (const int note : { 60, 64, 67 })
+            midi.addEvent(juce::MidiMessage::noteOn(1, note, 0.8f), 0);
+        play(1.4);
+        expect(board.arpBox().patternScreen().position() >= 0, "a step lit: " + board.arpBox().patternScreen().says());
+        shoot("closed");
+
+        // the lid open on layer A, the Pinned strip, P1's first knob pinned on knob 1
+        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+        if (! synth->getViewState().macrosOpen)
+            (void) panel->clickForMcp("pinned");
+        panel->frameNow();
+        if (auto* cutoff = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("card.A.P1.knob.1")); cutoff != nullptr && cutoff->parameter() != nullptr)
+            synth->pinToKnob(cutoff->parameter()->getParameterID(), 0);
+        else
+            expect(false, "P1's first knob shows");
+        synth->setPatchIdentity(soundName, false);
+        play(0.5);
+        expect(! board.pinBadgesShown().isEmpty(), "the pin's square on the card's knob");
+        shoot("lid");
+        board.setSkin(1, true);
+        play(0.3);
+        shoot("ice");
+
+        board.setSkin(0, true);
+        for (const int note : { 60, 64, 67 })
+            midi.addEvent(juce::MidiMessage::noteOff(1, note), 0);
+        play(0.5);
+        board.setShowingForTesting(false);
+        editor.reset();
+    }
+};
+
+static PanelReadmeSnapshotTests panelReadmeSnapshotTests;
 
 // ---- Engine pills in the sound browser (D169) ---------------------------------------------------------------
 

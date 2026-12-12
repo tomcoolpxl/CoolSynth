@@ -97,6 +97,24 @@ namespace coolsynth::panel
             paintControllerBadges(g, skin, box.getCentreX() - 24.0f, box.getY(), marks);
         }
 
+        /** A pinned knob's marks (WP33): on its pin square's line, 2 after the square, from (cx - 7, cy - 24); `centre`
+            in the coordinates painted in. */
+        void paintPinnedKnobMarks(juce::Graphics& g, const kit::Skin& skin, juce::Point<float> centre, const juce::StringArray& marks)
+        {
+            paintControllerBadges(g, skin, centre.x - 7.0f, centre.y - 24.0f, marks);
+        }
+
+        /** Each knob's setting pinned on a strip knob (WP31's square on it): the marks move beside the square. */
+        template <typename Knobs>
+        std::vector<bool> pinsOf(coolsynth::ui::InterfaceModel& model, const Knobs& knobs, int count)
+        {
+            std::vector<bool> pinned(static_cast<std::size_t>(count), false);
+            for (int i = 0; i < count; ++i)
+                if (auto* p = knobs[static_cast<std::size_t>(i)]->parameter())
+                    pinned[static_cast<std::size_t>(i)] = model.pinnedKnobOf(p->getParameterID()) > 0;
+            return pinned;
+        }
+
         /** The controller's knob number on the card in hand (WP29's badge(), WP27 finding 2): 13 round in ink, the number
             in IBM Plex Mono semibold 9 in the card's colour, at the knob's top right (9 right of its middle, 25 over it). */
         void paintKnobBadge(juce::Graphics& g, const kit::Skin& skin, juce::Point<float> knobCentre, const juce::String& number)
@@ -1814,6 +1832,7 @@ namespace coolsynth::panel
         bool shownOnKnobs = false;
         std::vector<int> shownNumbers;
         std::vector<juce::StringArray> shownMarks; // each knob's marks as painted: its number, a learned control (K11)
+        std::vector<bool> shownPins;               // each knob pinned as painted: its marks beside the square (WP33)
         // The slot's switch (WP10), its power dot's: none for an empty slot, the Amp and Notes cards; off: the dot
         // hollow, the name and knobs pale, "Off" in the head
         juce::RangedAudioParameter* lampParameter = nullptr;
@@ -1939,11 +1958,13 @@ namespace coolsynth::panel
                 marks[k] = marksOf(numbers[k], badges[k]);
                 knobs[k]->setControllerMarks(marks[k]); // WP12: its description says it
             }
-            if (on == shownOnKnobs && numbers == shownNumbers && marks == shownMarks)
+            auto pins = pinsOf(model, knobs, count);
+            if (on == shownOnKnobs && numbers == shownNumbers && marks == shownMarks && pins == shownPins)
                 return false;
             shownOnKnobs = on;
             shownNumbers = std::move(numbers);
             shownMarks = std::move(marks);
+            shownPins = std::move(pins);
             return true;
         }
 
@@ -1968,12 +1989,24 @@ namespace coolsynth::panel
                 if (! shownMarks[k].isEmpty() && knobs[k]->isVisible())
                 {
                     auto marks = shownMarks[k];
+                    const auto centre = knobs[k]->centre() + knobs[k]->getPosition().toFloat() + o;
+                    bool circle = false;
                     if (marks[0].containsOnly("0123456789"))
                     {
-                        paintKnobBadge(g, rack.skin(), knobs[k]->centre() + knobs[k]->getPosition().toFloat() + o, marks[0]);
+                        paintKnobBadge(g, rack.skin(), centre, marks[0]);
                         marks.remove(0);
+                        circle = true;
                     }
-                    if (! marks.isEmpty())
+                    // WP33: a pinned knob's beside its square; with the controller's circle too the 14 between them hold
+                    // no mark, so it is left out (the hint and read_screen still say it)
+                    if (marks.isEmpty())
+                        continue;
+                    if (k < shownPins.size() && shownPins[k])
+                    {
+                        if (! circle)
+                            paintPinnedKnobMarks(g, rack.skin(), centre, marks);
+                    }
+                    else
                         paintKnobMarks(g, rack.skin(), knobs[k]->box().toFloat() + o, marks);
                 }
         }
@@ -2045,6 +2078,8 @@ namespace coolsynth::panel
                 }
                 else
                     knobs[k]->nameShift = 0.0f;
+                // the name's click spot goes where the name is lettered, moved for its count or not (0.10.4)
+                knobNames[k]->setBounds(whole(knobs[k]->nameArea().translated(knobs[k]->nameShift, 0.0f) + knobs[k]->getPosition().toFloat()));
                 changed = changed || at != countAt[k] || knobs[k]->count != countShown[k];
                 countAt[k] = at;
                 countShown[k] = knobs[k]->count;
@@ -2091,7 +2126,7 @@ namespace coolsynth::panel
                 knobs[k]->setVisible(open && has && ! picked);
                 choosers[k]->setBounds(knobs[k]->box().withHeight(juce::roundToInt(knobSize)));
                 choosers[k]->setVisible(open && has && picked);
-                knobNames[k]->setBounds(whole(knobs[k]->nameArea() + knobs[k]->getPosition().toFloat()));
+                knobNames[k]->setBounds(whole(knobs[k]->nameArea().translated(knobs[k]->nameShift, 0.0f) + knobs[k]->getPosition().toFloat()));
                 knobNames[k]->setVisible(open && has);
             }
             for (std::size_t k = 0; k < 4; ++k)
@@ -3426,7 +3461,7 @@ namespace coolsynth::panel
                                         : juce::Point<float>(knobX + knobStep * static_cast<float>((index - n) % n), moreTop + moreRowStep * static_cast<float>((index - n) / n));
             k.place(whole(cardKnobBox(topLeft)));
             picker.setBounds(k.box().withHeight(juce::roundToInt(knobSize)));
-            spot.setBounds(whole(k.nameArea() + k.getPosition().toFloat()));
+            spot.setBounds(whole(k.nameArea().translated(k.nameShift, 0.0f) + k.getPosition().toFloat())); // where the name is lettered
             rack.bindKnob(k, places[i], rack.sectionColour(shown.kind));
             picker.bind(places[i]);
             const auto place = places[i];
@@ -3540,10 +3575,12 @@ namespace coolsynth::panel
             marks[at] = marksOf(numbers[at], badges[at]);
             pool[at]->setControllerMarks(marks[at]);
         }
-        if (numbers == numbersShown && marks == marksShown)
+        auto pins = pinsOf(rack.model(), pool, used);
+        if (numbers == numbersShown && marks == marksShown && pins == pinsShown)
             return false;
         numbersShown = std::move(numbers);
         marksShown = std::move(marks);
+        pinsShown = std::move(pins);
         return true;
     }
 
@@ -3569,6 +3606,8 @@ namespace coolsynth::panel
             }
             else
                 pool[i]->nameShift = 0.0f;
+            if (static_cast<int>(i) < used) // the name's click spot where the name is lettered (0.10.4)
+                names[i]->setBounds(whole(pool[i]->nameArea().translated(pool[i]->nameShift, 0.0f) + pool[i]->getPosition().toFloat()));
             changed = changed || at != countAt[i] || pool[i]->count != countShown[i];
             countAt[i] = at;
             countShown[i] = pool[i]->count;
@@ -3608,8 +3647,14 @@ namespace coolsynth::panel
                 RackRow::Card::paintKnobStill(g, rack, *pool[static_cast<std::size_t>(i)], {});
                 if (const auto& at = countAt[static_cast<std::size_t>(i)]; at.has_value())
                     RackRow::Card::paintCount(g, rack, *pool[static_cast<std::size_t>(i)], *at);
-                if (static_cast<std::size_t>(i) < marksShown.size() && ! marksShown[static_cast<std::size_t>(i)].isEmpty())
-                    paintKnobMarks(g, skin, pool[static_cast<std::size_t>(i)]->box().toFloat(), marksShown[static_cast<std::size_t>(i)]);
+                const auto at = static_cast<std::size_t>(i);
+                if (at < marksShown.size() && ! marksShown[at].isEmpty())
+                {
+                    if (at < pinsShown.size() && pinsShown[at]) // WP33: beside the pin's square
+                        paintPinnedKnobMarks(g, skin, pool[at]->centre() + pool[at]->getPosition().toFloat(), marksShown[at]);
+                    else
+                        paintKnobMarks(g, skin, pool[at]->box().toFloat(), marksShown[at]);
+                }
             }
             else if (pickers[static_cast<std::size_t>(i)]->isVisible())
                 RackRow::Card::paintKnobName(g, rack, *pool[static_cast<std::size_t>(i)], {});
@@ -6615,6 +6660,19 @@ namespace coolsynth::panel
         outlineFrom = source;
         outlinedParts = found;
         dragging->outline(source > 0 ? sourceColour(source) : juce::Colour(), std::move(parts));
+    }
+
+    std::vector<DragLayer::Lit> Rack::partsShowing(const juce::String& parameterId, juce::StringArray& found)
+    {
+        // WP33's hover ring: the drag's shapes on what shows the setting (a very narrow card's outline for its small knob)
+        if (parameterId.isEmpty() || ! shownNow || dragOn())
+            return {};
+        return lightUp([&](juce::Component& c)
+        {
+            juce::String name;
+            auto* p = settingOf(&c, name);
+            return p != nullptr && p->getParameterID() == parameterId;
+        }, found, true);
     }
 
     juce::String Rack::outlineSays() const

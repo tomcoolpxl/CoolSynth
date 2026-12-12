@@ -18,6 +18,7 @@
 #include "interface/InterfaceModel.h"
 #include "interface/ModRoutings.h"
 #include "interface/ViewState.h"
+#include "midi/ControllerSetup.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -721,6 +722,18 @@ public:
             const auto texts = ofKind(drawnOn(board, parent->getParentComponent()), "text", [&](const Drawn& d)
                                       { return d.text == coolsynth::panel::Rack::countText(cutoff->count) && spot.expanded(1.0f).contains(d.area); });
             expectEquals(static_cast<int>(texts.size()), 1, "the count drawn at its spot");
+            // 0.10.4: the name's click spot follows the moved name, centred on it within 1 px
+            auto* nameSpot = map.find("card.A.P1.knob.1.name");
+            expect(nameSpot != nullptr, "the name's spot");
+            if (nameSpot != nullptr)
+            {
+                const auto spotAt = boardArea(board, nameSpot);
+                const auto drawnName = board.getLocalArea(parent, name);
+                logMessage("the name's spot " + spotAt.toString() + ", the moved name " + drawnName.toString());
+                expect(cutoff->nameShift < 0.0f, "the name moved left for its count");
+                expectWithinAbsoluteError(spotAt.getCentreX(), drawnName.getCentreX(), 1.0f, "the spot centred on the moved name");
+                expect(spotAt.contains(drawnName.getX() + 1.0f, drawnName.getCentreY()), "a click on the moved name's left part finds it");
+            }
         }
         const auto line = lineOf(panel.describeForMcp(true), "  card.A.P1.knob.1.count:");
         logMessage(line);
@@ -824,6 +837,157 @@ public:
     }
 };
 
+/* 0.10.4 (WP33 "Pins: the hover ring, the square, the marks"): pointing at strip knob 1 with a pin rings the setting's
+   own knob and the strip knob; pointing at the setting's knob rings both; on layer B's tab no card part rings; a compact
+   card lights its bar. The strip's hint names the place first and says the right-click once. A pinned and learned
+   knob's mark sits 2 after its square; on the card in hand, where the controller's circle stands, it is left out. */
+class PinHoverRingTests final : public juce::UnitTest
+{
+public:
+    PinHoverRingTests() : juce::UnitTest("Pins (0.10.4): the hover ring, the strip's hint, the marks beside the square", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("Strip knob 1 rings P1's Cutoff and itself; the Cutoff rings both; layer B's tab rings no card; a compact card its bar");
+        auto rig = openOnLayerA();
+        expect(rig.panel != nullptr);
+        if (rig.panel == nullptr)
+            return;
+        auto& panel = *rig.panel;
+        auto& board = panel.board();
+        auto& model = rig.synth->getInterfaceModel();
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        if (! rig.synth->getViewState().macrosOpen)
+            (void) panel.clickForMcp("pinned");
+        panel.frameNow();
+        auto* cutoff = dynamic_cast<Knob*>(board.map().find("card.A.P1.knob.1"));
+        auto* knob1 = dynamic_cast<Knob*>(board.map().find("macro.1"));
+        expect(cutoff != nullptr && cutoff->parameter() != nullptr && knob1 != nullptr, "P1's first knob and strip knob 1");
+        if (cutoff == nullptr || cutoff->parameter() == nullptr || knob1 == nullptr)
+            return;
+        const auto id = cutoff->parameter()->getParameterID();
+        rig.synth->pinToKnob(id, 0);
+        panel.frameNow();
+        const auto cardCentre = board.getLocalPoint(cutoff, cutoff->centre());
+        const auto stripCentre = board.getLocalPoint(knob1, knob1->centre());
+        const auto ringsOf = [&](const juce::String& which)
+        {
+            return ofKind(drawnOn(board), "hover ring", [&](const Drawn& d) { return which.isEmpty() || d.text == which; });
+        };
+        const auto checkRings = [&](const juce::String& from)
+        {
+            const auto strip = ringsOf("strip");
+            const auto card = ringsOf("card");
+            expectEquals(static_cast<int>(strip.size()), 1, from + ": the strip knob's ring");
+            expectEquals(static_cast<int>(card.size()), 1, from + ": the card knob's ring");
+            if (! strip.empty())
+            {
+                expectWithinAbsoluteError(strip[0].area.getCentreX(), stripCentre.x, 0.6f, from + ": round strip knob 1");
+                expectWithinAbsoluteError(strip[0].area.getCentreY(), stripCentre.y, 0.6f, from + ": round strip knob 1");
+                expectWithinAbsoluteError(strip[0].area.getWidth(), 43.0f, 0.01f, from + ": r 21.5 (WP31's)");
+            }
+            if (! card.empty())
+            {
+                const float r = card[0].area.getWidth() * 0.5f;
+                logMessage(from + ": the card's ring r " + juce::String(r, 1) + " with " + juce::String(static_cast<int>(cutoff->rings.size())) + " rings");
+                expectWithinAbsoluteError(card[0].area.getCentreX(), cardCentre.x, 0.6f, from + ": round the Cutoff");
+                expectWithinAbsoluteError(card[0].area.getCentreY(), cardCentre.y, 0.6f, from + ": round the Cutoff");
+                expectWithinAbsoluteError(r, 18.5f + 3.0f * static_cast<float>(std::min(cutoff->rings.size(), std::size_t { 2 })), 0.01f,
+                                          from + ": 18.5 and 3 a ring");
+            }
+            const auto line = lineOf(panel.describeForMcp(true), "hover ring:");
+            logMessage(line);
+            expect(line.startsWith("hover ring: knob 1 and A" + dot + "P1 ") && line.endsWith(dot + cutoff->name), from + ": read_screen " + line);
+        };
+        board.pointAtForTesting(knob1);
+        checkRings("strip knob 1");
+        board.pointAtForTesting(cutoff);
+        checkRings("the Cutoff");
+        board.pointAtForTesting(nullptr);
+        expect(ringsOf({}).empty() && board.hoverRingsShown().isEmpty(), "the pointer off: no ring");
+
+        // on layer B's tab, strip knob 1 rings no card part
+        expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
+        panel.frameNow();
+        board.pointAtForTesting(knob1);
+        const auto onB = ringsOf({});
+        int cardParts = 0;
+        for (const auto& d : onB)
+            cardParts += d.text != "strip" ? 1 : 0;
+        expectEquals(cardParts, 0, "layer B's tab: nothing rings on the cards (" + board.hoverRingsShown() + ")");
+        board.pointAtForTesting(nullptr);
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+        panel.frameNow();
+
+        // a compact row: the Cutoff's bar lights
+        board.rack().toggleRowCompact(1);
+        panel.frameNow();
+        board.pointAtForTesting(knob1);
+        expectEquals(static_cast<int>(ringsOf("bar").size()), 1, "compact: the Cutoff's bar edge (" + board.hoverRingsShown() + ")");
+        board.pointAtForTesting(nullptr);
+        board.rack().toggleRowCompact(1);
+        panel.frameNow();
+
+        beginTest("The strip's hint names the place first, as a card knob does, and says the right-click once");
+        {
+            const auto hint = knob1->hint();
+            const auto card = cutoff->hint();
+            logMessage(hint);
+            logMessage(card);
+            const auto place = card.upToFirstOccurrenceOf(": ", false, false); // "A · P1 Ladder · Cutoff"
+            expect(hint.startsWith("Knob 1" + dot + place + ": "), "the strip's line: " + hint);
+            expectEquals(hint.indexOf("right-click"), hint.lastIndexOf("right-click"), "one right-click");
+            expect(hint.contains("right-click: menu") && ! hint.contains("unpin"), "the knob's own tail");
+        }
+
+        beginTest("A pinned and learned knob: its mark 2 after the square; on the card in hand the circle's, the mark left out");
+        namespace cm = coolsynth::midi;
+        cm::ControllerMap learned;
+        learned.link(id, { cm::ControlId::Kind::cc, 1, 74 }, cm::Encoding::absolute);
+        cm::ControllerSetup::instance().useForTesting(learned);
+        model.setHardwareConnected(true); // the marks show with a controller set up
+        expect(panel.clickForMcp("card.A.G1").startsWith("Clicked"), "G1 in hand, not P1");
+        panel.frameNow();
+        const auto near =[&](const Drawn& d) { return d.area.intersects(juce::Rectangle<float>(80.0f, 40.0f).withCentre(cardCentre)); };
+        {
+            const auto parts = drawnOn(board);
+            const auto squares = ofKind(parts, "pin badge", near);
+            const auto marks = ofKind(parts, "tag", near);
+            expectEquals(static_cast<int>(squares.size()), 1, "the Cutoff's square");
+            expectEquals(static_cast<int>(marks.size()), 1, "its learned mark");
+            if (! squares.empty() && ! marks.empty())
+            {
+                logMessage("the square " + squares[0].area.toString() + ", the mark " + marks[0].text + " " + marks[0].area.toString() + ", the knob's middle "
+                           + cardCentre.toString());
+                expect(! squares[0].area.intersects(marks[0].area), "the square and the mark apart");
+                expectWithinAbsoluteError(marks[0].area.getX() - squares[0].area.getRight(), 2.0f, 0.01f, "2 apart");
+                expectWithinAbsoluteError(marks[0].area.getX(), cardCentre.x - 7.0f, 0.01f, "from cx - 7");
+                expectWithinAbsoluteError(marks[0].area.getY(), cardCentre.y - 24.0f, 0.01f, "at cy - 24");
+            }
+        }
+        expect(panel.clickForMcp("card.A.P1").startsWith("Clicked"), "P1 in hand");
+        panel.frameNow();
+        {
+            const auto parts = drawnOn(board);
+            const auto circles = ofKind(parts, "badge", near);
+            const auto marks = ofKind(parts, "tag", near);
+            expectEquals(static_cast<int>(circles.size()), 1, "the controller's circle");
+            for (const auto& m : marks)
+                for (const auto& c : circles)
+                    expect(! m.area.intersects(c.area), "no mark over the circle: " + m.text);
+            expect(marks.empty(), "the learned mark left out");
+            expect(cutoff->controllerMarksShown().size() >= 2, "its description still says it: " + cutoff->controllerMarksShown().joinIntoString(" "));
+        }
+        model.setHardwareConnected(false);
+        cm::ControllerSetup::instance().useForTesting({});
+        rig.synth->unpinKnob(0);
+        panel.frameNow();
+        rig.editor.reset();
+    }
+};
+
+static PinHoverRingTests pinHoverRingTests;
 static LayerSettingLearnTests layerSettingLearnTests;
 static CountBesideNeighbourTests countBesideNeighbourTests;
 static LevelSourceWordsTests levelSourceWordsTests;

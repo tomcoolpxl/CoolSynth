@@ -10,6 +10,7 @@
 #include "interface/ModRoutings.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
+#include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Drag.h"
@@ -303,6 +304,18 @@ namespace coolsynth::panel
         /** The thumb's half of the first column stays the fader's: only from the second column on is the meter's. */
         bool hitTest(int x, int) override { return x >= 4; }
 
+        /** A press, drag, wheel or double-click on the meter is its fader's, as if made on the fader (0.10.4, WP33); the
+            meter keeps its hover words. */
+        void mouseDown(const juce::MouseEvent& e) override { if (auto* k = knob()) k->mouseDown(e.getEventRelativeTo(k)); }
+        void mouseDrag(const juce::MouseEvent& e) override { if (auto* k = knob()) k->mouseDrag(e.getEventRelativeTo(k)); }
+        void mouseUp(const juce::MouseEvent& e) override { if (auto* k = knob()) k->mouseUp(e.getEventRelativeTo(k)); }
+        void mouseDoubleClick(const juce::MouseEvent& e) override { if (auto* k = knob()) k->mouseDoubleClick(e.getEventRelativeTo(k)); }
+        void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override
+        {
+            if (auto* k = knob())
+                k->mouseWheelMove(e.getEventRelativeTo(k), wheel);
+        }
+
         void paint(juce::Graphics& g) override
         {
             const auto& p = strip.skin().colours;
@@ -397,13 +410,18 @@ namespace coolsynth::panel
         }
 
     private:
-        /** WP11's words: "Out: -6.0 dB peak", "Out: -inf dB" in silence; "Layer A meter: +1.0 dB peak, over 0 dB". */
+        /** WP11's words: "Out: -6.0 dB peak", "Out: -inf dB" in silence; "Layer A meter: +1.0 dB peak, over 0 dB"; then
+            where a drag goes (WP33): " · drag: Layer A fader". */
         void showHint()
         {
-            const auto words = nameWords() + ": " + peakWords() + (lampLit && ! volume() ? juce::String(", over 0 dB") : juce::String());
+            static const char* const faderNames[] { "Layer A", "Layer B", "Effects", "Volume" };
+            const auto words = nameWords() + ": " + peakWords() + (lampLit && ! volume() ? juce::String(", over 0 dB") : juce::String())
+                               + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 drag: ")) + faderNames[fader] + " fader";
             if (words != getHelpText())
                 setHelpText(words);
         }
+
+        [[nodiscard]] coolsynth::controls::Knob* knob() const { return strip.faders[static_cast<std::size_t>(fader)].get(); }
 
         PlayStrip& strip;
         Drawn drawnAs;
@@ -1720,6 +1738,27 @@ namespace coolsynth::panel
         return changed;
     }
 
+    juce::String PlayStrip::placeWordsOf(const juce::String& id) const
+    {
+        const auto tag = model.pinTagOf(id).words;
+        const bool layered = id.startsWith("pA.") || id.startsWith("pB.");
+        const auto slot = (layered ? id.substring(3) : id).upToFirstOccurrenceOf(".", false, false);
+        const bool numbered = slot.length() >= 2 && slot.substring(1).containsOnly("0123456789") && juce::String("gpif").containsChar(slot[0]);
+        if (! numbered || ! tag.contains(dot))
+            return tag;
+        // the card's code before its type: "A · Ladder" becomes "A · P1 Ladder"
+        return tag.upToFirstOccurrenceOf(dot, false, false) + dot + slot.toUpperCase() + " " + tag.fromFirstOccurrenceOf(dot, false, false);
+    }
+
+    juce::String PlayStrip::pinnedSettingName(const juce::RangedAudioParameter& p)
+    {
+        auto name = pv::settingNameOf(p);
+        for (const auto* lead : { "Env 1 ", "Env 2 ", "Env 3 ", "LFO 1 ", "LFO 2 " }) // its slot is in its place, as knobName
+            if (name.startsWith(lead))
+                name = name.substring(static_cast<int>(std::strlen(lead)));
+        return name;
+    }
+
     juce::String PlayStrip::macroTagOf(int macro) const
     {
         // WP31's tags: a pin's "A · Ladder", a macro's "Macro · 3 settings", a default's "Default", none on a free knob
@@ -1806,18 +1845,26 @@ namespace coolsynth::panel
                 k.describe = [i, p] { return "Free" + dot + "Macro " + juce::String(i + 1) + ": " + p->getCurrentValueAsText(); };
             else if (p != nullptr && kind != coolsynth::ui::InterfaceModel::KnobKind::macro)
             {
-                // a pin or a default (WP31): "Knob 1 · Cutoff: A · Ladder · Cutoff, 1.69 kHz · Env 2 and LFO 1 move it ·
-                // right-click to unpin"
+                // a pin (WP33): the place first, as a card knob's line, "Knob 1 · A · P1 Ladder · Cutoff: 1.69 kHz · Env 2
+                // and LFO 1 move it"; renamed "Knob 7, Shimmer Tail · Master · F2 Reverb · Mix: 25 %"; a default "Knob 5 ·
+                // Glide A: 0.0 ms · Default". The knob's own tail says the right-click.
                 const bool pinned = kind == coolsynth::ui::InterfaceModel::KnobKind::pin;
                 k.describe = [this, i, p, &k, pinned]
                 {
-                    const auto tag = model.knobTag(i + 1);
-                    auto words = "Knob " + juce::String(i + 1) + dot + k.name + ": " + (pinned ? tag + dot : juce::String()) + k.name + ", "
-                                 + p->getCurrentValueAsText() + (pinned ? juce::String() : dot + "Default");
-                    if (auto* target = model.knobTarget(i + 1))
+                    auto words = "Knob " + juce::String(i + 1);
+                    auto* target = model.knobTarget(i + 1);
+                    if (pinned && target != nullptr)
+                    {
+                        const auto own = pinnedSettingName(*target);
+                        words << (k.name != own ? ", " + k.name : juce::String()) << dot << placeWordsOf(target->getParameterID()) << dot << own
+                              << ": " << p->getCurrentValueAsText();
+                    }
+                    else
+                        words << dot << k.name << ": " << p->getCurrentValueAsText() << dot << "Default";
+                    if (target != nullptr)
                         if (const auto moved = model.movedBy(target->getParameterID()); moved.isNotEmpty())
                             words << dot << moved;
-                    return words + (pinned ? dot + "right-click to unpin" : juce::String());
+                    return words;
                 };
             }
             else if (p != nullptr) // U8 (0.9.5): its name and value, then what it moves, "moves A · P2 Ladder Cutoff +40 %"

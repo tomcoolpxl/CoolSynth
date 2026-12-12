@@ -216,9 +216,16 @@ namespace coolsynth::panel
     public:
         /** WP31: the pin badges that show, "Cutoff 1" each (the MCP's read_screen, the tests). */
         [[nodiscard]] juce::StringArray pinBadgesShown() const;
+        /** WP33's hover ring while one shows: "hover ring: knob 1 and A · P1 Ladder · Cutoff" (read_screen, the tests);
+            empty with none. */
+        [[nodiscard]] const juce::String& hoverRingsShown() const noexcept { return hoverRingWords; }
     private:
         void layOut();
         void hoverOver(juce::Component*);
+        /** WP33: pointing at strip knob N with a pin, or at the pinned setting's own knob, rings the other and itself:
+            the strip knob while it shows, the card's parts in the layer in view that are not covered. */
+        void followHoverRing(juce::Component*);
+        juce::String hoverRingWords;
         /** What the source under the pointer, or under the keys' focus while the hint line follows it, moves, outlined
             (WP15 E14): a chip's, a macro name's or the modulator row's modSourceKey(); nothing over a knob or elsewhere. */
         void followOutline();

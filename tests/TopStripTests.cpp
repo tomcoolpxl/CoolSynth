@@ -139,6 +139,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The typical sound: a chip per stage on rows A and B at 64 and 112, the master's at 88, no glass");
         auto o = openOnSupersaw();
         expect(o.panel != nullptr);
         if (o.panel == nullptr)
@@ -149,7 +150,6 @@ public:
         auto& map = board.map();
         auto& view = synth.getViewState();
 
-        beginTest("The typical sound: a chip per stage on rows A and B at 64 and 112, the master's at 88, no glass");
         typical(synth);
         panel.frameNow();
         for (const auto* name : { "chain.A.G1", "chain.A.P1", "chain.A.amp", "chain.B.G1", "chain.B.P1", "chain.B.amp", "chain.master.F1" })
@@ -257,6 +257,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("Four faders by name, the old names kept; Always' knobs on one line, the faders' names on another");
         auto o = openOnSupersaw();
         expect(o.panel != nullptr);
         if (o.panel == nullptr)
@@ -266,7 +267,6 @@ public:
         auto& board = panel.board();
         auto& map = board.map();
 
-        beginTest("Four faders by name, the old names kept; Always' knobs on one line, the faders' names on another");
         const char* const faders[] { "fader.layerA", "fader.layerB", "fader.effects", "fader.volume" };
         const char* const oldNames[] { "volumeA", "volumeB", "volumeFx", "volume" };
         for (int i = 0; i < 4; ++i)
@@ -329,6 +329,54 @@ public:
         });
         oneStep("set by the MCP", [&] { expect(panel.clickForMcp("fader.layerA", 0.25).startsWith("Clicked")); });
 
+        beginTest("Layer A's meter passes its presses to the fader (WP33): a drag, the wheel and a double-click as on the track");
+        {
+            juce::Component* meterA = nullptr;
+            for (auto* c : board.playStrip().getChildren())
+                if (c->getTitle() == "Layer A meter")
+                    meterA = c;
+            expect(meterA != nullptr, "Layer A's meter");
+            if (meterA != nullptr)
+            {
+                // about cx + 12.5: the meter's second column, where it takes the mouse
+                const auto cx = board.getLocalPoint(layerA, layerA->centre());
+                const auto onMeter = meterA->getLocalPoint(&board, cx.translated(12.5f, 0.0f));
+                expect(meterA->hitTest(juce::roundToInt(onMeter.x), juce::roundToInt(onMeter.y)), "the meter takes the mouse there");
+                expect(board.getComponentAt(cx.translated(12.5f, 0.0f).roundToInt()) == meterA, "the meter is what the mouse finds");
+                const auto dragOn = [&](juce::Component& c, juce::Point<float> at)
+                {
+                    c.mouseDown(mouseOn(c, at, at));
+                    c.mouseDrag(mouseOn(c, at.translated(0.0f, 20.0f), at, juce::ModifierKeys::leftButtonModifier, 1, true));
+                    c.mouseDrag(mouseOn(c, at.translated(0.0f, 40.0f), at, juce::ModifierKeys::leftButtonModifier, 1, true));
+                    c.mouseUp(mouseOn(c, at.translated(0.0f, 40.0f), at, {}, 1, true));
+                };
+                layerA->setFromOutside(0.6f);
+                panel.frameNow();
+                dragOn(*layerA, middle);
+                panel.frameNow();
+                const float byTrack = layerA->value();
+                expect(synth.undo(), "the track's drag undone");
+                panel.frameNow();
+                oneStep("dragged on the meter", [&] { dragOn(*meterA, onMeter); });
+                dragOn(*meterA, onMeter);
+                panel.frameNow();
+                expectWithinAbsoluteError(layerA->value(), byTrack, 0.001f, "the meter's drag moves the fader as the track's does");
+                expect(synth.undo());
+                oneStep("wheeled on the meter", [&]
+                {
+                    juce::MouseWheelDetails wheel {};
+                    wheel.deltaY = -0.234375f;
+                    for (int i = 0; i < 3; ++i)
+                        meterA->mouseWheelMove(mouseOn(*meterA, onMeter, onMeter), wheel);
+                });
+                layerA->setFromOutside(0.3f);
+                oneStep("double-clicked on the meter", [&] { meterA->mouseDoubleClick(mouseOn(*meterA, onMeter, onMeter, {}, 2)); });
+                const auto words = meterA->getHelpText();
+                expect(words.startsWith("Layer A meter: ") && words.endsWith(juce::String(juce::CharPointer_UTF8(" \xc2\xb7 drag: Layer A fader"))), "its hover words: " + words);
+                expect(lineOf(map, "fader.layerA").contains("; meter left "), "the fader's line unchanged: " + lineOf(map, "fader.layerA"));
+            }
+        }
+
         beginTest("The OUT meter on Volume's fader: its columns 7 and 11 after the track, a clip held 1.5 s, Clip in Volume's value line");
         auto* meter = map.find("meter.out");
         expect(meter != nullptr, "meter.out");
@@ -370,6 +418,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The lid closed (WP30): the lanes under the strip, the buttons at their open-lid places, the Macros strip above the hint line; its height");
         auto o = openOnSupersaw();
         expect(o.panel != nullptr);
         if (o.panel == nullptr)
@@ -384,7 +433,6 @@ public:
             return c == nullptr ? juce::Rectangle<int>() : board.getLocalArea(c, c->getLocalBounds());
         };
 
-        beginTest("The lid closed (WP30): the lanes under the strip, the buttons at their open-lid places, the Macros strip above the hint line; its height");
         logMessage("the lid closed: " + juce::String(panel.designHeight()) + " high");
         expectEquals(panel.designHeight(), 539, "the lid closed: 164 + the lanes 8 and 192 + the Macros strip 72 + 8 + the hint line and the keys 95");
         auto lid = areaOf("lid");

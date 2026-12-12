@@ -66,6 +66,8 @@ namespace coolsynth::panel::arppattern
         bool example = false;       // drawn from exampleNotes(): no notes known
         int firstPick = 0;          // the pick its first played slot holds (0.10.2): under a Euclidean rhythm the
                                     // engine's walk can start at any place of the rhythm (alignedFirstPick)
+        int swingPhase = 0;         // 0.10.4: the swing's parity of its first played slot (1: swung); the engine swings
+                                    // by its walk's step count, which the screen takes from swingPhaseAt
     };
 
     /** The settings the engine gets from the sound's arp (arp ids::soundArp) or a layer's own (0 A, 1 B), read as
@@ -82,8 +84,15 @@ namespace coolsynth::panel::arppattern
     std::vector<int> workingSet(const Settings& settings, const std::vector<int>& notes);
 
     /** The pattern over `notes`: held or latched keys in press order; empty draws exampleNotes(). `firstPick`: the
-        pick its first played slot holds (0 the walk's start, as set; see alignedFirstPick). */
-    Pattern make(const Settings& settings, const std::vector<int>& notes, int firstPick = 0);
+        pick its first played slot holds (0 the walk's start, as set; see alignedFirstPick). `swingPhase`: 1 when its
+        first played slot is swung (swingPhaseAt); -1 takes firstPick's parity. */
+    Pattern make(const Settings& settings, const std::vector<int>& notes, int firstPick = 0, int swingPhase = -1);
+
+    /** The swingPhase (make()) that swings `slot` of `pattern` as the engine swings the step it holds (0.10.4): the
+        engine swings by its walk's count, `steps` the picks since its walk last started (the live record's). A played
+        slot holds pick steps - 1, a rest waits for pick steps; the phase is that pick less the played slots before
+        it, mod 2. */
+    int swingPhaseAt(const Pattern& pattern, int slot, int steps);
 
     /** Pages of 16 slots, at least 1. */
     int pages(const Pattern& pattern);

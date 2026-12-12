@@ -213,6 +213,7 @@ public:
         // patchFormatVersion 22) and reads its attributes by name: the pin attributes are passed over. Here the pinned
         // state's versions, its elements beside an unpinned one's, and the state as 0.9.7 sees it (the pin attributes
         // gone) loaded: no refusal, no notice, the sound as saved, the knob a free one.
+        beginTest("The versions stay 23 and 22; no new element, only the pin attributes");
         auto synth = makeLadderSound();
         auto& s = *synth;
         const auto before = stateXml(s);
@@ -223,7 +224,6 @@ public:
         if (before == nullptr || pinned == nullptr)
             return;
 
-        beginTest("The versions stay 23 and 22; no new element, only the pin attributes");
         expectEquals(pinned->getIntAttribute("formatVersion"), 23, "the state's version");
         expectEquals(SynthAudioProcessor::stateFormatVersion(), 23);
         expectEquals(coolsynth::presets::patchFormatVersion, 22);
@@ -267,6 +267,7 @@ public:
 
     void runTest() override
     {
+        beginTest("An unknown setting, a slot of another type: the pin goes");
         auto synth = makeLadderSound();
         auto& s = *synth;
         const auto base = stateXml(s);
@@ -285,7 +286,6 @@ public:
             return p;
         };
 
-        beginTest("An unknown setting, a slot of another type: the pin goes");
         {
             juce::StringPairArray pins;
             pins.set("pin1", "pA.nothing=");
@@ -385,7 +385,9 @@ public:
         beginTest("Its text and typed value are the setting's");
         expectEquals(proxy->getText(0.5f, 64), target->getText(0.5f, 64));
         expectWithinAbsoluteError(proxy->getValueForText(target->getText(0.3f, 64)), target->getValueForText(target->getText(0.3f, 64)), 1.0e-6f);
-        expectEquals(static_cast<juce::AudioProcessorParameter*>(proxy)->getDefaultValue(), 0.0f, "the knob's default stays");
+        // 0.10.4: a host's reset on the lane puts the setting at its start; the knob's own start stays 0
+        expectEquals(static_cast<juce::AudioProcessorParameter*>(proxy)->getDefaultValue(), target->getDefaultValue(), "the lane's default is the setting's");
+        expectEquals(proxy->ownDefaultValue(), 0.0f, "the knob's own start stays");
 
         beginTest("The host's parameters: the same IDs, kinds and ranges");
         expect(dynamic_cast<juce::AudioParameterFloat*>(proxy) != nullptr, "still a float");
@@ -448,6 +450,42 @@ public:
             expect(knob(*p, 8)->target() == nullptr);
             p->unpinKnob(6);
             expectEquals(p->defaultPinOf(7), juce::String(ids::volumeMaster), "Volume back on knob 8");
+        }
+
+        beginTest("A host's reset on a default or pinned lane puts the setting at its own start (0.10.4)");
+        {
+            auto p = std::make_unique<SynthAudioProcessor>();
+            p->setCurrentProgram(presetNamed("Supersaw"));
+            p->followMacroNames();
+            auto* volume = param(*p, ids::volumeMaster);
+            auto* lane = knob(*p, 8);
+            expect(lane->target() == volume, "knob 8 shows Volume");
+            volume->setValueNotifyingHost(volume->getDefaultValue() > 0.5f ? 0.1f : 0.9f);
+            p->mirrorPinsForTesting();
+            expectWithinAbsoluteError(lane->getDefaultValue(), volume->getDefaultValue(), 1.0e-6f, "the lane's default is Volume's");
+            lane->setValueNotifyingHost(lane->getDefaultValue()); // as a host's reset writes it
+            p->mirrorPinsForTesting();
+            expectWithinAbsoluteError(volume->getValue(), volume->getDefaultValue(), 1.0e-4f, "Volume at its own default, not its lowest");
+
+            // Cutoff pinned on knob 1 of a Ladder
+            auto q = makeLadderSound();
+            const juce::String cutoffId = "pA.p1.p1";
+            q->pinToKnob(cutoffId, 0);
+            q->followMacroNames();
+            auto* cutoff = param(*q, cutoffId);
+            auto* one = knob(*q, 1);
+            expect(one->target() == cutoff, "knob 1 is Cutoff");
+            cutoff->setValueNotifyingHost(cutoff->getDefaultValue() > 0.5f ? 0.1f : 0.9f);
+            q->mirrorPinsForTesting();
+            one->setValueNotifyingHost(one->getDefaultValue());
+            q->mirrorPinsForTesting();
+            expectWithinAbsoluteError(cutoff->getValue(), cutoff->getDefaultValue(), 1.0e-4f, "Cutoff at its own start");
+
+            // a sound load gives the knob its own start, not its pin's
+            logMessage("knob 8's own value after the reset's write: " + juce::String(lane->ownValue(), 4));
+            p->setCurrentProgram(presetNamed("Supersaw"));
+            expectEquals(lane->ownValue(), 0.0f, "a sound load: knob 8's own value at 0");
+            expectEquals(lane->ownDefaultValue(), 0.0f, "its own start 0");
         }
     }
 };

@@ -550,10 +550,17 @@ namespace coolsynth::parameters::v3
     }
 
     MacroParameter::MacroParameter(const juce::ParameterID& parameterId, const juce::String& fixedName, juce::String layerPrefix)
-        : coolsynth::parameters::FloatParameter(parameterId, fixedName, juce::NormalisableRange<float>(0.0f, 1.0f), 0.0f,
+        : coolsynth::parameters::FloatParameter(parameterId, fixedName, juce::NormalisableRange<float>(0.0f, 1.0f), ownStart,
                                                 percentAttributes()),
           prefix(std::move(layerPrefix))
     {
+    }
+
+    float MacroParameter::getDefaultValue() const
+    {
+        if (auto* t = target())
+            return t->getDefaultValue();
+        return ownDefaultValue();
     }
 
     bool MacroParameter::setSoundName(const juce::String& given)
@@ -610,6 +617,13 @@ namespace coolsynth::parameters::v3
         return std::make_unique<MacroParameter>(makeId(macroParameterId(oneBasedMacro)),
                                                 "Macro " + juce::String(oneBasedMacro),
                                                 juce::String(oneBasedMacro) + " ");
+    }
+
+    float ownDefaultOf(const juce::RangedAudioParameter& p)
+    {
+        if (auto* knob = dynamic_cast<const MacroParameter*>(&p))
+            return knob->ownDefaultValue();
+        return p.getDefaultValue();
     }
 
     std::unique_ptr<juce::AudioParameterFloat> makeGlideParameter(Part part)

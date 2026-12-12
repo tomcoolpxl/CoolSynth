@@ -202,7 +202,7 @@ namespace coolsynth::presets
         for (auto* base : apvts.processor.getParameters())
             if (auto* parameter = dynamic_cast<juce::RangedAudioParameter*>(base); parameter != nullptr
                 && ! keptAcrossSounds.contains(parameter->getParameterID()))
-                set(*parameter, parameter->getDefaultValue());
+                set(*parameter, coolsynth::parameters::v3::ownDefaultOf(*parameter)); // a knob its own start, not its pin's
 
         // The user's own files a preset names (decision D137) are not parameters: they go into the state's own child.
         namespace pv3 = coolsynth::parameters::v3;

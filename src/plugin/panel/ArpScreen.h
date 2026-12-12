@@ -77,5 +77,6 @@ namespace coolsynth::panel
         arppattern::Pattern made;
         int shownPage = 0, playing = -1;
         int firstPick = 0; // the pattern's first pick under a Euclidean rhythm, where the engine's walk met it
+        int swingPhase = 0; // 1: its first played slot swung, from the engine's walk count (arppattern::swingPhaseAt)
     };
 }
