@@ -10,6 +10,7 @@
 #include <juce_audio_devices/juce_audio_devices.h>
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include "midi/ControllerSetup.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -382,3 +383,109 @@ public:
 };
 
 static SoloShownTests soloShownTests;
+
+/* Preferences' WINDOW SIZE row on a made-up screen (0.10.1, WP30 bundle 5; WP22 pick 1 A, D483): headless, no window
+   on the screen. A 1920 by 1080 screen at 125 % Windows scaling leaves 785 (WP30: a 31 title bar and a 48 taskbar);
+   at 100 % 1001. The window opens closed at full size; the open lid is fitted to the screen; closed again the chosen
+   size comes back; the row lights the size in use and its line names the sizes too large here. */
+class WindowSizeRowTests final : public juce::UnitTest
+{
+public:
+    WindowSizeRowTests() : juce::UnitTest("Window size (0.10.1): the WINDOW SIZE row on a 1080 screen", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        const auto screenWas = PanelEditor::screenForEveryEditorForTesting;
+        beginTest("At 125 % Windows scaling (785): closed at 100 % fits, the open lid fitted to 90 %, 100 % back; 150 and 200 too large");
+        PanelEditor::screenForEveryEditorForTesting = 785;
+        onScreen(785, "Too large here: 150, 200. The open lid is fitted.");
+        beginTest("At 100 % Windows scaling (1001): the open lid fits at 100 %; 200 too large");
+        PanelEditor::screenForEveryEditorForTesting = 1001;
+        onScreen(1001, "Too large here: 200.");
+        PanelEditor::screenForEveryEditorForTesting = screenWas;
+    }
+
+private:
+    static juce::String read(PanelEditor& panel, const juce::String& name)
+    {
+        for (const auto& e : panel.board().map().all())
+            if (e.name == name)
+                return e.valueText ? e.valueText() : juce::String("(no words)");
+        return "(not in the map)";
+    }
+
+    void onScreen(int room, const juce::String& tooLarge)
+    {
+        coolsynth::midi::ControllerSetup::instance().useForTesting({});
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->getViewState().lidOpen = false;
+        synth->getViewState().keysFolded = false;
+        synth->getViewState().closedMacrosShown = true;
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        panel->frameForTesting = 0;
+        auto& board = panel->board();
+        const auto size = [&editor] { return juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()); };
+        logMessage(juce::String(room) + " of room, opened: " + size());
+        expectEquals(size(), juce::String("1280 x 539"), "opens closed at full size");
+        board.toggleLid();
+        const int open = synth->getViewState().designHeight();
+        logMessage("the lid opened (" + juce::String(open) + " at 100 %): " + size());
+        if (open > room)
+        {
+            expectEquals(editor->getHeight(), room, "the open lid fitted to the screen");
+            expectWithinAbsoluteError(editor->getWidth(), juce::roundToInt(room * 1280.0 / open), 1, "its shape kept");
+        }
+        else
+            expectEquals(editor->getHeight(), open, "the open lid at 100 %");
+        expectWithinAbsoluteError(synth->keptEditorScale(), 1.0, 0.001, "the size chosen kept, not the screen's");
+        board.toggleLid();
+        expectEquals(size(), juce::String("1280 x 539"), "closed again: the chosen size back");
+
+        panel->showPreferences();
+        panel->frameNow();
+        for (const int percent : { 75, 100, 125, 150, 200 })
+        {
+            const auto words = read(*panel, "prefs.windowSize." + juce::String(percent));
+            expect(words.startsWith("button, " + juce::String(percent)), "prefs.windowSize." + juce::String(percent) + ": " + words);
+            expect(words.contains("(chosen)") == (percent == 100), "lit: the size in use, " + words);
+        }
+        const auto line = read(*panel, "prefs.windowSize.says");
+        logMessage("the row's words: " + line);
+        expect(line.contains("In per cent. New windows open at it."), line);
+        expect(line.contains(tooLarge), "names the sizes too large here: " + line);
+
+        expect(panel->clickForMcp("prefs.windowSize.125").startsWith("Clicked"), "125 clicked");
+        panel->frameNow();
+        logMessage("at 125: " + size());
+        expectWithinAbsoluteError(synth->keptEditorScale(), 1.25, 0.001, "125 kept");
+        expectEquals(editor->getHeight(), juce::jmin(room, juce::roundToInt(539 * 1.25)), "the window at 125 %");
+        expect(read(*panel, "prefs.windowSize.125").contains("(chosen)"), read(*panel, "prefs.windowSize.125"));
+        expect(! read(*panel, "prefs.windowSize.100").contains("(chosen)"), "100 no longer lit");
+
+        expect(panel->clickForMcp("prefs.windowSize.200").startsWith("Clicked"), "200 clicked");
+        panel->frameNow();
+        logMessage("at 200: " + size());
+        expectEquals(editor->getHeight(), juce::jmin(room, 1078), "200 % fitted to the screen where too large");
+        expectWithinAbsoluteError(synth->keptEditorScale(), 2.0, 0.001, "200 kept as the size chosen, though fitted");
+        expect(read(*panel, "prefs.windowSize.200").contains("(chosen)"), "200 lit while fitted");
+
+        editor->setSize(1100, juce::roundToInt(1100 * 539.0 / 1280.0)); // the corner dragged
+        panel->frameNow();
+        bool anyLit = false;
+        for (const int percent : { 75, 100, 125, 150, 200 })
+            anyLit = anyLit || read(*panel, "prefs.windowSize." + juce::String(percent)).contains("(chosen)");
+        expect(! anyLit, "a size dragged with the corner lights none");
+
+        expect(panel->clickForMcp("prefs.windowSize.100").startsWith("Clicked"), "100 clicked");
+        panel->frameNow();
+        expectEquals(size(), juce::String("1280 x 539"), "back at 100 %");
+        panel->board().prefs().hide();
+    }
+};
+
+static WindowSizeRowTests windowSizeRowTests;

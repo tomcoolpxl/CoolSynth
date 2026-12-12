@@ -1,6 +1,6 @@
 # Trying the app: what to look at
 
-The copy to try is `build\try\CoolSynth.exe`. 0.10.0 brings the new panel: the Fresh and Ice looks, the chain and scope, the faders, the lanes with only the loaded modules, and the modulation lane; its lines are under "The new panel (0.10.0)".
+The copy to try is `build\try\CoolSynth.exe`. 0.10.0 brought the new panel with the lid open; its lines are under "The new panel (0.10.0)". 0.10.1 redraws the lid closed: three lanes, Sounds, Arp and Chord, the Macros strip above the keys, and Preferences' Window size; its lines are under "The closed window" and "The window's size (0.10.1)".
 Nothing in it has been tried by a person. Say what feels wrong; one line each is enough.
 Each line says what to do, then what should happen.
 
@@ -30,17 +30,20 @@ The chain and the scope:
 Always, the faders and the Macros strip:
 - Look along the rows: labels, plates and names should share their lines.
 - Drag the Layer A, Layer B, Effects and Volume faders, wheel them, double-click to reset. Volume goes up to +12.0 dB; its meter moves with the sound, and a clip stays red about 1.5 s with "Clip".
-- Macros ▾ opens the eight macros under the tab row (with the lid closed, under the "Open the lid" row). A macro the sound does not use reads "Free", drawn faint. Is "Free" on the names' line?
+- Lid closed, the Macros strip sits above the hint line; the Macros button hides it and the window gets shorter, and it stays hidden at the next start. Lid open, Macros ▾ opens it under the tab row. A macro the sound does not use reads "Free", drawn faint. Is "Free" on the names' line?
+- Open and close the lid: its button stays in one place. Does the eye find it again at once?
 - GLIDE is the glide of the layer in view: open layer B's tab and GLIDE is layer B's at once. Is that what you expect?
 - Right-click a macro, Rename…, type a name: the knob takes it, Ctrl+Z gives the old one back; an empty name the plain one. Turn a Free macro: it moves.
 
 The sound list:
-- BY ROOM, BY KIND, the search field (Ctrl+F). No INTO any more.
+- By room, By kind, the search field (Ctrl+F). Type a word: a × at the field's right clears it. Type nonsense: "No sounds found" under ‹ Back.
+- Inside a large room: a thin mark at the list's right shows where the five rows in view are. Is it enough to tell there is more?
+- Search "pad": each sound's room pill comes first, then the pills of what makes it.
 - Put a sound in layer B (right-click a sound, `Load into layer B`), then click another sound: the whole sound changes, layer B too.
 - Move through a room with the arrows: each sound loads whole as the cursor lands on it. The wheel only scrolls: nothing loads.
 - With two sounds in the layers, the line under the top bar names both rooms, as "A MAIN STAGE · B CONSERVATORY".
 - Double-click a room: it opens, and nothing loads under the pointer.
-- Edit a sound, then click its own row: nothing happens, the edit stays. The loaded rows show A, B or AB where the lens is.
+- Edit a sound, then click its own row: nothing happens, the edit stays. The loaded row is lit and shows A, B or AB at its left; the other rows have no lens any more.
 - Edit a sound, then load another: the top row reads "Undo: back to <the sound> (edited)"; a click brings the edit back.
 - Turn a knob on layer B with tab A open, then Ctrl+Z or the curved arrow at the top right: the hint line reads "Undo: B · … (in layer B)". With nothing left the arrow is dim.
 - Hold a knob and press Ctrl+Z: "Let go of the mouse first"; let go, Ctrl+Z: the whole drag back in one step.
@@ -49,18 +52,30 @@ The sound list:
   - On one of your own: Rename and Delete each open a small box; a deleted sound goes to the Recycle Bin. Show in folder opens Explorer on it (no test clicks this one).
 - Right-click the list away from a sound: back one level.
 
-The Arp and Chord box:
-- ON, LATCH and the knobs RATE, PATTERN, OCTAVES, GATE, SWING.
-- 10 MORE: the box unfolds over the hint line with nine more knobs and NEW PATTERNS; LESS folds it.
-- LATCH on, hold one key and press others: each key pressed adds a step.
-- LEARN, then play a chord: CHORD reads "Learned" and LEARN goes off.
-- Open the lid, switch OWN ARP on layer A's Notes card, close the lid: the box's head reads "ARP · LAYER A" in place of SETS BOTH LAYERS.
+The Arp and Chord lanes:
+- On, Latch and New patterns at the Arp's head, all fourteen knobs in two rows of seven; no 10 more any more.
+- Turn Pattern to Random Walk: the knob says "Rnd walk", the hint line "Random Walk".
+- The pattern screen: turn Pattern, Octaves, Gate, Swing, Ratchet, Acc every and Rhythm and watch the bars follow. Does the drawing tell you what you will hear? It does not follow the step playing yet.
+- Octaves 3 and Rhythm Euclidean: a mark such as "1/9" at the screen's top right; click the screen to turn the page.
+- Latch on, hold one key and press others: each key pressed adds a step.
+- Chord: turn it through Major, Minor 9 and Minor 11; the small keyboard lights the chord on C, a dot on the root. Off lights none.
+- Learn, then play a chord: Chord reads "Learned", Learn goes off and the keyboard shows what you played, on C.
+- Strum fully left: "-200 ms", without a decimal.
+- Open the lid, switch Own arp on layer A's Notes card, close the lid: the Arp lane reads "Arp · Layer A" and its head says whose arp it is.
 
 The keys:
 - Play with the mouse: held keys are orange.
 - Drag PITCH (it springs back) and MOD (it stays).
 - Prefs > KEYBOARD SIZE 25: an orange line marks 25 keys over the on-screen ones.
 - ▾ HIDE THE KEYS folds them and the window gets shorter; ▸ SHOW THE KEYS brings them back.
+- Open the lid, set layer B's tab to Split (the room line says Split), close the lid: lines lettered A and B under the keys, the split at C4. Are they easy to see on Fresh and on Ice?
+
+## The window's size (0.10.1)
+
+- Prefs > Window size: 75, 100, 125, 150, 200, the size in use lit. Click 125: the window grows at once. Quit and start again: it opens at 125.
+- Drag the corner: none of the five is lit any more.
+- On a 1920 by 1080 screen at 125 % Windows scaling: the closed window at 100 % fits, with its foot above the taskbar. Open the lid: the window is made smaller to fit. Close it: back to 100 %. Prefs says "Too large here: 150, 200. The open lid is fitted."
+- The same at 100 % Windows scaling: the open lid fits at 100 %; Prefs names only 200.
 
 ## The browser and Save sound
 
@@ -193,7 +208,7 @@ Playing from the computer keys, on your own keyboard (an AZERTY one is the one t
   - Tab and Shift+Tab walk every control and go round the whole panel.
   - Is the mark easy to see on Fresh and on Ice? On a very narrow card's small knob it sits inside the dial.
 - F6 and Shift+F6: the next or previous region.
-  - Lid closed: Top bar, Picture, Macros, Global, Sound list, Arp, Keys.
+  - Lid closed: Top bar, Picture, Global, Sound list, Arp, Chord, Macros, Keys.
   - Lid open on a layer: Top bar, Picture, Macros, Global, Tabs, Sources, Filters, Effects, Master effects, Modulation sources, the modulator row, Keys.
 - On a focused knob: Up and Right raise, Down and Left lower, Shift for fine, Page Up and Page Down, Home to the minimum, End to the maximum, Delete resets, Return opens the typing box.
   - The sound list does not move while a knob has the keys.

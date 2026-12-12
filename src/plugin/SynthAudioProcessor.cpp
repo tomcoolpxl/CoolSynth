@@ -435,6 +435,9 @@ SynthAudioProcessor::SynthAudioProcessor()
     {
         coolsynth::ui::restoreViewState(viewState, pluginOptions());
         panelThemeChosen = juce::jlimit(0, 1, pluginOptions().getIntValue("panel.theme", 0));
+        // new windows open at the WINDOW SIZE chosen on this computer (0.10.1); a project's own kept scale wins on load
+        windowSizeChosen = juce::jlimit(75, 200, pluginOptions().getIntValue("panel.windowSize", 100));
+        editorScale = windowSizeChosen / 100.0;
         panelValueMarksChosen = pluginOptions().getBoolValue("panel.valueMarks", true);
         computerKeysChosen = pluginOptions().getBoolValue("keys.computer", true);
         appTempoNow.store(juce::jlimit(40.0, 240.0, pluginOptions().getDoubleValue("app.tempo", 120.0)), std::memory_order_relaxed);
@@ -2776,6 +2779,16 @@ void SynthAudioProcessor::rememberViewState(bool saveNow)
     coolsynth::ui::storeViewState(viewState, pluginOptions());
     if (saveNow)
         pluginOptions().saveIfNeeded();
+}
+
+void SynthAudioProcessor::chooseWindowSize(int percent)
+{
+    windowSizeChosen = juce::jlimit(75, 200, percent);
+    keepEditorScale(windowSizeChosen / 100.0);
+    if (! madeByHostOrApp())
+        return;
+    pluginOptions().setValue("panel.windowSize", windowSizeChosen);
+    pluginOptions().saveIfNeeded();
 }
 
 void SynthAudioProcessor::choosePanelTheme(int theme)

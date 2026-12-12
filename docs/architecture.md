@@ -294,7 +294,9 @@ Three things drive the same model and read it back:
   redesign's: the palettes Fresh and Ice (`src/ui/kit/Skin.h`), the top strip's chain, scope and faders
   (`PlayStrip.h`), lanes that draw only the loaded slots packed left while each slot keeps its place, IDs and
   names (`Rack.h`; a drag swaps two slots with `clip::swap`), and the modulation lane (`Sources.h`). The heights
-  are summed in `src/interface/ViewState.h`.
+  are summed in `src/interface/ViewState.h`. Since 0.10.1 (WP30) the closed lid has three lanes: the Sounds lane
+  (`SoundList.h`), and the Arp and Chord lanes (`ArpBox.h`) with the pattern screen (`ArpScreen.h`, drawn from
+  `ArpPattern.h`, a model of the engine's arp walk) and the chord's keys (`ChordKeys.h`).
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
   its screen and pad colours in step with the model. In the app it also passes the keys, bend, wheel and

@@ -32,6 +32,7 @@ namespace coolsynth::panel
         // between pixels)
         constexpr float capsDown = 16.0f, capHeight = 26.0f, capGap = 6.0f, saysDown = 48.0f, saysHeight = 14.95f;
         constexpr float rowWithoutSays = 42.0f, rowWithSays = saysDown + 15.0f, rowGap = 16.0f;
+        constexpr float moreDown = 16.0f; // a row's second line of words (WP30 prefs-size: 58 and 74)
         constexpr float footGap = 16.0f, footLabelDown = 11.0f, footLine1 = 26.0f, footLine2 = 42.0f, footHeight = 54.0f, lineHeight = 11.5f;
         constexpr float versionGap = 12.0f;
         constexpr float contentX = edge + padSide, contentTop = edge + padTop;
@@ -119,6 +120,16 @@ namespace coolsynth::panel
                     ++i;
                 }
             };
+            // WINDOW SIZE (0.10.1, WP22 pick 1 A): numbers without "%", as KEYBOARD SIZE's; the size in use lit, none for a
+            // size dragged with the corner
+            for (const int percent : Prefs::windowSizes)
+            {
+                auto b = std::make_unique<CapButton>(skin(), repaints(), juce::String(percent), true);
+                b->lit = [this, percent] { return std::abs(synth.keptEditorScale() * 100.0 - percent) < 0.5; };
+                b->onClick = [this, percent] { if (owner.actions.windowSize) owner.actions.windowSize(percent); };
+                b->kind = CapButton::Kind::radio;
+                size.push_back(std::move(b));
+            }
             choices(multi, { "Auto", "Off" }, [this](int i) { return synth.multiCore() == (i == 0); }, [this](int i) { synth.chooseMultiCore(i == 0); });
             choices(curve, { "Soft", "Normal", "Hard" }, [this](int i) { return synth.velocityCurve() == i; }, [this](int i) { synth.chooseVelocityCurve(i); });
             choices(theme, { "Fresh", "Ice" }, [this](int i) { return synth.panelTheme() == i; },
@@ -155,6 +166,8 @@ namespace coolsynth::panel
                      : c == SynthAudioProcessor::hardCurve ? juce::String("Needs harder playing for full volume.") : juce::String("Linear.");
             });
             mcpSays = says(1, [this] { return owner.words.mcp ? owner.words.mcp() : juce::String(); });
+            sizeSays = says(1, [] { return juce::String("In per cent. New windows open at it."); });
+            sizeMore = says(1, [this] { return owner.words.windowSize ? owner.words.windowSize() : juce::String(); });
 
             for (auto* b : allCaps())
                 addChildComponent(*b);
@@ -167,15 +180,20 @@ namespace coolsynth::panel
         std::vector<CapButton*> allCaps()
         {
             std::vector<CapButton*> all { &close, &save, &audio, &controller, &reset, &resetYes, &resetNo };
-            for (auto* set : { &keySize, &multi, &curve, &theme, &arcs, &mcp })
+            for (auto* set : { &keySize, &multi, &curve, &theme, &arcs, &size, &mcp })
                 for (auto& b : *set)
                     all.push_back(b.get());
             return all;
         }
 
-        std::vector<Readout*> allSays() { return { audioSays.get(), controllerSays.get(), keysSays.get(), resetSays.get(), multiSays.get(), curveSays.get(), mcpSays.get() }; }
+        std::vector<Readout*> allSays()
+        {
+            return { audioSays.get(), controllerSays.get(), keysSays.get(), resetSays.get(), multiSays.get(), curveSays.get(), mcpSays.get(),
+                     sizeSays.get(), sizeMore.get() };
+        }
 
-        /** A row: its name, its caps, its line of words (or none), its column. */
+        /** A row: its name, its caps, its line of words (or none), its column; a second line 16 under the first (WINDOW
+            SIZE's, WP30's prefs-size). */
         struct Item
         {
             juce::String label;
@@ -183,6 +201,7 @@ namespace coolsynth::panel
             Readout* says = nullptr;
             int column = 0;
             float top = 0.0f;
+            Readout* more = nullptr;
         };
 
         /** The rows as they show now: the app's two, Reset asking or not. */
@@ -212,6 +231,7 @@ namespace coolsynth::panel
             all.push_back({ "Velocity curve", caps(curve), curveSays.get(), 1 });
             all.push_back({ "Theme", caps(theme), nullptr, three ? 2 : 1 });
             all.push_back({ "Knob value arcs", caps(arcs), nullptr, three ? 2 : 1 });
+            all.push_back({ "Window size", caps(size), sizeSays.get(), three ? 2 : 1, 0.0f, sizeMore.get() });
             if (withMcp)
                 all.push_back({ "MCP server", caps(mcp), mcpSays.get(), three ? 2 : 1 });
             return all;
@@ -267,7 +287,7 @@ namespace coolsynth::panel
                 auto& item = shown[i];
                 auto& at = y[static_cast<std::size_t>(item.column)];
                 item.top = at;
-                const float rowHeight = item.says != nullptr ? rowWithSays : rowWithoutSays;
+                const float rowHeight = (item.says != nullptr ? rowWithSays : rowWithoutSays) + (item.more != nullptr ? moreDown : 0.0f);
                 auto& group = *groups[i];
                 group.setTitle(item.label);
                 group.setBounds(whole({ contentXOf(item.column), at, contentWidthOf(item.column), rowHeight }));
@@ -287,6 +307,12 @@ namespace coolsynth::panel
                     group.addChildComponent(*item.says);
                     item.says->setBounds(whole({ contentXOf(item.column), at + saysDown, contentWidthOf(item.column), saysHeight }) - origin);
                     item.says->setVisible(true);
+                }
+                if (item.more != nullptr)
+                {
+                    group.addChildComponent(*item.more);
+                    item.more->setBounds(whole({ contentXOf(item.column), at + saysDown + moreDown, contentWidthOf(item.column), saysHeight }) - origin);
+                    item.more->setVisible(true);
                 }
                 at += rowHeight + rowGap;
             }
@@ -372,8 +398,8 @@ namespace coolsynth::panel
         Prefs& owner;
         SynthAudioProcessor& synth;
         CapButton close, save, audio, controller, reset, resetYes, resetNo;
-        std::vector<std::unique_ptr<CapButton>> keySize, multi, curve, theme, arcs, mcp;
-        std::unique_ptr<Readout> audioSays, controllerSays, keysSays, resetSays, multiSays, curveSays, mcpSays;
+        std::vector<std::unique_ptr<CapButton>> keySize, multi, curve, theme, arcs, size, mcp;
+        std::unique_ptr<Readout> audioSays, controllerSays, keysSays, resetSays, multiSays, curveSays, mcpSays, sizeSays, sizeMore;
         Readout cpuLoad, cpuCores;
         std::map<const CapButton*, juce::Rectangle<float>> capAreas;
         std::vector<Item> shown;
@@ -434,6 +460,7 @@ namespace coolsynth::panel
         for (auto& group : plate->groups)
             map.remove(*group);
         map.remove(*plate->audioSays);
+        map.remove(*plate->sizeSays);
     }
 
     Section& Prefs::plateSection() noexcept { return *plate; }
@@ -469,6 +496,8 @@ namespace coolsynth::panel
         named.push_back({ "prefs.theme.silver", plate->theme[1].get() });
         named.push_back({ "prefs.valueArcs.on", plate->arcs[0].get() });
         named.push_back({ "prefs.valueArcs.off", plate->arcs[1].get() });
+        for (std::size_t i = 0; i < windowSizes.size(); ++i)
+            named.push_back({ "prefs.windowSize." + juce::String(windowSizes[i]), plate->size[i].get() });
         for (auto& [name, b] : named)
             map.add(name, *b, [b = b] { return "button, " + b->text() + (b->isLit() ? juce::String(" (chosen)") : juce::String()); });
         // the app's sound output, the device or why there is none (U2, D443)
@@ -477,6 +506,12 @@ namespace coolsynth::panel
             auto& line = *plate->audioSays;
             map.add("prefs.audio", line, [&line] { return "display, " + line.text(); });
         }
+        // WINDOW SIZE's two lines, read as one (0.10.1)
+        map.add("prefs.windowSize.says", *plate->sizeSays, [this]
+        {
+            const auto more = plate->sizeMore->text();
+            return "display, " + plate->sizeSays->text() + (more.isNotEmpty() ? " " + more : juce::String());
+        });
         // its rows as a screen reader's groups (TODO 56): prefs.row.<label>
         for (std::size_t i = 0; i < plate->shown.size() && i < plate->groups.size(); ++i)
         {
@@ -498,6 +533,7 @@ namespace coolsynth::panel
         for (auto& group : plate->groups)
             map.remove(*group);
         map.remove(*plate->audioSays);
+        map.remove(*plate->sizeSays);
     }
 
     void Prefs::resized()

@@ -126,6 +126,9 @@ public:
     /** Tests: the screen every editor has from its first fit on, unless screenForTesting says otherwise; so a test's
         window does not depend on the display of the machine it runs on (TODO 62, the "Sound runs" runner's small one). */
     static inline std::optional<int> screenForEveryEditorForTesting;
+    /** WINDOW SIZE's second line (0.10.1): the sizes whose closed lid is taller than the screen's room, and whether the
+        open lid at the scale in use is fitted: "Too large here: 150, 200. The open lid is fitted."; empty where all fit. */
+    [[nodiscard]] static juce::String windowSizeWords(int screen, int closedHeight, int openHeight, double scale);
     /** Where the app's window goes so that it and its frame stay inside the screen's work area (U4): the window's new
         top-left. `window` its area on the screen without its frame, `frameTop` and `frameBottom` the frame round it; the
         title bar stays in view when the window cannot fit whole. */

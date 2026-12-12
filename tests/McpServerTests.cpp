@@ -333,7 +333,8 @@ public:
             expect(firstText(call(R"({"name":"click","arguments":{"name":"prefs"}})")).startsWith("Clicked prefs"));
             auto prefsScreen = readScreen();
             for (const char* nameText : { "prefs.close", "prefs.theme.graphite", "prefs.theme.silver", "prefs.valueArcs.on", "prefs.valueArcs.off",
-                                      "prefs.keyboard.25", "prefs.multicore.auto", "prefs.velocity.soft", "prefs.controller" })
+                                      "prefs.keyboard.25", "prefs.multicore.auto", "prefs.velocity.soft", "prefs.controller", "prefs.windowSize.75",
+                                      "prefs.windowSize.100", "prefs.windowSize.125", "prefs.windowSize.150", "prefs.windowSize.200", "prefs.windowSize.says" })
                 expect(prefsScreen.contains("  " + juce::String(nameText) + ": "), juce::String("read_screen lacks ") + nameText);
             expect(prefsScreen.contains("Not clicked through here"));
             const auto stripGraphite = call(R"({"name":"screenshot","arguments":{"area":"playStrip","zoom":1}})")["result"]["content"][0]["data"].toString();

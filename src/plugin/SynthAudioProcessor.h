@@ -495,6 +495,11 @@ public:
         A state without it keeps 1. Message thread. */
     [[nodiscard]] double keptEditorScale() const noexcept { return editorScale; }
     void keepEditorScale(double scale) noexcept { editorScale = juce::jlimit(0.25, 4.0, scale); }
+    /** Preferences' WINDOW SIZE (0.10.1, WP22 pick 1 A, D483): the size in per cent new windows open at, this computer's
+        as the theme is (75, 100, 125, 150 or 200; 100 at first). Choosing one sets this window's kept scale too; a
+        project's own kept scale still wins when it is loaded. Message thread. */
+    [[nodiscard]] int windowSize() const noexcept { return windowSizeChosen; }
+    void chooseWindowSize(int percent);
     /** Message thread, from the timer: tells the host that the program changed since it was last told, so its preset
         field follows a load from the panel (JUCE's ChangeDetails::withProgramChanged). True when it told. */
     bool tellHostOfProgram();
@@ -1001,6 +1006,7 @@ private:
     std::unique_ptr<coolsynth::ui::ModRoutings> modRoutings;       // D375: refers to the parameters too
     coolsynth::ui::ViewState viewState;                            // D375
     double editorScale = 1.0;                                      // the window's scale, with the project
+    int windowSizeChosen = 100;                                    // Preferences' WINDOW SIZE, this computer's
     int programToldToHost = -1;                                    // the program the host last heard of
     juce::String ownNameToldToHost;                                // and the own sound's name it last heard of (0.9.3)
     std::atomic<bool> ownSoundForHost { false };                   // the host's program is the list's last entry (0.9.3)

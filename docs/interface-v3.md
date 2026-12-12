@@ -1,28 +1,30 @@
 # CoolSynth: the panel
 
 What the player sees and does in CoolSynth's window, read from the code under `src/plugin/panel/`, `src/ui/`, `src/interface/` and `src/mcp/`.
-This is the panel of 0.10.0, drawn to WP29 (`docs/design/interface-packages/WP29-redesign-release-1-lid-open.md`); 0.9.8's panel and the MiniLab drawing before it are in git history.
+This is the panel of 0.10.1: the lid open drawn to WP29 (`docs/design/interface-packages/WP29-redesign-release-1-lid-open.md`), the lid closed to WP30 (`WP30-redesign-release-2-lid-closed.md`); 0.9.8's panel and the MiniLab drawing before it are in git history.
 How the parts are built: `docs/design/INTERFACE_ARCHITECTURE.md`. Why each part looks as it does: `docs/design/INTERFACE_PLAN.md` and `docs/design/interface-packages/`.
 The panel is lettered in sentence case; words, menu rows and lists are written here as printed.
 
 ## The window
 
 The window has two faces.
-- With the lid closed: the top bar, the top strip, a row with "Open the lid", the Macros strip, the sound list with the Arp and Chord box, the hint line and the keys.
+- With the lid closed: the top bar, the top strip, three lanes (Sounds, Arp and Chord) with the Macros button and "Open the lid" over the Chord lane, the Macros strip, the hint line and the keys.
 - With the lid open: the same top bar and top strip, the tab row, then the editor of a layer or the Matrix.
 
 It is 1280 wide at its design size.
-- Lid closed it is 599 high, 531 with the keys folded.
+- Lid closed it is 539 high, 467 with the Macros strip hidden, 471 with the keys folded, 399 with both.
 - Lid open on a layer it is 869 high, 941 with the Macros strip open.
 - When the modulation lane's chips take a second line it is 54 higher: 923, or 995 with the Macros strip.
 - A folded effects lane, a folded modulator panel, compact Sources or Filters lanes and folded keys each make it shorter.
 - The Matrix tab is as tall as the layer tab shown last, so changing tab never changes the window's height.
 
 The corner resizes the window and keeps its shape, from half the design size up to the screen's height.
-- A window opens at the size it had when the project was saved, the design size for a new one; the app opens at its size from last time.
+- Preferences' Window size sets it to 75, 100, 125, 150 or 200 %, and new windows open at it.
+- A window opens at the size it had when the project was saved, at Window size for a new one; the app opens at its size from last time.
+- A size taller than the screen is fitted to it; the size chosen comes back when it fits again, as when the lid closes.
 - In the app the window moves up when the lid would push it past the bottom of the screen.
 
-Remembered on this computer, for every CoolSynth: the look, the value arcs switch, folded lanes, compact cards, folded keys, effect cards kept at their size, the source chosen in the modulation lane.
+Remembered on this computer, for every CoolSynth: the look, the value arcs switch, Window size, the Macros strip hidden with the lid closed, folded lanes, compact cards, folded keys, effect cards kept at their size, the source chosen in the modulation lane.
 Saved with a DAW's project: the lid and the tab, with the window's size. The app always opens with the lid closed.
 Kept while the plugin stays loaded, not saved: List or Grid in the Matrix.
 
@@ -36,7 +38,7 @@ From left to right, on a dark band in both looks.
 - Revert, only while the sound is edited: each layer back as it was right after its last load, from a snapshot taken then, without asking. One undo step; the faders and locked settings stay.
 - The room, the kind and how the layers play, as `Main Stage · Lead · Stack`.
   - The last word is Stack, Split or Velocity split and the split point; a one-layer sound has none. One of your own reads My Sounds in the room's place.
-- Arp, with a lamp lit while the arp is on: a click switches the arp the Arp and Chord box shows.
+- Arp, with a lamp lit while the arp is on: a click switches the arp the Arp lane shows.
 - The tempo in BPM. In the app, Tap before it: two taps set it, then the last four; the tempo drags as a knob (Shift fine, the wheel, a double-click for 120.0, Enter or Ctrl-click to type), 40 to 240, kept on this computer and through every sound. In a DAW the DAW's tempo, and no Tap.
 - The voices playing, as `3/32 voices`.
 - The CPU reading, as `CPU 7%`: amber from 60 %, red from 90 %. A click opens Preferences.
@@ -69,40 +71,49 @@ The right plate holds Always and four faders.
 ## Macros
 
 The Macros strip: eight knobs for the whole sound, shared by both layers, each with its own colour.
-- With the lid closed it always shows; with the lid open the Macros button at the right of the tab row opens and closes it, under the tab row.
+- With the lid closed it sits above the hint line and the Macros button hides and shows it; with the lid open the same button at the right of the tab row opens and closes it, under the tab row.
 - A macro carries the sound's own name for it, as `Warmth`, and a tag with the number of settings it moves. One that the sound neither names nor uses reads Free and is drawn faint, and still turns.
 - `Rename…` in a macro's menu, on its knob or its name, names it for this sound, up to 12 characters; an empty name gives the plain one back. One undo step.
 - Six small dots before a macro's name show it can be dragged onto a knob to modulate it (see Drag to modulate).
 
-"Open the lid ▾" sits at the right of the row under the top strip; with the lid open, "Close the lid ▴" ends the tab row.
+"Open the lid ▾" and the Macros button sit where they are with the lid open: "Close the lid ▴" ends the tab row, and the lid's button never moves.
 
 ## The sound list
 
-With the lid closed the sound list sits under the Macros strip.
-- At its top: the search field (`Search sounds`, Ctrl+F), By room and By kind.
+With the lid closed the sound list is the Sounds lane at the left, five rows in view.
+- At its top: the search field (`Search sounds`, Ctrl+F) with a × that clears it, By room and By kind.
+- A mark at its right shows where the rows in view are while there are more than five.
 - A sound loads whole, both layers; a row's menu loads it into one layer. A sound marked A+B fills both layers.
 
 The rows at the top level: `Undo: back to <sound> (edited)` while an edit can be called back, `Clear layer B` while layer B has a sound (else `Clear layer A`), `Show by kind` or `Show by room`, then the rooms or the kinds.
-- Inside a room: `‹ Back`, then its sounds, each with the boxes of what makes its sound (VA, FM, WT, Sample and so on) and A+B where it fills both layers.
-- A search lists every sound whose name holds the words, each with its room beside it.
+- Inside a room: `‹ Back`, then its sounds, each with pills for what makes its sound (VA, FM, WT, Smp and so on) and A+B where it fills both layers; a sound whose instrument is not installed is greyed with a `Not installed` pill.
+- A search lists every sound whose name holds the words, its room's pill first; with no hit, `No sounds found` under `‹ Back`.
 - A click loads a sound; a click on a sound already loaded does nothing, so an edit stays; the second click of a double-click does nothing.
 - The arrow keys move through the list and load as they go; the wheel only scrolls it, and the lit row stays on the sound playing.
-- A loaded sound's row shows the layers that have it, A, B or AB, where the other rows have a lens.
+- A loaded sound's row is lit and shows the layers that have it, A, B or AB, at its left.
 
 A right click on a sound opens its menu: `Load into layer A`, `Load into layer B`, `Rename…`, `Delete…`, `Show in folder`, `Back`.
 - Rename, Delete and Show in folder work on your own sounds only; a deleted sound goes to the Recycle Bin.
 - A right click elsewhere in the list goes back one level.
 
-## The Arp and Chord box
+## The Arp and Chord lanes
 
-Beside the sound list with the lid closed: one arp and one chord.
-- The box edits the sound's arp, which plays both layers (Sets both layers), unless the layer tab shown last has its own arp switched on; then its head reads `Arp · Layer A`.
+Beside the Sounds lane with the lid closed: one arp and one chord.
+- They edit the sound's arp, which plays both layers (Sets both layers), unless the layer tab shown last has its own arp switched on; then the head says whose arp it is and the lane reads `Arp · Layer A`.
 
-Arp: On or Off, Latch, and the knobs Rate, Pattern, Octaves, Gate and Swing.
-- "10 more" unfolds the box over the hint line with Chance, Ratchet, Ratch prob, Acc every, Accent, Rhythm, Pulses, Steps and Rotation, and the switch New patterns (random choices go on instead of repeating). Less folds it.
+Arp: On or Off, Latch and New patterns (random choices go on instead of repeating) at its head, and all fourteen knobs in two rows of seven.
+- Rate, Pattern, Octaves, Gate, Swing, Ratchet, Ratch prob; Chance, Acc every, Accent, Rhythm, Pulses, Steps, Rotation.
+- A value longer than eight letters is printed short under its knob (Played, Rnd walk, Euclid, Dom 7); the hint line gives it whole.
 - With Latch on and a key kept down, every key pressed adds a step.
 
-Chord: the knobs Chord and Strum, and Learn, which takes the next chord played.
+The pattern screen beside the knobs draws the pattern as set, one whole cycle.
+- Higher notes higher; the gate as the bar's length, swing shifting the late steps, a ratchet splitting a step, an accented step taller, a Euclidean rest empty; Random and Random Walk as the range each step can play.
+- It draws the pattern on C E G and says so at its foot, `Shown on C E G`; with the arp off it reads `Arp off`.
+- A pattern longer than 16 steps shows in pages of 16 with a mark such as `2/6`; a click turns the page.
+- It does not follow the step playing yet.
+
+Chord: Learn at its head, which takes the next chord played, the knobs Chord and Strum, and a small keyboard with the chord on C lit, its root marked with a dot; Off lights none.
+- Strum's value is in whole ms from 100 ms, as `-200 ms`.
 
 ## The tab row
 
@@ -307,11 +318,12 @@ The keys: five octaves from C2, played with the mouse; held keys light.
 - Pitch springs back when let go, Mod stays where it is left; both follow a keyboard's bend and mod wheel.
 - In the app, each computer key's letter is printed on the piano key it plays.
 - A line over the keys marks the range of your keyboard, from Preferences' Keyboard size. With a MiniLab 3 the keys move by whole octaves to keep its 25 keys in sight.
+- While the layers are split, lines under the keys lettered A and B mark each layer's keys.
 - "▾ Hide the keys" folds them, "▸ Show the keys" brings them back.
 
 ## Right-click menus
 
-Every knob, on a card, a macro, an Always knob, a fader, in the Arp and Chord box, and Balance, Detune and Spread, has one menu, headed by the knob's place, as `A · P2 Ladder · Cutoff`.
+Every knob, on a card, a macro, an Always knob, a fader, in the Arp and Chord lanes, and Balance, Detune and Spread, has one menu, headed by the knob's place, as `A · P2 Ladder · Cutoff`.
 - `Reset`, with `Double-click` at its right: the same as a double-click.
 - `Enter value…`, with `Ctrl-click` at its right, which opens the typing box on the knob's number; dim on a small knob, which has no number.
 - `Modulate with ›`, on a knob of the open lid's cards: the sources that can reach the setting, the envelopes, the LFOs, the other sources, then the macros by their names; one that moves it already is ticked. A screen reader hears the four groups by name.
@@ -372,6 +384,7 @@ Prefs or a click on the CPU reading opens Preferences, two columns with CoolSynt
 - Velocity curve: Soft, Normal, Hard.
 - Theme: Fresh, Ice.
 - Knob value arcs: On, Off.
+- Window size: 75, 100, 125, 150, 200, the one in use lit; under it the sizes too large for this screen, as `Too large here: 150, 200. The open lid is fitted.`
 - MCP server: Off, On, in the app only.
 - At its foot, the CPU's load and peak and the cores and threads in use.
 

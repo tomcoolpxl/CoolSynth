@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <memory>
 #include <vector>
 
@@ -29,12 +30,16 @@ namespace coolsynth::panel
             std::function<void()> resetDone;        // the panel goes back to Home, layer A
             std::function<void(int)> theme;         // 0 graphite, 1 silver
             std::function<void(bool)> valueArcs;    // the value arcs on knobs
+            std::function<void(int)> windowSize;    // WINDOW SIZE in per cent (0.10.1): the window at it, kept for new ones
         };
 
         /** Where its changing words come from; tests put the longest ones in. */
         struct Words
         {
             std::function<juce::String()> controller, mcp, cpuLoad, cpuCores;
+            /** WINDOW SIZE's second line (0.10.1): the sizes too large for this screen, "Too large here: 150, 200. The
+                open lid is fitted."; empty where all fit. */
+            std::function<juce::String()> windowSize;
         };
 
         Prefs(Section::Context, SynthAudioProcessor&, UiMap&);
@@ -42,6 +47,9 @@ namespace coolsynth::panel
 
         Actions actions;
         Words words;
+
+        /** WINDOW SIZE's caps, in per cent (WP22 pick 1 A). */
+        static constexpr std::array<int, 5> windowSizes { 75, 100, 125, 150, 200 };
 
         void show();
         void hide();
