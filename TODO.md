@@ -1526,17 +1526,22 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         chips, the Notes card and Amp's Level; repaired with bundle 2. Its `card-unfolded-effect` picture is likely
         skipped (F1 hides nothing, so no side tab), and its `states-box-left` still clicks the alias `card.A.AMP`.
     - Found while building 0.11.0 bundles 3 and 4 (WP34), not built:
-      - The Ladder's knob "G3 > Cut" still shows a slot code on the panel: it is the DAW's short name, which q10
-        keeps. Ask whether the panel's label reads "Src 3 > Cut".
-      - Matrix grid tags of long sample names ("808 Snare & Clap 2") may run past the tag column's 207.
-      - The sample undo names ("Sample A G1") and the sample loader's own notices keep their slot codes.
-      - The crowded chain mixes "Com" (a first-three cut) and "Comp" (the approved short word) when both a Comb and
-        a Compressor crowd one line.
-      - Pick mode rings no choice-only knob of the modulator row (Sync, Retrigger, One Shot) and q1 drew Sync
-        ringed; check which of them can be pinned.
-      - "Layout (0.11.0): a frame's paint" run with only the b3 groups beside it overflowed the stack at its start
-        (`_chkstk` in `LayoutPaintTimeTests::runTest`, MSVC Debug); with every 0.11.0 group or the broad run it
-        passes. Move its locals to the heap or split it, as the memory note says.
+      - ~~The Ladder's knob "G3 > Cut" still shows a slot code on the panel.~~ The repair (D524): "Src 3 > Cut".
+      - ~~Matrix grid tags of long sample names may run past the tag column.~~ The repair measured it: "808 Snare &
+        Clap 2" ends at 117 of 207, its longest setting at 184.5; a test keeps it so.
+      - ~~The sample undo names ("Sample A G1") keep their slot codes.~~ The repair: "Sample into A · Sample".
+      - ~~The crowded chain mixes "Com" and "Comp".~~ The repair: one type reads alike on a line.
+      - ~~Pick mode rings no on/off switch.~~ The repair: they cannot be pinned (`canPin`), so no ring; REVISIT.
+      - ~~The frame-time test overflowed the stack beside few groups.~~ The repair: split, on the heap.
+    - Found while building the 0.11.0 repair (D524), not built:
+      - Knob 8 on the MiniLab and the DAW's lane move Volume alone; only the knob on the screen runs into the Boost.
+      - The app saves the state at once when a volume moves, but not when only the Boost moves
+        (`CoolSynthStandaloneApp.cpp` 115 to 126).
+      - The dialogs (Preferences, Save sound, the browser, the small boxes, the controller card), the drag's ghost and
+        the ghost chip keep the two-band shadow.
+      - A compact card's arrow line says "no side tab (every setting on the card)" though it hides settings.
+      - The browser's read_screen line says "a click goes into A G1" and the MCP's set_file answer "A G1 now plays".
+      - The Matrix's screen-reader titles and hints still say "G3 To Cutoff" (`targetName`).
 
 ## Standing notes
 

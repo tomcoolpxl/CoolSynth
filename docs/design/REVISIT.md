@@ -261,7 +261,14 @@ Add a line whenever something is settled for now; take it out when it has been l
 - The way to a pinned setting is ringed only while nothing on screen shows the setting; the combine block is ringed whenever it holds it. Look again if players want the chip ringed every time.
 - The pin drag drops on knobs and bars only, not on the combine block's mode word; pick mode does pin the word. Look again if players drag onto the word.
 - In pick mode a click on a chain chip ends the mode without opening the card, as the cover takes the mouse's click. Look again if players expect the chip to open its card on the way.
-- A crowded line drops its widest chips to three letters one at a time, so "Com" can stand beside "Comp" on the fullest line. Look again if the mix reads as a fault.
+- A crowded line drops its widest type to three letters, every chip of that type at once (0.11.0 repair, D524), so a type reads alike on a line. Look again if a line ever needs a fourth step.
+
+## The 0.11.0 repair (D524, settled by the builder)
+
+- Knob 8 on Volume turns along the Volume fader's travel, so 0 dB sits at 0.8 of its arc and the top is +12 dB; the MiniLab's knob 8 and the DAW's lane still move Volume alone. Look again if players miss knob 8 full at 0 dB.
+- The on/off switches (Sync, Retrigger, One Shot, Loop) cannot be pinned, so pick mode rings none of them; q1 drew Sync ringed. Look again if pinning a switch is wanted (it means letting `canPin` take switches).
+- The soft shadow is on the opened card, the knob's box, the Matrix's box and the menus; the dialogs, the drag's ghost and the ghost chip keep the two bands. Look again with the dialogs' next pass.
+- "Src 3 > Cut" is the only setting name the panel puts in its own words (`mainKnobs::panelWords`); every other name is the engine's. Look again if another name ever holds a slot code.
 
 ## A sound change (0.10.4, D517, settled by the builder)
 
