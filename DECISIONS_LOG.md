@@ -11505,3 +11505,20 @@ them and dictated.
 - Frame time in the test program: 2.61 ms open, 1.69 ms closed, 3.44 ms with a card open.
 - Rule slips, the builder's, said in its report: two repair builds; two old test groups had not been run with the first bundle and were failing since (both repaired).
 - Not checked, with the plan: the Voices page on a real MiniLab and in a real CLAP host; the Loop line's visibility at 100 %. Through the app's MCP server when the app runs; else the try checklist.
+
+## D524: 0.11.0's last bundle is built; the running app checked; one repair build (2026-12-12)
+
+- Built and pushed (3b401bc, 752802a): names for slot codes from one shared function, Saturator and Distortion as shown words, the crowded chain's "Sat" and "Dist", pick mode, the "+" drag, the rings on the way to a pinned setting, the pin's square on the side tab, one combine rule for block and chain. 238 groups pass, Hosted VST3 included.
+- Kept, the builder's calls: "Rnd glide" for Smooth Random on a knob; "Grain FX" beside a Grain source; the way rings show only while the setting is off screen; the drag does not drop on the mode word; in pick mode a click on a chip ends the mode.
+- Seen in the running app (0.11.0 started once, through its MCP server, Ice): the lanes, the envelope cards, the side tabs, the tab row's read-outs, Env second on the first filter's card; Supersaw plays (three notes, -0.6 dBFS). This computer's saved look was Fresh and stayed Fresh at the start, as a saved choice should; it is set to Ice now, as asked ("Ice must be default").
+- Faults found there, into the repair build:
+  - The Volume fader reads +12.0 dB while Master Volume is 0.0 dB (Juno Pad and Supersaw, the MiniLab connected).
+  - The Modulation lane starts on Env 3, not used, with a chip, on both sounds; the tests' state starts on LFO 1.
+  - On Juno Pad (edited, Brightness +39 %) the source cards' knobs and screens are orange and the Ladder's yellow; Supersaw shows pink and orange. A rule or a fault: the builder says which.
+- Differs from the picks, into the same build:
+  - Six Compressors on one crowded line read "Com" twice and "Comp" four times: one type reads alike on a line.
+  - The raised boxes' shadow is two hard bands; question 12 has a soft shadow.
+  - Pointing at a free "+" does not light its place; pick mode leaves Sync, Retrigger and One Shot without a ring. As question 1's page, for every setting the menu can pin.
+- Taken, the lead's: the Ladder's "G3 > Cut" reads "Src 3 > Cut" on the panel (the DAW's name stays). Not taken: the third source's type in the label (changes with the sound, too long).
+- Small, same build: sample undo names from the shared rule; a long Matrix tag measured and cut by rule; the frame-time test's locals on the heap; the arrow's MCP name refuses on a card with nothing hidden; WP34's worst effects lane corrected to four and eight.
+- Not checked in the running app: pick mode, the drag and the way rings (no sound at hand has a free place; the tests drive them through the same MCP names), a real DAW, a screen reader. Plan: after the repair build, on a sound with a place cleared and put back by undo; the DAW and the screen reader stay on the try checklist.
