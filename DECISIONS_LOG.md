@@ -11465,3 +11465,11 @@ them and dictated.
 - Version: the layout is 0.11.0. 0.10.4 stays the fixes of D517, at the last commit before the layout's first bundle, not tagged.
 - Order: layout and cards; the combine block and the Env knob; the words; the pins. One builder, one bundle at a time, the owner sees pictures of the real panel after the first.
 - Not checked, with the plan: the tab's edge and the raised lines at 125 and 150 % (the first bundle's snapshots); each type's real count against 15 a row (a test that walks every type); whether the side tab is found without being told (the owner, after the first bundle).
+
+## D521: Ice is the default look (2026-12-12)
+
+- Asked: "I hope you're not forgetten the silver version right?", "Ice must be default". Picked: both, the app and the drawings. Then: "For the future, leave current drawings, please. Do not rebuild."
+- The app: a fresh install opens in Ice. A saved choice is kept; the stored numbers stay (0 Fresh, 1 Ice). An install that never touched the setting switches to Ice at the update. Built with 0.11.0's first bundle, in its one build.
+- The drawings: every new page and picture is Ice first, Fresh second. The pages of today and before stay as they are.
+- The README's lead picture becomes Ice with that bundle.
+- Not taken: the app only; the drawings only.
