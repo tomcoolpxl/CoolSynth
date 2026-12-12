@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth: the redesign's third release, bars, scope and meters (build drawing)</title>
+<!-- WP32 (docs/design/interface-packages/WP32-redesign-release-3-bars-and-scope.md). The build drawing of 0.10.2: the
+     chain's level bars, the newest voice's scope, the four faders' meters and the compressor's dot, in Fresh and Ice, at
+     true size (1 CSS px = 1 panel px at 100 %). Palettes, type and the strip's places are WP29's
+     (coolsynth-redesign-r1.html); only what 0.10.2 adds is new. Fonts are the panel's own (resources/fonts).
+     ?look=fresh | ?look=ice              the typical strip and the compressor card
+     ?state=<name>[&look=fresh|ice]       one state; state=all with a look gives the states sheet
+     ?fork=1 | ?fork=2                    one fork, only its options
+     window.__test() returns { ok, fails }: text overlap, text cut off, text contrast 4.5 to 1, signs (bars, ticks,
+     notches, meters, traces, the dot) 3 to 1 against what they are drawn on, no state on colour alone, true size. -->
+<style>
+@font-face { font-family: "ASC"; font-weight: 600; src: url("../../../resources/fonts/ArchivoSemiCondensed-SemiBold.ttf"); }
+@font-face { font-family: "ASC"; font-weight: 700; src: url("../../../resources/fonts/ArchivoSemiCondensed-Bold.ttf"); }
+@font-face { font-family: "Arc"; font-weight: 500; src: url("../../../resources/fonts/Archivo-Medium.ttf"); }
+@font-face { font-family: "Arc"; font-weight: 800; src: url("../../../resources/fonts/Archivo-ExtraBold.ttf"); }
+@font-face { font-family: "Plex"; font-weight: 500; src: url("../../../resources/fonts/IBMPlexMono-Medium.ttf"); }
+@font-face { font-family: "Plex"; font-weight: 600; src: url("../../../resources/fonts/IBMPlexMono-SemiBold.ttf"); }
+html, body { margin: 0; background: #08090b; color: #d9d6cf; font: 14px/1.45 "Arc", system-ui, sans-serif; }
+#bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 50; font-size: 12px; }
+#bar a { padding: 2px 7px; border: 1px solid #3a3b41; border-radius: 4px; color: #d9d6cf; text-decoration: none; }
+#doc { padding: 14px 10px 60px; width: 1300px; box-sizing: border-box; }
+h1 { margin: 0 0 6px; font: 600 22px/1.25 "ASC", sans-serif; color: #f0ece2; }
+h2 { margin: 34px 0 6px; padding-top: 12px; border-top: 3px double #3a362f; font: 600 20px/1.25 "ASC", sans-serif; color: #f0ece2; }
+h3 { margin: 22px 0 6px; font: 600 16px/1.25 "ASC", sans-serif; color: #c4b5ff; }
+p.cap { margin: 6px 0 10px; max-width: 1270px; font: 500 14px/1.4 "Arc", sans-serif; color: #d9d2c4; }
+p.ask { margin: 6px 0 12px; font: 500 16px/1.4 "Arc", sans-serif; color: #f0ece2; max-width: 1270px; }
+.sheet { display: flex; flex-wrap: wrap; gap: 16px 20px; }
+.cell { flex: 0 0 auto; }
+.cell .cap { font-size: 13px; max-width: 620px; }
+.crop { position: relative; overflow: hidden; border-radius: 4px; }
+.crop > .panel { position: absolute; }
+.panel { position: relative; overflow: hidden; }
+.panel * { box-sizing: border-box; }
+.a { position: absolute; }
+.t { position: absolute; white-space: nowrap; overflow: hidden; }
+.zoom { transform-origin: 0 0; }
+.opts { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.opt { flex: 0 0 auto; }
+.optlab { font: 700 17px/1.2 "ASC", sans-serif; color: #f0ece2; margin: 0 0 6px; }
+.rec { display: inline-block; margin-left: 8px; padding: 3px 7px; border-radius: 3px; background: #e9e6df; color: #111317; font: 700 11px/1 "ASC", sans-serif; vertical-align: 2px; }
+.sw { display: inline-flex; align-items: center; gap: 6px; width: 420px; margin: 2px 0; font: 500 12px/1.3 "Plex", monospace; color: #d9d6cf; }
+.sw i { display: inline-block; width: 28px; height: 16px; border-radius: 3px; border: 1px solid #555; }
+#result { margin: 8px 0; padding: 8px 12px; border: 1px solid #3a362f; border-radius: 6px; font: 500 13px/1.4 "Plex", monospace; }
+body.shot #bar, body.shot #result, body.shot .noshot { display: none; }
+body.shot #doc { padding: 10px; }
+body.shot h2 { margin-top: 0; border-top: 0; padding-top: 0; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <b>R3 drawing</b>
+  <a href="?look=fresh">fresh</a><a href="?look=ice">ice</a>
+  <a href="?state=all&look=fresh">states fresh</a><a href="?state=all&look=ice">states ice</a>
+  <a href="?state=chips">chips</a><a href="?state=crowded">crowded</a><a href="?state=scope-output">scope</a>
+  <a href="?state=faders-clip">faders</a><a href="?state=compressor">compressor</a>
+  <a href="?fork=1">fork 1</a><a href="?fork=2">fork 2</a>
+  <a href="?">all</a>
+</div>
+<div id="doc"><div id="result">check: running</div></div>
+<script>
+'use strict';
+/* ====================================================================================================================
+   1. Palettes: WP29's (coolsynth-redesign-r1.html), and the few colours 0.10.2 adds (marked NEW).
+   ==================================================================================================================== */
+const PAL = {
+  fresh: {
+    frame: '#111317', face: '#111317', plate: '#191b20', card: '#14161a', well: '#0e1013', laneFx: '#17242f',
+    ink: '#e9e6df', dim: '#a3a5aa', off: '#8b8d92', wellInk: '#e9e6df', wellDim: '#a3a5aa',
+    topInk: '#e9e6df', topDim: '#a3a5aa', topBtn: '#1d2026', track: '#3a3f48', cap: '#2a2e35', pointer: '#e9e6df', hair: '#3a3f48',
+    src: '#f0883e', flt: '#e6c94a', amp: '#d8d5cc', fx: '#6fb1ff', lfo: '#5fd0c0',
+    amber: '#ffb35c', amberInk: '#111317', red: '#ff6a58', redOnWell: '#ff6a58', logo2: '#f0883e', shadow: '0 1px 2px rgba(0,0,0,.5)',
+    // NEW in 0.10.2
+    barTrack: '#262a31',  // a chip's bar track on the well
+    barAmber: '#ffb35c',  // a bar past -6 dB and its notch, on the well (both looks: the well is dark)
+    tick: '#e9e6df',      // the held peak tick on a chip (the well's ink)
+    mark: '#a3a5aa',      // the -6 dB mark in the track (the well's dim ink)
+    mTrack: '#3a3f48',    // a fader meter's column (the knob's track)
+    mFill: '#5fd0c0',     // a meter's fill under -6 dB (WP29's Volume meter colour)
+    mAmber: '#ffb35c',    // a meter's fill from -6 dB and the "over 0 dB" triangle
+    mTick: '#e9e6df',     // a meter's held peak tick
+    fillAlpha: 0.26
+  },
+  ice: {
+    frame: '#0b0f12', face: '#cdd8de', plate: '#c0ccd3', card: '#dce5ea', well: '#141b20', laneFx: '#c0ccd3',
+    ink: '#1f2a31', dim: '#3f4d57', off: '#53626c', wellInk: '#dfe7eb', wellDim: '#9fb0ba',
+    topInk: '#dfe7eb', topDim: '#9fb0ba', topBtn: '#1a2127', track: '#2b3740', cap: '#e9eff2', pointer: '#1f2a31', hair: '#7d8d97',
+    src: '#ff3d7a', flt: '#ff8a1f', amp: '#f4f8fa', fx: '#19d3a2', lfo: '#7fd4ff',
+    amber: '#8a4400', amberInk: '#ffffff', red: '#9a1208', redOnWell: '#ff6a58', logo2: '#ff3d7a', shadow: '0 1px 2px rgba(31,42,49,.3)',
+    barTrack: '#2a343d', barAmber: '#ffb35c', tick: '#dfe7eb', mark: '#9fb0ba',
+    mTrack: '#2b3740',    // dark, as Ice's knob track: the fills are bright on it
+    mFill: '#7fd4ff', mAmber: '#ffb35c', mTick: '#ffffff',
+    fillAlpha: 0.30
+  }
+};
+let P = PAL.fresh;
+
+/* ====================================================================================================================
+   2. Measures (px at 100 %): WP29's strip, and 0.10.2's additions.
+   ==================================================================================================================== */
+const M = {
+  W: 1280,
+  strip: { y: 52, h: 112, p1x: 16, p1w: 820, p2x: 844, p2w: 420, chainX: 44, chainW: 568, rowA: 64, rowB: 112, rowH: 40,
+           masterY: 88, scopeX: 624, scopeW: 200, scopeHeadY: 64, scopeBoxY: 80, scopeBoxH: 72 },
+  // the chip: name, second line, then the bar along its foot
+  chip: { nameY: 5, nameH: 14, detY: 19, detH: 12, barX: 6, barY: 33, barH: 4, notchY: 31, notchH: 8, notchW: 2, tickW: 2, markY: 32, markH: 6 },
+  // the short chip of a crowded chain (26 high)
+  short: { h: 26, nameY: 3, nameH: 14, barX: 4, barY: 19, barH: 3, notchY: 18, notchH: 6 },
+  scale: { lo: -48, hi: 6, hard: -6, dim: -60 },
+  // a fader's meter: two columns of 3 beside the track, -60 to 0 dB over 58 px, the top cell 4 px above them
+  meter: { dx1: 7, dx2: 11, colW: 3, cellH: 4, topGap: 2, h: 58, lo: -60, hi: 0 }
+};
+const fOf = db => Math.max(0, Math.min(1, (db - M.scale.lo) / (M.scale.hi - M.scale.lo)));
+
+/* ====================================================================================================================
+   3. Fonts and measuring
+   ==================================================================================================================== */
+const F = { logo: '800 16px Arc', top: '600 11px ASC', topMono: '500 12px Plex', knob: '600 10px ASC', val: '500 10px Plex',
+  lab: '700 10px ASC', chip: '600 11px ASC', chipD: '500 10px Plex', small: '600 10px ASC', hint: '500 12px Arc', name: '600 12px ASC' };
+const cv = document.createElement('canvas').getContext('2d');
+const tw = (s, f) => { cv.font = f.replace(/ASC/, '"ASC"').replace(/Arc$/, '"Arc"').replace(/Plex/, '"Plex"'); return cv.measureText(s).width; };
+const cssFont = f => { const m = f.match(/^(\d+) (\d+(?:\.\d+)?)px (\w+)$/); const fam = { ASC: '"ASC"', Arc: '"Arc"', Plex: '"Plex"' }[m[3]]; return `${m[1]} ${m[2]}px/1 ${fam}`; };
+
+/* ====================================================================================================================
+   4. Drawing helpers (WP29's)
+   ==================================================================================================================== */
+function div(par, x, y, w, h, st = {}, cls = '') {
+  const d = document.createElement('div'); d.className = 'a ' + cls;
+  Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }, st);
+  par.appendChild(d); return d;
+}
+function txt(par, s, x, y, w, h, font, color, align = 'left', extra = {}) {
+  const d = document.createElement('span'); d.className = 't'; d.textContent = s;
+  Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', font: cssFont(font), color, textAlign: align, lineHeight: h + 'px' }, extra);
+  par.appendChild(d); return d;
+}
+function svg(par, x, y, w, h) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('width', w); s.setAttribute('height', h); s.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  s.classList.add('a'); Object.assign(s.style, { left: x + 'px', top: y + 'px', overflow: 'visible' });
+  par.appendChild(s); return s;
+}
+function sv(s, tag, at) { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in at) e.setAttribute(k, at[k]); s.appendChild(e); return e; }
+const mix = (a, b, t) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
+  const c = [16, 8, 0].map(s => Math.round(((x >> s) & 255) * (1 - t) + ((y >> s) & 255) * t));
+  return '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); };
+function pt(cx, cy, r, f) { const a = (-135 + 270 * f) * Math.PI / 180; return [cx + r * Math.sin(a), cy - r * Math.cos(a)]; }
+function arcD(cx, cy, r, f0, f1) {
+  if (f1 < f0) [f0, f1] = [f1, f0]; if (f1 - f0 < 0.001) f1 = f0 + 0.001;
+  const [x0, y0] = pt(cx, cy, r, f0), [x1, y1] = pt(cx, cy, r, f1);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${(f1 - f0) * 270 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+const hueOnWell = kind => P[{ src: 'src', flt: 'flt', fx: 'fx', amp: 'amp' }[kind] || 'ink'];
+// a sign (a mark that carries a state): its colour against what it is drawn on, checked at 3 to 1 by __test
+function sign(el, name, fg, bg) { el.dataset.sname = name; el.dataset.sfg = fg; el.dataset.sbg = bg; return el; }
+function knob(par, cx, cy, f, bip) {
+  const g = svg(par, cx - 22, cy - 22, 44, 44); const c = 22;
+  sv(g, 'path', { d: arcD(c, c, 13.7, 0, 1), stroke: P.track, 'stroke-width': 3.4, fill: 'none' });
+  if (Math.abs(f - (bip ? .5 : 0)) > .004) sv(g, 'path', { d: arcD(c, c, 13.7, bip ? .5 : 0, f), stroke: P === PAL.ice ? P.fx : P.fx, 'stroke-width': 3.4, fill: 'none' });
+  sv(g, 'circle', { cx: c, cy: c, r: 10, fill: P.cap, stroke: P === PAL.ice ? '#9fb0ba' : 'none', 'stroke-width': .75 });
+  const [x0, y0] = pt(c, c, 3.5, f), [x1, y1] = pt(c, c, 8, f);
+  sv(g, 'line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: P.pointer, 'stroke-width': 2, 'stroke-linecap': 'round' });
+}
+function knobInk(par, cx, cy, f, bip) { // the Always knobs: ink arcs, as WP29
+  const g = svg(par, cx - 22, cy - 22, 44, 44); const c = 22;
+  sv(g, 'path', { d: arcD(c, c, 13.7, 0, 1), stroke: P.track, 'stroke-width': 3.4, fill: 'none' });
+  if (Math.abs(f - (bip ? .5 : 0)) > .004) sv(g, 'path', { d: arcD(c, c, 13.7, bip ? .5 : 0, f), stroke: P.ink, 'stroke-width': 3.4, fill: 'none' });
+  sv(g, 'circle', { cx: c, cy: c, r: 10, fill: P.cap, stroke: P === PAL.ice ? '#9fb0ba' : 'none', 'stroke-width': .75 });
+  const [x0, y0] = pt(c, c, 3.5, f), [x1, y1] = pt(c, c, 8, f);
+  sv(g, 'line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: P.pointer, 'stroke-width': 2, 'stroke-linecap': 'round' });
+}
+
+/* ====================================================================================================================
+   5. The sounds drawn: levels in dB on each stage's own scale (WP32: per voice before the Amp for sources and filters,
+      the bus in dBFS from the Amp on); pk is the peak held for a second.
+   ==================================================================================================================== */
+const C = (id, name, short, detail, kind, db, pk) => ({ id, name, short, detail, kind, db, pk });
+function typical() {
+  return {
+    name: 'Warm Stack', edited: true, room: 'Main stage · Pad · Stack', tab: 'A', playing: true, chosen: 'A.P1',
+    A: { src: [C('A.G1', 'VA 1', 'VA1', 'Saw', 'src', -13, -11), C('A.G2', 'VA 2', 'VA2', 'Saw', 'src', -14, -12)],
+         rest: [C('A.P1', 'Ladder', 'Lad', 'LP24', 'flt', -9, -7), C('A.AMP', 'Amp', 'Amp', '', 'amp', -12, -9), C('A.I1', 'LoFi', 'LoFi', '', 'fx', -13, -10)] },
+    B: { src: [C('B.G1', 'VA', 'VA', 'Saw', 'src', -15, -13)],
+         rest: [C('B.P1', 'SVF', 'SVF', 'HP', 'flt', -17, -15), C('B.AMP', 'Amp', 'Amp', '', 'amp', -19, -16), C('B.I1', 'Chorus', 'Cho', '', 'fx', -18, -15)] },
+    master: [C('M.F1', 'Delay', 'Dly', '', 'fx', -12, -10), C('M.F2', 'Reverb', 'Rev', '', 'fx', -13, -11)],
+    scope: { stage: 'A · Ladder', kind: 'flt', who: 'Newest voice', note: 'E4 · 329.6 Hz', how: 'synced to its pitch', wave: 'lp' },
+    faders: [{ n: 'Layer A', v: '0.0 dB', pos: .8, L: -12, R: -13, pL: -9, pR: -10 }, { n: 'Layer B', v: '0.0 dB', pos: .8, L: -19, R: -18, pL: -16, pR: -15 },
+             { n: 'Effects', v: '-3.0 dB', pos: .72, L: -15, R: -14, pL: -12, pR: -11 }, { n: 'Volume', v: '0.0 dB', pos: .8, L: -10, R: -10, pL: -7, pR: -7 }]
+  };
+}
+function atRest(s) {
+  s.playing = false;
+  [].concat(s.A.src, s.A.rest, s.B.src, s.B.rest, s.master).forEach(c => { c.db = null; c.pk = null; });
+  s.faders.forEach(f => { f.L = f.R = f.pL = f.pR = null; });
+  s.scope = { stage: s.scope.stage, kind: s.scope.kind, who: 'Newest voice', note: 'No note', how: '', wave: 'flat' };
+  return s;
+}
+function crowded() {
+  const s = typical(); s.chosen = 'A.I3';
+  const gen = (l, n) => [C(l + '.G1', 'WT', 'WT', '', 'src', -12, -10), C(l + '.G2', 'VA', 'VA', '', 'src', -16, -14), C(l + '.G3', 'Sample', 'Smp', '', 'src', n ? -70 : -20, n ? null : -18)];
+  const flt = l => [C(l + '.P1', 'Ladder', 'Lad', '', 'flt', -4, -2), C(l + '.P2', 'Drive', 'Drv', '', 'flt', -8, -6), C(l + '.P3', 'Comb', 'Cmb', '', 'flt', -11, -9)];
+  const fx = l => ['LoFi', 'Chorus', 'Delay', 'Reverb', 'EQ', 'Pump'].map((t, i) => C(l + '.I' + (i + 1), t, ['LoFi', 'Cho', 'Dly', 'Rev', 'EQ', 'Pmp'][i], '', 'fx', -10 - i, -8 - i));
+  s.A = { src: gen('A', 1), rest: flt('A').concat([C('A.AMP', 'Amp', 'Amp', '', 'amp', -7, -5)]).concat(fx('A')) };
+  s.B = { src: gen('B', 0), rest: flt('B').concat([C('B.AMP', 'Amp', 'Amp', '', 'amp', -14, -11)]).concat(fx('B')) };
+  s.master = ['Compressor', 'Delay', 'Reverb', 'Chorus', 'EQ', 'Drive'].map((t, i) => C('M.F' + (i + 1), t, ['Cmp', 'Dly', 'Rev', 'Cho', 'EQ', 'Drv'][i], '', 'fx', -9 - i, -7 - i));
+  s.master[5].db = -3; s.master[5].pk = -1;
+  s.scope = { stage: 'A · Delay', kind: 'fx', who: 'All voices', note: 'on E4 · 329.6 Hz', how: 'synced to its pitch', wave: 'busy' };
+  return s;
+}
+
+/* ====================================================================================================================
+   6. The parts
+   ==================================================================================================================== */
+// One chip with its bar: rest (no bar), low, normal, hard (amber from -6 dB and the notch), the held peak, silent (dimmed)
+function chip(root, c, x, y, w, chosen, ice, playing, shortH) {
+  const hue = hueOnWell(c.kind);
+  const st = { background: P.well, borderRadius: '6px' };
+  if (chosen) { st.background = mix(P.well, hue, PAL[ice ? 'ice' : 'fresh'].fillAlpha); st.boxShadow = `inset 0 0 0 2px ${hue}`; }
+  const h = shortH || M.strip.rowH;
+  const d = div(root, x, y, w, h, st); d.dataset.chip = c.id;
+  const ground = st.background;
+  const silent = playing && (c.db == null || c.db < M.scale.dim);
+  const hard = c.db != null && c.db >= M.scale.hard;
+  d.dataset.state = c.db == null ? (playing ? 'silent' : 'rest') : silent ? 'silent' : hard ? 'hard' : 'lit';
+  const tcol = silent ? P.wellDim : (chosen ? P.wellInk : hue);
+  const k = shortH ? M.short : M.chip;
+  if (shortH) txt(d, c.short, 3, k.nameY, w - 6, k.nameH, F.chip, tcol, 'center');
+  else {
+    txt(d, c.name, 8, k.nameY, w - 16, k.nameH, F.chip, tcol);
+    const det = silent ? 'Silent' : c.detail;
+    if (det) txt(d, det, 8, k.detY, w - 16, k.detH, F.chipD, silent ? P.wellDim : (chosen ? P.wellInk : P.wellDim));
+  }
+  // the bar
+  const bx = k.barX, bw = w - 2 * k.barX, by = k.barY, bh = k.barH;
+  const x6 = Math.round(fOf(M.scale.hard) * bw);
+  if (shortH && silent) { // a crowded chip has no second line: "silent" is its bar drawn dotted, in the dim ink
+    sign(div(d, bx, by, bw, bh, { borderTop: `${bh}px dotted ${P.wellDim}` }), 'silent dotted bar on the chip', P.wellDim, ground).dataset.dots = '1';
+    return d;
+  }
+  div(d, bx, by, bw, bh, { background: P.barTrack, borderRadius: '1px' });
+  div(d, bx + x6, by, bw - x6, bh, { background: mix(P.well, P.barAmber, .22), borderRadius: '0 1px 1px 0' });
+  if (!shortH) sign(div(d, bx + x6, k.markY, 1, k.markH, { background: P.mark }), '-6 dB mark in the track', P.mark, P.barTrack);
+  if (c.db != null && !silent) {
+    const xe = fOf(c.db) * bw;
+    sign(div(d, bx, by, Math.min(xe, x6), bh, { background: hue, borderRadius: '1px' }), 'bar fill (' + c.kind + ') on the track', hue, P.barTrack);
+    if (hard) {
+      sign(div(d, bx + x6, by, xe - x6, bh, { background: P.barAmber }), 'bar past -6 dB on the amber zone', P.barAmber, mix(P.well, P.barAmber, .22));
+      sign(div(d, bx + xe - M.chip.notchW / 2 - 0.5, k.notchY, M.chip.notchW, k.notchH, { background: P.barAmber, borderRadius: '1px' }), 'hard notch on the chip', P.barAmber, ground).dataset.notch = '1';
+    }
+  }
+  if (c.pk != null && !silent) {
+    const xp = fOf(c.pk) * bw;
+    const on = xp >= x6 ? mix(P.well, P.barAmber, .22) : P.barTrack;
+    sign(div(d, bx + xp - 1, by, M.chip.tickW, bh, { background: P.tick }), 'held peak tick on the track', P.tick, on);
+  }
+  return d;
+}
+const JOIN = 14;
+const widthOf = c => Math.max(40, Math.ceil(Math.max(tw(c.name, F.chip), c.detail ? tw(c.detail, F.chipD) : 0, tw('Silent', F.chipD))) + 16);
+function chainRow(root, list, nSrc, x, y, s, ice) {
+  list.forEach((c, i) => {
+    if (i > 0) { txt(root, i < nSrc ? '+' : '→', x, y, JOIN, M.strip.rowH - 6, '600 12px ASC', ice ? P.ink : P.dim, 'center'); x += JOIN; }
+    const w = widthOf(c); chip(root, c, x, y, w, s.chosen === c.id, ice, s.playing); x += w;
+  });
+  return x;
+}
+function chain(root, s, ice) {
+  const st = M.strip, ry = { A: st.rowA, B: st.rowB };
+  let maxX = st.chainX;
+  ['A', 'B'].forEach(l => {
+    txt(root, l, 26, ry[l], 12, st.rowH, '700 12px ASC', s.tab === l ? P.ink : P.dim, 'center');
+    const r = s[l]; if (!r) return;
+    maxX = Math.max(maxX, chainRow(root, r.src.concat(r.rest), r.src.length, st.chainX, ry[l], s, ice));
+  });
+  if (s.master.length) {
+    const bx = maxX + 4, sv1 = svg(root, bx, st.rowA + 20, 12, st.rowB - st.rowA);
+    sv(sv1, 'path', { d: `M0 0 H6 V${st.rowB - st.rowA} H0 M6 ${(st.rowB - st.rowA) / 2} H12`, stroke: ice ? P.ink : P.dim, 'stroke-width': 1.4, fill: 'none' });
+    const x = chainRow(root, s.master, 0, bx + 16, st.masterY, s, ice);
+    txt(root, '→ Out', x + 2, st.masterY, 34, st.rowH - 6, F.small, P.dim);
+  }
+}
+function crowdedChain(root, s, ice) { // three lines of 26: A, B, then the master effects after "A + B"; short names; bars at the foot
+  const CJ = 10, cw = c => Math.max(30, Math.ceil(tw(c.short, F.chip)) + 12);
+  const line = (list, y, lead) => { let x = M.strip.chainX;
+    if (lead) { txt(root, lead, x, y, 38, 22, F.small, P.dim); x += 40; }
+    list.forEach((c, i) => { if (i > 0) { txt(root, c.join, x, y, CJ, 22, '600 11px ASC', ice ? P.ink : P.dim, 'center'); x += CJ; }
+      const w = cw(c); chip(root, c, x, y, w, s.chosen === c.id, ice, s.playing, M.short.h); x += w; });
+    return x; };
+  const ys = { A: 58, B: 90, M: 122 };
+  ['A', 'B'].forEach(l => { txt(root, l, 26, ys[l], 12, 26, '700 12px ASC', s.tab === l ? P.ink : P.dim, 'center');
+    const r = s[l]; line(r.src.map(c => Object.assign({ join: '+' }, c)).concat(r.rest.map(c => Object.assign({ join: '→' }, c))), ys[l]); });
+  txt(root, 'M', 26, ys.M, 12, 26, '700 12px ASC', P.dim, 'center');
+  const x = line(s.master.map(c => Object.assign({ join: '→' }, c)), ys.M, 'A + B →'); txt(root, '→ Out', x + 2, ys.M, 34, 22, F.small, P.dim);
+}
+
+// The scope: 200 columns, each a min and a max (WP32's LiveScope), synced to the newest voice's pitch
+function waveAt(kind, t, seed) {
+  const TAU = Math.PI * 2;
+  switch (kind) {
+    case 'saw': { let v = 0; for (let k = 1; k <= 28; k++) v += Math.sin(TAU * k * t) / k; return -v * 0.62; }
+    case 'lp': { let v = 0; for (let k = 1; k <= 28; k++) v += Math.sin(TAU * k * t) / k / Math.sqrt(1 + Math.pow(k / 3.2, 4)) * (k === 4 ? 1.6 : 1); return -v * 0.95; }
+    case 'smp': return 0.62 * Math.sin(TAU * t) + 0.24 * Math.sin(2 * TAU * t + .6) + 0.1 * Math.sin(3 * TAU * t + 1.1) + 0.05 * Math.sin(TAU * 7.03 * t);
+    case 'busy': { let v = 0; [1, 1.2599, 1.4983, 2.0].forEach((r, i) => { for (let k = 1; k <= 10; k++) v += Math.sin(TAU * k * r * t + i * 1.7 + k * .3) / k / (1 + k / 4); });
+      return v * 0.28 + 0.12 * Math.sin(TAU * 0.37 * t); }
+    default: return 0;
+  }
+}
+function scope(root, s, ice, o = {}) {
+  const st = M.strip, sc = s.scope, hue = hueOnWell(sc.kind || 'amp');
+  txt(root, 'Scope · ' + sc.stage, st.scopeX, st.scopeHeadY, 128, 14, F.small, ice ? P.ink : hue);
+  txt(root, sc.who, st.scopeX + 128, st.scopeHeadY, 72, 14, F.small, P.dim, 'right');
+  const sb = div(root, st.scopeX, st.scopeBoxY, st.scopeW, st.scopeBoxH, { background: P.well, borderRadius: '6px' });
+  const W = st.scopeW, H = st.scopeBoxH, mid = H / 2, amp = 28;
+  const ss = svg(sb, 0, 0, W, H);
+  sv(ss, 'path', { d: `M4 ${mid} H${W - 4}`, stroke: P.wellDim, 'stroke-width': .6, 'stroke-dasharray': '2 3', fill: 'none', opacity: .5 });
+  if (sc.wave === 'flat') { const ln = sv(ss, 'path', { d: `M4 ${mid} H${W - 4}`, stroke: P.wellDim, 'stroke-width': 1.2, fill: 'none' }); sign(sb, 'scope at rest: the flat line on the well', P.wellDim, P.well); }
+  else {
+    // 200 columns over the window (two cycles; a noise: the newest 10 ms, free), min and max each, joined to the neighbours
+    const cols = W - 8, lo = [], hi = [];
+    let rnd = 12345; const r = () => { rnd = (rnd * 1103515245 + 12345) & 0x7fffffff; return rnd / 0x7fffffff; };
+    for (let i = 0; i < cols; i++) {
+      let a = Infinity, b = -Infinity;
+      for (let j = 0; j < 6; j++) { const t = (i + j / 6) / cols * 2; const v = sc.wave === 'noise' ? (r() * 2 - 1) * (0.55 + 0.35 * Math.sin(i * .07)) : waveAt(sc.wave, t); a = Math.min(a, v); b = Math.max(b, v); }
+      lo.push(a); hi.push(b);
+    }
+    const pk = Math.max(...hi.map(Math.abs), ...lo.map(Math.abs)) || 1;
+    let d = '';
+    for (let i = 0; i < cols; i++) {
+      const top = Math.max(hi[i], i ? lo[i - 1] : hi[i]), bot = Math.min(lo[i], i ? hi[i - 1] : lo[i]);
+      d += `M${(4 + i + .5).toFixed(1)} ${(mid - top / pk * amp).toFixed(1)} V${(mid - bot / pk * amp + .01).toFixed(1)} `;
+    }
+    sv(ss, 'path', { d, stroke: hue, 'stroke-width': 1.3, fill: 'none' });
+    sign(sb, 'scope trace (' + (sc.kind || 'amp') + ') on the well', hue, P.well);
+  }
+  if (sc.note) txt(root, sc.note, st.scopeX + 2, st.scopeBoxY + H + 1, 104, 11, F.val, P.dim);
+  if (sc.how) txt(root, sc.how, st.scopeX + 104, st.scopeBoxY + H + 1, 96, 11, F.small, P.dim, 'right');
+  if (sc.wave === 'flat' && sc.note === 'No note') txt(sb, 'Play a note', 60, mid - 16, 80, 12, F.small, P.wellDim, 'center');
+}
+
+// Always and the four faders, each with its meter (Volume: today's OUT meter, its red clip cell and "Clip")
+function always(root, s, ice) {
+  const st = M.strip, ax = st.p2x;
+  txt(root, 'Always', ax + 6, st.y + 4, 12, st.h - 8, F.lab, ice ? P.ink : P.dim, 'center', { writingMode: 'vertical-rl', transform: 'rotate(180deg)', lineHeight: '12px' });
+  [['Glide ' + s.tab, '0.0 ms', 0, 0], ['Brightness', '0 %', .5, 1], ['Space', '0 %', .5, 1]].forEach((k, i) => {
+    const cx = ax + 50 + 52 * i; knobInk(root, cx, st.y + 40, k[2], k[3]);
+    txt(root, k[0], cx - 25, st.y + 62, 50, 12, F.knob, P.ink, 'center'); txt(root, k[1], cx - 25, st.y + 74, 50, 12, F.val, P.ink, 'center'); });
+  div(root, ax + 188, st.y + 12, 1, st.h - 24, { background: P.hair });
+  s.faders.forEach((f, i) => fader(root, ax + 226 + 52 * i, f, i === 3, ice));
+}
+function fader(root, cx, f, volume, ice) {
+  const st = M.strip, ty = st.y + 10, th = 64, me = M.meter;
+  div(root, cx - 2, ty, 4, th, { background: P.track, borderRadius: '2px' });
+  div(root, cx - 2, ty + th * (1 - f.pos), 4, th * f.pos, { background: P.ink, borderRadius: '2px', opacity: .55 });
+  if (volume) div(root, cx - 9, ty + th * .2 - .5, 5, 1.5, { background: P.ink }); // Volume's 0 dB mark (+12 above)
+  // the meter: columns from ty + cellH + topGap, -60 to 0 dB over me.h
+  const cy0 = ty + me.cellH + me.topGap, yOf = db => cy0 + me.h * (1 - Math.max(0, Math.min(1, (db - me.lo) / (me.hi - me.lo))));
+  const y6 = yOf(-6);
+  [[me.dx1, f.L, f.pL], [me.dx2, f.R, f.pR]].forEach(([dx, db, pk]) => {
+    div(root, cx + dx, cy0, me.colW, me.h, { background: P.mTrack });
+    if (db != null && db > me.lo) {
+      const yt = yOf(db);
+      sign(div(root, cx + dx, Math.max(yt, y6), me.colW, cy0 + me.h - Math.max(yt, y6), { background: P.mFill }), 'meter fill on its column', P.mFill, P.mTrack);
+      if (db > -6) sign(div(root, cx + dx, yt, me.colW, y6 - yt, { background: P.mAmber }), 'meter past -6 dB on its column', P.mAmber, P.mTrack);
+    }
+    if (pk != null && pk > me.lo) sign(div(root, cx + dx, Math.round(yOf(Math.min(pk, 0))) - 1, me.colW, 1.5, { background: P.mTick }), 'meter peak tick on its column', P.mTick, P.mTrack);
+  });
+  // the -6 dB mark beside the columns: where amber starts, by place
+  sign(div(root, cx + me.dx2 + me.colW + 1, Math.round(y6), 3, 1, { background: P.ink }), 'meter -6 dB mark on the plate', P.ink, P.plate);
+  // the top cell: Volume's clip (red rectangle, and "Clip" under the fader), the others' over 0 dB (amber triangle)
+  const cw = me.dx2 + me.colW - me.dx1;
+  if (volume) {
+    const cell = div(root, cx + me.dx1, ty, cw, me.cellH, { background: f.clip ? P.red : P.hair });
+    if (f.clip) { sign(cell, 'clip cell on the plate', P.red, P.plate); cell.dataset.clip = '1'; }
+  } else {
+    const t = svg(root, cx + me.dx1, ty, cw, me.cellH);
+    const tri = ice ? P.amber : P.mAmber; // on the pale Ice plate the triangle takes Ice's dark amber
+    sv(t, 'path', { d: `M0 ${me.cellH} L${cw / 2} 0 L${cw} ${me.cellH} Z`, fill: f.over ? tri : 'none', stroke: f.over ? tri : P.hair, 'stroke-width': f.over ? 0 : 1 });
+    if (f.over) { sign(t, 'over 0 dB triangle on the plate', ice ? P.amber : P.mAmber, P.plate); t.dataset.over = '1'; }
+  }
+  div(root, cx - 10, ty + th * (1 - f.pos) - 5, 20, 10, { background: ice ? '#eef3f6' : P.ink, border: ice ? `1px solid ${P.ink}` : 'none', borderRadius: '3px', boxShadow: P.shadow });
+  txt(root, f.n, cx - 26, ty + th + 4, 52, 12, F.knob, P.ink, 'center');
+  if (volume && f.clip) txt(root, 'Clip', cx - 26, ty + th + 16, 52, 12, F.val, P.red, 'center');
+  else txt(root, f.v, cx - 26, ty + th + 16, 52, 12, F.val, P.ink, 'center');
+}
+
+// The top bar (WP29's), shortened to what the strip's pictures need
+function topBar(root, s, ice) {
+  const y = 10, h = 26;
+  div(root, 0, 0, M.W, 47, { background: P.frame });
+  const btn = (x, w, label) => { const b = div(root, x, y, w, h, { background: P.topBtn, borderRadius: '6px' }); txt(b, label, 0, 0, w, h, F.top, P.topInk, 'center'); return b; };
+  const lw1 = Math.ceil(tw('COOL', F.logo) + 4 * 2.56) + 2;
+  txt(root, 'COOL', 16, y, lw1, h, F.logo, P.topInk, 'left', { letterSpacing: '0.16em' });
+  txt(root, 'SYNTH', 16 + lw1, y, 151 - 16 - lw1 - 4, h, F.logo, P.logo2, 'left', { letterSpacing: '0.16em' });
+  btn(151, 22, '‹'); const well = div(root, 181, y, 230, h, { background: P.topBtn, borderRadius: '6px' });
+  txt(well, s.name + (s.edited ? ' (edited)' : ''), 10, 0, 196, h, F.topMono, P.topInk); btn(419, 22, '›');
+  btn(449, 50, 'Save'); btn(507, 58, 'Revert');
+  txt(root, s.room, 573, y, 180, h, F.top, P.topDim);
+  let r = M.W - 16; const rb = (label, w) => { r -= w; btn(r, w, label); r -= 8; };
+  rb('Prefs', 59); rb('Panic', 52); r -= 22; btn(r, 22, '↷'); r -= 26; btn(r, 22, '↶'); r -= 10;
+  r -= 44; txt(root, 'CPU 7%', r, y, 44, h, F.top, P.topDim, 'right'); r -= 10;
+  r -= 66; txt(root, s.playing ? '4/32 voices' : '0/32 voices', r, y, 66, h, F.top, P.topDim, 'right'); r -= 12;
+  r -= 85; const t2 = div(root, r, y, 85, h, { background: P.topBtn, borderRadius: '6px' }); txt(t2, '120.0 BPM', 0, 0, 85, h, F.topMono, P.topInk, 'center'); r -= 8;
+  r -= 45; btn(r, 45, 'Tap'); r -= 8; r -= 60; const arp = btn(r, 60, ''); txt(arp, 'Arp', 24, 0, 30, h, F.top, P.topInk);
+  div(arp, 11, 9, 8, 8, { borderRadius: '50%', border: `1.5px solid ${P.topDim}` });
+}
+function hintLine(root, y, words) {
+  div(root, 0, y, M.W, 26, { background: P.frame });
+  txt(root, words, 20, y, 1240, 26, F.hint, P.topInk);
+}
+
+// The strip panel: 1280 wide; the top bar, the strip, and (o.hint) the hint line under it
+function stripPanel(look, s, o = {}) {
+  P = PAL[look]; const ice = look === 'ice';
+  const H = o.hint ? 200 : 170;
+  const root = document.createElement('div'); root.className = 'panel'; root.dataset.look = look; root.dataset.w = M.W;
+  Object.assign(root.style, { width: M.W + 'px', height: H + 'px', background: P.face });
+  topBar(root, s, ice);
+  div(root, M.strip.p1x, M.strip.y, M.strip.p1w, M.strip.h, { background: P.plate, borderRadius: '10px' });
+  div(root, M.strip.p2x, M.strip.y, M.strip.p2w, M.strip.h, { background: P.plate, borderRadius: '10px' });
+  if (o.crowded) crowdedChain(root, s, ice); else chain(root, s, ice);
+  scope(root, s, ice);
+  always(root, s, ice);
+  if (o.hint) hintLine(root, 172, o.hint);
+  return { root, H };
+}
+
+// The compressor card in the effects lane (two knobs, 188 wide) with its screen: the real curve and the dot riding it
+function compCurveOut(inDb, amount) { // the engine's static curve (Compressor.cpp computeGainReductionDb), before the make-up
+  const thr = amount * -24, ratio = 1 + amount * 5, knee = 6, over = inDb - thr, cf = 1 - 1 / ratio;
+  let gr = 0; if (over <= -knee / 2) gr = 0; else if (over >= knee / 2) gr = over * cf; else { const t = over + knee / 2; gr = t * t / (2 * knee) * cf; }
+  return inDb - gr;
+}
+function compressorCard(par, x, y, look, state, title) {
+  P = PAL[look]; const ice = look === 'ice';
+  const g = div(par, x, y, 188, 114, { background: P.card, borderRadius: '6px', boxShadow: ice ? P.shadow + ', inset 0 1px 0 #f3f7f9' : 'none' });
+  txt(g, '▾', 8, 7, 9, 12, F.small, P.dim, 'center');
+  txt(g, 'Compressor', 22, 7, tw('Compressor', F.name) + 1, 14, F.name, ice ? P.ink : P.fx);
+  div(g, 22 + tw('Compressor', F.name) + 8, 9, 10, 10, { borderRadius: '50%', border: `1.5px solid ${ice ? P.ink : P.fx}`, background: P.fx });
+  const sw = 68, sh = 70, scr = div(g, 9, 35, sw, sh, { background: P.well, borderRadius: '4px' });
+  const s = svg(scr, 0, 0, sw, sh), hue = hueOnWell('fx');
+  const X = db => 5 + (db + 48) / 48 * (sw - 10), Y = db => sh - 6 - (db + 48) / 48 * (sh - 12);
+  const amount = .4;
+  sv(s, 'path', { d: `M${X(-48)} ${Y(-48)} L${X(0)} ${Y(0)}`, stroke: hue, 'stroke-width': .8, opacity: .35, fill: 'none' });
+  let d = ''; for (let i = 0; i <= 48; i++) { const db = -48 + i; d += (i ? ' L' : 'M') + X(db).toFixed(1) + ' ' + Y(compCurveOut(db, amount)).toFixed(1); }
+  sv(s, 'path', { d, stroke: hue, 'stroke-width': 1.6, fill: 'none' });
+  sign(scr, 'compressor curve on the screen', hue, P.well);
+  if (state.inDb != null) {
+    const cx = X(state.inDb), cy = Y(compCurveOut(state.inDb, amount));
+    const dot = sv(s, 'circle', { cx, cy, r: 3, fill: P.wellInk, stroke: P.well, 'stroke-width': 1.5 });
+    const holder = div(g, 0, 0, 0, 0); sign(holder, 'compressor dot on the screen', P.wellInk, P.well); holder.dataset.dot = '1';
+  }
+  [['Amount', '40 %', .4], ['Mix', '100 %', 1]].forEach((k, i) => { const cx = 105 + 52 * i; knob(g, cx, 58, k[2], 0);
+    txt(g, k[0], cx - 25, 80, 50, 12, F.knob, P.ink, 'center'); txt(g, k[1], cx - 25, 92, 50, 12, F.val, P.ink, 'center'); });
+  return g;
+}
+function compressorPanel(look, states, hint) {
+  P = PAL[look];
+  const n = states.length, W = 24 + n * 196 + (hint ? 0 : 0);
+  const root = document.createElement('div'); root.className = 'panel'; root.dataset.look = look; root.dataset.w = Math.max(W, hint ? 820 : 0);
+  const H = 130 + (hint ? 30 : 0);
+  Object.assign(root.style, { width: root.dataset.w + 'px', height: H + 'px', background: P.face });
+  div(root, 0, 0, +root.dataset.w, 130, { background: P.laneFx, borderRadius: '8px' });
+  states.forEach((st, i) => compressorCard(root, 24 + i * 196, 8, look, st));
+  if (hint) { div(root, 0, 134, +root.dataset.w, 26, { background: P.frame }); txt(root, hint, 12, 134, +root.dataset.w - 24, 26, F.hint, P.topInk); }
+  return root;
+}
+
+/* ====================================================================================================================
+   7. The page
+   ==================================================================================================================== */
+const params = new URLSearchParams(location.search);
+const qLook = params.get('look'), qState = params.get('state'), qFork = params.get('fork');
+const doc = document.getElementById('doc');
+const H2 = t => { const h = document.createElement('h2'); h.textContent = t; doc.appendChild(h); return h; };
+const H3 = (t, par = doc) => { const h = document.createElement('h3'); h.textContent = t; par.appendChild(h); return h; };
+const Pcap = (t, par = doc, cls = 'cap') => { const p = document.createElement('p'); p.className = cls; p.textContent = t; par.appendChild(p); return p; };
+function place(par, panel, rect, cap, zoom) {
+  const cell = document.createElement('div'); cell.className = 'cell';
+  const [rx, ry, rw, rh] = rect;
+  const c = document.createElement('div'); c.className = 'crop'; Object.assign(c.style, { width: rw + 'px', height: rh + 'px' });
+  panel.style.left = -rx + 'px'; panel.style.top = -ry + 'px'; c.appendChild(panel); cell.appendChild(c);
+  if (zoom) { // a copy twice as large, for the eye; the check reads only the true-size one
+    const z = document.createElement('div'); z.className = 'crop'; Object.assign(z.style, { width: rw * 2 + 'px', height: rh * 2 + 'px', marginTop: '6px' });
+    const inner = zoom(); inner.classList.add('zoom'); inner.dataset.zoom = '1'; Object.assign(inner.style, { left: -rx * 2 + 'px', top: -ry * 2 + 'px', transform: 'scale(2)' });
+    z.appendChild(inner); cell.appendChild(z);
+  }
+  if (cap) Pcap(cap, cell); par.appendChild(cell); return cell;
+}
+const LOOKN = l => l === 'fresh' ? 'Fresh' : 'Ice';
+
+// A row of single chips for the chip states, on the strip's plate
+function chipRowPanel(look, list, shortList) {
+  P = PAL[look]; const ice = look === 'ice';
+  const root = document.createElement('div'); root.className = 'panel'; root.dataset.look = look;
+  let w = 16; list.forEach(c => w += widthOf(c.c) + 24); w = Math.max(w, 620); root.dataset.w = w;
+  const H = shortList ? 118 : 74;
+  Object.assign(root.style, { width: w + 'px', height: H + 'px', background: P.plate });
+  let x = 16;
+  list.forEach(it => { const cw = widthOf(it.c); chip(root, it.c, x, 8, cw, !!it.chosen, ice, it.playing !== false);
+    txt(root, it.lab, x - 8, 52, cw + 16, 12, F.small, P.dim, 'center'); x += cw + 24; });
+  if (shortList) { let xs = 16; shortList.forEach(it => { const cw = Math.max(30, Math.ceil(tw(it.c.short, F.chip)) + 12);
+    chip(root, it.c, xs, 76, cw, false, ice, it.playing !== false, M.short.h); txt(root, it.lab, xs - 12, 104, cw + 24, 12, F.small, P.dim, 'center'); xs += cw + 34; }); }
+  return root;
+}
+const CHIP_STATES = () => [
+  { c: C('x1', 'Ladder', 'Lad', 'LP24', 'flt', null, null), lab: 'At rest', playing: false },
+  { c: C('x2', 'Ladder', 'Lad', 'LP24', 'flt', -40, -36), lab: 'Low' },
+  { c: C('x3', 'Ladder', 'Lad', 'LP24', 'flt', -16, -12), lab: 'Normal' },
+  { c: C('x4', 'Ladder', 'Lad', 'LP24', 'flt', -3, -1), lab: 'Hard' },
+  { c: C('x5', 'Ladder', 'Lad', 'LP24', 'flt', -22, -4), lab: 'Peak held' },
+  { c: C('x6', 'VA 2', 'VA2', 'Saw', 'src', -72, null), lab: 'Silent' },
+  { c: C('x7', 'Ladder', 'Lad', 'LP24', 'flt', -3, -1), lab: 'Hard, chosen', chosen: true }
+];
+const SHORT_STATES = () => [
+  { c: C('y1', 'Ladder', 'Lad', '', 'flt', null, null), lab: 'At rest', playing: false },
+  { c: C('y2', 'Ladder', 'Lad', '', 'flt', -16, -12), lab: 'Normal' },
+  { c: C('y3', 'Ladder', 'Lad', '', 'flt', -3, -1), lab: 'Hard' },
+  { c: C('y4', 'Ladder', 'Lad', '', 'flt', -22, -4), lab: 'Peak held' },
+  { c: C('y5', 'VA', 'VA', '', 'src', -72, null), lab: 'Silent' }
+];
+
+const SCOPE_STATES = {
+  'scope-output': ['The default, nothing chosen: the newest voice after its Amp, the layer in view; a chord plays, one clean cycle shows.',
+    s => { s.chosen = null; s.scope = { stage: 'A · Amp', kind: 'amp', who: 'Newest voice', note: 'E4 · 329.6 Hz', how: 'synced to its pitch', wave: 'lp' }; }],
+  'scope-stage': ['A stage chosen: the Ladder chip filled; the newest voice at the Ladder\'s output.',
+    s => { s.chosen = 'A.P1'; }],
+  'scope-pitched': ['A pitched source chosen: VA 1, its own pitch (with Octave, glide, bend, vibrato), two cycles.',
+    s => { s.chosen = 'A.G1'; s.scope = { stage: 'A · VA 1', kind: 'src', who: 'Newest voice', note: 'E4 · 329.6 Hz', how: 'synced to its pitch', wave: 'saw' }; }],
+  'scope-noise': ['A noise chosen: no pitch, so the newest 10 ms, not synced; the trace runs.',
+    s => { s.A.src[1] = C('A.G2', 'Noise', 'Nse', 'White', 'src', -20, -16); s.chosen = 'A.G2'; s.scope = { stage: 'A · Noise', kind: 'src', who: 'Newest voice', note: 'E4 · no pitch', how: 'free-running', wave: 'noise' }; }],
+  'scope-sample': ['A sample chosen: synced to the note\'s pitch; a tuned recording stands still, a loop or a drum runs like noise.',
+    s => { s.A.src[1] = C('A.G2', 'Sample', 'Smp', 'Rhodes C3', 'src', -18, -14); s.chosen = 'A.G2'; s.scope = { stage: 'A · Sample', kind: 'src', who: 'Newest voice', note: 'C3 · 130.8 Hz', how: 'synced to its pitch', wave: 'smp' }; }],
+  'scope-effect': ['An effect chosen (fork 2 A): the Chorus\'s output, all voices, framed on the newest voice\'s pitch; a chord is busy here.',
+    s => { s.chosen = 'B.I1'; s.tab = 'B'; s.scope = { stage: 'B · Chorus', kind: 'fx', who: 'All voices', note: 'on E4 · 329.6 Hz', how: 'synced to its pitch', wave: 'busy' }; }],
+  'scope-rest': ['At rest: no note; the flat line, "Play a note"; the bars empty, the meters down.',
+    s => { atRest(s); s.chosen = null; s.scope.stage = 'A · Amp'; s.scope.kind = 'amp'; }]
+};
+const FADER_STATES = {
+  'faders-rest': ['At rest: the columns dark, no peak ticks, the top cells hollow.', s => { atRest(s); }],
+  'faders-moving': ['Moving: Layer A past -6 dB (amber above the mark), its peak tick held a second; Effects low.',
+    s => { s.faders[0].L = -4; s.faders[0].R = -5; s.faders[0].pL = -2; s.faders[0].pR = -3; s.faders[2].L = -26; s.faders[2].R = -24; }],
+  'faders-clip': ['A held red: the output passed the soft clip\'s knee; Volume\'s cell red and "Clip" for 1.5 s; Layer A over 0 dBFS, its triangle amber (no red: nothing clips there).',
+    s => { s.faders[3].L = -1; s.faders[3].R = -1.5; s.faders[3].pL = -0.5; s.faders[3].pR = -0.5; s.faders[3].clip = true;
+      s.faders[0].L = 1; s.faders[0].R = -1; s.faders[0].pL = 1; s.faders[0].pR = 0; s.faders[0].over = true; }]
+};
+
+function typicalOne(l, par = doc) {
+  const sh = document.createElement('div'); par.appendChild(sh);
+  const p = stripPanel(l, typical(), { hint: 'Ladder: -9 dB a voice, peak -7 dB. Goes on to the Amp; nothing after it bends.' });
+  place(sh, p.root, [0, 0, M.W, p.H], null);
+  place(sh, compressorPanel(l, [{ inDb: -4 }]), [0, 0, 220, 130], null);
+  Pcap((qLook ? '' : LOOKN(l) + '. ') + 'Two layers, a 4-note chord: each chip\'s bar along its foot (sources and filters per voice, from the Amp on the bus), peak ticks held a second; the scope on the chosen Ladder, the newest voice, synced; each fader with its meter. Under it the compressor\'s screen with its dot.', sh);
+}
+function chipsState(sheet, l) {
+  const pn = chipRowPanel(l, CHIP_STATES(), SHORT_STATES());
+  const cell = place(sheet, pn, [0, 0, Math.min(620, +pn.dataset.w), 118],
+    LOOKN(l) + '. A chip\'s bar, true size and twice: at rest, low, normal, hard (amber past the -6 dB mark, and the notch), a peak held, silent while notes play (dim ink, "Silent"), hard and chosen. Below: a crowded chain\'s short chips.',
+    () => chipRowPanel(l, CHIP_STATES(), SHORT_STATES()));
+  return cell;
+}
+function stripCrop(sheet, l, mod, rect, cap, o = {}) {
+  const s = o.crowded ? crowded() : typical(); if (mod) mod(s);
+  const p = stripPanel(l, s, o);
+  return place(sheet, p.root, rect, LOOKN(l) + '. ' + cap);
+}
+const STATE_LIST = ['chips', 'crowded'].concat(Object.keys(SCOPE_STATES), Object.keys(FADER_STATES), ['hint', 'compressor']);
+function stateOne(sheet, k, l) {
+  if (k === 'chips') return chipsState(sheet, l);
+  if (k === 'crowded') return stripCrop(sheet, l, null, [0, 47, 840, 125], 'A crowded chain (both layers full, six master effects): three lines of short chips, each bar along the foot, 3 high; a silent one\'s bar dotted (A\'s Sample); the master Drive hard.', { crowded: true });
+  if (SCOPE_STATES[k]) return stripCrop(sheet, l, SCOPE_STATES[k][1], [16, 52, 820, 115], SCOPE_STATES[k][0]);
+  if (FADER_STATES[k]) return stripCrop(sheet, l, FADER_STATES[k][1], [1036, 52, 232, 115], FADER_STATES[k][0]);
+  if (k === 'hint') {
+    const s = typical(); s.A.rest[0].db = -3; s.A.rest[0].pk = -1;
+    const p = stripPanel(l, s, { hint: 'Ladder: -3 dB a voice, peak -1 dB: hot. Goes on to the Amp and LoFi; nothing after it bends, so it is heard as the Ladder\'s own drive.' });
+    return place(sheet, p.root, [0, 52, 1280, 148], LOOKN(l) + '. The hint line while pointing at a hard chip: its level, its peak, what follows and whether that bends.');
+  }
+  if (k === 'compressor') return place(sheet, compressorPanel(l, [{ inDb: null }, { inDb: -22 }, { inDb: -4 }], 'Compressor: input peak -4 dB, turned down 3.7 dB (Amount 40 %: threshold -9.6 dB, ratio 3:1).'), [0, 0, 820, 160],
+    LOOKN(l) + '. The compressor\'s screen: at rest (no dot), under the knee (on the straight line), over it (on the bend): the input\'s peak across, the curve\'s output up, before the make-up gain.');
+}
+function statesSheet(l) { const sh = document.createElement('div'); sh.className = 'sheet'; doc.appendChild(sh); STATE_LIST.forEach(k => stateOne(sh, k, l)); }
+
+/* ---- forks: only the options ---- */
+function forkStrip(look, rows, chosen) { // a chain-only panel: one row per sound, its label at the left
+  P = PAL[look]; const ice = look === 'ice';
+  const root = document.createElement('div'); root.className = 'panel'; root.dataset.look = look; root.dataset.w = 600;
+  const H = 18 + rows.length * 56; Object.assign(root.style, { width: '600px', height: H + 'px', background: P.plate });
+  rows.forEach((r, i) => { const y = 10 + i * 56; txt(root, r.lab, 12, y, 560, 12, F.small, P.dim);
+    chainRow(root, r.list, r.nSrc, 12, y + 14, { chosen, playing: true }, ice); });
+  return root;
+}
+function renderFork(n, inline) {
+  const opts = document.createElement('div'); opts.className = 'opts';
+  const option = (letter, title, rec, panel, w, h, cap) => {
+    const d = document.createElement('div'); d.className = 'opt'; opts.appendChild(d);
+    const lab = document.createElement('div'); lab.className = 'optlab'; lab.textContent = letter + ': ' + title;
+    if (rec) { const r = document.createElement('span'); r.className = 'rec'; r.textContent = 'recommended, taken'; lab.appendChild(r); }
+    d.appendChild(lab); const c = document.createElement('div'); c.className = 'crop'; Object.assign(c.style, { width: w + 'px', height: h + 'px' });
+    panel.style.left = '0px'; panel.style.top = '0px'; c.appendChild(panel); d.appendChild(c); Pcap(cap, d); d.style.width = w + 'px';
+  };
+  if (n === '1') {
+    if (!inline) H2('Fork 1: what a source\'s or a filter\'s bar measures');
+    Pcap('Today the glass draws each source and filter as all voices summed, after the Amp\'s envelope. A bar can show the same, or each voice on its own before the Amp, which is what the next stage (a filter, a shaper) is driven by. Drawn: one layer, VA 1 → Ladder → Amp → LoFi, a mono bass of one note and a pad of eight, Fresh, true size.', doc, 'ask');
+    doc.appendChild(opts);
+    const V = (db, pk) => [db, pk];
+    const row = (lab, va, lad, amp, lofi) => ({ lab, nSrc: 1, list: [C('f.G1', 'VA 1', 'VA1', 'Saw', 'src', va[0], va[1]), C('f.P1', 'Ladder', 'Lad', 'LP24', 'flt', lad[0], lad[1]),
+      C('f.AMP', 'Amp', 'Amp', '', 'amp', amp[0], amp[1]), C('f.I1', 'LoFi', 'LoFi', '', 'fx', lofi[0], lofi[1])] });
+    option('A', 'Each voice on its own, before the Amp (the loudest voice)', true,
+      forkStrip('fresh', [row('Mono bass, one note', V(-11, -9), V(-13, -11), V(-17, -15), V(-18, -16)), row('Pad, eight notes', V(-11, -9), V(-13, -11), V(-5, -3), V(-6, -4))]), 600, 130,
+      'The pad\'s VA 1 and Ladder read as the bass\'s: each voice\'s filter gets the same level. From the Amp on, the bus: the pad is hot there, as the effects really get it.');
+    option('B', 'All voices summed, as heard (after the Amp\'s envelope)', false,
+      forkStrip('fresh', [row('Mono bass, one note', V(-17, -15), V(-19, -17), V(-17, -15), V(-18, -16)), row('Pad, eight notes', V(-5, -3), V(-7, -5), V(-5, -3), V(-6, -4))]), 600, 130,
+      'The pad\'s VA 1 is amber though no filter is driven harder; every bar falls with the release; a chord reads up to about 9 dB hotter than one note.');
+  }
+  if (n === '2') {
+    if (!inline) H2('Fork 2: what the scope shows when an effect is chosen');
+    Pcap('An effect works on all voices together, so the newest voice alone does not exist there. Today a click on an effect\'s block opens its card. Drawn: a 4-note chord, Layer B\'s Chorus clicked, Fresh, true size.', doc, 'ask');
+    doc.appendChild(opts);
+    const sA = typical(); SCOPE_STATES['scope-effect'][1](sA);
+    const pA = stripPanel('fresh', sA).root; const cA = document.createElement('div'); cA.className = 'panel'; cA.dataset.look = 'fresh'; cA.dataset.w = 820;
+    const sB = typical(); sB.chosen = null; sB.tab = 'B'; sB.scope = { stage: 'B · Amp', kind: 'amp', who: 'Newest voice', note: 'E4 · 329.6 Hz', how: 'synced to its pitch', wave: 'lp' };
+    const pB = stripPanel('fresh', sB).root;
+    [pA, pB].forEach(p => { p.style.position = 'absolute'; });
+    const wrap = p => { const w = document.createElement('div'); w.className = 'crop'; Object.assign(w.style, { width: '820px', height: '115px', position: 'relative' }); p.style.left = '-16px'; p.style.top = '-52px'; w.appendChild(p); return w; };
+    const holder = (p) => { const h = document.createElement('div'); h.style.width = '820px'; h.style.height = '115px'; h.style.position = 'relative'; h.appendChild(wrap(p)); return h; };
+    const optB = (letter, title, rec, el, cap) => { const d = document.createElement('div'); d.className = 'opt'; d.style.width = '820px'; opts.appendChild(d);
+      const lab = document.createElement('div'); lab.className = 'optlab'; lab.textContent = letter + ': ' + title;
+      if (rec) { const r = document.createElement('span'); r.className = 'rec'; r.textContent = 'recommended, taken'; lab.appendChild(r); } d.appendChild(lab); d.appendChild(el); Pcap(cap, d); };
+    optB('A', 'The effect\'s output, all voices, framed on the newest voice\'s pitch', true, holder(pA),
+      'The Chorus chip is chosen and the scope shows what the Chorus puts out, "All voices" in its head; a chord is busy, one note is clean. "→ Out" chooses the main output the same way.');
+    optB('B', 'Effects are not scoped: a click on an effect chooses only its card', false, holder(pB),
+      'The scope stays on the newest voice (here B\'s Amp), always one clean cycle; what an effect does to the waveform is seen on its card\'s screen only.');
+  }
+}
+
+function palettes() {
+  ['fresh', 'ice'].forEach(l => { H3(LOOKN(l) + ': the colours 0.10.2 adds');
+    const p = PAL[l]; ['barTrack', 'barAmber', 'tick', 'mark', 'mTrack', 'mFill', 'mAmber', 'mTick'].forEach(k => {
+      const s = document.createElement('span'); s.className = 'sw'; s.innerHTML = `<i style="background:${p[k]}"></i>${k} ${p[k]}`; doc.appendChild(s); });
+    const pre = document.createElement('div'); pre.className = 'cr'; pre.style.font = '500 12px/1.5 Plex, monospace'; pre.style.marginTop = '6px';
+    const seen = new Map(); document.querySelectorAll(`.panel[data-look="${l}"] [data-sname]`).forEach(e => { if (e.closest('.zoom')) return; const key = e.dataset.sname; const r = ratio(e.dataset.sfg, e.dataset.sbg); if (!seen.has(key) || seen.get(key) > r) seen.set(key, r); });
+    pre.textContent = [...seen.entries()].map(([k, r]) => k + ': ' + r.toFixed(2)).join(' · '); doc.appendChild(pre); });
+}
+
+function render() {
+  const one = qLook || qState || qFork;
+  if (one) document.body.classList.add('shot');
+  const looks = qLook ? [qLook] : ['fresh', 'ice'];
+  if (qFork) return renderFork(qFork);
+  if (qState === 'all') { statesSheet(looks[0]); return; }
+  if (qState) { const sh = document.createElement('div'); sh.className = 'sheet'; doc.appendChild(sh); looks.forEach(l => stateOne(sh, qState, l)); return; }
+  if (qLook) { typicalOne(qLook); return; }
+  const h = document.createElement('h1'); h.textContent = 'CoolSynth 0.10.2: the chain\'s bars, the newest voice\'s scope, the faders\' meters (build drawing, WP32)'; doc.appendChild(h);
+  Pcap('True size: 1 px here is 1 px of the panel at 100 %. Palettes, type and the strip\'s places are WP29\'s; what is new is the bar along each chip\'s foot, the scope\'s head and window, a meter beside each fader and the compressor\'s dot. ?look=, ?state=, ?fork= show one part alone.');
+  looks.forEach(l => { H2('The typical strip, ' + LOOKN(l)); typicalOne(l); });
+  looks.forEach(l => { H2('States, ' + LOOKN(l)); statesSheet(l); });
+  H2('Fork 1'); renderFork('1', true);
+  H2('Fork 2'); renderFork('2', true);
+  H2('The colours added, and the signs measured on this page'); palettes();
+}
+
+/* ====================================================================================================================
+   8. The check
+   ==================================================================================================================== */
+function lum(c) { const m = c.match(/\d+(\.\d+)?/g).map(Number); return 0.2126 * ch(m[0]) + 0.7152 * ch(m[1]) + 0.0722 * ch(m[2]); }
+function ch(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return `rgb(${n >> 16},${(n >> 8) & 255},${n & 255})`; }
+function ratio(a, b) { const x = lum(a[0] === '#' ? hexRgb(a) : a), y = lum(b[0] === '#' ? hexRgb(b) : b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+function parseC(c) { const m = c.match(/[\d.]+/g); if (!m) return null; const v = m.map(Number); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; }
+function groundOf(el, pn) {
+  const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const list = [pn, ...pn.querySelectorAll('div')].map((e, i) => ({ e, i, c: parseC(getComputedStyle(e).backgroundColor), b: e.getBoundingClientRect() }))
+    .filter(o => o.c && o.c.a > 0 && x >= o.b.left && x <= o.b.right && y >= o.b.top && y <= o.b.bottom).sort((a, b) => b.i - a.i);
+  const layers = []; for (const o of list) { layers.push(o.c); if (o.c.a >= 1) break; }
+  let base = { r: 8, g: 9, b: 11 };
+  for (let i = layers.length - 1; i >= 0; i--) { const c = layers[i]; base = { r: c.r * c.a + base.r * (1 - c.a), g: c.g * c.a + base.g * (1 - c.a), b: c.b * c.a + base.b * (1 - c.a) }; }
+  return `rgb(${base.r},${base.g},${base.b})`;
+}
+window.__test = () => {
+  const fails = [];
+  document.querySelectorAll('.panel').forEach(pn => {
+    if (pn.dataset.zoom) return; // the enlarged copies repeat the true-size ones
+    const pr = pn.getBoundingClientRect();
+    if (Math.abs(pr.width - Number(pn.dataset.w)) > 0.5) fails.push('panel not at true size: ' + pr.width + ' for ' + pn.dataset.w);
+    const items = [...pn.querySelectorAll('.t')].filter(t => t.textContent.trim()).map(t => {
+      const range = document.createRange(); range.selectNodeContents(t); const rr = range.getBoundingClientRect(); const up = !!t.style.writingMode;
+      return { t, up, r: (!up && rr.width) ? rr : t.getBoundingClientRect() }; });
+    items.forEach(it => { const t = it.t; const cut = it.up ? t.scrollHeight > t.clientHeight + 1 : (t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1);
+      if (cut) fails.push('cut: "' + t.textContent + '"'); });
+    for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+      const a = items[i].r, b = items[j].r;
+      const ix = Math.min(a.right, b.right) - Math.max(a.left, b.left), iy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (ix > 0.5 && iy > 0.5) fails.push('overlap: "' + items[i].t.textContent + '" / "' + items[j].t.textContent + '"');
+    }
+    // text: no text may sit on a sign (a bar, a tick, a notch) either
+    items.forEach(it => { const t = it.t, cs = getComputedStyle(t); const gr = groundOf(t, pn), r = ratio(cs.color, gr);
+      if (r < 4.5) fails.push('contrast ' + r.toFixed(2) + ': "' + t.textContent + '" ' + cs.color + ' on ' + gr + ' (' + pn.dataset.look + ')'); });
+    // signs: 3 to 1 against what they are drawn on
+    pn.querySelectorAll('[data-sname]').forEach(e => { const r = ratio(e.dataset.sfg, e.dataset.sbg); if (r < 3) fails.push('sign ' + pn.dataset.look + ': ' + e.dataset.sname + ' ' + r.toFixed(2)); });
+    // no state on colour alone: hard has its notch, silent its word or dash, a red clip its word, an amber over its triangle shape
+    pn.querySelectorAll('[data-chip][data-state="hard"]').forEach(d => { if (!d.querySelector('[data-notch]')) fails.push('hard without its notch: ' + d.dataset.chip); });
+    pn.querySelectorAll('[data-chip][data-state="silent"]').forEach(d => { if (![...d.querySelectorAll('.t')].some(t => /Silent/.test(t.textContent)) && !d.querySelector('[data-dots]')) fails.push('silent without its word: ' + d.dataset.chip); });
+    if (pn.querySelector('[data-clip]') && ![...pn.querySelectorAll('.t')].some(t => t.textContent === 'Clip')) fails.push('red clip without "Clip"');
+  });
+  const uniq = [...new Set(fails)];
+  return { ok: uniq.length === 0, fails: uniq };
+};
+document.fonts.load('600 12px "ASC"').then(() => Promise.all(['700 10px "ASC"', '600 11px "ASC"', '500 12px "Arc"', '800 16px "Arc"', '500 10px "Plex"', '500 12px "Plex"'].map(f => document.fonts.load(f)))).then(() => {
+  render();
+  const r = document.getElementById('result');
+  const t = window.__test(); r.textContent = (t.ok ? 'check: ok' : 'check: ' + t.fails.length + ' fails: ' + t.fails.slice(0, 60).join(' | ')) + ' · height ' + Math.round(document.getElementById('doc').getBoundingClientRect().bottom);
+  r.style.color = t.ok ? '#9fd06a' : '#ff8496';
+  document.body.dataset.ready = '1';
+});
+</script>
+</body>
+</html>
