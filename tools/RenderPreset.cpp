@@ -15,6 +15,7 @@
 //           player brings in a vibrato
 // --list    print the built-in preset names and exit
 // --raw     write the float samples raw, interleaved, with no header, for a bit-for-bit comparison
+// --live    render with the live record wanted, the scope asked for each stage in turn (WP32): the sound must not move
 //
 // Used to put a preset next to a reference recording, and a change next to what it replaces. It renders offline, as a
 // DAW's bounce does: no sound gives way to the CPU load (D258); --background-load keeps a live device's rules.
@@ -318,9 +319,29 @@ int main(int argc, char* argv[])
     // blocks come in real time, as from an audio device, so the reading and the playing overlap.
     const double renderStarted = juce::Time::getMillisecondCounterHiRes();
     double loadedAt = 0.0;
+    // --live: the live record wanted all through, as with a window showing, and the scope asked for each kind of stage
+    // in turn every 20 blocks (WP32); a record read every sixth block, as a panel's frames do. The sound must not move.
+    const bool live = args.contains("--live");
+    static constexpr int scopeCodes[] = { -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+                                          32, 33, 34, 35, 36, 37, 48 };
+    auto& liveState = processor.getLiveState();
+    if (live)
+        liveState.windowShown();
+    auto liveFrame = std::make_unique<coolsynth::synth::v3::LiveFrame>();
     for (int start = 0; start < total; start += kBlockSize)
     {
         const int n = std::min(kBlockSize, total - start);
+        if (live)
+        {
+            const int index = start / kBlockSize;
+            if (index % 20 == 0)
+            {
+                const int code = scopeCodes[(index / 20) % static_cast<int>(std::size(scopeCodes))];
+                liveState.askScope(code, (index / 20) % 2);
+            }
+            if (index % 6 == 5)
+                (void) liveState.read(*liveFrame);
+        }
         if (backgroundInstrument >= 0)
         {
             if (coolsynth::synth::v3::SampleLibrary::instance().request(backgroundInstrument, 0) != nullptr && loadedAt == 0.0)

@@ -31,6 +31,10 @@ namespace coolsynth::plugin
         /** Whether the engine is asked to fill the record now. */
         [[nodiscard]] bool wanted() const noexcept { return tap.wanted(); }
 
+        /** The stage the scope shows (WP32, LiveScope's codes), -1 the newest voice after its Amp, and the layer in
+            view. The engine takes it at its next block. */
+        void askScope(int code, int layerInView) noexcept { tap.askScope(code, layerInView); }
+
         /** The level past which the engine's soft clip bends the main output (EngineV3::softClip's knee, -1.94 dBFS). */
         static constexpr float clipKnee = 0.8f;
 
