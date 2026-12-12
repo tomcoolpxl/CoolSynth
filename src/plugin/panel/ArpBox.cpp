@@ -292,7 +292,7 @@ namespace coolsynth::panel
             {
                 return "knob, " + k.name + (k.lettered.isNotEmpty() ? " (printed " + k.lettered + ")" : juce::String()) + " = " + k.valueText()
                        + (k.locked() ? juce::String(", locked (a padlock on its cap)") : juce::String()) // WP15 bundle 6
-                       + (k.idle() ? " (idle: " + k.idleReason() + ")" : juce::String());
+                       + (k.idle() ? " (idle: " + k.idleWords() + ")" : juce::String());
             });
         }
         map.add("chord.learn", learn, [this]
@@ -520,22 +520,17 @@ namespace coolsynth::panel
             if (! k->isVisible())
                 continue;
             const auto at = k->getBounds().toFloat();
-            const auto stillPart = [&]
-            {
-                kit::drawKnobStill(g, skin(), at.getPosition() + k->centre(), k->look());
-                kit::wordInk(g, p.ink);
-                g.setFont(Knob::nameFont());
-                const auto& shownName = k->lettered.isNotEmpty() ? k->lettered : k->name;
-                kit::shapedText(g, shownName.toUpperCase(), (k->nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
-            };
-            if (k->hasSetting() && k->idle())
-            {
+            // idle (D404, D483): the knob at 40 %, its name at full strength in the dim ink
+            const bool idle = k->hasSetting() && k->idle();
+            if (idle)
                 g.beginTransparencyLayer(Knob::idleOpacity);
-                stillPart();
+            kit::drawKnobStill(g, skin(), at.getPosition() + k->centre(), k->look());
+            if (idle)
                 g.endTransparencyLayer();
-            }
-            else
-                stillPart();
+            kit::wordInk(g, idle ? p.dim : p.ink);
+            g.setFont(Knob::nameFont());
+            const auto& shownName = k->lettered.isNotEmpty() ? k->lettered : k->name;
+            kit::shapedText(g, shownName.toUpperCase(), (k->nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
         }
     }
 
@@ -550,7 +545,7 @@ namespace coolsynth::panel
             arp.add(juce::String("New Patterns ") + (newPatterns.isLit() ? "on" : "off"));
         const auto knobWords = [](const Knob& k)
         {
-            return k.name + " " + k.valueText() + (k.idle() ? " (idle: " + k.idleReason() + ")" : juce::String());
+            return k.name + " " + k.valueText() + (k.idle() ? " (idle: " + k.idleWords() + ")" : juce::String());
         };
         for (int i = 0; i < arpKnobCount; ++i)
             if (i < firstCount || open)

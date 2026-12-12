@@ -13,10 +13,18 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include <juce_gui_basics/juce_gui_basics.h>
+
 #include "interface/InterfaceModel.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
+#include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Board.h"
+#include "plugin/panel/Browser.h"
+#include "plugin/panel/Menu.h"
+#include "plugin/panel/UiMap.h"
+#include "ui/controls/Knob.h"
 #include "synth/v3/ModMatrix.h"
 #include "synth/v3/Modulation.h"
 
@@ -488,3 +496,106 @@ public:
 };
 
 static IdleKnobsTests idleKnobsTests;
+
+/** The panel's side (WP26 picks 1 and 2, D483): the hint line's reason and step after the value, the screen reader's
+    and read_screen's words, the knob menu's first row, the look in both skins (panel-098-idle*.png). */
+class IdleKnobsPanelTests final : public juce::UnitTest
+{
+public:
+    IdleKnobsPanelTests() : juce::UnitTest("Idle knobs (0.9.8): the hint's step, the menu's row, the look, the MCP", "Interface") {}
+
+    void runTest() override
+    {
+        namespace ctl = coolsynth::controls;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        beginTest("The hint line: the reason and the step right after the value, then the mouse words (WP26 pick 1 A)");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& board = panel->board();
+        auto& state = synth->getValueTreeState();
+        if (synth->getViewState().lidOpen)
+            (void) panel->clickForMcp("lid");
+        if (auto* arp = state.getParameter("arpEnabled"))
+            arp->setValueNotifyingHost(0.0f);
+        panel->frameNow();
+        auto* rate = dynamic_cast<ctl::Knob*>(board.map().find("arp.rate"));
+        expect(rate != nullptr, "arp.rate");
+        if (rate == nullptr)
+            return;
+        const auto hint = rate->hint();
+        expect(hint.startsWith("Arp" + dot + "Rate: ") && hint.contains(dot + "idle: arp off, turn on Arp" + dot + "drag" + dot + "Shift: fine"), hint);
+        expect(rate->getDescription().contains("idle: arp off, turn on Arp"), "the screen reader: " + rate->getDescription());
+        const auto screen = panel->describeForMcp(true);
+        expect(screen.contains("idle: arp off, turn on Arp"), "read_screen says the step");
+
+        beginTest("The faders: Layer B with B empty, Effects with no master effect (WP26 N7)");
+        auto* layerB = dynamic_cast<ctl::Knob*>(board.map().find("volumeB"));
+        auto* effects = dynamic_cast<ctl::Knob*>(board.map().find("volumeFx"));
+        expect(layerB != nullptr && layerB->idleWords() == "layer empty, choose a sound for B", layerB != nullptr ? layerB->hint() : juce::String("volumeB"));
+        expect(effects != nullptr && effects->idleWords() == "no master effects, add an effect to F1", effects != nullptr ? effects->hint() : juce::String("volumeFx"));
+        expect(screen.contains("Layer B = ") && screen.contains("idle: layer empty, choose a sound for B"), "read_screen's fader words");
+
+        beginTest("D483: the idle knob at 40 %, its name and value at full strength in the dim ink, both looks pictured");
+        shootBothLooks(*panel, "098-idle");
+        expect(rate->idle(), "pictured idle");
+
+        beginTest("The menu starts with the step where one action does it (WP26 pick 2 A), through the MCP");
+        auto said = panel->clickForMcp("arp.rate.menu");
+        expect(board.menu().showing(), "the knob's menu: " + said);
+        auto rows = board.menu().rows();
+        expect(! rows.empty() && rows.front().text == "Turn on Arp", "first row: " + (rows.empty() ? juce::String() : rows.front().text));
+        said = panel->clickForMcp("arp.rate.menu.Turn on Arp");
+        panel->frameNow();
+        expect(state.getParameter("arpEnabled")->getValue() >= 0.5f && ! rate->idle(),
+               "the arp on, the knob awake: " + said + " | arp " + juce::String(state.getParameter("arpEnabled")->getValue()) + ", " + rate->hint());
+        expect(rate->hint().contains("idle") == false, rate->hint());
+        expect(synth->undo(), "one undo step");
+        panel->frameNow();
+        expect(rate->idle(), "undone: idle again");
+
+        beginTest("No row where the step needs a choice; Choose a sound for B… opens the browser loading into B");
+        if (auto* free = dynamic_cast<ctl::Knob*>(board.map().find("macro.8")); free != nullptr && free->idle())
+        {
+            (void) panel->clickForMcp("macro.8.menu");
+            rows = board.menu().rows();
+            expect(! rows.empty() && rows.front().text == "Reset", free->idleWords() + ": first row " + (rows.empty() ? juce::String() : rows.front().text));
+            board.menu().close();
+        }
+        (void) panel->clickForMcp("volumeB.menu");
+        rows = board.menu().rows();
+        const juce::String choose = "Choose a sound for B" + juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6"));
+        expect(! rows.empty() && rows.front().text == choose, "first row: " + (rows.empty() ? juce::String() : rows.front().text));
+        (void) panel->clickForMcp("volumeB.menu." + choose);
+        panel->frameNow();
+        expect(board.browser().showing() && synth->getInterfaceModel().loadTarget() == 1, "the browser, Load into B");
+        board.browser().hide();
+        panel->frameNow();
+    }
+
+private:
+    /** The panel in both looks, panel-<name>.png and panel-<name>-silver.png beside the test program. */
+    static void shootBothLooks(PanelEditor& panel, const juce::String& name)
+    {
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        auto& board = panel.board();
+        for (int t = 0; t < 2; ++t)
+        {
+            board.setSkin(t, true);
+            panel.frameNow();
+            const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
+            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-silver")) + ".png");
+            (void) file.deleteFile();
+            juce::FileOutputStream out(file);
+            juce::PNGImageFormat().writeImageToStream(image, out);
+        }
+        board.setSkin(0, true);
+        panel.frameNow();
+    }
+};
+
+static IdleKnobsPanelTests idleKnobsPanelTests;

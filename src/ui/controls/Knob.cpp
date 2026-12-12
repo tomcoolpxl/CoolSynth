@@ -205,10 +205,11 @@ namespace coolsynth::controls
 
     bool Knob::readIdle()
     {
-        const auto why = showsIdle && binding.parameter != nullptr ? model.idleReason(binding.parameter->getParameterID()) : juce::String();
-        if (why == idleWhy)
+        const auto now = showsIdle && binding.parameter != nullptr ? model.idleOf(binding.parameter->getParameterID()) : coolsynth::ui::Idle {};
+        if (now.reason == idleWhy && now.step == idleWake)
             return false;
-        idleWhy = why;
+        idleWhy = now.reason;
+        idleWake = now.step;
         idleChanged = true;
         describeState();
         return true;
@@ -286,7 +287,7 @@ namespace coolsynth::controls
         // idle reason, Locked, what moves it, the controller's knob on it
         juce::StringArray said;
         if (idleWhy.isNotEmpty())
-            said.add(idleWhy);
+            said.add("idle: " + idleWords());
         if (lockedNow)
             said.add("Locked");
         if (movedBy.isNotEmpty())
@@ -446,13 +447,13 @@ namespace coolsynth::controls
             return describe ? describe() : name + ": not assigned";
         // a lock waiting for another type than the slot holds says where it is, and draws no padlock (WP15 E7)
         const auto waiting = lockedNow ? juce::String() : model.lockElsewhere(*binding.parameter);
-        auto text = (describe ? describe() : name + ": " + binding.text) + (lockedNow ? dot + "locked" : waiting.isNotEmpty() ? dot + waiting : juce::String())
+        // idle: the reason and the step right after the value, before the mouse words (WP26 pick 1 A)
+        auto text = (describe ? describe() : name + ": " + binding.text) + (idle() ? dot + "idle: " + idleWords() : juce::String())
+                    + (lockedNow ? dot + "locked" : waiting.isNotEmpty() ? dot + waiting : juce::String())
                     + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset";
         juce::ignoreUnused(overNumber);
         if (onMenu)
             text << dot << "right-click: menu";
-        if (idle())
-            text << dot << "idle: " << idleWhy;
         return text;
     }
 
@@ -480,34 +481,28 @@ namespace coolsynth::controls
     {
         if (binding.parameter == nullptr)
             return; // a knob without a setting never moves: its section keeps all of it, faint (the drawing's "free")
-        // an idle knob pale, as the unused macro knob (D404); its section draws its still part pale too
+        // an idle knob at 40 %, as the unused macro knob (D404), its value at full strength in the dim ink (D483, WP22
+        // pick 3 A: 5.46 to 1 on Graphite, 7.46 on Silver); its section draws its still part and name so too
         if (idle())
             g.beginTransparencyLayer(idleOpacity);
         const auto endPale = [&] { if (idle()) g.endTransparencyLayer(); };
-        if (isSmall(size))
-        {
-            // its one ring, the arc and dot (D422, D444); no number; locked, the padlock on its cap
-            coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), juce::Span<const coolsynth::kit::Ring>(rings.data(), rings.size()), shownLive);
-            if (lockedNow)
-                drawPadlock(g, padlockArea(), skin.colours.number);
-            endPale();
-            return;
-        }
+        // its ring or rings, the arc and dot (D422, D444); locked, the padlock on its cap, its value lettered as unlocked:
+        // both read at once (WP15 bundle 6; before, the padlock in the value's place)
         coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), juce::Span<const coolsynth::kit::Ring>(rings.data(), rings.size()), shownLive);
-        // locked, the padlock on its cap as a small knob's, its value lettered as unlocked: both read at once (WP15
-        // bundle 6; before, the padlock in the value's place)
         if (lockedNow)
             drawPadlock(g, padlockArea(), skin.colours.number);
+        endPale();
+        if (isSmall(size))
+            return; // no number
         // K10: words in the value line ("→ Glide") are its section's, drawn at full strength in the still image
         if (typingBox == nullptr && ! numberElsewhere.has_value() && valueWords.isEmpty())
         {
             if (lockedNow)
                 coolsynth::kit::noteDrawn("text", numberArea(), binding.text);
-            coolsynth::kit::wordInk(g, skin.colours.number);
+            coolsynth::kit::wordInk(g, idle() ? skin.colours.dim : skin.colours.number);
             g.setFont(numberFont());
             coolsynth::kit::shapedText(g, binding.text, numberArea(), juce::Justification::centred, false);
         }
-        endPale();
     }
 
     void Knob::reset()
