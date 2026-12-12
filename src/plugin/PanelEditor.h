@@ -155,6 +155,7 @@ private:
     coolsynth::ui::InterfaceModel& model;
     std::unique_ptr<coolsynth::panel::Board> panelBoard;
     bool learningHere = false;   // a right click's Learn is listening (D211)
+    bool otherLearnSaid = false; // a learn in another CoolSynth window said on this one's hint line (WP26 C13)
     int learnToken = 0;          // and which learning it is (review of D211)
     int shownHeight = 0;         // the design height the window was last fitted to
     bool fitting = false;

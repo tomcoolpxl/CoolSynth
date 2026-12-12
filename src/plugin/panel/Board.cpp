@@ -402,7 +402,7 @@ namespace coolsynth::panel
             // said too when the list's cursor loaded the sound (0.9.6, TODO 57): its focused row says only its name, and a
             // load says nothing else, so a notice ("Supersaw uses both layers: A and B replaced.") is news; a refusal
             // (WP15 bundle 6: a typed text that says no value) said over what is being said
-            hint->setNotice(model.noticeText(), 6000, model.noticeImportant(), true);
+            hint->setNotice(model.noticeText(), model.noticeMilliseconds(), model.noticeImportant(), true); // a controller's word 2 s (WP26)
         }
         // a sampled instrument being read in: said until it is ready (D404)
         hint->setLoading(model.loadingInstrumentName());

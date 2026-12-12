@@ -1142,6 +1142,11 @@ namespace coolsynth::ui
     {
         if (steps == 0 || knobNumber < 1 || knobNumber > knobsPerPage)
             return;
+        if (controllerKnobParameter(knobNumber) == nullptr)
+        {
+            sayNothingHere(knobNumber); // a place the card leaves empty (WP26 C1)
+            return;
+        }
         turnParameter(controllerKnobParameter(knobNumber), knobNumber, steps, fine, true,
                       [this, knobNumber] { return controllerKnob(knobNumber); });
     }
@@ -1175,7 +1180,7 @@ namespace coolsynth::ui
         else
             stepParameter(*p, steps, fine);
         const auto view = shown();
-        raisePopup(view.name, view.value, view.normalised, false, knobNumber);
+        raiseSettingPopup(p->getParameterID(), view.name, view.value, view.normalised, knobNumber);
         touched();
     }
 
@@ -1208,7 +1213,12 @@ namespace coolsynth::ui
         const int steps = held / perStep;
         held -= steps * perStep;
         if (steps == 0)
+        {
+            // the pop-up from the first count, the step at 10 or 6 as before (WP26 C12, TODO 55)
+            const auto view = controllerKnob(knobNumber);
+            raiseSettingPopup(target, view.name, view.value, view.normalised, knobNumber);
             return;
+        }
         turnControllerKnob(knobNumber, steps, fine);
     }
 
@@ -1512,7 +1522,10 @@ namespace coolsynth::ui
         auto& place = scaledKnobs[static_cast<std::size_t>(knobNumber)];
         auto* p = controllerKnobParameter(knobNumber); // the controller's page (WP11 bundle 4)
         if (p == nullptr)
+        {
+            sayNothingHere(knobNumber); // a place the card leaves empty (WP26 C1)
             return;
+        }
         const auto id = p->getParameterID();
         auto turn = [this, knobNumber](int steps) { turnControllerKnob(knobNumber, steps, false); };
         if (loadsInstrument(id))
@@ -1544,7 +1557,7 @@ namespace coolsynth::ui
         }
         scaleNumber(place, *p, h0, h1);
         const auto view = controllerKnob(knobNumber);
-        raisePopup(view.name, view.value, view.normalised, false, knobNumber);
+        raiseSettingPopup(id, view.name, view.value, view.normalised, knobNumber);
         touched();
     }
 
@@ -1554,7 +1567,10 @@ namespace coolsynth::ui
         if (p == nullptr || from == to || from < 0)
             return;
         if (auto* generic = dynamic_cast<pv::GenericSlotParameter*>(p); generic != nullptr && ! generic->isUsedByCurrentType())
+        {
+            sayUnused(parameterId); // absolute and endless alike (WP26 C3)
             return;
+        }
         const float h0 = static_cast<float>(from) / 127.0f, h1 = static_cast<float>(to) / 127.0f;
         auto& place = scaledSettings[parameterId];
         auto turn = [this, p](int steps) { stepParameter(*p, steps, false); };
@@ -1568,7 +1584,7 @@ namespace coolsynth::ui
         }
         else
             scaleNumber(place, *p, h0, h1);
-        raisePopup(settingName(parameterId), p->getCurrentValueAsText(), p->getValue(), false, 0);
+        raiseSettingPopup(parameterId, settingName(parameterId), p->getCurrentValueAsText(), p->getValue(), 0);
         touched();
     }
 
@@ -1577,8 +1593,13 @@ namespace coolsynth::ui
         auto* p = parameter(parameterId);
         if (p == nullptr || steps == 0)
             return;
+        if (auto* generic = dynamic_cast<pv::GenericSlotParameter*>(p); generic != nullptr && ! generic->isUsedByCurrentType())
+        {
+            sayUnused(parameterId); // before, the bare name with "-" (WP26 C3)
+            return;
+        }
         stepParameter(*p, steps, fine);
-        raisePopup(settingName(parameterId), p->getCurrentValueAsText(), p->getValue(), false, 0);
+        raiseSettingPopup(parameterId, settingName(parameterId), p->getCurrentValueAsText(), p->getValue(), 0);
         touched();
     }
 
@@ -1711,7 +1732,51 @@ namespace coolsynth::ui
     {
         notice = words;
         importantNotice = true;
+        noticeFor = 6000;
         ++notices;
+    }
+
+    void InterfaceModel::sayForController(const juce::String& words)
+    {
+        notice = words;
+        importantNotice = true;
+        noticeFor = 2000;
+        ++notices;
+    }
+
+    void InterfaceModel::sayNothingHere(int knobNumber)
+    {
+        const auto page = controllerPage();
+        int settings = 0;
+        for (const auto& id : page.ids)
+            settings += id.isNotEmpty() ? 1 : 0;
+        // "Phaser 1": the card's name alone where it has one page
+        const auto card = controllerPageCount() > 1 ? page.name : page.name.upToLastOccurrenceOf(" ", false, false);
+        const auto knob = "Knob " + juce::String(knobNumber);
+        raisePopup(knob, "Nothing here", 0.0f, false, knobNumber);
+        sayForController(knob + ": nothing on " + (card.isNotEmpty() ? card : page.name) + ", it has " + juce::String(settings)
+                         + (settings == 1 ? " setting" : " settings"));
+    }
+
+    void InterfaceModel::raiseSettingPopup(const juce::String& parameterId, const juce::String& name, const juce::String& value, float normalised, int control)
+    {
+        const auto idle = idleOf(parameterId);
+        if (! idle.idle())
+        {
+            raisePopup(name, value, normalised, false, control);
+            return;
+        }
+        raisePopup(name, (value + " " + idle.reason).substring(0, 18).trimEnd(), normalised, false, control);
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        sayForController(name + ": " + value + dot + "idle: " + idle.words());
+    }
+
+    void InterfaceModel::sayUnused(const juce::String& parameterId)
+    {
+        auto* type = parameter(parameterId.upToLastOccurrenceOf(".", false, false) + ".type");
+        const auto typeName = type != nullptr ? type->getCurrentValueAsText() : juce::String();
+        raisePopup("Learned control", "Nothing here", 0.0f, false, 0);
+        sayForController("Learned control: nothing here, " + (typeName.isNotEmpty() ? typeName : juce::String("this type")) + " has no setting there");
     }
 
     bool InterfaceModel::isLocked(const juce::RangedAudioParameter& p) const { return synth.isLocked(p.paramID); }
@@ -2072,7 +2137,10 @@ namespace coolsynth::ui
             {
                 const auto& name = synth.macroNames()[m];
                 page.ids[m] = pv::macroParameterId(static_cast<int>(m) + 1);
-                page.labels[m] = name.isNotEmpty() ? name : (m < 4 ? juce::String(macroRoles[m]) : "Macro " + juce::String(static_cast<int>(m) + 1));
+                // a Free one "Free", as the panel names it (WP26 C4); before, its role
+                page.labels[m] = name.isNotEmpty() ? name
+                               : macroIsFree(static_cast<int>(m)) ? juce::String("Free")
+                               : (m < 4 ? juce::String(macroRoles[m]) : "Macro " + juce::String(static_cast<int>(m) + 1));
             }
             pages.push_back(std::move(page));
             return pages;
@@ -2165,7 +2233,7 @@ namespace coolsynth::ui
         controllerPageOf[cardKey(controllerCard())] = next;
         pageTurns += steps;
         cancelPendingChoice();
-        raisePopup("Page", controllerPage().name, static_cast<float>(next) / static_cast<float>(count - 1), false, 0);
+        raisePopup("Page", controllerPage().name, static_cast<float>(next) / static_cast<float>(count - 1), false, Popup::pageControl);
         touched();
     }
 

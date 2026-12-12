@@ -116,7 +116,9 @@ namespace coolsynth::ui
         float normalised = 0.0f;
         bool fader = false;
         int serial = 0;    // grows with every new pop-up
-        int control = -1;  // knob 1-8 or fader 0-3 that raised it
+        int control = -1;  // knob 1-8 or fader 0-3 that raised it; pageControl for a page change
+        /** A page change's pop-up: the MiniLab shows the page on line 1 already (WP26 C6: not knob 5's). */
+        static constexpr int pageControl = -2;
     };
 
     class InterfaceModel
@@ -446,6 +448,8 @@ namespace coolsynth::ui
         /** A word for the screen when a pick did more than its layer (D373): how many so far, and the last one. */
         [[nodiscard]] int noticeSerial() const noexcept { return notices; }
         [[nodiscard]] const juce::String& noticeText() const noexcept { return notice; }
+        /** How long the hint line says the notice: 6 s, a controller's word 2 s (WP26 pick 4 A). */
+        [[nodiscard]] int noticeMilliseconds() const noexcept { return noticeFor; }
         /** The layers that have `sound` loaded (WP14), its row's mark: "A", "B", "AB" or empty. A ▶ audition in the
             browser leaves it on the sounds loaded. */
         [[nodiscard]] juce::String layerMarksOf(int sound) const;
@@ -656,6 +660,18 @@ namespace coolsynth::ui
         int notices = 0;      // D373
         juce::String notice;
         bool importantNotice = false; // the last notice a refusal (WP15 bundle 6)
+        int noticeFor = 6000;         // how long the hint line says it: a controller's word 2 s (WP26 pick 4 A)
+        /** A controller's knob that moved nothing, or a setting that does nothing now (WP26 pick 4 A): the hint line says
+            it for 2 s, over what is being said, as a refusal; any controller, a plain one with no screen too. */
+        void sayForController(const juce::String& words);
+        /** "Knob 3" over "Nothing here" on the MiniLab, and the hint line's "Knob 3: nothing on Phaser, it has 2
+            settings" (WP26 C1). */
+        void sayNothingHere(int knobNumber);
+        /** A controller's pop-up for a setting: its value followed by the idle reason when it does nothing now, cut to
+            18 characters for the MiniLab ("1/16 arp off"), and the hint line's words for 2 s (WP26 C8, pick 4 A). */
+        void raiseSettingPopup(const juce::String& parameterId, const juce::String& name, const juce::String& value, float normalised, int control);
+        /** A learned control on a setting the slot's type does not use (WP26 C3): no move, its pop-up and words. */
+        void sayUnused(const juce::String& parameterId);
         int changeCount = 0;
         bool hardwareShift = false;
         std::optional<PendingChoice> pendingChoice;

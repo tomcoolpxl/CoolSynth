@@ -266,6 +266,7 @@ if(BUILD_TESTING)
             tests/HostNamesTests.cpp
             tests/ScreensTruthTests.cpp
             tests/IdleKnobsTests.cpp
+            tests/ControllerWordsTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests

@@ -275,8 +275,45 @@ namespace coolsynth::ui
             synth.pushLiveMidi(message);
             return;
         }
+        noteHeard(message); // the host's copy of it, if one comes, is not the sound's (WP26 C18)
         const juce::ScopedLock lock(queueLock);
         queue.push_back(message);
+    }
+
+    namespace
+    {
+        std::uint64_t bytesOf(const juce::MidiMessage& message) noexcept
+        {
+            const auto* data = message.getRawData();
+            const int size = message.getRawDataSize();
+            std::uint64_t key = 0;
+            for (int i = 0; i < 3; ++i)
+                key = (key << 8) | (i < size ? data[i] : 0u);
+            return key;
+        }
+    }
+
+    void MiniLab3Driver::noteHeard(const juce::MidiMessage& message) noexcept
+    {
+        const auto at = static_cast<std::uint64_t>(juce::Time::getMillisecondCounter());
+        const auto slot = heardNext.fetch_add(1, std::memory_order_relaxed) % heardCount;
+        heard[slot].store((bytesOf(message) << 32) | at, std::memory_order_release);
+    }
+
+    bool MiniLab3Driver::heardFromPort(const juce::MidiMessage& message, double withinMilliseconds) noexcept
+    {
+        const auto key = bytesOf(message);
+        const auto now = juce::Time::getMillisecondCounter();
+        for (const auto& entry : heard)
+        {
+            const auto e = entry.load(std::memory_order_acquire);
+            if (e == 0 || (e >> 32) != key)
+                continue;
+            const auto at = static_cast<std::uint32_t>(e & 0xffffffffu);
+            if (static_cast<double>(now - at) <= withinMilliseconds) // the counter's wrap included
+                return true;
+        }
+        return false;
     }
 
     void MiniLab3Driver::apply(const juce::MidiMessage& message)
@@ -377,7 +414,7 @@ namespace coolsynth::ui
         if (popup.serial != sentPopupSerial)
         {
             sentPopupSerial = popup.serial;
-            if (! force && (popup.fader || popup.control != 5)) // a page change shows on line 1 already
+            if (! force && popup.control != Popup::pageControl) // a page change shows on line 1 already; knob 5 too now (WP26 C6)
                 send(ml::popup(popup.fader, popup.name, popup.value, popup.normalised));
         }
 

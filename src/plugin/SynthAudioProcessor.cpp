@@ -1023,9 +1023,12 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
         {
             const std::int64_t time = samplesSoFar + samplePosition;
             // The MiniLab's knobs, pads and buttons the host passes on while a CoolSynth here drives it (D211): the
-            // driver has them already, and a pad must not play a note. By message, exactly (D216).
+            // driver has them already, and a pad must not play a note. By message, exactly (D216), and only one the
+            // driver had from its own port just before: another controller's CC 14 or pad note is not the MiniLab's
+            // (WP26 C18).
             namespace ml = coolsynth::midi::minilab3;
-            if (coolsynth::ui::MiniLab3Driver::drivenInPlugin() && ml::decode(message).kind != ml::Control::Kind::other)
+            if (coolsynth::ui::MiniLab3Driver::drivenInPlugin() && ml::decode(message).kind != ml::Control::Kind::other
+                && coolsynth::ui::MiniLab3Driver::heardFromPort(message))
             {
                 if (message.isNoteOn())
                     duplicateNotes.noteTaken(message.getNoteNumber(), time);
