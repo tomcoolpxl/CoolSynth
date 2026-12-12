@@ -30,6 +30,7 @@
 #include "presets/FactoryPresets.h"
 #include "synth/Compressor.h"
 #include "ui/controls/Knob.h"
+#include "ui/kit/Skin.h"
 #include "ui/kit/Text.h"
 #include "synth/GlobalFxRack.h"
 #include "synth/ModernFx.h"
@@ -1832,3 +1833,246 @@ public:
 };
 
 static ScreensLiveFrameTests screensLiveFrameTests;
+
+/*
+    The last checks of WP23 ("What I could not check"): FM4 against a rendered cycle, the Grain's marks against the
+    recording's real length, a library outline against the zone the engine plays, whether arp notes light the keys,
+    and the drawings' contrast in both looks.
+*/
+class ScreensLastChecksTests final : public juce::UnitTest
+{
+public:
+    ScreensLastChecksTests() : juce::UnitTest("Screens (0.9.7): the last checks", "Interface") {}
+
+    void runTest() override
+    {
+        beginTest("FM4: its screen against the first cycle Fm4Generator plays at C4");
+        {
+            using Fm4 = sv3::Fm4Generator;
+            struct Case { const char* name; std::map<juce::String, float> set; };
+            const std::vector<Case> cases {
+                { "the start", {} },
+                { "algorithm 1, Op 2 Level 0.8", { { "Algorithm", 1.0f }, { "Op 2 Level", 0.8f } } },
+                { "algorithm 3, ratios 2, 3, 0.5", { { "Algorithm", 3.0f }, { "Op 2 Ratio", 2.0f }, { "Op 3 Ratio", 3.0f }, { "Op 4 Ratio", 0.5f } } },
+                { "algorithm 5, levels 0.6", { { "Algorithm", 5.0f }, { "Op 2 Level", 0.6f }, { "Op 3 Level", 0.6f }, { "Op 4 Level", 0.6f } } },
+                { "feedback 0.7", { { "Feedback", 0.7f }, { "Op 4 Level", 0.7f } } },
+                { "waves 2, 3, 1, 4", { { "Op 1 Wave", 2.0f }, { "Op 2 Wave", 3.0f }, { "Op 3 Wave", 1.0f }, { "Op 4 Wave", 4.0f }, { "Op 2 Level", 0.5f } } },
+            };
+            constexpr double rate = 96000.0, hz = 261.6256;
+            constexpr int block = 64;
+            float worstFitted = 0.0f, worstRaw = 0.0f;
+            juce::String said;
+            for (const auto& c : cases)
+            {
+                const auto settings = startsOf<Fm4>(c.set);
+                const auto& d = Fm4::descriptor();
+                sv3::SlotParams params;
+                for (int i = 0; i < d.usedParams; ++i)
+                    params.p[static_cast<std::size_t>(i)] = settings.at(d.params[static_cast<std::size_t>(i)].name);
+                params.frequencyHz = static_cast<float>(hz);
+                sv3::SlotMemory memory;
+                memory.allocate(Fm4::memoryFloats(rate, block) + 16);
+                auto fm = std::make_unique<Fm4>();
+                fm->prepare(rate, block, memory);
+                fm->noteOn({});
+                const int steps = juce::roundToInt(rate / hz);
+                std::vector<float> left(static_cast<std::size_t>(steps + 2 * block + sv3::generatorLatencySamples)), right(left.size());
+                for (int at = 0; at + block <= static_cast<int>(left.size()); at += block)
+                    fm->process(left.data() + at, right.data() + at, block, params);
+                std::vector<double> played;
+                for (int s = 0; s <= steps; ++s)
+                {
+                    const auto k = static_cast<std::size_t>(s + sv3::generatorLatencySamples);
+                    played.push_back(0.5 * (static_cast<double>(left[k]) + right[k]));
+                }
+                const auto line = pictureWith(0, "FM4", settings).line;
+                // the drawn level back from y, against the played one: as drawn, and at the best single gain
+                std::vector<double> drawn;
+                for (int s = 0; s <= steps; ++s)
+                    drawn.push_back(yAt(line, 2.0f + 92.0f * static_cast<float>(s) / static_cast<float>(steps)).value_or(99.0f));
+                double num = 0.0, den = 0.0;
+                for (int s = 0; s <= steps; ++s)
+                {
+                    const double v = (35.0 - drawn[static_cast<std::size_t>(s)]) / 26.0;
+                    num += v * played[static_cast<std::size_t>(s)];
+                    den += played[static_cast<std::size_t>(s)] * played[static_cast<std::size_t>(s)];
+                }
+                const double gain = den > 0.0 ? num / den : 1.0;
+                float raw = 0.0f, fitted = 0.0f;
+                for (int s = 0; s <= steps; ++s)
+                {
+                    const float y = static_cast<float>(drawn[static_cast<std::size_t>(s)]);
+                    raw = std::max(raw, std::abs(y - waveLevelY(played[static_cast<std::size_t>(s)])));
+                    fitted = std::max(fitted, std::abs(y - waveLevelY(gain * played[static_cast<std::size_t>(s)])));
+                }
+                said << c.name << ": " << juce::String(raw, 2) << " px as played, " << juce::String(fitted, 2) << " px at a gain of " << juce::String(gain, 3) << "; ";
+                worstRaw = std::max(worstRaw, raw);
+                worstFitted = std::max(worstFitted, fitted);
+            }
+            logMessage("FM4 against its played first cycle: " + said);
+            expect(worstFitted < 1.0f, "FM4's screen is its first cycle's shape: worst " + juce::String(worstFitted, 2) + " px");
+        }
+
+        beginTest("Grain: its marks against the recording's real length");
+        {
+            const double factory = screens::grainSecondsOf(sv3::SampleBank::length, sv3::SampleBank::sourceRate, sv3::SampleBank::rootHz);
+            logMessage("the factory's recordings: " + juce::String(sv3::SampleBank::length) + " frames at " + juce::String(sv3::SampleBank::sourceRate, 0)
+                       + " Hz, a grain at C4 through it in " + juce::String(factory, 3) + " s");
+            expectWithinAbsoluteError(factory, 4.0, 1.0e-9, "4 s, as the screen took it");
+            const screens::Outline flat(24, 0.5f);
+            const auto marksOf = [](const juce::Path& p)
+            {
+                std::vector<float> xs; // the marks' x: each a vertical line from y 2 to 10
+                for (juce::Path::Iterator it(p); it.next();)
+                    if (it.elementType == juce::Path::Iterator::startNewSubPath && std::abs(it.y1 - 2.0f) < 0.01f)
+                        xs.push_back(it.x1);
+                return xs;
+            };
+            screens::Reading r;
+            const std::map<juce::String, float> set { { "Position", 0.25f }, { "Size", 400.0f } };
+            r.units = [set](const juce::String& n) { const auto i = set.find(n); return i != set.end() ? i->second : 0.0f; };
+            r.place = r.units;
+            r.text = [](const juce::String&) { return juce::String(); };
+            const auto factoryMarks = marksOf(screens::pictureOf(0, "Grain", r, flat).line);
+            // a file of 10 s at 44.1 kHz recorded a fifth over C4: a grain at C4 reads it slower, 10 * 1.4983 s
+            const double file = screens::grainSecondsOf(441000.0, 44100.0, 261.6255653005986 * std::pow(2.0, 7.0 / 12.0));
+            const auto fileMarks = marksOf(screens::pictureOf(0, "Grain", r, flat, nullptr, file).line);
+            expect(factoryMarks.size() == 2 && fileMarks.size() == 2, "two marks each");
+            if (factoryMarks.size() == 2 && fileMarks.size() == 2)
+            {
+                const float wantFactory = 92.0f * 0.4f / 4.0f, wantFile = 92.0f * static_cast<float>(0.4 / file);
+                logMessage("Size 400 ms: the marks " + juce::String(factoryMarks[1] - factoryMarks[0], 2) + " px apart on a factory sample (want "
+                           + juce::String(wantFactory, 2) + "), " + juce::String(fileMarks[1] - fileMarks[0], 2) + " on the 10 s file (want " + juce::String(wantFile, 2)
+                           + "; the 4 s rule drew " + juce::String(wantFactory, 2) + ")");
+                expectWithinAbsoluteError(factoryMarks[1] - factoryMarks[0], wantFactory, 0.01f, "the factory's");
+                expectWithinAbsoluteError(fileMarks[1] - fileMarks[0], wantFile, 0.01f, "the file's");
+            }
+        }
+
+        beginTest("A library outline: the zone the engine plays for a C4 at full velocity");
+        {
+            // zones as a library maps them: one recorded at G3 holding the keys to C4, one at D4 from C#4 up; and a soft
+            // layer. The nearest root (D4) is not what C4 plays (G3's zone, its keys hold C4).
+            sv3::LoadedStyle style;
+            const auto zone = [&style](int root, int low, int high, int lowVel, int highVel, bool rising)
+            {
+                sv3::SampleZone z;
+                z.root = root;
+                z.lowKey = low;
+                z.highKey = high;
+                z.lowVelocity = lowVel;
+                z.highVelocity = highVel;
+                z.frames = 2400;
+                z.rate = 48000.0;
+                z.channels = 2;
+                float* data = style.addRecording(z.frames);
+                for (int f = 0; f < z.frames; ++f)
+                {
+                    const float v = rising ? static_cast<float>(f) / static_cast<float>(z.frames) : 1.0f - static_cast<float>(f) / static_cast<float>(z.frames);
+                    data[2 * f] = data[2 * f + 1] = v;
+                }
+                z.data = data;
+                style.zones.push_back(z);
+            };
+            zone(55, 0, 60, 64, 127, true);   // G3, loud: rising
+            zone(55, 0, 60, 0, 63, false);    // G3, soft
+            zone(62, 61, 127, 0, 127, false); // D4: falling
+            style.sortZones();
+            const auto* played = style.pick(60.0f, 1.0f, 0);
+            expect(played != nullptr && played->root == 55 && played->highVelocity == 127, "the engine plays G3's loud zone for C4");
+            const auto outline = screens::styleOutline(style);
+            expect(outline.size() == 24 && outline.front() < 0.2f && outline.back() > 0.9f,
+                   "the screen outlines the zone played (rising): first " + juce::String(outline.empty() ? -1.0f : outline.front(), 2) + ", last "
+                   + juce::String(outline.empty() ? -1.0f : outline.back(), 2));
+        }
+
+        beginTest("Arp notes and the keys, through read_screen: the keys show the notes played in, not the arp's steps");
+        {
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            synth->setCurrentProgram(presetNamed("Supersaw"));
+            synth->prepareToPlay(48000.0, 256);
+            std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+            auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+            expect(panel != nullptr);
+            if (panel == nullptr)
+                return;
+            auto& state = synth->getValueTreeState();
+            const auto set = [&state](const juce::String& id, float units)
+            {
+                if (auto* p = state.getParameter(id))
+                    p->setValueNotifyingHost(p->convertTo0to1(units));
+            };
+            set("arpEnabled", 1.0f);
+            set("arpOctaveRange", 2.0f); // C4 and C5 each step
+            juce::AudioBuffer<float> buffer(2, 256);
+            juce::MidiBuffer midi;
+            midi.addEvent(juce::MidiMessage::noteOn(1, 60, 1.0f), 0);
+            float loudest = 0.0f;
+            for (int b = 0; b < 200; ++b) // a second: the arp steps through both octaves
+            {
+                buffer.clear();
+                synth->processBlock(buffer, midi);
+                midi.clear();
+                loudest = std::max(loudest, buffer.getMagnitude(0, 256));
+            }
+            synth->showHeardKeysForTesting();
+            auto& keys = synth->getKeyboardState();
+            const auto says = panel->describeForMcp();
+            const auto line = says.fromFirstOccurrenceOf("keys, ", false, false).upToFirstOccurrenceOf("\n", false, false);
+            logMessage("the arp on, Octaves 2, C4 held, " + juce::String(juce::Decibels::gainToDecibels(loudest), 1) + " dBFS: read_screen's keyboard: " + line);
+            expect(loudest > 0.001f, "the arp plays");
+            expect(keys.isNoteOn(1, 60) && ! keys.isNoteOn(1, 72), "C4 lit, the arp's C5 not");
+            expect(line.contains("lit: C4") && ! line.contains("C5"), "read_screen says the same: " + line);
+            editor.reset();
+        }
+
+        beginTest("Contrast in both looks: a curve 3 to 1 on its ground, lettering 4.5 to 1");
+        {
+            using C = juce::Colour;
+            juce::String failed;
+            for (int look = 0; look < 2; ++look)
+            {
+                const auto p = look == 0 ? coolsynth::kit::graphite() : coolsynth::kit::silver();
+                juce::String ratios;
+                const auto over = [](C top, C ground) { return ground.overlaidWith(top); };
+                const auto check = [&](const char* what, C ink, C ground, float need)
+                {
+                    const float r = coolsynth::kit::contrastRatio(ink, ground);
+                    ratios << what << " " << juce::String(r, 2) << ", ";
+                    if (r < need)
+                        failed << (look == 0 ? "graphite " : "silver ") << what << " " << juce::String(r, 2) << " (" << juce::String(need, 1) << "); ";
+                };
+                // the cards' screens
+                check("source on screen", p.source, p.screen, 3.0f);
+                check("filter on screen", p.filter, p.screen, 3.0f);
+                check("effect on screen", p.effect, p.screen, 3.0f);
+                check("screen ink on screen", p.screenInk, p.screen, 3.0f);
+                check("thin curve (filter at 75 %) on screen", over(p.filter.withMultipliedAlpha(0.75f), p.screen), p.screen, 3.0f);
+                // the chips and the modulator row
+                check("envelope on chip", p.envelope, p.strip, 3.0f);
+                check("lfo on chip", p.lfo, p.strip, 3.0f);
+                check("ink on chip", p.ink, p.strip, 3.0f);
+                check("envelope on row screen", p.envelope, p.screen, 3.0f);
+                check("lfo on row screen", p.lfo, p.screen, 3.0f);
+                // the glass's traces and the meter
+                check("glass source", p.glassSource, p.glassScreen, 3.0f);
+                check("glass filter", p.glassFilter, p.glassScreen, 3.0f);
+                check("glass effect", p.glassEffect, p.glassScreen, 3.0f);
+                check("glass amp", p.glassAmp, p.glassScreen, 3.0f);
+                check("meter green", C(0xff58e06au), p.glassScreen, 3.0f);
+                check("meter amber", C(0xffffb35cu), p.glassScreen, 3.0f);
+                check("meter red", C(0xffff5a45u), p.glassScreen, 3.0f);
+                // lettering by the drawings: the cards' values and names, the glass's tags
+                check("value number on plate", p.number, p.plate, 4.5f);
+                check("name ink on plate", p.ink, p.plate, 4.5f);
+                check("dim on plate", p.dim, p.plate, 4.5f);
+                check("glass ink", p.glassInk, p.glassScreen, 4.5f);
+                check("chip name (ink on strip)", p.ink, p.strip, 4.5f);
+                logMessage(juce::String(look == 0 ? "graphite: " : "silver: ") + ratios);
+            }
+            logMessage("under the line: " + (failed.isEmpty() ? juce::String("none") : failed));
+        }
+    }
+};
+
+static ScreensLastChecksTests screensLastChecksTests;

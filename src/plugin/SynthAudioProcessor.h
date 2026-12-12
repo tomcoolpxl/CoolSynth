@@ -731,6 +731,8 @@ private:
 public:
     /** True when the host is still to be told that parameter names changed (D228); for tests. */
     [[nodiscard]] bool hostToHearOfNewNames() const noexcept { return parameterNamesChanged.load(std::memory_order_acquire); }
+    /** The timer's showing of the heard keys at once; for tests. Message thread. */
+    void showHeardKeysForTesting() { showHeardKeys(); }
 private:
     std::array<coolsynth::parameters::v3::PartParameterPointers, coolsynth::synth::v3::partCount> partParameterValues;
     std::atomic<float>* partModeValue = nullptr;

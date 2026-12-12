@@ -15,6 +15,11 @@
     card); with the drawing's example settings it is the drawing's path. At rest nothing moves: movement with the note
     comes with WP08's live pass. Pure functions, so tests can lay them beside the drawing's.
 */
+namespace coolsynth::synth::v3
+{
+    struct LoadedStyle;
+}
+
 namespace coolsynth::panel::screens
 {
     inline constexpr float boxWidth = 96.0f, boxHeight = 70.0f;
@@ -99,7 +104,14 @@ namespace coolsynth::panel::screens
     {
         Outline outline;                        // the recording's peaks in 24 columns, the loudest 1; empty for none
         std::vector<std::vector<float>> frames; // a table's frames, one cycle each in 185 points (both ends); empty for none
+        double grainSeconds = 0.0;              // a Grain's file: the seconds a grain at C4 takes through all of it; 0 for none
     };
+    /** The outline a screen shows of a library style or a user's file: the recording the engine plays for a C4 struck at
+        full velocity, its first take (LoadedStyle::pick; 0.9.7); a kit's the zone nearest C4. */
+    [[nodiscard]] Outline styleOutline(const coolsynth::synth::v3::LoadedStyle& style);
+    /** The seconds a Grain at C4 takes through a recording of `frames` at `rate` sounding `rootHz` at its own speed
+        (GrainGenerator: a grain reads rate * C4 / rootHz frames a second); the factory's 192 000 at 48 kHz, C4, are 4. */
+    [[nodiscard]] double grainSecondsOf(double frames, double rate, double rootHz);
     /** The read of the user's file (a name inside the User folder), null until it is read; asks the worker the first
         time. Message thread. */
     /** Keeps the screens' worker and its reads while held (each card holds one); the last one let go ends it. */
@@ -125,7 +137,7 @@ namespace coolsynth::panel::screens
         effect) for its settings; `drawn` false for a type with no screen of its own here. `outline` for Sample and
         Grain, empty until the recording is there (the page's picture until then). */
     [[nodiscard]] Picture pictureOf(int kind, const juce::String& type, const Reading&, const Outline& outline = {},
-                                    const std::vector<std::vector<float>>* frames = nullptr);
+                                    const std::vector<std::vector<float>>* frames = nullptr, double grainSeconds = 0.0);
 
     /** A source combined with the slot before it (Sync, Ring, FM or AM; 0.9.7, WP23): one C4 cycle of what it plays, both
         generators playing together, each at its own settings and pitch (`self` and `before` read every setting of the
