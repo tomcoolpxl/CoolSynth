@@ -337,6 +337,10 @@ namespace coolsynth::panel
         boxes->placeAgain(); // a small box stays, centred over the list again (WP10 chunk 6)
         menus->close(0); // a menu stands where it opened: the board laid out anew, it closes
         menus->setBounds(getLocalBounds());
+        // WP29: the modulation lane's chips took a second line, or gave it up, as the rack looked again: the height
+        // follows at once
+        if (designHeight() != getHeight())
+            viewChanged();
     }
 
     void Board::setWanted(bool now)

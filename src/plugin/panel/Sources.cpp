@@ -30,7 +30,6 @@ namespace coolsynth::panel
 
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
 
-        juce::Font chipFont() { return kit::cssFont(kit::Face::labelBold, 10.0f, 0.0f); }  // .sk-etched .chip span
         juce::Font whoFont() { return kit::cssFont(kit::Face::labelBold, 12.0f, 0.0f); }   // the row's name: .silk at 12
 
         // A chip's picture (.chip svg): inside its 1 px edge, 40 high; the page's heights inside it
@@ -44,19 +43,6 @@ namespace coolsynth::panel
         {
             const auto& p = skin.colours;
             return f == sources::Family::envelope ? p.envelope : f == sources::Family::lfo ? p.lfo : p.ink;
-        }
-
-        /** The label read from the bottom up (.rowlab span), its arrow first, as the rack's rows letter theirs. */
-        void verticalLabel(juce::Graphics& g, const kit::Skin& skin, const juce::String& words, juce::Rectangle<float> box)
-        {
-            const auto font = type::silk();
-            const auto text = " " + words;
-            const float em = 9.5f, arrow = 0.66f * em, length = arrow + widthOf(font, text);
-            juce::Graphics::ScopedSaveState s(g);
-            g.addTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, box.getCentreX(), box.getCentreY()));
-            const float x = box.getCentreX() - length * 0.5f, y = box.getCentreY();
-            triangle(g, skin.colours.dim, { x + arrow * 0.5f, y }, em, true);
-            letter(g, font, skin.colours.dim, text, x + arrow, y);
         }
 
         /** Words broken into lines no wider than `width`, as the browser wraps a block. */
@@ -155,6 +141,27 @@ namespace coolsynth::panel
                 if (s.key == key)
                     return &s;
             return nullptr;
+        }
+
+        juce::String lettered(const Source& s)
+        {
+            // sentence case: a word after the first in small letters unless it is all capitals ("LFO") or a number
+            auto words = juce::StringArray::fromTokens(s.name, " ", "");
+            for (int i = 1; i < words.size(); ++i)
+                if (words[i] != words[i].toUpperCase())
+                    words.set(i, words[i].toLowerCase());
+            return words.joinIntoString(" ");
+        }
+
+        const std::vector<Group>& groups()
+        {
+            static const std::vector<Group> list {
+                { "Envelopes", { "env1", "env2", "env3", "genv" } },
+                { "LFOs", { "lfo1", "lfo2", "glfo1", "glfo2" } },
+                { "Sequencers and random", { "step", "chaos", "drift", "random" } },
+                { "Performance", { "velocity", "releaseVelocity", "key", "aftertouch", "wheel", "bend", "expression" } },
+            };
+            return list;
         }
 
         /** An LFO's picture across time (0.9.7, WP24's marks): with a Delay or a Fade In, one time scale, the delay flat
@@ -608,10 +615,27 @@ namespace coolsynth::panel
         }
     }
 
-    // ---- The strip ---------------------------------------------------------------------------------------------------
+    // ---- The strip: WP29's modulation lane --------------------------------------------------------------------------
 
-    /** A chip: its plate, edge and name are in the strip's kept image; it paints its shape, and its mark moves over it. A
-        click chooses its source. */
+    namespace
+    {
+        /** A chip's line in its well (WP29's MOD_KIND): an envelope's and an LFO's colour; a playing source's the well's
+            lettering (the drawing's perf). */
+        juce::Colour chipHue(const kit::Skin& skin, sources::Family f)
+        {
+            const auto& p = skin.colours;
+            return f == sources::Family::envelope ? p.envelope : f == sources::Family::lfo ? p.lfo : p.wellInk;
+        }
+
+        /** A kept chip whose source moves nothing now: its picture at this share of its colour, its name in the well's
+            dim lettering. */
+        constexpr float unusedAlpha = 0.45f;
+
+        juce::Font chipNameFont() { return type::cap(); } // WP29's F.chip, 11
+    }
+
+    /** A chip: its well and name are in the strip's kept image; it paints its shape, and its mark moves over it. A click
+        chooses its source; a press that moves drags it onto a knob. */
     class SourceStrip::Chip final : public juce::Component, public Clickable
     {
     public:
@@ -622,9 +646,9 @@ namespace coolsynth::panel
             addChildComponent(marker);
             setTitle(source.name);
             getProperties().set(modSourceKey(), source.id); // what it moves outlined while it is hovered (WP15 E14)
-            marker.fill = [this] { return strip.skin().colours.ink; };
-            marker.edge = [this] { return strip.skin().colours.strip; };
-            marker.lineColour = [this] { return used ? familyColour(strip.skin(), source.family) : strip.skin().colours.line; };
+            marker.fill = [this] { return strip.skin().colours.wellInk; };
+            marker.edge = [this] { return strip.skin().colours.well; };
+            marker.lineColour = [this] { return lit() ? chipHue(strip.skin(), source.family) : chipHue(strip.skin(), source.family).withMultipliedAlpha(unusedAlpha); };
             // a press that moves 5 drags the source onto a knob (WP09); one that does not stays a click
             press.begin = [this] { strip.rack.startDrag(source.id, *this); };
             press.move = [this](const juce::MouseEvent& e) { strip.rack.moveDrag(e); };
@@ -640,12 +664,17 @@ namespace coolsynth::panel
         bool used = false;
         Marker marker;
 
-        [[nodiscard]] float pictureWidth() const { return area.getWidth() - 2.0f; }
-        /** The picture's box (inside the 1 px edge) in this component. */
+        /** The shape's box: 8 in from the chip's sides less the 4 the shape keeps itself. */
+        [[nodiscard]] float pictureWidth() const { return area.getWidth() - 8.0f; }
+        /** The shape's box (`pictureWidth` by 40) into this component: half its height, its line from 8 to 23 under the
+            chip's top, as the drawing's picture 18 high 6 under it. */
         [[nodiscard]] juce::AffineTransform toHere() const
         {
-            return juce::AffineTransform::translation(area.getX() + 1.0f - static_cast<float>(getX()), area.getY() + 1.0f - static_cast<float>(getY()));
+            return juce::AffineTransform::scale(1.0f, 0.5f).translated(area.getX() + 4.0f - static_cast<float>(getX()), area.getY() + 5.0f - static_cast<float>(getY()));
         }
+
+        /** In use, or chosen: drawn at full strength. */
+        [[nodiscard]] bool lit() const { return used || chosen(); }
 
         void place(juce::Rectangle<float> where)
         {
@@ -681,7 +710,7 @@ namespace coolsynth::panel
         void showLive(const coolsynth::synth::v3::LiveLayer& live)
         {
             auto m = sources::markOf(source, settings, live, pictureWidth());
-            // the "off" look has no mark; a line at a value is its picture and stays, pale
+            // a kept chip whose source moves nothing has no mark; a line at a value is its picture and stays, pale
             if (! used && m.type != sources::Mark::Type::line)
                 m = {};
             if (m.type == sources::Mark::Type::step)
@@ -691,10 +720,10 @@ namespace coolsynth::panel
 
         void paint(juce::Graphics& g) override
         {
-            const auto& p = strip.skin().colours;
             juce::Graphics::ScopedSaveState s(g);
             g.reduceClipRegion(whole(juce::Rectangle<float>(pictureWidth(), 40.0f).transformedBy(toHere())));
-            drawShape(g, strip.skin(), shape, pictureWidth(), toHere(), used ? familyColour(strip.skin(), source.family) : p.line, used, false);
+            const auto hue = chipHue(strip.skin(), source.family);
+            drawShape(g, strip.skin(), shape, pictureWidth(), toHere(), lit() ? hue : hue.withMultipliedAlpha(unusedAlpha), used, false);
         }
 
         void click() override
@@ -762,21 +791,67 @@ namespace coolsynth::panel
         return focus::radioHandler(*this, [this] { return chosen(); }, [this] { click(); });
     }
 
+    /** "+ Add modulator" (WP29): its dashed edge and words are in the strip's kept image. A click opens the sources
+        without a chip at it in four groups; a choice by name (the MCP's) adds one. */
+    class SourceStrip::AddTile final : public juce::Component, public Clickable, public Choosable
+    {
+    public:
+        explicit AddTile(SourceStrip& s) : strip(s)
+        {
+            setMouseClickGrabsKeyboardFocus(false);
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+            setWantsKeyboardFocus(true); // WP12: Return and Space as a click
+            setTitle("Add modulator");
+            setHelpText("Add modulator" + dot + "click: the sources not shown");
+        }
+
+        void click() override { strip.showAddMenu(); }
+        [[nodiscard]] juce::StringArray choices() const override { return strip.addable(); }
+        bool choose(const juce::String& choice, juce::String& said) override
+        {
+            const auto wanted = choice.trim();
+            for (const auto& s : sources::all())
+                if (wanted.equalsIgnoreCase(s.name) || wanted.equalsIgnoreCase(sources::lettered(s)) || wanted == s.key)
+                {
+                    const bool had = strip.shownNow.contains(s.key);
+                    strip.addSource(s.key);
+                    said = sources::lettered(s) + (had ? " (its chip was shown: chosen)" : " (its chip shown and chosen)");
+                    return true;
+                }
+            said = "no source called \"" + wanted + "\"; one of: " + strip.addable().joinIntoString(", ");
+            return false;
+        }
+        bool keyPressed(const juce::KeyPress& key) override { return focus::isPressKey(key) && (click(), true); }
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+        }
+
+    private:
+        SourceStrip& strip;
+    };
+
     SourceStrip::Chip* SourceStrip::chipBeside(const Chip& from, int by)
     {
-        std::vector<Chip*> shown;
+        std::vector<Chip*> shownChips;
         for (auto& c : chips)
             if (c->isVisible())
-                shown.push_back(c.get());
-        if (shown.empty())
+                shownChips.push_back(c.get());
+        if (shownChips.empty())
             return nullptr;
         int at = 0;
-        for (int i = 0; i < static_cast<int>(shown.size()); ++i)
-            if (shown[static_cast<std::size_t>(i)] == &from)
+        for (int i = 0; i < static_cast<int>(shownChips.size()); ++i)
+            if (shownChips[static_cast<std::size_t>(i)] == &from)
                 at = i;
-        const int n = static_cast<int>(shown.size());
+        const int n = static_cast<int>(shownChips.size());
         const int to = by <= -1000 ? 0 : by >= 1000 ? n - 1 : (at + by + n) % n; // round, as the APG's radio group
-        return shown[static_cast<std::size_t>(to)];
+        return shownChips[static_cast<std::size_t>(to)];
     }
 
     void SourceStrip::rove()
@@ -800,37 +875,146 @@ namespace coolsynth::panel
         for (const auto& s : sources::all())
         {
             chips.push_back(std::make_unique<Chip>(*this, s));
-            addAndMakeVisible(*chips.back());
-            auto& chip = *chips.back();
-            rack.map().add("source." + s.key, chip, [this, &chip]
-            {
-                const auto& view = rack.view();
-                return "chip, " + chip.source.name + (chip.used ? ", used by layer " : ", not used by layer ") + juce::String(rack.layer() == 1 ? "B" : "A")
-                       + (view.selectedModulator == chip.source.key ? ", chosen" : "") + " (a click chooses it; the drag tool drags it onto a knob)";
-            });
-            chip.setHelpText(chip.hint());
+            addChildComponent(*chips.back());
+            chips.back()->setHelpText(chips.back()->hint());
         }
+        adder = std::make_unique<AddTile>(*this);
+        addChildComponent(*adder);
         shownUsed.assign(chips.size(), false);
+        keptLoads = rack.processor().loadsMade();
     }
 
     SourceStrip::~SourceStrip()
     {
         for (auto& chip : chips)
             rack.map().remove(*chip);
+        rack.map().remove(*adder);
     }
 
     bool SourceStrip::used(int i) const { return chips[static_cast<std::size_t>(i)]->used; }
+    bool SourceStrip::shown(int i) const { return shownNow.contains(chips[static_cast<std::size_t>(i)]->source.key); }
     juce::Component& SourceStrip::chip(int i) { return *chips[static_cast<std::size_t>(i)]; }
+    juce::Component& SourceStrip::addTile() { return *adder; }
 
-    void SourceStrip::place(float atTop)
+    float SourceStrip::chipWidthFor(int count)
+    {
+        // WP29's modLane(): the chips and the tile in the lane's room; past the 120s that fit, narrower, down to 88
+        const float chipsRoom = room - addWidth;
+        const auto perLine = [chipsRoom](float w) { return static_cast<int>(std::floor(chipsRoom / (w + chipGap))); };
+        if (perLine(chipWidth) >= count)
+            return chipWidth;
+        return std::max(chipMin, std::floor(chipsRoom / static_cast<float>(std::max(1, count))) - chipGap);
+    }
+
+    int SourceStrip::perLineFor(int count)
+    {
+        return static_cast<int>(std::floor((room - addWidth) / (chipWidthFor(count) + chipGap)));
+    }
+
+    void SourceStrip::place(float atTop, float height)
     {
         top = atTop;
-        for (std::size_t i = 0; i < chips.size(); ++i)
-        {
-            const int line = i < 10 ? 0 : 1, column = static_cast<int>(i) - line * 10;
-            chips[i]->place({ chipX(column), top + lineStep * static_cast<float>(line), chipWidth(column), chipHeight });
-        }
+        laneHeight = height;
+        arrange();
         remake();
+    }
+
+    void SourceStrip::arrange()
+    {
+        const int n = shownNow.size();
+        const float w = chipWidthFor(n);
+        const int fit = perLineFor(n);
+        float x = chipsX, y = top + 4.0f;
+        int i = 0;
+        for (auto& chip : chips)
+        {
+            rack.map().remove(*chip);
+            const bool on = shownNow.contains(chip->source.key);
+            chip->setVisible(on);
+            if (! on)
+                continue;
+            if (i == fit && n > fit) // the second line (WP29)
+            {
+                x = chipsX;
+                y += lineStep;
+            }
+            chip->place({ x, y, w, chipHeight });
+            x += w + chipGap;
+            ++i;
+            auto& c = *chip;
+            rack.map().add("source." + c.source.key, c, [this, &c]
+            {
+                const auto& view = rack.view();
+                return "chip, " + c.source.name + (c.used ? ", used by layer " : ", not used by layer ") + juce::String(rack.layer() == 1 ? "B" : "A")
+                       + (view.selectedModulator == c.source.key ? ", chosen" : "") + " (a click chooses it; the drag tool drags it onto a knob)";
+            });
+        }
+        // the tile after the last chip on its line; none while every source has its chip
+        rack.map().remove(*adder);
+        addArea = { x, y, addWidth, chipHeight };
+        const bool any = ! addable().isEmpty();
+        adder->setVisible(any);
+        adder->setBounds(whole(addArea));
+        if (any)
+            rack.map().add("source.add", *adder, [this]
+            {
+                return "button, + Add modulator (a click opens the sources not shown at the tile, in four groups, its rows "
+                       "source.add.menu.<name>; or a choice by name: " + addable().joinIntoString(", ") + ")";
+            });
+    }
+
+    juce::StringArray SourceStrip::addable() const
+    {
+        juce::StringArray out;
+        for (const auto& g : sources::groups())
+            for (const auto& key : g.keys)
+                if (! shownNow.contains(key))
+                    if (const auto* s = sources::find(key))
+                        out.add(sources::lettered(*s));
+        return out;
+    }
+
+    void SourceStrip::addSource(const juce::String& key)
+    {
+        if (sources::find(key) == nullptr)
+            return;
+        kept[static_cast<std::size_t>(rack.layer() == 1 ? 1 : 0)].insert(key);
+        rack.chooseSource(key); // the chip shown, chosen, the modulator row on it; no routing (a drag makes one)
+        rove();
+    }
+
+    void SourceStrip::showAddMenu()
+    {
+        Menu::Spec spec;
+        spec.head = "Add a modulator to Layer " + juce::String(rack.layer() == 1 ? "B" : "A");
+        spec.choice = true;
+        spec.mapName = "source.add.menu";
+        // WP29's MOD_GROUPS, each a column under its head, the sources with a chip left out, an empty group too
+        for (const auto& g : sources::groups())
+        {
+            Menu::Column column;
+            column.head = g.head;
+            for (const auto& key : g.keys)
+                if (! shownNow.contains(key))
+                    for (std::size_t i = 0; i < sources::all().size(); ++i)
+                        if (sources::all()[i].key == key)
+                        {
+                            Menu::Item item;
+                            item.text = sources::lettered(sources::all()[i]);
+                            item.id = static_cast<int>(i) + 1;
+                            column.items.push_back(std::move(item));
+                        }
+            if (! column.items.empty())
+                spec.columns.push_back(std::move(column));
+        }
+        if (spec.columns.empty())
+            return;
+        Menu::showFor(*adder, std::move(spec), [this, alive = juce::Component::SafePointer<juce::Component>(this)](int chosen)
+        {
+            if (alive == nullptr || chosen <= 0 || chosen > static_cast<int>(sources::all().size()))
+                return;
+            addSource(sources::all()[static_cast<std::size_t>(chosen - 1)].key);
+        });
     }
 
     bool SourceStrip::refresh()
@@ -838,6 +1022,13 @@ namespace coolsynth::panel
         auto& state = rack.processor().getValueTreeState();
         const int layer = rack.layer();
         auto& routings = rack.routings();
+        // a sound loaded: the chips kept for a routing gone or added by "+ Add modulator" go (WP28)
+        if (const auto loads = rack.processor().loadsMade(); loads != keptLoads)
+        {
+            keptLoads = loads;
+            for (auto& k : kept)
+                k.clear();
+        }
         std::vector<bool> nowUsed(chips.size(), false);
         // a source that moves something in the layer in view: a routing of that layer with it as its source, a
         // destination and an amount (built-in ones included: ModRoutings::rows)
@@ -846,14 +1037,39 @@ namespace coolsynth::panel
                 for (std::size_t i = 0; i < chips.size(); ++i)
                     if (chips[i]->source.id == row.source)
                         nowUsed[i] = true;
-        bool still = nowUsed != shownUsed || rack.view().selectedModulator != shownChosen || layer != shownLayer;
+        // the chips: Env 1, the sources in use, those kept since the last load, the chosen one
+        auto& keptHere = kept[static_cast<std::size_t>(layer == 1 ? 1 : 0)];
+        juce::StringArray nowShown;
         for (std::size_t i = 0; i < chips.size(); ++i)
-            if (chips[i]->refresh(state, layer, nowUsed[i]))
+        {
+            const auto& key = chips[i]->source.key;
+            if (nowUsed[i])
+                keptHere.insert(key);
+            if (key == "env1" || keptHere.count(key) > 0 || key == rack.view().selectedModulator)
+                nowShown.add(key);
+        }
+        bool still = nowUsed != shownUsed || rack.view().selectedModulator != shownChosen || layer != shownLayer;
+        if (nowShown != shownNow)
+        {
+            shownNow = nowShown;
+            arrange();
+            rove();
+            still = true;
+        }
+        // a second line of chips, or one fewer: the window's height follows (WP29)
+        if (const int lines = linesFor(shownNow.size()); lines != rack.view().modulatorLines)
+        {
+            rack.view().modulatorLines = lines;
+            rack.modulatorLinesChanged();
+        }
+        for (std::size_t i = 0; i < chips.size(); ++i)
+            if (chips[i]->refresh(state, layer, nowUsed[i]) || still)
             {
                 // its mark from the last record (a line at a value shows from the start), in its new colour
                 chips[i]->showLive(lastLive);
                 if (chips[i]->marker.isVisible())
                     repaints().ask(chips[i]->marker);
+                repaints().ask(*chips[i]);
             }
         shownUsed = nowUsed;
         shownChosen = rack.view().selectedModulator;
@@ -873,7 +1089,7 @@ namespace coolsynth::panel
     std::optional<juce::Rectangle<int>> SourceStrip::markArea(int i) const
     {
         const auto& m = chips[static_cast<std::size_t>(i)]->marker;
-        if (! m.isVisible())
+        if (! m.isVisible() || ! chips[static_cast<std::size_t>(i)]->isVisible())
             return std::nullopt;
         return m.getBounds() + chips[static_cast<std::size_t>(i)]->getPosition();
     }
@@ -882,7 +1098,8 @@ namespace coolsynth::panel
     {
         lastLive = live;
         for (auto& chip : chips)
-            chip->showLive(live);
+            if (chip->isVisible())
+                chip->showLive(live);
     }
 
     void SourceStrip::paintStill(juce::Graphics& g)
@@ -890,35 +1107,56 @@ namespace coolsynth::panel
         const auto& skin = this->skin();
         const auto& p = skin.colours;
         paintPanel(g);
-        // .rowlab: the strip's 122, its label "Drag onto a knob" read upward
-        verticalLabel(g, skin, "Drag onto a knob", { 17.0f, top, 46.0f, stripHeight });
+        // WP29's lane(): 8 round in its tint, its label upright at 20 (Fresh: the envelope's colour; Ice: on a tab of it)
+        const juce::Rectangle<float> lane { laneX, top, laneWidth, laneHeight };
+        g.setColour(p.laneModulation);
+        g.fillRoundedRectangle(lane, 8.0f);
+        kit::noteDrawn("lane", lane);
+        Rack::paintLaneLabel(g, skin, "Modulation", { labelX, top + 4.0f, labelWidth, laneHeight - 8.0f }, p.envelope, p.envelope);
         for (const auto& chip : chips)
         {
-            const auto colour = familyColour(skin, chip->source.family);
+            if (! chip->isVisible())
+                continue;
+            const auto hue = chipHue(skin, chip->source.family);
             const bool chosen = chip->source.key == shownChosen;
-            kit::drawChip(g, skin, chip->area, colour, chip->used || chosen);
+            const auto& a = chip->area;
+            // a well, 8 round; the chosen one filled in its colour with a 2 px edge in it, as the chain's chosen chip
+            g.setColour(chosen ? p.well.interpolatedWith(hue, p.chosenFill) : p.well);
+            g.fillRoundedRectangle(a, 8.0f);
             if (chosen)
             {
-                // the chosen chip lit, filled in its own colour at 26 % under its moving picture; the 2 px ink outline is
-                // left to the card a controller follows (WP27 pick 2 A; before, .chip.sel's outline)
-                g.setColour(colour.withAlpha(p.chosenFill)); // 26 % on Fresh, 30 % on Ice (WP29)
-                g.fillRoundedRectangle(chip->area.reduced(1.0f), 7.0f);
+                g.setColour(hue);
+                g.drawRoundedRectangle(a.reduced(1.0f), 7.0f, 2.0f);
             }
-            // the name: 10 high, 42 from the chip's top, in the lettering's ink, pale when not used
-            letter(g, chipFont(), chip->used || chosen ? p.wellInk : p.wellDim, chip->source.name, chip->area.getX() + 1.0f, chip->area.getY() + 47.0f,
-                   chip->area.getWidth() - 2.0f, juce::Justification::centred);
+            const auto name = sources::lettered(chip->source);
+            kit::noteDrawn("chip", a, name);
+            // its name 8 in, 14 high 28 under its top, in the well's lettering; dim on a kept chip that moves nothing
+            const juce::Rectangle<float> nameBox { a.getX() + 8.0f, a.getY() + 28.0f, a.getWidth() - 16.0f, 14.0f };
+            letter(g, chipNameFont(), chip->lit() ? p.wellInk : p.wellDim, name, nameBox.getX(), nameBox.getCentreY(), nameBox.getWidth(), juce::Justification::centredLeft);
+        }
+        if (adder->isVisible())
+        {
+            // the dashed tile (WP29's plusTile): the envelope's colour on Fresh, the lettering's ink on Ice
+            Rack::paintDashedTile(g, addArea, p.labelTabs ? p.ink : p.envelope);
+            kit::noteDrawn("add", addArea, "+ Add modulator");
+            letter(g, Rack::tileFont(), p.ink, "+ Add modulator", addArea.getX(), addArea.getCentreY() - 1.0f, addArea.getWidth(), juce::Justification::centred);
         }
     }
 
     juce::String SourceStrip::says() const
     {
-        juce::StringArray usedNames;
+        juce::StringArray usedNames, shownNames;
         for (const auto& chip : chips)
+        {
             if (chip->used)
                 usedNames.add(chip->source.name);
+            if (chip->isVisible())
+                shownNames.add(chip->source.name);
+        }
         const auto* chosen = sources::find(rack.view().selectedModulator);
         return "Sources of layer " + juce::String(rack.layer() == 1 ? "B" : "A") + ": the chosen one " + (chosen != nullptr ? chosen->name : juce::String("none"))
-               + "; used: " + (usedNames.isEmpty() ? juce::String("none") : usedNames.joinIntoString(", "));
+               + "; used: " + (usedNames.isEmpty() ? juce::String("none") : usedNames.joinIntoString(", "))
+               + "; chips: " + shownNames.joinIntoString(", ") + (adder->isVisible() ? ", + Add modulator" : "");
     }
 
     // ---- The modulator row ---------------------------------------------------------------------------------------------
@@ -1514,7 +1752,7 @@ namespace coolsynth::panel
         const bool open = ! folded;
         arrow->setVisible(open);
         foldLine->setVisible(folded);
-        foldLine->setBounds(whole({ 17.0f, top, 1246.0f, foldHeight }));
+        foldLine->setBounds(whole(plateArea().withHeight(foldHeight)));
         if (shown != nullptr)
             arrow->setBounds(whole({ contentX - 2.0f, contentTop + 1.0f, widthOf(whoFont(), " " + shown->name) + 12.0f, 17.0f }));
         while (pool.size() < settings.size())
@@ -1667,18 +1905,22 @@ namespace coolsynth::panel
         const auto& skin = this->skin();
         const auto& p = skin.colours;
         paintPanel(g);
+        // WP29: it lies over the modulation lane, from the label's right edge to the lane's: the lane's tint, its foot's
+        // round corners at the section's foot (its top lies over the section's, under the chips)
+        g.setColour(p.laneModulation);
+        g.fillRoundedRectangle({ SourceStrip::laneX - boardX, -100.0f, SourceStrip::laneWidth, static_cast<float>(getHeight()) + 100.0f }, 8.0f);
         if (folded)
         {
             // .fold: 24 high, a dashed edge, 4 round; the drawing's words
             juce::Path edge, dashed;
-            edge.addRoundedRectangle(juce::Rectangle<float>(17.0f, top, 1246.0f, foldHeight).reduced(0.5f), 3.5f);
+            edge.addRoundedRectangle(plateArea().withHeight(foldHeight).reduced(0.5f), 3.5f);
             const float dashes[] { 3.0f, 3.0f };
             juce::PathStrokeType(1.0f).createDashedStroke(dashed, edge, dashes, 2);
             g.setColour(p.dash);
             g.fillPath(dashed);
             const auto text = juce::String(" Modulator: click a source to edit");
-            triangle(g, p.dim, { 28.0f + 0.66f * 9.5f * 0.5f, top + 12.0f }, 9.5f, false);
-            letter(g, type::silk(), p.dim, text, 28.0f + 0.66f * 9.5f, top + 12.0f);
+            triangle(g, p.dim, { contentX + 0.66f * 9.5f * 0.5f, top + 12.0f }, 9.5f, false);
+            letter(g, type::silk(), p.dim, text, contentX + 0.66f * 9.5f, top + 12.0f);
             return;
         }
         // .plate: 6 round, --card, a 1 px edge in --line, the crisp shadow

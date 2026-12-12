@@ -4214,9 +4214,13 @@ namespace coolsynth::panel
         // the window's "Lid open" and "Compact and folded": the strip 8 under the effects as the rows are 8 apart (D406;
         // the drawing's 10), two lines of chips (122, D386), the chosen chip's outline in the gaps over and under it; the
         // modulator row 8 under it, 110 high, or its line of 24
+        // the modulation lane (WP29, M.mod) 8 under the effects lane: its chips 4 in, 48 high, a second line 54 lower
+        // past 11 sources; the modulator row's panel 4 under them, 110 high or its line of 24, and 4 under it
         m.stripTop = m.effectsTop + m.effectsHeight + gap;
-        m.modulatorTop = m.stripTop + static_cast<float>(h::sourceStrip) + gap;
-        m.modulatorHeight = viewState.modulatorRowFolded ? 24.0f : 110.0f;
+        const float lines = viewState.modulatorLines >= 2 ? 2.0f : 1.0f;
+        m.modulatorTop = m.stripTop + lanePad + SourceStrip::chipHeight + (lines - 1.0f) * SourceStrip::lineStep + lanePad;
+        m.modulatorHeight = viewState.modulatorRowFolded ? ModulatorRow::foldHeight : ModulatorRow::plateHeight;
+        m.laneHeight = m.modulatorTop - m.stripTop + m.modulatorHeight + lanePad;
         return m;
     }
 
@@ -4239,17 +4243,24 @@ namespace coolsynth::panel
             if (shown)
                 row.lookAgain(); // its layer, its cards, its places
         }
-        // the strip with room above for its chosen chip's outline and below for the shadows; the row with its shadow
-        const int stripY = top + juce::roundToInt(m.stripTop) - 4, rowY = top + juce::roundToInt(m.modulatorTop);
-        sourceStrip->setBounds(0, stripY, 1280, static_cast<int>(SourceStrip::stripHeight) + 4 + 7);
-        modRow->setBounds(0, rowY, 1280, juce::roundToInt(m.modulatorHeight) + 6);
+        // WP29: the modulation lane, its label and chips the strip's, 4 of the board's ground over and under it as the
+        // lanes have; the modulator row's panel a section over it, from the label's right to the lane's, 4 over the panel
+        // to the lane's foot
+        const int laneY = top + juce::roundToInt(m.stripTop), rowY = top + juce::roundToInt(m.modulatorTop) - 4;
+        const int laneBottom = laneY + juce::roundToInt(m.laneHeight);
+        const int rowX = static_cast<int>(laneLabelX + laneLabelWidth), rowRightEdge = static_cast<int>(rowRight);
+        sourceStrip->setBounds(0, laneY - 4, 1280, laneBottom + 4 - (laneY - 4));
+        modRow->setBounds(rowX, rowY, rowRightEdge - rowX, laneBottom - rowY);
+        sourceStrip->covered.clear();
+        sourceStrip->covered.add(modRow->getBounds().translated(0, -(laneY - 4)));
         for (auto* s : std::initializer_list<Section*> { sourceStrip.get(), modRow.get() })
             s->setVisible(shown);
         rows[2]->setVisible(shown);
         if (shown)
         {
-            sourceStrip->place(4.0f);
-            modRow->place(0.0f, viewState.modulatorRowFolded);
+            const juce::ScopedValueSetter<bool> laying(layingOut, true);
+            sourceStrip->place(4.0f, m.laneHeight);
+            modRow->place(4.0f, viewState.modulatorRowFolded);
             sourceStrip->lookAgain();
         }
         if (! shown || ! was)
@@ -4431,6 +4442,21 @@ namespace coolsynth::panel
         if (actions.viewChanged)
             actions.viewChanged();
     }
+
+    void Rack::modulatorLinesChanged()
+    {
+        if (! layingOut && actions.viewChanged)
+            actions.viewChanged();
+    }
+
+    void Rack::paintLaneLabel(juce::Graphics& g, const kit::Skin& skin, const juce::String& text, juce::Rectangle<float> box, juce::Colour tab, juce::Colour words)
+    {
+        laneLabel(g, skin, text, box, tab, words, false);
+    }
+
+    void Rack::paintDashedTile(juce::Graphics& g, juce::Rectangle<float> area, juce::Colour colour) { dashedTile(g, area, colour); }
+
+    juce::Font Rack::tileFont() { return addFont(); }
 
     void Rack::showLive(const coolsynth::synth::v3::LiveFrame& frame)
     {

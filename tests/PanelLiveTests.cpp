@@ -45,6 +45,16 @@ namespace
         return -1;
     }
 
+    /** A source chosen as the player does (WP29 bundle 4): its chip clicked where the modulation lane shows one, else
+        "+ Add modulator" with its name, which shows its chip and chooses it. */
+    juce::String chooseSource(PanelEditor& panel, const juce::String& key)
+    {
+        if (panel.board().map().find("source." + key) != nullptr)
+            return panel.clickForMcp("source." + key);
+        const auto* s = coolsynth::panel::sources::find(key);
+        return panel.clickForMcp("source.add", std::nullopt, s != nullptr ? s->name : key);
+    }
+
     /** The median of nine paints of `area` of the board, in ms, the software renderer at 175 % (as the other panel tests). */
     double boardPaintMs(juce::Component& board, const juce::RectangleList<int>& area)
     {
@@ -317,34 +327,39 @@ public:
         auto& rack = board.rack();
         const int editorTop = rack.editorTop();
         const auto m = rack.measures();
-        expectWithinAbsoluteError(m.stripTop, 432.0f, 0.01f, "the strip 8 under the effects lane (0.10.0 bundle 3: three lanes of 122 from 42), as the lanes (D406)");
-        expectWithinAbsoluteError(m.modulatorTop, 562.0f, 0.01f, "the modulator row 8 under the strip's 122");
-        expectEquals(board.getHeight(), 942, "the open lid");
+        expectWithinAbsoluteError(m.stripTop, 432.0f, 0.01f, "the modulation lane 8 under the effects lane (0.10.0 bundle 3: three lanes of 122 from 42), as the lanes (D406)");
+        expectWithinAbsoluteError(m.modulatorTop, 488.0f, 0.01f, "the modulator row's panel 4 under the chips' 48, 4 in the lane (WP29 bundle 4)");
+        expectWithinAbsoluteError(m.laneHeight, 170.0f, 0.01f, "the lane 170 high");
+        expectEquals(board.getHeight(), 869, "the open lid");
         auto& strip = rack.strip();
-        expectEquals(strip.chipCount(), 19, "nineteen chips");
+        expectEquals(strip.chipCount(), 19, "nineteen chips, those shown in the lane");
+        int column = 0;
         for (int i = 0; i < strip.chipCount(); ++i)
         {
+            if (! strip.shown(i))
+                continue;
             auto& chip = strip.chip(i);
             const auto inBoard = board.getLocalArea(&chip, chip.getLocalBounds());
-            const int line = i < 10 ? 0 : 1, column = i - line * 10;
-            const float x = coolsynth::panel::SourceStrip::chipX(column); // on the rack's lines, whole widths (D406)
-            expectWithinAbsoluteError(static_cast<float>(inBoard.getX()), x, 0.5f, "chip " + juce::String(i) + "'s place across");
-            expectWithinAbsoluteError(inBoard.getY(), editorTop + 432 + 64 * line, 1, "chip " + juce::String(i) + "'s line");
+            expectEquals(inBoard.getX(), 40 + 126 * column, "chip " + juce::String(i) + "'s place across (WP29: 120 wide, 6 apart, from 40)");
+            expectEquals(inBoard.getY(), editorTop + 432 + 4, "chip " + juce::String(i) + "'s line");
             expect(strip.getBounds().contains(inBoard), "inside the strip: " + inBoard.toString());
-            // its name fits on one line, 3 from each side (the page's own check)
-            const auto nameText = coolsynth::panel::sources::all()[static_cast<std::size_t>(i)].name;
-            const float w = coolsynth::panel::widthOf(coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 10.0f, 0.0f), nameText);
-            expect(w <= coolsynth::panel::SourceStrip::chipWidth(column) - 6.0f, nameText + " fits its chip: " + juce::String(w, 1));
+            ++column;
         }
-        expectWithinAbsoluteError(coolsynth::panel::SourceStrip::chipX(9) + coolsynth::panel::SourceStrip::chipWidth(9), 1263.0f, 0.01f, "the chips from 71 to the right line, 1263 (D406)");
+        // every source's name fits on one line in the narrowest chip, 8 in from each side (the page's own check)
+        for (const auto& s : coolsynth::panel::sources::all())
+        {
+            const auto nameText = coolsynth::panel::sources::lettered(s);
+            const float w = coolsynth::panel::widthOf(coolsynth::panel::type::cap(), nameText);
+            expect(w <= coolsynth::panel::SourceStrip::chipMin - 16.0f, nameText + " fits the narrowest chip: " + juce::String(w, 1));
+        }
         // the row folded: its line of 24, the window 86 lower, and back
         auto& view = synth.getViewState();
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
         expect(view.modulatorRowFolded, "folded");
-        expectEquals(board.getHeight(), 942 - 86, "folded, 86 lower");
-        expectEquals(rack.modulatorRow().getHeight(), 24 + 6);
+        expectEquals(board.getHeight(), 869 - 86, "folded, 86 lower");
+        expectEquals(rack.modulatorRow().getHeight(), 4 + 24 + 4, "the panel's line of 24, 4 over and under it");
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
-        expect(! view.modulatorRowFolded && board.getHeight() == 942, "shown again");
+        expect(! view.modulatorRowFolded && board.getHeight() == 869, "shown again");
     }
 
     void usedAndOff(SynthAudioProcessor& synth, PanelEditor& panel)
@@ -393,7 +408,7 @@ public:
             auto* k = dynamic_cast<Knob*>(map.find(nameText));
             return k != nullptr && k->parameter() != nullptr ? k->parameter()->getParameterID() : juce::String();
         };
-        expect(panel.clickForMcp("source.lfo2").startsWith("Clicked"));
+        expect(chooseSource(panel, "lfo2").startsWith("Clicked"));
         expectEquals(view.selectedModulator, juce::String("lfo2"), "chosen");
         expectEquals(boundTo("modrow.shape"), juce::String("pA.lfo2.shape"));
         expectEquals(boundTo("modrow.rate"), juce::String("pA.lfo2.rate"));
@@ -403,18 +418,18 @@ public:
         expect(panel.clickForMcp("source.lfo1").startsWith("Clicked"));
         expectEquals(static_cast<int>(row.knobs().size()), 10, "LFO 1's tenth, the wheel");
         expectEquals(boundTo("modrow.wheelToLfo1"), juce::String("pA.voice.wheelToLfo1"));
-        expect(panel.clickForMcp("source.env3").startsWith("Clicked"));
+        expect(chooseSource(panel, "env3").startsWith("Clicked"));
         expectEquals(static_cast<int>(row.knobs().size()), 14, "an envelope's fourteen");
         expectEquals(boundTo("modrow.times"), juce::String("pA.env3.times"), "Times, the engine part's setting");
-        expect(panel.clickForMcp("source.genv").startsWith("Clicked"));
+        expect(chooseSource(panel, "genv").startsWith("Clicked"));
         expectEquals(static_cast<int>(row.knobs().size()), 13, "the global envelope's thirteen");
         expectEquals(boundTo("modrow.trigger"), juce::String("pA.genv.trigger"));
-        expect(panel.clickForMcp("source.chaos").startsWith("Clicked"));
+        expect(chooseSource(panel, "chaos").startsWith("Clicked"));
         expectEquals(static_cast<int>(row.knobs().size()), 1, "Chaos's one");
         expect(panel.clickForMcp("source.velocity").startsWith("Clicked"));
         expect(row.knobs().empty() && row.says().contains("nothing to set"), row.says());
         // a knob of the row turns its setting, one undo step; its name opens the knob's box
-        expect(panel.clickForMcp("source.env2").startsWith("Clicked"));
+        expect(chooseSource(panel, "env2").startsWith("Clicked"));
         if (auto* attack = dynamic_cast<Knob*>(map.find("modrow.attack")))
         {
             auto* p = attack->parameter();
@@ -450,7 +465,7 @@ public:
     {
         auto& map = panel.board().map();
         auto& state = synth.getValueTreeState();
-        expect(panel.clickForMcp("source.step").startsWith("Clicked"));
+        expect(chooseSource(panel, "step").startsWith("Clicked"));
         auto* bar = dynamic_cast<coolsynth::panel::Settable*>(map.find("modrow.step.3"));
         auto* value = state.getParameter("pA.step.s3");
         auto* slide = state.getParameter("pA.step.slide3");
@@ -517,19 +532,20 @@ public:
         if (const auto m = markOf("lfo1"))
         {
             const auto c = chipOf("lfo1");
-            const float x = static_cast<float>(c.getX()) + 1.0f + 4.0f + (coolsynth::panel::SourceStrip::chipWidth(0) - 2.0f - 8.0f) * 0.3f;
+            // WP29's chip: the shape's box 8 less than the chip, from 4 in; half its 40 high from 5 under the chip's top
+            const float x = static_cast<float>(c.getX()) + 4.0f + 4.0f + (static_cast<float>(c.getWidth()) - 8.0f - 8.0f) * 0.3f;
             expectWithinAbsoluteError(static_cast<float>(m->getCentreX()), x, 1.5f, "LFO 1's mark at its phase");
-            expectWithinAbsoluteError(static_cast<float>(m->getCentreY()), static_cast<float>(c.getY()) + 1.0f + 20.0f - 14.0f * 0.951f, 1.5f, "on its wave");
+            expectWithinAbsoluteError(static_cast<float>(m->getCentreY()), static_cast<float>(c.getY()) + 5.0f + 0.5f * (20.0f - 14.0f * 0.951f), 1.5f, "on its wave");
         }
         else
             expect(false, "LFO 1's mark");
         // a line at the value now: Velocity 0.8 from the foot, Pitch Bend -0.6 about the middle
         if (const auto m = markOf("velocity"))
-            expectWithinAbsoluteError(static_cast<float>(m->getCentreY()), static_cast<float>(chipOf("velocity").getY()) + 1.0f + 34.0f - 28.0f * 0.8f, 1.5f, "Velocity's line");
+            expectWithinAbsoluteError(static_cast<float>(m->getCentreY()), static_cast<float>(chipOf("velocity").getY()) + 5.0f + 0.5f * (34.0f - 28.0f * 0.8f), 1.5f, "Velocity's line");
         else
             expect(false, "Velocity's line");
         if (const auto m = markOf("bend"))
-            expectWithinAbsoluteError(static_cast<float>(m->getCentreY()), static_cast<float>(chipOf("bend").getY()) + 1.0f + 20.0f + 14.0f * 0.6f, 1.5f, "Pitch Bend's line");
+            expectWithinAbsoluteError(static_cast<float>(m->getCentreY()), static_cast<float>(chipOf("bend").getY()) + 5.0f + 0.5f * (20.0f + 14.0f * 0.6f), 1.5f, "Pitch Bend's line");
         else
             expect(false, "Pitch Bend's line");
         expect(markOf("step").has_value(), "the playing step lit");
@@ -718,7 +734,7 @@ public:
         // its fold folds it again; another chip unfolds it with that source
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
         expect(view.modulatorRowFolded, "folded again");
-        expect(panel.clickForMcp("source.env2").startsWith("Clicked"));
+        expect(chooseSource(panel, "env2").startsWith("Clicked"));
         expect(! view.modulatorRowFolded && boundTo("modrow.attack") == "pA.env2.attack", "Env 2 in the row");
         expect(map.find("modrow.close") == nullptr, "no ×");
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
@@ -726,7 +742,7 @@ public:
         expect(panel.clickForMcp("rack.A.effects").startsWith("Clicked"));
         expect(view.effectsFolded);
         const int both = board.getHeight();
-        expect(panel.clickForMcp("source.lfo2").startsWith("Clicked"));
+        expect(chooseSource(panel, "lfo2").startsWith("Clicked"));
         expect(! view.modulatorRowFolded, "the row unfolds");
         expectEquals(board.getHeight(), both + 86, "the window grows by the row");
         expect(panel.clickForMcp("rack.A.effects").startsWith("Clicked"));
@@ -1020,7 +1036,7 @@ public:
             board.setSkin(t, true);
             for (const auto& s : coolsynth::panel::sources::all())
             {
-                expect(panel.clickForMcp("source." + s.key).startsWith("Clicked"));
+                expect(chooseSource(panel, s.key).startsWith("Clicked")); // WP29: + Add modulator for one without a chip
                 panel.frameNow();
                 const auto who = row.whoArea(), plate = row.plateArea().reduced(1.0f);
                 const bool inside = who.getY() >= plate.getY() - 0.01f && who.getBottom() <= plate.getBottom() + 0.01f;

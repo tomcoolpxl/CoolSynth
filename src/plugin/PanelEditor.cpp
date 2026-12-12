@@ -292,7 +292,9 @@ void PanelEditor::resized()
     // kept with the project: the window opens at it again (the keeping paper); but not a size the screen forced, where
     // the player's larger one would not fit (U4, as Serum 2 and Pigments keep a chosen size apart from the window's)
     const bool forced = getHeight() >= screenHeight() - 1 && synth.keptEditorScale() * h > static_cast<double>(getHeight()) + 1.0;
-    if (scale > 0.0f && ! forced)
+    // nor a size fitToDesign asked at the kept scale: its whole pixels would round the scale down a little at each
+    // change of height (0.10.0: the lid's 869, an odd height, at 50 % came back 1 px smaller each time)
+    if (scale > 0.0f && ! forced && ! fitting)
         synth.keepEditorScale(scale);
     // Centred on whole pixels: a window a pixel off the shape (the app's window at 175 % comes out 1281 wide, and JUCE's
     // standalone holder hands the editor that width with the height kept) leaves a pixel of edge, not a board half a
@@ -1648,6 +1650,11 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
     auto* c = panelBoard->map().find(name);
     // a control's menu by its name (WP11): "card.A.P2.knob.1.menu", "macro.3.menu", "tab.layerA.menu", as its right
     // click opens it; while open, the name is the menu's own
+    // WP29: a source without a chip in the modulation lane is not there to click; "+ Add modulator" shows it
+    if (c == nullptr && name.startsWith("source."))
+        if (const auto* s = coolsynth::panel::sources::find(name.fromFirstOccurrenceOf("source.", false, false)))
+            return "Not clicked: " + s->name + " is not shown: it has no chip in Layer " + juce::String(panelBoard->rack().layer() == 1 ? "B" : "A")
+                   + " (not in use). Click source.add with the choice \"" + coolsynth::panel::sources::lettered(*s) + "\" to show it.";
     if (c == nullptr && name.endsWith(".menu"))
         if (openMenuOf(panelBoard->map().find(name.dropLastCharacters(5))) && panelBoard->menu().showing())
             return clicked(" (its menu open: " + panelBoard->menu().spec().mapName + ".<row>)");

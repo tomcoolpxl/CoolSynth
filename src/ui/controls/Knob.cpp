@@ -187,6 +187,34 @@ namespace coolsynth::controls
         return isSmall(size) ? juce::Rectangle<float>() : juce::Rectangle<float>(x, y + size + gap + nameLine + gap, w, numberLine);
     }
 
+    juce::String Knob::shownValue() const
+    {
+        const auto& text = binding.text;
+        const float room = numberArea().getWidth();
+        const auto font = numberFont();
+        if (room <= 0.0f || coolsynth::kit::shapedWidth(font, text) <= room + 0.01f)
+            return text;
+        // wider than its line (0.10.0: never cut): the number with fewer decimals, its sign and unit kept ("12.345 Hz"
+        // as "12.35 Hz", then "12.3 Hz")
+        int start = 0;
+        while (start < text.length() && ! juce::CharacterFunctions::isDigit(text[start]))
+            ++start;
+        int end = start;
+        while (end < text.length() && (juce::CharacterFunctions::isDigit(text[end]) || text[end] == '.'))
+            ++end;
+        const auto number = text.substring(start, end);
+        const int point = number.indexOfChar('.');
+        if (start >= text.length() || point < 0)
+            return text;
+        for (int places = number.length() - point - 2; places >= 0; --places)
+        {
+            const auto shorter = text.substring(0, start) + juce::String(number.getDoubleValue(), places) + text.substring(end);
+            if (places == 0 || coolsynth::kit::shapedWidth(font, shorter) <= room + 0.01f)
+                return places == 0 ? text.substring(0, start) + juce::String(juce::roundToInt(number.getDoubleValue())) + text.substring(end) : shorter;
+        }
+        return text;
+    }
+
     coolsynth::kit::KnobLook Knob::look() const noexcept { return { size, value(), band, macro, bandFrom }; }
 
     juce::Font Knob::nameFont() { return coolsynth::kit::cssFont(coolsynth::kit::Face::label, nameSize, nameTracking); }
@@ -595,7 +623,7 @@ namespace coolsynth::controls
                 coolsynth::kit::noteDrawn("text", numberArea(), binding.text);
             coolsynth::kit::wordInk(g, idle() ? skin.colours.dim : skin.colours.number);
             g.setFont(numberFont());
-            coolsynth::kit::shapedText(g, binding.text, numberArea(), justification, false);
+            coolsynth::kit::shapedText(g, shownValue(), numberArea(), justification, false);
         }
     }
 

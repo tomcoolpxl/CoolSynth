@@ -496,7 +496,7 @@ private:
         // Balance
         keyed("tab.balance", dynamic_cast<juce::RangedAudioParameter*>(state.getParameter(coolsynth::parameters::v3::layerBalanceParameterId)), 0.02f);
         // a step bar
-        (void) rig.panel->clickForMcp("source.step");
+        (void) rig.panel->clickForMcp("source.add", std::nullopt, "Step Seq"); // WP29: its chip shown by + Add modulator
         rig.panel->frameNow();
         keyed("modrow.step.3", dynamic_cast<juce::RangedAudioParameter*>(state.getParameter("pA.step.s3")), 0.02f);
         if (auto* bar = rig.named("modrow.step.3"))
@@ -831,7 +831,7 @@ private:
     {
         beginTest("A step bar's menu: Slide, from the keys and the MCP's name");
         rig.openLid(0);
-        (void) rig.panel->clickForMcp("source.step");
+        (void) rig.panel->clickForMcp("source.add", std::nullopt, "Step Seq"); // WP29: its chip shown by + Add modulator
         rig.panel->frameNow();
         auto& menu = rig.board().menu();
         rig.focusOn("modrow.step.5");

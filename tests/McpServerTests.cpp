@@ -1649,8 +1649,9 @@ private:
         (void) clickNamed("card.A.P1.knob.1.menu");
         (void) clickNamed("card.A.P1.knob.1.menu.Unlock");
         expect(! synth.isLocked("pA.p1.p1"), "unlocked by name");
-        // the modulator row's menu
-        (void) clickNamed("source.env2");
+        // the modulator row's menu (WP29: Env 2's chip shown by + Add modulator)
+        (void) panel.clickForMcp("source.add", std::nullopt, "Env 2");
+        panel.frameNow();
         (void) clickNamed("modrow.menu");
         expect(menu.showing() && menu.spec().mapName == "modrow.menu");
         screen = readScreen();

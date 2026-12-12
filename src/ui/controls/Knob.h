@@ -148,6 +148,9 @@ namespace coolsynth::controls
         static constexpr float ringFrom = 5.3f, secondRingFrom = 9.0f, ringsTo = 12.0f; // past the body's radius
         static constexpr float smallRingFrom = 8.9f, smallRingTo = 12.0f;             // from the 18 knob's middle
         [[nodiscard]] const juce::String& valueText() const noexcept { return binding.text; }
+        /** The value line's words as drawn: the parameter's own text, or where it is wider than the value line a shorter
+            one, the number with fewer decimals (0.10.0: never cut). */
+        [[nodiscard]] juce::String shownValue() const;
         [[nodiscard]] float value() const noexcept { return binding.shown < 0.0f ? 0.0f : binding.shown; }
         [[nodiscard]] bool hasSetting() const noexcept { return binding.parameter != nullptr; }
         [[nodiscard]] bool typing() const noexcept { return typingBox != nullptr; }

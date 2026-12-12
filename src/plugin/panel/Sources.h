@@ -3,6 +3,7 @@
 #include <array>
 #include <memory>
 #include <optional>
+#include <set>
 #include <vector>
 
 #include "plugin/panel/MainKnobs.h"
@@ -14,11 +15,11 @@
 /*
     The source strip and the modulator row (D375, WP08's second part, D382, D386): under a layer tab's effects row.
 
-    The strip (coolsynth-etched-chips.html, "Way B"): its label, then nineteen chips in two lines, ten and nine, each a
-    chip of the kit in its family's colour that draws what its source really does: an envelope its shape with a mark
+    The strip, since 0.10.0 WP29's modulation lane: its upright label, the chips of the sources in use and Env 1, each a
+    well that draws in its family's colour what its source really does: an envelope its shape with a mark
     where it is now, an LFO one cycle of its wave with a mark at its phase, the step sequencer its sixteen steps with the
-    playing one lit, everything else a line at its value now. A source that moves nothing in the layer in view has the
-    drawing's "off" look. A click chooses a source; the chosen chip has the drawing's outline.
+    playing one lit, everything else a line at its value now. "+ Add modulator" shows another. A click chooses a source;
+    the chosen chip is filled in its colour with a 2 px edge in it.
 
     The modulator row (coolsynth-etched-modrow.html): the chosen source's name and what it moves, its picture 340 wide
     (the chip's, large), then every one of its settings as a card's knobs in one line, the drawn ones first; the step
@@ -52,6 +53,17 @@ namespace coolsynth::panel
             (D382), in the chips page's order. */
         [[nodiscard]] const std::vector<Source>& all();
         [[nodiscard]] const Source* find(const juce::String& key);
+        /** Its name as the chip and the menu letter it (WP29, sentence case): "Global env", "Step seq", "Mod wheel";
+            the source's own `name` stays what a screen reader and the MCP say. */
+        [[nodiscard]] juce::String lettered(const Source&);
+        /** The "+ Add modulator" menu's four groups (WP28, WP29's MOD_GROUPS, the knob menu's "Modulate with ›"): their
+            heads and their sources' keys, in the page's order. */
+        struct Group
+        {
+            juce::String head;
+            juce::StringArray keys;
+        };
+        [[nodiscard]] const std::vector<Group>& groups();
 
         /** What a picture draws, in a box `width` wide and 40 high (the chip's own measures; the modulator row's picture
             is the same stretched to its height). */
@@ -108,8 +120,11 @@ namespace coolsynth::panel
         [[nodiscard]] Mark markOf(const Source&, const Settings&, const coolsynth::synth::v3::LiveLayer&, float width);
     }
 
-    /** The source strip: a section with one kept image (its label, the chips' plates, edges, names, the outline of the
-        chosen one); each chip a component that paints its shape, with its mark a component of its own. */
+    /** The source strip, WP29's modulation lane (0.10.0): a section with one kept image (the lane, its upright label, the
+        chips' wells and names, the "+ Add modulator" tile); each chip a component that paints its shape, with its mark a
+        component of its own. The chips: Env 1 and the sources the layer in view uses, with those whose last routing
+        went and those "+ Add modulator" showed kept until the next load (WP28), and the chosen one. The modulator row's
+        panel lies over the lane under them, a section of its own. */
     class SourceStrip final : public Section
     {
     public:
@@ -120,27 +135,46 @@ namespace coolsynth::panel
         void lookAgain() override;
         void readValues() override;
 
-        /** The strip's two lines at `top` in the section (above it: room for the outline). */
-        void place(float top);
+        /** The lane at `top` in the section, `laneHeight` high (Rack::Measures), its chips on its lines. */
+        void place(float top, float laneHeight);
         /** The live record: the marks move. */
         void showLive(const coolsynth::synth::v3::LiveLayer&);
         [[nodiscard]] juce::String says() const;
 
         class Chip;
+        class AddTile;
         [[nodiscard]] juce::Component& chip(int i);
+        /** The nineteen, shown or not (sources::all()'s order). */
         [[nodiscard]] int chipCount() const noexcept { return static_cast<int>(chips.size()); }
         [[nodiscard]] bool used(int i) const;
+        /** True when the chip of sources::all()[i] is in the lane now. */
+        [[nodiscard]] bool shown(int i) const;
+        /** The keys of the chips in the lane, in its order. */
+        [[nodiscard]] const juce::StringArray& shownKeys() const noexcept { return shownNow; }
+        /** The "+ Add modulator" tile (hidden while every source has its chip). */
+        [[nodiscard]] juce::Component& addTile();
         /** Where a chip's mark is drawn now, in the strip, or none: for tests. */
         [[nodiscard]] std::optional<juce::Rectangle<int>> markArea(int i) const;
 
-        // The chips page's "Way B" (build/wp08-measure/): from 73, 113.59 wide, 6 apart, ten on the first line; the
-        // second 64 below; a chip 58 high, its picture 40 inside its edge, its name 10 high 42 from its top.
-        // On the rack's lines (D406): from 71 to 1263, whole widths, eight of 114 and the last two of 113, 6 apart.
-        static constexpr float firstX = 71.0f, chipGap = 6.0f, chipHeight = 58.0f, lineStep = 64.0f, stripHeight = 122.0f;
-        static constexpr float room = 1192.0f;
-        static constexpr float chosenFill = 0.26f; // Fresh's chosen chip fill (WP27 pick 2 A); the look's own is Palette::chosenFill (WP29)
-        [[nodiscard]] static float chipWidth(int column) { return column < 8 ? 114.0f : 113.0f; }
-        [[nodiscard]] static float chipX(int column) { return firstX + (114.0f + chipGap) * static_cast<float>(std::min(column, 8)) + (113.0f + chipGap) * static_cast<float>(std::max(0, column - 8)); }
+        /** "+ Add modulator"'s pick (WP29): the source's chip shown, kept until the next load, and chosen; no routing. */
+        void addSource(const juce::String& key);
+        /** The sources without a chip, lettered, by "+ Add modulator"'s groups. */
+        [[nodiscard]] juce::StringArray addable() const;
+        /** "+ Add modulator"'s menu at its tile: the four groups, the sources without a chip (`source.add.menu`). */
+        void showAddMenu();
+
+        // WP29's M.mod: the lane 170 from x 16, 1248 wide, its label 16 wide at 20; the chips from 40, 4 under the
+        // lane's top, 48 high, 120 wide and 6 apart, narrowing to 88 where they and the 140 wide "+ Add modulator"
+        // would pass the lane's 1220 of room; past that a second line 54 lower. In the drawing a chip's picture is 18
+        // high 6 under its top, its name 14 high 28 under it, 8 in.
+        static constexpr float laneX = 16.0f, laneWidth = 1248.0f, labelX = 20.0f, labelWidth = 16.0f;
+        static constexpr float chipsX = 40.0f, room = 1220.0f, chipWidth = 120.0f, chipMin = 88.0f, chipGap = 6.0f, chipHeight = 48.0f;
+        static constexpr float addWidth = 140.0f, lineStep = 54.0f;
+        /** The chips' width and how many go on a line, for `count` chips (WP29's modLane()). */
+        [[nodiscard]] static float chipWidthFor(int count);
+        [[nodiscard]] static int perLineFor(int count);
+        /** The lines `count` chips take: 2 past 11 (WP29). */
+        [[nodiscard]] static int linesFor(int count) { return count > perLineFor(count) ? 2 : 1; }
 
         /** The chips as one radio group (WP12): only the chosen chip, else the first shown, takes Tab. */
         void rove();
@@ -149,16 +183,25 @@ namespace coolsynth::panel
 
     private:
         friend class Chip;
-        /** Reads which sources the layer uses and their settings; true when the kept image must be made again. */
+        friend class AddTile;
+        /** Reads which sources the layer uses and their settings, which chips show and where; true when the kept image
+            must be made again. */
         bool refresh();
+        /** The shown chips and the tile placed on the lane's lines; their names in the map. */
+        void arrange();
 
         Rack& rack;
         std::vector<std::unique_ptr<Chip>> chips;
+        std::unique_ptr<AddTile> adder;
         coolsynth::synth::v3::LiveLayer lastLive {};
-        float top = 4.0f;
+        float top = 4.0f, laneHeight = 170.0f;
         std::vector<bool> shownUsed;
         juce::String shownChosen;
         int shownLayer = -1;
+        juce::StringArray shownNow;                       // the keys of the chips in the lane
+        std::array<std::set<juce::String>, 2> kept;       // per layer: used, or added, since the last load (WP28)
+        std::uint32_t keptLoads = 0;
+        juce::Rectangle<float> addArea;                   // the tile, in the strip
     };
 
     /** The modulator row: the chosen source's plate, or its line when folded. */
@@ -184,20 +227,22 @@ namespace coolsynth::panel
         /** The name column's lines as lettered (its name, what it moves, the sentence) and the plate, in the section:
             for tests. */
         [[nodiscard]] juce::Rectangle<float> whoArea() const;
-        [[nodiscard]] juce::Rectangle<float> plateArea() const { return { 17.0f, top, 1246.0f, plateHeight }; }
+        [[nodiscard]] juce::Rectangle<float> plateArea() const { return { plateX, top, plateWidth, plateHeight }; }
         [[nodiscard]] int whoLines() const { return 1 + movesWords.size() + sayWords.size(); }
 
         class Picture;
         class Steps;
         class Spot;
 
-        // The modulator row's page, measured (build/wp08-measure/): the plate's edge 1 and padding 8 by 10; in its
-        // content, the name column 118 wide, the picture 340 by 92 at 132, the knobs from 486, 52 apart, a knob's .kb 48;
-        // the thin line between the drawn settings and the rest 1 wide with 4 each side, so the knobs after it are 13
-        // further on; the step sequencer's bars 22 wide, 3 apart, in the picture's place.
-        static constexpr float plateHeight = 110.0f, foldHeight = 24.0f;
-        static constexpr float contentX = 28.0f, whoWidth = 118.0f, pictureX = 132.0f, pictureWidth = 340.0f, pictureHeight = 92.0f;
-        static constexpr float knobsX = 486.0f, knobStep = 52.0f, sepShift = 13.0f;
+        // WP29's M.mod (0.10.0): the section lies over the modulation lane from the label's right edge (36 on the board)
+        // to the lane's; the panel at the cards' x 40, 1220 wide, 110 high, the name 10 in (50 on the board), the
+        // picture 340 by 92 at 160, the knobs' .kb from 512, 52 apart (the modulator row's page, build/wp08-measure/: a
+        // knob's .kb 48, the thin line between the drawn settings and the rest 1 wide with 4 each side, so the knobs
+        // after it are 13 further on; the step sequencer's bars 22 wide, 3 apart, in the picture's place).
+        static constexpr float boardX = 36.0f; // the section's left on the board
+        static constexpr float plateHeight = 110.0f, foldHeight = 24.0f, plateX = 40.0f - boardX, plateWidth = 1220.0f;
+        static constexpr float contentX = 50.0f - boardX, whoWidth = 104.0f, pictureX = 160.0f - 50.0f, pictureWidth = 340.0f, pictureHeight = 92.0f;
+        static constexpr float knobsX = 510.0f - 50.0f, knobStep = 52.0f, sepShift = 13.0f;
 
     private:
         bool refresh(bool force);

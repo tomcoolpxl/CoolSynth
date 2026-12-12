@@ -1218,6 +1218,9 @@ public:
             // WP29 bundle 3: the lanes and cards' states, in their own block (laneStates)
             laneStates(*synth, *panel, shoot);
             drawnSound();
+            // WP29 bundle 4: the modulation lane's states, in their own block (modLaneStates)
+            modLaneStates(*synth, *panel, shoot);
+            drawnSound();
             model.openHomeFor(0);
             // WP10 chunk 7: the Arp and Chord box's states, in their own block (arpStates)
             arpStates(*synth, *panel, shoot);
@@ -1298,14 +1301,14 @@ public:
                 view.modulatorRowFolded = true;
                 panel->board().toggleKeys();
                 shoot("compact");
-                expectEquals(panel->designHeight(), 578, "compact and folded: both compact lanes 62 and the folded effects 32 (WP29: 554 and 8 of lane padding each), the strip 8 under the effects (D406)");
+                expectEquals(panel->designHeight(), 505, "compact and folded: both compact lanes 62, the folded effects 32 and the modulator row's line of 24 (WP29 bundle 4: 869 less 60, 60, 90 and 86)");
                 panel->board().toggleKeys();
                 view.modulatorRowFolded = false;
                 expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
                 expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
                 expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
                 panel->board().viewChanged();
-                expectEquals(panel->designHeight(), 942, "open again");
+                expectEquals(panel->designHeight(), 869, "open again");
             }
             {
                 // D381: the other 31 little screens at their types' starting settings, three sources, three filters and
@@ -1466,7 +1469,7 @@ public:
                 f.layers[0].envelopeLevel = { 0.5f, 0.0f, 0.0f };
                 board.showLive(f, 100.5 + t);
                 shoot("envelope-mark-attack");
-                expect(panel->clickForMcp("source.genv").startsWith("Clicked"));
+                expect(panel->clickForMcp("source.add", std::nullopt, "Global Env").startsWith("Clicked")); // WP29: + Add modulator
                 f.layers[0].envelopeStage = { 5, 0, 0 };
                 board.showLive(f, 101.0 + t);
                 shoot("envelope-mark-global");
@@ -2218,6 +2221,18 @@ public:
                 return board.getLocalPoint(k, k->centre());
             return onBoard(nameText).getCentre();
         };
+        // WP29 bundle 4: a source without a chip in the modulation lane gets one from "+ Add modulator", the chosen
+        // source chosen again after it
+        const auto showChip = [&](const juce::String& key)
+        {
+            if (map.find("source." + key) != nullptr)
+                return;
+            const auto chosen = synth.getViewState().selectedModulator;
+            const auto* s = coolsynth::panel::sources::find(key);
+            expect(s != nullptr && panel.clickForMcp("source.add", std::nullopt, s->name).startsWith("Clicked"), "+ Add modulator: " + key);
+            (void) panel.clickForMcp("source." + chosen);
+            panel.frameNow();
+        };
         const auto inAir = [&](int source, const juce::String& from, juce::Point<float> tip, const juce::String& picture)
         {
             auto* start = map.find(from);
@@ -2245,6 +2260,7 @@ public:
         panel.frameNow();
         // Env 2 heading for P2's Cutoff
         {
+            showChip("env2");
             const auto chip = onBoard("source.env2");
             const auto target = centreOf("card.A.P2.knob.1");
             const juce::Point<float> tip { std::round(chip.getCentreX() + 0.3f * (target.x - chip.getCentreX())), std::round(chip.getY() + 0.55f * (target.y - chip.getY())) };
@@ -2281,6 +2297,7 @@ public:
             }
             logMessage("drag-step-seq: Reverb's rings, reach " + reaches.joinIntoString(", ") + " (0 yes, 1 already)");
             panel.frameNow();
+            showChip("step");
             auto f3 = onBoard("card.M.F3");
             if (f3.isEmpty())
                 f3 = onBoard("card.M.F2").translated(onBoard("card.M.F2").getWidth() + 8.0f, 0.0f);
@@ -2634,6 +2651,84 @@ public:
             shoot("lanes-worst-b");
             expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
         }
+        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        panel.frameNow();
+    }
+
+    /** WP29 bundle 4: the modulation lane with 5 and with 13 sources in use (the second line), "+ Add modulator"'s menu
+        open, a chip chosen; each with the drawing's sound's lanes. */
+    void modLaneStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot)
+    {
+        namespace src = coolsynth::panel::sources;
+        auto& board = panel.board();
+        auto& map = board.map();
+        const auto shownOnBoard = [&](const juce::Component* c)
+        {
+            for (auto* at = c; at != nullptr && at != &board; at = at->getParentComponent())
+                if (! at->isVisible())
+                    return false;
+            return c != nullptr;
+        };
+        const auto chips = [&]
+        {
+            int n = 0;
+            for (const auto& s : src::all())
+                n += shownOnBoard(map.find("source." + s.key)) ? 1 : 0;
+            return n;
+        };
+        const auto used = [&](const juce::String& key)
+        {
+            for (const auto& row : synth.getModRoutings().rows())
+                if (row.layer == 0 && ! row.stale && row.targetName.isNotEmpty() && row.amount != 0.0f && row.source == src::find(key)->id)
+                    return true;
+            return false;
+        };
+        const auto route = [&](const juce::String& key)
+        {
+            for (const char* card : { "card.A.G1", "card.A.P1", "card.A.G2" })
+                for (int k = 1; k <= 6; ++k)
+                    if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(map.find(juce::String(card) + ".knob." + juce::String(k)));
+                        knob != nullptr && knob->parameter() != nullptr)
+                        if (synth.getModRoutings().add(0, src::find(key)->id, knob->parameter()->getParameterID(), 0.25f) >= 0)
+                            return;
+        };
+        // the drawing's worst case's order of sources, routed one by one until `count` chips show
+        const auto useUntil = [&](int count)
+        {
+            for (const char* key : { "env2", "env3", "genv", "lfo1", "lfo2", "glfo1", "step", "chaos", "velocity", "key", "random", "wheel", "bend" })
+            {
+                panel.frameNow();
+                if (chips() >= count)
+                    return;
+                if (! used(key))
+                    route(key);
+            }
+            panel.frameNow();
+        };
+        if (! synth.getViewState().lidOpen)
+            expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+        expect(panel.clickForMcp("source.env1").startsWith("Clicked"));
+        synth.getViewState().modulatorRowFolded = false;
+        board.viewChanged();
+        useUntil(5);
+        expectEquals(chips(), 5, "five chips");
+        (void) panel.clickForMcp("source.lfo1");
+        shoot("mods-5");
+        // a chip chosen: Velocity, a playing source, filled in its colour with a 2 px edge
+        expect(panel.clickForMcp("source.velocity").startsWith("Clicked"));
+        shoot("mods-chosen");
+        // "+ Add modulator"'s menu: the sources without a chip in four groups, at the tile
+        expect(panel.clickForMcp("source.add").startsWith("Clicked"));
+        expect(board.menu().showing(), "the menu open");
+        shoot("mods-menu");
+        (void) panel.clickForMcp("escape");
+        useUntil(13);
+        expectEquals(chips(), 13, "thirteen chips");
+        (void) panel.clickForMcp("source.env2");
+        shoot("mods-13");
+        expectEquals(panel.designHeight(), 923, "the second line: 54 taller");
+        expect(panel.clickForMcp("source.env1").startsWith("Clicked"));
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
     }

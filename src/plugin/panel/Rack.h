@@ -319,6 +319,14 @@ namespace coolsynth::panel
         void chooseSource(const juce::String& key);
         /** The modulator row's arrow or its folded line: folded or shown, and the window's height follows. */
         void toggleModulatorRow();
+        /** The modulation lane's chips took a second line or gave it up (WP29, ViewState::modulatorLines): the window's
+            height follows (while the rack lays out, the board's layout sees it at its end). */
+        void modulatorLinesChanged();
+        /** A lane's upright label and a dashed "+" tile with its words' font, as the lanes letter theirs (WP29's lane()
+            and plusTile()): for the modulation lane. */
+        static void paintLaneLabel(juce::Graphics&, const kit::Skin&, const juce::String& text, juce::Rectangle<float> box, juce::Colour tab, juce::Colour words);
+        static void paintDashedTile(juce::Graphics&, juce::Rectangle<float> area, juce::Colour colour);
+        [[nodiscard]] static juce::Font tileFont();
         /** The live pass (WP08): the newest record; the marks, the live dots and the little screens move. */
         void showLive(const coolsynth::synth::v3::LiveFrame&);
         [[nodiscard]] Unfolded& unfolded() { return *floating; }
@@ -502,7 +510,9 @@ namespace coolsynth::panel
         struct Measures
         {
             float sourcesTop, sourcesHeight, filtersTop, filtersHeight, effectsTop, effectsHeight;
-            float stripTop, modulatorTop, modulatorHeight; // WP08: the strip 10 under the effects, the row 8 under it
+            // WP29: the modulation lane's top 8 under the effects lane's, its height; the modulator row's panel 4 under
+            // the chips, 110 high or its line of 24
+            float stripTop, modulatorTop, modulatorHeight, laneHeight;
         };
         [[nodiscard]] Measures measures() const;
 
@@ -606,6 +616,7 @@ namespace coolsynth::panel
         juce::RangedAudioParameter* heldAmount = nullptr;     // the amount whose gesture the ring's drag opened (WP15)
         int top = 324, bottom = 979;
         bool shownNow = false;
+        bool layingOut = false; // in layOut: a change of the chips' lines waits for the board's layout to end
 
         // What the effects' slots held at the last frame, to see what changed from outside: the layers' I1 to I6 and
         // the master's F1 to F6, each its type and 12 values
