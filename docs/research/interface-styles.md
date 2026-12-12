@@ -4,6 +4,8 @@ Research for the look of the new interface (TODO 42), 2026-11-28, for the stylin
 The layout is settled in `docs/design/INTERFACE_PLAN.md`; only the look is in question here.
 The look was chosen the same day (D375): see "The user's picks" below. The sections before it are the research as it stood.
 
+Since 0.10.0: the etched look with its graphite and silver themes was replaced by two new looks, Fresh (dark) and Ice (light); a project saved in Graphite opens in Fresh, one saved in Silver in Ice. The macro strip is the Pinned strip since 0.10.3.
+
 ## What is out there
 
 Photorealistic hardware: Arturia V Collection, Universal Audio, u-he Diva and Repro, Acustica.

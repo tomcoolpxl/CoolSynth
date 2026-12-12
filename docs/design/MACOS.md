@@ -8,6 +8,10 @@ Postponed on 2026-11-28 (D376): the Mac waits until everything of the version in
 - A release before then is for Windows only.
 - What is left of the port stays as listed in `TODO.md` under J2.
 
+Where it stands at 0.10.3: the first build, the three folders, the test suite, the fishhook watch, the unsigned .pkg (`installer/macos/package.py`) and CI (`macos.yml`) were done in D272, and 0.6.0 to 0.8.0 and 0.9.2 shipped for the Mac. Since 0.9.3 the releases are Windows only; the Mac's current version is 0.9.2.
+- The Windows-only list below is that of 2026-11-20, before D272.
+- The engine's files it names (`src/synth/v3/`, `src/diagnostics/FlightRecorder.cpp`, `src/FullPath.h`, `tests/AudioThreadAlarm.cpp`) are now in `external/coolsynth-engine`.
+
 ## What is Windows-only today
 
 Found by searching the code for Windows names, headers and intrinsics on 2026-11-20.

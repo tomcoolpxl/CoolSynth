@@ -4,6 +4,8 @@ The rule from the user (after the Folded Reese crackle, `crackle-investigation.m
 This paper reads the whole engine, block by block, and lists every place where the output, or a value that reaches it, can jump without the player having asked for a jump.
 It is a code audit: nothing was built, rendered or changed. For each finding it names the render that would prove it; the measuring is `engine-click-sweep.md`'s (another agent's).
 
+Since then: the fixes that came from it, and which are built, are in `docs/design/interface-packages/ENGINE-CLICK-FIXES.md`.
+
 ## What was read
 
 The engine submodule at its HEAD `6f9527e` (Live tap: the traces go into the record only at their 60-a-second tick), with CoolSynth at `291bd90` to `608a131`.

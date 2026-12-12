@@ -5,7 +5,8 @@ snare drum, and the hand clap or maracas, one circuit with its switch SW12. Each
 Drums were.
 
 - Stage by stage against ngspice: `tools/tr808/snare.cir` and `clap.cir`, rendered by `tools/tr808/render.py`; the
-  references are in `tests/data/tr808`, the test is `tests/V3Tr808SnareClapTests.cpp`.
+  references are in `tests/data/tr808`, the test is `tests/V3Tr808SnareClapTests.cpp` (all now in
+  `external/coolsynth-engine`).
 - Against two real units' recordings: Fischer's (`tools/references/fischer-808`: the snare at five TONE and five SNAPPY
   marks, one clap, one maracas) and Audiorealism's (`tools/references/audiorealism-808`: the same snare grid, sixteen
   claps and sixteen maracas, all accented at a level it does not give).

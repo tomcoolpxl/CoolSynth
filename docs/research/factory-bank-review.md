@@ -11,6 +11,7 @@ Corrected later (`docs/research/factory-bank-fixes.md`, `docs/research/factory-b
 - The macro test started its note before a stored macro had settled, so macros that set envelope times read as doing almost nothing. Measured again, these work and are not faults: Sunset Strings' Swell and Vibrato, Nebula Pad's Swell, Grid Keys' Decay and Autopan, Static Hit's Crunch, Deep Field's Tide, Metal Hit's Sizzle and Shudder, Pirate Radio's Drift.
 - The stutter macros, Acid's Decay and 808 Kit's Tune and Decay work; a held note could not show them.
 - Sea Pad and Nebula Pad are at the loudness target by the levelling tool; Trombone, Horn and Balafon are held under it by the tool's rule, on purpose.
+- The Atelier takes went into the bank with D436, as a room of 62 sounds: 201 sounds in 15 rooms since then.
 
 Terms used below:
 

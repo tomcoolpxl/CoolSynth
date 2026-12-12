@@ -3,6 +3,8 @@
 Preliminary research for TODO 25, 2026-11-20, for the user to discuss. Nothing is chosen or built yet.
 Line numbers are those of 2026-11-20.
 
+Since then: the app's own tempo with Tap, kept through sound changes, was built in 0.9.5 (D474, TODO 25). At 0.10.3 the app's tempo still does not follow MIDI clock, and the MiniLab's Tap button does not tap it. The engine's files named below (`Arpeggiator.cpp`, `v3/`) are now in `external/coolsynth-engine/src/synth`.
+
 ## How CoolSynth handles tempo today
 
 One parameter holds the tempo when no host gives one: `arpInternalTempoBpm`, shown to hosts as "Internal BPM".

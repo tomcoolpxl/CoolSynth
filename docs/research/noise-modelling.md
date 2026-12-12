@@ -4,6 +4,8 @@ Research for TODO 18, 2026-11-19. The user found the noise in CoolSynth's effect
 and asked first of all for an online investigation of current practice. The user's choices are in
 `DECISIONS_LOG.md` D221.
 
+The engine's files named here (`src/synth/LoFi.h`, `src/synth/v3/NoiseGenerator.h`) are now in `external/coolsynth-engine`.
+
 ## What others do
 
 ### Tape hiss

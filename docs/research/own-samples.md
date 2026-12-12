@@ -3,6 +3,8 @@
 Preliminary research for TODO 26 and 27, 2026-11-20, for the user's discussion. Nothing is decided here; the options
 at the end go to the user as a pick list. Goes with TODO 24 (making and keeping your own sounds).
 
+Since then: you picked one browser for sounds and samples (D235, TODO 27); since 0.9.0 you pick your own WAV, AIFF or FLAC files from the browser's Samples tab, and Normalize on the Sample and Grain cards levels them. The knob-and-pad panel described below was replaced in 0.9.0.
+
 ## CoolSynth today
 
 From "I have a WAV" to "it plays across my keys", as the test pass went:

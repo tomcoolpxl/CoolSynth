@@ -3,6 +3,8 @@
 Preliminary research for TODO 23, 2026-11-20, for the user to discuss: which profiler, how to build the heaviest
 patch, what to measure. Nothing is decided here. Line numbers are those of 2026-11-20.
 
+You picked WPR and WPA in D235 (TODO 23). The engine's files named here (`tests/V3ModuleCostReport.cpp`, `src/synth/v3/`, `src/diagnostics/FlightRecorder.*`, `AudioWorkers`, `SampleLibrary.cpp`, `SoundUnit.cpp`) are now in `external/coolsynth-engine`; its cost report runs in the engine's own test program, `CoolSynthEngineTests`.
+
 ## What CoolSynth measures already
 
 The worst-case cost test (`tests/V3ModuleCostReport.cpp`, `V3 worst-case cost`, `COOLSYNTH_CPU_REPORT=1`).

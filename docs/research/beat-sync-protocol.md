@@ -2,6 +2,8 @@
 
 Study and design for a beat sync of our own, 2026-11-25, for the user to discuss. Nothing is built yet.
 
+Since D361: built in the engine (`external/coolsynth-engine/src/sync`) and in CoolSynth 303 and 808; CoolSynth's own app does not use it yet at 0.10.3 (TODO 37).
+
 The beat sync lets CoolSynth, CoolSynth 303 and CoolSynth 808 keep one tempo, one beat grid and, if wanted, one
 play/stop state with each other and with any other program on the local network that speaks the same protocol, DAWs
 among them.

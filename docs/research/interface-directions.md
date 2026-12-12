@@ -4,6 +4,8 @@ Research for the real interface (TODO 42), 2026-11-28, for the user to read and 
 The question: the panel copies the Arturia MiniLab 3, and that works for one person; what do well-regarded software synths do instead, and which directions fit CoolSynth?
 Nothing here is a logged decision yet. The user's picks are near the end, with the mock-up built from them.
 
+Since then: the picks became D375 and the two faces were built in 0.9.0, eight macros per sound included; the MiniLab drawing below is gone. 0.10.0 to 0.10.3 rework that panel: the looks Fresh and Ice, a top strip with the chain, a scope and faders, the closed lid's Sounds, Arp and Chord lanes, and the eight knobs as the Pinned strip.
+
 ## What CoolSynth has today
 
 The panel is a drawing of the MiniLab 3: a screen, a main knob, eight knobs, four faders, eight pads.

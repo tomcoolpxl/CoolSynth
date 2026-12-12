@@ -3,6 +3,8 @@
 Research for TODO item J2, written on 2026-11-20 for the port on the user's Mac.
 CoolSynth today: JUCE 9.0.5, C++20, CMake, MSVC; a standalone app, a VST3 and a CLAP (clap-juce-extensions); an Inno Setup installer that also downloads the instruments; the MiniLab 3 driver opening "Minilab3 MIDI" directly, shared through Windows MIDI Services.
 
+Since then: the port was done in D272 and 0.6.0 to 0.8.0 and 0.9.2 shipped for the Mac; since 0.9.3 the releases are Windows only, and the Mac's current version is 0.9.2. The engine's files named below (`src/synth/v3/`, `FlightRecorder.cpp`, `tests/AudioThreadAlarm.cpp`) are now in `external/coolsynth-engine`. The plan and the choices made: `docs/design/MACOS.md`.
+
 ## What in the code is Windows-only today
 
 Found by reading the source, not by building.

@@ -127,7 +127,7 @@ together (its pitch with their product, its Q with their ratio), and R320 the mi
 - R308 680 kOhm, R312 1.3 kOhm and R320 16.5 kOhm: the rim shot's pitch, drop and balance all on the units, but a lower
   Q halves the claves' decay (10.9 ms), so D252's R313 would need fitting again.
 
-The user's choice (options: R312 1.07 kOhm; the four parts; keep): R312. `tools/tr808/rimclave.cir` takes it and its
+The user's choice (options: R312 1.07 kOhm; the four parts; keep): R312. `tools/tr808/rimclave.cir` (now in `external/coolsynth-engine`) takes it and its
 rim shot and claves references were rendered again.
 
 ## Found on the way

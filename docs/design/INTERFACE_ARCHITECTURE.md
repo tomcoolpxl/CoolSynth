@@ -1,6 +1,7 @@
 # The new interface: architecture
 
 Status: 2026-11-28, for the build of D375. Nothing is built.
+Since then: built in WP01 to WP12 and released in 0.9.0; the panel was drawn anew on it in 0.10.0 to 0.10.3 (WP28 to WP32), with the same parts and rules.
 The design is in `docs/research/interface-directions.md`, the look in `docs/research/interface-styles.md`, the packages in `docs/design/interface-packages/`.
 Line numbers are those of 2026-11-28.
 
@@ -154,7 +155,7 @@ One thing to measure on the Mac, when it comes back after this version (D376).
 
 - One `Skin` object per window, handed to all paint code by reference. No global colours: in a host, two CoolSynth windows may differ.
 - It holds the colours by role, the measures of the knob and its marks, the fonts, the switch for value marks, and a revision number.
-- Two palettes: graphite and silver, as picked. Changing one raises the revision; every section drops its kept image and repaints once.
+- Two palettes: graphite and silver, as picked; since 0.10.0 Fresh and Ice (`src/ui/kit/Skin.h`). Changing one raises the revision; every section drops its kept image and repaints once.
 - A colour the user picked is never changed by code. The 303's contrast code (`strengthen`, 303 `ui/Theme.cpp` 516 to 548) comes along as a measure only: a test prints each lettering colour's contrast on its ground.
 - The fonts are the 303's and 808's seven files, byte for byte, sized in one unit (height in design pixels).
 

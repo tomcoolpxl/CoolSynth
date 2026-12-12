@@ -57,7 +57,7 @@ Sound-alikes and parts:
 
 ## Built (D242)
 
-The user's choices: checked against SPICE and published numbers; built on Open303's engine, rewritten into `src/synth/v3/Tb303Generator.h` with its MIT notice; a TB-303 generator; the accent on or off at velocity 100; the 303's own knobs and the slide's time.
+The user's choices: checked against SPICE and published numbers; built on Open303's engine, rewritten into `src/synth/v3/Tb303Generator.h` with its MIT notice (now in `external/coolsynth-engine`, as is `tests/V3Tb303Tests.cpp`); a TB-303 generator; the accent on or off at velocity 100; the 303's own knobs and the slide's time.
 
 Changed from Open303 for CoolSynth: the band-limited tables built once and shared (Open303 kept two of some 210 kB per instance); the note list left to the layer (Open303's allocated on every note); the core at 2x inside the voice's 96 kHz (192 kHz, near Open303's 176.4 kHz design point; at 4x the harmonics agree within 0.1 to 0.5 dB, so 4x buys nothing); a legato hook from the voice, so a slid note keeps its envelopes and is heard for its accent.
 

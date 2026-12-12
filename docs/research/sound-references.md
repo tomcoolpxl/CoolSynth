@@ -5,6 +5,8 @@ Everything here comes from online sources, linked in each section and listed aga
 I have not heard the songs. Descriptions of how they sound come from reviews, interviews and
 listings. Anything marked **(inferred)** is my reading, not a finding.
 
+Since then: the top three builds of section 6 exist. The Pitch effect (D205), slicing a sample across the keys (by 0.3.0) and the Stutter effect (0.4.0) are in the engine, so "CoolSynth today" in sections 1, 3 and 4 is the state of 2026-11-15. The engine's files named in section 10 (`src/synth/...`) are now in `external/coolsynth-engine`.
+
 ## 0. Who and what, and how sure
 
 The names were dictated, so here is what I take each one to mean. You confirmed on 2026-11-15

@@ -6,7 +6,7 @@ square-wave oscillators and IC3's two band-passes. Each is checked in three step
 
 - Stage by stage against ngspice: `tools/tr808/metal.cir`, rendered by `tools/tr808/render.py` with `--hit` and
   `--phases`; the references are in `tests/data/tr808` (cb, cy, oh, ch, each unaccented and at 14 V, and ohch, the
-  open hat cut by the closed one), the test is `tests/V3Tr808MetalTests.cpp`.
+  open hat cut by the closed one), the test is `tests/V3Tr808MetalTests.cpp` (all now in `external/coolsynth-engine`).
 - Against two real units' recordings: Fischer's (`tools/references/fischer-808`: the cymbal at 25 TONE and DECAY
   settings, the open hat at five, one cowbell, one closed hat) and Audiorealism's (`tools/references/audiorealism-808`:
   eight cowbell and eight closed hat shots, the cymbal's 25, the open hat's five).

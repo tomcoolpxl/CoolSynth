@@ -5,7 +5,8 @@ from the service notes (pp. 6, 9): the low, mid and high tom or conga, one circu
 rim shot or claves. Each is checked in three steps, as the bass drum was.
 
 - Stage by stage against ngspice: `tools/tr808/tom.cir` and `rimclave.cir`, rendered by `tools/tr808/render.py`;
-  the references are in `tests/data/tr808`, the test is `tests/V3Tr808DrumsTests.cpp`.
+  the references are in `tests/data/tr808`, the test is `tests/V3Tr808DrumsTests.cpp` (all now in
+  `external/coolsynth-engine`).
 - Against two real units' recordings: Fischer's (`tools/references/fischer-808`, each tom at five TUNING marks) and
   Audiorealism's (`tools/references/audiorealism-808`, five TUNE steps, sixteen rim shot and claves hits).
 - Against page 14's table: each voice's frequency at three tuning positions, its decay to a tenth, its amplitude at

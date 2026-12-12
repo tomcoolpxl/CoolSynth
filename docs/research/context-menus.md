@@ -5,6 +5,8 @@ The item: design right-click menus for the parts of the panel that can be clicke
 It belongs to the real interface (UI last), but some of it is model work that can come first.
 Line numbers are those of 2026-11-20.
 
+Since then: you picked the full set (D235), and the knob menu, the slot menu, Copy layer, Lock and the system clipboard as text were built in WP11 (D447, D448; TODO 29). The panel described below was replaced by the new panel with a lid in 0.10.0, and 0.10.3 adds Pin to knob and Unpin to a setting's menu.
+
 ## What CoolSynth has today
 
 Two menus exist.

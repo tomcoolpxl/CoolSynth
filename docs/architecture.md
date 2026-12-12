@@ -299,7 +299,11 @@ Three things drive the same model and read it back:
   (`SoundList.h`), and the Arp and Chord lanes (`ArpBox.h`) with the pattern screen (`ArpScreen.h`, drawn from
   `ArpPattern.h`, a model of the engine's arp walk) and the chord's keys (`ChordKeys.h`). Since 0.10.2 (WP32) the
   scope asks the engine for one stage with `LiveState::askScope` (the chosen chip, "→ Out" or the Amp of the layer in
-  view) and draws the record's 192 min-max columns of two cycles synced to the note's pitch.
+  view) and draws the record's 192 min-max columns of two cycles synced to the note's pitch. Since 0.10.3 (WP31,
+  D502) the strip of eight knobs is the Pinned strip: each knob is a pin (one setting, moved both ways), a macro or
+  free, a free knob 5 to 8 moving its default (Glide, Brightness, Space, Volume). A setting's menu has Pin to knob and
+  Unpin, and its knob wears the knob's number (`PinBadges` in `Board.cpp`); the processor keeps the pins
+  (`SynthAudioProcessor::Pin`) and hands each knob's writes to its setting at the next block.
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
   its screen and pad colours in step with the model. In the app it also passes the keys, bend, wheel and
@@ -314,9 +318,9 @@ Three things drive the same model and read it back:
   setup and a right click's Learn make the rest. Linked messages reach the panel through a lock-free queue and
   never the sound.
 - **In a DAW** (D216, [design/CONTROLLERS.md](design/CONTROLLERS.md)) the host's own mapping comes first: the
-  first parameters are the sound's 8 macros, then Glide, Brightness, Space and the master volume, and the CLAP
-  publishes remote control pages that follow the panel's page (`src/plugin/RemoteControlPages.h`). The macros'
-  host names follow the playing sound (`MacroParameter`, D248). Every other setting's host name puts its place first,
+  first parameters are the eight knobs of the Pinned strip, then Glide, Brightness, Space and the master volume, and the CLAP
+  publishes remote control pages that follow the panel's page (`src/plugin/RemoteControlPages.h`). The eight knobs'
+  host names follow what each one moves, as "1 Cutoff" (`MacroParameter`, D248; pins and defaults since 0.10.3). Every other setting's host name puts its place first,
   "A P2 Cutoff", and follows the slot's type; IDs and order stay 0.9.5's (`tests/data/host-parameters-0.9.5.txt`).
 
 The panel as a player sees it is described in [interface-v3.md](interface-v3.md), and the MiniLab 3 protocol, as tested on the
@@ -327,11 +331,11 @@ device, in [minilab3-screen.md](minilab3-screen.md).
 - **Parameters** are a JUCE `AudioProcessorValueTreeState`, laid out in `src/parameters`
   (`ParameterLayout`, and in `src/parameters/v3` the per-layer and per-slot parameters).
 - **The processor state**, which a host saves in its project, is XML with the root `COOLSYNTH_PROCESSOR_STATE`,
-  at format version 21. It holds the parameters, the sound's name, kind and file, each layer's sound, the macros' 8
-  names and the player's files a slot uses with their levelling gains. The controller setup is not in it: it is the
+  at format version 23. It holds the parameters, the sound's name, kind and file, each layer's sound, the macros' 8
+  names, the pins (`pin1` to `pin8`, 0.10.3) and the player's files a slot uses with their levelling gains. The controller setup is not in it: it is the
   computer's (D211).
-- **A patch file** (`.cspatch`, `src/presets/PatchState.h`) holds one sound, at format version 20, with its 8
-  macro names and its kind. The player's own sounds are patch files in `Documents\CoolSynth\My Sounds` (`src/presets/MySounds.h`).
+- **A patch file** (`.cspatch`, `src/presets/PatchState.h`) holds one sound, at format version 22, with its 8
+  macro names, its pins and its kind. The player's own sounds are patch files in `Documents\CoolSynth\My Sounds` (`src/presets/MySounds.h`).
 - **The factory presets** are text bank files, `resources/presets/*.csbank`, one per room, read by
   `src/presets/BankFile` and compiled into the binary. 0.9.0's 209 sounds keep their places in the list, which are the
   host's program numbers (`src/presets/ProgramOrder090.inc`, K17); a sound added later goes after them.
@@ -347,7 +351,7 @@ submodule `external/coolsynth-engine` (D265); its rows below are paths inside it
 
 | Folder | What is in it |
 | --- | --- |
-| `src/plugin` | `SynthAudioProcessor` (the JUCE processor: state, MIDI in, the audio callback), `PanelEditor`, the undo history; `panel/`: the new panel (D375, WP04): the board, its frame clock and live pass, the map of names, the Play strip with the Out meter, the sound list, the rack (a modulated knob's rings, count and value in use from `ModRoutings` and the live record, WP09; a source dragged onto a knob, its copy, line and lit targets on `Drag`'s layer over the board; a ring dragged through `Knob::ringHandler`), the source strip and the modulator row (WP08), the hint line and keys |
+| `src/plugin` | `SynthAudioProcessor` (the JUCE processor: state, MIDI in, the audio callback), `PanelEditor`, the undo history; `panel/`: the new panel (D375, WP04): the board, its frame clock and live pass, the map of names, the Play strip (the top strip's chain, scope and faders, and the Pinned strip), the sound list, the rack (a modulated knob's rings, count and value in use from `ModRoutings` and the live record, WP09; a source dragged onto a knob, its copy, line and lit targets on `Drag`'s layer over the board; a ring dragged through `Knob::ringHandler`), the source strip and the modulator row (WP08), the hint line and keys |
 | `src/synth/v3` | The V3 engine: `EngineV3`, `SoundUnit`, `Part` (a layer), `Voice`, every generator and processor, the modulators and matrix, the insert effects, the sample and user libraries, `AudioWorkers` |
 | `src/synth` | Code from before V3 that V3 still uses: the arpeggiator, Euclidean rhythms, the effects of the master rack, the 2× half-band filter |
 | `src/parameters` | The parameter layout and IDs; `v3/` holds the per-layer and per-slot parameters |
@@ -355,7 +359,7 @@ submodule `external/coolsynth-engine` (D265); its rows below are paths inside it
 | `src/interface` | `InterfaceModel`, the interface's logic; the MiniLab driver; `ControllerInput`, any controller on the panel; the new interface's models (D375, WP03): `ModRoutings`, `ViewState`, `Binding` |
 | `src/ui/kit` | The new interface's kit (D375, WP01): fonts, shaped text, kept images, the skin's two palettes, one drawing function per primitive |
 | `src/ui/controls` | The new interface's controls (D375, WP04): the knob |
-| `src/midi` | The controller map, ready setups and the computer's setup; the MiniLab 3 protocol; V2's mapping and the MIDI monitor, still used by the app's settings store |
+| `src/midi` | The controller map, ready setups and the computer's setup; the MiniLab 3 protocol; the filter that plays a note arriving by two routes once, and which of the app's MIDI inputs open on their own |
 | `src/standalone` | The standalone app, its MIDI input and settings, the MiniLab driver |
 | `src/diagnostics` | The flight recorder and the audio thread's allocation alarm |
 | `resources` | The preset banks, the instrument catalogue, the controller profile, the MiniLab scripts for Ableton, Bitwig and FL Studio, images, the kit's fonts |
@@ -377,7 +381,7 @@ Narrator and UI Automation read (`tools/uia-check.ps1`).
 from `tests/*.cpp` and run by `ctest`. Set `COOLSYNTH_TEST_ONLY` to part of a test's name to run only those
 tests. The test program replaces the global memory allocator and counts every allocation made inside an
 audio block, and watches the C heap, locks, waits, sleeps and file calls there too; the audio scenario tests
-expect none (`tests/AudioThreadAlarm.cpp`, D161, D222). The determinism test renders every preset fresh and
+expect none (the engine's `tests/AudioThreadAlarm.cpp`, D161, D222). The determinism test renders every preset fresh and
 after a reset and expects the same bits (`tests/DeterminismTests.cpp`). The click detector (`tests/ClickDetectorTests.cpp`) renders every
 factory preset; `COOLSYNTH_CLICK_ONLY` narrows it to presets whose names contain a given text. Its bank-wide
 guard runs the click sweep's detector over the bank against each sound's own flags, a host's knob at blocks of 1
