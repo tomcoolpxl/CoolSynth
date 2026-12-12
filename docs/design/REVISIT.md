@@ -123,9 +123,9 @@ Add a line whenever something is settled for now; take it out when it has been l
   more); if heavy, lower it. The theme is one for the process: two windows in different themes share the grade
   of the last one switched. Silver's thin lines are not changed.
 
-- Always Glide follows the layer whose card was pressed last, not the layer tab in view (the code since WP10; the
-  paper said nothing, `interface-v3.md` now says what it does). Look again if a player turns Glide expecting the
-  layer on screen.
+- Always Glide follows the layer tab (E10), and a card pressed in the other layer; with the lid closed, the layer
+  in view last. Since 0.9.8 it names its layer while both layers play, "GLIDE A" and "A · Glide" (WP27). Look
+  again if a player turns Glide expecting the other layer.
 - With the lid open, Up, Down, the Page keys, Home, End, Enter, Escape and Backspace at the editor do nothing (TODO
   55): the old main knob they turned is gone. Look again if players want the arrows to step sounds with the lid open.
 

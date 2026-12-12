@@ -969,7 +969,7 @@ public:
         expectEquals(board.getHeight(), 546);
         glide->onMenu();
         expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), rows, "every other knob the same menu, without Rename");
-        expectEquals(menu.heads().joinIntoString(""), juce::String("Glide"));
+        expectEquals(menu.heads().joinIntoString(""), juce::String("Glide A")); // both layers play: GLIDE names its layer (WP27)
         inside(panel, "learn, the window 546");
         menu.mouseDown(mouseAt(menu, { 2.0f, 2.0f }, juce::ModifierKeys::leftButtonModifier));
         expect(! menu.showing(), "a click outside closes it");

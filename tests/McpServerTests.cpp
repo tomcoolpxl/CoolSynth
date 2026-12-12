@@ -1324,7 +1324,7 @@ private:
         model.setHardwareConnected(true); // the MiniLab on its driver
         marks = lineOf("CONTROLLER MARKS: ");
         expect(marks.startsWith("shown"), marks);
-        for (const auto* wanted : { "Macro 1 Warmth 1", "Macro 4 Vibrato 4", "Glide 5", "Brightness 6", "Space 7", "Layer A F1", "Layer B F2",
+        for (const auto* wanted : { "Macro 1 Warmth 1", "Macro 4 Vibrato 4", "Glide A 5", "Brightness 6", "Space 7", "Layer A F1", "Layer B F2",
                                     "Effects F3", "Volume 8 F4", "pads: not used" })
             expect(marks.contains(wanted), juce::String("lacks \"") + wanted + "\": " + marks);
         expect(marks.contains(juce::String(juce::CharPointer_UTF8("Macro 5 \xe2\x86\x92 Glide"))) && marks.contains(juce::String(juce::CharPointer_UTF8("Macro 8 \xe2\x86\x92 Volume"))),
@@ -1343,11 +1343,11 @@ private:
         (void) panel.clickForMcp("lid");
         model.openHomeFor(0);
         marks = lineOf("CONTROLLER MARKS: ");
-        expect(marks.contains("Glide 5") && marks.contains(juce::String(juce::CharPointer_UTF8("Macro 5 \xe2\x86\x92 Glide"))), "the lid open, no card: " + marks);
+        expect(marks.contains("Glide A 5") && marks.contains(juce::String(juce::CharPointer_UTF8("Macro 5 \xe2\x86\x92 Glide"))), "the lid open, no card: " + marks);
         // a card open: the knobs on the card, the faders' four keep F1 to F4, no free macro's words
         model.openSlot(0, 1, 1);
         marks = lineOf("CONTROLLER MARKS: ");
-        expect(marks.contains("Volume F4") && ! marks.contains("Glide 5") && ! marks.contains(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92"))), "a card open: " + marks);
+        expect(marks.contains("Volume F4") && ! marks.contains("Glide A 5") && ! marks.contains(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92"))), "a card open: " + marks);
         model.openHomeFor(0);
         (void) panel.clickForMcp("lid");
 

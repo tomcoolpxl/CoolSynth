@@ -547,7 +547,9 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
         panelBoard->focusSearch();
         return true;
     }
-    // Ctrl+C and Ctrl+V (WP11, WP12): the slot or modulator with the keyboard focus first, then the one under the pointer
+    // Ctrl+C and Ctrl+V (WP11, WP12): the slot or modulator with the keyboard focus first, only while its mark shows and
+    // it is in view (WP27 repair: a knob turned with the mouse, or a card the lid hid, is not the target), as Space does;
+    // else the one under the pointer
     if (const bool copy = key == juce::KeyPress('c', juce::ModifierKeys::commandModifier, 0); copy || key == juce::KeyPress('v', juce::ModifierKeys::commandModifier, 0))
     {
         if (! copy && synth.gestureHeld())
@@ -556,7 +558,10 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
             return true;
         }
         auto& rack = panelBoard->rack();
-        for (auto* at : { focus::current(), panelBoard->pointedAt() })
+        auto* focused = focus::current();
+        if (focused != nullptr && ! (focus::cameByKeys() && focus::shownWithin(focused, panelBoard.get())))
+            focused = nullptr;
+        for (auto* at : { focused, panelBoard->pointedAt() })
             if (at != nullptr && panelBoard->isParentOf(at) && (copy ? rack.copyAt(at) : rack.pasteAt(at)))
             {
                 panelBoard->catchUp();
@@ -1148,17 +1153,27 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     }
     else
     {
-        out.add("EDITOR (the lid open): the tab " + board.editor().says());
+        // WP27's read_screen repair: the tabs' SOLO and MUTED; the card the controller's knobs follow, outlined
+        const int solo = model.soloLayer();
+        out.add("EDITOR (the lid open): the tab " + board.editor().says()
+                + (solo >= 0 ? "; SOLO on layer " + juce::String(solo == 1 ? "B" : "A") + ", MUTED on layer " + juce::String(solo == 1 ? "A" : "B")
+                             : juce::String("; no layer soloed or muted")));
         if (view.tab == 2)
             out.add("MATRIX: " + board.matrix().says().trimStart());
         else
-            out.add("RACK: " + board.rack().says()); // WP06: each card with its type and its four values
+        {
+            const auto followed = model.controllerCard();
+            const bool outlined = model.controllerSetUp() && ! followed.none() && followed.layer == view.tab;
+            out.add("RACK: " + board.rack().says() // WP06: each card with its type and its four values
+                    + (outlined ? "; outlined in ink: " + model.cardWhere(followed) + ", the card the controller's knobs follow"
+                                : juce::String("; no card outlined")));
+        }
     }
     if (board.rack().dragOn()) // WP09: a source in the air, what it is over and what lights for it
         out.add("DRAG: " + board.rack().dragSays());
     if (const auto outline = board.rack().outlineSays(); outline.isNotEmpty()) // WP15 E14: what the hovered source moves
         out.add("OUTLINE: " + outline);
-    out.add("HINT LINE: " + board.hintLine().says());
+    out.add("HINT LINE: " + board.hintLine().says() + " (" + board.hintLine().saysWhat() + ")"); // which words stand (WP27)
     if (! view.keysFolded)
         out.add("KEYS: " + board.keysRow().says());
     if (synth.isApp() && ! inHost())
