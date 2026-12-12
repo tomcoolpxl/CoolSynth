@@ -11177,3 +11177,10 @@ them and dictated.
 - Not seen failing first: the tests of bundles 5 to 10, which use functions that do not exist in the old code; their "before" numbers are WP23's.
 - The tag: the user, before the builder ended: "push the tag when ready". `v0.9.7` pushed on dbd4381; the Release run is 48908310242. The whole-bank sound run (48908338202) goes beside it on the same tree, because the meter touches the processor; it does not hold the release.
 - Untried by hand: whether the thin curve and the moving wave read well while playing, whether the held red is noticed, a real DAW stopped mid-note, Silver's modulator colours on the dark screen.
+
+## D492. 0.9.8 becomes "the knobs say why"; the screens' new parts wait for the redesign's answer (2026-12-12)
+
+- The builder was free after 0.9.7 and the redesign check (WP28) is still running. Taken by the lead, so that no builder waits: 0.9.8 builds the picks of D489 (the knobs that do nothing, WP26; the panel's state, WP27) with the papers' repairs and the idle look picked in D483. These live in the model, the Knob and a few named parts, and stand whatever the layout becomes.
+- New in its list, from WP26's unchecked point: every idle condition is proved by a render through the engine (the knob at two values, the output the same while the condition holds and different when it is lifted); a condition that fails is not made idle.
+- The screens' new parts (the growing card, the drags, the Arp and Chord box's drawing; D486, D487, D490) move one release back and start when WP28 says which of them stand. The polish (the window-size row, the on colours) follows as before. Not taken: holding the builder until WP28 reports; building the growing card now and risking it against a changed layout.
+- The user's order of D487 ("the screens first") is kept in spirit: what of the screens is settled and independent of the layout (the sample's Loop marks, the 2-second trace, the envelope drag) goes with the screens' release, not dropped.
