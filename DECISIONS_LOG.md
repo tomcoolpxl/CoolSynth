@@ -11352,3 +11352,16 @@ them and dictated.
 ## D511. 0.10.1 is released (2026-12-12)
 
 - The Release run 48961885425 is green; https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.10.1 is published and marked latest, with its five Windows files. No sound run: the engine is untouched (D509). The Mac stays at 0.9.2.
+
+## D512. 0.10.2 is built; its sound runs go on GitHub while the pins builder starts (2026-12-12)
+
+- 0.10.2 is the engine's two commits (d1b0264 the arp fix, a851aa6 the live record's meters, scope and arp block) and the app's 744fffa to 785b3f2. The lead's check: both repositories clean and pushed, version 0.10.2, the notes without unbuilt claims, the snapshot pictures read (the chip bars, the faders at clip in Ice, the arp screen following): as drawn.
+- The arp fix: 7 of 10 new block-edge tests failed first, at buffers of 32, 64, 441, 512 and 4096 samples; all pass now. Four factory sounds play differently: Dulcimer Rain, Ratchet Run, Rolling Tines, Tremolo Garden.
+- The builder's call, kept: Rolling Tines and Tremolo Garden came out about 1 dB louder with every hit sounding, so their volume is turned down to the bank's level again. Not taken: leaving them 0.8 to 1.6 LU above it.
+- The additive change: the record grows from 6356 to 7152 bytes, old offsets kept; 39 factory sounds byte-equal against the arp-fix state at two block sizes, tap off and on. About 7 µs a block more, under WP32's 10.
+- The builder's calls, kept: with nothing chosen the scope shows the newest voice after the Amp, as WP32 says, and the main output is one click away on "→ Out"; the compressor's dot uses the panel's own copy of the curve's maths, held against the real compressor by a test; the compressor's curve keeps 0.9.7's box.
+- Measured: a frame takes 1.02 ms with the lid open and 0.55 ms closed. The test still fails only above 7.5 ms, so the 3 ms is measured, not enforced; parked.
+- Left as it is and named in the notes: on a four-note chord the Amp's bar is amber in 128 of 209 factory sounds, since amber starts at −6 dB on every stage. Not taken now: a higher amber mark for the stages from the Amp on, which is a choice about the look and goes to the user after the four releases.
+- The user, on the builds left: "can't you bundle some of these things?" So the rest of 0.10.2 went into one build and one test run, and the same holds for 0.10.3 from its start.
+- The lead's call on the waiting time: the whole-bank sound runs for 785b3f2 are GitHub run 48981343960, and the 0.10.3 pins builder starts on this machine during them. The pins change nothing in the engine and the tag goes on 785b3f2 itself, so the run stays valid. Not taken: waiting 45 minutes with nothing building.
+- Not checked, with the plan: nothing was seen in the running app or a host (the lead through the MCP server when the app runs, else the user's eyes with the try-checklist's new lines); the scope with wide unison or fast vibrato and the Euclidean screen under a host's transport (parked in TODO 66); the 303 and the 808 against this engine (their next builds).
