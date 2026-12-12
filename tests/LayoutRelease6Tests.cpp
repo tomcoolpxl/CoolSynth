@@ -658,16 +658,33 @@ public:
 
     void runTest() override
     {
+        // each half in a member function with its own editor on the heap (0.11.0 repair: MSVC Debug frames)
         const juce::ScopedJuceInitialiser_GUI gui;
-        auto o = openLid();
-        expect(o.panel != nullptr);
-        if (o.panel == nullptr)
+        lidOpen();
+        lidClosed();
+    }
+
+private:
+    /** Supersaw opened on the heap with WP29's typical sound, the lid open on layer A; null without a panel. */
+    std::unique_ptr<Opened> openTypical()
+    {
+        auto o = std::make_unique<Opened>(openLid());
+        expect(o->panel != nullptr);
+        if (o->panel == nullptr)
+            return nullptr;
+        typical(*o->synth);
+        o->panel->frameNow();
+        return o;
+    }
+
+    void lidOpen()
+    {
+        auto o = openTypical();
+        if (o == nullptr)
             return;
-        auto& panel = *o.panel;
+        auto& panel = *o->panel;
         auto& board = panel.board();
         auto& rack = board.rack();
-        typical(*o.synth);
-        panel.frameNow();
         using coolsynth::tests::paintTiming::bestMs;
         using coolsynth::tests::paintTiming::medianMs;
 
@@ -711,6 +728,17 @@ public:
             expect(cardMs < 7.5, "with a card opened: " + juce::String(cardMs, 2) + " ms, over 7.5");
             rack.closeAll();
         }
+    }
+
+    void lidClosed()
+    {
+        auto o = openTypical();
+        if (o == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& board = panel.board();
+        using coolsynth::tests::paintTiming::bestMs;
+        using coolsynth::tests::paintTiming::medianMs;
 
         beginTest("The lid closed: the Play strip's kept parts with one macro moving (0.10.2: 0.55 ms)");
         (void) panel.clickForMcp("lid");

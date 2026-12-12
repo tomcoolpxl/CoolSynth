@@ -1402,6 +1402,7 @@ namespace coolsynth::panel
                 return pickSpots[static_cast<std::size_t>(i)]->isVisible()
                            ? "free place, a click starts pick mode (the next click on a setting pins it); a second click or Esc ends it; "
                              "drag macro." + juce::String(i + 1) + " onto a setting with the drag tool to pin it"
+                             + (litPlace == i + 1 ? juce::String("; its place lit (pointed at, or pick mode's)") : juce::String())
                            : juce::String("no free place (knob ") + juce::String(i + 1) + " is not free)";
             });
         }
@@ -1974,14 +1975,16 @@ namespace coolsynth::panel
                 {
                     auto words = "Knob " + juce::String(i + 1);
                     auto* target = model.knobTarget(i + 1);
+                    // on Volume its turn's words, the Boost included (0.11.0 repair): as the Volume fader reads
+                    const auto value = k.travel.has_value() && k.travel->text ? k.travel->text() : p->getCurrentValueAsText();
                     if (pinned && target != nullptr)
                     {
                         const auto own = pinnedSettingName(*target);
                         words << (k.name != own ? ", " + k.name : juce::String()) << dot << placeWordsOf(target->getParameterID()) << dot << own
-                              << ": " << p->getCurrentValueAsText();
+                              << ": " << value;
                     }
                     else
-                        words << dot << k.name << ": " << p->getCurrentValueAsText() << dot << "Default";
+                        words << dot << k.name << ": " << value << dot << "Default";
                     if (target != nullptr)
                         if (const auto moved = model.movedBy(target->getParameterID()); moved.isNotEmpty())
                             words << dot << moved;
@@ -1992,6 +1995,13 @@ namespace coolsynth::panel
                 k.describe = [this, i, p, &k] { return k.name + ": " + p->getCurrentValueAsText() + macroMoves(i); };
             else
                 k.describe = nullptr;
+            // a knob on Volume, its default or a pin (0.11.0 repair): the Volume fader's turn, the Boost above 0 dB
+            // included, so the knob, the fader and get_sound read one Volume and move along one travel
+            if (auto* target = kind != coolsynth::ui::InterfaceModel::KnobKind::macro && ! free ? model.knobTarget(i + 1) : nullptr;
+                target != nullptr && target->getParameterID() == juce::String(coolsynth::parameters::ids::volumeMaster))
+                k.travel = volumeTravel();
+            else
+                k.travel.reset();
             k.bind(p);
             // pointing at it or turning it lights what it moves, as its name does (U8, WP15 E14)
             k.getProperties().set(modSourceKey(), static_cast<int>(coolsynth::synth::v3::macroSource(i)));
@@ -2109,11 +2119,7 @@ namespace coolsynth::panel
             return t;
         const auto boostDb = [boost] { return boost->convertFrom0to1(boost->getValue()); };
         t.position = [master, boostDb] { return (master->getValue() + boostShare * boostDb() / maxBoost) / volumeTurn; };
-        t.text = [master, boostDb]
-        {
-            const float db = boostDb();
-            return db > 0.0f ? "+" + juce::String(db, 1) + " dB" : master->getCurrentValueAsText();
-        };
+        t.text = [this] { return model.volumeText(); }; // one reading for the fader, knob 8 and get_sound (0.11.0 repair)
         t.moveTo = [this, master, boost](float at)
         {
             // below the top no boost; above it the master at its top (D225: what the knob shows is what plays)
@@ -2443,7 +2449,8 @@ namespace coolsynth::panel
                 sum += widths.back() + (i > 0 ? joinWidthOf(joinOf(i), true) : 0.0f);
             }
             // 0.11.0 (WP34 bundle 3): a chip that still does not fit drops to its word's first three letters ("Sam",
-            // "Wav"), widest first; never to its slot's code
+            // "Wav"), widest first; never to its slot's code. One type reads alike on a line (0.11.0 repair, D524: six
+            // Compressors read "Com" and "Comp"): every chip of the cut chip's type is cut with it
             const auto threeOf = [&](std::size_t i) { return nameOf(list[i]).substring(0, 3); };
             const auto threeWidth = [&](std::size_t i) { return std::max(30.0f, std::ceil(widthOf(chipFont(), threeOf(i))) + 10.0f); };
             while (sum > chainX + chainW)
@@ -2455,10 +2462,15 @@ namespace coolsynth::panel
                         widest = i;
                 if (widest == list.size())
                     break;
-                const float w = threeWidth(widest);
-                sum -= widths[widest] - w;
-                shown[widest] = threeOf(widest);
-                widths[widest] = w;
+                const auto type = nameOf(list[widest]);
+                for (std::size_t i = 0; i < list.size(); ++i)
+                    if (list[i].code.isNotEmpty() && nameOf(list[i]) == type && shown[i] != threeOf(i) && threeWidth(i) < widths[i])
+                    {
+                        const float w = threeWidth(i);
+                        sum -= widths[i] - w;
+                        shown[i] = threeOf(i);
+                        widths[i] = w;
+                    }
             }
             for (std::size_t i = 0; i < list.size(); ++i)
             {
@@ -3404,6 +3416,26 @@ namespace coolsynth::panel
             }
     }
 
+    juce::Rectangle<float> PlayStrip::placeArea(int knob) const
+    {
+        // q1's lit place: the knob's x - 4, the plate's top + 3, 148 by 58, in the Macros strip
+        if (knob < 1 || knob > 8 || macros[static_cast<std::size_t>(knob - 1)] == nullptr)
+            return {};
+        return juce::Rectangle<float>(-4.0f, 11.0f, 148.0f, 58.0f) + macros[static_cast<std::size_t>(knob - 1)]->getPosition().toFloat();
+    }
+
+    void PlayStrip::lightPlace(int knob)
+    {
+        const int now = juce::isPositiveAndNotGreaterThan(knob, 8) ? knob : 0;
+        if (now == litPlace)
+            return;
+        litPlace = now;
+        // each lit state's still picture kept beside the unlit one (WP08's showLayout): the pointer on a "+" and off it
+        // copies kept pictures, it redraws nothing
+        if (macroPlate != nullptr)
+            macroPlate->showLayout(now > 0 ? "lit " + juce::String(now) : juce::String("still"), 3);
+    }
+
     void PlayStrip::paintMacroStrip(juce::Graphics& g, const Section&) const
     {
         // WP29's macroStrip(): the plate, 8 round, its upright label, then the eight places
@@ -3430,23 +3462,41 @@ namespace coolsynth::panel
             const bool free = kind == coolsynth::ui::InterfaceModel::KnobKind::free;
             const bool macro = kind == coolsynth::ui::InterfaceModel::KnobKind::macro;
             const float px = macroPlaceX(i), wx = px + 52.0f;
-            letter(g, macroNumberFont(), p.dim, juce::String(i + 1), px + 2.0f, y + 6.0f + 6.0f, 10.0f);
+            // q1's lit place (0.11.0 repair): pick mode's knob, or a free "+" the pointer rests on; the ink at 10 % (Fresh),
+            // 14 % (Ice), its edge 1.5 in the ink, radius 6, under the place's parts
+            const bool lit = litPlace == i + 1;
+            if (lit)
+            {
+                const auto place = placeArea(i + 1);
+                g.setColour(p.ink.withAlpha(p.light ? 0.14f : 0.10f));
+                g.fillRoundedRectangle(place, 6.0f);
+                g.setColour(p.ink);
+                g.drawRoundedRectangle(place.reduced(0.75f), 5.25f, 1.5f);
+                kit::noteDrawn("pick place", place, juce::String(i + 1));
+            }
+            letter(g, macroNumberFont(), lit ? p.ink : p.dim, juce::String(i + 1), px + 2.0f, y + 6.0f + 6.0f, 10.0f);
             if (free)
             {
-                // a free 1 to 4: a dashed ring of 30 with "+", and "Free", both dim
+                // a free 1 to 4: a dashed ring of 30 with "+", and "Free", both dim; lit, the ring whole and all in the ink
                 const auto centre = k.getPosition().toFloat() + k.centre();
                 const auto ring = juce::Rectangle<float>(30.0f, 30.0f).withCentre(centre).reduced(0.75f);
                 kit::noteDrawn("free ring", ring);
-                juce::Path edge, dashed;
-                edge.addEllipse(ring);
-                const float dashes[] { 3.0f, 3.0f };
-                juce::PathStrokeType(1.5f).createDashedStroke(dashed, edge, dashes, 2);
-                g.setColour(p.dim);
-                g.fillPath(dashed);
+                const auto ink = lit ? p.ink : p.dim;
+                g.setColour(ink);
+                if (lit)
+                    g.drawEllipse(ring, 1.5f);
+                else
+                {
+                    juce::Path edge, dashed;
+                    edge.addEllipse(ring);
+                    const float dashes[] { 3.0f, 3.0f };
+                    juce::PathStrokeType(1.5f).createDashedStroke(dashed, edge, dashes, 2);
+                    g.fillPath(dashed);
+                }
                 const float arm = 5.0f;
                 g.fillRect(juce::Rectangle<float>(2.0f * arm, 1.6f).withCentre(centre));
                 g.fillRect(juce::Rectangle<float>(1.6f, 2.0f * arm).withCentre(centre));
-                letter(g, macroNameFont(), p.dim, k.name, wx, y + 10.0f + 7.0f, macroPlace - 58.0f);
+                letter(g, macroNameFont(), ink, k.name, wx, y + 10.0f + 7.0f, macroPlace - 58.0f);
                 continue;
             }
             paintKnobStill(g, k, k.getPosition().toFloat(), false, false, false);

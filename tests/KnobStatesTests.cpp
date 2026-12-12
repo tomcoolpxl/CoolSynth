@@ -821,7 +821,11 @@ public:
         auto& panel = *rig.panel;
         auto& board = panel.board();
         rig.synth->getViewState().modulatorRowFolded = false;
-        rig.synth->getViewState().selectedModulator = "velocity"; // as its chip's click chooses it
+        // shown by "+ Add modulator" and chosen (0.11.0 repair: a source not in use has no chip until it is added)
+        const auto chose = shownOn(board.map().find("source.velocity"), &board) ? panel.clickForMcp("source.velocity")
+                                                                                : panel.clickForMcp("source.add", std::nullopt, "Velocity");
+        expect(chose.startsWith("Clicked"), "Velocity added: " + chose);
+        expectEquals(rig.synth->getViewState().selectedModulator, juce::String("velocity"), "and chosen");
         board.viewChanged();
         panel.frameNow();
         panel.frameNow();

@@ -1802,12 +1802,21 @@ public:
                 logMessage(what + ": " + juce::String(checked) + " names checked");
             };
             check("layer A");
+            // 0.11.0 repair: a side tab only on a card that hides settings, and G1 alone shows all it has (as "Unfold"
+            // above); a VA in G2 while G1 is opened, G2 empty again after
+            auto* g2Type = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter("pA.g2.type"));
+            if (g2Type != nullptr)
+                model.setSlotType(0, 0, 1, juce::jmax(0, g2Type->choices.indexOf("VA")));
+            panel->frameNow();
             expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
             check("G1 unfolded");
             expect(panel->clickForMcp("card.A.P2.knob.1.name").startsWith("Clicked"));
             check("and P2's Cutoff's box");
             expect(panel->clickForMcp("box.close").startsWith("Clicked"));
             expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
+            if (g2Type != nullptr)
+                model.setSlotType(0, 0, 1, 0);
+            panel->frameNow();
             expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
             expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
             check("both rows compact");

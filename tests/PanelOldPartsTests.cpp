@@ -453,6 +453,12 @@ public:
                     }
                     board.setSkin(0, true);
                 };
+                // 0.11.0 repair: a side tab only on a card that hides settings, and Supersaw's VA alone shows all 14; a VA
+                // in G2 while G1 is opened (G1's settings and pages as before), G2 empty again after
+                auto* g2Type = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter("pA.g2.type"));
+                if (g2Type != nullptr)
+                    model.setSlotType(0, 0, 1, juce::jmax(0, g2Type->choices.indexOf("VA")));
+                panel->frameNow();
                 expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"), "G1 unfolded");
                 panel->frameNow();
                 const auto pages = model.controllerPageCount();
@@ -470,6 +476,8 @@ public:
                     model.stepControllerPage(-1, false);
                 }
                 expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"), "folded again");
+                if (g2Type != nullptr)
+                    model.setSlotType(0, 0, 1, 0);
                 panel->frameNow();
             }
             // the browse knob with the lid open: Supersaw's layer A has G1, the Amp EG, P1, P2, the EG, then F1 and F2.

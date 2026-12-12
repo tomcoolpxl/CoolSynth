@@ -234,14 +234,22 @@ namespace coolsynth::controls
         if (bound && p == binding.parameter)
         {
             // the same parameter can be another setting now (a slot's type changed under it, its value the same, as
-            // Noise's Type "White" and Kick's Model "808" both at 0): its words read again
-            if (p != nullptr)
+            // Noise's Type "White" and Kick's Model "808" both at 0): its words read again; a knob with a turn of its own
+            // (Volume) reads through it, not its setting's plain words (0.11.0 repair)
+            if (p != nullptr && travel.has_value())
+            {
+                if (readValue())
+                    repaints.ask(*this);
+            }
+            else if (p != nullptr)
+            {
                 if (const auto text = p->getText(p->getValue(), 1024); text != binding.text)
                 {
                     binding.shown = p->getValue();
                     binding.text = text;
                     repaints.ask(*this);
                 }
+            }
             return;
         }
         letGoOfPress(); // a drag on the setting before ends with it (WP15)

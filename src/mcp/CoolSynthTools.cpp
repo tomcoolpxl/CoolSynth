@@ -10,6 +10,7 @@
 #include "interface/InterfaceModel.h"
 #include "interface/PartNames.h"
 #include "midi/ControllerSetup.h"
+#include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/PanelEditor.h"
@@ -127,7 +128,10 @@ namespace coolsynth::mcp
                 entry->setProperty("kind", kind == Kind::pin ? "pin" : kind == Kind::defaultPin ? "default" : kind == Kind::macro ? "macro" : "free");
                 entry->setProperty("name", model.knobName(m));
                 entry->setProperty("soundName", synth.macroNames()[static_cast<std::size_t>(m - 1)]);
-                entry->setProperty("value", valueOf(synth, pv3::macroParameterId(m))); // the knob's lane: the target's words, a write waiting included
+                // the knob's lane: the target's words, a write waiting included; on Volume its reading with the Boost, as the
+                // Volume fader and the knob read it (0.11.0 repair)
+                const bool onVolume = target != nullptr && target->getParameterID() == juce::String(coolsynth::parameters::ids::volumeMaster);
+                entry->setProperty("value", onVolume ? model.volumeText() : valueOf(synth, pv3::macroParameterId(m)));
                 if (target != nullptr)
                 {
                     entry->setProperty("target", target->getParameterID());

@@ -1846,6 +1846,10 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
             return clicked(" (its menu open: " + panelBoard->menu().spec().mapName + ".<row>)");
     if (c == nullptr)
         return "Nothing called '" + name + "' to click; read_screen lists the names.";
+    // a card's side tab (and its old name .more) where the card has none: every setting on the card, nothing to open
+    // (0.11.0 repair: the click opened the card anyway)
+    if (name.startsWith("card.") && ! name.contains(".opened") && (name.endsWith(".arrow") || name.endsWith(".more")) && ! c->isVisible())
+        return "Not clicked: nothing hidden (" + name.upToLastOccurrenceOf(".", false, false) + " has no side tab).";
     if (auto* button = dynamic_cast<juce::Button*>(c)) // a card's button, as its click does
     {
         if (button->onClick)

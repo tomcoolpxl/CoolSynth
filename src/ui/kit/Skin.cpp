@@ -156,6 +156,7 @@ namespace coolsynth::kit
         p.plateNear = 0.0f;            // Fresh's cards lie flat, no shadow
         p.floatNear = 0.45f;
         p.floatFar = 0.2f;
+        p.floatShadow = juce::Colours::black.withAlpha(0.6f); // q12's floatShadow: 0 8px 24px rgba(0,0,0,.6)
         p.boxEdge = C(0xff3a3f48);
         p.selection = p.source.withAlpha(0.2f);
         p.stripe = juce::Colours::white.withAlpha(0.03f);
@@ -243,6 +244,7 @@ namespace coolsynth::kit
         p.plateNear = 0.3f;            // a card's 1 px shadow, in ink (the drawing's 0 1px 2px rgba(31,42,49,.3))
         p.floatNear = 0.3f;
         p.floatFar = 0.15f;
+        p.floatShadow = C(0xff0d1114).withAlpha(0.45f); // q12's floatShadow: 0 8px 24px rgba(13,17,20,.45)
         p.boxEdge = C(0xff5d6d78);
         p.selection = C(0xffff3d7a).withAlpha(0.22f);
         p.stripe = juce::Colours::black.withAlpha(0.045f);

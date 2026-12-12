@@ -17,6 +17,7 @@
 #include <juce_core/juce_core.h>
 
 #include "parameters/v3/SlotParameters.h"
+#include "interface/PartNames.h"
 #include "plugin/SampleChoices.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/MainKnobs.h"
@@ -442,7 +443,8 @@ private:
             expect(coolsynth::samples::cardOf(*synth, { 1, 2 }) == Card::sample);
             const auto now = coolsynth::samples::playing(*synth, { 1, 2 });
             expect(now.has_value() && now->sameAs(*steinway), "it plays the Steinway's Grand style");
-            expectEquals(synth->getUndoLabel(), juce::String("Sample B G2"));
+            // 0.11.0 repair: the place by the names rule, as it stood (was "Sample B G2")
+            expectEquals(synth->getUndoLabel(), juce::String(juce::CharPointer_UTF8("Sample into B \xc2\xb7 Source 2")));
             expectEquals(coolsynth::samples::Recent::keys()[0], steinway->key(), "first in Recent");
             expect(! coolsynth::samples::apply(*synth, *coolsynth::samples::targetFor(*synth, 1), *steinway), "again: nothing to do");
             expect(synth->undo());
@@ -527,7 +529,8 @@ private:
             return;
         const auto steps = synth->getUndoLabel();
         expect(coolsynth::samples::apply(*synth, *target, *lefty));
-        expectEquals(synth->getUndoLabel(), juce::String("Sample A G2"), "a step, though no value moved");
+        expectEquals(synth->getUndoLabel(), "Sample into " + coolsynth::ui::names::placeOf(synth->getValueTreeState(), "pA.g2"),
+                     "a step, though no value moved (0.11.0 repair: was \"Sample A G2\")");
         expectEquals(synth->getUserFileGain(0, 2), 0.0f, "measured in the background: no gain yet");
         synth->levelUserFilesNow();
         expectWithinAbsoluteError(synth->getUserFileGain(0, 2), sampleGain, 0.01f, "the sample form's gain");

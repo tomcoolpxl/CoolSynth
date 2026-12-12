@@ -1048,8 +1048,9 @@ namespace coolsynth::panel
                 for (std::size_t i = 0; i < chips.size(); ++i)
                     if (chips[i]->source.id == row.source)
                         nowUsed[i] = true;
-        // the chips: the sources in use, those kept since the last load, the chosen one; WP34 (q6 A): never Env 1 and
-        // Env 2, which are on the Amp EG and EG cards
+        // the chips: the sources in use and those kept since the last load (used, or added by "+ Add modulator"); WP34
+        // (q6 A): never Env 1 and Env 2, which are on the Amp EG and EG cards. The chosen one has no chip of its own
+        // (0.11.0 repair): a stored choice not in use, Env 3 from an earlier session, falls to the first in use
         auto& keptHere = kept[static_cast<std::size_t>(layer == 1 ? 1 : 0)];
         juce::StringArray nowShown;
         for (std::size_t i = 0; i < chips.size(); ++i)
@@ -1059,7 +1060,7 @@ namespace coolsynth::panel
                 continue;
             if (nowUsed[i])
                 keptHere.insert(key);
-            if (keptHere.count(key) > 0 || key == rack.view().selectedModulator)
+            if (keptHere.count(key) > 0)
                 nowShown.add(key);
         }
         // the chosen chip: the first shown while none of those shown is (a new sound's "env1"), none with none shown
@@ -1857,7 +1858,10 @@ namespace coolsynth::panel
 
     void ModulatorRow::lookAgain()
     {
-        if (sources::find(rack.view().selectedModulator) != shown || rack.layer() != shownLayer)
+        // another look (0.11.0 repair): its knobs bound again, their bands in the new colours; only on a skin change
+        const bool newLook = skinShown != rack.skin().revision;
+        skinShown = rack.skin().revision;
+        if (newLook || sources::find(rack.view().selectedModulator) != shown || rack.layer() != shownLayer)
             (void) refresh(true);
         else
             (void) refresh(false);

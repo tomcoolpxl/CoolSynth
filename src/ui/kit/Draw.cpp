@@ -77,6 +77,102 @@ namespace coolsynth::kit
         bool isSmall(const KnobLook& k) { return k.size < 30.0f; }
 
         std::vector<DrawnPart>* drawnList = nullptr;
+
+        // ---- q12's soft shadow (0.11.0 repair): CSS 0 8px 24px. A CSS blur of 24 is a Gaussian of sigma 12; three box
+        // blurs of radius r give sigma sqrt(r (r + 1)), so r is the nearest to that at the screen's scale
+        constexpr float softDown = 8.0f, softSigma = 12.0f;
+
+        int softRadiusAt(float scale)
+        {
+            const float sigma = softSigma * scale;
+            return juce::jmax(1, juce::roundToInt(std::sqrt(sigma * sigma + 0.25f) - 0.5f));
+        }
+
+        /** One line of `count` values `stride` apart blurred by a box 2 r + 1 wide; nothing beyond its ends. */
+        void boxPass(float* data, int count, int stride, int r, std::vector<float>& line)
+        {
+            line.resize(static_cast<std::size_t>(count));
+            for (int i = 0; i < count; ++i)
+                line[static_cast<std::size_t>(i)] = data[i * stride];
+            const float scale = 1.0f / static_cast<float>(2 * r + 1);
+            float sum = 0.0f;
+            for (int j = 0; j <= r && j < count; ++j)
+                sum += line[static_cast<std::size_t>(j)];
+            for (int i = 0; i < count; ++i)
+            {
+                data[i * stride] = sum * scale;
+                if (const int in = i + r + 1; in < count)
+                    sum += line[static_cast<std::size_t>(in)];
+                if (const int out = i - r; out >= 0)
+                    sum -= line[static_cast<std::size_t>(out)];
+            }
+        }
+
+        /** The coverage of a rounded box, 0 to 1 per pixel, in a w by h field. */
+        std::vector<float> coverageOf(int w, int h, juce::Rectangle<float> box, float corner)
+        {
+            juce::Image mask(juce::Image::SingleChannel, w, h, true, juce::SoftwareImageType());
+            {
+                juce::Graphics g(mask);
+                g.setColour(juce::Colours::white);
+                g.fillRoundedRectangle(box, corner);
+            }
+            std::vector<float> out(static_cast<std::size_t>(w) * static_cast<std::size_t>(h), 0.0f);
+            const juce::Image::BitmapData data(mask, juce::Image::BitmapData::readOnly);
+            for (int y = 0; y < h; ++y)
+            {
+                const auto* line = data.getLinePointer(y);
+                for (int x = 0; x < w; ++x)
+                    out[static_cast<std::size_t>(y) * static_cast<std::size_t>(w) + static_cast<std::size_t>(x)]
+                        = static_cast<float>(line[x * data.pixelStride]) / 255.0f;
+            }
+            return out;
+        }
+
+        /** The shadow's picture in physical pixels for a plate pw by ph: the plate at (pad, pad), the shadow's box `down`
+            under it, blurred, the plate cut out (CSS draws a box-shadow outside the box only), in `colour`. A plate
+            longer than the corners and the blur need is made from a short one whose middle line is copied: every line
+            there is the same. */
+        juce::Image makeSoftShadow(int pw, int ph, float corner, int radius, int down, juce::Colour colour)
+        {
+            const int reach = 3 * radius, pad = reach + 2;
+            const int straight = 2 * reach + 2 * static_cast<int>(std::ceil(corner)) + 3;
+            const int tw = juce::jmin(pw, straight), th = juce::jmin(ph, straight);
+            const int fw = tw + 2 * pad, fh = th + down + 2 * pad; // the short one's field
+            auto shadow = coverageOf(fw, fh, { static_cast<float>(pad), static_cast<float>(pad + down), static_cast<float>(tw), static_cast<float>(th) }, corner);
+            std::vector<float> line;
+            for (int pass = 0; pass < 3; ++pass)
+                for (int y = 0; y < fh; ++y)
+                    boxPass(shadow.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(fw), fw, 1, radius, line);
+            for (int pass = 0; pass < 3; ++pass)
+                for (int x = 0; x < fw; ++x)
+                    boxPass(shadow.data() + x, fh, fw, radius, line);
+            const auto plate = coverageOf(fw, fh, { static_cast<float>(pad), static_cast<float>(pad), static_cast<float>(tw), static_cast<float>(th) }, corner);
+            std::vector<juce::PixelARGB> pixels(shadow.size());
+            for (std::size_t i = 0; i < shadow.size(); ++i)
+            {
+                const float a = juce::jlimit(0.0f, 1.0f, shadow[i] * (1.0f - plate[i])) * colour.getFloatAlpha();
+                const int alpha = juce::jlimit(0, 255, juce::roundToInt(a * 255.0f));
+                const auto premultiplied = [alpha](juce::uint8 c) { return static_cast<juce::uint8>((static_cast<int>(c) * alpha + 127) / 255); };
+                pixels[i].setARGB(static_cast<juce::uint8>(alpha), premultiplied(colour.getRed()), premultiplied(colour.getGreen()), premultiplied(colour.getBlue()));
+            }
+            // the whole picture: the short one's ends, its middle line repeated between them
+            const int w = pw + 2 * pad, h = ph + down + 2 * pad;
+            const int midX = pad + tw / 2, midY = pad + down + th / 2;
+            const auto fromX = [&](int x) { return tw == pw || x < midX ? x : x >= w - (fw - midX - 1) ? x - (w - fw) : midX; };
+            const auto fromY = [&](int y) { return th == ph || y < midY ? y : y >= h - (fh - midY - 1) ? y - (h - fh) : midY; };
+            juce::Image picture(juce::Image::ARGB, w, h, true); // the screen's own kind, as the kept pictures (KeptImages)
+            {
+                const juce::Image::BitmapData data(picture, juce::Image::BitmapData::writeOnly);
+                for (int y = 0; y < h; ++y)
+                {
+                    const auto* source = pixels.data() + static_cast<std::size_t>(fromY(y)) * static_cast<std::size_t>(fw);
+                    for (int x = 0; x < w; ++x)
+                        *reinterpret_cast<juce::PixelARGB*>(data.getPixelPointer(x, y)) = source[fromX(x)];
+                }
+            }
+            return picture;
+        }
     }
 
     void listDrawnParts(std::vector<DrawnPart>* list) { drawnList = list; }
@@ -141,7 +237,49 @@ namespace coolsynth::kit
         dropBelow(g, plate, cornerRadius, 5.0f, black.withAlpha(skin.colours.floatNear));
     }
 
-    void drawFloatingBox(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> plate, std::optional<juce::Colour> ground)
+    juce::Rectangle<float> softShadowArea(juce::Rectangle<float> plate)
+    {
+        // 0 8px 24px: the box 8 down, blurred 24 round (CSS's reach); the three box blurs reach 3 r, at most 40, where the
+        // shadow is all but gone
+        return plate.translated(0.0f, softDown).expanded(40.0f);
+    }
+
+    void drawSoftShadow(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> plate, float cornerRadius, juce::Image* keep)
+    {
+        const auto colour = skin.colours.floatShadow;
+        if (plate.isEmpty() || colour.isTransparent())
+            return;
+        // in the screen's pixels: a picture per plate size, corner, blur and colour, blurred once and kept
+        const float scale = juce::jlimit(0.5f, 8.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+        const int pw = juce::jmax(1, juce::roundToInt(plate.getWidth() * scale)), ph = juce::jmax(1, juce::roundToInt(plate.getHeight() * scale));
+        const int radius = softRadiusAt(scale), down = juce::roundToInt(softDown * scale), pad = 3 * radius + 2;
+        const float corner = juce::jmax(0.0f, cornerRadius * scale);
+        juce::uint64 hash = 0x534f4654; // "SOFT"
+        for (const juce::uint64 v : { static_cast<juce::uint64>(pw), static_cast<juce::uint64>(ph), static_cast<juce::uint64>(juce::roundToInt(corner * 4.0f)),
+                                      static_cast<juce::uint64>(radius), static_cast<juce::uint64>(down), static_cast<juce::uint64>(colour.getARGB()) })
+            hash = hash * 1000003u + v;
+        const auto key = static_cast<juce::int64>(hash);
+        auto picture = juce::ImageCache::getFromHashCode(key);
+        if (! picture.isValid())
+        {
+            picture = makeSoftShadow(pw, ph, corner, radius, down, colour);
+            juce::ImageCache::addImageToCache(picture, key);
+        }
+        if (keep != nullptr)
+            *keep = picture;
+        // copied whole pixels: no resampling, the plate's corner on the nearest pixel
+        juce::Graphics::ScopedSaveState s(g);
+        // the plate's inside is cut out of the picture (nothing there): left out of the clip, so a frame blends only
+        // the ring round the box, not the whole box's area
+        if (const auto inside = plate.reduced(cornerRadius + 1.0f).toNearestIntEdges().reduced(1); ! inside.isEmpty())
+            g.excludeClipRegion(inside);
+        g.setOpacity(1.0f);
+        g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality);
+        const float back = static_cast<float>(pad) / scale;
+        g.drawImageTransformed(picture, juce::AffineTransform::scale(1.0f / scale).translated(plate.getX() - back, plate.getY() - back));
+    }
+
+    void drawFloatingBox(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> plate, std::optional<juce::Colour> ground, BoxShadow shadow)
     {
         // .eC .rbox: border 1px var(--edge2); box-shadow inset 0 1px 0 var(--caplit) and the shadow of what floats
         // WP29's floating plate (the drawing's floatPlate): 6 round, its ground, the float shadow; a hairline edge so a
@@ -149,7 +287,10 @@ namespace coolsynth::kit
         constexpr float corner = 6.0f;
         const auto& p = skin.colours;
         noteDrawn("plate", plate);
-        drawFloatShadow(g, skin, plate, corner);
+        if (shadow == BoxShadow::bands)
+            drawFloatShadow(g, skin, plate, corner);
+        else if (shadow == BoxShadow::soft)
+            drawSoftShadow(g, skin, plate, corner);
         g.setColour(ground.value_or(p.floatGround));
         g.fillRoundedRectangle(plate, corner);
         drawRaisedEdge(g, skin, plate, corner);

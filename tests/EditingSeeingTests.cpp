@@ -177,7 +177,12 @@ public:
         k->setFromOutside(to);
         expect(std::abs(p.getValue() - before) > 0.1f, "the knob still turns");
 
-        // the unfolded card's knobs as well
+        // the unfolded card's knobs as well. 0.11.0 repair: a side tab only on a card that hides settings, and Supersaw's
+        // VA alone shows all 14; a VA in G2 while G1 is opened, G2 empty again after
+        auto* g2Type = dynamic_cast<juce::AudioParameterChoice*>(o.synth->getValueTreeState().getParameter("pA.g2.type"));
+        if (g2Type != nullptr)
+            o.synth->getInterfaceModel().setSlotType(0, 0, 1, juce::jmax(0, g2Type->choices.indexOf("VA")));
+        o.panel->frameNow();
         expect(o.panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
         o.panel->frameNow();
         if (auto* more = dynamic_cast<Knob*>(map.find("card.A.G1.knob.5")))
@@ -185,6 +190,8 @@ public:
         else
             expect(false, "card.A.G1.knob.5 unfolded");
         rack.fold();
+        if (g2Type != nullptr)
+            o.synth->getInterfaceModel().setSlotType(0, 0, 1, 0);
         o.panel->frameNow();
 
         // the picture: G1 off beside the Amp card, the sources row

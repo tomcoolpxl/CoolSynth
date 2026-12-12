@@ -543,6 +543,9 @@ namespace coolsynth::ui
         /** The Master's boost above its top, 0 to 12 dB (D225), and its setting from the screen's fader. */
         [[nodiscard]] float masterBoostDb() const;
         void setMasterBoost(float db);
+        /** Volume as it plays (0.11.0 repair): the Boost over 0 dB, "+12.0 dB", else the Master Volume's own text. The
+            Volume fader, a knob on Volume and get_sound all read this, so they never differ. */
+        [[nodiscard]] juce::String volumeText() const;
         /** The Master fader's whole travel, its 0 dB top and the boost beyond (D225, D228): 0 to 1 is the fader, then
             `masterBoostTravel` more is +12 dB. The screen's fader and the MiniLab's fader 4 both move along it. */
         static constexpr float masterBoostTravel = 0.25f;

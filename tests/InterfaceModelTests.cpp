@@ -1266,12 +1266,22 @@ public:
             expect(panel->clickForMcp("tab.layerB").startsWith("Clicked"));
             shoot("layer-b");
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
+            // 0.11.0 repair: a side tab only on a card that hides settings, and Supersaw's VA alone shows all 14; a VA in
+            // G2 while G1 is opened (as PanelRackTests' "Unfold" does), G2 empty again after
+            const auto secondVa = [&](bool on)
+            {
+                if (auto* t = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter("pA.g2.type")))
+                    synth->getInterfaceModel().setSlotType(0, 0, 1, on ? juce::jmax(0, t->choices.indexOf("VA")) : 0);
+                panel->frameNow();
+            };
+            secondVa(true);
             expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
             shoot("card-unfolded");
             expect(panel->clickForMcp("card.A.P2.knob.1.name").startsWith("Clicked"));
             shoot("knob-box");
             expect(panel->clickForMcp("box.close").startsWith("Clicked"));
             expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
+            secondVa(false);
             // WP09: modulated knobs, in their own block (modulationStates); each a card, twice its size
             modulationStates(*synth, *panel, [&](const juce::String& nameText, juce::Component* part)
             {
@@ -1460,9 +1470,18 @@ public:
                 expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
                 shoot("lamp-off-compact");
                 expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
+                // 0.11.0 repair: a side tab only on a card that hides settings, and Supersaw's VA alone shows all 14; a
+                // VA in G2 while G1 is opened, G2 empty again after
+                auto* g2Type = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter("pA.g2.type"));
+                if (g2Type != nullptr)
+                    synth->getInterfaceModel().setSlotType(0, 0, 1, juce::jmax(0, g2Type->choices.indexOf("VA")));
+                panel->frameNow();
                 expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
                 shoot("lamp-off-unfolded");
                 expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
+                if (g2Type != nullptr)
+                    synth->getInterfaceModel().setSlotType(0, 0, 1, 0);
+                panel->frameNow();
                 for (const char* id : { "pA.g1.on", "pA.p2.on", "f1.on" })
                     switchSlot(id, true);
                 panel->frameNow();
@@ -3687,8 +3706,16 @@ public:
         expect(panel.clickForMcp("card.A.P1.lamp").startsWith("Clicked"));
         const auto chosenWas = view.selectedModulator;
         const bool foldedWas = view.modulatorRowFolded;
-        view.selectedModulator = "velocity";
         view.modulatorRowFolded = false;
+        // Velocity shown by its chip or "+ Add modulator" and chosen (0.11.0 repair: a source not in use has no chip until
+        // it is added)
+        panel.frameNow();
+        {
+            auto* chip = map.find("source.velocity");
+            const auto chose = chip != nullptr && chip->isVisible() ? panel.clickForMcp("source.velocity")
+                                                                    : panel.clickForMcp("source.add", std::nullopt, "Velocity");
+            expect(chose.startsWith("Clicked"), "Velocity chosen: " + chose);
+        }
         board.viewChanged();
         shoot("velocity-words");
         view.selectedModulator = chosenWas;

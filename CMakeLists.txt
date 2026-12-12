@@ -284,6 +284,9 @@ if(BUILD_TESTING)
             tests/LayoutWordsTests.cpp
             tests/LayoutPinsTests.cpp
             tests/LayoutLeftoversTests.cpp
+            tests/RepairFaultsTests.cpp
+            tests/RepairPinsShadowTests.cpp
+            tests/RepairWordsTests.cpp
             tests/ModulationLaneTests.cpp
             tests/KnobStatesTests.cpp
             tests/PinsTests.cpp

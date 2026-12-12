@@ -16,7 +16,7 @@ namespace coolsynth::panel
     {
         constexpr float edge = 1.0f, pad = 4.0f, headHeight = 20.0f, headGap = 4.0f, side = 12.0f, lensSize = 7.0f, lensGap = 8.0f;
         constexpr float separatorHeight = 9.0f, minPlateWidth = 190.0f, minGroupWidth = 150.0f, rightGap = 8.0f;
-        constexpr float shadowDepth = 11.0f, margin = 4.0f;
+        constexpr float shadowDepth = 32.0f, margin = 4.0f; // q12's soft shadow, 0 8px 24px, ends 32 below (0.11.0 repair)
 
         juce::Font rowFont() { return kit::cssFont(kit::Face::labelBold, 11.0f, 0.03f); }    // .menu.b .it
         juce::Font rightFont() { return kit::cssFont(kit::Face::labelBold, 9.5f, 0.0f); }    // .menu .it em
@@ -478,7 +478,7 @@ namespace coolsynth::panel
         const auto& p = skin.colours;
         g.addTransform(juce::AffineTransform::translation(subPlate.getPosition()));
         const auto area = subPlate.withZeroOrigin();
-        kit::drawFloatingBox(g, skin, area);
+        kit::drawFloatingBox(g, skin, area, std::nullopt, kit::BoxShadow::soft);
         juce::Graphics::ScopedSaveState inside(g);
         g.reduceClipRegion(area.reduced(edge).toNearestInt());
         for (std::size_t n = 0; n < subPlaced.size(); ++n)
@@ -522,7 +522,7 @@ namespace coolsynth::panel
         const auto& p = skin.colours;
         const juce::Rectangle<float> area = plate.withZeroOrigin();
         g.addTransform(juce::AffineTransform::translation(plate.getPosition()));
-        kit::drawFloatingBox(g, skin, area); // D421
+        kit::drawFloatingBox(g, skin, area, std::nullopt, kit::BoxShadow::soft); // D421; q12's soft shadow (0.11.0 repair)
         juce::Graphics::ScopedSaveState inside(g);
         g.reduceClipRegion(area.reduced(edge).toNearestInt());
         // the menu's head
@@ -932,7 +932,7 @@ namespace coolsynth::panel
         }
         unnameSubParts();
         if (subOf >= 0)
-            repaint(subPlate.getSmallestIntegerContainer().expanded(static_cast<int>(shadowDepth) + 2));
+            repaint(kit::softShadowArea(subPlate).getSmallestIntegerContainer().expanded(2));
         subOf = -1;
         subLit = -1;
         subPlaced.clear();

@@ -868,6 +868,12 @@ public:
         // 0.11.0 (WP34, q7 C): the opened card (was "unfolded"), opened by its side tab (card.X.Y.arrow; .more an alias):
         // every setting in balanced rows of at most 15, as many columns as it has across
         beginTest("An unfolded card: its further knobs on the columns of its own; the knob's box");
+        // 0.11.0 repair: a side tab only on a card that hides settings, and Supersaw's VA alone shows all 14; a VA in G2
+        // while G1 is opened (as PanelRackTests' "Unfold" does), G2 empty again after
+        auto* g2Type = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter("pA.g2.type"));
+        if (g2Type != nullptr)
+            synth.getInterfaceModel().setSlotType(0, 0, 1, juce::jmax(0, g2Type->choices.indexOf("VA")));
+        panel.frameNow();
         expect(panel.clickForMcp("card.A.G1.arrow").startsWith("Clicked"));
         panel.frameNow();
         {
@@ -900,6 +906,9 @@ public:
         }
         expect(panel.clickForMcp("box.close").startsWith("Clicked"));
         expect(panel.clickForMcp("card.A.G1.arrow").startsWith("Clicked"));
+        if (g2Type != nullptr)
+            synth.getInterfaceModel().setSlotType(0, 0, 1, 0);
+        panel.frameNow();
         modulatedKnob(panel, synth);
 
         beginTest("Both rows compact: one top, the lanes 8 apart");

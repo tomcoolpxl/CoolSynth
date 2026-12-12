@@ -151,6 +151,13 @@ namespace coolsynth::panel
         /** A free knob's "+" pressed and moved 5 (q1 C): the drag that pins knob `knob` onto a setting, from the "+"; its
             moves and its drop go through Actions::moveDrag and dropDrag as a macro's do. */
         std::function<void(int knob, const juce::Component& from)> onPinDrag;
+        /** Knob `knob`'s place (1 to 8) drawn lit as q1 draws it (0.11.0 repair): the ink's wash, its 1.5 edge, a free
+            knob's "+" ring whole and its number and "Free" in the ink; noted as a "pick place". Pick mode's knob, else a
+            free "+" the pointer rests on; 0 none. Each lit state's still picture is kept: pointing redraws nothing. */
+        void lightPlace(int knob);
+        [[nodiscard]] int placeLit() const noexcept { return litPlace; }
+        /** A place's lit area in the Macros strip: the knob's x - 4, the plate's top + 3, 148 by 58 (q1's drawing). */
+        [[nodiscard]] juce::Rectangle<float> placeArea(int knob) const;
         /** The opening's line in the empty layer B's place (0.9.5, WP19 Part 3 B), shown until the first note. */
         [[nodiscard]] bool openingShown() const noexcept { return openingLineShown; }
         /** K11: each knob's controller marks as drawn, "Warmth 1, Glide 5, Layer A F1, Volume 8 F4" (none: "none"), and
@@ -402,6 +409,7 @@ namespace coolsynth::panel
         std::array<std::unique_ptr<MacroName>, 8> macroNames; // a macro's name and grip, dragged onto a knob (WP09)
         class PickSpot;
         std::array<std::unique_ptr<PickSpot>, 8> pickSpots; // a free knob's "+" (WP34 bundle 4): a click picks, a drag pins
+        int litPlace = 0; // the place drawn lit (0.11.0 repair): pick mode's knob or a pointed free "+", 1 to 8; 0 none
         void placeMacroNames();
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 3> always; // Glide, Brightness, Space
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 4> faders; // Layer A, Layer B, Effects, Volume

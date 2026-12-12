@@ -103,8 +103,9 @@ namespace coolsynth::samples
         it. The file's levelling follows from the processor (UserFileLevel.h). A choice goes first in Recent, a preview's
         does not (toRecent false). Message thread. */
     bool apply(SynthAudioProcessor& synth, const Target& target, const Choice& choice, bool toRecent = true);
-    /** The undo step's name: "Sample A G1". */
-    [[nodiscard]] juce::String undoLabel(SlotRef slot);
+    /** The undo step's name, the slot's place by the names rule as it stands before the step: "Sample into A · Sample",
+        an empty slot "Sample into B · Source 2". */
+    [[nodiscard]] juce::String undoLabel(SynthAudioProcessor& synth, SlotRef slot);
 
     /** Recent's file: recent.json beside ratings.json (Ratings::file(), which a test may set). */
     class Recent final
