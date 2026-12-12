@@ -11198,3 +11198,9 @@ them and dictated.
 - The eight stay the first eight host parameters and the MiniLab's eight knobs; saved sounds and the factory sounds keep their macros.
 - Not taken: pins only, no macros (every factory sound's macros reworked into single settings, and one knob moving several things gone, which the reference synths all have); a second strip of pins beside the macros (more on screen, and the MiniLab and the first eight host parameters can hold only one strip).
 - Open, for WP28: how a pin drives its setting directly over its range and what the engine and the saved format need for it; how the strip shows which knob is a pin and which a macro; pinning onto a taken knob; a pin on a slot whose type changes; what the hand-over of free macros 5 to 8 (D467) becomes. Nothing built before those are picked.
+
+## D495. 0.9.7 is released (2026-12-12)
+
+- The Release run (48908310242) succeeded. Published at https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.9.7, not a draft, five files: the installer (17.2 MB), the VST3, CLAP and standalone archives (7.4 MB each) and the checksums. Windows only; the Mac stays at 0.9.2.
+- The whole-bank sound run (48908338202) on the same tree is still going; its result is logged when it ends.
+- Untried by hand, as D491 lists.
