@@ -41,7 +41,7 @@ namespace
         return juce::MouseEvent(source, at, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &target, &target, now, at, now, clicks, false);
     }
 
-    /** The board at its design size in both looks, as panel-<name>.png and panel-<name>-silver.png beside the test program. */
+    /** The board at its design size in both looks, as panel-<name>.png and panel-<name>-ice.png beside the test program. */
     void shootBothLooks(PanelEditor& panel, const juce::String& name)
     {
         const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
@@ -51,7 +51,7 @@ namespace
             board.setSkin(t, true);
             panel.frameNow();
             const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-silver")) + ".png");
+            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-ice")) + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
             juce::PNGImageFormat().writeImageToStream(image, out);
@@ -226,8 +226,9 @@ public:
         expect(keysRow.letterOnKey(59).isEmpty() && keysRow.letterOnKey(78).isEmpty(), "no letter outside C4 to F5");
         auto& hint = board.hintLine();
         logMessage("the hint words' room " + juce::String(hint.room()) + ", the group from " + juce::String(hint.groupLeft()));
-        expectWithinAbsoluteError(hint.room(), 842.0f, 3.0f, "the hint words get the drawing's 842");
-        expectWithinAbsoluteError(hint.groupLeft(), 867.0f, 3.0f, "the group starts at the drawing's 867");
+        // WP29's sentence case makes the group narrower than the old drawing's 867; the words' room still ends 8 before it
+        expectWithinAbsoluteError(hint.room(), hint.groupLeft() - 8.0f - 17.0f, 1.0f, "the hint words' room ends 8 before the group");
+        expect(hint.groupLeft() >= 840.0f && hint.groupLeft() <= 1000.0f, "the group at the line's right: " + juce::String(hint.groupLeft()));
         {
             const juce::String worst = "A \xc2\xb7 P2 Ladder \xc2\xb7 Cutoff: 12.0 kHz \xc2\xb7 drag \xc2\xb7 Shift: fine \xc2\xb7 double-click: reset \xc2\xb7 right-click: menu";
             const auto text = juce::String(juce::CharPointer_UTF8(worst.toRawUTF8()));

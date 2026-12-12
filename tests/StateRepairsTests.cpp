@@ -27,7 +27,7 @@
 
 namespace
 {
-    /** The panel in both looks, panel-<name>.png and panel-<name>-silver.png beside the test program. */
+    /** The panel in both looks, panel-<name>.png and panel-<name>-ice.png beside the test program. */
     void shootBothLooks(PanelEditor& panel, const juce::String& name)
     {
         const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
@@ -37,7 +37,7 @@ namespace
             board.setSkin(t, true);
             panel.frameNow();
             const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-silver")) + ".png");
+            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-ice")) + ".png");
             (void) file.deleteFile();
             juce::FileOutputStream out(file);
             juce::PNGImageFormat().writeImageToStream(image, out);
@@ -114,7 +114,7 @@ public:
 
         beginTest("read_screen: SOLO and MUTED on the EDITOR line, the hint line's kind, the CPU's band");
         auto screen = rig.screen();
-        expect(lineOf(screen, "EDITOR (the lid open)").contains("SOLO on layer B, MUTED on layer A"), lineOf(screen, "EDITOR (the lid open)"));
+        expect(lineOf(screen, "EDITOR (the lid open)").contains("Solo on layer B, Muted on layer A"), lineOf(screen, "EDITOR (the lid open)"));
         expect(lineOf(screen, "HINT LINE: ").endsWith(")"), lineOf(screen, "HINT LINE: "));
         expect(lineOf(screen, "PLAY STRIP: ").contains("(plain, under 60 %)"), lineOf(screen, "PLAY STRIP: "));
         expect(rig.click("tab.layerB.menu") && rig.click("tab.layerB.menu.Solo"), "solo off");
@@ -266,7 +266,7 @@ public:
             { "Keys folded", click("keys.fold"), "the keys folded", [&rig] { (void) rig.click("keys.fold"); } },
             { "Effects row folded", click("rack.A.effects"), "folded", [&rig] { (void) rig.click("rack.A.effects"); } },
             { "Value arcs off", clicks({ "prefs", "prefs.valueArcs.off" }), "no value marks on knobs", [&rig] { (void) rig.click("prefs.valueArcs.on"); (void) rig.click("escape"); } },
-            { "Theme Silver", clicks({ "prefs", "prefs.theme.silver" }), ", silver.", [&rig] { (void) rig.click("prefs.theme.graphite"); (void) rig.click("escape"); } },
+            { "Theme Ice", clicks({ "prefs", "prefs.theme.silver" }), ", ice.", [&rig] { (void) rig.click("prefs.theme.graphite"); (void) rig.click("escape"); } },
             // a sound
             { "Edited", [&rig] { return rig.panel->clickForMcp("card.A.P1.knob.1", 0.3).startsWith("Clicked"); }, "(edited)", nothing },
             { "The browser open", click("sound.name"), "BROWSER (over the panel", [&rig] { (void) rig.click("escape"); } },
@@ -274,7 +274,7 @@ public:
             { "Preferences open", click("prefs"), "A card covers the panel: Preferences", [&rig] { (void) rig.click("escape"); } },
             // playing
             { "Arp on", click("play.arp"), "on, lit (a click switches it off)", [&rig] { (void) rig.click("play.arp"); } },
-            { "Solo B", clicks({ "tab.layerB.menu", "tab.layerB.menu.Solo" }), "SOLO on layer B", [&rig] { (void) rig.click("tab.layerB.menu"); (void) rig.click("tab.layerB.menu.Solo"); } },
+            { "Solo B", clicks({ "tab.layerB.menu", "tab.layerB.menu.Solo" }), "Solo on layer B", [&rig] { (void) rig.click("tab.layerB.menu"); (void) rig.click("tab.layerB.menu.Solo"); } },
             // shaping a layer
             { "A card unfolded", click("card.A.P1.more"), "unfolded", [&rig] { (void) rig.click("escape"); } },
             { "A card compact", click("card.A.P1.compact"), "compact", [&rig] { (void) rig.click("card.A.P1.compact"); } },
@@ -286,7 +286,7 @@ public:
             { "The knob's box open", click("card.A.P1.knob.1.name"), "beside its knob", [&rig] { (void) rig.click("box.close"); } },
             { "The chosen source", click("source.lfo2"), "the chosen one LFO 2", nothing },
             // setup and help
-            { "MIDI learn waiting", clicks({ "card.A.P1.knob.1.menu", "card.A.P1.knob.1.menu.MIDI learn" }), "tagged LEARN", [&rig] { (void) rig.click("escape"); } },
+            { "MIDI learn waiting", clicks({ "card.A.P1.knob.1.menu", "card.A.P1.knob.1.menu.MIDI learn" }), "tagged Learn", [&rig] { (void) rig.click("escape"); } },
             { "The controller card open", clicks({ "prefs", "prefs.controller" }), "the controller setup", [&rig] { (void) rig.click("escape"); (void) rig.click("escape"); } },
             { "Undo available", [&rig] { return rig.panel->keysForMcp({ "Ctrl+Z" }).isNotEmpty(); }, "Undo", nothing },
             { "Keyboard focus and its mark", [&rig] { return rig.panel->keysForMcp({ "Tab" }).isNotEmpty(); }, "FOCUS", nothing },

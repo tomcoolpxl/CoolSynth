@@ -89,11 +89,6 @@ namespace coolsynth::kit
     /** The lettering's grade in ems, for every word drawn after it (the board sets it with its theme). */
     inline void setLetteringGrade(float em) noexcept { detail::letteringGrade() = juce::jmax(0.0f, em); }
     [[nodiscard]] inline float letteringGrade() noexcept { return detail::letteringGrade(); }
-    /** Silver's grade: what brings its dark lettering's weight, as the eye grades grey (CIE L*), to graphite's light
-        lettering's on the panel's pictures (0.84 to 0.89 of it with none, 0.99 to 1.01 with this; one weight step of
-        Archivo SemiCondensed adds about 0.013 em to a stem). Adobe and Material lower the grade of light-on-dark
-        type for the same reason; here the dark-on-light is raised, as the panel was drawn on graphite. */
-    inline constexpr float silverLetteringGrade = 0.026f;
 
     /** g.setColour for the next word drawn: a dark ink takes the lettering's grade (a word drawn without it never does). */
     inline void wordInk(juce::Graphics& g, juce::Colour ink)

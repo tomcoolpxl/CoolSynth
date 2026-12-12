@@ -64,9 +64,9 @@ namespace coolsynth::panel
         constexpr float slimTopX = 5.0f, slimTopY = 6.0f, slimBodyTop = 26.0f, slimBodyHeight = 80.0f;
         constexpr float slimNameX = 18.0f, slimKnobX = 28.0f, smallKnobSize = 18.0f, smallKnobGap = 2.0f;
 
-        juce::Font typeFont() { return kit::cssFont(kit::Face::labelBold, 12.0f, 0.08f); }   // .ty
-        juce::Font moreFont() { return kit::cssFont(kit::Face::labelBold, 10.5f, 0.08f); }   // .more
-        juce::Font barFont() { return kit::cssFont(kit::Face::labelBold, 10.5f, 0.08f); }    // .bar span
+        juce::Font typeFont() { return kit::cssFont(kit::Face::labelBold, 12.0f, 0.0f); }   // .ty
+        juce::Font moreFont() { return kit::cssFont(kit::Face::labelBold, 10.5f, 0.0f); }   // .more
+        juce::Font barFont() { return kit::cssFont(kit::Face::labelBold, 10.5f, 0.0f); }    // .bar span
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
 
@@ -126,7 +126,7 @@ namespace coolsynth::panel
                            std::optional<juce::Colour> ink = {})
         {
             const auto font = type::silk();
-            const auto text = " " + words.toUpperCase();
+            const auto text = " " + words;
             const float em = 9.5f, length = arrowAdvance(em) + widthOf(font, text);
             juce::Graphics::ScopedSaveState s(g);
             g.addTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, box.getCentreX(), box.getCentreY()));
@@ -575,7 +575,7 @@ namespace coolsynth::panel
         [[nodiscard]] juce::String lettered() const
         {
             const auto font = barFont();
-            const auto name = place.setting.name.toUpperCase();
+            const auto name = place.setting.name;
             const float room = static_cast<float>(getWidth()) - nameLeft() - kit::shapedWidth(Knob::numberFont(), valueLettered()) - nameGap - 6.0f;
             if (widthOf(font, name) <= room)
                 return name;
@@ -679,8 +679,8 @@ namespace coolsynth::panel
                 g.setColour(p.barTint);
                 g.fillRect(inside.withWidth(inside.getWidth() * juce::jlimit(0.0f, 1.0f, value())).getIntersection(b));
             }
-            letterCaps(g, barFont(), p.ink, lettered(), nameLeft(), area.getCentreY());
-            letterCaps(g, Knob::numberFont(), p.number, valueText, 0.0f, area.getCentreY(), area.getWidth() - 6.0f, juce::Justification::centredRight);
+            letterCaps(g, barFont(), p.screenInk, lettered(), nameLeft(), area.getCentreY()); // on the bar's dark well (WP29)
+            letterCaps(g, Knob::numberFont(), p.screenInk, valueText, 0.0f, area.getCentreY(), area.getWidth() - 6.0f, juce::Justification::centredRight);
             if (shownLive.has_value())
             {
                 // the live dot (D431), as a knob's in the live ink: 4.4 across at its place along the inside, its foot on
@@ -1432,7 +1432,7 @@ namespace coolsynth::panel
 
         void paint(juce::Graphics& g) override
         {
-            // the choice's name in the knob's round place, two lines at most; "Missing" in NO AUDIO's red (K15)
+            // the choice's name in the knob's round place, two lines at most; "Missing" in No audio's red (K15)
             const auto& c = rack.skin().colours;
             g.setColour(missingPath.isNotEmpty() ? c.alarm : c.numberOnKnob); // on the card's plate in both looks (no knob under it)
             g.setFont(Knob::numberFont());
@@ -1640,11 +1640,11 @@ namespace coolsynth::panel
             if (view.kind == mainKnobs::Kind::amp || view.kind == mainKnobs::Kind::notes)
                 return std::nullopt;
             const float nameX = area.getX() + tagX + tagWidth(view.code) + 7.0f;
-            const auto words = (less ? juce::String("Less") : moreText).toUpperCase();
+            const auto words = less ? juce::String("Less") : moreText;
             float rightX = less || moreText.isNotEmpty() ? area.getRight() - 9.0f - widthOf(moreFont(), words) : area.getRight() - 9.0f;
             if (view.ownArp >= 0 && ! less)
                 rightX = ownArpX(area, moreText);
-            const float lampX = nameX + widthOf(typeFont(), view.typeName.toUpperCase()) + 7.0f;
+            const float lampX = nameX + widthOf(typeFont(), view.typeName) + 7.0f;
             if (lampX + 7.0f > rightX - 6.0f)
                 return std::nullopt;
             return juce::Point<float>(lampX + 3.5f, area.getY() + headerMiddle);
@@ -1721,9 +1721,9 @@ namespace coolsynth::panel
             for (std::size_t k = 0; k < 4; ++k)
             {
                 const auto& s = view.settings.main[k];
-                rack.bindKnob(*knobs[k], placeOf(k));
+                rack.bindKnob(*knobs[k], placeOf(k), rack.sectionColour(view.kind));
                 if (row.which == 2)
-                    rack.bindKnob(*smallKnobs[k], placeOf(k)); // its largest ring alone (D422, D444)
+                    rack.bindKnob(*smallKnobs[k], placeOf(k), rack.sectionColour(view.kind)); // its largest ring alone (D422, D444)
                 bars[k]->bind(placeOf(k));
                 choosers[k]->bind(placeOf(k));
                 knobNames[k]->setHelpText(view.where() + dot + s.name + dot + "click: modulation");
@@ -1825,7 +1825,7 @@ namespace coolsynth::panel
                 bars[k]->setVisible(folded && has);
                 // the name's click spot: 5 before it (after a number, D431) and 5 after it
                 barNames[k]->setBounds(whole(juce::Rectangle<float>(barArea.getX() + bars[k]->nameLeft() - 5.0f, barArea.getY() + 1.0f,
-                                                                    juce::jmin(barArea.getWidth() * 0.5f, widthOf(barFont(), view.settings.main[k].name.toUpperCase()) + 10.0f), barHeight - 2.0f)));
+                                                                    juce::jmin(barArea.getWidth() * 0.5f, widthOf(barFont(), view.settings.main[k].name) + 10.0f), barHeight - 2.0f)));
                 barNames[k]->setVisible(folded && has);
                 // a very narrow card's small knobs, one under the other (.slim .mini)
                 smallKnobs[k]->place(whole(smallKnobArea(static_cast<int>(k)) + o));
@@ -1838,9 +1838,9 @@ namespace coolsynth::panel
             {
                 arrow->setBounds(whole(juce::Rectangle<float>(arrowX - 3.0f, 4.0f, arrowWidth + 6.0f, 19.0f) + o));
                 const float nameX = tagX + tagWidth(view.code) + 7.0f;
-                type->setBounds(whole(juce::Rectangle<float>(nameX - 2.0f, 4.0f, widthOf(typeFont(), view.typeName.toUpperCase()) + 4.0f, 19.0f) + o));
+                type->setBounds(whole(juce::Rectangle<float>(nameX - 2.0f, 4.0f, widthOf(typeFont(), view.typeName) + 4.0f, 19.0f) + o));
                 const auto words = moreWords();
-                const float mw = widthOf(moreFont(), words.toUpperCase());
+                const float mw = widthOf(moreFont(), words);
                 more->setBounds(whole(juce::Rectangle<float>(w - 9.0f - mw - 3.0f, 4.0f, mw + 6.0f, 19.0f) + o));
                 if (view.ownArp >= 0)
                 {
@@ -1921,7 +1921,7 @@ namespace coolsynth::panel
         /** The pin in a whole or narrow card's head: 13 across, 13 after the lamp (.pin's margin and the head's gap). */
         [[nodiscard]] static juce::Rectangle<float> pinArea(const CardView& v, juce::Rectangle<float> card)
         {
-            const float lampX = card.getX() + tagX + tagWidth(v.code) + 7.0f + widthOf(typeFont(), v.typeName.toUpperCase()) + 7.0f;
+            const float lampX = card.getX() + tagX + tagWidth(v.code) + 7.0f + widthOf(typeFont(), v.typeName) + 7.0f;
             return { lampX + 20.0f, card.getY() + 7.0f, 13.0f, 13.0f };
         }
 
@@ -1930,7 +1930,7 @@ namespace coolsynth::panel
         {
             const auto at = pinArea(v, card);
             const float end = narrow || v.settings.rest.empty() ? card.getRight() - 9.0f
-                                                               : card.getRight() - 9.0f - widthOf(moreFont(), moreWords().toUpperCase()) - 6.0f;
+                                                               : card.getRight() - 9.0f - widthOf(moreFont(), moreWords()) - 6.0f;
             return at.getRight() <= end;
         }
 
@@ -1955,12 +1955,12 @@ namespace coolsynth::panel
         /** The words lettered after its lens. */
         [[nodiscard]] static juce::String ownArpLabel() { return "Own arp"; }
         /** Its lens (7 across) and its words, 7 after it (the drawing's gap): their width. */
-        [[nodiscard]] static float ownArpWidth() { return 14.0f + widthOf(moreFont(), ownArpLabel().toUpperCase()); }
+        [[nodiscard]] static float ownArpWidth() { return 14.0f + widthOf(moreFont(), ownArpLabel()); }
         /** Where its lens starts in a card of `area` (its row's coordinates), its words ending 12 before "N more" (or the
             right edge). */
         [[nodiscard]] static float ownArpX(juce::Rectangle<float> area, const juce::String& moreText)
         {
-            const float moreStart = moreText.isNotEmpty() ? area.getRight() - 9.0f - widthOf(moreFont(), moreText.toUpperCase()) : area.getRight() - 9.0f;
+            const float moreStart = moreText.isNotEmpty() ? area.getRight() - 9.0f - widthOf(moreFont(), moreText) : area.getRight() - 9.0f;
             return moreStart - 12.0f - ownArpWidth();
         }
 
@@ -1991,7 +1991,7 @@ namespace coolsynth::panel
                 {
                     const float tw = emptyTagWidth(view.code), ty = y + std::round((area.getHeight() - 18.0f) * 0.5f);
                     emptyTag(g, skin, { x + 11.0f, ty, tw, 18.0f }, view.code);
-                    letter(g, type::silk(), p.dim, ("+ " + addWords()).toUpperCase(), x + 11.0f + tw + 8.0f, ty + 9.0f);
+                    letter(g, type::silk(), p.dim, "+ " + addWords(), x + 11.0f + tw + 8.0f, ty + 9.0f);
                 }
                 return;
             }
@@ -2007,7 +2007,7 @@ namespace coolsynth::panel
                 juce::Graphics::ScopedSaveState s(g);
                 g.reduceClipRegion(whole({ x + 9.0f, y + 28.0f, 84.0f, 20.0f }));
                 // no lamp on a compact card (the drawing's .cmp has none); its slot off, its name pale (WP10)
-                letter(g, typeFont(), shownOff ? p.dim : p.ink, view.typeName.toUpperCase(), x + 9.0f, y + 37.5f);
+                letter(g, typeFont(), shownOff ? p.dim : p.ink, view.typeName, x + 9.0f, y + 37.5f);
                 return;
             }
             if (size == effectsRow::Size::slim)
@@ -2053,8 +2053,8 @@ namespace coolsynth::panel
             kit::shapedText(g, letteredOf(k), (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
         }
 
-        /** The name a card letters under a knob: its short name where it has one (D383), in capitals. */
-        static juce::String letteredOf(const Knob& k) { return (k.lettered.isNotEmpty() ? k.lettered : k.name).toUpperCase(); }
+        /** The name a card letters under a knob: its short name where it has one (D383). */
+        static juce::String letteredOf(const Knob& k) { return k.lettered.isNotEmpty() ? k.lettered : k.name; }
 
         /** A very narrow card (.card.slim): its plate; on top its tag, lamp and pin; under them its name upright and its
             small knobs, one under the other. */
@@ -2068,12 +2068,12 @@ namespace coolsynth::panel
             kit::drawLamp(g, skin, slimLampCentre(area), ! shownOff);
             kit::drawPin(g, skin, slimPinArea(area), shownPinned);
             {
-                // .vname: the row labels' lettering (9.5, capitals) in the card name's ink, reading upward, centred; pale
+                // .vname: the row labels' lettering (9.5) in the card name's ink, reading upward, centred; pale
                 // (--dim) when the slot is off (look B: .card.off.b .vname)
                 const juce::Point<float> c { area.getX() + slimNameX, area.getY() + slimBodyTop + slimBodyHeight * 0.5f };
                 juce::Graphics::ScopedSaveState s(g);
                 g.addTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, c.x, c.y));
-                letter(g, type::silk(), shownOff ? p.dim : p.ink, view.typeName.toUpperCase(), c.x - 1000.0f, c.y, 2000.0f, juce::Justification::centred);
+                letter(g, type::silk(), shownOff ? p.dim : p.ink, view.typeName, c.x - 1000.0f, c.y, 2000.0f, juce::Justification::centred);
             }
             const auto o = getPosition().toFloat();
             for (std::size_t k = 0; k < 4; ++k)
@@ -2101,16 +2101,16 @@ namespace coolsynth::panel
             const auto ink = view.code == "AMP" || view.code == "NOTES" ? std::optional<juce::Colour>(p.panel) : std::nullopt;
             const float tw = tagWidth(view.code);
             kit::drawTag(g, skin, { x + tagX, y + tagY, tw, 16.0f }, view.code, rack.tagColour(view.code), ink);
-            const auto name = view.typeName.toUpperCase();
+            const auto name = view.typeName;
             const float nameX = x + tagX + tw + 7.0f;
-            const auto words = (less ? juce::String("Less") : moreText).toUpperCase();
+            const auto words = less ? juce::String("Less") : moreText;
             float rightX = less || moreText.isNotEmpty() ? area.getRight() - 9.0f - widthOf(moreFont(), words) : area.getRight() - 9.0f;
             const float wordsX = rightX;
             if (view.ownArp >= 0 && ! less) // the Notes card's Own arp switch (D380), before "N more": its lens, lit when on (D431)
             {
                 rightX = ownArpX(area, moreText);
                 kit::drawLens(g, skin, { rightX + 3.5f, y + headerMiddle }, view.ownArp == 1);
-                letter(g, moreFont(), p.dim, ownArpLabel().toUpperCase(), rightX + 14.0f, y + headerMiddle);
+                letter(g, moreFont(), p.dim, ownArpLabel(), rightX + 14.0f, y + headerMiddle);
             }
             {
                 // the name, cut off before "N more" on a narrowed card
@@ -2125,7 +2125,7 @@ namespace coolsynth::panel
                 kit::drawPin(g, skin, pinArea(view, area), *pinShown);
             if (less || moreText.isNotEmpty())
                 letter(g, moreFont(), p.dim, words, wordsX, y + headerMiddle);
-            // a hidden setting modulated (WP15 E15): a dot in its ring's colour at the top right of "N MORE"
+            // a hidden setting modulated (WP15 E15): a dot in its ring's colour at the top right of "N more"
             if (moreDot.has_value() && ! less && moreText.isNotEmpty())
             {
                 g.setColour(*moreDot);
@@ -2375,7 +2375,7 @@ namespace coolsynth::panel
                 {
                     const auto shown = br.lettered(), shownValue = br.valueLettered();
                     return "bar, " + br.place.setting.name + " = " + br.valueText()
-                           + (shown == br.place.setting.name.toUpperCase() ? juce::String() : " (lettered \"" + shown + "\")")
+                           + (shown == br.place.setting.name ? juce::String() : " (lettered \"" + shown + "\")")
                            + (shownValue == br.valueText() ? juce::String() : " (value lettered \"" + shownValue + "\")");
                 });
                 map.add(b + ".name", *barNames[k], [&br] { return "the name of " + br.place.setting.name + " (a click opens its box)"; });
@@ -2493,7 +2493,7 @@ namespace coolsynth::panel
             if (row.which == 2 && row.shownFolded)
             {
                 // the folded effects' line, as RackRow::paintStill letters it
-                const auto text = " " + row.shownFold.toUpperCase();
+                const auto text = " " + row.shownFold;
                 triangle(g, skin.colours.ink, juce::Point<float>(28.0f + arrowAdvance(9.5f) * 0.5f, row.rowTop + 12.0f) - o, 9.5f, false);
                 letter(g, type::silk(), skin.colours.ink, text, 28.0f + arrowAdvance(9.5f) - o.x, row.rowTop + 12.0f - o.y);
                 return;
@@ -2716,7 +2716,7 @@ namespace coolsynth::panel
         {
             // .fold: 24 high, a dashed edge, 4 round; its words 11 in
             dashedBox(g, skin, { rowLeft, rowTop, rowRight - rowLeft, 24.0f }, 4.0f);
-            const auto text = " " + shownFold.toUpperCase();
+            const auto text = " " + shownFold;
             triangle(g, skin.colours.dim, { 28.0f + arrowAdvance(9.5f) * 0.5f, rowTop + 12.0f }, 9.5f, false);
             letter(g, type::silk(), skin.colours.dim, text, 28.0f + arrowAdvance(9.5f), rowTop + 12.0f);
             return;
@@ -2924,7 +2924,7 @@ namespace coolsynth::panel
             k.place(whole(cardKnobBox(topLeft)));
             picker.setBounds(k.box().withHeight(juce::roundToInt(knobSize)));
             spot.setBounds(whole(k.nameArea() + k.getPosition().toFloat()));
-            rack.bindKnob(k, places[i]);
+            rack.bindKnob(k, places[i], rack.sectionColour(shown.kind));
             picker.bind(places[i]);
             const auto place = places[i];
             spot.onClick = [this, &k, place] { rack.openBox(place, k); };
@@ -2942,8 +2942,8 @@ namespace coolsynth::panel
         static_cast<RackScreen&>(*screen).setUp(shown);
         const float nameX = tagX + tagWidth(shown.code) + 7.0f;
         header[0]->setBounds(whole({ arrowX - 3.0f, 4.0f, arrowWidth + 6.0f, 19.0f }));
-        header[1]->setBounds(whole({ nameX - 2.0f, 4.0f, widthOf(typeFont(), shown.typeName.toUpperCase()) + 4.0f, 19.0f }));
-        const float lw = widthOf(moreFont(), "LESS");
+        header[1]->setBounds(whole({ nameX - 2.0f, 4.0f, widthOf(typeFont(), shown.typeName) + 4.0f, 19.0f }));
+        const float lw = widthOf(moreFont(), "Less");
         header[2]->setBounds(whole({ cardWidth - 9.0f - lw - 3.0f, 4.0f, lw + 6.0f, 19.0f }));
         header[1]->setVisible(shown.typeId.isNotEmpty());
         // its plate is the card's (WP11: a card's line), its head's spots as a card's
@@ -3132,9 +3132,9 @@ namespace coolsynth::panel
         constexpr float besideGap = 8.0f, knobColumn = 48.0f;           // after a drop (D420): 8 beside the knob's .kb
         // A row (.brow): a dot of 9, the source in 84, the amount's bar 150 wide, remove in 26; 8 apart
         constexpr float rowNameX = 18.0f, rowBarX = 110.0f, rowBarWidth = 150.0f, rowRemoveX = 268.0f;
-        // the footer's links at the right (WP15's polish): REMOVE ALL, then RESET VALUE, 16 apart
-        constexpr const char* boxResetWords = "RESET VALUE";
-        constexpr const char* boxRemoveAllWords = "REMOVE ALL";
+        // the footer's links at the right (WP15's polish): Remove all, then Reset value, 16 apart
+        constexpr const char* boxResetWords = "Reset value";
+        constexpr const char* boxRemoveAllWords = "Remove all";
         constexpr float boxFooterGap = 16.0f;
         int removableCount(const std::vector<coolsynth::ui::RoutingRow>& rows)
         {
@@ -3674,7 +3674,7 @@ namespace coolsynth::panel
             placeTail();
             closeLink->setBounds(whole({ width - boxPad - 10.0f, 7.0f, 14.0f, 17.0f }));
             const auto silk = type::silk();
-            matrixLink->setBounds(whole({ boxPad - 2.0f, footer + 5.0f, widthOf(silk, "SHOW IN THE MATRIX \xe2\x80\xba") + 4.0f, 17.0f }));
+            matrixLink->setBounds(whole({ boxPad - 2.0f, footer + 5.0f, widthOf(silk, "Show in the Matrix \xe2\x80\xba") + 4.0f, 17.0f }));
             const float rw = widthOf(silk, boxResetWords);
             resetLink->setBounds(whole({ width - boxPad - rw - 2.0f, footer + 5.0f, rw + 4.0f, 17.0f }));
             // REMOVE ALL left of it, with two or more routings to take off (WP15's polish)
@@ -3767,10 +3767,10 @@ namespace coolsynth::panel
         const juce::Rectangle<float> plate { 0.0f, 0.0f, width, height };
         kit::drawFloatingBox(g, skin, plate); // D421
         const auto silk = type::silk();
-        const auto name = shown.setting.name.toUpperCase();
+        const auto name = shown.setting.name;
         // the head's words on one middle line, the close mark centred on it by its own ink (D406)
         letterCaps(g, silk, p.ink, name, boxPad, boxHeaderMiddle);
-        letterCaps(g, silk, p.dim, shown.where.toUpperCase(), boxPad + widthOf(silk, name) + 8.0f, boxHeaderMiddle);
+        letterCaps(g, silk, p.dim, shown.where, boxPad + widthOf(silk, name) + 8.0f, boxHeaderMiddle);
         letterByInk(g, silk, p.dim, juce::String(juce::CharPointer_UTF8("\xc3\x97")), width - boxPad - widthOf(silk, juce::String(juce::CharPointer_UTF8("\xc3\x97"))), boxHeaderMiddle);
         for (std::size_t i = 0; i < movers.size(); ++i)
         {
@@ -3778,12 +3778,12 @@ namespace coolsynth::panel
             const auto& r = movers[i];
             g.setColour(rack.sourceColour(r.source));
             g.fillEllipse(boxPad, middle - 4.5f, 9.0f, 9.0f);
-            letter(g, silk, p.ink, rack.routings().sourceName(r.layer, r.source).toUpperCase(), boxPad + rowNameX, middle, 84.0f);
+            letter(g, silk, p.ink, rack.routings().sourceName(r.layer, r.source), boxPad + rowNameX, middle, 84.0f);
             if (r.kind == RoutingRow::Kind::builtIn)
             {
                 const juce::Rectangle<float> bar { boxPad + rowBarX, middle - 9.5f, rowBarWidth, 19.0f };
                 kit::drawBar(g, skin, bar, 0.0f, std::nullopt);
-                kit::wordInk(g, p.number);
+                kit::wordInk(g, p.screenInk);
                 g.setFont(Knob::numberFont());
                 kit::shapedText(g, "fixed", bar.withTrimmedRight(6.0f), juce::Justification::centredRight, false);
             }
@@ -3799,7 +3799,7 @@ namespace coolsynth::panel
         const float footer = boxRowsTop + boxRowHeight * static_cast<float>(juce::jmax(1, static_cast<int>(movers.size()))) + 8.0f;
         g.setColour(p.line);
         g.fillRect(boxPad, footer, 294.0f, 1.0f);
-        letter(g, silk, p.ink, juce::String(juce::CharPointer_UTF8("SHOW IN THE MATRIX \xe2\x80\xba")), boxPad, footer + 13.75f);
+        letter(g, silk, p.ink, juce::String(juce::CharPointer_UTF8("Show in the Matrix \xe2\x80\xba")), boxPad, footer + 13.75f);
         const float rw = widthOf(silk, boxResetWords);
         letter(g, silk, p.ink, boxResetWords, width - boxPad - rw, footer + 13.75f);
         if (removableCount(movers) >= 2)
@@ -4149,7 +4149,20 @@ namespace coolsynth::panel
         return 0;
     }
 
-    void Rack::bindKnob(Knob& knob, const Place& place)
+    juce::Colour Rack::sectionColour(mainKnobs::Kind kind) const
+    {
+        const auto& p = skin().colours;
+        switch (kind)
+        {
+            case mainKnobs::Kind::source: return p.source;
+            case mainKnobs::Kind::filter: return p.filter;
+            case mainKnobs::Kind::effect: return p.effect;
+            case mainKnobs::Kind::amp: case mainKnobs::Kind::notes: break;
+        }
+        return p.amp;
+    }
+
+    void Rack::bindKnob(Knob& knob, const Place& place, std::optional<juce::Colour> band)
     {
         knobPlaces[&knob] = place; // what a drop on it modulates (WP09)
         auto* p = parameter(place.setting.id);
@@ -4176,7 +4189,7 @@ namespace coolsynth::panel
             else if (const auto range = p->getNormalisableRange(); even(range.start, range.end))
                 knob.bandFrom = range.convertTo0to1(0.0f);
         }
-        knob.band = skin().colours.valueBand;
+        knob.band = band.value_or(skin().colours.valueBand);
         knob.describe = [this, place] { return describe(place); };
         // the knob menu (WP11, D402): its head the place, "A · P2 Ladder · Cutoff" (D448)
         knob.onMenu = [this, k = &knob, head = place.where + dot + place.setting.name]
@@ -4440,7 +4453,7 @@ namespace coolsynth::panel
     juce::Rectangle<float> Rack::nameTextArea(const Knob& k)
     {
         const auto area = k.nameArea() + k.getPosition().toFloat();
-        const float w = kit::shapedWidth(Knob::nameFont(), (k.lettered.isNotEmpty() ? k.lettered : k.name).toUpperCase());
+        const float w = kit::shapedWidth(Knob::nameFont(), k.lettered.isNotEmpty() ? k.lettered : k.name);
         return area.withSizeKeepingCentre(w, area.getHeight());
     }
 
@@ -4606,8 +4619,8 @@ namespace coolsynth::panel
                 return p.macro[static_cast<std::size_t>(k)];
         switch (static_cast<S>(source))
         {
-            case S::env1: case S::env2: case S::env3: case S::genv: return p.envelope;
-            case S::lfo1: case S::lfo2: case S::glfo1: case S::glfo2: case S::step: case S::chaos: case S::drift: return p.lfo;
+            case S::env1: case S::env2: case S::env3: case S::genv: return p.ringEnvelope; // on a card: Ice's darker ring colours (WP29)
+            case S::lfo1: case S::lfo2: case S::glfo1: case S::glfo2: case S::step: case S::chaos: case S::drift: return p.ringLfo;
             default: return p.ink;
         }
     }
@@ -5207,7 +5220,7 @@ namespace coolsynth::panel
         int knobs = 0;
         for (const auto& s : v.settings.main)
             knobs += s.id.isNotEmpty() ? 1 : 0;
-        const float head = tagWidth(v.code) + widthOf(typeFont(), v.typeName.toUpperCase()) + narrowHeadExtra;
+        const float head = tagWidth(v.code) + widthOf(typeFont(), v.typeName) + narrowHeadExtra;
         return std::ceil(juce::jmax(head, knobStep * static_cast<float>(knobs) + narrowKnobsExtra)); // whole pixels (D406)
     }
 

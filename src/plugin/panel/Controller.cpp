@@ -34,10 +34,10 @@ namespace coolsynth::panel
         constexpr float currentMiddle = 171.0f, heardTop = 181.0f, heardHeight = 16.0f, footLine = 215.0f, footCaps = 228.0f;
         constexpr float dotSize = 5.0f, dotGap = 4.0f, dotsAfter = 8.0f;
 
-        juce::Font titleFont() { return kit::cssFont(kit::Face::labelBold, 14.0f, 0.08f); }  // .prefs .title
+        juce::Font titleFont() { return kit::cssFont(kit::Face::labelBold, 14.0f, 0.0f); }  // .prefs .title
         juce::Font saysFont() { return kit::cssFont(kit::Face::body, 11.5f); }              // .says: system-ui 500
         juce::Font dropFont() { return kit::cssFont(kit::Face::mono, 11.0f); }              // .drop: the well's face at 11
-        juce::Font placeFont() { return kit::cssFont(kit::Face::labelBold, 22.0f, 0.06f); }  // .place
+        juce::Font placeFont() { return kit::cssFont(kit::Face::labelBold, 22.0f, 0.0f); }  // .place
         juce::Font howFont() { return kit::cssFont(kit::Face::body, 13.0f); }               // .how
         juce::Font heardFont() { return kit::cssFont(kit::Face::body, 12.5f); }             // .heard: system-ui
 
@@ -46,7 +46,7 @@ namespace coolsynth::panel
         float capWidth(const CapButton& b)
         {
             const float padding = b.square ? 8.0f : 11.0f;
-            return std::ceil(2.0f * edge + 2.0f * padding + (b.hasLens() ? 14.0f : 0.0f) + widthOf(type::cap(), b.text().toUpperCase()));
+            return std::ceil(2.0f * edge + 2.0f * padding + (b.hasLens() ? 14.0f : 0.0f) + widthOf(type::cap(), b.text()));
         }
 
         /** Words broken into lines no wider than `width`, at spaces. */
@@ -435,7 +435,7 @@ namespace coolsynth::panel
             const juce::Rectangle<float> outline { 0.0f, 0.0f, plateWidth, height };
             kit::drawFloatingBox(g, skin(), outline); // D421
             const float middle = contentTop + headHeight * 0.5f;
-            letterCaps(g, titleFont(), p.ink, stepping ? juce::String(juce::CharPointer_UTF8("MIDI CONTROLLER \xc2\xb7 GUIDED SETUP")) : juce::String("MIDI CONTROLLER"),
+            letterCaps(g, titleFont(), p.ink, stepping ? juce::String(juce::CharPointer_UTF8("MIDI controller \xc2\xb7 Guided setup")) : juce::String("MIDI controller"),
                        contentX, middle);
             close.paintStill(g, capAreas[&close]);
             if (stepping)
@@ -446,7 +446,7 @@ namespace coolsynth::panel
             for (const auto& item : shown)
             {
                 const float x = contentXOf(item.column);
-                letter(g, type::silk(), p.ink, item.label.toUpperCase(), x, item.top + labelMiddle);
+                letter(g, type::silk(), p.ink, item.label, x, item.top + labelMiddle);
                 if (item.list)
                 {
                     // .well.drop: the chosen controller or "Choose a controller", ▾ at its right
@@ -475,12 +475,12 @@ namespace coolsynth::panel
         {
             const auto& p = skin().colours;
             const auto words = stepTexts();
-            letter(g, type::silk(), p.dim, words[0].toUpperCase(), contentX, stepNumberMiddle);
-            letterCaps(g, placeFont(), p.ink, words[1].toUpperCase(), contentX, placeTop + placeHeight * 0.5f);
+            letter(g, type::silk(), p.dim, words[0], contentX, stepNumberMiddle);
+            letterCaps(g, placeFont(), p.ink, words[1], contentX, placeTop + placeHeight * 0.5f);
             const auto how = linesOf(howFont(), words[2], howWidth);
             for (int i = 0; i < how.size(); ++i)
                 letter(g, howFont(), p.ink, how[i], contentX, howTop + howLine * (static_cast<float>(i) + 0.5f));
-            letter(g, type::silk(), p.dim, words[3].toUpperCase(), contentX, currentMiddle);
+            letter(g, type::silk(), p.dim, words[3], contentX, currentMiddle);
             letter(g, heardFont(), heard.isNotEmpty() ? p.source : p.dim, words[4], contentX, heardTop + heardHeight * 0.5f);
             g.setColour(p.line);
             g.fillRect(contentX, footLine, contentWidth, 1.0f);

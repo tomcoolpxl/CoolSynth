@@ -144,14 +144,14 @@ public:
             expectEquals(revert->getX() - save->getRight(), 8, "Revert 8 after SAVE");
         else
             expect(false, "Revert shown after an edit");
-        // the top bar with SAVE and Revert, both looks, as panel-save.png and panel-save-silver.png beside the program
+        // the top bar with SAVE and Revert, both looks, as panel-save.png and panel-save-ice.png beside the program
         for (int t = 0; t < 2; ++t)
         {
             board.setSkin(t, true);
             panel->frameNow();
             const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
             const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
-                                  .getChildFile(juce::String("panel-save") + (t == 0 ? "" : "-silver") + ".png");
+                                  .getChildFile(juce::String("panel-save") + (t == 0 ? "" : "-ice") + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
             juce::PNGImageFormat().writeImageToStream(image, out);
@@ -166,7 +166,7 @@ public:
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
             {
                 const auto& preset = coolsynth::presets::getFactoryPreset(i);
-                const auto words = (preset.category + " · " + preset.kind + " · Velocity split 64").toUpperCase();
+                const auto words = (preset.category + " · " + preset.kind + " · Velocity split 64");
                 if (const float w = coolsynth::panel::widthOf(coolsynth::panel::type::silk(), words); w > widest)
                 {
                     widest = w;
@@ -181,7 +181,7 @@ public:
             const auto shown = coolsynth::panel::PlayStrip::roomFitted(widestWords, 120.0f);
             expect(shown.endsWith(juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6"))) && coolsynth::panel::widthOf(coolsynth::panel::type::silk(), shown) <= 120.0f,
                    "cut to its room: " + shown);
-            expectEquals(coolsynth::panel::PlayStrip::roomFitted("WORKSHOP · LEAD", 400.0f), juce::String("WORKSHOP · LEAD"), "whole when it fits");
+            expectEquals(coolsynth::panel::PlayStrip::roomFitted("Workshop · Lead", 400.0f), juce::String("Workshop · Lead"), "whole when it fits");
         }
 
         beginTest("Ctrl+S in the app opens the same box; in a host the host keeps Ctrl+S (its project's save)");

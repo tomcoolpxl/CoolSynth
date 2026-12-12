@@ -7,7 +7,7 @@ namespace coolsynth::panel
     namespace
     {
         // .sk-etched .chip span: the chip's own lettering, uppercase, in the lettering's ink
-        juce::Font copyFont() { return kit::cssFont(kit::Face::labelBold, 10.0f, 0.08f); }
+        juce::Font copyFont() { return kit::cssFont(kit::Face::labelBold, 10.0f, 0.0f); }
         // the name's room in the copy: its 1 px edge and 4 each side (a name is never cut, D427)
         constexpr float copyPad = 5.0f;
         // the kit's ring: 2.6 wide, round ends, over the knob's travel of 270 degrees from -135
@@ -27,7 +27,7 @@ namespace coolsynth::panel
 
     float DragLayer::copyWidthFor(const juce::String& name)
     {
-        return std::max(copyMinWidth, std::ceil(kit::shapedWidth(copyFont(), name.toUpperCase()) + 2.0f * copyPad));
+        return std::max(copyMinWidth, std::ceil(kit::shapedWidth(copyFont(), name) + 2.0f * copyPad));
     }
 
     juce::Rectangle<float> DragLayer::copyArea() const
@@ -203,9 +203,9 @@ namespace coolsynth::panel
             g.setFont(copyFont());
             kit::wordInk(g, p.ink);
             // .chip.ghost span: bottom 6, as the chip's name sits 6 over its foot
-            kit::shapedText(g, words.toUpperCase(), juce::Rectangle<float>(copy.getX() + 1.0f, copy.getBottom() - 11.0f - 20.0f, copy.getWidth() - 2.0f, 40.0f),
+            kit::shapedText(g, words, juce::Rectangle<float>(copy.getX() + 1.0f, copy.getBottom() - 11.0f - 20.0f, copy.getWidth() - 2.0f, 40.0f),
                             juce::Justification::centred, false);
-            kit::noteDrawn("text", copy, words.toUpperCase());
+            kit::noteDrawn("text", copy, words);
         }
     }
 }

@@ -23,7 +23,7 @@
 
 namespace
 {
-    /** The panel in both looks, panel-<name>.png and panel-<name>-silver.png beside the test program. */
+    /** The panel in both looks, panel-<name>.png and panel-<name>-ice.png beside the test program. */
     void shootBothLooks(PanelEditor& panel, const juce::String& name)
     {
         const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
@@ -33,7 +33,7 @@ namespace
             board.setSkin(t, true);
             panel.frameNow();
             const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-silver")) + ".png");
+            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-ice")) + ".png");
             (void) file.deleteFile();
             juce::FileOutputStream out(file);
             juce::PNGImageFormat().writeImageToStream(image, out);
@@ -135,7 +135,7 @@ public:
                 expect(cutoff->learning(), "the knob is marked");
                 expect(cutoff->getDescription().contains("MIDI learn waiting"), cutoff->getDescription());
                 auto screen = panel->describeForMcp(true);
-                expect(lineOf(screen, "CONTROLLER: ").contains("its knob ringed in amber and tagged LEARN"), lineOf(screen, "CONTROLLER: "));
+                expect(lineOf(screen, "CONTROLLER: ").contains("its knob ringed in amber and tagged Learn"), lineOf(screen, "CONTROLLER: "));
                 expect(board.hintLine().noticeNow().startsWith("MIDI learn "), "the words held: " + board.hintLine().noticeNow());
                 shootBothLooks(*panel, "098-learn");
                 logMessage("Escape: " + panel->clickForMcp("escape"));

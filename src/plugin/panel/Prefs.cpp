@@ -36,14 +36,14 @@ namespace coolsynth::panel
         constexpr float versionGap = 12.0f;
         constexpr float contentX = edge + padSide, contentTop = edge + padTop;
 
-        juce::Font titleFont() { return kit::cssFont(kit::Face::labelBold, 14.0f, 0.08f); } // .prefs .title
+        juce::Font titleFont() { return kit::cssFont(kit::Face::labelBold, 14.0f, 0.0f); } // .prefs .title (sentence case, WP29)
 
         /** A cap's width as the drawing's .cap2: its 1 px edges, 11 at each side (8 for .sq), the lens 7 and 7 after it. */
         float capWidth(const CapButton& b)
         {
             const float padding = b.square ? 8.0f : 11.0f;
             // whole pixels, so caps 6 apart stay 6 apart (D406)
-            return std::ceil(2.0f * edge + 2.0f * padding + (b.hasLens() ? 14.0f : 0.0f) + widthOf(type::cap(), b.text().toUpperCase()));
+            return std::ceil(2.0f * edge + 2.0f * padding + (b.hasLens() ? 14.0f : 0.0f) + widthOf(type::cap(), b.text()));
         }
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
@@ -121,7 +121,7 @@ namespace coolsynth::panel
             };
             choices(multi, { "Auto", "Off" }, [this](int i) { return synth.multiCore() == (i == 0); }, [this](int i) { synth.chooseMultiCore(i == 0); });
             choices(curve, { "Soft", "Normal", "Hard" }, [this](int i) { return synth.velocityCurve() == i; }, [this](int i) { synth.chooseVelocityCurve(i); });
-            choices(theme, { "Graphite", "Silver" }, [this](int i) { return synth.panelTheme() == i; },
+            choices(theme, { "Fresh", "Ice" }, [this](int i) { return synth.panelTheme() == i; },
                     [this](int i) { if (owner.actions.theme) owner.actions.theme(i); });
             choices(arcs, { "On", "Off" }, [this](int i) { return synth.panelValueMarks() == (i == 0); },
                     [this](int i) { if (owner.actions.valueArcs) owner.actions.valueArcs(i == 0); });
@@ -306,14 +306,14 @@ namespace coolsynth::panel
             kit::drawFloatingBox(g, skin(), outline); // D421
             // the head
             const float middle = contentTop + headHeight * 0.5f;
-            letter(g, titleFont(), p.ink, "PREFERENCES", contentX, middle);
-            const auto version = ("CoolSynth " + coolsynth::build::getVersion()).toUpperCase();
+            letter(g, titleFont(), p.ink, "Preferences", contentX, middle);
+            const auto version = "CoolSynth " + coolsynth::build::getVersion();
             letter(g, type::silk(), p.dim, version, closeArea.getX() - versionGap - widthOf(type::silk(), version), middle);
             close.paintStill(g, closeArea);
             // the rows
             for (const auto& item : shown)
             {
-                letter(g, type::silk(), p.ink, item.label.toUpperCase(), contentXOf(item.column), item.top + 4.75f);
+                letter(g, type::silk(), p.ink, item.label, contentXOf(item.column), item.top + 4.75f);
                 for (auto* b : item.caps)
                     b->paintStill(g, capAreas[b]);
             }

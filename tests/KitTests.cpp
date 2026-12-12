@@ -1,6 +1,6 @@
 // The interface kit (D375, WP01): shaped text, kept images, the skin's two palettes, and a picture of every
 // primitive laid out as the slice of docs/design/mockups/coolsynth-styles.html, written beside the test program as
-// kit-graphite.png and kit-silver.png at twice the size, to lay beside the approved drawings.
+// kit-graphite.png and kit-ice.png at twice the size, to lay beside the approved drawings.
 
 #include <algorithm>
 #include <memory>
@@ -289,66 +289,104 @@ namespace
 
             beginTest("every_palette_colour_is_the_one_picked");
             {
-                // A colour the user picked is never changed (the user, WP01): each as the mock-ups give it, byte for byte.
+                // WP29's two looks, each colour as its palette gives it (coolsynth-redesign-r1.html's PAL), byte for byte
                 using C = juce::Colour;
-                struct Picked { const char* name; C graphite, silver; };
-                const auto dark = graphite(), light = silver();
+                struct Picked { const char* name; C fresh, ice; };
+                const auto dark = fresh(), light = ice();
                 const auto field = [](const Palette& p, const juce::String& n) -> C {
-                    if (n == "desk") return p.desk; if (n == "panel") return p.panel; if (n == "panelEdge") return p.panelEdge; if (n == "panelLit") return p.panelLit;
-                    if (n == "plate") return p.plate; if (n == "strip") return p.strip; if (n == "plateEdge") return p.plateEdge; if (n == "line") return p.line;
-                    if (n == "ink") return p.ink; if (n == "dim") return p.dim; if (n == "number") return p.number; if (n == "screen") return p.screen;
-                    if (n == "barGround") return p.barGround; if (n == "barFill") return p.barFill; if (n == "knobLit") return p.knobLit; if (n == "knobMid") return p.knobMid;
-                    if (n == "knobDark") return p.knobDark; if (n == "knobEdge") return p.knobEdge; if (n == "pointer") return p.pointer; if (n == "live") return p.live;
-                    if (n == "tick") return p.tick; if (n == "paleLine") return p.paleLine; if (n == "trace") return p.trace; if (n == "lampOn") return p.lampOn;
-                    if (n == "lampOff") return p.lampOff; if (n == "onTag") return p.onTag; if (n == "source") return p.source; if (n == "filter") return p.filter;
-                    if (n == "effect") return p.effect; if (n == "valueBand") return p.valueBand; if (n == "macro1") return p.macro[0]; if (n == "macro2") return p.macro[1];
-                    if (n == "macro3") return p.macro[2]; if (n == "macro4") return p.macro[3]; if (n == "macro5") return p.macro[4];
-                    if (n == "macro6") return p.macro[5]; if (n == "macro7") return p.macro[6]; if (n == "macro8") return p.macro[7];
-                    if (n == "envelope") return p.envelope; if (n == "lfo") return p.lfo; if (n == "barTint") return p.barTint;
+                    if (n == "frame") return p.desk; if (n == "face") return p.panel; if (n == "plate") return p.strip; if (n == "card") return p.plate;
+                    if (n == "well") return p.well; if (n == "float") return p.floatGround; if (n == "ink") return p.ink; if (n == "dim") return p.dim;
+                    if (n == "off") return p.offInk; if (n == "wellInk") return p.wellInk; if (n == "wellDim") return p.wellDim; if (n == "topInk") return p.topInk;
+                    if (n == "topDim") return p.topDim; if (n == "topBtn") return p.topButton; if (n == "btn") return p.button; if (n == "btnInk") return p.buttonInk;
+                    if (n == "tabOn") return p.tabOn; if (n == "tabOnInk") return p.tabOnInk; if (n == "track") return p.track; if (n == "cap") return p.knobCap;
+                    if (n == "pointer") return p.pointer; if (n == "hair") return p.hair; if (n == "src") return p.source; if (n == "flt") return p.filter;
+                    if (n == "amp") return p.amp; if (n == "fx") return p.effect; if (n == "env") return p.envelope; if (n == "lfo") return p.lfo;
+                    if (n == "ringEnv") return p.ringEnvelope; if (n == "ringLfo") return p.ringLfo; if (n == "amber") return p.amber; if (n == "amberInk") return p.amberInk;
+                    if (n == "red") return p.red; if (n == "logo2") return p.logoSecond; if (n == "keysGround") return p.keysGround; if (n == "keyWhite") return p.whiteKeyTop;
+                    if (n == "keyBlack") return p.blackKey; if (n == "range") return p.keyRange; if (n == "thumb") return p.thumb;
+                    if (n == "laneSources") return p.laneSources; if (n == "laneFilters") return p.laneFilters; if (n == "laneEffects") return p.laneEffects;
+                    if (n == "laneAmp") return p.laneAmp; if (n == "laneMod") return p.laneModulation;
+                    for (int k = 0; k < 8; ++k)
+                        if (n == "macro" + juce::String(k + 1)) return p.macro[static_cast<std::size_t>(k)];
                     return {};
                 };
                 const Picked picked[] = {
-                    { "desk", C(0xff0b0c0e), C(0xff0b0c0e) }, { "panel", C(0xff26272a), C(0xffc3c6c9) }, { "panelEdge", C(0xff0d0d0e), C(0xff7c8187) },
-                    { "panelLit", C(0xff3a3b3f), juce::Colours::white.withAlpha(0.6f) }, { "plate", C(0xff1b1c1f), C(0xffe2e4e6) }, { "strip", C(0xff1f2023), C(0xffd5d8db) },
-                    { "plateEdge", C(0xff3a362f), C(0xff8a8f95) }, { "line", C(0xff3a362f), C(0xff8a8f95) }, { "ink", C(0xffe9e4d8), C(0xff16181b) },
-                    { "dim", C(0xff9a917f), C(0xff41464d) }, { "number", C(0xffe8a15c), C(0xff7a3a04) /* D465 */ }, { "screen", C(0xff0e0e0f), C(0xff0e0e0f) },
-                    { "barGround", C(0xff0e0e0f), C(0xfff1f2f3) }, { "barFill", C(0xff4a4438), C(0xffbcc0c5) }, { "knobLit", C(0xff3b3b3d), C(0xff3b3b3d) },
-                    { "knobMid", C(0xff161617), C(0xff161617) }, { "knobDark", C(0xff0a0a0a), C(0xff0a0a0a) }, { "knobEdge", C(0xff050505), C(0xff050505) },
-                    { "pointer", C(0xfff4f1ea), C(0xfff4f1ea) }, { "live", C(0xfff4f1ea), C(0xff16181b) }, { "tick", C(0xffb9ad94), C(0xff5d6268) },
-                    { "paleLine", C(0xffb9ad94), C(0xff5d6268) }, { "trace", C(0xff8a6f45), C(0xff8f949a) }, { "lampOn", C(0xffff3b28), C(0xffff3b28) },
-                    { "lampOff", C(0xff5a2a20), C(0xff8b6f66) }, { "onTag", C(0xff1a120c), C(0xff1a120c) }, { "source", C(0xffe8742a), C(0xffe8742a) },
-                    { "filter", C(0xffe3b341), C(0xffe3b341) }, { "effect", C(0xffd8553a), C(0xffd8553a) }, { "valueBand", C(0xffe8742a), C(0xffe8742a) },
-                    { "macro1", C(0xff6db7ff), C(0xff2a84ff) }, { "macro2", C(0xff9fd06a), C(0xff2fb24a) }, { "macro3", C(0xff7fd3e8), C(0xff10a8d8) },
-                    // 4 to 8 as approved on coolsynth-etched-macros.html (D380)
+                    { "frame", C(0xff111317), C(0xff0b0f12) }, { "face", C(0xff111317), C(0xffcdd8de) }, { "plate", C(0xff191b20), C(0xffc0ccd3) },
+                    { "card", C(0xff14161a), C(0xffdce5ea) }, { "well", C(0xff0e1013), C(0xff141b20) }, { "float", C(0xff23262c), C(0xffeef3f6) },
+                    { "ink", C(0xffe9e6df), C(0xff1f2a31) }, { "dim", C(0xffa3a5aa), C(0xff3f4d57) }, { "off", C(0xff8b8d92), C(0xff53626c) },
+                    { "wellInk", C(0xffe9e6df), C(0xffdfe7eb) }, { "wellDim", C(0xffa3a5aa), C(0xff9fb0ba) }, { "topInk", C(0xffe9e6df), C(0xffdfe7eb) },
+                    { "topDim", C(0xffa3a5aa), C(0xff9fb0ba) }, { "topBtn", C(0xff1d2026), C(0xff1a2127) }, { "btn", C(0xff1d2026), C(0xffdce5ea) },
+                    { "btnInk", C(0xffe9e6df), C(0xff1f2a31) }, { "tabOn", C(0xffe9e6df), C(0xff1f2a31) }, { "tabOnInk", C(0xff111317), C(0xfff4f8fa) },
+                    { "track", C(0xff3a3f48), C(0xff2b3740) }, { "cap", C(0xff2a2e35), C(0xffe9eff2) }, { "pointer", C(0xffe9e6df), C(0xff1f2a31) },
+                    { "hair", C(0xff3a3f48), C(0xff7d8d97) }, { "src", C(0xfff0883e), C(0xffff3d7a) }, { "flt", C(0xffe6c94a), C(0xffff8a1f) },
+                    { "amp", C(0xffd8d5cc), C(0xfff4f8fa) }, { "fx", C(0xff6fb1ff), C(0xff19d3a2) }, { "env", C(0xffb3a6ee), C(0xff9d8cff) },
+                    { "lfo", C(0xff5fd0c0), C(0xff7fd4ff) }, { "ringEnv", C(0xffb3a6ee), C(0xff5b45c8) }, { "ringLfo", C(0xff5fd0c0), C(0xff0a756d) },
+                    { "amber", C(0xffffb35c), C(0xff8a4400) }, { "amberInk", C(0xff111317), C(0xffffffff) }, { "red", C(0xffff6a58), C(0xff9a1208) },
+                    { "logo2", C(0xfff0883e), C(0xffff3d7a) }, { "keysGround", C(0xff0b0c0e), C(0xff0b0f12) }, { "keyWhite", C(0xfff3f1ea), C(0xffe9eff2) },
+                    { "keyBlack", C(0xff111317), C(0xff0d1114) }, { "range", C(0xfff0883e), C(0xffff8a1f) }, { "thumb", C(0xffe9e6df), C(0xffeef3f6) },
+                    { "laneSources", C(0xff2b2018), C(0xffc0ccd3) }, { "laneFilters", C(0xff2a2718), C(0xffc0ccd3) }, { "laneEffects", C(0xff17242f), C(0xffc0ccd3) },
+                    { "laneAmp", C(0xff22252b), C(0xffc0ccd3) }, { "laneMod", C(0xff221d33), C(0xffc0ccd3) },
+                    { "macro1", C(0xff6db7ff), C(0xff1f6fe0) }, { "macro2", C(0xff9fd06a), C(0xff1f8a36) }, { "macro3", C(0xff7fd3e8), C(0xff0a7fa6) },
                     { "macro4", C(0xfff060e8), C(0xffc81ac0) }, { "macro5", C(0xffff8496), C(0xffd8304e) }, { "macro6", C(0xffffb890), C(0xff96582a) },
                     { "macro7", C(0xfff2ea6a), C(0xff7d7d00) }, { "macro8", C(0xff7ef0b4), C(0xff008f66) },
-                    { "envelope", C(0xffb3a1f2), C(0xff6548c8) }, { "lfo", C(0xff5cc4b8), C(0xff0a756d) },
-                    // a compact card's bar fill, rgba(232,116,42,.30) in both themes (D414)
-                    { "barTint", C(0x4de8742au), C(0x4de8742au) },
                 };
                 for (const auto& p : picked)
                 {
-                    expect(field(dark, p.name) == p.graphite, juce::String("graphite ") + p.name + ": " + field(dark, p.name).toDisplayString(true));
-                    expect(field(light, p.name) == p.silver, juce::String("silver ") + p.name + ": " + field(light, p.name).toDisplayString(true));
+                    expect(field(dark, p.name) == p.fresh, juce::String("fresh ") + p.name + ": " + field(dark, p.name).toDisplayString(true));
+                    expect(field(light, p.name) == p.ice, juce::String("ice ") + p.name + ": " + field(light, p.name).toDisplayString(true));
                 }
+                expect(! dark.labelTabs && light.labelTabs, "Ice's lane labels on tabs");
+                expectWithinAbsoluteError(dark.chosenFill, 0.26f, 0.001f);
+                expectWithinAbsoluteError(light.chosenFill, 0.30f, 0.001f);
+                expect(light.buttonEdge == C(0xff5d6d78) && light.labelInk == C(0xff0d1114), "Ice's button edge and label ink");
+                expect(paletteFor(0).ink == dark.ink && paletteFor(1).ink == light.ink && paletteFor(7).ink == dark.ink,
+                       "a saved Graphite (0) opens as Fresh, Silver (1) as Ice");
+            }
 
-                // the lettering's contrast on what it prints on, measured only (WCAG asks 4.5 for small text)
+            beginTest("every_named_pair_reads_at_its_wcag_level");
+            {
+                // WP29's contrast list: text at 4.5 to 1, a part's edge or a ring at 3 (WCAG 2's 1.4.3 and 1.4.11)
+                using C = juce::Colour;
+                const auto dark = fresh(), light = ice();
                 for (const auto* palette : { &dark, &light })
                 {
                     const auto& p = *palette;
+                    const auto name = juce::String(p.light ? "Ice " : "Fresh ");
                     juce::String ratios;
-                    const auto ratio = [&](const char* pair, C ink, C ground) { ratios << pair << " " << juce::String(contrastRatio(ink, ground), 2) << ", "; };
-                    ratio("ink on panel", p.ink, p.panel); ratio("ink on plate", p.ink, p.plate); ratio("ink on strip", p.ink, p.strip); ratio("ink on bar", p.ink, p.barGround);
-                    ratio("dim on panel", p.dim, p.panel); ratio("dim on plate", p.dim, p.plate); ratio("dim on strip", p.dim, p.strip);
-                    ratio("number on plate", p.number, p.plate); ratio("number on strip", p.number, p.strip); ratio("number on bar", p.number, p.barGround);
-                    ratio("tag on source", p.onTag, p.source); ratio("tag on filter", p.onTag, p.filter); ratio("tag on effect", p.onTag, p.effect);
-                    logMessage(juce::String(p.light ? "silver" : "graphite") + " contrast: " + ratios);
+                    const auto check = [&](const char* pair, C ink, C ground, float need) {
+                        const float r = contrastRatio(ink, ground);
+                        ratios << pair << " " << juce::String(r, 2) << ", ";
+                        expect(r >= need, name + pair + ": " + juce::String(r, 2) + " to 1, needs " + juce::String(need, 1));
+                    };
+                    const auto lane = p.light ? p.strip : p.laneSources;
+                    check("ink on face", p.ink, p.panel, 4.5f); check("ink on card", p.ink, p.plate, 4.5f); check("ink on plate", p.ink, p.strip, 4.5f);
+                    check("dim on card", p.dim, p.plate, 4.5f); check("dim on plate", p.dim, p.strip, 4.5f); check("off on card", p.offInk, p.plate, 4.5f);
+                    check("well ink on well", p.wellInk, p.well, 4.5f); check("well dim on well", p.wellDim, p.well, 4.5f);
+                    check("top ink on frame", p.topInk, p.desk, 4.5f); check("top dim on frame", p.topDim, p.desk, 4.5f);
+                    check("top ink on its button", p.topInk, p.topButton, 4.5f); check("button ink on button", p.buttonInk, p.button, 4.5f);
+                    check("chosen tab", p.tabOnInk, p.tabOn, 4.5f); check("amber's ink", p.amberInk, p.amber, 4.5f);
+                    check("red on card", p.red, p.plate, 4.5f); check("red on lane", p.red, lane, 4.5f);
+                    check("red on well", p.alarmOnDark, p.well, 4.5f); check("dim on lane", p.dim, lane, 4.5f);
+                    check("cap on track", p.pointer, p.knobCap, 4.5f);
+                    if (p.light)
+                    {
+                        check("button edge on face", p.buttonEdge, p.panel, 3.0f);
+                        check("label ink on lane", p.labelInk, p.strip, 4.5f);
+                        check("env ring on card", p.ringEnvelope, p.plate, 3.0f); check("lfo ring on card", p.ringLfo, p.plate, 3.0f);
+                    }
+                    else
+                    {
+                        check("sources on its lane", p.source, p.laneSources, 4.5f); check("filters on its lane", p.filter, p.laneFilters, 4.5f);
+                        check("effects on its lane", p.effect, p.laneEffects, 4.5f); check("amp on its lane", p.amp, p.laneAmp, 4.5f);
+                        check("env on its lane", p.envelope, p.laneModulation, 4.5f);
+                    }
+                    logMessage(name + "contrast: " + ratios);
                 }
             }
 
             beginTest("the_slice_drawn_in_both_themes");
             {
-                for (const auto& [themeName, palette] :{ std::pair { juce::String("graphite"), graphite() }, std::pair { juce::String("silver"), silver() } })
+                for (const auto& [themeName, palette] :{ std::pair { juce::String("fresh"), fresh() }, std::pair { juce::String("ice"), ice() } })
                 {
                     Skin skin;
                     skin.colours = palette;
@@ -371,7 +409,7 @@ namespace
             {
                 // The software renderer at 175 %, as the 303 measures its paints (D351), median of nine.
                 Skin skin;
-                skin.colours = graphite();
+                skin.colours = fresh();
                 auto slice = std::make_unique<Slice>(skin);
                 const auto& cutoff = slice->knobs[7]; // two rings below
                 const std::vector<Ring> rings { { skin.colours.macro[0], 0.78f, 0.43f }, { skin.colours.macro[1], 0.78f, 0.9f } };

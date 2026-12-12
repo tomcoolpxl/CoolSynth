@@ -118,7 +118,7 @@ namespace
         return run;
     }
 
-    /** The panel in both looks, panel-<name>.png and panel-<name>-silver.png beside the test program. */
+    /** The panel in both looks, panel-<name>.png and panel-<name>-ice.png beside the test program. */
     void shootBothLooks(PanelEditor& panel, const juce::String& name, float scale = 1.0f)
     {
         const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
@@ -128,7 +128,7 @@ namespace
             board.setSkin(t, true);
             panel.frameNow();
             const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, scale);
-            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-silver")) + ".png");
+            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-ice")) + ".png");
             (void) file.deleteFile();
             juce::FileOutputStream out(file);
             juce::PNGImageFormat().writeImageToStream(image, out);
@@ -2032,7 +2032,7 @@ public:
             juce::String failed;
             for (int look = 0; look < 2; ++look)
             {
-                const auto p = look == 0 ? coolsynth::kit::graphite() : coolsynth::kit::silver();
+                const auto p = look == 0 ? coolsynth::kit::fresh() : coolsynth::kit::ice();
                 juce::String ratios;
                 const auto over = [](C top, C ground) { return ground.overlaidWith(top); };
                 const auto check = [&](const char* what, C ink, C ground, float need)
@@ -2040,7 +2040,7 @@ public:
                     const float r = coolsynth::kit::contrastRatio(ink, ground);
                     ratios << what << " " << juce::String(r, 2) << ", ";
                     if (r < need)
-                        failed << (look == 0 ? "graphite " : "silver ") << what << " " << juce::String(r, 2) << " (" << juce::String(need, 1) << "); ";
+                        failed << (look == 0 ? "fresh " : "ice ") << what << " " << juce::String(r, 2) << " (" << juce::String(need, 1) << "); ";
                 };
                 // the cards' screens
                 check("source on screen", p.source, p.screen, 3.0f);
@@ -2049,9 +2049,9 @@ public:
                 check("screen ink on screen", p.screenInk, p.screen, 3.0f);
                 check("thin curve (filter at 75 %) on screen", over(p.filter.withMultipliedAlpha(0.75f), p.screen), p.screen, 3.0f);
                 // the chips and the modulator row
-                check("envelope on chip", p.envelope, p.strip, 3.0f);
-                check("lfo on chip", p.lfo, p.strip, 3.0f);
-                check("ink on chip", p.ink, p.strip, 3.0f);
+                check("envelope on chip", p.envelope, p.well, 3.0f); // WP29: a chip is a well
+                check("lfo on chip", p.lfo, p.well, 3.0f);
+                check("ink on chip", p.wellInk, p.well, 3.0f);
                 check("envelope on row screen", p.envelope, p.screen, 3.0f);
                 check("lfo on row screen", p.lfo, p.screen, 3.0f);
                 // the glass's traces and the meter
@@ -2067,8 +2067,8 @@ public:
                 check("name ink on plate", p.ink, p.plate, 4.5f);
                 check("dim on plate", p.dim, p.plate, 4.5f);
                 check("glass ink", p.glassInk, p.glassScreen, 4.5f);
-                check("chip name (ink on strip)", p.ink, p.strip, 4.5f);
-                logMessage(juce::String(look == 0 ? "graphite: " : "silver: ") + ratios);
+                check("chip name (well ink on its well)", p.wellInk, p.well, 4.5f);
+                logMessage(juce::String(look == 0 ? "fresh: " : "ice: ") + ratios);
             }
             logMessage("under the line: " + (failed.isEmpty() ? juce::String("none") : failed));
         }

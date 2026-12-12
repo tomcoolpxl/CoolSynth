@@ -641,13 +641,13 @@ public:
                         continue;
                     ++checked;
                     const float middle = static_cast<float>(G::top + rows[r].y + G::knobMiddle - m.gridScroll().y);
-                    bool ok = std::abs(drawn.settingMiddle - middle) < 1.0e-3f && drawn.setting == l.row.targetSetting.toUpperCase()
+                    bool ok = std::abs(drawn.settingMiddle - middle) < 1.0e-3f && drawn.setting == l.row.targetSetting
                               && drawn.settingColour == p.ink && std::abs(drawn.settingX - (drawn.tagBox.getRight() + 8.0f)) < 1.0e-3f
                               && drawn.settingRight <= static_cast<float>(G::cellsX - 6);
                     if (l.row.targetType.isEmpty())
                         ok = ok && drawn.type.isEmpty(); // AMP · Pitch: one line
                     else
-                        ok = ok && drawn.type == l.row.targetType.toUpperCase() && std::abs(drawn.settingMiddle - drawn.typeMiddle - 12.0f) < 1.0e-3f
+                        ok = ok && drawn.type == l.row.targetType && std::abs(drawn.settingMiddle - drawn.typeMiddle - 12.0f) < 1.0e-3f
                              && drawn.typeColour == quiet && drawn.typeRight <= static_cast<float>(G::cellsX - 6);
                     if (! ok && ++wrong <= 8)
                         expect(false, l.row.targetName + ": setting " + drawn.setting + " at " + juce::String(drawn.settingX) + ".." + juce::String(drawn.settingRight)
@@ -669,26 +669,26 @@ public:
         rig.panel->board().setSkin(0, true);
         setPlain(*rig.synth, "pA.g3.type", 1.0f);
         rig.panel->frameNow();
-        expect(m.says().contains("; drawn as \"" + type->choices[1].toUpperCase() + "\" over \"G3 "), m.says().fromFirstOccurrenceOf("the grid:", true, false).substring(0, 600));
+        expect(m.says().contains("; drawn as \"" + type->choices[1] + "\" over \"G3 "), m.says().fromFirstOccurrenceOf("the grid:", true, false).substring(0, 600));
         expectEquals(G::cellsX, 213, "the cells at x 213");
         expectEquals((1263 - G::cellsX) / G::columnWidth, 15, "15 columns in view");
     }
 
     PICK_TEST_APART void silverGroupNumber()
     {
-        beginTest("The grid's group number: #e8742a in Graphite, the grid number's #7a3a04 in Silver");
+        beginTest("The grid's group number: the sources' colour in Fresh, the amber in Ice");
         Rig rig("Supersaw");
         if (rig.panel == nullptr)
             return;
         rig.panel->board().setSkin(1, true);
         const auto& p = rig.panel->board().skin().colours;
-        expect(p.cellNumber == juce::Colour(0xff7a3a04), "Silver's grid number");
+        expect(p.cellNumber == p.amber, "Ice's grid number: the amber, #8a4400 (WP29)");
         const float ratio = coolsynth::kit::contrastRatio(p.cellNumber, p.panel);
-        expect(ratio >= 4.5f, "on Silver's ground: " + juce::String(ratio, 2));
-        logMessage("Silver's group number " + juce::String(ratio, 2) + " to 1");
+        expect(ratio >= 4.5f, "on Ice's face: " + juce::String(ratio, 2));
+        logMessage("Ice's group number " + juce::String(ratio, 2) + " to 1");
         expect(rig.matrix().gridGroupNumberColour() == p.cellNumber, "the group number in it");
         rig.panel->board().setSkin(0, true);
-        expect(rig.matrix().gridGroupNumberColour() == rig.panel->board().skin().colours.source, "Graphite's as before");
+        expect(rig.matrix().gridGroupNumberColour() == rig.panel->board().skin().colours.source, "Fresh's: the sources' colour");
     }
 
     static juce::MouseEvent mouseOn(juce::Component& c, float y, juce::ModifierKeys mods, bool dragged)

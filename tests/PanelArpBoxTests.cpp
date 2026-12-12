@@ -208,7 +208,7 @@ public:
         expect(on->text() == "Off" && ! on->isLit() && ! cap->isLit(), "off: \"Off\", both lenses unlit");
         expectEquals(cap->getHelpText(), "Arp: off" + dot + "click: on");
         expectEquals(on->getHelpText(), "Arp: off" + dot + "click: on");
-        const int latchWhenOff = latch->getX();
+        const int latchWhenOff = latch->getX(), switchWhenOff = on->getWidth();
         same(static_cast<float>(latch->getX() - on->getRight()), 8.0f, "Latch 8 after \"Off\"");
 
         for (const char* what : { "play.arp", "arp.on" })
@@ -219,7 +219,7 @@ public:
             expect(on->text() == "On" && on->isLit() && cap->isLit(), juce::String(what) + ": \"On\", both lenses lit");
             expectEquals(cap->getHelpText(), "Arp: on" + dot + "click: off");
             same(static_cast<float>(latch->getX() - on->getRight()), 8.0f, "Latch 8 after \"On\"");
-            expect(latch->getX() != latchWhenOff, "Latch moves with the switch's width");
+            expect((latch->getX() != latchWhenOff) == (on->getWidth() != switchWhenOff), "Latch moves with the switch's width");
             expect(synth.undo(), "one undo");
             panel.frameNow();
             expect(valueOf(synth, sound) < 0.5f && on->text() == "Off", juce::String(what) + ": undone");

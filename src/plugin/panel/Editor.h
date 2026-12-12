@@ -63,7 +63,7 @@ namespace coolsynth::panel
         /** The Solo tag's ground and word: on an unchosen tab the lettering's ink with the panel's colour on it; on the
             chosen (orange) tab dark with a light word (D414). */
         [[nodiscard]] static juce::Colour soloGround(const kit::Palette& p, bool chosen) noexcept { return chosen ? p.hotInk : p.ink; }
-        [[nodiscard]] static juce::Colour soloWord(const kit::Palette& p, bool chosen) noexcept { return chosen ? p.wellName : p.panel; }
+        [[nodiscard]] static juce::Colour soloWord(const kit::Palette& p, bool chosen) noexcept { return chosen ? p.tabOn : p.panel; } // on the chosen tab: the tab's own fill (WP29)
 
     private:
         [[nodiscard]] juce::String otherNow() const;

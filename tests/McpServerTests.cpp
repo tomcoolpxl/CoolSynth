@@ -26,6 +26,7 @@
 #include "plugin/panel/ComputerKeys.h"
 #include "plugin/panel/Controller.h"
 #include "plugin/panel/Focus.h"
+#include "plugin/panel/Matrix.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Prefs.h"
@@ -338,10 +339,10 @@ public:
             const auto stripGraphite = call(R"({"name":"screenshot","arguments":{"area":"playStrip","zoom":1}})")["result"]["content"][0]["data"].toString();
             expect(firstText(call(R"({"name":"click","arguments":{"name":"prefs.theme.silver"}})")).startsWith("Clicked prefs.theme.silver"));
             expectEquals(synth->panelTheme(), 1);
-            expect(readScreen().upToFirstOccurrenceOf("\n", false, false).contains("silver"), "the first line says silver");
-            expect(readScreen().contains("prefs.theme.silver: button, Silver (chosen)"));
+            expect(readScreen().upToFirstOccurrenceOf("\n", false, false).contains("ice"), "the first line says ice");
+            expect(readScreen().contains("prefs.theme.silver: button, Ice (chosen)")); // its MCP name kept (WP29 renames none here)
             const auto stripSilver = call(R"({"name":"screenshot","arguments":{"area":"playStrip","zoom":1}})")["result"]["content"][0]["data"].toString();
-            expect(stripSilver != stripGraphite, "the Play strip pictured in silver");
+            expect(stripSilver != stripGraphite, "the Play strip pictured in Ice");
             (void) call(R"({"name":"click","arguments":{"name":"prefs.theme.graphite"}})");
             expectEquals(synth->panelTheme(), 0);
             (void) call(R"({"name":"click","arguments":{"name":"prefs.valueArcs.off"}})");
@@ -484,7 +485,11 @@ public:
             expect(curveSet.startsWith("Clicked matrix.row.1.curve"), curveSet.substring(0, 160));
             panel->frameNow();
             screenNow = readScreen();
-            expect(lineOf(screenNow, "  matrix.row.1.curve: ").contains("curve, Exponential (shown Exp)"), lineOf(screenNow, "  matrix.row.1.curve: "));
+            // WP29's sentence case: the whole word fits at today's room, so it is printed whole; "(shown Exp)" only where not
+            const bool shortened = coolsynth::panel::Matrix::curveLettered("Exponential") != "Exponential";
+            expect(lineOf(screenNow, "  matrix.row.1.curve: ").contains(shortened ? "curve, Exponential (shown Exp)" : "curve, Exponential"),
+                   lineOf(screenNow, "  matrix.row.1.curve: "));
+            expect(shortened == lineOf(screenNow, "  matrix.row.1.curve: ").contains("(shown"), "read_screen names the short word only when printed");
             (void) isPicture("matrix.row.1.curve");
             while (synth->undo())
                 ;
@@ -2932,7 +2937,7 @@ public:
         (void) call(R"({"name":"click","arguments":{"name":"matrix.grid"}})");
         panel->frameNow();
         auto screen = firstText(call(R"({"name":"read_screen","arguments":{}})"));
-        expect(screen.contains("; drawn as \"LADDER\" over \"P2 CUTOFF\""), screen.fromFirstOccurrenceOf("the grid:", true, false).substring(0, 800));
+        expect(screen.contains("; drawn as \"Ladder\" over \"P2 Cutoff\""), screen.fromFirstOccurrenceOf("the grid:", true, false).substring(0, 800));
         expect(screen.contains("or drag up or down from it (adds and turns)"), "the drag said");
         const auto dragged = firstText(call(R"({"name":"drag","arguments":{"from":"matrix.cell.Thickness.A.P2.Ladder.Cutoff","amount":0.4}})"));
         expect(dragged.startsWith("Dragged matrix.cell.Thickness.A.P2.Ladder.Cutoff to 40 %"), dragged.substring(0, 300));

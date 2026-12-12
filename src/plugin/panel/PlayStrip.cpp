@@ -56,7 +56,7 @@ namespace coolsynth::panel
         // right, so the gap before Panic stays 8 at every reading (D406). Measured at first use, when the fonts are there.
         float panicWidth()
         {
-            static const float w = std::round(prefsArea.getWidth() - widthOf(type::cap(), "PREFS") + widthOf(type::cap(), "PANIC"));
+            static const float w = std::round(prefsArea.getWidth() - widthOf(type::cap(), "Prefs") + widthOf(type::cap(), "Panic"));
             return w;
         }
         juce::Rectangle<float> panicArea() { return { prefsArea.getX() - barGap - panicWidth(), barTop, panicWidth(), barHeight }; }
@@ -73,7 +73,7 @@ namespace coolsynth::panel
         // CPU reading, the room it does not need between it and the tempo
         float voicesWidth()
         {
-            static const float w = std::ceil(widthOf(type::silk(), "88/88 VOICES"));
+            static const float w = std::ceil(widthOf(type::silk(), "88/88 voices"));
             return w;
         }
         juce::Rectangle<float> tempoArea() { return { loadArea().getX() - barGap - voicesWidth() - barGap - tempoWidth, barTop, tempoWidth, barHeight }; }
@@ -89,14 +89,14 @@ namespace coolsynth::panel
         // Save (K12, 0.9.5) as Revert is, 8 after "›" and always there, so it does not move when Revert comes
         juce::Rectangle<float> saveArea()
         {
-            static const float w = std::ceil(2.0f + 22.0f + widthOf(type::cap(), "SAVE"));
+            static const float w = std::ceil(2.0f + 22.0f + widthOf(type::cap(), "Save"));
             return { nextArea.getRight() + barGap, barTop, w, barHeight };
         }
         float saveRight() { return saveArea().getRight(); }
         float roomStart() { return saveRight() + barGap; }
         juce::Rectangle<float> revertArea()
         {
-            static const float w = std::ceil(2.0f + 22.0f + widthOf(type::cap(), "REVERT"));
+            static const float w = std::ceil(2.0f + 22.0f + widthOf(type::cap(), "Revert"));
             return { saveRight() + barGap, barTop, w, barHeight };
         }
         // The glass (.gx) in its section (y 47 to 180, its rule at 179): 1246 wide, ending on the panel's right line 1263
@@ -467,8 +467,8 @@ namespace coolsynth::panel
                        : laid.block.code.isEmpty() ? juce::String("no name shown") : juce::String("its tag alone");
             if (laid.block.mode.isNotEmpty() && ! laid.withMode)
                 shown << ", its mode " << laid.block.mode << " left out";
-            if (laid.block.missing.isNotEmpty()) // K15: MISSING in the red in its name's place
-                shown = laid.shown.isNotEmpty() ? "MISSING shown in the red, " + laid.block.missing + " (file missing)"
+            if (laid.block.missing.isNotEmpty()) // K15: Missing in the red in its name's place
+                shown = laid.shown.isNotEmpty() ? "Missing shown in the red, " + laid.block.missing + " (file missing)"
                                                 : "its tag alone, " + laid.block.missing + " (file missing)";
             return "block, " + what + ", " + shown + " (a click opens the lid on its card)";
         }
@@ -565,7 +565,7 @@ namespace coolsynth::panel
           room(repaints(), [this] { return roomNow(); },
                [this](juce::Graphics& g, const juce::String& text)
                {
-                   letterCaps(g, type::silk(), skin().colours.dim, roomFitted(text.toUpperCase(), static_cast<float>(room.getWidth())), 0.0f, inBar);
+                   letterCaps(g, type::silk(), skin().colours.dim, roomFitted(text, static_cast<float>(room.getWidth())), 0.0f, inBar);
                }),
           tempo(skin(), repaints(),
                 TempoWell::Source { [this] { return appOwnsTempo && appOwnsTempo() ? synth.appTempo() : static_cast<double>(synth.tempoBpm()); },
@@ -581,7 +581,7 @@ namespace coolsynth::panel
           voices(repaints(), [this] { return juce::String(synth.voicesPlaying()) + "/" + juce::String(synth.voiceLimit()) + " voices"; },
                  [this](juce::Graphics& g, const juce::String& text)
                  {
-                     letterCaps(g, type::silk(), skin().colours.dim, text.toUpperCase(), 0.0f, inBar, static_cast<float>(voices.getWidth()), juce::Justification::centredRight);
+                     letterCaps(g, type::silk(), skin().colours.topDim, text, 0.0f, inBar, static_cast<float>(voices.getWidth()), juce::Justification::centredRight);
                  }),
           load(repaints(), [this]
                {
@@ -593,15 +593,17 @@ namespace coolsynth::panel
                [this](juce::Graphics& g, const juce::String& text)
                {
                    // at its room's right, so the gap before Undo is the bar's 8 (D406); in the lettering's ink, yellow from
-                   // 60 % and red from 90 %, the page's darker pair on silver (D406); "NO AUDIO" in the red
+                   // 60 % and red from 90 %, the page's darker pair on silver (D406); "No audio" in the red
                    const int percent = text.retainCharacters("0123456789").getIntValue();
-                   // "NO AUDIO" in a red that reads at 4.5 to 1 on each bar (measured: 5.3 on graphite, 4.7 on silver)
+                   // "No audio" in a red that reads at 4.5 to 1 on each bar (measured: 5.3 on graphite, 4.7 on silver)
                    const auto& c = skin().colours;
-                   const auto ink = text.startsWith("CPU") ? cpuColour(c, percent) : c.alarm;
-                   letterCaps(g, type::silk(), ink,text.toUpperCase(), 0.0f, inBar, static_cast<float>(load.getWidth()), juce::Justification::centredRight);
+                   const auto ink = text.startsWith("CPU") ? cpuColour(c, percent) : c.alarmOnDark;
+                   letterCaps(g, type::silk(), ink, text, 0.0f, inBar, static_cast<float>(load.getWidth()), juce::Justification::centredRight);
                })
     {
         previous.square = next.square = true;
+        for (auto* b : { &previous, &next, &prefs, &panic, &arp, &tap, &revert, &saveCap, &undoCap, &redoCap })
+            b->onTop = true; // the top bar sits on the dark frame in both looks (WP29)
         // The buttons step to the sound before or after the playing sound in its room (D377), loaded as a click on its
         // row would
         previous.onClick = [this] { model.stepSound(-1); if (actions.changed) actions.changed(); };
@@ -625,8 +627,8 @@ namespace coolsynth::panel
         room.setHint([this]
         {
             // its whole words when the line is cut (0.9.5)
-            const auto caps = room.text().toUpperCase();
-            if (roomFitted(caps, static_cast<float>(room.getWidth())) != caps)
+            const auto shown = room.text();
+            if (roomFitted(shown, static_cast<float>(room.getWidth())) != shown)
                 return room.text();
             return "Room" + dot + "kind" + dot + "layers";
         });
@@ -1046,7 +1048,7 @@ namespace coolsynth::panel
     void PlayStrip::paintHandedWords(juce::Graphics& g, const Knob& k) const
     {
         const auto& p = skin().colours;
-        const auto words = k.valueWordsShown().fromFirstOccurrenceOf(" ", false, false).toUpperCase();
+        const auto words = k.valueWordsShown().fromFirstOccurrenceOf(" ", false, false);
         const auto area = k.numberArea() + k.getPosition().toFloat();
         // on the value's baseline: the number's font box centred in its line (kit::shapedText), its baseline at its ascent
         const auto nf = Knob::numberFont();
@@ -1107,7 +1109,7 @@ namespace coolsynth::panel
         const auto part = model.part() == 1 ? pv::Part::b : pv::Part::a;
         always[0]->bind(state.getParameter(pv::voiceParameterId(part, "glide")));
         {
-            // GLIDE names its layer while both layers play (WP27 repair): "GLIDE A" on the knob, "A · Glide" on the hint
+            // Glide names its layer while both layers play (WP27 repair): "Glide A" on the knob, "A · Glide" on the hint
             // line and in read_screen; it follows the layer tab (E10)
             auto& glide = *always[0];
             const bool both = ! model.layerEmpty(0) && ! model.layerEmpty(1) && model.soloLayer() < 0;
@@ -1137,7 +1139,7 @@ namespace coolsynth::panel
     {
         const auto& k = *macros[static_cast<std::size_t>(juce::jlimit(0, 7, macro))];
         const auto label = k.nameArea() + k.getPosition().toFloat();
-        const float w = kit::shapedWidth(Knob::nameFont(), k.name.toUpperCase());
+        const float w = kit::shapedWidth(Knob::nameFont(), k.name);
         const float left = label.getCentreX() - w * 0.5f;
         return { left - 4.0f - 5.0f, macroNameMiddle(macro) - 3.5f, 5.0f, 7.0f };
     }
@@ -1147,7 +1149,7 @@ namespace coolsynth::panel
         // the name's capitals' middle: shapedText centres the line's ascent and descent in the name's box
         const auto& k = *macros[static_cast<std::size_t>(juce::jlimit(0, 7, macro))];
         const auto label = k.nameArea() + k.getPosition().toFloat();
-        const auto& shaped = kit::detail::shapedOf(Knob::nameFont(), k.name.toUpperCase());
+        const auto& shaped = kit::detail::shapedOf(Knob::nameFont(), k.name);
         const float baseline = label.getCentreY() - shaped.box.getHeight() * 0.5f - shaped.box.getY();
         return baseline - capHeightOf(Knob::nameFont()) * 0.5f;
     }
@@ -1156,7 +1158,7 @@ namespace coolsynth::panel
     {
         const auto& k = *macros[static_cast<std::size_t>(juce::jlimit(0, 7, macro))];
         const auto label = k.nameArea() + k.getPosition().toFloat();
-        const float w = kit::shapedWidth(Knob::nameFont(), k.name.toUpperCase());
+        const float w = kit::shapedWidth(Knob::nameFont(), k.name);
         const auto grip = gripArea(macro);
         return { grip.getX(), label.getY(), label.getCentreX() + w * 0.5f - grip.getX(), label.getHeight() };
     }
@@ -1425,10 +1427,10 @@ namespace coolsynth::panel
             b.tagWidth = b.block.code.isEmpty() ? 0.0f : static_cast<float>(b.block.code.length()) * 6.0f + 7.0f;
             b.nameX = b.block.code.isEmpty() ? b.x : b.x + b.tagWidth + 6.0f;
             const float room = b.x + b.w - b.nameX;
-            // K15: a source whose file is not there reads "MISSING" in its name's place, as its card does
-            const auto full = b.block.missing.isNotEmpty() ? juce::String("MISSING") : b.block.name.toUpperCase();
-            const auto brief = b.block.missing.isNotEmpty() ? full : shortNameOf(b.block.name).toUpperCase();
-            const auto withMode = b.block.mode.isEmpty() ? juce::String() : (b.block.name + dot + b.block.mode).toUpperCase();
+            // K15: a source whose file is not there reads "Missing" in its name's place, as its card does
+            const auto full = b.block.missing.isNotEmpty() ? juce::String("Missing") : b.block.name;
+            const auto brief = b.block.missing.isNotEmpty() ? full : shortNameOf(b.block.name);
+            const auto withMode = b.block.mode.isEmpty() ? juce::String() : b.block.name + dot + b.block.mode;
             b.withMode = false;
             if (withMode.isNotEmpty() && widthOf(font, withMode) <= room)
             {
@@ -1566,16 +1568,15 @@ namespace coolsynth::panel
 
     juce::Colour PlayStrip::cpuColour(const kit::Palette& c, int percent)
     {
-        // 4.5 to 1 or better on the bar (0.9.6, TODO 62): the red NO AUDIO's (5.3 graphite, 4.7 silver), the yellow
-        // darker on silver (4.7; graphite's 7.7 as it was)
-        return percent >= 90 ? c.alarm
-             : percent >= 60 ? (c.light ? juce::Colour(0xff6e4800u) : c.filter) : c.ink;
+        // 4.5 to 1 or better on the top bar, which lies on the dark frame in both looks (WP29): the top bar's ink, the
+        // filters' colour from 60 %, the red on a dark ground from 90 % (0.9.6, TODO 62)
+        return percent >= 90 ? c.alarmOnDark : percent >= 60 ? c.filter : c.topInk;
     }
 
     void PlayStrip::placeVoices()
     {
         // 8 before the CPU reading's first letter, whatever its width (D406: the bar's gaps stay 8)
-        const float right = static_cast<float>(load.getRight()) - std::ceil(widthOf(type::silk(), load.text().toUpperCase())) - barGap;
+        const float right = static_cast<float>(load.getRight()) - std::ceil(widthOf(type::silk(), load.text())) - barGap;
         voices.setBounds(whole({ right - voicesWidth(), barTop, voicesWidth(), barHeight }));
     }
 
@@ -1610,7 +1611,7 @@ namespace coolsynth::panel
                 else if (b.block.mode.isNotEmpty())
                     s << " (its mode " << b.block.mode << " left out)";
                 if (b.block.missing.isNotEmpty())
-                    s << " (shown MISSING, " << b.block.missing << " (file missing))"; // K15
+                    s << " (shown Missing, " << b.block.missing << " (file missing))"; // K15
                 else if (b.form == 1)
                     s << " (shown " << b.shown << ")";
                 else if (b.form == 2)
@@ -1643,7 +1644,7 @@ namespace coolsynth::panel
         for (int i = 0; i < 8; ++i)
             names[static_cast<std::size_t>(i)] = macros[static_cast<std::size_t>(i)]->name + (macros[static_cast<std::size_t>(i)]->hasSetting() ? "" : "\x01");
         showLetterHints(); // another sound in a layer
-        const bool glideRenamed = always[0]->name != shownGlideName; // "GLIDE A" while both layers play (WP27)
+        const bool glideRenamed = always[0]->name != shownGlideName; // "Glide A" while both layers play (WP27)
         shownGlideName = always[0]->name;
         if (now != picture)
         {
@@ -1827,8 +1828,8 @@ namespace coolsynth::panel
         // the top bar: the logo, the buttons, the displays' glass
         {
             const auto font = type::logo();
-            letterCaps(g, font, p.ink, "COOL", 17.0f, barMiddle);
-            letterCaps(g, font, p.source, "SYNTH", 17.0f + widthOf(font, "COOL"), barMiddle);
+            letterCaps(g, font, p.topInk, "COOL", 17.0f, barMiddle);
+            letterCaps(g, font, p.logoSecond, "SYNTH", 17.0f + widthOf(font, "COOL"), barMiddle);
         }
         previous.paintStill(g, previousArea);
         next.paintStill(g, nextArea);
@@ -1850,8 +1851,8 @@ namespace coolsynth::panel
         paintRule(g, 179.0f);
 
         // the knobs: the strips, each knob's still part and name, the lid's button
-        letter(g, type::silk(), p.dim, "MACROS", 17.0f, wordMiddle);
-        letter(g, type::silk(), p.dim, "ALWAYS", 673.0f, wordMiddle);
+        letter(g, type::silk(), p.dim, "Macros", 17.0f, wordMiddle);
+        letter(g, type::silk(), p.dim, "Always", 673.0f, wordMiddle);
         kit::drawPlate(g, skin(), macroStripArea, false, true);
         kit::drawPlate(g, skin(), alwaysStripArea, false, true);
         for (auto* k : knobs())
@@ -1861,7 +1862,7 @@ namespace coolsynth::panel
             for (int m = 0; m < 8; ++m)
                 if (macros[static_cast<std::size_t>(m)].get() == k)
                     macro = m;
-            // K10 (WP17 A): FREE in the dim lettering at full strength, the knob still at 40 %, so it reads 4.5 to 1
+            // K10 (WP17 A): Free in the dim lettering at full strength, the knob still at 40 %, so it reads 4.5 to 1
             const bool freeName = macro >= 0 && freeShown[static_cast<std::size_t>(macro)];
             // an idle knob's name likewise, in the dim lettering at full strength over its knob at 40 % (D483)
             const bool dimName = freeName || (k->hasSetting() && k->idle());
@@ -1876,13 +1877,13 @@ namespace coolsynth::panel
                 if (! dimName)
                 {
                     kit::wordInk(g, p.ink);
-                    kit::shapedText(g, k->name.toUpperCase(), nameBox, juce::Justification::centred, false);
+                    kit::shapedText(g, k->name, nameBox, juce::Justification::centred, false);
                 }
                 // a macro's grip (D420, questions-2.html?q=2 way B): six dots of 0.8 at x 1 and 4, y 1, 3.5 and 6, in the
                 // dim lettering, on every macro, a Free one's at 40 % with its knob
                 if (macro >= 0)
                 {
-                    noteText(Knob::nameFont(), k->name.toUpperCase(), nameBox.getX(), nameBox.getWidth(), macroNameMiddle(macro), juce::Justification::centred);
+                    noteText(Knob::nameFont(), k->name, nameBox.getX(), nameBox.getWidth(), macroNameMiddle(macro), juce::Justification::centred);
                     const auto grip = gripArea(macro);
                     kit::noteDrawn("grip", grip);
                     g.setColour(p.dim);
@@ -1912,7 +1913,7 @@ namespace coolsynth::panel
             {
                 kit::wordInk(g, p.dim);
                 g.setFont(Knob::nameFont());
-                kit::shapedText(g, k->name.toUpperCase(), nameBox, juce::Justification::centred, false);
+                kit::shapedText(g, k->name, nameBox, juce::Justification::centred, false);
             }
             if (macro >= 0 && k->valueWordsShown().isNotEmpty())
                 paintHandedWords(g, *k);
@@ -1973,7 +1974,7 @@ namespace coolsynth::panel
         paintPrint(g, o, false);
 
         // a muted layer (U6): its row under the glass's own dark at 60 %, its live traces at 35 % (showPicture), and
-        // MUTED under its letter in the tags' lettering, the glass's ink on the glass
+        // Muted under its letter in the tags' lettering, the glass's ink on the glass
         if (picture.muted == 0 || picture.muted == 1)
         {
             const float top = picture.muted == 0 ? ya : yb;
@@ -1985,8 +1986,8 @@ namespace coolsynth::panel
             }
             const auto font = type::glassTag();
             const float letterMiddle = GM::letterX + widthOf(type::glassLetter(), picture.muted == 0 ? "A" : "B") * 0.5f;
-            const float w = widthOf(font, "MUTED");
-            letterOnBaseline(g, font, p.glassInk, "MUTED", o.x + juce::jmax(4.0f, letterMiddle - w * 0.5f), o.y + top + mid + 15.0f);
+            const float w = widthOf(font, "Muted");
+            letterOnBaseline(g, font, p.glassInk, "Muted", o.x + juce::jmax(4.0f, letterMiddle - w * 0.5f), o.y + top + mid + 15.0f);
         }
 
         // the sheen:the drawing's diagonal gradient over the glass's own box (objectBoundingBox, so its lines run
@@ -2017,16 +2018,16 @@ namespace coolsynth::panel
         const auto amber = shadow ? juce::Colours::black : p.glassAmber;
         letterOnBaseline(g, type::glassLetter(), ink, "A", o.x + GM::letterX, o.y + ya + mid + 4.0f);
         letterOnBaseline(g, type::glassLetter(), ink, "B", o.x + GM::letterX, o.y + yb + mid + 4.0f);
-        letterOnBaseline(g, type::glassName(), ink, "OUT", o.x + laid.meterX, o.y + ya + 8.5f);
+        letterOnBaseline(g, type::glassName(), ink, "Out", o.x + laid.meterX, o.y + ya + 8.5f);
         // the opening (0.9.5, WP19 Part 3 B): on the empty layer B row's trace middle, from the blocks' 44, in the
         // glass's print, its lead in the amber and 6 after it the rest in the ink; the drawing's baseline 3.2 under it
         if (openingLineShown)
         {
             const auto font = type::glassName();
-            const auto lead = openingLead().toUpperCase();
+            const auto lead = openingLead();
             const float y = o.y + yb + mid + 3.2f;
             letterOnBaseline(g, font, amber, lead, o.x + GM::firstX, y);
-            letterOnBaseline(g, font, ink, openingRest().toUpperCase(), o.x + GM::firstX + widthOf(font, lead) + 6.0f, y);
+            letterOnBaseline(g, font, ink, openingRest(), o.x + GM::firstX + widthOf(font, lead) + 6.0f, y);
         }
 
         juce::Path lines; // the scale under each block and its two ends, 0.8 wide at 55 %

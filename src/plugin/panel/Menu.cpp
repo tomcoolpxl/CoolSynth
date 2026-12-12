@@ -19,7 +19,7 @@ namespace coolsynth::panel
         constexpr float shadowDepth = 11.0f, margin = 4.0f;
 
         juce::Font rowFont() { return kit::cssFont(kit::Face::labelBold, 11.0f, 0.03f); }    // .menu.b .it
-        juce::Font rightFont() { return kit::cssFont(kit::Face::labelBold, 9.5f, 0.04f); }   // .menu .it em, uppercase
+        juce::Font rightFont() { return kit::cssFont(kit::Face::labelBold, 9.5f, 0.0f); }    // .menu .it em
 
         float heightOf(const Menu::Item& item) { return item.kind == Menu::Item::Kind::separator ? separatorHeight : Menu::rowHeight; }
     }
@@ -385,18 +385,18 @@ namespace coolsynth::panel
         std::vector<float> widths;
         for (const auto& c : shownSpec.columns)
         {
-            float w = c.head.isNotEmpty() ? side + widthOf(type::silk(), c.head.toUpperCase()) + side : 0.0f;
+            float w = c.head.isNotEmpty() ? side + widthOf(type::silk(), c.head) + side : 0.0f;
             for (const auto& i : c.items)
                 if (i.kind == Item::Kind::row)
                     w = juce::jmax(w, side + (shownSpec.choice || i.lens ? lensSize + lensGap : 0.0f) + widthOf(rowFont(), i.text)
-                                          + (i.right.isNotEmpty() ? rightGap + widthOf(rightFont(), i.right.toUpperCase()) : 0.0f) + side);
+                                          + (i.right.isNotEmpty() ? rightGap + widthOf(rightFont(), i.right) : 0.0f) + side);
             widths.push_back(std::ceil(juce::jmax(w, grouped || shownSpec.columns.size() > 1 ? minGroupWidth : 0.0f)));
         }
         float inner = 0.0f;
         for (auto w : widths)
             inner += w;
         if (shownSpec.head.isNotEmpty())
-            inner = juce::jmax(inner, side + widthOf(type::silk(), shownSpec.head.toUpperCase()) + side);
+            inner = juce::jmax(inner, side + widthOf(type::silk(), shownSpec.head) + side);
         for (const auto& i : shownSpec.above)
             if (i.kind == Item::Kind::row)
                 inner = juce::jmax(inner, std::ceil(side + (shownSpec.choice || i.lens ? lensSize + lensGap : 0.0f) + widthOf(rowFont(), i.text) + side));
@@ -506,7 +506,7 @@ namespace coolsynth::panel
             float right = r.getRight() - side;
             if (item.right.isNotEmpty())
             {
-                const auto words = item.right.toUpperCase();
+                const auto words = item.right;
                 const float rw = widthOf(rightFont(), words);
                 letter(g, rightFont(), p.dim.withMultipliedAlpha(alpha), words, right - rw, middle);
                 right -= rw + rightGap;
@@ -526,7 +526,7 @@ namespace coolsynth::panel
         // the menu's head
         if (shownSpec.head.isNotEmpty())
         {
-            letter(g, type::silk(), p.dim, shownSpec.head.toUpperCase(), edge + side, edge + pad + 9.5f);
+            letter(g, type::silk(), p.dim, shownSpec.head, edge + side, edge + pad + 9.5f);
             g.setColour(p.line);
             g.fillRect(edge, headBottom - 1.0f, area.getWidth() - 2.0f * edge, 1.0f);
         }
@@ -549,7 +549,7 @@ namespace coolsynth::panel
             if (const auto& head = shownSpec.columns[c].head; head.isNotEmpty())
             {
                 const float headTop = headLines[c];
-                letter(g, type::silk(), p.dim, head.toUpperCase(), col.getX() + side, headTop + 9.5f);
+                letter(g, type::silk(), p.dim, head, col.getX() + side, headTop + 9.5f);
                 g.setColour(p.line);
                 g.fillRect(col.getX() + (c > 0 ? 1.0f : 0.0f), headTop + headHeight - 1.0f, col.getWidth() - (c > 0 ? 1.0f : 0.0f), 1.0f);
             }
@@ -584,7 +584,7 @@ namespace coolsynth::panel
             float right = at.area.getRight() - side;
             if (item.right.isNotEmpty())
             {
-                const auto words = item.right.toUpperCase();
+                const auto words = item.right;
                 const float rw = widthOf(rightFont(), words);
                 letter(g, rightFont(), p.dim.withMultipliedAlpha(alpha), words, right - rw, middle);
                 right -= rw + rightGap;
@@ -948,7 +948,7 @@ namespace coolsynth::panel
             height += heightOf(i);
             if (i.kind == Item::Kind::row)
                 inner = juce::jmax(inner, side + (subChoice || i.lens ? lensSize + lensGap : 0.0f) + widthOf(rowFont(), i.text)
-                                              + (i.right.isNotEmpty() ? rightGap + widthOf(rightFont(), i.right.toUpperCase()) : 0.0f) + side);
+                                              + (i.right.isNotEmpty() ? rightGap + widthOf(rightFont(), i.right) : 0.0f) + side);
         }
         inner = std::ceil(juce::jmax(inner, minGroupWidth));
         const float w = inner + 2.0f * edge, h = height + 2.0f * (edge + pad);

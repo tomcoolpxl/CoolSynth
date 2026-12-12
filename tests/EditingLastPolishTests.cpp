@@ -102,7 +102,7 @@ namespace
         return { {}, nullptr };
     }
 
-    /** A part of the board pictured at 200 %, both looks, as panel-<name>.png and panel-<name>-silver.png. */
+    /** A part of the board pictured at 200 %, both looks, as panel-<name>.png and panel-<name>-ice.png. */
     bool picture(coolsynth::panel::Board& board, PanelEditor& panel, juce::Rectangle<int> area, const juce::String& name)
     {
         const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
@@ -112,7 +112,7 @@ namespace
             board.setSkin(t, true);
             panel.frameNow();
             auto image = board.createComponentSnapshot(area.getIntersection(board.getLocalBounds()), true, 2.0f);
-            const auto file = folder.getChildFile("panel-" + name + (t == 1 ? "-silver" : "") + ".png");
+            const auto file = folder.getChildFile("panel-" + name + (t == 1 ? "-ice" : "") + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
             ok = juce::PNGImageFormat().writeImageToStream(image, out) && ok;
@@ -381,7 +381,7 @@ public:
             for (int t = 0; t < static_cast<int>(tries.size()); ++t)
             {
                 const auto [size, tracking] = tries[static_cast<std::size_t>(t)];
-                const auto widthOf = [&](const mk::Setting& s) { return nameWidth((s.lettered.isNotEmpty() ? s.lettered : s.name).toUpperCase(), size, tracking); };
+                const auto widthOf = [&](const mk::Setting& s) { return nameWidth(s.lettered.isNotEmpty() ? s.lettered : s.name, size, tracking); };
                 const auto row = [&](const std::vector<mk::Setting>& knobs, float firstMiddle, float step, float leftEdge, bool main)
                 {
                     for (std::size_t i = 0; i < knobs.size(); ++i)

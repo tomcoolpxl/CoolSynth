@@ -79,13 +79,13 @@ namespace coolsynth::panel
         /** A cap's width as the drawing's .cap2: its 1 px edges, 11 each side, a lens 7 and 7 after it, on a whole pixel. */
         float capWidth(const juce::String& text, bool lens)
         {
-            return std::ceil(2.0f * edge + 22.0f + (lens ? 14.0f : 0.0f) + widthOf(type::cap(), text.toUpperCase()));
+            return std::ceil(2.0f * edge + 22.0f + (lens ? 14.0f : 0.0f) + widthOf(type::cap(), text));
         }
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
 
-        /** The stars' orange: --gen, and on silver --gen-a (the SILVER string of coolsynth-etched-arcs.html, #b5500a). */
-        juce::Colour starColour(const kit::Skin& skin) { return skin.colours.light ? juce::Colour(0xffb5500a) : skin.colours.source; }
+        /** The stars' colour: the sources' on Fresh, the amber on Ice (WP29: 5.65 to 1 on a card). */
+        juce::Colour starColour(const kit::Skin& skin) { return skin.colours.light ? skin.colours.amber : skin.colours.source; }
 
         juce::String starWords(int n) { return n <= 0 ? juce::String("none") : n == 1 ? juce::String("1 star") : juce::String(n) + " stars"; }
 
@@ -700,7 +700,7 @@ namespace coolsynth::panel
                   // the silk lettering in the dim ink, on the foot caps' middle, cut to its room
                   const auto font = type::silk();
                   const float w = static_cast<float>(locksLine.getWidth());
-                  letterCaps(g, font, skin().colours.dim, HintLine::fitted(t.toUpperCase(), font, w), 0.0f, static_cast<float>(locksLine.getHeight()) * 0.5f);
+                  letterCaps(g, font, skin().colours.dim, HintLine::fitted(t, font, w), 0.0f, static_cast<float>(locksLine.getHeight()) * 0.5f);
               })
         {
             makeSeeThrough();
@@ -1497,9 +1497,9 @@ namespace coolsynth::panel
             return tab == Tab::samples ? sampleColumnsFor(width) : columnsFor(width, tab == Tab::sounds);
         }
 
-        /** The For label's words as drawn (the silk lettering is upper case): the card's; on the Samples tab from the
+        /** The For label's words as drawn (sentence case, WP29): the card's; on the Samples tab from the
             sound's name, the slot a click fills, so the tab reads as an edit of the sound and not a load (WP14). */
-        [[nodiscard]] juce::String forWords() const { return forTitle().toUpperCase(); }
+        [[nodiscard]] juce::String forWords() const { return forTitle(); }
 
         /** The For label's words as a screen reader hears them: "For A · G1 Sample", "No Sample slot free in A". */
         [[nodiscard]] juce::String forTitle() const
@@ -1527,8 +1527,8 @@ namespace coolsynth::panel
                    + (target->becomesSample ? ", made a Sample" : juce::String()) + ": an edit of the sound, Revert takes it out";
         }
 
-        /** Load into's label: "LOAD INTO" before Whole, A and B; on the Samples tab "INTO" before A and B (WP14). */
-        [[nodiscard]] juce::String intoWords() const { return tab == Tab::samples ? "INTO" : "LOAD INTO"; }
+        /** Load into's label: "Load into" before Whole, A and B; on the Samples tab "Into" before A and B (WP14). */
+        [[nodiscard]] juce::String intoWords() const { return tab == Tab::samples ? "Into" : "Load into"; }
 
         /** Whether the For label shows: from a card, and on the Samples tab. */
         [[nodiscard]] bool forShown() const { return forCard.has_value() || tab == Tab::samples; }
@@ -1703,7 +1703,7 @@ namespace coolsynth::panel
                 if (hot) // .cap2.hot: the chosen tab, orange
                 {
                     kit::drawCap(g, skin(), area, true);
-                    letterCaps(g, type::cap(), p.hotInk, b->text().toUpperCase(), area.getX() + edge + 11.0f, area.getCentreY());
+                    letterCaps(g, type::cap(), p.hotInk, b->text(), area.getX() + edge + 11.0f, area.getCentreY());
                 }
                 else
                     b->paintStill(g, area);
@@ -1723,31 +1723,31 @@ namespace coolsynth::panel
             g.fillRect(edge, edge + headHeight - 1.0f, w - 2.0f * edge, 1.0f); // .bh's rule
 
             // the filter columns: their labels and lists
-            static const juce::StringArray labels { "ROOM", "KIND", "MADE WITH", "SOURCE", "FAMILY" };
+            static const juce::StringArray labels { "Room", "Kind", "Made with", "Source", "Family" };
             for (const auto& f : filterAreas)
             {
                 letterCaps(g, type::silk(), p.dim, labels[f.column], f.labelX, labelMiddle);
                 kit::drawPlate(g, skin(), f.area, false);
             }
             // the table: its label, its list, its head row
-            letterCaps(g, type::silk(), p.dim, tab == Tab::samples ? "SAMPLES" : "SOUNDS", tableArea.getX(), labelMiddle);
+            letterCaps(g, type::silk(), p.dim, tab == Tab::samples ? "Samples" : "Sounds", tableArea.getX(), labelMiddle);
             kit::drawPlate(g, skin(), tableArea, false);
             const float rowWidth = tableArea.getWidth() - 2.0f * edge, left = tableArea.getX() + edge;
             const float headTop = tableArea.getY() + edge;
             const auto c = columnsOf(rowWidth);
             const float headMiddleRow = headTop + (tableHeadHeight - 1.0f) * 0.5f;
-            letterCaps(g, type::silk(), p.dim, "NAME", left + c.name, headMiddleRow);
+            letterCaps(g, type::silk(), p.dim, "Name", left + c.name, headMiddleRow);
             if (c.kind >= 0.0f)
-                letterCaps(g, type::silk(), p.dim, "KIND", left + c.kind, headMiddleRow);
+                letterCaps(g, type::silk(), p.dim, "Kind", left + c.kind, headMiddleRow);
             if (c.room >= 0.0f)
-                letterCaps(g, type::silk(), p.dim, "ROOM", left + c.room, headMiddleRow);
+                letterCaps(g, type::silk(), p.dim, "Room", left + c.room, headMiddleRow);
             if (c.made >= 0.0f)
-                letterCaps(g, type::silk(), p.dim, "MADE WITH", left + c.made, headMiddleRow);
+                letterCaps(g, type::silk(), p.dim, "Made with", left + c.made, headMiddleRow);
             if (c.style >= 0.0f)
-                letterCaps(g, type::silk(), p.dim, "STYLE", left + c.style, headMiddleRow);
+                letterCaps(g, type::silk(), p.dim, "Style", left + c.style, headMiddleRow);
             if (c.family >= 0.0f)
-                letterCaps(g, type::silk(), p.dim, "FAMILY", left + c.family, headMiddleRow);
-            letterCaps(g, type::silk(), p.dim, "RATING", left + c.rating, headMiddleRow);
+                letterCaps(g, type::silk(), p.dim, "Family", left + c.family, headMiddleRow);
+            letterCaps(g, type::silk(), p.dim, "Rating", left + c.rating, headMiddleRow);
             g.setColour(p.line);
             g.fillRect(left, headTop + tableHeadHeight - 1.0f, rowWidth, 1.0f);
             if (emptyShown)
@@ -1755,7 +1755,7 @@ namespace coolsynth::panel
                 // the browser page's My sounds empty
                 letterCaps(g, bigFont(), p.ink, "No saved sounds yet", tableArea.getX(), emptyTop + emptyBig * 0.5f, tableArea.getWidth(),
                            juce::Justification::horizontallyCentred);
-                letterCaps(g, type::silk(), p.dim, juce::String(juce::CharPointer_UTF8("SAVE SOUNDS WITH PREFS \xe2\x80\xba SAVE SOUND\xe2\x80\xa6")),
+                letterCaps(g, type::silk(), p.dim, juce::String(juce::CharPointer_UTF8("Save sounds with Prefs \xe2\x80\xba Save sound\xe2\x80\xa6")),
                            tableArea.getX(), emptyTop + emptyBig + emptyGap + emptySilk * 0.5f, tableArea.getWidth(), juce::Justification::horizontallyCentred);
                 showFolder.paintStill(g, capAreas[&showFolder]);
             }
@@ -1958,7 +1958,7 @@ namespace coolsynth::panel
         {
             if (foot == nullptr)
                 return;
-            const auto words = locksLine.text().toUpperCase();
+            const auto words = locksLine.text();
             const float w = static_cast<float>(getWidth());
             const float right = (undoShown ? capAreas[&undo].getX() : clearShown ? capAreas[&clear].getX() : w - edge - padX) - 3.0f * gap;
             const float left = foot->starsX + (starAdvance * footStarEm + footStarSpacing) * static_cast<float>(Ratings::maxStars) + 3.0f * gap;
@@ -1978,7 +1978,7 @@ namespace coolsynth::panel
             letterLayerMarks(g, skin(), text.substring(0, 1), 0.0f, middle);
             const auto rest = text.substring(1).trim();
             const bool empty = rest == "empty";
-            letterCaps(g, font, empty ? p.dim : p.ink, HintLine::fitted(rest.toUpperCase(), font, w - layerTextX), layerTextX, middle);
+            letterCaps(g, font, empty ? p.dim : p.ink, HintLine::fitted(empty ? juce::String("Empty") : rest, font, w - layerTextX), layerTextX, middle);
         }
 
         Tab tab = Tab::sounds;
@@ -2325,14 +2325,14 @@ namespace coolsynth::panel
             {
                 juce::Graphics::ScopedSaveState keep(g);
                 g.reduceClipRegion(whole({ x, 0.0f, width, rowHeight }));
-                letterCaps(g, type::itemKind(), p.dim, text.toUpperCase(), x, rowMiddle);
+                letterCaps(g, type::itemKind(), p.dim, text, x, rowMiddle);
             }
         }
         else
         {
-            letterCaps(g, type::itemKind(), p.dim, sound->kind.toUpperCase(), c.kind, rowMiddle);
+            letterCaps(g, type::itemKind(), p.dim, sound->kind, c.kind, rowMiddle);
             if (c.room >= 0.0f)
-                letterCaps(g, type::itemKind(), p.dim, sound->room.toUpperCase(), c.room, rowMiddle);
+                letterCaps(g, type::itemKind(), p.dim, sound->room, c.room, rowMiddle);
             for (const auto& [text, box] : placePills(sound->pills, c.made))
             {
                 g.setColour(p.dash);
@@ -2449,7 +2449,7 @@ namespace coolsynth::panel
         lit = newLit;
         sampleShown = sampleNow;
         const float middle = footHeight * 0.5f, x = edge + padX;
-        const float nameWidth = name.isEmpty() ? 0.0f : widthOf(type::silk(), name.toUpperCase());
+        const float nameWidth = name.isEmpty() ? 0.0f : widthOf(type::silk(), name);
         capX = std::ceil(x + nameWidth + gap);
         capW = std::ceil(2.0f * edge + 2.0f * footPlayPad + (lit ? stopAdvance : playAdvance) * footPlayEm + 1.0f); // .cap2.sq, 0.1 em spacing
         starsX = capX + capW + gap;
@@ -2493,7 +2493,7 @@ namespace coolsynth::panel
         const auto& skin = plate.skin();
         const auto& p = skin.colours;
         const float middle = footHeight * 0.5f;
-        letterCaps(g, type::silk(), p.ink, name.toUpperCase(), edge + padX, middle); // .silk.ink
+        letterCaps(g, type::silk(), p.ink, name, edge + padX, middle); // .silk.ink
         const juce::Rectangle<float> cap { capX, footCapTop, capW, capHeight };
         kit::drawCap(g, skin, cap, lit);
         drawPlayGlyph(g, lit ? p.hotInk : p.capInk, cap.getX() + edge + footPlayPad, cap.getCentreY(), footPlayEm, lit);
@@ -2765,8 +2765,8 @@ namespace coolsynth::panel
         const float rowWidth = p.tableArea.getWidth() - 2.0f * edge, left = plateArea().getX() + p.tableArea.getX() + edge;
         const auto c = p.columnsOf(rowWidth);
         std::vector<std::pair<juce::String, float>> out;
-        for (const auto& [word, x] : { std::pair<const char*, float> { "NAME", c.name }, { "KIND", c.kind }, { "ROOM", c.room }, { "MADE WITH", c.made },
-                                       { "STYLE", c.style }, { "FAMILY", c.family }, { "RATING", c.rating } })
+        for (const auto& [word, x] : { std::pair<const char*, float> { "Name", c.name }, { "Kind", c.kind }, { "Room", c.room }, { "Made with", c.made },
+                                       { "Style", c.style }, { "Family", c.family }, { "Rating", c.rating } })
             if (x >= 0.0f)
                 out.emplace_back(word, left + x);
         std::sort(out.begin(), out.end(), [](const auto& a, const auto& b) { return a.second < b.second; });

@@ -98,7 +98,7 @@ namespace coolsynth::panel
         juce::StringArray headLines(const juce::String& name)
         {
             juce::StringArray words;
-            words.addTokens(name.toUpperCase(), " ", {});
+            words.addTokens(name, " ", {});
             words.removeEmptyStrings();
             for (int i = words.size() - 1; i > 0; --i)
                 if (words[i].containsOnly("0123456789"))
@@ -677,12 +677,12 @@ namespace coolsynth::panel
         // them over a line, its buttons 8 under the line
         constexpr float kbPad = 13.0f, kbHeadMiddle = 16.0f, kbAmountY = 28.0f, kbRowsTop = 46.0f, kbRowHeight = 26.0f;
         constexpr float kbLabelWidth = 72.0f, kbGap = 10.0f, kbFootLine = 104.0f, kbFootTop = 113.0f, kbCapHeight = 20.0f, kbHeight = 144.0f;
-        const juce::String listWords(juce::CharPointer_UTF8("SHOW IN THE LIST \xe2\x80\xba"));
+        const juce::String listWords(juce::CharPointer_UTF8("Show in the list \xe2\x80\xba"));
 
         /** A .cap2 in the box, 8 each side (.kbox .cap2: padding 0 8), with a lens or a ▾: its width. */
         float capWidth(const juce::String& text, bool lens)
         {
-            auto words = text.toUpperCase();
+            auto words = text;
             const bool arrow = words.endsWith(juce::String(juce::CharPointer_UTF8(" \xe2\x96\xbe")));
             if (arrow)
                 words = words.dropLastCharacters(2);
@@ -756,8 +756,8 @@ namespace coolsynth::panel
             const auto& at = owner.shown[static_cast<std::size_t>(l)];
             const auto arrow = juce::String(juce::CharPointer_UTF8(" \xe2\x96\xbe"));
             const auto viaText = (at.via.isEmpty() ? juce::String("None") : at.via) + arrow, curveText = at.curve + arrow;
-            const auto head = (at.source + arrowWord + at.row.targetSetting).toUpperCase();
-            const auto where = (at.owner + dot + at.row.targetTag + (at.row.targetType.isNotEmpty() ? " " + at.row.targetType : juce::String())).toUpperCase();
+            const auto head = at.source + arrowWord + at.row.targetSetting;
+            const auto where = at.owner + dot + at.row.targetTag + (at.row.targetType.isNotEmpty() ? " " + at.row.targetType : juce::String());
             const bool same = viaText == via.text() && curveText == curve.text() && head == headWords && where == whereWords && laidOut;
             via.setText(viaText);
             curve.setText(curveText);
@@ -820,8 +820,8 @@ namespace coolsynth::panel
             const auto x = juce::String(juce::CharPointer_UTF8("\xc3\x97"));
             letterByInk(g, silk, p.dim, x, static_cast<float>(G::boxWidth) - kbPad - widthOf(silk, x), kbHeadMiddle);
             // the rows: the label 72 wide, its cap 10 after it
-            letterCaps(g, silk, p.dim, "SCALED BY", kbPad, kbRowsTop + kbRowHeight * 0.5f);
-            letterCaps(g, silk, p.dim, "CURVE", kbPad, kbRowsTop + kbRowHeight * 1.5f);
+            letterCaps(g, silk, p.dim, "Scaled by", kbPad, kbRowsTop + kbRowHeight * 0.5f);
+            letterCaps(g, silk, p.dim, "Curve", kbPad, kbRowsTop + kbRowHeight * 1.5f);
             via.paintStill(g, via.getBounds().toFloat());
             curve.paintStill(g, curve.getBounds().toFloat());
             // the foot over its line: Bypass, the words to the list, Remove
@@ -1534,9 +1534,9 @@ namespace coolsynth::panel
             return -1;
         }
 
-        /** A group head's fold words in the grid ("6 FIXED", after its ▸): their place's width, the mark's included. */
+        /** A group head's fold words in the grid ("6 fixed", after its ▸): their place's width, the mark's included. */
         constexpr float foldMark = 0.66f * 9.5f;
-        juce::String foldWords(int count) { return (juce::String(count) + " fixed").toUpperCase(); }
+        juce::String foldWords(int count) { return juce::String(count) + " fixed"; }
     }
 
     void Matrix::layOutGrid()
@@ -2348,8 +2348,8 @@ namespace coolsynth::panel
 
     float Matrix::curveGap(const juce::String& lettered)
     {
-        // the word from its column (.cv's word) to the remove button (.cap2), as the row letters it, in capitals
-        return removeX - curveWordX - widthOf(type::silk(), lettered.toUpperCase());
+        // the word from its column (.cv's word) to the remove button (.cap2), as the row letters it
+        return removeX - curveWordX - widthOf(type::silk(), lettered);
     }
 
     juce::String Matrix::curveLettered(const juce::String& curve)
@@ -2698,7 +2698,7 @@ namespace coolsynth::panel
         gridButton.paintStill(g, gridButtonArea);
         listButton.paintStill(g, listButtonArea);
         {
-            const auto words = juce::String("New modulation: drag a source onto a knob").toUpperCase();
+            const auto words = juce::String("New modulation: drag a source onto a knob");
             letter(g, type::silk(), p.dim, words, rightEdge - widthOf(type::silk(), words), toolsMiddle);
         }
         if (shownGrid)
@@ -2713,7 +2713,7 @@ namespace coolsynth::panel
         const auto& p = skin().colours;
         const auto silk = type::silk();
         for (std::size_t i = 0; i < headX.size(); ++i)
-            letter(g, silk, p.dim, juce::String(headWords[i]).toUpperCase(), headX[i], headsMiddle);
+            letter(g, silk, p.dim, juce::String(headWords[i]), headX[i], headsMiddle);
 
         juce::Graphics::ScopedSaveState clip(g);
         const auto area = listArea->getBounds();
@@ -2729,8 +2729,8 @@ namespace coolsynth::panel
             const float middle = y + headHeight * 0.5f;
             // its number on the rows' lamp line, its name on their names' line (D406)
             letter(g, numberFont(), p.source, "0" + juce::String(group + 1), static_cast<float>(rowX) + dotX, middle);
-            const auto name = juce::String(groupNames[group]).toUpperCase();
-            const auto count = (juce::String(groupCount(group)) + (group < 2 ? " of 24" : "")).toUpperCase();
+            const auto name = juce::String(groupNames[group]);
+            const auto count = juce::String(groupCount(group)) + (group < 2 ? " of 24" : "");
             float x = static_cast<float>(rowX) + sourceX;
             letter(g, silk, p.ink, name, x, middle);
             x += widthOf(silk, name) + 10.0f;
@@ -2773,7 +2773,7 @@ namespace coolsynth::panel
         const bool open = view.fixedRowsOpen[static_cast<std::size_t>(layer)];
         // the rack's fold lines' inset: the arrow and the words 11 in (D406)
         triangle(g, p.dim, { plate.getX() + 11.0f + 0.66f * 9.5f * 0.5f, middle }, 9.5f, open);
-        letter(g, type::silk(), p.dim, (juce::String(fixedCount(layer)) + " fixed").toUpperCase(), plate.getX() + 11.0f + 0.66f * 9.5f, middle);
+        letter(g, type::silk(), p.dim, juce::String(fixedCount(layer)) + " fixed", plate.getX() + 11.0f + 0.66f * 9.5f, middle);
     }
 
     void Matrix::paintLine(juce::Graphics& g, int place, float y)
@@ -2822,9 +2822,9 @@ namespace coolsynth::panel
             g.drawEllipse(lens.reduced(1.0f), 2.0f);
         else // .dot
             g.fillEllipse(lens);
-        letter(g, silk, p.ink, l.source.toUpperCase(), x + sourceX, middle);
+        letter(g, silk, p.ink, l.source, x + sourceX, middle);
         if (l.fixed)
-            letter(g, silk, p.dim, juce::String("fixed").toUpperCase(), x + amountX, middle);
+            letter(g, silk, p.dim, juce::String("Fixed"), x + amountX, middle);
         else
         {
             // .amt: the little screen's glass, 7 round, with the crisp glass edge, and its middle line (u)
@@ -2853,13 +2853,13 @@ namespace coolsynth::panel
             const float w = tagWidth(tag);
             const bool plain = ! (tag.startsWith("G") || tag.startsWith("P") || tag.startsWith("F") || tag.startsWith("I"));
             kit::drawTag(g, skin(), { x + targetX, middle - 8.0f, w, 16.0f }, tag, tagColour(tag), plain ? std::optional<juce::Colour>(p.panel) : std::nullopt);
-            letter(g, silk, p.ink, l.target().toUpperCase(), x + targetX + w + 8.0f, middle);
+            letter(g, silk, p.ink, l.target(), x + targetX + w + 8.0f, middle);
         }
         if (l.via.isNotEmpty())
         {
             g.setColour(sourceColour(l.row.via));
             g.fillEllipse(x + viaX, middle - 4.5f, 9.0f, 9.0f);
-            letter(g, silk, p.ink, (times + " " + l.via).toUpperCase(), x + viaX + 17.0f, middle);
+            letter(g, silk, p.ink, times + " " + l.via, x + viaX + 17.0f, middle);
         }
         if (! l.fixed)
         {
@@ -2867,7 +2867,7 @@ namespace coolsynth::panel
             g.setColour(p.ink);
             g.strokePath(curveMark(juce::jlimit(0, pv::modCurveNames().size() - 1, l.row.curve)), juce::PathStrokeType(1.5f),
                          juce::AffineTransform::translation(x + curveX, y + 9.0f));
-            letter(g, silk, p.dim, curveLettered(l.curve).toUpperCase(), x + curveWordX, middle); // D442: "Exp", "Log" where the whole word does not fit
+            letter(g, silk, p.dim, curveLettered(l.curve), x + curveWordX, middle); // D442: "Exp", "Log" where the whole word does not fit
             if (juce::isPositiveAndBelow(place, static_cast<int>(rowPool.size())))
                 rowPool[static_cast<std::size_t>(place)]->remove.paintStill(g, { x + removeX, y + 3.0f, 30.0f, 26.0f });
         }
@@ -2986,8 +2986,8 @@ namespace coolsynth::panel
         const auto& p = skin().colours;
         const auto silk = type::silk();
         name.tag = l.row.targetTag;
-        name.setting = l.row.targetSetting.toUpperCase();
-        name.type = l.row.targetType.toUpperCase();
+        name.setting = l.row.targetSetting;
+        name.type = l.row.targetType;
         const float top = static_cast<float>((gridArea != nullptr ? gridArea->getY() : 0) - gridScrollY + row.y);
         const float middle = top + G::knobMiddle, tx = static_cast<float>(rowX) + 10.0f, w = tagWidth(name.tag);
         name.tagBox = { tx, middle - 8.0f, w, 16.0f };
@@ -3014,14 +3014,14 @@ namespace coolsynth::panel
         static const char* const groupNames[] { "Layer A", "Layer B", "Master effects" };
         for (int group = 0; group < 3; ++group)
         {
-            // the group's head as the list's (.mh), its fixed connections folded into its right end ("▸ 6 FIXED")
+            // the group's head as the list's (.mh), its fixed connections folded into its right end ("▸ 6 fixed")
             const float y = top + static_cast<float>(gridGroupY[static_cast<std::size_t>(group)]);
             if (y > static_cast<float>(area.getBottom()) || y + G::headHeight < static_cast<float>(area.getY()))
                 continue;
             const float middle = y + G::headHeight * 0.5f;
             letter(g, numberFont(), gridGroupNumberColour(), "0" + juce::String(group + 1), static_cast<float>(rowX) + dotX, middle);
-            const auto name = juce::String(groupNames[group]).toUpperCase();
-            const auto count = (juce::String(groupCount(group)) + (group < 2 ? " of 24" : "")).toUpperCase();
+            const auto name = juce::String(groupNames[group]);
+            const auto count = juce::String(groupCount(group)) + (group < 2 ? " of 24" : "");
             float x = static_cast<float>(rowX) + sourceX;
             letter(g, silk, p.ink, name, x, middle);
             x += widthOf(silk, name) + 10.0f;

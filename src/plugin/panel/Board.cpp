@@ -32,7 +32,7 @@ namespace coolsynth::panel
           frameClock(*this, [this](double now) { frame(now); })
     {
         setOpaque(true);
-        look.colours = synth.panelTheme() == 1 ? kit::silver() : kit::graphite();
+        look.colours = kit::paletteFor(synth.panelTheme()); // a saved Graphite opens as Fresh, Silver as Ice (WP29)
         look.valueMarks = synth.panelValueMarks();
         const Section::Context context { look, ledger, [this] { return getLocalBounds().toFloat(); }, [this] { return resizing(); } };
         const auto changed = [this] { catchUp(); };
@@ -278,6 +278,13 @@ namespace coolsynth::panel
             lidFace->covered.add(cards->modulatorRow().getBounds().translated(0, -y));
         }
         y += body;
+        // WP29: Ice's pale face from under the top bar to 4 above the hint line, 6 in from each side
+        if (const juce::Rectangle<float> face { 6.0f, 47.0f, static_cast<float>(designWidth) - 12.0f, static_cast<float>(y) - 4.0f - 47.0f }; face != look.face)
+        {
+            look.face = face;
+            for (auto* s : sections())
+                s->remake();
+        }
         hint->setBounds(0, y, designWidth, HintLine::height + (folded ? 1 : 0)); // folded, it carries the frame's edge
         y += HintLine::height;
         keys->setBounds(0, y, designWidth, KeysRow::height);
@@ -822,10 +829,11 @@ namespace coolsynth::panel
 
     void Board::setSkin(int theme, bool valueMarks)
     {
-        look.colours = theme == 1 ? kit::silver() : kit::graphite();
+        // WP29: Fresh (0, Graphite's number) or Ice (1, Silver's); each look's weights are set by measured contrast, so
+        // Silver's heavier lettering is gone (WP27 finding 6)
+        look.colours = kit::paletteFor(theme);
         look.valueMarks = valueMarks;
-        // silver's dark lettering a grade heavier, nothing moved (TODO 42); one for the process, as the theme is
-        kit::setLetteringGrade(theme == 1 ? kit::silverLetteringGrade : 0.0f);
+        kit::setLetteringGrade(0.0f);
         ++look.revision;
         play->lookAgain(); // the knobs' bands take the theme's colours
         arps->lookAgain();

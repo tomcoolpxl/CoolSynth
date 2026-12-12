@@ -586,7 +586,7 @@ private:
         const auto soundsStar = onBoard(panel, map.find(rowName(0) + ".star.1"));
         float soundsName = -1.0f; // the Samples tab has two filter columns, so its table starts further left
         for (const auto& [word, x] : browser.headColumns())
-            if (word == "NAME")
+            if (word == "Name")
                 soundsName = x;
         browser.hide();
 
@@ -626,25 +626,25 @@ private:
         for (const auto& [word, x] : browser.headColumns())
         {
             said.add(word + " " + juce::String(x, 1));
-            if (word == "NAME")
+            if (word == "Name")
                 what = x;
-            else if (word == "STYLE")
+            else if (word == "Style")
                 style = x;
-            else if (word == "FAMILY")
+            else if (word == "Family")
                 family = x;
-            else if (word == "RATING")
+            else if (word == "Rating")
                 rating = x;
         }
         logMessage("the Samples table's heads: " + said.joinIntoString(", "));
-        expectEquals(said.size(), 4, "NAME, STYLE, FAMILY, RATING: " + said.joinIntoString(", "));
+        expectEquals(said.size(), 4, "Name, Style, Family, Rating: " + said.joinIntoString(", "));
         expect(what < style && style < family && family < rating, "in the drawing's order");
         expectEquals(family - style, 120.0f, "Style 110 wide and the cells' gap of 10 (questions-10.html)");
         expectEquals(rating - family, 140.0f, "Family 130 wide and the gap");
         const auto play = onBoard(panel, map.find(rowName(0) + ".play"));
         const auto star = onBoard(panel, map.find(rowName(0) + ".star.1"));
         logMessage("a sample's row: play " + play.toString() + " (Sounds " + soundsPlay.toString() + "), first star " + star.toString() + " (Sounds "
-                   + soundsStar.toString() + "), RATING at " + juce::String(rating, 1) + ": offset " + juce::String(static_cast<float>(star.getX()) - rating, 1));
-        expectEquals(star.getX(), juce::roundToInt(rating), "a row's first star under RATING");
+                   + soundsStar.toString() + "), Rating at " + juce::String(rating, 1) + ": offset " + juce::String(static_cast<float>(star.getX()) - rating, 1));
+        expectEquals(star.getX(), juce::roundToInt(rating), "a row's first star under Rating");
         expectEquals(star.getX(), soundsStar.getX(), "Rating where the Sounds tab has it");
         logMessage("the play button before NAME: " + juce::String(what - static_cast<float>(play.getX()), 1) + " (Sounds "
                    + juce::String(soundsName - static_cast<float>(soundsPlay.getX()), 1) + ")");

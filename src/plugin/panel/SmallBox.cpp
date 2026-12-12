@@ -21,7 +21,7 @@ namespace coolsynth::panel
 
         juce::Font wellFont() { return kit::cssFont(kit::Face::labelBold, 12.0f, 0.03f); } // .rbox .well
         juce::Font bigFont() { return kit::cssFont(kit::Face::labelBold, 13.0f, 0.06f); }  // .rbox .big
-        float capWidth(const juce::String& text) { return std::ceil(2.0f + 22.0f + widthOf(type::cap(), text.toUpperCase())); }
+        float capWidth(const juce::String& text) { return std::ceil(2.0f + 22.0f + widthOf(type::cap(), text)); }
 
         juce::String binWords()
         {
@@ -219,7 +219,7 @@ namespace coolsynth::panel
             x += wellWidth + gap;
             if (warnShown)
             {
-                nameLine = { x0, y0 + rowHeight + warnGap, widthOf(type::silk(), warnWords.toUpperCase()), warnHeight };
+                nameLine = { x0, y0 + rowHeight + warnGap, widthOf(type::silk(), warnWords), warnHeight };
                 h = std::ceil(nameLine.getBottom() + padY + edge);
             }
         }
@@ -419,7 +419,7 @@ namespace coolsynth::panel
         {
             kit::drawWell(g, skin, well + at);
             if (warnShown)
-                letterCaps(g, type::silk(), p.dim, warnWords.toUpperCase(), nameLine.getX() + at.x, nameLine.getCentreY() + at.y);
+                letterCaps(g, type::silk(), p.dim, warnWords, nameLine.getX() + at.x, nameLine.getCentreY() + at.y);
         }
         else
         {

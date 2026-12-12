@@ -51,7 +51,7 @@ namespace
         return juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
     }
 
-    /** The board in both looks, as panel-<name>.png and panel-<name>-silver.png beside the test program. */
+    /** The board in both looks, as panel-<name>.png and panel-<name>-ice.png beside the test program. */
     void shootBothLooks(PanelEditor& panel, const juce::String& name)
     {
         const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
@@ -61,7 +61,7 @@ namespace
             board.setSkin(t, true);
             panel.frameNow();
             const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-silver")) + ".png");
+            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-ice")) + ".png");
             (void) file.deleteFile();
             juce::FileOutputStream out(file);
             juce::PNGImageFormat().writeImageToStream(image, out);
@@ -337,11 +337,11 @@ public:
         auto* glass = map.find("glass.A.G1");
         expect(glass != nullptr && glass->getHelpText().contains(path.getFullPathName() + " (file missing)"), glass != nullptr ? glass->getHelpText() : juce::String("no block"));
         const auto glassSaid = map.describe().fromFirstOccurrenceOf("glass.A.G1: ", false, false).upToFirstOccurrenceOf("\n", false, false);
-        expect(glassSaid.contains("MISSING shown in the red, " + path.getFullPathName() + " (file missing)"), "glass.A.G1: " + glassSaid);
+        expect(glassSaid.contains("Missing shown in the red, " + path.getFullPathName() + " (file missing)"), "glass.A.G1: " + glassSaid);
         const float onGlass = coolsynth::kit::contrastRatio(c.alarmOnDark, c.glassScreen);
-        logMessage("MISSING's red on the glass: " + juce::String(onGlass, 2) + " to 1; glass.A.G1 says " + glassSaid);
+        logMessage("Missing's red on the glass: " + juce::String(onGlass, 2) + " to 1; glass.A.G1 says " + glassSaid);
         expect(onGlass >= 4.5f, juce::String(onGlass, 2));
-        expect(panel->describeForMcp().contains("(shown MISSING, " + path.getFullPathName() + " (file missing))"), "read_screen's glass line");
+        expect(panel->describeForMcp().contains("(shown Missing, " + path.getFullPathName() + " (file missing))"), "read_screen's glass line");
         shootBothLooks(*panel, "k15-missing");
 
         // put back: its name again

@@ -289,7 +289,7 @@ public:
             expectEquals(panelEditor.tagOf(0), juce::String("Solo"));
             expectEquals(panelEditor.tagOf(1), juce::String("Muted"));
             // the Solo tag's word on its ground, on a chosen and an unchosen tab, in both themes: WCAG's 4.5 for small text (D414)
-            for (const auto& [palette, theme] : { std::pair { coolsynth::kit::graphite(), "graphite" }, std::pair { coolsynth::kit::silver(), "silver" } })
+            for (const auto& [palette, theme] : { std::pair { coolsynth::kit::fresh(), "fresh" }, std::pair { coolsynth::kit::ice(), "ice" } })
                 for (const bool chosen : { true, false })
                 {
                     using coolsynth::panel::Editor;
@@ -297,8 +297,8 @@ public:
                     logMessage(juce::String("Solo on ") + (chosen ? "the lit" : "an unlit") + " tab, " + theme + ": contrast " + juce::String(ratio, 2));
                     expect(ratio >= 4.5f, juce::String("Solo's word on its tag, ") + theme + ": " + juce::String(ratio, 2));
                 }
-            expect(panelEditor.soloGround(coolsynth::kit::graphite(), true) == juce::Colour(0xff1d0f05u)
-                       && panelEditor.soloWord(coolsynth::kit::graphite(), true) == juce::Colour(0xfff1ebdeu), "the lit tab's Solo as the page's way A");
+            expect(panelEditor.soloGround(coolsynth::kit::fresh(), true) == coolsynth::kit::fresh().tabOnInk
+                       && panelEditor.soloWord(coolsynth::kit::fresh(), true) == coolsynth::kit::fresh().tabOn, "the lit tab's Solo: the tab's colours swapped (WP29)");
             // pictures of the row, beside the test program: as it stands, and with Solo's tab the chosen one (D414)
             const int tabBefore = view.tab;
             for (const bool soloLit : { false, true })
@@ -311,7 +311,7 @@ public:
                     panel->frameNow();
                     auto image = board.createComponentSnapshot({ 0, 324, 1280, 46 }, true, 2.0f);
                     const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
-                                          .getChildFile(juce::String("panel-tabs-solo") + (soloLit ? "-lit" : "") + (t == 0 ? "" : "-silver") + ".png");
+                                          .getChildFile(juce::String("panel-tabs-solo") + (soloLit ? "-lit" : "") + (t == 0 ? "" : "-ice") + ".png");
                     file.deleteFile();
                     juce::FileOutputStream out(file);
                     juce::PNGImageFormat().writeImageToStream(image, out);
@@ -423,7 +423,7 @@ public:
                 panel->frameNow();
                 auto image = board.createComponentSnapshot({ 0, 360, 1280, 260 }, true, 1.0f);
                 const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
-                                      .getChildFile(juce::String("panel-knobs-card") + (t == 0 ? "" : "-silver") + ".png");
+                                      .getChildFile(juce::String("panel-knobs-card") + (t == 0 ? "" : "-ice") + ".png");
                 file.deleteFile();
                 juce::FileOutputStream out(file);
                 juce::PNGImageFormat().writeImageToStream(image, out);
@@ -438,7 +438,7 @@ public:
                 expectEquals(outlined(), juce::String("A.G1 1 2 3 4"), "G1 compact: outlined, its bars 1 to 4");
                 auto image = board.createComponentSnapshot({ 0, 360, 1280, 260 }, true, 1.0f);
                 const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
-                                      .getChildFile(juce::String("panel-knobs-card-compact") + (t == 0 ? "" : "-silver") + ".png");
+                                      .getChildFile(juce::String("panel-knobs-card-compact") + (t == 0 ? "" : "-ice") + ".png");
                 file.deleteFile();
                 juce::FileOutputStream out(file);
                 juce::PNGImageFormat().writeImageToStream(image, out);
@@ -464,7 +464,7 @@ public:
                         panel->frameNow();
                         auto image = board.createComponentSnapshot({ 0, 300, 1280, 420 }, true, 1.0f);
                         const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
-                                              .getChildFile(nameText + (t == 0 ? "" : "-silver") + ".png");
+                                              .getChildFile(nameText + (t == 0 ? "" : "-ice") + ".png");
                         file.deleteFile();
                         juce::FileOutputStream out(file);
                         juce::PNGImageFormat().writeImageToStream(image, out);
@@ -538,16 +538,17 @@ public:
                 expect(voices->getHelpText().startsWith("Voices: "), voices->getHelpText());
             }
             using coolsynth::panel::PlayStrip;
-            const auto g = coolsynth::kit::graphite(), s = coolsynth::kit::silver();
-            expect(PlayStrip::cpuColour(g, 59) == g.ink && PlayStrip::cpuColour(s, 59) == s.ink, "below 60 %: the lettering's ink");
-            expect(PlayStrip::cpuColour(g, 60) == g.filter, "from 60 %: yellow");
-            expect(PlayStrip::cpuColour(g, 90) == g.alarm && PlayStrip::cpuColour(s, 90) == s.alarm, "from 90 %: NO AUDIO's red (0.9.6, TODO 62)");
+            const auto g = coolsynth::kit::fresh(), s = coolsynth::kit::ice();
+            expect(PlayStrip::cpuColour(g, 59) == g.topInk && PlayStrip::cpuColour(s, 59) == s.topInk, "below 60 %: the top bar's ink");
+            expect(PlayStrip::cpuColour(g, 60) == g.filter, "from 60 %: the filters' colour");
+            expect(PlayStrip::cpuColour(g, 90) == g.alarmOnDark && PlayStrip::cpuColour(s, 90) == s.alarmOnDark, "from 90 %: NO AUDIO's red (0.9.6, TODO 62)");
             for (const auto* look : { &g, &s })
-                for (const int percent : { 60, 90 })
+                for (const int percent : { 59, 60, 90 })
                 {
-                    const float ratio = coolsynth::kit::contrastRatio(PlayStrip::cpuColour(*look, percent), look->panel);
-                    logMessage(juce::String(look == &g ? "Graphite" : "Silver") + ", CPU " + juce::String(percent) + " %: " + juce::String(ratio, 2) + " to 1 on the bar");
-                    expect(ratio >= 4.5f, juce::String(look == &g ? "Graphite " : "Silver ") + juce::String(percent) + " %: " + juce::String(ratio, 2));
+                    // the top bar lies on the dark frame in both looks (WP29)
+                    const float ratio = coolsynth::kit::contrastRatio(PlayStrip::cpuColour(*look, percent), look->desk);
+                    logMessage(juce::String(look == &g ? "Fresh" : "Ice") + ", CPU " + juce::String(percent) + " %: " + juce::String(ratio, 2) + " to 1 on the bar");
+                    expect(ratio >= 4.5f, juce::String(look == &g ? "Fresh " : "Ice ") + juce::String(percent) + " %: " + juce::String(ratio, 2));
                 }
         }
 
@@ -565,8 +566,8 @@ public:
             expectEquals(prefs->getX() - panic->getRight(), 8, "the bar's gap of 8 before Prefs, on whole pixels (D406)");
             expectEquals(panic->getHeight(), prefs->getHeight());
             expectWithinAbsoluteError(static_cast<float>(panic->getWidth()),
-                                      static_cast<float>(prefs->getWidth()) - coolsynth::panel::widthOf(coolsynth::panel::type::cap(), "PREFS")
-                                          + coolsynth::panel::widthOf(coolsynth::panel::type::cap(), "PANIC"),
+                                      static_cast<float>(prefs->getWidth()) - coolsynth::panel::widthOf(coolsynth::panel::type::cap(), "Prefs")
+                                          + coolsynth::panel::widthOf(coolsynth::panel::type::cap(), "Panic"),
                                       1.0f, "the kit's cap, its padding as Prefs has");
 
             // nothing in the top bar is pushed out or cut, at the widest each part's words can be
@@ -585,7 +586,7 @@ public:
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
             {
                 const auto& p = coolsynth::presets::getFactoryPreset(i);
-                const auto line = (p.category + (p.kind.isNotEmpty() ? dot + p.kind : juce::String()) + dot + "2 layers").toUpperCase();
+                const auto line = (p.category + (p.kind.isNotEmpty() ? dot + p.kind : juce::String()) + dot + "2 layers");
                 if (const float w = widthOf(type::silk(), line); w > widestRoom)
                 {
                     widestRoom = w;
@@ -600,7 +601,7 @@ public:
             logMessage("CPU 100%: " + juce::String(loadWords, 1) + " of " + juce::String(bounds("load").getWidth()));
             expect(loadWords <= static_cast<float>(bounds("load").getWidth()), "CPU 100% fits its place before Panic: " + juce::String(loadWords, 1));
             expect(bounds("play.panic").getX() - bounds("load").getRight() >= 7, "and the bar's gap after it");
-            expect(widthOf(type::cap(), "PANIC") + 22.0f <= static_cast<float>(panic->getWidth()) + 0.5f, "its own word fits");
+            expect(widthOf(type::cap(), "Panic") + 22.0f <= static_cast<float>(panic->getWidth()) + 0.5f, "its own word fits");
 
             // its picture in both themes: the top bar
             const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
@@ -609,7 +610,7 @@ public:
                 board.setSkin(t, true);
                 panel->frameNow();
                 auto image = board.createComponentSnapshot({ 0, 0, 1280, 47 }, true, 2.0f);
-                const auto file = folder.getChildFile(juce::String("topbar-panic") + (t == 1 ? "-silver" : "") + ".png");
+                const auto file = folder.getChildFile(juce::String("topbar-panic") + (t == 1 ? "-ice" : "") + ".png");
                 file.deleteFile();
                 juce::FileOutputStream out(file);
                 expect(juce::PNGImageFormat().writeImageToStream(image, out));
@@ -771,7 +772,7 @@ public:
                 panel->frameNow();
                 const auto plate = menu.plateArea().getSmallestIntegerContainer().expanded(20);
                 auto image = board.createComponentSnapshot(plate.getUnion({ 0, plate.getY() - 60, 10, 10 }).withX(0).withWidth(400), true, 2.0f);
-                const auto file = folder.getChildFile(juce::String("menu-layer") + (t == 1 ? "-silver" : "") + ".png");
+                const auto file = folder.getChildFile(juce::String("menu-layer") + (t == 1 ? "-ice" : "") + ".png");
                 file.deleteFile();
                 juce::FileOutputStream out(file);
                 expect(juce::PNGImageFormat().writeImageToStream(image, out));
@@ -874,7 +875,7 @@ public:
                 panel->frameNow();
                 const auto area = board.getLocalArea(card, card->getLocalBounds()).expanded(14);
                 auto image = board.createComponentSnapshot(area, true, 2.0f);
-                const auto file = folder.getChildFile(juce::String("card-idle") + (t == 1 ? "-silver" : "") + ".png");
+                const auto file = folder.getChildFile(juce::String("card-idle") + (t == 1 ? "-ice" : "") + ".png");
                 file.deleteFile();
                 juce::FileOutputStream out(file);
                 expect(juce::PNGImageFormat().writeImageToStream(image, out));
