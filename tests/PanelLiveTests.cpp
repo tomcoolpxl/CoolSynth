@@ -2661,6 +2661,10 @@ public:
                        + "; synced to " + juce::String(vibrato.hzLow, 2) + " .. " + juce::String(vibrato.hzHigh, 2) + " Hz; each frame: " + vibrato.columns);
             expect(vibrato.frames >= 25, "the vibrato read");
             expect(vibrato.hzHigh > vibrato.hzLow * 1.01f, "the vibrato moves the sync's pitch");
+            // 0.10.4 (TODO 66): above about 20 Hz the pitch moved between two pictures by more than the lock's reach, and
+            // the window started mid-cycle (35 columns); the latest crossing now holds it (6 measured; the width still breathes
+            // with the pitch, about 3 columns each way)
+            expect(vibrato.movement() <= 8, "the edge stays put under the vibrato: it moved " + juce::String(vibrato.movement()));
         }
         const auto unison = play({ { "pA.play.mode", "Unison" } }, { { "pA.play.unison", 8.0f } });
         logMessage("an 8-voice unison (detune 15 cents, the default): " + juce::String(unison.frames) + " frames, the edge from column " + juce::String(unison.lowest)

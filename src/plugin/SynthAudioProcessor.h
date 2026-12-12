@@ -701,8 +701,8 @@ private:
     coolsynth::plugin::ParameterUndoHistory::Snapshot captureSnapshot(juce::String label) const;
     std::vector<float> captureNormalisedValues() const;
 
-    /** Lives while a sound loads (D194): at its end the sound counts as new, so notes ringing keep the one before
-        (D158), only if a parameter changed. The engine compared its settings byte for byte, padding and all, so the
+    /** Lives while a sound loads (D194): at its end the sound counts as new, so the one before fades out over 10 ms
+        and nothing of it hangs (0.10.4, in place of D158's ringing on), only if a parameter changed. The engine compared its settings byte for byte, padding and all, so the
         same sound loaded twice could count as new; values compare without that. Declare it after the BulkEdit. */
     class NewSoundScope final
     {

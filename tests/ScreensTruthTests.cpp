@@ -791,6 +791,13 @@ public:
             const auto none = pictureWith(2, "Compressor", { { "Amount", 0.0f }, { "Mix", 1.0f } }).line.getBounds();
             const auto full = yAt(pictureWith(2, "Compressor", { { "Amount", 1.0f }, { "Mix", 1.0f } }).line, 94.0f);
             expect(full.has_value() && *full > none.getY() + 20.0f, "Amount 1 holds 0 dB in down to -20 dB (threshold -24, 6:1): y " + juce::String(full.value_or(0.0f), 1));
+            // 0.10.4 (TODO 66): the screen's law is the engine's own, not a copy that could drift from it
+            double apart = 0.0;
+            for (const float amount : { 0.0f, 0.3f, 0.7f, 1.0f })
+                for (double in = -48.0; in <= 0.0; in += 0.5)
+                    apart = std::max(apart, std::abs(screens::compressorOutDb(in, amount, 1.0f)
+                                                     - (in - coolsynth::synth::Compressor::staticGainReductionDb(static_cast<float>(in), amount))));
+            expectLessThan(apart, 1.0e-4, "the screen's curve is the engine's static curve");
         }
 
         beginTest("The Pump: the real Pump's gain through four divisions, against its screen");

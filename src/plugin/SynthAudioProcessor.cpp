@@ -4402,6 +4402,18 @@ void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndo
 
     // the pins first (WP31): no knob hands a value of the step on to a setting the step sets itself
     const auto sound = juce::parseXML(snapshot.sound);
+    // A step that gives back another sound in a layer (a load, a Clear layer undone or redone) is a new sound, as the
+    // load was: the one playing fades out, nothing of it hangs (0.10.4). An edit's step morphs the notes, as a knob does.
+    std::optional<NewSoundScope> newSound;
+    if (sound != nullptr)
+        for (int layer = 0; layer < 2 && ! newSound; ++layer)
+        {
+            const juce::String key = layer == 0 ? "layerA" : "layerB";
+            const auto& s = layerSounds[static_cast<std::size_t>(layer)];
+            if (sound->getStringAttribute(key) != s.name || sound->getIntAttribute(key + "Program", -1) != s.program
+                || sound->getStringAttribute(key + "File") != s.mySound.getFullPathName())
+                newSound.emplace(*this);
+        }
     dropPinWrites();
     if (sound != nullptr)
         setPins(pinsAsWritten(*sound));
