@@ -1307,27 +1307,32 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
 65. The screen drawings, checked against the engine (WP23, D484): the faults of
     `docs/design/interface-packages/WP23-screen-drawings-check.md`, worst first, are the next UI release after
     0.9.6 (0.9.7, "the screens tell the truth"; WP22's polish becomes 0.9.8). One line per fault group:
-    - Envelope decay and release bend the wrong way (`envelope()`, `envelopeMark()`): draw the engine's own shape.
-    - The Ladder's LP24 and LP12 are the mock-up's hand curve with a peak the filter lacks: the real response.
-    - The modulation rings on Pan, the Amp's Level and LFO Rate draw another range than the engine moves.
-    - The SVF's Clean high-pass and the Ladder's HP12 still use the hand high-pass.
-    - The OUT meter sees one audio block a frame and misses short peaks and clips (engine: hold the peak).
-    - The Drive effect is drawn as a hard clip where the engine's is a tanh.
-    - The Drive shaper's curves are out of proportion, and Tube is drawn as Soft.
-    - The Crusher draws silence at 1 and 2 bits and coarse steps at the default 8.
-    - The VA's in-between shapes are not the engine's `makeShape`.
-    - Settings that change the sound and leave the picture still: Chip's Wave, Formant's Vowel and Resonance,
+    - ~~Envelope decay and release bend the wrong way (`envelope()`, `envelopeMark()`): draw the engine's own shape.~~ 0.9.7 bundle 1.
+    - ~~The Ladder's LP24 and LP12 are the mock-up's hand curve with a peak the filter lacks: the real response.~~ 0.9.7 bundle 2.
+    - ~~The modulation rings on Pan, the Amp's Level and LFO Rate draw another range than the engine moves.~~ 0.9.7 bundle 1.
+    - ~~The SVF's Clean high-pass and the Ladder's HP12 still use the hand high-pass.~~ 0.9.7 bundle 2.
+    - ~~The OUT meter sees one audio block a frame and misses short peaks and clips (engine: hold the peak).~~ 0.9.7 bundle 8, held by the processor, no engine change.
+    - ~~The Drive effect is drawn as a hard clip where the engine's is a tanh.~~ 0.9.7 bundle 3.
+    - ~~The Drive shaper's curves are out of proportion, and Tube is drawn as Soft.~~ 0.9.7 bundle 3.
+    - ~~The Crusher draws silence at 1 and 2 bits and coarse steps at the default 8.~~ 0.9.7 bundle 3.
+    - ~~The VA's in-between shapes are not the engine's `makeShape`.~~ 0.9.7 bundle 5.
+    - ~~Settings that change the sound and leave the picture still: Chip's Wave, Formant's Vowel and Resonance,
       FM2 past Index, the TB-303's Waveform, every source's Combine, Comb's Tune and Polarity, the Compressor's
-      threshold.
-    - The Pump's depth stops at 72 % and its recovery ignores Release.
-    - The reverbs' tails grow in a straight line with Size, the sound's by 27 times.
-    - The small ones: Step Seq's steps past Length, the glass with no level gate, its aliasing on low notes and a
-      source's own octave, the meter and glass frozen when the host stops, the meter's red in `interface-v3.md`,
-      the Matrix's curve marks.
+      threshold.~~ 0.9.7 bundles 3 to 6.
+    - ~~The Pump's depth stops at 72 % and its recovery ignores Release.~~ 0.9.7 bundle 3.
+    - ~~The reverbs' tails grow in a straight line with Size, the sound's by 27 times.~~ 0.9.7 bundle 4.
+    - The small ones: ~~Step Seq's steps past Length, the glass with no level gate,~~ its aliasing on low notes and a
+      source's own octave, ~~the meter and glass frozen when the host stops, the meter's red in `interface-v3.md`,
+      the Matrix's curve marks~~ (0.9.7 bundles 1 and 8). The glass's aliasing waits for the engine: its trace
+      keeps one point a sample-run, where a min and max per point and a span set by the lowest note sounding
+      would need `LiveTrace` to carry them (`external/coolsynth-engine`, not changed here).
     - Parked without a release: dragging in a drawing (envelopes on the modulator row's large picture only; needs
-      a drawing and the user's pick); the parts with no drawing (the Arp and Chord box, Glide, an envelope's Loop
-      and One Shot, an LFO's Delay, Fade and One Shot); the filter screens following the cutoff in use;
-      `ProcessorScopeFifo` filled every block and read by nothing.
+      a drawing and the user's pick); the parts with no drawing (the Arp and Chord box, Glide, ~~an envelope's Loop
+      and One Shot, an LFO's Delay, Fade and One Shot~~); ~~the filter screens following the cutoff in use;
+      `ProcessorScopeFifo` filled every block and read by nothing~~ (0.9.7 bundles 7, 8 and 9).
+    - From 0.9.7's picks, not built: 3A, the Compressor's dot at its detector level. The engine keeps that level
+      private (`Compressor::gainReductionDb`) and the live record has no place for it; the engine would have to
+      give each compressor's level, one float per insert slot and master effect, into `LiveFrame`.
 
 66. Picked and not built, and asked for and not decided (D489, 2026-12-12):
     - The knobs that do nothing (`docs/design/interface-packages/WP26-knobs-that-do-nothing.md`), the six picks
