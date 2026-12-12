@@ -65,11 +65,11 @@ MACROS: eight knobs for the whole sound, shared by both layers, each with its ow
 - Six small dots before a macro's name show it can be dragged onto a knob to modulate it (see Drag to modulate).
 
 ALWAYS: GLIDE, BRIGHTNESS, SPACE, LAYER A, LAYER B, EFFECTS and VOLUME.
-- Glide is the glide of the layer in view: opening a layer's tab moves it, the card pressed last and a controller's knobs there too.
+- Glide is the glide of the layer in view: opening a layer's tab moves it, the card pressed last and a controller's knobs there too. While both layers play it reads GLIDE A or GLIDE B.
 - Brightness moves every filter's cutoff of the sound together and Space makes every reverb and delay wetter or drier; both read 0 % at their middle, where the sound is as designed.
 - LAYER A, LAYER B and EFFECTS are the volumes of the two layers and of the effects.
 - VOLUME is the master volume, with a 0 dB mark at four fifths of its turn and up to +12.0 dB above it.
-- A knob that does nothing at the moment, as Glide on an empty layer, is drawn pale and still turns.
+- A knob that does nothing at the moment, as Glide on an empty layer, is drawn pale and still turns (see Knobs).
 
 OPEN THE LID ▾ sits at the right of these knobs; with the lid open it reads CLOSE THE LID ▴.
 
@@ -83,7 +83,7 @@ The rows at the top level: `Undo: back to <sound> (edited)` while an edit can be
 - Inside a room: `‹ Back`, then its sounds, each with the boxes of what makes its sound (VA, FM, WT, Sample and so on) and A+B where it fills both layers.
 - A search lists every sound whose name holds the words, each with its room beside it.
 - A click loads a sound; a click on a sound already loaded does nothing, so an edit stays; the second click of a double-click does nothing.
-- The arrow keys move through the list and load as they go; the wheel only moves through it.
+- The arrow keys move through the list and load as they go; the wheel only scrolls it, and the lit row stays on the sound playing.
 - A loaded sound's row shows the layers that have it, A, B or AB, where the other rows have a lens.
 
 A right click on a sound opens its menu: `Load into layer A`, `Load into layer B`, `Rename…`, `Delete…`, `Show in folder`, `Back`.
@@ -160,7 +160,7 @@ An effect card is whole (with its screen), narrow (knobs only) or very narrow (i
 
 The strip, labelled DRAG ONTO A KNOB, has a chip for each modulation source of the layer: ENV 1, ENV 2, ENV 3, GLOBAL ENV, LFO 1, LFO 2, GLOBAL LFO 1, GLOBAL LFO 2, STEP SEQ, CHAOS, DRIFT, VELOCITY, REL VELOCITY, KEY, RANDOM, AFTERTOUCH, MOD WHEEL, PITCH BEND, EXPRESSION.
 - Each chip draws its source moving: an envelope's shape, an LFO's cycle, the steps, a line at the value. A source nothing uses is dim.
-- A click on a chip shows its settings in the modulator row under the strip; a drag modulates (see Drag to modulate).
+- A click on a chip shows its settings in the modulator row under the strip, and the chip is filled in its colour; a drag modulates (see Drag to modulate).
 
 The modulator row shows the chosen source: its name, how many settings it moves in the layer, a sentence on what it does, a picture and its knobs.
 - An envelope: ATTACK, DECAY, SUSTAIN, RELEASE, TIMES, then DELAY, HOLD, the three curves, VELOCITY, KEY TIME, LOOP and ONE SHOT. Envelope 1 always moves the layer's level.
@@ -180,6 +180,10 @@ Every knob on the panel works the same.
 - Its number follows while it moves, and the hint line names it with its value.
 - One drag is one undo step: Ctrl+Z undoes, Ctrl+Y redoes.
 
+A knob that does nothing at the moment is drawn at 40 %, its name and value in the dim ink, and still turns.
+- Its hint says why and what wakes it, right after the value, as `Arp · Rate: 1/16 · idle: arp off, turn on Arp`.
+- Where one action wakes it, its menu's first row does that, as `Turn on Arp`, `Set Mode to Poly` or `Unsolo B`.
+
 A knob's value: a pale line round the knob and a bright band up to its pointer, from the start, or from the middle for a setting with a middle (pan, pitch, Brightness, Space).
 - The band is orange on a card and in the macro's colour on a macro. KNOB VALUE ARCS in Preferences switches band and line off.
 
@@ -197,7 +201,7 @@ A knob whose setting is locked shows a padlock on its cap, every size, its value
 
 ## The knob's box
 
-A click on a knob's name, its "+N" or a compact bar's name opens the knob's box over the knob.
+A click on a knob's name, its "+N" or a compact bar's name opens the knob's box beside the knob, a small tail pointing at it, or at its left near the window's edge; the knob keeps a ring while the box stands.
 - The head: the setting's name, its place, as `A · P2 LADDER`, and ×.
 - Its value.
 - One row per modulation: the source's colour and name, an amount bar (drag left or right, Shift for finer, a double-click for 0, the wheel a step) and × to remove it.
@@ -234,7 +238,7 @@ As a list: groups for layer A (`01 LAYER A 3 OF 24`), layer B and the master eff
 - Under each layer, `▸ 6 FIXED` unfolds the connections the engine always makes; they cannot be removed.
 
 As a grid (WP16): the sources in use across the top, the settings they move down the side in the list's groups; a card knob in each modulation's cell, its band from the top in the source's colour and its amount under it.
-- The knob turns as a card's does; a click opens its box beside the grid: the amount, SCALED BY, CURVE, BYPASS, SHOW IN THE LIST › and REMOVE.
+- The knob turns as a card's does; a click rings it and opens its box beside the grid: the amount, SCALED BY, CURVE, BYPASS, SHOW IN THE LIST › and REMOVE.
 - An empty cell is a socket; a double-click adds a modulation there at +25 %. A layer with all 24 in use fades its sockets.
 - A routing bypassed stays but moves nothing; its knob is pale. Saved with the sound; older sounds load with none bypassed. In a host each is a switch, "A Mod 1 Bypass", at the end of the list.
 - `▸ 6 FIXED` at a group's head shows the fixed connections as rings; a second modulation of the same source and setting gets a second row.
@@ -324,7 +328,7 @@ The sound list's and the layer tab's menus are under their parts above.
 - In the app, the computer keys play: A S D F G H J K L ; ' are C4 to F5, W E T Y U O P the black keys, Z and X the octave, C and V the velocity (1, 20, 40 … 120, 127), Space Hold. They go by the key's place, so AZERTY plays Q S D F … M Ù with W and X for the octave. Ctrl and Alt shortcuts, text fields, menus and boxes keep their keys; a key held while the window loses the focus is let go.
 - Ctrl+S, in the app: Save sound. In a DAW it stays the DAW's.
 - Ctrl+F: the search field, or the browser's while it is open.
-- Ctrl+C and Ctrl+V: copy and paste the slot or modulator with the focus, else the one under the pointer.
+- Ctrl+C and Ctrl+V: copy and paste the slot or modulator with the focus while its focus mark shows, else the one under the pointer.
 - Tab and Shift+Tab: the next or previous control. F6 and Shift+F6: the next or previous region.
 - Ctrl+Tab and Ctrl+Shift+Tab: the next or previous tab, with the lid open.
 - On a focused knob or amount: the arrows (Shift for fine steps), Page Up and Page Down, Home and End move it; Delete resets it; Return opens the typing box. After a click with the mouse, the first key only shows the focus mark.
@@ -385,7 +389,9 @@ What a set-up controller does.
 - Pads do nothing.
 - Small badges name what each control holds now: 1 to 8 on the knobs, F1 to F4 on Layer A, Layer B, Effects and Volume, and a learned setting's own, as `CC74`. They follow the lid and the open card, and hide with no controller set up.
 
-A single setting is learned from its knob's menu: `MIDI learn`, then move a control a little right, then left. Escape cancels.
+A single setting is learned from its knob's menu: `MIDI learn`, then move a control a little right, then left. Escape cancels. While it listens, the knob has an amber ring and a LEARN tag.
+
+A controller's knob that moves nothing says so on the hint line for 2 s, as `Knob 3: nothing on Phaser, it has 2 settings`; turned on an idle setting, the hint line gives its value and what wakes it.
 
 ## The MiniLab 3
 
@@ -393,6 +399,7 @@ CoolSynth drives the MiniLab's screen and knobs in the app and in a DAW; the win
 - MIDI learn and the guided setup hear it with its driver on.
 - Its knobs and faders work as any set-up controller's, its main knob browses and its press loads, Shift with the main knob turns the pages, Shift with a knob turns it in fine steps.
 - Its screen names the card on its first line, as `A - Ladder`, with `1/2` when the card has two pages; for a moment after a knob turns, its second line shows the setting and value, as `Cutoff 1.20 kHz`, and else the slot, as `P2 Ladder`.
+- A knob with nothing on it shows `Knob 3` and `Nothing here`; an idle setting shows its value and why, short.
 - In the sound list its screen shows where you are and the sound under the main knob, with ` *` after the one playing.
 - Its pads do nothing and stay dark.
 - The protocol: `docs/minilab3-screen.md`.
@@ -410,6 +417,7 @@ The DAW's own mapping comes first (`docs/design/CONTROLLERS.md`).
 In the app, PREFS › MCP SERVER › ON lets Claude Code read and work the running app on `http://127.0.0.1:47613/mcp`. Only this computer can reach it.
 - `read_screen` gives the panel as text with the name of every part; `click` works a part by that name, with a value or a choice; `screenshot` pictures the window or one part, enlarged.
 - `drag` drags a chip or a macro's name onto a knob, or a knob's ring to an amount.
+- `read_screen` also says each idle knob's reason and step, SOLO and MUTED, the card the controller's knobs follow, which words the hint line shows and the CPU's band.
 - `get_sound`, `list_parameters`, `set_values` (values as the screen writes them), `set_slot_type`, `list_presets`, `load_preset`, `list_files`, `set_file`.
 - `play` plays notes or a timed sequence, tells the loudest output and the voices, and with `file` writes what it played as a WAV.
 - `panel` turns the MiniLab's knobs and main knob and presses its Page button; `read_log` reads the flight log.

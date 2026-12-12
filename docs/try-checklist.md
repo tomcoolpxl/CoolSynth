@@ -261,13 +261,24 @@ The MiniLab 3, its driver On:
 - Lid closed: the screen shows the sound list, " *" after the sound playing.
 - The pads stay dark and do nothing.
 
+## Idle knobs and the panel's marks (0.9.8)
+
+- Switch the Arp off and point at its Rate: the hint line says "idle: arp off, turn on Arp" after the value; the knob's menu starts with Turn on Arp. Does the pale knob read as asleep rather than broken?
+- Turn the mouse wheel over the sound list: the rows scroll and the lit row stays on the sound playing.
+- Click LFO 2 in the source strip: its chip fills in its colour. Is it clear which source is shown below?
+- Right-click a knob > MIDI learn: an amber ring and a LEARN tag until a control moves or Escape.
+- Click a knob's name: its box opens beside it with a small tail, and the knob keeps a ring.
+- With both layers playing, GLIDE reads GLIDE A or GLIDE B as the tab changes.
+
 ## With a MiniLab 3
 
 Its driver On, in Prefs > MIDI CONTROLLER > SET UP… > MINILAB 3 DRIVER.
 - Prefs shows "MiniLab 3 (driver)" under MIDI CONTROLLER, not "None".
 - Learn a knob: right-click Cutoff > MIDI learn, turn the MiniLab's knob 1 right, then left: the hint line names it, as "Cutoff: CC 86 ch 1"; that knob then turns Cutoff, and a badge "CC86" sits on the Cutoff knob.
 - The guided setup, START…: the Browse knob step takes a turn of the main knob, the press step its press, each knob step a turn of that knob.
-- A sound whose macros 5 to 8 read FREE: lid closed, knobs 5 to 8 turn Glide, Brightness, Space and Volume, and each free macro's value line reads "→ GLIDE" and so on. A macro that moves something keeps its knob.
+- A sound whose macros 5 to 8 read FREE: lid closed, knobs 5 to 8 turn Glide, Brightness, Space and Volume, and each free macro's value line reads "→ GLIDE" and so on. A macro that moves something keeps its knob. Turn knob 5: does its screen show Glide at once?
+- Lid open on a card with fewer than 8 settings, turn knob 8: the screen shows "Knob 8" and "Nothing here", the hint line says so for 2 s.
+- In a DAW, a second controller's CC 14 and 15, learned onto two settings, reach them while the MiniLab's driver runs.
 - The badges, lid closed: 1 to 8 on the knobs the MiniLab's knobs turn, F1 to F4 on LAYER A, LAYER B, EFFECTS, VOLUME.
 - The badges, lid open: click a card; 1 to 8 move to its knobs, the macros keep none; F1 to F4 stay.
 - Switch the driver Off and unplug the MiniLab with no other controller: the badges go.
