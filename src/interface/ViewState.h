@@ -40,7 +40,10 @@ namespace coolsynth::ui
         // 0.10.0: the editor under the new top, its tab row 34 (the tabs at 172, 8 under the strip) where it was 36
         // and the lanes 8 under the tabs where they were 10: 4 less.
         inline constexpr double tabRowTaken = 4.0;
-        inline constexpr double layerOpen = 1074.64 + sourceStrip - drawnSourceStrip - stripGapTaken - (oldTop - topStrip) - tabRowTaken;
+        // 0.10.0 (WP29 bundle 3): the Sources, Filters and effects lanes are 122 high, the cards 114 with 4 of padding
+        // above and below, where the rows were 114: 8 more each, 24 for the three.
+        inline constexpr double lanePads = 24.0;
+        inline constexpr double layerOpen = 1074.64 + sourceStrip - drawnSourceStrip - stripGapTaken - (oldTop - topStrip) - tabRowTaken + lanePads;
         // Lid open on the Matrix, as a list and as a grid, with the drawing's 13 routings; a row of the list is 32.
         // A note of what the drawing measures only: the Matrix is as tall as the layer tab last in view (D377), and
         // nothing computes with these.
@@ -48,7 +51,8 @@ namespace coolsynth::ui
         inline constexpr double matrixGrid = 973.84;
         // Taken off, in any state: the keys folded (56 and their margin 12).
         inline constexpr double keysFolded = 68.0;
-        // Taken off, layer tabs only: the effects row folded to its line (114 becomes 24).
+        // Taken off, layer tabs only: the effects row folded to its line (its lane of 122 becomes 32: the line 24 and
+        // the padding).
         inline constexpr double effectsFolded = 90.0;
         // Taken off, layer tabs only: the modulator row folded to its line (110 becomes 24).
         inline constexpr double modulatorRowFolded = 86.0;
@@ -78,9 +82,10 @@ namespace coolsynth::ui
             The Amp and Notes cards are always there and count as filled without being listed. */
         std::array<std::set<juce::String>, 2> filledCards;
 
-        /** The effects row's cards (D382, D384, WP06 effects row), by code as compactCards: a card's size set by hand
-            or held by its pin (1 narrow, 2 very narrow; a whole card is not listed), the pinned cards, and the order
-            of touching, the newest first. Kept per computer with the folds. */
+        /** The effects lane's cards (D382, D384, WP06 effects row, WP29), by code as compactCards: a card's size set by
+            hand or kept (2 very narrow, 100 + n kept at n knobs; a card the rule sizes is not listed), the kept cards
+            (Keep this size, the pin's heir: `pinnedCards`, its key kept), and the order of touching, the newest first.
+            Kept per computer with the folds. */
         std::map<juce::String, int> cardSizes;
         std::set<juce::String> pinnedCards;
         juce::StringArray touchedCards;
@@ -211,7 +216,7 @@ namespace coolsynth::ui
                 view.compactCards.insert(card);
         view.cardSizes.clear();
         for (const auto& entry : juce::StringArray::fromTokens(options.getValue("view.effectSizes"), " ", ""))
-            if (const int size = entry.fromLastOccurrenceOf(":", false, false).getIntValue(); size == 1 || size == 2)
+            if (const int size = entry.fromLastOccurrenceOf(":", false, false).getIntValue(); size == 2 || (size > 100 && size <= 140)) // 0.9.8's 1 (narrow) is gone
                 view.cardSizes[entry.upToLastOccurrenceOf(":", false, false)] = size;
         view.pinnedCards.clear();
         for (const auto& card : juce::StringArray::fromTokens(options.getValue("view.effectPins"), " ", ""))

@@ -1,0 +1,620 @@
+// The lanes and cards of 0.10.0 (WP29 bundle 3, docs/design/interface-packages/WP29-redesign-release-1-lid-open.md):
+// loaded modules only, packed left in lanes 122 high; Amp and Voices in the right-hand column; the effects lane across
+// the width with the master effects after their upright sub-label; cards 84 + 52 per knob; the "+" tiles and their type
+// menus; × as Clear; a drag by the head that swaps two slots; "Keep this size"; the effects' shrink rule; every factory
+// sound laid out. Read through the map and the MCP's calls, as an agent reads the panel. Groups "Lanes and cards
+// (0.10.0): ...". The processors and editors live on the heap (MSVC Debug frames).
+
+#include <cmath>
+#include <functional>
+#include <map>
+#include <memory>
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include "interface/InterfaceModel.h"
+#include "interface/ViewState.h"
+#include "parameters/ParameterIDs.h"
+#include "plugin/PanelEditor.h"
+#include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Board.h"
+#include "plugin/panel/KeysRow.h"
+#include "plugin/panel/Menu.h"
+#include "plugin/panel/Parts.h"
+#include "plugin/panel/Rack.h"
+#include "plugin/panel/UiMap.h"
+#include "presets/FactoryPresets.h"
+#include "ui/controls/Knob.h"
+
+namespace
+{
+    using coolsynth::controls::Knob;
+
+    int factorySound(const juce::String& wanted)
+    {
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == wanted)
+                return i;
+        return -1;
+    }
+
+    struct Opened
+    {
+        std::unique_ptr<SynthAudioProcessor> synth;
+        std::unique_ptr<juce::AudioProcessorEditor> editor;
+        PanelEditor* panel = nullptr;
+    };
+
+    /** The editor on Supersaw, the lid open on layer A's tab; no panel: null. */
+    Opened openLid()
+    {
+        Opened o;
+        o.synth = std::make_unique<SynthAudioProcessor>();
+        o.synth->setCurrentProgram(juce::jmax(0, factorySound("Supersaw")));
+        o.editor.reset(o.synth->createEditorAndMakeActive());
+        o.panel = dynamic_cast<PanelEditor*>(o.editor.get());
+        if (o.panel != nullptr)
+        {
+            if (! o.synth->getViewState().lidOpen)
+                (void) o.panel->clickForMcp("lid");
+            (void) o.panel->clickForMcp("tab.layerA");
+            o.panel->frameNow();
+        }
+        return o;
+    }
+
+    juce::String lineOf(const coolsynth::panel::UiMap& map, const juce::String& part)
+    {
+        for (const auto& e : map.all())
+            if (e.name == part)
+                return e.valueText ? e.valueText() : juce::String();
+        return {};
+    }
+
+    bool shownOn(const juce::Component* c, const juce::Component* top)
+    {
+        for (auto* at = c; at != nullptr && at != top; at = at->getParentComponent())
+            if (! at->isVisible())
+                return false;
+        return c != nullptr;
+    }
+
+    /** A slot of a layer, or of the master (layer 0, section 3, slots 6 to 11), set by type name (empty: emptied). */
+    void put(SynthAudioProcessor& synth, int layer, int section, int slot, const juce::String& type)
+    {
+        auto& model = synth.getInterfaceModel();
+        const auto slots = model.slotsOf(section, layer);
+        if (slot >= static_cast<int>(slots.size()))
+            return;
+        if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(slots[static_cast<std::size_t>(slot)].typeId)))
+            model.setSlotType(layer, section, slot, juce::jmax(0, type.isEmpty() ? 0 : choice->choices.indexOf(type)));
+    }
+
+    /** A layer's three sources, three filters and shapers and six effects by type. */
+    void layerOf(SynthAudioProcessor& synth, int layer, const juce::StringArray& sources, const juce::StringArray& shapers, const juce::StringArray& inserts)
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            put(synth, layer, 0, i, sources[i]);
+            put(synth, layer, 1, i, shapers[i]);
+        }
+        for (int i = 0; i < 6; ++i)
+            put(synth, layer, 3, i, inserts[i]);
+    }
+
+    void masterOf(SynthAudioProcessor& synth, const juce::StringArray& effects)
+    {
+        for (int i = 0; i < 6; ++i)
+            put(synth, 0, 3, 6 + i, effects[i]);
+    }
+
+    /** The drawing's typical sound (WP29): A two VAs, a Ladder, LoFi and Reverb; B a VA, an SVF, Chorus; the master's
+        Delay and Reverb. */
+    void typical(SynthAudioProcessor& synth)
+    {
+        layerOf(synth, 0, { "VA", "VA", "" }, { "Ladder", "", "" }, { "LoFi", "Reverb", "", "", "", "" });
+        layerOf(synth, 1, { "VA", "", "" }, { "SVF", "", "" }, { "Chorus", "", "", "", "", "" });
+        masterOf(synth, { "Delay", "Reverb", "", "", "", "" });
+    }
+
+    juce::String typeOf(SynthAudioProcessor& synth, const juce::String& typeId)
+    {
+        if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(typeId)))
+            return choice->getCurrentChoiceName();
+        return {};
+    }
+
+    /** The cards' codes of a layer's tab, in the rows' order. */
+    juce::StringArray cardNames(const juce::String& l)
+    {
+        juce::StringArray out;
+        for (const char* code : { "G1", "G2", "G3", "AMP", "P1", "P2", "P3", "NOTES", "I1", "I2", "I3", "I4", "I5", "I6" })
+            out.add("card." + l + "." + code);
+        for (int i = 1; i <= 6; ++i)
+            out.add("card.M.F" + juce::String(i));
+        return out;
+    }
+
+    /** The host's parameters as the host sees them: their IDs and names in order. */
+    /** The host's parameters by ID in order, with their names when `names` (a slot's setting names follow its type,
+        K16, so a swap of two types swaps those names as a type picked from the list does). */
+    juce::StringArray hostParameters(SynthAudioProcessor& synth, bool names = true)
+    {
+        juce::StringArray out;
+        for (auto* p : synth.getParameters())
+            if (auto* ranged = dynamic_cast<juce::RangedAudioParameter*>(p))
+                out.add(ranged->getParameterID() + (names ? "=" + ranged->getName(64) : juce::String()));
+        return out;
+    }
+}
+
+class LanesPackedTests final : public juce::UnitTest
+{
+public:
+    LanesPackedTests() : juce::UnitTest("Lanes and cards (0.10.0): the lanes and packed cards", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The editor open on layer A's tab");
+        auto o = openLid();
+        expect(o.panel != nullptr);
+        if (o.panel == nullptr)
+            return;
+        auto& panel = *o.panel;
+        auto& synth = *o.synth;
+        auto& board = panel.board();
+        auto& map = board.map();
+        const auto area = [&](const juce::String& part)
+        {
+            auto* c = map.find(part);
+            return shownOn(c, &board) ? board.getLocalArea(c, c->getLocalBounds()) : juce::Rectangle<int>();
+        };
+
+        beginTest("The typical sound: three lanes of 122, 8 apart, from 206; the labels at x 20, the cards from 40");
+        typical(synth);
+        panel.frameNow();
+        expectEquals(area("rack.A.sources").getX(), 20, "the Sources label at x 20");
+        expectEquals(area("rack.A.sources").getWidth(), 16, "16 wide");
+        expectEquals(area("rack.A.sources").getY(), 210, "4 under the lane's top");
+        expectEquals(area("rack.A.filters").getX(), 20, "the Filters label at x 20");
+        expectEquals(area("rack.A.filters").getY(), 340, "the next lane 130 lower");
+        expectEquals(area("rack.A.effects").getX(), 20, "the effects label at x 20");
+        expectEquals(area("rack.A.effects").getY(), 470, "and 130 lower again");
+        expectEquals(panel.designHeight(), 942, "the lid open: 918 and 8 more under each of three lanes");
+
+        beginTest("Only loaded modules, packed left: the empty slots are not drawn, the cards 8 apart from x 40");
+        expect(area("card.A.G3").isEmpty(), "the empty G3 not drawn");
+        expect(area("card.A.P2").isEmpty() && area("card.A.P3").isEmpty(), "nor P2 and P3");
+        expect(area("card.A.I3").isEmpty() && area("card.M.F3").isEmpty(), "nor I3 and F3");
+        const auto g1 = area("card.A.G1"), g2 = area("card.A.G2"), p1 = area("card.A.P1");
+        expectEquals(g1.getX(), 40, "G1 at the label's right + 4");
+        expectEquals(g1.getY(), 210, "the cards 4 under the lane's top");
+        expectEquals(g1.getWidth(), 84 + 52 * 6, "two VAs in 892: six knobs each");
+        expectEquals(g2.getX(), g1.getRight() + 8, "G2 8 after G1");
+        expectEquals(g2.getWidth(), g1.getWidth(), "every card of a row the same knobs");
+        expectEquals(p1.getX(), 40, "P1 at 40");
+        expectEquals(p1.getY(), 340, "on the Filters lane");
+        expectEquals(p1.getWidth(), 84 + 52 * 8, "the Ladder alone: all its eight settings");
+
+        beginTest("The \"+\" at each row's end: 40 wide, dashed, 8 after the last card");
+        const auto addSources = area("add.A.sources"), addFilters = area("add.A.filters");
+        expectEquals(addSources.getX(), g2.getRight() + 8, "add.A.sources after G2");
+        expectEquals(addSources.getWidth(), 40, "40 wide");
+        expectEquals(addSources.getY(), 210, "on the card's top");
+        expectEquals(addSources.getHeight(), 114, "as high as a card");
+        expectEquals(addFilters.getX(), p1.getRight() + 8, "add.A.filters after P1");
+        expect(lineOf(map, "add.A.sources").isNotEmpty(), "read_screen reads it");
+
+        beginTest("Amp and Voices in the right-hand column at x 968, four knobs, their knob lines the Sources' and Filters'");
+        const auto amp = area("card.A.AMP"), notes = area("card.A.NOTES");
+        expectEquals(amp.getX(), 968, "the Amp card at 944 + 4 + 16 + 4");
+        expectEquals(amp.getWidth(), 292, "four knobs");
+        expectEquals(amp.getY(), g1.getY(), "on the Sources' top");
+        expectEquals(notes.getX(), 968, "the Notes card under it");
+        expectEquals(notes.getY(), p1.getY(), "on the Filters' top");
+        const auto knobAt = [&](const juce::String& part)
+        {
+            auto* k = dynamic_cast<Knob*>(map.find(part));
+            return shownOn(k, &board) ? board.getLocalPoint(k, k->centre()) : juce::Point<float>(-1000.0f, -1000.0f);
+        };
+        expectWithinAbsoluteError(knobAt("card.A.AMP.knob.1").y, knobAt("card.A.G1.knob.1").y, 0.01f, "Amp's knob line is the Sources'");
+        expectWithinAbsoluteError(knobAt("card.A.NOTES.knob.1").y, knobAt("card.A.P1.knob.1").y, 0.01f, "Notes' knob line is the Filters'");
+
+        beginTest("The effects lane across the width: the layer's effects, their \"+\", Master effects, the master's, their \"+\"");
+        const auto i1 = area("card.A.I1"), i2 = area("card.A.I2"), f1 = area("card.M.F1"), f2 = area("card.M.F2");
+        const auto addEffects = area("add.A.effects"), addMaster = area("add.master");
+        expectEquals(i1.getX(), 40, "I1 at 40");
+        expectEquals(i1.getY(), 470, "4 under the effects lane's top");
+        expectEquals(i1.getWidth(), 84 + 52 * 3, "two plus two: three knobs each, the screen kept");
+        expectEquals(i2.getX(), i1.getRight() + 8, "I2 after I1");
+        expectEquals(addEffects.getX(), i2.getRight() + 8, "the layer's \"+\" after I2");
+        expectEquals(addEffects.getWidth(), 40, "40 wide");
+        expectEquals(f1.getX(), addEffects.getRight() + 8 + 16 + 4, "F1 after the upright Master effects");
+        expectEquals(f1.getWidth(), i1.getWidth(), "the same knobs");
+        expectEquals(f2.getX(), f1.getRight() + 8, "F2 after F1");
+        expectEquals(addMaster.getX(), f2.getRight() + 8, "the master's \"+\" after F2");
+        expect(addMaster.getRight() <= 1260, "inside the lane");
+
+        beginTest("Every card's first four knobs at x 105 + 52k and y 58 in the card");
+        for (const auto& part : cardNames("A"))
+        {
+            const auto card = area(part);
+            if (card.isEmpty())
+                continue;
+            for (int k = 1; k <= 4; ++k)
+            {
+                auto* knob = dynamic_cast<Knob*>(map.find(part + ".knob." + juce::String(k)));
+                if (! shownOn(knob, &board))
+                    continue;
+                const auto c = board.getLocalPoint(knob, knob->centre());
+                expectWithinAbsoluteError(c.x - static_cast<float>(card.getX()), 105.0f + 52.0f * static_cast<float>(k - 1), 0.51f, part + ".knob." + juce::String(k) + " x");
+                expectWithinAbsoluteError(c.y - static_cast<float>(card.getY()), 58.0f, 0.51f, part + ".knob." + juce::String(k) + " y");
+            }
+        }
+
+        beginTest("No slot tag in a card's head (G1, P2 gone, WP29); the power dot keeps its name .lamp");
+        {
+            std::vector<coolsynth::kit::DrawnPart> drawn;
+            for (int r = 0; r < 3; ++r)
+            {
+                auto& row = board.rack().row(r);
+                juce::Image image(juce::Image::ARGB, juce::jmax(1, row.getWidth()), juce::jmax(1, row.getHeight()), true);
+                coolsynth::kit::listDrawnParts(&drawn);
+                {
+                    juce::Graphics g(image);
+                    row.paintStill(g);
+                }
+                coolsynth::kit::listDrawnParts(nullptr);
+            }
+            int tags = 0;
+            for (const auto& p : drawn)
+                tags += p.kind == "tag" ? 1 : 0;
+            expectEquals(tags, 0, "no tag drawn on the lanes");
+        }
+        expect(map.find("card.A.G1.lamp") != nullptr, "the power dot keeps its name .lamp");
+    }
+};
+
+static LanesPackedTests lanesPackedTests;
+
+class LanesAddClearTests final : public juce::UnitTest
+{
+public:
+    LanesAddClearTests() : juce::UnitTest("Lanes and cards (0.10.0): the + tiles, the type menus and Clear", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The editor open on layer A's tab");
+        auto o = openLid();
+        expect(o.panel != nullptr);
+        if (o.panel == nullptr)
+            return;
+        auto& panel = *o.panel;
+        auto& synth = *o.synth;
+        auto& board = panel.board();
+        auto& map = board.map();
+        const auto area = [&](const juce::String& part)
+        {
+            auto* c = map.find(part);
+            return shownOn(c, &board) ? board.getLocalArea(c, c->getLocalBounds()) : juce::Rectangle<int>();
+        };
+
+        beginTest("A \"+\" opens today's type menu at the \"+\", no Off in it; a type picked fills the row's first empty slot, one undo step");
+        layerOf(synth, 0, { "VA", "", "" }, { "Ladder", "", "" }, { "LoFi", "", "", "", "", "" });
+        masterOf(synth, { "Delay", "", "", "", "", "" });
+        panel.frameNow();
+        const auto tile = area("add.A.sources");
+        expect(! tile.isEmpty(), "add.A.sources shown");
+        expect(panel.clickForMcp("add.A.sources").startsWith("Clicked"), "clicked");
+        auto& menu = board.menu();
+        expect(menu.showing(), "its menu open");
+        expectEquals(menu.spec().mapName, juce::String("add.A.sources.menu"), "named for the MCP");
+        bool off = false, wavetable = false;
+        for (const auto& r : menu.rows())
+        {
+            off = off || r.text == "Off";
+            wavetable = wavetable || r.text == "Wavetable";
+        }
+        expect(! off, "no Off in a \"+\" menu");
+        expect(wavetable, "the sources' types");
+        const auto plate = menu.plateArea();
+        expect(plate.getRight() > static_cast<float>(tile.getX()) - 1.0f && plate.getX() < static_cast<float>(tile.getRight()) + 1.0f
+                   && (plate.getY() >= static_cast<float>(tile.getBottom()) - 1.0f || plate.getBottom() <= static_cast<float>(tile.getY()) + 1.0f),
+               "at the \"+\": " + plate.toString() + " by " + tile.toString());
+        expect(panel.clickForMcp("add.A.sources.menu.Wavetable").startsWith("Clicked"), "Wavetable picked");
+        panel.frameNow();
+        expectEquals(typeOf(synth, "pA.g2.type"), juce::String("Wavetable"), "into G2, the first empty slot");
+        expect(synth.undo(), "one undo step");
+        expectEquals(typeOf(synth, "pA.g2.type"), juce::String("Off"), "G2 empty again");
+        // a choice by name, as the card's type takes one
+        expect(panel.clickForMcp("add.A.filters", std::nullopt, "SVF").startsWith("Clicked"));
+        expectEquals(typeOf(synth, "pA.p2.type"), juce::String("SVF"), "P2 the SVF");
+        expect(panel.clickForMcp("add.A.effects", std::nullopt, "Chorus").startsWith("Clicked"));
+        expectEquals(typeOf(synth, "pA.i2.type"), juce::String("Chorus"), "I2 the Chorus");
+        expect(panel.clickForMcp("add.master", std::nullopt, "Room").startsWith("Clicked"));
+        expectEquals(typeOf(synth, "f2.type"), juce::String("Room"), "F2 the Room");
+        panel.frameNow();
+        juce::String error;
+        expect(panel.pictureForMcp("add.A.sources", 1.0f, error).isValid(), "pictured: " + error);
+        expect(panel.pictureForMcp("add.master", 1.0f, error).isValid(), "pictured: " + error);
+
+        beginTest("× on a card's head is Clear, one undo step");
+        expect(map.find("card.A.P2.clear") != nullptr, "card.A.P2.clear by name");
+        expect(lineOf(map, "card.A.P2.clear").isNotEmpty(), "read: " + lineOf(map, "card.A.P2.clear"));
+        expect(panel.pictureForMcp("card.A.P2.clear", 2.0f, error).isValid(), "pictured: " + error);
+        expect(panel.clickForMcp("card.A.P2.clear").startsWith("Clicked"));
+        expectEquals(typeOf(synth, "pA.p2.type"), juce::String("Off"), "P2 cleared");
+        expect(synth.undo(), "one undo step");
+        expectEquals(typeOf(synth, "pA.p2.type"), juce::String("SVF"), "the SVF back");
+
+        beginTest("An empty row: one wide \"+ Add …\" tile; an empty layer: \"+ Add a source to start Layer B\"");
+        layerOf(synth, 0, { "VA", "", "" }, { "", "", "" }, { "", "", "", "", "", "" });
+        panel.frameNow();
+        expectEquals(area("add.A.filters").getWidth(), 892, "the Filters lane's whole room");
+        expect(lineOf(map, "add.A.filters").contains("Add a filter or shaper"), lineOf(map, "add.A.filters"));
+        synth.getInterfaceModel().clearLayer(1);
+        expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
+        panel.frameNow();
+        expectEquals(area("add.B.sources").getWidth(), 892, "the Sources lane's whole room");
+        expect(lineOf(map, "add.B.sources").contains("Add a source to start Layer B"), lineOf(map, "add.B.sources"));
+        expect(! area("add.B.effects").isEmpty() && ! area("add.master").isEmpty(), "the effects' two \"+\"");
+        expect(panel.clickForMcp("add.B.sources", std::nullopt, "Noise").startsWith("Clicked"));
+        expectEquals(typeOf(synth, "pB.g1.type"), juce::String("Noise"), "B's G1");
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+    }
+};
+
+static LanesAddClearTests lanesAddClearTests;
+
+class LanesSwapTests final : public juce::UnitTest
+{
+public:
+    LanesSwapTests() : juce::UnitTest("Lanes and cards (0.10.0): a drag by the head swaps two slots", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The editor open on layer A's tab");
+        auto o = openLid();
+        expect(o.panel != nullptr);
+        if (o.panel == nullptr)
+            return;
+        auto& panel = *o.panel;
+        auto& synth = *o.synth;
+        auto& board = panel.board();
+        auto& map = board.map();
+        auto& state = synth.getValueTreeState();
+
+        beginTest("In the air: the hint line says what a drop does and what stays with the place");
+        layerOf(synth, 0, { "VA", "Noise", "" }, { "Ladder", "", "" }, { "", "", "", "", "", "" });
+        panel.frameNow();
+        if (auto* p = state.getParameter("pA.g2.p2"))
+            p->setValueNotifyingHost(0.83f);
+        if (auto* p = state.getParameter("pA.g1.p2"))
+            p->setValueNotifyingHost(0.12f);
+        const auto before = hostParameters(synth), beforeIds = hostParameters(synth, false);
+        const float g1Before = state.getParameter("pA.g1.p2")->getValue(), g2Before = state.getParameter("pA.g2.p2")->getValue();
+        expect(map.find("card.A.G2.drag") != nullptr, "card.A.G2.drag by name");
+        expect(lineOf(map, "card.A.G2.drag").isNotEmpty(), "read: " + lineOf(map, "card.A.G2.drag"));
+        juce::String error;
+        expect(panel.pictureForMcp("card.A.G2.drag", 1.0f, error).isValid(), "pictured: " + error);
+        const auto air = panel.dragForMcp("card.A.G2.drag", "card.A.G1", false);
+        expect(air.startsWith("In the air"), air);
+        const auto hint = board.hintLine().says();
+        expect(hint.contains("Drop to swap Noise and VA"), "the hint line: " + hint);
+        expect(hint.contains("the DAW's lanes and learned controls stay with the place"), "and what stays: " + hint);
+        expect(panel.describeForMcp(false).contains("Swap"), "read_screen says the swap");
+        expectEquals(typeOf(synth, "pA.g1.type"), juce::String("VA"), "nothing swapped yet");
+
+        beginTest("Let go: the two slots swapped, one undo step; no host parameter's ID, name or order changed");
+        (void) panel.clickForMcp("escape");
+        const auto dropped = panel.dragForMcp("card.A.G2.drag", "card.A.G1", true);
+        expect(dropped.startsWith("Dragged"), dropped);
+        panel.frameNow();
+        expectEquals(typeOf(synth, "pA.g1.type"), juce::String("Noise"), "G1 the Noise now");
+        expectEquals(typeOf(synth, "pA.g2.type"), juce::String("VA"), "G2 the VA");
+        expectWithinAbsoluteError(state.getParameter("pA.g1.p2")->getValue(), g2Before, 1.0e-4f, "G2's setting is G1's now");
+        expectWithinAbsoluteError(state.getParameter("pA.g2.p2")->getValue(), g1Before, 1.0e-4f, "and G1's G2's");
+        expect(hostParameters(synth, false) == beforeIds, "the host's parameters' IDs and order as they were");
+        expect(! board.rack().dragOn(), "the drag over");
+        expect(synth.undo(), "one undo step");
+        expectEquals(typeOf(synth, "pA.g1.type"), juce::String("VA"), "G1 the VA again");
+        expectEquals(typeOf(synth, "pA.g2.type"), juce::String("Noise"), "G2 the Noise again");
+        expect(hostParameters(synth) == before, "undone: every host name as it was");
+
+        beginTest("A drop on a card of another row swaps nothing");
+        const auto refused = panel.dragForMcp("card.A.G2.drag", "card.A.P1", true);
+        expectEquals(typeOf(synth, "pA.g2.type"), juce::String("Noise"), "nothing swapped: " + refused);
+    }
+};
+
+static LanesSwapTests lanesSwapTests;
+
+class LanesEffectsTests final : public juce::UnitTest
+{
+public:
+    LanesEffectsTests() : juce::UnitTest("Lanes and cards (0.10.0): the effects' shrink rule and Keep this size", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The editor open on layer A's tab");
+        auto o = openLid();
+        expect(o.panel != nullptr);
+        if (o.panel == nullptr)
+            return;
+        auto& panel = *o.panel;
+        auto& synth = *o.synth;
+        auto& board = panel.board();
+        auto& map = board.map();
+        auto& view = synth.getViewState();
+        const auto area = [&](const juce::String& part)
+        {
+            auto* c = map.find(part);
+            return shownOn(c, &board) ? board.getLocalArea(c, c->getLocalBounds()) : juce::Rectangle<int>();
+        };
+        const juce::StringArray effectCards { "card.A.I1", "card.A.I2", "card.A.I3", "card.A.I4", "card.A.I5", "card.A.I6",
+                                              "card.M.F1", "card.M.F2", "card.M.F3", "card.M.F4", "card.M.F5", "card.M.F6" };
+
+        beginTest("Twelve effects fit: cards lose knobs first, then the least recently touched turn very narrow");
+        layerOf(synth, 0, { "VA", "", "" }, { "Ladder", "", "" }, { "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Compressor" });
+        masterOf(synth, { "Delay", "Reverb", "EQ", "Room", "Pitch", "Stutter" });
+        panel.frameNow(); // the types set are touches; the order below replaces them
+        view.touchedCards = { "M.F2", "M.F1", "A.I5", "M.F3", "M.F4", "A.I3", "A.I6", "A.I1", "A.I2", "A.I4", "M.F5", "M.F6" };
+        view.pinnedCards.clear();
+        view.cardSizes.clear();
+        board.rack().row(2).lookAgain();
+        panel.frameNow();
+        int slim = 0;
+        juce::Rectangle<int> last;
+        for (const auto& part : effectCards)
+        {
+            const auto a = area(part);
+            expect(! a.isEmpty(), part + " shown");
+            expect(a.getX() >= 40 && a.getRight() <= 1260, part + " inside the lane: " + a.toString());
+            if (! last.isEmpty())
+                expect(a.getX() >= last.getRight() + 8, part + " 8 or more after the one before");
+            last = a;
+            slim += a.getWidth() == 58 ? 1 : 0;
+            if (a.getWidth() != 58)
+                expect((a.getWidth() - 84) % 52 == 0, part + ": 84 + 52 per knob, " + juce::String(a.getWidth()));
+        }
+        expect(slim > 0 && slim <= 7, "some very narrow, no more than needed: " + juce::String(slim));
+        expectEquals(area("card.M.F6").getWidth(), 58, "the one touched longest ago very narrow");
+        expect(area("card.M.F2").getWidth() > 58, "the newest kept with its knobs");
+        expect(area("add.A.effects").isEmpty() && area("add.master").isEmpty(), "both groups full: no \"+\"");
+
+        beginTest("A click on a very narrow card opens it whole; loading a sound makes every card whole");
+        expect(panel.clickForMcp("card.M.F6").startsWith("Clicked"));
+        panel.frameNow();
+        expect(area("card.M.F6").getWidth() > 58, "F6 whole now: " + area("card.M.F6").toString());
+        view.cardSizes["A.I1"] = 2;
+        synth.setCurrentProgram(juce::jmax(0, factorySound("Supersaw")));
+        panel.frameNow();
+        expect(view.cardSizes.empty(), "a sound loaded: every card whole");
+
+        beginTest("Keep this size: in the card's head menu, card.*.keep for card.*.pin");
+        layerOf(synth, 0, { "VA", "", "" }, { "Ladder", "", "" }, { "LoFi", "Reverb", "", "", "", "" });
+        masterOf(synth, { "Delay", "Reverb", "", "", "", "" });
+        view.pinnedCards.clear();
+        view.cardSizes.clear();
+        panel.frameNow();
+        expect(map.find("card.M.F1.pin") == nullptr, "no pin");
+        expect(map.find("card.M.F1.keep") != nullptr, "card.M.F1.keep by name");
+        expect(lineOf(map, "card.M.F1.keep").isNotEmpty(), "read: " + lineOf(map, "card.M.F1.keep"));
+        juce::String error;
+        expect(panel.pictureForMcp("card.M.F1.keep", 1.0f, error).isValid(), "pictured: " + error);
+        expect(panel.clickForMcp("card.M.F1.keep").startsWith("Clicked"));
+        expect(view.pinnedCards.count("M.F1") > 0, "kept");
+        expect(panel.clickForMcp("card.M.F1.menu").startsWith("Clicked"), "its head menu");
+        bool keepRow = false;
+        for (const auto& r : board.menu().rows())
+            if (r.text == "Keep this size")
+                keepRow = r.ticked;
+        expect(keepRow, "the menu's Keep this size ticked");
+        expect(panel.clickForMcp("card.M.F1.menu.Keep this size").startsWith("Clicked"), "picked again");
+        expect(view.pinnedCards.count("M.F1") == 0, "let go");
+    }
+};
+
+static LanesEffectsTests lanesEffectsTests;
+
+class LanesFactoryTests final : public juce::UnitTest
+{
+public:
+    LanesFactoryTests() : juce::UnitTest("Lanes and cards (0.10.0): every factory sound laid out", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The editor open on layer A's tab");
+        auto o = openLid();
+        expect(o.panel != nullptr);
+        if (o.panel == nullptr)
+            return;
+        auto& panel = *o.panel;
+        auto& synth = *o.synth;
+        auto& board = panel.board();
+        auto& map = board.map();
+        const auto area = [&](const juce::String& part)
+        {
+            auto* c = map.find(part);
+            return shownOn(c, &board) ? board.getLocalArea(c, c->getLocalBounds()) : juce::Rectangle<int>();
+        };
+
+        beginTest("Each sound's lanes on layers A and B: nothing overlaps, no name cut; the very narrow cards listed");
+        juce::StringArray narrow;
+        int overlaps = 0, cut = 0, misplaced = 0;
+        const auto nameFont = Knob::nameFont();
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+        {
+            const auto sound = coolsynth::presets::getFactoryPreset(i).name;
+            synth.setCurrentProgram(i);
+            for (const auto* tab : { "A", "B" })
+            {
+                expect(panel.clickForMcp(juce::String("tab.layer") + tab).startsWith("Clicked"));
+                panel.frameNow();
+                std::vector<std::pair<juce::String, juce::Rectangle<int>>> parts;
+                for (const auto& part : cardNames(tab))
+                    if (const auto a = area(part); ! a.isEmpty())
+                        parts.emplace_back(part, a);
+                for (const auto* add : { "sources", "filters", "effects" })
+                    if (const auto a = area("add." + juce::String(tab) + "." + add); ! a.isEmpty())
+                        parts.emplace_back("add." + juce::String(tab) + "." + add, a);
+                if (const auto a = area("add.master"); ! a.isEmpty())
+                    parts.emplace_back("add.master", a);
+                for (std::size_t x = 0; x < parts.size(); ++x)
+                {
+                    const auto& [part, a] = parts[x];
+                    for (std::size_t y = x + 1; y < parts.size(); ++y)
+                        if (a.intersects(parts[y].second))
+                        {
+                            ++overlaps;
+                            expect(false, sound + " " + tab + ": " + part + " over " + parts[y].first);
+                        }
+                    const bool right = part.endsWith(".AMP") || part.endsWith(".NOTES");
+                    const bool effects = part.contains(".I") || part.contains(".M.") || part.endsWith("effects") || part == "add.master";
+                    const int end = right || effects ? 1260 : 932;
+                    if (a.getX() < (right ? 968 : 40) || a.getRight() > end)
+                    {
+                        ++misplaced;
+                        expect(false, sound + " " + tab + ": " + part + " outside its lane: " + a.toString());
+                    }
+                    if (part.startsWith("card.") && a.getWidth() == 58)
+                        narrow.add(sound + ", layer " + tab + ", " + part.fromFirstOccurrenceOf("card.", false, false) + ", "
+                                   + (map.find(part) != nullptr ? map.find(part)->getTitle() : juce::String()));
+                    if (! part.startsWith("card."))
+                        continue;
+                    for (int k = 1; k <= 20; ++k)
+                    {
+                        auto* knob = dynamic_cast<Knob*>(map.find(part + ".knob." + juce::String(k)));
+                        if (! shownOn(knob, &board) || knob->look().size < 30.0f)
+                            continue;
+                        const auto c = board.getLocalPoint(knob, knob->centre());
+                        if (k <= 4 && std::abs(c.x - static_cast<float>(a.getX()) - (105.0f + 52.0f * static_cast<float>(k - 1))) > 0.51f)
+                        {
+                            ++misplaced;
+                            expect(false, sound + " " + tab + ": " + part + ".knob." + juce::String(k) + " off its place");
+                        }
+                        const auto lettered = knob->lettered.isNotEmpty() ? knob->lettered : knob->name;
+                        if (coolsynth::panel::widthOf(nameFont, lettered) > 50.0f)
+                        {
+                            ++cut;
+                            expect(false, sound + " " + tab + ": " + part + ".knob." + juce::String(k) + " \"" + lettered + "\" "
+                                              + juce::String(coolsynth::panel::widthOf(nameFont, lettered), 1) + " wide at the 52 pitch");
+                        }
+                    }
+                }
+            }
+        }
+        logMessage("Factory sounds with a very narrow card (sound, layer, slot, card): " + juce::String(narrow.size()));
+        for (const auto& n : narrow)
+            logMessage("  very narrow: " + n);
+        logMessage("overlaps " + juce::String(overlaps) + ", names cut " + juce::String(cut) + ", misplaced " + juce::String(misplaced));
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+    }
+};
+
+static LanesFactoryTests lanesFactoryTests;

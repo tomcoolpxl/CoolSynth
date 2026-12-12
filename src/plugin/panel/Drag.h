@@ -74,6 +74,17 @@ namespace coolsynth::panel
         /** The copy's words and colour, where the line starts (the middle of the chip's top, or of the macro's name),
             and what lights. */
         void start(const juce::String& name, juce::Colour colour, juce::Point<float> from, std::vector<Lit> lit);
+        /** A card held by its head (WP29's drag to swap, the drawing's state "drag"): no source's colour and nothing lit
+            for a source; the held card (`held`, its plate) dims under a veil of `ground` (its lane), a small plate with
+            the grip and the card's name in `nameColour` follows the pointer, a dim dotted line from the head to the tip. */
+        void startCard(const juce::String& name, juce::Colour nameColour, juce::Point<float> from, juce::Rectangle<float> held, juce::Colour ground);
+        /** The card a drop would swap with: the ink frame 3 outside its plate and the "Swap" tag at its top right; none
+            clears it. */
+        void setSwapTarget(std::optional<juce::Rectangle<float>> target);
+        [[nodiscard]] bool holdsCard() const noexcept { return shown && cardMode; }
+        [[nodiscard]] std::optional<juce::Rectangle<float>> swapTarget() const noexcept { return swapArea; }
+        /** The "Swap" tag (46 by 16, 12 in from the target's right, 4 down). */
+        [[nodiscard]] static juce::Rectangle<float> swapTagArea(juce::Rectangle<float> target) { return { target.getRight() - 58.0f, target.getY() + 4.0f, 46.0f, 16.0f }; }
         /** The pointer's tip moved. */
         void moveTo(juce::Point<float> tip);
         /** The drag is over: nothing floats or lights. */
@@ -124,6 +135,11 @@ namespace coolsynth::panel
         std::vector<Lit> lit;
         std::vector<Lit> outlined;
         juce::Colour outlinedColour;
+        bool cardMode = false;
+        juce::Rectangle<float> heldArea;
+        juce::Colour heldGround;
+        std::optional<juce::Rectangle<float>> swapArea;
+        [[nodiscard]] juce::Rectangle<int> swapRegion() const;
         juce::Component copySpot, lineSpot;
     };
 }

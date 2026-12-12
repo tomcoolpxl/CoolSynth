@@ -262,7 +262,7 @@ public:
         auto& map = board.map();
         auto& view = synth.getViewState();
         auto& model = synth.getInterfaceModel();
-        // twelve effects: Reverb whole, the rest very narrow (the effects row's page, row "twelve")
+        // twelve effects: the five touched last open with a knob each (Reverb among them), the rest very narrow (WP29)
         const std::vector<std::pair<const char*, const char*>> twelve { { "I1", "Drive" }, { "I2", "LoFi" }, { "I3", "Phaser" }, { "I4", "Flanger" }, { "I5", "Chorus" },
                                                                          { "I6", "Compressor" }, { "F1", "Delay" }, { "F2", "Reverb" }, { "F3", "EQ" }, { "F4", "Room" },
                                                                          { "F5", "Pitch" }, { "F6", "Stutter" } };
@@ -289,12 +289,14 @@ public:
         const auto sizeOf = [&](const juce::String& card)
         {
             const auto said = lineOf(map, card);
-            for (const auto* word : { "very narrow", "narrow", "whole" })
+            // WP29: an effect card is open (with its screen and its knobs) or very narrow
+            for (const auto* word : { "very narrow", "open" })
                 if (said.contains(juce::String("(") + word))
                     return juce::String(word);
             return "none: " + said;
         };
-        expectEquals(sizeOf("card.M.F2"), juce::String("whole"), "Reverb whole");
+        expectEquals(sizeOf("card.M.F2"), juce::String("open"), "Reverb open");
+        expectEquals(sizeOf("card.M.F3"), juce::String("open"), "EQ open, fourth touched last");
         expectEquals(sizeOf("card.M.F6"), juce::String("very narrow"), "Stutter very narrow");
 
         // the pointer rests on Reverb; the host moves Stutter's setting: touched, but nothing moves until the pointer leaves
@@ -308,26 +310,28 @@ public:
         expectEquals(view.touchedCards[0], juce::String("M.F6"), "Stutter touched");
         expect(reverb->getBounds() == reverbAt && stutter->getBounds() == stutterAt,
                "nothing moved under the pointer: Reverb " + reverb->getBounds().toString() + " was " + reverbAt.toString());
-        expectEquals(sizeOf("card.M.F2"), juce::String("whole"), "Reverb still whole under the pointer");
+        expectEquals(sizeOf("card.M.F2"), juce::String("open"), "Reverb still open under the pointer");
+        expectEquals(sizeOf("card.M.F6"), juce::String("very narrow"), "Stutter, touched, still very narrow under the pointer");
         // a structure change while the pointer rests (a type changed by the host on another card): still held
         model.setSlotType(0, 3, 3, typeIndexOf(synth, model.slotsOf(3, 0)[3].typeId, "Phaser"));
         frame();
-        expectEquals(sizeOf("card.M.F2"), juce::String("whole"), "Reverb still whole after a type changed elsewhere");
+        expectEquals(sizeOf("card.M.F2"), juce::String("open"), "Reverb still open after a type changed elsewhere");
         expect(reverb->getBounds() == reverbAt, "Reverb in its place");
-        // a pointer on the sources row is off the effects row: it fits itself again, the card touched last whole (the type
-        // changed touched I4)
+        // a pointer on the sources row is off the effects row: it fits itself again, the cards touched last open (the type
+        // changed touched I4, the host Stutter), EQ and Room, touched before them, give way
         board.pointAtForTesting(map.find("card.A.G1"));
         frame();
         const auto newest = "card." + view.touchedCards[0];
-        expectEquals(sizeOf(newest), juce::String("whole"), "the pointer gone: " + newest + ", touched last, opens");
-        expectEquals(sizeOf("card.M.F2"), juce::String("very narrow"), "and Reverb gives way");
+        expectEquals(sizeOf(newest), juce::String("open"), "the pointer gone: " + newest + ", touched last, opens");
+        expectEquals(sizeOf("card.M.F6"), juce::String("open"), "and Stutter");
+        expectEquals(sizeOf("card.M.F3"), juce::String("very narrow"), "and EQ gives way");
 
         // the player's own press on a card (D391): laid out once it is let go, the pointer still on the row
         board.pointAtForTesting(map.find("card.M.F3"));
         frame();
         board.rack().touchCard(board.rack().viewOf(2, 8)); // F3 EQ pressed, the button already up in a test
         frame();
-        expectEquals(sizeOf("card.M.F3"), juce::String("whole"), "EQ, pressed, opens at the let-go");
+        expectEquals(sizeOf("card.M.F3"), juce::String("open"), "EQ, pressed, opens at the let-go");
         board.pointAtForTesting(nullptr);
         frame();
         view.touchedCards.clear();

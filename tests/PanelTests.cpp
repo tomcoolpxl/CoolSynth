@@ -1258,7 +1258,8 @@ public:
         // the macro and, where the effects row has one, a very narrow card's small knob
         macro->onMenu();
         pickByMouse(menu, "Lock through sound changes");
-        // a filled effect's card made very narrow by its arrow twice, as the mouse would: its knobs the 18 small ones
+        // a filled effect's card made very narrow by its arrow, as the mouse would (WP29: one click): its knobs the 18
+        // small ones
         auto& rack = board.rack();
         std::optional<coolsynth::panel::CardView> narrowed;
         for (int i = 0; i < 12 && ! narrowed.has_value(); ++i)
@@ -1266,8 +1267,7 @@ public:
                 narrowed = v;
         if (narrowed.has_value())
         {
-            rack.stepDown(*narrowed, coolsynth::panel::effectsRow::Size::whole);
-            rack.stepDown(*narrowed, coolsynth::panel::effectsRow::Size::narrow);
+            rack.stepDown(*narrowed);
             panel.frameNow();
         }
         Knob* small = nullptr;
