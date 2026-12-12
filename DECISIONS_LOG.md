@@ -11237,3 +11237,11 @@ them and dictated.
 - The user, going to sleep: "almost always I end up picking the recommended thing, right? So do that while I go to sleep. Instead of asking me 5,000 questions." Until they are back, no question is asked: at every fork the recommended option is taken and logged here with the options not taken.
 - This covers: the forks of the first redesign release's build drawing (WP29); WP25's four held points; the builders' calls; the 0.9.8 tag when its builder's work checks out (asked as a pick list four times, the recommended taken each time).
 - Held for the user all the same, because they go out to others and cannot be taken back, or because the user has not seen the thing: the tag of the first redesign release (a new panel they have not seen as built); any upload of the instrument library; any edit of a published release page.
+
+## D498. The redesign's releases go out one after another, from 0.10.0 (2026-12-12)
+
+- The user, before sleeping: "don't forget to push the releases out, right? One after each other, one after another. And I would argue from the first redesign onwards, it's 0.10.0." This replaces D497's hold on the first redesign release's tag.
+- 0.9.8 is the last release of the etched panel. The redesign: 0.10.0 the lid open, 0.10.1 the lid closed, 0.10.2 the level bars, the newest-voice scope and the meters, 0.10.3 the pins (the numbers after 0.10.0 are the lead's; not taken: 0.11, 0.12, 0.13).
+- Each is tagged when its builder's run is clean and the lead's check passes, then the next starts. 0.10.2 changes the engine: its tag waits for a green whole-bank sound run on GitHub.
+- The user on working side by side: "Be very careful. Sometimes things can't go parallel." Builds run strictly in sequence; the engine change is made by 0.10.2's own builder, engine first; beside a builder only drawing and paper agents run, writing their own new files.
+- Still held for the user: an upload of the instrument library; an edit of a published release page.
