@@ -89,6 +89,16 @@ The keys:
   - The sound shows in MY SOUNDS, in the browser and as a room in the list.
   - Save again under the same name: "NAME ALREADY IN USE", then SAVE asks Replace "<name>"?
 
+## The screens (0.9.7)
+
+- Play a note on a sound whose filter an envelope or LFO moves: the filter's screen keeps its curve and adds a thin one that moves. Is the thin one seen, and is it clear which is which?
+- The same on a source whose Shape or Position is modulated: its wave moves while the note sounds and settles back after.
+- Set an envelope to Loop, then One Shot: the chip and the modulator row show the repeat, then a dashed sustain.
+- Give an LFO a Delay and a Fade In, then One Shot: the picture shows the wait, the growing cycles, then one cycle held to a stop.
+- Drive the output into the red with one short hit: the OUT meter's red stays about 1.5 s. Stop the DAW mid-note: the meter falls and the glass goes flat.
+- Turn a layer's Level all the way down: its blocks on the glass go flat.
+- In Silver, look at an envelope and an LFO on the modulator row's dark screen: are they easy enough to see?
+
 ## The lid and its cards
 
 - OPEN THE LID ▾: the window grows downward; in the app it moves up when it would pass the screen's bottom.

@@ -170,6 +170,8 @@ The live tap (`src/synth/v3/LiveTap.h`, D375) is the one way modulation reaches 
 - Since D382 the engine publishes it after its sum and soft clip, adding the main output's peak (earlier sounds' tails included) and whether the clip worked; the effects' values are those they are processed with, after Space.
 - Since WP10 it carries each block's waveform for the glass (`src/synth/v3/LiveTrace.h`): two cycles of the lowest note from a rising zero crossing, every voice of the slot summed, 128 points, taken 60 times a second; how far each envelope is through its stage, the global envelope's stage, and the Amp's level and pan in use. 6356 bytes, about 20 us of a 128-sample block with every slot filled.
 - It sits behind a sequence lock for one writer, so a window copies it without the audio ever waiting; `src/plugin/LiveState` owns it and counts the windows showing.
+- The record is the newest block's, so since 0.9.7 `LiveState` also holds the main output's highest peaks and any clip from every block until the window takes them (atomics, from the processor after the engine renders), and the meter's red stays 1.5 s; with no record for 0.25 s the meter and glass rest.
+- Since 0.9.7 the cards' screens draw from the record too while a note sounds: a source's picture at its values in use, a filter's thin second curve.
 - With no window showing nothing is filled or published, and the sound is bit for bit the same either way.
 
 ## The note layer

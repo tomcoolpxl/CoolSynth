@@ -214,4 +214,11 @@ Add a line whenever something is settled for now; take it out when it has been l
 - A sound the list's cursor loads always says its notice, even while its row says its name. Look again if Narrator users find the two too much.
 - A narrow effect card's small knobs that can take a source get rings of 13.5 px radius each. Look again if they crowd the knob names.
 - The SVF's clean HP keeps the drawing's path; its LP and the SID characters are drawn from the filter's own response. The clean HP goes with 0.9.7's screens (TODO 65).
+- 0.9.7's screens: Chip, the TB-303 and FM4 draw one played cycle scaled to the glass (the 303 unaccented, Chip and the 303 a cycle 31 ms in, FM4 and FM2 the first). Look again if players read the height as the level.
+- 0.9.7's live screens (picks 1A and 2A): a full layer with six modulated cards paints 2.68 ms a frame (median, software renderer at 175 %), against 1.98 before and WP10's 3 ms for a live pass. Look again if the panel stutters with both layers modulated.
+- Silver's envelope on the modulator row's dark screen is 3.05 to 1, its LFO 3.47: just over 3. Look again if Silver's purple or teal is changed.
+- The thin live curve is 0.75 px at 75 % and still reads in the panel pictures; at 50 % half a pixel. Look again if players at the smallest size ask for it.
+- A Combine whose slot before plays the user's own table is drawn with the factory table. Look again if a user's table is combined often.
+- The Amp card's little envelope has no Loop or One Shot marks; the chips and the modulator row do. Look again if players miss them there.
+- The host stopped mid-note is checked through the processor and the panel in one program, not through the hosted VST3, whose panel would need a window. Look again if a host is seen keeping the meter lit.
 - The cards' screens read a user's file or a library instrument on a worker; reading an instrument's outline marks its style wanted, so it stays in memory as if played. Look again if memory use with many library sounds open grows.
