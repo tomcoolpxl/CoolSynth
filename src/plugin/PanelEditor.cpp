@@ -353,7 +353,7 @@ juce::String PanelEditor::computerKeysSay()
     if (! synth.isApp() || inHost())
         return "none in a host (the host's keys)";
     if (! synth.computerKeysOn())
-        return "off (KEYS on the hint line switches them on)";
+        return "off (Keys on the hint line switches them on)";
     const auto name = [](int n) { return juce::MidiMessage::getMidiNoteName(n, true, true, 4); };
     juce::StringArray held, notes;
     for (const int p : typing.placesDown())
@@ -1071,7 +1071,7 @@ void PanelEditor::learn(int placeNumber, const juce::String& parameterId, const 
     panelBoard->setNotice("MIDI learn " + what + ": " + (press ? "press a pad or button" : "turn a knob right, then left")
                               + escape, 0);
     learningHere = true;
-    model.setLearnTarget(parameterId); // the knob waiting: an amber ring and a LEARN tag (WP27 pick 3 A)
+    model.setLearnTarget(parameterId); // the knob waiting: an amber ring and a Learn tag (WP27 pick 3 A)
     juce::Component::SafePointer<PanelEditor> self(this);
     learnToken = cm::ControllerSetup::instance().learn(
         &synth.getControllerInput(),
@@ -1121,7 +1121,7 @@ juce::String PanelEditor::describeForMcp(bool withNames)
                                         + (view.tab == 2 ? (view.matrixAsGrid ? " as a grid" : " as a list") : juce::String())
                                   : juce::String("the lid closed");
     out.add("CoolSynth's panel: " + juce::String(designWidth) + " x " + juce::String(designHeight()) + " design pixels, " + lid
-            + (view.keysFolded ? ", the keys folded" : "") + ", " + (synth.panelTheme() == 1 ? "silver" : "graphite")
+            + (view.keysFolded ? ", the keys folded" : "") + ", " + (synth.panelTheme() == 1 ? "ice" : "fresh")
             + (synth.panelValueMarks() ? "" : ", no value marks on knobs") + ".");
     const bool prefsShown = panelBoard->prefs().showing();
     if (prefsShown || panelBoard->controllerCard().showing())
@@ -1153,10 +1153,10 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     }
     else
     {
-        // WP27's read_screen repair: the tabs' SOLO and MUTED; the card the controller's knobs follow, outlined
+        // WP27's read_screen repair: the tabs' Solo and Muted; the card the controller's knobs follow, outlined
         const int solo = model.soloLayer();
         out.add("EDITOR (the lid open): the tab " + board.editor().says()
-                + (solo >= 0 ? "; SOLO on layer " + juce::String(solo == 1 ? "B" : "A") + ", MUTED on layer " + juce::String(solo == 1 ? "A" : "B")
+                + (solo >= 0 ? "; Solo on layer " + juce::String(solo == 1 ? "B" : "A") + ", Muted on layer " + juce::String(solo == 1 ? "A" : "B")
                              : juce::String("; no layer soloed or muted")));
         if (view.tab == 2)
             out.add("MATRIX: " + board.matrix().says().trimStart());
@@ -1259,7 +1259,7 @@ juce::String PanelEditor::describeForMcp(bool withNames)
                 + juce::String(model.controllerPageIndex() + 1) + " of " + juce::String(juce::jmax(1, model.controllerPageCount())) + ": "
                 + knobs.joinIntoString(", ") + (faders.isEmpty() ? juce::String("; no faders") : "; faders " + faders.joinIntoString(", "))
                 + (setup.isLearning() ? "; a learn is listening for a control"
-                                            + (model.learnTargetId().isNotEmpty() ? juce::String(" for ") + model.learnTargetId() + ", its knob ringed in amber and tagged LEARN"
+                                            + (model.learnTargetId().isNotEmpty() ? juce::String(" for ") + model.learnTargetId() + ", its knob ringed in amber and tagged Learn"
                                                                                   : juce::String())
                                       : juce::String()));
         // K10, K11 (0.9.2): the marks drawn on the Play strip's knobs, free macros' hand-off, the learned single settings

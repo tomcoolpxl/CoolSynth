@@ -285,7 +285,7 @@ private:
             expect(mark.isVisible(), "the mark round " + nameText);
             const auto area = mark.getBounds().expanded(18).getIntersection(board.getLocalBounds());
             auto image = board.createComponentSnapshot(area, true, 3.0f);
-            const auto out = folder.getChildFile("panel-focus-" + file + (theme == 1 ? "-silver" : "") + ".png");
+            const auto out = folder.getChildFile("panel-focus-" + file + (theme == 1 ? "-ice" : "") + ".png");
             out.deleteFile();
             juce::FileOutputStream stream(out);
             juce::PNGImageFormat().writeImageToStream(image, stream);
@@ -855,7 +855,7 @@ private:
         const auto save = [&](juce::Rectangle<int> area, const juce::String& file, int theme)
         {
             auto image = board.createComponentSnapshot(area.getIntersection(board.getLocalBounds()), true, 2.0f);
-            const auto out = folder.getChildFile(file + (theme == 1 ? "-silver" : "") + ".png");
+            const auto out = folder.getChildFile(file + (theme == 1 ? "-ice" : "") + ".png");
             out.deleteFile();
             juce::FileOutputStream stream(out);
             juce::PNGImageFormat().writeImageToStream(image, stream);
@@ -1134,7 +1134,7 @@ private:
         const auto save = [&](juce::Rectangle<int> area, const juce::String& file, int theme)
         {
             auto image = board.createComponentSnapshot(area.getIntersection(board.getLocalBounds()), true, 2.0f);
-            const auto out = folder.getChildFile(file + (theme == 1 ? "-silver" : "") + ".png");
+            const auto out = folder.getChildFile(file + (theme == 1 ? "-ice" : "") + ".png");
             out.deleteFile();
             juce::FileOutputStream stream(out);
             juce::PNGImageFormat().writeImageToStream(image, stream);

@@ -30,8 +30,8 @@ namespace coolsynth::panel
 
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
 
-        juce::Font chipFont() { return kit::cssFont(kit::Face::labelBold, 10.0f, 0.08f); }  // .sk-etched .chip span
-        juce::Font whoFont() { return kit::cssFont(kit::Face::labelBold, 12.0f, 0.09f); }   // the row's name: .silk at 12
+        juce::Font chipFont() { return kit::cssFont(kit::Face::labelBold, 10.0f, 0.0f); }  // .sk-etched .chip span
+        juce::Font whoFont() { return kit::cssFont(kit::Face::labelBold, 12.0f, 0.0f); }   // the row's name: .silk at 12
 
         // A chip's picture (.chip svg): inside its 1 px edge, 40 high; the page's heights inside it
         constexpr float pictureTop = 6.0f, pictureFoot = 36.0f, middle = 20.0f;
@@ -50,7 +50,7 @@ namespace coolsynth::panel
         void verticalLabel(juce::Graphics& g, const kit::Skin& skin, const juce::String& words, juce::Rectangle<float> box)
         {
             const auto font = type::silk();
-            const auto text = " " + words.toUpperCase();
+            const auto text = " " + words;
             const float em = 9.5f, arrow = 0.66f * em, length = arrow + widthOf(font, text);
             juce::Graphics::ScopedSaveState s(g);
             g.addTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, box.getCentreX(), box.getCentreY()));
@@ -901,11 +901,11 @@ namespace coolsynth::panel
             {
                 // the chosen chip lit, filled in its own colour at 26 % under its moving picture; the 2 px ink outline is
                 // left to the card a controller follows (WP27 pick 2 A; before, .chip.sel's outline)
-                g.setColour(colour.withAlpha(chosenFill));
-                g.fillRoundedRectangle(chip->area.reduced(1.0f), 5.0f);
+                g.setColour(colour.withAlpha(p.chosenFill)); // 26 % on Fresh, 30 % on Ice (WP29)
+                g.fillRoundedRectangle(chip->area.reduced(1.0f), 7.0f);
             }
             // the name: 10 high, 42 from the chip's top, in the lettering's ink, pale when not used
-            letter(g, chipFont(), chip->used || chosen ? p.ink : p.dim, chip->source.name.toUpperCase(), chip->area.getX() + 1.0f, chip->area.getY() + 47.0f,
+            letter(g, chipFont(), chip->used || chosen ? p.wellInk : p.wellDim, chip->source.name, chip->area.getX() + 1.0f, chip->area.getY() + 47.0f,
                    chip->area.getWidth() - 2.0f, juce::Justification::centred);
         }
     }
@@ -1413,7 +1413,7 @@ namespace coolsynth::panel
         shownLayer = layer;
         nameRegion(shown != nullptr ? shown->name : juce::String("Modulator row")); // the region by its source (WP12): "LFO 1"
         movesText = movesNow;
-        movesWords = wrap(type::silk(), moves.toUpperCase(), whoWidth);
+        movesWords = wrap(type::silk(), moves.replace(" in layer ", " in Layer "), whoWidth); // lettered "in Layer A" (WP29)
         // what it moves by name on the hint line, outlined while the pointer rests on the row (WP15 E14)
         getProperties().set(modSourceKey(), shown != nullptr ? shown->id : 0);
         setHelpText(shown == nullptr ? juce::String()
@@ -1436,7 +1436,7 @@ namespace coolsynth::panel
                     break;
             }
         }
-        sayWords = wrap(type::silk(), say.toUpperCase(), whoWidth);
+        sayWords = wrap(type::silk(), say, whoWidth);
         if (sourceChanged)
         {
             // its settings, in the page's order: the drawn ones, then the rest
@@ -1516,7 +1516,7 @@ namespace coolsynth::panel
         foldLine->setVisible(folded);
         foldLine->setBounds(whole({ 17.0f, top, 1246.0f, foldHeight }));
         if (shown != nullptr)
-            arrow->setBounds(whole({ contentX - 2.0f, contentTop + 1.0f, widthOf(whoFont(), " " + shown->name.toUpperCase()) + 12.0f, 17.0f }));
+            arrow->setBounds(whole({ contentX - 2.0f, contentTop + 1.0f, widthOf(whoFont(), " " + shown->name) + 12.0f, 17.0f }));
         while (pool.size() < settings.size())
         {
             pool.push_back(std::make_unique<Knob>(rack.skin(), rack.model(), rack.repaints(), 44.0f, false));
@@ -1676,7 +1676,7 @@ namespace coolsynth::panel
             juce::PathStrokeType(1.0f).createDashedStroke(dashed, edge, dashes, 2);
             g.setColour(p.dash);
             g.fillPath(dashed);
-            const auto text = juce::String(" Modulator: click a source to edit").toUpperCase();
+            const auto text = juce::String(" Modulator: click a source to edit");
             triangle(g, p.dim, { 28.0f + 0.66f * 9.5f * 0.5f, top + 12.0f }, 9.5f, false);
             letter(g, type::silk(), p.dim, text, 28.0f + 0.66f * 9.5f, top + 12.0f);
             return;
@@ -1699,7 +1699,7 @@ namespace coolsynth::panel
         const float whoTop = contentTop + (pictureHeight - whoHeight) * 0.5f;
         const auto colour = familyColour(skin, shown->family);
         triangle(g, colour, { contentX + 0.66f * 12.0f * 0.5f, whoTop + 9.43f }, 12.0f, true);
-        letter(g, whoFont(), colour, " " + shown->name.toUpperCase(), contentX + 0.66f * 12.0f, whoTop + 9.43f);
+        letter(g, whoFont(), colour, " " + shown->name, contentX + 0.66f * 12.0f, whoTop + 9.43f);
         float y = whoTop + 24.85f;
         for (const auto& line : movesWords)
         {
@@ -1722,7 +1722,7 @@ namespace coolsynth::panel
             kit::drawKnobStill(g, skin, at.getPosition() + k.centre(), k.look());
             kit::wordInk(g, p.ink);
             g.setFont(Knob::nameFont());
-            kit::shapedText(g, (k.lettered.isNotEmpty() ? k.lettered : k.name).toUpperCase(), (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f),
+            kit::shapedText(g, k.lettered.isNotEmpty() ? k.lettered : k.name, (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f),
                             juce::Justification::centred, false);
             if (const auto& count = countAt[static_cast<std::size_t>(i)]; count.has_value()) // WP09: "+2", as a card's
             {
@@ -1742,7 +1742,7 @@ namespace coolsynth::panel
         {
             // "No settings." and what it modulates (.mmoves, 12 px, --dim), in the knobs' place
             const float x = contentX + knobsX, middleY = contentTop + pictureHeight * 0.5f;
-            letter(g, type::silk(), p.dim, "NO SETTINGS.", x, middleY - 8.7f);
+            letter(g, type::silk(), p.dim, "No settings.", x, middleY - 8.7f);
             const auto moves = movesText.fromFirstOccurrenceOf("|", false, false);
             letter(g, type::hint(), p.dim, moves.isEmpty() ? juce::String("Not used.") : "Modulates: " + moves, x, middleY + 8.7f);
         }

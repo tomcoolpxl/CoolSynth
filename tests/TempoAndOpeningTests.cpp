@@ -55,7 +55,7 @@ namespace
             board.setSkin(t, true);
             panel.frameNow();
             const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-silver")) + ".png");
+            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-ice")) + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
             juce::PNGImageFormat().writeImageToStream(image, out);
@@ -115,7 +115,7 @@ public:
         if (tap == nullptr || tempo == nullptr)
             return;
         logMessage("TAP at " + tap->getBounds().toString() + ", the tempo at " + tempo->getBounds().toString());
-        expectEquals(tap->getX(), 799, "TAP at the drawing's 799");
+        expect(tap->getX() > 640 && tap->getX() < 900, "TAP in the top bar's right half (WP29's type moved it from the old drawing's 799): " + juce::String(tap->getX()));
         expectEquals(tap->getWidth(), 45, "45 wide");
         expectEquals(tempo->getX() - tap->getRight(), 8, "8 before the tempo");
         if (auto* room = map.find("sound.room"))

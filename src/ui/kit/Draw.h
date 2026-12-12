@@ -27,6 +27,11 @@ namespace coolsynth::kit
     void drawTag(juce::Graphics&, const Skin&, juce::Rectangle<float>, const juce::String& code, juce::Colour,
                  std::optional<juce::Colour> ink = {});
     void drawLamp(juce::Graphics&, const Skin&, juce::Point<float> centre, bool on);
+    /** WP29's power dot (a card's switch, Arp's): 10 across, on filled in `colour` with a ring, off hollow. */
+    void drawPowerDot(juce::Graphics&, const Skin&, juce::Point<float> centre, bool on, juce::Colour colour,
+                      std::optional<juce::Colour> ring = {}); // ring: on a dark ground in a pale look, its ink
+    /** WP29: a top bar button, on the dark band in both looks. */
+    void drawTopCap(juce::Graphics&, const Skin&, juce::Rectangle<float>);
     void drawScreen(juce::Graphics&, const Skin&, juce::Rectangle<float>);                  // a little screen's dark glass
     void drawKnobStill(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&);   // ticks, pale line, shadow, body
     void drawKnobMoving(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&,
@@ -58,7 +63,7 @@ namespace coolsynth::kit
     /** A display set into the panel (.well): the little screen's dark glass, 3 round, its edge and the crisp glass edge. */
     void drawWell(juce::Graphics&, const Skin&, juce::Rectangle<float>);
     /** A lens (.lens): 7 across; lit, amber with a ring; unlit, the off lamp. */
-    void drawLens(juce::Graphics&, const Skin&, juce::Point<float> centre, bool on);
+    void drawLens(juce::Graphics&, const Skin&, juce::Point<float> centre, bool on, std::optional<juce::Colour> ring = {});
     /** An effect card's pin (coolsynth-etched-effects-row.html, WP06 effects row): 13 across, 11 on a very narrow
         card; held, filled in --gen; free, drawn in --text at 45 %. */
     void drawPin(juce::Graphics&, const Skin&, juce::Rectangle<float> area, bool on);

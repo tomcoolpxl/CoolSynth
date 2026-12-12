@@ -613,7 +613,7 @@ public:
         auto& board = panel.board();
         const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
         auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-        const auto file = folder.getChildFile("prefs-" + state + (board.skin().colours.plate == coolsynth::kit::silver().plate ? "-silver" : "") + ".png");
+        const auto file = folder.getChildFile("prefs-" + state + (board.skin().colours.plate == coolsynth::kit::ice().plate ? "-ice" : "") + ".png");
         file.deleteFile();
         juce::FileOutputStream out(file);
         juce::PNGImageFormat().writeImageToStream(image, out);
@@ -770,9 +770,13 @@ public:
         expect(click("prefs.velocity.hard") && synth.velocityCurve() == SynthAudioProcessor::hardCurve, "a hard curve");
         expect(click("prefs.velocity.soft") && synth.velocityCurve() == SynthAudioProcessor::softCurve, "a soft curve");
         expect(click("prefs.velocity.normal") && synth.velocityCurve() == SynthAudioProcessor::normalCurve, "normal");
-        expect(click("prefs.theme.silver") && synth.panelTheme() == 1 && themes == 1, "silver");
-        expect(board.skin().colours.plate == coolsynth::kit::silver().plate, "the board in silver");
-        expect(click("prefs.theme.graphite") && synth.panelTheme() == 0, "graphite");
+        // WP29: the row reads Fresh and Ice; their MCP names stay prefs.theme.graphite and .silver, the saved number too
+        expect(panel.describeForMcp().contains("prefs.theme.graphite: button, Fresh"), "the Theme row's first choice reads Fresh");
+        expect(panel.describeForMcp().contains("prefs.theme.silver: button, Ice"), "its second reads Ice");
+        expect(click("prefs.theme.silver") && synth.panelTheme() == 1 && themes == 1, "Ice");
+        expect(board.skin().colours.plate == coolsynth::kit::ice().plate && board.skin().colours.ink == juce::Colour(0xff1f2a31), "the board in Ice");
+        expect(click("prefs.theme.graphite") && synth.panelTheme() == 0, "Fresh");
+        expect(board.skin().colours.ink == juce::Colour(0xffe9e6df) && board.skin().colours.desk == juce::Colour(0xff111317), "the board in Fresh");
         expect(click("prefs.valueArcs.off") && ! synth.panelValueMarks() && ! board.skin().valueMarks, "no value arcs");
         expect(click("prefs.valueArcs.on") && synth.panelValueMarks(), "value arcs");
         if (auto* audio = capCalled(prefs, juce::String(juce::CharPointer_UTF8("Audio and MIDI settings\xe2\x80\xa6"))))
@@ -896,7 +900,7 @@ public:
         auto& board = panel.board();
         const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
         auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-        const auto file = folder.getChildFile("menu-" + state + (board.skin().colours.plate == coolsynth::kit::silver().plate ? "-silver" : "") + ".png");
+        const auto file = folder.getChildFile("menu-" + state + (board.skin().colours.plate == coolsynth::kit::ice().plate ? "-ice" : "") + ".png");
         file.deleteFile();
         juce::FileOutputStream out(file);
         juce::PNGImageFormat().writeImageToStream(image, out);
@@ -1490,7 +1494,7 @@ public:
         auto& board = panel.board();
         auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
         const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
-                              .getChildFile("controller-" + state + (board.skin().colours.plate == coolsynth::kit::silver().plate ? "-silver" : "") + ".png");
+                              .getChildFile("controller-" + state + (board.skin().colours.plate == coolsynth::kit::ice().plate ? "-ice" : "") + ".png");
         file.deleteFile();
         juce::FileOutputStream out(file);
         juce::PNGImageFormat().writeImageToStream(image, out);

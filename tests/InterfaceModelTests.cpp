@@ -1089,7 +1089,7 @@ public:
 static MiniLab3ProtocolTests miniLab3ProtocolTests;
 
 /* Draws the new panel (D375, WP04) in a few states to PNG files beside the test program, to lay beside the approved
-   whole-window drawing (panel-*.png; each in graphite, and in silver as panel-*-silver.png). */
+   whole-window drawing (panel-*.png; each in graphite, and in silver as panel-*-ice.png). */
 class PanelSnapshotTests final : public juce::UnitTest
 {
 public:
@@ -1144,7 +1144,7 @@ public:
         auto& map = panel->board().map();
         for (int t = 0; t < 2; ++t)
         {
-            theme = t == 0 ? juce::String() : juce::String("-silver");
+            theme = t == 0 ? juce::String() : juce::String("-ice");
             panel->board().setSkin(t, true);
             if (t == 0)
             {
@@ -1548,7 +1548,7 @@ public:
         setup.setKeyboardKeys(49);
         model.keyPlayed(90);
         shoot("keyboard-line");
-        theme = "-silver"; // D431: the line in the panel's orange, in silver too
+        theme = "-ice"; // D431: the line in the panel's orange, in silver too
         panel->board().setSkin(1, true);
         shoot("keyboard-line");
         theme = {};
@@ -1591,7 +1591,7 @@ public:
         the name selected, with "Name already in use" (the drawing's "Big Room Stab" to "Reese Wide"), the Replace step and
         the Delete box (questions-3.html and -7.html); Revert after "Supersaw (edited)", after "Minimoog Trilogy Lead
         (edited)" and after "Reese + Glass Bell (edited)", the room line's place logged. Called once a theme: each picture
-        with its -silver twin. Its saved sounds live in a folder of its own; the list reads the real folder again after. */
+        with its -ice twin. Its saved sounds live in a folder of its own; the list reads the real folder again after. */
     void listStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot, bool log)
     {
         using coolsynth::presets::MySounds;
@@ -1710,7 +1710,7 @@ public:
         Rename box under its row with "Name already in use" (questions-3.html ?q=7); the Delete box in the browser's middle
         (?q=8); chunk 11's browser opened from a Sample card, on Samples and on Sounds (D442 view 3); Save sound with its
         Kind menu open, and on a sound with no kind, "No kind" (?q=9, D442). Called once a
-        theme: each picture with its -silver twin. Its saved sounds and ratings live in a folder of its own; the list reads
+        theme: each picture with its -ice twin. Its saved sounds and ratings live in a folder of its own; the list reads
         the real folder again after. */
     void browserStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot)
     {
@@ -1876,7 +1876,7 @@ public:
 
     /** WP10 chunk 7, the Arp and Chord box beside the list (coolsynth-etched-arp-box.html way A): folded, open with its nine
         knobs and New Patterns, on layer A's own arp with "On" lit (questions-3.html?q=10 way A), and Learn listening.
-        Called once a theme: each picture with its -silver twin. What it sets it sets back. */
+        Called once a theme: each picture with its -ice twin. What it sets it sets back. */
     void arpStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot)
     {
         namespace ids = coolsynth::parameters::ids;
@@ -2331,7 +2331,7 @@ public:
     /** WP10 chunks 2 and 3, the glass laid out with each block's trace from a made-up record: the live picture page's
         drawn sound (DRAWN), its middle case (MIDDLE) and its fullest (FULL); an empty layer B and a slot switched off
         (questions-3.html's ONEB and its G2 off); quiet and loud blocks each filling their patch (questions-7.html?q=1's
-        sound). Called once a theme: each picture with its -silver twin. */
+        sound). Called once a theme: each picture with its -ice twin. */
     void glassStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot)
     {
         namespace sv3 = coolsynth::synth::v3;

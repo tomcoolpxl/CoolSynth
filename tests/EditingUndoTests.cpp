@@ -208,7 +208,7 @@ public:
             board.setSkin(t, true);
             panel->frameNow();
             auto image = board.createComponentSnapshot({ 0, 0, 1280, 47 }, true, 2.0f);
-            const auto file = folder.getChildFile(juce::String("panel-undo-redo") + (t == 1 ? "-silver" : "") + ".png");
+            const auto file = folder.getChildFile(juce::String("panel-undo-redo") + (t == 1 ? "-ice" : "") + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
             expect(juce::PNGImageFormat().writeImageToStream(image, out));

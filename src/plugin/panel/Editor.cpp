@@ -27,12 +27,12 @@ namespace coolsynth::panel
         constexpr float rowTop = 10.0f, rowHeight = 26.0f, tabsX = 17.0f, tabGap = 8.0f, boxGap = 16.0f, rowEnd = 1263.0f;
         const char* const tabWords[] { "Layer A", "Layer B", "Matrix" };
         // Solo and Muted (D406): a small tag 7 after the tab's words, 12 high on its middle, its words 4 in each side
-        juce::Font tagWords() { return kit::cssFont(kit::Face::labelBold, 8.0f, 0.06f); }
+        juce::Font tagWords() { return kit::cssFont(kit::Face::labelBold, 8.0f, 0.0f); }
         constexpr float tagHeight = 12.0f, tagPad = 4.0f, tagAfter = 7.0f;
-        float tagWidth(const juce::String& tag) { return tag.isEmpty() ? 0.0f : std::ceil(widthOf(tagWords(), tag.toUpperCase()) + 2.0f * tagPad); }
+        float tagWidth(const juce::String& tag) { return tag.isEmpty() ? 0.0f : std::ceil(widthOf(tagWords(), tag) + 2.0f * tagPad); }
         float tabWidth(int i, const juce::String& tag)
         {
-            return std::ceil(widthOf(type::cap(), juce::String(tabWords[i]).toUpperCase()) + 24.0f + (tag.isEmpty() ? 0.0f : tagAfter + tagWidth(tag)));
+            return std::ceil(widthOf(type::cap(), juce::String(tabWords[i])) + 24.0f + (tag.isEmpty() ? 0.0f : tagAfter + tagWidth(tag)));
         }
         // Balance, Detune and Spread (D406, the additions page's "way 2"): 20 after the tabs (the row's 8 and 12), each
         // its name, 6, a well 22 high on the row's middle, the next 14 on; a value in the well's face, a line 2 high at its
@@ -73,7 +73,7 @@ namespace coolsynth::panel
         {
             const auto& skin = owner.skin();
             kit::drawCap(g, skin, getLocalBounds().toFloat(), chosen);
-            const auto words = juce::String(tabWords[index]).toUpperCase();
+            const auto words = juce::String(tabWords[index]);
             const float middle = static_cast<float>(getHeight()) * 0.5f;
             letterCaps(g, type::cap(), chosen ? skin.colours.hotInk : skin.colours.capInk, words, 12.0f, middle);
             if (tag.isNotEmpty())
@@ -95,7 +95,7 @@ namespace coolsynth::panel
                     g.setColour(chosen ? skin.colours.hotInk.withAlpha(0.5f) : skin.colours.dash);
                     g.drawRoundedRectangle(area.reduced(0.5f), 1.5f, 1.0f);
                 }
-                letterCaps(g, tagWords(), solo ? soloWord(skin.colours, chosen) : chosen ? skin.colours.hotInk : skin.colours.dim, tag.toUpperCase(),
+                letterCaps(g, tagWords(), solo ? soloWord(skin.colours, chosen) : chosen ? skin.colours.hotInk : skin.colours.dim, tag,
                            area.getX() + tagPad, area.getCentreY());
             }
         }
@@ -181,7 +181,7 @@ namespace coolsynth::panel
                     valueWidth = std::max(valueWidth, std::ceil(widthOf(settingValueFont(), spaced(setting->getText(static_cast<float>(k) / 20.0f, 64)))));
         }
 
-        [[nodiscard]] float nameWidth() const { return std::ceil(widthOf(type::silk(), juce::String(settingWords[index]).toUpperCase())); }
+        [[nodiscard]] float nameWidth() const { return std::ceil(widthOf(type::silk(), juce::String(settingWords[index]))); }
         [[nodiscard]] float wellWidth() const { return valueWidth + 2.0f * wellPad + 2.0f; }
         [[nodiscard]] float fullWidth() const { return nameWidth() + nameToWell + wellWidth(); }
         [[nodiscard]] juce::Rectangle<float> wellArea() const
@@ -318,7 +318,7 @@ namespace coolsynth::panel
         {
             const auto& p = owner.skin().colours;
             const float middle = static_cast<float>(getHeight()) * 0.5f;
-            letterCaps(g, type::silk(), p.ink, juce::String(settingWords[index]).toUpperCase(), 0.0f, middle);
+            letterCaps(g, type::silk(), p.ink, juce::String(settingWords[index]), 0.0f, middle);
             // a compact card's bar (WP15 bundle 6, D414's bar): its ground and edge, then the fill in the orange at 30 %
             const auto bar = wellArea();
             kit::drawBar(g, owner.skin(), bar, 0.0f, std::nullopt);
@@ -341,10 +341,10 @@ namespace coolsynth::panel
             if (shownLocked)
             {
                 controls::Knob::drawPadlock(g, juce::Rectangle<float>(controls::Knob::padlockWidth, 9.0f)
-                                                   .withCentre({ room.getX() + controls::Knob::padlockWidth * 0.5f, bar.getCentreY() }), p.number);
+                                                   .withCentre({ room.getX() + controls::Knob::padlockWidth * 0.5f, bar.getCentreY() }), p.screenInk);
                 room = room.withTrimmedLeft(controls::Knob::padlockWidth + controls::Knob::padlockGap);
             }
-            letterCaps(g, settingValueFont(), p.number, shownText, room.getX(), bar.getCentreY(), room.getWidth(), juce::Justification::centred);
+            letterCaps(g, settingValueFont(), p.screenInk, shownText, room.getX(), bar.getCentreY(), room.getWidth(), juce::Justification::centred);
         }
 
         void mouseDown(const juce::MouseEvent& e) override
@@ -763,11 +763,11 @@ namespace coolsynth::panel
             const auto lines = juce::StringArray::fromLines(shownOther);
             const auto font = type::silk();
             const float middle = otherArea.getCentreY(), x = otherArea.getX() + 11.0f;
-            const auto name = lines[0].toUpperCase();
+            const auto name = lines[0];
             kit::noteDrawn("box", otherArea);
             letterCaps(g, font, p.ink, name, x, middle);
-            letterCaps(g, font, p.dim, lines[1].toUpperCase(), x + widthOf(font, name) + 10.0f, middle);
-            const auto end = juce::String("click to edit").toUpperCase();
+            letterCaps(g, font, p.dim, lines[1] == "empty" ? juce::String("Empty") : lines[1], x + widthOf(font, name) + 10.0f, middle);
+            const auto end = juce::String("Click to edit");
             letterCaps(g, font, p.dim, end, otherArea.getRight() - 11.0f - widthOf(font, end), middle);
         }
         paintRule(g, static_cast<float>(getHeight()) - 1.0f);

@@ -41,7 +41,7 @@ namespace
         return "(none)";
     }
 
-    /** The board at its design size in both looks, as panel-<name>.png and panel-<name>-silver.png beside the test
+    /** The board at its design size in both looks, as panel-<name>.png and panel-<name>-ice.png beside the test
         program (PanelSnapshot's way), the graphite look set again after. */
     void shootBothLooks(PanelEditor& panel, const juce::String& name)
     {
@@ -52,7 +52,7 @@ namespace
             board.setSkin(t, true);
             panel.frameNow();
             const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-silver")) + ".png");
+            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-ice")) + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
             juce::PNGImageFormat().writeImageToStream(image, out);
@@ -159,9 +159,9 @@ public:
             expect(load.containsIgnoreCase("no audio"), "the top bar's reading: " + load);
             if (auto* reading = map.find("load"))
             {
-                const auto words = juce::String("NO AUDIO");
+                const auto words = juce::String("No audio");
                 const float wide = coolsynth::panel::widthOf(coolsynth::panel::type::silk(), words);
-                logMessage("\"NO AUDIO\" is " + juce::String(wide, 1) + " wide in a room of " + juce::String(reading->getWidth()));
+                logMessage("\"No audio\" is " + juce::String(wide, 1) + " wide in a room of " + juce::String(reading->getWidth()));
                 expect(wide <= static_cast<float>(reading->getWidth()), "the words fit the reading's room");
                 expect(reading->getHelpText().contains("No audio output") && reading->getHelpText().contains("Preferences"),
                        "its hint says why and where: " + reading->getHelpText());
@@ -327,7 +327,7 @@ public:
         expect(room.containsIgnoreCase("Solo B"), "the room line says which layer is heard alone");
         if (auto* line = map.find("sound.room"))
         {
-            const float wide = coolsynth::panel::widthOf(coolsynth::panel::type::silk(), room.fromFirstOccurrenceOf("display, ", false, false).toUpperCase());
+            const float wide = coolsynth::panel::widthOf(coolsynth::panel::type::silk(), room.fromFirstOccurrenceOf("display, ", false, false));
             expect(wide <= static_cast<float>(line->getWidth()), "and fits its room: " + juce::String(wide, 1) + " of " + juce::String(line->getWidth()));
         }
         // the worst case: two sounds from the two widest rooms, a velocity split, solo, and Revert shown (the line shorter)
@@ -336,7 +336,7 @@ public:
             juce::StringArray rooms;
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
                 rooms.addIfNotAlreadyThere(coolsynth::presets::getFactoryPreset(i).category);
-            const auto wideOf = [](const juce::String& s) { return coolsynth::panel::widthOf(coolsynth::panel::type::silk(), s.toUpperCase()); };
+            const auto wideOf = [](const juce::String& s) { return coolsynth::panel::widthOf(coolsynth::panel::type::silk(), s); };
             std::sort(rooms.begin(), rooms.end(), [&](const juce::String& x, const juce::String& y) { return wideOf(x) > wideOf(y); });
             const auto worst = "A " + rooms[0] + dot + "B " + rooms[1] + dot + "Solo B"; // solo in the place of the layer mode
             if (auto* p = synth->getValueTreeState().getParameter("macro1"))
@@ -344,10 +344,10 @@ public:
             panel->frameNow();
             if (auto* line = map.find("sound.room"))
             {
-                logMessage("the worst room line \"" + worst.toUpperCase() + "\" is " + juce::String(wideOf(worst), 1) + " wide; its room with Revert shown "
+                logMessage("the worst room line \"" + worst + "\" is " + juce::String(wideOf(worst), 1) + " wide; its room with Revert shown "
                            + juce::String(line->getWidth()) + (synth->dirtyInWork() ? " (edited)" : " (not edited)"));
                 // since 0.9.5's SAVE (K12) it may be cut with an ellipsis, its words on the hint line
-                const auto drawn = coolsynth::panel::PlayStrip::roomFitted(worst.toUpperCase(), static_cast<float>(line->getWidth()));
+                const auto drawn = coolsynth::panel::PlayStrip::roomFitted(worst, static_cast<float>(line->getWidth()));
                 expect(wideOf(drawn) <= static_cast<float>(line->getWidth()), "the worst case fits, cut if it must: " + drawn);
             }
         }

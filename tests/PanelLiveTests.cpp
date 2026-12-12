@@ -332,8 +332,8 @@ public:
             expectWithinAbsoluteError(inBoard.getY(), editorTop + 412 + 64 * line, 1, "chip " + juce::String(i) + "'s line");
             expect(strip.getBounds().contains(inBoard), "inside the strip: " + inBoard.toString());
             // its name fits on one line, 3 from each side (the page's own check)
-            const auto nameText = coolsynth::panel::sources::all()[static_cast<std::size_t>(i)].name.toUpperCase();
-            const float w = coolsynth::panel::widthOf(coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 10.0f, 0.08f), nameText);
+            const auto nameText = coolsynth::panel::sources::all()[static_cast<std::size_t>(i)].name;
+            const float w = coolsynth::panel::widthOf(coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 10.0f, 0.0f), nameText);
             expect(w <= coolsynth::panel::SourceStrip::chipWidth(column) - 6.0f, nameText + " fits its chip: " + juce::String(w, 1));
         }
         expectWithinAbsoluteError(coolsynth::panel::SourceStrip::chipX(9) + coolsynth::panel::SourceStrip::chipWidth(9), 1263.0f, 0.01f, "the chips from 71 to the right line, 1263 (D406)");
@@ -628,7 +628,7 @@ public:
             panel.frameNow();
             board.showLive(f, 20.4 + 0.1 * t);
             auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            const auto file = folder.getChildFile(juce::String("panel-live-compact") + (t == 0 ? "" : "-silver") + ".png");
+            const auto file = folder.getChildFile(juce::String("panel-live-compact") + (t == 0 ? "" : "-ice") + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
             juce::PNGImageFormat().writeImageToStream(image, out);
@@ -767,10 +767,13 @@ public:
             panel.frameNow();
             keyboard->mouseMove(juce::MouseEvent(source, at, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, keyboard, keyboard, now, at, now, 0, false));
             auto image = keyboard->createComponentSnapshot(keyboard->getLocalBounds(), true, 1.0f);
-            save(image, juce::String("panel-keys-held") + (t == 0 ? "" : "-silver"));
+            save(image, juce::String("panel-keys-held") + (t == 0 ? "" : "-ice"));
             const auto held = keyboard->getRectangleForKey(48).getCentre().withY(static_cast<float>(keyboard->getHeight()) - 8.0f).toInt();
             const auto c = image.getPixelAt(held.x, held.y);
-            expect(c.getRed() > 200 && c.getGreen() > 90 && c.getGreen() < 170 && c.getBlue() < 90, "a held white key in the orange: " + c.toDisplayString(false));
+            // WP29: held keys in the sources' colour (Fresh's orange, Ice's pink)
+            const auto want = board.skin().colours.source;
+            const int off = std::abs(c.getRed() - want.getRed()) + std::abs(c.getGreen() - want.getGreen()) + std::abs(c.getBlue() - want.getBlue());
+            expect(off < 60, "a held white key in the sources' colour: " + c.toDisplayString(false) + " against " + want.toDisplayString(false));
             const auto black = keyboard->getRectangleForKey(49).getCentre().toInt();
             const auto b = image.getPixelAt(black.x, black.y);
             expect(b == board.skin().colours.source, "a held black key plain orange: " + b.toDisplayString(false));
@@ -806,7 +809,7 @@ public:
             {
                 board.setSkin(t, true);
                 auto& card = *knob->getParentComponent();
-                save(card.createComponentSnapshot(card.getLocalBounds(), true, 2.0f), juce::String("panel-typing") + (t == 0 ? "" : "-silver"));
+                save(card.createComponentSnapshot(card.getLocalBounds(), true, 2.0f), juce::String("panel-typing") + (t == 0 ? "" : "-ice"));
             }
             board.setSkin(0, true);
         }
@@ -852,7 +855,7 @@ public:
                 board.setSkin(t, true);
                 panel.frameNow();
                 auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-                const auto file = folder.getChildFile(juce::String("panel-matrix-chosen-") + (grid ? "grid" : "list") + (t == 0 ? "" : "-silver") + ".png");
+                const auto file = folder.getChildFile(juce::String("panel-matrix-chosen-") + (grid ? "grid" : "list") + (t == 0 ? "" : "-ice") + ".png");
                 file.deleteFile();
                 juce::FileOutputStream out(file);
                 juce::PNGImageFormat().writeImageToStream(image, out);
@@ -880,7 +883,7 @@ public:
                     board.setSkin(t, true);
                     auto& row = *bar->getParentComponent();
                     auto image = row.createComponentSnapshot(row.getLocalBounds(), true, 2.0f);
-                    const auto file = folder.getChildFile(juce::String("panel-typing-matrix") + (t == 0 ? "" : "-silver") + ".png");
+                    const auto file = folder.getChildFile(juce::String("panel-typing-matrix") + (t == 0 ? "" : "-ice") + ".png");
                     file.deleteFile();
                     juce::FileOutputStream out(file);
                     juce::PNGImageFormat().writeImageToStream(image, out);
@@ -986,7 +989,7 @@ public:
                 (void) routings.add(0, s.id, "pA.g1.p1", 0.1f);
         for (int t = 0; t < 2; ++t)
         {
-            theme = t == 0 ? juce::String() : juce::String("-silver");
+            theme = t == 0 ? juce::String() : juce::String("-ice");
             board.setSkin(t, true);
             view.modulatorRowFolded = false;
             board.viewChanged();
@@ -1074,7 +1077,7 @@ public:
             panel.frameNow();
             board.showLive(sv3::LiveFrame {}, 60.0 + t);
             auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            const auto file = folder.getChildFile(juce::String("panel-live-supersaw") + (t == 0 ? "" : "-silver") + ".png");
+            const auto file = folder.getChildFile(juce::String("panel-live-supersaw") + (t == 0 ? "" : "-ice") + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
             juce::PNGImageFormat().writeImageToStream(image, out);
@@ -1394,7 +1397,7 @@ public:
                     expect(b.tagWidth <= b.w, what + ": " + b.block.code + "'s tag inside its block, " + juce::String(b.tagWidth, 1) + " in " + juce::String(b.w, 1));
                 expect(b.shown.isEmpty() || b.nameX + coolsynth::panel::widthOf(font, b.shown) <= b.x + b.w + 0.01f,
                        what + ": " + b.block.code + " " + b.shown + " inside its block");
-                const auto full = b.block.name.toUpperCase(), brief = PlayStrip::shortNameOf(b.block.name).toUpperCase();
+                const auto full = b.block.name, brief = PlayStrip::shortNameOf(b.block.name);
                 expect(b.form == 0 ? b.shown == full : b.form == 1 ? b.shown == brief : b.shown.isEmpty(), what + ": " + b.block.code + "'s name as its form says");
                 const float room = b.x + b.w - b.nameX;
                 if (b.form > 0)
@@ -1424,7 +1427,7 @@ public:
             for (const float w : { fullWidth, 834.0f / 9.0f, 918.0f / 6.0f })
             {
                 const float tagEnd = code.isEmpty() ? 0.0f : static_cast<float>(code.length()) * 6.0f + 7.0f + 6.0f, room = w - tagEnd;
-                const auto full = type.toUpperCase(), brief = PlayStrip::shortNameOf(type).toUpperCase();
+                const auto full = type, brief = PlayStrip::shortNameOf(type);
                 const float needFull = coolsynth::panel::widthOf(font, full), needBrief = coolsynth::panel::widthOf(font, brief);
                 line << " at " << juce::String(w, 1) << " room " << juce::String(room, 1) << ": "
                      << (needFull <= room ? full : needBrief <= room ? brief : juce::String("tag alone"))
@@ -1726,8 +1729,8 @@ public:
         expect(p1.has_value() && p2.has_value(), "P1 and P2 on the glass");
         if (! p1.has_value() || ! p2.has_value())
             return;
-        expectEquals(p1->shown, ("SVF" + dot + "HP").toUpperCase(), "P1: its name and mode");
-        expectEquals(p2->shown, ("Ladder" + dot + "LP24").toUpperCase(), "P2: its name and mode");
+        expectEquals(p1->shown, ("SVF" + dot + "HP"), "P1: its name and mode");
+        expectEquals(p2->shown, ("Ladder" + dot + "LP24"), "P2: its name and mode");
         expect(p1->withMode && p2->withMode, "both with their modes");
         for (const auto& b : strip.glassShown().blocks)
         {
@@ -1737,7 +1740,7 @@ public:
         }
         const auto says = strip.pictureSays();
         expect(says.contains("P1 SVF" + dot + "HP") && says.contains("P2 Ladder" + dot + "LP24"), "read_screen says the modes: " + says);
-        expect(valueOf(board, "glass.A.P1").contains(("SVF" + dot + "HP").toUpperCase()), valueOf(board, "glass.A.P1"));
+        expect(valueOf(board, "glass.A.P1").contains(("SVF" + dot + "HP")), valueOf(board, "glass.A.P1"));
         logMessage("the drawn sound: " + says + "; P1 " + p1->shown + " needs " + juce::String(need(p1->shown), 1) + " of " + juce::String(p1->x + p1->w - p1->nameX, 1)
                    + ", P2 " + p2->shown + " " + juce::String(need(p2->shown), 1) + " of " + juce::String(p2->x + p2->w - p2->nameX, 1));
 
@@ -1745,11 +1748,11 @@ public:
         choose(*svf, "BP");
         panel.frameNow();
         if (const auto b = blockOf(0, "P1"))
-            expectEquals(b->shown, ("SVF" + dot + "BP").toUpperCase(), "P1's mode changed: the glass follows");
+            expectEquals(b->shown, ("SVF" + dot + "BP"), "P1's mode changed: the glass follows");
         choose(*svf, "HP");
         panel.frameNow();
         if (const auto b = blockOf(0, "P1"))
-            expectEquals(b->shown, ("SVF" + dot + "HP").toUpperCase(), "and back");
+            expectEquals(b->shown, ("SVF" + dot + "HP"), "and back");
 
         // every item of both lists, at every block width from the widest to the fullest case's: the name with its mode
         // where that fits, else the name alone, else the short name, else the tag alone; narrower, never more words;
@@ -1762,7 +1765,7 @@ public:
             expect(list.size() >= 4, type + "'s Mode list: " + list.joinIntoString("|"));
             for (const auto& item : list)
             {
-                const auto named = (type + dot + item).toUpperCase(), full = type.toUpperCase(), brief = PlayStrip::shortNameOf(type).toUpperCase();
+                const auto named = (type + dot + item), full = type, brief = PlayStrip::shortNameOf(type);
                 std::vector<std::pair<float, int>> seen; // a block width and what P1 showed: 0 name and mode, 1 name, 2 short name, 3 tag alone
                 for (int effects = 1; effects <= 6; ++effects)
                     for (int blocks = 3; blocks <= 13; ++blocks)

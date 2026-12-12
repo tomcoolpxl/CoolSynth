@@ -480,7 +480,7 @@ public:
             constexpr float cardRight = 292.0f, clear = 1.95f;
             const auto widthOf = [](const mk::Setting& s)
             {
-                return coolsynth::kit::shapedWidth(Knob::nameFont(), (s.lettered.isNotEmpty() ? s.lettered : s.name).toUpperCase());
+                return coolsynth::kit::shapedWidth(Knob::nameFont(), (s.lettered.isNotEmpty() ? s.lettered : s.name));
             };
             juce::StringArray tooLong, meeting, shortened;
             int names = 0;
@@ -507,7 +507,7 @@ public:
                             shortened.add(type + " " + s.name + " as " + s.lettered);
                         if (w > room)
                         {
-                            const auto line = type + ", " + s.name + (main ? " (main)" : " (more)") + ": \"" + (s.lettered.isNotEmpty() ? s.lettered : s.name).toUpperCase()
+                            const auto line = type + ", " + s.name + (main ? " (main)" : " (more)") + ": \"" + (s.lettered.isNotEmpty() ? s.lettered : s.name)
                                               + "\" " + juce::String(w, 1) + " wide, room " + juce::String(room, 1);
                             tooLong.add(line);
                             if (main)
@@ -1772,7 +1772,7 @@ public:
 
         // The etched drawing's lettering (.sk-etched .bar span: ArchivoSC 700, 10.5 px, 0.08 em, capitals, 6 in;
         // .bar em: PlexMono 10 px, 6 in from the right) and its least gap between a name and a value, 1.95
-        const auto nameFont = coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 10.5f, 0.08f);
+        const auto nameFont = coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 10.5f, 0.0f);
         constexpr float gap = 1.95f;
         const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
         // A compact bar's words in the map: "bar, <name> = <value>[ (lettered "<name>")][ (value lettered "<value>")]"
@@ -1792,7 +1792,7 @@ public:
                 w.valueLettered = rest.fromFirstOccurrenceOf(valueTag, false, false).upToLastOccurrenceOf("\")", false, false);
                 rest = rest.upToFirstOccurrenceOf(valueTag, false, false);
             }
-            w.lettered = w.name.toUpperCase();
+            w.lettered = w.name;
             if (rest.contains(nameTag))
             {
                 w.lettered = rest.fromFirstOccurrenceOf(nameTag, false, false).upToLastOccurrenceOf("\")", false, false);
@@ -1820,8 +1820,8 @@ public:
                 const float nameEnds = nameLeft + coolsynth::kit::shapedWidth(nameFont, w.lettered);
                 expect(nameEnds + gap <= valueStarts + 0.01f, sound + ": " + where + " \"" + w.lettered + "\" reaches \"" + w.valueLettered + "\"");
             }
-            if (nameLeft + coolsynth::kit::shapedWidth(nameFont, w.name.toUpperCase()) + gap <= valueStarts)
-                expectEquals(w.lettered, w.name.toUpperCase(), sound + ": " + where + " fits and is whole");
+            if (nameLeft + coolsynth::kit::shapedWidth(nameFont, w.name) + gap <= valueStarts)
+                expectEquals(w.lettered, w.name, sound + ": " + where + " fits and is whole");
             else
                 expect(w.lettered.isEmpty() || w.lettered.endsWith(ellipsis) || w.lettered.endsWith("..."),
                        sound + ": " + where + " cut with an ellipsis or given way: " + w.lettered);
@@ -1862,7 +1862,7 @@ public:
                     if (! e.name.startsWith("card.") || ! e.name.contains(".bar.") || e.name.endsWith(".name") || ! shownWithin(e.component, &board))
                         continue;
                     const auto w = barWords(e.valueText ? e.valueText() : juce::String());
-                    if (w.lettered != w.name.toUpperCase() || w.valueLettered != w.value)
+                    if (w.lettered != w.name || w.valueLettered != w.value)
                         cuts.add(w.name + " = " + w.value + " as " + (w.lettered.isEmpty() ? juce::String("(no name)") : w.lettered) + " " + w.valueLettered);
                     ++bars;
                     checkBar(sound, e.name, *e.component, w);
@@ -1912,7 +1912,7 @@ public:
                         const auto w = barWords(e.valueText ? e.valueText() : juce::String());
                         checkBar(sound, e.name + (n > 0 ? " numbered " + juce::String(n) : juce::String()), *e.component, w, n > 0 ? 19.0f : 6.0f);
                         numbered += n > 0 ? 1 : 0;
-                        if (n > 0 && (w.lettered != w.name.toUpperCase() || w.valueLettered != w.value))
+                        if (n > 0 && (w.lettered != w.name || w.valueLettered != w.value))
                             logMessage(sound + ", numbered: " + w.name + " = " + w.value + " as " + (w.lettered.isEmpty() ? juce::String("(no name)") : w.lettered) + " " + w.valueLettered);
                         // the view's own case: Supersaw's Detune is cut on a numbered bar (D431)
                         if (sound == "Supersaw" && card == "A.G1" && w.name == "Detune" && n > 0)
@@ -2600,7 +2600,7 @@ public:
             expectEquals(box.getWidth(), 58, type + ": 58 wide");
             expectEquals(box.getHeight(), 114, type + ": 114 high, as a whole card (D406)");
             // the name upright in the 80 under the top line, beside the knobs' column (12 to 24, the knobs from 28)
-            const float nameLength = coolsynth::kit::shapedWidth(coolsynth::panel::type::silk(), type.toUpperCase());
+            const float nameLength = coolsynth::kit::shapedWidth(coolsynth::panel::type::silk(), type);
             expect(nameLength <= 80.0f, type + ": its name " + juce::String(nameLength, 1) + " long, the body 80");
             juce::Array<juce::Rectangle<int>> parts;
             int knobs = 0;

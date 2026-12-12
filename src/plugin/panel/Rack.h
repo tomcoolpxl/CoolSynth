@@ -384,8 +384,11 @@ namespace coolsynth::panel
         [[nodiscard]] juce::StringArray chooserChoices(const Place&) const;
         bool chooseSetting(const Place&, const juce::String& choice, juce::String& said);
         void showRouting(const std::optional<coolsynth::ui::RoutingRow>&);
-        /** A knob of a card: its setting, its stops, its band's start, its words, its rings. */
-        void bindKnob(coolsynth::controls::Knob&, const Place&);
+        /** A knob of a card: its setting, its stops, its band's start, its words, its rings; its arc in `band`, the
+            card's section's colour (WP29), else the sources'. */
+        void bindKnob(coolsynth::controls::Knob&, const Place&, std::optional<juce::Colour> band = {});
+        /** A card's section colour (WP29): sources, filters and shapers, effects, the Amp and Notes cards. */
+        [[nodiscard]] juce::Colour sectionColour(mainKnobs::Kind) const;
         /** Its rings and its count (WP09, shownOn); a small knob its largest ring alone (D444); true when they changed. */
         bool ringKnob(coolsynth::controls::Knob&);
         /** What a knob shows of its modulations (D389, D420, D425): the two largest by size, sign ignored, equal ones in

@@ -222,7 +222,7 @@ public:
             {
                 same(bar[bar.size() - 4].area.getX() - t.area.getRight(), 8.0f, "the CPU reading 8 before Undo (WP15, TODO 53)");
                 for (const auto& v : texts)
-                    if (v.text.endsWith("VOICES"))
+                    if (v.text.endsWith("voices"))
                         same(t.area.getX() - v.area.getRight(), 8.0f, "the voices 8 before the CPU reading");
             }
         }
@@ -248,7 +248,7 @@ public:
         expectEquals(static_cast<int>(head.size()), 3, "the search, By room, By kind (no Into since WP14)");
         if (head.size() == 3)
             gaps({ head[0], head[1], head[2] }, 8.0f, "the list's head");
-        expect(ofKind(parts, { "text" }, [](const Part& p) { return p.text == "INTO"; }).empty(), "no INTO over the list");
+        expect(ofKind(parts, { "text" }, [](const Part& p) { return p.text == "Into"; }).empty(), "no Into over the list");
         const auto plates = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getY() > 340.0f && p.area.getX() < 500.0f; });
         if (! plates.empty() && ! head.empty())
             same(head.back().area.getRight(), plates.front().area.getRight(), "By kind ends with the list");
@@ -476,7 +476,7 @@ public:
                 note("row " + juce::String(row) + ": names' baseline less tags'", *names - *tags);
         }
         // "Out" on the tags' line of row A
-        if (const auto out = printed("OUT", area.getX() + laid.meterX); out.has_value() && tagLine[0] >= 0.0f)
+        if (const auto out = printed("Out", area.getX() + laid.meterX); out.has_value() && tagLine[0] >= 0.0f)
         {
             same(out->area.getBottom(), tagLine[0], "Out on the tags' line");
             note("Out's baseline less row A's tags'", out->area.getBottom() - tagLine[0]);
@@ -528,7 +528,7 @@ public:
             return;
         same(plates[0].area.getY(), plates[1].area.getY(), what + ": the plates' tops");
         same(plates[0].area.getBottom(), plates[1].area.getBottom(), what + ": the plates' bottoms");
-        const auto labels = ofKind(parts, { "text" }, [](const Part& p) { return p.text == "MACROS" || p.text == "ALWAYS"; });
+        const auto labels = ofKind(parts, { "text" }, [](const Part& p) { return p.text == "Macros" || p.text == "Always"; });
         expectEquals(static_cast<int>(labels.size()), 2, what + ": the labels");
         if (labels.size() == 2)
             same(labels[0].area.getCentreY(), labels[1].area.getCentreY(), what + ": one label line");
@@ -842,7 +842,7 @@ public:
             gaps(tools, 8.0f, "List and Grid");
             for (const auto& t : ofKind(parts, { "text" }, [](const Part& p) { return p.text.length() == 2 && p.text[0] == '0' && juce::CharacterFunctions::isDigit(p.text[1]); }))
                 same(t.area.getX(), 27.0f, "a group's number " + t.text + " on the rows' lamp line");
-            for (const auto& t : ofKind(parts, { "text" }, [](const Part& p) { return p.text == "LAYER A" || p.text == "LAYER B"; }))
+            for (const auto& t : ofKind(parts, { "text" }, [](const Part& p) { return p.text == "Layer A" || p.text == "Layer B"; }))
                 if (t.area.getY() > 400.0f)
                     same(t.area.getX(), 44.0f, "a group's name on the rows' names line");
         }

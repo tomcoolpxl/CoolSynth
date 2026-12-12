@@ -16,7 +16,7 @@ namespace coolsynth::panel
     {
         constexpr float headTop = 10.0f, headHeight = 26.0f, headGap = 8.0f, listRight = 487.0f;
         /** A cap's width as the drawing's .cap2 with a lens: its 1 px edges, 11 each side, the lens 7 and 7 after it. */
-        float capWidth(const juce::String& text) { return std::ceil(2.0f + 22.0f + 14.0f + widthOf(type::cap(), text.toUpperCase())); }
+        float capWidth(const juce::String& text) { return std::ceil(2.0f + 22.0f + 14.0f + widthOf(type::cap(), text)); }
         const juce::Rectangle<float> listArea { 17.0f, 42.0f, 470.0f, 142.0f };
         constexpr float rowHeight = 28.0f;
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));

@@ -19,7 +19,7 @@ namespace coolsynth::panel
         constexpr float stripLabelWidth = 9.0f, stripGap = 6.0f, stripWidth = 22.0f, stripHeight = 56.0f;
         constexpr float pitchLabelX = 17.0f, pitchX = pitchLabelX + stripLabelWidth + stripGap, modLabelX = pitchX + stripWidth + stripGap,
                         modX = modLabelX + stripLabelWidth + stripGap;
-        juce::Font stripFont() { return kit::cssFont(kit::Face::labelBold, 8.0f, 0.1f); } // .wlab, uppercase
+        juce::Font stripFont() { return kit::cssFont(kit::Face::labelBold, 8.0f, 0.0f); } // .wlab
         // The keys: their ground in the row from 8 after the strips to 1263, 3 of it round the keys
         const juce::Rectangle<float> groundArea { modX + stripWidth + 8.0f, 0.0f, 1263.0f - (modX + stripWidth + 8.0f), 56.0f };
         constexpr int firstKey = 36, shownKeySpan = 59; // C2 to B6: the drawing's 35 white keys (the old panel showed 36)
@@ -68,9 +68,9 @@ namespace coolsynth::panel
                 const auto key = area.reduced(1.0f, 0.0f);
                 juce::Path shape;
                 shape.addRoundedRectangle(key.getX(), key.getY(), key.getWidth(), key.getHeight(), 2.0f, 2.0f, false, false, true, true);
-                // held (D394, look B of coolsynth-etched-states.html): from #f3a56c down to the panel's orange
+                // held: in the sources' colour (WP29), a touch lighter at the top as before (D394)
                 if (isDown)
-                    g.setGradientFill(juce::ColourGradient(juce::Colour(0xfff3a56cu), 0.0f, key.getY(), skin.colours.source, 0.0f, key.getBottom(), false));
+                    g.setGradientFill(juce::ColourGradient(skin.colours.source.interpolatedWith(juce::Colours::white, 0.25f), 0.0f, key.getY(), skin.colours.source, 0.0f, key.getBottom(), false));
                 else
                     g.setGradientFill(juce::ColourGradient(skin.colours.whiteKeyTop, 0.0f, key.getY(), skin.colours.whiteKeyBottom, 0.0f, key.getBottom(), false));
                 g.fillPath(shape);
@@ -130,7 +130,7 @@ namespace coolsynth::panel
         {
             // No hover look: no approved drawing gives a lettered control one; the hint line and the hand are its hover
             const auto font = type::silk();
-            const auto text = words().toUpperCase();
+            const auto text = words();
             const float w = static_cast<float>(getWidth()), textWidth = widthOf(font, text);
             const float middle = static_cast<float>(getHeight()) * 0.5f;
             letter(g, font, owner.skin().colours.dim, text, w - textWidth, middle);
@@ -251,10 +251,10 @@ namespace coolsynth::panel
         {
             const auto w = [](const juce::String& s) { return widthOf(silk(), s); };
             const float arrow = juce::jmax(w(juce::String(juce::CharPointer_UTF8("\xe2\x80\xb9"))), w(juce::String(juce::CharPointer_UTF8("\xe2\x80\xba"))));
-            return { lensRoom + w("KEYS"),
-                     w("OCTAVE") + wordGap + arrow + wordGap + widthOf(value(), "C4") + wordGap + arrow,
-                     w("VELOCITY") + wordGap + widthOf(value(), "127"),
-                     lensRoom + w("HOLD") };
+            return { lensRoom + w("Keys"),
+                     w("Octave") + wordGap + arrow + wordGap + widthOf(value(), "C4") + wordGap + arrow,
+                     w("Velocity") + wordGap + widthOf(value(), "127"),
+                     lensRoom + w("Hold") };
         }
         [[nodiscard]] float fullWidth() const
         {
@@ -273,7 +273,7 @@ namespace coolsynth::panel
                 x += ws[i] + itemGap;
             }
             // the arrows over ‹ and ›, in the octave item
-            const float o = widthOf(silk(), "OCTAVE") + wordGap, arrow = (ws[1] - o - widthOf(value(), "C4") - 2.0f * wordGap) * 0.5f;
+            const float o = widthOf(silk(), "Octave") + wordGap, arrow = (ws[1] - o - widthOf(value(), "C4") - 2.0f * wordGap) * 0.5f;
             arrows[0]->setBounds(juce::Rectangle<float>(o - 2.0f, 0.0f, arrow + 4.0f, static_cast<float>(HintLine::height)).getSmallestIntegerContainer());
             arrows[1]->setBounds(juce::Rectangle<float>(ws[1] - arrow - 2.0f, 0.0f, arrow + 4.0f, static_cast<float>(HintLine::height)).getSmallestIntegerContainer());
             refresh();
@@ -314,14 +314,14 @@ namespace coolsynth::panel
                 {
                     const bool lit = it.kind == Kind::keys ? on() : holdOn();
                     kit::drawLens(g, skin, { 3.5f, middle }, lit);
-                    letter(g, f, skin.colours.ink, it.kind == Kind::keys ? "KEYS" : "HOLD", lensRoom, middle);
+                    letter(g, f, skin.colours.ink, it.kind == Kind::keys ? "Keys" : "Hold", lensRoom, middle);
                     break;
                 }
                 case Kind::octave:
                 {
                     float x = 0.0f;
-                    letter(g, f, skin.colours.dim, "OCTAVE", x, middle);
-                    x += widthOf(f, "OCTAVE") + wordGap;
+                    letter(g, f, skin.colours.dim, "Octave", x, middle);
+                    x += widthOf(f, "Octave") + wordGap;
                     const juce::String left(juce::CharPointer_UTF8("\xe2\x80\xb9")), right(juce::CharPointer_UTF8("\xe2\x80\xba"));
                     letter(g, f, skin.colours.ink, left, x, middle);
                     const float arrow = juce::jmax(widthOf(f, left), widthOf(f, right));
@@ -332,8 +332,8 @@ namespace coolsynth::panel
                     break;
                 }
                 case Kind::velocity:
-                    letter(g, f, skin.colours.dim, "VELOCITY", 0.0f, middle);
-                    letterOnBaseline(g, value(), skin.colours.ink, juce::String(velocity()), widthOf(f, "VELOCITY") + wordGap, baseline);
+                    letter(g, f, skin.colours.dim, "Velocity", 0.0f, middle);
+                    letterOnBaseline(g, value(), skin.colours.ink, juce::String(velocity()), widthOf(f, "Velocity") + wordGap, baseline);
                     break;
                 case Kind::down:
                 case Kind::up:
@@ -902,7 +902,7 @@ namespace coolsynth::panel
     {
         paintPanel(g);
         // the strips' names, read upward, centred down the strips (.wlab)
-        for (const auto& [x, words] : { std::pair { pitchLabelX, "PITCH" }, std::pair { modLabelX, "MOD" } })
+        for (const auto& [x, words] : { std::pair { pitchLabelX, "Pitch" }, std::pair { modLabelX, "Mod" } })
         {
             const juce::Point<float> c { x + stripLabelWidth * 0.5f, stripHeight * 0.5f };
             juce::Graphics::ScopedSaveState s(g);

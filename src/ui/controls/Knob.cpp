@@ -172,7 +172,7 @@ namespace coolsynth::controls
 
     coolsynth::kit::KnobLook Knob::look() const noexcept { return { size, value(), band, macro, bandFrom }; }
 
-    juce::Font Knob::nameFont() { return coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, nameSize, nameTracking); }
+    juce::Font Knob::nameFont() { return coolsynth::kit::cssFont(coolsynth::kit::Face::label, nameSize, nameTracking); }
     juce::Font Knob::numberFont() { return coolsynth::kit::cssFont(coolsynth::kit::Face::mono, numberSize, 0.0f); }
 
     void Knob::bind(juce::RangedAudioParameter* p)
@@ -534,8 +534,8 @@ namespace coolsynth::controls
             return; // no number
         if (learningNow && typingBox == nullptr && ! numberElsewhere.has_value())
         {
-            // the LEARN tag in its value line, amber, lettered as a tag
-            const juce::String tag("LEARN");
+            // the Learn tag in its value line, amber, lettered as a tag
+            const juce::String tag("Learn");
             const float w = juce::jmin(numberArea().getWidth(), juce::GlyphArrangement::getStringWidth(coolsynth::kit::tagFont(), tag) + 10.0f);
             coolsynth::kit::drawTag(g, skin, juce::Rectangle<float>(w, 16.0f).withCentre(numberArea().getCentre()), tag, skin.colours.number);
             return;

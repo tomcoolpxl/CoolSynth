@@ -1281,9 +1281,9 @@ private:
         juce::String longestRoom;
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
             if (const auto r = coolsynth::presets::getFactoryPreset(i).category;
-                coolsynth::panel::widthOf(coolsynth::panel::type::silk(), r.toUpperCase()) > coolsynth::panel::widthOf(coolsynth::panel::type::silk(), longestRoom.toUpperCase()))
+                coolsynth::panel::widthOf(coolsynth::panel::type::silk(), r) > coolsynth::panel::widthOf(coolsynth::panel::type::silk(), longestRoom))
                 longestRoom = r;
-        const auto worst = ("A " + longestRoom + dot + "B " + longestRoom + dot + "Velocity split 127").toUpperCase();
+        const auto worst = ("A " + longestRoom + dot + "B " + longestRoom + dot + "Velocity split 127");
         if (auto* room = board.map().find("sound.room"))
         {
             const float words = coolsynth::panel::widthOf(coolsynth::panel::type::silk(), worst);
@@ -1380,8 +1380,8 @@ private:
             if (auto* undoOrClear = board.map().find("browser.clear"))
                 expect(line->getRight() <= undoOrClear->getX() - 24, "before Clear by three gaps");
             // the words against their room (D406): one lock fits; more are cut at the room's end
-            const float words = coolsynth::panel::widthOf(coolsynth::panel::type::silk(), ("Locked: " + nameText).toUpperCase());
-            logMessage("the locks line \"LOCKED: " + nameText.toUpperCase() + "\": " + juce::String(words, 1) + " in a room of " + juce::String(line->getWidth()));
+            const float words = coolsynth::panel::widthOf(coolsynth::panel::type::silk(), ("Locked: " + nameText));
+            logMessage("the locks line \"Locked: " + nameText + "\": " + juce::String(words, 1) + " in a room of " + juce::String(line->getWidth()));
             expect(words <= static_cast<float>(line->getWidth()), "one lock fits");
         }
         // the head's layer lines, narrower by LOAD INTO's Whole: the longest name edited and the longest room, logged
@@ -1392,13 +1392,13 @@ private:
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
             {
                 const auto& p = coolsynth::presets::getFactoryPreset(i);
-                if (coolsynth::panel::widthOf(font, p.name.toUpperCase()) > coolsynth::panel::widthOf(font, longestName.toUpperCase()))
+                if (coolsynth::panel::widthOf(font, p.name) > coolsynth::panel::widthOf(font, longestName))
                     longestName = p.name;
-                if (coolsynth::panel::widthOf(font, p.category.toUpperCase()) > coolsynth::panel::widthOf(font, longestRoom.toUpperCase()))
+                if (coolsynth::panel::widthOf(font, p.category) > coolsynth::panel::widthOf(font, longestRoom))
                     longestRoom = p.category;
             }
-            const auto worst = ("A  " + longestName + " (edited)" + dot + longestRoom).toUpperCase();
-            const auto usual = ("A  Supersaw (edited)" + dot + "Main Stage").toUpperCase();
+            const auto worst = ("A  " + longestName + " (edited)" + dot + longestRoom);
+            const auto usual = ("A  Supersaw (edited)" + dot + "Main Stage");
             logMessage("the head's layer line: worst \"" + worst + "\" " + juce::String(coolsynth::panel::widthOf(font, worst), 1) + ", \"" + usual + "\" "
                        + juce::String(coolsynth::panel::widthOf(font, usual), 1) + ", in a room of " + juce::String(lineA->getWidth()) + " (cut with an ellipsis past it)");
             expect(coolsynth::panel::widthOf(font, usual) <= static_cast<float>(lineA->getWidth()), "a usual line fits whole");

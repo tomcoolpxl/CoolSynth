@@ -33,12 +33,12 @@ namespace coolsynth::panel
         constexpr float plateShadow = 4.0f, floatShadow = 11.0f;             // how far under its plate each shadow reaches
         constexpr int firstCount = 5, furtherCount = 9;
 
-        juce::Font moreFont() { return kit::cssFont(kit::Face::labelBold, 10.5f, 0.08f); } // .more
+        juce::Font moreFont() { return kit::cssFont(kit::Face::labelBold, 10.5f, 0.0f); } // .more
 
         /** A cap's width (.cap2: a 1 px edge, 11 each side, the lens and its gap 14), on a whole pixel. */
         float capWidth(const juce::String& text, bool lens)
         {
-            return std::ceil(2.0f + 22.0f + (lens ? 14.0f : 0.0f) + widthOf(type::cap(), text.toUpperCase()));
+            return std::ceil(2.0f + 22.0f + (lens ? 14.0f : 0.0f) + widthOf(type::cap(), text));
         }
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
@@ -129,6 +129,13 @@ namespace coolsynth::panel
     juce::String chordHeadOf(int arp)
     {
         return arp == ids::soundArp ? juce::String("Chord") : "Chord" + dot + "layer " + (arp == 1 ? "B" : "A");
+    }
+
+    namespace
+    {
+        /** A head as the panel letters it (WP29, sentence case): "Arp · Layer A"; the hint line's and the screen
+            reader's words keep "layer A" (arpHeadOf, chordHeadOf). */
+        juce::String letteredHead(const juce::String& head) { return head.replace("layer ", "Layer "); }
     }
 
     bool arpIsOn(SynthAudioProcessor& synth, int arp) { return isOn(arpParameter(synth, arp, ids::arpEnabled)); }
@@ -376,7 +383,7 @@ namespace coolsynth::panel
         // Patterns while open, 8 apart; at its right "10 more" or "Less", and 20 before it "sets both layers" on the
         // sound's arp. The Chord's: its head, and Learn ending at its right.
         const auto silk = type::silk();
-        float x = std::round(inner + widthOf(silk, arpHeadOf(shownArp).toUpperCase()) + headGap);
+        float x = std::round(inner + widthOf(silk, letteredHead(arpHeadOf(shownArp))) + headGap);
         const auto place = [&x](CapButton& b, bool shown)
         {
             const juce::Rectangle<float> r { x, headTop, capWidth(b.text(), b.hasLens()), headHeight };
@@ -390,10 +397,10 @@ namespace coolsynth::panel
         onArea = place(onSwitch, true);
         latchArea = place(latch, true);
         newPatternsArea = place(newPatterns, open);
-        const juce::String moreWords = open ? "LESS" : "10 MORE";
+        const juce::String moreWords = open ? "Less" : "10 more";
         const float moreWidth = widthOf(moreFont(), moreWords);
         moreX = arpWidth - inner - moreWidth;
-        setsX = moreX - moreGap - widthOf(silk, "SETS BOTH LAYERS");
+        setsX = moreX - moreGap - widthOf(silk, "Sets both layers");
         more->setBounds(whole({ moreX - 3.0f, headTop, moreWidth + 6.0f, headHeight }));
         const float learnWidth = capWidth(learn.text(), true);
         learnArea = { chordX + chordWidth - inner - learnWidth, headTop, learnWidth, headHeight };
@@ -503,15 +510,15 @@ namespace coolsynth::panel
 
         // the heads, every word's capitals on the head's middle (D406)
         const auto silk = type::silk();
-        letterCaps(g, silk, p.ink, arpHeadOf(shownArp).toUpperCase(), inner, headMiddle);
+        letterCaps(g, silk, p.ink, letteredHead(arpHeadOf(shownArp)), inner, headMiddle);
         onSwitch.paintStill(g, onArea);
         latch.paintStill(g, latchArea);
         if (open)
             newPatterns.paintStill(g, newPatternsArea);
         if (shownArp == ids::soundArp)
-            letterCaps(g, silk, p.dim, "SETS BOTH LAYERS", setsX, headMiddle);
-        letterCaps(g, moreFont(), p.dim, open ? "LESS" : "10 MORE", moreX, headMiddle);
-        letterCaps(g, silk, p.ink, chordHeadOf(shownArp).toUpperCase(), chordX + inner, headMiddle);
+            letterCaps(g, silk, p.dim, "Sets both layers", setsX, headMiddle);
+        letterCaps(g, moreFont(), p.dim, open ? "Less" : "10 more", moreX, headMiddle);
+        letterCaps(g, silk, p.ink, letteredHead(chordHeadOf(shownArp)), chordX + inner, headMiddle);
         learn.paintStill(g, learnArea);
 
         // each knob's still part and its name under it, pale while it does nothing (D404)
@@ -530,7 +537,7 @@ namespace coolsynth::panel
             kit::wordInk(g, idle ? p.dim : p.ink);
             g.setFont(Knob::nameFont());
             const auto& shownName = k->lettered.isNotEmpty() ? k->lettered : k->name;
-            kit::shapedText(g, shownName.toUpperCase(), (k->nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
+            kit::shapedText(g, shownName, (k->nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
         }
     }
 

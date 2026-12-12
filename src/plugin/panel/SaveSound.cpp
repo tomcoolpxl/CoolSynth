@@ -30,14 +30,14 @@ namespace coolsynth::panel
         constexpr float warnGap = 7.0f, warnHeight = 10.0f, footGap = 18.0f, footPad = 12.0f, capGap = 8.0f, dropWidth = 180.0f;
         constexpr float contentX = edge + padSide, contentWidth = SaveSound::width - 2.0f * (edge + padSide);
 
-        juce::Font titleFont() { return kit::cssFont(kit::Face::labelBold, 14.0f, 0.08f); }  // .prefs .title
+        juce::Font titleFont() { return kit::cssFont(kit::Face::labelBold, 14.0f, 0.0f); }  // .prefs .title
         juce::Font askFont() { return kit::cssFont(kit::Face::labelBold, 13.0f, 0.06f); }    // .rbox .big, the Delete box's
         juce::Font dropFont() { return kit::cssFont(kit::Face::mono, 11.0f); }               // .prefs .drop: .well's PlexMono at 11
 
         /** A cap's width as the drawing's .cap2 (no lens): its 1 px edges, 11 each side (8 for .sq), on a whole pixel. */
         float capWidth(const CapButton& b)
         {
-            return std::ceil(2.0f * edge + 2.0f * (b.square ? 8.0f : 11.0f) + widthOf(type::cap(), b.text().toUpperCase()));
+            return std::ceil(2.0f * edge + 2.0f * (b.square ? 8.0f : 11.0f) + widthOf(type::cap(), b.text()));
         }
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
@@ -264,7 +264,7 @@ namespace coolsynth::panel
             replace.setDescription(question);
             warnSpot.say(taken ? "Name already in use" : juce::String());
             if (taken)
-                warnSpot.setBounds(whole({ contentX, warnTop, widthOf(type::silk(), "NAME ALREADY IN USE"), warnHeight }));
+                warnSpot.setBounds(whole({ contentX, warnTop, widthOf(type::silk(), "Name already in use"), warnHeight }));
             remake();
         }
 
@@ -283,14 +283,14 @@ namespace coolsynth::panel
         {
             const auto& p = skin().colours;
             kit::drawFloatingBox(g, skin(), { 0.0f, 0.0f, width, height }); // D421
-            letter(g, titleFont(), p.ink, "SAVE SOUND", contentX, edge + padTop + headHeight * 0.5f);
+            letter(g, titleFont(), p.ink, "Save sound", contentX, edge + padTop + headHeight * 0.5f);
             close.paintStill(g, closeArea);
             // "Sound name", without a colon (D425), and its well; "Name already in use" under it while the name is taken
-            letter(g, type::silk(), p.ink, "SOUND NAME", contentX, nameLabelTop + 4.75f);
+            letter(g, type::silk(), p.ink, "Sound name", contentX, nameLabelTop + 4.75f);
             kit::drawWell(g, skin(), wellArea);
             if (taken)
-                letter(g, type::silk(), p.dim, "NAME ALREADY IN USE", contentX, warnTop + 4.75f);
-            letter(g, type::silk(), p.ink, "KIND", contentX, kindLabelTop + 4.75f);
+                letter(g, type::silk(), p.dim, "Name already in use", contentX, warnTop + 4.75f);
+            letter(g, type::silk(), p.ink, "Kind", contentX, kindLabelTop + 4.75f);
             kit::drawWell(g, skin(), dropArea);
             // the foot: its rule, then Save and Cancel, or the Replace step
             g.setColour(p.line);

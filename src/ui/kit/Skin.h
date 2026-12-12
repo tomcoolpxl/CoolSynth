@@ -6,9 +6,9 @@
 
 /*
     The skin (D375, WP01): one object per window, handed to all paint code by reference. No global colours: in a host,
-    two CoolSynth windows may differ. Its colours are the etched panel's as approved: graphite from the rules under
-    .sk-etched in docs/design/mockups/coolsynth-styles.html with the string DARK of coolsynth-etched-arcs.html laid
-    over them, silver from the string SILVER; the shadows are the "Crisp" ones of coolsynth-etched-window.html.
+    two CoolSynth windows may differ. Its colours are 0.10.0's two looks, Fresh and Ice, as the build drawing
+    docs/design/mockups/coolsynth-redesign-r1.html names them (WP29 "The palettes"); the etched panel's fields keep
+    their names and carry the new colours, so every part drawn before the redesign wears the new look.
 */
 namespace coolsynth::kit
 {
@@ -66,6 +66,29 @@ namespace coolsynth::kit
         // The Matrix's knob grid (WP16, D464/D465, the user on the drawing's Picked: "make orange darker and white light
         // grey"): a cell's number, the selected knob's ring, the dot at its band's end and its rim, an empty cell's socket.
         juce::Colour cellNumber, cellRing, cellDot, cellDotRim, socket;
+
+        // 0.10.0's looks (WP29 "The palettes", D496 part 2): the colours the new panel adds. `panel` is the faceplate,
+        // `desk` the window's ground around it (Ice: the dark band of the top bar, the hint line and the keys), `plate`
+        // a card, `strip` the top strip's and the Macros strip's plates.
+        juce::Colour well, wellDim;                 // screens, the scope, chain chips, modulator chips; lesser lettering on one
+        juce::Colour offInk;                        // a switched-off card's words
+        juce::Colour amp;                           // the Amp and Notes cards (the fourth section colour)
+        juce::Colour track, knobCap;                // a knob's value track and its cap (knobEdge: the cap's thin edge on Ice)
+        juce::Colour hair;                          // hairlines, the other layer's box
+        juce::Colour floatGround;                   // menus and the knob's box
+        juce::Colour topInk, topDim, topButton;     // the top bar's lettering and buttons
+        juce::Colour button, buttonInk, buttonEdge; // buttons and unchosen tabs; the edge only on Ice (WP28's repair)
+        juce::Colour tabOn, tabOnInk;               // the chosen tab, in ink (WP27 finding 19)
+        juce::Colour ringEnvelope, ringLfo;         // a modulation's ring on a card (Ice: darker than on a well)
+        juce::Colour amber, amberInk;               // MIDI learn waiting, the CPU from 60 %; lettering on amber
+        juce::Colour red;                           // Missing, No audio, clip, the CPU from 90 %
+        juce::Colour logoSecond;                    // "SYNTH" in the sources' colour
+        juce::Colour laneSources, laneFilters, laneEffects, laneAmp, laneModulation; // the lanes' tints
+        juce::Colour labelInk;                      // a lane label's lettering on its section's fill (Ice)
+        bool labelTabs = false;                     // Ice: the lane labels filled in their section's colour
+        juce::Colour keyRange;                      // the keyboard's range line and held keys
+        float chosenFill = 0.26f;                   // a chosen chip's fill in its colour (26 % Fresh, 30 % Ice)
+        juce::Colour thumb;                         // a fader's thumb (Ice: pale with an ink edge)
     };
 
     struct Skin
@@ -73,6 +96,9 @@ namespace coolsynth::kit
         Palette colours;
         bool valueMarks = true;   // the switch in Prefs
         int revision = 0;         // raised on every change; kept images are made again when it moves
+        /** The faceplate in the board's pixels (WP29): Ice lays a pale face from under the top bar to 4 above the hint
+            line, 6 in from the sides, 12 round, on its dark frame; Fresh's face is its frame. The board sets it. */
+        juce::Rectangle<float> face;
     };
 
     /** The window's measures that the slice of coolsynth-styles.html does not have (coolsynth-etched-window.html):
@@ -84,9 +110,12 @@ namespace coolsynth::kit
         inline constexpr float screenHeight = 70.0f;
     }
 
-    /** The colours as the user picked them, never changed by code. */
-    [[nodiscard]] Palette graphite();
-    [[nodiscard]] Palette silver();
+    /** The two looks (WP29, D496 part 2), with WP29's values, never changed by code: Fresh the dark, Ice the pale. A
+        saved theme 0 (Graphite until 0.9.8) opens as Fresh, 1 (Silver) as Ice: the setting's number is unchanged. */
+    [[nodiscard]] Palette fresh();
+    [[nodiscard]] Palette ice();
+    /** The look of a saved theme number: 1 Ice, anything else Fresh. */
+    [[nodiscard]] inline Palette paletteFor(int theme) { return theme == 1 ? ice() : fresh(); }
 
     /** WCAG 2's contrast ratio of two colours (CoolSynth 303's measure, D352), from 1 to 21. A measure only: nothing
         alters a palette by it. */

@@ -928,17 +928,15 @@ public:
         {
             const auto shown = Matrix::curveLettered(curve);
             const float gap = Matrix::curveGap(shown), wholeGap = Matrix::curveGap(curve);
-            logMessage(curve + ": lettered " + shown.toUpperCase() + ", ends " + juce::String(room - gap, 1) + " into a room of " + juce::String(room, 1)
+            logMessage(curve + ": lettered " + shown + ", ends " + juce::String(room - gap, 1) + " into a room of " + juce::String(room, 1)
                        + ", " + juce::String(gap, 2) + " before the remove button" + (shown == curve ? juce::String() : " (the whole word " + juce::String(wholeGap, 2) + ")"));
             expect(gap >= 0.0f, curve + ": its word ends before the remove button, " + juce::String(gap, 2));
-            if (curve == "Exponential" || curve == "Logarithmic")
-            {
-                expect(wholeGap < Matrix::curveNear, curve + ": the whole word does not fit (" + juce::String(wholeGap, 2) + ")");
+            // the rule (D442): the whole word where it fits, else Exp and Log; WP29's sentence case lets both fit today
+            if ((curve == "Exponential" || curve == "Logarithmic") && wholeGap < Matrix::curveNear)
                 expectEquals(shown, juce::String(curve == "Exponential" ? "Exp" : "Log"), curve + ": the short word");
-            }
             else
-                expectEquals(shown, curve, curve + ": whole");
-            wordsShown.add(shown.toUpperCase());
+                expectEquals(shown, curve, curve + ": whole, it fits (" + juce::String(wholeGap, 2) + ")");
+            wordsShown.add(shown);
         }
 
         beginTest("D442: in the drawn list, six rows one per curve: every word clear of the remove button, Exp and Log printed");
@@ -978,7 +976,7 @@ public:
             }
             juce::StringArray seen;
             for (const auto& part : drawn)
-                if (part.kind == "text" && (wordsShown.contains(part.text) || part.text == "EXPONENTIAL" || part.text == "LOGARITHMIC"))
+                if (part.kind == "text" && (wordsShown.contains(part.text) || part.text == "Exponential" || part.text == "Logarithmic"))
                 {
                     seen.addIfNotAlreadyThere(part.text);
                     expect(part.area.getRight() <= buttonLeft, part.text + " ends at " + juce::String(part.area.getRight(), 1) + ", the button at " + juce::String(buttonLeft));
@@ -986,7 +984,8 @@ public:
             logMessage("drawn: " + seen.joinIntoString(", ") + "; the remove button from " + juce::String(buttonLeft));
             for (const auto& word : wordsShown)
                 expect(seen.contains(word), word + " drawn on a row");
-            expect(! seen.contains("EXPONENTIAL") && ! seen.contains("LOGARITHMIC"), "the whole words not drawn in the row");
+            for (const juce::String whole : { "Exponential", "Logarithmic" })
+                expect(seen.contains(whole) == wordsShown.contains(whole), whole + ": drawn whole only where it fits");
         }
         expect(panel->clickForMcp("lid").startsWith("Clicked"));
         while (synth->undo())

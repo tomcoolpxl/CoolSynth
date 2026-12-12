@@ -283,7 +283,7 @@ public:
             const auto area = menu.plateArea().getUnion(board.getLocalArea(k, k->getLocalBounds()).toFloat()).expanded(16.0f).getSmallestIntegerContainer()
                                   .getIntersection(board.getLocalBounds());
             auto image = board.createComponentSnapshot(area, true, 2.0f);
-            const auto file = folder.getChildFile(juce::String("panel-knob-menu-mods") + (t == 1 ? "-silver" : "") + ".png");
+            const auto file = folder.getChildFile(juce::String("panel-knob-menu-mods") + (t == 1 ? "-ice" : "") + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
             expect(juce::PNGImageFormat().writeImageToStream(image, out));
@@ -392,7 +392,7 @@ public:
             o.panel->frameNow();
             const auto area = board.getLocalArea(&rack.row(0), rack.row(0).getLocalBounds()).getUnion(board.getLocalArea(chip, chip->getLocalBounds()));
             auto image = board.createComponentSnapshot(area.getIntersection(board.getLocalBounds()), true, 2.0f);
-            const auto file = folder.getChildFile(juce::String("panel-outline-chip") + (t == 1 ? "-silver" : "") + ".png");
+            const auto file = folder.getChildFile(juce::String("panel-outline-chip") + (t == 1 ? "-ice" : "") + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
             expect(juce::PNGImageFormat().writeImageToStream(image, out));

@@ -132,7 +132,7 @@ namespace
         return out;
     }
 
-    /** A part of the board pictured at 200 %, both looks, as panel-<name>.png and panel-<name>-silver.png. */
+    /** A part of the board pictured at 200 %, both looks, as panel-<name>.png and panel-<name>-ice.png. */
     bool picture(coolsynth::panel::Board& board, PanelEditor& panel, juce::Rectangle<int> area, const juce::String& name, const std::function<void()>& before = {})
     {
         const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
@@ -144,7 +144,7 @@ namespace
             if (before)
                 before();
             auto image = board.createComponentSnapshot(area.getIntersection(board.getLocalBounds()), true, 2.0f);
-            const auto file = folder.getChildFile("panel-" + name + (t == 1 ? "-silver" : "") + ".png");
+            const auto file = folder.getChildFile("panel-" + name + (t == 1 ? "-ice" : "") + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
             ok = juce::PNGImageFormat().writeImageToStream(image, out) && ok;

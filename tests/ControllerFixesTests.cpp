@@ -67,7 +67,7 @@ namespace
         synth.flushMappedControllerEventsSync();
     }
 
-    /** The board in both looks, as panel-<name>.png and panel-<name>-silver.png beside the test program. */
+    /** The board in both looks, as panel-<name>.png and panel-<name>-ice.png beside the test program. */
     void shootBothLooks(PanelEditor& panel, const juce::String& name)
     {
         const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
@@ -77,7 +77,7 @@ namespace
             board.setSkin(t, true);
             panel.frameNow();
             const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-silver")) + ".png");
+            const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-ice")) + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
             juce::PNGImageFormat().writeImageToStream(image, out);

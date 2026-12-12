@@ -26,19 +26,19 @@ namespace coolsynth::panel
     /** The drawing's lettering, by its CSS class. */
     namespace type
     {
-        inline juce::Font silk() { return kit::cssFont(kit::Face::labelBold, 9.5f, 0.09f); }      // .silk, uppercase
-        inline juce::Font cap() { return kit::cssFont(kit::Face::labelBold, 10.0f, 0.1f); }       // .cap2, uppercase
-        inline juce::Font capBig() { return kit::cssFont(kit::Face::labelBold, 11.5f, 0.1f); }    // .cap2.big
-        inline juce::Font logo() { return kit::cssFont(kit::Face::labelBold, 16.0f, 0.16f); }     // .logo
-        inline juce::Font wellNumber() { return kit::cssFont(kit::Face::mono, 13.0f); }          // .well
+        inline juce::Font silk() { return kit::cssFont(kit::Face::label, 10.0f); }               // WP29 F.small: small labels, sentence case
+        inline juce::Font cap() { return kit::cssFont(kit::Face::label, 11.0f); }                // WP29 F.top: a button's lettering
+        inline juce::Font capBig() { return kit::cssFont(kit::Face::label, 12.0f); }             // a big button (F.name's size)
+        inline juce::Font logo() { return kit::cssFont(kit::Face::title, 16.0f, 0.16f); }        // WP29 F.logo: Archivo ExtraBold 16, 0.16 em
+        inline juce::Font wellNumber() { return kit::cssFont(kit::Face::mono, 12.0f); }          // WP29 F.topMono: the tempo
         inline juce::Font wellUnit() { return kit::cssFont(kit::Face::mono, 10.0f); }            // .well i
-        inline juce::Font wellName() { return kit::cssFont(kit::Face::labelBold, 13.0f, 0.06f); } // .well.name
-        inline juce::Font wellNameUnit() { return kit::cssFont(kit::Face::labelBold, 10.0f, 0.06f); } // .well.name i
-        inline juce::Font item() { return kit::cssFont(kit::Face::labelBold, 12.0f, 0.03f); }     // .it
-        inline juce::Font itemKind() { return kit::cssFont(kit::Face::labelBold, 9.5f, 0.09f); }  // .it em, uppercase
+        inline juce::Font wellName() { return kit::cssFont(kit::Face::mono, 12.0f); }            // WP29 F.topMono: the sound's name
+        inline juce::Font wellNameUnit() { return kit::cssFont(kit::Face::label, 10.0f); }       // .well.name i
+        inline juce::Font item() { return kit::cssFont(kit::Face::label, 12.0f); }               // .it, WP29 F.name
+        inline juce::Font itemKind() { return kit::cssFont(kit::Face::label, 10.0f); }           // .it em, sentence case
         inline juce::Font engine() { return kit::cssFont(kit::Face::mono, 9.0f); }               // .eng
         inline juce::Font hint() { return kit::cssFont(kit::Face::body, 12.0f); }                // .hintline: system-ui 500 in the drawing, the kit's medium face here
-        inline juce::Font glassName() { return kit::cssFont(kit::Face::labelBold, 9.0f, 0.09f); } // .gx-pn, uppercase
+        inline juce::Font glassName() { return kit::cssFont(kit::Face::label, 10.0f); }          // .gx-pn, sentence case
         inline juce::Font glassLetter() { return kit::cssFont(kit::Face::labelBold, 11.0f); }    // .gx-pl
         inline juce::Font glassTag() { return kit::cssFont(kit::Face::labelBold, 8.0f); }        // .gx-pt: system-ui in the drawing, the tags' face here (WP01)
     }
@@ -266,11 +266,12 @@ namespace coolsynth::panel
         }
 
         /** Its body, the cap's 2 round corners (kit::drawCap). */
-        [[nodiscard]] coolsynth::controls::FocusOutline focusOutline() const override { return { getLocalBounds().toFloat(), 2.0f, false }; }
+        [[nodiscard]] coolsynth::controls::FocusOutline focusOutline() const override { return { getLocalBounds().toFloat(), 6.0f, false }; }
 
         std::function<void()> onClick;
         std::function<bool()> lit;   // the lens's state, read on a frame
         bool square = false;         // .cap2.sq: 8 each side instead of 11
+        bool onTop = false;          // a top bar button (WP29): on the dark band, lettered in the top bar's ink
         /** Drawn in place of its lettering: 1 Undo's curved arrow, 2 Redo's (WP15, TODO 53); 0 none. Dim at 40 %, as a
             Free macro's knob, while it is not enabled (nothing to undo). */
         int arrow = 0;
@@ -319,32 +320,37 @@ namespace coolsynth::panel
         /** Its still part, into its section's image, at its place there. */
         void paintStill(juce::Graphics& g, juce::Rectangle<float> area) const
         {
-            kit::drawCap(g, skin, area);
+            // WP29: the top bar's buttons on its dark band in both looks, the others in the button's colour
+            if (onTop)
+                kit::drawTopCap(g, skin, area);
+            else
+                kit::drawCap(g, skin, area);
+            const auto ink = onTop ? skin.colours.topInk : skin.colours.capInk;
             if (arrow != 0)
             {
-                undoArrow(g, skin.colours.capInk.withMultipliedAlpha(isEnabled() ? 1.0f : 0.4f), area.getCentre(), arrow == 2);
+                undoArrow(g, ink.withMultipliedAlpha(isEnabled() ? 1.0f : 0.4f), area.getCentre(), arrow == 2);
                 return;
             }
             const auto font = large ? type::capBig() : type::cap();
             const float x = area.getX() + 1.0f + padding() + (lens ? 14.0f : 0.0f);
-            auto words = label.toUpperCase();
+            auto words = label; // sentence case (WP29)
             const bool down = words.endsWith(juce::String(juce::CharPointer_UTF8(" \xe2\x96\xbe")));
             const bool up = words.endsWith(juce::String(juce::CharPointer_UTF8(" \xe2\x96\xb4")));
             if (down || up)
                 words = words.dropLastCharacters(2);
             const float em = large ? 11.5f : 10.0f;
-            letterCaps(g, font, skin.colours.capInk, words, x, area.getCentreY()); // the capitals on the cap's middle (D406)
+            letterCaps(g, font, ink, words, x, area.getCentreY()); // the capitals on the cap's middle (D406)
             const juce::Point<float> arrowAt { x + widthOf(font, words + " ") + 0.3f * em, area.getCentreY() };
             if (down) // "Open the lid ▾"
-                triangle(g, skin.colours.capInk, arrowAt, em, true);
+                triangle(g, ink, arrowAt, em, true);
             else if (up) // "Close the lid ▴"
-                triangleUp(g, skin.colours.capInk, arrowAt, em);
+                triangleUp(g, ink, arrowAt, em);
         }
 
         void paint(juce::Graphics& g) override
         {
             if (lens)
-                kit::drawLens(g, skin, lensCentre(), shownLit);
+                kit::drawLens(g, skin, lensCentre(), shownLit, onTop && skin.colours.light ? std::optional<juce::Colour>(skin.colours.topInk) : std::nullopt);
         }
 
         void mouseUp(const juce::MouseEvent& e) override
