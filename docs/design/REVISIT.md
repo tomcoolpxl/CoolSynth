@@ -243,6 +243,15 @@ Add a line whenever something is settled for now; take it out when it has been l
 - When the chosen modulator has no chip (a new sound's Env 1), the lane chooses its first chip; with no chips, none, and the row shows its folded line. The view's stored default stays "env1". Look again if the row should open on the first chip after a load too.
 - An opened effect card closes when its card turns very narrow; otherwise it follows its card.
 
+## The combine block, the Env knob and Voices (0.11.0, WP34 bundle 2, settled by the builder)
+
+- The block's dot remembers the mode set through the block this session, per layer, forgotten at a load; a mode set from the DAW is not remembered. Look again if players expect the dot to bring back an automated mode.
+- A click or the wheel from Off goes to the mode the dot would bring back, not the type's first. Look again with the pins' bundle.
+- When the card after a block is compact, the block is 54 high with its dot and word only. Look again with the compact cards' next design pass.
+- The Env knob is on P1's controller and DAW pages too, second as on its card; P1's pages grow by one setting (a Ladder's 8 become 9, two pages). Look again if a DAW user misses Resonance on knob 2.
+- Voices sits after EG in the browse order, where 0.10.3's Notes card was, and the panel outlines no card while it is in hand. Look again when the tab row's read-outs get a controller badge.
+- The Layer B box draws its chain only where it fits whole in more than 20 px; at 112 it never does. Look again if the box grows.
+
 ## A sound change (0.10.4, D517, settled by the builder)
 
 - Loading a sound into layer B also ends layer A's held notes: one unit plays both layers, so the 10 ms fade takes both. Look again if playing one layer while swapping the other's sound is wanted; it needs the layers in separate units.

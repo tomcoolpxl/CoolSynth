@@ -1495,17 +1495,33 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         card in hand follows the selection.
       - The controller's and the CLAP's pages: the Amp card is now Amp EG (Env 1, three pages of 8), the Notes card's
         place is EG (Env 2, two pages). The DAW's Notes page (Mode, Voices, Glide, Bend, the arp) is gone; the
-        parameters and their names are unchanged.
+        parameters and their names are unchanged. Bundle 2 brings it back as Voices, after EG.
       - The lane's room-left pass stops at the first card it cannot grow; a cheaper step on another card (a last
         knob that also drops the tab, +38) is never tried. No factory sound or test page hits it.
       - `RackRow::outlinedCard()` calls Amp EG "A.AMP" (its code) while the map names it card.A.AMPEG.
-      - Amp EG's small screen does not mark Loop and One Shot yet.
+      - Amp EG's small screen does not mark Loop and One Shot yet. Done with bundle 2.
       - The opened card's side tab shows no count (WP34 leaves it open).
       - An MCP click reaches a card's side tab while no tab is drawn (a card showing everything), as it reaches any
         hidden part; a mouse cannot.
       - With three sources G1's compact bars are 70 wide and Detune's name gives way to "50 ct" (D438 allows it).
       - The frame-time test now paints the opened card whole each frame (3.35 ms against 2.53 without it in the
         Debug test program); a real frame repaints it only when one of its knobs moves.
+    - Found while building 0.11.0 bundle 2 (WP34), not built:
+      - The combine block's Amount ring: its outer modulation ring reaches 25.8 from the knob's middle, the block's
+        component 22, so about 4 px of the ring are cut on each side (WP34 counted 0.8 past the edge for the 45.6 ring).
+      - A press on the combine block selects no slot; a press on a card selects its slot.
+      - Two tables of each type's combine modes: `src/interface/CombineModes.h` (the block, IdleRules) and
+        `combineActing` in `PlayStrip.cpp` (the chain). The chain also knows Sync needs a source before with a wrap
+        track (VA, Chip, FM2, FM4, Wavetable); the block does not, so after a Noise the chain reads "+" while the
+        block's word Sync stands lit.
+      - The chain shows "FM" with Amount at 0, where the engine does nothing.
+      - Combine and Amount stay on G2's and G3's controller and DAW pages (the block is not a card); the badges of a
+        card in hand never reach the block's Amount.
+      - The Amp env and Filter env read_screen lines put the screen's Loop and One Shot words before ", N hidden".
+      - MiniLab Home's Voice page now holds Voices; EG is reached by the browse knob only.
+      - The old "PanelSnapshot" group was not run with bundle 1 and failed 20 checks on the missing Env 1 and Env 2
+        chips, the Notes card and Amp's Level; repaired with bundle 2. Its `card-unfolded-effect` picture is likely
+        skipped (F1 hides nothing, so no side tab), and its `states-box-left` still clicks the alias `card.A.AMP`.
 
 ## Standing notes
 

@@ -309,7 +309,10 @@ Three things drive the same model and read it back:
   pointing at a pin or at its setting rings both knobs. Since 0.11.0 (WP34) the right-hand column holds the Amp EG
   and EG cards (Env 1 and Env 2 left the modulation lane), a card's hidden settings sit behind a side tab that opens
   it raised (`Unfolded` in `Rack.cpp`, rows of up to 15), and the tab row (`Editor.cpp`) carries the layer's Mode,
-  Voices, Glide, Bend and Own arp in place of the Notes card.
+  Voices, Glide, Bend and Own arp in place of the Notes card. Its second bundle puts the combine block between source
+  cards (`RackRow::Combine` in `Rack.cpp`; each type's modes in `src/interface/CombineModes.h`), the Env knob second on
+  the first filter's card and pages (`mainKnobs::withEnvKnob`), the mode's word in the chain, and gives the controller
+  and the DAW a Voices card (`KnobsCard::voices`) after EG.
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
   its screen and pad colours in step with the model. In the app it also passes the keys, bend, wheel and
