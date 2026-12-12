@@ -1213,8 +1213,8 @@ public:
                     expectEquals(shown->getTitle(), "Sound: " + nameBefore, "not edited: the name alone (WP12)");
                 synth->setPatchIdentity(nameBefore, dirtyBefore);
             }
-            // WP10 chunks 2 and 3: the glass's states, in their own block (glassStates)
-            glassStates(*synth, *panel, shoot);
+            // WP29 bundle 2: the top strip's states, in their own block (topStates)
+            topStates(*synth, *panel, shoot);
             drawnSound();
             model.openHomeFor(0);
             // WP10 chunk 7: the Arp and Chord box's states, in their own block (arpStates)
@@ -1241,7 +1241,7 @@ public:
             shoot("open-a");
             // WP06: the rack. Layer A and B as they open; G1 unfolded; with it the box of P2's Cutoff, as the drawing's
             // "A card unfolded, a knob's box"; both rows compact and the effects row folded (with the modulator row and
-            // the keys folded too, as the drawing's "Compact and folded", 718 high (D406))
+            // the keys folded too, as the drawing's "Compact and folded", 554 high (D406))
             shoot("layer-a");
             // D431: the Notes card's Own arp on, its lens lit; off again
             expect(panel->clickForMcp("card.A.NOTES.ownArp").startsWith("Clicked"));
@@ -1296,14 +1296,14 @@ public:
                 view.modulatorRowFolded = true;
                 panel->board().toggleKeys();
                 shoot("compact");
-                expectEquals(panel->designHeight(), 718, "compact and folded: the drawing's 717, the strip's two lines (WP08), both compact rows 54 and the strip 8 under the effects (D406)");
+                expectEquals(panel->designHeight(), 554, "compact and folded: the drawing's 717, the strip's two lines (WP08), both compact rows 54 and the strip 8 under the effects (D406)");
                 panel->board().toggleKeys();
                 view.modulatorRowFolded = false;
                 expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
                 expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
                 expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
                 panel->board().viewChanged();
-                expectEquals(panel->designHeight(), 1082, "open again");
+                expectEquals(panel->designHeight(), 918, "open again");
             }
             {
                 // D381: the other 31 little screens at their types' starting settings, three sources, three filters and
@@ -2292,14 +2292,24 @@ public:
             put(0, 3, 1, {}); // empty again
             panel.frameNow();
         }
-        // macro 4's name heading for the rack
+        // macro 4's name heading for the rack (0.10.0: from the Macros strip, opened under the tab row)
+        const bool macrosWereOpen = synth.getViewState().macrosOpen;
+        if (! macrosWereOpen)
+            (void) panel.clickForMcp("macros");
+        panel.frameNow();
         {
             const auto g2 = onBoard("card.A.G2");
             inAir(src(sv3::ModSource::macro4), "macro.4.name", { std::round(g2.getX() + 30.0f), std::round(g2.getY() + 6.0f) }, "drag-macro");
         }
         // the Macros plate with its grips
-        shootArea("play-grips", board.getLocalArea(&board.playStrip(), board.playStrip().macroNameArea(0).getUnion(board.playStrip().macroNameArea(7))
-                                                                            .expanded(14.0f, 60.0f).withBottom(board.playStrip().macroNameArea(0).getBottom() + 12.0f)).getSmallestIntegerContainer());
+        {
+            auto& strip = board.playStrip();
+            shootArea("play-grips", board.getLocalArea(&strip.macroStrip(), strip.macroNameArea(0).getUnion(strip.macroNameArea(7))
+                                                                                 .expanded(14.0f, 14.0f).withBottom(strip.macroNameArea(0).getBottom() + 12.0f)).getSmallestIntegerContainer());
+        }
+        if (! macrosWereOpen)
+            (void) panel.clickForMcp("macros");
+        panel.frameNow();
         // LFO 1 dropped on P2's Cutoff, and on the Amp's Level
         for (const auto& [target, card, picture] : { std::tuple<juce::String, juce::String, juce::String> { "card.A.P2.knob.1", "card.A.P2", "drop-box" },
                                                      std::tuple<juce::String, juce::String, juce::String> { "", "card.A.AMP", "drop-amp-level" } })
@@ -2328,11 +2338,10 @@ public:
         }
     }
 
-    /** WP10 chunks 2 and 3, the glass laid out with each block's trace from a made-up record: the live picture page's
-        drawn sound (DRAWN), its middle case (MIDDLE) and its fullest (FULL); an empty layer B and a slot switched off
-        (questions-3.html's ONEB and its G2 off); quiet and loud blocks each filling their patch (questions-7.html?q=1's
-        sound). Called once a theme: each picture with its -ice twin. */
-    void glassStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot)
+    /** WP29 bundle 2, the top strip with the scope's trace from a made-up record: the typical chain, a stage chosen, the
+        middle and the crowded chain, a muted layer, a slot off, a missing file, an empty layer B, the clip on Volume's
+        meter, the Macros strip open and the lid closed. Called once a theme: each picture with its -ice twin. */
+    void topStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot)
     {
         namespace sv3 = coolsynth::synth::v3;
         auto& model = synth.getInterfaceModel();
@@ -2398,7 +2407,7 @@ public:
                 f.masterTraces[i] = wave(static_cast<int>(i + 1) % 4, 127);
             return f;
         };
-        double now = 100.0;
+        static double now = 100.0; // on from the first theme's pictures: the meter's clock never runs back
         const auto shootLive = [&](const juce::String& nameText, const sv3::LiveFrame& f)
         {
             panel.frameNow();
@@ -2426,47 +2435,89 @@ public:
             expect(false, slot + ": no Mode");
         };
 
-        // the drawn sound, its filters' modes after their names (D442 view 2): P1 SVF in HP, P2 Ladder in LP24
-        layer(0, { "VA", "", "" }, { "SVF", "Ladder", "" }, { "", "", "", "", "", "" });
-        layer(1, { "VA", "", "" }, { "", "", "" }, { "", "", "", "", "", "" });
-        master({ "Delay", "Reverb", "", "", "", "" });
-        mode("pA.p1", "HP");
-        mode("pA.p2", "LP24");
-        shootLive("glass-drawn", record());
-        // the middle case
+        // WP29 bundle 2 (0.10.0): the top strip's states, both looks. The typical chain: A VA into a Ladder, B a Wavetable
+        // into an SVF, the master's Delay (the drawing's sound), its filters' modes after their names
+        layer(0, { "VA", "", "" }, { "Ladder", "", "" }, { "", "", "", "", "", "" });
+        layer(1, { "Wavetable", "", "" }, { "SVF", "", "" }, { "", "", "", "", "", "" });
+        master({ "Delay", "", "", "", "", "" });
+        mode("pA.p1", "LP24");
+        mode("pB.p1", "LP");
+        shootLive("top-typical", record());
+        logMessage("the typical chain: " + panel.board().playStrip().pictureSays());
+        // a stage chosen: B's SVF in the scope, its chip filled, the lid open on B; back closed after
+        expect(panel.clickForMcp("chain.B.P1").startsWith("Clicked"));
+        shootLive("top-scope-chosen", record());
+        if (auto* scope = panel.board().map().find("scope"))
+            logMessage("the scope: " + scope->getTitle());
+        else
+            expect(false, "the scope by name");
+        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        // the middle case, and the crowded chain: every slot filled
         layer(0, { "VA", "Noise", "" }, { "SVF", "Ladder", "" }, { "Chorus", "", "", "", "", "" });
         layer(1, { "Wavetable", "", "" }, { "Formant", "", "" }, { "Drive", "Phaser", "Delay", "", "", "" });
         master({ "Compressor", "Delay", "Reverb", "", "", "" });
-        shootLive("glass-middle", record());
-        // the fullest case
+        shootLive("top-middle", record());
+        logMessage("the middle case: " + panel.board().playStrip().pictureSays());
         layer(0, { "Wavetable", "FM4", "Noise" }, { "Ladder", "Formant", "Folder" }, { "Compressor", "Flanger", "Phaser", "Chorus", "Delay", "Reverb" });
         layer(1, { "Sample", "Grain", "808 Snare & Clap" }, { "SVF", "Comb", "Crusher" }, { "Drive", "LoFi", "Stutter", "Pitch", "Room", "Compressor" });
         master({ "EQ", "Compressor", "Flanger", "Stutter", "Delay", "Reverb" });
-        shootLive("glass-fullest", record());
-        logMessage("the fullest case: " + panel.board().playStrip().pictureSays());
-        // an empty layer B: A's line joins down to the master effect, B's letter on its empty line
-        layer(0, { "VA", "Noise", "" }, { "Ladder", "", "" }, { "Delay", "", "", "", "", "" });
-        master({ "Reverb", "", "", "", "", "" });
-        model.clearLayer(1);
-        shootLive("glass-empty-b", record());
-        // a slot switched off: G2 left out, the codes kept
-        layer(1, { "Sample", "", "" }, { "SVF", "", "" }, { "", "", "", "", "", "" });
+        shootLive("top-crowded", record());
+        logMessage("the crowded chain: " + panel.board().playStrip().pictureSays());
+        expect(panel.board().playStrip().pictureSays().contains("crowded"), "every slot filled: crowded");
+        // a muted layer: A soloed, B's row darkened with its tag
+        layer(0, { "VA", "", "" }, { "Ladder", "", "" }, { "", "", "", "", "", "" });
+        layer(1, { "Wavetable", "", "" }, { "SVF", "", "" }, { "", "", "", "", "", "" });
+        master({ "Delay", "", "", "", "", "" });
+        synth.setSoloLayer(0);
+        shootLive("top-muted", record());
+        expect(panel.board().playStrip().pictureSays().contains("muted"), panel.board().playStrip().pictureSays());
+        synth.setSoloLayer(-1);
+        // a slot switched off: A's G2 left out
+        layer(0, { "VA", "Noise", "" }, { "Ladder", "", "" }, { "", "", "", "", "", "" });
         auto* g2 = state.getParameter("pA.g2.on");
         expect(g2 != nullptr, "G2's switch");
         if (g2 != nullptr)
             g2->setValueNotifyingHost(0.0f);
-        shootLive("glass-slot-off", record());
+        panel.frameNow();
         expect(panel.board().playStrip().pictureShown().off.contains("A G2 Noise"), panel.board().playStrip().pictureSays());
         if (g2 != nullptr)
             g2->setValueNotifyingHost(1.0f);
-        // quiet and loud blocks side by side, each at its own peak: a saw at 0.9, a sine sub at 0.18, a noise at 0.3, the
-        // Ladder, the Amp at 0.6 (questions-7.html?q=1's levels, as swings of 127)
-        layer(0, { "VA", "VA", "Noise" }, { "Ladder", "", "" }, { "", "", "", "", "", "" });
-        model.clearLayer(1);
+        // a sample's file missing: "! Missing" on A's G2 in the red
+        {
+            layer(0, { "VA", "Sample", "" }, { "Ladder", "", "" }, { "", "", "", "", "", "" });
+            const juce::String nameText = "CoolSynth snapshot test/gone.wav";
+            const auto path = coolsynth::synth::v3::UserLibrary::instance().folder().getChildFile(nameText);
+            path.getParentDirectory().deleteRecursively();
+            synth.setUserFile(0, 2, nameText); // G2: the slots counted from 1
+            synth.followMissingFiles(true);
+            shootLive("top-missing", record());
+            expect(panel.board().playStrip().pictureSays().contains("G2 Sample (! Missing"), panel.board().playStrip().pictureSays());
+            synth.setUserFile(0, 2, {});
+            synth.followMissingFiles(true);
+        }
+        // an empty layer B: its dashed box
+        layer(0, { "VA", "Noise", "" }, { "Ladder", "", "" }, { "Delay", "", "", "", "", "" });
         master({ "Reverb", "", "", "", "", "" });
-        shootLive("glass-quiet-loud", record({ { 0, 114 }, { 1, 23 }, { 2, 38 }, { 3, 100 }, { sv3::liveTraceAmp, 76 } }));
-        for (const auto p : panel.board().playStrip().tracePeaks())
-            expectWithinAbsoluteError(p, 0.85f, 0.01f, "quiet or loud, each trace at its own peak");
+        model.clearLayer(1);
+        shootLive("top-empty-b", record());
+        // the clip on Volume's meter: "Clip" in its value line
+        {
+            auto clipped = record();
+            clipped.outputPeakLeft = clipped.outputPeakRight = 1.12f;
+            clipped.outputClipped = 1;
+            shootLive("top-clip", clipped);
+            expect(panel.board().playStrip().meterClipLit(), "the clip lit");
+            now += 2.0; // past the clip's 1.5 s hold: the pictures after it without it
+        }
+        // the Macros strip open over the lanes, and the lid closed with its row, the strip and the list
+        layer(1, { "Wavetable", "", "" }, { "SVF", "", "" }, { "", "", "", "", "", "" });
+        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+        expect(panel.clickForMcp("macros").startsWith("Clicked"));
+        shootLive("top-macros-open", record());
+        expect(panel.clickForMcp("macros").startsWith("Clicked"));
+        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        shootLive("top-lid-closed", record());
     }
 };
 

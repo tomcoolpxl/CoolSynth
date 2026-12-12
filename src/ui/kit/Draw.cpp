@@ -338,6 +338,52 @@ namespace coolsynth::kit
         g.strokePath(mark, juce::PathStrokeType(2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
 
+    juce::Rectangle<float> faderThumb(juce::Rectangle<float> track, float value)
+    {
+        const float v = juce::jlimit(0.0f, 1.0f, value);
+        return { track.getCentreX() - 10.0f, track.getY() + track.getHeight() * (1.0f - v) - 5.0f, 20.0f, 10.0f };
+    }
+
+    void drawFaderStill(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> track, float mark)
+    {
+        // the drawing's track: div(cx - 2, ty, 4, th), 2 round, in --track; Volume's 0 dB mark div(cx - 9, ty + th * .2
+        // - .5, 5, 1.5) in ink
+        const auto& p = skin.colours;
+        const auto bar = juce::Rectangle<float>(track.getCentreX() - 2.0f, track.getY(), 4.0f, track.getHeight());
+        noteDrawn("track", bar);
+        g.setColour(p.track);
+        g.fillRoundedRectangle(bar, 2.0f);
+        if (mark >= 0.0f)
+        {
+            const auto at = juce::Rectangle<float>(track.getCentreX() - 9.0f, track.getY() + track.getHeight() * (1.0f - mark) - 0.75f, 5.0f, 1.5f);
+            noteDrawn("mark", at);
+            g.setColour(p.ink);
+            g.fillRect(at);
+        }
+    }
+
+    void drawFaderMoving(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> track, float value)
+    {
+        // the fill: div(cx - 2, ty + th * (1 - f), 4, th * f), 2 round, ink at 55 %; the thumb div(cx - 10, ty + th *
+        // (1 - f) - 5, 20, 10), 3 round, Fresh's in ink, Ice's #eef3f6 with a 1 px ink edge
+        const auto& p = skin.colours;
+        const float v = juce::jlimit(0.0f, 1.0f, value);
+        if (v > 0.0f)
+        {
+            g.setColour(p.ink.withMultipliedAlpha(0.55f));
+            g.fillRoundedRectangle(track.getCentreX() - 2.0f, track.getY() + track.getHeight() * (1.0f - v), 4.0f, track.getHeight() * v, 2.0f);
+        }
+        const auto thumb = faderThumb(track, v);
+        noteDrawn("thumb", thumb);
+        g.setColour(p.thumb); // Fresh's is its ink
+        g.fillRoundedRectangle(thumb, 3.0f);
+        if (p.light)
+        {
+            g.setColour(p.ink);
+            g.drawRoundedRectangle(thumb.reduced(0.5f), 2.5f, 1.0f);
+        }
+    }
+
     void drawBar(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, float value, std::optional<Ring> ring,
                  std::optional<juce::Colour> fill)
     {

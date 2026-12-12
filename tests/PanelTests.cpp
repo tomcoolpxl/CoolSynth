@@ -722,7 +722,7 @@ public:
             checkLayout(panel, "in the app, the longest lines, Reset asking", appLeft, appRight);
             shoot(panel, "longest");
             board.toggleKeys();
-            expectEquals(board.getHeight(), 546, "the keys hidden");
+            expectEquals(board.getHeight(), 531, "the keys hidden");
             checkLayout(panel, "the same, the keys hidden", appLeft, appRight);
             shoot(panel, "longest-keys-hidden");
             board.toggleKeys();
@@ -966,15 +966,15 @@ public:
         expectEquals(menu.heads().joinIntoString(" | "), "Macro 1" + dot + macro->name, "the place as its head (D448)");
         expectEquals(menu.spec().mapName, juce::String("macro.1.menu"), "its name for the MCP");
         expect(menu.opener() == macro, "it remembers what opened it (WP12)");
-        inside(panel, "learn, the window 614");
+        inside(panel, "learn, the window 599");
         shoot(panel, "learn");
         expect(menu.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && ! menu.showing(), "Escape closes it");
         board.toggleKeys();
-        expectEquals(board.getHeight(), 546);
+        expectEquals(board.getHeight(), 531);
         glide->onMenu();
         expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), rows, "every other knob the same menu, without Rename");
         expectEquals(menu.heads().joinIntoString(""), juce::String("Glide A")); // both layers play: GLIDE names its layer (WP27)
-        inside(panel, "learn, the window 546");
+        inside(panel, "learn, the window 531");
         menu.mouseDown(mouseAt(menu, { 2.0f, 2.0f }, juce::ModifierKeys::leftButtonModifier));
         expect(! menu.showing(), "a click outside closes it");
         board.toggleKeys();

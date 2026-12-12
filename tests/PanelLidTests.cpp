@@ -94,9 +94,10 @@ public:
         auto& matrix = board.matrix();
         auto& map = board.map();
 
-        beginTest("The lid: a click opens it, 1082 high, the window keeps its scale; a second closes it; with the keys folded 1014 and 546");
+        beginTest("The lid: a click opens it, 918 high, the window keeps its scale; a second closes it; with the keys folded 850 and 531");
         {
-            editor->setSize(640, 307); // half the design size
+            editor->setSize(640, 300); // half the design size, 599 / 2 rounded
+            const double halfScale = 0.5;
             auto* lid = dynamic_cast<coolsynth::panel::CapButton*>(map.find("lid"));
             expect(lid != nullptr, "the lid's button is in the map");
             if (lid != nullptr)
@@ -105,39 +106,39 @@ public:
                 lid->click();
                 expect(view.lidOpen, "open");
                 expectEquals(view.tab, 0, "the first time on layer A");
-                expectEquals(board.getHeight(), 1082);
-                expectEquals(editor->getHeight(), juce::roundToInt(0.5 * 1082), "the window keeps its scale");
+                expectEquals(board.getHeight(), 918);
+                expectEquals(editor->getHeight(), juce::roundToInt(halfScale * 918), "the window keeps its scale");
                 expect(lid->isLit() && lid->text().startsWith("Close the lid"), "open: " + lid->text());
                 expect(map.find("lid") != nullptr && board.editor().isVisible() && ! board.soundList().isVisible(), "the editor in the list's place");
                 lid->click();
                 expect(! view.lidOpen);
-                expectEquals(board.getHeight(), 614);
-                expectEquals(editor->getHeight(), 307);
+                expectEquals(board.getHeight(), 599);
+                expectEquals(editor->getHeight(), 300);
                 board.toggleKeys();
-                expectEquals(board.getHeight(), 546);
+                expectEquals(board.getHeight(), 531);
                 lid->click();
-                expectEquals(board.getHeight(), 1014, "open with the keys folded");
-                expectEquals(editor->getHeight(), juce::roundToInt(0.5 * 1014));
+                expectEquals(board.getHeight(), 850, "open with the keys folded");
+                expectEquals(editor->getHeight(), juce::roundToInt(300.0 / 599.0 * 850)); // the scale the closed window of 300 keeps
                 lid->click();
-                expectEquals(board.getHeight(), 546);
+                expectEquals(board.getHeight(), 531);
                 board.toggleKeys();
-                expectEquals(board.getHeight(), 614);
+                expectEquals(board.getHeight(), 599);
             }
         }
 
         beginTest("The window asked to open taller than the screen lowers its scale and is no taller than the screen");
         {
             const int screen = panel->screenHeight();
-            const double scale = 0.95 * screen / 614.0; // closed, it fits; open, at that scale it would not
-            editor->setSize(juce::roundToInt(1280.0 * scale), juce::roundToInt(614.0 * scale));
-            expect(scale * 1082.0 > screen, "the test's scale is large enough: " + juce::String(scale, 3));
+            const double scale = 0.95 * screen / 599.0; // closed, it fits; open, at that scale it would not
+            editor->setSize(juce::roundToInt(1280.0 * scale), juce::roundToInt(599.0 * scale));
+            expect(scale * 918.0 > screen, "the test's scale is large enough: " + juce::String(scale, 3));
             (void) clickOn(*panel, "lid");
             logMessage("open at a scale of " + juce::String(scale, 3) + ": the window " + juce::String(editor->getWidth()) + " x "
                        + juce::String(editor->getHeight()) + " on a screen " + juce::String(screen) + " high");
             expect(editor->getHeight() <= screen, "no taller than the screen");
-            expectWithinAbsoluteError(static_cast<double>(editor->getWidth()) / editor->getHeight(), 1280.0 / 1082.0, 0.01, "the shape kept");
+            expectWithinAbsoluteError(static_cast<double>(editor->getWidth()) / editor->getHeight(), 1280.0 / 918.0, 0.01, "the shape kept");
             (void) clickOn(*panel, "lid");
-            editor->setSize(1280, 614);
+            editor->setSize(1280, 599);
         }
 
         beginTest("Layer A, Layer B and the Matrix have the same height; switching between them asks for no new window size");
@@ -149,7 +150,7 @@ public:
             for (const char* tab : { "tab.matrix", "tab.layerB", "tab.matrix", "tab.layerA", "tab.matrix" })
             {
                 expect(clickOn(*panel, tab).startsWith("Clicked"), tab);
-                expectEquals(board.getHeight(), 1082, tab);
+                expectEquals(board.getHeight(), 918, tab);
             }
             expectEquals(watch.changes, 0, "no change of the window's size");
             expect(editor->getBounds() == bounds);
@@ -684,10 +685,15 @@ public:
             if (bar != nullptr)
             {
                 const auto at = matrix.getLocalPoint(bar, juce::Point<int>());
-                const int w = matrix.getWidth(), h = matrix.getHeight();
+                // drawn where the window draws it, at its place under the editor's top (164, on whole pixels at 175 %): the
+                // Matrix at 198 (0.10.0, where it was 360) falls between two pixels at 175 % and is put on whole ones
+                // by its place on the board, as the layer tab's rows are (PanelRackTests)
+                const int dy = matrix.getY() - board.editor().getY();
+                const int w = matrix.getWidth(), h = matrix.getHeight() + dy;
                 // a frame of the Matrix list: its kept still parts with one amount moving over them
                 const auto listFrame = [&](juce::Graphics& g)
                 {
+                    g.setOrigin({ 0, dy });
                     matrix.paint(g);
                     g.setOrigin(at);
                     bar->paint(g);
@@ -695,6 +701,7 @@ public:
                 // the Matrix made anew: its kept image dropped, then drawn
                 const auto anew = [&](juce::Graphics& g)
                 {
+                    g.setOrigin({ 0, dy });
                     matrix.remake();
                     matrix.paint(g);
                 };

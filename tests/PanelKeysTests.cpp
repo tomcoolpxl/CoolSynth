@@ -296,7 +296,7 @@ private:
             rig.board().setSkin(t, true);
             shoot("lid", "cap", false, t);
             shoot("macro.1", "macro", false, t);
-            shoot("glass.A.G1", "glass", false, t);
+            shoot("chain.A.G1", "chain", false, t);
             shoot("card.A.P1.knob.1", "card-knob", true, t);
         }
         // a small knob: a master effect's card made very narrow (two steps down, as the rack's pictures do)

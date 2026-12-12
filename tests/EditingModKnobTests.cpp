@@ -433,8 +433,15 @@ public:
         expect(rack.outlinedNames().contains("card.A.G1.knob.3"), "the keys on the chip outline its targets");
         coolsynth::panel::focus::moveTo(*o.panel, coolsynth::panel::focus::How::mouse);
         o.panel->frameNow();
+        // 0.10.0: with the lid open the macros' names are in the Macros strip, opened by its button
+        const bool macrosWereOpen = o.synth->getViewState().macrosOpen;
+        if (! macrosWereOpen)
+            (void) o.panel->clickForMcp("macros");
+        o.panel->frameNow();
         const auto hovered = o.panel->hoverForMcp("macro.1.name");
         expect(hovered.contains(secondName), "the MCP's hover answers with the outline: " + hovered);
+        if (! macrosWereOpen)
+            (void) o.panel->clickForMcp("macros");
         clearMovers(routings, id);
         clearMovers(routings, id2);
         o.editor.reset();

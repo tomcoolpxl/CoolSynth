@@ -46,6 +46,10 @@ namespace coolsynth::panel
             for (const auto& a : aliases)
                 if (a.alias == name)
                     return find(a.name);
+            // an alias names its parts too: "volumeB.menu.Reset" is "fader.layerB.menu.Reset" (0.10.0)
+            for (const auto& a : aliases)
+                if (name.startsWith(a.alias + "."))
+                    return find(a.name + name.substring(a.alias.length()));
             return nullptr;
         }
 

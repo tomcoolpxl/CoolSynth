@@ -317,9 +317,9 @@ public:
         auto& rack = board.rack();
         const int editorTop = rack.editorTop();
         const auto m = rack.measures();
-        expectWithinAbsoluteError(m.stripTop, 412.0f, 0.01f, "the strip 8 under the effects row (404), as the rows (D406)");
-        expectWithinAbsoluteError(m.modulatorTop, 542.0f, 0.01f, "the modulator row 8 under the strip's 122");
-        expectEquals(board.getHeight(), 1082, "the open lid");
+        expectWithinAbsoluteError(m.stripTop, 408.0f, 0.01f, "the strip 8 under the effects row (400; 0.10.0: the lanes at 42, where they were at 46), as the rows (D406)");
+        expectWithinAbsoluteError(m.modulatorTop, 538.0f, 0.01f, "the modulator row 8 under the strip's 122");
+        expectEquals(board.getHeight(), 918, "the open lid");
         auto& strip = rack.strip();
         expectEquals(strip.chipCount(), 19, "nineteen chips");
         for (int i = 0; i < strip.chipCount(); ++i)
@@ -329,7 +329,7 @@ public:
             const int line = i < 10 ? 0 : 1, column = i - line * 10;
             const float x = coolsynth::panel::SourceStrip::chipX(column); // on the rack's lines, whole widths (D406)
             expectWithinAbsoluteError(static_cast<float>(inBoard.getX()), x, 0.5f, "chip " + juce::String(i) + "'s place across");
-            expectWithinAbsoluteError(inBoard.getY(), editorTop + 412 + 64 * line, 1, "chip " + juce::String(i) + "'s line");
+            expectWithinAbsoluteError(inBoard.getY(), editorTop + 408 + 64 * line, 1, "chip " + juce::String(i) + "'s line");
             expect(strip.getBounds().contains(inBoard), "inside the strip: " + inBoard.toString());
             // its name fits on one line, 3 from each side (the page's own check)
             const auto nameText = coolsynth::panel::sources::all()[static_cast<std::size_t>(i)].name;
@@ -341,10 +341,10 @@ public:
         auto& view = synth.getViewState();
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
         expect(view.modulatorRowFolded, "folded");
-        expectEquals(board.getHeight(), 1082 - 86, "folded, 86 lower");
+        expectEquals(board.getHeight(), 918 - 86, "folded, 86 lower");
         expectEquals(rack.modulatorRow().getHeight(), 24 + 6);
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
-        expect(! view.modulatorRowFolded && board.getHeight() == 1082, "shown again");
+        expect(! view.modulatorRowFolded && board.getHeight() == 918, "shown again");
     }
 
     void usedAndOff(SynthAudioProcessor& synth, PanelEditor& panel)
@@ -667,8 +667,8 @@ public:
         board.showLive(f, 30.05 + 0.85);
         expectEquals(play.meterCells()[0], 5, "-5.7 dB less 10 dB: five cells (to -18)");
         expect(play.meterClipLit(), "a clip's red held 1.5 s (0.9.7): still red 0.85 s on");
-        expect(play.meterSays().contains("Out:"), play.meterSays());
-        expect(panel.describeForMcp().contains("meter, Out:"), "read_screen says the meter");
+        expect(play.meterSays().contains("Out (on Volume's fader):"), play.meterSays());
+        expect(panel.describeForMcp().contains("meter, Out (on Volume's fader):"), "read_screen says the meter");
         f.outputPeakLeft = 0.95f; // -0.45 dB: all ten
         board.showLive(f, 31.0);
         expectEquals(play.meterCells()[0], 10, "at -0.45 dB: all ten");
@@ -1233,19 +1233,19 @@ public:
 
 static PanelLiveTests panelLiveTests;
 
-/* The glass of the Play strip (WP10 chunks 2 and 3): its layout for every type at the fullest case, the shared ground,
-   a slot switched off left out, an empty layer B's line, a click on a block opening its card, every trace at its own
-   peak and repainted only when it moved. */
-class PanelGlassTests final : public juce::UnitTest
+/* The chain of the top strip (0.10.0, WP29, in place of WP10's glass): its layout for every type at the fullest case,
+   a slot switched off left out, an empty layer B's box, a click on a chip choosing it for the scope and opening its card,
+   the scope's trace at its own peak and repainted only when it moved, a filter's mode on its chip's second line. */
+class PanelChainTests final : public juce::UnitTest
 {
 public:
-    PanelGlassTests() : juce::UnitTest("Panel: the glass", "Interface") {}
+    PanelChainTests() : juce::UnitTest("Panel: the chain", "Interface") {}
 
     using PlayStrip = coolsynth::panel::PlayStrip;
 
     void runTest() override
     {
-        beginTest("The layout at the fullest case for every type: one block width, the full name, the short name or the tag alone, no name outside its block");
+        beginTest("The fullest case for every type: crowded, every chip's name inside its chip, no line past the chain's room, none on the scope");
         const juce::ScopedJuceInitialiser_GUI gui;
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetIndex("Supersaw"));
@@ -1257,22 +1257,19 @@ public:
         panel->frameNow();
         everyType(*synth);
 
-        beginTest("The shared ground only with two sources or more, as far before the first as after the last");
-        grounds(*synth, *panel);
-
-        beginTest("A slot switched off is left out, its neighbours keep their codes, the others take the width");
+        beginTest("A slot switched off is left out, its neighbours keep their codes");
         offSlot(*synth, *panel);
 
-        beginTest("An empty layer B keeps its line and its letter");
+        beginTest("An empty layer B: no chips on its row, its dashed box, its letter, its words on the hint line");
         emptyB(*synth, *panel);
 
-        beginTest("A click on a block opens the lid on its card");
+        beginTest("A click on a chip opens the lid on its card and chooses it for the scope; a second click keeps it so, nothing unfolds");
         clicks(*synth, *panel);
 
-        beginTest("Every trace at its own peak, quiet or loud; a trace that did not move by half a pixel is not repainted");
+        beginTest("The scope: the chosen stage's trace at its own peak, quiet or loud; not repainted when it did not move by half a pixel");
         traces(*synth, *panel);
 
-        beginTest("A filter's mode after its name (D442 view 2): SVF · HP and Ladder · LP24 on the drawn sound, the mode the first to go, no other type with words");
+        beginTest("A filter's mode on its chip's second line (WP29): SVF HP and Ladder LP24 on the drawn sound, following the setting");
         modes(*synth, *panel);
 
         while (synth->undo())
@@ -1365,7 +1362,6 @@ public:
 
     void everyType(SynthAudioProcessor& synth)
     {
-        using M = PlayStrip::Measures;
         const auto sources = typesOf(synth, "pA.g1.type"), shapers = typesOf(synth, "pA.p1.type"), effects = typesOf(synth, "pA.i1.type");
         expect(sources.size() >= 15 && shapers.size() >= 7 && effects.size() >= 14,
                "the types: " + juce::String(sources.size()) + " sources, " + juce::String(shapers.size()) + " filters and shapers, " + juce::String(effects.size()) + " effects");
@@ -1383,106 +1379,54 @@ public:
         for (const auto& t : { "VA", "Noise", "SVF", "Comb", "Drive", "LoFi", "EQ", "Pump", "Grain", "Room", "Pitch", "Amp" })
             expectEquals(PlayStrip::shortNameOf(t), juce::String(t), juce::String(t) + " stays whole");
 
-        // the fullest case: 13 blocks a layer and 6 master effects share the room
-        const float fullWidth = (M::meterX - (M::firstX + M::toJoint + M::toEffects + M::toMeter) - 12.0f * M::gap - 5.0f * M::gap) / 19.0f;
-        const auto font = coolsynth::panel::type::glassName();
-        const auto check =[&](const PlayStrip::Glass& glass, const juce::String& what)
+        // the fullest case: 13 chips a layer and 6 master effects, on the three short lines; the chain's room ends at 612,
+        // the scope starts at 624
+        const auto font = coolsynth::panel::type::cap();
+        float widest = 0.0f;
+        juce::StringArray codesOnly;
+        const auto check = [&](const PlayStrip::Chain& chain, const juce::String& what)
         {
-            expectWithinAbsoluteError(glass.w, fullWidth, 0.01f, what + ": one block width");
-            expectEquals(static_cast<int>(glass.blocks.size()), 32, what + ": every block");
-            for (const auto& b : glass.blocks)
+            expect(chain.crowded, what + ": crowded");
+            expectEquals(static_cast<int>(chain.chips.size()), 32, what + ": every chip");
+            for (const auto& c : chain.chips)
             {
-                expectWithinAbsoluteError(b.w, glass.w, 0.001f, what + ": " + b.block.code + " as wide as every block");
-                if (b.block.code.isNotEmpty())
-                    expect(b.tagWidth <= b.w, what + ": " + b.block.code + "'s tag inside its block, " + juce::String(b.tagWidth, 1) + " in " + juce::String(b.w, 1));
-                expect(b.shown.isEmpty() || b.nameX + coolsynth::panel::widthOf(font, b.shown) <= b.x + b.w + 0.01f,
-                       what + ": " + b.block.code + " " + b.shown + " inside its block");
-                const auto full = b.block.name, brief = PlayStrip::shortNameOf(b.block.name);
-                expect(b.form == 0 ? b.shown == full : b.form == 1 ? b.shown == brief : b.shown.isEmpty(), what + ": " + b.block.code + "'s name as its form says");
-                const float room = b.x + b.w - b.nameX;
-                if (b.form > 0)
-                    expect(coolsynth::panel::widthOf(font, full) > room, what + ": " + b.block.name + " shown short only when it does not fit");
-                if (b.form > 1)
-                    expect(coolsynth::panel::widthOf(font, brief) > room, what + ": " + b.block.name + " its tag alone only when its short name does not fit");
+                expect(coolsynth::panel::widthOf(font, c.shown) <= c.area.getWidth() - 6.0f + 0.01f,
+                       what + ": " + c.card + " " + c.shown + " inside its chip, " + juce::String(coolsynth::panel::widthOf(font, c.shown), 1) + " in " + juce::String(c.area.getWidth(), 1));
+                expect(c.area.getRight() <= 612.0f + 0.01f, what + ": " + c.card + " inside the chain's room, to " + juce::String(c.area.getRight(), 1));
+                const auto full = c.block.code.isEmpty() ? juce::String("Amp") : c.block.name;
+                expect(c.shown == PlayStrip::shortNameOf(full) || c.shown == c.block.code, what + ": " + c.card + " by its short name or its code: " + c.shown);
+                if (c.shown == c.block.code && c.shown != PlayStrip::shortNameOf(full))
+                    codesOnly.addIfNotAlreadyThere(c.card + " " + full);
+                widest = std::max(widest, c.area.getRight());
             }
-            // the meter as the rule spans it: the last effect's end and 42
-            const auto& last = glass.blocks.back();
-            expectWithinAbsoluteError(last.x + last.w + M::toMeter, M::meterX, 0.01f, what + ": the meter after the last effect");
+            expect(chain.right <= 612.0f + 0.01f, what + ": the chain's end " + juce::String(chain.right, 1) + " before the scope");
+            expect(chain.bracketX < 0.0f, what + ": no bracket on the crowded lines");
         };
         for (const auto& t : sources)
-            check(PlayStrip::layOut(fullest(t, "Ladder", "Compressor")), "the fullest case, G1 " + t);
+            check(PlayStrip::layOutChain(fullest(t, "Ladder", "Compressor")), "the fullest case, G1 " + t);
         for (const auto& t : shapers)
-            check(PlayStrip::layOut(fullest("Wavetable", t, "Compressor")), "the fullest case, P1 " + t);
+            check(PlayStrip::layOutChain(fullest("Wavetable", t, "Compressor")), "the fullest case, P1 " + t);
         for (const auto& t : effects)
-            check(PlayStrip::layOut(fullest("Wavetable", "Ladder", t)), "the fullest case, I1 and F1 " + t);
-        logMessage("the fullest case: block width " + juce::String(fullWidth, 2) + ", room for a name "
-                   + juce::String(fullWidth - (2.0f * 6.0f + 7.0f + 6.0f), 2) + " after a tag");
+            check(PlayStrip::layOutChain(fullest("Wavetable", "Ladder", t)), "the fullest case, I1 and F1 " + t);
+        logMessage("the fullest case: the widest line to " + juce::String(widest, 1) + "; by their codes alone: " + codesOnly.joinIntoString(", "));
 
-        // each type's name at the block widths of the fullest, the middle (834 / 9) and the drawn case (918 / 6), for the
-        // report: what it shows and what each name needs
-        juce::StringArray lines;
-        const auto logType = [&](const juce::String& type, const juce::String& code)
-        {
-            juce::String line = type + " (" + code + "):";
-            for (const float w : { fullWidth, 834.0f / 9.0f, 918.0f / 6.0f })
-            {
-                const float tagEnd = code.isEmpty() ? 0.0f : static_cast<float>(code.length()) * 6.0f + 7.0f + 6.0f, room = w - tagEnd;
-                const auto full = type, brief = PlayStrip::shortNameOf(type);
-                const float needFull = coolsynth::panel::widthOf(font, full), needBrief = coolsynth::panel::widthOf(font, brief);
-                line << " at " << juce::String(w, 1) << " room " << juce::String(room, 1) << ": "
-                     << (needFull <= room ? full : needBrief <= room ? brief : juce::String("tag alone"))
-                     << " (" << full << " " << juce::String(needFull, 1) << ", " << brief << " " << juce::String(needBrief, 1) << ");";
-            }
-            lines.add(line);
-        };
-        for (const auto& t : sources)
-            logType(t, "G1");
-        for (const auto& t : shapers)
-            logType(t, "P1");
-        for (const auto& t : effects)
-            logType(t, "I1");
-        logType("Amp", {});
-        logMessage("each type's name on the glass:\n" + lines.joinIntoString("\n"));
+        // the drawn case (two rows, WP29's typical sound) is not crowded, every name whole, the master after the bracket
+        PlayStrip::Picture typical;
+        typical.layers[0] = { { "G1", "VA", 0, 0 }, { "G2", "Noise", 0, 1 }, { "P1", "Ladder", 1, 3 }, { {}, "Amp", 3, sv3::liveTraceAmp } };
+        typical.layers[1] = { { "G1", "Wavetable", 0, 0 }, { "P1", "SVF", 1, 3 }, { {}, "Amp", 3, sv3::liveTraceAmp } };
+        typical.effects = { { "F1", "Delay", 2, 0 }, { "F2", "Reverb", 2, 1 } };
+        const auto two = PlayStrip::layOutChain(typical);
+        expect(! two.crowded && two.bracketX > 0.0f && two.right <= 612.0f, "the typical sound on two rows, to " + juce::String(two.right, 1));
+        for (const auto& c : two.chips)
+            expect(c.shown == (c.block.code.isEmpty() ? juce::String("Amp") : c.block.name), c.card + " by its whole name: " + c.shown);
     }
 
-    void grounds(SynthAudioProcessor& synth, PanelEditor& panel)
+    static const PlayStrip::Chip* chipOf(const PlayStrip& strip, const juce::String& card)
     {
-        const auto source = [](int i, const juce::String& type) { return PlayStrip::Block { "G" + juce::String(i + 1), type, 0, i }; };
-        const PlayStrip::Block amp { {}, "Amp", 3, sv3::liveTraceAmp };
-        for (int n = 1; n <= 3; ++n)
-        {
-            PlayStrip::Picture p;
-            for (int i = 0; i < n; ++i)
-                p.layers[0].push_back(source(i, "VA"));
-            p.layers[0].push_back(amp);
-            p.layers[1] = { source(0, "VA"), source(1, "Noise"), amp };
-            p.effects.push_back({ "F1", "Reverb", 2, 0 });
-            const auto glass = PlayStrip::layOut(p);
-            expectEquals(static_cast<int>(glass.grounds.size()), n >= 2 ? 2 : 1, juce::String(n) + " sources in A, two in B: the grounds");
-            for (std::size_t r = 0; r < 2; ++r)
-            {
-                std::vector<PlayStrip::Laid> sources;
-                for (const auto& b : glass.blocks)
-                    if (b.row == static_cast<int>(r) && b.block.colour == 0)
-                        sources.push_back(b);
-                if (sources.size() < 2)
-                    continue;
-                const auto& g = glass.grounds[r == 1 && n >= 2 ? 1 : 0]; // A's first when it has one
-                const float before = sources.front().x - g.getX(), after = g.getRight() - (sources.back().x + sources.back().w);
-                expectWithinAbsoluteError(before, 9.0f, 0.001f, "the ground 9 before the first source");
-                expectWithinAbsoluteError(after, 9.0f, 0.001f, "the ground 9 after the last source");
-                for (std::size_t i = 0; i + 1 < sources.size(); ++i)
-                    expect(sources[i].after == PlayStrip::Laid::After::plus, "a + between sources, no arrow");
-            }
-        }
-        // the panel: the middle case has two sources in A and one in B
-        middleCase(synth);
-        panel.frameNow();
-        const auto& shown = panel.board().playStrip().glassShown();
-        expectEquals(static_cast<int>(shown.grounds.size()), 1, "the middle case: A's two sources on a ground, B's one on none");
-        if (! shown.grounds.empty())
-            expect(shown.grounds.front().getY() < PlayStrip::Measures::rowB, "the ground on row A");
-        logMessage(panel.board().playStrip().pictureSays());
+        for (const auto& c : strip.chainShown().chips)
+            if (c.card == card)
+                return &c;
+        return nullptr;
     }
 
     void offSlot(SynthAudioProcessor& synth, PanelEditor& panel)
@@ -1492,8 +1436,7 @@ public:
         auto& state = synth.getValueTreeState();
         middleCase(synth);
         panel.frameNow();
-        const float before = strip.glassShown().w;
-        expect(board.map().find("glass.A.G2") != nullptr, "G2 Noise on the glass");
+        expect(board.map().find("chain.A.G2") != nullptr, "G2 Noise on the chain");
         auto* g2 = state.getParameter("pA.g2.on");
         auto* i3 = state.getParameter("pB.i3.on");
         expect(g2 != nullptr && i3 != nullptr, "the slots' switches");
@@ -1502,26 +1445,22 @@ public:
         g2->setValueNotifyingHost(0.0f);
         panel.frameNow();
         expect(strip.pictureShown().off.contains("A G2 Noise"), "A G2 Noise off: " + strip.pictureShown().off.joinIntoString(", "));
-        expect(board.map().find("glass.A.G2") == nullptr, "G2 left out");
-        expect(board.map().find("glass.A.G1") != nullptr && board.map().find("glass.A.P1") != nullptr, "the others there with their codes");
+        expect(board.map().find("chain.A.G2") == nullptr, "G2 left out");
+        expect(board.map().find("chain.A.G1") != nullptr && board.map().find("chain.A.P1") != nullptr, "the others there with their codes");
         juce::StringArray codes;
-        for (const auto& b : strip.glassShown().blocks)
-            if (b.row == 0)
-                codes.add(b.block.code.isEmpty() ? juce::String("Amp") : b.block.code);
-        expectEquals(codes.joinIntoString(" "), juce::String("G1 P1 P2 Amp I1"), "layer A's blocks keep their codes");
-        expect(strip.glassShown().grounds.empty(), "one source left in A: no ground");
+        for (const auto& c : strip.chainShown().chips)
+            if (c.row == 0)
+                codes.add(c.block.code.isEmpty() ? juce::String("Amp") : c.block.code);
+        expectEquals(codes.joinIntoString(" "), juce::String("G1 P1 P2 Amp I1"), "layer A's chips keep their codes");
         expect(strip.pictureSays().contains("off, left out: A G2 Noise"), strip.pictureSays());
-        expectWithinAbsoluteError(strip.glassShown().w, before, 0.001f, "B the longer line still: the width as before");
-        // B's I3 off too: both lines five blocks, the blocks wider
         i3->setValueNotifyingHost(0.0f);
         panel.frameNow();
-        expect(strip.glassShown().w > before + 10.0f, "the others take the width: " + juce::String(before, 2) + " to " + juce::String(strip.glassShown().w, 2));
+        expect(board.map().find("chain.B.I3") == nullptr && board.map().find("chain.B.I2") != nullptr, "B's I3 left out, I2 there");
         logMessage("two slots off: " + strip.pictureSays());
         g2->setValueNotifyingHost(1.0f);
         i3->setValueNotifyingHost(1.0f);
         panel.frameNow();
-        expect(board.map().find("glass.A.G2") != nullptr && strip.pictureShown().off.isEmpty(), "on again, shown again");
-        expectWithinAbsoluteError(strip.glassShown().w, before, 0.001f, "and the width as before");
+        expect(board.map().find("chain.A.G2") != nullptr && strip.pictureShown().off.isEmpty(), "on again, shown again");
     }
 
     void emptyB(SynthAudioProcessor& synth, PanelEditor& panel)
@@ -1532,11 +1471,14 @@ public:
         synth.getInterfaceModel().clearLayer(1);
         panel.frameNow();
         expect(strip.pictureShown().layers[1].empty(), "layer B empty");
-        expect(strip.glassShown().ends[1] < 0.0f && strip.glassShown().ends[0] > 0.0f, "A's line, none in B");
-        for (const auto& b : strip.glassShown().blocks)
-            expect(b.row != 1, "no block on B's line");
+        expect(strip.chainShown().empty[1] && ! strip.chainShown().empty[0], "B empty, A not");
+        expect(strip.chainShown().ends[1] < 0.0f && strip.chainShown().ends[0] > 0.0f, "A's row, none in B");
+        expect(strip.chainShown().bracketX < 0.0f || strip.chainShown().bracketX >= 44.0f + 300.0f + 4.0f,
+               "the bracket after B's dashed box, not over it: " + juce::String(strip.chainShown().bracketX, 1));
+        for (const auto& c : strip.chainShown().chips)
+            expect(c.row != 1, "no chip on B's row");
         expect(strip.pictureSays().contains("B: empty"), strip.pictureSays());
-        // the letters, both printed (D417 way B), and their words on the hint line
+        // the letters, both printed, and B's dashed box with its words
         std::vector<coolsynth::kit::DrawnPart> list;
         juce::Image image(juce::Image::ARGB, 1280, coolsynth::panel::PlayStrip::height, true, juce::SoftwareImageType());
         coolsynth::kit::listDrawnParts(&list);
@@ -1545,12 +1487,25 @@ public:
             strip.paintStill(g);
         }
         coolsynth::kit::listDrawnParts(nullptr);
-        const auto glass = PlayStrip::glassBounds();
-        int letters = 0;
+        int letterA = 0, letterB = 0, boxes = 0;
         for (const auto& p : list)
-            if (p.kind == "text" && (p.text == "A" || p.text == "B") && glass.contains(p.area.getCentre()))
-                ++letters;
-        expectEquals(letters, 4, "A and B printed, each with its shadow");
+        {
+            if (p.kind == "text" && p.area.getCentreX() < 44.0f && p.area.getY() > 52.0f)
+            {
+                if (p.text == "A")
+                    ++letterA;
+                else if (p.text == "B")
+                    ++letterB;
+            }
+            if (p.kind == "box" && p.text == "empty")
+            {
+                ++boxes;
+                expectWithinAbsoluteError(p.area.getY(), 112.0f, 0.01f, "the box on B's row");
+                expectWithinAbsoluteError(p.area.getX(), 44.0f, 0.01f, "from the chain's start");
+            }
+        }
+        expect(letterA >= 1 && letterB >= 1, "A and B printed: " + juce::String(letterA) + " and " + juce::String(letterB));
+        expectEquals(boxes, 1, "B's dashed box");
         bool emptyWords = false;
         for (auto* c : strip.getChildren())
             emptyWords = emptyWords || c->getHelpText() == "Layer B: empty";
@@ -1571,6 +1526,7 @@ public:
     void clicks(SynthAudioProcessor& synth, PanelEditor& panel)
     {
         auto& board = panel.board();
+        auto& strip = board.playStrip();
         auto& view = synth.getViewState();
         synth.setCurrentProgram(presetIndex("Supersaw"));
         view.effectsFolded = false;
@@ -1582,31 +1538,32 @@ public:
         expect(! view.lidOpen, "the lid closed");
         struct Case
         {
-            const char* block;
+            const char* chip;
             int tab;
             const char* card;
         };
-        for (const auto& c : { Case { "glass.A.G1", 0, "card.A.G1" }, Case { "glass.B.G1", 1, "card.B.G1" }, Case { "glass.A.P2", 0, "card.A.P2" },
-                               Case { "glass.B.amp", 1, "card.B.AMP" }, Case { "glass.master.F2", 0, "card.M.F2" } })
+        for (const auto& c : { Case { "chain.A.G1", 0, "card.A.G1" }, Case { "chain.B.G1", 1, "card.B.G1" }, Case { "chain.A.P2", 0, "card.A.P2" },
+                               Case { "chain.B.amp", 1, "card.B.AMP" }, Case { "chain.master.F2", 1, "card.M.F2" } })
         {
-            expect(board.map().find(c.block) != nullptr, juce::String(c.block) + " on the glass");
-            const auto said = panel.clickForMcp(c.block);
+            expect(board.map().find(c.chip) != nullptr, juce::String(c.chip) + " on the chain");
+            const auto said = panel.clickForMcp(c.chip);
             expect(said.startsWith("Clicked"), said);
             panel.frameNow();
-            expect(view.lidOpen, juce::String(c.block) + ": the lid open");
-            expectEquals(view.tab, c.tab, juce::String(c.block) + ": its layer's tab");
+            expect(view.lidOpen, juce::String(c.chip) + ": the lid open");
+            expectEquals(view.tab, c.tab, juce::String(c.chip) + ": its layer's tab (a master effect's: the layer in view)");
+            expectEquals(strip.chosenStage(), juce::String(c.card).fromFirstOccurrenceOf("card.", false, false), juce::String(c.chip) + ": chosen for the scope");
             const auto card = valueOf(board, c.card);
             expect(card.isNotEmpty(), juce::String(c.card) + " in view");
-            logMessage(juce::String(c.block) + " clicked: " + c.card + " " + card);
-            if (juce::String(c.card) == "card.A.G1" || juce::String(c.card) == "card.B.G1") // VA has settings beyond its four
-                expect(card.contains("(unfolded"), juce::String(c.card) + " unfolded: " + card);
+            expect(! card.contains("(unfolded"), juce::String(c.card) + " not unfolded: " + card);
+            logMessage(juce::String(c.chip) + " clicked: " + c.card + " " + card + "; " + strip.scopeSays());
         }
-        // a second click on the same block unfolds it again, not folds it
-        expect(panel.clickForMcp("glass.A.G1").startsWith("Clicked"));
+        // a second click on the same chip keeps it chosen and its card in view, nothing unfolds or folds
+        expect(panel.clickForMcp("chain.A.G1").startsWith("Clicked"));
         panel.frameNow();
-        expect(panel.clickForMcp("glass.A.G1").startsWith("Clicked"));
+        expect(panel.clickForMcp("chain.A.G1").startsWith("Clicked"));
         panel.frameNow();
-        expect(valueOf(board, "card.A.G1").contains("(unfolded"), "clicked twice: still unfolded");
+        expectEquals(strip.chosenStage(), juce::String("A.G1"), "clicked twice: still chosen");
+        expect(! valueOf(board, "card.A.G1").contains("(unfolded"), "clicked twice: not unfolded");
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
         expect(! view.lidOpen);
@@ -1632,29 +1589,46 @@ public:
         sv3::LiveFrame f {};
         for (std::size_t layer = 0; layer < 2; ++layer)
             for (std::size_t i = 0; i < f.layers[layer].traces.size(); ++i)
-                f.layers[layer].traces[i] = i % 2 == 0 ? wave(127, 0.9f) : wave(12, 0.01f); // loud and quiet blocks side by side
+                f.layers[layer].traces[i] = i % 2 == 0 ? wave(127, 0.9f) : wave(12, 0.01f); // loud and quiet stages side by side
         for (std::size_t i = 0; i < f.masterTraces.size(); ++i)
             f.masterTraces[i] = i % 2 == 0 ? wave(9, 0.004f) : wave(127, 0.7f);
-        board.showLive(f, 50.0);
-        const auto peaks = strip.tracePeaks();
-        expectEquals(static_cast<int>(peaks.size()), static_cast<int>(strip.glassShown().blocks.size()), "a trace for every block");
-        for (std::size_t i = 0; i < peaks.size(); ++i)
-            expectWithinAbsoluteError(peaks[i], 0.85f, 0.01f, strip.glassShown().blocks[i].block.code + " " + strip.glassShown().blocks[i].block.name + " at its own peak");
+        // every chip chosen in turn: its trace at its own peak on the scope's swing
+        juce::StringArray seen;
+        for (const auto& c : std::vector<PlayStrip::Chip>(strip.chainShown().chips))
+        {
+            const auto mapName = "chain." + (c.row == 2 ? juce::String("master") : juce::String(c.row == 0 ? "A" : "B")) + "." + (c.block.code.isEmpty() ? juce::String("amp") : c.block.code);
+            expect(panel.clickForMcp(mapName).startsWith("Clicked"), mapName);
+            board.showLive(f, 50.0 + 0.04 * seen.size());
+            const auto peaks = strip.tracePeaks();
+            expectEquals(static_cast<int>(peaks.size()), 1, "one trace, the scope's");
+            if (! peaks.empty())
+                expectWithinAbsoluteError(peaks[0], 1.0f, 0.01f, mapName + " " + c.block.name + " at its own peak");
+            seen.add(mapName);
+        }
+        logMessage("chosen in turn: " + seen.joinIntoString(", "));
+        expect(panel.clickForMcp("chain.A.G1").startsWith("Clicked"));
+        board.showLive(f, 51.0);
         // the same record again, then one point moved by one step of 127 (a small part of a pixel): nothing repainted
         const int asked = strip.traceRepaints();
-        board.showLive(f, 50.04);
-        expectEquals(strip.traceRepaints(), asked, "the same traces: none repainted");
+        board.showLive(f, 51.04);
+        expectEquals(strip.traceRepaints(), asked, "the same trace: not repainted");
         f.layers[0].traces[0].points[10] = static_cast<std::int8_t>(f.layers[0].traces[0].points[10] + (f.layers[0].traces[0].points[10] > 0 ? -1 : 1));
-        board.showLive(f, 50.08);
-        expectEquals(strip.traceRepaints(), asked, "a point moved by less than half a pixel: none repainted");
-        // G1's trace half a cycle on: it alone repainted
+        board.showLive(f, 51.08);
+        expectEquals(strip.traceRepaints(), asked, "a point moved by less than half a pixel: not repainted");
+        // a trace of another stage moved: the scope shows G1's alone, not repainted
+        f.layers[0].traces[2] = wave(127, 0.9f, 0.25f);
+        board.showLive(f, 51.12);
+        expectEquals(strip.traceRepaints(), asked, "another stage moved: not repainted");
+        // G1's trace half a cycle on: repainted once
         f.layers[0].traces[0] = wave(127, 0.9f, 0.25f);
-        board.showLive(f, 50.12);
-        expectEquals(strip.traceRepaints(), asked + 1, "G1 moved: it alone repainted");
+        board.showLive(f, 51.16);
+        expectEquals(strip.traceRepaints(), asked + 1, "G1 moved: repainted");
         // silence: flat, at no peak
-        board.showLive(sv3::LiveFrame {}, 50.16);
+        board.showLive(sv3::LiveFrame {}, 51.2);
         for (const auto p : strip.tracePeaks())
             expectWithinAbsoluteError(p, 0.0f, 0.001f, "silent: the flat line");
+        if (synth.getViewState().lidOpen)
+            expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
     }
 
@@ -1672,41 +1646,12 @@ public:
         return nullptr;
     }
 
-    /** The items of a Mode's list, as the engine's descriptor has them. */
-    static juce::StringArray itemsOf(const pv::GenericSlotParameter& p)
-    {
-        const auto& d = p.currentDescriptor();
-        for (int n = 0; n < d.usedParams; ++n)
-        {
-            const auto& one = d.params[static_cast<std::size_t>(n)];
-            if (one.options != nullptr && juce::String(one.id) == "mode")
-                return juce::StringArray::fromTokens(one.options, "|", {});
-        }
-        return {};
-    }
-
     void modes(SynthAudioProcessor& synth, PanelEditor& panel)
     {
         auto& board = panel.board();
         auto& strip = board.playStrip();
         auto& model = synth.getInterfaceModel();
-        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        const auto middleDot = dot.trim();
-        const auto font = coolsynth::panel::type::glassName();
-        const auto need = [&font](const juce::String& text) { return coolsynth::panel::widthOf(font, text); };
-        const auto blockOf = [&strip](int row, const juce::String& code)
-        {
-            for (const auto& b : strip.glassShown().blocks)
-                if (b.row == row && b.block.code == code)
-                    return std::optional<PlayStrip::Laid>(b);
-            return std::optional<PlayStrip::Laid>();
-        };
-        const auto inside = [&](const PlayStrip::Laid& b, const juce::String& what)
-        {
-            expect(b.shown.isEmpty() || b.nameX + need(b.shown) <= b.x + b.w + 0.01f,
-                   what + ": " + b.block.code + " " + b.shown + " inside its block, " + juce::String(need(b.shown), 1) + " in " + juce::String(b.x + b.w - b.nameX, 1));
-        };
-
+        const auto font = coolsynth::kit::cssFont(coolsynth::kit::Face::mono, 10.0f);
         // the drawn sound (coolsynth-etched-questions-10.html, S2.drawn): A G1 VA, P1 SVF in HP, P2 Ladder in LP24, Amp;
         // B G1 VA, Amp; the master's F1 Delay, F2 Reverb
         setLayer(synth, 0, { "VA", "", "" }, { "SVF", "Ladder", "" }, { "", "", "", "", "", "" });
@@ -1717,105 +1662,40 @@ public:
         expect(svf != nullptr && ladder != nullptr, "the SVF's and the Ladder's Mode");
         if (svf == nullptr || ladder == nullptr)
             return;
-        // an item chosen by its name, as the card's list has it
         const auto choose = [](pv::GenericSlotParameter& p, const juce::String& item) { p.setValueNotifyingHost(p.getValueForText(item)); };
         choose(*svf, "HP");
         choose(*ladder, "LP24");
-        expectEquals(svf->getCurrentValueAsText(), juce::String("HP"), "the SVF in HP");
-        expectEquals(ladder->getCurrentValueAsText(), juce::String("LP24"), "the Ladder in LP24");
         panel.frameNow();
-        expectWithinAbsoluteError(strip.glassShown().w, 918.0f / 6.0f, 0.01f, "the drawn sound's block width");
-        const auto p1 = blockOf(0, "P1"), p2 = blockOf(0, "P2");
-        expect(p1.has_value() && p2.has_value(), "P1 and P2 on the glass");
-        if (! p1.has_value() || ! p2.has_value())
+        expect(! strip.chainShown().crowded, "the drawn sound on two rows");
+        const auto* p1 = chipOf(strip, "A.P1");
+        const auto* p2 = chipOf(strip, "A.P2");
+        expect(p1 != nullptr && p2 != nullptr, "P1 and P2 on the chain");
+        if (p1 == nullptr || p2 == nullptr)
             return;
-        expectEquals(p1->shown, ("SVF" + dot + "HP"), "P1: its name and mode");
-        expectEquals(p2->shown, ("Ladder" + dot + "LP24"), "P2: its name and mode");
-        expect(p1->withMode && p2->withMode, "both with their modes");
-        for (const auto& b : strip.glassShown().blocks)
+        expectEquals(p1->shown, juce::String("SVF"), "P1's name");
+        expectEquals(p1->detail, juce::String("HP"), "P1's mode under it");
+        expectEquals(p2->detail, juce::String("LP24"), "P2's mode under it");
+        for (const auto& c : strip.chainShown().chips)
         {
-            inside(b, "the drawn sound");
-            if (b.block.code != "P1" && b.block.code != "P2")
-                expect(b.block.mode.isEmpty() && ! b.withMode && ! b.shown.contains(middleDot), "the drawn sound: " + b.block.code + " " + b.block.name + ", its name alone: " + b.shown);
+            expect(coolsynth::panel::widthOf(font, c.detail) <= c.area.getWidth() - 16.0f + 0.01f, c.card + "'s line inside its chip: " + c.detail);
+            const bool withMode = c.block.name == "SVF" || c.block.name == "Ladder" || c.block.name == "VA";
+            expect(withMode == c.detail.isNotEmpty(), c.card + " " + c.block.name + ": a second line only for the SVF, the Ladder and the VA (" + c.detail + ")");
         }
         const auto says = strip.pictureSays();
-        expect(says.contains("P1 SVF" + dot + "HP") && says.contains("P2 Ladder" + dot + "LP24"), "read_screen says the modes: " + says);
-        expect(valueOf(board, "glass.A.P1").contains(("SVF" + dot + "HP")), valueOf(board, "glass.A.P1"));
-        logMessage("the drawn sound: " + says + "; P1 " + p1->shown + " needs " + juce::String(need(p1->shown), 1) + " of " + juce::String(p1->x + p1->w - p1->nameX, 1)
-                   + ", P2 " + p2->shown + " " + juce::String(need(p2->shown), 1) + " of " + juce::String(p2->x + p2->w - p2->nameX, 1));
+        expect(says.contains("P1 SVF (HP under it)") && says.contains("P2 Ladder (LP24 under it)"), "read_screen says the modes: " + says);
+        logMessage("the drawn sound: " + says);
 
-        // the mode follows the slot's setting, as a switch does
+        // the mode follows the slot's setting
         choose(*svf, "BP");
         panel.frameNow();
-        if (const auto b = blockOf(0, "P1"))
-            expectEquals(b->shown, ("SVF" + dot + "BP"), "P1's mode changed: the glass follows");
+        if (const auto* b = chipOf(strip, "A.P1"))
+            expectEquals(b->detail, juce::String("BP"), "P1's mode changed: the chip follows");
         choose(*svf, "HP");
         panel.frameNow();
-        if (const auto b = blockOf(0, "P1"))
-            expectEquals(b->shown, ("SVF" + dot + "HP"), "and back");
+        if (const auto* b = chipOf(strip, "A.P1"))
+            expectEquals(b->detail, juce::String("HP"), "and back");
 
-        // every item of both lists, at every block width from the widest to the fullest case's: the name with its mode
-        // where that fits, else the name alone, else the short name, else the tag alone; narrower, never more words;
-        // never outside its block; no other block with words
-        const std::vector<std::pair<juce::String, juce::StringArray>> lists { { "SVF", itemsOf(*svf) }, { "Ladder", itemsOf(*ladder) } };
-        const float drawnRoom = 918.0f / 6.0f - 25.0f, middleRoom = 834.0f / 9.0f - 25.0f; // a block's width less "P1"'s tag and its gap
-        juce::StringArray needs;
-        for (const auto& [type, list] : lists)
-        {
-            expect(list.size() >= 4, type + "'s Mode list: " + list.joinIntoString("|"));
-            for (const auto& item : list)
-            {
-                const auto named = (type + dot + item), full = type, brief = PlayStrip::shortNameOf(type);
-                std::vector<std::pair<float, int>> seen; // a block width and what P1 showed: 0 name and mode, 1 name, 2 short name, 3 tag alone
-                for (int effects = 1; effects <= 6; ++effects)
-                    for (int blocks = 3; blocks <= 13; ++blocks)
-                    {
-                        PlayStrip::Picture p;
-                        p.layers[0].push_back({ "G1", "VA", 0, 0 });
-                        PlayStrip::Block filter { "P1", type, 1, 3 };
-                        filter.mode = item;
-                        p.layers[0].push_back(filter);
-                        p.layers[0].push_back({ {}, "Amp", 3, sv3::liveTraceAmp });
-                        for (int i = 0; i < blocks - 3; ++i)
-                            p.layers[0].push_back({ "I" + juce::String(i + 1), "Drive", 2, sv3::liveTraceInsert(std::min(i, 5)) });
-                        for (int i = 0; i < effects; ++i)
-                            p.effects.push_back({ "F" + juce::String(i + 1), "Delay", 2, i });
-                        const auto glass = PlayStrip::layOut(p);
-                        const auto at = type + " " + item + " at " + juce::String(glass.w, 1);
-                        for (const auto& b : glass.blocks)
-                        {
-                            inside(b, at);
-                            if (b.block.code != "P1")
-                            {
-                                expect(! b.withMode && ! b.shown.contains(middleDot), at + ": only the filter has words, not " + b.block.code + " " + b.shown);
-                                continue;
-                            }
-                            const float room = b.x + b.w - b.nameX;
-                            const int want = need(named) <= room ? 0 : need(full) <= room ? 1 : need(brief) <= room ? 2 : 3;
-                            const int got = b.withMode ? 0 : b.form == 0 ? 1 : b.form == 1 ? 2 : 3;
-                            expectEquals(got, want, at + ": " + b.shown);
-                            expect(got != 0 || b.shown == named, at + ": " + b.shown);
-                            seen.emplace_back(glass.w, got);
-                        }
-                    }
-                std::sort(seen.begin(), seen.end(), [](const auto& a, const auto& b) { return a.first > b.first || (a.first == b.first && a.second < b.second); });
-                for (std::size_t i = 1; i < seen.size(); ++i)
-                    expect(seen[i].second >= seen[i - 1].second, type + " " + item + ": at " + juce::String(seen[i].first, 1) + " more words than at " + juce::String(seen[i - 1].first, 1));
-                // the fullest case: the mode gone first, then the name
-                auto fullestCase = fullest("Wavetable", type, "Compressor");
-                for (auto& row : fullestCase.layers)
-                    row[3].mode = item; // P1, after the three sources
-                for (const auto& b : PlayStrip::layOut(fullestCase).blocks)
-                    if (b.block.code == "P1")
-                        expect(! b.withMode, "the fullest case: " + type + " " + item + " without its mode, " + (b.shown.isEmpty() ? juce::String("its tag alone") : b.shown));
-                needs.add(named + " needs " + juce::String(need(named), 1) + (need(named) <= drawnRoom ? "" : ", too wide for the drawn sound's " + juce::String(drawnRoom, 1))
-                          + (need(named) <= middleRoom ? ", fits the middle case's " : ", not the middle case's ") + juce::String(middleRoom, 1));
-            }
-        }
-        logMessage("each mode's room on the glass (after P1's tag):\n" + needs.joinIntoString("\n"));
-
-        // every other type in a slot, the live picture's: its name alone, no words after it; the SVF and the Ladder with
-        // their modes
+        // every other type in a slot: no second line
         const auto put = [&](int section, int slot, const juce::String& type)
         {
             const auto slots = model.slotsOf(section, 0);
@@ -1825,46 +1705,39 @@ public:
             if (index >= 0)
                 model.setSlotType(0, section, slot, index);
         };
-        const auto noWords = [&](const juce::String& what)
+        const auto lines = [&](const juce::String& what)
         {
             panel.frameNow();
-            for (const auto& b : strip.glassShown().blocks)
+            for (const auto& c : strip.chainShown().chips)
             {
-                const bool filter = b.row < 2 && (b.block.name == "SVF" || b.block.name == "Ladder");
-                expect(filter ? b.block.mode.isNotEmpty() : b.block.mode.isEmpty() && ! b.withMode, what + ": " + b.block.code + " " + b.block.name + " (" + b.block.mode + ")");
-                expect(b.withMode || ! b.shown.contains(middleDot), what + ": " + b.block.code + " " + b.shown);
-                inside(b, what);
+                const bool withMode = c.row < 2 && (c.block.name == "SVF" || c.block.name == "Ladder" || c.block.name == "VA");
+                expect(withMode == c.block.mode.isNotEmpty(), what + ": " + c.card + " " + c.block.name + " (" + c.block.mode + ")");
+                expect(c.detail.isEmpty() || coolsynth::panel::widthOf(font, c.detail) <= c.area.getWidth() - 16.0f + 0.01f, what + ": " + c.card + "'s line inside its chip");
             }
         };
         for (const auto& t : typesOf(synth, "pA.g1.type"))
         {
             put(0, 0, t);
-            noWords("G1 " + t);
+            lines("G1 " + t);
         }
         put(0, 0, "VA");
         for (const auto& t : typesOf(synth, "pA.p1.type"))
         {
             put(1, 0, t);
-            noWords("P1 " + t);
+            lines("P1 " + t);
         }
         put(1, 0, "SVF");
         for (const auto& t : typesOf(synth, "pA.i1.type"))
         {
             put(3, 0, t);
-            noWords("I1 " + t);
+            lines("I1 " + t);
         }
         put(3, 0, "");
-        for (const auto& t : typesOf(synth, model.slotsOf(3, 0)[6].typeId))
-        {
-            put(3, 6, t);
-            noWords("F1 " + t);
-        }
-        put(3, 6, "Delay");
         panel.frameNow();
     }
 };
 
-static PanelGlassTests panelGlassTests;
+static PanelChainTests panelChainTests;
 
 /*
     The envelope marks (WP10, chunk 5): a mark moves through the delay and the hold with the live record's progress,

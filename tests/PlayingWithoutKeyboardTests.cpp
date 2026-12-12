@@ -514,20 +514,20 @@ public:
         expect(volume != nullptr, "VOLUME");
         if (volume == nullptr)
             return;
-        const auto before = valueIn(board.map(), "volume");
+        const auto before = valueIn(board.map(), "fader.volume");
         static_cast<juce::Component&>(board).mouseDown(mouseAt(*volume, volume->getLocalBounds().toFloat().getCentre(), 1));
         coolsynth::panel::focus::moveTo(*volume, coolsynth::panel::focus::How::mouse); // as JUCE gives a clicked knob the focus
         expect(! coolsynth::panel::focus::cameByKeys(), "no mark after the click");
         us.stateChanged(true);
         (void) us.pressed(juce::KeyPress(juce::KeyPress::homeKey));
         us.stateChanged(false);
-        expectEquals(valueIn(board.map(), "volume"), before, "Home did nothing yet");
+        expectEquals(valueIn(board.map(), "fader.volume"), before, "Home did nothing yet");
         panel->frameNow();
         expect(board.focusMark().isVisible(), "the mark shows round VOLUME");
         us.stateChanged(true);
         (void) us.pressed(juce::KeyPress(juce::KeyPress::homeKey));
         us.stateChanged(false);
-        expect(valueIn(board.map(), "volume") != before, "the second Home works it: " + valueIn(board.map(), "volume"));
+        expect(valueIn(board.map(), "fader.volume") != before, "the second Home works it: " + valueIn(board.map(), "fader.volume"));
 
         beginTest("The closed list's arrows load only after a click on the list");
         coolsynth::panel::focus::moveTo(*panel, coolsynth::panel::focus::How::mouse);

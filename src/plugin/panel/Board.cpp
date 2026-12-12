@@ -42,7 +42,7 @@ namespace coolsynth::panel
                                                                     if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(&near); k != nullptr && host.knobMenu)
                                                                         host.knobMenu(near, k->name, place);
                                                                 },
-                                                                changed, [this] { toggleLid(); },
+                                                                changed, [this] { toggleLid(); }, [this] { toggleMacros(); },
                                                                 [this](const juce::String&, const juce::String& head, juce::Component& near)
                                                                 { if (host.knobMenu) host.knobMenu(near, head, 0); },
                                                                 [this](int layer, const juce::String& card) { openCard(layer, card); },
@@ -241,7 +241,9 @@ namespace coolsynth::panel
     std::vector<Section*> Board::sections() const
     {
         // in the order they lie on each other: the rack's unfolded card and the knob's box over its rows
-        std::vector<Section*> all { play.get(), list.get(), lidFace.get(), routings.get() };
+        // the lid's row (the lid's button, and the Macros button at the tab row's end) and the Macros strip over the
+        // editor's face (0.10.0)
+        std::vector<Section*> all { play.get(), list.get(), lidFace.get(), routings.get(), &play->lidRow(), &play->macroStrip() };
         for (auto* s : cards->sections())
             all.push_back(s);
         all.push_back(hint.get());
@@ -252,10 +254,10 @@ namespace coolsynth::panel
 
     void Board::layOut()
     {
-        // The drawing's sections, top to bottom: the Play strip 0 to 324; the sound list 324 to 519, or with the lid
-        // open the editor from 324 to the hint line (656 high in the drawing's "Lid open", the Matrix under its tab row);
-        // the hint line, 26; the keys, 69 (none with the keys folded). See PlayStrip.cpp for the 0.34 by which the
-        // lower ones sit higher.
+        // WP29's sections, top to bottom: the top bar and the strip 0 to 164. The lid closed: the lid's row (34) and the
+        // Macros strip (72), then the sound list. The lid open: the editor from 164 to the hint line, its tab row with the
+        // lid's row at its right end, the Macros strip under it while its button has it open (the rack's rows and the
+        // Matrix 72 lower then). The hint line, 26; the keys, 69 (none with the keys folded).
         const auto& view = synth.getViewState();
         const bool folded = view.keysFolded, open = view.lidOpen;
         setSize(designWidth, designHeight());
@@ -263,12 +265,33 @@ namespace coolsynth::panel
         int y = 0;
         play->setBounds(0, y, designWidth, PlayStrip::height);
         y += PlayStrip::height;
-        list->setBounds(0, y, designWidth, SoundList::height);
+        auto& lidRow = play->lidRow();
+        auto& macroStrip = play->macroStrip();
+        const bool macrosShown = ! open || view.macrosOpen;
+        if (open) // the tab row's right end, from 5 before the Macros button
+        {
+            const int left = static_cast<int>(std::floor(PlayStrip::macrosButtonArea().getX())) - 5;
+            lidRow.setBounds(left, y, designWidth - left, PlayStrip::lidRowHeight);
+        }
+        else
+            lidRow.setBounds(0, y, designWidth, PlayStrip::lidRowHeight);
+        macroStrip.setBounds(0, y + PlayStrip::lidRowHeight, designWidth, PlayStrip::macroStripHeight);
+        const int listY = y + PlayStrip::lidRowHeight + PlayStrip::macroStripHeight;
+        // the list's section reaches the hint line: its drawn parts keep 0.9.8's 195 (SoundList::height), the 39 the
+        // closed lid's 599 adds lie under them as the panel's ground (ViewState.h, designHeights)
+        list->setBounds(0, listY, designWidth, std::max(SoundList::height, y + body - listY));
         lidFace->setBounds(0, y, designWidth, body);
-        routings->setBounds(0, y + Editor::tabRowHeight, designWidth, body - Editor::tabRowHeight);
+        const int matrixTop = Editor::tabRowHeight + (open && view.macrosOpen ? PlayStrip::macroStripHeight : 0);
+        routings->setBounds(0, y + matrixTop, designWidth, body - matrixTop);
         cards->setEditorBottom(y + body);
         cards->layOut(y, open && view.tab < 2);
         lidFace->covered.clear();
+        if (open)
+        {
+            lidFace->covered.add(lidRow.getBounds().translated(0, -y));
+            if (macrosShown)
+                lidFace->covered.add(macroStrip.getBounds().translated(0, -y));
+        }
         if (open && view.tab < 2)
         {
             for (int r = 0; r < 3; ++r)
@@ -298,6 +321,8 @@ namespace coolsynth::panel
                 s.lookAgain();
         };
         show(*list, ! open);
+        show(lidRow, true);
+        show(macroStrip, macrosShown);
         arps->setBounds(arps->boundsOnBoard()); // the plates' top 10 under the list's (D406)
         show(*arps, ! open);
         show(*lidFace, open);
@@ -750,11 +775,16 @@ namespace coolsynth::panel
         {
             std::vector<juce::Component*> all;
             focus::collect(*play, all);
-            static const juce::StringArray global { "glide", "brightness", "space", "volumeA", "volumeB", "volumeFx", "volume" };
+            if (focus::shownWithin(&play->lidRow(), this))
+                focus::collect(play->lidRow(), all);
+            if (focus::shownWithin(&play->macroStrip(), this))
+                focus::collect(play->macroStrip(), all);
+            static const juce::StringArray global { "glide", "brightness", "space" };
             const auto regionOf = [&](juce::Component* c)
             {
                 const auto name = names.nameOf(*c);
-                return name.startsWith("glass.") ? 1 : name.startsWith("macro.") ? 2 : global.contains(name) ? 3 : 0;
+                return name.startsWith("chain.") || name == "scope" ? 1 : name.startsWith("macro.") ? 2
+                       : global.contains(name) || name.startsWith("fader.") ? 3 : 0;
             };
             static const char* const playRegions[] { "Top bar", "Picture", "Macros", "Global" };
             for (int r = 0; r < 4; ++r)
@@ -970,6 +1000,20 @@ namespace coolsynth::panel
         trace("lid toggle done, lid " + juce::String(view.lidOpen ? "open" : "closed"));
     }
 
+    void Board::toggleMacros()
+    {
+        cards->closeAll();
+        auto& view = synth.getViewState();
+        view.macrosOpen = ! view.macrosOpen;
+        synth.rememberViewState();
+        trace("the Macros strip " + juce::String(view.macrosOpen ? "open" : "closed") + ", design height " + juce::String(designHeight()));
+        saying->say(view.macrosOpen ? "Macros open" : "Macros closed");
+        layOut();
+        if (host.heightChanged)
+            host.heightChanged();
+        catchUp();
+    }
+
     void Board::showTab(int tab)
     {
         auto& view = synth.getViewState();
@@ -986,24 +1030,44 @@ namespace coolsynth::panel
 
     void Board::openCard(int layer, const juce::String& card)
     {
-        // A block of the glass clicked (D415, as coolsynth-etched-two-faces.html has it): the lid open on the layer's
-        // tab, the block's card unfolded by its "N more", as a click on it unfolds it. A card that shows no "N more"
-        // (compact, narrow, or with no settings beyond its four) is shown, not unfolded.
+        // A chip of the chain clicked (WP29): the lid open on the layer's tab, the chip's card the card in hand, as a
+        // click on the card makes it (Rack::selectSlot: the controller follows it); nothing unfolds. The Amp's card is
+        // Home's Amp page; a master effect's is the master slot, opened on the layer in view.
+        using Model = coolsynth::ui::InterfaceModel;
         auto& view = synth.getViewState();
-        cards->closeAll(); // an unfolded card folds first: its "Less" has the same name
+        cards->closeAll();
         if (view.tab != layer)
             showTab(layer);
         if (! view.lidOpen)
             toggleLid();
         catchUp();
-        auto* more = names.find("card." + card + ".more");
-        bool shown = more != nullptr;
-        for (auto* at = more; at != nullptr && at != this; at = at->getParentComponent())
-            shown = shown && at->isVisible();
-        if (shown)
-            if (auto* spot = dynamic_cast<Clickable*>(more))
-                spot->click();
-        trace("the glass opened card " + card + (shown ? ", unfolded" : ", its tab shown"));
+        const auto code = card.fromFirstOccurrenceOf(".", false, false);
+        if (code == "AMP")
+        {
+            if (! (model.view() == Model::View::home && model.part() == layer && model.livePage() == Model::ampPage))
+            {
+                model.openHomeFor(layer);
+                model.clickPage(Model::ampPage);
+            }
+        }
+        else
+        {
+            bool found = false;
+            for (int section = 0; section < Model::sectionCount && ! found; ++section)
+            {
+                const auto slots = model.slotsOf(section, layer);
+                for (int i = 0; i < static_cast<int>(slots.size()) && ! found; ++i)
+                    if (slots[static_cast<std::size_t>(i)].code == code && ! slots[static_cast<std::size_t>(i)].empty)
+                    {
+                        found = true;
+                        // a second openSlot on the slot already open would open the type list on the MiniLab's screen
+                        if (model.openSlotOf(layer, section) != i || model.part() != layer)
+                            model.openSlot(layer, section, i);
+                    }
+            }
+        }
+        catchUp();
+        trace("the chain opened card " + card + " as the card in hand");
     }
 
     void Board::hoverOver(juce::Component* c)

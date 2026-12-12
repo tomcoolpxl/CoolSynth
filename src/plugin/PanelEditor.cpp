@@ -1145,7 +1145,10 @@ juce::String PanelEditor::describeForMcp(bool withNames)
         out.add("LOCKED through sound changes: " + names.joinIntoString(", ") + ".");
     }
     out.add("PLAY STRIP: " + board.playStrip().says());
-    out.add("  the live picture: " + board.playStrip().pictureSays());
+    out.add("  the chain: " + board.playStrip().pictureSays());
+    out.add("  " + board.playStrip().scopeSays());
+    out.add("  the Macros strip: " + juce::String(view.lidOpen ? (view.macrosOpen ? "open under the tab row" : "closed (its button: macros)")
+                                                          : "shown under the lid's row"));
     if (! view.lidOpen)
     {
         out.add("SOUND LIST: " + board.soundList().says().trimStart());
@@ -1222,8 +1225,9 @@ juce::String PanelEditor::describeForMcp(bool withNames)
             "arp.newPatterns, arp.more and chord.learn are clicked; in the browser browser.search and in Save sound saveSound.name take "
             "their text as a choice, saveSound.kind a kind by name, and the rest of browser.* and saveSound.* are clicked)");
     out.add("SECOND NAMES: layer.A, layer.B: Home on that layer, its rooms and sounds in the sound list; chain.A.<code>, "
-            "chain.B.<code> (G1, P2, E1, L1, I3, F2): that slot of the sound for the MiniLab's knobs and the panel tool "
-            "(nothing on this panel shows it yet)");
+            "chain.B.<code> (G1, P2, E1, L1, I3, F2) not on the chain (a slot switched off or empty): that slot of the sound for "
+            "the MiniLab's knobs and the panel tool; volumeA, volumeB, volumeFx, volume: the faders fader.layerA, fader.layerB, "
+            "fader.effects, fader.volume");
     const auto device = model.deviceScreen();
     out.add("MINILAB DISPLAY: \"" + device.line1 + "\" / \"" + device.line2 + "\"");
     {
@@ -1573,7 +1577,7 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
         model.openHomeFor(layer);
         return clicked();
     }
-    if (name.startsWith("chain."))
+    if (name.startsWith("chain.") && panelBoard->map().find(name) == nullptr) // a chip on the chain is clicked as the mouse does
     {
         const auto rest = name.fromFirstOccurrenceOf(".", false, false);
         const int layer = rest.startsWith("B") ? 1 : 0;
