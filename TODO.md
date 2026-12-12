@@ -1413,11 +1413,16 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - Unchecked: the 303 library's row-click test (D358) lives in the CoolSynth303 repo, which none of these
         changes touch. Plan: it runs in that repo's next build.
     - Found while building 0.10.1, not built:
-      - The engine's swing is cut at the audio block's end: Arpeggiator::generateEventsForBlock clamps a swung
-        step's start to the block's last sample, so in a host the swing depends on the buffer size (480-sample
-        blocks put a 50 % swing at 1/16, 120 BPM 239 or 479 samples in instead of 1500). Found by reading.
-      - A ratchet's later hits are written past the block's end and Part::renderChunk stops at the chunk's end,
-        so with 512-sample buffers most hits after the first never play. Found by reading.
+      - Done in 0.10.2: the engine's swing is cut at the audio block's end: Arpeggiator::generateEventsForBlock
+        clamps a swung step's start to the block's last sample, so in a host the swing depends on the buffer size
+        (480-sample blocks put a 50 % swing at 1/16, 120 BPM 239 or 479 samples in instead of 1500). Found by
+        reading. A hit past the block's end now waits and starts on its own sample in the block it falls in.
+      - Done in 0.10.2: a ratchet's later hits are written past the block's end and Part::renderChunk stops at
+        the chunk's end, so with 512-sample buffers most hits after the first never play. Found by reading.
+        Fixed with the swing; Dulcimer Rain, Tremolo Garden, Rolling Tines and Ratchet Run play every hit now.
+        Their loudest 400 ms rose 1.2 to 1.7 dB, so the levelling tool's correction was taken for two: Rolling
+        Tines master 6 to 5 dB (-19.2 to -20.2 LUFS), Tremolo Garden -2.5 to -3 dB (-19.6 to -20.1 LUFS).
+        Ratchet Run is held by its chord peak, Dulcimer Rain's loudest moment did not move.
       - In play the arp can start elsewhere than the pattern screen's first step: the swing count resets only
         when the arp is prepared, the Euclidean position runs on with no keys held, a key added to a held chord
         keeps the walk where it was. 0.10.2's feed of the playing step makes this visible; check it there.
@@ -1426,6 +1431,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - The effects lane's leftover rule (most settings hidden first) can leave one card at four knobs beside
         cards at one (Fizz Melody A: Pitch 4, Drive 1); look again with the user's eyes whether an even spread
         reads better.
+    - Found while building 0.10.2, not built:
+      - preset_loudness.csv at the top of the repo is still 0.9.4's whole-bank reading; its rows for Rolling
+        Tines and Tremolo Garden no longer match their master. A whole levelling run writes it afresh.
 
 ## Standing notes
 

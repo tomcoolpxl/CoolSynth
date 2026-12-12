@@ -1921,7 +1921,7 @@ b.voice = env2ToP1=0 drift=2
 b.mix = level=-6
 arp = off tempo=100
 f1 = Reverb size=0.75 damping=0.4 mix=0.28 predelay=20 lowcut=150
-master = -2.5
+master = -3
 macros = names=Pick,Cloud,Bars,Damp,Scatter,Body,Shimmer,Space
 mod = src=macro1 dst=g1.pick amount=0.3
 mod = src=macro1 dst=p1.cutoff amount=0.15
@@ -2159,7 +2159,7 @@ mod = src=wheel dst=p1.tune amount=0.25 curve=quantized
 i1 = Delay sync=on division=1/4. mode=pingpong feedback=0.35 mix=0.15
 i2 = Reverb size=0.8 damping=0.4 mix=0.3 predelay=20 lowcut=150
 mix = level=-5
-master = 6
+master = 5
 macros = names=Rise,Mallet,Comb,Ring,Alloy,Echo,Damp,Space
 mod = src=env3 dst=g1.material amount=-0.35 via=macro1
 mod = src=macro2 dst=g1.hard amount=0.35
