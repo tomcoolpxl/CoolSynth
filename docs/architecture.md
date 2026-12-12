@@ -296,7 +296,9 @@ Three things drive the same model and read it back:
   names (`Rack.h`; a drag swaps two slots with `clip::swap`), and the modulation lane (`Sources.h`). The heights
   are summed in `src/interface/ViewState.h`. Since 0.10.1 (WP30) the closed lid has three lanes: the Sounds lane
   (`SoundList.h`), and the Arp and Chord lanes (`ArpBox.h`) with the pattern screen (`ArpScreen.h`, drawn from
-  `ArpPattern.h`, a model of the engine's arp walk) and the chord's keys (`ChordKeys.h`).
+  `ArpPattern.h`, a model of the engine's arp walk) and the chord's keys (`ChordKeys.h`). Since 0.10.2 (WP32) the
+  scope asks the engine for one stage with `LiveState::askScope` (the chosen chip, "→ Out" or the Amp of the layer in
+  view) and draws the record's 192 min-max columns of two cycles synced to the note's pitch.
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
   its screen and pad colours in step with the model. In the app it also passes the keys, bend, wheel and

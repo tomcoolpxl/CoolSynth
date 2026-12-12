@@ -96,7 +96,7 @@ The top bar, left to right:
 - the arpeggiator's switch, **Arp**, then in the app **Tap** and the app's tempo (drag it, or tap it in), in a DAW the DAW's tempo, then the voices playing and the CPU load (a click opens Preferences)
 - the buttons **Panic**, which stops every sound at once, and **Prefs**, Preferences
 
-Under it, the chain shows each layer as a row of named chips, sources, filters, Amp, then the master effects, and the scope draws the sound of the chip you click; the click also makes its card the one a controller's knobs hold. Beside them, **Always** has Glide, Brightness and Space, and four faders set the volumes of Layer A, Layer B and the Effects and the master Volume, with the output meter.
+Under it, the chain shows each layer as a row of named chips, sources, filters, Amp, then the master effects, and the scope draws the sound of the chip you click, or of the main output when you click "→ Out", two cycles synced to the note's pitch with the note and its frequency under it; the click also makes its card the one a controller's knobs hold. Beside them, **Always** has Glide, Brightness and Space, and four faders set the volumes of Layer A, Layer B and the Effects and the master Volume, with the output meter.
 
 **Macros** are the sound's eight knobs, named by the sound, shared by both layers; right-click one and choose **Rename…** to name it yourself. The **Macros** button beside **Open the lid** shows and hides them.
 

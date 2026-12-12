@@ -1597,49 +1597,70 @@ public:
         return t;
     }
 
+    /** A made-up scope (WP32): two cycles of a sine over the 192 columns, its swing `swing` of 127, the window's peak
+        `peak`, the newest voice's E4. */
+    static sv3::LiveScope scopeOf(int stage, int swing, float peak, float phase = 0.0f)
+    {
+        sv3::LiveScope s;
+        s.stage = stage;
+        s.who = stage >= sv3::liveScopeMaster || stage % 16 > sv3::liveTraceAmp ? 2 : 1;
+        s.note = 64;
+        s.hz = 329.63f;
+        s.peak = peak;
+        for (int c = 0; c < sv3::liveScopeColumns; ++c)
+        {
+            const auto at = [&](float x) { return static_cast<std::int8_t>(juce::roundToInt(static_cast<float>(swing) * std::sin(juce::MathConstants<float>::twoPi * (2.0f * x / 192.0f + phase)))); };
+            const auto a = at(static_cast<float>(c)), b = at(static_cast<float>(c) + 0.9f);
+            s.minMax[static_cast<std::size_t>(2 * c)] = std::min(a, b);
+            s.minMax[static_cast<std::size_t>(2 * c + 1)] = std::max(a, b);
+        }
+        return s;
+    }
+
     void traces(SynthAudioProcessor& synth, PanelEditor& panel)
     {
         auto& board = panel.board();
         auto& strip = board.playStrip();
         synth.setCurrentProgram(presetIndex("Supersaw"));
         panel.frameNow();
-        sv3::LiveFrame f {};
-        for (std::size_t layer = 0; layer < 2; ++layer)
-            for (std::size_t i = 0; i < f.layers[layer].traces.size(); ++i)
-                f.layers[layer].traces[i] = i % 2 == 0 ? wave(127, 0.9f) : wave(12, 0.01f); // loud and quiet stages side by side
-        for (std::size_t i = 0; i < f.masterTraces.size(); ++i)
-            f.masterTraces[i] = i % 2 == 0 ? wave(9, 0.004f) : wave(127, 0.7f);
-        // every chip chosen in turn: its trace at its own peak on the scope's swing
+        // every chip chosen in turn: the strip asks the engine for its stage (WP32's codes), and draws the record's scope
+        // at its window's peak on the swing
         juce::StringArray seen;
         for (const auto& c : std::vector<PlayStrip::Chip>(strip.chainShown().chips))
         {
             const auto mapName = "chain." + (c.row == 2 ? juce::String("master") : juce::String(c.row == 0 ? "A" : "B")) + "." + (c.block.code.isEmpty() ? juce::String("amp") : c.block.code);
             expect(panel.clickForMcp(mapName).startsWith("Clicked"), mapName);
+            const int code = c.row < 2 ? c.row * 16 + c.block.wave : sv3::liveScopeMaster + c.block.wave;
+            expectEquals(strip.scopeShown().asked, code, mapName + " asked of the engine");
+            sv3::LiveFrame f {};
+            f.scope = scopeOf(code, 127, 0.004f); // quiet, still at its own peak
             board.showLive(f, 50.0 + 0.04 * seen.size());
             const auto peaks = strip.tracePeaks();
             expectEquals(static_cast<int>(peaks.size()), 1, "one trace, the scope's");
             if (! peaks.empty())
-                expectWithinAbsoluteError(peaks[0], 1.0f, 0.01f, mapName + " " + c.block.name + " at its own peak");
+                expectWithinAbsoluteError(peaks[0], 1.0f, 0.01f, mapName + " " + c.block.name + " at its window's peak");
             seen.add(mapName);
         }
         logMessage("chosen in turn: " + seen.joinIntoString(", "));
         expect(panel.clickForMcp("chain.A.G1").startsWith("Clicked"));
+        sv3::LiveFrame f {};
+        f.scope = scopeOf(0, 127, 0.9f);
         board.showLive(f, 51.0);
-        // the same record again, then one point moved by one step of 127 (a small part of a pixel): nothing repainted
+        // the same record again, then one column moved by one step of 127 (a small part of a pixel): nothing repainted
         const int asked = strip.traceRepaints();
         board.showLive(f, 51.04);
         expectEquals(strip.traceRepaints(), asked, "the same trace: not repainted");
-        f.layers[0].traces[0].points[10] = static_cast<std::int8_t>(f.layers[0].traces[0].points[10] + (f.layers[0].traces[0].points[10] > 0 ? -1 : 1));
+        f.scope.minMax[21] = static_cast<std::int8_t>(f.scope.minMax[21] + (f.scope.minMax[21] > 0 ? -1 : 1));
         board.showLive(f, 51.08);
-        expectEquals(strip.traceRepaints(), asked, "a point moved by less than half a pixel: not repainted");
-        // a trace of another stage moved: the scope shows G1's alone, not repainted
+        expectEquals(strip.traceRepaints(), asked, "a column moved by less than half a pixel: not repainted");
+        // the layer's other traces moved: the scope reads its own block alone, not repainted
         f.layers[0].traces[2] = wave(127, 0.9f, 0.25f);
         board.showLive(f, 51.12);
         expectEquals(strip.traceRepaints(), asked, "another stage moved: not repainted");
-        // G1's trace half a cycle on: repainted once
-        f.layers[0].traces[0] = wave(127, 0.9f, 0.25f);
+        // the scope's window a quarter cycle on: repainted once
+        f.scope = scopeOf(0, 127, 0.9f, 0.25f);
         board.showLive(f, 51.16);
-        expectEquals(strip.traceRepaints(), asked + 1, "G1 moved: repainted");
+        expectEquals(strip.traceRepaints(), asked + 1, "the scope moved: repainted");
         // silence: flat, at no peak
         board.showLive(sv3::LiveFrame {}, 51.2);
         for (const auto p : strip.tracePeaks())
@@ -2254,3 +2275,517 @@ public:
 };
 
 static PanelLevelBarTests panelLevelBarTests;
+
+/* 0.10.2 (WP32 bundle 3): the scope on the strip. What it asks the engine for (a chip chosen, "→ Out", the layer in
+   view, the default), its head, the words under its box, its 192 columns, what it repaints, read_screen and the contrast
+   of its colours. Fed with made-up records, as the other live tests are. */
+class PanelScopeTests final : public juce::UnitTest
+{
+public:
+    PanelScopeTests() : juce::UnitTest("Panel: the scope", "Interface") {}
+
+    using PlayStrip = coolsynth::panel::PlayStrip;
+
+    static sv3::LiveScope scopeOf(int stage, int who, int note, float hz, int swing, float phase = 0.0f)
+    {
+        sv3::LiveScope s;
+        s.stage = stage;
+        s.who = who;
+        s.note = note;
+        s.hz = hz;
+        s.peak = 0.25f;
+        for (int c = 0; c < sv3::liveScopeColumns; ++c)
+        {
+            const auto at = [&](float x) { return static_cast<std::int8_t>(juce::roundToInt(static_cast<float>(swing) * std::sin(juce::MathConstants<float>::twoPi * (2.0f * x / 192.0f + phase)))); };
+            const auto a = at(static_cast<float>(c)), b = at(static_cast<float>(c) + 0.9f);
+            s.minMax[static_cast<std::size_t>(2 * c)] = std::min(a, b);
+            s.minMax[static_cast<std::size_t>(2 * c + 1)] = std::max(a, b);
+        }
+        return s;
+    }
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("WP32's typical chain on the strip, layer A in view"); // before the first expect: the runner has no result yet
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Supersaw"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& board = panel->board();
+        auto& strip = board.playStrip();
+        auto& map = board.map();
+        auto& view = synth->getViewState();
+        board.setNotice({}, 0);
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        // WP32's typical chain: A two VAs into a Ladder, its LoFi; B a VA into an SVF, its Chorus; the master's Delay and Reverb
+        setLayer(*synth, 0, { "VA", "VA", "" }, { "Ladder", "", "" }, { "LoFi", "", "", "", "", "" });
+        setLayer(*synth, 1, { "VA", "", "" }, { "SVF", "", "" }, { "Chorus", "", "", "", "", "" });
+        setMaster(*synth, { "Delay", "Reverb", "", "", "", "" });
+        panel->frameNow();
+        const auto lidShut = [&]
+        {
+            if (view.lidOpen)
+                expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            panel->frameNow();
+        };
+        const auto toTab = [&](const char* tab)
+        {
+            if (! view.lidOpen)
+                expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            expect(panel->clickForMcp(tab).startsWith("Clicked"), tab);
+            lidShut();
+        };
+        toTab("tab.layerA");
+
+        beginTest("Nothing chosen: the default, the newest voice after the Amp of the layer in view (WP32's settled default)");
+        {
+            expect(strip.chosenStage().isEmpty(), "nothing chosen: " + strip.chosenStage());
+            auto r = strip.scopeShown();
+            expectEquals(r.asked, -1, "the default asked");
+            expectEquals(r.layer, 0, "layer A in view");
+            expectEquals(r.head, "Scope" + dot + "A" + dot + "Amp");
+            expectEquals(r.whoWords, juce::String("Newest voice"));
+            toTab("tab.layerB");
+            r = strip.scopeShown();
+            expectEquals(r.layer, 1, "layer B in view");
+            expectEquals(r.head, "Scope" + dot + "B" + dot + "Amp", "the head follows the layer in view");
+            toTab("tab.layerA");
+        }
+
+        beginTest("A chip chosen asks for its stage: layer x 16 + G1 .. I6, 32 + the master slot; \"Out\" the main output, 48");
+        {
+            struct Case
+            {
+                const char* name;
+                int code;
+                const char* stage;
+                const char* who;
+            };
+            for (const auto& c : { Case { "chain.A.G1", 0, "A \xc2\xb7 VA", "Newest voice" }, Case { "chain.A.P1", 3, "A \xc2\xb7 Ladder", "Newest voice" },
+                                   Case { "chain.A.amp", 6, "A \xc2\xb7 Amp", "Newest voice" }, Case { "chain.A.I1", 7, "A \xc2\xb7 LoFi", "All voices" },
+                                   Case { "chain.B.G1", 16, "B \xc2\xb7 VA", "Newest voice" }, Case { "chain.B.P1", 19, "B \xc2\xb7 SVF", "Newest voice" },
+                                   Case { "chain.B.I1", 23, "B \xc2\xb7 Chorus", "All voices" }, Case { "chain.master.F1", 32, "Master \xc2\xb7 Delay", "All voices" },
+                                   Case { "chain.master.F2", 33, "Master \xc2\xb7 Reverb", "All voices" } })
+            {
+                expect(panel->clickForMcp(c.name).startsWith("Clicked"), c.name);
+                panel->frameNow();
+                const auto r = strip.scopeShown();
+                expectEquals(r.asked, c.code, juce::String(c.name) + " asks");
+                expectEquals(r.head, "Scope" + dot + juce::String(juce::CharPointer_UTF8(c.stage)), juce::String(c.name) + "'s head");
+                expectEquals(r.whoWords, juce::String(c.who), juce::String(c.name) + "'s who");
+                logMessage(juce::String(c.name) + ": " + r.head + ", " + r.whoWords + ", " + juce::String(coolsynth::panel::widthOf(coolsynth::panel::type::silk(), r.head), 1)
+                           + " of its 128 wide");
+                expect(coolsynth::panel::widthOf(coolsynth::panel::type::silk(), r.head) <= 128.0f, r.head + " fits its 128");
+            }
+            lidShut();
+            auto* out = map.find("chain.out");
+            expect(out != nullptr && out->isVisible(), "Out on the chain, after the master's effects");
+            expect(panel->clickForMcp("chain.out").startsWith("Clicked"), "Out clicked");
+            panel->frameNow();
+            const auto r = strip.scopeShown();
+            expectEquals(r.asked, sv3::liveScopeOutput, "Out asks for the main output");
+            expectEquals(strip.chosenStage(), PlayStrip::outputCard);
+            expectEquals(r.head, "Scope" + dot + "Output");
+            expectEquals(r.whoWords, juce::String("All voices"));
+            expect(! view.lidOpen, "Out opens no card");
+            expect(valueOf(board, "chain.out").contains("chosen"), valueOf(board, "chain.out"));
+            // the master's effects gone: no "Out" printed, its spot hidden and the default again
+            setMaster(*synth, { "", "", "", "", "", "" });
+            panel->frameNow();
+            expect(out == nullptr || ! out->isVisible(), "no master effects: Out not printed, its spot hidden");
+            expect(strip.chosenStage().isEmpty(), "the choice goes with its words");
+            expectEquals(strip.scopeShown().asked, -1, "the default again");
+            setMaster(*synth, { "Delay", "Reverb", "", "", "", "" });
+            panel->frameNow();
+        }
+
+        beginTest("The words under the box: the note and its frequency, synced or free-running; \"on\" for all voices; at rest \"No note\"");
+        {
+            expect(panel->clickForMcp("chain.A.P1").startsWith("Clicked"));
+            lidShut();
+            sv3::LiveFrame f {};
+            double now = 300.0;
+            f.scope = scopeOf(3, 1, 64, 329.63f, 120);
+            board.showLive(f, now += 0.04);
+            auto r = strip.scopeShown();
+            expect(! r.resting, "playing");
+            expectEquals(r.noteWords, "E4" + dot + "329.6 Hz");
+            expectEquals(r.syncWords, juce::String("synced to its pitch"));
+            expectEquals(r.stage, 3);
+            expectEquals(r.who, 1);
+            f.scope = scopeOf(3, 1, 64, 0.0f, 120);
+            board.showLive(f, now += 0.04);
+            r = strip.scopeShown();
+            expectEquals(r.noteWords, "E4" + dot + "no pitch", "a noise");
+            expectEquals(r.syncWords, juce::String("free-running"));
+            f.scope = scopeOf(32, 2, 64, 329.63f, 120);
+            board.showLive(f, now += 0.04);
+            expectEquals(strip.scopeShown().noteWords, "on E4" + dot + "329.6 Hz", "all voices");
+            f.scope = {};
+            board.showLive(f, now += 0.04);
+            r = strip.scopeShown();
+            expect(r.resting, "nothing playing: at rest");
+            expectEquals(r.noteWords, juce::String("No note"));
+            expect(r.syncWords.isEmpty(), "nothing at the right");
+            expectWithinAbsoluteError(strip.tracePeaks()[0], 0.0f, 1.0e-6f, "the flat line");
+            // no record for a while (the host stopped): at rest
+            f.scope = scopeOf(3, 1, 64, 329.63f, 120);
+            board.showLive(f, now += 0.04);
+            strip.rest(now += 1.0);
+            expect(strip.scopeShown().resting, "rest: Play a note");
+            // a layer's stage while that layer sits at the bottom of its Level: flat (0.9.7, WP23)
+            f.layers[0].ampLevelDb = -60.0f;
+            board.showLive(f, now += 0.04);
+            expectWithinAbsoluteError(strip.tracePeaks()[0], 0.0f, 1.0e-6f, "A at the bottom of its Level: flat");
+            f.layers[0].ampLevelDb = 0.0f;
+            board.showLive(f, now += 0.04);
+            expect(strip.tracePeaks()[0] > 0.9f, "heard: drawn at the window's peak");
+        }
+
+        beginTest("192 columns, a pixel each from the box's left + 4 (centred in its 200), each the record's min and max over the swing of 28");
+        {
+            expectEquals(static_cast<int>(PlayStrip::scopeColumnsFrom + 192.0f + PlayStrip::scopeColumnsFrom), 200, "4 + 192 + 4");
+            expect(PlayStrip::scopeBoxArea() == juce::Rectangle<float>(624.0f, 80.0f, 200.0f, 72.0f), PlayStrip::scopeBoxArea().toString());
+            expect(PlayStrip::scopeLineArea() == juce::Rectangle<float>(624.0f, 153.0f, 200.0f, 11.0f), PlayStrip::scopeLineArea().toString());
+            sv3::LiveFrame f {};
+            f.scope = scopeOf(3, 1, 64, 329.63f, 127);
+            board.showLive(f, 400.0);
+            const auto r = strip.scopeShown();
+            int off = 0;
+            for (std::size_t c = 0; c < r.low.size(); ++c)
+                off += std::abs(r.low[c] * 127.0f - static_cast<float>(f.scope.minMax[2 * c])) > 0.01f || std::abs(r.high[c] * 127.0f - static_cast<float>(f.scope.minMax[2 * c + 1])) > 0.01f ? 1 : 0;
+            expectEquals(off, 0, "every column as the record gives it");
+            auto* scope = map.find("scope");
+            expect(scope != nullptr);
+            if (scope != nullptr)
+            {
+                const auto at = board.getLocalArea(scope, scope->getLocalBounds());
+                expect(at.getY() == 64 && at.getBottom() == 164 && at.getX() == 624 && at.getWidth() == 200, "the scope's head to the line under its box: " + at.toString());
+            }
+        }
+
+        beginTest("Only the scope's box and the line under it repaint, each when it changed");
+        {
+            auto& repaints = board.repaints();
+            auto* scope = map.find("scope");
+            sv3::LiveFrame f {};
+            f.scope = scopeOf(3, 1, 64, 329.63f, 127);
+            double now = 500.0;
+            board.showLive(f, now += 0.04);
+            repaints.forget();
+            board.showLive(f, now += 0.04);
+            const auto scopeAreas = [&]
+            {
+                juce::Array<juce::Rectangle<int>> areas;
+                for (std::size_t k = 0; k < repaints.since().size(); ++k)
+                    if (repaints.since()[k] == scope)
+                        areas.add(repaints.areasSince()[k]);
+                return areas;
+            };
+            expectEquals(scopeAreas().size(), 0, "the same record: nothing repainted");
+            repaints.forget();
+            f.scope = scopeOf(3, 1, 64, 329.63f, 127, 0.25f);
+            board.showLive(f, now += 0.04);
+            auto areas = scopeAreas();
+            expectEquals(areas.size(), 1, "the trace moved: one repaint");
+            if (scope != nullptr && areas.size() == 1)
+                expect(board.getLocalArea(scope, areas[0]) == juce::Rectangle<int>(624, 80, 200, 72), "the box only: " + board.getLocalArea(scope, areas[0]).toString());
+            repaints.forget();
+            f.scope.note = 67;
+            f.scope.hz = 392.0f;
+            board.showLive(f, now += 0.04);
+            areas = scopeAreas();
+            expectEquals(areas.size(), 1, "the note changed, the trace not: one repaint");
+            if (scope != nullptr && areas.size() == 1)
+                expect(board.getLocalArea(scope, areas[0]) == juce::Rectangle<int>(624, 153, 200, 11), "the line under the box only: " + board.getLocalArea(scope, areas[0]).toString());
+            for (const auto* c : repaints.since())
+                expect(c != &strip, "the strip's kept image not made again");
+        }
+
+        beginTest("read_screen on scope: the stage, who, the note, its frequency and synced or free");
+        {
+            sv3::LiveFrame f {};
+            f.scope = scopeOf(3, 1, 64, 329.63f, 127);
+            board.showLive(f, 600.0);
+            const auto line = valueOf(board, "scope");
+            logMessage(line);
+            for (const auto* part : { "Scope \xc2\xb7 A \xc2\xb7 Ladder", "Newest voice", "stage code 3", "note E4 (64)", "frequency 329.6 Hz", "synced to its pitch" })
+                expect(line.contains(juce::String(juce::CharPointer_UTF8(part))), juce::String(juce::CharPointer_UTF8(part)) + " in: " + line);
+            f.scope = scopeOf(3, 1, 64, 0.0f, 127);
+            board.showLive(f, 600.04);
+            expect(valueOf(board, "scope").contains("no pitch, free-running"), valueOf(board, "scope"));
+            board.showLive(sv3::LiveFrame {}, 600.08);
+            expect(valueOf(board, "scope").contains("nothing playing"), valueOf(board, "scope"));
+            expect(panel->describeForMcp().contains("  chain.out: "), "chain.out in read_screen");
+        }
+
+        beginTest("The scope's colours on the well: each trace at 3 to 1, its words at 4.5 to 1, both looks");
+        for (const bool ice : { false, true })
+        {
+            const auto p = ice ? coolsynth::kit::ice() : coolsynth::kit::fresh();
+            const auto look = juce::String(ice ? "Ice" : "Fresh");
+            juce::StringArray said;
+            const auto pair = [&](const juce::String& what, juce::Colour fg, juce::Colour bg, float least)
+            {
+                const float ratio = coolsynth::kit::contrastRatio(fg, bg);
+                said.add(what + " " + juce::String(ratio, 2));
+                expect(ratio >= least, look + ": " + what + " " + juce::String(ratio, 2) + " to 1");
+            };
+            for (const auto& [kind, hue] : std::array<std::pair<const char*, juce::Colour>, 5> { { { "source", p.source }, { "filter", p.filter }, { "effect", p.effect },
+                                                                                                     { "amp", p.amp }, { "output", p.lfo } } })
+                pair(juce::String("the trace (") + kind + ") on the well", hue, p.well, 3.0f);
+            pair("the flat line on the well", p.wellDim, p.well, 3.0f);
+            pair("\"Play a note\" on the well", p.wellDim, p.well, 4.5f);
+            pair("the words under the box on the plate", p.dim, p.strip, 4.5f);
+            pair("who in the head on the plate", p.dim, p.strip, 4.5f);
+            logMessage(look + ": " + said.joinIntoString(", "));
+        }
+
+        board.showLive(sv3::LiveFrame {}, 900.0);
+        while (synth->undo())
+            ;
+        editor.reset();
+    }
+
+    static juce::String valueOf(coolsynth::panel::Board& board, const juce::String& nameText)
+    {
+        for (const auto& e : board.map().all())
+            if (e.name == nameText)
+                return e.valueText ? e.valueText() : juce::String();
+        return {};
+    }
+
+    /** A layer's slots set by type name (an empty name empties the slot): sources, filters and shapers, inserts. */
+    void setLayer(SynthAudioProcessor& synth, int layer, const juce::StringArray& sources, const juce::StringArray& shapers, const juce::StringArray& inserts)
+    {
+        auto& model = synth.getInterfaceModel();
+        const auto put = [&](int section, int slot, const juce::String& type)
+        {
+            const auto slots = model.slotsOf(section, layer);
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(slots[static_cast<std::size_t>(slot)].typeId));
+            expect(choice != nullptr);
+            if (choice == nullptr)
+                return;
+            const int index = type.isEmpty() ? 0 : choice->choices.indexOf(type);
+            expect(index >= 0, "the type " + type);
+            model.setSlotType(layer, section, slot, std::max(0, index));
+        };
+        for (int i = 0; i < 3; ++i)
+        {
+            put(0, i, sources[i]);
+            put(1, i, shapers[i]);
+        }
+        for (int i = 0; i < 6; ++i)
+            put(3, i, inserts[i]);
+    }
+
+    void setMaster(SynthAudioProcessor& synth, const juce::StringArray& effects)
+    {
+        auto& model = synth.getInterfaceModel();
+        for (int i = 0; i < 6; ++i)
+        {
+            const auto slots = model.slotsOf(3, 0);
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(slots[static_cast<std::size_t>(6 + i)].typeId));
+            expect(choice != nullptr);
+            if (choice == nullptr)
+                continue;
+            const int index = effects[i].isEmpty() ? 0 : choice->choices.indexOf(effects[i]);
+            expect(index >= 0, "the type " + effects[i]);
+            model.setSlotType(0, 3, 6 + i, std::max(0, index));
+        }
+    }
+};
+
+static PanelScopeTests panelScopeTests;
+
+/* 0.10.2 (WP32 bundle 3): the scope stands still through the processor. A held note on a real sound, the processor's
+   blocks run for a second at 48 kHz in blocks of 128, the panel's live pass 30 times a second reading the scope as drawn:
+   the waveform's steepest edge (a saw's drop) stays within two columns. The same with a vibrato and an 8-voice unison
+   (WP32's "What I could not check"): their movement measured and logged. */
+class PanelScopeSyncTests final : public juce::UnitTest
+{
+public:
+    PanelScopeSyncTests() : juce::UnitTest("Panel: the scope stands still through the processor", "Interface") {}
+
+    static constexpr int cycleColumns = sv3::liveScopeColumns / 2;
+
+    struct Measured
+    {
+        int frames = 0, lowest = 999, highest = -1;
+        float hzLow = 1.0e9f, hzHigh = 0.0f;
+        juce::String words, columns; // each frame's edge column
+        std::vector<int> phases;      // each frame's edge column folded onto the cycle: the window is two cycles, 96 columns each
+        /** The smallest arc of the cycle that holds every frame's edge: how far the same edge moved, whichever of its two
+            copies in the window was the steeper in a frame. */
+        [[nodiscard]] int movement() const
+        {
+            if (phases.empty())
+                return 0;
+            auto sorted = phases;
+            std::sort(sorted.begin(), sorted.end());
+            int widestGap = sorted.front() + cycleColumns - sorted.back();
+            for (std::size_t i = 1; i < sorted.size(); ++i)
+                widestGap = std::max(widestGap, sorted[i] - sorted[i - 1]);
+            return cycleColumns - widestGap;
+        }
+    };
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("A held saw: the edge within two columns over a second; a vibrato and an 8-voice unison measured");
+        const auto plain = play({});
+        logMessage("a held VA saw, E4: " + juce::String(plain.frames) + " frames read, the edge from column " + juce::String(plain.lowest) + " to "
+                   + juce::String(plain.highest) + ", moved " + juce::String(plain.movement()) + " columns along the cycle; synced to " + juce::String(plain.hzLow, 2) + " .. "
+                   + juce::String(plain.hzHigh, 2) + " Hz; under the box: " + plain.words + "; each frame: " + plain.columns);
+        expect(plain.frames >= 25, "the scope read on each frame: " + juce::String(plain.frames));
+        expect(plain.movement() <= 2, "the held note's edge within two columns: it moved " + juce::String(plain.movement()));
+        expect(plain.words.contains("329.6 Hz"), "synced to E4: " + plain.words);
+
+        for (const float rate : { 5.5f, 25.0f })
+        {
+            const auto vibrato = play({ { "pA.mod1.src", "LFO 1" }, { "pA.mod1.dst", "Pitch" } },
+                                      { { "pA.mod1.amount", 0.5f / 48.0f }, { "pA.lfo1.rate", rate } });
+            logMessage("a vibrato of +-0.5 semitone at " + juce::String(rate, 1) + " Hz: " + juce::String(vibrato.frames) + " frames, the edge from column "
+                       + juce::String(vibrato.lowest) + " to " + juce::String(vibrato.highest) + ", moved " + juce::String(vibrato.movement()) + " columns along the cycle"
+                       + "; synced to " + juce::String(vibrato.hzLow, 2) + " .. " + juce::String(vibrato.hzHigh, 2) + " Hz; each frame: " + vibrato.columns);
+            expect(vibrato.frames >= 25, "the vibrato read");
+            expect(vibrato.hzHigh > vibrato.hzLow * 1.01f, "the vibrato moves the sync's pitch");
+        }
+        const auto unison = play({ { "pA.play.mode", "Unison" } }, { { "pA.play.unison", 8.0f } });
+        logMessage("an 8-voice unison (detune 15 cents, the default): " + juce::String(unison.frames) + " frames, the edge from column " + juce::String(unison.lowest)
+                   + " to " + juce::String(unison.highest) + ", moved " + juce::String(unison.movement()) + " columns along the cycle; synced to " + juce::String(unison.hzLow, 2)
+                   + " .. " + juce::String(unison.hzHigh, 2) + " Hz; each frame: " + unison.columns);
+        expect(unison.frames >= 25, "the unison read");
+    }
+
+    /** E4 held on layer A alone, a VA saw straight to the Amp, the settings given by text and by value; the scope at its
+        default (the newest voice after A's Amp). */
+    Measured play(const std::vector<std::pair<const char*, const char*>>& texts, const std::vector<std::pair<const char*, float>>& values = {})
+    {
+        Measured m;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Supersaw"));
+        synth->prepareToPlay(48000.0, 128);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return m;
+        auto& board = panel->board();
+        auto& strip = board.playStrip();
+        auto& model = synth->getInterfaceModel();
+        auto& state = synth->getValueTreeState();
+        model.clearLayer(1);
+        const auto put = [&](int section, int slot, const juce::String& type)
+        {
+            const auto slots = model.slotsOf(section, 0);
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slots[static_cast<std::size_t>(slot)].typeId));
+            expect(choice != nullptr);
+            if (choice != nullptr)
+                model.setSlotType(0, section, slot, std::max(0, type.isEmpty() ? 0 : choice->choices.indexOf(type)));
+        };
+        for (int i = 0; i < 3; ++i)
+        {
+            put(0, i, i == 0 ? "VA" : "");
+            put(1, i, "");
+        }
+        for (int i = 0; i < 12; ++i)
+            put(3, i, "");
+        // the VA's shape a saw; the play mode poly unless told; every matrix row and the macros as the preset left them
+        for (int n = 1; n <= pv::genericParameterCount; ++n)
+            if (auto* p = dynamic_cast<pv::GenericSlotParameter*>(state.getParameter("pA.g1.p" + juce::String(n))))
+            {
+                p->setValueNotifyingHost(p->getDefaultValue()); // the type's start: one voice, no stack (Supersaw's VA has its own)
+                const auto& d = p->currentDescriptor();
+                const auto& one = d.params[static_cast<std::size_t>(n - 1)];
+                if (n <= d.usedParams && one.options != nullptr && juce::String(one.id) == "shape")
+                    p->setValueNotifyingHost(p->getValueForText("Saw"));
+            }
+        logMessage("the VA: " + [&]
+        {
+            juce::StringArray said;
+            for (int n = 1; n <= 8; ++n)
+                if (auto* p = state.getParameter("pA.g1.p" + juce::String(n)))
+                    said.add(p->getName(40) + " " + p->getCurrentValueAsText());
+            return said.joinIntoString(", ");
+        }());
+        for (int row = 1; row <= 24; ++row)
+            if (auto* p = state.getParameter("pA.mod" + juce::String(row) + ".src"))
+                p->setValueNotifyingHost(p->getValueForText("Off"));
+        if (auto* p = state.getParameter("pA.play.mode"))
+            p->setValueNotifyingHost(p->getValueForText("Poly"));
+        for (const auto& [id, text] : texts)
+            if (auto* p = state.getParameter(id))
+            {
+                p->setValueNotifyingHost(p->getValueForText(text));
+                expectEquals(p->getCurrentValueAsText(), juce::String(text), id);
+            }
+            else
+                expect(false, juce::String("no ") + id);
+        for (const auto& [id, value] : values)
+            if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(state.getParameter(id)))
+                p->setValueNotifyingHost(p->convertTo0to1(value));
+            else
+                expect(false, juce::String("no ") + id);
+        panel->frameNow();
+        logMessage("the sound: " + strip.pictureSays());
+        board.setShowingForTesting(true);
+        double now = 1000.0;
+        board.frame(now); // the tap wanted
+        juce::AudioBuffer<float> buffer(2, 128);
+        juce::MidiBuffer midi;
+        midi.addEvent(juce::MidiMessage::noteOn(1, 64, 0.8f), 0);
+        const int blocks = juce::roundToInt(1.25 * 48000.0 / 128.0);
+        double nextFrame = now;
+        for (int b = 0; b < blocks; ++b)
+        {
+            buffer.clear();
+            synth->processBlock(buffer, midi);
+            midi.clear();
+            const double t = now + (b + 1) * 128.0 / 48000.0;
+            if (t < nextFrame)
+                continue;
+            nextFrame += 1.0 / 30.0;
+            board.frame(t);
+            if (t - now < 0.25) // the attack and the ring's first two cycles
+                continue;
+            const auto r = strip.scopeShown();
+            if (r.resting)
+                continue;
+            // the steepest step between two columns' middles, away from the box's ends; folded onto the cycle below
+            int at = -1;
+            float steepest = 0.0f;
+            for (int c = 8; c < 184; ++c)
+            {
+                const auto mid = [&](int k) { return 0.5f * (r.low[static_cast<std::size_t>(k)] + r.high[static_cast<std::size_t>(k)]); };
+                const float step = std::abs(mid(c) - mid(c - 1));
+                if (step > steepest)
+                {
+                    steepest = step;
+                    at = c;
+                }
+            }
+            if (at < 0)
+                continue;
+            ++m.frames;
+            m.lowest = std::min(m.lowest, at);
+            m.highest = std::max(m.highest, at);
+            m.columns << (m.columns.isEmpty() ? "" : " ") << at;
+            m.phases.push_back(at % cycleColumns);
+            m.hzLow = std::min(m.hzLow, r.hz);
+            m.hzHigh = std::max(m.hzHigh, r.hz);
+            m.words = r.noteWords + ", " + r.syncWords;
+        }
+        board.setShowingForTesting(false);
+        editor.reset();
+        synth->releaseResources();
+        return m;
+    }
+};
+
+static PanelScopeSyncTests panelScopeSyncTests;
