@@ -11445,3 +11445,23 @@ them and dictated.
   - An edge in the lane's colour was dropped before drawing: in Ice it fails 3 to 1 against seven colours, and a 2 px coloured ring already marks the chosen chip.
 - Next, the lead's: one build drawing and specification of D518's and this entry's answers (WP34), on paper, with what they leave open settled or listed as forks. 0.10.4 stays the fixes already built; WP33's cards bundle is replaced, its drags and its pins and strip bundle are carried into WP34 where the answers leave them standing. No builder before the owner has seen the drawing.
 - Not checked: the two lines in the real JUCE drawing at 125 and 150 % scale. Plan: a PanelSnapshot of the opened card in the build's tests, measured there.
+
+## D520: WP34 is a short specification; the layout is built in four bundles as 0.11.0 (2026-12-12)
+
+- Asked, about the full build drawing: "Is this necessary?" Picked: a short specification that settles the open points, pictures only of what no question page shows, then build and judge on pictures of the real panel. Not taken: the full drawing; no paper at all.
+- Also asked: "Don't forget regular commits." and "Pushes. Not releases, just pushes." Every part is committed and pushed as it is finished; nothing is tagged or released without the owner's word.
+- WP34 (9845a65): docs/design/interface-packages/WP34-redesign-release-6-layout.md and the crops on docs/design/mockups/coolsynth-redesign-r6.html. The question pages are the drawing for what they show (5d7528a).
+- Settled in WP34 by measuring, kept:
+  - The side tab is 14 wide with an edge of its own (the plate alone is 1.11 to 1): the count of hidden settings at its top, the sign on the knob row's line, the pin square on the names' line, the modulation dot under it. A card that hides nothing has no tab.
+  - An opened card has at most 15 knobs a row, rows balanced, and never reaches the hint line (the lowest ends at 834, the line is at 846). One open at a time; the tab, Escape or a press outside closes it.
+  - The opened EG card has 14 settings in one row and ends 12 px above the Modulation lane; the opened Amp EG has 17 in two rows.
+  - The raised look of question 12 goes on every box that lies over the panel (the knob's box, menus, Save, Preferences): today's box edge reaches 1.42 to 1 in Fresh.
+  - The combine block stays when its mode is Off: a faint "+" instead would keep no more knobs.
+  - The "Env" knob sits second on the first filter slot's card; with a shaper there it reads 0 %; with that slot empty no card carries it.
+- Three places where a picked page does not fit and the fit decides, the lead's:
+  - The combine block is 44 wide, not the 60 of question 3's page: with the side tabs, 60 leaves three sources two knobs each, 44 leaves three. Not taken: 60 as drawn.
+  - The chain's mode word has no arrow ("Sync", not "Sync →"): with arrows the fullest crowded line is 622 of 612.
+  - The crowded chain uses "Sat" and "Dist": the whole words push two chips back to slot codes.
+- Version: the layout is 0.11.0. 0.10.4 stays the fixes of D517, at the last commit before the layout's first bundle, not tagged.
+- Order: layout and cards; the combine block and the Env knob; the words; the pins. One builder, one bundle at a time, the owner sees pictures of the real panel after the first.
+- Not checked, with the plan: the tab's edge and the raised lines at 125 and 150 % (the first bundle's snapshots); each type's real count against 15 a row (a test that walks every type); whether the side tab is found without being told (the owner, after the first bundle).
