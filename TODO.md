@@ -1483,6 +1483,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         at four). Measure before changing.
       - The README pictures read "0/0 voices": the test never runs the top bar's poll.
       - Loading into one layer fades the whole sound, the other layer's held notes too (one unit plays both).
+      - Docs, found while updating for 0.10.4: `docs/interface-v3.md`'s MCP section does not list the `keys` tool;
+        four pointers still say "the panel of 0.10.3" (DESIGN_V3 662, IMPLEMENTATION_PLAN_V3 5, INTERFACE_PLAN 3,
+        REVISIT 11); line 95 here uses an old click test name.
 
 ## Standing notes
 
