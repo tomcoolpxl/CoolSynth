@@ -670,28 +670,30 @@ public:
         auto& board = panel.board();
         auto& play = board.playStrip();
         sv3::LiveFrame f {};
-        f.outputPeakLeft = 0.52f; // -5.7 dB: lit up to the cell of -6 dB, the eighth (D397's scale)
-        f.outputPeakRight = 0.1f; // -20 dB
+        // 0.10.2 (WP32): the straight scale, -60 to 0 dB over the 58 rows from 6 to 64, amber from -6 dB (row 12)
+        f.outputPeakLeft = 0.52f; // -5.7 dB: just past -6 dB, amber from row 12 up to 11
+        f.outputPeakRight = 0.1f; // -20 dB: row 6 + 58 x 20 / 60 = 25.3, so 25
         board.showLive(f, 30.0);
-        expectEquals(play.meterCells()[0], 8, "left at -5.7 dB: eight cells");
-        expectEquals(play.meterCells()[1], 4, "right at -20 dB: four cells (-60, -48, -36, -24)");
-        expect(! play.meterClipLit(), "no clip: the red cells dark");
+        expectEquals(play.meterOf(3).fillTop[0], 11, "left at -5.7 dB: filled to row 11, amber above 12");
+        expectEquals(play.meterOf(3).fillTop[1], 25, "right at -20 dB: filled to row 25");
+        expectEquals(play.meterOf(3).amberFrom, 12, "amber from -6 dB, row 12");
+        expect(! play.meterClipLit(), "no clip: the clip cell dark");
         f.outputClipped = 1;
         board.showLive(f, 30.05);
         expect(play.meterClipLit(), "the clip works: red");
         // silence: it falls 20 dB in 1.7 s, so 10 dB in 0.85 s
         f = {};
         board.showLive(f, 30.05 + 0.85);
-        expectEquals(play.meterCells()[0], 5, "-5.7 dB less 10 dB: five cells (to -18)");
+        expectWithinAbsoluteError(play.meterOf(3).levelDb[0], -15.7f, 0.05f, "-5.7 dB less 10 dB");
         expect(play.meterClipLit(), "a clip's red held 1.5 s (0.9.7): still red 0.85 s on");
         expect(play.meterSays().contains("Out (on Volume's fader):"), play.meterSays());
         expect(panel.describeForMcp().contains("meter, Out (on Volume's fader):"), "read_screen says the meter");
-        f.outputPeakLeft = 0.95f; // -0.45 dB: all ten
+        f.outputPeakLeft = 0.95f; // -0.45 dB: to the top
         board.showLive(f, 31.0);
-        expectEquals(play.meterCells()[0], 10, "at -0.45 dB: all ten");
+        expectEquals(play.meterOf(3).fillTop[0], 6, "at -0.45 dB: to the top row");
         f = {};
         board.showLive(f, 41.0);
-        expectEquals(play.meterCells()[0], 0, "fallen to nothing");
+        expectEquals(play.meterOf(3).fillTop[0], -1, "fallen to nothing");
         expect(! play.meterClipLit(), "the red dark once its 1.5 s are over");
         // silence in the DAW term, not the meter's floor (0.9.6, WP21's GAP marks): "Out: -inf dB"
         juce::Component* out = nullptr;
@@ -2789,3 +2791,244 @@ public:
 };
 
 static PanelScopeSyncTests panelScopeSyncTests;
+
+/* 0.10.2 (WP32 bundle 4): a meter beside each of the four faders, Layer A, Layer B, Effects and Volume: their places, their
+   sources in the record, the straight scale with amber from -6 dB, the peak tick held 1 s, the over triangle and
+   Volume's clip held 1.5 s, nothing red but the clip, only the moved meters repainted, the contrast of each new colour.
+   Fed with made-up records of known levels, as the other live tests are. */
+class PanelFaderMeterTests final : public juce::UnitTest
+{
+public:
+    PanelFaderMeterTests() : juce::UnitTest("Panel: the faders' meters", "Interface") {}
+
+    using PlayStrip = coolsynth::panel::PlayStrip;
+
+    static float at(float db) { return juce::Decibels::decibelsToGain(db); }
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("Each fader's meter: two columns 3 wide at cx + 7 and cx + 11, from ty + 6 to ty + 64, the top cell 7 by 4 at ty");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Supersaw"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& board = panel->board();
+        auto& strip = board.playStrip();
+        auto& map = board.map();
+        board.setNotice({}, 0);
+        // Layer A's thumb low, clear of its top cell; Layer B's high, over its columns' top
+        if (auto* p = synth->getValueTreeState().getParameter("volumeA"))
+            p->setValueNotifyingHost(0.5f);
+        if (auto* p = synth->getValueTreeState().getParameter("volumeB"))
+            p->setValueNotifyingHost(0.92f);
+        panel->frameNow();
+        const auto faders = strip.knobs();
+        expectEquals(static_cast<int>(faders.size()), 15, "8 macros, 3 Always knobs, 4 faders");
+        if (faders.size() != 15)
+            return;
+        for (int j = 0; j < 4; ++j)
+        {
+            const auto* k = faders[static_cast<std::size_t>(11 + j)];
+            const auto cx = board.getLocalPoint(k, k->centre()).x;
+            const auto m = strip.meterOf(j);
+            const auto area = board.getLocalArea(&strip, m.area);
+            expectWithinAbsoluteError(static_cast<float>(area.getX()), cx + 7.0f, 1.0f, k->name + "'s meter 7 after its track's centre");
+            expectEquals(area.getY(), 62, k->name + "'s top cell at the track's top");
+            expectEquals(area.getWidth(), 7, "7 wide: two columns of 3, 1 apart");
+            expectEquals(area.getHeight(), 64, "as high as the track");
+            expectEquals(m.foot, 64, "the columns to the track's foot");
+            expectEquals(m.amberFrom, 12, "-6 dB at row 12 (ty + 6 + 58 x 6 / 60)");
+        }
+
+        beginTest("The sources: Layer A and B after their faders, Effects the effects' bus, Volume the output after the soft clip; -60 to 0 dB straight");
+        sv3::LiveFrame f {};
+        f.meters.layerFader[0] = { at(-12.0f), at(-13.0f) };
+        f.meters.layerFader[1] = { at(-19.0f), at(-18.0f) };
+        f.meters.effects = { at(-26.0f), at(-24.0f) };
+        f.outputPeakLeft = at(-9.0f);
+        f.outputPeakRight = at(-10.0f);
+        double now = 600.0;
+        board.showLive(f, now);
+        const std::array<std::array<float, 2>, 4> wanted { { { -12.0f, -13.0f }, { -19.0f, -18.0f }, { -26.0f, -24.0f }, { -9.0f, -10.0f } } };
+        for (int j = 0; j < 4; ++j)
+            for (std::size_t c = 0; c < 2; ++c)
+            {
+                const auto m = strip.meterOf(j);
+                expectWithinAbsoluteError(m.levelDb[c], wanted[static_cast<std::size_t>(j)][c], 0.01f, "meter " + juce::String(j) + " column " + juce::String(static_cast<int>(c)));
+                expectEquals(m.fillTop[c], juce::roundToInt(6.0f + 58.0f * -wanted[static_cast<std::size_t>(j)][c] / 60.0f), "its fill's top row, straight in dB");
+                expect(! m.lamp, "nothing over, nothing clipped");
+            }
+
+        beginTest("Moving: Layer A past -6 dB, amber above the mark; its peak tick held a second, then falling 20 dB in 1.7 s");
+        {
+            f.meters.layerFader[0] = { at(-2.0f), at(-3.0f) };
+            board.showLive(f, now += 0.1);
+            f.meters.layerFader[0] = { at(-4.0f), at(-5.0f) };
+            board.showLive(f, now += 0.3);
+            auto m = strip.meterOf(0);
+            expectWithinAbsoluteError(m.levelDb[0], -4.0f, 0.01f, "the level at once at -4 dB");
+            expectWithinAbsoluteError(m.peakDb[0], -2.0f, 0.01f, "the peak held at -2 dB");
+            expect(m.fillTop[0] < m.amberFrom, "amber above the -6 dB mark: fill to row " + juce::String(m.fillTop[0]));
+            expectEquals(m.tickTop[0], juce::roundToInt(6.0f + 58.0f * 2.0f / 60.0f) - 1, "the tick 1.5 high on -2 dB");
+            f.meters.layerFader[0] = { at(-30.0f), at(-30.0f) };
+            board.showLive(f, now += 0.6); // 0.9 s after the peak: held
+            m = strip.meterOf(0);
+            expectWithinAbsoluteError(m.peakDb[0], -2.0f, 0.01f, "the peak held at 0.9 s");
+            expectWithinAbsoluteError(m.levelDb[0], -4.0f - 20.0f / 1.7f * 0.6f, 0.05f, "the level falls 20 dB in 1.7 s");
+            board.showLive(f, now += 0.85);
+            m = strip.meterOf(0);
+            expect(m.peakDb[0] < -2.0f - 5.0f, "after its second the tick falls: " + juce::String(m.peakDb[0], 1));
+            for (int j = 0; j < 4; ++j)
+                expect(strip.meterOf(j).tickTop[0] >= 0, "a peak tick on every meter: " + juce::String(j));
+        }
+
+        beginTest("A layer over 0 dBFS: its triangle filled amber for 1.5 s, and nothing red (nothing clips there)");
+        {
+            const auto p = board.skin().colours;
+            f.meters.layerFader[0] = { at(1.0f), at(-1.0f) };
+            f.meters.effects = { at(0.5f), at(-2.0f) };
+            board.showLive(f, now += 0.1);
+            const double overAt = now;
+            panel->frameNow();
+            expect(strip.meterOf(0).lamp, "Layer A over: its triangle filled");
+            expect(strip.meterOf(2).lamp, "Effects over: its triangle filled");
+            expect(! strip.meterOf(1).lamp, "Layer B not over: hollow");
+            expect(! strip.meterClipLit(), "Volume's clip cell dark");
+            expectEquals(strip.meterOf(0).fillTop[0], 6, "over 0 dB: the fill to the top row");
+            const auto shot = board.createComponentSnapshot({ 844, 52, 420, 112 }, true, 1.0f);
+            int reds = 0;
+            for (int y = 0; y < shot.getHeight(); ++y)
+                for (int x = 0; x < shot.getWidth(); ++x)
+                {
+                    const auto c = shot.getPixelAt(x, y);
+                    reds += std::abs(c.getRed() - p.red.getRed()) < 14 && std::abs(c.getGreen() - p.red.getGreen()) < 14 && std::abs(c.getBlue() - p.red.getBlue()) < 14 ? 1 : 0;
+                }
+            expectEquals(reds, 0, "no red pixel on the Always plate");
+            const auto cell = board.getLocalArea(&strip, strip.meterOf(0).area);
+            const auto inTriangle = shot.getPixelAt(cell.getX() + 3 - 844, cell.getY() + 3 - 52);
+            expect(inTriangle == p.meterOver, "the triangle in the over colour: " + inTriangle.toDisplayString(false));
+            const auto map0 = panel->describeForMcp();
+            expect(map0.fromFirstOccurrenceOf("  fader.layerA: ", false, false).upToFirstOccurrenceOf("\n", false, false).contains("over 0 dBFS: its triangle amber"),
+                   "read_screen says the over");
+            // Layer B's thumb lies over its columns: the meter leaves it alone
+            f.meters.layerFader[1] = { at(-1.0f), at(-1.0f) };
+            board.showLive(f, now += 0.03);
+            panel->frameNow();
+            const auto* kb = faders[12];
+            const auto thumb = coolsynth::kit::faderThumb(kb->placement->track + board.getLocalPoint(kb, juce::Point<int> {}).toFloat(), kb->value());
+            const auto box = thumb.getSmallestIntegerContainer();
+            const auto shot2 = board.createComponentSnapshot(box, true, 1.0f);
+            const auto onThumb = shot2.getPixelAt(board.getLocalArea(&strip, strip.meterOf(1).area).getX() + 1 - box.getX(), shot2.getHeight() / 2);
+            expect(onThumb == p.thumb, "Layer B's thumb drawn over its meter's column: " + onThumb.toDisplayString(false) + ", thumb " + thumb.toString());
+            // the triangle held 1.5 s
+            f.meters.layerFader[0] = { at(-20.0f), at(-20.0f) };
+            f.meters.effects = { at(-20.0f), at(-20.0f) };
+            board.showLive(f, now = overAt + 1.4);
+            expect(strip.meterOf(0).lamp && strip.meterOf(2).lamp, "still filled 1.4 s on");
+            board.showLive(f, now = overAt + 1.55);
+            expect(! strip.meterOf(0).lamp && ! strip.meterOf(2).lamp, "hollow after 1.5 s");
+            if (auto* pb = synth->getValueTreeState().getParameter("volumeB"))
+                pb->setValueNotifyingHost(0.5f);
+        }
+
+        beginTest("Volume: the output past the soft clip's knee, its cell red and Clip in its value line for 1.5 s");
+        {
+            f.outputPeakLeft = at(-1.0f);
+            f.outputPeakRight = at(-1.5f);
+            f.outputClipped = 1;
+            board.showLive(f, now += 0.1);
+            const double clipAt = now;
+            f.outputClipped = 0;
+            f.outputPeakLeft = f.outputPeakRight = at(-12.0f);
+            expect(strip.meterClipLit() && strip.meterOf(3).lamp, "red at once");
+            expect(map.find("fader.volume") != nullptr && strip.meterOf(3).lamp, "Volume's lamp");
+            for (const double later : { 0.5, 1.0, 1.45 })
+            {
+                board.showLive(f, now = clipAt + later);
+                panel->frameNow();
+                expect(strip.meterClipLit(), "held " + juce::String(later, 2) + " s on");
+                expect(panel->describeForMcp().fromFirstOccurrenceOf("  fader.volume: ", false, false).upToFirstOccurrenceOf("\n", false, false).contains("Clip"),
+                       "Clip in Volume's line " + juce::String(later, 2) + " s on");
+            }
+            board.showLive(f, now = clipAt + 1.55);
+            panel->frameNow();
+            expect(! strip.meterClipLit(), "dark after 1.5 s");
+            expect(! panel->describeForMcp().fromFirstOccurrenceOf("  fader.volume: ", false, false).upToFirstOccurrenceOf("\n", false, false).contains("Clip in"),
+                   "its value again");
+            for (int j = 0; j < 3; ++j)
+                expect(! strip.meterOf(j).lamp, "the clip lights no other meter's cell: " + juce::String(j));
+        }
+
+        beginTest("Only what moved repaints: no meter on a frame of the same levels; the one meter that moved, within its own bounds");
+        {
+            auto& repaints = board.repaints();
+            board.showLive(f, now += 3.0);
+            board.showLive(f, now += 0.033);
+            repaints.forget();
+            board.showLive(f, now += 0.033);
+            juce::StringArray asked;
+            for (const auto* c : repaints.since())
+                if (c->getTitle().endsWith(" meter") || c->getTitle() == "Out")
+                    asked.add(c->getTitle());
+            expectEquals(asked.size(), 0, "a frame of the same levels: " + asked.joinIntoString(", "));
+            repaints.forget();
+            f.meters.layerFader[1] = { at(-6.0f), at(-7.0f) };
+            board.showLive(f, now += 0.033);
+            for (std::size_t k = 0; k < repaints.since().size(); ++k)
+            {
+                const auto* c = repaints.since()[k];
+                if (! (c->getTitle().endsWith(" meter") || c->getTitle() == "Out"))
+                    continue;
+                expectEquals(c->getTitle(), juce::String("Layer B meter"), "only Layer B's meter");
+                expect(c->getLocalBounds().contains(repaints.areasSince()[k]), "within its own bounds: " + repaints.areasSince()[k].toString());
+                expect(c != &strip, "not the strip");
+            }
+        }
+
+        beginTest("The hint line pointing at a meter: its name and peak, the over");
+        {
+            juce::Component* layerA = nullptr;
+            for (auto* c : strip.getChildren())
+                if (c->getTitle() == "Layer A meter")
+                    layerA = c;
+            expect(layerA != nullptr, "Layer A's meter, named");
+            f.meters.layerFader[0] = { at(0.5f), at(-1.0f) };
+            board.showLive(f, now += 0.1);
+            if (layerA != nullptr)
+                expectEquals(layerA->getHelpText(), juce::String("Layer A meter: 0.5 dB peak, over 0 dB"));
+        }
+
+        beginTest("Every new colour pair at 3 to 1 or more, both looks (WP32 \"The colours added\")");
+        for (const bool ice : { false, true })
+        {
+            const auto p = ice ? coolsynth::kit::ice() : coolsynth::kit::fresh();
+            const auto look = juce::String(ice ? "Ice" : "Fresh");
+            juce::StringArray said;
+            const auto pair = [&](const juce::String& what, juce::Colour fg, juce::Colour bg)
+            {
+                const float r = coolsynth::kit::contrastRatio(fg, bg);
+                said.add(what + " " + juce::String(r, 2));
+                expect(r >= 3.0f, look + ": " + what + " " + juce::String(r, 2) + " to 1");
+            };
+            pair("the meter's fill on its column", p.meterFill, p.meterTrack);
+            pair("amber on the column", p.meterAmber, p.meterTrack);
+            pair("the peak tick on the column", p.meterTick, p.meterTrack);
+            pair("the -6 dB mark on the plate", p.ink, p.strip);
+            pair("the clip cell on the plate", p.red, p.strip);
+            pair("the over triangle on the plate", p.meterOver, p.strip);
+            logMessage(look + ": " + said.joinIntoString(", ") + "; the tick on the fill (not a pair WP32 sets) "
+                       + juce::String(coolsynth::kit::contrastRatio(p.meterTick, p.meterFill), 2));
+        }
+
+        board.showLive(sv3::LiveFrame {}, now += 10.0);
+        while (synth->undo())
+            ;
+        editor.reset();
+    }
+};
+
+static PanelFaderMeterTests panelFaderMeterTests;

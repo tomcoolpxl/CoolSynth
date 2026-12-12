@@ -64,8 +64,11 @@ The right plate holds Always and four faders.
   - Brightness moves every filter's cutoff of the sound together and Space makes every reverb and delay wetter or drier; both read 0 % at their middle, where the sound is as designed.
 - The faders Layer A, Layer B, Effects and Volume: the volumes of the two layers, of the effects, and the master volume up to +12.0 dB.
   - They work as knobs do: drag, Shift, the wheel, a double-click to reset, typing, the knob menu.
-- The output meter stands beside Volume: two columns, green and amber up to -1 dB; red while the output clips, from -1.9 dBFS, held 1.5 s, and Volume's value line reads `Clip` meanwhile.
-  - It catches every block's peak and falls to rest when the host stops. Pointing at it gives the peak on the hint line.
+- Each fader has a meter beside it: left and right, -60 to 0 dB in a straight scale, amber above the -6 dB mark, a peak tick held 1 s.
+  - Layer A and B read the layer after its fader, Effects the effects' bus, Volume the output.
+  - Over 0 dBFS, the small triangle above a layer's or the Effects' meter fills amber for 1.5 s; nothing clips there.
+  - Volume's cell turns red while the output clips, from -1.9 dBFS, held 1.5 s, and its value line reads `Clip` meanwhile.
+  - The meters catch every block's peak and fall to rest when the host stops. Pointing at one gives its peak on the hint line.
 - A knob that does nothing at the moment, as Glide on an empty layer, is drawn pale and still turns (see Knobs).
 
 ## Macros

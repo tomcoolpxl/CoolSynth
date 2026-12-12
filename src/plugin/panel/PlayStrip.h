@@ -26,7 +26,7 @@ namespace coolsynth::midi { enum class Place; }
     with the buttons before and after it, its room and kind, the tempo, the processor's load, Undo and Redo, Panic,
     Prefs), and under it the strip (docs/design/mockups/coolsynth-redesign-r1.html, topStrip): the chain of chips per
     layer and the master's, the scope with the chosen stage's live trace, the Always plate with Glide, Brightness and
-    Space and the four faders, the OUT meter on Volume's fader. It owns two sections the board lays out under it: the
+    Space and the four faders, a meter on each (0.10.2, WP32; Volume's the OUT meter). It owns two sections the board lays out under it: the
     lid's row (the lid's button, and the Macros button while the lid is open, at the tab row's right end) and the Macros
     strip (always with the lid closed, behind its button with the lid open).
 */
@@ -87,10 +87,26 @@ namespace coolsynth::panel
             rest ("Play a note"), as silence would draw them. */
         void rest(double secondsNow);
         static constexpr double restAfterSeconds = 0.25;
-        /** The meter's reading for read_screen and the tests: each column's lit tenths, the clip's. */
+        /** Volume's "Out" meter for read_screen (meter.out): each column's level and peak, the clip's cell. */
         [[nodiscard]] juce::String meterSays() const;
-        [[nodiscard]] std::array<int, 2> meterCells() const;
+        /** Whether Volume's clip cell is red ("Clip" in its value line), held 1.5 s. */
         [[nodiscard]] bool meterClipLit() const;
+        /** A fader's meter (0.10.2, WP32; 0 Layer A, 1 Layer B, 2 Effects, 3 Volume) as it shows now: each column's level
+            and held peak in dBFS (levels::floorDb: nothing), where it is drawn in the meter's own rows (its top cell's top
+            0, the columns from 6 to the foot at 64; -1: not drawn), where amber starts, and its lamp (Volume: the clip's
+            cell red; the others: the "over 0 dBFS" triangle filled). `area`: the meter in the strip. */
+        struct MeterReading
+        {
+            std::array<float, 2> levelDb { levels::floorDb, levels::floorDb }, peakDb { levels::floorDb, levels::floorDb };
+            std::array<int, 2> fillTop { -1, -1 }, tickTop { -1, -1 };
+            int amberFrom = 0, foot = 0;
+            bool lamp = false;
+            juce::Rectangle<int> area;
+        };
+        [[nodiscard]] MeterReading meterOf(int fader) const;
+        /** A fader's meter as read_screen gives it on the fader's line: "meter left -12.0 dB, right -13.0 dB, peak -9.0 dB
+            and -10.0 dB, not over" (Volume's "no clip" or "clipped: ..."). */
+        [[nodiscard]] juce::String faderMeterSays(int fader) const;
 
         /** The 8 macros, then Glide, Brightness, Space, then the faders Layer A, Layer B, Effects and Volume. */
         [[nodiscard]] std::vector<coolsynth::controls::Knob*> knobs() const;
@@ -357,7 +373,7 @@ namespace coolsynth::panel
         juce::String shownGlideName { "Glide" }; // Glide with its layer while both play (WP27 repair)
         bool lidShownOpen = false, macrosShownOpen = false;
         class Meter;
-        std::unique_ptr<Meter> meter;
+        std::array<std::unique_ptr<Meter>, 4> meters; // each fader's (WP32): Layer A, Layer B, Effects, Volume's "Out"
         // One per chip the chain can show (13 a layer, 6 master effects): its click, its hint and its name in the map;
         // made once, shown or hidden as the picture changes, never deleted
         class ChipView;

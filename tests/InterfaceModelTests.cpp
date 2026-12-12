@@ -1236,6 +1236,9 @@ public:
             // 0.10.2, WP32 bundle 3: the scope's states, in their own block (scopeStates)
             scopeStates(*synth, *panel, shoot, t == 1);
             drawnSound();
+            // 0.10.2, WP32 bundle 4: the faders' meters, in their own block (faderStates)
+            faderStates(*panel, shoot, t == 1);
+            drawnSound();
             model.openHomeFor(0);
             // WP10 chunk 7: the Arp and Chord box's states, in their own block (arpStates)
             arpStates(*synth, *panel, shoot);
@@ -2721,6 +2724,72 @@ public:
         (the main output, all voices), a stage (the Ladder), a pitched source (VA 1), a noise (free-running), a sample, an
         effect (B's Chorus, all voices) and at rest. The records made up as WP32's drawing makes them (its waveAt): 192
         columns of two cycles, each the smallest and largest of six points, at the window's peak. */
+    /** 0.10.2 (WP32 bundle 4): the four faders' meters at rest, moving (Layer A past -6 dB with its peak held, Effects
+        low) and clipped (Volume's cell red and "Clip", Layer A over 0 dBFS with its triangle amber), WP32's levels; each
+        the whole board, and the Always plate twice its size beside it (panel-faders-*-plate.png). */
+    void faderStates(PanelEditor& panel, const std::function<void(const juce::String&)>& shoot, bool ice)
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        auto& board = panel.board();
+        auto& strip = board.playStrip();
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        const auto shootBoth = [&](const juce::String& nameText)
+        {
+            shoot(nameText);
+            auto image = board.createComponentSnapshot({ 844, 48, 424, 120 }, true, 2.0f);
+            const auto file = folder.getChildFile("panel-" + nameText + "-plate" + (ice ? "-ice" : "") + ".png");
+            file.deleteFile();
+            juce::FileOutputStream out(file);
+            juce::PNGImageFormat().writeImageToStream(image, out);
+        };
+        // each meter's left and right level and peak in dBFS (WP32's drawing, states()); none: -100
+        struct Columns
+        {
+            float l = -100.0f, r = -100.0f, pl = -100.0f, pr = -100.0f;
+        };
+        static double now = 1300.0; // on from the first look's pictures: the meters' clock never runs back
+        const auto play = [&](const std::array<Columns, 4>& m, bool clipped)
+        {
+            const auto gain = [](float db) { return db <= -99.0f ? 0.0f : juce::Decibels::decibelsToGain(db); };
+            const auto record = [&](bool peaks)
+            {
+                sv3::LiveFrame f {};
+                const auto side = [&](const Columns& c) { return std::array<float, 2> { gain(peaks ? c.pl : c.l), gain(peaks ? c.pr : c.r) }; };
+                f.meters.layerFader[0] = side(m[0]);
+                f.meters.layerFader[1] = side(m[1]);
+                f.meters.effects = side(m[2]);
+                const auto out = side(m[3]);
+                f.outputPeakLeft = out[0];
+                f.outputPeakRight = out[1];
+                f.outputClipped = clipped && peaks ? 1 : 0;
+                return f;
+            };
+            panel.frameNow();
+            board.showLive(sv3::LiveFrame {}, now += 10.0);
+            board.showLive(record(true), now += 0.1);
+            board.showLive(record(false), now += 0.3); // the peaks held above the levels
+        };
+        play({}, false);
+        for (int j = 0; j < 4; ++j)
+            expect(strip.meterOf(j).fillTop[0] < 0 && strip.meterOf(j).tickTop[0] < 0 && ! strip.meterOf(j).lamp, "at rest: the columns dark");
+        shootBoth("faders-rest");
+        // WP32's moving: Layer A past -6 dB, its peak held; Layer B and Volume as the typical sound; Effects low
+        play({ Columns { -4.0f, -5.0f, -2.0f, -3.0f }, Columns { -19.0f, -18.0f, -16.0f, -15.0f }, Columns { -26.0f, -24.0f, -26.0f, -24.0f },
+               Columns { -9.0f, -10.0f, -7.0f, -8.0f } },
+             false);
+        expect(strip.meterOf(0).fillTop[0] < strip.meterOf(0).amberFrom, "Layer A amber");
+        expect(strip.meterOf(0).tickTop[0] >= 0, "its tick");
+        shootBoth("faders-moving");
+        // WP32's clip: Volume's red cell and "Clip"; Layer A over 0 dBFS, its triangle amber
+        play({ Columns { 1.0f, -1.0f, 1.0f, 0.0f }, Columns { -19.0f, -18.0f, -16.0f, -15.0f }, Columns { -26.0f, -24.0f, -26.0f, -24.0f },
+               Columns { -1.0f, -1.5f, -0.5f, -0.5f } },
+             true);
+        expect(strip.meterClipLit() && strip.meterOf(0).lamp && ! strip.meterOf(1).lamp && ! strip.meterOf(2).lamp, "Volume clipped, Layer A over");
+        shootBoth("faders-clip");
+        board.showLive(sv3::LiveFrame {}, now += 10.0);
+        panel.frameNow();
+    }
+
     void scopeStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot, bool ice)
     {
         namespace sv3 = coolsynth::synth::v3;

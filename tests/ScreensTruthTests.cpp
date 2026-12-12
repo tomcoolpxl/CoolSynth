@@ -1492,7 +1492,7 @@ public:
             block(i == 3 ? 0.944f : 0.0f);
         board.frame(100.04);
         logMessage("one clipped block in twelve: " + play.meterSays());
-        expectEquals(play.meterCells()[0], 10, "the short peak lit all ten");
+        expectEquals(play.meterOf(3).fillTop[0], 6, "the short peak to the top");
         expect(play.meterClipLit(), "its clip red");
         block(0.0f);
         board.frame(101.0);
@@ -1514,17 +1514,17 @@ public:
             board.frame(102.0);
             const auto peaks = play.tracePeaks();
             const float sounding = peaks.empty() ? 0.0f : *std::max_element(peaks.begin(), peaks.end());
-            const int cells = play.meterCells()[0];
-            logMessage("mid-note: the meter " + juce::String(cells) + " cells, the largest trace " + juce::String(sounding, 2));
-            expect(cells > 0 && sounding > 0.1f, "a note on the meter and the glass");
+            const float level = play.meterOf(3).levelDb[0];
+            logMessage("mid-note: the meter at " + juce::String(level, 1) + " dB, the largest trace " + juce::String(sounding, 2));
+            expect(level > -60.0f && sounding > 0.1f, "a note on the meter and the glass");
             board.frame(102.1); // under 0.25 s: as it was
-            expectEquals(play.meterCells()[0], cells, "under 0.25 s without a record: held");
+            expectWithinAbsoluteError(play.meterOf(3).levelDb[0], level, 0.01f, "under 0.25 s without a record: held");
             board.frame(102.3);
             board.frame(104.5);
             const auto restPeaks = play.tracePeaks();
             const float rest = restPeaks.empty() ? 1.0f : *std::max_element(restPeaks.begin(), restPeaks.end());
-            logMessage("2.5 s without a record: the meter " + juce::String(play.meterCells()[0]) + " cells, the largest trace " + juce::String(rest, 2));
-            expect(play.meterCells()[0] < cells, "the meter falls");
+            logMessage("2.5 s without a record: the meter at " + juce::String(play.meterOf(3).levelDb[0], 1) + " dB, the largest trace " + juce::String(rest, 2));
+            expect(play.meterOf(3).levelDb[0] < level - 20.0f, "the meter falls");
             expect(rest < 0.01f, "the glass flat");
         }
 

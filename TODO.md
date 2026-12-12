@@ -1442,6 +1442,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         processor"). Some windows find no rising crossing within a quarter period of the aim and start at the aim.
       - An 8-voice unison's edge wanders 74 columns: the stack beats, and the window follows the newest voice's pitch.
         Whether the scope should sum the stack or follow one voice of it is a design question for WP32's follow-up.
+      - The faders' meters take the mouse over their second column (cx + 11 to cx + 14, as Volume's OUT meter did
+        since 0.10.0), so a press there gives the meter's hint and does not move the fader; now on all four faders.
+        Whether the meter should pass presses to its fader is a small follow-up.
 
 ## Standing notes
 
