@@ -96,7 +96,7 @@ The top bar, left to right:
 - the arpeggiator's switch, **Arp**, then in the app **Tap** and the app's tempo (drag it, or tap it in), in a DAW the DAW's tempo, then the voices playing and the CPU load (a click opens Preferences)
 - the buttons **Panic**, which stops every sound at once, and **Prefs**, Preferences
 
-Under it, the chain shows each layer as a row of named chips, sources, filters, Amp, then the master effects, and the scope draws the sound of the chip you click, or of the main output when you click "→ Out", two cycles synced to the note's pitch with the note and its frequency under it; the click also makes its card the one a controller's knobs hold. Beside them, **Always** has Glide, Brightness and Space, and four faders set the volumes of Layer A, Layer B and the Effects and the master Volume, with the output meter.
+Under it, the chain shows each layer as a row of named chips, sources, filters, Amp, then the master effects, each with a level bar along its foot that turns amber where it drives the next stage hard, and the scope draws the sound of the chip you click, or of the main output when you click "→ Out", two cycles synced to the note's pitch with the note and its frequency under it; the click also makes its card the one a controller's knobs hold. Beside them, **Always** has Glide, Brightness and Space, and four faders set the volumes of Layer A, Layer B and the Effects and the master Volume, each with its meter.
 
 **Macros** are the sound's eight knobs, named by the sound, shared by both layers; right-click one and choose **Rename…** to name it yourself. The **Macros** button beside **Open the lid** shows and hides them.
 
@@ -104,7 +104,7 @@ With the lid closed:
 
 - the Sounds lane: **By room**, **By kind**, the search field (Ctrl+F); a click or the arrow keys load the whole sound, the wheel only scrolls, and a loaded sound's row shows **A**, **B** or **AB**
 - right-click a sound to load it into one layer, or to rename or delete one of your own (a deleted sound goes to the Recycle Bin)
-- the Arp lane: the sound's arp, which both layers play, all its settings in view beside a screen that draws the pattern as set
+- the Arp lane: the sound's arp, which both layers play, all its settings in view beside a screen that draws the pattern as set and, while it plays, the notes you hold and the step playing
 - the Chord lane: **Learn**, the chord drawn on a small keyboard, and Strum
 - while the layers are split, lines lettered A and B under the keys
 

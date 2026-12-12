@@ -929,19 +929,8 @@ namespace coolsynth::panel::screens
             ratio 1 + 5 Amount, the knee 6 dB; before the make-up gain, Mix between (0.9.7, WP23). */
         juce::Path compressorCurve(float amount, float mix)
         {
-            using C = coolsynth::synth::Compressor;
-            const double a = juce::jlimit(0.0, 1.0, static_cast<double>(amount)), wet = juce::jlimit(0.0, 1.0, static_cast<double>(mix));
-            const double threshold = a * C::minThresholdDb, ratio = 1.0 + a * (C::maxRatio - 1.0), knee = C::kneeWidthDb;
             constexpr int n = 184;
-            return across(n, [&](int i)
-            {
-                const double in = -48.0 + 48.0 * static_cast<double>(i) / n;
-                const double over = in - threshold, half = 0.5 * knee, factor = 1.0 - 1.0 / std::max(1.0, ratio);
-                const double reduction = over <= -half ? 0.0 : over >= half ? over * factor : (over + half) * (over + half) / (2.0 * knee) * factor;
-                const double gain = 1.0 + (std::pow(10.0, -reduction / 20.0) - 1.0) * wet;
-                const double out = in + 20.0 * std::log10(gain);
-                return juce::jlimit(2.0f, 68.0f, 64.0f - static_cast<float>((out + 48.0) / 48.0 * 60.0));
-            });
+            return across(n, [&](int i) { return compressorY(compressorOutDb(-48.0 + 48.0 * static_cast<double>(i) / n, amount, mix)); });
         }
 
         /** The Pump: its gain through four of its divisions across (22 a division, the page's), Pump::gainAt itself (the
@@ -1035,6 +1024,21 @@ namespace coolsynth::panel::screens
             p.lineTo(x, 68.0f);
         }
     }
+
+    double compressorOutDb(double inDb, float amount, float mix)
+    {
+        using C = coolsynth::synth::Compressor;
+        const double a = juce::jlimit(0.0, 1.0, static_cast<double>(amount)), wet = juce::jlimit(0.0, 1.0, static_cast<double>(mix));
+        const double threshold = a * C::minThresholdDb, ratio = 1.0 + a * (C::maxRatio - 1.0), knee = C::kneeWidthDb;
+        const double over = inDb - threshold, half = 0.5 * knee, factor = 1.0 - 1.0 / std::max(1.0, ratio);
+        const double reduction = over <= -half ? 0.0 : over >= half ? over * factor : (over + half) * (over + half) / (2.0 * knee) * factor;
+        const double gain = 1.0 + (std::pow(10.0, -reduction / 20.0) - 1.0) * wet;
+        return inDb + 20.0 * std::log10(gain);
+    }
+
+    float compressorX(double inDb) { return 2.0f + 92.0f * static_cast<float>((juce::jlimit(-48.0, 0.0, inDb) + 48.0) / 48.0); }
+
+    float compressorY(double db) { return juce::jlimit(2.0f, 68.0f, 64.0f - static_cast<float>((db + 48.0) / 48.0 * 60.0)); }
 
     const Outline& factoryOutline(int sample)
     {

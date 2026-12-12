@@ -8,6 +8,7 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/ClosedLid.h"
 #include "plugin/panel/Rack.h"
+#include "synth/v3/LiveTap.h"
 
 /*
     Layout (WP30 "The measures", docs/design/mockups/coolsynth-redesign-r2.html arpCard and chordCard), in the
@@ -181,6 +182,7 @@ namespace coolsynth::panel
         addAndMakeVisible(*chordLaneSpot);
         addAndMakeVisible(*arpSpot); // under the knobs and caps
         screen = std::make_unique<ArpScreen>(skin());
+        screen->useRepaints(context.repaints);
         addAndMakeVisible(*screen);
         chordKeys = std::make_unique<ChordKeys>(skin());
         addAndMakeVisible(*chordKeys);
@@ -575,5 +577,35 @@ namespace coolsynth::panel
         chord.add(juce::String("Learn ") + (learn.isLit() ? "lit, listening for a chord" : "off"));
         return arpHeadOf(shownArp) + (shownArp == ids::soundArp ? " (the sound's arp, sets both layers): " : " (the layer's own arp): ")
                + arp.joinIntoString(", ") + "; the " + screen->says() + "; " + chordHeadOf(shownArp) + ": " + chord.joinIntoString(", ");
+    }
+
+    void ArpBox::showLive(const coolsynth::synth::v3::LiveFrame& frame)
+    {
+        // Whose arp: a layer's own its layer's record; the sound's arp plays in both layers' parts alike, so the layer
+        // tab last in view's, or the other's while only it holds notes (a sound with one layer used). The Chord's keys
+        // are not fed: WP30 draws them from the chord type on C, not from the notes played.
+        if (shownArp == 0 || shownArp == 1)
+            followed = shownArp;
+        else
+        {
+            const int inView = juce::jlimit(0, 1, synth.getInterfaceModel().loadLayer());
+            const auto holds = [&frame](int layer) { const auto& a = frame.arps[static_cast<std::size_t>(layer)]; return a.on != 0 && a.noteCount > 0; };
+            followed = ! holds(inView) && holds(1 - inView) ? 1 - inView : inView;
+        }
+        const auto& arp = frame.arps[static_cast<std::size_t>(followed)];
+        std::vector<int> notes;
+        if (arp.on != 0)
+            for (int i = 0; i < juce::jlimit(0, coolsynth::synth::v3::liveArpNotes, static_cast<int>(arp.noteCount)); ++i)
+                notes.push_back(arp.notes[static_cast<std::size_t>(i)]);
+        fedLive = true;
+        screen->follow(std::move(notes), arp.on != 0 ? static_cast<int>(arp.steps) : 0, arp.on != 0 ? static_cast<int>(arp.euclidStep) : -1);
+    }
+
+    void ArpBox::restLive()
+    {
+        if (! fedLive) // once, as the records stop: what a test or the MCP set by hand stays
+            return;
+        fedLive = false;
+        screen->follow({}, 0, -1);
     }
 }

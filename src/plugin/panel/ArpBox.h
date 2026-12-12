@@ -13,6 +13,7 @@
 
 class SynthAudioProcessor;
 namespace coolsynth::ui { class InterfaceModel; }
+namespace coolsynth::synth::v3 { struct LiveFrame; }
 
 /*
     The Arp and Chord lanes with the lid closed (0.10.1, WP30; before, WP10 chunk 7's box beside the list, D390, D392,
@@ -82,6 +83,15 @@ namespace coolsynth::panel
         /** The lanes as text, for read_screen. */
         [[nodiscard]] juce::String says() const;
 
+        /** The live pass (0.10.2, D504): the pattern screen follows the arp the lanes show, from the record's arps block:
+            a layer's own arp its layer's; the sound's arp the layer tab last in view's, or the other layer's while only
+            it holds notes. */
+        void showLive(const coolsynth::synth::v3::LiveFrame&);
+        /** No record for a while: the screen as set, on C E G, no step. */
+        void restLive();
+        /** Which layer's record the screen follows: 0 or 1; for tests. */
+        [[nodiscard]] int followedLayer() const noexcept { return followed; }
+
         static constexpr int arpKnobCount = 14, chordKnobCount = 2;
 
     private:
@@ -112,5 +122,7 @@ namespace coolsynth::panel
         float whoRight = 0.0f;
         bool shownOn = false;
         int shownArp = -1;
+        int followed = 0;
+        bool fedLive = false; // the screen follows the records now
     };
 }

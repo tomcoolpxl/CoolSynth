@@ -39,6 +39,7 @@
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
 #include "presets/Ratings.h"
+#include "synth/EuclideanRhythm.h"
 #include "synth/v3/Inserts.h"
 #include "synth/v3/ModMatrix.h"
 #include "synth/v3/LiveTap.h"
@@ -1239,6 +1240,9 @@ public:
             // 0.10.2, WP32 bundle 4: the faders' meters, in their own block (faderStates)
             faderStates(*panel, shoot, t == 1);
             drawnSound();
+            // 0.10.2, WP32 bundle 5: the compressor's dot, in its own block (compressorStates)
+            compressorStates(*synth, *panel, shoot, t == 1);
+            drawnSound();
             model.openHomeFor(0);
             // WP10 chunk 7: the Arp and Chord box's states, in their own block (arpStates)
             arpStates(*synth, *panel, shoot);
@@ -2077,6 +2081,48 @@ public:
             shoot("arp-94");
             screen.setPosition(-1);
             screen.setNotes({});
+            {
+                // 0.10.2: the screen following the arp from the live record, made up as the engine fills it (Part's
+                // fillLiveArp): Up over 2 octaves, C E G held, the walk's fifth step just played; then a 5 of 8 Euclid,
+                // its 11th pick on a pulse of the rhythm, the pattern drawn from where the walk met the rhythm
+                namespace sv3 = coolsynth::synth::v3;
+                static double arpNow = 3000.0;
+                setPlain(arpId(ids::arpPattern), 0.0f);
+                setPlain(arpId(ids::arpOctaveRange), 2.0f);
+                setPlain(arpId(ids::arpRatchetCount), 0.0f);
+                setPlain(arpId(ids::arpAccentEvery), 0.0f);
+                setPlain(arpId(ids::arpSwing), 0.0f);
+                panel.frameNow();
+                sv3::LiveFrame f {};
+                f.arps[0].on = 1;
+                f.arps[0].steps = 5;
+                f.arps[0].length = 6;
+                f.arps[0].noteCount = 3;
+                f.arps[0].notes[0] = 60;
+                f.arps[0].notes[1] = 64;
+                f.arps[0].notes[2] = 67;
+                panel.board().showLive(f, arpNow += 1.0);
+                expectEquals(screen.position(), 4, "the fifth step lit");
+                expect(screen.says().contains("notes held") && screen.says().contains("step 5 playing"), screen.says());
+                shoot("arp-following");
+                setPlain(arpId(ids::arpRhythm), 1.0f);
+                setPlain(arpId(ids::arpEuclideanPulses), 5.0f);
+                setPlain(arpId(ids::arpEuclideanSteps), 8.0f);
+                panel.frameNow();
+                const auto rhythm = coolsynth::synth::makeEuclideanCycle(5, 8, 0);
+                int pulse = 3;
+                while (pulse < 7 && ! rhythm[static_cast<std::size_t>(pulse)])
+                    ++pulse;
+                f.arps[0].steps = 11;
+                f.arps[0].euclidStep = pulse;
+                panel.board().showLive(f, arpNow += 1.0);
+                expect(screen.position() >= 0 && screen.position() % 8 == pulse, "lit on the rhythm's slot " + juce::String(pulse) + ": " + screen.says());
+                shoot("arp-following-euclid");
+                panel.board().showLive(sv3::LiveFrame {}, arpNow += 1.0); // the arp's record off: C E G, no step
+                expect(screen.pattern().example && screen.position() < 0, "the example again: " + screen.says());
+                setPlain(arpId(ids::arpRhythm), 0.0f);
+                panel.frameNow();
+            }
             setPlain(arpId(ids::arpPattern), 9.0f);
             setPlain(arpId(ids::arpRateDivision), 4.0f); // 1/16T
             setPlain(arpId(ids::arpGate), 1.0f);
@@ -2788,6 +2834,83 @@ public:
         shootBoth("faders-clip");
         board.showLive(sv3::LiveFrame {}, now += 10.0);
         panel.frameNow();
+    }
+
+    /** 0.10.2 (WP32 bundle 5): the compressor's dot on its card's little screen, Amount 40 %, Mix 100 % in layer A's
+        I1, as WP32's three cards: at rest (no dot), under the knee (input -22 dB, the dot on the straight line) and over
+        it (input -4 dB, the dot on the bend, turned down 3.7 dB), and over it with the hint line pointing at the card
+        (WP32's words); each the whole board and the card three times its size (panel-compressor-*-card.png). */
+    void compressorStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot, bool ice)
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        auto& model = synth.getInterfaceModel();
+        auto& state = synth.getValueTreeState();
+        auto& board = panel.board();
+        const bool lidWas = synth.getViewState().lidOpen;
+        if (! lidWas)
+            expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+        const auto slots = model.slotsOf(3, 0);
+        auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slots[0].typeId));
+        expect(choice != nullptr && choice->choices.contains("Compressor"), "I1 takes a Compressor");
+        if (choice == nullptr)
+            return;
+        model.setSlotType(0, 3, 0, choice->choices.indexOf("Compressor"));
+        const auto prefix = slots[0].typeId.upToLastOccurrenceOf(".", false, false);
+        if (auto* p = state.getParameter(prefix + ".p1"))
+            p->setValueNotifyingHost(p->convertTo0to1(0.4f)); // Amount 40 %
+        if (auto* p = state.getParameter(prefix + ".p2"))
+            p->setValueNotifyingHost(p->convertTo0to1(1.0f)); // Mix 100 %
+        panel.frameNow();
+        panel.frameNow();
+        auto* card = board.map().find("card.A.I1");
+        expect(card != nullptr, "card.A.I1 in the map");
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        const auto shootBoth = [&](const juce::String& nameText)
+        {
+            shoot(nameText);
+            if (card == nullptr)
+                return;
+            auto image = board.createComponentSnapshot(board.getLocalArea(card, card->getLocalBounds()), true, 3.0f);
+            const auto file = folder.getChildFile("panel-" + nameText + "-card" + (ice ? "-ice" : "") + ".png");
+            file.deleteFile();
+            juce::FileOutputStream out(file);
+            juce::PNGImageFormat().writeImageToStream(image, out);
+        };
+        static double now = 2600.0; // on from the first look's pictures: the dot's clock never runs back
+        const auto play = [&](float inDb)
+        {
+            sv3::LiveFrame f {};
+            f.layers[0].voices = 2;
+            f.meters.compressorIn[0][0] = inDb <= -99.0f ? 0.0f : juce::Decibels::decibelsToGain(inDb);
+            panel.frameNow();
+            board.showLive(sv3::LiveFrame {}, now += 10.0);
+            board.showLive(f, now += 0.05);
+        };
+        auto& rack = board.rack();
+        int place = 0;
+        while (place < 12 && rack.viewOf(2, place).code != "I1")
+            ++place;
+        expect(place < 12, "I1's card on the effects row");
+        const auto said = [&] { return rack.compressorSaysOf(2, place); };
+        play(-100.0f);
+        expect(said().contains("no input (no dot)"), said());
+        shootBoth("compressor-rest");
+        play(-22.0f);
+        expect(said().contains("input peak -22.0 dB, turned down 0.0 dB"), said());
+        shootBoth("compressor-under");
+        play(-4.0f);
+        expect(said().contains("input peak -4.0 dB, turned down 3.7 dB"), said());
+        shootBoth("compressor-over");
+        board.pointAtForTesting(card);
+        expect(board.hintLine().says().startsWith("Compressor: input peak -4 dB, turned down 3.7 dB (Amount 40 %: threshold -9.6 dB, ratio 3:1)."),
+               board.hintLine().says());
+        shootBoth("compressor-hint");
+        board.pointAtForTesting(nullptr);
+        board.showLive(sv3::LiveFrame {}, now += 10.0);
+        panel.frameNow();
+        if (! lidWas)
+            expect(panel.clickForMcp("lid").startsWith("Clicked"));
     }
 
     void scopeStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot, bool ice)

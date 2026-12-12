@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdint>
 #include <functional>
+#include <initializer_list>
 #include <memory>
 #include <optional>
 #include <tuple>
@@ -21,9 +22,11 @@
 #include "diagnostics/Shard.h"
 #include "parameters/ParameterIDs.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/LevelBar.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/Inserts.h"
 #include "synth/v3/SampleLibrary.h"
+#include "synth/v3/LiveTap.h"
 
 namespace
 {
@@ -1427,3 +1430,254 @@ public:
 };
 
 static PresetRenderTool presetRenderTool;
+
+// ---- The levels the meters read (0.10.2, WP32 "The reference levels", bundle 6) -------------------------------------
+namespace
+{
+    namespace sv3 = coolsynth::synth::v3;
+
+    /** Every meter's highest peak over a render, as the live record carries them (held until read). */
+    struct MeterPeaks
+    {
+        std::array<std::array<float, 13>, 2> stage {}; // per layer: G1 to G3, P1 to P3 (voice units), the Amp, I1 to I6
+        std::array<std::array<float, 2>, 2> fader {};  // Layer A's and B's faders, left and right
+        std::array<float, 6> master {};                // the master effects
+        std::array<float, 2> effects {};               // the effects bus's fader
+        float output = 0.0f;                           // the main output
+        int records = 0;
+    };
+
+    void takeMeters(SynthAudioProcessor& synth, MeterPeaks& into)
+    {
+        sv3::LiveFrame f {};
+        if (synth.getLiveState().read(f))
+        {
+            ++into.records;
+            for (std::size_t l = 0; l < 2; ++l)
+            {
+                for (std::size_t s = 0; s < 13; ++s)
+                    into.stage[l][s] = std::max(into.stage[l][s], f.meters.layerStage[l][s]);
+                for (std::size_t c = 0; c < 2; ++c)
+                    into.fader[l][c] = std::max(into.fader[l][c], f.meters.layerFader[l][c]);
+            }
+            for (std::size_t s = 0; s < 6; ++s)
+                into.master[s] = std::max(into.master[s], f.meters.masterStage[s]);
+            for (std::size_t c = 0; c < 2; ++c)
+                into.effects[c] = std::max(into.effects[c], f.meters.effects[c]);
+            into.output = std::max({ into.output, f.outputPeakLeft, f.outputPeakRight });
+        }
+        const auto held = synth.getLiveState().takeOutput();
+        into.output = std::max({ into.output, held.left, held.right });
+    }
+
+    /** C3 E3 G3 C4 at velocity 100, held a second from 0.05 s, 1.6 s rendered as a host plays it (blocks of 256, the
+        transport at the sound's tempo); with `tap` the live record wanted as an open window wants it, its meters read
+        before every block and at the end. `load` puts the sound in the rig. */
+    struct ChordRender
+    {
+        MeterPeaks peaks;
+        std::vector<float> left, right;
+    };
+
+    ChordRender renderChord(const std::function<void(HostRig&)>& load, bool tap)
+    {
+        HostRig rig;
+        load(rig);
+        if (const auto* tempo = rig.synth->getValueTreeState().getRawParameterValue(coolsynth::parameters::ids::arpInternalTempoBpm))
+            rig.transport.bpm = tempo->load();
+        ChordRender out;
+        if (tap)
+            rig.synth->getLiveState().windowShown();
+        const std::vector<Played> chord { { 48, 0.05, 1.0 }, { 52, 0.05, 1.0 }, { 55, 0.05, 1.0 }, { 60, 0.05, 1.0 } };
+        rig.play(1.6, { blockSize }, chord, [&](std::size_t) { if (tap) takeMeters(*rig.synth, out.peaks); });
+        if (tap)
+        {
+            takeMeters(*rig.synth, out.peaks);
+            rig.synth->getLiveState().windowHidden();
+        }
+        out.left = std::move(rig.left);
+        out.right = std::move(rig.right);
+        return out;
+    }
+
+    float dbOf(float peak, float fullScale) { return peak > 0.0f ? 20.0f * std::log10(peak / fullScale) : -300.0f; }
+}
+
+/* WP32's -6 dB rule over the factory bank (0.10.2, bundle 6): each sound plays C3 E3 G3 C4 at velocity 100 for a second,
+   the meters read through the processor's live record; per stage kind, how many sounds show amber (a peak over -6 dB
+   on its scale: G1 to P3 in voice units, voiceFullScale 0 dB; the Amp, inserts, master effects, effects bus, faders and
+   output in dBFS) and which. The targets: a default single oscillator green, two full-level oscillators amber at P1,
+   amber on no more than about a quarter of the voice stages that play (if more, voiceFullScale moves, never the -6 dB
+   rule). Every render through the click detector too: a click there whose render differs with the live record off
+   would be the meters' own, a new click. COOLSYNTH_CLICK_ONLY and the sound shards (COOLSYNTH_SOUND_SHARD) take part
+   of the bank; the quarter is held only over the whole of it. */
+class MeterLevelsTests final : public juce::UnitTest
+{
+public:
+    MeterLevelsTests() : juce::UnitTest("Levels (0.10.2): the meters' amber over the factory bank", "Audio") {}
+
+    void runTest() override
+    {
+        using coolsynth::panel::levels::voiceFullScale;
+        using coolsynth::panel::levels::busFullScale;
+        using coolsynth::panel::levels::hardDb;
+        using coolsynth::panel::levels::barLowDb;
+
+        beginTest("The targets: a default single oscillator green; two full-level oscillators amber at P1");
+        {
+            const auto fromText = [this](const juce::String& text)
+            {
+                return [this, text](HostRig& rig)
+                {
+                    const auto problems = rig.load(text);
+                    expect(problems.isEmpty(), problems.joinIntoString("; "));
+                };
+            };
+            const auto single = renderChord(fromText(guardSound("g1 = VA shape=saw\np1 = Ladder cutoff=20000 res=0 key=0 bass=0")), true);
+            const auto two = renderChord(fromText(guardSound("g1 = VA shape=saw level=1\ng2 = VA shape=saw level=1\np1 = Ladder cutoff=20000 res=0 key=0 bass=0")), true);
+            expect(single.peaks.records > 0 && two.peaks.records > 0, "the live record read");
+            const float g1 = dbOf(single.peaks.stage[0][0], voiceFullScale), p1 = dbOf(single.peaks.stage[0][3], voiceFullScale);
+            const float twoP1 = dbOf(two.peaks.stage[0][3], voiceFullScale);
+            logMessage("a default VA saw (level 0.8) into an open Ladder: G1 " + juce::String(g1, 1) + " dB, P1 " + juce::String(p1, 1) + " dB; two VA saws at level 1: P1 "
+                       + juce::String(twoP1, 1) + " dB (amber over " + juce::String(hardDb, 0) + " dB, voiceFullScale " + juce::String(voiceFullScale, 2) + ")");
+            expect(g1 > barLowDb && g1 <= hardDb && p1 <= hardDb, "the single oscillator green: G1 " + juce::String(g1, 1) + ", P1 " + juce::String(p1, 1));
+            expect(twoP1 > hardDb, "two full-level oscillators amber at P1: " + juce::String(twoP1, 1));
+        }
+
+        beginTest("Every factory sound: amber per stage kind, the quarter of the voice stages, and the click detector over each render");
+        struct Kind
+        {
+            juce::String name;
+            int active = 0, amber = 0;
+            juce::StringArray amberSounds;
+        };
+        static const char* const kindNames[] { "G1", "G2", "G3", "P1", "P2", "P3", "Amp", "inserts", "master effects", "effects bus", "faders", "output" };
+        std::vector<Kind> kinds;
+        for (const auto* n : kindNames)
+            kinds.push_back({ n });
+        int voiceActive = 0, voiceAmber = 0, sounds = 0;
+        std::vector<float> voicePeaks; // every voice stage that played, its peak in voice units
+        juce::StringArray clickLines, newClicks;
+        const int presets = coolsynth::presets::getFactoryPresetCount();
+        const double started = juce::Time::getMillisecondCounterHiRes();
+        for (int i = 0; i < presets; ++i)
+        {
+            if (! wanted(i))
+                continue;
+            ++sounds;
+            const auto load = [i](HostRig& rig)
+            {
+                rig.synth->setCurrentProgram(i);
+                rig.synth->loadSampledInstrumentsNow();
+            };
+            const auto r = renderChord(load, true);
+            const auto nameText = presetName(i);
+            const auto& m = r.peaks;
+            // a kind: amber when any of its meters is over -6 dB on its scale, playing when any is over the bar's foot
+            const auto count = [&](std::size_t kind, std::initializer_list<float> dbs)
+            {
+                bool active = false, amber = false;
+                for (const float db : dbs)
+                {
+                    active = active || db > barLowDb;
+                    amber = amber || db > hardDb;
+                }
+                auto& k = kinds[kind];
+                k.active += active ? 1 : 0;
+                if (amber)
+                {
+                    ++k.amber;
+                    k.amberSounds.add(nameText);
+                }
+            };
+            for (std::size_t s = 0; s < 6; ++s)
+            {
+                count(s, { dbOf(m.stage[0][s], voiceFullScale), dbOf(m.stage[1][s], voiceFullScale) });
+                for (std::size_t l = 0; l < 2; ++l)
+                    if (const float db = dbOf(m.stage[l][s], voiceFullScale); db > barLowDb)
+                    {
+                        ++voiceActive;
+                        voiceAmber += db > hardDb ? 1 : 0;
+                        voicePeaks.push_back(m.stage[l][s]);
+                    }
+            }
+            count(6, { dbOf(m.stage[0][6], busFullScale), dbOf(m.stage[1][6], busFullScale) });
+            {
+                std::vector<float> dbs;
+                for (std::size_t l = 0; l < 2; ++l)
+                    for (std::size_t s = 7; s < 13; ++s)
+                        dbs.push_back(dbOf(m.stage[l][s], busFullScale));
+                bool active = false, amber = false;
+                for (const float db : dbs)
+                {
+                    active = active || db > barLowDb;
+                    amber = amber || db > hardDb;
+                }
+                kinds[7].active += active ? 1 : 0;
+                if (amber)
+                {
+                    ++kinds[7].amber;
+                    kinds[7].amberSounds.add(nameText);
+                }
+            }
+            {
+                bool active = false, amber = false;
+                for (const float peak : m.master)
+                {
+                    active = active || dbOf(peak, busFullScale) > barLowDb;
+                    amber = amber || dbOf(peak, busFullScale) > hardDb;
+                }
+                kinds[8].active += active ? 1 : 0;
+                if (amber)
+                {
+                    ++kinds[8].amber;
+                    kinds[8].amberSounds.add(nameText);
+                }
+            }
+            count(9, { dbOf(m.effects[0], busFullScale), dbOf(m.effects[1], busFullScale) });
+            count(10, { dbOf(m.fader[0][0], busFullScale), dbOf(m.fader[0][1], busFullScale), dbOf(m.fader[1][0], busFullScale), dbOf(m.fader[1][1], busFullScale) });
+            count(11, { dbOf(m.output, busFullScale) });
+
+            // the click detector over the render; a click is the meters' own only if the render differs without them
+            const auto flags = crackle::detect(r.left, r.right, sampleRate);
+            const auto [clicks, loudest] = crackle::clicksFrom(flags);
+            if (clicks > 0)
+            {
+                const auto plain = renderChord(load, false);
+                const bool same = plain.left == r.left && plain.right == r.right;
+                juce::String where;
+                for (const auto& f : flags)
+                    if (f.click)
+                        where << " " << juce::String(static_cast<double>(f.at) / sampleRate, 3) << " s";
+                const auto lineText = nameText + ": " + juce::String(clicks) + (clicks == 1 ? " click" : " clicks") + ", the loudest " + juce::String(loudest, 1)
+                                      + " dBFS above 3 kHz, at" + where + (same ? "; the same render bit for bit with the live record off (the sound's own)"
+                                                                                : "; DIFFERS with the live record off");
+                clickLines.add(lineText);
+                if (! same)
+                    newClicks.add(lineText);
+            }
+        }
+        const double seconds = (juce::Time::getMillisecondCounterHiRes() - started) / 1000.0;
+        logMessage(juce::String(sounds) + " sounds rendered in " + juce::String(seconds, 1) + " s (" + juce::String(seconds / std::max(1, sounds), 2) + " s each, the detector included)");
+        for (const auto& k : kinds)
+            logMessage("  " + k.name + ": amber in " + juce::String(k.amber) + " of the " + juce::String(k.active) + " sounds where it plays"
+                       + (k.amberSounds.isEmpty() ? juce::String() : ": " + k.amberSounds.joinIntoString(", ")));
+        const double share = voiceActive > 0 ? static_cast<double>(voiceAmber) / voiceActive : 0.0;
+        std::sort(voicePeaks.begin(), voicePeaks.end());
+        const float quarterPeak = voicePeaks.empty() ? 0.0f : voicePeaks[static_cast<std::size_t>(0.75 * static_cast<double>(voicePeaks.size() - 1))];
+        const float medianPeak = voicePeaks.empty() ? 0.0f : voicePeaks[voicePeaks.size() / 2];
+        logMessage("the voice stages (G1 to P3, each layer's) that play: " + juce::String(voiceActive) + ", amber " + juce::String(voiceAmber) + " ("
+                   + juce::String(100.0 * share, 1) + " %); their median peak " + juce::String(medianPeak, 3) + " voice units ("
+                   + juce::String(dbOf(medianPeak, voiceFullScale), 1) + " dB on the bar), the 75th percentile " + juce::String(quarterPeak, 3)
+                   + "; the voiceFullScale that would put the -6 dB line at that percentile: " + juce::String(quarterPeak / std::pow(10.0f, hardDb / 20.0f), 2)
+                   + " (now " + juce::String(voiceFullScale, 2) + ")");
+        logMessage("the click detector over these renders: " + juce::String(clickLines.size()) + " sounds flag"
+                   + (clickLines.isEmpty() ? juce::String() : ":\n" + clickLines.joinIntoString("\n")));
+        expect(newClicks.isEmpty(), "a click the live record makes (the render differs without it):\n" + newClicks.joinIntoString("\n"));
+        const bool wholeBank = ! coolsynth::diag::Shard::ofSounds().set && juce::SystemStats::getEnvironmentVariable("COOLSYNTH_CLICK_ONLY", {}).isEmpty();
+        if (wholeBank)
+            expect(share <= 0.30, "amber on about a quarter of the voice stages at most: " + juce::String(100.0 * share, 1) + " %");
+    }
+};
+
+static MeterLevelsTests meterLevelsTests;

@@ -29,6 +29,7 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/ArpPattern.h"
 #include "synth/Arpeggiator.h"
+#include "synth/EuclideanRhythm.h"
 
 #if JUCE_MSVC
  #define ARP_PATTERN_APART __declspec(noinline)
@@ -130,6 +131,120 @@ namespace
     }
 
     juce::String at(int slot) { return "slot " + juce::String(slot); }
+
+    /** The screen following the engine (0.10.2): after every block the arp's liveView, read as the live record carries
+        it, gives the screen its notes and its step as ArpScreen::follow does (the pattern remade on new notes, under a
+        Euclidean rhythm from the pick where the engine's walk met the rhythm); every note-on must be in the step lit,
+        and a rest played must light a rest. `idleSteps` steps run with no keys first (the Euclidean rhythm runs on, so
+        the keys land on another place of it); `release` lets the keys go after pressing them (latched). */
+    struct Followed
+    {
+        int notesChecked = 0, notesWrong = 0, restsChecked = 0, restsWrong = 0, skipsChecked = 0, skipsWrong = 0, realigned = 0;
+        juce::String firstWrong;
+    };
+
+    Followed follow(const ap::Settings& s, const std::vector<int>& keys, int stepCount, std::uint64_t seed, int idleSteps = 0, bool release = false)
+    {
+        using namespace coolsynth::synth;
+        auto arp = std::make_unique<Arpeggiator>();
+        arp->prepare(sampleRate);
+        arp->setParameters(engineSettings(s));
+        arp->setSeedForTesting(seed);
+        std::vector<EngineMidiEvent> events(static_cast<std::size_t>(maxArpEventsPerBlock));
+        for (std::int64_t t = 0; t + blockSize <= static_cast<std::int64_t>(idleSteps) * stepLength; t += blockSize) // the steps at 0, 1 .. idleSteps - 1
+            (void) arp->generateEventsForBlock(blockSize, sampleRate, events.data(), static_cast<int>(events.size()));
+        for (const int note : keys)
+            arp->onNoteOn(note, keyVelocity, 0);
+        if (release)
+            for (const int note : keys)
+                arp->onNoteOff(note);
+
+        const auto rhythm = makeEuclideanCycle(s.pulses, s.steps, s.rotation);
+        Followed out;
+        std::vector<int> shown;
+        int firstPick = 0;
+        auto made = ap::make(s, shown);
+        int lastSteps = -1, lastEuclid = -2;
+        const auto wrong = [&out](const juce::String& what)
+        {
+            if (out.firstWrong.isEmpty())
+                out.firstWrong = what;
+        };
+        const std::int64_t end = static_cast<std::int64_t>(stepCount) * stepLength;
+        for (std::int64_t start = 0; start < end; start += blockSize)
+        {
+            const int written = arp->generateEventsForBlock(blockSize, sampleRate, events.data(), static_cast<int>(events.size()));
+            const auto view = arp->liveView(blockSize, sampleRate);
+            std::vector<int> notes(view.notes.begin(), view.notes.begin() + juce::jlimit(0, 64, view.noteCount));
+            // ArpScreen::follow
+            if (notes.empty())
+                firstPick = 0;
+            if (notes != shown)
+            {
+                shown = notes;
+                made = ap::make(s, shown, s.euclidean ? firstPick : 0);
+            }
+            if (s.euclidean && ! made.example)
+                if (const int want = ap::alignedFirstPick(s, made, view.steps, view.euclidSlot); want != made.firstPick)
+                {
+                    firstPick = want;
+                    made = ap::make(s, shown, firstPick);
+                    ++out.realigned;
+                }
+            const int slot = ap::playingSlot(s, made, view.steps, view.euclidSlot);
+            const juce::String where = "at sample " + juce::String(static_cast<juce::int64>(start)) + ", steps " + juce::String(view.steps) + ", euclid "
+                                       + juce::String(view.euclidSlot) + ", slot " + juce::String(slot);
+            bool sounded = false;
+            for (int i = 0; i < written; ++i)
+            {
+                const auto& event = events[static_cast<std::size_t>(i)];
+                if (event.type != EngineMidiEventType::noteOn)
+                    continue;
+                sounded = true;
+                ++out.notesChecked;
+                const int note = static_cast<int>(event.noteNumber);
+                bool inStep = false;
+                if (slot >= 0)
+                {
+                    const auto& step = made.steps[static_cast<std::size_t>(slot)];
+                    inStep = step.range ? note >= step.low && note <= step.high
+                                        : std::find(step.notes.begin(), step.notes.end(), note) != step.notes.end();
+                }
+                if (! inStep)
+                {
+                    ++out.notesWrong;
+                    wrong("note " + juce::String(note) + " not in the step lit, " + where);
+                }
+            }
+            const bool moved = view.steps != lastSteps || view.euclidSlot != lastEuclid;
+            if (! sounded && moved && (view.steps > 0 || view.euclidSlot >= 0) && ! shown.empty())
+            {
+                const bool restPlayed = s.euclidean && view.euclidSlot >= 0 && ! rhythm[static_cast<std::size_t>(view.euclidSlot)];
+                const bool restLit = slot >= 0 && made.steps[static_cast<std::size_t>(slot)].rest;
+                if (restPlayed)
+                {
+                    ++out.restsChecked;
+                    if (! restLit)
+                    {
+                        ++out.restsWrong;
+                        wrong("a rest played, slot " + juce::String(slot) + " lit is not a rest, " + where);
+                    }
+                }
+                else if (view.steps != lastSteps) // a step its Chance let pass silent: a played step lit
+                {
+                    ++out.skipsChecked;
+                    if (slot < 0 || restLit)
+                    {
+                        ++out.skipsWrong;
+                        wrong("a silent pick, slot " + juce::String(slot) + " lit, " + where);
+                    }
+                }
+            }
+            lastSteps = view.steps;
+            lastEuclid = view.euclidSlot;
+        }
+        return out;
+    }
 }
 
 class ArpPatternTests final : public juce::UnitTest
@@ -145,6 +260,7 @@ public:
         randomWalk();
         chordOverTwoOctaves();
         settingsFromParameters();
+        followsTheEngine();
     }
 
     ARP_PATTERN_APART void upOverTwoOctaves()
@@ -455,6 +571,85 @@ public:
         expectEquals(layerB.steps, 8);
         expect(! layerB.latch);
         logMessage("fromParameters: 14 settings of the sound's arp and 11 of layer B's compared");
+    }
+    ARP_PATTERN_APART void followsTheEngine()
+    {
+        beginTest("The step playing (0.10.2): the slot lit from the engine's live view holds every note it plays, over whole cycles");
+        struct Case
+        {
+            juce::String name;
+            ap::Settings settings;
+            std::vector<int> keys;
+            int steps = 0, idle = 0;
+            bool release = false;
+        };
+        std::vector<Case> cases;
+        const auto add = [&cases](juce::String name, int pattern, int octaves, std::vector<int> keys, int steps)
+        {
+            Case c;
+            c.name = std::move(name);
+            c.settings.pattern = pattern;
+            c.settings.octaves = octaves;
+            c.keys = std::move(keys);
+            c.steps = steps;
+            cases.push_back(std::move(c));
+            return &cases.back();
+        };
+        add("Up over C E G, 2 octaves (a 6-step cycle round 12 of 16 slots)", static_cast<int>(Choice::up), 2, { 60, 64, 67 }, 40);
+        std::vector<int> sixteen;
+        for (int k = 0; k < 16; ++k)
+            sixteen.push_back(48 + k * 2);
+        add("Up/Down over 16 notes, 3 octaves (94 slots)", static_cast<int>(Choice::upDown), 3, sixteen, 200);
+        add("Converge over A C E G", static_cast<int>(Choice::converge), 1, { 57, 60, 64, 67 }, 24);
+        add("Chord over C E G, 2 octaves", static_cast<int>(Choice::chord), 2, { 60, 64, 67 }, 24);
+        add("Random Walk over C E G, 2 octaves", static_cast<int>(Choice::randomWalk), 2, { 60, 64, 67 }, 40);
+        {
+            auto* c = add("Up over C E G, 2 octaves, Euclid 5 of 8 rotated 1", static_cast<int>(Choice::up), 2, { 60, 64, 67 }, 100);
+            c->settings.euclidean = true;
+            c->settings.pulses = 5;
+            c->settings.steps = 8;
+            c->settings.rotation = 1;
+        }
+        {
+            auto* c = add("Up over C E G, 2 octaves, Euclid 4 of 8, the keys a step into the rhythm", static_cast<int>(Choice::up), 2, { 60, 64, 67 }, 60);
+            c->settings.euclidean = true;
+            c->settings.pulses = 4;
+            c->settings.steps = 8;
+            c->idle = 1;
+        }
+        {
+            auto* c = add("Down over C E G B, Euclid 3 of 8, the keys 5 steps into the rhythm", static_cast<int>(Choice::down), 1, { 60, 64, 67, 71 }, 60);
+            c->settings.euclidean = true;
+            c->settings.pulses = 3;
+            c->settings.steps = 8;
+            c->idle = 5;
+        }
+        {
+            auto* c = add("Up over C E G, Chance 50 %", static_cast<int>(Choice::up), 1, { 60, 64, 67 }, 40);
+            c->settings.chance = 0.5f;
+        }
+        {
+            auto* c = add("As Played over G C E latched (the keys let go)", static_cast<int>(Choice::asPlayed), 2, { 67, 60, 64 }, 40);
+            c->settings.latch = true;
+            c->release = true;
+        }
+
+        for (const auto& c : cases)
+        {
+            const auto f = follow(c.settings, c.keys, c.steps, 7, c.idle, c.release);
+            expect(f.notesChecked > 0, c.name + ": notes heard");
+            expectEquals(f.notesWrong, 0, c.name + ": " + f.firstWrong);
+            expectEquals(f.restsWrong, 0, c.name + ": " + f.firstWrong);
+            expectEquals(f.skipsWrong, 0, c.name + ": " + f.firstWrong);
+            if (c.settings.euclidean)
+                expect(f.restsChecked > 0, c.name + ": rests played");
+            if (c.settings.chance < 1.0f)
+                expect(f.skipsChecked > 0, c.name + ": silent picks");
+            logMessage(c.name + ": " + juce::String(f.notesChecked) + " notes in the step lit (" + juce::String(f.notesWrong) + " not), "
+                       + juce::String(f.restsChecked) + " rests lit as rests (" + juce::String(f.restsWrong) + " not), " + juce::String(f.skipsChecked)
+                       + " silent picks on a played step (" + juce::String(f.skipsWrong) + " not), the pattern redrawn from the engine's place "
+                       + juce::String(f.realigned) + " times");
+        }
     }
 };
 

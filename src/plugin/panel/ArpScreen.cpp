@@ -80,7 +80,30 @@ namespace coolsynth::panel
         if (playing >= 0)
             shownPage = playing / arppattern::slotsPerPage; // the page follows the step playing
         setHelpText(hintWords());
-        repaint();
+        askPaint();
+    }
+
+    void ArpScreen::askPaint()
+    {
+        if (ledger != nullptr)
+            ledger->ask(*this);
+        else
+            repaint();
+    }
+
+    void ArpScreen::follow(std::vector<int> notesNow, int steps, int euclidStep)
+    {
+        if (notesNow.empty())
+            firstPick = 0;
+        setNotes(std::move(notesNow));
+        // under a Euclidean rhythm the walk meets the rhythm where the engine has it: the pattern drawn from there
+        if (on && settings.euclidean && ! made.example)
+            if (const int want = arppattern::alignedFirstPick(settings, made, steps, euclidStep); want != made.firstPick)
+            {
+                firstPick = want;
+                rebuild();
+            }
+        setPosition(on ? arppattern::playingSlot(settings, made, steps, euclidStep) : -1);
     }
 
     int ArpScreen::pages() const { return arppattern::pages(made); }
@@ -93,7 +116,7 @@ namespace coolsynth::panel
             return;
         shownPage = next;
         setHelpText(hintWords());
-        repaint();
+        askPaint();
     }
 
     juce::String ArpScreen::pageMark() const
@@ -103,12 +126,12 @@ namespace coolsynth::panel
 
     void ArpScreen::rebuild()
     {
-        made = arppattern::make(settings, notes);
+        made = arppattern::make(settings, notes, settings.euclidean ? firstPick : 0);
         shownPage = juce::jlimit(0, pages() - 1, shownPage);
         if (playing >= static_cast<int>(made.steps.size()))
             playing = -1;
         setHelpText(hintWords());
-        repaint();
+        askPaint();
     }
 
     void ArpScreen::mouseUp(const juce::MouseEvent& e)
@@ -127,16 +150,25 @@ namespace coolsynth::panel
                            + ": " + juce::String(static_cast<int>(made.steps.size())) + " steps";
         if (pages() > 1)
             out << ", page " << pageMark() << " (a click turns it)";
-        if (made.example)
-            out << ", shown on C E G";
-        else
+        if (made.example) // nothing held (0.10.2 follows the arp from the live record, D504)
+            return out + ", shown on C E G, no notes held";
+        juce::StringArray names;
+        for (const int n : notes)
+            names.add(noteName(n));
+        out << ", notes held " << names.joinIntoString(" ");
+        if (playing >= 0)
         {
-            juce::StringArray names;
-            for (const int n : notes)
-                names.add(noteName(n));
-            out << ", on " << names.joinIntoString(" ");
+            const auto& step = made.steps[static_cast<std::size_t>(playing)];
+            juce::StringArray playedNames;
+            for (const int n : step.notes)
+                playedNames.add(noteName(n));
+            out << ", step " << juce::String(playing + 1) << " playing"
+                << (step.rest ? juce::String(" (a rest)")
+                    : step.range ? " (" + noteName(step.low) + " to " + noteName(step.high) + ")"
+                    : playedNames.isEmpty() ? juce::String() : " (" + playedNames.joinIntoString(" ") + ")");
         }
-        out << (playing >= 0 ? ", step " + juce::String(playing + 1) + " playing" : juce::String(", not following the step playing"));
+        else
+            out << ", no step playing yet";
         return out;
     }
 

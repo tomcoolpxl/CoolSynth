@@ -145,6 +145,16 @@ namespace coolsynth::panel::screens
         or Live, or either slot has no single cycle (only VA, Wavetable, FM2, FM4, Chip and the TB-303 have). */
     [[nodiscard]] std::optional<juce::Path> combined(const juce::String& type, const Reading& self, const juce::String& beforeType, const Reading& before);
 
+    /** The Compressor's static curve, one law for its screen's line and its dot (0.9.7 WP23, 0.10.2 WP32): a held input
+        level `inDb` out, before the make-up gain, Mix between; the soft knee as Compressor.cpp's computeGainReductionDb
+        (private there, so the law is written here once and held against the real compressor by ScreensTruthTests): the
+        threshold Amount x -24 dB, the ratio 1 + 5 Amount, the knee 6 dB. */
+    [[nodiscard]] double compressorOutDb(double inDb, float amount, float mix);
+    /** Where a level in dB (-48 to 0) lies on the Compressor's screen, in the 96 by 70 box: across from x 2 to 94, up
+        from y 64 to 4 (kept within 2 and 68). */
+    [[nodiscard]] float compressorX(double inDb);
+    [[nodiscard]] float compressorY(double db);
+
     /** The approved page's path of a type (`kind` as above), or null: the measure at its starting settings. */
     [[nodiscard]] const char* pagePath(int kind, const juce::String& type);
 

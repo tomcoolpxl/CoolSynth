@@ -12,9 +12,11 @@
 #include "plugin/SampleChoices.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Drag.h"
+#include "plugin/panel/LevelBar.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Screens.h"
 #include "plugin/panel/Sources.h"
+#include "synth/Compressor.h"
 #include "synth/SynthParameters.h"
 #include "synth/v3/LiveTap.h"
 #include "synth/v3/ModMatrix.h"
@@ -807,12 +809,21 @@ namespace coolsynth::panel
                 setVisible(at.has_value());
                 if (at.has_value())
                 {
-                    const auto box = whole(juce::Rectangle<float>(8.0f, 8.0f).withCentre(*at));
+                    const float across = 2.0f * (radius + ring) + 1.0f;
+                    const auto box = whole(juce::Rectangle<float>(across, across).withCentre(*at));
                     if (box != getBounds())
                         setBounds(box); // the old place repaints with it
                     rack.repaints().ask(*this);
                 }
                 return true;
+            }
+
+            /** Its size: the Amp card's mark 6 across with a 1 px edge (D397); the compressor's dot radius 3 with a 1.5
+                ring of the well (WP32). */
+            void setSize(float dotRadius, float ringWidth) noexcept
+            {
+                radius = dotRadius;
+                ring = ringWidth;
             }
 
             std::optional<juce::Point<float>> at;
@@ -822,15 +833,16 @@ namespace coolsynth::panel
                 if (! at.has_value())
                     return;
                 const auto& p = rack.skin().colours;
-                const auto dotArea = juce::Rectangle<float>(6.0f, 6.0f).withCentre(*at - getPosition().toFloat());
+                const auto dotArea = juce::Rectangle<float>(2.0f * radius, 2.0f * radius).withCentre(*at - getPosition().toFloat());
                 g.setColour(p.screenInk);
                 g.fillEllipse(dotArea);
                 g.setColour(p.screen);
-                g.drawEllipse(dotArea, 1.0f);
+                g.drawEllipse(dotArea, ring);
             }
 
         private:
             Rack& rack;
+            float radius = 3.0f, ring = 1.0f;
         };
 
         void setUp(const CardView& v)
@@ -870,6 +882,13 @@ namespace coolsynth::panel
             const auto& p = rack.skin().colours;
             kind = v.kind == mainKnobs::Kind::source ? 0 : v.kind == mainKnobs::Kind::filter ? 1 : 2;
             type = v.typeName;
+            // a compressor's dot (0.10.2, WP32): its input from the record's compressorIn by layer and insert slot, or
+            // masterCompressorIn by master slot
+            compressor = ! v.empty && v.kind == mainKnobs::Kind::effect && v.typeName == "Compressor";
+            meterLayer = v.owner == "M" ? 2 : v.owner == "B" ? 1 : 0;
+            meterSlot = v.code.startsWith("I") || v.code.startsWith("F") ? v.code.substring(1).getIntValue() - 1 : -1;
+            inputBar.reset();
+            mark.setSize(3.0f, compressor ? 1.5f : 1.0f);
             if (v.kind == mainKnobs::Kind::filter)
                 colour = p.filter;
             else if (v.kind == mainKnobs::Kind::effect)
@@ -999,6 +1018,8 @@ namespace coolsynth::panel
                     }
                 drawLive();
             }
+            if (compressor) // its dot rides the curve as Amount and Mix move it
+                placeDot();
             if (inView(*this))
                 rack.repaints().ask(*this);
             return true;
@@ -1151,8 +1172,16 @@ namespace coolsynth::panel
                 g.setColour(colour.withAlpha(0.18f * alpha));
                 g.fillPath(screens::filled(line), box);
             }
+            if (compressor) // WP32: a faint 1:1 diagonal under the curve, the curve 1.6 wide
+            {
+                juce::Path unity;
+                unity.startNewSubPath(screens::compressorX(-48.0), screens::compressorY(-48.0));
+                unity.lineTo(screens::compressorX(0.0), screens::compressorY(0.0));
+                g.setColour(colour.withMultipliedAlpha(0.35f * alpha));
+                g.strokePath(unity, juce::PathStrokeType(0.8f), box);
+            }
             g.setColour(colour.withMultipliedAlpha(alpha));
-            g.strokePath(line, juce::PathStrokeType(2.0f), box);
+            g.strokePath(line, juce::PathStrokeType(compressor ? 1.6f : 2.0f), box);
             // the response in use while a note sounds (0.9.7, WP24 1A): 1 px in the same colour at 75 %, the set one stays
             if (liveLine.has_value())
             {
@@ -1166,6 +1195,8 @@ namespace coolsynth::panel
             screen. Moves only the mark. */
         void showLive(const sv3::LiveLayer& live)
         {
+            if (compressor) // its mark is the compressor's dot (showMeters)
+                return;
             if (drawing != Drawing::envelope || values.empty())
             {
                 (void) mark.show(std::nullopt);
@@ -1182,6 +1213,68 @@ namespace coolsynth::panel
         /** Where the mark is now, in the screen's pixels; for tests. */
         [[nodiscard]] std::optional<juce::Point<float>> markNow() const { return mark.isVisible() ? mark.at : std::nullopt; }
 
+        /** The compressor's dot (0.10.2, WP32 bundle 5): the input peak its detector had since the last record (its
+            insert slot's compressorIn, or a master slot's masterCompressorIn), falling as the chips' bars fall
+            (LevelBar), at (input, the curve's output there) on the curve; none under -48 dB, so none at rest. Moves only
+            the dot, when it moved half a pixel. */
+        void showMeters(const sv3::LiveMeters& meters, double now)
+        {
+            if (! compressor || meterSlot < 0 || meterSlot >= 6)
+                return;
+            const auto slot = static_cast<std::size_t>(meterSlot);
+            const float peak = meterLayer == 2 ? meters.masterCompressorIn[slot] : meters.compressorIn[static_cast<std::size_t>(meterLayer)][slot];
+            inputBar.show(peak, levels::busFullScale, false, now);
+            placeDot();
+        }
+
+        /** Whether this screen is a compressor's, with its dot. */
+        [[nodiscard]] bool isCompressor() const noexcept { return compressor; }
+
+        /** The compressor's input as its dot shows it (dB, falling), and the curve's reduction there (dB, Mix between);
+            none while there is no dot. */
+        struct Input
+        {
+            float inDb = 0.0f, reductionDb = 0.0f;
+        };
+        [[nodiscard]] std::optional<Input> compressorInput() const
+        {
+            if (! compressor || ! mark.isVisible() || inputBar.levelDb() <= levels::barLowDb)
+                return std::nullopt;
+            const double in = inputBar.levelDb();
+            const double atIn = std::min(in, 0.0);
+            return Input { static_cast<float>(in), static_cast<float>(atIn - screens::compressorOutDb(atIn, amountNow(), mixNow())) };
+        }
+
+        /** The hint line pointing at the compressor (WP32): "Compressor: input peak -4 dB, turned down 3.7 dB (Amount 40 %:
+            threshold -9.6 dB, ratio 3:1)."; empty while there is no dot. */
+        [[nodiscard]] juce::String compressorWords() const
+        {
+            const auto input = compressorInput();
+            if (! input.has_value())
+                return {};
+            const float amount = juce::jlimit(0.0f, 1.0f, amountNow());
+            using C = coolsynth::synth::Compressor;
+            const float threshold = amount * C::minThresholdDb + 0.0f, ratio = 1.0f + amount * (C::maxRatio - 1.0f);
+            const int wholeIn = juce::roundToInt(input->inDb);
+            const auto ratioText = std::abs(ratio - std::round(ratio)) < 0.05f ? juce::String(juce::roundToInt(ratio)) : juce::String(ratio, 1);
+            return "Compressor: input peak " + juce::String(wholeIn > 0 ? "+" : "") + juce::String(wholeIn) + " dB, turned down "
+                   + juce::String(std::max(0.0f, input->reductionDb), 1) + " dB (Amount " + juce::String(juce::roundToInt(amount * 100.0f)) + " %: threshold "
+                   + juce::String(threshold == 0.0f ? 0.0f : threshold, 1) + " dB, ratio " + ratioText + ":1).";
+        }
+
+        /** read_screen's words for the screen of a compressor (WP32): the input peak and the reduction, or no dot. */
+        [[nodiscard]] juce::String compressorSays() const
+        {
+            if (! compressor)
+                return {};
+            const auto input = compressorInput();
+            if (! input.has_value())
+                return "; its screen: the curve, no input (no dot)";
+            const double atIn = std::min(static_cast<double>(input->inDb), 0.0);
+            return "; its screen: input peak " + juce::String(input->inDb, 1) + " dB, turned down " + juce::String(std::max(0.0f, input->reductionDb), 1)
+                   + " dB (the dot on the curve at " + juce::String(atIn, 1) + " dB in, " + juce::String(screens::compressorOutDb(atIn, amountNow(), mixNow()), 1) + " dB out)";
+        }
+
         /** Its slot switched off (WP15 E11): the picture drawn pale, as an idle knob (Knob::idleOpacity). */
         void setDim(bool now)
         {
@@ -1194,6 +1287,29 @@ namespace coolsynth::panel
 
     private:
         static constexpr float envelopeX0 = 4.0f, envelopeX1 = 92.0f, envelopeTop = 8.0f, envelopeFoot = 64.0f;
+
+        /** The compressor's Amount and Mix as last read, in their units (0 to 1). */
+        [[nodiscard]] float amountNow() const { return valueOf(values, "Amount", 1); }
+        [[nodiscard]] float mixNow() const { return valueOf(values, "Mix", 1); }
+
+        /** The compressor's dot where its input now lies on its curve, in the screen's pixels; none under -48 dB. */
+        void placeDot()
+        {
+            const float in = inputBar.levelDb();
+            if (values.empty() || in <= levels::barLowDb)
+            {
+                (void) mark.show(std::nullopt);
+                return;
+            }
+            const double atIn = std::min(static_cast<double>(in), 0.0); // over 0 dBFS: at the curve's right end
+            const juce::Point<float> at { screens::compressorX(atIn), screens::compressorY(screens::compressorOutDb(atIn, amountNow(), mixNow())) };
+            (void) mark.show(at.transformedBy(juce::AffineTransform::scale(static_cast<float>(getWidth()) / screens::boxWidth,
+                                                                          static_cast<float>(getHeight()) / screens::boxHeight)));
+        }
+
+        bool compressor = false;
+        int meterLayer = 0, meterSlot = -1; // 0 A, 1 B, 2 the master; the slot from 0
+        LevelBar inputBar;                  // the compressor's input, falling as a chip's bar
 
         /** Envelope 1's settings as last read, in the picture's units (seconds, 0 to 1, the curves). */
         [[nodiscard]] screens::Envelope envelopeNow() const
@@ -2285,6 +2401,7 @@ namespace coolsynth::panel
             {
                 screen->showLive(frame.layers[static_cast<std::size_t>(juce::jlimit(0, 1, view.layer))]);
                 screen->showValues(frame);
+                showCompressor(frame.meters);
             }
             for (auto& knob : knobs)
                 if (knob->isVisible() && knob->parameter() != nullptr)
@@ -2296,6 +2413,19 @@ namespace coolsynth::panel
                 if (auto& compactBar = *bars[k]; compactBar.isVisible() && compactBar.parameterOf() != nullptr)
                     (void) compactBar.showLive(rack.liveValueOf(*compactBar.parameterOf(), frame));
             }
+        }
+
+        /** A compressor's dot from the record's meters (0.10.2, WP32), and the hint line's words over its card while the
+            dot shows; also when no record comes (Rack::restLive, the meters empty). */
+        void showCompressor(const sv3::LiveMeters& meters)
+        {
+            if (! screen->isCompressor() || ! screen->isVisible())
+                return;
+            screen->showMeters(meters, rack.liveSeconds());
+            const auto words = screen->compressorWords();
+            const auto help = words.isNotEmpty() ? words : view.where();
+            if (help != getHelpText())
+                setHelpText(help);
         }
 
         /** A click on the card, as the mouse's: the model on its slot; an empty slot opens the list of types. */
@@ -2364,7 +2494,8 @@ namespace coolsynth::panel
                    + (shownKept ? ", size kept" : "")
                    + (view.ownArp < 0 ? juce::String() : ", " + ownArpWords(view)) + (shownOff ? ", off" : "") + "): " + values.joinIntoString(", ")
                    + (screen->liveCurve().has_value() ? "; its screen: the set curve and a thin one in use"
-                      : screen->drawsInUse() ? "; its screen: the values in use" : "");
+                      : screen->drawsInUse() ? "; its screen: the values in use" : "")
+                   + (open ? screen->compressorSays() : juce::String());
         }
 
         /** Its names in the map, in the pattern card.<layer>.<slot>[.part]. */
@@ -2525,6 +2656,9 @@ namespace coolsynth::panel
         [[nodiscard]] std::optional<juce::Path> screenLiveCurve() const { return screen->liveCurve(); }
 
         /** Where its little screen's mark is now, in the card's pixels (the Amp card's, WP10); for tests. */
+        /** Its little screen's place in the card's pixels; for tests. */
+        [[nodiscard]] juce::Rectangle<int> screenBoundsNow() const { return screen->getBounds(); }
+
         [[nodiscard]] std::optional<juce::Point<float>> screenMarkNow() const
         {
             if (const auto at = screen->markNow())
@@ -3004,6 +3138,14 @@ namespace coolsynth::panel
                 card->showLive(frame);
     }
 
+    void RackRow::restLive()
+    {
+        const sv3::LiveMeters none {};
+        for (auto& card : cards)
+            if (card->isVisible() && ! card->view.empty)
+                card->showCompressor(none);
+    }
+
     void Unfolded::showLive(const sv3::LiveFrame& frame)
     {
         if (from == nullptr)
@@ -3014,6 +3156,19 @@ namespace coolsynth::panel
         // the Amp card's mark (WP10), as the card's
         static_cast<RackScreen&>(*screen).showLive(frame.layers[static_cast<std::size_t>(juce::jlimit(0, 1, shown.layer))]);
         static_cast<RackScreen&>(*screen).showValues(frame);
+        showCompressor(frame.meters);
+    }
+
+    void Unfolded::showCompressor(const coolsynth::synth::v3::LiveMeters& meters)
+    {
+        auto& s = static_cast<RackScreen&>(*screen);
+        if (from == nullptr || ! s.isCompressor())
+            return;
+        s.showMeters(meters, rack.liveSeconds());
+        const auto words = s.compressorWords();
+        const auto help = words.isNotEmpty() ? words : shown.where();
+        if (help != getHelpText())
+            setHelpText(help);
     }
 
     void RackRow::readValues()
@@ -4381,6 +4536,13 @@ namespace coolsynth::panel
         return rows[static_cast<std::size_t>(row)]->card(place).screenLiveCurve();
     }
 
+    juce::Rectangle<int> Rack::screenAreaOf(int row, int place)
+    {
+        if (row < 0 || row >= static_cast<int>(rows.size()) || place < 0 || place >= rows[static_cast<std::size_t>(row)]->cardCount())
+            return {};
+        return rows[static_cast<std::size_t>(row)]->card(place).screenBoundsNow();
+    }
+
     std::optional<juce::Point<float>> Rack::screenMarkOf(int row, int place)
     {
         if (row < 0 || row >= static_cast<int>(rows.size()) || place < 0 || place >= rows[static_cast<std::size_t>(row)]->cardCount())
@@ -4522,8 +4684,28 @@ namespace coolsynth::panel
 
     juce::Font Rack::tileFont() { return addFont(); }
 
-    void Rack::showLive(const coolsynth::synth::v3::LiveFrame& frame)
+    void Rack::restLive(double secondsNow)
     {
+        liveNow = secondsNow;
+        if (! shownNow)
+            return;
+        for (auto& r : rows)
+            r->restLive();
+        if (floating->source() != nullptr)
+            floating->showCompressor(sv3::LiveMeters {});
+    }
+
+    juce::String Rack::compressorSaysOf(int row, int place)
+    {
+        if (row < 0 || row >= static_cast<int>(rows.size()) || place < 0 || place >= rows[static_cast<std::size_t>(row)]->cardCount())
+            return {};
+        auto& card = rows[static_cast<std::size_t>(row)]->card(place);
+        return card.says() + " | hint: " + card.getHelpText();
+    }
+
+    void Rack::showLive(const coolsynth::synth::v3::LiveFrame& frame, double secondsNow)
+    {
+        liveNow = secondsNow;
         if (! shownNow)
             return;
         const auto& live = frame.layers[static_cast<std::size_t>(layer())];

@@ -8,8 +8,8 @@ namespace juce
 }
 
 /*
-    The arpeggiator's pattern as the pattern screen draws it (0.10.1): the pattern as set, one whole cycle, not the
-    step playing. A pure model of coolsynth::synth::Arpeggiator (external/coolsynth-engine/src/synth/Arpeggiator.cpp),
+    The arpeggiator's pattern as the pattern screen draws it (0.10.1): the pattern as set, one whole cycle; from 0.10.2
+    also the step playing, placed from the engine's live record by playingSlot(). A pure model of coolsynth::synth::Arpeggiator (external/coolsynth-engine/src/synth/Arpeggiator.cpp),
     which ArpPatternTests checks against the engine itself.
 
     The screen's slots follow the step clock, one slot a step. A Euclidean rest takes a slot and plays nothing; it does
@@ -64,6 +64,8 @@ namespace coolsynth::panel::arppattern
         int cycle = 0;              // the notes' cycle in played steps (Random Walk: the steps until its range is open)
         int low = 0, high = 0;      // the lowest and highest note of all steps
         bool example = false;       // drawn from exampleNotes(): no notes known
+        int firstPick = 0;          // the pick its first played slot holds (0.10.2): under a Euclidean rhythm the
+                                    // engine's walk can start at any place of the rhythm (alignedFirstPick)
     };
 
     /** The settings the engine gets from the sound's arp (arp ids::soundArp) or a layer's own (0 A, 1 B), read as
@@ -79,9 +81,28 @@ namespace coolsynth::panel::arppattern
         pressed last, low to high. Notes outside 0..127 are left out, as the engine ignores them. */
     std::vector<int> workingSet(const Settings& settings, const std::vector<int>& notes);
 
-    /** The pattern over `notes`: held or latched keys in press order; empty draws exampleNotes(). */
-    Pattern make(const Settings& settings, const std::vector<int>& notes);
+    /** The pattern over `notes`: held or latched keys in press order; empty draws exampleNotes(). `firstPick`: the
+        pick its first played slot holds (0 the walk's start, as set; see alignedFirstPick). */
+    Pattern make(const Settings& settings, const std::vector<int>& notes, int firstPick = 0);
 
     /** Pages of 16 slots, at least 1. */
     int pages(const Pattern& pattern);
+
+    /** The slot of `pattern` (made by make() with `settings` over the notes the arp walks now) holding the step the
+        engine's arp just played, from its live record (0.10.2, D504; the engine's Arpeggiator::liveView): `steps` the
+        picks since its walk last started (the first is 1), `euclidStep` the Euclidean rhythm's slot just played (-1
+        straight, or none yet). -1 for none: no notes known (the example), or nothing played yet.
+
+        Straight: pick p (steps - 1) is slot p, round the whole cycles that fit in the slots (a 6-step cycle in 16 slots
+        runs over the first 12); Random Walk once its range is open loops over the open slots. Euclidean: the engine's
+        rhythm runs on with every step, keys or none, so its slot need not be where the screen's pattern has the pick;
+        the slot is at the rhythm's place, and of those the one with the same pick in the notes' cycle, else the same
+        notes, else the first. A rest played lights a rest: the one before the next pick where it can. */
+    int playingSlot(const Settings& settings, const Pattern& pattern, int steps, int euclidStep);
+
+    /** Under a Euclidean rhythm, the firstPick (make()) that puts the step the engine just played at its place of the
+        rhythm: the engine's rhythm runs on with every step, keys or none, so a walk starting on a new chord can meet the
+        rhythm anywhere, and with a pulse count sharing a factor with the notes' cycle (4 of 8 over 6 notes) half the
+        places hold no slot with that pick. The pattern's own when it already holds one, and when straight. */
+    int alignedFirstPick(const Settings& settings, const Pattern& pattern, int steps, int euclidStep);
 }

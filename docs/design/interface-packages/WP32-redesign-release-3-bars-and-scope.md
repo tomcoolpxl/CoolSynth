@@ -236,6 +236,11 @@ Per voice against the summed bus.
 
 The tuning target for the builder, measured from renders: a default single oscillator green; two full-level oscillators amber at P1; amber on no more than about a quarter of the factory sounds' voice stages while a typical chord plays; if more, move the voice scale's 0 dB, not the −6 dB rule.
 
+Measured in 0.10.2 (the "Levels (0.10.2)" test: 209 factory sounds, C3 E3 G3 C4 at velocity 100, about half a second each); nothing moved, the voice scale's 0 dB stays 2.0.
+- A default VA saw at level 0.8: −11.0 dB at G1 and P1, green; two VA saws at level 1: −3.4 dB at P1, amber.
+- Voice stages amber in 33 of the 533 that play (6.2 %): G1 9 of 204, G2 1 of 87, G3 0 of 11, P1 15 of 144, P2 7 of 46, P3 1 of 10. A 0 dB of 1.46 would put the −6 dB line at their 75th percentile.
+- The bus stages are amber far more often: the Amp 128 of 209, the inserts 103 of 157, the master effects 11 of 19, the effects bus 36 of 209, the faders 38 of 209, the output 32 of 209. Left as it is and parked in TODO item 66: a chord's bus is that hot.
+
 ## The drawing's measures
 
 Pixels at 100 %, on WP29's strip (y 52 to 164; the chain from x 44; the scope at x 624, 200 wide).

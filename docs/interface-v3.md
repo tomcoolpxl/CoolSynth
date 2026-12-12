@@ -55,8 +55,17 @@ The chain, on the left plate: layer A on one line, layer B under it, each a row 
 - A chip's second line names a filter's mode, a VA's wave, or `! Missing` for a sample file that is gone.
 - A slot switched off is left out; a muted layer and an empty layer B are drawn faint; where a line is crowded the chips narrow.
 - A click on a chip chooses it: the scope shows that stage, and its card is the card in hand (see Controllers); with the lid closed it opens the lid on that layer.
+- Each chip has a level bar along its foot, -48 to +6 dB, a peak tick held 1 s, falling as the meters do.
+  - Sources and filters read the loudest single voice before the Amp ("a voice", 0 dB = 2.0); from the Amp on, the bus in dBFS.
+  - Past the -6 dB mark the bar turns amber with a notch standing out of it: that stage drives the next one hard. Never red on a chip.
+  - A stage under -60 dB for half a second while notes play reads `Silent` (on a crowded chip, a dotted bar); with nothing playing only the track shows.
+  - Pointing at a chip gives its level, its peak, what follows it and whether that bends, as `Ladder: -9 dB a voice, peak -7 dB. Goes on to the Amp; nothing after it bends.`
+- `→ Out` at the chain's end is a click spot too: it chooses the main output for the scope.
 
-The scope, at the plate's right: the sound of the chosen stage, all voices, as `Scope · A · SVF`, or `Scope · Output` with none chosen.
+The scope, at the plate's right: two cycles of the chosen stage, synced to the note's pitch, as `Scope · A · Ladder`.
+- On a source, filter or the Amp it shows the newest voice (`Newest voice`); on an effect or the output, all voices framed on the newest note (`All voices`).
+- With none chosen it shows the newest voice after the Amp of the layer in view.
+- Under it the note and its frequency, as `E4 · 329.6 Hz`, and `synced to its pitch`; a noise or drum source reads `no pitch` and `free-running`. Nothing playing: `Play a note`.
 
 The right plate holds Always and four faders.
 - Always: Glide, Brightness and Space.
@@ -113,7 +122,7 @@ The pattern screen beside the knobs draws the pattern as set, one whole cycle.
 - Higher notes higher; the gate as the bar's length, swing shifting the late steps, a ratchet splitting a step, an accented step taller, a Euclidean rest empty; Random and Random Walk as the range each step can play.
 - It draws the pattern on C E G and says so at its foot, `Shown on C E G`; with the arp off it reads `Arp off`.
 - A pattern longer than 16 steps shows in pages of 16 with a mark such as `2/6`; a click turns the page.
-- It does not follow the step playing yet.
+- While the arp plays it draws the notes held, in the order pressed, and lights the step playing; a long pattern turns to the page playing. With no notes held it goes back to C E G.
 
 Chord: Learn at its head, which takes the next chord played, the knobs Chord and Strum, and a small keyboard with the chord on C lit, its root marked with a dot; Off lights none.
 - Strum's value is in whole ms from 100 ms, as `-200 ms`.
@@ -172,6 +181,8 @@ On a Sample or Grain card the sample's name stands in the first knob's place. A 
 - The card's screen draws the recording it plays, your own file or a library instrument too, once it is read; a Wavetable card playing your own table draws that table's frame.
 
 ## The effects lane
+
+The Compressor's screen draws its curve, input across and output up; while sound passes, a dot rides the curve at the input's peak. Pointing at it gives the input peak and how far it turns the sound down.
 
 An effect card keeps its screen at every size; when the lane is too full the card with the most knobs loses one from its right, and when every card is down to one knob the card touched longest ago turns very narrow (its name upright and small knobs in a column). Room left over goes back as knobs, to the card with the most settings hidden first.
 - The arrow makes a card very narrow; a click on a very narrow card opens it whole again.
@@ -458,4 +469,5 @@ In the app, Prefs › MCP server › On lets Claude Code read and work the runni
 
 Names follow the panel: `macro.3`, `macro.3.name`, `macro.3.menu`, `macros`, `lid`, `chain.A.G1`, `scope`, `fader.layerA`, `fader.volume`, `play.arp`, `list.row.2.menu`, `tab.matrix`, `tab.layerA.menu`, `tab.balance`, `tab.other`, `card.A.P2.knob.1`, `card.A.P2.knob.1.menu`, `card.A.P2.knob.1.ring.1`, `card.A.P2.menu`, `card.A.P2.keep`, `card.A.P2.clear`, `card.A.G1.lamp`, `add.A.sources`, `source.env2`, `source.add`, `box.reset`, `matrix.row.3.amount`, `matrix.cell.Warmth.A.P2.Ladder.Cutoff` (a knob, or an empty socket's button), `matrix.box.bypass`, `controller.*`, `browser.*`, `saveSound.*`, `prefs.*`, and `escape` for the Escape key.
 - The faders still answer to their names before 0.10.0: `volumeA`, `volumeB`, `volumeFx` and `volume`.
+- Since 0.10.2 `read_screen` gives levels as numbers: a chip's bar (state, level, peak), `scope` (stage, who, note, frequency, synced or free), each fader's meter (level, peak, over or clip), a Compressor card's input peak and reduction, and `arp.screen`'s notes held and step playing; `chain.out` chooses the output for the scope.
 Out of its reach: Audio and MIDI settings…, Reset sound…, the server's own switch, and the MiniLab 3 driver's switch, which it reads only.
