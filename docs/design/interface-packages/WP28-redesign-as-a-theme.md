@@ -2,23 +2,46 @@
 
 The user: "I also want to do a redesign that is a theme ... check out what's possible and how to implement this."
 The material is another session's design project, extracted untracked at `docs/design/mockups/simplified-layout/` (six artboards and a clickable prototype); that session worked from screenshots and never saw the code.
-Later the user added, on a friend's proposal: "macro redesign: I want this": a macro becomes a performance knob with one destination.
+Later the user added, on a friend's proposal: "macro redesign: I want this". The designer then updated the project with pinned parameters in place of macros, and the user decided: each of the eight performance knobs is a pin (one setting) or a macro (several, as today).
 Nothing built or run; the code read at `584af6e` (0.9.7 bundle 8) with the 0.9.7 builder's uncommitted edits, the engine at its pointer.
 
-The page: http://localhost:47650/CoolSynth/docs/design/mockups/coolsynth-redesign-picks.html (the mock-up server, port 47650), `?part=1` to `?part=14` for one part.
-One picture per part, 1300 wide: `docs/design/mockups/coolsynth-redesign-part1.png` to `-part14.png`.
+The page: http://localhost:47650/CoolSynth/docs/design/mockups/coolsynth-redesign-picks.html (the mock-up server, port 47650), `?part=1` to `?part=16` for one part.
+One picture per part, 1300 wide: `docs/design/mockups/coolsynth-redesign-part1.png` to `-part16.png`.
 Stills of every artboard and of the prototype's states: `docs/design/mockups/coolsynth-redesign-*.png` (list under "The stills").
 
 ## The verdict
 
-Everything the prototype draws can be built on today's model; nothing in it needs the saved format or the host's parameter IDs to change.
+Everything the prototype draws can be built on today's model; nothing in it changes the host's parameter IDs, and only the pins add to the saved format (one key per pinned knob).
 - "Slot position doesn't matter" is true for the sources' mix and for empty slots, and false in five places in the engine (Combine, G3's shake, P1's fixed connections, Live grain, effect order); so packing must be a matter of drawing, and a drag must be today's Swap.
 - The level bars need a small engine addition (a peak per stage per block); a scope of the newest voice needs a new per-voice tap, a scope of the chosen stage with all voices needs nothing new.
 - A "theme" in today's code is a palette only; the prototype is a new panel. Building it as a second, selectable panel would double every later feature; building it as the panel, in stages, would not.
 
-What it costs: about six UI releases, one of them with small engine work, plus sound work in the sound track for the macros.
+What it costs: about six UI releases, one of them with small engine work, and no sound work: the factory macros stay as they are.
 What I would do first: "Only what is used" on today's look, one release with no engine and no format change: empty slots, unused modulator chips and duplicate "+" tiles go, one "+" per row stays. It answers the complaint ("the panel shows everything that could exist") before any new look exists.
 Nothing decided for 0.9.7, 0.9.8 or 0.9.9 needs to wait or be dropped; WP25's four held points can be asked now.
+
+## The design project's update
+
+The zip was exported before the designer's last change. The current version was read once from the shared design project (its version `1797035786-df6c`) and the changed file written to `docs/design/mockups/simplified-layout-2/` (untracked, as the first folder), its head pointing at the first folder's `_runtime` scripts.
+It renders at http://localhost:47650/CoolSynth/docs/design/mockups/simplified-layout-2/Prototype.dc.html (checked: every state below clicked and shot).
+- Changed: `Prototype.dc.html` only, 719 lines to 841.
+- The same in content: Main, Fresh, Ice, IceClosed, IceClosedCompact and the empty Artboard; each differs from the zip's copy only in its head (the project loads one `./support.js`, the zip three `_runtime` scripts: 101 bytes). `canvas.json` lists the same seven boards in the editor's own format instead of the export's.
+- The designer's note with it: pinned parameters in place of macros, because a macro is always several settings at once; a right-click on a setting assigns it with a little menu; still basic in look; the pinned strip looks very chaotic; for later.
+
+What changed in the prototype, exactly:
+- The macro strip (eight knobs, "Glow, Thick, Swell, Breathe" twice, all at 0 %) is gone. In its place a strip "Pinned" with eight numbered places.
+  - A filled place: a 48 px knob in its section's colour with its number, the setting's name, its value, a dark tag with the place ("A · Ladder") in the section's colour, and × to unpin. A click on the knob opens the lid on that card.
+  - An empty place: a 40 px dashed box with its number and "+". A click on it opens the lid and waits for a knob, every knob ringed, the hint line saying "Click a knob to pin it to slot 4." with Cancel.
+  - The sound starts with four pins: 1 A Ladder Cutoff, 2 A VA 1 Detune, 3 A Lo-Fi Mix, 5 B Ladder Cutoff; 4, 6, 7 and 8 empty.
+  - The button reads "Pinned (4)" or "Hide pinned"; the strip shows with the lid closed and hides with it open, each remembered on its own.
+- Every knob on the cards, on the Amp and Notes cards and on the modulator's panel is now a button. A click or a right-click opens a centred box, "Pin A · Ladder · Resonance", listing the eight places by what they hold, each with "Pin here", "Replace" or "Pinned here", the first empty one lit; Unpin when the setting is pinned; Cancel.
+- A pinned setting's own knob carries its place's number as a badge.
+- The Always knobs, the faders, the Arp and Chord knobs, the tab row's read-outs and the Matrix's amounts cannot be pinned.
+- A pin follows its module, not the place: modules got fixed ids; removing a module drops its pins and leaves their places empty; a setting pinned again moves from its old place; pinning marks the sound "(edited)"; Revert restores the pins.
+- The hint line's resting text adds "Click a knob to pin it."
+- Nothing else changed: the chain, the scope, Always and the faders, the tabs, the lanes and their menus, the Matrix, the modulators, the Arp and Chord lanes and the keys are as in the zip.
+
+What it touches here: the macro section, now "Pinned parameters and macros"; Parts 8 to 16 (the macro parts asked again, as the user decided the first fork); the prototype's stills, all shot again from the new file, with four new ones; the strip's height (86 px with the pins, 95 with the macros). The rest of the paper stands.
 
 ## What a "theme" can be in this code
 
@@ -136,7 +159,7 @@ Possible with a change, in the drawing and the model's words only.
 - "Modulate with…" on a knob's right-click: exists.
 - The "+" menus per row: exist as the type lists of an empty slot; the prototype's effect menu lists 5 of the 14 effects, the builder lists all.
 - An empty row as one thin line, an empty layer as one button: possible with a change; `ViewState` already knows which slots are filled.
-- Macros hidden by default: possible as drawn; Part 14 asks when. The MiniLab's knobs and a DAW's first eight parameters do not depend on what the panel shows (`InterfaceModel.cpp:2058-2062`, `host-parameters-0.9.5.txt` lines 1-8).
+- The eight knobs' strip hidden by default: possible as drawn; Part 16 asks when. The MiniLab's knobs and a DAW's first eight parameters do not depend on what the panel shows (`InterfaceModel.cpp:2058-2062`, `host-parameters-0.9.5.txt` lines 1-8).
 - The four faders with meters: all four parameters exist, `volumeA`, `volumeB`, `volumeFx`, `volumeMaster` with `masterBoost` (`ParameterIDs.h:120-127`); today they are knobs on the Always strip (`PlayStrip.cpp:1107-1113`). Possible with a change; the meters as above.
 - Glide, Brightness and Space stay knobs: as today.
 - The right-hand column (Amp, Voices, master effects): possible with a change; the Amp and Notes cards exist, the master effects are a row today.
@@ -149,7 +172,7 @@ Possible with a change, in the drawing and the model's words only.
 ### The window
 
 - Today: 1280 wide, 614 high with the lid closed (546 with the keys folded), 1082 with it open (`ViewState.h:27-51`); the corner scales it continuously from 0.5 (`PanelEditor.cpp:212-238`); 0.9.9 adds a WINDOW SIZE row from 75 to 200 % (D483).
-- The prototype at 1280 wide: 423 high with the lid closed (518 with the macros), 848 with it open (943 with the macros), keys included; the artboards 510 (compact) and 560 (lid closed).
+- The prototype at 1280 wide: 423 high with the lid closed (509 with the pinned strip), 848 with it open (934 with it), keys included; the artboards 510 (compact) and 560 (lid closed).
 - So the open panel is about 230 px shorter than today's, the closed one about 190 shorter; at 75 % the open one is 636 high.
 - The prototype's lettering is 10 to 11 px at 100 %, today's 9 to 9.5: about the same at 75 % (7.5 px), which WP22 already judged small.
 
@@ -173,7 +196,7 @@ Every part of today's panel (`docs/interface-v3.md`), marked kept, changed, gone
 - The top bar: COOLSYNTH, ‹ ›, the sound's name, the room line, ARP, the tempo, voices and CPU, PANIC, PREFS kept; REVERT changed (always shown, today only while edited); SAVE gone; TAP, Undo and Redo, the browser behind the name, the CPU's click not drawn.
 - The glass: changed to the chain and one scope; MISSING and NO AUDIO, the master effects' line after both layers, a click opening the lid not drawn.
 - The OUT meter: changed to the Volume fader's single meter; the two columns, the clip cells and the 1.5 s hold not drawn.
-- Macros: changed (behind "Macros (8)"); FREE, the drag dots, Rename, their colours not drawn.
+- Macros: changed to pins only, behind "Pinned (4)" with the lid open; macros beside pins, FREE, the drag dots, Rename, their colours not drawn.
 - Always: kept, changed (four faders); the 0 dB mark and the +12 dB boost not drawn.
 - The sound list: kept, changed (two columns in the compact drawing); its menu (load into a layer, rename, delete, show in folder), the Undo and Clear layer rows, the lit row's layers (A, B, AB) not drawn.
 - The Arp and Chord box: kept as lanes; LATCH, LEARN, "Sets both layers" kept; "10 more" drawn as words only; a layer's own arp, the pattern drawing (0.9.8) not drawn.
@@ -199,51 +222,82 @@ Settled: whatever is not drawn is kept as today and drawn in the new look by its
 - Two sound browsers (the list and the browser): the list plays, the browser searches and holds the samples; both stay.
 - The words Lid, Rooms, Always, Made with: kept; they are the panel's and the docs' words since 0.9.0. The other session's Vital comparison is not carried over.
 
-## Macros as performance knobs
+## Pinned parameters and macros
 
-The user's direction: a macro becomes a knob with exactly one destination, eight of them, chosen per sound; moving several settings at once is left to the LFOs, envelopes and other sources.
+The user's decision, on the friend's proposal and the designer's update: each of the eight performance knobs is either a pin or a macro.
+- A pin holds one setting, set by right-click "Pin to knob N", and shows that setting's own name and value.
+- A macro holds several settings, as today.
+- The eight stay the first eight host parameters and the MiniLab's eight knobs.
+- Saved sounds and factory sounds keep their macros untouched.
+- Not taken: pins only, with no macros; a second strip of pins beside the macros.
+So the earlier fork "how a macro moves its one destination" and its neighbours are gone; what remains is how a pin works. Parts 8 to 16 ask it.
 
-What a macro is today:
+What a macro is today, which a pin sits beside:
 - `macro1` to `macro8`, sound-wide, 0 to 1, default 0, shown in percent (`PartParameters.cpp:551-587`); smoothed 10 ms in the engine (`Part.cpp:612`, `:636-641`).
 - A modulation source: each routing is a matrix row (`pX.modN`, 24 a layer) or an effect route (`pX.fxN`, 8 a layer) with source, destination, amount (−1 to +1), Scaled by and curve (`PartParameters.cpp:212-249`); the row adds curve(macro) × amount to the knob's own value and clamps (`ModMatrix.h:12-19`, `:222`).
-- Moving the same setting in both layers takes two rows; there is no sound-wide route.
-- A macro can be "Scaled by" of another row (the Matrix lists Macros first, `Matrix.cpp:2543-2551`); a macro cannot move another macro.
-- The name: the sound's own, `soundMacroNames`, saved with the sound and in the bank's `macros = names=...` line (`SynthAudioProcessor.cpp:2860-2876`, `BankFile.cpp:650-673`); Rename up to 12 characters (`PanelEditor.cpp:867-894`).
-- The panel: the knob reads the name or FREE (`PlayStrip.cpp:1076-1104`); the hint "moves A · P2 Ladder Cutoff +40 %, ..." lists direct rows, largest first, not Scaled-by uses (`PlayStrip.cpp:1677-1702`); pointing outlines the knobs it moves in the layer in view (`Rack.cpp:5591-5621`); a drag of the name onto a knob adds a row at +25 % (`Rack.cpp:5483-5580`).
-- A DAW's first eight parameters are the macros, named "1 Warmth" or "Macro 1" (`ParameterLayout.cpp:307-330`, `PartParameters.cpp:568-587`); the CLAP's Macros page comes first.
-- The MiniLab: knobs 1 to 8 hold the macros with the lid closed; a free macro 5 to 8 hands its knob to Glide, Brightness, Space or Volume (D467, `InterfaceModel.cpp:2195-2206`).
-- MIDI learn: a macro can be learned (D448), and so can any card knob, directly over its whole range (`InterfaceModel.cpp:1606-1628`); a learned knob is already "one knob, one setting", but per computer, not per sound.
+- Not every setting takes a row: `ModRoutings::rowKindFor` is false where "none reaches it" (`ModRoutings.h:60-61`).
+- The name is the sound's own, `soundMacroNames`, saved with the sound and in the bank's `macros = names=...` line (`SynthAudioProcessor.cpp:2860-2876`, `BankFile.cpp:650-664`); Rename up to 12 characters (`PanelEditor.cpp:867-894`).
+- The host's first eight parameters are the macros' proxies, `MacroParameter`, named "1 Warmth" or "Macro 1" through `setSoundName` and `followMacroNames` (`PartParameters.cpp:568-587`, `PartParameters.h:122-134`); the CLAP's Macros page comes first.
+- The MiniLab: knobs 1 to 8 hold the macros with the lid closed; a free macro 5 to 8 hands its knob to Glide, Brightness, Space or Volume (D467, `InterfaceModel::macroHandedTo`, `InterfaceModel.cpp:2045-2053`), free meaning no name and no row reading it (`macroIsFree`, `:2031-2043`).
+- MIDI learn already turns one setting from a hardware knob over its whole range, a list setting step by step (`moveSettingFromController`, `InterfaceModel.cpp:1606-1628`); a pin is that, per sound and on the eight knobs.
 
-The factory sounds (209, all in `resources/presets/*.csbank`; counted by a script that mirrors `BankFile.cpp`'s parser, checked by hand on four sounds):
-- 1,142 rows have a macro as source (835 matrix rows, 307 effect routes); every macro in use has a name.
-- Of the 1,672 macro places: 809 move nothing, 639 one setting, 178 two, 46 three to six (Juno Pad's Swell moves six).
-- Counting the same setting in both layers once: 809, 657, 164 and 42; so 206 macros move more than one setting.
-- 139 sounds have a macro with more than one direct row (counting both layers' rows apart); 201 of 209 use a macro at all.
-- 257 rows use a macro as Scaled by, in 171 sounds; most are macro 4 "Vibrato" scaling an LFO's depth on pitch (125).
-- Typical multi-destination macros: a Swell or Tail on Env 1 time, Env 2 time and a reverb's size (Neon Brass, Pluck Drop with five, Supersaw with four); 808 Kit's macros 1 to 4 each on three drums; Washed Poly's macro 1 on three effect settings.
-- The full list, one line per macro (316 lines), was made by the check and is not kept in the repository; the R4 builder makes it again from a test (see "What I could not check").
+The factory sounds' macros (209 sounds, 1,672 places; a script that mirrors `BankFile.cpp`'s parser, the same setting in both layers counted once):
+- 661 move nothing.
+- 574 move one setting and scale nothing.
+- 155 move two settings, 41 three to six.
+- 148 only scale another routing (Scaled by), 93 move a setting and also scale one.
+- So 1,011 macros are in use, 289 of them doing more than one thing (two or more settings, or a setting and a scaling).
+- Of the 574 one-setting macros, 4 move it at full depth (±1); 479 move it by less than half its range around the sound's own value. A factory macro is almost never a pin in disguise, which is why keeping them untouched costs nothing and turning them into pins would change the sounds.
+- Knobs 5 to 8: 612 of their 836 places move nothing directly; knobs 1 to 4 are mostly used (the earlier count, 809 with no direct row, is the 661 plus the 148 that only scale).
 
-Brightness and Space are not macros and the rule does not touch them.
-- Both are fixed host parameters, −1 to +1, not routable (`ParameterLayout.cpp:296-305`).
-- Brightness moves every Ladder's and SVF's cutoff in both layers by up to ±1.5 octaves (`Voice.cpp:748-751`); Space scales the wet share of every Delay, Reverb and Room by 2 to the power of its value (`SoundUnit.cpp:40-56`).
-- They are many-destination by design, as "tone" and "room" controls of the whole sound; under the friend's rule they stay as they are.
+What a pin takes, if it is the setting itself, both ways (Part 8 A):
+- Saved per sound, per knob: the setting's parameter ID (as `a.p2.p1`) and, for a slot's setting, the slot's type when pinned; a new key in the bank's macros line (`macros = pin3=a.p2.p1`) and a new attribute beside the names in the sound's state.
+  - Today's bank parser rejects an unknown key in that line ("'macros' has no setting", `BankFile.cpp:666-672`), so a sound with pins read by 0.9.7 reports an error for that line; whether it then loads without the pins is not checked (below).
+- The engine: unchanged. The pinned knob writes the setting as the mouse does; the setting's own smoothing applies; no routing, no matrix row used.
+- The proxy `macroN` mirrors the setting's normalised value both ways: turning knob N sets the setting, turning the setting (mouse, MiniLab, its own DAW lane, MIDI learn) sets knob N; a guard keeps the two from calling each other in a loop.
+  - The proxy's 0 to 1 is the setting's own normalised value, so a DAW lane drawn on knob N has the setting's own curve (a cutoff lane is exponential in Hz as the cutoff's own is).
+  - Its text is the setting's ("1.69 kHz"), its host name "1 Cutoff" through the existing `setSoundName` path; a rename (as today's Rename) overrides the name, as Ableton's and Bitwig's do.
+  - On loading a sound, knob N takes the setting's saved value, not a saved macro value.
+- A list setting (Mode, Wave, Unison) steps over the knob's turn, as a learned knob does.
+- One setting, one knob: pinning a setting already pinned moves it (as the prototype does). The same setting in both layers is two settings, so it is a macro.
+- Any host parameter can be pinned but the eight knobs themselves; the prototype leaves out the Always knobs, the faders and the Arp's, which Part 14 needs.
+- The slot swap (`clip::swap`) carries a slot's pins with it, as it carries the slot's routings today (`SlotClipboard.cpp:694-715`, "each slot's modulations follow it"); a slot's copy does not take the pin.
+- Pinning, unpinning and replacing are one undo step each and mark the sound edited.
+- The MiniLab: a pinned knob turns the setting through the learned knob's path above; its screen shows the setting as the open card's knobs do today ("A · Ladder" and "Cutoff 1.69 kHz"; under Part 5 A the place's name). The badges (D467 B) mark the setting's own knob with the controller's number while the lid is closed.
+- The MCP: `read_screen` lists each of the eight as a pin with its target's ID, name and value, or as a macro with its name and its rows; `control` on knob N moves the setting.
+- Unpin: × on the strip's knob, "Unpin from knob 3" in the setting's own right-click menu, or Unpin in the menu of knob 3; the knob becomes free (and shows its default, Part 14 A).
 
-How others do it, for contrast (Q9 of the research below):
-- Ableton Live's rack macros take any number of parameters, each with its own minimum and maximum; with one mapping the macro takes the parameter's name and unit, with several it falls back to "Macro 3" and 0 to 127 (https://www.ableton.com/en/live-manual/12/instrument-drum-and-effect-racks/).
-- Serum: four macros (eight in Serum 2), each dragged onto several knobs with an amount each (https://www.musicradar.com/how-to/how-to-make-macro-assignments-that-matter).
-- Phase Plant: eight macros, always in view, each a source with many targets (https://kilohearts.com/docs/phase_plant).
-- Pigments: four macros with several targets (https://www.soundonsound.com/reviews/arturia-pigments-4).
-- One parameter per knob: Bitwig's Remote Controls, eight a page, each assigned by clicking the slot's icon and then a parameter, showing the parameter's name when unnamed (https://www.bitwig.com/userguide/latest/midi_controllers); Komplete Kontrol's eight knobs a page follow plugin parameters (https://docs.native-instruments.com/online-guides/komplete-kontrol-manual/en/controller-integration).
-- One destination is narrower than all of the reference synths. What is won: a knob that reads its own value in its own unit, a hint that names one thing, nothing hidden behind a turn; and the multi-destination work moves where it is seen, the Matrix and the modulators.
-- Complaints about multi-parameter performance knobs: Analog Lab V's Brightness and Timbre were called "dumbed down", with ranges cut short (https://www.kvraudio.com/forum/viewtopic.php?p=8296634). No review found that praises one-parameter macros for live playing as such (unconfirmed either way).
+What the alternative takes (Part 8 B, a routing at full depth):
+- A row macroN → setting at +1, the setting's own value handed to the macro and its base set to its minimum.
+- Only settings a row reaches (not Mode, Wave or the other list settings, as far as `rowKindFor` says); whether +1 spans the whole range differs per destination (a cutoff row is in octaves) and is not checked for each.
+- Not both ways: the card's knob then sits at its minimum with a full ring, and turning it moves the base, not the pin; a row of the 24 is used per pin.
+
+Why the designer's strip looks chaotic, measured on the new prototype's stills (`coolsynth-redesign-prototype-closed-pinned.png`, `-open-pinned.png`, `-pin-unpinned-removed.png`):
+- Widths: a pin is up to 200 px wide and an empty place 40 px, so knobs do not stand where their number is; removing pin 2 moves knobs 3 and 5 about 155 px left, while the MiniLab's knobs never move.
+- Unpin marks: each × sits at the end of a pin's 200 px, at a different distance from its knob.
+- Words: the setting's name alone ("Cutoff" twice) needs the coloured tag to tell A's from B's; three or four tag colours side by side in dark wells.
+- Units: kHz, ct and % side by side; that is right (every reference shows a pinned setting's own unit) and is not the chaos.
+- Sizes: the 48 px knob beside the cards' 32 px, the number on a black badge at the knob's corner and in the empty boxes.
+- No grouping: free places sit between pins, with no "free" look of their own.
+- With macros beside pins (not drawn by the designer) a macro would need its own second line ("3 settings") at the same width.
+- So Part 10 A: eight equal columns at fixed places, the knob, one name line, the value in the setting's own unit, a grey second line for the place ("A Ladder") or "Macro · 3 settings", free knobs as a quiet "+" at the same width.
+
+How others show such a strip:
+- Bitwig's Remote Controls, the closest: eight a page (nine on request), each one parameter, assigned by clicking the slot's icon and then the parameter; its name is the parameter's until renamed (a double-click); a knob, button or list by the parameter's kind (https://www.bitwig.com/userguide/latest/midi_controllers). A per-slot range is not mentioned there.
+- Ableton Live's rack macros: "By default, the Macro Control will take its name and units from the device parameter it is controlling"; each mapping has a minimum and maximum; several mappings make a macro of many (https://www.ableton.com/en/live-manual/12/instrument-drum-and-effect-racks/). Users report a macro with several mappings falls back to 0 to 127 (https://forum.ableton.com/viewtopic.php?p=1825023, a 2024 thread).
+- Serum 2: eight named macros, each dragged onto several knobs with an amount each (https://www.musicradar.com/music-tech/plugins/a-copy-of-serum-might-be-the-smartest-investment-any-budding-producer-makes-xfer-serum-2-review).
+- Pigments: four named macros with several targets (https://www.soundonsound.com/reviews/arturia-pigments-4).
+- Phase Plant: eight macros always in view, each a source with many targets (https://kilohearts.com/docs/phase_plant).
+- So the pair this decision makes, a one-setting knob that is the setting and a many-setting knob that adds, is Bitwig's remote controls beside Serum's or Phase Plant's macros; Ableton's macro is both in one, by its number of mappings.
 
 Settled with one sensible answer:
-- Eight macros stay: the first eight host parameters, the MiniLab's eight knobs and the CLAP's page of eight are built on eight.
-- The same setting in both layers counts as one destination: a layered sound's cutoff is one musical control; the 18 macros that only mirror A and B stay as they are.
-- A free macro is one with no destination; D467's handing of knobs 5 to 8 to Glide, Brightness, Space and Volume stays.
-- Host names: "1 Swell" as today; an unnamed macro takes its destination's name, "3 Cutoff", through the existing `parameterNamesChanged` path.
+- Eight knobs, each a pin, a macro or free; the order is the knob's number, never re-packed.
+- A pin's name is the setting's, renamable as a macro is.
+- A pin is not a modulation source: it cannot be Scaled by of a routing; a knob with Scaled-by rows is a macro (171 factory sounds, 257 rows, untouched).
+- Older saved sounds and the factory sounds load as saved, macros and all.
+- When the strip is in view: Part 16 (the earlier Part 14, unchanged, and the new prototype now does its recommended option).
 
-The forks are Parts 8 to 14 below.
+The forks are Parts 8 to 16 below.
 
 ## What it means for the work decided and running
 
@@ -284,7 +338,7 @@ WP27, the panel's state (D489):
 - The findings that belong to the etched look (2 identical ink frames, 8 Silver's tab, 9 one orange wash, 10 lens and lamp, 17 one filled ink box, 18 one dashed edge, 19 the orange cap): replaced by the new look, and a check list for its release so it does not repeat them; finding 6 (main and lesser by measure) is measured again then.
 - The others carry over.
 
-The sound track (the library release, the drawable LFO, distortion): untouched; the drawable LFO's editor sits in the modulator row's large picture, which stays; the macros' factory rework (Part 11 A) joins this track.
+The sound track (the library release, the drawable LFO, distortion): untouched; the drawable LFO's editor sits in the modulator row's large picture, which stays; the factory macros stay as they are, so nothing joins this track unless Part 15 B or C is picked.
 
 ## The order of releases
 
@@ -308,12 +362,13 @@ R3, the chain strip, its meters and one scope.
 - Proof: `LiveStateTests` with a known sine through a known chain (each stage's dB within 0.5 dB), a short peak caught, the host stopped; `PanelLiveTests`; MCP `read_screen` gives each chip's level; the frame time measured on the "Sound runs" Release build.
 - Risks: the G and P buses' sampling misses peaks between samples (a stated tolerance); the record grows by a few hundred bytes.
 
-R4, macros as performance knobs (Parts 8 to 14).
-- Changes: a macro holds one destination (two rows when the same setting is in both layers); the knob reads per Part 10; assigning per Part 9; older sounds per Part 12.
-- Engine: none under Part 8 A; a direct mapping under Part 8 B. Saved format: none under 8 A.
-- Sound work: Part 11 A, in the sound track, with its checks and renders.
-- Proof: `MacrosSaveWheelsTests`, `MatrixPickTests`, `EditingModulationTests`; a test that loads every factory sound and counts each macro's destinations (zero above one after the rework); the MiniLab's macro page; host names.
-- Risks: 171 sounds use a macro as Scaled by (Part 13).
+R4, pins beside macros (Parts 8 to 15).
+- Changes: a knob is a pin, a macro or free; "Pin to knob ›" per Part 13; the strip per Part 10 on today's look; replacing per Part 11; a slot's type change per Part 12; free knobs 5 to 8 per Part 14.
+- Engine: none under Part 8 A (the setting is written as the mouse writes it). Saved format: a pin key per knob in the sound's state and the bank's macros line.
+- Host: the eight proxies mirror a pinned setting both ways; names "1 Cutoff"; what records per Part 9.
+- Sound work: none under Part 15 A.
+- Proof: a pin's round trip through save, the bank line and the host state; both-way mirroring with no loop; a type change and a swap with a pin; the MiniLab's knob and screen on a pin; `read_screen` and `control` on a pin; the host's lane under Part 9 in the Hosted VST3 test; `MacrosSaveWheelsTests`, `EditingModulationTests` for undo.
+- Risks: an older version reading a sound with pins (below); hosts that do not show a parameter set without a host edit (Part 9 A).
 
 R5, the new panel with the lid open.
 - Changes: the new drawing (flat arc knobs, rounded plates without outlines, sentence case in the 124 places), a colour per section with tinted lanes, the right-hand column (Amp, Voices, master effects), cards using the freed width for more knobs (the first four where they are), the looks per Part 2 with the contrast repairs above.
@@ -322,7 +377,7 @@ R5, the new panel with the lid open.
 - Risks: the largest release; it may need to be two (the rack, then the strip and the Matrix's restyle).
 
 R6, the new panel with the lid closed.
-- Changes: per Part 3 (compact Arp and Chord lanes, the list in two columns); the macros per Part 14; the Arp lane carries 0.9.8's pattern drawing.
+- Changes: per Part 3 (compact Arp and Chord lanes, the list in two columns); the eight knobs per Part 16; the Arp lane carries 0.9.8's pattern drawing.
 - Proof: `PanelArpBoxTests`, `PanelSoundListTests`, PanelSnapshot pictures, the MiniLab's lid rules.
 
 The most effect on "it shows everything" for the least: R1, with or without any new look.
@@ -465,118 +520,156 @@ C: the new look first (R5, R6), then R1 to R4.
 - Consequence: the look changes before what it shows; the largest release first.
 - Side effects: R5 built on today's every-slot rows, then rebuilt for R1.
 
-### Part 8: how a macro moves its one destination
+### Part 8: how a pin drives its setting
 
-The question: today a macro adds an amount to each destination knob's own value, and 206 factory macros move more than one setting; how does a one-destination macro act?
+The question: a pin is the setting over its whole range, both ways; today's macro instead adds an amount around the setting's own value; what carries it?
 
-A, recommended: by an amount from the knob's value, as today, capped at one routing.
-- Context: every reference macro works this way (Serum, Phase Plant, Pigments above); the friend's words, "a manual LFO with one destination".
-- Consequence: the destination knob keeps its own value; the macro's ring shows its reach; the 657 one-destination macros are unchanged.
-- Side effects: R4; no engine or format change; Scaled by stays possible.
+A, recommended: a pointer, both ways.
+- Context: a learned hardware knob (`moveSettingFromController`); Bitwig's remote controls (link above).
+- Consequence: knob N and the setting's own knob always read the same; list settings step; the DAW lane has the setting's own curve.
+- Side effects: no engine change, no matrix row; a new pin key per knob in the saved sound and the bank line; a mirror with a loop guard between the proxy and the setting; host names through the existing path.
 
-B: directly over a range, from and to: the macro is the setting.
-- Context: Ableton's single-mapping macro with its minimum and maximum (link above); a learned hardware knob.
-- Consequence: the macro reads the setting's own value; the card's knob follows it and is idle while assigned ("set by Macro 3").
-- Side effects: a new engine mapping (sample-true under host automation), new saved fields (from, to), two host lanes for one value; R4 grows to two releases.
+B: a routing at full depth, the setting's value handed to the macro.
+- Context: today's macro, with the amount at +1.
+- Consequence: only settings a row reaches; the card's knob sits at its minimum with a full ring; turning it does not move the pin.
+- Side effects: no new saved field; a matrix row per pin; ranges unequal per destination.
 
-### Part 9: how a macro gets its destination
+C: a pointer, one way.
+- Consequence: knob N sets the setting, the setting's own knob does not move knob N's host value or the MiniLab's pickup; the strip still reads the setting.
+- Side effects: as A without the mirror; a stale host value after a mouse turn.
 
-The question: today one drags a macro's name onto a knob, or picks it under the knob's "Modulate with ›"; each adds another routing.
+### Part 9: what the host records when a pinned knob moves
 
-A, recommended: drag or the knob's menu, as today; a second assignment moves the one destination.
-- Context: Serum, Pigments and Hive assign by drag (SOS on Serum: https://www.soundonsound.com/reviews/xfer-records-serum).
-- Consequence: nothing new to learn; the hint says "Swell now moves Cutoff, no longer Resonance"; one undo step. Cleared by "Remove Macro 3" on the knob or "Clear" in the macro's menu.
+The question: knob N is a host parameter and the setting has its own; when either is turned, which lane records?
+
+A, recommended: what was touched records, the other follows without a host edit.
+- Context: a learned control writes the setting it is learned to, one lane.
+- Consequence: turning knob N records "1 Cutoff"; turning the card's knob records "A P2 Cutoff"; both lanes in one project fight at playback (the later write wins), as two learned controllers would.
+- Side effects: the follower is set without notifying the host; whether every host then shows its value is not checked (below).
+
+B: always the setting's own lane; knob N never records while pinned.
+- Consequence: one lane per setting whatever was turned; a DAW's lane for knob N stays flat while the knob moves.
+- Side effects: the host's knob 1 on a controller surface moves the setting without a lane of its own.
+
+C: both lanes record.
+- Consequence: two lanes of the same move; playback doubles.
+- Side effects: none to build; confusing projects.
+
+### Part 10: how the strip shows which knob is a pin and which a macro
+
+The question: the designer calls the pinned strip chaotic: pins 200 px wide beside 40 px free places, coloured place tags, "Cutoff" twice; macros are not drawn yet.
+
+A, recommended: eight equal columns at fixed places; name, value in its own unit, a grey second line with the place or "Macro · 3 settings"; free as a quiet "+".
+- Context: Bitwig's eight equal remote controls with the parameter's name; Ableton's single-mapping macro with the parameter's unit (links above).
+- Consequence: knob N stands where the MiniLab's knob N is; pins and macros read the same way; the strip keeps the name Macros.
+- Side effects: R6 drawing; the hint says the rest ("Pin: A · Ladder · Cutoff, right-click to unpin").
+
+B: the designer's look tidied: equal widths, the coloured place tags kept, the strip named Pinned.
+- Consequence: the section colour says where; a macro needs a tag of its own.
+- Side effects: as A; four tag colours on the strip.
+
+C: one look for both, the place only on the hint line.
+- Consequence: the quietest; a pin and a macro look alike until pointed at.
+- Side effects: as A.
+
+### Part 11: pinning onto a knob that already holds something
+
+The question: the knob chosen may be free, a pin or a macro with up to six routings and Scaled-by uses.
+
+A, recommended: replace, the menu row saying what goes ("Replace Swell, macro, 3 settings"); one undo step.
+- Context: the new prototype replaces in one click (its "Replace" rows); none of the references' pages read says what an occupied slot does.
+- Consequence: no box; the routings of a replaced macro go with it and come back with Undo.
+- Side effects: R4; Undo carries the rows and the name.
+
+B: replace a free knob or a pin at once, ask before replacing a macro.
+- Consequence: a box only when sound design would be lost.
+- Side effects: R4 plus a box and its MCP name.
+
+C: refuse: only free knobs and pins are offered; a macro is cleared first.
+- Consequence: nothing lost by a slip; one more step for who wants it.
+- Side effects: R4.
+
+### Part 12: a pin whose slot changes type or empties
+
+The question: a pin on "A · Ladder · Cutoff"; the slot becomes a Formant or is cleared (the host parameter stays, its meaning changes: `GenericSlotParameter::isUsedByCurrentType`).
+
+A, recommended: the pin goes, the knob turns free (its default under Part 14 A); Undo brings back the type and the pin.
+- Context: the prototype drops a removed module's pin and leaves its place empty (`-prototype-pin-unpinned-removed.png`).
+- Consequence: a knob never turns a setting the player did not choose.
+- Side effects: R4; the type change's own undo step includes the pin.
+
+B: the pin stays on the place and follows whatever the new type has there.
+- Consequence: knob 1 becomes the Formant's Vowel without a word.
+- Side effects: nothing to build.
+
+C: the pin waits, drawn "Ladder gone", until the type comes back.
+- Consequence: the knob is dead until then.
+- Side effects: a third state to draw and save.
+
+### Part 13: how a setting is pinned
+
+The question: the designer's right-click opens a centred box of eight rows; the strip's free "+" also starts a pick.
+
+A, recommended: "Pin to knob ›" in the setting's right-click menu, the eight listed by their present names ("1 Cutoff · A Ladder", "2 Swell · macro", "5 Glide · free").
+- Context: today's knob menu has "Modulate with ›" the same way; Bitwig's click on the slot, then the parameter.
+- Consequence: one line more in an existing menu; "Unpin from knob 3" in the same place.
 - Side effects: R4, small.
 
-B: learn: "Assign…" in the macro's menu, then a click on a knob.
-- Context: Ableton's Map mode, Bitwig's remote controls (links above).
-- Consequence: a mode to enter and leave; Escape cancels.
-- Side effects: R4 plus a mode, its MCP names and tests.
-
-C: a list of every setting in the macro's own menu.
-- Consequence: no pointing; about 1,400 settings grouped by layer and card.
-- Side effects: R4 plus a long menu.
-
-### Part 10: what a macro knob shows
-
-The question: today the knob reads the sound's name for it, as WARMTH, and percent; FREE when unused.
-
-A, recommended: its own name when the sound gives one, else the destination's name; the value always the destination's, in its unit.
-- Context: Ableton's single-mapping macro takes the parameter's name and unit (link above).
-- Consequence: "Swell 2.40 s", "Cutoff 1.20 kHz"; the factory sounds keep their names.
-- Side effects: R4; host names follow ("3 Cutoff" when unnamed).
-
-B: the destination's name and value only; Rename goes.
-- Consequence: no names to keep up; long names at the knob's width.
-- Side effects: R4; the names in 201 sounds dropped.
-
-C: its name and percent, as today.
-- Consequence: the knob does not say what it does; the hint does.
-- Side effects: none.
-
-### Part 11: factory sounds whose macros move several settings
-
-The question: 206 factory macros move more than one setting (164 two, 42 three to six), as Neon Brass's Swell on Env 1 time, Env 2 time and the reverb's size.
-
-A, recommended: the sound designer keeps the one that matters per macro, by ear; what the others did goes to an envelope or LFO where the sound needs it.
-- Consequence: every factory knob does one thing; some swell less than before.
-- Side effects: sound work in the sound track, up to 139 sounds, with its checks and renders.
-
-B: factory sounds keep theirs; only new assignments are held to one.
-- Consequence: two kinds of macro side by side; the rule is the player's, not the library's.
-- Side effects: none.
-
-C: done by rule: the largest stays, the others move to free macros ("Swell 2").
-- Consequence: no ear needed; one turn no longer moves the whole gesture; where no macro is free the rest is dropped.
-- Side effects: a converter and its test.
-
-### Part 12: a player's own older sound with several destinations per macro
-
-The question: sounds saved before the change may route a macro to several settings.
-
-A, recommended: keep them all; the macro is marked "several" and the hint offers to remove all but one.
-- Consequence: the sound plays as saved.
-- Side effects: R4; one more state to draw.
-
-B: keep the largest only.
-- Consequence: one rule everywhere; the sound changes on load.
-- Side effects: R4.
-
-C: ask on load.
-- Consequence: a question at every such load, in a DAW too.
+B: the designer's box, eight rows with "Pin here", "Replace" and "Pinned here".
+- Consequence: the whole strip in view while choosing; a box over the panel.
 - Side effects: R4 plus a box.
 
-### Part 13: a macro as "Scaled by" of another routing
+C: the menu, plus the strip's free "+" then a click on a setting.
+- Consequence: two ways; the second a mode with the hint line's Cancel.
+- Side effects: R4 plus the mode, its MCP name and tests.
 
-The question: in 171 factory sounds a macro scales another routing, as Vibrato scaling LFO 1 on pitch (257 routings).
+### Part 14: free knobs 5 to 8 (D467)
 
-A, recommended: still allowed, and it is the macro's one destination ("Vibrato → depth of LFO 1 → Pitch").
-- Context: the mod wheel's vibrato on every hardware synth.
-- Consequence: the classic performance knob stays; the knob reads the depth.
-- Side effects: R4; the hint lists Scaled-by uses, which it does not today.
+The question: today a free macro 5 to 8 hands the MiniLab's knob to Glide, Brightness, Space or Volume; those are pins in all but name.
 
-B: no longer allowed.
-- Consequence: 171 sounds reworked.
-- Side effects: sound work.
+A, recommended: a free knob shows its default pin, everywhere: knobs 5 to 8 are Glide, Brightness, Space and Volume on the strip, the MiniLab and the host's lanes until something is pinned or a macro is made there.
+- Context: Analog Lab's fixed controls on the MiniLab's knobs 5 to 8 (D467's source).
+- Consequence: no dead knob; Unpin returns to the default; knobs 1 to 4 free show "+".
+- Side effects: R4; a project that automated a free "Macro 5" now moves Glide (it moved nothing before).
 
-C: allowed beside the one destination.
-- Consequence: one knob, two things again.
-- Side effects: R4.
+B: defaults on the MiniLab and the strip only; the host's lanes 5 to 8 stay still while free.
+- Consequence: as today for a DAW.
+- Side effects: R4; the strip shows a knob the host does not move.
 
-### Part 14: when the eight macros are in view
+C: no defaults; a free knob is "+".
+- Consequence: D467's dead knobs come back.
+- Side effects: undoes D467.
 
-The question: today the macros are always in view; with the lid closed the controller's knobs hold them, with it open the open card; the prototype hides them behind "Macros (8)".
+### Part 15: whether a factory sound may ship pins
 
-A, recommended: in view with the lid closed, behind "Macros (8)" with it open.
-- Context: Phase Plant keeps its eight macros always in view (link above); the friend's "eight knobs you perform with".
-- Consequence: the panel shows what the controller's knobs hold; open, the row costs 95 px when asked for.
+The question: the factory sounds keep their macros; 612 of the 836 places on knobs 5 to 8 move nothing.
+
+A, recommended: no pins in factory sounds; their free knobs show the defaults (Part 14 A).
+- Consequence: the library unchanged; pins are the player's.
+- Side effects: none in the sound track.
+
+B: new and reworked factory sounds may ship pins.
+- Consequence: a sound can offer its key setting directly from now on.
+- Side effects: the bank's pin key used by the sound track; the bank tests count pins.
+
+C: the sound track adds pins to free knobs across the bank.
+- Consequence: every sound offers more on knobs 5 to 8.
+- Side effects: sound work across up to 209 sounds; D467's defaults rarely seen.
+
+### Part 16: when the eight knobs are in view
+
+The question: today they are always in view; the new prototype shows the strip with the lid closed and hides it with the lid open, behind "Pinned (4)".
+
+A, recommended: in view with the lid closed, behind a button with it open (as the new prototype does).
+- Context: Phase Plant keeps its eight macros always in view (link above).
+- Consequence: the panel shows what the controller's knobs hold; open, the strip costs 86 px when asked for.
 - Side effects: R6.
 
 B: always in view, as today.
-- Consequence: the open panel is 95 px taller (943).
+- Consequence: the open panel is 86 px taller (942 in the prototype).
 - Side effects: none.
 
-C: behind "Macros (8)" everywhere, as drawn.
+C: behind the button everywhere.
 - Consequence: the knobs one performs with are a click away.
 - Side effects: R6.
 
@@ -596,11 +689,12 @@ The core five: Serum 2, Phase Plant, Pigments, Hive and Diva, Twin 3; per part t
 
 Each at its artboard's own size, headless Chrome, device scale 1:
 - `coolsynth-redesign-main.png` (1280 by 1000), `-fresh.png` (912), `-ice.png` (930), `-ice-closed.png` (560), `-ice-closed-compact.png` (510).
-- The prototype, cut to its content: `-prototype-closed.png` (431), `-prototype-closed-arp-chord-on.png`, `-prototype-closed-macros.png` (526), `-prototype-open.png` (856), `-prototype-open-chip.png` (Ladder chosen, the scope on it), `-prototype-open-macros.png` (951), `-prototype-open-add-filter.png` (the "+" menu), `-prototype-open-add-modulator.png`, `-prototype-open-layer-b.png`, `-prototype-open-removed.png` (VA 2 and Reverb removed: the row packs, "VA 1" becomes "VA"), `-prototype-matrix.png`.
+- The prototype, cut to its content: all shot again from the updated prototype: `-prototype-closed.png` (431, the strip hidden), `-prototype-closed-arp-chord-on.png`, `-prototype-closed-pinned.png` (517, the starting state), `-prototype-open.png` (856), `-prototype-open-chip.png` (Ladder chosen, the scope on it), `-prototype-open-pinned.png` (942), `-prototype-open-add-filter.png` (the "+" menu), `-prototype-open-add-modulator.png`, `-prototype-open-layer-b.png`, `-prototype-open-removed.png` (VA 2 and Reverb removed: the row packs, "VA 1" becomes "VA"), `-prototype-matrix.png`; new: `-prototype-pin-menu.png` (right-click on Resonance), `-prototype-pin-pick.png` (a click on free place 4: every knob ringed), `-prototype-pin-unpinned-removed.png` (VA 1 removed: pin 2 goes, knobs 3 and 5 shift left).
+- The zip's `-prototype-closed-macros.png` and `-prototype-open-macros.png` showed the old macro strip and are removed.
 - Today's panel from the PanelSnapshot test, for comparison: `-today-lid.png` (1082) and `-today-closed.png` (614).
 - `Artboard-ne1v.dc.html` is an empty 800 by 600 page; no still.
 
-The prototype as clicked: every button reacts (lid, tabs, chips, Arp and Chord, Macros, the "+" menus and their items, ×, the power dots, Revert, ‹ ›, the keys); the knobs do not turn, the faders move without effect; a module removed renumbers its twin; the Notes card is always outlined (a prototype slip); the master effects' "+" adds a chip without knobs.
+The prototype as clicked: every button reacts (lid, tabs, chips, Arp and Chord, Pinned, every knob's pin box, the free places, the "+" menus and their items, ×, the power dots, Revert, ‹ ›, the keys); the knobs do not turn, the faders move without effect; a module removed renumbers its twin; the Notes card is always outlined (a prototype slip); the master effects' "+" adds a chip without knobs.
 
 ## The check
 
@@ -612,10 +706,16 @@ It checks that every still loaded, that no option's label, picture or caption ov
 - The per-stage peak's cost is an estimate (a few hundred nanoseconds to 2 µs a block). The R3 builder measures it on the "Sound runs" Release build, as WP22 settled for the drag's frame time.
 - That nothing limits after the engine's soft clip rests on reading `SynthAudioProcessor.cpp`. The R3 builder checks it with the MCP's `play` at full level with +12 dB boost and reads the loudest sample.
 - That Ring and AM over an empty slot make a source quieter is read from the code. The R1 builder renders G2 empty and G3 on Ring through the MCP's `play` against Combine Off, and reports the level.
-- The macro counts come from a script that mirrors the bank parser, checked by hand on four sounds; the count of sounds with a several-destination macro, both layers' rows merged, is not made. The R4 builder writes a test that loads every factory sound through the real loader and counts each macro's destinations with `ModRoutings`, before any sound is reworked.
+- The macro counts come from a script that mirrors the bank parser, checked by hand on four sounds. The R4 builder writes a test that loads every factory sound through the real loader and counts each macro's destinations with `ModRoutings`.
+- Whether 0.9.7 loads a sound with a pin key and only reports that line, or refuses the sound: `BankFile.cpp` reports an error for an unknown macros key; what the loader does after is not read. The R4 builder loads such a sound in a test against the 0.9.7 parser and says which; the same for the host state.
+- Whether hosts show a parameter's new value when the plug-in sets it without a host edit (Part 9 A), and whether they record it: the R4 builder runs the Hosted VST3 test with automation, and the user checks REAPER and Bitwig by hand with the try checklist, write mode on.
+- Whether a routing at +1 spans each destination's whole range (Part 8 B only): the R4 builder lists the matrix's destination scales, if B is picked.
+- The new prototype's widths and the 155 px shift are read from its stills at 1:1, not measured by computed style. Enough for the finding; the R6 builder measures its own strip.
+- The pinned strip's dim ring colours were not measured for contrast; the R6 builder runs `contrastRatio` over them with the rest of the look.
+- The designer's prototype draws pins only; a macro beside pins is drawn only in the pick page's small drawings. The designer or the lead draws the mixed strip before R4.
 - The slot-code counts include false positives. The R2 builder's own search gives the real list.
 - The prototype's lettering is Inter and JetBrains Mono from Google Fonts; the panel's is Archivo and IBM Plex Mono. The R5 builder measures every label with the panel's own fonts before the layout is fixed.
-- The new panel's heights (848 open, 423 closed) are the prototype's HTML, not the JUCE panel. The R5 and R6 builders measure them in `ViewState`.
+- The new panel's heights (848 open, 423 closed, 86 more with the pinned strip) are the prototype's HTML, not the JUCE panel. The R5 and R6 builders measure them in `ViewState`.
 - Fresh's contrast was measured on the colours I read from its file, not every pair. The R5 builder runs `contrastRatio` over the chosen palettes for every word and sign, as WP22's check did.
 - The prototype does not draw the knob's turning, the rings, the knob's box, the browser, Save sound, Preferences, the controllers or the menus. The lead or the designer draws the new look of each before R5 starts, from today's parts listed above.
 - Behaviours of other products marked unconfirmed: Serum 2's full manual (a PDF guide, not opened under the no-download rule), skins changing Serum 2's layout, themes in Phase Plant and Twin 3, a per-module level in any core product, a per-slot range in Bitwig's remote controls, one parameter per Komplete Kontrol knob. The user opens the Serum 2 guide in the browser if wanted; the rest stays marked.
