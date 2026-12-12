@@ -189,8 +189,9 @@ namespace coolsynth::controls
             modulates it); without a setting the whole line (WP11: "Macro 6: not assigned"). */
         std::function<juce::String()> describe;
         /** A knob on a card or the Play strip (D404): read with its value, the model's reason its setting does nothing
-            now (InterfaceModel::idleReason); while there is one it is drawn pale, as the unused macro knob, still
-            turnable, and its hint line ends " · idle: <reason>". Its section draws the still part pale as well. */
+            now and the step that wakes it (InterfaceModel::idleOf, WP26); while there is one its knob is drawn at 40 %,
+            its name and value at full strength in the dim ink (D483), still turnable, and its hint line says
+            " · idle: <reason>, <step>" right after the value (WP26 pick 1 A). Its section draws the still part so. */
         bool showsIdle = false;
 
         /** A knob whose turn is not one setting's travel (D406: Volume runs along the master volume and on through the
@@ -220,6 +221,10 @@ namespace coolsynth::controls
             lid's Balance, Detune and Spread draw it too. */
         static void drawPadlock(juce::Graphics&, juce::Rectangle<float> at, juce::Colour ink);
         [[nodiscard]] const juce::String& idleReason() const noexcept { return idleWhy; }
+        /** The step that wakes it ("turn on Arp"), empty while it acts. */
+        [[nodiscard]] const juce::String& idleStep() const noexcept { return idleWake; }
+        /** The reason and the step, as the hint line and a screen reader say them after "idle: ": "arp off, turn on Arp". */
+        [[nodiscard]] juce::String idleWords() const { return idleWake.isEmpty() ? idleWhy : idleWhy + ", " + idleWake; }
         /** What its section knows of it and paints only (WP12), for its description: what moves it ("Modulated by LFO 1
             25 %, Warmth -10 %"), empty for nothing; and the controller's knob on it, 1 to 8, 0 for none. */
         void setMovedBy(const juce::String& words);
@@ -290,8 +295,8 @@ namespace coolsynth::controls
         int heldRing = -1;
         int pressSerial = 0; // a long press's: moved on by every press, let go and drag
         float ringAmount = 0.0f;
-        juce::String idleWhy;
-        juce::String movedBy;     // its description's "Modulated by …" (WP12)
+        juce::String idleWhy, idleWake;
+        juce::String movedBy;    // its description's "Modulated by …" (WP12)
         juce::StringArray controllerMarks; // its description's "Controller knob 3" (WP12), "Controller fader 4" (K11)
         juce::String valueWords;           // K10
         float lastY = 0.0f, dragValue = 0.0f, wheelSum = 0.0f;

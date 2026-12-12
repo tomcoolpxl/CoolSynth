@@ -839,7 +839,7 @@ public:
             model.openHomeFor(1); // a controller's knobs, and Glide, on layer B
             panel->frameNow();
             expect(glide->idle() && glide->idleReason() == "layer empty", glide->idleReason());
-            expect(glide->hint().endsWith(dot + "idle: layer empty"), glide->hint());
+            expect(glide->hint().contains(dot + "idle: layer empty, choose a sound for B" + dot + "drag"), glide->hint()); // the step after the value (0.9.8)
             const float before = glide->value();
             glide->setFromOutside(juce::jlimit(0.0f, 1.0f, before + 0.3f));
             expect(std::abs(glide->value() - before) > 0.1f, "still turns");
@@ -859,7 +859,7 @@ public:
                 return;
             auto* rate = rates.front();
             expect(rate->idle() && rate->idleReason() == "arp off", rate->idleReason());
-            expect(rate->hint().endsWith(dot + "idle: arp off"), rate->hint());
+            expect(rate->hint().contains(dot + "idle: arp off, turn on Arp" + dot + "drag"), rate->hint()); // the step after the value (0.9.8)
             for (const char* acting : { "Chord", "Mode" })
                 for (auto* k : knobsNamed(board, acting))
                     expect(! k->idle(), juce::String(acting) + " acts with the arp off");

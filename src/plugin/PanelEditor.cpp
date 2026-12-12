@@ -677,6 +677,13 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
     const juce::String typeClick("Ctrl-click");
    #endif
     column.items = { row(knobRowReset, "Reset", "Double-click", parameter != nullptr), row(knobRowType, "Enter value" + ellipsis, typeClick, control->canType()) };
+    // an idle knob's menu starts with its step where one action does it (WP26 pick 2 A): "Turn on Arp", "Choose a sound
+    // for B…", a rule after it; none where the step needs a choice ("lower Mix")
+    coolsynth::ui::Idle idle;
+    if (auto* shown = dynamic_cast<coolsynth::controls::Knob*>(&near); shown != nullptr && shown->idle() && parameterId.isNotEmpty())
+        idle = model.idleOf(parameterId);
+    if (idle.action.isNotEmpty())
+        column.items.insert(column.items.begin(), { row(knobRowWake, idle.action), rule });
     // a macro's knob on the Play strip: Rename… (WP15 E16), as Surge XT and Phase Plant rename a macro from its menu
     int macro = -1;
     if (parameterId.startsWith("macro") && parameterId.length() == 6 && ! panelBoard->rack().placeOf(*knob).has_value())
@@ -790,7 +797,7 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
     juce::Component::SafePointer<juce::Component> safeKnob(knob);
     const auto controlOf = [](juce::Component* c) { return dynamic_cast<coolsynth::controls::SettingControl*>(c); };
     const auto label = control->settingName();
-    panelBoard->menu().show(std::move(spec), *knob, [self, safeKnob, controlOf, byPlace, place, parameterId, label, head, modLayer, removable, macro](int chosen)
+    panelBoard->menu().show(std::move(spec), *knob, [self, safeKnob, controlOf, byPlace, place, parameterId, label, head, modLayer, removable, macro, idle](int chosen)
     {
         if (self == nullptr || chosen == 0)
             return;
@@ -798,6 +805,9 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
         auto changed = setup.map();
         switch (chosen)
         {
+            case knobRowWake:
+                self->wake(idle);
+                return;
             case knobRowReset:
                 if (auto* c = controlOf(safeKnob.getComponent()))
                     c->reset();
@@ -862,6 +872,25 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
         self->synth.performUndoableControllerEdit("Remove MIDI mapping " + label, [&setup, &changed] { setup.setMap(std::move(changed)); });
         self->panelBoard->setNotice("MIDI mapping removed.", 2500);
     });
+}
+
+bool PanelEditor::wake(const coolsynth::ui::Idle& idle)
+{
+    if (idle.action.isEmpty())
+        return false;
+    if (idle.chooseSoundFor >= 0)
+    {
+        auto& browser = panelBoard->browser();
+        browser.show();
+        if (browser.tab() == coolsynth::panel::Browser::Tab::samples)
+            browser.chooseTab(coolsynth::panel::Browser::Tab::sounds);
+        model.setLoadTarget(idle.chooseSoundFor); // after opening: Load into that layer
+        panelBoard->catchUp();
+        return true;
+    }
+    const bool done = model.wake(idle);
+    panelBoard->catchUp();
+    return done;
 }
 
 void PanelEditor::renameMacro(int macro, juce::Component& knob)

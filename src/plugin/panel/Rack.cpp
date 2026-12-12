@@ -2148,14 +2148,14 @@ namespace coolsynth::panel
             if (k.idle()) // D404: pale, as the unused macro knob; the knob draws its moving part pale too
                 g.beginTransparencyLayer(Knob::idleOpacity);
             kit::drawKnobStill(g, rack.skin(), at.getPosition() + k.centre(), k.look());
-            // the sound's arp and chord on a layer's Notes card: dim lettering (WP15 E10); an idle knob is pale already, and
-            // dim inside the pale layer would fall to 2:1, so it keeps the idle look alone
-            const bool soundWide = ! k.idle() && k.parameter() != nullptr && soundWideWords(k.parameter()->getParameterID()).isNotEmpty();
-            kit::wordInk(g, soundWide ? rack.skin().colours.dim : rack.skin().colours.ink);
-            g.setFont(Knob::nameFont());
-            kit::shapedText(g, letteredOf(k), (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
             if (k.idle())
                 g.endTransparencyLayer();
+            // the name at full strength: an idle knob's in the dim ink (D483), the sound's arp and chord on a layer's
+            // Notes card too (WP15 E10)
+            const bool dim = k.idle() || (k.parameter() != nullptr && soundWideWords(k.parameter()->getParameterID()).isNotEmpty());
+            kit::wordInk(g, dim ? rack.skin().colours.dim : rack.skin().colours.ink);
+            g.setFont(Knob::nameFont());
+            kit::shapedText(g, letteredOf(k), (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
         }
 
         void readValues()
@@ -4399,7 +4399,7 @@ namespace coolsynth::panel
         if (const auto gain = gainWords(place); gain.isNotEmpty())
             text << "; " << gain; // WP15 bundle 7: Normalize's gain on the player's file
         if (k.idle())
-            text << "; idle: " << k.idleReason(); // drawn pale (D404); WP15 E11's "slot off" among them
+            text << "; idle: " << k.idleWords(); // drawn pale (D404); WP15 E11's "slot off" among them
         return text;
     }
 

@@ -834,7 +834,7 @@ namespace coolsynth::panel
             {
                 return "knob, " + k.name + (k.hasSetting() ? " = " + k.valueText() : juce::String(" (no setting)"))
                        + (k.locked() ? juce::String(", locked (a padlock on its cap)") : juce::String()) // WP15 bundle 6
-                       + (k.idle() ? ", idle: " + k.idleReason() : juce::String());
+                       + (k.idle() ? ", idle: " + k.idleWords() : juce::String());
             });
             // its name and grip, dragged onto a knob (WP09, D443): the MCP's drag takes it; its right click the knob's menu
             map.add("macro." + juce::String(i + 1) + ".name", *macroNames[static_cast<std::size_t>(i)],
@@ -846,7 +846,8 @@ namespace coolsynth::panel
             auto& k = *always[static_cast<std::size_t>(j)];
             map.add(alwaysIds[j], k, [&k]
             {
-                return "knob, " + k.name + " = " + k.valueText() + (k.locked() ? juce::String(", locked (a padlock on its cap)") : juce::String());
+                return "knob, " + k.name + " = " + k.valueText() + (k.locked() ? juce::String(", locked (a padlock on its cap)") : juce::String())
+                       + (k.idle() ? ", idle: " + k.idleWords() : juce::String()); // the faders' reasons too (WP26 N7)
             });
         }
         map.add("lid", lid, [this]
@@ -1840,6 +1841,8 @@ namespace coolsynth::panel
                     macro = m;
             // K10 (WP17 A): FREE in the dim lettering at full strength, the knob still at 40 %, so it reads 4.5 to 1
             const bool freeName = macro >= 0 && freeShown[static_cast<std::size_t>(macro)];
+            // an idle knob's name likewise, in the dim lettering at full strength over its knob at 40 % (D483)
+            const bool dimName = freeName || (k->hasSetting() && k->idle());
             const auto nameBox = (k->nameArea() + at.getPosition()).expanded(20.0f, 0.0f);
             const auto stillPart = [&]
             {
@@ -1848,7 +1851,7 @@ namespace coolsynth::panel
                     kit::drawKnobMark(g, skin(), at.getPosition() + k->centre(), k->look(), k->travel->mark);
                 g.setFont(Knob::nameFont());
                 // centred under the knob, past its box when longer (CSS lets .kn run over: "Brightness")
-                if (! freeName)
+                if (! dimName)
                 {
                     kit::wordInk(g, p.ink);
                     kit::shapedText(g, k->name.toUpperCase(), nameBox, juce::Justification::centred, false);
@@ -1883,7 +1886,7 @@ namespace coolsynth::panel
                 kit::drawKnobMoving(g, skin(), at.getPosition() + k->centre(), { k->look().size, 0.0f, k->band, true, 0.0f }, {}, {});
                 g.endTransparencyLayer();
             }
-            if (freeName)
+            if (dimName)
             {
                 kit::wordInk(g, p.dim);
                 g.setFont(Knob::nameFont());

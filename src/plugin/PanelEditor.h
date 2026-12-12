@@ -10,7 +10,7 @@
 #include "plugin/panel/Menu.h"
 
 class SynthAudioProcessor;
-namespace coolsynth::ui { class InterfaceModel; }
+namespace coolsynth::ui { class InterfaceModel; struct Idle; }
 namespace coolsynth::panel { class Board; }
 
 /*
@@ -36,6 +36,9 @@ public:
         return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::group);
     }
 
+    /** An idle knob's step done, as its menu's first row does (WP26 pick 2 A): the model's action as one undo step, or
+        "Choose a sound for B…": the sound browser opened on Sounds, loading into that layer. False with no action. */
+    bool wake(const coolsynth::ui::Idle& idle);
     /** Opens the controller setup's card (D211), as Prefs' Controller button does; or at its first step. */
     void showControllerSetup(bool stepByStep = false);
     /** Opens Preferences, as the Prefs button does (Escape closes it). */
@@ -103,6 +106,7 @@ public:
     /** The knob menu's rows' ids; the host's rows from knobRowHostFirst on. */
     enum KnobRow { knobRowReset = 1, knobRowType, knobRowLearn, knobRowForget, knobRowSetup, knobRowLock, knobRowHost, knobRowModulate, knobRowRemoveAll,
                    knobRowRename /* a macro's Rename… (WP15 E16) */,
+                   knobRowWake /* an idle knob's first row, its step done ("Turn on Arp", WP26 pick 2 A) */,
                    knobRowHostFirst = 100,
                    knobRowRemoveFirst = 200 /* a modulation's Remove (WP15 E13): 200 plus its place in the list */,
                    knobRowModFirst = 300 /* Modulate with ›'s rows: 300 plus the source (WP12) */ };
