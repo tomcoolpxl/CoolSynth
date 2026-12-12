@@ -322,8 +322,8 @@ public:
             expect(firstText(call(R"({"name":"click","arguments":{"name":"keys.fold"}})")).startsWith("Clicked keys.fold"));
             expect(synth->getViewState().keysFolded);
             expectEquals(panel->board().getHeight(), synth->getViewState().designHeight());
-            expectEquals(panel->board().getHeight(), 546, "614 less the keys' 68");
-            expectEquals(editor->getHeight(), juce::roundToInt(static_cast<double>(tall) * 546 / 614), "the window keeps its scale");
+            expectEquals(panel->board().getHeight(), 531, "599 less the keys' 68");
+            expectEquals(editor->getHeight(), juce::roundToInt(static_cast<double>(tall) * 531 / 599), "the window keeps its scale");
             (void) call(R"({"name":"click","arguments":{"name":"keys.fold"}})");
             expect(! synth->getViewState().keysFolded);
             expectEquals(editor->getHeight(), tall);
@@ -388,6 +388,10 @@ public:
                    "the Shape section on layer A's P1, for the MiniLab's knobs");
             expect(firstText(call(R"({"name":"click","arguments":{"name":"layer.A"}})")).startsWith("Clicked layer.A"));
             expect(model.view() == coolsynth::ui::InterfaceModel::View::home && model.part() == 0, "Home on layer A");
+            // 0.10.0: chain.A.P1 is the chain's chip now, its click opens the lid; closed again, the macros in view
+            if (synth->getViewState().lidOpen)
+                (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
+            panel->frameNow();
 
             // a named section pictured at the zoom asked: its own size times the zoom
             const auto picture = call(R"({"name":"screenshot","arguments":{"area":"playStrip","zoom":2}})");
@@ -433,13 +437,13 @@ public:
                 (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
             auto screenNow = readScreen();
             for (const auto& e : panel->board().map().all())
-                if (e.name.startsWith("glass."))
+                if (e.name.startsWith("chain."))
                 {
-                    expect(lineOf(screenNow, "  " + e.name + ": ").contains(": block, "), e.name + " read as a block");
+                    expect(lineOf(screenNow, "  " + e.name + ": ").contains(": chip, "), e.name + " read as a chip");
                     (void) isPicture(e.name);
                 }
-            expect(screenNow.contains("  glass.A.G1: block, G1 ") && screenNow.contains("  glass.A.amp: block, Amp"), "layer A's first source and its Amp");
-            expect(lineOf(screenNow, "  the live picture: ").contains("off, left out: none"), lineOf(screenNow, "  the live picture: "));
+            expect(screenNow.contains("  chain.A.G1: chip, A") && screenNow.contains("  chain.A.amp: chip, A"), "layer A's first source and its Amp");
+            expect(lineOf(screenNow, "  the chain: ").contains("off, left out: none"), lineOf(screenNow, "  the chain: "));
 
             // a filter's mode after its name (D442 view 2), set through the MCP: the block and the picture's line say it
             (void) call(R"({"name":"set_slot_type","arguments":{"slot":"pA.p1","type":"SVF"}})");
@@ -451,12 +455,12 @@ public:
             expect(firstText(call(R"({"name":"set_values","arguments":{"values":{")" + modeId + R"(":"HP"}}})")).contains("HP"));
             panel->frameNow();
             screenNow = readScreen();
-            expect(lineOf(screenNow, "  glass.A.P1: ").contains("SVF") && lineOf(screenNow, "  glass.A.P1: ").contains("HP"), lineOf(screenNow, "  glass.A.P1: "));
-            expect(lineOf(screenNow, "  the live picture: ").contains("P1 SVF"), lineOf(screenNow, "  the live picture: "));
-            expect(lineOf(screenNow, "  the live picture: ").contains("HP"), "the mode on the picture's line");
+            expect(lineOf(screenNow, "  chain.A.P1: ").contains("SVF") && lineOf(screenNow, "  chain.A.P1: ").contains("HP"), lineOf(screenNow, "  chain.A.P1: "));
+            expect(lineOf(screenNow, "  the chain: ").contains("P1 SVF"), lineOf(screenNow, "  the chain: "));
+            expect(lineOf(screenNow, "  the chain: ").contains("HP"), "the mode on the chain's line");
 
             // a block clicked opens the lid on its layer
-            expect(firstText(call(R"({"name":"click","arguments":{"name":"glass.A.P1"}})")).startsWith("Clicked glass.A.P1"));
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"chain.A.P1"}})")).startsWith("Clicked chain.A.P1"));
             expect(synth->getViewState().lidOpen && synth->getViewState().tab == 0, "the lid open on layer A");
 
             // the lamp: read, clicked off and pictured; the glass leaves the slot out; one undo puts it back
@@ -472,7 +476,7 @@ public:
             panel->frameNow();
             screenNow = readScreen();
             expect(lineOf(screenNow, "  card.A.G1.lamp: ").contains("lamp, off"), lineOf(screenNow, "  card.A.G1.lamp: "));
-            expect(! lineOf(screenNow, "  the live picture: ").contains("off, left out: none") && ! screenNow.contains("  glass.A.G1: "), "G1 left out of the glass");
+            expect(! lineOf(screenNow, "  the chain: ").contains("off, left out: none") && ! screenNow.contains("  chain.A.G1: "), "G1 left out of the chain");
             expect(synth->undo(), "one undo");
             if (g1On != nullptr)
                 expect(g1On->getValue() > 0.5f, "G1 on again");
@@ -2534,7 +2538,7 @@ public:
             expect(lineOf(screen, "  picture.A: ").containsIgnoreCase("muted"), lineOf(screen, "  picture.A: "));
             expect(lineOf(screen, "  picture.B: ").containsIgnoreCase("solo"), lineOf(screen, "  picture.B: "));
             expect(lineOf(screen, "  sound.room: ").contains("Solo B"), lineOf(screen, "  sound.room: "));
-            expect(lineOf(screen, "  the live picture: ").contains("(muted, layer B solo)"), lineOf(screen, "  the live picture: "));
+            expect(lineOf(screen, "  the chain: ").contains("(muted, layer B solo)"), lineOf(screen, "  the chain: "));
             isPicture("picture.A");
             synth->setSoloLayer(-1);
             panel->frameNow();
@@ -2850,6 +2854,9 @@ public:
         panel->frameNow();
         if (! synth->getViewState().lidOpen)
             (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
+        // 0.10.0: with the lid open the macros are in the Macros strip, opened by its button
+        if (! synth->getViewState().macrosOpen)
+            (void) call(R"({"name":"click","arguments":{"name":"macros"}})");
         const auto hovered = firstText(call(R"({"name":"hover","arguments":{"name":"macro.1"}})"));
         expect(hovered.contains("moves A "), hovered.upToFirstOccurrenceOf("\n", false, false));
         expect(hovered.contains("OUTLINE: "), "its targets outlined: " + hovered.upToFirstOccurrenceOf("\n", false, false));

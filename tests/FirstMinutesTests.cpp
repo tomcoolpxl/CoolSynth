@@ -237,7 +237,7 @@ public:
             auto& board = panel->board();
             panel->screenForTesting = 700;
             panel->frameForTesting = 0;
-            editor->setSize(1280, 614);
+            editor->setSize(1280, 599);
             expectWithinAbsoluteError(synth->keptEditorScale(), 1.0, 0.001, "the player's size: 1");
             board.toggleLid();
             logMessage("open on a screen 700 high: " + juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()));
@@ -245,16 +245,16 @@ public:
             expectWithinAbsoluteError(synth->keptEditorScale(), 1.0, 0.001, "the size the screen forced is not kept as the player's");
             board.toggleLid();
             logMessage("closed again: " + juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()));
-            expectEquals(editor->getHeight(), 614, "the closed lid back at the player's size");
+            expectEquals(editor->getHeight(), 599, "the closed lid back at the player's size");
 
-            editor->setSize(1024, juce::roundToInt(614 * 0.8)); // the player's own smaller size
+            editor->setSize(1024, juce::roundToInt(599 * 0.8)); // the player's own smaller size
             expectWithinAbsoluteError(synth->keptEditorScale(), 0.8, 0.01, "the player's choice kept");
             board.toggleLid();
             board.toggleLid();
-            expectWithinAbsoluteError(editor->getHeight(), juce::roundToInt(614 * 0.8), 1, "and come back to after the lid");
+            expectWithinAbsoluteError(editor->getHeight(), juce::roundToInt(599 * 0.8), 1, "and come back to after the lid");
             expectWithinAbsoluteError(synth->keptEditorScale(), 0.8, 0.01, "still the player's");
 
-            editor->setSize(1280, 614);
+            editor->setSize(1280, 599);
             board.toggleLid();
             juce::MemoryBlock state;
             synth->getStateInformation(state);
@@ -272,7 +272,7 @@ public:
                 return;
             panel->screenForTesting = 700;
             panel->frameForTesting = 26;
-            editor->setSize(1280, 614);
+            editor->setSize(1280, 599);
             panel->board().toggleLid();
             logMessage("open, a frame of 26 on a screen 700 high: " + juce::String(editor->getHeight()));
             expect(editor->getHeight() + 26 <= 700, "the window with its frame fits the work area");
@@ -351,7 +351,7 @@ public:
                 expect(wideOf(drawn) <= static_cast<float>(line->getWidth()), "the worst case fits, cut if it must: " + drawn);
             }
         }
-        // the glass's layer letters by name (picture.A, picture.B; the "glass." names are its blocks)
+        // the chain's layer letters by name (picture.A, picture.B; the "chain." names are its chips)
         const auto a = valueIn(map, "picture.A"), b = valueIn(map, "picture.B");
         logMessage("picture.A: " + a + "; picture.B: " + b);
         expect(a.containsIgnoreCase("muted"), "layer A's row on the glass says it is muted");
@@ -359,10 +359,12 @@ public:
         expect(panel->describeForMcp().containsIgnoreCase("muted"), "read_screen has it");
         if (auto* letter = map.find("picture.A"))
             expect(letter->getTitle().containsIgnoreCase("muted") || letter->getHelpText().containsIgnoreCase("muted"), "a screen reader hears it: " + letter->getHelpText());
-        if (auto* block = map.find("glass.A.amp"))
-            expect(block->getAlpha() < 0.5f, "layer A's live traces dimmed: " + juce::String(block->getAlpha()));
-        if (auto* block = map.find("glass.B.amp"))
-            expectEquals(block->getAlpha(), 1.0f, "layer B's not");
+        // 0.10.0 (WP29): the chain's row of the muted layer under the plate's colour, its chips say so
+        if (auto* chip = map.find("chain.A.amp"))
+            expect(chip->getTitle().containsIgnoreCase("muted"), "layer A's chips muted: " + chip->getTitle());
+        if (auto* chip = map.find("chain.B.amp"))
+            expect(! chip->getTitle().containsIgnoreCase("muted"), "layer B's not: " + chip->getTitle());
+        expect(panel->board().playStrip().pictureSays().contains("(muted, layer B solo)"), panel->board().playStrip().pictureSays());
         shootBothLooks(*panel, "solo-b");
         synth->setSoloLayer(0);
         shootBothLooks(*panel, "solo-a");

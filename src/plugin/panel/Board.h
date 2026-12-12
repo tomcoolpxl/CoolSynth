@@ -102,6 +102,8 @@ namespace coolsynth::panel
         /** The lid's button (WP05): the lid opens on the tab it had last, or closes; the window takes the new height
             through the same path as the keys' fold. */
         void toggleLid();
+        /** The Macros button (0.10.0): the Macros strip under the tab row shown or hidden, kept with the view. */
+        void toggleMacros();
         /** A tab (0 layer A, 1 layer B, 2 Matrix): every tab is as tall as the layer tab last in view, so no tab asks
             for a new window size (D377). */
         void showTab(int tab);

@@ -550,14 +550,14 @@ public:
         {
             // docs/design/mockups/coolsynth-etched-window.html, the frame's height in each of its states at width 1280.
             coolsynth::ui::ViewState view;
-            expectEquals(view.designHeight(), 614, "lid closed");
+            expectEquals(view.designHeight(), 599, "lid closed");
             view.lidOpen = true;
-            expectEquals(view.designHeight(), 1082, "lid open on layer A");
+            expectEquals(view.designHeight(), 918, "lid open on layer A");
             // the Matrix is as tall as the layer tab last in view (D377); the drawing's 1028 and 974 are its example's
             view.showTab(2);
-            expectEquals(view.designHeight(), 1082, "the Matrix as a list, nothing folded");
+            expectEquals(view.designHeight(), 918, "the Matrix as a list, nothing folded");
             view.matrixAsGrid = true;
-            expectEquals(view.designHeight(), 1082, "the Matrix as a grid, nothing folded");
+            expectEquals(view.designHeight(), 918, "the Matrix as a grid, nothing folded");
             // "Both rows of cards compact, the effects row, the modulator row and the keys folded." The drawing's layer A:
             // G1, P1 and P2 filled, the master's F1 and F2 (WP06: the board tells the view which slots are filled; a row
             // is compact when its filled cards are, and its empty slots lower with them)
@@ -573,22 +573,22 @@ public:
             expect(! view.rowCompact(0, 1), "the Notes card is not compact yet");
             view.compactCards.insert("A.NOTES");
             expect(view.rowCompact(0, 1), "P3 is empty: it lowers with the others");
-            expectEquals(view.designHeight(), 718, "compact and folded: the drawing's 717, the strip's two lines (WP08), both compact rows 54 and the strip 8 under the effects (D406)");
+            expectEquals(view.designHeight(), 554, "compact and folded: the drawing's 717, the strip's two lines (WP08), both compact rows 54 and the strip 8 under the effects (D406)");
             {
                 coolsynth::ui::ViewState empty;
                 expect(! empty.rowCompact(0, 2), "an effects row with nothing filled is never compact");
             }
             view.showTab(2);
-            expectEquals(view.designHeight(), 718, "the Matrix after layer A, compact and folded: layer A's height");
+            expectEquals(view.designHeight(), 554, "the Matrix after layer A, compact and folded: layer A's height");
             // layer B's rows are not compact: its tab is taller, and the Matrix after it takes that height
             view.showTab(1);
             const int layerB = view.designHeight();
-            expect(layerB > 718, "layer B's own height: " + juce::String(layerB));
+            expect(layerB > 554, "layer B's own height: " + juce::String(layerB));
             view.showTab(2);
             expectEquals(view.designHeight(), layerB, "the Matrix after layer B");
             expectEquals(view.lastLayerTab, 1);
             view.lidOpen = false;
-            expectEquals(view.designHeight(), 546, "closed, the keys folded");
+            expectEquals(view.designHeight(), 531, "closed, the keys folded");
         }
     }
 };

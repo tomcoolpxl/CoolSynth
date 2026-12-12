@@ -173,6 +173,26 @@ namespace coolsynth::controls
         /** Its number's place when its section letters it elsewhere (WP16: the Matrix's layer over its cells), in its own
             coordinates: the knob paints no number, and its typing box opens there. */
         std::optional<juce::Rectangle<float>> numberElsewhere;
+        /** Its own geometry where it is not the knob's box (0.10.0, WP29): the Macros strip's knob with its value to the
+            right, a fader. In its own coordinates: the dial's middle (a fader's track's), its words' lines, what takes
+            the mouse, how its number stands in its line, and a fader's track. Set after it is placed. */
+        struct Placement
+        {
+            juce::Point<float> centre;
+            juce::Rectangle<float> name, number, hit;
+            juce::Justification numberJustification { juce::Justification::centred };
+            juce::Rectangle<float> track;
+        };
+        std::optional<Placement> placement;
+        /** A fader (0.10.0, WP29: Layer A, Layer B, Effects, Volume on the top strip): drawn as a track with its fill
+            and thumb (kit::drawFaderMoving) on its placement's track; it turns as a knob does, up and down. */
+        bool fader = false;
+        /** False where the value line keeps its value and the section shows the words elsewhere (the Macros strip's
+            tag): K10's words then only in its description. */
+        bool valueWordsInLine = true;
+        /** Words in the red in place of its number (Volume's "Clip" while the meter's clip is held); empty: its number. */
+        void setAlarmWords(const juce::String& words);
+        [[nodiscard]] const juce::String& alarmWordsShown() const noexcept { return alarmWords; }
         /** What the menu's Reset does: a double-click's (its travel's place, or its setting's default). */
         void reset() override;
         /** True when its number can be typed (D394): a knob with a setting and a number, not the 18 small one. */
@@ -311,6 +331,7 @@ namespace coolsynth::controls
         juce::String movedBy;    // its description's "Modulated by …" (WP12)
         juce::StringArray controllerMarks; // its description's "Controller knob 3" (WP12), "Controller fader 4" (K11)
         juce::String valueWords;           // K10
+        juce::String alarmWords;           // "Clip" (0.10.0)
         float lastY = 0.0f, dragValue = 0.0f, wheelSum = 0.0f;
         int roomAbove = 0, roomSide = 0, roomBelow = 0;
         bool wearsRings = false;

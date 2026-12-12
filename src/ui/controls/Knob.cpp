@@ -89,6 +89,9 @@ namespace coolsynth::controls
 
     bool Knob::hitTest(int x, int y)
     {
+        if (placement.has_value())
+            return placement->hit.contains(static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f)
+                   || ringAt({ static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f }) >= 0;
         if (x >= roomSide && x < getWidth() - roomSide && y >= roomAbove && y < getHeight() - roomBelow)
             return true;
         return ringAt({ static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f }) >= 0; // a drawn ring past its box
@@ -154,11 +157,23 @@ namespace coolsynth::controls
         return hint(numberArea().contains(local));
     }
 
-    juce::Point<float> Knob::centre() const noexcept { return { static_cast<float>(getWidth()) * 0.5f, static_cast<float>(roomAbove) + size * 0.5f }; }
+    juce::Point<float> Knob::centre() const noexcept
+    {
+        if (placement.has_value())
+            return placement->centre;
+        return { static_cast<float>(getWidth()) * 0.5f, static_cast<float>(roomAbove) + size * 0.5f };
+    }
 
-    FocusOutline Knob::focusOutline() const { return { juce::Rectangle<float>(size, size).withCentre(centre()), 0.0f, isSmall(size) }; }
+    FocusOutline Knob::focusOutline() const
+    {
+        if (fader && placement.has_value()) // round its track and thumb's travel
+            return { placement->track.withSizeKeepingCentre(24.0f, placement->track.getHeight() + 12.0f), 4.0f, false };
+        return { juce::Rectangle<float>(size, size).withCentre(centre()), 0.0f, isSmall(size) };
+    }
     juce::Rectangle<float> Knob::nameArea() const noexcept
     {
+        if (placement.has_value())
+            return placement->name;
         const float x = static_cast<float>(roomSide), w = static_cast<float>(getWidth() - 2 * roomSide), y = static_cast<float>(roomAbove);
         return isSmall(size) ? juce::Rectangle<float>() : juce::Rectangle<float>(x, y + size + gap, w, nameLine);
     }
@@ -166,6 +181,8 @@ namespace coolsynth::controls
     {
         if (numberElsewhere.has_value())
             return *numberElsewhere;
+        if (placement.has_value())
+            return placement->number;
         const float x = static_cast<float>(roomSide), w = static_cast<float>(getWidth() - 2 * roomSide), y = static_cast<float>(roomAbove);
         return isSmall(size) ? juce::Rectangle<float>() : juce::Rectangle<float>(x, y + size + gap + nameLine + gap, w, numberLine);
     }
@@ -375,7 +392,17 @@ namespace coolsynth::controls
     {
         // on the cap's middle, every size (WP15 bundle 6): beside the value it cut 2,246 of 10,127 slot values on the
         // card's 56 line, Cutoff's "12.00 kHz" among them; on the cap the value keeps its whole line
+        if (fader && placement.has_value()) // on the thumb, which moves with the value
+            return juce::Rectangle<float>(padlockWidth, 9.0f).withCentre(coolsynth::kit::faderThumb(placement->track, value()).getCentre());
         return juce::Rectangle<float>(padlockWidth, 9.0f).withCentre(centre());
+    }
+
+    void Knob::setAlarmWords(const juce::String& words)
+    {
+        if (words == alarmWords)
+            return;
+        alarmWords = words;
+        repaints.ask(*this);
     }
 
     bool Knob::refresh()
@@ -518,12 +545,23 @@ namespace coolsynth::controls
         const auto endPale = [&] { if (idle()) g.endTransparencyLayer(); };
         // its ring or rings, the arc and dot (D422, D444); locked, the padlock on its cap, its value lettered as unlocked:
         // both read at once (WP15 bundle 6; before, the padlock in the value's place)
-        coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), juce::Span<const coolsynth::kit::Ring>(rings.data(), rings.size()), shownLive);
+        if (fader && placement.has_value())
+            coolsynth::kit::drawFaderMoving(g, skin, placement->track, value());
+        else
+            coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), juce::Span<const coolsynth::kit::Ring>(rings.data(), rings.size()), shownLive);
         if (lockedNow)
-            drawPadlock(g, padlockArea(), skin.colours.number);
+            drawPadlock(g, padlockArea(), fader ? (skin.colours.light ? skin.colours.ink : skin.colours.well) : skin.colours.number); // a fader's on its thumb
         endPale();
-        // a learn waiting: an amber ring (WP27 pick 3 A); its box open: a ring in ink (pick 4 A); at full strength
-        if (learningNow || boxOpenNow)
+        // a learn waiting: an amber ring (WP27 pick 3 A); its box open: a ring in ink (pick 4 A); at full strength. A
+        // fader's an outline round its track and the thumb's travel (0.10.0)
+        if ((learningNow || boxOpenNow) && fader && placement.has_value())
+        {
+            const auto outline = placement->track.withSizeKeepingCentre(26.0f, placement->track.getHeight() + 14.0f);
+            g.setColour(learningNow ? skin.colours.number : skin.colours.ink);
+            g.drawRoundedRectangle(outline.reduced(markRingWidth * 0.5f), 4.0f, markRingWidth);
+            coolsynth::kit::noteDrawn(learningNow ? "learn ring" : "box ring", outline);
+        }
+        else if (learningNow || boxOpenNow)
         {
             const float r = markRingRadius();
             g.setColour(learningNow ? skin.colours.number : skin.colours.ink);
@@ -540,14 +578,24 @@ namespace coolsynth::controls
             coolsynth::kit::drawTag(g, skin, juce::Rectangle<float>(w, 16.0f).withCentre(numberArea().getCentre()), tag, skin.colours.number);
             return;
         }
+        const auto justification = placement.has_value() ? placement->numberJustification : juce::Justification(juce::Justification::centred);
+        // Volume's "Clip" in the red in its value line while the meter's clip is held (0.10.0)
+        if (typingBox == nullptr && alarmWords.isNotEmpty())
+        {
+            coolsynth::kit::noteDrawn("text", numberArea(), alarmWords);
+            coolsynth::kit::wordInk(g, skin.colours.red);
+            g.setFont(numberFont());
+            coolsynth::kit::shapedText(g, alarmWords, numberArea(), justification, false);
+            return;
+        }
         // K10: words in the value line ("→ Glide") are its section's, drawn at full strength in the still image
-        if (typingBox == nullptr && ! numberElsewhere.has_value() && valueWords.isEmpty())
+        if (typingBox == nullptr && ! numberElsewhere.has_value() && (valueWords.isEmpty() || ! valueWordsInLine))
         {
             if (lockedNow)
                 coolsynth::kit::noteDrawn("text", numberArea(), binding.text);
             coolsynth::kit::wordInk(g, idle() ? skin.colours.dim : skin.colours.number);
             g.setFont(numberFont());
-            coolsynth::kit::shapedText(g, binding.text, numberArea(), juce::Justification::centred, false);
+            coolsynth::kit::shapedText(g, binding.text, numberArea(), justification, false);
         }
     }
 

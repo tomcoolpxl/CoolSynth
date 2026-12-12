@@ -182,7 +182,7 @@ public:
         panel->frameNow();
         closedLid(*panel, *synth);
         arpBoxLines(*panel);
-        glassLines(*panel, *synth);
+        chainLines(*panel, *synth);
         openLid(*panel, *synth);
         matrix(*panel);
         prefs(*panel);
@@ -190,7 +190,7 @@ public:
 
     ALIGN_TEST_APART void closedLid(PanelEditor& panel, SynthAudioProcessor& synth)
     {
-        beginTest("The lid closed: the top bar, the glass, the sound list");
+        beginTest("The lid closed: the top bar, the top strip, the lid's row, the Macros strip, the sound list");
         auto& board = panel.board();
         synth.getInterfaceModel().openHomeFor(0);
         panel.frameNow();
@@ -228,17 +228,14 @@ public:
         }
         gaps({ bar[bar.size() - 4], bar[bar.size() - 3], bar[bar.size() - 2], bar.back() }, 8.0f, "Undo, Redo, Panic and Prefs");
 
-        // the right line: Prefs, the glass
+        // the right line: Prefs (the top bar's, as before 0.10.0)
         same(bar.back().area.getRight(), 1263.0f, "Prefs on the right line");
-        const auto glass = ofKind(parts, { "glass" });
-        expect(glass.size() == 1);
-        if (! glass.empty())
-            same(glass.front().area.getRight(), 1263.0f, "the glass on the right line");
 
-        playStrip(board, parts, "lid closed");
+        topStrip(board, "lid closed");
 
         // the sound list's head: the search and its caps on one top and bottom, 8 apart, By kind ending with the list
-        const auto head = ofKind(parts, { "cap", "well" }, [](const Part& p) { return p.area.getY() > 324.0f && p.area.getY() < 340.0f && p.area.getX() < 500.0f; });
+        // (0.10.0: the list at 270, under the Macros strip, where it was at 324)
+        const auto head = ofKind(parts, { "cap", "well" }, [](const Part& p) { return p.area.getY() > 270.0f && p.area.getY() < 286.0f && p.area.getX() < 500.0f; });
         expect(head.size() >= 3, "the search and its caps");
         for (const auto& p : head)
         {
@@ -249,7 +246,7 @@ public:
         if (head.size() == 3)
             gaps({ head[0], head[1], head[2] }, 8.0f, "the list's head");
         expect(ofKind(parts, { "text" }, [](const Part& p) { return p.text == "Into"; }).empty(), "no Into over the list");
-        const auto plates = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getY() > 340.0f && p.area.getX() < 500.0f; });
+        const auto plates = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getY() > 286.0f && p.area.getX() < 500.0f; });
         if (! plates.empty() && ! head.empty())
             same(head.back().area.getRight(), plates.front().area.getRight(), "By kind ends with the list");
         for (const auto& t : ofKind(parts, { "text" }, [&head](const Part& p) { return ! head.empty() && p.area.getX() < 500.0f
@@ -284,10 +281,10 @@ public:
                 same(plates[1].area.getRight(), 1263.0f, state + ": the Chord plate on the panel's right line");
                 same(plates[1].area.getX() - plates[0].area.getRight(), 8.0f, state + ": the plates 8 apart");
                 // the list's top is its search well's; the list's plate 8 before the Arp plate
-                const auto wells = ofKind(parts, { "well" }, [](const Part& p) { return p.area.getY() > 324.0f && p.area.getY() < 340.0f && p.area.getX() < 495.0f; });
+                const auto wells = ofKind(parts, { "well" }, [](const Part& p) { return p.area.getY() > 270.0f && p.area.getY() < 286.0f && p.area.getX() < 495.0f; });
                 if (! wells.empty())
                     same(wells.front().area.getY(), plates[0].area.getY(), state + ": the list's top and the box's");
-                const auto list = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getY() > 340.0f && p.area.getRight() <= 495.0f; });
+                const auto list = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getY() > 286.0f && p.area.getRight() <= 495.0f; });
                 if (! list.empty())
                 {
                     same(plates[0].area.getX() - list.front().area.getRight(), 8.0f, state + ": the Arp plate 8 after the list");
@@ -382,189 +379,207 @@ public:
             put(layer, 3, i, inserts[i]);
     }
 
-    /** The glass's lines (D406, WP10 chunk 2), from its layout and its printed parts, each offset in the log: the same
-        margin left and right; the layer letters on their row's trace middle; on a row every tag on one line, the names on
-        one baseline, the + and the arrows on the trace's middle line; "Out" on the tags' line; the shared ground as far
-        before its first source as after its last; an empty layer B's letter on A's line. */
-    ALIGN_TEST_APART void glassLines(PanelEditor& panel, SynthAudioProcessor& synth)
+    /** The chain's lines (0.10.0, WP29's topStrip, in place of the glass's), from its layout and its printed parts, each
+        offset in the log: every chip of a row on one top and one height, its name on the row's baseline and its second
+        line on another; the + and the arrows on the chips' middle; the letters on their row's middle; the chain's end
+        before the scope, the scope 12 inside its plate; an empty layer B's dashed box on B's row. */
+    ALIGN_TEST_APART void chainLines(PanelEditor& panel, SynthAudioProcessor& synth)
     {
         using PlayStrip = coolsynth::panel::PlayStrip;
-        using M = PlayStrip::Measures;
-        beginTest("The glass: its margins, its letters, its tags, names and marks on their lines, its ground");
+        beginTest("The chain: its rows, names and lines on their baselines, its joins on the chips' middle, its letters, the scope in its plate");
         auto& board = panel.board();
         auto& strip = board.playStrip();
-        // the live picture page's middle case: two sources in A, every kind of gap, three master effects
-        setSlots(synth, 0, { "VA", "Noise", "" }, { "SVF", "Ladder", "" }, { "Chorus", "", "", "", "", "" });
-        setSlots(synth, 1, { "Wavetable", "", "" }, { "Formant", "", "" }, { "Drive", "Phaser", "Delay", "", "", "" });
-        setSlots(synth, -1, {}, {}, { "Compressor", "Delay", "Reverb", "", "", "" });
+        // WP29's typical sound: two sources in A, a filter each, two master effects
+        setSlots(synth, 0, { "VA", "Noise", "" }, { "Ladder", "", "" }, { "", "", "", "", "", "" });
+        setSlots(synth, 1, { "Wavetable", "", "" }, { "SVF", "", "" }, { "", "", "", "", "", "" });
+        setSlots(synth, -1, {}, {}, { "Delay", "Reverb", "", "", "", "" });
         panel.frameNow();
-        const auto& laid = strip.glassShown();
-        const auto area = PlayStrip::glassBounds() + strip.getPosition().toFloat();
+        const auto& laid = strip.chainShown();
+        expect(! laid.crowded, "the typical sound on two rows");
+        const auto at = strip.getPosition().toFloat();
         juce::StringArray offsets;
         const auto note = [&offsets](const juce::String& what, float offset) { offsets.add(what + " " + juce::String(offset, 2)); };
-
-        // the margins: the letters 16 in, the meter's scale ending 16 from the right; the meter 42 after the last effect
-        const float right = M::width - (laid.meterX + M::scaleEnd);
-        same(right, M::letterX, "the glass: the right margin as the left");
-        note("right margin less left", right - M::letterX);
-        const PlayStrip::Laid* lastEffect = nullptr;
-        for (const auto& b : laid.blocks)
-            if (b.row == 2)
-                lastEffect = &b;
-        expect(lastEffect != nullptr, "the master effects");
-        if (lastEffect != nullptr)
-        {
-            same(lastEffect->x + lastEffect->w + M::toMeter, laid.meterX, "the glass: the contents span it, the meter 42 after the last effect");
-            note("meter less last effect's end and 42", laid.meterX - (lastEffect->x + lastEffect->w + M::toMeter));
-        }
-
-        // the printed parts, the print's own (its shadow lies 0.9 right and 1.5 down)
         auto parts = partsOf(board, &strip);
-        // `head`: a block's top in the glass, for a text on that block's head alone (rows A and B have the same codes at
-        // the same places: B's G1 under A's G1)
-        const auto printed = [&](const juce::String& text, float left, float head = -1.0f)
+        const auto printed = [&](const juce::String& text, juce::Rectangle<float> within)
         {
             for (const auto& p : ofKind(parts, { "text" }, [&](const Part& q) { return q.text == text; }))
-                if (std::abs(p.area.getX() - left) < 0.05f && area.contains(p.area.getCentre())
-                    && (head < 0.0f || (p.area.getCentreY() > area.getY() + head - 2.0f && p.area.getCentreY() < area.getY() + head + M::traceTop)))
+                if (within.contains(p.area.getCentre()))
                     return std::optional<Part>(p);
             return std::optional<Part>();
         };
-        const auto letterA = printed("A", area.getX() + M::letterX), letterB = printed("B", area.getX() + M::letterX);
-        expect(letterA.has_value() && letterB.has_value(), "the letters A and B");
-        if (letterA.has_value() && letterB.has_value())
-        {
-            same(letterA->area.getX() - area.getX(), M::letterX, "the left margin");
-            same(letterA->area.getCentreY(), area.getY() + M::rowA + M::middle, "A on row A's trace middle");
-            same(letterB->area.getCentreY(), area.getY() + M::rowB + M::middle, "B on row B's trace middle");
-            note("A's middle less row A's trace middle", letterA->area.getCentreY() - (area.getY() + M::rowA + M::middle));
-            note("B's middle less row B's trace middle", letterB->area.getCentreY() - (area.getY() + M::rowB + M::middle));
-        }
 
-        // on each row: the tags on one line, the names on one baseline (a text's noted bottom is its baseline), the + and
-        // the arrows on the trace's middle line
-        std::array<float, 3> tagLine { -1.0f, -1.0f, -1.0f };
+        // the rows: A at 64, B at 112, the master's at 88, each 40 high; names on one baseline a row, lines on another
+        const std::array<float, 3> rowTops { 64.0f, 112.0f, 88.0f };
         for (int row = 0; row < 3; ++row)
         {
-            std::optional<float> tags, names;
-            for (const auto& b : laid.blocks)
+            std::optional<float> names, lines;
+            for (const auto& c : laid.chips)
             {
-                if (b.row != row)
+                if (c.row != row)
                     continue;
-                const float traceMiddle = b.y + M::traceTop + M::traceHeight / 2.0f;
-                if (b.after != PlayStrip::Laid::After::none)
-                    same(b.y + M::middle, traceMiddle, "row " + juce::String(row) + ": the mark after " + b.block.code + " on the trace's middle");
-                if (b.block.code.isNotEmpty())
-                    if (const auto tag = printed(b.block.code, area.getX() + b.x + 3.5f, b.y))
+                same(c.area.getY(), rowTops[static_cast<std::size_t>(row)], "row " + juce::String(row) + ": " + c.card + "'s top");
+                same(c.area.getHeight(), 40.0f, "row " + juce::String(row) + ": " + c.card + "'s height");
+                const auto chipArea = c.area + at;
+                if (const auto n = printed(c.shown, chipArea))
+                {
+                    if (! names.has_value())
+                        names = n->area.getBottom() - chipArea.getY();
+                    same(n->area.getBottom() - chipArea.getY(), *names, "row " + juce::String(row) + ": " + c.shown + " on the row's baseline");
+                    same(n->area.getX() - chipArea.getX(), 8.0f, c.card + "'s name 8 in");
+                }
+                else
+                    expect(false, c.card + "'s name printed: " + c.shown);
+                if (c.detail.isNotEmpty())
+                    if (const auto l = printed(c.detail, chipArea))
                     {
-                        if (! tags.has_value())
-                            tags = tag->area.getBottom();
-                        same(tag->area.getBottom(), *tags, "row " + juce::String(row) + ": " + b.block.code + "'s tag on the row's line");
-                    }
-                if (b.shown.isNotEmpty())
-                    if (const auto nameText = printed(b.shown, area.getX() + b.nameX, b.y))
-                    {
-                        if (! names.has_value())
-                            names = nameText->area.getBottom();
-                        same(nameText->area.getBottom(), *names, "row " + juce::String(row) + ": " + b.shown + " on the row's baseline");
+                        if (! lines.has_value())
+                            lines = l->area.getBottom() - chipArea.getY();
+                        same(l->area.getBottom() - chipArea.getY(), *lines, "row " + juce::String(row) + ": " + c.detail + " on the second line");
                     }
             }
-            expect(tags.has_value(), "row " + juce::String(row) + ": its tags printed");
-            if (tags.has_value())
-                tagLine[static_cast<std::size_t>(row)] = *tags;
-            if (tags.has_value() && names.has_value())
-                note("row " + juce::String(row) + ": names' baseline less tags'", *names - *tags);
+            if (names.has_value() && lines.has_value())
+                note("row " + juce::String(row) + ": the second line's baseline less the name's", *lines - *names);
         }
-        // "Out" on the tags' line of row A
-        if (const auto out = printed("Out", area.getX() + laid.meterX); out.has_value() && tagLine[0] >= 0.0f)
+        // the joins on the chips' middle
+        for (const auto& j : laid.joins)
         {
-            same(out->area.getBottom(), tagLine[0], "Out on the tags' line");
-            note("Out's baseline less row A's tags'", out->area.getBottom() - tagLine[0]);
+            const float middle = j.area.getCentreY();
+            bool onRow = false;
+            for (const auto top : rowTops)
+                onRow = onRow || std::abs(middle - (top + 20.0f)) < 0.01f;
+            expect(onRow, "the join " + j.text + " at " + j.area.toString() + " on a row's middle");
         }
-        else
-            expect(false, "Out printed");
-
-        // the shared ground: 9 before A's first source and 9 after its last
-        expectEquals(static_cast<int>(laid.grounds.size()), 1, "A's two sources on a ground");
-        if (! laid.grounds.empty())
+        // the letters on their row's middle
+        for (int r = 0; r < 2; ++r)
         {
-            std::vector<PlayStrip::Laid> sources;
-            for (const auto& b : laid.blocks)
-                if (b.row == 0 && b.block.colour == 0)
-                    sources.push_back(b);
-            if (sources.size() >= 2)
+            const auto letter = printed(r == 0 ? "A" : "B", juce::Rectangle<float>(16.0f, rowTops[static_cast<std::size_t>(r)], 28.0f, 40.0f) + at);
+            expect(letter.has_value(), juce::String(r == 0 ? "A" : "B") + " printed");
+            if (letter.has_value())
             {
-                const auto& g = laid.grounds.front();
-                const float before = sources.front().x - g.getX(), after = g.getRight() - (sources.back().x + sources.back().w);
-                same(before, after, "the ground as far before its first source as after its last");
-                note("the ground's before less its after", before - after);
+                same(letter->area.getCentreY() - at.y, rowTops[static_cast<std::size_t>(r)] + 20.0f, juce::String(r == 0 ? "A" : "B") + " on its row's middle");
+                note(juce::String(r == 0 ? "A" : "B") + "'s middle less its row's", letter->area.getCentreY() - at.y - rowTops[static_cast<std::size_t>(r)] - 20.0f);
             }
         }
+        // the chain's end before the scope; the scope 12 inside plate 1's right end
+        expect(laid.right <= 612.0f, "the chain ends at " + juce::String(laid.right, 1) + ", within its 568 from 44");
+        const auto scope = ofKind(parts, { "screen" }, [](const Part& p) { return p.text == "scope"; });
+        const auto plates = ofKind(parts, { "strip" }, [](const Part& p) { return std::abs(p.area.getY() - 52.0f) < 0.5f; });
+        expect(scope.size() == 1 && plates.size() == 2, "the scope and the two plates");
+        if (scope.size() == 1 && plates.size() == 2)
+        {
+            same(plates[0].area.getRight() - scope[0].area.getRight(), 12.0f, "the scope 12 inside plate 1");
+            same(scope[0].area.getX() - at.x, 624.0f, "the scope 12 after the chain's room, at 624");
+            note("the scope's room after the chain's end", scope[0].area.getX() - laid.right - at.x);
+        }
 
-        // an empty layer B: its letter where A's is, on its own line's middle
+        // an empty layer B: its dashed box on B's row from 44, its letter on the row's middle
         synth.getInterfaceModel().clearLayer(1);
         panel.frameNow();
         parts = partsOf(board, &strip);
-        const auto emptyA = printed("A", area.getX() + M::letterX), emptyB = printed("B", area.getX() + M::letterX);
-        expect(emptyA.has_value() && emptyB.has_value(), "an empty layer B: both letters");
-        if (emptyA.has_value() && emptyB.has_value())
+        const auto box = ofKind(parts, { "box" }, [](const Part& p) { return p.text == "empty"; });
+        expectEquals(static_cast<int>(box.size()), 1, "an empty layer B: its dashed box");
+        if (box.size() == 1)
         {
-            same(emptyB->area.getX(), emptyA->area.getX(), "an empty layer B's letter on A's line");
-            same(emptyB->area.getCentreY(), area.getY() + M::rowB + M::middle, "on its row's trace middle");
-            note("empty B's letter less A's, across", emptyB->area.getX() - emptyA->area.getX());
+            same(box[0].area.getY() - at.y, 112.0f, "the box on B's row");
+            same(box[0].area.getX() - at.x, 44.0f, "the box from the chain's start");
+            if (const auto letterB = printed("B", juce::Rectangle<float>(16.0f, 112.0f, 28.0f, 40.0f) + at))
+                same(letterB->area.getCentreY(), box[0].area.getCentreY(), "B on its box's middle");
         }
-        logMessage("the glass's offsets: " + offsets.joinIntoString("; "));
+        logMessage("the chain's offsets: " + offsets.joinIntoString("; "));
         synth.setCurrentProgram(presetIndex("Supersaw"));
         panel.frameNow();
     }
 
-    /** The Play strip (D406): Macros and Always on one label line, one plate top and bottom, one line for knob names and
-        one for values, the lid's button centred on the plates and 8 or more clear of Always. */
-    void playStrip(coolsynth::panel::Board& board, const std::vector<Part>& parts, const juce::String& what)
+    /** The top strip, the lid's row and the Macros strip (0.10.0, WP29): the two plates on one top and bottom from 16 to
+        1264, 8 apart; Always' knobs on one name line and one value line, the faders on theirs; the lid's button on the right
+        line; in the Macros strip each grip 3 before its name, on its middle (the drawing's wx and wx + 8). */
+    void topStrip(coolsynth::panel::Board& board, const juce::String& what)
     {
-        const auto plates = ofKind(parts, { "strip" }, [](const Part& p) { return p.area.getY() > 180.0f && p.area.getBottom() < 324.0f; });
-        expectEquals(static_cast<int>(plates.size()), 2, what + ": the Macros and Always plates");
-        if (plates.size() != 2)
-            return;
-        same(plates[0].area.getY(), plates[1].area.getY(), what + ": the plates' tops");
-        same(plates[0].area.getBottom(), plates[1].area.getBottom(), what + ": the plates' bottoms");
-        const auto labels = ofKind(parts, { "text" }, [](const Part& p) { return p.text == "Macros" || p.text == "Always"; });
-        expectEquals(static_cast<int>(labels.size()), 2, what + ": the labels");
-        if (labels.size() == 2)
-            same(labels[0].area.getCentreY(), labels[1].area.getCentreY(), what + ": one label line");
-        knobLines(board, board.playStrip(), what + ", the Play strip");
-        // WP09: each macro's grip, its right edge 4 before its name's capitals, on their middle (D420, questions-2.html?q=2 way B)
+        auto& strip = board.playStrip();
+        const auto parts = partsOf(board, &strip);
+        const auto plates = ofKind(parts, { "strip" }, [](const Part& p) { return p.area.getBottom() <= 165.0f; });
+        expectEquals(static_cast<int>(plates.size()), 2, what + ": the strip's two plates");
+        if (plates.size() == 2)
         {
-            const auto grips = ofKind(parts, { "grip" });
-            expectEquals(static_cast<int>(grips.size()), 8, what + ": eight grips");
-            juce::StringArray offsets;
-            for (const auto& grip : grips)
+            same(plates[0].area.getY(), 52.0f, what + ": the plates at 52");
+            same(plates[0].area.getY(), plates[1].area.getY(), what + ": the plates' tops");
+            same(plates[0].area.getBottom(), plates[1].area.getBottom(), what + ": the plates' bottoms");
+            same(plates[0].area.getBottom(), 164.0f, what + ": to 164");
+            same(plates[0].area.getX(), 16.0f, what + ": from 16");
+            same(plates[1].area.getRight(), 1264.0f, what + ": to 1264");
+            gaps(plates, 8.0f, what + ": the plates");
+        }
+        expectEquals(static_cast<int>(ofKind(parts, { "text" }, [](const Part& p) { return p.text == "Always"; }).size()), 1, what + ": the Always label");
+        const auto lines = [&](std::initializer_list<const char*> names, const juce::String& group)
+        {
+            std::optional<float> nameLine, valueLine;
+            for (const auto* n : names)
+                if (auto* k = dynamic_cast<Knob*>(board.map().find(n)))
+                {
+                    const auto origin = board.getLocalPoint(k, juce::Point<int>()).toFloat();
+                    const float nameY = (k->nameArea() + origin).getCentreY(), valueY = (k->numberArea() + origin).getCentreY();
+                    if (! nameLine.has_value())
+                    {
+                        nameLine = nameY;
+                        valueLine = valueY;
+                    }
+                    same(nameY, *nameLine, what + ": " + n + "'s name on " + group + "'s line");
+                    same(valueY, *valueLine, what + ": " + n + "'s value on " + group + "'s line");
+                }
+                else
+                    expect(false, what + ": " + n + " a knob");
+        };
+        lines({ "glide", "brightness", "space" }, "Always");
+        lines({ "fader.layerA", "fader.layerB", "fader.effects", "fader.volume" }, "the faders");
+
+        // the lid's button on the right line, at 172, 26 high
+        {
+            const auto lidParts = partsOf(board, &strip.lidRow());
+            const auto caps = ofKind(lidParts, { "cap" }, [](const Part& p) { return std::abs(p.area.getRight() - 1264.0f) < 0.5f; });
+            expectEquals(static_cast<int>(caps.size()), 1, what + ": the lid's button on the right line");
+            if (caps.size() == 1)
             {
-                std::optional<Part> nameText;
-                for (const auto& t : ofKind(parts, { "text" }, [&](const Part& q) { return std::abs(q.area.getCentreY() - grip.area.getCentreY()) < 4.0f && q.area.getX() > grip.area.getRight() - 1.0f; }))
-                    if (! nameText.has_value() || t.area.getX() < nameText->area.getX())
-                        nameText = t;
-                expect(nameText.has_value(), what + ": a name after the grip at " + grip.area.toString());
-                if (! nameText.has_value())
-                    continue;
-                same(nameText->area.getX() - grip.area.getRight(), 4.0f, what + ": " + nameText->text + "'s grip 4 before it");
-                same(nameText->area.getCentreY(), grip.area.getCentreY(), what + ": " + nameText->text + "'s grip on its middle");
-                offsets.add(nameText->text + " " + juce::String(nameText->area.getX() - grip.area.getRight() - 4.0f, 2) + " / "
-                            + juce::String(nameText->area.getCentreY() - grip.area.getCentreY(), 2));
+                same(caps[0].area.getY(), 172.0f, what + ": the lid's button at 172");
+                same(caps[0].area.getHeight(), 26.0f, what + ": 26 high");
             }
-            logMessage(what + ": grip to name less 4 / middle offset: " + offsets.joinIntoString(", "));
         }
-        const auto lid =ofKind(parts, { "cap" }, [](const Part& p) { return p.area.getHeight() > 30.0f && p.area.getY() > 180.0f && p.area.getBottom() < 324.0f; });
-        expectEquals(static_cast<int>(lid.size()), 1, what + ": the lid's button");
-        if (lid.size() == 1)
+        // the Macros strip, when shown: its plate, eight grips each 3 before its name and on its middle
+        auto& macros = strip.macroStrip();
+        if (! macros.isVisible())
+            return;
+        const auto macroParts = partsOf(board, &macros);
+        const auto plate = ofKind(macroParts, { "strip" });
+        expectEquals(static_cast<int>(plate.size()), 1, what + ": the Macros strip's plate");
+        if (plate.size() == 1)
         {
-            same(lid[0].area.getCentreY(), plates[0].area.getCentreY(), what + ": the lid's button centred on the plates");
-            same(lid[0].area.getRight(), 1263.0f, what + ": the lid's button on the right line");
-            const float spare = lid[0].area.getX() - plates[1].area.getRight();
-            expect(spare >= 8.0f, what + ": the strip fits, " + juce::String(spare, 1) + " spare between Always and the lid's button");
-            logMessage(what + ": " + juce::String(spare, 1) + " spare between Always (to " + juce::String(plates[1].area.getRight(), 1) + ") and the lid's button (from "
-                       + juce::String(lid[0].area.getX(), 1) + ")");
+            same(plate[0].area.getX(), 16.0f, what + ": the Macros plate from 16");
+            same(plate[0].area.getRight(), 1264.0f, what + ": to 1264");
+            same(plate[0].area.getHeight(), 64.0f, what + ": 64 high");
         }
+        // a free macro has no grip (WP29's macroStrip: nothing to drag)
+        const auto grips = ofKind(macroParts, { "grip" });
+        int freeMacros = 0;
+        for (int i = 1; i <= 8; ++i)
+            if (auto* k = dynamic_cast<Knob*>(board.map().find("macro." + juce::String(i))); k != nullptr && k->name == "Free")
+                ++freeMacros;
+        expectEquals(static_cast<int>(grips.size()), 8 - freeMacros, what + ": a grip for every macro that is not free (" + juce::String(freeMacros) + " free)");
+        juce::StringArray offsets;
+        for (const auto& grip : grips)
+        {
+            std::optional<Part> nameText;
+            for (const auto& t : ofKind(macroParts, { "text" }, [&](const Part& q) { return std::abs(q.area.getCentreY() - grip.area.getCentreY()) < 4.0f && q.area.getX() > grip.area.getRight() - 1.0f; }))
+                if (! nameText.has_value() || t.area.getX() < nameText->area.getX())
+                    nameText = t;
+            expect(nameText.has_value(), what + ": a name after the grip at " + grip.area.toString());
+            if (! nameText.has_value())
+                continue;
+            same(nameText->area.getX() - grip.area.getRight(), 3.0f, what + ": " + nameText->text + "'s grip 3 before it");
+            same(nameText->area.getCentreY(), grip.area.getCentreY(), what + ": " + nameText->text + "'s grip on its middle");
+            offsets.add(nameText->text + " " + juce::String(nameText->area.getX() - grip.area.getRight() - 3.0f, 2) + " / "
+                        + juce::String(nameText->area.getCentreY() - grip.area.getCentreY(), 2));
+        }
+        logMessage(what + ": grip to name less 3 / middle offset: " + offsets.joinIntoString(", "));
+        knobLines(board, macros, what + ", the Macros strip");
     }
 
     /** A layer's rack: each row's cards on one top (and one bottom when whole), from 71, the Sources and Filters rows on
@@ -624,7 +639,8 @@ public:
             if (! rows[r - 1].empty() && ! rows[r].empty())
                 same(rows[r].front().area.getY() - bottomOf(rows[r - 1]), 8.0f, what + ": rows " + juce::String(static_cast<int>(r)) + " and " + juce::String(static_cast<int>(r + 1)) + " apart");
         // the source strip
-        const auto chips = ofKind(parts, { "chip" });
+        // (the chain's chips in the top strip are chips too: only those under the tab row, 0.10.0)
+        const auto chips = ofKind(parts, { "chip" }, [](const Part& p) { return p.area.getY() > 200.0f; });
         expectEquals(static_cast<int>(chips.size()), 19, what + ": the strip's chips");
         if (chips.size() == 19)
         {
@@ -746,7 +762,20 @@ public:
         panel.frameNow();
         {
             const auto parts = partsOf(board);
-            const auto tabs = ofKind(parts, { "cap" }, [](const Part& p) { return p.area.getY() > 324.0f && p.area.getY() < 340.0f; });
+            // 0.10.0 (WP29's tabRow): the tabs at 172, Macros and the lid's button at the row's right end
+            const auto tabs = ofKind(parts, { "cap" }, [](const Part& p) { return p.area.getY() > 164.0f && p.area.getY() < 190.0f && p.area.getX() < 600.0f; });
+            const auto ends = ofKind(parts, { "cap" }, [](const Part& p) { return p.area.getY() > 164.0f && p.area.getY() < 190.0f && p.area.getX() >= 600.0f; });
+            expectEquals(static_cast<int>(ends.size()), 2, "Macros and the lid's button");
+            if (ends.size() == 2 && ! tabs.empty())
+            {
+                gaps(ends, 8.0f, "Macros and the lid's button");
+                same(ends[1].area.getRight(), 1264.0f, "the lid's button on the right line");
+                for (const auto& e : ends)
+                {
+                    same(e.area.getY(), tabs.front().area.getY(), "Macros and the lid's button on the tabs' top");
+                    same(e.area.getBottom(), tabs.front().area.getBottom(), "and their bottom");
+                }
+            }
             expectEquals(static_cast<int>(tabs.size()), 3, "the three tabs");
             for (const auto& t : tabs)
             {
@@ -758,11 +787,17 @@ public:
                 same(t.area.getCentreY(), tabs.front().area.getCentreY(), "the tab row: \"" + t.text + "\" on its middle");
             const auto box = ofKind(parts, { "box" });
             expect(box.size() == 1, "the other layer's box");
-            if (! box.empty())
-                same(box.front().area.getRight(), 1263.0f, "the other layer's box on the right line");
+            if (! box.empty() && ends.size() == 2)
+                same(ends[0].area.getX() - box.front().area.getRight(), 10.0f, "the other layer's box 10 before Macros");
         }
         rack(board, "layer A");
-        playStrip(board, partsOf(board, &board.playStrip()), "lid open");
+        topStrip(board, "lid open");
+        expect(panel.clickForMcp("macros").startsWith("Clicked"));
+        panel.frameNow();
+        topStrip(board, "lid open, Macros open");
+        rack(board, "layer A, Macros open");
+        expect(panel.clickForMcp("macros").startsWith("Clicked"));
+        panel.frameNow();
         expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
         panel.frameNow();
         rack(board, "layer B");
@@ -837,13 +872,13 @@ public:
         {
             const auto parts = partsOf(board);
             wholePixels(parts, "the Matrix as a list");
-            const auto tools = ofKind(parts, { "cap" }, [](const Part& p) { return p.area.getY() > 360.0f && p.area.getY() < 380.0f; });
+            const auto tools = ofKind(parts, { "cap" }, [](const Part& p) { return p.area.getY() > 196.0f && p.area.getY() < 216.0f; }); // 0.10.0: under the tab row at 198, where it was 360
             expectEquals(static_cast<int>(tools.size()), 2, "List and Grid");
             gaps(tools, 8.0f, "List and Grid");
             for (const auto& t : ofKind(parts, { "text" }, [](const Part& p) { return p.text.length() == 2 && p.text[0] == '0' && juce::CharacterFunctions::isDigit(p.text[1]); }))
                 same(t.area.getX(), 27.0f, "a group's number " + t.text + " on the rows' lamp line");
             for (const auto& t : ofKind(parts, { "text" }, [](const Part& p) { return p.text == "Layer A" || p.text == "Layer B"; }))
-                if (t.area.getY() > 400.0f)
+                if (t.area.getY() > 240.0f)
                     same(t.area.getX(), 44.0f, "a group's name on the rows' names line");
         }
         expect(panel.clickForMcp("matrix.grid").startsWith("Clicked"));

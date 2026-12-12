@@ -1538,15 +1538,17 @@ public:
                     for (std::size_t i = 0; i < t.points.size(); ++i)
                         t.points[i] = static_cast<std::int8_t>(i % 16 < 8 ? 100 : -100);
                 }
+            // 0.10.0: one scope, on the stage chosen in the chain; layer A's G1 chosen
+            expect(panel->clickForMcp("chain.A.G1").startsWith("Clicked"), "chain.A.G1 chosen for the scope");
+            const auto scopePeak = [&] { float n = 0.0f; for (const float p : play.tracePeaks()) n = std::max(n, p); return n; };
             f.layers[0].ampLevelDb = -60.0f;
-            const auto heardCount = [&] { int n = 0; for (const float p : play.tracePeaks()) n += p > 0.1f ? 1 : 0; return n; };
             board.showLive(f, 110.0);
-            const int withAOff = heardCount();
+            const float withAOff = scopePeak();
             f.layers[0].ampLevelDb = 0.0f;
             board.showLive(f, 110.1);
-            const int withAOn = heardCount();
-            logMessage("blocks drawn moving: layer A off " + juce::String(withAOff) + ", on " + juce::String(withAOn));
-            expect(withAOff < withAOn && withAOff > 0, "layer A's blocks flat, the rest drawn");
+            const float withAOn = scopePeak();
+            logMessage("the scope on A's G1: layer A off " + juce::String(withAOff, 2) + ", on " + juce::String(withAOn, 2));
+            expect(withAOff < 0.01f && withAOn > 0.5f, "layer A's stage flat at the bottom of its Level, drawn above it");
             float on = 0.0f;
             for (const float p : play.tracePeaks())
                 on = std::max(on, p);

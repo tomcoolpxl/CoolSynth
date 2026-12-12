@@ -36,8 +36,9 @@ namespace coolsynth::panel
         void readValues() override;
         void poll() override;
 
-        /** The tab row: the section's padding 10 and the row's 26. The Matrix lies under it. */
-        static constexpr int tabRowHeight = 36;
+        /** The tab row: 8 over it and the row's 26 (0.10.0, WP29: the tabs at 172 on the board). The Matrix lies under
+            it, and under the Macros strip when that is open. */
+        static constexpr int tabRowHeight = 34;
 
         /** "Layer A", "Layer B" or "Matrix", and on a layer's tab the other layer's box as text. */
         [[nodiscard]] juce::String says() const;

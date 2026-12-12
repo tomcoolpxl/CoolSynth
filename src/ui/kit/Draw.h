@@ -39,7 +39,16 @@ namespace coolsynth::kit
     /** A mark on a knob's ring at `at` of its turn, outside the tick marks (coolsynth-etched-additions.html section 2,
         Volume's 0 dB at four fifths): a line from 7.5 to 11.5 past the body, 2 wide, round, in the lettering's ink. */
     void drawKnobMark(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&, float at);
-    /** `fill`: the fill's colour where it is not --barfill (a compact card's bar, D414). */
+    /** 0.10.0's fader (WP29, the drawing's topStrip faders): its still part, the track 4 wide and 2 round in the
+        track's colour over `track` (its middle line the fader's x), and a mark at `mark` of its travel when 0 or more
+        (Volume's 0 dB: 5 by 1.5 in ink, 9 left of the middle). */
+    void drawFaderStill(juce::Graphics&, const Skin&, juce::Rectangle<float> track, float mark = -1.0f);
+    /** Its moving part: the fill from the bottom to `value` in ink at 55 %, and the thumb, 20 by 10 and 3 round, on
+        `value` (Fresh ink; Ice the pale thumb with a 1 px ink edge). */
+    void drawFaderMoving(juce::Graphics&, const Skin&, juce::Rectangle<float> track, float value);
+    /** Where the thumb lies for `value`. */
+    [[nodiscard]] juce::Rectangle<float> faderThumb(juce::Rectangle<float> track, float value);
+    /** `fill`:the fill's colour where it is not --barfill (a compact card's bar, D414). */
     void drawBar(juce::Graphics&, const Skin&, juce::Rectangle<float>, float value, std::optional<Ring> ring,
                  std::optional<juce::Colour> fill = {});
     void drawChip(juce::Graphics&, const Skin&, juce::Rectangle<float>, juce::Colour, bool inUse);

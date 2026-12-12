@@ -110,7 +110,7 @@ public:
         auto& board = panel.board();
         auto& box = board.arpBox();
         expect(box.isVisible() && ! box.isOpen(), "shown, folded, with the lid closed");
-        expectEquals(box.getBounds().toString(), juce::Rectangle<int>(495, 334, 768, 124).toString(), "its place and its plate's shadow");
+        expectEquals(box.getBounds().toString(), juce::Rectangle<int>(495, 280, 768, 124).toString(), "its place and its plate's shadow (0.10.0: 10 under the list's top at 270)");
         expectEquals(juce::roundToInt(box.arpPlate().getWidth()), 550);
         expectEquals(juce::roundToInt(box.chordPlate().getX() - box.arpPlate().getRight()), 8, "the Chord plate 8 after the Arp's");
         expectEquals(box.getX() + juce::roundToInt(box.chordPlate().getRight()), 1263, "the Chord plate on the panel's right line");

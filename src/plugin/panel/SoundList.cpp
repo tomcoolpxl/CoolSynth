@@ -741,6 +741,6 @@ namespace coolsynth::panel
         byRoom.paintStill(g, byRoomArea);
         byKind.paintStill(g, byKindArea);
         kit::drawPlate(g, skin(), listArea, false);
-        paintRule(g, static_cast<float>(height) - 1.0f);
+        paintRule(g, static_cast<float>(getHeight()) - 1.0f); // 0.10.0: the section to the hint line (Board::layOut)
     }
 }

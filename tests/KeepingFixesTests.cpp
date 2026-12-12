@@ -334,14 +334,15 @@ public:
         }
         panel->board().setSkin(0, true);
 
-        auto* glass = map.find("glass.A.G1");
-        expect(glass != nullptr && glass->getHelpText().contains(path.getFullPathName() + " (file missing)"), glass != nullptr ? glass->getHelpText() : juce::String("no block"));
-        const auto glassSaid = map.describe().fromFirstOccurrenceOf("glass.A.G1: ", false, false).upToFirstOccurrenceOf("\n", false, false);
-        expect(glassSaid.contains("Missing shown in the red, " + path.getFullPathName() + " (file missing)"), "glass.A.G1: " + glassSaid);
-        const float onGlass = coolsynth::kit::contrastRatio(c.alarmOnDark, c.glassScreen);
-        logMessage("Missing's red on the glass: " + juce::String(onGlass, 2) + " to 1; glass.A.G1 says " + glassSaid);
+        // 0.10.0 (WP29): the chain's chip in place of the glass's block, its second line "! Missing" on its well
+        auto* glass = map.find("chain.A.G1");
+        expect(glass != nullptr && glass->getHelpText().contains(path.getFullPathName() + " (file missing)"), glass != nullptr ? glass->getHelpText() : juce::String("no chip"));
+        const auto glassSaid = map.describe().fromFirstOccurrenceOf("chain.A.G1: ", false, false).upToFirstOccurrenceOf("\n", false, false);
+        expect(glassSaid.contains("Missing shown in the red, " + path.getFullPathName() + " (file missing)"), "chain.A.G1: " + glassSaid);
+        const float onGlass = coolsynth::kit::contrastRatio(c.alarmOnDark, c.well);
+        logMessage("Missing's red on the chip's well: " + juce::String(onGlass, 2) + " to 1; chain.A.G1 says " + glassSaid);
         expect(onGlass >= 4.5f, juce::String(onGlass, 2));
-        expect(panel->describeForMcp().contains("(shown Missing, " + path.getFullPathName() + " (file missing))"), "read_screen's glass line");
+        expect(panel->describeForMcp().contains("Missing under it in the red, " + path.getFullPathName() + " (file missing))"), "read_screen's chain line");
         shootBothLooks(*panel, "k15-missing");
 
         // put back: its name again

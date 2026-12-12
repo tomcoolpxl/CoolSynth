@@ -269,6 +269,7 @@ if(BUILD_TESTING)
             tests/ControllerWordsTests.cpp
             tests/PanelStatePicksTests.cpp
             tests/StateRepairsTests.cpp
+            tests/TopStripTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests

@@ -22,16 +22,25 @@ namespace coolsynth::ui
         taken that way). The fractions are the drawing's line heights; designHeight() rounds the sum. */
     namespace designHeights
     {
-        // Lid closed, keys shown: the frame's edge 1, the top bar 46, the picture's strip 133, the knobs' strip
-        // 144.34, the list 195, the hint line 26, the keys 56, their margin 12 and the frame's edge 1.
-        inline constexpr double lidClosed = 614.34;
+        // 0.10.0 (WP29 bundle 2, docs/design/mockups/coolsynth-redesign-r1.html): the top bar and the strip are 164
+        // (the strip's plates from 52 to 164), where the top bar, the picture's strip and the knobs' strip were 324.34.
+        inline constexpr double topStrip = 164.0, oldTop = 324.34;
+        // Lid closed, keys shown: the top 164, the lid's row 34 (8 and its button 26), the Macros strip 72 (8 and its
+        // plate 64), the list 234, the hint line 26, the keys 56, their margin 12 and the frame's edge 1: WP29's 599.
+        // The list is 39 taller than 0.9.8's 195 so that the board with the keys folded (531) still holds Preferences'
+        // tallest plate (502 and its shadow 11) whole, as 0.9.8's 546 did; today's 195 would give 560 and 492.
+        inline constexpr double lidRow = 34.0, macroStrip = 72.0, listClosed = 234.0;
+        inline constexpr double lidClosed = topStrip + lidRow + macroStrip + listClosed + 26.0 + 69.0;
         // Lid open on layer A or B, nothing folded or compact: the editor (tabs, Sources, Filters, the effects row,
         // the source strip, the modulator row) is 665 in place of the list's 195. An unfolded card grows over the
         // rows below it and changes nothing here. The drawing's editor is 655.3 with its strip 112.3 high; the strip
         // is two lines of chips, 122 (D386, WP08), so 9.7 more.
         // The strip stands 8 under the effects row as the rows stand 8 apart (D406), not the drawing's 10: 2 less.
         inline constexpr double sourceStrip = 122.0, drawnSourceStrip = 112.3, stripGapTaken = 2.0;
-        inline constexpr double layerOpen = 1074.64 + sourceStrip - drawnSourceStrip - stripGapTaken;
+        // 0.10.0: the editor under the new top, its tab row 34 (the tabs at 172, 8 under the strip) where it was 36
+        // and the lanes 8 under the tabs where they were 10: 4 less.
+        inline constexpr double tabRowTaken = 4.0;
+        inline constexpr double layerOpen = 1074.64 + sourceStrip - drawnSourceStrip - stripGapTaken - (oldTop - topStrip) - tabRowTaken;
         // Lid open on the Matrix, as a list and as a grid, with the drawing's 13 routings; a row of the list is 32.
         // A note of what the drawing measures only: the Matrix is as tall as the layer tab last in view (D377), and
         // nothing computes with these.
@@ -60,6 +69,7 @@ namespace coolsynth::ui
         std::set<juce::String> compactCards;      // by slot code: "A.G1", "B.P2", "M.F1"
         juce::String selectedModulator { "env1" };
         bool matrixAsGrid = true;                 // WP16: the knob grid first, the list a click away
+        bool macrosOpen = false;                  // 0.10.0: the Macros strip open under the tab row (the lid open)
         // The Matrix list's connections the engine always makes, per layer: folded to one line, or open (D378). Kept
         // per computer with the other folds.
         std::array<bool, 2> fixedRowsOpen {};
@@ -151,7 +161,7 @@ namespace coolsynth::ui
                 return h::lidClosed - keys;
             // the Matrix is as tall as the layer tab last in view, so a change of tab never resizes the window (D377)
             const int layer = (tab == 2 ? lastLayerTab : tab) == 1 ? 1 : 0;
-            double height = h::layerOpen - keys;
+            double height = h::layerOpen - keys + (macrosOpen ? h::macroStrip : 0.0);
             if (effectsFolded)
                 height -= h::effectsFolded;
             if (modulatorRowFolded)
@@ -170,6 +180,7 @@ namespace coolsynth::ui
         options.setValue("view.effectsFolded", view.effectsFolded);
         options.setValue("view.modulatorRowFolded", view.modulatorRowFolded);
         options.setValue("view.keysFolded", view.keysFolded);
+        options.setValue("view.macrosOpen", view.macrosOpen);
         options.setValue("view.fixedRowsOpenA", view.fixedRowsOpen[0]);
         options.setValue("view.fixedRowsOpenB", view.fixedRowsOpen[1]);
         juce::StringArray cards;
@@ -192,6 +203,7 @@ namespace coolsynth::ui
         view.effectsFolded = options.getBoolValue("view.effectsFolded", false);
         view.modulatorRowFolded = options.getBoolValue("view.modulatorRowFolded", false);
         view.keysFolded = options.getBoolValue("view.keysFolded", false);
+        view.macrosOpen = options.getBoolValue("view.macrosOpen", false);
         view.fixedRowsOpen = { options.getBoolValue("view.fixedRowsOpenA", false), options.getBoolValue("view.fixedRowsOpenB", false) };
         view.compactCards.clear();
         for (const auto& card : juce::StringArray::fromTokens(options.getValue("view.compactCards"), " ", ""))

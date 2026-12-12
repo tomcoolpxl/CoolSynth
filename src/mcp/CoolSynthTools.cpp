@@ -680,16 +680,18 @@ namespace coolsynth::mcp
 
         tools.push_back({ "read_screen",
                           "The panel as text, as it is now: its first line says whether the lid is open and which tab shows; the Play "
-                          "strip (the sound's name, room and kind, tempo, load; the glass's blocks as printed, a filter's mode after its "
-                          "name, and the slots switched off and left out), the sound list with its "
+                          "strip (the sound's name, room and kind, tempo, load; the chain's chips as printed, each with its second line (a "
+                          "filter's mode, a VA's shape, Missing), the slots switched off and left out, crowded or not; the scope's stage), the sound list with its "
                           "cursor and what plays and the Arp and Chord box beside it (lid closed) or the tabs and, on a layer's tab, each card with its type and four values, on the Matrix, every routing under its group (lid open), "
                           "while a source is dragged its DRAG line (what it is over, what lights), "
                           "the hint line, the keys, and every name in the panel's map with what it is and its value (macro.1 to "
-                          "macro.8, their names with the grip macro.1.name to macro.8.name (the drag tool takes them), glide, brightness, space, volume, sound.previous, sound.next, prefs, lid, play.arp, the Arp and Chord "
+                          "macro.8 in the Macros strip, their names with the grip macro.1.name to macro.8.name (the drag tool takes them), the Macros button macros, glide, brightness, space, "
+                          "the faders fader.layerA, fader.layerB, fader.effects, fader.volume (volumeA, volumeB, volumeFx, volume their second names), "
+                          "meter.out on Volume's fader, the scope (read only), sound.previous, sound.next, prefs, lid, play.arp, the Arp and Chord "
                           "box arpBox with arp.on, arp.latch, arp.newPatterns, arp.more, the knobs arp.rate, arp.pattern, arp.octaves, "
                           "arp.gate, arp.swing, arp.chance, arp.ratchet, arp.ratchetChance, arp.accentEvery, arp.accent, arp.rhythm, "
-                          "arp.pulses, arp.steps, arp.rotation, chord.type, chord.strum and chord.learn, the glass's blocks "
-                          "glass.A.G1, glass.A.amp, glass.B.P1, glass.master.F1 and so on, search, list.byRoom, "
+                          "arp.pulses, arp.steps, arp.rotation, chord.type, chord.strum and chord.learn, the chain's chips "
+                          "chain.A.G1, chain.A.amp, chain.B.P1, chain.master.F1 and so on, search, list.byRoom, "
                           "list.byKind, list.row.1 and on (row.1 too), a sound row's menu list.row.N.menu (while open its rows by their words, "
                           "list.row.N.menu.Load into layer A and so on), the top bar's play.revert while the sound reads (edited) and "
                           "sound.name with (edited) and Revert, the small boxes rename, rename.field, rename.Rename, rename.Cancel, "
@@ -720,7 +722,7 @@ namespace coolsynth::mcp
 
         tools.push_back({ "click",
                           "Clicks a part of the panel by the name read_screen gives it, as the mouse does: a row of the sound list "
-                          "(loads the whole sound, as the top bar's sound.previous and sound.next do; opens a room), a block of the glass ('glass.A.P1' opens the lid on its card), "
+                          "(loads the whole sound, as the top bar's sound.previous and sound.next do; opens a room), a chip of the chain ('chain.A.P1' shows its stage on the scope and opens the lid on its card, the card in hand), "
                           "a button (the sound before or after, Prefs, By room, By kind, the keys' fold "
                           "arrow, 'lid' opens or closes the lid, 'play.arp' and 'arp.on' switch the arp the Arp and Chord box edits, "
                           "'arp.latch', 'arp.newPatterns' and 'chord.learn' switch theirs, 'arp.more' unfolds or folds the box; each "
@@ -730,7 +732,7 @@ namespace coolsynth::mcp
                           "does (0.5 is none); 'matrix.row.N.remove' removes it; 'matrix.row.N.source', '.via' and '.curve' take a choice by name; "
                           "'matrix.fixed.A' and 'matrix.fixed.B' open or fold the connections the engine always makes. On a layer's tab: 'card.A.G1' opens that slot for the MiniLab, its '.knob.N' and '.bar.N' take a value, '.type' a type by its choice, '.more' unfolds it, '.compact' makes it compact (an effect's: one size narrower; a very narrow one opens whole by its own name), '.pin' holds an effect's card at its size, '.lamp' switches the slot on or off (one undo step; an off slot's knobs read 'idle: slot off'), '.more.dot' is read only (a hidden setting modulated), '.knob.N.name' and '.knob.N.count' open its box (box.row.N.amount, .remove, box.matrix, box.reset, box.close); 'rack.A.sources' and '.filters' make a row compact, 'rack.A.effects' folds the effects. "
                           "The lid's 'tab.balance', 'tab.detune' and 'tab.spread' take a value, and their '.menu' (as every knob's '.menu') opens the knob menu: Reset, Enter value, MIDI learn, Lock through sound changes. "
-                          "A knob, a macro, an Always knob, an Arp box knob or tab.balance, .detune, .spread clicked with a choice (no value) takes it as typed text, as Enter value then Return: 'A 20' on Balance, '1.2 kHz' on a Cutoff; a text that says no value is refused, the answer and the hint line say '<name>: \"abc\" is not a value', and the box stays open until the keys tool's Escape from that name. "
+                          "A knob, a macro, an Always knob, a fader, an Arp box knob or tab.balance, .detune, .spread clicked with a choice (no value) takes it as typed text, as Enter value then Return: 'A 20' on Balance, '1.2 kHz' on a Cutoff; a text that says no value is refused, the answer and the hint line say '<name>: \"abc\" is not a value', and the box stays open until the keys tool's Escape from that name. "
                           "The sound list: 'list.row.N.menu' opens a sound row's menu as a right-click does, then "
                           "'list.row.N.menu.Load into layer A', '.Load into layer B', '.Rename' and '.Delete' (each with the menu's one-character "
                           "ellipsis U+2026 after it, as read_screen lists them), '.Show in folder' and '.Back' pick "
@@ -767,7 +769,7 @@ namespace coolsynth::mcp
                           "chain.A.<code> puts the MiniLab's knobs on that slot. While Preferences shows, its buttons by their prefs.* names "
                           "(the theme, the value marks, your keyboard...); 'escape' closes a menu, a small box or a card. Answers with what the panel says afterwards, without the list of names (read_screen has it).",
                           objectSchema({ { "name", typeSchema("string", "e.g. 'list.row.3' (or 'row.3'), 'sound.next', 'list.byKind', 'keys.fold', 'macro.1', "
-                                                                        "'volume', 'lid', 'tab.matrix', 'matrix.row.2.amount', 'layer.B', 'chain.A.P1'") },
+                                                                        "'fader.volume', 'macros', 'lid', 'tab.matrix', 'matrix.row.2.amount', 'layer.B', 'chain.A.P1'") },
                                          { "value", typeSchema("number", "For a knob, a card's bar or a routing's amount: 0 to 1 of its travel") },
                                          { "choice", typeSchema("string", "For matrix.row.N.source, .via or .curve, or a card's .type: the choice's name, e.g. 'Vibrato', 'Wavetable', "
                                                                           "'Off', 'Exponential'; saveSound.kind: a kind, e.g. 'Bass'; for a text field (rename.field, search, "

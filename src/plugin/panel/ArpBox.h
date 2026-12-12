@@ -56,10 +56,11 @@ namespace coolsynth::panel
         /** Only its plates take the mouse: the list's panel and the hint line around and under them stay theirs. */
         bool hitTest(int x, int y) override;
 
-        // Its place on the board (design pixels): the plates' top 10 under the sound list's top (324), the Arp plate from
+        // Its place on the board (design pixels): the plates' top 10 under the sound list's top (270 since 0.10.0's top
+        // strip, the lid's row and the Macros strip, WP29), the Arp plate from
         // 495, the Chord plate 8 after it ending on the panel's right line 1263 (D406); 470, 550 and 210 wide with the
         // list, measured on the arp-box page at one CSS pixel a device pixel
-        static constexpr int boardX = 495, boardY = 334, width = 768;
+        static constexpr int boardX = 495, boardY = 280, width = 768;
         static constexpr float arpWidth = 550.0f, chordX = 558.0f, chordWidth = 210.0f;
         static constexpr float foldedHeight = 120.0f, openHeight = 198.0f; // the page's 119.84 and 197.69 on whole pixels
         /** The box's bounds on the board, folded or open, with room for its shadow under it. */

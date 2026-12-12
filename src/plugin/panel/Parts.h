@@ -275,6 +275,16 @@ namespace coolsynth::panel
         /** Drawn in place of its lettering: 1 Undo's curved arrow, 2 Redo's (WP15, TODO 53); 0 none. Dim at 40 %, as a
             Free macro's knob, while it is not enabled (nothing to undo). */
         int arrow = 0;
+        /** 0.10.0 (WP29's tab row): filled in the chosen tab's ink, lettered in its ground ("Macros ▴" while the strip is
+            open); and its words centred in it, as the tab row's buttons letter them. */
+        bool filled = false, centred = false;
+        /** The width the tab row's buttons take for `words` (the drawing's tw + 28): the words, a ▾ or ▴ after them, and
+            14 each side. */
+        [[nodiscard]] static float roomyWidth(const juce::String& words)
+        {
+            const auto plain = words.dropLastCharacters(2);
+            return std::ceil(widthOf(type::cap(), plain + " ") + 0.5f * 10.0f) + 28.0f;
+        }
 
         /** What it is to a screen reader (WP12): a button; a switch, checked while lit; a fold (the lid), expanded while
             lit; a choice of a radio group, checked while lit. */
@@ -324,21 +334,23 @@ namespace coolsynth::panel
             if (onTop)
                 kit::drawTopCap(g, skin, area);
             else
-                kit::drawCap(g, skin, area);
-            const auto ink = onTop ? skin.colours.topInk : skin.colours.capInk;
+                kit::drawCap(g, skin, area, filled);
+            const auto ink = onTop ? skin.colours.topInk : filled ? skin.colours.tabOnInk : skin.colours.capInk;
             if (arrow != 0)
             {
                 undoArrow(g, ink.withMultipliedAlpha(isEnabled() ? 1.0f : 0.4f), area.getCentre(), arrow == 2);
                 return;
             }
             const auto font = large ? type::capBig() : type::cap();
-            const float x = area.getX() + 1.0f + padding() + (lens ? 14.0f : 0.0f);
+            float x = area.getX() + 1.0f + padding() + (lens ? 14.0f : 0.0f);
             auto words = label; // sentence case (WP29)
             const bool down = words.endsWith(juce::String(juce::CharPointer_UTF8(" \xe2\x96\xbe")));
             const bool up = words.endsWith(juce::String(juce::CharPointer_UTF8(" \xe2\x96\xb4")));
             if (down || up)
                 words = words.dropLastCharacters(2);
             const float em = large ? 11.5f : 10.0f;
+            if (centred) // the words and the triangle after them on the button's middle
+                x = area.getCentreX() - (widthOf(font, words + ((down || up) ? juce::String(" ") : juce::String())) + ((down || up) ? 0.5f * em : 0.0f)) * 0.5f;
             letterCaps(g, font, ink, words, x, area.getCentreY()); // the capitals on the cap's middle (D406)
             const juce::Point<float> arrowAt { x + widthOf(font, words + " ") + 0.3f * em, area.getCentreY() };
             if (down) // "Open the lid ▾"

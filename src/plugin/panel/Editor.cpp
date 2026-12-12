@@ -7,6 +7,7 @@
 #include "interface/ViewState.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/panel/Menu.h"
+#include "plugin/panel/PlayStrip.h"
 #include "ui/controls/Knob.h"
 #include "ui/controls/SettingValue.h"
 
@@ -24,7 +25,10 @@ namespace coolsynth::panel
         const juce::String arrow(juce::CharPointer_UTF8(" \xe2\x86\x92 "));
         // The tabs (.cap2, the chosen one .cap2.hot): their words and 12 each side (a 1 px edge and 11), on whole pixels and
         // 8 apart (D406); the other layer's box (.other) 16 after them to the row's end, 1263
-        constexpr float rowTop = 10.0f, rowHeight = 26.0f, tabsX = 17.0f, tabGap = 8.0f, boxGap = 16.0f, rowEnd = 1263.0f;
+        // 0.10.0 (WP29's tab row): the row at 172 on the board, 8 under the top strip; the other layer's box ends 10
+        // before the Macros button, which the Play strip lays at the row's right end with the lid's button
+        constexpr float rowTop = 8.0f, rowHeight = 26.0f, tabsX = 17.0f, tabGap = 8.0f, boxGap = 16.0f;
+        float rowEnd() { return PlayStrip::macrosButtonArea().getX() - 10.0f; }
         const char* const tabWords[] { "Layer A", "Layer B", "Matrix" };
         // Solo and Muted (D406): a small tag 7 after the tab's words, 12 high on its middle, its words 4 in each side
         juce::Font tagWords() { return kit::cssFont(kit::Face::labelBold, 8.0f, 0.0f); }
@@ -596,7 +600,7 @@ namespace coolsynth::panel
             x += setting->fullWidth() + settingGap;
         }
         x -= settingGap;
-        otherArea = { x + boxGap, rowTop, rowEnd - (x + boxGap), rowHeight };
+        otherArea = { x + boxGap, rowTop, rowEnd() - (x + boxGap), rowHeight };
         other->setBounds(otherArea.toNearestInt());
     }
 

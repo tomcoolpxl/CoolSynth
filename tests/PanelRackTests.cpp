@@ -1627,12 +1627,12 @@ public:
                 expectEquals(view.designHeight(), wanted, state);
                 expectEquals(board.getHeight(), view.designHeight(), state + ": the board");
             };
-            heightIs(1082, "open");
+            heightIs(918, "open");
             expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
             expect(rack.unfolded().source() != nullptr && rack.unfolded().isVisible(), "unfolded");
             expect(valueOf(map, "card.A.G1.more").contains("Less"), valueOf(map, "card.A.G1.more"));
             expect(map.find("card.A.G1.knob.5") != nullptr, "its fifth knob, the first of the rest");
-            heightIs(1082, "unfolded: over the rows below");
+            heightIs(918, "unfolded: over the rows below");
             expect(rack.unfolded().getBottom() > rack.row(1).getY(), "it lies over the filters");
             // a click elsewhere folds it, as the two-faces mock-up has it
             board.mouseDown(mouseOn(rack.row(2), { 600.0f, 50.0f }, juce::ModifierKeys::leftButtonModifier));
@@ -1644,7 +1644,7 @@ public:
             expect(map.find("card.A.G1.knob.5") == nullptr, "the rest's names went with it");
 
             expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
-            heightIs(1082, "G1 compact, the Amp card open: the row is not");
+            heightIs(918, "G1 compact, the Amp card open: the row is not");
             expect(shownWithin(map.find("card.A.G1.bar.1"), &board) && ! shownWithin(map.find("card.A.G1.knob.1"), &board), "bars, not knobs");
             expect(panel->clickForMcp("card.A.AMP.compact").startsWith("Clicked"));
             heightIs(juce::roundToInt(coolsynth::ui::designHeights::layerOpen - coolsynth::ui::designHeights::compactSources), "the sources compact");
@@ -1687,7 +1687,7 @@ public:
             expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
             expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
             expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"), "the sources' label opens the row's cards");
-            heightIs(1082, "open again");
+            heightIs(918, "open again");
             expect(view.compactCards.empty(), "nothing compact");
         }
 
@@ -2290,8 +2290,11 @@ public:
             expect(firstTextOf(answer).contains("the knob's box: A"), "its box open in the answer");
             expect(synth->undo(), "one undo step");
             expect(click(R"({"name":"box.close"})").startsWith("Clicked"));
+            // 0.10.0: with the lid open the macros' names are in the Macros strip, opened by its button
+            expect(click(R"({"name":"macros"})").startsWith("Clicked"));
             answer = drag(R"({"from":"macro.2.name","onto":"nothing"})");
             expect(firstTextOf(answer).contains("No modulation added."), firstTextOf(answer));
+            expect(click(R"({"name":"macros"})").startsWith("Clicked"));
             answer = drag(R"({"from":"source.nothing","onto":"card.A.G1.knob.3"})");
             expect(firstTextOf(answer).startsWith("Nothing called") && static_cast<bool>(answer["result"]["isError"]), firstTextOf(answer));
             expectEquals(static_cast<int>(synth->getModRoutings().rows().size()), rowsBefore, "nothing added");

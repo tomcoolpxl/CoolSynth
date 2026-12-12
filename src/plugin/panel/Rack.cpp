@@ -3895,7 +3895,8 @@ namespace coolsynth::panel
         namespace h = coolsynth::ui::designHeights;
         const int l = layer();
         Measures m {};
-        m.sourcesTop = 46.0f;
+        // 0.10.0 (WP29): the lanes 8 under the tab row, at 206 on the board; the Macros strip open, 72 lower
+        m.sourcesTop = 42.0f + (viewState.macrosOpen ? static_cast<float>(h::macroStrip) : 0.0f);
         m.sourcesHeight = viewState.rowCompact(l, 0) ? cardHeight - static_cast<float>(h::compactSources) : cardHeight;
         m.filtersTop = m.sourcesTop + m.sourcesHeight + gap;
         m.filtersHeight = viewState.rowCompact(l, 1) ? cardHeight - static_cast<float>(h::compactFilters) : cardHeight;
