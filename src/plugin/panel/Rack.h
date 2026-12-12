@@ -78,8 +78,10 @@ namespace coolsynth::panel
 
         /** The lane's rule for `cells` in `space` (the cards and the 8 between each two). `order` holds every cell's
             index, the one to shrink or turn very narrow first among equals first (the effects: touched longest ago, D391;
-            the Sources and Filters: the row's order). */
-        [[nodiscard]] std::vector<Fit> fit(const std::vector<Cell>& cells, const std::vector<int>& order, float space);
+            the Sources and Filters: the row's order). With pastEven (the effects lane, 0.10.1) the room left after the
+            even share goes on to the cards with the most settings hidden, a knob at a time, the first in place order
+            among equals. */
+        [[nodiscard]] std::vector<Fit> fit(const std::vector<Cell>& cells, const std::vector<int>& order, float space, bool pastEven = false);
         /** "3 knobs", "very narrow". */
         [[nodiscard]] juce::String word(const Fit&);
     }
@@ -461,10 +463,13 @@ namespace coolsynth::panel
         /** The value in use of a knob's setting from the live record, 0 to 1 of its travel, or none (WP08, WP09). */
         [[nodiscard]] std::optional<float> liveValueOf(const juce::RangedAudioParameter&, const coolsynth::synth::v3::LiveFrame&) const;
         /** Where a knob's count "+N" is lettered (questions-2.html?q=4 way A): 3 after its name, on its baseline; none
-            without a count, or when it would come within 3 of `nextName` (the next knob's name, in the same
-            coordinates) or past `right`. In the knob's parent's coordinates. */
-        [[nodiscard]] static std::optional<juce::Rectangle<float>> countArea(const coolsynth::controls::Knob&, std::optional<juce::Rectangle<float>> nextName, float right);
-        /** A knob's name's lettered box, in its parent's coordinates. */
+            without a count. Where it would come within 3 of `nextName` (the next knob's name, in the same coordinates)
+            or past `right`, the name moves left and the two are centred under the knob, as the drawing's knobWords()
+            (0.10.1, TODO 66), unless the name then comes before `left`; then none. Sets the knob's nameShift. In the
+            knob's parent's coordinates. */
+        [[nodiscard]] static std::optional<juce::Rectangle<float>> countArea(coolsynth::controls::Knob&, std::optional<juce::Rectangle<float>> nextName, float right,
+                                                                             float left);
+        /** A knob's name's lettered box, in its parent's coordinates, moved by its nameShift. */
         [[nodiscard]] static juce::Rectangle<float> nameTextArea(const coolsynth::controls::Knob&);
         /** The count's words: "+2". */
         [[nodiscard]] static juce::String countText(int count) { return "+" + juce::String(count); }

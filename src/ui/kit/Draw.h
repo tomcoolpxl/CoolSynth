@@ -32,7 +32,8 @@ namespace coolsynth::kit
                       std::optional<juce::Colour> ring = {}); // ring: on a dark ground in a pale look, its ink
     /** WP29: a top bar button, on the dark band in both looks. */
     void drawTopCap(juce::Graphics&, const Skin&, juce::Rectangle<float>);
-    void drawScreen(juce::Graphics&, const Skin&, juce::Rectangle<float>);                  // a little screen's dark glass
+    void drawScreen(juce::Graphics&, const Skin&, juce::Rectangle<float>, float opacity = 1.0f); // a little screen's dark glass;
+                                                                                                  // an off card's at 0.4 (WP29)
     void drawKnobStill(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&);   // ticks, pale line, shadow, body
     void drawKnobMoving(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&,
                         juce::Span<const Ring> rings, std::optional<float> liveValue);                 // band, rings, pointer, the value in use: arc and dot (D422)

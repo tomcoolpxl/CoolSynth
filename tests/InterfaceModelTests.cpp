@@ -1227,6 +1227,9 @@ public:
             // WP29 bundle 5: the knob's states and the tab row, in their own block (knobStates)
             knobStates(*synth, *panel, shoot);
             drawnSound();
+            // 0.10.1: TODO 66's loose ends, in their own block (looseEndStates)
+            looseEndStates(*synth, *panel, shoot);
+            drawnSound();
             model.openHomeFor(0);
             // WP10 chunk 7: the Arp and Chord box's states, in their own block (arpStates)
             arpStates(*synth, *panel, shoot);
@@ -2943,6 +2946,62 @@ public:
         shoot("mods-13");
         expectEquals(panel.designHeight(), 923, "the second line: 54 taller");
         expect(panel.clickForMcp("source.env1").startsWith("Clicked"));
+        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        panel.frameNow();
+    }
+
+    /** 0.10.1, TODO 66's loose ends: Balance waiting for MIDI learn, Cutoff's "+1" beside Resonance, the type list's
+        head by the module's name, an off card's screen, Velocity's words, Fizz Melody's effects with the room left given
+        to the cards. Each with its -ice twin. The lid left closed. */
+    void looseEndStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot)
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        auto& board = panel.board();
+        auto& map = board.map();
+        auto& view = synth.getViewState();
+        if (! view.lidOpen)
+            expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+        panel.frameNow();
+        expect(panel.clickForMcp("tab.balance.menu").startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.balance.menu.MIDI learn").startsWith("Clicked"));
+        shoot("learn-balance");
+        (void) panel.clickForMcp("escape");
+        if (auto* cutoff = dynamic_cast<coolsynth::controls::Knob*>(map.find("card.A.P1.knob.1")); cutoff != nullptr && cutoff->parameter() != nullptr)
+        {
+            auto& routings = synth.getModRoutings();
+            int added = 0;
+            for (const auto s : { sv3::ModSource::lfo1, sv3::ModSource::lfo2, sv3::ModSource::env3, sv3::ModSource::macro1, sv3::ModSource::wheel,
+                                  sv3::ModSource::aftertouch, sv3::ModSource::velocity, sv3::ModSource::env2 })
+                if (added < 3 && routings.reach(0, static_cast<int>(s), cutoff->parameter()->getParameterID()) == coolsynth::ui::ModRoutings::Reach::yes
+                    && routings.add(0, static_cast<int>(s), cutoff->parameter()->getParameterID(), 0.3f) >= 0)
+                    ++added;
+            panel.frameNow();
+            shoot("count-cutoff");
+        }
+        if (auto* card = map.find("card.A.P1"))
+            board.rack().showTypeList(board.rack().viewOf(1, 0), *card); // as a click on the card's type name
+        shoot("type-list");
+        (void) panel.clickForMcp("escape");
+        expect(panel.clickForMcp("card.A.P1.lamp").startsWith("Clicked"));
+        shoot("off-screen");
+        expect(panel.clickForMcp("card.A.P1.lamp").startsWith("Clicked"));
+        const auto chosenWas = view.selectedModulator;
+        const bool foldedWas = view.modulatorRowFolded;
+        view.selectedModulator = "velocity";
+        view.modulatorRowFolded = false;
+        board.viewChanged();
+        shoot("velocity-words");
+        view.selectedModulator = chosenWas;
+        view.modulatorRowFolded = foldedWas;
+        board.viewChanged();
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == "Fizz Melody")
+            {
+                synth.setCurrentProgram(i);
+                expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+                shoot("effects-leftover");
+            }
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
     }

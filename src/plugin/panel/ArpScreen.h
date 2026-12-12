@@ -43,6 +43,8 @@ namespace coolsynth::panel
         [[nodiscard]] int position() const noexcept { return playing; }
         /** What it shows as words, for read_screen and the screen reader. */
         [[nodiscard]] juce::String says() const;
+        /** The hint line's words: says() with its first letter a capital, as every hint starts with a name. */
+        [[nodiscard]] juce::String hintWords() const { const auto w = says(); return w.substring(0, 1).toUpperCase() + w.substring(1); }
         /** The page mark's words, "2/6", or empty with one page. */
         [[nodiscard]] juce::String pageMark() const;
 

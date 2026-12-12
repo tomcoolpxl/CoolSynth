@@ -1386,18 +1386,25 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       distortion check); Hive's and Diva's guides open as pages. The claims marked unconfirmed in WP23 to WP27
       are to be rechecked against them after all the rest.
     - Found while building 0.10.0, not built:
-      - The effects lane caps every card at the even share, as the drawing's sizeLane does, so room is left
-        empty: Fizz Melody's six effects get one knob each with about 250 px free. A lone card in a left lane
-        shows all its knobs (a VA 14). Whether leftover room goes to the cards with more settings is to ask.
-      - Balance, Detune and Spread show no amber ring or Learn tag while MIDI learn waits for them.
-      - A knob's "+N" is left off when the next knob's name leaves no room (Cutoff beside Resonance).
+      - Done in 0.10.1: the effects lane caps every card at the even share, as the drawing's sizeLane does, so
+        room is left empty: Fizz Melody's six effects get one knob each with about 250 px free. A lone card in a
+        left lane shows all its knobs (a VA 14). The room left now goes to the card with the most settings
+        hidden (D506), proved on every factory sound.
+      - Done in 0.10.1: Balance, Detune and Spread show no amber ring or Learn tag while MIDI learn waits for
+        them.
+      - Done in 0.10.1: a knob's "+N" is left off when the next knob's name leaves no room (Cutoff beside
+        Resonance). The name moves left, the two centred under the knob as the drawing's knobWords().
       - The "+ Add modulator" menu covers the right half of the modulator panel while it is open, as drawn.
-      - The Velocity panel's words "Modulates: Amp · Level (fixed)" sit at x 510, in the knobs' place.
-      - In Ice an off card's screen keeps its dark glass with a dimmed trace; the drawing greys the glass.
-      - The power dot's MCP name is still `.lamp` and its read words "lamp, …"; the type list's head still
-        reads "G1 · Type" though the cards lost their slot tags.
-      - Rack.cpp still clamps with +36, the old tab row's height (34 now, no harm); Editor.cpp's LayerSetting
-        still measures its widest value, which the wells no longer use.
+      - Done in 0.10.1: the Velocity panel's words "Modulates: Amp · Level (fixed)" sit at x 510, in the knobs'
+        place, in a larger type than "No settings." above them. Both now in the name column's small type, 13.3
+        apart; still at x 510.
+      - Done in 0.10.1: in Ice an off card's screen keeps its dark glass with a dimmed trace; the drawing greys
+        the glass (its glass at 0.4 now, in both looks).
+      - The power dot's MCP name is still `.lamp` and its read words "lamp, …" (kept: MCP names do not change
+        in 0.10.1). Done in 0.10.1: the type list's head reads the module's name, "Ladder · Type", not "G1 ·
+        Type".
+      - Done in 0.10.1: Rack.cpp still clamps with +36, the old tab row's height (34 now); Editor.cpp's
+        LayerSetting still measures its widest value, which the wells no longer use (removed).
       - The closed lid's list is 39 taller than 0.9.8's so Preferences fits with the keys folded; seen only in
         snapshots.
       - Unchecked: the window's foot on the user's 1080 screen at 100 % and 125 % (WP29 asks for an MCP
@@ -1414,6 +1421,11 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - In play the arp can start elsewhere than the pattern screen's first step: the swing count resets only
         when the arp is prepared, the Euclidean position runs on with no keys held, a key added to a held chord
         keeps the walk where it was. 0.10.2's feed of the playing step makes this visible; check it there.
+      - A knob whose name moved left for its "+N" keeps its name's click spot and MCP box where the name stood
+        (Rack's knobNames bounds); a click on the moved name's left part misses it. Seen by reading.
+      - The effects lane's leftover rule (most settings hidden first) can leave one card at four knobs beside
+        cards at one (Fizz Melody A: Pitch 4, Drive 1); look again with the user's eyes whether an even spread
+        reads better.
 
 ## Standing notes
 

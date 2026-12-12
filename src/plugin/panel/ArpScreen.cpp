@@ -79,7 +79,7 @@ namespace coolsynth::panel
         playing = at;
         if (playing >= 0)
             shownPage = playing / arppattern::slotsPerPage; // the page follows the step playing
-        setHelpText(says());
+        setHelpText(hintWords());
         repaint();
     }
 
@@ -92,7 +92,7 @@ namespace coolsynth::panel
         if (next == shownPage)
             return;
         shownPage = next;
-        setHelpText(says());
+        setHelpText(hintWords());
         repaint();
     }
 
@@ -107,7 +107,7 @@ namespace coolsynth::panel
         shownPage = juce::jlimit(0, pages() - 1, shownPage);
         if (playing >= static_cast<int>(made.steps.size()))
             playing = -1;
-        setHelpText(says());
+        setHelpText(hintWords());
         repaint();
     }
 

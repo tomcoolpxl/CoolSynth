@@ -1856,6 +1856,7 @@ namespace coolsynth::panel
     bool ModulatorRow::placeCounts()
     {
         bool changed = false;
+        float left = 4.0f;
         for (std::size_t i = 0; i < pool.size(); ++i)
         {
             std::optional<juce::Rectangle<float>> at;
@@ -1863,9 +1864,12 @@ namespace coolsynth::panel
             {
                 std::optional<juce::Rectangle<float>> next;
                 if (static_cast<int>(i + 1) < used && pool[i + 1]->isVisible())
-                    next = Rack::nameTextArea(*pool[i + 1]);
-                at = Rack::countArea(*pool[i], next, plateArea().getRight() - 4.0f);
+                    next = Rack::nameTextArea(*pool[i + 1]).translated(-pool[i + 1]->nameShift, 0.0f); // where it stands unmoved
+                at = Rack::countArea(*pool[i], next, plateArea().getRight() - 4.0f, left);
+                left = (at.has_value() ? at->getRight() : Rack::nameTextArea(*pool[i]).getRight()) + 3.0f;
             }
+            else
+                pool[i]->nameShift = 0.0f;
             changed = changed || at != countAt[i] || pool[i]->count != countShown[i];
             countAt[i] = at;
             countShown[i] = pool[i]->count;
@@ -1964,7 +1968,7 @@ namespace coolsynth::panel
             kit::drawKnobStill(g, skin, at.getPosition() + k.centre(), k.look());
             kit::wordInk(g, p.ink);
             g.setFont(Knob::nameFont());
-            kit::shapedText(g, k.lettered.isNotEmpty() ? k.lettered : k.name, (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f),
+            kit::shapedText(g, k.lettered.isNotEmpty() ? k.lettered : k.name, (k.nameArea() + at.getPosition()).translated(k.nameShift, 0.0f).expanded(20.0f, 0.0f),
                             juce::Justification::centred, false);
             if (const auto& count = countAt[static_cast<std::size_t>(i)]; count.has_value()) // WP09: "+2", as a card's
             {
@@ -1982,11 +1986,12 @@ namespace coolsynth::panel
             sepAt(contentX + pictureX + 397.0f + 18.0f);
         if (shown->kind == sources::Kind::level)
         {
-            // "No settings." and what it modulates (.mmoves, 12 px, --dim), in the knobs' place
+            // "No settings." and what it modulates, in the knobs' place: in the name column's small type and dim ink, on
+            // its 13.3 line pitch, the two lines centred down the 92 (0.10.1: the second was in the hint line's larger type)
             const float x = contentX + knobsX, middleY = contentTop + pictureHeight * 0.5f;
-            letter(g, type::silk(), p.dim, "No settings.", x, middleY - 8.7f);
+            letter(g, type::silk(), p.dim, "No settings.", x, middleY - 6.65f);
             const auto moves = movesText.fromFirstOccurrenceOf("|", false, false);
-            letter(g, type::hint(), p.dim, moves.isEmpty() ? juce::String("Not used.") : "Modulates: " + moves, x, middleY + 8.7f);
+            letter(g, type::silk(), p.dim, moves.isEmpty() ? juce::String("Not used.") : "Modulates: " + moves, x, middleY + 6.65f);
         }
     }
 

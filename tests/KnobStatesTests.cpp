@@ -16,17 +16,20 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "interface/InterfaceModel.h"
+#include "interface/ModRoutings.h"
 #include "interface/ViewState.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Editor.h"
+#include "plugin/panel/Menu.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
+#include "synth/v3/Modulation.h"
 #include "ui/controls/Knob.h"
 #include "ui/kit/Draw.h"
 #include "ui/kit/Skin.h"
@@ -579,6 +582,251 @@ public:
         rig.editor.reset();
     }
 };
+
+/* 0.10.1, TODO 66's loose ends of 0.10.0: Balance, Detune and Spread show MIDI learn as a knob does (the amber ring and
+   the Learn tag, "learning" on read_screen); a knob's "+N" beside a long neighbour (Cutoff beside Resonance) moves its
+   name left and stays, the two centred under the knob as the drawing's knobWords(); the type list's head names the
+   module; an off card's screen glass at 0.4 (the drawing's screen() with dim), so Ice's turns grey; a level source's
+   words in the name column's type. */
+class LayerSettingLearnTests final : public juce::UnitTest
+{
+public:
+    LayerSettingLearnTests() : juce::UnitTest("Knob states (0.10.1): MIDI learn on Balance, Detune and Spread", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("Balance, Detune and Spread waiting for MIDI learn: the amber ring, the Learn tag, \"learning\"; Escape ends it");
+        auto rig = openOnLayerA();
+        expect(rig.panel != nullptr);
+        if (rig.panel == nullptr)
+            return;
+        auto& panel = *rig.panel;
+        auto& board = panel.board();
+        for (const char* name : { "tab.balance", "tab.detune", "tab.spread" })
+        {
+            const juce::String n(name);
+            auto* setting = board.map().find(n);
+            expect(shownOn(setting, &board), n + " shown");
+            if (setting == nullptr)
+                continue;
+            expect(! lineOf(panel.describeForMcp(true), "  " + n + ":").contains("learning"), n + ": not learning before");
+            expect(panel.clickForMcp(n + ".menu").startsWith("Clicked"), n + ": its menu");
+            expect(panel.clickForMcp(n + ".menu.MIDI learn").startsWith("Clicked"), n + ": MIDI learn");
+            panel.frameNow();
+            const auto line = lineOf(panel.describeForMcp(true), "  " + n + ":");
+            logMessage(line);
+            expect(line.contains("learning"), n + ": read_screen says learning: " + line);
+            const auto parts = drawnOn(board, setting);
+            const auto wells = ofKind(parts, "well");
+            const auto rings = ofKind(parts, "learn ring");
+            const auto tags = ofKind(parts, "tag", [](const Drawn& d) { return d.text == "Learn"; });
+            expectEquals(static_cast<int>(rings.size()), 1, n + ": one learn ring");
+            expectEquals(static_cast<int>(tags.size()), 1, n + ": the Learn tag");
+            const auto whole = boardArea(board, setting);
+            if (! rings.empty() && ! wells.empty())
+            {
+                expect(whole.contains(rings[0].area.expanded(0.99f)), n + ": the ring and its 2 px stroke inside the setting: " + rings[0].area.toString() + " in " + whole.toString());
+                expectWithinAbsoluteError(rings[0].area.getCentreX(), wells[0].area.getCentreX(), 0.1f, n + ": round the well");
+            }
+            if (! tags.empty() && ! wells.empty())
+            {
+                expectWithinAbsoluteError(tags[0].area.getWidth(), 34.0f, 0.1f, n + ": the tag 34 wide, as a knob's");
+                expectWithinAbsoluteError(tags[0].area.getCentreX(), wells[0].area.getCentreX(), 0.6f, n + ": in the value's place");
+            }
+            for (int look = 0; look < 2 && ! rings.empty() && ! tags.empty(); ++look)
+            {
+                board.setSkin(look, true);
+                const auto& p = board.skin().colours;
+                const auto image = snapshotOf(panel);
+                const juce::String which = look == 0 ? "Fresh" : "Ice";
+                const auto r = rings[0].area;
+                const int ring = nearestIn(image, juce::Rectangle<float>(r.getCentreX() - 3.0f, r.getY() - 1.0f, 6.0f, 2.0f).toNearestInt(), p.amber);
+                expect(ring <= 12, which + " " + n + ": the ring's top in the amber (" + juce::String(ring) + ")");
+                const auto t = tags[0].area.toNearestInt();
+                expect(nearestIn(image, { t.getX() + 1, t.getCentreY() - 1, 3, 3 }, p.amber) <= 6, which + " " + n + ": the tag's ground in the amber");
+                expect(nearestIn(image, t.reduced(4, 2), p.amberInk) <= 40, which + " " + n + ": its word in the amber's ink");
+            }
+            board.setSkin(0, true);
+            (void) panel.clickForMcp("escape");
+            panel.frameNow();
+            expect(! lineOf(panel.describeForMcp(true), "  " + n + ":").contains("learning"), n + ": Escape, no longer learning");
+            expect(ofKind(drawnOn(board, setting), "learn ring").empty(), n + ": the ring gone");
+        }
+        rig.editor.reset();
+    }
+};
+
+class CountBesideNeighbourTests final : public juce::UnitTest
+{
+public:
+    CountBesideNeighbourTests() : juce::UnitTest("Knob states (0.10.1): \"+N\" beside a long neighbour, the type list's head, an off card's screen", "Interface") {}
+
+    void runTest() override
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("Cutoff with three modulations beside Resonance: its \"+1\" shown, name and count centred under the knob");
+        auto rig = openOnLayerA();
+        expect(rig.panel != nullptr);
+        if (rig.panel == nullptr)
+            return;
+        auto& panel = *rig.panel;
+        auto& board = panel.board();
+        auto& map = board.map();
+        auto& routings = rig.synth->getModRoutings();
+        auto* cutoff = dynamic_cast<Knob*>(map.find("card.A.P1.knob.1"));
+        auto* next = dynamic_cast<Knob*>(map.find("card.A.P1.knob.2"));
+        expect(cutoff != nullptr && next != nullptr && cutoff->parameter() != nullptr, "P1's first two knobs");
+        if (cutoff == nullptr || next == nullptr || cutoff->parameter() == nullptr)
+            return;
+        logMessage("P1's first two knobs: " + cutoff->name + ", " + next->name);
+        const auto id = cutoff->parameter()->getParameterID();
+        // three more modulations from sources the sound does not route there yet: two rings, then a count
+        int added = 0;
+        for (const auto s : { sv3::ModSource::lfo1, sv3::ModSource::lfo2, sv3::ModSource::env3, sv3::ModSource::macro1, sv3::ModSource::wheel,
+                              sv3::ModSource::aftertouch, sv3::ModSource::velocity, sv3::ModSource::env2 })
+        {
+            if (added == 3)
+                break;
+            if (routings.reach(0, static_cast<int>(s), id) == coolsynth::ui::ModRoutings::Reach::yes && routings.add(0, static_cast<int>(s), id, 0.3f) >= 0)
+                ++added;
+        }
+        expectEquals(added, 3, "three routings added on " + id);
+        panel.frameNow();
+        panel.frameNow();
+        logMessage(cutoff->name + ": rings " + juce::String(static_cast<int>(cutoff->rings.size())) + ", count " + juce::String(cutoff->count));
+        expect(cutoff->count > 0, "a count beyond its rings");
+        // the room it had beside its name where it stands, as 0.10.0 placed it
+        const auto unmoved = coolsynth::panel::Rack::nameTextArea(*cutoff).translated(-cutoff->nameShift, 0.0f);
+        const float countWidth = coolsynth::kit::shapedWidth(Knob::nameFont(), coolsynth::panel::Rack::countText(cutoff->count));
+        const auto nextName = coolsynth::panel::Rack::nameTextArea(*next);
+        logMessage("beside the name as it stands: " + juce::String(nextName.getX() - 3.0f - (std::ceil(unmoved.getRight() + 3.0f) + countWidth), 2)
+                   + " px left (negative: no room)");
+        auto* count = map.find("card.A.P1.knob.1.count");
+        expect(shownOn(count, &board), "the count shown (0.10.0 left it out)");
+        if (shownOn(count, &board))
+        {
+            const auto parent = cutoff->getParentComponent();
+            const auto at = count->getBounds().toFloat().reduced(2.0f, 0.0f);
+            const auto name = coolsynth::panel::Rack::nameTextArea(*cutoff);
+            logMessage("the name " + name.toString() + ", the count " + at.toString() + ", the next name " + nextName.toString()
+                       + ", the name moved " + juce::String(cutoff->nameShift, 1));
+            expect(at.getX() - name.getRight() >= 3.0f - 0.01f && at.getX() - name.getRight() < 4.0f, "3 after the name");
+            expect(at.getRight() + 3.0f <= nextName.getX() + 0.01f, "3 clear of the next name");
+            const float middle = parent->getLocalPoint(cutoff, cutoff->centre()).x;
+            expectWithinAbsoluteError((name.getX() + at.getRight()) * 0.5f, middle, 1.0f, "name and count centred under the knob");
+            // drawn in the row's kept image, where the count's spot is
+            const auto spot = boardArea(board, count);
+            const auto texts = ofKind(drawnOn(board, parent->getParentComponent()), "text", [&](const Drawn& d)
+                                      { return d.text == coolsynth::panel::Rack::countText(cutoff->count) && spot.expanded(1.0f).contains(d.area); });
+            expectEquals(static_cast<int>(texts.size()), 1, "the count drawn at its spot");
+        }
+        const auto line = lineOf(panel.describeForMcp(true), "  card.A.P1.knob.1.count:");
+        logMessage(line);
+        expect(line.isNotEmpty(), "read_screen lists the count");
+
+        beginTest("The type list's head names the module, not the slot (\"Ladder · Type\", not \"P1 · Type\")");
+        {
+            const auto cardLine = lineOf(panel.describeForMcp(true), "  card.A.P1:");
+            // as a click on the card's type name opens it (the MCP picks a type by name instead)
+            auto& rack = board.rack();
+            const auto view = rack.viewOf(1, 0);
+            expectEquals(view.code, juce::String("P1"), "the filters' first slot");
+            if (auto* card = map.find("card.A.P1"); card != nullptr)
+                rack.showTypeList(view, *card);
+            panel.frameNow();
+            const auto head = board.menu().spec().head;
+            logMessage("the head: " + head + "; the card: " + cardLine);
+            expect(board.menu().showing(), "the list open");
+            expect(head.endsWith(juce::String::fromUTF8(" \xc2\xb7 Type")) && ! head.startsWith("P1"), "the module's name: " + head);
+            expect(cardLine.contains(head.upToFirstOccurrenceOf(juce::String::fromUTF8(" \xc2\xb7"), false, false)), "the card's own type");
+            (void) panel.clickForMcp("escape");
+            panel.frameNow();
+        }
+
+        beginTest("An off card's screen glass at 0.4 of its ink over the card, in both looks");
+        {
+            auto* card = map.find("card.A.P1");
+            const auto screenOf = [&]
+            {
+                // the glass is in the row's kept image: the screen drawn inside the card
+                if (card == nullptr || card->getParentComponent() == nullptr)
+                    return juce::Rectangle<float>();
+                const auto inside = boardArea(board, card);
+                for (const auto& s : ofKind(drawnOn(board, card->getParentComponent()), "screen"))
+                    if (inside.contains(s.area))
+                        return s.area;
+                return juce::Rectangle<float>();
+            };
+            const auto glass = screenOf();
+            expect(! glass.isEmpty(), "P1's screen");
+            for (int look = 0; look < 2 && ! glass.isEmpty(); ++look)
+            {
+                board.setSkin(look, true);
+                const juce::String which = look == 0 ? "Fresh" : "Ice";
+                const auto spot = juce::Point<int>(juce::roundToInt(glass.getX()) + 3, juce::roundToInt(glass.getY()) + 3);
+                const auto plateSpot = juce::Point<int>(juce::roundToInt(glass.getX()) - 3, juce::roundToInt(glass.getCentreY()));
+                const auto on = snapshotOf(panel);
+                const auto lit = on.getPixelAt(spot.x, spot.y), plate = on.getPixelAt(plateSpot.x, plateSpot.y);
+                expect(panel.clickForMcp("card.A.P1.lamp").startsWith("Clicked"), "P1 off");
+                const auto off = snapshotOf(panel);
+                const auto grey = off.getPixelAt(spot.x, spot.y);
+                const auto wanted = plate.interpolatedWith(lit, 0.4f);
+                logMessage(which + ": the glass on " + lit.toDisplayString(false) + ", off " + grey.toDisplayString(false) + ", wanted "
+                           + wanted.toDisplayString(false) + " (the card " + plate.toDisplayString(false) + ")");
+                expect(distance(grey, wanted) <= 6, which + ": the off glass at 0.4 (" + juce::String(distance(grey, wanted)) + ")");
+                expect(panel.clickForMcp("card.A.P1.lamp").startsWith("Clicked"), "P1 on again");
+                panel.frameNow();
+            }
+            board.setSkin(0, true);
+        }
+        rig.editor.reset();
+    }
+};
+
+class LevelSourceWordsTests final : public juce::UnitTest
+{
+public:
+    LevelSourceWordsTests() : juce::UnitTest("Knob states (0.10.1): a level source's words in the name column's type", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("Velocity chosen: \"No settings.\" and \"Modulates: ...\" in one small type, 13.3 apart, at x 510");
+        auto rig = openOnLayerA();
+        expect(rig.panel != nullptr);
+        if (rig.panel == nullptr)
+            return;
+        auto& panel = *rig.panel;
+        auto& board = panel.board();
+        rig.synth->getViewState().modulatorRowFolded = false;
+        rig.synth->getViewState().selectedModulator = "velocity"; // as its chip's click chooses it
+        board.viewChanged();
+        panel.frameNow();
+        panel.frameNow();
+        auto* row = board.map().find("modrow");
+        expect(shownOn(row, &board), "the modulator row shown");
+        if (! shownOn(row, &board))
+            return;
+        const auto parts = drawnOn(board, row);
+        const auto none = ofKind(parts, "text", [](const Drawn& d) { return d.text == "No settings."; });
+        const auto moves = ofKind(parts, "text", [](const Drawn& d) { return d.text.startsWith("Modulates: ") || d.text == "Not used."; });
+        expectEquals(static_cast<int>(none.size()), 1, "\"No settings.\"");
+        expectEquals(static_cast<int>(moves.size()), 1, "what it modulates");
+        if (none.empty() || moves.empty())
+            return;
+        logMessage("\"" + none[0].text + "\" " + none[0].area.toString() + ", \"" + moves[0].text + "\" " + moves[0].area.toString());
+        expectWithinAbsoluteError(moves[0].area.getHeight(), none[0].area.getHeight(), 0.01f, "one type: as high");
+        expectWithinAbsoluteError(moves[0].area.getX(), none[0].area.getX(), 0.01f, "one left edge");
+        expectWithinAbsoluteError(moves[0].area.getCentreY() - none[0].area.getCentreY(), 13.3f, 0.05f, "the name column's line pitch");
+        rig.editor.reset();
+    }
+};
+
+static LayerSettingLearnTests layerSettingLearnTests;
+static CountBesideNeighbourTests countBesideNeighbourTests;
+static LevelSourceWordsTests levelSourceWordsTests;
 
 static KnobLearnStateTests knobLearnStateTests;
 static KnobBoxStateTests knobBoxStateTests;

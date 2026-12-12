@@ -170,7 +170,7 @@ On a Sample or Grain card the sample's name stands in the first knob's place. A 
 
 ## The effects lane
 
-An effect card keeps its screen at every size; when the lane is too full the card with the most knobs loses one from its right, and when every card is down to one knob the card touched longest ago turns very narrow (its name upright and small knobs in a column).
+An effect card keeps its screen at every size; when the lane is too full the card with the most knobs loses one from its right, and when every card is down to one knob the card touched longest ago turns very narrow (its name upright and small knobs in a column). Room left over goes back as knobs, to the card with the most settings hidden first.
 - The arrow makes a card very narrow; a click on a very narrow card opens it whole again.
 - While the pointer rests on the lane, a touch from automation or a controller waits: nothing moves under it until it leaves.
 - Keep this size, in the card's right-click menu, keeps a card at its size; kept cards shrink last.
@@ -210,7 +210,7 @@ A knob that does nothing at the moment is drawn at 40 %, its name and value in t
 A knob's value: a dark track round the knob and an arc up to its pointer, from the start, or from the middle for a setting with a middle (pan, pitch, Brightness, Space).
 - The arc is in the lane's colour on a card and in the macro's colour on a macro. Knob value arcs in Preferences switches the arcs off.
 
-While MIDI learn waits for a control, the knob has an amber ring round it and an amber Learn tag in its value line.
+While MIDI learn waits for a control, the knob has an amber ring round it and an amber Learn tag in its value line; Balance, Detune and Spread ring their well and show the tag in it.
 While its box is open, the knob has a ring in ink.
 
 ## What a modulated knob shows
