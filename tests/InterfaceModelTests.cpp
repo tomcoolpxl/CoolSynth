@@ -2979,7 +2979,7 @@ public:
         row->mouseWheelMove(event({}), down);
         const int after = model.list().cursor;
         logMessage("wheel: cursor " + juce::String(before) + " -> " + juce::String(after));
-        expectGreaterThan(after, before, "the wheel moved down the list");
+        expectEquals(after, before, "the wheel scrolls and moves no cursor (WP27 pick 1 A, 0.9.8)");
         juce::MouseWheelDetails up {};
         up.deltaY = 0.35f;
         row->mouseWheelMove(event({}), up);

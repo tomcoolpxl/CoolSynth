@@ -92,7 +92,8 @@ public:
         for (const auto& [nameText, words] : always)
         {
             auto* k = dynamic_cast<Knob*>(map.find(nameText));
-            expect(k != nullptr && k->name == words && k->hasSetting(), juce::String(nameText) + ": " + words);
+            // GLIDE names its layer while both play, "Glide A" (WP27, 0.9.8)
+            expect(k != nullptr && (k->name == words || k->name == juce::String(words) + " A") && k->hasSetting(), juce::String(nameText) + ": " + words);
             if (k != nullptr)
                 expect(k->onMenu != nullptr && k->hint().contains("right-click: menu"), juce::String(nameText) + " has its menu");
         }

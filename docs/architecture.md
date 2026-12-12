@@ -278,8 +278,10 @@ renders. Work it cannot do in time, such as reading a file, is asked for and pic
 
 The interface's logic is `InterfaceModel` (`src/interface/InterfaceModel.h`), independent of drawing: the
 navigation, Home as the sound browser and live page, the type lists, the knobs, the faders with pickup, and
-what the MiniLab's own screen and pads show. It runs on the message thread. Three things drive the same model
-and read it back:
+what the MiniLab's own screen and pads show. Since 0.9.8 it says when a knob does nothing, with the reason
+and the step that wakes it (`idleOf`, the rules in `src/interface/IdleRules.cpp`, each held by a render in
+`tests/IdleKnobsTests.cpp`), and keeps the setting a MIDI learn waits for. It runs on the message thread.
+Three things drive the same model and read it back:
 
 - **The on-screen panel**, `PanelEditor` (`src/plugin/PanelEditor.h`): since D375's WP04 a thin editor round the
   new panel's board (`src/plugin/panel/`), which reads the model's sound list; the MiniLab drawing is gone.
@@ -293,7 +295,9 @@ and read it back:
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
   its screen and pad colours in step with the model. In the app it also passes the keys, bend, wheel and
   pressure to the sound; in a plugin the host brings them. One CoolSynth drives it at a time: the one whose
-  window opened last. A plugin shares the port with the host through Windows MIDI Services.
+  window opened last. A plugin shares the port with the host through Windows MIDI Services, and drops the
+  host's copy of a MiniLab message only when the driver heard the same bytes within 100 ms, so a second
+  controller's messages pass.
 - **Any other controller**, through `ControllerInput` (`src/interface/ControllerInput.h`): the computer's
   controller setup (`src/midi/ControllerSetup.h`, kept in `%APPDATA%\CoolSynth\controller.json`) ties a
   controller's knobs, faders, pads and buttons to the panel's places (the main knob, knobs 1-8, faders, pads,
