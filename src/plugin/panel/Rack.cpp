@@ -94,6 +94,19 @@ namespace coolsynth::panel
             paintControllerBadges(g, skin, box.getCentreX() - 24.0f, box.getY(), marks);
         }
 
+        /** The controller's knob number on the card in hand (WP29's badge(), WP27 finding 2): 13 round in ink, the number
+            in IBM Plex Mono semibold 9 in the card's colour, at the knob's top right (9 right of its middle, 25 over it). */
+        void paintKnobBadge(juce::Graphics& g, const kit::Skin& skin, juce::Point<float> knobCentre, const juce::String& number)
+        {
+            const juce::Rectangle<float> badge { knobCentre.x + 9.0f, knobCentre.y - 25.0f, 13.0f, 13.0f };
+            kit::noteDrawn("badge", badge, number);
+            g.setColour(skin.colours.ink);
+            g.fillEllipse(badge);
+            kit::wordInk(g, skin.colours.plate);
+            g.setFont(kit::cssFont(kit::Face::monoBold, 9.0f));
+            kit::shapedText(g, number, badge, juce::Justification::centred, false);
+        }
+
         /** A card knob's marks: the controller's knob number it holds on the page (0 for none), then a control learned on
             its setting (K11; the faders' marks are the Always knobs'). */
         juce::StringArray marksOf(int number, const juce::StringArray& badges)
@@ -1829,13 +1842,23 @@ namespace coolsynth::panel
                 g.drawRoundedRectangle(area.expanded(2.0f), 8.0f, 2.0f);
                 kit::noteDrawn("outline", area.expanded(3.0f));
             }
-            // a learned control's mark shows on any card (K11), the numbers only on the framed one
+            // a learned control's mark shows on any card (K11), the numbers only on the framed one: the controller's knob
+            // as WP29's badge at the knob's top right, a learned control's mark at its top left as before
             if (shownCompact || size == effectsRow::Size::slim)
                 return;
             const auto o = getPosition().toFloat();
             for (std::size_t k = 0; k < shownMarks.size() && k < knobs.size(); ++k)
                 if (! shownMarks[k].isEmpty() && knobs[k]->isVisible())
-                    paintKnobMarks(g, rack.skin(), knobs[k]->box().toFloat() + o, shownMarks[k]);
+                {
+                    auto marks = shownMarks[k];
+                    if (marks[0].containsOnly("0123456789"))
+                    {
+                        paintKnobBadge(g, rack.skin(), knobs[k]->centre() + knobs[k]->getPosition().toFloat() + o, marks[0]);
+                        marks.remove(0);
+                    }
+                    if (! marks.isEmpty())
+                        paintKnobMarks(g, rack.skin(), knobs[k]->box().toFloat() + o, marks);
+                }
         }
 
         [[nodiscard]] bool effect() const noexcept { return row.which == 2 && ! view.empty; }
@@ -3431,13 +3454,17 @@ namespace coolsynth::panel
     namespace
     {
         // .box at the drawing's (393, 439): 320 wide, 1 px edge, padding 10 by 12. Its parts in its own coordinates.
-        constexpr float boxPad = 13.0f, boxHeaderMiddle = 16.0f, boxValueY = 26.5f, boxRowsTop = 46.0f, boxRowHeight = 26.0f;
+        // WP29's knobBox(): the head's words on a line of 16 from 9 (its middle 17), the value on a line of 13 from 27
+        constexpr float boxPad = 13.0f, boxHeaderMiddle = 17.0f, boxValueY = 28.0f, boxRowsTop = 46.0f, boxRowHeight = 26.0f;
         // The drawing's box beside the knob of its setting (P2's Cutoff, whose .kb is at 454, 528.42). Opened by a click on
         // a name, every knob's box has the same offset from it, kept inside the editor (D444 view 1, way C)
         constexpr float boxFromKnobX = -85.0f, boxFromKnobY = -89.42f; // from the knob's middle (the .kb is 48 wide) and its top
-        constexpr float besideGap = 8.0f, knobColumn = 48.0f;           // after a drop (D420): 8 beside the knob's .kb
-        // A row (.brow): a dot of 9, the source in 84, the amount's bar 150 wide, remove in 26; 8 apart
-        constexpr float rowNameX = 18.0f, rowBarX = 110.0f, rowBarWidth = 150.0f, rowRemoveX = 268.0f;
+        // WP29's knobBox(): 10 beside the knob's .kb, 34 from a card knob's middle; its top 30 over the knob's middle;
+        // flipped to the knob's left where its right would pass 8 before the window's edge
+        constexpr float besideGap = 10.0f, knobColumn = 48.0f, overMiddle = 30.0f, edgeRoom = 8.0f;
+        // A row (WP29's knobBox()): a dot of 9 at 13, the source at 30, the amount's bar 150 wide at 110, remove at 270 in
+        // the box; their middle 11.5 into the row of 26. In the row, from the box's 13
+        constexpr float rowNameX = 17.0f, rowBarX = 97.0f, rowBarWidth = 150.0f, rowRemoveX = 257.0f, rowMiddle = 11.5f;
         // the footer's links at the right (WP15's polish): Remove all, then Reset value, 16 apart
         constexpr const char* boxResetWords = "Reset value";
         constexpr const char* boxRemoveAllWords = "Remove all";
@@ -3576,17 +3603,23 @@ namespace coolsynth::panel
             // The amount off the fill (D414, as built): right-aligned in its own room past the bar's track, 4 clear of it
             // at every amount (the drawing letters it on the bar, where a large amount's fill runs under it)
             const float room = std::ceil(kit::shapedWidth(Knob::numberFont(), "-100 %"));
+            // WP29's knobBox(): the track a dark well, 3 round, its middle a line in wellDim, the fill from the middle in the
+            // source's colour
             const auto track = area.withTrimmedRight(room + 4.0f);
-            kit::drawBar(g, rack.skin(), track, 0.0f, std::nullopt);
+            kit::noteDrawn("well", track);
+            g.setColour(p.well);
+            g.fillRoundedRectangle(track, 3.0f);
             const auto inside = track.reduced(1.0f);
             const float half = inside.getWidth() * 0.5f, middle = inside.getX() + half, a = juce::jlimit(-1.0f, 1.0f, shownAmount);
             if (std::abs(a) > 0.0f)
             {
                 juce::Graphics::ScopedSaveState s(g);
                 g.reduceClipRegion(whole(inside));
-                g.setColour(p.barFill2);
+                g.setColour(rack.sourceColour(row.source));
                 g.fillRect(juce::Rectangle<float>(std::min(middle, middle + a * half), inside.getY(), std::abs(a) * half, inside.getHeight()));
             }
+            g.setColour(p.wellDim);
+            g.fillRect(std::round(middle - 0.5f), inside.getY(), 1.0f, inside.getHeight());
             letterCaps(g, Knob::numberFont(), p.number, shownText, area.getRight() - room, area.getCentreY(), room, juce::Justification::centredRight);
         }
 
@@ -3670,8 +3703,8 @@ namespace coolsynth::panel
         {
             addChildComponent(amount);
             addChildComponent(remove);
-            amount.setBounds(whole({ rowBarX, 3.5f, rowBarWidth, 19.0f }));
-            remove.setBounds(whole({ rowRemoveX - 4.0f, 3.0f, 26.0f, 20.0f }));
+            amount.setBounds(whole({ rowBarX, rowMiddle - 9.5f, rowBarWidth, 19.0f }));
+            remove.setBounds(whole({ rowRemoveX - 6.0f, rowMiddle - 10.0f, 26.0f, 20.0f }));
             setInterceptsMouseClicks(false, true);
         }
 
@@ -3745,7 +3778,7 @@ namespace coolsynth::panel
             }
             auto fill = edge;
             fill.closeSubPath();
-            g.setColour(p.plate);
+            g.setColour(p.floatGround); // the box's plate (WP29's floatPlate)
             g.fillPath(fill);
             g.setColour(p.boxEdge);
             g.strokePath(edge, juce::PathStrokeType(1.0f));
@@ -3837,16 +3870,16 @@ namespace coolsynth::panel
         resetLink->setTitle("Reset value of " + p.setting.name);
         value->titleOf = [](const juce::String&) { return juce::String("Value"); };
         anchor = at;
-        besideTop.reset();
+        besideMiddle.reset();
         movers.clear();
         setVisible(true);
         refresh(true);
     }
 
-    void KnobBox::openBeside(const Place& p, juce::Rectangle<float> at, float cardTop)
+    void KnobBox::openBeside(const Place& p, juce::Rectangle<float> at, float knobMiddle)
     {
         open(p, at);
-        besideTop = cardTop;
+        besideMiddle = knobMiddle;
         refresh(true);
     }
 
@@ -3874,7 +3907,7 @@ namespace coolsynth::panel
     {
         // beside its knob: a point at the knob's middle (a bar's), on the side toward it, kept along the plate's side
         auto* board = getParentComponent();
-        if (tail == nullptr || board == nullptr || ! isVisible() || ! besideTop.has_value())
+        if (tail == nullptr || board == nullptr || ! isVisible() || ! besideMiddle.has_value())
         {
             if (tail != nullptr)
                 tail->setVisible(false);
@@ -3882,7 +3915,7 @@ namespace coolsynth::panel
         }
         if (tail->getParentComponent() != board)
             board->addChildComponent(*tail);
-        float pointY = anchor.getCentreY();
+        float pointY = besideMiddle.value_or(anchor.getCentreY());
         if (auto* knob = dynamic_cast<Knob*>(opener.getComponent()); knob != nullptr && knob->getParentComponent() != nullptr)
             pointY = board->getLocalPoint(knob, knob->centre()).y;
         const auto plate = getBounds().toFloat().withHeight(height);
@@ -3963,30 +3996,40 @@ namespace coolsynth::panel
             float x = juce::jlimit(rowLeft, rowRight - width, anchor.getCentreX() + boxFromKnobX);
             float y = juce::jlimit(static_cast<float>(rack.editorTop()) + 36.0f, juce::jmax(static_cast<float>(rack.editorTop()) + 36.0f, static_cast<float>(rack.editorBottom()) - height - 12.0f),
                                    anchor.getY() + boxFromKnobY);
-            if (besideTop.has_value())
+            if (besideMiddle.has_value())
             {
-                // after a drop (D420): right of the knob, 8 after its edge, else left of it, 8 before; its top on the card's;
-                // moved in to stay inside the window (questions-2.html?q=7, questions-6.html?q=5, way A)
+                // beside its knob (D489, WP29's knobBox()): right of the knob, 10 after its .kb (34 after a card knob's
+                // middle), else, where its right would pass 8 before the window's edge, left of it, 10 before; its top 30
+                // over the knob's middle; moved in to stay inside the window
                 const auto* board = getParentComponent();
                 const float right = board != nullptr ? static_cast<float>(board->getWidth()) : rowRight;
                 const float bottom = board != nullptr ? static_cast<float>(board->getHeight()) : static_cast<float>(rack.editorBottom());
                 x = anchor.getRight() + besideGap;
-                if (x + width > right)
+                if (x + width > right - edgeRoom)
                     x = anchor.getX() - besideGap - width;
                 x = juce::jlimit(0.0f, juce::jmax(0.0f, right - width), x);
-                y = juce::jlimit(0.0f, juce::jmax(0.0f, bottom - height), *besideTop);
+                y = juce::jlimit(0.0f, juce::jmax(0.0f, bottom - height), *besideMiddle - overMiddle);
             }
             setBounds(whole({ x, y, width, height + 12.0f }));
             placeTail();
             closeLink->setBounds(whole({ width - boxPad - 10.0f, 7.0f, 14.0f, 17.0f }));
+            // the foot's links from the left in the drawing's order (WP29's knobBox()), 16 apart, on a line of 16 from 4
+            // under the foot's line: Show in the Matrix, Remove all with two or more routings to take off (WP15's
+            // polish), Reset value
             const auto silk = type::silk();
-            matrixLink->setBounds(whole({ boxPad - 2.0f, footer + 5.0f, widthOf(silk, "Show in the Matrix \xe2\x80\xba") + 4.0f, 17.0f }));
-            const float rw = widthOf(silk, boxResetWords);
-            resetLink->setBounds(whole({ width - boxPad - rw - 2.0f, footer + 5.0f, rw + 4.0f, 17.0f }));
-            // REMOVE ALL left of it, with two or more routings to take off (WP15's polish)
-            const float aw = widthOf(silk, boxRemoveAllWords);
-            removeAllLink->setBounds(whole({ width - boxPad - rw - boxFooterGap - aw - 2.0f, footer + 5.0f, aw + 4.0f, 17.0f }));
-            removeAllLink->setVisible(removableCount(movers) >= 2);
+            const bool withRemoveAll = removableCount(movers) >= 2;
+            float lx = boxPad;
+            const auto placeLink = [&](Link& link, const juce::String& words)
+            {
+                const float w = widthOf(silk, words);
+                link.setBounds(whole({ lx - 2.0f, footer + 3.5f, w + 4.0f, 17.0f }));
+                lx += w + boxFooterGap;
+            };
+            placeLink(*matrixLink, juce::String(juce::CharPointer_UTF8("Show in the Matrix \xe2\x80\xba")));
+            if (withRemoveAll)
+                placeLink(*removeAllLink, boxRemoveAllWords);
+            placeLink(*resetLink, boxResetWords);
+            removeAllLink->setVisible(withRemoveAll);
             while (pool.size() < movers.size())
             {
                 pool.push_back(std::make_unique<Row>(rack));
@@ -4071,45 +4114,55 @@ namespace coolsynth::panel
         const auto& skin = this->skin();
         const auto& p = skin.colours;
         const juce::Rectangle<float> plate { 0.0f, 0.0f, width, height };
-        kit::drawFloatingBox(g, skin, plate); // D421
+        kit::drawFloatingBox(g, skin, plate); // WP29's floatPlate: its ground, the float shadow, 6 round
         const auto silk = type::silk();
         const auto name = shown.setting.name;
-        // the head's words on one middle line, the close mark centred on it by its own ink (D406)
-        letterCaps(g, silk, p.ink, name, boxPad, boxHeaderMiddle);
-        letterCaps(g, silk, p.dim, shown.where, boxPad + widthOf(silk, name) + 8.0f, boxHeaderMiddle);
-        letterByInk(g, silk, p.dim, juce::String(juce::CharPointer_UTF8("\xc3\x97")), width - boxPad - widthOf(silk, juce::String(juce::CharPointer_UTF8("\xc3\x97"))), boxHeaderMiddle);
+        // the head (WP29's knobBox()): the setting's name in F.box (Archivo Semi Condensed 12) in ink, its place 10
+        // after it in F.small dim, the close mark in F.name dim at the right, on one middle line
+        const auto nameFont = type::capBig();
+        letterCaps(g, nameFont, p.ink, name, boxPad, boxHeaderMiddle);
+        letterCaps(g, silk, p.dim, shown.where, boxPad + widthOf(nameFont, name) + 10.0f, boxHeaderMiddle);
+        const juce::String cross(juce::CharPointer_UTF8("\xc3\x97"));
+        letterByInk(g, nameFont, p.dim, cross, width - 24.0f + (12.0f - widthOf(nameFont, cross)) * 0.5f, boxHeaderMiddle);
         for (std::size_t i = 0; i < movers.size(); ++i)
         {
-            const float y = boxRowsTop + boxRowHeight * static_cast<float>(i), middle = y + boxRowHeight * 0.5f;
+            const float y = boxRowsTop + boxRowHeight * static_cast<float>(i), middle = y + rowMiddle;
             const auto& r = movers[i];
             g.setColour(rack.sourceColour(r.source));
             g.fillEllipse(boxPad, middle - 4.5f, 9.0f, 9.0f);
-            letter(g, silk, p.ink, rack.routings().sourceName(r.layer, r.source), boxPad + rowNameX, middle, 84.0f);
+            letter(g, Knob::nameFont(), p.ink, rack.routings().sourceName(r.layer, r.source), boxPad + rowNameX, middle, 76.0f);
             if (r.kind == RoutingRow::Kind::builtIn)
             {
                 const juce::Rectangle<float> bar { boxPad + rowBarX, middle - 9.5f, rowBarWidth, 19.0f };
-                kit::drawBar(g, skin, bar, 0.0f, std::nullopt);
-                kit::wordInk(g, p.screenInk);
+                g.setColour(p.well); // WP29's dark well, as an amount's
+                g.fillRoundedRectangle(bar, 3.0f);
+                kit::wordInk(g, p.wellInk);
                 g.setFont(Knob::numberFont());
                 kit::shapedText(g, "fixed", bar.withTrimmedRight(6.0f), juce::Justification::centredRight, false);
             }
             else
-                letter(g, silk, p.dim, juce::String(juce::CharPointer_UTF8("\xc3\x97")), boxPad + rowRemoveX, middle);
+                letter(g, nameFont, p.dim, cross, boxPad + rowRemoveX, middle, 14.0f, juce::Justification::centred);
         }
         if (movers.empty())
         {
             // The box without a routing: WP11's words (D401)
             const auto words = canBeMoved ? juce::String("No modulation. Drag an envelope, LFO or macro here.") : juce::String("Can't be modulated.");
-            letter(g, kit::cssFont(kit::Face::labelBold, 9.5f, 0.0f), p.dim, words, boxPad, boxRowsTop + boxRowHeight * 0.5f, 294.0f);
+            letter(g, kit::cssFont(kit::Face::labelBold, 9.5f, 0.0f), p.dim, words, boxPad, boxRowsTop + rowMiddle, 294.0f);
         }
+        // the foot: a hairline 4 over its line, its links from the left, 16 apart, in F.small in ink
         const float footer = boxRowsTop + boxRowHeight * static_cast<float>(juce::jmax(1, static_cast<int>(movers.size()))) + 8.0f;
-        g.setColour(p.line);
-        g.fillRect(boxPad, footer, 294.0f, 1.0f);
-        letter(g, silk, p.ink, juce::String(juce::CharPointer_UTF8("Show in the Matrix \xe2\x80\xba")), boxPad, footer + 13.75f);
-        const float rw = widthOf(silk, boxResetWords);
-        letter(g, silk, p.ink, boxResetWords, width - boxPad - rw, footer + 13.75f);
+        g.setColour(p.hair);
+        g.fillRect(boxPad, footer - 4.0f, width - 2.0f * boxPad, 1.0f);
+        float lx = boxPad;
+        const auto link = [&](const juce::String& words)
+        {
+            letter(g, silk, p.ink, words, lx, footer + 12.0f);
+            lx += widthOf(silk, words) + boxFooterGap;
+        };
+        link(juce::String(juce::CharPointer_UTF8("Show in the Matrix \xe2\x80\xba")));
         if (removableCount(movers) >= 2)
-            letter(g, silk, p.ink, boxRemoveAllWords, width - boxPad - rw - boxFooterGap - widthOf(silk, boxRemoveAllWords), footer + 13.75f);
+            link(boxRemoveAllWords);
+        link(boxResetWords);
     }
 
     juce::String KnobBox::says() const
@@ -4839,6 +4892,8 @@ namespace coolsynth::panel
         juce::String text = (k.look().size < 30.0f ? "small knob, " : "knob, ") + k.name + " = " + k.valueText();
         if (synth.isLocked(place.setting.id))
             text << ", locked (a padlock on its cap)"; // WP11 bundle 3, WP15 bundle 6
+        if (k.learning())
+            text << ", learning (MIDI learn waits for a control: the amber ring and the Learn tag)"; // WP29 bundle 5
         if (auto* p = k.parameter())
         {
             const auto shown = shownOn(place.setting.id);
@@ -5445,15 +5500,11 @@ namespace coolsynth::panel
         auto area = board != nullptr && at.getParentComponent() != nullptr ? board->getLocalArea(at.getParentComponent(), own).toFloat() : own.toFloat();
         if (knob != nullptr && knob->look().size >= 30.0f)
             area = area.withSizeKeepingCentre(knobColumn, area.getHeight());
-        float cardTop = area.getY();
-        if (board != nullptr)
-        {
-            if (auto* card = dynamic_cast<RackRow::Card*>(at.getParentComponent()); card != nullptr && card->getParentComponent() != nullptr)
-                cardTop = board->getLocalArea(card->getParentComponent(), card->area).getY();
-            else if (auto* section = sectionOf(&at, board))
-                cardTop = static_cast<float>(section->getY());
-        }
-        knobBox->openBeside(place, area, cardTop);
+        // beside the knob, its top 30 over the knob's middle (D489, WP29's knobBox()); a bar's middle for a bar
+        float middle = area.getCentreY();
+        if (knob != nullptr && board != nullptr && knob->getParentComponent() != nullptr)
+            middle = board->getLocalPoint(knob, knob->centre()).y;
+        knobBox->openBeside(place, area, middle);
         knobBox->setOpener(&at);
         if (focus::cameByKeys()) // opened from the keys (WP12): the focus into it
             knobBox->focusOn(-1);
@@ -6283,14 +6334,13 @@ namespace coolsynth::panel
         auto anchor = board->getLocalArea(control->getParentComponent(), own);
         if (auto* k = dynamic_cast<Knob*>(control); k != nullptr && k->look().size >= 30.0f)
             anchor = anchor.withSizeKeepingCentre(knobColumn, anchor.getHeight());
-        float cardTop = anchor.getY();
-        if (auto* card = dynamic_cast<RackRow::Card*>(control->getParentComponent()); card != nullptr && card->getParentComponent() != nullptr)
-            cardTop = board->getLocalArea(card->getParentComponent(), card->area).getY();
-        else if (auto* section = sectionOf(control, board))
-            cardTop = static_cast<float>(section->getY());
+        // its top 30 over the knob's middle (D489, WP29's knobBox()); a bar's middle for a bar
+        float middle = anchor.getCentreY();
+        if (auto* k = dynamic_cast<Knob*>(control); k != nullptr && k->getParentComponent() != nullptr)
+            middle = board->getLocalPoint(k, k->centre()).y;
         if (actions.changed)
             actions.changed();
-        knobBox->openBeside(*place, anchor, cardTop);
+        knobBox->openBeside(*place, anchor, middle);
         knobBox->setOpener(control);
         if (reach == Reach::already)
             return "The box of " + target + " opened: " + from + " modulates it already.";

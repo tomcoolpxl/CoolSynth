@@ -1,13 +1,13 @@
 # Trying the app: what to look at
 
-The copy to try is `build\try\CoolSynth.exe`, 0.9.6 of 11 December: the names a DAW lists, the Matrix grid's two lines, the guided setup from Knob 1 with Cancel, Missing files, and the leftovers, on top of 0.9.2 to 0.9.5.
+The copy to try is `build\try\CoolSynth.exe`. 0.10.0 brings the new panel: the Fresh and Ice looks, the chain and scope, the faders, the lanes with only the loaded modules, and the modulation lane; its lines are under "The new panel (0.10.0)".
 Nothing in it has been tried by a person. Say what feels wrong; one line each is enough.
 Each line says what to do, then what should happen.
 
 ## The first start
 
 - Start the app: it opens 1280 wide, made smaller to fit the screen.
-- The very first start on a computer (or with `%APPDATA%\CoolSynth\plugin.options` moved away, which forgets the app's other choices too until it is put back): Quill Tines plays, and the hint line and layer B's empty row on the glass say where to play. Play one note: both lines go, and they stay gone at the next start. Was the line seen at all?
+- The very first start on a computer (or with `%APPDATA%\CoolSynth\plugin.options` moved away, which forgets the app's other choices too until it is put back): Quill Tines plays, and the hint line and layer B's empty line in the chain say where to play. Play one note: both lines go, and they stay gone at the next start. Was the line seen at all?
 - If this computer never saved an audio setup, Prefs > AUDIO AND MIDI SETTINGS… shows "Windows Audio (Low Latency Mode)" at 128 samples, else "Windows Audio (Exclusive Mode)", else "Windows Audio".
 - Drag the corner: the window keeps its shape.
 
@@ -22,15 +22,15 @@ The top bar:
 - Play some notes: the voice count moves. PANIC: everything stops at once, tails too.
 - Click the CPU reading: Preferences opens, two columns, CoolSynth's version in its head.
 
-The glass:
-- Play a note: each block draws a trace of its own sound; a Ladder or SVF block adds its mode, as "SVF · HP".
-- The OUT meter moves with the sound; point at it: the peak on the hint line.
-- Click a block: the lid opens on its layer with that card unfolded. A master effect's block opens layer A's tab.
-- With the lid open, switch a card's lamp off: its block leaves the glass. Is the missing block missed?
+The chain and the scope:
+- Each layer's chips read in order, as "VA › Ladder › Amp", a filter's mode or a VA's wave on a second line; the master effects follow the bracket.
+- Click a chip: the scope shows that stage, all voices, and the lid opens on its card.
+- With the lid open, switch a card's power dot off: watch its chip in the chain. Is it clear the slot is off?
 
-Macros and Always:
-- Look along the rows: labels, plates and names should share their lines. A macro the sound does not use reads "Free", drawn faint. Is "Free" on the names' line?
-- Turn VOLUME past its 0 dB mark: up to +12.0 dB at the end.
+Always, the faders and the Macros strip:
+- Look along the rows: labels, plates and names should share their lines.
+- Drag the Layer A, Layer B, Effects and Volume faders, wheel them, double-click to reset. Volume goes up to +12.0 dB; its meter moves with the sound, and a clip stays red about 1.5 s with "Clip".
+- Macros ▾ opens the eight macros under the tab row (with the lid closed, under the "Open the lid" row). A macro the sound does not use reads "Free", drawn faint. Is "Free" on the names' line?
 - GLIDE is the glide of the layer in view: open layer B's tab and GLIDE is layer B's at once. Is that what you expect?
 - Right-click a macro, Rename…, type a name: the knob takes it, Ctrl+Z gives the old one back; an empty name the plain one. Turn a Free macro: it moves.
 
@@ -95,13 +95,13 @@ The keys:
 - The same on a source whose Shape or Position is modulated: its wave moves while the note sounds and settles back after.
 - Set an envelope to Loop, then One Shot: the chip and the modulator row show the repeat, then a dashed sustain.
 - Give an LFO a Delay and a Fade In, then One Shot: the picture shows the wait, the growing cycles, then one cycle held to a stop.
-- Drive the output into the red with one short hit: the OUT meter's red stays about 1.5 s. Stop the DAW mid-note: the meter falls and the glass goes flat.
-- Turn a layer's Level all the way down: its blocks on the glass go flat.
-- In Silver, look at an envelope and an LFO on the modulator row's dark screen: are they easy enough to see?
+- Drive the output into the red with one short hit: Volume's meter stays red about 1.5 s. Stop the DAW mid-note: the meter falls and the scope goes flat.
+- Turn a layer's Level all the way down, its chip chosen: the scope goes flat.
+- In Ice, look at an envelope and an LFO on the modulator row's dark screen: are they easy enough to see?
 
 ## The lid and its cards
 
-- OPEN THE LID ▾: the window grows downward; in the app it moves up when it would pass the screen's bottom.
+- Open the lid ▾: the window grows downward; in the app it moves up when it would pass the screen's bottom.
 - Ctrl+Tab and Ctrl+Shift+Tab: the next or previous tab, LAYER A, LAYER B, MATRIX. The window keeps its height.
 - Right-click a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Other layer: octave down`, `Other layer: octave up`, `Solo`, `Clear`, `Copy layer`, `Paste into layer A`, `Paste into layer B`.
   - Solo: the tab gets a SOLO tag and the other a MUTED tag.
@@ -110,14 +110,14 @@ The keys:
 - BALANCE, DETUNE and SPREAD: drag each left and right, the wheel, a double-click resets, Ctrl-click types ("A 20" on Balance), right-click for the knob's menu with MIDI learn and Lock. Do the bars read as settings to turn?
 - A card: turn its knobs, double-click one anywhere: it resets; Ctrl-click a knob to type a value, click a knob's name for its box.
   - Type "abc" and Enter: the hint line says `"abc" is not a value` and the box stays open; Escape keeps the old value.
-  - The lamp: the slot goes silent with no click, and starts fresh when switched on. The Amp and Notes cards have no lamp. Off, are its pale knobs and screen clear enough?
+  - The power dot: the slot goes silent with no click, and starts fresh when switched on. The Amp and Notes cards have none. Off, are its pale knobs and screen clear enough?
   - The arrow makes the card compact: the bars have an orange fill. Look at a Modal or VA blend and at Chip's and FM4's bars: do the short forms read ("Mtl>Glss 85%", "Tri+Saw+Pls")?
   - "N MORE" unfolds the card over the rows below; LESS or a click outside folds it. Modulate a hidden setting: a dot shows by N MORE; is it seen?
   - The type's name: the list of types, Off last.
-- The effects row: fill more than two effects and watch the cards shrink, the one touched longest ago first; pin one and it holds its size. Load a sound: every card whole again.
-  - With automation moving an effect, rest the pointer on the row: nothing moves until it leaves. Are the knob names (now 9.25 px) easier to read?
-- The source strip: click a chip, its settings show in the row under it.
-  - Fold that row and click a chip: the row unfolds with its settings.
+- The effects lane: fill it with effects and watch the cards lose knobs from the right, then the one touched longest ago turn very narrow; right-click a card's head > Keep this size and it holds. Load a sound: every card whole again.
+  - With automation moving an effect, rest the pointer on the lane: nothing moves until it leaves.
+- The modulation lane: click a chip, its settings show in the panel under it.
+  - Fold that panel and click a chip: the panel unfolds with its settings.
 - The Matrix: it opens on GRID; drag a knob, click it for its box (Scaled by, Curve, Bypass, Remove), double-click a socket: a modulation at +25 %, open ▸ 6 FIXED. Arrows move cell to cell, Enter takes a knob, Escape lets go. In LIST, drag an amount and open a row's source menu.
 
 ## Drag to modulate
@@ -191,7 +191,7 @@ Playing from the computer keys, on your own keyboard (an AZERTY one is the one t
 
 - Click a knob, then press Tab: an amber mark on the next control. The mark shows only after a key, never after a click.
   - Tab and Shift+Tab walk every control and go round the whole panel.
-  - Is the mark easy to see on Graphite and on Silver? On a very narrow card's small knob it sits inside the dial.
+  - Is the mark easy to see on Fresh and on Ice? On a very narrow card's small knob it sits inside the dial.
 - F6 and Shift+F6: the next or previous region.
   - Lid closed: Top bar, Picture, Macros, Global, Sound list, Arp, Keys.
   - Lid open on a layer: Top bar, Picture, Macros, Global, Tabs, Sources, Filters, Effects, Master effects, Modulation sources, the modulator row, Keys.
@@ -265,10 +265,24 @@ The MiniLab 3, its driver On:
 
 - Switch the Arp off and point at its Rate: the hint line says "idle: arp off, turn on Arp" after the value; the knob's menu starts with Turn on Arp. Does the pale knob read as asleep rather than broken?
 - Turn the mouse wheel over the sound list: the rows scroll and the lit row stays on the sound playing.
-- Click LFO 2 in the source strip: its chip fills in its colour. Is it clear which source is shown below?
+- Click LFO 2 in the modulation lane: its chip fills in its colour. Is it clear which source is shown below?
 - Right-click a knob > MIDI learn: an amber ring and a LEARN tag until a control moves or Escape.
 - Click a knob's name: its box opens beside it with a small tail, and the knob keeps a ring.
 - With both layers playing, GLIDE reads GLIDE A or GLIDE B as the tab changes.
+
+## The new panel (0.10.0)
+
+- Prefs > Theme: Fresh and Ice. A project saved in Graphite opens in Fresh, one in Silver in Ice. Do the lettering and the dark wells read well in both?
+- Open the lid: the window is 869 high, 941 with the Macros strip open. On a 1080 screen at 125 % Windows scaling it is made smaller to fit; close the lid and it is back at your size.
+- The lanes show only the loaded modules, packed to the left, each lane ending in a dashed "+".
+  - Click a "+": the list of types opens at the "+"; a pick fills the first empty slot. Ctrl+Z takes it away in one step.
+  - Click a card's ×: the slot is cleared, one undo step.
+  - Drag a card by its head onto another card of its lane: "Swap" on the target, and the two swap places. Do your DAW's automation lanes still move the right settings?
+- The modulation lane shows the sources in use and Env 1. "+ Add modulator" lists the rest in four groups; a pick adds a chip. Use 13 sources: the chips take a second line and the window grows 54.
+- Right-click a knob > MIDI learn: an amber ring and a Learn tag in its value line.
+- Click a knob's name near the window's right edge: its box opens to the knob's left, the tail still pointing at it.
+- With a controller set up, the card it follows has an ink frame and round badges 1 to 8 on its knobs. Are they easy to match with the controller's knobs?
+- The other layer's box on the tab row reads its chain and "Edit"; a click opens that layer.
 
 ## With a MiniLab 3
 

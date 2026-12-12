@@ -540,9 +540,9 @@ public:
             p->setValueNotifyingHost(p->getDefaultValue());
             o.panel->frameNow();
 
-            // a bar's look, not a display's
+            // WP29's dark well (bundle 5), no longer a compact card's bar
             const auto parts = drawnBy(*c);
-            expect(! ofKind(parts, "bar").empty() && ofKind(parts, "well").empty(), nameText + ": drawn as a bar");
+            expect(ofKind(parts, "bar").empty() && ofKind(parts, "well").size() == 1, nameText + ": drawn as a well");
         }
 
         // typing: Detune 12, Balance "A 20", Spread 40

@@ -1210,7 +1210,10 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     for (const auto& e : board.map().all())
     {
         const auto kind = kindOf(e.component);
-        const auto value = e.valueText ? e.valueText() : juce::String();
+        auto value = e.valueText ? e.valueText() : juce::String();
+        // a knob MIDI learn waits for (WP29 bundle 5): every knob's line says so, a card's own words or not
+        if (const auto* k = dynamic_cast<const coolsynth::controls::Knob*>(e.component); k != nullptr && k->learning() && ! value.contains("learning"))
+            value << ", learning (MIDI learn waits for a control: the amber ring and the Learn tag)";
         // a name whose part is not on the panel now (the sound list under an open lid, the Matrix on a layer's tab)
         const bool away = ! shownNow(e.component) && ! value.contains("not in view") && ! value.contains("scrolled out of view");
         out.add("  " + e.name + ": " + (kind.isNotEmpty() && ! value.startsWith(kind) ? kind + (value.isNotEmpty() ? ", " : "") : juce::String()) + value

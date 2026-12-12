@@ -1119,12 +1119,13 @@ public:
             const auto onBoard = [&](Knob& k) { return board.getLocalPoint(&k, k.centre()); };
             const auto boxSide = [&](Knob& k, const juce::String& what)
             {
-                // D420, D444 view 1: right of the knob's 48 column, 8 after it, else left, 8 before; the top on the card's
+                // D489, WP29's knobBox() (D420 before): right of the knob's 48 column, 10 after it (34 after its middle),
+                // else left, 10 before; its top 30 over the knob's middle
                 const auto anchor = board.getLocalArea(k.getParentComponent(), k.box().toFloat()).withSizeKeepingCentre(48.0f, static_cast<float>(k.box().getHeight()));
                 const auto box = board.getLocalArea(rack.box().getParentComponent(), rack.box().getBounds()).toFloat();
-                const bool right = std::abs(box.getX() - (anchor.getRight() + 8.0f)) < 1.0f;
-                const bool left = std::abs(box.getRight() - (anchor.getX() - 8.0f)) < 1.0f;
-                expect(right || left, what + ": the box 8 beside the knob, at " + box.toString() + ", the knob's column " + anchor.toString());
+                const bool right = std::abs(box.getX() - (anchor.getRight() + 10.0f)) < 1.0f;
+                const bool left = std::abs(box.getRight() - (anchor.getX() - 10.0f)) < 1.0f;
+                expect(right || left, what + ": the box 10 beside the knob, at " + box.toString() + ", the knob's column " + anchor.toString());
                 expect(box.getX() >= 0.0f && box.getRight() <= static_cast<float>(board.getWidth()), what + ": inside the window");
                 logMessage(what + ": the box " + (right ? "right" : left ? "left" : "elsewhere") + " of the knob, at " + box.toString()
                            + "; the knob's column " + anchor.toString());
@@ -1179,11 +1180,8 @@ public:
                 if (rack.box().isOpen())
                 {
                     const auto box = boxSide(*detune, "Detune");
-                    if (auto* card = map.find("card.A.G1"))
-                    {
-                        const auto cardTop = board.getLocalArea(card->getParentComponent(), card->getBounds()).toFloat().getY();
-                        expect(std::abs(box.getY() - cardTop) < 1.0f, "the box's top on G1's: " + juce::String(box.getY(), 2) + " and " + juce::String(cardTop, 2));
-                    }
+                    const float middle = onBoard(*detune).y;
+                    expect(std::abs(box.getY() - (middle - 30.0f)) < 1.0f, "the box's top 30 over the knob's middle: " + juce::String(box.getY(), 2) + " and " + juce::String(middle, 2));
                 }
                 expect(synth->undo(), "one undo step");
                 panel->frameNow();
@@ -1237,8 +1235,8 @@ public:
                         expect(! can, "Velocity, a voice's source, cannot reach a master effect");
                 }
                 logMessage(routings.sourceName(0, src(s)) + " lights " + juce::String(lit.size()) + " (" + juce::String(checked) + " knobs): " + lit.joinIntoString(", "));
-                // where a drop would put the box for each knob lit (D420, as dropDrag places it): right of the knob's
-                // 48 column, else left; moved in to stay inside the window; its top on the card's
+                // where a drop would put the box for each knob lit (D489, as dropDrag places it): right of the knob's
+                // 48 column, else left where its right would pass 8 before the window's edge; moved in to stay inside
                 if (s == sv3::ModSource::glfo1 || s == sv3::ModSource::env1)
                 {
                     const float boxWidth = static_cast<float>(rack.box().getWidth());
@@ -1249,11 +1247,11 @@ public:
                             auto anchor = board.getLocalArea(k->getParentComponent(), k->box().toFloat());
                             if (k->look().size >= 30.0f)
                                 anchor = anchor.withSizeKeepingCentre(48.0f, anchor.getHeight());
-                            float x = anchor.getRight() + 8.0f;
+                            float x = anchor.getRight() + 10.0f;
                             juce::String side = "right";
-                            if (x + boxWidth > static_cast<float>(board.getWidth()))
+                            if (x + boxWidth > static_cast<float>(board.getWidth()) - 8.0f)
                             {
-                                x = anchor.getX() - 8.0f - boxWidth;
+                                x = anchor.getX() - 10.0f - boxWidth;
                                 side = "left";
                             }
                             if (x < 0.0f)
