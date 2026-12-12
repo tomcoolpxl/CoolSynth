@@ -155,11 +155,11 @@ public:
             // the sound's 8 macros and the two Own arp switches (D380)
             const auto turned = firstText(server.handleMessage(request(14, "tools/call",
                 json(R"({"name":"set_values","arguments":{"values":{"macro7":"30 %","pB.ownArp":"On"}}})"))));
-            expect(turned.contains("macro7 = 30 %") && turned.contains("pB.ownArp = On"), turned);
+            expect(turned.contains("macro7 = +30 %") && turned.contains("pB.ownArp = On"), turned);
             const auto again = json(firstText(server.handleMessage(request(15, "tools/call", json(R"({"name":"get_sound","arguments":{}})")))));
             expectEquals(again["macros"].size(), 8, "8 macros");
             expectEquals(again["macros"][6]["id"].toString(), juce::String("macro7"));
-            expectEquals(again["macros"][6]["value"].toString(), juce::String("30 %"));
+            expectEquals(again["macros"][6]["value"].toString(), juce::String("+30 %"), "a free knob 7 is Space (WP31): its value in Space's words");
             expectEquals(again["macros"][0]["name"].toString(), synth->macroNames()[0]);
             expectEquals(again["layers"][0]["ownArp"].toString(), juce::String("Off"));
 
@@ -1340,19 +1340,19 @@ private:
         marks = lineOf("CONTROLLER MARKS: ");
         expect(marks.startsWith("shown"), marks);
         for (const auto* wanted : { "Macro 1 Warmth 1", "Macro 4 Vibrato 4", "Glide A 5", "Brightness 6", "Space 7", "Layer A F1", "Layer B F2",
-                                    "Effects F3", "Volume 8 F4", "pads: not used" })
+                                    "Effects F3", "Volume 8", "Volume F4", "pads: not used" })
             expect(marks.contains(wanted), juce::String("lacks \"") + wanted + "\": " + marks);
         expect(marks.contains(juce::String(juce::CharPointer_UTF8("Macro 5 \xe2\x86\x92 Glide"))) && marks.contains(juce::String(juce::CharPointer_UTF8("Macro 8 \xe2\x86\x92 Volume"))),
                "the free macros' words: " + marks);
         const auto controller = lineOf("CONTROLLER: ");
-        expect(controller.contains("knob 5 Glide = ") && controller.contains("knob 8 Volume = "), controller);
+        expect(controller.contains("knob 5 Glide A = ") && controller.contains("knob 8 Volume = "), controller);
 
         // a learned single setting: its mark, CC 74, beside knob 7's on Space
         cm::ControllerMap map;
         map.link(juce::String(coolsynth::parameters::ids::space), { cm::ControlId::Kind::cc, 1, 74 }, cm::Encoding::absolute);
         setup.useForTesting(map);
         marks = lineOf("CONTROLLER MARKS: ");
-        expect(marks.contains("Space 7 CC74") && marks.contains("learned settings: CC74 " + juce::String(coolsynth::parameters::ids::space)), marks);
+        expect(marks.contains("Space 7") && marks.contains("Space CC74") && marks.contains("learned settings: CC74 " + juce::String(coolsynth::parameters::ids::space)), marks);
 
         // the lid open and no card open: the hand-off stays (0.9.6, K10 follows the card, not the lid)
         (void) panel.clickForMcp("lid");
@@ -1551,9 +1551,12 @@ private:
         expect(synth.undo(), "one step back");
         panel.frameNow();
 
-        // E16: a Free macro turned by the click tool, its line idle
+        // E16: a Free macro turned by the click tool, its line idle; a free 5 to 8 shows its default (WP31), so Volume is
+        // pinned on knob 7 and knob 8 steps back to Free
+        synth.pinToKnob(coolsynth::parameters::ids::volumeMaster, 6);
+        panel.frameNow();
         for (int m = 8; m >= 1; --m)
-            if (synth.macroNames()[static_cast<std::size_t>(m - 1)].isEmpty() && ! synth.layerReadsMacro(0, m - 1) && ! synth.layerReadsMacro(1, m - 1))
+            if (synth.knobIsFree(m - 1) && synth.knobTarget(m - 1) == nullptr)
             {
                 const auto nameText = "macro." + juce::String(m);
                 expect(lineOf(readScreen(), nameText).contains("idle: not assigned"), lineOf(readScreen(), nameText));

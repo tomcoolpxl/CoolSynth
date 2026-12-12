@@ -454,6 +454,52 @@ public:
     /** True when a routing of `layer` (a matrix row or an effect route, as its source or "scaled by") reads macro
         `macro` (0 to 7); never for an empty layer. */
     [[nodiscard]] bool layerReadsMacro(int layer, int macro) const;
+
+    // ---- The eight knobs: pins, macros or free (0.10.3, WP31, D502). Message thread unless said. -----------------
+    /** A pin: the setting a knob is, by its id, and for a slot's own setting (p1 to p12) the type its slot held when it
+        was pinned ("Ladder"); empty for none. */
+    struct Pin
+    {
+        juce::String parameterId, slotType;
+        [[nodiscard]] bool empty() const noexcept { return parameterId.isEmpty(); }
+        bool operator==(const Pin&) const = default;
+    };
+    using Pins = std::array<Pin, coolsynth::synth::v3::macroCount>;
+    /** Knob `knob`'s (0 to 7) pin; an empty one for a macro or a free knob. */
+    [[nodiscard]] const Pin& pinOf(int knob) const noexcept;
+    [[nodiscard]] const Pins& pins() const noexcept { return pinTable; }
+    /** The knob (0 to 7) a setting is pinned on, -1 for none: one setting sits on one knob only. */
+    [[nodiscard]] int pinnedKnobOf(const juce::String& parameterId) const;
+    /** Every setting with a knob can be pinned (Fork 1 A), except the eight themselves, the Matrix's amounts and its
+        "Scaled by", and the slots' types and switches. */
+    [[nodiscard]] bool canPin(const juce::String& parameterId) const;
+    /** "Pin to knob › N": `parameterId` on knob `knob` (0 to 7), as one undo step that replaces whatever was there (a
+        macro's routings and name go, a pin moves off its old knob). The sound reads (edited). */
+    void pinToKnob(const juce::String& parameterId, int knob);
+    /** Unpin: one undo step; a 1 to 4 turns free, a 5 to 8 shows its default again; a rename goes with the pin. */
+    void unpinKnob(int knob);
+    /** The setting knob `knob` (0 to 7) moves: its pin, else its default (5 to 8 while free), else null. */
+    [[nodiscard]] juce::RangedAudioParameter* knobTarget(int knob) const;
+    /** A free knob 5 to 8's default (D467, Part 14 A): 5 the sound's layer's Glide (A, or B when only B plays: Fork 3
+        A), 6 Brightness, 7 Space, 8 Volume; empty for a knob 1 to 4, one that is not free, or whose setting is pinned on
+        another knob (the default steps back). */
+    [[nodiscard]] juce::String defaultPinOf(int knob) const;
+    /** No name, no routing reads it, no pin (its default may still show on 5 to 8). */
+    [[nodiscard]] bool knobIsFree(int knob) const;
+    /** The knob's name as the host, the strip and the MiniLab give it: a rename; else a pin's setting's own name
+        ("Cutoff"), a default's ("Glide A", "Brightness", "Space", "Volume"), a macro's name; empty for "Macro N". */
+    [[nodiscard]] juce::String knobName(int knob) const;
+    /** Rises with every change of the pin table. */
+    [[nodiscard]] int pinChanges() const noexcept { return pinRevision; }
+    /** A swap of two slots (SlotClipboard::swap, inside its undoable edit): pins into either follow their slot. */
+    void swapPinnedSlots(const juce::String& prefixA, const juce::String& prefixB);
+    /** The knobs' targets worked out again (after a routing, a name, a layer's sound or a pin changed); the host's names
+        with them. Called by followMacroNames. */
+    void followPins();
+    /** Tests: what the next audio block's start does with the knobs' waiting writes and their settings' moves. */
+    void mirrorPinsForTesting() noexcept { mirrorPins(); }
+    /** Tests: the 100 Hz timer's fallback for a write no block took. */
+    void applyLatePinWritesForTesting() { applyLatePinWrites(); }
     /** Once: why the last project or app state was refused (D375: saves from before WP07 do not load), for the hint
         line; empty when none was. Message thread. */
     [[nodiscard]] juce::String takeStateNotice();
@@ -600,7 +646,8 @@ private:
             if (ticks < 100 && ++ticks == 100)
                 owner.startMiniLabDriver();
             owner.followRemoteControls(); // CLAP: the pages follow the panel (D216)
-            owner.followMacroNames();     // the macros' host names follow the sounds (D248)
+            owner.applyLatePinWrites();   // a pinned knob's write with no audio block to take it (WP31)
+            owner.followMacroNames();     // the macros' host names follow the sounds (D248), the pins' targets too (WP31)
             owner.followUserFileForms();  // a slot's file levelled again when its slot changes between Sample and Grain
             owner.followMissingFiles();   // a file gone or put back: the card and the glass say so (K15)
             owner.tellHostOfProgram();    // the host's preset field follows a load from the panel
@@ -844,6 +891,7 @@ private:
         std::array<LayerSound, 2> sounds {};
         std::array<juce::String, coolsynth::synth::v3::macroCount> macroNames {};
         std::array<juce::String, 2> heldMacros; // heldMacrosText per layer
+        Pins pins {};                           // 0.10.3 (WP31)
         juce::String kind;
         juce::File playingFile;
     };
@@ -900,6 +948,43 @@ private:
     /** After a state is loaded: which sound it holds, by its My Sounds file or its name and room (D193, WP14 F1). */
     void restorePlayingSound(const juce::String& name, const juce::String& room, const juce::String& mySoundPath);
     std::array<juce::String, coolsynth::synth::v3::macroCount> soundMacroNames {}; // the sound's 8 (D375, D380)
+    // The pins (0.10.3, WP31): the table on the message thread; each knob's target in its MacroParameter for any thread
+    Pins pinTable {};
+    int pinRevision = 0;
+    juce::String pinTargetsSeen; // what the targets were worked out from last (followPins)
+    struct KnobState
+    {
+        juce::String key;
+        std::array<bool, coolsynth::synth::v3::macroCount> free {};
+        std::array<juce::String, coolsynth::synth::v3::macroCount> fallback {}; // each knob's default, empty for none
+    };
+    mutable KnobState knobStateCache;
+    [[nodiscard]] const KnobState& knobState() const;
+    std::array<int, coolsynth::synth::v3::macroCount> macroIndex { -1, -1, -1, -1, -1, -1, -1, -1 }; // each knob's parameter index
+    // the mirror's audio side: what each knob's host lane was last told, NaN for nothing (no target)
+    std::array<std::atomic<float>, coolsynth::synth::v3::macroCount> lastPublished;
+    std::array<std::atomic<double>, coolsynth::synth::v3::macroCount> pendingSince; // when a write began waiting, ms
+    std::array<std::atomic<bool>, coolsynth::synth::v3::macroCount> informTarget;   // the fallback set it quietly: tell the host at the next block
+    /** The table replaced (an edit, a load, an undo): the targets and the host's names follow. */
+    void setPins(const Pins& table);
+    /** The pins as attributes pin1 to pin8 ("pA.p1.p1=Ladder"), none for a knob without one. */
+    void writePins(juce::XmlElement& element, const Pins& table) const;
+    /** The pins an element names, by the load rules: an unknown setting or another slot type drops that pin (a line in
+        the flight log), a knob a routing reads keeps its macro, the same setting twice keeps the lower knob. */
+    [[nodiscard]] Pins readPins(const juce::XmlElement* element, bool logDropped) const;
+    /** The pins an element of this build's own (an undo step, Revert's record) names, as they were: no rule applied. */
+    [[nodiscard]] static Pins pinsAsWritten(const juce::XmlElement& element);
+    /** A pin whose slot holds another type now goes (a type change, a clear, a paste: inside the edit's one step). */
+    void dropStalePins();
+    /** The pins into a layer that was emptied or loaded over go. */
+    void dropLayerPins(int layer);
+    /** Audio thread, at a block's start: each knob's waiting write handed to its setting, or its setting's own move
+        told to the host on the knob's lane (no edit: JUCE's wrappers inform only off the message thread). */
+    void mirrorPins() noexcept;
+    /** Message thread (the 100 Hz timer): a write that waited over 50 ms with no block to take it set quietly. */
+    void applyLatePinWrites();
+    /** Every waiting write let go: a state, a sound or an undo step sets the settings itself. */
+    void dropPinWrites() noexcept;
     juce::String currentSoundKind; // the sound's kind (D415), empty when not known
     juce::String stateNotice; // a refused state, told once (takeStateNotice)
     std::array<coolsynth::midi::ControllerEvent, 256> controllerEventSlots {};

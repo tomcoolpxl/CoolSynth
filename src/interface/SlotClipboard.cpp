@@ -694,6 +694,7 @@ namespace coolsynth::ui::clip
             // each slot's modulations follow it: read before the types move, taken out of their rows, then written
             // where the slot is now
             const auto fromA = rowsEndingIn(synth, a), fromB = rowsEndingIn(synth, b);
+            synth.swapPinnedSlots(a.prefix(), b.prefix()); // and so do the knobs pinned to them (WP31)
             apply(synth, *db, a, true);
             apply(synth, *da, b, true);
             for (const auto& s : { a, b })

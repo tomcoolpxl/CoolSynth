@@ -519,7 +519,7 @@ public:
                 if (coolsynth::presets::getFactoryPreset(i).name == "Supersaw")
                     source->setCurrentProgram(i);
             set(*source, "pB.ownArp", "On");
-            set(*source, "macro6", "40 %");
+            set(*source, "macro4", "40 %"); // a macro's value (a free 5 to 8 is its default's setting since WP31)
             set(*source, "pA.play.mode", "Mono");
             set(*source, "pA.env2.times", "200 %"); // Times (D382), as it reads (D388)
             set(*source, "pB.env3.times", "25 %");
@@ -623,7 +623,7 @@ public:
             expect(target->loadMySound(file), "a sound of this version loads");
             expect(target->macroNames() == source->macroNames(), "its 8 names");
             expectEquals(target->getValueTreeState().getParameter("pB.ownArp")->getCurrentValueAsText(), juce::String("On"));
-            expectEquals(target->getValueTreeState().getParameter("macro6")->getCurrentValueAsText(), juce::String("40 %"));
+            expectEquals(target->getValueTreeState().getParameter("macro4")->getCurrentValueAsText(), juce::String("40 %"));
             expectEquals(target->getValueTreeState().getRawParameterValue("pA.env2.times")->load(), 2.0f, "the saved sound keeps Times");
             expectEquals(target->getValueTreeState().getRawParameterValue("pB.env3.times")->load(), 0.25f);
             expectEquals(target->getValueTreeState().getRawParameterValue("pA.genv.times")->load(), 4.0f);

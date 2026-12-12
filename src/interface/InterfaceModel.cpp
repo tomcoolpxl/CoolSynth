@@ -1108,11 +1108,13 @@ namespace coolsynth::ui
     {
         if (auto* generic = dynamic_cast<pv::GenericSlotParameter*>(&p); generic != nullptr && ! generic->isUsedByCurrentType())
             return;
-        const int options = optionCount(p); // lists step one position per detent
+        // a pinned knob steps as its setting does (WP31), written to the knob so its lane records
+        const auto& rule = stepRuleOf(p);
+        const int options = optionCount(rule); // lists step one position per detent
         float value = p.getValue();
         if (options >= 2)
             value += static_cast<float>(steps) / static_cast<float>(options - 1);
-        else if (const auto* semitone = semitoneDescriptor(p))
+        else if (const auto* semitone = semitoneDescriptor(rule))
         {
             // A shift in semitones steps by whole semitones, a tenth with Shift (D205): +7 and +12 are a turn away.
             const float step = fine ? 0.1f : 1.0f;
@@ -1200,9 +1202,10 @@ namespace coolsynth::ui
         if (auto* p = controllerKnobParameter(knobNumber))
         {
             target = p->getParameterID();
-            const int options = optionCount(*p);
+            const auto& rule = stepRuleOf(*p); // a pinned knob counts as its setting (WP31)
+            const int options = optionCount(rule);
             perStep = options == 2 ? countsPerSwitchStep : (options > 2 ? countsPerListStep : 1);
-            if (options == 0 && ! fine && semitoneDescriptor(*p) != nullptr)
+            if (options == 0 && ! fine && semitoneDescriptor(rule) != nullptr)
                 perStep = countsPerListStep; // whole semitones step as a list does (D205)
         }
         if (perStep == 1)
@@ -1548,12 +1551,13 @@ namespace coolsynth::ui
             scaleList(place, id, browsing ? pendingChoice->index : loaded, total, h0, h1, turn);
             return;
         }
-        if (const int options = optionCount(*p); options >= 2)
+        const auto& rule = stepRuleOf(*p); // a pinned knob moves as its setting does (WP31)
+        if (const int options = optionCount(rule); options >= 2)
         {
             scaleList(place, id, juce::roundToInt(p->getValue() * static_cast<float>(options - 1)), options, h0, h1, turn);
             return;
         }
-        if (const auto* semitone = semitoneDescriptor(*p))
+        if (const auto* semitone = semitoneDescriptor(rule))
         {
             // whole semitones, as the MiniLab's knobs step them (D205)
             const float units = semitone->min + p->getValue() * (semitone->max - semitone->min);
@@ -1764,8 +1768,31 @@ namespace coolsynth::ui
                          + (settings == 1 ? " setting" : " settings"));
     }
 
-    void InterfaceModel::raiseSettingPopup(const juce::String& parameterId, const juce::String& name, const juce::String& value, float normalised, int control)
+    void InterfaceModel::raiseSettingPopup(const juce::String& parameterId, const juce::String& givenName, const juce::String& givenValue,
+                                           float normalised, int control)
     {
+        auto name = givenName;
+        auto value = givenValue;
+        // one of the eight knobs (WP31): "1 Cutoff" over its value and where it points, "5 Glide A" over "0.0 ms
+        // Default", a free 1 to 4 "Knob 3" over "Free"
+        if (parameterId.length() == 6 && parameterId.startsWith("macro"))
+        {
+            const int knob = parameterId.getLastCharacter() - '0';
+            const auto kind = knobKind(knob);
+            if (kind == KnobKind::free && knob <= 4)
+            {
+                raisePopup("Knob " + juce::String(knob), "Free", normalised, false, control);
+                sayForController("Knob " + juce::String(knob) + ": Free" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "idle: "
+                                 + idleOf(parameterId).words());
+                return;
+            }
+            name = juce::String(knob) + " " + knobName(knob);
+            if (kind == KnobKind::defaultPin)
+                value = (value + " Default").substring(0, 18).trimEnd();
+            else if (auto* target = kind == KnobKind::pin ? knobTarget(knob) : nullptr; target != nullptr && ! idleOf(parameterId).idle())
+                if (const auto where = settingWhere(target->getParameterID()); where.isNotEmpty())
+                    value = (value + " " + where).substring(0, 18).trimEnd();
+        }
         const auto idle = idleOf(parameterId);
         if (! idle.idle())
         {
@@ -2046,27 +2073,67 @@ namespace coolsynth::ui
 
     bool InterfaceModel::macroIsFree(int m) const
     {
-        if (m < 0 || m >= static_cast<int>(macroFree.size()))
-            return false;
-        if (const auto epoch = synth.structureEpoch(); epoch != macroFreeEpoch)
-        {
-            macroFreeEpoch = epoch;
-            for (int i = 0; i < static_cast<int>(macroFree.size()); ++i)
-                macroFree[static_cast<std::size_t>(i)] = synth.macroNames()[static_cast<std::size_t>(i)].isEmpty()
-                                                         && ! synth.layerReadsMacro(0, i) && ! synth.layerReadsMacro(1, i);
-        }
-        return macroFree[static_cast<std::size_t>(m)];
+        // the processor works it out once per change of the structure, the names or the pins (WP31)
+        return synth.knobIsFree(m);
     }
 
-    juce::String InterfaceModel::macroHandedTo(int m) const
+    // ---- The eight knobs: pins (0.10.3, WP31) ------------------------------------------------------------------------
+
+    InterfaceModel::KnobKind InterfaceModel::knobKind(int knobNumber) const
     {
-        // K10 (D467 A): knob 5 Glide, 6 Brightness, 7 Space, 8 Volume, in the Always row's order, as Analog Lab gives
-        // the MiniLab's knobs 5 to 8 fixed jobs; only while the knobs are the macros' (no card open, the lid open or not:
-        // 0.9.6, TODO 62), only while the macro is free
-        static const char* const handed[] { "Glide", "Brightness", "Space", "Volume" };
-        if (m < 4 || m > 7 || ! controllerCard().none() || ! macroIsFree(m))
-            return {};
-        return handed[m - 4];
+        const int k = knobNumber - 1;
+        if (! synth.pinOf(k).empty())
+            return KnobKind::pin;
+        if (synth.defaultPinOf(k).isNotEmpty())
+            return KnobKind::defaultPin;
+        return synth.knobIsFree(k) ? KnobKind::free : KnobKind::macro;
+    }
+
+    juce::RangedAudioParameter* InterfaceModel::knobTarget(int knobNumber) const { return synth.knobTarget(knobNumber - 1); }
+
+    juce::RangedAudioParameter* InterfaceModel::pinTargetOf(int knobNumber) const
+    {
+        return knobKind(knobNumber) == KnobKind::pin ? synth.knobTarget(knobNumber - 1) : nullptr;
+    }
+
+    int InterfaceModel::pinnedKnobOf(const juce::String& parameterId) const { return synth.pinnedKnobOf(parameterId) + 1; }
+
+    juce::String InterfaceModel::knobName(int knobNumber) const
+    {
+        if (const auto name = synth.knobName(knobNumber - 1); name.isNotEmpty())
+            return name;
+        return macroIsFree(knobNumber - 1) ? juce::String("Free") : "Macro " + juce::String(knobNumber);
+    }
+
+    juce::String InterfaceModel::settingWhere(const juce::String& id) const
+    {
+        const bool layered = id.startsWith("pA.") || id.startsWith("pB.");
+        const juce::String layer = layered ? juce::String(id.startsWith("pB.") ? "B" : "A") : juce::String();
+        const auto rest = layered ? id.substring(3) : id;
+        if (! rest.containsChar('.'))
+            return layer;
+        const auto slot = rest.upToFirstOccurrenceOf(".", false, false);
+        const auto slotPrefix = (layered ? id.substring(0, 3) : juce::String()) + slot;
+        if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(parameter(slotPrefix + ".type")))
+            return (layered ? layer : juce::String("Master")) + " " + type->getCurrentChoiceName();
+        const auto number = slot.retainCharacters("0123456789");
+        if (slot.startsWith("genv"))
+            return (layer + " Global Env").trim();
+        if (slot.startsWith("glfo"))
+            return (layer + " Global LFO " + number).trim();
+        if (slot.startsWith("env"))
+            return (layer + " Env " + number).trim();
+        if (slot.startsWith("lfo"))
+            return (layer + " LFO " + number).trim();
+        return layer;
+    }
+
+    const juce::RangedAudioParameter& InterfaceModel::stepRuleOf(const juce::RangedAudioParameter& p)
+    {
+        if (auto* knob = dynamic_cast<const pv::MacroParameter*>(&p))
+            if (auto* target = knob->target())
+                return *target;
+        return p;
     }
 
     // ---- A controller's eight knobs: pages of 8 (WP11 bundle 4, D447, D448) ---------------------------------------------
@@ -2141,9 +2208,10 @@ namespace coolsynth::ui
             KnobPage page { "Macros", {}, {} };
             for (std::size_t m = 0; m < 8; ++m)
             {
-                const auto& name = synth.macroNames()[m];
+                // the knob itself, whatever it holds (WP31: a pin's or a default's turns go through it, so its lane
+                // records); its effective name, a Free one "Free" as the panel names it (WP26 C4), else its role
+                const auto name = synth.knobName(static_cast<int>(m));
                 page.ids[m] = pv::macroParameterId(static_cast<int>(m) + 1);
-                // a Free one "Free", as the panel names it (WP26 C4); before, its role
                 page.labels[m] = name.isNotEmpty() ? name
                                : macroIsFree(static_cast<int>(m)) ? juce::String("Free")
                                : (m < 4 ? juce::String(macroRoles[m]) : "Macro " + juce::String(static_cast<int>(m) + 1));
@@ -2210,21 +2278,8 @@ namespace coolsynth::ui
         const auto pages = knobPagesOf(card);
         if (pages.empty())
             return {};
-        auto page = pages[static_cast<std::size_t>(clampInt(controllerPageIndex(), 0, static_cast<int>(pages.size()) - 1))];
-        if (card.none())
-        {
-            // K10: a free macro hands its knob to an Always knob; the host's own pages keep the macros (knobPagesOf)
-            const auto part = currentPart == 1 ? pv::Part::b : pv::Part::a;
-            const juce::String handedIds[] { pv::voiceParameterId(part, "glide"), coolsynth::parameters::ids::brightness,
-                                             coolsynth::parameters::ids::space, coolsynth::parameters::ids::volumeMaster };
-            for (int m = 4; m < 8; ++m)
-                if (const auto to = macroHandedTo(m); to.isNotEmpty())
-                {
-                    page.ids[static_cast<std::size_t>(m)] = handedIds[m - 4];
-                    page.labels[static_cast<std::size_t>(m)] = to;
-                }
-        }
-        return page;
+        // K10's hand-off of a free 5 to 8 is the knob's own default now (WP31): the page keeps the eight knobs
+        return pages[static_cast<std::size_t>(clampInt(controllerPageIndex(), 0, static_cast<int>(pages.size()) - 1))];
     }
 
     void InterfaceModel::stepControllerPage(int steps, bool wrap)

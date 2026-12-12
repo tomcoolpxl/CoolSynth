@@ -736,6 +736,29 @@ public:
             };
             const auto before = halfB(false), after = halfB(true);
             expect(loudest(before) > 0.01f, "Supersaw's layer B plays");
+            if (before != after) // where the two differ, by the values the engine reads
+            {
+                const auto made = [&](bool loadIntoA)
+                {
+                    auto s = std::make_unique<SynthAudioProcessor>();
+                    s->setCurrentProgram(supersaw);
+                    setNormalised(*s, "macro2", 0.7f);
+                    setNormalised(*s, "macro3", 0.4f);
+                    if (loadIntoA)
+                        s->loadSoundIntoLayer(keys, 0);
+                    s->emptyLayer(0);
+                    s->mirrorPinsForTesting();
+                    return s;
+                };
+                auto a = made(false), b = made(true);
+                juce::StringArray differ;
+                for (auto* base : a->getParameters())
+                    if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(base))
+                        if (auto* x = a->getValueTreeState().getRawParameterValue(withId->paramID))
+                            if (auto* y = b->getValueTreeState().getRawParameterValue(withId->paramID); y != nullptr && x->load() != y->load())
+                                differ.add(withId->paramID + " " + juce::String(x->load()) + " / " + juce::String(y->load()));
+                logMessage("differ: " + differ.joinIntoString(", "));
+            }
             expect(before == after, "bit for bit, its turned macros on 5 to 8 now");
 
             auto p = std::make_unique<SynthAudioProcessor>();

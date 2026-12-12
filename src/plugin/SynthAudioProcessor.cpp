@@ -123,6 +123,18 @@ namespace
             }
     }
 
+    /** Each knob's own value in the parameter state (WP31): a knob that is a pin or shows a default answers the host
+        with its setting's value, which the parameter tree follows; the state keeps the macro's own, which the sound's
+        routings read once the knob is a macro again. */
+    void keepOwnMacroValues(juce::XmlElement& state,
+                            const std::array<coolsynth::parameters::v3::MacroParameter*, coolsynth::synth::v3::macroCount>& knobs)
+    {
+        for (auto* child : state.getChildWithTagNameIterator(apvtsParameterChildType))
+            for (auto* knob : knobs)
+                if (knob != nullptr && child->getStringAttribute("id") == knob->paramID)
+                    child->setAttribute("value", static_cast<double>(knob->ownValue()));
+    }
+
     inline constexpr char processorStateRootTag[] = "COOLSYNTH_PROCESSOR_STATE";
     inline constexpr char processorStateVersionProperty[] = "formatVersion";
     // 17: the SVF's seven modes, Morph and Character (D233). 18: the sound's 8 macros and its own arp and chord, each
@@ -147,6 +159,16 @@ namespace
     inline constexpr char processorStatePatchNameProperty[] = "patchName";
     inline constexpr char processorStateMySoundProperty[] = "mySound"; // the My Sounds file playing, if one (D193)
     inline constexpr char processorStatePatchDirtyProperty[] = "patchDirty";
+
+    // True on a thread while it tells listeners of a pinned knob's or its setting's value (WP31's mirror): the processor's
+    // own listener then hands no knob's value on again, nor marks the sound edited by a knob's lane.
+    thread_local bool mirroringPins = false;
+    struct MirrorScope
+    {
+        MirrorScope() noexcept : previous(std::exchange(mirroringPins, true)) {}
+        ~MirrorScope() noexcept { mirroringPins = previous; }
+        bool previous;
+    };
 
     // Sets an atomic flag for the current scope and restores the previous value after.
     struct AtomicFlagScope
@@ -418,6 +440,11 @@ SynthAudioProcessor::SynthAudioProcessor()
         macroParameters[static_cast<std::size_t>(m)] = dynamic_cast<coolsynth::parameters::v3::MacroParameter*>(
             parameters.getParameter(coolsynth::parameters::v3::macroParameterId(m + 1)));
         macroValues[static_cast<std::size_t>(m)] = parameters.getRawParameterValue(coolsynth::parameters::v3::macroParameterId(m + 1));
+        const auto mi = static_cast<std::size_t>(m);
+        macroIndex[mi] = macroParameters[mi] != nullptr ? macroParameters[mi]->getParameterIndex() : -1;
+        lastPublished[mi].store(std::numeric_limits<float>::quiet_NaN());
+        pendingSince[mi].store(0.0);
+        informTarget[mi].store(false);
     }
     parameters.state.addListener(this);
     keyboardState.addListener(this);
@@ -988,6 +1015,9 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     }
     if (std::exchange(bypassStopWanted, false))
         synthEngine.stopWithFade();
+    // The pinned knobs and their settings (WP31): a waiting write handed on, a setting's move told on its knob's lane;
+    // before the settings are read, so the block plays what was written
+    mirrorPins();
 
     std::array<coolsynth::synth::EngineMidiEvent, coolsynth::synth::maxEngineEventsPerBlock> engineEvents {};
     int engineEventCount = 0;
@@ -1556,6 +1586,8 @@ void SynthAudioProcessor::applyProgram(int index)
     layerSounds[1] = combination ? LayerSound { index, {}, preset.name, true } : LayerSound {};
     soundMacroNames = preset.macroNames;
     currentSoundKind = preset.kind; // D415
+    dropPinWrites();
+    setPins({}); // a factory sound has no pins (WP31)
     clearHeldMacros(0);
     clearHeldMacros(1);
     noteLoadedNow(); // Revert's snapshot (WP14)
@@ -1822,6 +1854,7 @@ void SynthAudioProcessor::noteLoadedNow()
     loaded.sounds = layerSounds;
     loaded.macroNames = soundMacroNames;
     loaded.heldMacros = { heldMacrosText(0), heldMacrosText(1) };
+    loaded.pins = pinTable;
     loaded.kind = currentSoundKind;
     loaded.playingFile = playingMySoundFile;
 }
@@ -1845,6 +1878,7 @@ void SynthAudioProcessor::noteLoadedLayer(int layer, const std::vector<float>* b
     loaded.sounds[static_cast<std::size_t>(1 - layer)].combination = layerSounds[static_cast<std::size_t>(1 - layer)].combination;
     loaded.macroNames = soundMacroNames;
     loaded.heldMacros = { heldMacrosText(0), heldMacrosText(1) };
+    loaded.pins = pinTable; // the load dropped the pins into the layer it replaced (WP31)
     loaded.playingFile = playingMySoundFile;
 }
 
@@ -1858,6 +1892,15 @@ void SynthAudioProcessor::moveLoadedLayer(int from, int to, bool swap)
         if (const int twin = otherLayerIndex[i]; twin >= 0 && (swap ? parameterPart[i] != 0u : parameterPart[i] == toPart))
             loaded.values[i] = was[static_cast<std::size_t>(twin)];
     const auto f = static_cast<std::size_t>(from), t = static_cast<std::size_t>(to);
+    // the pins Revert gives back: a swap takes them along, a copy carries none and leaves none into the layer copied over
+    for (auto& pin : loaded.pins)
+    {
+        const bool inA = pin.parameterId.startsWith("pA."), inB = pin.parameterId.startsWith("pB.");
+        if (swap && (inA || inB))
+            pin.parameterId = (inA ? "pB." : "pA.") + pin.parameterId.substring(3);
+        else if (! swap && (to == 1 ? inB : inA))
+            pin = {};
+    }
     if (swap)
     {
         std::swap(loaded.sounds[0], loaded.sounds[1]);
@@ -1898,6 +1941,7 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::loadedXml(const std::vect
             xml->setAttribute(layer == 0 ? "heldMacrosA" : "heldMacrosB", loaded.heldMacros[static_cast<std::size_t>(layer)]);
     }
     xml->setAttribute(processorStateMacrosProperty, joinNames(loaded.macroNames));
+    writePins(*xml, loaded.pins); // WP31
     xml->setAttribute(processorStateKindProperty, loaded.kind);
     if (loaded.playingFile != juce::File())
         xml->setAttribute(processorStateMySoundProperty, loaded.playingFile.getFullPathName());
@@ -1960,6 +2004,7 @@ bool SynthAudioProcessor::readLoadedXml(const juce::XmlElement* xml, const std::
         loaded.heldMacros[static_cast<std::size_t>(layer)] = xml->getStringAttribute(layer == 0 ? "heldMacrosA" : "heldMacrosB");
     }
     loaded.macroNames = splitNames(xml->getStringAttribute(processorStateMacrosProperty));
+    loaded.pins = pinsAsWritten(*xml); // as this build wrote them: the record's own slot types may differ from now's
     loaded.kind = xml->getStringAttribute(processorStateKindProperty);
     const auto playing = xml->getStringAttribute(processorStateMySoundProperty);
     loaded.playingFile = playing.isNotEmpty() && coolsynth::isFullPathHere(playing) ? juce::File(playing) : juce::File();
@@ -2069,6 +2114,8 @@ bool SynthAudioProcessor::revertToLoaded()
         restoreUserFiles(loaded.userFiles);
         layerSounds = loaded.sounds;
         soundMacroNames = loaded.macroNames;
+        dropPinWrites();
+        setPins(loaded.pins); // the pins as loaded (WP31)
         readHeldMacros(0, loaded.heldMacros[0]);
         readHeldMacros(1, loaded.heldMacros[1]);
         currentSoundKind = loaded.kind;
@@ -2127,6 +2174,16 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
         return false;
     }
     const auto after = captureNormalisedValues();
+    // The pins into the layer it replaces go; the others stay, and the sound brings none (WP31)
+    const auto pinsBefore = pinTable;
+    dropLayerPins(layer);
+    const auto pinnedIn = [this](int first)
+    {
+        for (int k = first; k < first + 4; ++k)
+            if (! pinTable[static_cast<std::size_t>(k)].empty())
+                return true;
+        return false;
+    };
 
     namespace ids = coolsynth::parameters::ids;
     namespace pv3 = coolsynth::parameters::v3;
@@ -2156,7 +2213,8 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
         return false;
     };
     const bool moveKeptB = layer == 0 && ! takeGlobals && reads(before, "pB.", 0) && ! reads(before, "pB.", 4)
-                           && std::isnan(heldMacro(1, 0)); // a layer B holding its own macros (D390) follows no knob
+                           && std::isnan(heldMacro(1, 0)) // a layer B holding its own macros (D390) follows no knob
+                           && ! pinnedIn(4);              // nor moves onto a pinned knob (WP31)
     // D390: layer A's sound reads macros 5 to 8 and a sound comes into layer B: knobs 5 to 8 stay layer A's, and layer B
     // plays its own macros at their starting values, its routings on 1 to 4, held there for layer B alone.
     const bool keepAMacros = layer == 1 && ! takeGlobals && reads(before, "pA.", 4);
@@ -2234,6 +2292,22 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
             heldMacros[1][static_cast<std::size_t>(k)].store(ranged(first)->convertFrom0to1(after[first]), std::memory_order_relaxed);
         }
     keptMacrosOnLoad = keepAMacros;
+    // A pinned knob is in use (WP31): a macro of the loaded sound that would land on it is held for its layer at the
+    // value it came with (D390's way), so the pin stays and the sound plays as designed
+    for (int k = 0; k < sv3::macroCount; ++k)
+    {
+        if (pinTable[static_cast<std::size_t>(k)].empty() || ! std::isnan(heldMacro(layer, k)))
+            continue;
+        bool read = false;
+        for (const auto& [id, i] : indexOf)
+            if (isRoutingSourceId(id, mine) && macroOfSource(juce::roundToInt(ranged(static_cast<std::size_t>(i))->convertFrom0to1(target[static_cast<std::size_t>(i)]))) == k)
+                read = true;
+        if (! read)
+            continue;
+        const auto knob = at(pv3::macroParameterId(k + 1));
+        heldMacros[static_cast<std::size_t>(layer)][static_cast<std::size_t>(k)].store(ranged(knob)->convertFrom0to1(target[knob]), std::memory_order_relaxed);
+        target[knob] = before[knob];
+    }
 
     // Each slot's type before its own settings: written in the order of their ids, a kept layer's first setting came
     // before its type, and under a Kick the load had put there it snapped (WP14 F9: Glockenspiel played Timpani).
@@ -2258,6 +2332,9 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
             placed[first] = names[first];
         }
     }
+    for (int k = 0; k < sv3::macroCount; ++k) // a pinned knob keeps its rename, whatever macro would have come there
+        if (! pinTable[static_cast<std::size_t>(k)].empty())
+            placed[static_cast<std::size_t>(k)] = soundMacroNames[static_cast<std::size_t>(k)];
     soundMacroNames = placed;
 
     layerSounds[static_cast<std::size_t>(1 - layer)].combination = false; // half a combination is a sound of its own now
@@ -2275,9 +2352,11 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
     loadsCounted.fetch_add(1, std::memory_order_relaxed);
     if (ownStep)
     {
-        undoHistory.commitEdit(captureNormalisedValues(), shownNames() != namesBefore || userFilesText() != filesBefore);
+        undoHistory.commitEdit(captureNormalisedValues(),
+                               shownNames() != namesBefore || userFilesText() != filesBefore || pinTable != pinsBefore);
         reopenHeldStep(heldThrough);
     }
+    followMacroNames(); // the knobs' targets and the host's names (WP31)
     return true;
 }
 
@@ -2603,9 +2682,15 @@ void SynthAudioProcessor::swapLayers()
             a.store(b.load(std::memory_order_relaxed), std::memory_order_relaxed);
             b.store(kept, std::memory_order_relaxed);
         }
+        auto pins = pinTable; // the pins go with their layer (WP31): Cutoff A's knob is Cutoff B's now
+        for (auto& pin : pins)
+            if (pin.parameterId.startsWith("pA.") || pin.parameterId.startsWith("pB."))
+                pin.parameterId = (pin.parameterId.startsWith("pA.") ? "pB." : "pA.") + pin.parameterId.substring(3);
+        setPins(pins);
         updatePatchName();
         moveLoadedLayer(0, 1, true); // Revert: each layer as loaded, where it is now (WP14 F6)
     });
+    followMacroNames();
 }
 
 void SynthAudioProcessor::doubleLayer(int from)
@@ -2683,10 +2768,13 @@ void SynthAudioProcessor::emptyLayer(int layer)
     const BulkEdit whole(*this);
     const NewSoundScope newSound(*this);
     const unsigned marksBefore = editedParts();
-    // Its knobs (D380): the ones it read, and its own place's (A 1 to 4, B 5 to 8), unless the layer still playing reads them.
+    // Its knobs (D380): the ones it read, and its own place's (A 1 to 4, B 5 to 8), unless the layer still playing reads
+    // them or a pin elsewhere holds them (WP31); the pins into it go with their renames
+    dropLayerPins(layer);
     std::array<bool, coolsynth::synth::v3::macroCount> its {};
     for (int k = 0; k < coolsynth::synth::v3::macroCount; ++k)
-        its[static_cast<std::size_t>(k)] = (k / 4 == layer || layerReadsMacro(layer, k)) && ! layerReadsMacro(1 - layer, k);
+        its[static_cast<std::size_t>(k)] = (k / 4 == layer || layerReadsMacro(layer, k)) && ! layerReadsMacro(1 - layer, k)
+                                           && pinTable[static_cast<std::size_t>(k)].empty();
     for (int s = 1; s <= 3; ++s)
         for (const char* kind : { ".g", ".p" })
             if (auto* type = parameters.getParameter(prefix + kind + juce::String(s) + ".type"); type != nullptr && type->getValue() != 0.0f)
@@ -2709,9 +2797,12 @@ void SynthAudioProcessor::layerCopied(int to, int from)
         copyHeldMacros(from, to);
     else
         clearHeldMacros(to);
-    // a name on a knob that moves nothing goes, as emptyLayer gives names back (WP15 E6)
+    // the pins into the layer copied over go: a copy carries none (WP31)
+    dropLayerPins(to);
+    // a name on a knob that moves nothing goes, as emptyLayer gives names back (WP15 E6); a pin's rename stays (WP31)
     for (int k = 0; k < coolsynth::synth::v3::macroCount; ++k)
-        if (soundMacroNames[static_cast<std::size_t>(k)].isNotEmpty() && ! layerReadsMacro(0, k) && ! layerReadsMacro(1, k))
+        if (soundMacroNames[static_cast<std::size_t>(k)].isNotEmpty() && pinTable[static_cast<std::size_t>(k)].empty()
+            && ! layerReadsMacro(0, k) && ! layerReadsMacro(1, k))
             soundMacroNames[static_cast<std::size_t>(k)] = {};
 }
 
@@ -2895,15 +2986,390 @@ void SynthAudioProcessor::renameMacro(int macro, const juce::String& name)
 
 void SynthAudioProcessor::followMacroNames()
 {
-    // The sound's 8 names (D375, D380); a knob without one keeps its plain name.
+    // The knobs' targets first (WP31): a pin's or a default's name is its setting's
+    followPins();
+    // The sound's 8 names (D375, D380); a knob without one keeps its plain name. A pin or a default: its setting's own,
+    // unless renamed ("1 Cutoff", "5 Glide A", WP31).
     bool changed = false;
     for (std::size_t m = 0; m < soundMacroNames.size(); ++m)
         if (auto* macro = macroParameters[m])
-            changed = macro->setSoundName(soundMacroNames[m]) || changed;
+            changed = macro->setSoundName(knobName(static_cast<int>(m))) || changed;
     if (changed)
     {
         parameterNamesChanged.store(true, std::memory_order_release);
         structureChanged();
+    }
+}
+
+// ---- The eight knobs: pins, macros or free (0.10.3, WP31) -------------------------------------------------------------
+
+namespace
+{
+    bool isKnobId(const juce::String& id) { return id.length() == 6 && id.startsWith("macro"); }
+
+    /** A routing's own setting (the Matrix's rows, an effect's routes): "pA.mod3.amount", "pB.fx1.via". */
+    bool isRoutingId(const juce::String& id)
+    {
+        if (! id.startsWith("pA.") && ! id.startsWith("pB."))
+            return false;
+        const auto rest = id.substring(3);
+        for (const char* lead : { "mod", "fx" })
+            if (rest.startsWith(lead) && juce::CharacterFunctions::isDigit(rest[static_cast<int>(std::strlen(lead))]))
+                return true;
+        return false;
+    }
+
+    juce::String pinText(const SynthAudioProcessor::Pin& pin) { return pin.parameterId + "=" + pin.slotType; }
+}
+
+const SynthAudioProcessor::Pin& SynthAudioProcessor::pinOf(int knob) const noexcept
+{
+    static const Pin none {};
+    return juce::isPositiveAndBelow(knob, coolsynth::synth::v3::macroCount) ? pinTable[static_cast<std::size_t>(knob)] : none;
+}
+
+int SynthAudioProcessor::pinnedKnobOf(const juce::String& parameterId) const
+{
+    if (parameterId.isEmpty())
+        return -1;
+    for (int k = 0; k < coolsynth::synth::v3::macroCount; ++k)
+        if (pinTable[static_cast<std::size_t>(k)].parameterId == parameterId)
+            return k;
+    return -1;
+}
+
+bool SynthAudioProcessor::canPin(const juce::String& parameterId) const
+{
+    auto* p = parameters.getParameter(parameterId);
+    if (p == nullptr || isKnobId(parameterId) || isRoutingId(parameterId))
+        return false; // the eight themselves, the Matrix's amounts and "Scaled by" (Fork 1 A)
+    if (parameterId.endsWith(".type") || dynamic_cast<juce::AudioParameterBool*>(p) != nullptr)
+        return false; // a slot's type and the switches have no knob
+    return true;
+}
+
+void SynthAudioProcessor::pinToKnob(const juce::String& parameterId, int knob)
+{
+    if (! canPin(parameterId) || ! juce::isPositiveAndBelow(knob, coolsynth::synth::v3::macroCount))
+        return;
+    const auto k = static_cast<std::size_t>(knob);
+    if (pinTable[k].parameterId == parameterId)
+        return;
+    auto* setting = parameters.getParameter(parameterId);
+    // one undo step that replaces whatever was there (Part 11 A): a macro's routings and its name go, the setting's pin
+    // on another knob moves here
+    performUndoableEdit("Pin " + coolsynth::parameters::v3::settingNameOf(*setting) + " to knob " + juce::String(knob + 1), [&]
+    {
+        const auto source = static_cast<int>(coolsynth::synth::v3::macroSource(knob));
+        for (auto* base : getParameters())
+            if (auto* r = dynamic_cast<juce::RangedAudioParameter*>(base); r != nullptr
+                && (isRoutingSourceId(r->paramID, "pA.") || isRoutingSourceId(r->paramID, "pB."))
+                && juce::roundToInt(r->convertFrom0to1(r->getValue())) == source)
+                r->setValueNotifyingHost(r->getDefaultValue()); // the row's source back to none
+        auto table = pinTable;
+        if (const int was = pinnedKnobOf(parameterId); was >= 0)
+            table[static_cast<std::size_t>(was)] = {};
+        table[k] = { parameterId, lockTypeOf(parameterId) };
+        soundMacroNames[k] = {}; // a macro's name goes with it; a pin is named by its setting
+        setPins(table);
+        setEditedParts(editedParts() | editedGlobal);
+    });
+    followMacroNames();
+}
+
+void SynthAudioProcessor::unpinKnob(int knob)
+{
+    if (! juce::isPositiveAndBelow(knob, coolsynth::synth::v3::macroCount) || pinTable[static_cast<std::size_t>(knob)].empty())
+        return;
+    const auto k = static_cast<std::size_t>(knob);
+    auto* setting = parameters.getParameter(pinTable[k].parameterId);
+    performUndoableEdit("Unpin " + (setting != nullptr ? coolsynth::parameters::v3::settingNameOf(*setting) : juce::String("knob"))
+                            + " from knob " + juce::String(knob + 1), [&]
+    {
+        auto table = pinTable;
+        table[k] = {};
+        soundMacroNames[k] = {}; // the rename goes with the pin
+        setPins(table);
+        setEditedParts(editedParts() | editedGlobal);
+    });
+    followMacroNames();
+}
+
+void SynthAudioProcessor::setPins(const Pins& table)
+{
+    if (table == pinTable)
+    {
+        followPins(); // the same pins over another sound: a default's Glide may be B's now
+        return;
+    }
+    pinTable = table;
+    ++pinRevision;
+    pinTargetsSeen.clear(); // worked out again now
+    followPins();
+    structureChanged();
+}
+
+const SynthAudioProcessor::KnobState& SynthAudioProcessor::knobState() const
+{
+    // What reads each macro is a scan of every setting: worked out once per change of the structure (a routing's source,
+    // a slot's type, a load), the pins or the names, not each time a knob is asked about
+    const auto key = juce::String(structureEpoch()) + "|" + juce::String(pinRevision) + "|" + joinNames(soundMacroNames);
+    if (key == knobStateCache.key)
+        return knobStateCache;
+    namespace ids = coolsynth::parameters::ids;
+    knobStateCache.key = key;
+    for (int knob = 0; knob < coolsynth::synth::v3::macroCount; ++knob)
+    {
+        const auto k = static_cast<std::size_t>(knob);
+        knobStateCache.free[k] = pinTable[k].empty() && soundMacroNames[k].isEmpty() && ! layerReadsMacro(0, knob) && ! layerReadsMacro(1, knob);
+        juce::String id;
+        if (knob >= 4 && knobStateCache.free[k])
+        {
+            if (knob == 4) // the sound's layer's Glide: A, or B when only B plays (Fork 3 A), whatever layer is in view
+                id = coolsynth::parameters::v3::voiceParameterId(! layerHasSound(0) && layerHasSound(1) ? coolsynth::parameters::v3::Part::b
+                                                                                                         : coolsynth::parameters::v3::Part::a, "glide");
+            else
+                id = knob == 5 ? ids::brightness : knob == 6 ? ids::space : ids::volumeMaster;
+            if (pinnedKnobOf(id) >= 0)
+                id.clear(); // one setting, one knob: the default steps back
+        }
+        knobStateCache.fallback[k] = id;
+    }
+    return knobStateCache;
+}
+
+bool SynthAudioProcessor::knobIsFree(int knob) const
+{
+    return juce::isPositiveAndBelow(knob, coolsynth::synth::v3::macroCount) && knobState().free[static_cast<std::size_t>(knob)];
+}
+
+juce::String SynthAudioProcessor::defaultPinOf(int knob) const
+{
+    return juce::isPositiveAndBelow(knob, coolsynth::synth::v3::macroCount) ? knobState().fallback[static_cast<std::size_t>(knob)] : juce::String();
+}
+
+juce::RangedAudioParameter* SynthAudioProcessor::knobTarget(int knob) const
+{
+    if (! juce::isPositiveAndBelow(knob, coolsynth::synth::v3::macroCount))
+        return nullptr;
+    const auto& pin = pinTable[static_cast<std::size_t>(knob)];
+    if (! pin.empty())
+    {
+        // a slot's setting only while its slot holds the type it was pinned on
+        if (pin.slotType.isNotEmpty() && lockTypeOf(pin.parameterId) != pin.slotType)
+            return nullptr;
+        return parameters.getParameter(pin.parameterId);
+    }
+    const auto fallback = defaultPinOf(knob);
+    return fallback.isNotEmpty() ? parameters.getParameter(fallback) : nullptr;
+}
+
+juce::String SynthAudioProcessor::knobName(int knob) const
+{
+    if (! juce::isPositiveAndBelow(knob, coolsynth::synth::v3::macroCount))
+        return {};
+    const auto& own = soundMacroNames[static_cast<std::size_t>(knob)];
+    if (own.isNotEmpty() || ! pinTable[static_cast<std::size_t>(knob)].empty())
+    {
+        if (own.isNotEmpty())
+            return own; // the player's rename, or a macro's name
+        if (auto* p = parameters.getParameter(pinTable[static_cast<std::size_t>(knob)].parameterId))
+        {
+            auto name = coolsynth::parameters::v3::settingNameOf(*p);
+            for (const auto* lead : { "Env 1 ", "Env 2 ", "Env 3 ", "LFO 1 ", "LFO 2 " }) // its slot is in its tag
+                if (name.startsWith(lead))
+                    name = name.substring(static_cast<int>(std::strlen(lead)));
+            return name;
+        }
+        return {};
+    }
+    const auto fallback = defaultPinOf(knob);
+    if (fallback.isEmpty())
+        return {};
+    if (knob == 4)
+        return fallback.startsWith("pB.") ? "Glide B" : "Glide A";
+    return knob == 5 ? "Brightness" : knob == 6 ? "Space" : "Volume";
+}
+
+void SynthAudioProcessor::followPins()
+{
+    // What the targets hang on: the pins, the names, what reads each macro and what each layer plays, all of which move
+    // the structure epoch (or the pins' own count); worked out again only when one of them moved
+    const auto seen = juce::String(structureEpoch()) + "|" + juce::String(pinRevision) + "|" + joinNames(soundMacroNames);
+    if (seen == pinTargetsSeen)
+        return;
+    pinTargetsSeen = seen;
+    for (int m = 0; m < coolsynth::synth::v3::macroCount; ++m)
+        if (auto* proxy = macroParameters[static_cast<std::size_t>(m)])
+        {
+            auto* now = knobTarget(m);
+            if (now != proxy->target())
+            {
+                (void) proxy->takePending(); // a write meant for the knob's last target is not this one's
+                proxy->setTarget(now);
+            }
+        }
+}
+
+void SynthAudioProcessor::swapPinnedSlots(const juce::String& prefixA, const juce::String& prefixB)
+{
+    auto table = pinTable;
+    for (auto& pin : table)
+    {
+        const auto slot = pin.parameterId.upToLastOccurrenceOf(".", false, false);
+        const auto field = pin.parameterId.fromLastOccurrenceOf(".", false, false);
+        if (slot == prefixA)
+            pin.parameterId = prefixB + "." + field;
+        else if (slot == prefixB)
+            pin.parameterId = prefixA + "." + field;
+    }
+    setPins(table);
+}
+
+void SynthAudioProcessor::dropStalePins()
+{
+    auto table = pinTable;
+    for (auto& pin : table)
+        if (! pin.empty() && (parameters.getParameter(pin.parameterId) == nullptr
+                              || (pin.slotType.isNotEmpty() && lockTypeOf(pin.parameterId) != pin.slotType)))
+            pin = {};
+    setPins(table);
+}
+
+void SynthAudioProcessor::dropLayerPins(int layer)
+{
+    const juce::String prefix = layer == 1 ? "pB." : "pA.";
+    auto table = pinTable;
+    for (int k = 0; k < coolsynth::synth::v3::macroCount; ++k)
+        if (table[static_cast<std::size_t>(k)].parameterId.startsWith(prefix))
+        {
+            table[static_cast<std::size_t>(k)] = {};
+            soundMacroNames[static_cast<std::size_t>(k)] = {}; // its rename with it
+        }
+    setPins(table);
+}
+
+void SynthAudioProcessor::writePins(juce::XmlElement& element, const Pins& table) const
+{
+    // one attribute per pinned knob, "pin1" to "pin8", the grammar of "locks" with one entry; none for the rest, so a
+    // sound with no pin saves as 0.10.2 did, and 0.9.7 and older pass the attributes over (WP31 "The saved format")
+    for (int k = 0; k < coolsynth::synth::v3::macroCount; ++k)
+        if (const auto& pin = table[static_cast<std::size_t>(k)]; ! pin.empty())
+            element.setAttribute("pin" + juce::String(k + 1), pinText(pin));
+}
+
+SynthAudioProcessor::Pins SynthAudioProcessor::pinsAsWritten(const juce::XmlElement& element)
+{
+    Pins table {};
+    for (int k = 0; k < coolsynth::synth::v3::macroCount; ++k)
+        if (const auto text = element.getStringAttribute("pin" + juce::String(k + 1)); text.isNotEmpty())
+            table[static_cast<std::size_t>(k)] = { text.upToFirstOccurrenceOf("=", false, false).trim(),
+                                                   text.fromFirstOccurrenceOf("=", false, false).trim() };
+    return table;
+}
+
+SynthAudioProcessor::Pins SynthAudioProcessor::readPins(const juce::XmlElement* element, bool logDropped) const
+{
+    Pins table {};
+    if (element == nullptr)
+        return table;
+    const auto drop = [logDropped](int k, const juce::String& text, const char* why)
+    {
+        if (logDropped)
+            coolsynth::diag::record(coolsynth::diag::Event::message, k + 1, 0, 0.0f, 0.0f,
+                                    ("pin" + juce::String(k + 1) + " " + text + " dropped: " + why).substring(0, 60).toRawUTF8());
+    };
+    for (int k = 0; k < coolsynth::synth::v3::macroCount; ++k)
+    {
+        const auto text = element->getStringAttribute("pin" + juce::String(k + 1));
+        if (text.isEmpty())
+            continue;
+        const Pin pin { text.upToFirstOccurrenceOf("=", false, false).trim(), text.fromFirstOccurrenceOf("=", false, false).trim() };
+        if (! canPin(pin.parameterId))
+            drop(k, text, "no such setting");
+        else if (pin.slotType.isNotEmpty() ? lockTypeOf(pin.parameterId) != pin.slotType : lockTypeOf(pin.parameterId).isNotEmpty())
+            drop(k, text, "its slot holds another type");
+        else if ((layerReadsMacro(0, k) && std::isnan(heldMacro(0, k))) || (layerReadsMacro(1, k) && std::isnan(heldMacro(1, k))))
+            drop(k, text, "a routing reads the knob");
+        else if (std::any_of(table.begin(), table.end(), [&pin](const Pin& p) { return p.parameterId == pin.parameterId; }))
+            drop(k, text, "on a lower knob already");
+        else
+            table[static_cast<std::size_t>(k)] = pin;
+    }
+    return table;
+}
+
+void SynthAudioProcessor::dropPinWrites() noexcept
+{
+    for (auto* proxy : macroParameters)
+        if (proxy != nullptr)
+            (void) proxy->takePending();
+}
+
+void SynthAudioProcessor::mirrorPins() noexcept
+{
+    const MirrorScope mirror;
+    for (std::size_t m = 0; m < macroParameters.size(); ++m)
+    {
+        auto* proxy = macroParameters[m];
+        if (proxy == nullptr)
+            continue;
+        auto* target = proxy->target();
+        if (target == nullptr)
+        {
+            // no longer a pin: its lane told its own value again, once
+            if (! std::isnan(lastPublished[m].load(std::memory_order_relaxed)))
+            {
+                lastPublished[m].store(std::numeric_limits<float>::quiet_NaN(), std::memory_order_relaxed);
+                proxy->sendValueChangedMessageToListeners(proxy->getValue());
+            }
+            continue;
+        }
+        if (const float written = proxy->takePending(); ! std::isnan(written))
+        {
+            // the knob was touched: the setting follows, informed on its own lane, not recorded there (off the
+            // message thread JUCE's VST3 wrapper sends an output change, the CLAP's a value event without a gesture)
+            target->setValueNotifyingHost(written);
+            lastPublished[m].store(target->getValue(), std::memory_order_relaxed); // what it wrote: no echo back
+            informTarget[m].store(false, std::memory_order_relaxed);
+            continue;
+        }
+        const float value = target->getValue();
+        if (informTarget[m].exchange(false, std::memory_order_relaxed))
+            target->sendValueChangedMessageToListeners(value); // the fallback set it quietly: its lane hears it now
+        if (value != lastPublished[m].load(std::memory_order_relaxed))
+        {
+            // the setting moved another way (its own knob, its lane, an undo, a load): the knob's lane follows
+            lastPublished[m].store(value, std::memory_order_relaxed);
+            proxy->sendValueChangedMessageToListeners(value);
+        }
+    }
+}
+
+void SynthAudioProcessor::applyLatePinWrites()
+{
+    // No block took a write for 50 ms (the app with no audio device, a host that stopped processing): the setting set
+    // with setValue alone, which tells no host of an edit; the host hears of it at the next block (WP31's fallback)
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    for (std::size_t m = 0; m < macroParameters.size(); ++m)
+    {
+        auto* proxy = macroParameters[m];
+        if (proxy == nullptr || std::isnan(proxy->pending()) || now - pendingSince[m].load(std::memory_order_relaxed) < 50.0)
+            continue;
+        auto* target = proxy->target();
+        const float written = proxy->takePending();
+        if (target == nullptr || std::isnan(written))
+            continue;
+        target->setValue(written);
+        const int index = target->getParameterIndex();
+        if (juce::isPositiveAndBelow(index, static_cast<int>(rawValueOf.size())) && rawValueOf[static_cast<std::size_t>(index)] != nullptr)
+            rawValueOf[static_cast<std::size_t>(index)]->store(target->convertFrom0to1(target->getValue()), std::memory_order_relaxed);
+        lastPublished[m].store(target->getValue(), std::memory_order_relaxed);
+        informTarget[m].store(true, std::memory_order_relaxed);
+        parameterChanges.fetch_add(1, std::memory_order_relaxed);
+        if (juce::isPositiveAndBelow(index, static_cast<int>(parameterPart.size())))
+            if (const unsigned part = parameterPart[static_cast<std::size_t>(index)]; part != 0u)
+                setEditedParts(editedParts() | part);
     }
 }
 
@@ -3166,6 +3632,10 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
                 setEditedParts(editedGlobal);
             readHeldMacros(0, xml->getStringAttribute("heldMacrosA"));
             readHeldMacros(1, xml->getStringAttribute("heldMacrosB"));
+            // the knobs' pins (WP31): those it names by the load rules, none when it names none (0.10.2 and older); after
+            // the held macros, which a layer's routings read instead of a pinned knob
+            dropPinWrites();
+            setPins(readPins(xml.get(), true));
             // The window as the project left it, when the state says (the keeping paper) and no window is open: an open
             // one keeps what the player sees. The app opens with the lid closed as ever (D375); its scale is kept.
             if (! restoringOwnState && getActiveEditor() == nullptr)
@@ -3217,6 +3687,7 @@ SynthAudioProcessor::SaveResult SynthAudioProcessor::saveMySound(const juce::Str
     patch->setAttribute("name", name);
     patch->setAttribute(mySoundMacrosProperty, joinNames(soundMacroNames)); // the sound's 8 (D380)
     patch->setAttribute(mySoundKindProperty, currentSoundKind);           // its kind, empty when not known (D415)
+    writePins(*patch, pinTable); // pin1 to pin8 (WP31): 0.9.7 and older read the file as before and pass them over
     for (int layer = 0; layer < 2; ++layer) // a layer's own held macros (D390): only when it holds some, an older file has none
         if (const auto held = heldMacrosText(layer); held.isNotEmpty())
             patch->setAttribute(layer == 0 ? "heldMacrosA" : "heldMacrosB", held);
@@ -3359,6 +3830,8 @@ bool SynthAudioProcessor::loadMySoundWhole(const juce::File& file)
     playingMySoundFile = file;
     soundMacroNames = splitNames(root != nullptr ? root->getStringAttribute(mySoundMacrosProperty) : juce::String()); // its 8 (D380)
     currentSoundKind = root != nullptr ? root->getStringAttribute(mySoundKindProperty) : juce::String(); // D415
+    dropPinWrites();
+    setPins(readPins(root.get(), true)); // its pins by the load rules, none from a file before 0.10.3 (WP31)
     const auto name = root != nullptr ? root->getStringAttribute("name", file.getFileNameWithoutExtension()) : file.getFileNameWithoutExtension();
     const bool both = layerHasSound(0) && layerHasSound(1);
     layerSounds[0] = { -1, file, name, both };
@@ -3385,7 +3858,10 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createParameterStateXml()
     auto state = parameters.copyState();
     auto xml = state.createXml();
     if (xml != nullptr)
+    {
         addSampleNames(parameters, *xml); // a Sample slot's instrument by name (WP15 bundle 7)
+        keepOwnMacroValues(*xml, macroParameters);
+    }
     return xml;
 }
 
@@ -3479,6 +3955,7 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createProcessorStateXml()
             entries.add(id + "=" + type);
         root->setAttribute(processorStateLocksProperty, entries.joinIntoString(";"));
     }
+    writePins(*root, pinTable); // the knobs' pins (WP31): the format version stays, an older CoolSynth passes them over
     root->setAttribute("editedParts", static_cast<int>(editedParts()));         // D425
     for (int layer = 0; layer < 2; ++layer)                                     // D390
         if (const auto held = heldMacrosText(layer); held.isNotEmpty())
@@ -3494,6 +3971,7 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createProcessorStateXml()
     if (auto xml = parameterState.createXml())
     {
         addSampleNames(parameters, *xml); // a Sample slot's instrument by name (WP15 bundle 7)
+        keepOwnMacroValues(*xml, macroParameters);
         root->addChildElement(xml.release());
     }
     // What Revert goes back to (WP14): a child of its own, which 0.9.0 passes over (it reads its one parameter child)
@@ -3661,6 +4139,27 @@ void SynthAudioProcessor::parameterValueChanged(int parameterIndex, float newVal
 {
     // The parameter epoch (D375): one relaxed add, no lock, no allocation, no message. Any thread.
     parameterChanges.fetch_add(1, std::memory_order_relaxed);
+    // A write to a knob that is a pin or shows a default waits for the next block, which hands it to the setting (any
+    // thread: a host's automation, the strip, the MiniLab). Not while a state, a sound or an undo step sets the values
+    // itself: the setting takes its own saved value then. A knob's lane told of its setting by the mirror is no edit of
+    // its own (WP31).
+    for (int m = 0; m < coolsynth::synth::v3::macroCount; ++m)
+        if (macroIndex[static_cast<std::size_t>(m)] == parameterIndex)
+        {
+            if (mirroringPins)
+                return;
+            auto* proxy = macroParameters[static_cast<std::size_t>(m)];
+            if (proxy == nullptr || proxy->target() == nullptr)
+                break;
+            const bool bulk = applyingPatch.load(std::memory_order_relaxed)
+                              || (juce::MessageManager::existsAndIsCurrentThread() && loadingSound);
+            if (! bulk)
+            {
+                proxy->setPending(newValue);
+                pendingSince[static_cast<std::size_t>(m)].store(juce::Time::getMillisecondCounterHiRes(), std::memory_order_relaxed);
+            }
+            return; // the setting marks the sound edited when it moves
+        }
     // A slot's type: its parameters' names change; the host is told on the message thread (D228). Any thread.
     if (parameterIndex >= 0 && static_cast<std::size_t>(parameterIndex) < slotTypeParameter.size()
         && slotTypeParameter[static_cast<std::size_t>(parameterIndex)])
@@ -3712,9 +4211,21 @@ void SynthAudioProcessor::writeValues(const std::vector<float>& target, const st
     const auto count = std::min(target.size(), static_cast<std::size_t>(all.size()));
     for (int pass = 0; pass < 2; ++pass) // each slot's type, then the rest
         for (std::size_t i = 0; i < count; ++i)
-            if (slotTypeParameter[i] == (pass == 0) && (! wanted || wanted(i)) && all[static_cast<int>(i)]->getValue() != target[i])
+            if (slotTypeParameter[i] == (pass == 0) && (! wanted || wanted(i)))
             {
                 auto* p = all[static_cast<int>(i)];
+                // a knob's own value (WP31): set as the macro's, never handed to its pin or its default as a turn
+                auto* knob = dynamic_cast<coolsynth::parameters::v3::MacroParameter*>(p);
+                if ((knob != nullptr ? knob->convertTo0to1(knob->ownValue()) : p->getValue()) == target[i])
+                    continue;
+                std::optional<MirrorScope> own;
+                if (knob != nullptr && knob->target() != nullptr)
+                {
+                    own.emplace();
+                    for (std::size_t m = 0; m < macroParameters.size(); ++m)
+                        if (macroParameters[m] == knob)
+                            lastPublished[m].store(std::numeric_limits<float>::quiet_NaN(), std::memory_order_relaxed); // its lane told its setting's again
+                }
                 if (gestures)
                     p->beginChangeGesture();
                 p->setValueNotifyingHost(target[i]);
@@ -3848,7 +4359,10 @@ std::vector<float> SynthAudioProcessor::captureNormalisedValues() const
     const auto& allParameters = getParameters();
     values.reserve(static_cast<size_t>(allParameters.size()));
     for (auto* parameter : allParameters)
-        values.push_back(parameter->getValue());
+        if (auto* knob = dynamic_cast<const coolsynth::parameters::v3::MacroParameter*>(parameter))
+            values.push_back(knob->convertTo0to1(knob->ownValue())); // the macro's own, not its pin's (WP31)
+        else
+            values.push_back(parameter->getValue());
     return values;
 }
 
@@ -3868,6 +4382,7 @@ coolsynth::plugin::ParameterUndoHistory::Snapshot SynthAudioProcessor::captureSn
         sound.setAttribute(key + "Combination", s.combination);
     }
     sound.setAttribute(processorStateMacrosProperty, joinNames(soundMacroNames));
+    writePins(sound, pinTable); // the pins as at this step (WP31)
     sound.setAttribute(processorStateMySoundProperty, playingMySoundFile.getFullPathName());
     sound.setAttribute("editedParts", static_cast<int>(editedParts())); // WP10 chunk 6: as the state keeps them
     sound.setAttribute("heldMacrosA", heldMacrosText(0));
@@ -3885,10 +4400,16 @@ void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndo
     const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
     const BulkEdit whole(*this);
 
+    // the pins first (WP31): no knob hands a value of the step on to a setting the step sets itself
+    const auto sound = juce::parseXML(snapshot.sound);
+    dropPinWrites();
+    if (sound != nullptr)
+        setPins(pinsAsWritten(*sound));
+
     writeValues(snapshot.normalisedValues, {}, true); // each slot's type first (WP14 F9, WP15 E2)
 
     setPatchIdentity(snapshot.patchName, snapshot.patchDirty);
-    if (const auto sound = juce::parseXML(snapshot.sound))
+    if (sound != nullptr)
     {
         for (int layer = 0; layer < 2; ++layer)
         {
@@ -3920,6 +4441,7 @@ void SynthAudioProcessor::restoreSnapshot(const coolsynth::plugin::ParameterUndo
         levelFilesWithoutGain();
         structureChanged();
     }
+    followMacroNames(); // the knobs' targets and names as the step's routings and pins give them (WP31)
     // a learn's or a Remove's step: the controller's mapping as the step found it (0.9.3)
     if (snapshot.controllers.isNotEmpty())
         coolsynth::midi::ControllerSetup::instance().setMap(coolsynth::midi::ControllerMap::fromVar(juce::JSON::parse(snapshot.controllers)));
@@ -3936,14 +4458,19 @@ void SynthAudioProcessor::performUndoableEdit(const juce::String& label, const s
     undoHistory.beginEdit(captureSnapshot(label));
     const auto filesBefore = userFilesText();
     const auto namesBefore = shownNames();
+    const auto pinsBefore = pinTable;
     {
         const juce::ScopedValueSetter<bool> suppress(suppressGestureSnapshots, true);
         const BulkEdit whole(*this);
         edit();
+        // a slot that holds another type now, by a type change, a clear or a paste, takes its pins along in the same
+        // step (WP31)
+        dropStalePins();
     }
     // a slot's own file chosen with its values as they were (a file for a file, WP10 chunk 11) is a step too, and so is
-    // a change of the names alone (a load of a sound whose settings are the same, WP14)
-    undoHistory.commitEdit(captureNormalisedValues(), userFilesText() != filesBefore || shownNames() != namesBefore);
+    // a change of the names alone (a load of a sound whose settings are the same, WP14), or of the pins alone (WP31)
+    undoHistory.commitEdit(captureNormalisedValues(),
+                           userFilesText() != filesBefore || shownNames() != namesBefore || pinTable != pinsBefore);
     reopenHeldStep(held);
 }
 
@@ -4236,7 +4763,8 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
         {
             const float held = p < heldMacros.size() && k < heldMacros[p].size() ? heldMacros[p][k].load(std::memory_order_relaxed)
                                                                                  : std::numeric_limits<float>::quiet_NaN();
-            part.macros[k] = std::isnan(held) ? macroValues[k]->load(std::memory_order_relaxed) : held;
+            // the macro's own value (WP31): a knob that is a pin or shows a default answers the host with its setting's
+            part.macros[k] = ! std::isnan(held) ? held : macroParameters[k] != nullptr ? macroParameters[k]->ownValue() : macroValues[k]->load(std::memory_order_relaxed);
         }
     }
 

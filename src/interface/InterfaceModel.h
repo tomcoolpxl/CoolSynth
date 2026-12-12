@@ -254,12 +254,28 @@ namespace coolsynth::ui
         [[nodiscard]] juce::StringArray controllerBadgesOf(const juce::String& parameterId) const;
         /** The same for several settings at once, in their order: the page worked out once. */
         [[nodiscard]] std::vector<juce::StringArray> controllerBadgesOf(const juce::StringArray& parameterIds) const;
-        /** K10: a free macro (no name, no routing reads it), as the Play strip's "Free". */
+        /** K10: a free knob (no name, no routing reads it, no pin: WP31), as the Pinned strip's "Free"; a free 5 to 8
+            still shows its default. */
         [[nodiscard]] bool macroIsFree(int macroIndex) const;
-        /** K10: while no card has the knobs (the lid closed, or open with none open: 0.9.6), where controller knob 5-8
-            went from its free macro (index 4-7): "Glide", "Brightness", "Space", "Volume"; empty when the macro keeps
-            its knob. */
-        [[nodiscard]] juce::String macroHandedTo(int macroIndex) const;
+
+        // ---- The eight knobs: pins (0.10.3, WP31, D502). Knob numbers 1 to 8. -----------------------------------
+        enum class KnobKind { free, pin, defaultPin, macro };
+        [[nodiscard]] KnobKind knobKind(int knobNumber) const;
+        [[nodiscard]] bool knobIsPin(int knobNumber) const { return knobKind(knobNumber) == KnobKind::pin; }
+        /** The setting the knob moves: its pin, else its default (5 to 8 while free), else null (D467 K10 before). */
+        [[nodiscard]] juce::RangedAudioParameter* knobTarget(int knobNumber) const;
+        /** Only a pin's setting, null for a default. */
+        [[nodiscard]] juce::RangedAudioParameter* pinTargetOf(int knobNumber) const;
+        /** The knob (1 to 8) a setting is pinned on, 0 for none. */
+        [[nodiscard]] int pinnedKnobOf(const juce::String& parameterId) const;
+        /** The knob's name: a rename, a pin's setting's ("Cutoff"), a default's ("Glide A"), a macro's; "Macro N" or
+            "Free" otherwise. */
+        [[nodiscard]] juce::String knobName(int knobNumber) const;
+        /** Where a setting lives, short: "A Ladder", "B Env 2", "Master Reverb"; empty for the sound's own settings. */
+        [[nodiscard]] juce::String settingWhere(const juce::String& parameterId) const;
+        /** The setting a knob's turns are worked out for: a pinned or default knob's target (a list steps, semitones step,
+            WP31), else the knob's own. */
+        [[nodiscard]] static const juce::RangedAudioParameter& stepRuleOf(const juce::RangedAudioParameter& p);
 
         // ---- A controller's eight knobs: pages of 8 (WP11 bundle 4, D447, D448) ---------------------------------
         /** Eight knobs' settings: a card's in its own order (its four main knobs on knobs 1-4, a place it leaves empty
@@ -623,9 +639,6 @@ namespace coolsynth::ui
         std::array<int, sectionCount> slotCursor {};
         std::map<juce::String, int> pageOfSlot;
         std::map<juce::String, int> controllerPageOf; // each card's controller page (WP11 bundle 4), by cardKey
-        // Which macros are Free (WP15 E16: no name, no routing reads them), read again when the structure epoch moves
-        mutable std::array<bool, 8> macroFree {};
-        mutable std::uint32_t macroFreeEpoch = 0xffffffffu;
         /** The modulation sources each layer's live routings read (a bit per ModSource), for "not routed" (WP26 E24,
             E25): read again when either epoch moved. */
         [[nodiscard]] std::uint32_t sourcesRead(int layer) const;

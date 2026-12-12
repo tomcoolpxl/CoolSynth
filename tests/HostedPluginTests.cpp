@@ -5,9 +5,12 @@
 #include <cmath>
 #include <cstdlib>
 #include <memory>
+#include <thread>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "interface/InterfaceModel.h"
+#include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/SampleLibrary.h"
 
@@ -44,6 +47,37 @@ namespace
                 out.copyFrom(ch, b * block, buffer, ch, 0, block);
         }
         return out;
+    }
+
+    /** What the host hears from the plugin: each parameter's changes, by the thread they came on, and the gestures. */
+    struct HostEars final : juce::AudioProcessorParameter::Listener, juce::AudioProcessorListener
+    {
+        std::thread::id main = std::this_thread::get_id();
+        std::atomic<int> onMain { 0 }, offMain { 0 }, gestures { 0 };
+        void parameterValueChanged(int, float) override { ++(std::this_thread::get_id() == main ? onMain : offMain); }
+        void parameterGestureChanged(int, bool) override { ++gestures; }
+        void audioProcessorParameterChanged(juce::AudioProcessor*, int, float) override {}
+        void audioProcessorChanged(juce::AudioProcessor*, const ChangeDetails&) override {}
+        void audioProcessorParameterChangeGestureBegin(juce::AudioProcessor*, int) override { ++gestures; }
+        void reset()
+        {
+            onMain = 0;
+            offMain = 0;
+            gestures = 0;
+        }
+    };
+
+    /** One block on a thread of its own, as a host's audio thread plays it: off the plugin's message thread. */
+    void playOneBlockOffMain(juce::AudioPluginInstance& plugin)
+    {
+        std::thread audio([&plugin]
+        {
+            juce::AudioBuffer<float> buffer(juce::jmax(2, plugin.getTotalNumOutputChannels()), 256);
+            juce::MidiBuffer midi;
+            buffer.clear();
+            plugin.processBlock(buffer, midi);
+        });
+        audio.join();
     }
 
     float largestDifference(const juce::AudioBuffer<float>& a, const juce::AudioBuffer<float>& b)
@@ -137,6 +171,88 @@ public:
         second->reset();
         const auto reopened = render(*second);
         expectEquals(largestDifference(once, reopened), 0.0f, "the reopened one sounds the same, bit for bit");
+
+        // 0.10.3 (WP31): a project with Cutoff pinned on knob 1 (`pin1="pA.p1.p1=Ladder"`): the host's lane 1 is Cutoff,
+        // each side follows the other at the next block, told as a value on the audio thread, never as an edit of the
+        // plugin's own (no gesture, nothing on the message thread), and nothing goes round again.
+        beginTest("a pinned knob and its setting follow each other; the plugin records no edit of its own (WP31)");
+        {
+            juce::MemoryBlock pinnedState;
+            int cutoffIndex = -1;
+            {
+                auto local = std::make_unique<SynthAudioProcessor>();
+                if (auto* slotChoice = dynamic_cast<juce::AudioParameterChoice*>(local->getValueTreeState().getParameter("pA.p1.type")))
+                    local->getInterfaceModel().changeType("pA.p1.type", slotChoice->choices.indexOf("Ladder"), "Type");
+                local->pinToKnob("pA.p1.p1", 0);
+                expectEquals(local->pinOf(0).slotType, juce::String("Ladder"));
+                cutoffIndex = local->getValueTreeState().getParameter("pA.p1.p1")->getParameterIndex();
+                local->getStateInformation(pinnedState);
+            }
+            auto third = make();
+            if (third == nullptr)
+                return;
+            {
+                // the host keeps a VST3's state as its component's and controller's streams in one XML; the component's
+                // is the plugin's own state, so the pinned one goes in its place
+                juce::MemoryBlock hostState;
+                third->getStateInformation(hostState);
+                auto wrapped = juce::AudioProcessor::getXmlFromBinary(hostState.getData(), static_cast<int>(hostState.getSize()));
+                auto* component = wrapped != nullptr ? wrapped->getChildByName("IComponent") : nullptr;
+                expect(component != nullptr, "the host's state names the component's stream");
+                if (component == nullptr)
+                    return;
+                component->deleteAllTextElements();
+                component->addTextElement(pinnedState.toBase64Encoding());
+                juce::MemoryBlock withPins;
+                juce::AudioProcessor::copyXmlToBinary(*wrapped, withPins);
+                third->setStateInformation(withPins.getData(), static_cast<int>(withPins.getSize()));
+            }
+            playOneBlockOffMain(*third);
+            auto* lane = third->getParameters()[0];
+            auto* cutoff = juce::isPositiveAndBelow(cutoffIndex, third->getParameters().size()) ? third->getParameters()[cutoffIndex] : nullptr;
+            expect(lane != nullptr && cutoff != nullptr, "knob 1 and Cutoff");
+            if (lane != nullptr && cutoff != nullptr)
+            {
+                logMessage("lane 1 is '" + lane->getName(64) + "' (the host reads new titles on its own message loop), Cutoff at "
+                           + cutoff->getCurrentValueAsText());
+                expectEquals(lane->getText(0.3f, 64), cutoff->getText(0.3f, 64), "lane 1 reads in Cutoff's words");
+                HostEars ears;
+                lane->addListener(&ears);
+                cutoff->addListener(&ears);
+                third->addListener(&ears);
+
+                const float written = cutoff->getValue() < 0.5f ? 0.8f : 0.2f;
+                lane->setValueNotifyingHost(written); // the host's automation on lane 1
+                ears.reset();
+                playOneBlockOffMain(*third);
+                expectWithinAbsoluteError(cutoff->getValue(), written, 1.0e-3f, "Cutoff followed lane 1");
+                expectEquals(ears.onMain.load(), 0, "nothing on the message thread: no edit");
+                expectEquals(ears.gestures.load(), 0, "no gesture: the plugin records nothing");
+                expectEquals(ears.offMain.load(), 1, "Cutoff told once, as a value");
+                ears.reset();
+                playOneBlockOffMain(*third);
+                playOneBlockOffMain(*third);
+                expectEquals(ears.onMain.load() + ears.offMain.load() + ears.gestures.load(), 0, "nothing goes round again");
+
+                const float moved = written < 0.5f ? 0.65f : 0.3f;
+                cutoff->setValueNotifyingHost(moved); // Cutoff's own lane
+                ears.reset();
+                playOneBlockOffMain(*third);
+                expectWithinAbsoluteError(lane->getValue(), cutoff->getValue(), 1.0e-3f, "lane 1 followed Cutoff");
+                expectWithinAbsoluteError(cutoff->getValue(), moved, 1.0e-3f, "Cutoff where its lane put it");
+                expectEquals(ears.onMain.load(), 0, "nothing on the message thread: no edit");
+                expectEquals(ears.gestures.load(), 0, "no gesture");
+                expectEquals(ears.offMain.load(), 1, "lane 1 told once, as a value");
+                ears.reset();
+                playOneBlockOffMain(*third);
+                playOneBlockOffMain(*third);
+                expectEquals(ears.onMain.load() + ears.offMain.load() + ears.gestures.load(), 0, "nothing goes round again");
+                lane->removeListener(&ears);
+                cutoff->removeListener(&ears);
+                third->removeListener(&ears);
+            }
+            third->releaseResources();
+        }
 
         beginTest("its panel opens in the host");
         if (std::unique_ptr<juce::AudioProcessorEditor> editor { first->createEditorAndMakeActive() }; editor != nullptr)

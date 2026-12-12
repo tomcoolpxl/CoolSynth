@@ -508,9 +508,12 @@ public:
         auto& synth = *o.synth;
         auto& board = o.panel->board();
         auto& map = board.map();
+        // 0.10.3 (WP31): a free 5 to 8 shows its default; Volume pinned on knob 7, knob 8's default steps back to Free
+        synth.pinToKnob(coolsynth::parameters::ids::volumeMaster, 6);
+        o.panel->frameNow();
         int free = -1;
         for (int m = 7; m >= 0; --m)
-            if (synth.macroNames()[static_cast<std::size_t>(m)].isEmpty() && ! synth.layerReadsMacro(0, m) && ! synth.layerReadsMacro(1, m))
+            if (synth.knobIsFree(m) && synth.knobTarget(m) == nullptr)
                 free = m;
         expect(free >= 0, "a Free macro on Supersaw");
         if (free < 0)

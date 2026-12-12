@@ -207,12 +207,15 @@ namespace coolsynth::ui
             if (layer >= 0 && kind == 'g' && field == "norm" && synth.getUserFile(layer, slotIndex).isEmpty())
                 return make("built-in instrument", "load your own file");
         }
-        // a Free macro (D401, WP15 E16): no name and no routing reads it; a named one nothing reads (WP26 E25)
+        // a Free macro (D401, WP15 E16): no name and no routing reads it; a named one nothing reads (WP26 E25). A pin or
+        // a default is its setting's own (WP31)
         if (id.startsWith("macro") && id.length() == 6)
         {
             const int m = id.getLastCharacter() - '1';
+            if (auto* target = synth.knobTarget(m))
+                return idleOf(target->getParameterID());
             if (macroIsFree(m))
-                return make("not assigned", "drag it onto a knob");
+                return make("not assigned", "right-click a setting, Pin to knob " + juce::String(juce::CharPointer_UTF8("\xe2\x80\xba ")) + juce::String(m + 1));
             if (juce::isPositiveAndBelow(m, sv3::macroCount))
             {
                 const auto source = bit(sv3::macroSource(m));

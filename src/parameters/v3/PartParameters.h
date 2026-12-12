@@ -2,6 +2,7 @@
 
 #include <array>
 #include <atomic>
+#include <limits>
 #include <memory>
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -127,10 +128,29 @@ namespace coolsynth::parameters::v3
         bool setSoundName(const juce::String& soundName);
         juce::String getName(int maximumStringLength) const override;
 
+        /** 0.10.3 (WP31): the setting this knob is a pin to, its own or its default (5 Glide, 6 Brightness, 7 Space, 8
+            Volume), or null for a macro or a free knob. Set on the message thread; read on any. While it has one the knob
+            is that setting for a host: its value, its text and its typed value are the setting's, and a write to it waits
+            in `pending` until the processor hands it on at the next audio block (or its fallback timer). */
+        void setTarget(juce::RangedAudioParameter* target) noexcept { pinTarget.store(target, std::memory_order_release); }
+        [[nodiscard]] juce::RangedAudioParameter* target() const noexcept { return pinTarget.load(std::memory_order_acquire); }
+        /** A write waiting to be handed on, NaN for none. Any thread. */
+        void setPending(float normalised) noexcept { pendingValue.store(normalised, std::memory_order_release); }
+        [[nodiscard]] float takePending() noexcept { return pendingValue.exchange(std::numeric_limits<float>::quiet_NaN(), std::memory_order_acq_rel); }
+        [[nodiscard]] float pending() const noexcept { return pendingValue.load(std::memory_order_acquire); }
+        /** Its own stored value, whatever it is a pin to: the macro's for its routings, 0 to 1. */
+        [[nodiscard]] float ownValue() const noexcept { return get(); }
+
+        float getValue() const override;
+        juce::String getText(float normalised, int maximumStringLength) const override;
+        float getValueForText(const juce::String& text) const override;
+
     private:
         const juce::String prefix; // "1 " .. "8 "
         mutable juce::SpinLock nameLock; // hosts may ask for names from any thread
         juce::String soundName;
+        std::atomic<juce::RangedAudioParameter*> pinTarget { nullptr };
+        std::atomic<float> pendingValue { std::numeric_limits<float>::quiet_NaN() };
     };
     [[nodiscard]] std::unique_ptr<juce::AudioParameterFloat> makeMacroParameter(int oneBasedMacro);
     [[nodiscard]] std::unique_ptr<juce::AudioParameterFloat> makeGlideParameter(Part part);
