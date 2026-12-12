@@ -302,7 +302,7 @@ public:
             expect(delay <= expected + 48, "within the reported latency and 1 ms");
         }
 
-        beginTest("an_earlier_sound_ringing_on_several_cores_or_one_changes_nothing");
+        beginTest("an_earlier_sound_fading_on_several_cores_or_one_changes_nothing");
         {
             std::vector<float> outputs[2];
             long long delays[2] {};
@@ -313,14 +313,15 @@ public:
                 rig->set("pA.env1.release", "4000");
                 rig->midi.addEvent(juce::MidiMessage::noteOn(1, 48, static_cast<juce::uint8>(100)), 0);
                 rig->render(20);
-                rig->synth->setCurrentProgram(presetNamed("Basic FM")); // the first rings on as an earlier sound (D158)
+                rig->synth->setCurrentProgram(presetNamed("Basic FM")); // the first fades out over 10 ms beside the new (0.10.4)
                 rig->plainAttack();
-                rig->render(3);
+                rig->render(1);
                 const long long sent = static_cast<long long>(rig->out.size()) + 37;
                 const auto before = rig->out.size();
                 rig->midi.addEvent(juce::MidiMessage::noteOn(1, 72, static_cast<juce::uint8>(100)), 37);
-                rig->render(20);
+                rig->render(1);
                 expect(rig->synth->engineForTesting().earlierSoundsRinging() >= 1, "two units render");
+                rig->render(19);
                 // The new note's onset: the first sample after it that parts from the earlier sound ringing alone.
                 auto alone = std::make_unique<Rig>(48000.0, 128);
                 alone->synth->setMultiCore(multiCore);
@@ -329,7 +330,7 @@ public:
                 alone->render(20);
                 alone->synth->setCurrentProgram(presetNamed("Basic FM"));
                 alone->plainAttack();
-                alone->render(23);
+                alone->render(21);
                 long long onset = -1;
                 for (auto i = static_cast<std::size_t>(sent); onset < 0 && i < rig->out.size(); ++i)
                     if (std::abs(rig->out[i] - alone->out[i]) > kHeard)
@@ -340,7 +341,7 @@ public:
             int differ = 0;
             for (std::size_t i = 0; i < std::min(outputs[0].size(), outputs[1].size()); ++i)
                 differ += outputs[0][i] != outputs[1][i] ? 1 : 0;
-            logMessage("an earlier sound ringing: the new note after " + juce::String(delays[1]) + " samples on several cores, "
+            logMessage("an earlier sound fading: the new note after " + juce::String(delays[1]) + " samples on several cores, "
                        + juce::String(delays[0]) + " on one; " + juce::String(differ) + " samples differ");
             expectEquals(delays[0], delays[1], "the same onset");
             expect(delays[0] >= 0 && delays[0] <= 4, "within the reported latency and a sample");

@@ -1,4 +1,5 @@
-// Earlier sounds ring on (decision D158): a preset change while notes sound, played through the processor.
+// A sound change while notes sound, played through the processor: since 0.10.4 the sound before fades out over 10 ms
+// and ends (it rang on before, D158).
 
 #include <memory>
 
@@ -56,14 +57,16 @@ namespace
 class EarlierSoundTests final : public juce::UnitTest
 {
 public:
-    EarlierSoundTests() : juce::UnitTest("Earlier sounds ring on after a preset change", "V3") {}
+    EarlierSoundTests() : juce::UnitTest("A sound change ends the sound before (0.10.4, was: earlier sounds ring on)", "V3") {}
 
     void runTest() override
     {
         const int saw = presetNamed("Basic Saw"), fm = presetNamed("Basic FM"), sine = presetNamed("Basic Sine"),
                   pulse = presetNamed("Basic Pulse"), bass = presetNamed("Bedroom Bass");
 
-        beginTest("A chord held through a preset change keeps its sound; a new note takes the new one; key-up ends it");
+        // Since 0.10.4 a sound change ends the sound before over 10 ms (EngineV3::killFadeSeconds), whatever it was doing:
+        // D158's earlier sounds rang on while their keys or the pedal were down and five seconds after.
+        beginTest("A chord held through a sound change fades out; a new note takes the new sound; the late key-ups change nothing");
         {
             expect(saw >= 0 && fm >= 0 && sine >= 0 && pulse >= 0 && bass >= 0, "the presets these tests use");
             if (saw < 0 || fm < 0 || sine < 0 || pulse < 0 || bass < 0)
@@ -76,37 +79,36 @@ public:
             expectEquals(p->voicesIn(before), 3);
 
             p->synth->setCurrentProgram(fm);
-            p->play(0.05);
-            expectEquals(p->engine().earlierSoundsRinging(), 1, "the saw chord rings on");
+            p->play(0.02);
+            expectEquals(p->engine().earlierSoundsRinging(), 0, "the saw chord has faded out");
             const int now = p->engine().currentUnitForTesting();
-            expect(now != before, "new notes go to another unit");
-            expectEquals(p->voicesIn(before), 3, "the chord's voices are still the saw's");
-            expectEquals(p->engine().unitForTesting(before).part(0).voiceForTesting(0).generatorTypeForTesting(0),
-                         coolsynth::synth::v3::generatorType::va, "an old voice keeps its VA generator");
+            expect(now != before, "the new sound plays in another unit");
+            expectEquals(p->voicesIn(before), 0, "the chord's voices have ended");
 
             p->keys({ 72 }, true);
             p->play(0.05);
             expectEquals(p->voicesIn(now), 1, "the new note plays the new sound");
-            expectEquals(p->voicesIn(before), 3);
 
-            p->keys({ 60, 64, 67 }, false); // the releases reach the saw
-            p->play(1.0);
-            expectEquals(p->engine().earlierSoundsRinging(), 0, "released and silent, the saw ends");
+            p->keys({ 60, 64, 67 }, false); // their releases reach the new sound, which has no note of theirs
+            p->play(0.1);
             expectEquals(p->voicesIn(now), 1, "the new note goes on");
         }
 
-        beginTest("The same preset loaded again keeps no earlier sound");
+        beginTest("The same preset loaded again changes nothing: the note plays on");
         {
             auto p = std::make_unique<Player>();
             p->synth->setCurrentProgram(saw);
             p->keys({ 60 }, true);
             p->play(0.1);
+            const int unit = p->engine().currentUnitForTesting();
             p->synth->setCurrentProgram(saw);
             p->play(0.05);
             expectEquals(p->engine().earlierSoundsRinging(), 0);
+            expectEquals(p->engine().currentUnitForTesting(), unit);
+            expectEquals(p->voicesIn(unit), 1);
         }
 
-        beginTest("The pedal holds an earlier sound; once it is up the sound ends");
+        beginTest("Notes on the pedal end at a sound change; the new sound hears the pedal still down");
         {
             auto p = std::make_unique<Player>();
             p->synth->setCurrentProgram(saw);
@@ -115,40 +117,46 @@ public:
             p->play(0.1);
             p->keys({ 60, 64 }, false); // held by the pedal
             p->play(0.1);
+            const int before = p->engine().currentUnitForTesting();
             p->synth->setCurrentProgram(fm);
-            p->play(1.0);
-            expectEquals(p->engine().earlierSoundsRinging(), 1, "the pedal holds it");
+            p->play(0.05);
+            expectEquals(p->engine().earlierSoundsRinging(), 0, "the pedal's notes have faded out");
+            expectEquals(p->voicesIn(before), 0);
+            const int now = p->engine().currentUnitForTesting();
             p->keys({ 67 }, true); // the new sound, with the pedal still down
             p->play(0.1);
+            p->keys({ 67 }, false);
+            p->play(0.2);
+            expectEquals(p->voicesIn(now), 1, "the pedal holds the new sound's note");
             p->pedal(false);
             p->play(1.0);
-            expectEquals(p->engine().earlierSoundsRinging(), 0, "pedal up: it releases and ends");
+            expectEquals(p->voicesIn(now), 0, "pedal up: it releases and ends");
         }
 
-        beginTest("A third earlier sound makes the oldest fade; All Sound Off ends them all");
+        beginTest("Quick changes each fade on their own; All Sound Off still ends everything");
         {
             auto p = std::make_unique<Player>();
             p->synth->setCurrentProgram(saw);
             p->keys({ 48 }, true);
-            p->play(0.1);
+            p->play(0.005);
             p->synth->setCurrentProgram(fm);
             p->keys({ 52 }, true);
-            p->play(0.1);
+            p->play(0.005);
             p->synth->setCurrentProgram(sine);
             p->keys({ 55 }, true);
-            p->play(0.1);
-            expectEquals(p->engine().earlierSoundsRinging(), 2);
+            p->play(0.005);
+            expectGreaterOrEqual(p->engine().earlierSoundsRinging(), 1, "the sounds before are fading");
             p->synth->setCurrentProgram(pulse);
+            p->keys({ 59 }, true);
             p->play(0.05);
-            expectEquals(p->engine().earlierSoundsRinging(), 3, "two ring, the oldest fades");
-            p->play(0.6);
-            expectEquals(p->engine().earlierSoundsRinging(), 2, "the oldest has faded out");
+            expectEquals(p->engine().earlierSoundsRinging(), 0, "every sound before has faded out");
+            expectEquals(p->voicesIn(p->engine().currentUnitForTesting()), 1, "the newest sound plays its own key");
             p->midi.addEvent(juce::MidiMessage::allSoundOff(1), 0);
             p->play(0.05);
-            expectEquals(p->engine().earlierSoundsRinging(), 0);
+            expectEquals(p->engine().activeVoiceCount(), 0);
         }
 
-        beginTest("A preset in another play mode leaves the held chord held");
+        beginTest("A preset in another play mode: its first key plays at once");
         {
             auto p = std::make_unique<Player>();
             p->synth->setCurrentProgram(saw);
@@ -156,8 +164,11 @@ public:
             p->play(0.2);
             const int before = p->engine().currentUnitForTesting();
             p->synth->setCurrentProgram(bass); // mono
-            p->play(0.5);
-            expectEquals(p->voicesIn(before), 3, "the poly chord is not released by the mono preset");
+            p->play(0.05);
+            p->keys({ 48 }, true);
+            p->play(0.05);
+            expectEquals(p->voicesIn(before), 0, "the poly chord is gone");
+            expectGreaterThan(p->voicesIn(p->engine().currentUnitForTesting()), 0, "the mono sound plays its key");
         }
     }
 };

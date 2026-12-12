@@ -203,6 +203,7 @@ if(BUILD_TESTING)
             tests/AudioScenarioTests.cpp
             tests/ClickDetectorTests.cpp
             tests/V3EarlierSoundTests.cpp
+            tests/LoadWithoutPanicTests.cpp
             tests/LatencyTests.cpp
             tests/AudioDeviceChoiceTests.cpp
             tests/InterfaceModelTests.cpp

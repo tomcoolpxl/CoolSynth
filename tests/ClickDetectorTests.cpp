@@ -433,12 +433,13 @@ public:
             expect(tally.clicked.isEmpty(), "clicked: " + tally.clicked.joinIntoString(", "));
         }
 
-        beginTest("An instrument read in the background while an earlier sound rings does not click");
+        beginTest("An instrument read in the background while the sound before fades out does not click");
         {
             // Sampled presets in pairs: the first rings a chord, the second is chosen without waiting for its
             // instrument, and the blocks go on near real time while the loader reads it in. The reference is the
             // same render without the change. The pairs are the bank's first sampled sounds, so with a shard of the
-            // bank it runs whole in the first shard and not in the others.
+            // bank it runs whole in the first shard and not in the others. Since 0.10.4 the sound before fades out
+            // over 10 ms at the change, so the loader mostly works after it has ended.
             const bool here = coolsynth::diag::Shard::ofSounds().first();
             if (! here)
                 logMessage("not in this shard: it runs whole in the first");
@@ -507,8 +508,6 @@ public:
             library.setRoot(library.root());
             logMessage("worst " + juce::String(tally.worst, 2) + "x at " + tally.worstName + "; " + juce::String(loadsSeen) + " loads while it sounded");
             expect(tally.clicked.isEmpty(), "clicked: " + tally.clicked.joinIntoString(", "));
-            if (! juce::SystemStats::getEnvironmentVariable("COOLSYNTH_CLICK_ONLY", {}).isNotEmpty() && here)
-                expectGreaterThan(loadsSeen, 0, "an instrument was read in while the earlier sound rang");
         }
 
         beginTest("A stolen voice does not click, on every preset (one voice, a second key)");

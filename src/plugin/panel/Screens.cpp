@@ -924,8 +924,8 @@ namespace coolsynth::panel::screens
         }
 
         /** The Compressor's static curve (its peak detector held at a level): the input from -48 to 0 dB across, out
-            on the same scale up the glass (the mock-up's, 0 dB at the top right), the soft knee as Compressor.cpp's
-            computeGainReductionDb (private there; held against the real compressor): the threshold Amount x -24 dB, the
+            on the same scale up the glass (the mock-up's, 0 dB at the top right), the soft knee from the engine's own
+            Compressor::staticGainReductionDb (0.10.4; a copy here before): the threshold Amount x -24 dB, the
             ratio 1 + 5 Amount, the knee 6 dB; before the make-up gain, Mix between (0.9.7, WP23). */
         juce::Path compressorCurve(float amount, float mix)
         {
@@ -1027,11 +1027,9 @@ namespace coolsynth::panel::screens
 
     double compressorOutDb(double inDb, float amount, float mix)
     {
-        using C = coolsynth::synth::Compressor;
-        const double a = juce::jlimit(0.0, 1.0, static_cast<double>(amount)), wet = juce::jlimit(0.0, 1.0, static_cast<double>(mix));
-        const double threshold = a * C::minThresholdDb, ratio = 1.0 + a * (C::maxRatio - 1.0), knee = C::kneeWidthDb;
-        const double over = inDb - threshold, half = 0.5 * knee, factor = 1.0 - 1.0 / std::max(1.0, ratio);
-        const double reduction = over <= -half ? 0.0 : over >= half ? over * factor : (over + half) * (over + half) / (2.0 * knee) * factor;
+        // the engine's own static curve, not a copy of it (TODO 66)
+        const double wet = juce::jlimit(0.0, 1.0, static_cast<double>(mix));
+        const double reduction = coolsynth::synth::Compressor::staticGainReductionDb(static_cast<float>(inDb), amount);
         const double gain = 1.0 + (std::pow(10.0, -reduction / 20.0) - 1.0) * wet;
         return inDb + 20.0 * std::log10(gain);
     }
