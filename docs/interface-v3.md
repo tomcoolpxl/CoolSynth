@@ -1,20 +1,20 @@
 # CoolSynth: the panel
 
 What the player sees and does in CoolSynth's window, read from the code under `src/plugin/panel/`, `src/ui/`, `src/interface/` and `src/mcp/`.
-This is the panel of 0.10.1: the lid open drawn to WP29 (`docs/design/interface-packages/WP29-redesign-release-1-lid-open.md`), the lid closed to WP30 (`WP30-redesign-release-2-lid-closed.md`); 0.9.8's panel and the MiniLab drawing before it are in git history.
-How the parts are built: `docs/design/INTERFACE_ARCHITECTURE.md`. Why each part looks as it does: `docs/design/INTERFACE_PLAN.md` and `docs/design/interface-packages/`.
+This is the panel of 0.10.3: the lid open drawn to WP29 (`docs/design/interface-packages/WP29-redesign-release-1-lid-open.md`), the lid closed to WP30 (`WP30-redesign-release-2-lid-closed.md`), the level bars, scope and meters to WP32 (`WP32-redesign-release-3-bars-and-scope.md`), the pins to WP31 (`WP31-redesign-release-4-pins.md`); 0.9.8's panel and the MiniLab drawing before it are in git history.
+How the parts are built: `docs/design/INTERFACE_ARCHITECTURE.md`. Why each part looks as it does: `docs/design/interface-packages/`.
 The panel is lettered in sentence case; words, menu rows and lists are written here as printed.
 
 ## The window
 
 The window has two faces.
-- With the lid closed: the top bar, the top strip, three lanes (Sounds, Arp and Chord) with the Macros button and "Open the lid" over the Chord lane, the Macros strip, the hint line and the keys.
+- With the lid closed: the top bar, the top strip, three lanes (Sounds, Arp and Chord) with the Pinned button and "Open the lid" over the Chord lane, the Pinned strip, the hint line and the keys.
 - With the lid open: the same top bar and top strip, the tab row, then the editor of a layer or the Matrix.
 
 It is 1280 wide at its design size.
-- Lid closed it is 539 high, 467 with the Macros strip hidden, 471 with the keys folded, 399 with both.
-- Lid open on a layer it is 869 high, 941 with the Macros strip open.
-- When the modulation lane's chips take a second line it is 54 higher: 923, or 995 with the Macros strip.
+- Lid closed it is 539 high, 467 with the Pinned strip hidden, 471 with the keys folded, 399 with both.
+- Lid open on a layer it is 869 high, 941 with the Pinned strip open.
+- When the modulation lane's chips take a second line it is 54 higher: 923, or 995 with the Pinned strip.
 - A folded effects lane, a folded modulator panel, compact Sources or Filters lanes and folded keys each make it shorter.
 - The Matrix tab is as tall as the layer tab shown last, so changing tab never changes the window's height.
 
@@ -24,8 +24,8 @@ The corner resizes the window and keeps its shape, from half the design size up 
 - A size taller than the screen is fitted to it; the size chosen comes back when it fits again, as when the lid closes.
 - In the app the window moves up when the lid would push it past the bottom of the screen.
 
-Remembered on this computer, for every CoolSynth: the look, the value arcs switch, Window size, the Macros strip hidden with the lid closed, folded lanes, compact cards, folded keys, effect cards kept at their size, the source chosen in the modulation lane.
-Saved with a DAW's project: the lid and the tab, with the window's size. The app always opens with the lid closed.
+Remembered on this computer, for every CoolSynth: the look, the value arcs switch, Window size, the Pinned strip hidden with the lid closed, folded lanes, compact cards, folded keys, effect cards kept at their size, the source chosen in the modulation lane.
+Saved with a DAW's project: the lid and the tab, with the window's size. The app always opens with the lid closed, on Quill Tines.
 Kept while the plugin stays loaded, not saved: List or Grid in the Matrix.
 
 ## The top bar
@@ -71,7 +71,7 @@ The right plate holds Always and four faders.
 - Always: Glide, Brightness and Space.
   - Glide is the glide of the layer in view: opening a layer's tab moves it, the card in hand and a controller's knobs there too. While both layers play it reads Glide A or Glide B.
   - Brightness moves every filter's cutoff of the sound together and Space makes every reverb and delay wetter or drier; both read 0 % at their middle, where the sound is as designed.
-- The faders Layer A, Layer B, Effects and Volume: the volumes of the two layers, of the effects, and the master volume up to +12.0 dB.
+- The faders Layer A, Layer B, Effects and Volume: the volumes of the two layers, of the effects, and the master volume up to +12.0 dB. Every factory sound is levelled to the same loudness with room to spare at 0 dB; past it, Volume makes it up to 12 dB louder.
   - They work as knobs do: drag, Shift, the wheel, a double-click to reset, typing, the knob menu.
 - Each fader has a meter beside it: left and right, -60 to 0 dB in a straight scale, amber above the -6 dB mark, a peak tick held 1 s.
   - Layer A and B read the layer after its fader, Effects the effects' bus, Volume the output.
@@ -91,7 +91,7 @@ The Pinned strip (0.10.3, was Macros): eight knobs for the whole sound, shared b
 - The host's lane for a pinned or default knob is the setting: its name ("1 Cutoff"), its value text, and a move of either reaches the other at the next audio block, with no automation written by CoolSynth.
 - Pins are kept as `pin1` to `pin8` in the host state, the My Sound file, undo and Revert; 0.9.7 to 0.10.2 load such a sound without them.
 - A pinned knob is no modulation source: Modulate with leaves it out, the Matrix says `Knob N is a pin: unpin it first`. A slot's type change lets go of its settings' pins and says so.
-- `Rename…` in a macro's menu, on its knob or its name, names it for this sound, up to 12 characters; an empty name gives the plain one back. One undo step.
+- `Rename…` in a knob's menu, on its knob or its name, names it for this sound, up to 12 characters; an empty name gives the plain one back. One undo step.
 - Six small dots before a macro's name show it can be dragged onto a knob to modulate it (see Drag to modulate).
 
 "Open the lid ▾" and the Pinned button sit where they are with the lid open: "Close the lid ▴" ends the tab row, and the lid's button never moves.
@@ -141,7 +141,7 @@ With the lid open, a row under the top strip.
 - Balance, Detune and Spread for the two layers, each its name and a dark well with its value and a thin line at its foot showing where it stands (from the middle for Balance).
   - They work as knobs do: drag left or right, Shift, the wheel, a double-click to reset, Ctrl-click or Enter to type, the knob's right-click menu with MIDI learn and Lock; a locked one shows a padlock beside its value.
 - On a layer's tab, a box names the other layer and its chain, as `Layer B  VA → Amp` with Edit at its right, or `Layer B  Empty`; a click shows that layer.
-- At the right end: Macros, then "Close the lid ▴".
+- At the right end: `Pinned (N)`, then "Close the lid ▴".
 
 A right click on a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Other layer: octave down`, `Other layer: octave up`, `Solo`, `Clear`.
 - Then `Copy layer`, `Paste into layer A` and `Paste into layer B`: the whole layer through the clipboard, from this or another CoolSynth. The Paste rows are dim until a layer is copied.
@@ -184,6 +184,7 @@ On a Sample or Grain card the sample's name stands in the first knob's place. A 
 - The Sample and Grain cards have Normalize, Off or On, right after Key track (on G2 and G3 Combine and Amount follow it). It starts On, which levels a file of your own; Off plays the file at its own level.
   - Its hint and the file's name say the gain the file was levelled by; on a library instrument it is idle, "built-in instrument". A Sample's instrument is saved by name, and copied by name too.
 - A file of your own that is not there reads `Missing` in red in the name's place, its path on the hint line; its chip in the chain reads `! Missing`. Within a second of the file coming back, its name returns.
+- The Sample card's Slices cuts a sample across the keys, in equal pieces or at its hits.
 - The card's screen draws the recording it plays, your own file or a library instrument too, once it is read; a Wavetable card playing your own table draws that table's frame.
 
 ## The effects lane
@@ -271,7 +272,7 @@ Hovering a chip, a macro's name or the modulator panel outlines every knob that 
 - A drop on a knob the source already moves opens its box.
 - A drop on nothing adds nothing; Escape cancels the drag.
 - The Amp's Level and Pan take a drop too: it modulates the layer's loudness or pan, and the knob itself stays where it is.
-- The Always knobs, the faders, the macros' own knobs and Balance, Detune and Spread take none.
+- The Always knobs, the faders, the Pinned strip's own knobs and Balance, Detune and Spread take none.
 
 ## The Matrix
 
@@ -309,7 +310,7 @@ A click on the sound's name opens the browser over the whole window.
 
 The Samples tab picks what a Sample or Grain card plays; it opens from the card, its head naming the card, as `For A · G1 Sample`.
 - Opened from the sound's name, its head names the slot a click fills, as `For A · G2 (empty)`, with Into A and B: a sample chosen there edits the sound, and Revert takes it out.
-- Source: Instruments (the built-in samples and the installed library instruments, each style its own row), Your files (WAV, AIFF and FLAC files and folders in the library's User folder; a folder plays as a kit, one file per key) and Recent.
+- Source: Instruments (the built-in samples and the installed library instruments, each style its own row), Your files (WAV, AIFF and FLAC files and folders in the library's User folder, `C:\ProgramData\CoolSynth\Library\User`; a folder plays as a kit, one file per key) and Recent.
 - Family: Keys, Strings, Brass, Winds, Mallets and Bells, Organs, Plucked; a family with nothing installed is left out.
 - Library instruments, and styles of them, that are not installed are not listed.
 - A Grain card lists the built-in samples and your files.
@@ -343,7 +344,7 @@ The keys: five octaves from C2, played with the mouse; held keys light.
 
 ## Right-click menus
 
-Every knob, on a card, a macro, an Always knob, a fader, in the Arp and Chord lanes, and Balance, Detune and Spread, has one menu, headed by the knob's place, as `A · P2 Ladder · Cutoff`.
+Every knob, on a card, in the Pinned strip, an Always knob, a fader, in the Arp and Chord lanes, and Balance, Detune and Spread, has one menu, headed by the knob's place, as `A · P2 Ladder · Cutoff`.
 - `Reset`, with `Double-click` at its right: the same as a double-click.
 - `Enter value…`, with `Ctrl-click` at its right, which opens the typing box on the knob's number; dim on a small knob, which has no number.
 - `Modulate with ›`, on a knob of the open lid's cards: the sources that can reach the setting, the envelopes, the LFOs, the other sources, then the macros by their names; one that moves it already is ticked. A screen reader hears the four groups by name.
@@ -352,8 +353,9 @@ Every knob, on a card, a macro, an Always knob, a fader, in the Arp and Chord la
   - With the layer's 24 modulation slots in use, the rows are dim under a line that says so.
 - `MIDI learn`, with the control already learned, as `CC 74`, at its right; `Remove MIDI mapping`; `MIDI controller setup…`.
 - `Lock through sound changes`, which reads `Unlock` while the setting is locked.
+- `Pin to knob ›`, with the eight knobs and what each holds now, and `Unpin from knob N` while the setting is pinned (see The Pinned strip).
 - `Host ›`, the DAW's own items for the setting, where the DAW gives any, under two dim lines: the name the DAW lists and what its lane follows.
-- A macro's menu learns the macro itself.
+- A Pinned knob's menu learns the knob itself, and has `Rename…` and, on a pin, `Unpin Cutoff`.
 
 A locked setting keeps its value when a sound loads into its layer, from the list, the browser or the DAW.
 - Locks are kept with the project. Reset sound… and loading the Init sound clear them.
@@ -396,7 +398,8 @@ In REAPER a plug-in window gets the keys only with "Send all keyboard input to p
 
 Prefs or a click on the CPU reading opens Preferences, two columns with CoolSynth's version in the head.
 - Sound: Save sound….
-- Audio and MIDI: Audio and MIDI settings…, in the app only.
+- Audio and MIDI: Audio and MIDI settings…, in the app only: the sound card, its buffer size and the MIDI inputs.
+  - On its first start the app takes Windows Audio's low-latency mode at 128 samples where the sound card allows it, else its exclusive mode, else the shared mode, where the buffer size has no effect. What you choose is kept.
 - MIDI controller: Set up…, with the controller found under it, as `None`, `<name> (detected)` or `MiniLab 3 (driver)`.
 - Keyboard size: Off, 25, 37, 49, 61, 88.
 - Reset: Reset sound…, which loads the default sound and clears layer B after asking.
@@ -433,11 +436,13 @@ What a set-up controller does.
 - The card in hand is the one last pressed or chosen in the chain.
 - A learned Page button, or Shift with the browse knob, steps through a card's pages of eight; without either, its first page.
 - The browse knob steps from card to card with the lid open and through the sound list with it closed.
-- With the lid closed the knobs hold the 8 macros. Of macros 5 to 8, one that moves nothing (Free) hands its knob on: knob 5 to Glide, 6 to Brightness, 7 to Space, 8 to Volume, and the macro's value line reads `→ Glide`.
+- With the lid closed the knobs hold the Pinned strip's eight knobs: a pin moves its setting, a macro its settings, a free knob 5 to 8 its default (Glide, Brightness, Space, Volume).
 - Faders 1 to 4: Layer A, Layer B, Effects and Volume, badged F1 to F4; fader 4 reaches +12 dB at the top.
 - Pads do nothing.
 - A learned setting shows its own small tag, as `CC74`.
 - The frame and the badges follow the lid and the card in hand, and go with no controller set up or plugged in.
+
+In FL Studio a controller needs a numbered MIDI port, the same in FL's MIDI settings and in the plugin wrapper's Settings tab.
 
 A single setting is learned from its knob's menu: `MIDI learn`, then move a control a little right, then left. Escape cancels. While it listens, the knob has an amber ring and a Learn tag.
 
@@ -445,7 +450,8 @@ A controller's knob that moves nothing says so on the hint line for 2 s, as `Kno
 
 ## The MiniLab 3
 
-CoolSynth drives the MiniLab's screen and knobs in the app and in a DAW; the window opened last has it.
+CoolSynth drives the MiniLab's screen and knobs in the app and in a DAW; the window opened last has it. In a DAW this needs Windows 11 24H2 or later.
+- The installer adds a MiniLab script to Ableton Live, Bitwig Studio and FL Studio, so its pads play no notes there: `docs/minilab.md`.
 - MIDI learn and the guided setup hear it with its driver on.
 - Its knobs and faders work as any set-up controller's, its main knob browses and its press loads, Shift with the main knob turns the pages, Shift with a knob turns it in fine steps.
 - Its screen names the card on its first line, as `A - Ladder`, with `1/2` when the card has two pages; for a moment after a knob turns, its second line shows the setting and value, as `Cutoff 1.20 kHz`, and else the slot, as `P2 Ladder`.
@@ -456,11 +462,18 @@ CoolSynth drives the MiniLab's screen and knobs in the app and in a DAW; the win
 
 ## In a DAW
 
-The DAW's own mapping comes first (`docs/design/CONTROLLERS.md`).
-- The DAW's preset field names the factory sound loaded, or `My sounds: <name>` for a saved sound; that last entry of the list loads nothing when picked there.
-- The first parameters are the 8 macros, named as the sound names them, then layer A's Glide, Brightness, Space and the master volume.
+The DAW's own mapping comes first (`docs/design/CONTROLLERS.md`): MIDI Map in Live, Link to controller in FL Studio, Quick Controls in Cubase, learn in Bitwig or REAPER.
+- The DAW's preset field names the factory sound loaded, or `My sounds: <name>` for a saved sound; that last entry of the list loads nothing when picked there. Choosing a sound there is one undo step, as every load.
+- The first parameters are the eight knobs, each named after what it moves, as `1 Warmth`, `1 Cutoff` or `5 Glide A`, then layer A's Glide, Brightness, Space and the master volume.
 - Every other setting is listed with its place first, as `A P2 Cutoff`, `A Env 1 Attack` or `F1 Size`, an unused one as `A P3 (unused 7)`; where the DAW has under 12 characters of room, the setting alone. The names follow a slot's type. The parameters' IDs and order are those of 0.9.5, so automation keeps its setting.
 - The CLAP gives the DAW pages of 8: Macros first, then every filled card of both layers with the Amp and Notes cards, then the master effects. A card's pages are named after its place, as `A · P2 Ladder`, and numbered, as `Ladder 1`, `Ladder 2`; the open card is suggested to the DAW.
+- Random parts (LFOs, arpeggios, chance) start again with the transport, so an exported bounce sounds as you heard it. A bounce waits up to a minute for an instrument still loading.
+- A project from a CoolSynth version that cannot read it is not loaded and kept untouched: saving the project writes it back as it came, until you load or edit a sound.
+
+In FL Studio your keys play the channel selected in the Channel Rack, and FL moves that selection itself when a hardware synth sends a program change or when you click a clip in the Playlist. If your keys start playing another instrument:
+- right-click CoolSynth's channel button, choose Receive notes from and your keyboard
+- or switch off program-change sending on the hardware (on a Circuit Tracks: Setup view, the Program Change Tx pad)
+- or switch off Auto select linked modules in FL's General settings and Select from playlist/channel rack in the Playlist menu's Picker panel.
 
 ## The MCP server
 
@@ -473,7 +486,7 @@ In the app, Prefs › MCP server › On lets Claude Code read and work the runni
 - `panel` turns the MiniLab's knobs and main knob and presses its Page button; `read_log` reads the flight log.
 - `controller` sends a CC, a note or an endless knob's step as a controller would, and says what it reached and moved; `read_screen`'s CONTROLLER line says which card and page the knobs follow, its CONTROLLER MARKS line which badges show where.
 
-Names follow the panel: `macro.3`, `macro.3.name`, `macro.3.menu`, `macros`, `lid`, `chain.A.G1`, `scope`, `fader.layerA`, `fader.volume`, `play.arp`, `list.row.2.menu`, `tab.matrix`, `tab.layerA.menu`, `tab.balance`, `tab.other`, `card.A.P2.knob.1`, `card.A.P2.knob.1.menu`, `card.A.P2.knob.1.ring.1`, `card.A.P2.menu`, `card.A.P2.keep`, `card.A.P2.clear`, `card.A.G1.lamp`, `add.A.sources`, `source.env2`, `source.add`, `box.reset`, `matrix.row.3.amount`, `matrix.cell.Warmth.A.P2.Ladder.Cutoff` (a knob, or an empty socket's button), `matrix.box.bypass`, `controller.*`, `browser.*`, `saveSound.*`, `prefs.*`, and `escape` for the Escape key.
+Names follow the panel: `macro.3` (the Pinned strip's knob 3, whatever it holds), `macro.3.name`, `macro.3.menu`, `macro.3.menu.unpin`, `card.A.P2.knob.1.menu.pin.3`, `pinned` (the Pinned button, also `macros`), `lid`, `chain.A.G1`, `scope`, `fader.layerA`, `fader.volume`, `play.arp`, `list.row.2.menu`, `tab.matrix`, `tab.layerA.menu`, `tab.balance`, `tab.other`, `card.A.P2.knob.1`, `card.A.P2.knob.1.menu`, `card.A.P2.knob.1.ring.1`, `card.A.P2.menu`, `card.A.P2.keep`, `card.A.P2.clear`, `card.A.G1.lamp`, `add.A.sources`, `source.env2`, `source.add`, `box.reset`, `matrix.row.3.amount`, `matrix.cell.Warmth.A.P2.Ladder.Cutoff` (a knob, or an empty socket's button), `matrix.box.bypass`, `controller.*`, `browser.*`, `saveSound.*`, `prefs.*`, and `escape` for the Escape key.
 - The faders still answer to their names before 0.10.0: `volumeA`, `volumeB`, `volumeFx` and `volume`.
 - Since 0.10.2 `read_screen` gives levels as numbers: a chip's bar (state, level, peak), `scope` (stage, who, note, frequency, synced or free), each fader's meter (level, peak, over or clip), a Compressor card's input peak and reduction, and `arp.screen`'s notes held and step playing; `chain.out` chooses the output for the scope.
 Out of its reach: Audio and MIDI settings…, Reset sound…, the server's own switch, and the MiniLab 3 driver's switch, which it reads only.
