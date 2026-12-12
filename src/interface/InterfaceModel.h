@@ -318,6 +318,9 @@ namespace coolsynth::ui
         [[nodiscard]] std::vector<KnobPage> knobPagesOf(const KnobsCard&) const;
         /** A card as the panel heads it: "A · P2 Ladder", "B · Amp", "Master · F2 Reverb"; "Macros" for none. */
         [[nodiscard]] juce::String cardWhere(const KnobsCard&) const;
+        /** The panel's words for the same card (0.11.0, WP34 bundle 3): a slot by its name, "A · Ladder", "Master ·
+            Reverb 2"; the rest as cardWhere. cardWhere keeps the codes for the DAW's remote control pages. */
+        [[nodiscard]] juce::String panelWhere(const KnobsCard&) const;
         /** The filled cards of a layer in the rack's order (sources, Amp EG, filters, EG, Voices, inserts; none of an
             empty layer's), and the master's filled effects. Voices sits where 0.10.3's Notes card did, after EG (D522). */
         [[nodiscard]] std::vector<KnobsCard> cardsOf(int layer) const;

@@ -20,6 +20,7 @@ namespace coolsynth::controls
         {
             note(component, component.getLocalBounds());
             component.repaint();
+            pastItsParent(component, component.getLocalBounds());
         }
 
         /** Repaints one area of the component (its own coordinates) and counts it: many parts that move together asked
@@ -29,6 +30,7 @@ namespace coolsynth::controls
         {
             note(component, area);
             component.repaint(area);
+            pastItsParent(component, area);
         }
 
         /** A section painted: the window is on screen. */
@@ -52,6 +54,24 @@ namespace coolsynth::controls
         std::function<void()> onAsked, onArrived;
 
     private:
+        /** A component painted past its parent's edge (both set setPaintingIsUnclipped: the combine block's Amount,
+            whose rings reach past the block's 44, 0.11.0 bundle 3): JUCE stops a child's repaint at each parent's edge,
+            so the area is asked again of the first parent that clips. Not counted: the same paint. */
+        static void pastItsParent(juce::Component& component, juce::Rectangle<int> area)
+        {
+            if (! component.isPaintingUnclipped())
+                return;
+            const juce::Component* from = &component;
+            auto* parent = component.getParentComponent();
+            while (parent != nullptr && parent->isPaintingUnclipped())
+            {
+                from = parent;
+                parent = parent->getParentComponent();
+            }
+            if (parent != nullptr && from != &component)
+                parent->repaint(parent->getLocalArea(&component, area));
+        }
+
         void note(juce::Component& component, juce::Rectangle<int> area)
         {
             ++count;

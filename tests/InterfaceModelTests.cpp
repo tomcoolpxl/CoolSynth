@@ -1855,11 +1855,12 @@ public:
             browser.showForCard(0, 1);
             panel.frameNow();
             const auto head = browser.says().upToFirstOccurrenceOf("\n", false, false);
-            expect(browser.showing() && browser.tab() == Tab::samples && head.contains("tab Samples, For A" + dot + "G1 Sample: "), head);
+            // 0.11.0 (WP34 bundle 3): "For A · Sample", the card by its name
+            expect(browser.showing() && browser.tab() == Tab::samples && head.contains("tab Samples, For A" + dot + "Sample: "), head);
             shoot("browser-card-samples");
             browser.chooseTab(Tab::sounds);
             panel.frameNow();
-            expect(browser.says().upToFirstOccurrenceOf("\n", false, false).contains("tab Sounds, For A" + dot + "G1 Sample: "),
+            expect(browser.says().upToFirstOccurrenceOf("\n", false, false).contains("tab Sounds, For A" + dot + "Sample: "), // 0.11.0 (WP34 bundle 3)
                    browser.says().upToFirstOccurrenceOf("\n", false, false));
             shoot("browser-card-sounds");
             clicked("browser.close");
@@ -3402,7 +3403,8 @@ public:
         if (g2 != nullptr)
             g2->setValueNotifyingHost(0.0f);
         panel.frameNow();
-        expect(panel.board().playStrip().pictureShown().off.contains("A G2 Noise"), panel.board().playStrip().pictureSays());
+        // 0.11.0 (WP34 bundle 3): the off list by names, "A · Noise", not "A G2 Noise"
+        expect(panel.board().playStrip().pictureShown().off.contains(juce::String(juce::CharPointer_UTF8("A \xc2\xb7 Noise"))), panel.board().playStrip().pictureSays());
         if (g2 != nullptr)
             g2->setValueNotifyingHost(1.0f);
         // a sample's file missing: "! Missing" on A's G2 in the red
@@ -3414,7 +3416,9 @@ public:
             synth.setUserFile(0, 2, nameText); // G2: the slots counted from 1
             synth.followMissingFiles(true);
             shootLive("top-missing", record());
-            expect(panel.board().playStrip().pictureSays().contains("G2 Sample (! Missing"), panel.board().playStrip().pictureSays());
+            // 0.11.0 (WP34 bundle 3): the chip by its name, "Sample (! Missing", no code
+            expect(panel.board().playStrip().pictureSays().contains("Sample (! Missing") && ! panel.board().playStrip().pictureSays().contains("G2 Sample"),
+                   panel.board().playStrip().pictureSays());
             synth.setUserFile(0, 2, {});
             synth.followMissingFiles(true);
         }

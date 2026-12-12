@@ -112,6 +112,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/parameters/v3/PartParameters.cpp
     src/interface/InterfaceModel.cpp
     src/interface/IdleRules.cpp
+    src/interface/PartNames.cpp
     src/interface/ModRoutings.cpp
     src/interface/SlotClipboard.cpp
     src/interface/ControllerInput.cpp
@@ -280,6 +281,9 @@ if(BUILD_TESTING)
             tests/LayoutCombineTests.cpp
             tests/LayoutChainFixesTests.cpp
             tests/LayoutEnvVoicesTests.cpp
+            tests/LayoutWordsTests.cpp
+            tests/LayoutPinsTests.cpp
+            tests/LayoutLeftoversTests.cpp
             tests/ModulationLaneTests.cpp
             tests/KnobStatesTests.cpp
             tests/PinsTests.cpp

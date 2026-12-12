@@ -15,6 +15,7 @@
 
 #include "interface/InterfaceModel.h"
 #include "interface/ModRoutings.h"
+#include "interface/PartNames.h"
 #include "interface/ViewState.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
@@ -207,7 +208,9 @@ public:
             if (arrow != nullptr)
             {
                 const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-                expect(arrow->getHelpText().startsWith("A" + dot + "G1 ") && arrow->getHelpText().endsWith(dot + "click: collapse"), arrow->getHelpText());
+                // 0.11.0 (WP34 bundle 3): the card by its name, no "G1"
+                expect(arrow->getHelpText().startsWith("A" + dot) && ! arrow->getHelpText().contains(dot + "G1 ") && arrow->getHelpText().endsWith(dot + "click: collapse"),
+                       arrow->getHelpText());
                 expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
                 panel->frameNow();
                 expect(map.find("card.A.G1.compact")->getHelpText().endsWith(dot + "click: expand"), "compact: its arrow expands it");
@@ -1397,6 +1400,17 @@ public:
         }
         for (int i = 0; i < 6; ++i)
             p.effects.push_back({ "F" + juce::String(i + 1), inserts[i], 2, i });
+        // 0.11.0 (WP34 bundle 3): each block's word as the panel shows it, "Saturator" and "Distortion" for Drive
+        const auto worded = [](PlayStrip::Block& b)
+        {
+            if (b.code.isNotEmpty())
+                b.word = coolsynth::ui::names::shownType(b.colour == 0 ? 0 : b.colour == 1 ? 1 : 3, b.name);
+        };
+        for (auto& row : p.layers)
+            for (auto& b : row)
+                worded(b);
+        for (auto& b : p.effects)
+            worded(b);
         return p;
     }
 
@@ -1433,9 +1447,12 @@ public:
                 expect(coolsynth::panel::widthOf(font, c.shown) <= c.area.getWidth() - 6.0f + 0.01f,
                        what + ": " + c.card + " " + c.shown + " inside its chip, " + juce::String(coolsynth::panel::widthOf(font, c.shown), 1) + " in " + juce::String(c.area.getWidth(), 1));
                 expect(c.area.getRight() <= 612.0f + 0.01f, what + ": " + c.card + " inside the chain's room, to " + juce::String(c.area.getRight(), 1));
-                const auto full = c.block.code.isEmpty() ? juce::String("Amp") : c.block.name;
-                expect(c.shown == PlayStrip::shortNameOf(full) || c.shown == c.block.code, what + ": " + c.card + " by its short name or its code: " + c.shown);
-                if (c.shown == c.block.code && c.shown != PlayStrip::shortNameOf(full))
+                // 0.11.0 (WP34 bundle 3): by its short name, or where that still does not fit its first three letters;
+                // never its slot's code
+                const auto full = c.block.code.isEmpty() ? juce::String("Amp") : c.block.word.isNotEmpty() ? c.block.word : c.block.name;
+                expect(c.shown == PlayStrip::shortNameOf(full) || c.shown == full.substring(0, 3), what + ": " + c.card + " by its short name or three letters: " + c.shown);
+                expect(c.block.code.isEmpty() || c.shown != c.block.code, what + ": " + c.card + " not by its code");
+                if (c.shown == full.substring(0, 3) && c.shown != PlayStrip::shortNameOf(full))
                     codesOnly.addIfNotAlreadyThere(c.card + " " + full);
                 widest = std::max(widest, c.area.getRight());
             }
@@ -1448,7 +1465,7 @@ public:
             check(PlayStrip::layOutChain(fullest("Wavetable", t, "Compressor")), "the fullest case, P1 " + t);
         for (const auto& t : effects)
             check(PlayStrip::layOutChain(fullest("Wavetable", "Ladder", t)), "the fullest case, I1 and F1 " + t);
-        logMessage("the fullest case: the widest line to " + juce::String(widest, 1) + "; by their codes alone: " + codesOnly.joinIntoString(", "));
+        logMessage("the fullest case: the widest line to " + juce::String(widest, 1) + "; by three letters: " + codesOnly.joinIntoString(", "));
 
         // the drawn case (two rows, WP29's typical sound) is not crowded, every name whole, the master after the bracket
         PlayStrip::Picture typical;
@@ -1484,7 +1501,8 @@ public:
             return;
         g2->setValueNotifyingHost(0.0f);
         panel.frameNow();
-        expect(strip.pictureShown().off.contains("A G2 Noise"), "A G2 Noise off: " + strip.pictureShown().off.joinIntoString(", "));
+        // 0.11.0 (WP34 bundle 3): the off list by names, "A · Noise"
+        expect(strip.pictureShown().off.contains(juce::String(juce::CharPointer_UTF8("A \xc2\xb7 Noise"))), "A's Noise off: " + strip.pictureShown().off.joinIntoString(", "));
         expect(board.map().find("chain.A.G2") == nullptr, "G2 left out");
         expect(board.map().find("chain.A.G1") != nullptr && board.map().find("chain.A.P1") != nullptr, "the others there with their codes");
         juce::StringArray codes;
@@ -1492,7 +1510,7 @@ public:
             if (c.row == 0)
                 codes.add(c.block.code.isEmpty() ? juce::String("Amp") : c.block.code);
         expectEquals(codes.joinIntoString(" "), juce::String("G1 P1 P2 Amp I1"), "layer A's chips keep their codes");
-        expect(strip.pictureSays().contains("off, left out: A G2 Noise"), strip.pictureSays());
+        expect(strip.pictureSays().contains(juce::String(juce::CharPointer_UTF8("off, left out: A \xc2\xb7 Noise"))), strip.pictureSays()); // 0.11.0 (WP34 bundle 3)
         i3->setValueNotifyingHost(0.0f);
         panel.frameNow();
         expect(board.map().find("chain.B.I3") == nullptr && board.map().find("chain.B.I2") != nullptr, "B's I3 left out, I2 there");
@@ -1746,7 +1764,8 @@ public:
             expect(withMode == c.detail.isNotEmpty(), c.card + " " + c.block.name + ": a second line only for the SVF, the Ladder and the VA (" + c.detail + ")");
         }
         const auto says = strip.pictureSays();
-        expect(says.contains("P1 SVF (HP under it)") && says.contains("P2 Ladder (LP24 under it)"), "read_screen says the modes: " + says);
+        // 0.11.0 (WP34 bundle 3): the chips by their names, no codes
+        expect(says.contains("SVF (HP under it)") && says.contains("Ladder (LP24 under it)") && ! says.contains("P1 SVF"), "read_screen says the modes: " + says);
         logMessage("the drawn sound: " + says);
 
         // the mode follows the slot's setting
@@ -2092,7 +2111,8 @@ public:
             expectBar(card, State::rest, 0.0f, juce::String(card) != "B.AMP" && juce::String(card) != "B.I1");
         if (const auto p1 = strip.barOf("A.P1"))
             expectWithinAbsoluteError(p1->peakDb, -1.0f, 0.1f, "the Ladder's peak held at -1 dB");
-        expect(strip.pictureSays().contains("G2 VA (silent: Silent under it, dimmed) "), strip.pictureSays());
+        // 0.11.0 (WP34 bundle 3): G2 by its name, the second VA in A, "VA 2"
+        expect(strip.pictureSays().contains("VA 2 (silent: Silent under it, dimmed) "), strip.pictureSays());
         {
             const auto screen = panel->describeForMcp();
             const auto lineOf = [&](const juce::String& start) { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
@@ -2118,7 +2138,8 @@ public:
             expectEquals(hintAt("chain.master.F2"), juce::String("Reverb: -3 dB, peak -3 dB: hot. Goes on to the output; only its soft clip bends, past -1.9 dB."));
             expectEquals(hintAt("chain.A.G2"), juce::String("VA: silent, under -60 dB a voice while notes play."));
             const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-            expectEquals(hintAt("chain.B.P1"), "B" + dot + "P1 SVF" + dot + "click: scope and edit", "at rest: its click's words");
+            // 0.11.0 (WP34 bundle 3): the chip by its name, "B · SVF"
+            expectEquals(hintAt("chain.B.P1"), "B" + dot + "SVF" + dot + "click: scope and edit", "at rest: its click's words");
             board.pointAtForTesting(nullptr);
         }
 

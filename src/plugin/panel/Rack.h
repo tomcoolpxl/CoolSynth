@@ -107,6 +107,7 @@ namespace coolsynth::panel
         int section = -1, slot = -1;    // InterfaceModel's section and slot; -1 for the Amp and Notes cards
         juce::String typeId, typeName;  // the slot's type parameter and its type ("VA"); the Amp's "Env 1", the Notes' "Voices"
         juce::String label;             // its head's name (WP29): the type, numbered where its group holds two ("VA 2"); "Amp", "Notes"
+        juce::String named;             // its name in words (0.11.0, WP34 bundle 3, names::nameOf): "VA 2", "Grain FX", "Source 2"
         bool empty = true;
         mainKnobs::Kind kind = mainKnobs::Kind::source;
         mainKnobs::Settings settings;
@@ -592,6 +593,23 @@ namespace coolsynth::panel
         /** Esc (D429): nothing made, nothing stays lit. */
         void cancelDrag();
 
+        // A free place of the Pinned strip dragged onto a setting (0.11.0, WP34 q1 C)
+        /** A press on knob `knob`'s (1 to 8) free "+" moved 5: the ghost "Knob 3" in the ink, the dotted line from the
+            place (`from`, the "+"), and only the pinnable setting under the pointer lit (the 2.6 ring). A drop on it pins
+            it there, one undo step; a drop elsewhere does nothing; Esc puts it back (cancelDrag). */
+        void startPinDrag(int knob, const juce::Component& from);
+        /** The knob a free place's drag pins to, 0 while none is on. */
+        [[nodiscard]] int pinDragKnob() const noexcept { return dragOn() ? pinKnob : 0; }
+        /** The setting a part stands for (pick mode and the pin drag, WP34 q1): a knob's anywhere, a compact card's bar,
+            the combine block's mode word; its name to `name`. None for any other part. */
+        [[nodiscard]] juce::RangedAudioParameter* settingOfPart(const juce::Component&, juce::String& name) const;
+        /** q2b A (WP34): the combine block of the layer in view that shows `parameterId` (its Combine or its Amount),
+            shown; null for none. */
+        [[nodiscard]] juce::Component* combineShowing(const juce::String& parameterId) const;
+        /** q2b A (WP34): where a card of the layer in view hides `parameterId`: its side tab, or on a compact card its
+            arrow (`compact` true); null when no card shown holds it hidden. */
+        [[nodiscard]] juce::Component* hiddenOn(const juce::String& parameterId, bool& compact) const;
+
         // A card dragged by its head onto another (WP29, WP28): the two slots swap, one undo step
         /** A press on a card's head (`part`, the card or a part of it) moved 5: the held card dims, the card under the
             pointer that it can swap with takes the ink frame and a "Swap" tag. False when `part` is on no filled card. */
@@ -657,6 +675,10 @@ namespace coolsynth::panel
         RackRow::Card* dragCard = nullptr; // a card held by its head (WP29)
         [[nodiscard]] juce::String cardDragWords(const juce::Component* target) const;
         int dragSource = 0, dragLayerIndex = 0;
+        int pinKnob = 0; // a free place's drag (WP34 q1 C): the knob it pins to, 0 for a source's or a card's drag
+        juce::Component::SafePointer<juce::Component> pinPlate; // the strip knobs' parent beside the place: none of them a target
+        /** The pinnable setting a free place's drag would pin at the tip, or null; its setting and name. */
+        [[nodiscard]] juce::Component* pinTargetAt(juce::Point<float> tip, juce::RangedAudioParameter*& setting, juce::String& name) const;
         juce::String dragWords;
         juce::StringArray lit;
         int outlineFrom = 0;                 // the source whose targets are outlined (WP15 E14), 0 none

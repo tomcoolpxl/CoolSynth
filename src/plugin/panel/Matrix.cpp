@@ -6,6 +6,7 @@
 #include <optional>
 
 #include "interface/InterfaceModel.h"
+#include "interface/PartNames.h"
 #include "interface/ViewState.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -124,6 +125,25 @@ namespace coolsynth::panel
 
         /** A tag as the Matrix draws it (.tag): its lettering's width and 5 each side, 16 high. */
         float tagWidth(const juce::String& tag) { return std::ceil(widthOf(kit::tagFont(), tag) + 10.0f); } // whole pixels (D406)
+
+        /** A slot's code as a target's tag: "G2", "P1", "I3", "F2" (not "AMP", "ENV", "LFO"). */
+        bool slotTag(const juce::String& tag)
+        {
+            return tag.length() >= 2 && juce::String("GPIF").containsChar(tag[0]) && tag.substring(1).containsOnly("0123456789");
+        }
+
+        /** The tag's words (0.11.0, WP34 bundle 3): a slot by its name as the rule gives it, "VA 2", "Reverb 2"; any
+            other tag as it is ("AMP", "ENV", "LFO"). */
+        juce::String tagWordsOf(const juce::AudioProcessorValueTreeState& state, const Matrix::Line& l)
+        {
+            const auto& tag = l.row.targetTag;
+            if (! slotTag(tag))
+                return tag;
+            return coolsynth::ui::names::nameOf(state, coolsynth::ui::names::prefixOf(l.row.layer, tag));
+        }
+
+        /** What follows the tag: the setting alone under a slot's name (its type is in the name), else the target. */
+        juce::String afterTagOf(const Matrix::Line& l) { return slotTag(l.row.targetTag) ? l.row.targetSetting : l.target(); }
 
 
         /** True when the component and every parent under the window are visible (the window's own flag is the host's
@@ -757,7 +777,10 @@ namespace coolsynth::panel
             const auto arrow = juce::String(juce::CharPointer_UTF8(" \xe2\x96\xbe"));
             const auto viaText = (at.via.isEmpty() ? juce::String("None") : at.via) + arrow, curveText = at.curve + arrow;
             const auto head = at.source + arrowWord + at.row.targetSetting;
-            const auto where = at.owner + dot + at.row.targetTag + (at.row.targetType.isNotEmpty() ? " " + at.row.targetType : juce::String());
+            // a slot by its place, "Master · Reverb 2" (0.11.0, WP34 bundle 3); else "A · AMP"
+            const auto where = slotTag(at.row.targetTag)
+                                   ? coolsynth::ui::names::placeOf(owner.synth.getValueTreeState(), coolsynth::ui::names::prefixOf(at.row.layer, at.row.targetTag))
+                                   : at.owner + dot + at.row.targetTag + (at.row.targetType.isNotEmpty() ? " " + at.row.targetType : juce::String());
             const bool same = viaText == via.text() && curveText == curve.text() && head == headWords && where == whereWords && laidOut;
             via.setText(viaText);
             curve.setText(curveText);
@@ -2677,6 +2700,8 @@ namespace coolsynth::panel
                 // the name as the grid draws it: the type over the tag and setting (0.9.6)
                 if (const auto name = gridName(static_cast<int>(r)); name.type.isNotEmpty())
                     text << "; drawn as " << name.type.quoted() << " over " << (name.tag + " " + name.setting).quoted();
+                else if (name.tag.isNotEmpty()) // a slot's tag its name (0.11.0, WP34 bundle 3): "Ladder" beside "Cutoff"
+                    text << "; drawn as the tag " << name.tag.quoted() << " beside " << name.setting.quoted();
                 out.add(text);
             }
             if (box->isVisible() && isLine(box->line))
@@ -2850,10 +2875,12 @@ namespace coolsynth::panel
         // a row with no destination (only a host or a file makes one) has no target to print; its place stays empty
         if (const auto& tag = l.row.targetTag; tag.isNotEmpty())
         {
-            const float w = tagWidth(tag);
-            const bool plain = ! (tag.startsWith("G") || tag.startsWith("P") || tag.startsWith("F") || tag.startsWith("I"));
-            kit::drawTag(g, skin(), { x + targetX, middle - 8.0f, w, 16.0f }, tag, tagColour(tag), plain ? std::optional<juce::Colour>(p.panel) : std::nullopt);
-            letter(g, silk, p.ink, l.target(), x + targetX + w + 8.0f, middle);
+            // 0.11.0 (WP34 bundle 3): a slot's tag its name ("VA 2"), coloured by its kind, the setting after it
+            const auto words = tagWordsOf(synth.getValueTreeState(), l);
+            const float w = tagWidth(words);
+            const bool plain = ! slotTag(tag);
+            kit::drawTag(g, skin(), { x + targetX, middle - 8.0f, w, 16.0f }, words, tagColour(tag), plain ? std::optional<juce::Colour>(p.panel) : std::nullopt);
+            letter(g, silk, p.ink, afterTagOf(l), x + targetX + w + 8.0f, middle);
         }
         if (l.via.isNotEmpty())
         {
@@ -2985,9 +3012,11 @@ namespace coolsynth::panel
             return name;
         const auto& p = skin().colours;
         const auto silk = type::silk();
-        name.tag = l.row.targetTag;
+        // 0.11.0 (WP34 bundle 3): a slot's tag its name, no type line over the setting (the name holds the type)
+        name.code = l.row.targetTag;
+        name.tag = tagWordsOf(synth.getValueTreeState(), l);
         name.setting = l.row.targetSetting;
-        name.type = l.row.targetType;
+        name.type = slotTag(l.row.targetTag) ? juce::String() : l.row.targetType;
         const float top = static_cast<float>((gridArea != nullptr ? gridArea->getY() : 0) - gridScrollY + row.y);
         const float middle = top + G::knobMiddle, tx = static_cast<float>(rowX) + 10.0f, w = tagWidth(name.tag);
         name.tagBox = { tx, middle - 8.0f, w, 16.0f };
@@ -3064,9 +3093,8 @@ namespace coolsynth::panel
                 // first column is still clipped short of it
                 juce::Graphics::ScopedSaveState words(g);
                 g.reduceClipRegion(juce::Rectangle<int>(0, juce::roundToInt(y), G::cellsX - 6, G::rowHeight));
-                const auto& tag = name.tag;
-                const bool plain = ! (tag.startsWith("G") || tag.startsWith("P") || tag.startsWith("F") || tag.startsWith("I"));
-                kit::drawTag(g, skin(), name.tagBox, tag, tagColour(tag), plain ? std::optional<juce::Colour>(p.panel) : std::nullopt);
+                const bool plain = ! slotTag(name.code);
+                kit::drawTag(g, skin(), name.tagBox, name.tag, tagColour(name.code), plain ? std::optional<juce::Colour>(p.panel) : std::nullopt);
                 letter(g, silk, name.settingColour, name.setting, name.settingX, name.settingMiddle);
                 if (name.type.isNotEmpty())
                     letter(g, silk, name.typeColour, name.type, name.settingX, name.typeMiddle);

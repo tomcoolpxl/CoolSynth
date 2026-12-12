@@ -113,6 +113,7 @@ namespace coolsynth::panel
         struct GridName
         {
             juce::String tag, setting, type;
+            juce::String code; // the tag's code ("G2", "AMP"): its colour by kind; the tag itself a slot's name (0.11.0, WP34 bundle 3)
             juce::Rectangle<float> tagBox;
             float settingX = 0.0f, settingMiddle = 0.0f, settingRight = 0.0f, typeMiddle = 0.0f, typeRight = 0.0f;
             juce::Colour settingColour, typeColour;

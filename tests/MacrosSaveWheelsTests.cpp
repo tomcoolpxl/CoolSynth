@@ -52,7 +52,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("The hint names the targets from the routings, \"moves A · P2 Ladder Cutoff +40 %\"");
+        beginTest("The hint names the targets from the routings, \"moves A · Ladder Cutoff +40 %\"");
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->loadSound(soundNamed("Quill Tines"));
         std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
@@ -78,13 +78,14 @@ public:
 
         beginTest("Cut as the mod: list is: the first targets, then how many more, the mouse's words kept");
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        const juce::String text = "Warmth: 42 %" + dot + "moves A" + dot + "P2 Ladder Cutoff +40 %, B" + dot + "Amp Level -10 %, A" + dot
-                                  + "G1 VA Detune +5 %, A" + dot + "I1 Chorus Mix +20 %" + dot + "drag" + dot + "Shift: fine";
+        // 0.11.0 (WP34 bundle 3): the targets by their names ("A · Ladder Cutoff"), not their codes
+        const juce::String text = "Warmth: 42 %" + dot + "moves A" + dot + "Ladder Cutoff +40 %, B" + dot + "Amp Level -10 %, A" + dot
+                                  + "VA Detune +5 %, A" + dot + "Chorus Mix +20 %" + dot + "drag" + dot + "Shift: fine";
         const auto font = coolsynth::panel::type::hint();
-        const float room = coolsynth::panel::widthOf(font, "Warmth: 42 %" + dot + "moves A" + dot + "P2 Ladder Cutoff +40 % and 3 more" + dot + "drag" + dot + "Shift: fine") + 2.0f;
+        const float room = coolsynth::panel::widthOf(font, "Warmth: 42 %" + dot + "moves A" + dot + "Ladder Cutoff +40 % and 3 more" + dot + "drag" + dot + "Shift: fine") + 2.0f;
         const auto cut = coolsynth::panel::HintLine::fitted(text, font, room);
         logMessage("cut: " + cut);
-        expectEquals(cut, "Warmth: 42 %" + dot + "moves A" + dot + "P2 Ladder Cutoff +40 % and 3 more" + dot + "drag" + dot + "Shift: fine");
+        expectEquals(cut, "Warmth: 42 %" + dot + "moves A" + dot + "Ladder Cutoff +40 % and 3 more" + dot + "drag" + dot + "Shift: fine");
 
         beginTest("With the lid open, pointing at a macro lights what it moves, as its name does (WP15 E14)");
         if (! synth->getViewState().lidOpen)

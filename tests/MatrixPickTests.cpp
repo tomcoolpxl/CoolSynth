@@ -11,6 +11,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "interface/ModRoutings.h"
+#include "interface/PartNames.h"
 #include "interface/SlotClipboard.h"
 #include "interface/ViewState.h"
 #include "parameters/v3/PartParameters.h"
@@ -230,7 +231,8 @@ public:
         if (socket == nullptr)
             return;
         const auto e = coolsynth::panel::AccessTree::elementOf(*socket);
-        expect(e.role == juce::AccessibilityRole::button && e.name == juce::String(juce::CharPointer_UTF8("Add Thickness \xe2\x86\x92 A \xc2\xb7 P2 Ladder \xc2\xb7 Cutoff")),
+        // 0.11.0 (WP34 bundle 3): the target by its name, "A · Ladder · Cutoff"
+        expect(e.role == juce::AccessibilityRole::button && e.name == juce::String(juce::CharPointer_UTF8("Add Thickness \xe2\x86\x92 A \xc2\xb7 Ladder \xc2\xb7 Cutoff")),
                coolsynth::panel::AccessTree::line(e));
         expect(socket->getHelpText().contains("double-click: add at +25 %"), socket->getHelpText());
         const int before = m.groupCount(0);
@@ -469,7 +471,8 @@ public:
         if (knob == nullptr)
             return;
         const auto e = coolsynth::panel::AccessTree::elementOf(*knob);
-        expect(e.role == juce::AccessibilityRole::slider && e.name == juce::String(juce::CharPointer_UTF8("Warmth \xe2\x86\x92 A \xc2\xb7 P2 Ladder \xc2\xb7 Cutoff")) && e.value == "-35 %",
+        // 0.11.0 (WP34 bundle 3): the target by its name
+        expect(e.role == juce::AccessibilityRole::slider && e.name == juce::String(juce::CharPointer_UTF8("Warmth \xe2\x86\x92 A \xc2\xb7 Ladder \xc2\xb7 Cutoff")) && e.value == "-35 %",
                coolsynth::panel::AccessTree::line(e));
         const int start = [&m, knob]
         {
@@ -596,7 +599,7 @@ public:
 
     PICK_TEST_APART void twoLines()
     {
-        beginTest("A grid row: the setting whole on the knob's middle line, the type 12 over it from the same left edge, quieter, 4.5 to 1; every type's names end before x 207");
+        beginTest("A grid row: the setting whole on the knob's middle line, a slot's name in its tag (0.11.0), an envelope's or LFO's type 12 over it, quieter, 4.5 to 1; every type's names end before x 207");
         Rig rig("Supersaw");
         if (rig.panel == nullptr)
             return;
@@ -644,7 +647,12 @@ public:
                     bool ok = std::abs(drawn.settingMiddle - middle) < 1.0e-3f && drawn.setting == l.row.targetSetting
                               && drawn.settingColour == p.ink && std::abs(drawn.settingX - (drawn.tagBox.getRight() + 8.0f)) < 1.0e-3f
                               && drawn.settingRight <= static_cast<float>(G::cellsX - 6);
-                    if (l.row.targetType.isEmpty())
+                    // 0.11.0 (WP34 bundle 3): a slot's tag its name ("VA 2", "Grain FX"), no type line over the setting
+                    const bool slot = drawn.code.length() == 2 && juce::String("GPIF").containsChar(drawn.code[0]);
+                    if (slot)
+                        ok = ok && drawn.type.isEmpty()
+                             && drawn.tag == coolsynth::ui::names::nameOf(rig.synth->getValueTreeState(), coolsynth::ui::names::prefixOf(l.row.layer, drawn.code));
+                    else if (l.row.targetType.isEmpty())
                         ok = ok && drawn.type.isEmpty(); // AMP · Pitch: one line
                     else
                         ok = ok && drawn.type == l.row.targetType && std::abs(drawn.settingMiddle - drawn.typeMiddle - 12.0f) < 1.0e-3f
@@ -669,7 +677,9 @@ public:
         rig.panel->board().setSkin(0, true);
         setPlain(*rig.synth, "pA.g3.type", 1.0f);
         rig.panel->frameNow();
-        expect(m.says().contains("; drawn as \"" + type->choices[1] + "\" over \"G3 "), m.says().fromFirstOccurrenceOf("the grid:", true, false).substring(0, 600));
+        // 0.11.0 (WP34 bundle 3): one line, the tag the slot's name beside the setting
+        expect(m.says().contains("; drawn as the tag \"" + coolsynth::ui::names::nameOf(rig.synth->getValueTreeState(), "pA.g3") + "\" beside \""),
+               m.says().fromFirstOccurrenceOf("the grid:", true, false).substring(0, 600));
         expectEquals(G::cellsX, 213, "the cells at x 213");
         expectEquals((1263 - G::cellsX) / G::columnWidth, 15, "15 columns in view");
     }
@@ -783,7 +793,7 @@ public:
         rig.panel->frameNow();
         int found = 0;
         for (int n = 1; n <= 40; ++n)
-            if (auto* row = rig.map().find("matrix.row." + juce::String(n)); row != nullptr && row->getTitle().contains("G3"))
+            if (auto* row = rig.map().find("matrix.row." + juce::String(n)); row != nullptr && row->getTitle().contains("Source 3")) // the empty G3 by its name (0.11.0, WP34 bundle 3)
             {
                 ++found;
                 expect(row->getHelpText().endsWith(juce::String(juce::CharPointer_UTF8("\xc2\xb7 idle: slot empty"))), row->getHelpText());

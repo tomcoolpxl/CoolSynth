@@ -1308,7 +1308,8 @@ private:
         browser.chooseTab(coolsynth::panel::Browser::Tab::samples);
         panel.frameNow();
         const auto label = valueOfName(board, "browser.for");
-        expect(label.startsWith("label, For A" + dot + "G") || label.startsWith("label, No Sample slot free in A"), label);
+        // 0.11.0 (WP34 bundle 3): the slot by its name, "For A · Source 3 (empty)", no longer "For A · G3"
+        expect(label.startsWith("label, For A" + dot) || label.startsWith("label, No Sample slot free in A"), label);
         expect(label.contains("an edit of the sound, Revert takes it out") || label.contains("a click changes nothing"), label);
         expectEquals(valueOfName(board, "browser.intoWhole"), juce::String("(not in the map)"), "no Whole on Samples");
         expect(valueOfName(board, "browser.intoA").endsWith(": lit"), "A lit for Whole: " + valueOfName(board, "browser.intoA"));

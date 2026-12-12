@@ -1779,6 +1779,10 @@ namespace coolsynth::panel
         {
             pool.push_back(std::make_unique<Knob>(rack.skin(), rack.model(), rack.repaints(), 44.0f, false));
             pool.back()->wearRings(); // WP09
+            // 0.11.0 bundle 3: an LFO's "Smooth Random" (78 wide in mono 10) cut in its 56; printed as u-he's word for
+            // it, "rand glide" (Hive 2 and Diva user guides), in WP30's short form ("Rnd walk"), 54 wide. The DAW, the
+            // hint and read_screen keep "Smooth Random"
+            pool.back()->shortValues.set("Smooth Random", "Rnd glide");
             addChildComponent(*pool.back());
             names.push_back(std::make_unique<Spot>());
             addChildComponent(*names.back());

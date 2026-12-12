@@ -13,6 +13,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "interface/InterfaceModel.h"
+#include "interface/PartNames.h"
 #include "midi/ControllerMap.h"
 #include "midi/ControllerSetup.h"
 #include "plugin/PanelEditor.h"
@@ -136,13 +137,15 @@ public:
             board.pointAt(nullptr);
             expect(rig.panel->keyPressed(ctrlC), "Ctrl+C taken");
             logMessage("Ctrl+C: " + hint.noticeNow());
-            expect(hint.noticeNow().contains("P1"), "copied the focused card: " + hint.noticeNow());
+            // 0.11.0 (WP34 bundle 3): the card by its name, "Copied A · Ladder", no "P1"
+            const auto p1 = coolsynth::ui::names::placeOf(rig.synth->getValueTreeState(), "pA.p1");
+            expect(hint.noticeNow().contains(p1), "copied the focused card: " + hint.noticeNow());
             board.setNotice({}, 1);
             (void) rig.panel->keysForMcp({}, "card.A.P1.knob.3"); // 0.11.0 (WP34 bundle 2): a slot setting of P1's, past Env
             board.pointAt(nullptr);
             expect(rig.panel->keyPressed(ctrlV), "Ctrl+V taken");
             logMessage("Ctrl+V: " + hint.noticeNow());
-            expect(hint.noticeNow().contains("P1"), "pasted into the focused card: " + hint.noticeNow());
+            expect(hint.noticeNow().contains("into " + p1), "pasted into the focused card: " + hint.noticeNow());
             // a mouse press hides the mark: the focused knob is no longer the target, nothing under the pointer
             board.setNotice({}, 1);
             coolsynth::panel::focus::noteMouse();
@@ -173,7 +176,9 @@ public:
             expect(rig.click("tab.layerA") && rig.click("card.A.P1"), "P1 pressed: the controller's knobs on it");
             rig.panel->frameNow();
             screen = rig.screen();
-            expect(screen.contains("outlined in ink: A" + dot + "P1"), screen.fromFirstOccurrenceOf("RACK: ", false, false).upToFirstOccurrenceOf("HINT LINE", false, false).getLastCharacters(200));
+            // 0.11.0 (WP34 bundle 3): the card by its name ("A · Ladder"), no "P1"
+            expect(screen.contains("outlined in ink: A" + dot) && ! screen.contains("outlined in ink: A" + dot + "P1"),
+                   screen.fromFirstOccurrenceOf("RACK: ", false, false).upToFirstOccurrenceOf("HINT LINE", false, false).getLastCharacters(200));
             expect(lineOf(screen, "CONTROLLER MARKS: ").contains("shown"), lineOf(screen, "CONTROLLER MARKS: "));
             setup.setOpenInputs({});
             rig.panel->frameNow();

@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "ModRoutings.h"
+#include "PartNames.h"
 #include "SlotClipboard.h"
 #include "midi/ControllerSetup.h"
 #include "midi/MiniLab3Protocol.h"
@@ -1660,7 +1661,8 @@ namespace coolsynth::ui
 
     bool InterfaceModel::applyType(const Slot& slot, int typeIndex)
     {
-        return changeType(slot.typeId, typeIndex, "Type " + slot.code);
+        // the step by the slot's name as it showed, "Type VA" (0.11.0, WP34 bundle 3)
+        return changeType(slot.typeId, typeIndex, "Type " + names::nameOf(state, slot.typeId.upToLastOccurrenceOf(".", false, false)));
     }
 
     bool InterfaceModel::changeType(const juce::String& typeId, int typeIndex, const juce::String& stepName)
@@ -2136,8 +2138,8 @@ namespace coolsynth::ui
             return layer;
         const auto slot = rest.upToFirstOccurrenceOf(".", false, false);
         const auto slotPrefix = (layered ? id.substring(0, 3) : juce::String()) + slot;
-        if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(parameter(slotPrefix + ".type")))
-            return (layered ? layer : juce::String("Master")) + " " + type->getCurrentChoiceName();
+        if (parameter(slotPrefix + ".type") != nullptr) // the slot's name, "A VA 2", "Master Distortion" (0.11.0, WP34 bundle 3)
+            return (layered ? layer : juce::String("Master")) + " " + names::nameOf(state, slotPrefix);
         const auto number = slot.retainCharacters("0123456789");
         if (slot.startsWith("genv"))
             return (layer + " Global Env").trim();
@@ -2176,8 +2178,10 @@ namespace coolsynth::ui
         if (numbered && juce::String("gpif").containsChar(slot[0]))
         {
             const auto section = slot[0] == 'g' ? Section::sources : slot[0] == 'p' ? Section::filters : Section::effects;
-            auto* type = dynamic_cast<juce::AudioParameterChoice*>(parameter((layered ? id.substring(0, 3) : juce::String()) + slot + ".type"));
-            return { layer + dot + (type != nullptr ? type->getCurrentChoiceName() : slot.toUpperCase()), section };
+            // the slot's name by the one rule, "A · VA 2", "Master · Distortion" (0.11.0, WP34 bundle 3)
+            const auto slotPrefix = (layered ? id.substring(0, 3) : juce::String()) + slot;
+            auto* type = parameter(slotPrefix + ".type");
+            return { layer + dot + (type != nullptr ? names::nameOf(state, slotPrefix) : slot.toUpperCase()), section };
         }
         const auto number = slot.retainCharacters("0123456789");
         if (slot.startsWith("genv"))
@@ -2341,6 +2345,16 @@ namespace coolsynth::ui
             return layer;
         const auto& slot = slots[static_cast<std::size_t>(card.slot)];
         return (slot.code.startsWith("F") ? juce::String("Master") : layer) + dot + slot.code + " " + slot.typeName;
+    }
+
+    juce::String InterfaceModel::panelWhere(const KnobsCard& card) const
+    {
+        if (card.none() || card.amp || card.notes || card.voices)
+            return cardWhere(card);
+        const auto slots = slotsOf(card.section, card.layer);
+        if (card.slot < 0 || card.slot >= static_cast<int>(slots.size()))
+            return cardWhere(card);
+        return names::placeOf(state, slots[static_cast<std::size_t>(card.slot)].typeId.upToLastOccurrenceOf(".", false, false));
     }
 
     std::vector<InterfaceModel::KnobPage> InterfaceModel::knobPagesOf(const KnobsCard& card) const

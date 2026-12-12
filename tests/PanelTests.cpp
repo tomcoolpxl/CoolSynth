@@ -534,7 +534,8 @@ public:
             if (auto* cutoff = dynamic_cast<Knob*>(board.map().find("card.A.P2.knob.1")))
             {
                 const auto line = cutoff->hint();
-                expect(line.startsWith("A" + dot + "P2 ") && line.contains(dot + "mod: ") && line.endsWith(dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu"),
+                // 0.11.0 (WP34 bundle 3): the card by its name, "A · Ladder · Cutoff"
+                expect(line.startsWith("A" + dot + "Ladder" + dot) && line.contains(dot + "mod: ") && line.endsWith(dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu"),
                        "a card's knob, its menu since WP11: " + line);
             }
             if (auto* nameText = board.map().find("card.A.P2.knob.1.name"))
@@ -559,7 +560,7 @@ public:
             juce::StringArray sources;
             for (int i = 1; i <= 40; ++i)
                 sources.add("Macro " + juce::String(i) + " -" + juce::String(i) + " %");
-            const auto head = "A" + dot + "P2 Ladder" + dot + "Cutoff: 12.0 kHz";
+            const auto head = "A" + dot + "Ladder" + dot + "Cutoff: 12.0 kHz"; // the place by its name (0.11.0, WP34 bundle 3)
             const auto tail = dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset";
             const auto longLine = head + dot + "mod: " + sources.joinIntoString(", ") + tail;
             expect(coolsynth::panel::widthOf(font, longLine) > room, "too long");
@@ -1061,7 +1062,8 @@ public:
         };
         expect(panel.clickForMcp("card.A.P2.knob.1.menu").startsWith("Clicked"), "opened by its name");
         expect(menu.showing() && menu.spec().mapName == "card.A.P2.knob.1.menu");
-        expectEquals(menu.heads().joinIntoString(""), "A" + dot + "P2 Ladder" + dot + knob->name, "D448's head: the place");
+        // 0.11.0 (WP34 bundle 3): the place by the card's name
+        expectEquals(menu.heads().joinIntoString(""), "A" + dot + "Ladder" + dot + knob->name, "D448's head: the place");
         const auto shownRows = textsOf(menu.rows());
         expectEquals(shownRows[shownRows.size() - 1], juce::String("Host"), "Host last, as drawn");
         expectEquals(rowCalled(menu, "Host")->right, juce::String(juce::CharPointer_UTF8("\xe2\x80\xba")), "with its arrow");
@@ -1157,7 +1159,8 @@ public:
         clip::setText({});
         expect(panel.clickForMcp("card.A.P2.menu").startsWith("Clicked"), "opened by its name");
         expect(menu.showing() && menu.spec().mapName == "card.A.P2.menu", menu.spec().mapName);
-        expectEquals(menu.heads().joinIntoString(""), "A" + dot + "P2 Ladder", "its head: the slot");
+        // 0.11.0 (WP34 bundle 3): the slot by its name
+        expectEquals(menu.heads().joinIntoString(""), "A" + dot + "Ladder", "its head: the slot");
         expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "),
                      juce::String("Change type | Copy | Copy with modulation | Paste (dim) | Swap with | Reset | Clear"), "D402's rows; nothing to paste");
         expectEquals(rowCalled(menu, "Copy")->right, juce::String("Ctrl+C"));
@@ -1181,17 +1184,23 @@ public:
         expect(panel.clickForMcp("card.A.P2.menu").startsWith("Clicked"));
         pickByMouse(menu, "Copy");
         expectEquals(clip::familyOf(clip::text()), juce::String("filter or shaper"), "on the clipboard");
-        expect(board.hintLine().says().startsWith("Copied A" + dot + "P2 Ladder"), board.hintLine().says());
+        expect(board.hintLine().says().startsWith("Copied A" + dot + "Ladder"), board.hintLine().says()); // 0.11.0 (WP34 bundle 3)
         (void) panel.clickForMcp("card.A.P2.menu");
         expect(rowCalled(menu, "Paste")->enabled, "Paste lit");
         shoot(panel, "slot");
         // Swap with ›: the same kind in both layers, beside it
         expect(menu.openRowNamed("Swap with"));
-        juce::StringArray partners;
+        // 0.11.0 (WP34 bundle 3): the rows by the slots' names ("A · SVF", "B · Filter 1 (empty)"), no codes; their
+        // layers in slot order
+        juce::StringArray partners, owners;
         for (const auto& r : menu.subRows())
-            partners.add(r.text.upToFirstOccurrenceOf(" ", false, false) + " " + r.text.fromFirstOccurrenceOf(dot, false, false).upToFirstOccurrenceOf(" ", false, false));
-        expectEquals(partners.joinIntoString(", "), juce::String("A P1, A P3, B P1, B P2, B P3"), "A.P1, A.P3 and layer B's three");
-        expect(panel.describeForMcp().contains("card.A.P2.menu.Swap with.B" + dot + "P1"), "its rows by their words");
+        {
+            partners.add(r.text);
+            owners.add(r.text.upToFirstOccurrenceOf(" ", false, false));
+            expect(! r.text.fromFirstOccurrenceOf(dot, false, false).startsWith("P"), "no code: " + r.text);
+        }
+        expectEquals(owners.joinIntoString(" "), juce::String("A A B B B"), "A.P1, A.P3 and layer B's three: " + partners.joinIntoString(", "));
+        expect(partners.size() > 2 && panel.describeForMcp().contains("card.A.P2.menu.Swap with." + partners[2]), "its rows by their words");
         shoot(panel, "slot-swap");
         inside(panel, "slot, Swap with open");
         menu.close();

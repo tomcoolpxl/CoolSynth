@@ -17,6 +17,7 @@
 
 class SynthAudioProcessor;
 namespace coolsynth::ui { class InterfaceModel; }
+namespace juce { class RangedAudioParameter; }
 
 /*
     The board (D375, WP04): the new panel's root, at the design size (1280 wide, ViewState::designHeight() high),
@@ -55,6 +56,7 @@ namespace coolsynth::panel
             std::function<void()> heightChanged;                       // the keys folded or shown, the lid opened or closed
             std::function<void()> onFrame;                             // the editor's own per-frame work (a learn taken over)
             std::function<void()> takeKeys;                            // the computer's keys go to the editor (the list's keys, undo)
+            std::function<void()> cancelLearn;                         // pick mode starts: a waiting MIDI learn stops (WP34 bundle 4)
         };
 
         Board(SynthAudioProcessor&, Host);
@@ -217,9 +219,49 @@ namespace coolsynth::panel
         /** WP31: the pin badges that show, "Cutoff 1" each (the MCP's read_screen, the tests). */
         [[nodiscard]] juce::StringArray pinBadgesShown() const;
         /** WP33's hover ring while one shows: "hover ring: knob 1 and A · P1 Ladder · Cutoff" (read_screen, the tests);
-            empty with none. */
+            empty with none. With q2b A (WP34 bundle 4) the way to a setting that does not show: "...; way: chain.B.G2,
+            tab.layerB". */
         [[nodiscard]] const juce::String& hoverRingsShown() const noexcept { return hoverRingWords; }
+
+        // Pick mode (0.11.0, WP34 bundle 4, q1 A): a free knob's "+" clicked; the next click on a setting pins it there
+        /** Starts pick mode for knob `knob` (1 to 8), or ends it when that knob's is on: a waiting MIDI learn stops, the
+            lid opens, the Pinned strip shows the place lit, every pinnable setting on screen wears a dashed ring, the hint
+            line stands on "Knob 3: click a setting to pin it · Esc: cancel". */
+        void startPick(int knob);
+        /** Ends pick mode, nothing pinned; false when it was not on. */
+        bool endPick();
+        /** The knob pick mode pins to, 0 while it is off. */
+        [[nodiscard]] int pickingKnob() const noexcept { return pickKnob; }
+        /** True for what a click passes to during pick mode, the mode kept: the layer tabs, the lid's button, the side
+            tabs, the free place itself, and the menus and dialogs over the panel. */
+        [[nodiscard]] bool pickPasses(const juce::Component*) const;
+        /** A click during pick mode on `part` (or null): a pinnable setting pinned (one undo step, "Fine pinned to knob 3"
+            for 4 s), a setting that cannot be pinned refused ("Knob 3: Type can't be pinned", 4 s), anything else
+            nothing; the mode ends each time. Returns the words said, empty for none. */
+        juce::String pickClick(juce::Component* part);
+        /** read_screen's line while it is on: "pick mode: knob 3 (Esc cancels), 42 settings ringed: card.A.P1.knob.1,
+            ..."; empty while it is off. */
+        [[nodiscard]] juce::String pickSays() const;
     private:
+        int pickKnob = 0;
+        class PickCover;
+        std::unique_ptr<PickCover> pickCover; // over every section and the drag, under the menus and dialogs, while picking
+        /** The settings pick mode rings now, with their map names: what shows on screen and can be pinned, not the
+            eight strip knobs themselves. Board coordinates; `round` a knob's ring, else a bar's or a word's box. */
+        struct PickTarget
+        {
+            juce::Component* part = nullptr;
+            juce::Rectangle<float> area;
+            bool round = true;
+            juce::String name;
+        };
+        [[nodiscard]] std::vector<PickTarget> pickTargets() const;
+        /** The setting a part stands for in pick mode, its name to `name`; `refused` true for a control that has a
+            setting or a choice of its own that cannot be pinned (a card's type, a switch). */
+        juce::RangedAudioParameter* pickSettingOf(juce::Component* part, juce::String& name, bool& refused) const;
+        /** q2b A: the chain chip's map name of the slot holding `parameterId` ("chain.B.G2", "chain.master.F1"); empty
+            for none. */
+        [[nodiscard]] juce::String chipNameOf(const juce::String& parameterId) const;
         void layOut();
         void hoverOver(juce::Component*);
         /** WP33: pointing at strip knob N with a pin, or at the pinned setting's own knob, rings the other and itself:

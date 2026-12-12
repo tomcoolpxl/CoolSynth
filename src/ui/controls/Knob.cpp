@@ -1,5 +1,7 @@
 #include "ui/controls/Knob.h"
 
+#include <optional>
+
 #include "interface/InterfaceModel.h"
 #include "parameters/TextToValue.h"
 #include "ui/kit/Fonts.h"
@@ -574,6 +576,15 @@ namespace coolsynth::controls
             return; // a knob without a setting never moves: its section keeps all of it, faint (the drawing's "free")
         // an idle knob at 40 %, as the unused macro knob (D404), its value at full strength in the dim ink (D483, WP22
         // pick 3 A: 5.46 to 1 on Graphite, 7.46 on Silver); its section draws its still part and name so too
+        // a knob painted unclipped (the combine block's Amount, 0.11.0 bundle 3) has its parent's whole clip: the pale
+        // layer would be as large as the row and cost it three times over (23 ms for the sources' row). Held to the
+        // knob and the few pixels its rings reach past it
+        std::optional<juce::Graphics::ScopedSaveState> heldToItself;
+        if (idle() && isPaintingUnclipped())
+        {
+            heldToItself.emplace(g);
+            g.reduceClipRegion(getLocalBounds().expanded(8));
+        }
         if (idle())
             g.beginTransparencyLayer(idleOpacity);
         const auto endPale = [&] { if (idle()) g.endTransparencyLayer(); };

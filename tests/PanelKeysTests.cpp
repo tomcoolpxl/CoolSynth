@@ -10,6 +10,7 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "interface/InterfaceModel.h"
+#include "interface/PartNames.h"
 #include "interface/SlotClipboard.h"
 #include "interface/ViewState.h"
 #include "midi/ControllerSetup.h"
@@ -581,9 +582,11 @@ private:
         rig.board().matrix().showGrid(false);
         rig.panel->frameNow();
         juce::String row;
+        // 0.11.0 (WP34 bundle 3): the row names the slot by its name ("A · Ladder · Cutoff"), not its code
+        const auto slotName = coolsynth::ui::names::nameOf(rig.synth->getValueTreeState(), coolsynth::ui::names::slotOfParameter(id));
         for (int n = 1; n <= 40 && row.isEmpty(); ++n)
             if (auto* bar = dynamic_cast<coolsynth::panel::Matrix::AmountBar*>(rig.named("matrix.row." + juce::String(n) + ".amount"));
-                bar != nullptr && bar->getTitle().startsWith("LFO 1") && bar->getTitle().contains("P1") && bar->getTitle().endsWith(knob->name))
+                bar != nullptr && bar->getTitle().startsWith("LFO 1") && bar->getTitle().contains(slotName) && bar->getTitle().endsWith(knob->name))
                 row = "matrix.row." + juce::String(n) + ".amount";
         expect(row.isNotEmpty(), "the routing's row in the Matrix");
         if (row.isNotEmpty())
@@ -1412,7 +1415,8 @@ private:
                     return true;
             return false;
         };
-        expect(saidOnce("Knobs: A ") && lastSaid(rig).endsWith("P2 Ladder"), "the knobs moved to the card said: " + lastSaid(rig));
+        // 0.11.0 (WP34 bundle 3): the card by its name, "Knobs: A · Ladder", not "A · P2 Ladder"
+        expect(saidOnce("Knobs: A ") && lastSaid(rig).endsWith(juce::String(juce::CharPointer_UTF8("A \xc2\xb7 Ladder"))), "the knobs moved to the card said: " + lastSaid(rig));
         if (knob != nullptr)
             expect(AccessTree::elementOf(*knob).description.endsWith("Controller knob 1"),
                    "the card's first knob says the controller's knob 1 on it: " + AccessTree::line(AccessTree::elementOf(*knob)));
@@ -1640,7 +1644,7 @@ private:
         focus::noteKeys();
         expect(rig.panel->clickForMcp("card.A.P2.more").startsWith("Clicked"), "card.A.P2.more");
         rig.panel->frameNow();
-        expect(lastSaid(rig).endsWith("P2 Ladder more settings open"), lastSaid(rig));
+        expect(lastSaid(rig).endsWith(juce::String(juce::CharPointer_UTF8("A \xc2\xb7 Ladder more settings open"))), lastSaid(rig)); // by its name (0.11.0, WP34 bundle 3)
         rig.closeLid();
         // the view restored by a sound or a project: not the player's, not said
         const int count = board.announcer().count();

@@ -85,6 +85,9 @@ namespace coolsynth::panel
         [[nodiscard]] std::optional<juce::Rectangle<float>> swapTarget() const noexcept { return swapArea; }
         /** The "Swap" tag (46 by 16, 12 in from the target's right, 4 down). */
         [[nodiscard]] static juce::Rectangle<float> swapTagArea(juce::Rectangle<float> target) { return { target.getRight() - 58.0f, target.getY() + 4.0f, 46.0f, 16.0f }; }
+        /** What lights, changed while the drag is on (0.11.0, WP34 q1 C: a free place's drag lights only the setting
+            under the pointer). */
+        void setLit(std::vector<Lit> parts);
         /** The pointer's tip moved. */
         void moveTo(juce::Point<float> tip);
         /** The drag is over: nothing floats or lights. */

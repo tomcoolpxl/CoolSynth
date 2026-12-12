@@ -142,7 +142,8 @@ public:
         juce::ignoreUnused(stepsBefore);
         juce::String said;
         expect(clip::paste(*synth, copied, bP1, said), said);
-        expectEquals(said, juce::String(juce::CharPointer_UTF8("Pasted A \xc2\xb7 P2 Ladder into B \xc2\xb7 P1")));
+        // 0.11.0 (WP34 bundle 3): by the slots' names; B.P1 was empty, "Filter 1"
+        expectEquals(said, juce::String(juce::CharPointer_UTF8("Pasted A \xc2\xb7 Ladder into B \xc2\xb7 Filter 1")));
         expectEquals(typeName(*synth, bP1), juce::String("Ladder"));
         expectWithinAbsoluteError(plainOf(*synth, "pB.p1.p1"), 0.37f, 1.0e-4f);
         expectEquals(matrixRowsTo(*synth, 1, "P1 Param 1").joinIntoString(", "), aRows.joinIntoString(", "), "the routings, in layer B's matrix");

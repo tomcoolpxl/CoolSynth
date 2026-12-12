@@ -8,6 +8,7 @@
 #include <tuple>
 
 #include "interface/InterfaceModel.h"
+#include "interface/PartNames.h"
 #include "plugin/SampleChoices.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
@@ -909,14 +910,12 @@ namespace coolsynth::panel
             return forCard.has_value() ? coolsynth::samples::playing(synth, *forCard) : std::nullopt;
         }
 
-        /** "A · G1 Sample": the card the browser is for. */
+        /** "A · Sample": the card the browser is for, by its name (0.11.0, WP34 bundle 3). */
         [[nodiscard]] juce::String cardName() const
         {
             if (! forCard.has_value())
                 return {};
-            const auto card = coolsynth::samples::cardOf(synth, *forCard);
-            return juce::String(forCard->layer == 1 ? "B" : "A") + dot + "G" + juce::String(forCard->slot) + " "
-                   + (card == coolsynth::samples::Card::grain ? "Grain" : "Sample");
+            return coolsynth::ui::names::placeOf(synth.getValueTreeState(), coolsynth::ui::names::prefixOf(forCard->layer, "G" + juce::String(forCard->slot)));
         }
 
         /** The Samples tab's rows read again: Source's list for the card, every row its id. */
@@ -1512,8 +1511,9 @@ namespace coolsynth::panel
             const auto target = sampleTarget();
             if (! target.has_value())
                 return "No Sample slot free in " + layer;
-            return "For " + layer + dot + "G" + juce::String(target->slot.slot) + " "
-                   + (target->becomesSample ? juce::String("(empty)") : target->card == coolsynth::samples::Card::grain ? juce::String("Grain") : juce::String("Sample"));
+            // the slot by its name, "For A · Sample", "For A · Source 3 (empty)" (0.11.0, WP34 bundle 3)
+            return "For " + coolsynth::ui::names::placeOf(synth.getValueTreeState(), coolsynth::ui::names::prefixOf(shownLayer(), "G" + juce::String(target->slot.slot)))
+                   + (target->becomesSample ? juce::String(" (empty)") : juce::String());
         }
 
         /** The Samples tab's own words (WP14): what a click there does, on the For label and the hint line. */
@@ -1523,7 +1523,9 @@ namespace coolsynth::panel
             const juce::String layer = shownLayer() == 1 ? "B" : "A";
             if (! target.has_value())
                 return "Layer " + layer + " has no Sample or Grain card and no empty slot: a click changes nothing";
-            return "A click puts the sample into " + layer + dot + "G" + juce::String(target->slot.slot)
+            // the slot by its name, "into A · Source 3, made a Sample" (0.11.0, WP34 bundle 3)
+            return "A click puts the sample into "
+                   + coolsynth::ui::names::placeOf(synth.getValueTreeState(), coolsynth::ui::names::prefixOf(shownLayer(), "G" + juce::String(target->slot.slot)))
                    + (target->becomesSample ? ", made a Sample" : juce::String()) + ": an edit of the sound, Revert takes it out";
         }
 

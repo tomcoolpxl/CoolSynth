@@ -146,6 +146,11 @@ namespace coolsynth::panel
         std::function<void()> onSave;
         /** Tests: TAP's clock in milliseconds; none: the computer's. */
         std::function<double()> tapClockForTesting;
+        /** A free knob's "+" clicked (0.11.0, WP34 bundle 4, q1 A): pick mode for knob `knob` (1 to 8); the board runs it. */
+        std::function<void(int knob)> onPick;
+        /** A free knob's "+" pressed and moved 5 (q1 C): the drag that pins knob `knob` onto a setting, from the "+"; its
+            moves and its drop go through Actions::moveDrag and dropDrag as a macro's do. */
+        std::function<void(int knob, const juce::Component& from)> onPinDrag;
         /** The opening's line in the empty layer B's place (0.9.5, WP19 Part 3 B), shown until the first note. */
         [[nodiscard]] bool openingShown() const noexcept { return openingLineShown; }
         /** K11: each knob's controller marks as drawn, "Warmth 1, Glide 5, Layer A F1, Volume 8 F4" (none: "none"), and
@@ -202,6 +207,9 @@ namespace coolsynth::panel
             // WP34 (0.11.0): a source's combine mode while it acts on the source before it ("Sync", "Ring", "FM", "AM",
             // "Live"), printed in the "+"'s place; empty: the "+"
             juce::String join;
+            // 0.11.0 (WP34 bundle 3): its type as shown ("Saturator", "Distortion"; empty: `name`) and its place in
+            // words by the one rule ("A · VA 2", "A · Grain FX", "Master · Reverb 2"; empty: from its code)
+            juce::String word, place;
             bool operator==(const Block&) const = default;
         };
         struct Picture
@@ -286,6 +294,7 @@ namespace coolsynth::panel
         /** The sources' combine modes (WP34), 3 bits a slot, A's G1 to G3 then B's: the chain's words follow them. */
         [[nodiscard]] std::uint32_t combinesNow() const;
         std::vector<std::atomic<float>*> combines; // pA.g1.combine … pB.g3.combine
+        std::vector<std::atomic<float>*> amounts;  // pA.g1.amount … pB.g3.amount (above 0 or not, 0.11.0 bundle 3)
         std::uint32_t shownCombines = 0;
         /** A layer's source as the panel names it (WP34's rule): its type, numbered "VA 2" when the layer's sources hold
             two or more of it, in slot order. */
@@ -391,6 +400,8 @@ namespace coolsynth::panel
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 8> macros;
         class MacroName;
         std::array<std::unique_ptr<MacroName>, 8> macroNames; // a macro's name and grip, dragged onto a knob (WP09)
+        class PickSpot;
+        std::array<std::unique_ptr<PickSpot>, 8> pickSpots; // a free knob's "+" (WP34 bundle 4): a click picks, a drag pins
         void placeMacroNames();
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 3> always; // Glide, Brightness, Space
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 4> faders; // Layer A, Layer B, Effects, Volume
