@@ -335,17 +335,60 @@ namespace coolsynth::panel::screens
         // 32 pieces a stage: at the steepest curve the line keeps within 1 % of the height of the law between its points
         constexpr int pieces = 32;
         juce::Path p;
+        const bool marked = e.loop || e.oneShot; // the sustain's fifth is the marks' (0.9.7)
         for (int stage = 0; stage < 6; ++stage)
+        {
+            if (marked && stage == 4)
+                continue;
             for (int i = 0; i <= pieces; ++i)
             {
                 const float t = static_cast<float>(i) / static_cast<float>(pieces);
                 const juce::Point<float> at { s.x[stage] + (s.x[stage + 1] - s.x[stage]) * t, y(level[stage](t)) };
-                if (stage == 0 && i == 0)
+                if ((stage == 0 || (marked && stage == 5)) && i == 0)
                     p.startNewSubPath(at);
                 else
                     p.lineTo(at);
             }
+        }
         return p;
+    }
+
+    EnvelopeMarks envelopeMarks(const Envelope& e, float x0, float x1, float top, float foot)
+    {
+        EnvelopeMarks out;
+        if (! e.loop && ! e.oneShot)
+            return out;
+        const auto s = stagesOf(e, x0, x1);
+        const float sus = juce::jlimit(0.0f, 1.0f, e.sustain);
+        const auto y = [&](float v) { return foot - v * (foot - top); };
+        const float xa = s.x[4], xb = s.x[5];
+        if (e.oneShot)
+        {
+            out.dashed.startNewSubPath(xa, y(sus));
+            out.dashed.lineTo(xb, y(sus));
+            return out;
+        }
+        // Loop (Envelope.h endDecay, startAttack): the attack from the sustain level, the hold, the decay, squeezed into the fifth
+        const float aw = s.x[2] - s.x[1], hw = s.x[3] - s.x[2], dw = s.x[4] - s.x[3];
+        out.thin.startNewSubPath(xa, y(sus));
+        if (aw + hw + dw <= 0.0f)
+        {
+            out.thin.lineTo(xb, y(sus));
+            return out;
+        }
+        const float k = (xb - xa) / (aw + hw + dw);
+        for (int i = 1; i <= 24; ++i)
+        {
+            const float u = static_cast<float>(i) / 24.0f;
+            out.thin.lineTo(xa + aw * k * u, y(sus + (1.0f - sus) * bend(u, e.attackCurve)));
+        }
+        out.thin.lineTo(xa + (aw + hw) * k, y(1.0f));
+        for (int i = 1; i <= 24; ++i)
+        {
+            const float u = static_cast<float>(i) / 24.0f;
+            out.thin.lineTo(xa + (aw + hw + dw * u) * k, y(1.0f + (sus - 1.0f) * bend(u, e.decayCurve)));
+        }
+        return out;
     }
 
     std::optional<juce::Point<float>> envelopeMark(const Envelope& e, int stage, float level, float progress, float x0, float x1, float top, float foot)

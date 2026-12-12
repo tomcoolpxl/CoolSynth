@@ -62,9 +62,13 @@ namespace coolsynth::panel
             std::vector<float> steps;      // the step sequencer's sixteen, -1 to 1
             float stepWidth = 0.0f;
             int stepsPlayed = 16;          // its Length: the steps from here on are not played, drawn pale (0.9.7)
+            // WP24's marks (0.9.7): an envelope's Loop as a 1 px line, its One Shot's skipped sustain dashed 3 and 3; an
+            // envelope's whole outline for the fill under it, where its line leaves the sustain to those
+            juce::Path thin, dashed, under;
             bool operator==(const Shape& o) const
             {
-                return line == o.line && midLine == o.midLine && steps == o.steps && stepWidth == o.stepWidth && stepsPlayed == o.stepsPlayed;
+                return line == o.line && midLine == o.midLine && steps == o.steps && stepWidth == o.stepWidth && stepsPlayed == o.stepsPlayed
+                       && thin == o.thin && dashed == o.dashed && under == o.under;
             }
         };
 
@@ -83,11 +87,16 @@ namespace coolsynth::panel
         {
             screens::Envelope envelope;         // in its units (D397: the real times and curves)
             int lfoShape = 0;                   // the engine's LfoShape
+            // an LFO's Delay and Fade In in seconds, its cycle's length in seconds (its rate, or its division at the
+            // tempo), its One Shot (0.9.7, WP24's marks)
+            float lfoDelay = 0.0f, lfoFade = 0.0f, lfoCycle = 1.0f;
+            bool lfoOneShot = false;
             std::array<float, 16> steps {};
             int stepLength = 16;
             bool operator==(const Settings&) const = default;
         };
-        [[nodiscard]] Settings settingsOf(juce::AudioProcessorValueTreeState&, const Source&, int layer);
+        /** `bpm`: the tempo a synced LFO's division is played at. */
+        [[nodiscard]] Settings settingsOf(juce::AudioProcessorValueTreeState&, const Source&, int layer, double bpm = 120.0);
 
         /** The shape, in a box `width` by 40: an envelope by screens::envelope (the chips page's rule, D397); one cycle
             of an LFO whose settings fix its shape; the sixteen steps from the middle; else nothing (a line at the value

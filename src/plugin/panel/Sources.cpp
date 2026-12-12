@@ -157,7 +157,98 @@ namespace coolsynth::panel
             return nullptr;
         }
 
-        Settings settingsOf(juce::AudioProcessorValueTreeState& state, const Source& s, int layer)
+        /** An LFO's picture across time (0.9.7, WP24's marks): with a Delay or a Fade In, one time scale, the delay flat
+            at the middle, the fade growing, then one whole cycle; with One Shot, its cycle in the first 88 of 104 (85 %),
+            then held at its end value to a 2 px stop bar. `cycleX0` to `cycleX1`: the whole cycle the mark rides. */
+        struct LfoTime
+        {
+            bool marked = false;
+            float seconds = 1.0f, end = 0.0f, cycleX0 = 0.0f, cycleX1 = 0.0f;
+            [[nodiscard]] float x(float t, float x0) const { return x0 + (end - x0) * t / seconds; }
+        };
+
+        LfoTime lfoTimeOf(const Settings& s, float x0, float x1)
+        {
+            LfoTime t;
+            t.cycleX0 = x0;
+            t.cycleX1 = x1;
+            const float delay = std::max(0.0f, s.lfoDelay), fade = std::max(0.0f, s.lfoFade), cycle = std::max(1.0e-4f, s.lfoCycle);
+            t.marked = s.lfoOneShot || delay > 0.0f || fade > 0.0f;
+            if (! t.marked)
+                return t;
+            if (s.lfoOneShot)
+            {
+                // the cycle, and the fade growing on past it while it holds (Lfo.h: depth keeps rising once finished)
+                t.seconds = delay + std::max(cycle, fade);
+                t.end = x0 + (x1 - x0) * 88.0f / 104.0f;
+                t.cycleX0 = t.x(delay, x0);
+                t.cycleX1 = t.x(delay + cycle, x0);
+            }
+            else
+            {
+                t.seconds = delay + fade + cycle;
+                t.end = x1;
+                t.cycleX0 = t.x(delay + fade, x0);
+            }
+            return t;
+        }
+
+        juce::Path lfoTimeline(const Settings& s, const LfoTime& t, float x0, float x1)
+        {
+            const auto y = [](float v) { return middle - v * 14.0f; };
+            const float delay = std::max(0.0f, s.lfoDelay), fade = std::max(0.0f, s.lfoFade), cycle = std::max(1.0e-4f, s.lfoCycle);
+            const auto depthAt = [&](float time) { return time < delay ? 0.0f : (fade > 0.0f ? std::min(1.0f, (time - delay) / fade) : 1.0f); };
+            juce::Path p;
+            p.startNewSubPath(x0, middle);
+            if (delay > 0.0f)
+                p.lineTo(t.x(delay, x0), middle);
+            if (s.lfoOneShot)
+            {
+                // one cycle (its last point the value it holds), then held as the fade still grows, to the stop bar
+                const float held = waveAt(s.lfoShape, 1.0f - 1.0e-6f);
+                for (int i = 1; i <= 96; ++i)
+                {
+                    const float u = static_cast<float>(i) / 96.0f, time = delay + cycle * u;
+                    p.lineTo(t.x(time, x0), y(depthAt(time) * (i == 96 ? held : waveAt(s.lfoShape, u))));
+                }
+                for (int i = 1; i <= 24 && fade > cycle; ++i)
+                {
+                    const float time = delay + cycle + (fade - cycle) * static_cast<float>(i) / 24.0f;
+                    p.lineTo(t.x(time, x0), y(depthAt(time) * held));
+                }
+                const float endY = y(held);
+                p.lineTo(x1, endY);
+                p.startNewSubPath(x1, endY - 4.0f); // the stop bar
+                p.lineTo(x1, endY + 4.0f);
+                return p;
+            }
+            if (fade > 4.0f * cycle)
+            {
+                // a long fade: its growing outline, both edges, not its cycles; then one whole cycle
+                const float a = t.x(delay, x0), b = t.x(delay + fade, x0);
+                p.lineTo(b, y(1.0f));
+                p.startNewSubPath(a, middle);
+                p.lineTo(b, y(-1.0f));
+                p.startNewSubPath(b, y(waveAt(s.lfoShape, 0.0f)));
+                for (int i = 1; i <= 48; ++i)
+                {
+                    const float u = static_cast<float>(i) / 48.0f;
+                    p.lineTo(t.x(delay + fade + cycle * u, x0), y(waveAt(s.lfoShape, u)));
+                }
+                return p;
+            }
+            // the fade's cycles growing, then one whole cycle, the phase running on from the delay's end
+            const float cycles = (fade + cycle) / cycle;
+            const int pieces = juce::jlimit(48, 480, juce::roundToInt(48.0f * cycles));
+            for (int i = 1; i <= pieces; ++i)
+            {
+                const float time = delay + (fade + cycle) * static_cast<float>(i) / static_cast<float>(pieces), phase = (time - delay) / cycle;
+                p.lineTo(t.x(time, x0), y(depthAt(time) * waveAt(s.lfoShape, phase - std::floor(phase))));
+            }
+            return p;
+        }
+
+        Settings settingsOf(juce::AudioProcessorValueTreeState& state, const Source& s, int layer, double bpm)
         {
             const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
             Settings out;
@@ -175,9 +266,21 @@ namespace coolsynth::panel
                 e.attackCurve = u("attackCurve");
                 e.decayCurve = u("decayCurve");
                 e.releaseCurve = u("releaseCurve");
+                e.loop = u("loop") >= 0.5f;       // the global envelope has Loop only (0.9.7, WP24's marks)
+                e.oneShot = u("oneShot") >= 0.5f;
             }
             else if (s.kind == Kind::lfo || s.kind == Kind::globalLfo)
-                out.lfoShape = juce::roundToInt(unitsOf(state, pv::lfoParameterId(part, lfoName(s), "shape")));
+            {
+                const auto u = [&](const char* field) { return unitsOf(state, pv::lfoParameterId(part, lfoName(s), field)); };
+                out.lfoShape = juce::roundToInt(u("shape"));
+                // Delay, Fade In, One Shot and the cycle's length, for WP24's marks (0.9.7), the rate as Lfo::cyclesPerSecond
+                out.lfoDelay = u("delay") / 1000.0f;
+                out.lfoFade = u("fade") / 1000.0f;
+                out.lfoOneShot = u("oneShot") >= 0.5f;
+                const auto& d = sv3::lfoDivisions[static_cast<std::size_t>(juce::jlimit(0, static_cast<int>(sv3::lfoDivisions.size()) - 1, juce::roundToInt(u("division"))))];
+                const double hz = u("sync") >= 0.5f ? std::max(1.0, bpm) / 60.0 / d.beats : static_cast<double>(u("rate"));
+                out.lfoCycle = hz > 0.0 ? static_cast<float>(1.0 / hz) : 1.0f;
+            }
             else if (s.kind == Kind::step)
             {
                 for (int i = 0; i < 16; ++i)
@@ -210,6 +313,16 @@ namespace coolsynth::panel
                 {
                     // its real curves, each stage as long as its real time (D397), one rule with the row and the Amp screen
                     shape.line = screens::envelope(settings.envelope, x0, x1, pictureTop, pictureFoot);
+                    // Loop and One Shot (0.9.7, WP24's marks): the line leaves the sustain's fifth to them; the fill keeps it
+                    auto marks = screens::envelopeMarks(settings.envelope, x0, x1, pictureTop, pictureFoot);
+                    shape.thin = std::move(marks.thin);
+                    shape.dashed = std::move(marks.dashed);
+                    if (settings.envelope.loop || settings.envelope.oneShot)
+                    {
+                        auto whole = settings.envelope;
+                        whole.loop = whole.oneShot = false;
+                        shape.under = screens::envelope(whole, x0, x1, pictureTop, pictureFoot);
+                    }
                     break;
                 }
                 case Kind::lfo:
@@ -217,7 +330,9 @@ namespace coolsynth::panel
                 {
                     // one cycle of its wave (the page's lfo(): 48 pieces, a square as its four corners)
                     const auto y = [](float v) { return middle - v * 14.0f; };
-                    if (static_cast<sv3::LfoShape>(settings.lfoShape) == sv3::LfoShape::square)
+                    if (const auto time = lfoTimeOf(settings, x0, x1); time.marked)
+                        shape.line = lfoTimeline(settings, time, x0, x1);
+                    else if (static_cast<sv3::LfoShape>(settings.lfoShape) == sv3::LfoShape::square)
                     {
                         shape.line.startNewSubPath(x0, y(1.0f));
                         shape.line.lineTo((x0 + x1) * 0.5f, y(1.0f));
@@ -310,7 +425,9 @@ namespace coolsynth::panel
                     const float p = phases[static_cast<std::size_t>(juce::jlimit(0, 1, s.index))];
                     const float phase = p - std::floor(p);
                     m.type = Mark::Type::dot;
-                    m.at = { x0 + (x1 - x0) * phase, middle - waveAt(settings.lfoShape, phase) * 14.0f };
+                    // on the whole cycle the picture ends with (a delay, a fade or One Shot before it: 0.9.7)
+                    const auto time = lfoTimeOf(settings, x0, x1);
+                    m.at = { time.cycleX0 + (time.cycleX1 - time.cycleX0) * phase, middle - waveAt(settings.lfoShape, phase) * 14.0f };
                     return m;
                 }
                 case Kind::step:
@@ -448,8 +565,8 @@ namespace coolsynth::panel
             {
                 if (fillUnder)
                 {
-                    juce::Path under(shape.line);
-                    under.lineTo(shape.line.getCurrentPosition().x, pictureFoot);
+                    juce::Path under(shape.under.isEmpty() ? shape.line : shape.under);
+                    under.lineTo(under.getCurrentPosition().x, pictureFoot);
                     under.lineTo(4.0f, pictureFoot);
                     under.closeSubPath();
                     g.setColour(colour.withAlpha(0.18f));
@@ -459,6 +576,22 @@ namespace coolsynth::panel
                 line.applyTransform(t);
                 g.setColour(colour);
                 g.strokePath(line, juce::PathStrokeType(2.0f));
+            }
+            if (! shape.thin.isEmpty()) // an envelope's Loop: its repeat, 1 px (0.9.7, WP24's marks)
+            {
+                juce::Path thin(shape.thin);
+                thin.applyTransform(t);
+                g.setColour(colour);
+                g.strokePath(thin, juce::PathStrokeType(1.0f));
+            }
+            if (! shape.dashed.isEmpty()) // its One Shot: the sustain skipped, dashed 3 and 3
+            {
+                juce::Path dashedLine(shape.dashed), dashes;
+                dashedLine.applyTransform(t);
+                const float pattern[] { 3.0f, 3.0f };
+                juce::PathStrokeType(2.0f).createDashedStroke(dashes, dashedLine, pattern, 2);
+                g.setColour(colour);
+                g.fillPath(dashes);
             }
             if (! shape.steps.empty())
             {
@@ -531,7 +664,7 @@ namespace coolsynth::panel
         /** Its settings and whether it is used, read again; true when its shape changed (it repaints then). */
         bool refresh(juce::AudioProcessorValueTreeState& state, int layer, bool nowUsed)
         {
-            const auto s = sources::settingsOf(state, source, layer);
+            const auto s = sources::settingsOf(state, source, layer, strip.rack.processor().tempoBpm());
             const auto newShape = sources::shapeOf(source, s, pictureWidth());
             if (s == settings && newShape == shape && nowUsed == used)
                 return false;
@@ -848,7 +981,7 @@ namespace coolsynth::panel
         {
             if (source == nullptr)
                 return false;
-            const auto s = sources::settingsOf(state, *source, layer);
+            const auto s = sources::settingsOf(state, *source, layer, row.rack.processor().tempoBpm());
             const auto newShape = sources::shapeOf(*source, s, static_cast<float>(getWidth()));
             if (s == settings && newShape == shape)
                 return false;
