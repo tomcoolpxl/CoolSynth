@@ -24,6 +24,7 @@
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/Screens.h"
 #include "plugin/panel/Sources.h"
+#include "synth/v3/LiveTap.h"
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "synth/Compressor.h"
@@ -959,6 +960,25 @@ public:
         panel->frameNow();
         logMessage("Ping-Pong on the value line: " + juce::String(coolsynth::kit::shapedWidth(coolsynth::controls::Knob::numberFont(), "Ping-Pong"), 1) + " px");
         shootBothLooks(*panel, "097-delay-pingpong");
+        // WP24's marks on the chips: Env 2 Loop, Env 3 One Shot, LFO 1 Delay 0.5 s and Fade In 1 s at 2 Hz (on the
+        // modulator row too), LFO 2 a saw on One Shot
+        const auto setUnits = [&](const juce::String& id, float units)
+        {
+            if (auto* p = state.getParameter(id))
+                p->setValueNotifyingHost(p->convertTo0to1(units));
+        };
+        setUnits(pv::envelopeParameterId(pv::Part::a, 2, "loop"), 1.0f);
+        setUnits(pv::envelopeParameterId(pv::Part::a, 3, "oneShot"), 1.0f);
+        setUnits(pv::lfoParameterId(pv::Part::a, "lfo1", "sync"), 0.0f);
+        setUnits(pv::lfoParameterId(pv::Part::a, "lfo1", "rate"), 2.0f);
+        setUnits(pv::lfoParameterId(pv::Part::a, "lfo1", "delay"), 500.0f);
+        setUnits(pv::lfoParameterId(pv::Part::a, "lfo1", "fade"), 1000.0f);
+        setUnits(pv::lfoParameterId(pv::Part::a, "lfo2", "shape"), 2.0f);
+        setUnits(pv::lfoParameterId(pv::Part::a, "lfo2", "oneShot"), 1.0f);
+        panel->board().rack().chooseSource("lfo1");
+        panel->frameNow();
+        panel->frameNow();
+        shootBothLooks(*panel, "097-marks");
         editor.reset();
     }
 };
@@ -1322,3 +1342,112 @@ public:
 };
 
 static ScreensCombineTests screensCombineTests;
+
+/*
+    WP24's marks (coolsynth-etched-screens-marks.png): an envelope's Loop and One Shot, an LFO's Delay, Fade In and One
+    Shot, on the chips (104 by 30 from x 4, y 6 to 36, an LFO about 20, 14 either way) and the modulator row alike.
+*/
+class ScreensMarksTests final : public juce::UnitTest
+{
+public:
+    ScreensMarksTests() : juce::UnitTest("Screens (0.9.7): Loop, One Shot, Delay and Fade marks", "Interface") {}
+
+    void runTest() override
+    {
+        namespace src = coolsynth::panel::sources;
+        const auto* env = src::find("env2");
+        const auto* lfo = src::find("lfo1");
+        beginTest("Env 2 and LFO 1 are there");
+        expect(env != nullptr && lfo != nullptr, "Env 2 and LFO 1");
+        if (env == nullptr || lfo == nullptr)
+            return;
+        constexpr float width = 112.0f; // a chip: its picture from 4 to 108
+
+        beginTest("An envelope's Loop: attack, hold and decay again in the sustain's fifth, 1 px, from the sustain level");
+        {
+            src::Settings s;
+            s.envelope = { 0.0f, 0.05f, 0.0f, 0.3f, 0.55f, 0.5f, -0.3f, -0.6f, -0.6f };
+            const auto plain = src::shapeOf(*env, s, width);
+            s.envelope.loop = true;
+            const auto looped = src::shapeOf(*env, s, width);
+            expect(plain.thin.isEmpty() && plain.dashed.isEmpty(), "none without Loop");
+            const auto b = looped.thin.getBounds();
+            // the sustain's fifth: 104 / 5 wide, ending where the release starts
+            logMessage("Loop's repeat: x " + juce::String(b.getX(), 1) + " to " + juce::String(b.getRight(), 1) + ", y " + juce::String(b.getY(), 1) + " to "
+                       + juce::String(b.getBottom(), 1));
+            expectWithinAbsoluteError(b.getWidth(), 104.0f * 0.2f, 0.01f, "as wide as the sustain's fifth");
+            expectWithinAbsoluteError(b.getY(), 6.0f, 0.01f, "up to the peak");
+            expectWithinAbsoluteError(b.getBottom(), 36.0f - 0.55f * 30.0f, 0.01f, "from and back to the sustain level");
+            expect(! yAt(looped.line, b.getCentreX()).has_value(), "the 2 px line leaves the sustain's fifth to it");
+            expect(! looped.under.isEmpty(), "the fill keeps the whole outline");
+        }
+
+        beginTest("An envelope's One Shot: the sustain skipped, dashed");
+        {
+            src::Settings s;
+            s.envelope = { 0.0f, 0.05f, 0.0f, 0.3f, 0.55f, 0.5f, -0.3f, -0.6f, -0.6f };
+            s.envelope.oneShot = true;
+            const auto shot = src::shapeOf(*env, s, width);
+            const auto b = shot.dashed.getBounds();
+            expectWithinAbsoluteError(b.getWidth(), 104.0f * 0.2f, 0.01f, "across the sustain's fifth");
+            expectWithinAbsoluteError(b.getHeight(), 0.0f, 0.01f, "flat");
+            expectWithinAbsoluteError(b.getY(), 36.0f - 0.55f * 30.0f, 0.01f, "at the sustain level");
+        }
+
+        beginTest("An LFO's Delay 0.5 s and Fade In 1 s at 2 Hz: flat, growing, then one whole cycle, on one time scale");
+        {
+            src::Settings s;
+            s.lfoShape = 0; // sine
+            s.lfoDelay = 0.5f;
+            s.lfoFade = 1.0f;
+            s.lfoCycle = 0.5f;
+            const auto shape = src::shapeOf(*lfo, s, width);
+            const auto X = [](float t) { return 4.0f + 104.0f * t / 2.0f; };
+            float flat = 0.0f;
+            for (float x = 4.5f; x < X(0.5f) - 0.5f; x += 1.0f)
+                flat = std::max(flat, std::abs(yAt(shape.line, x).value_or(99.0f) - 20.0f));
+            expect(flat < 0.01f, "the delay flat at the middle: " + juce::String(flat, 2));
+            // the fade: its first cycle's crest a quarter in (depth 1/8), its last at full depth less 1/8
+            const float first = 20.0f - yAt(shape.line, X(0.5f + 0.125f)).value_or(0.0f), whole = 20.0f - yAt(shape.line, X(1.5f + 0.125f)).value_or(0.0f);
+            logMessage("the fade's first crest " + juce::String(first, 2) + " px up, the whole cycle's " + juce::String(whole, 2));
+            expectWithinAbsoluteError(first, 14.0f * 0.125f, 0.3f, "growing");
+            expectWithinAbsoluteError(whole, 14.0f, 0.3f, "then one whole cycle");
+            sv3::LiveLayer live;
+            live.lfoPhase[0] = 0.25f;
+            const auto mark = src::markOf(*lfo, s, live, width);
+            expectWithinAbsoluteError(mark.at.x, X(1.5f) + 26.0f * 0.25f, 0.01f, "the mark on the whole cycle");
+            s.lfoFade = 3.0f; // six cycles: its outline
+            const auto outline = src::shapeOf(*lfo, s, width);
+            const auto Y = [](float t) { return 4.0f + 104.0f * t / 4.0f; };
+            expectWithinAbsoluteError(yAt(outline.line, Y(0.5f + 1.5f)).value_or(0.0f), 20.0f - 7.0f, 0.3f, "a long fade as its growing outline");
+        }
+
+        beginTest("An LFO's One Shot: one cycle in the first 88 of 104, held at its end value to a stop bar at 108");
+        {
+            src::Settings s;
+            s.lfoShape = 2; // saw up
+            s.lfoOneShot = true;
+            const auto shape = src::shapeOf(*lfo, s, width);
+            const auto b = shape.line.getBounds();
+            expectWithinAbsoluteError(b.getRight(), 108.0f, 0.01f, "to 108");
+            expectWithinAbsoluteError(yAt(shape.line, 100.0f).value_or(0.0f), 6.0f, 0.01f, "held at the saw's end, +1");
+            std::vector<juce::Point<float>> last; // the last piece of the line: the stop bar
+            for (juce::Path::Iterator i(shape.line); i.next();)
+            {
+                if (i.elementType == juce::Path::Iterator::startNewSubPath)
+                    last.clear();
+                if (i.elementType == juce::Path::Iterator::startNewSubPath || i.elementType == juce::Path::Iterator::lineTo)
+                    last.emplace_back(i.x1, i.y1);
+            }
+            juce::Rectangle<float> barBounds;
+            if (! last.empty())
+                barBounds = juce::Rectangle<float>::findAreaContainingPoints(last.data(), static_cast<int>(last.size()));
+            logMessage("the stop bar: " + barBounds.toString());
+            expect(std::abs(barBounds.getX() - 108.0f) < 0.01f && std::abs(barBounds.getY() - 2.0f) < 0.01f && std::abs(barBounds.getBottom() - 10.0f) < 0.01f,
+                   "a stop bar at 108, 8 high about the held value");
+            expectWithinAbsoluteError(yAt(shape.line, 4.0f + 44.0f).value_or(0.0f), 20.0f, 0.3f, "the cycle in 88: its middle at 48");
+        }
+    }
+};
+
+static ScreensMarksTests screensMarksTests;

@@ -45,6 +45,7 @@ namespace coolsynth::panel::screens
     {
         float delay = 0.0f, attack = 0.0f, hold = 0.0f, decay = 0.0f, sustain = 0.0f, release = 0.0f;
         float attackCurve = 0.0f, decayCurve = 0.0f, releaseCurve = 0.0f;
+        bool loop = false, oneShot = false; // drawn by envelopeMarks; the line leaves the sustain's fifth to them (0.9.7)
         bool operator==(const Envelope&) const = default;
     };
 
@@ -53,6 +54,11 @@ namespace coolsynth::panel::screens
         its foot at `foot`; each stage as long as its real time, the sustain a fifth of the width, the curves bent by
         its curve settings. */
     [[nodiscard]] juce::Path envelope(const Envelope&, float x0, float x1, float top, float foot);
+    /** An envelope's Loop and One Shot on that picture (0.9.7, WP24's marks): with Loop, attack, hold and decay again in
+        the sustain's fifth, from the sustain level, as a 1 px line (thin); with One Shot, the sustain skipped, drawn
+        dashed 3 and 3 (dashed). Both empty when neither is on. */
+    struct EnvelopeMarks { juce::Path thin, dashed; };
+    [[nodiscard]] EnvelopeMarks envelopeMarks(const Envelope&, float x0, float x1, float top, float foot);
     /** Where on that picture an envelope is now, from its stage (the engine's: 1 delay, 2 attack, 3 hold, 4 decay, 5
         sustain, 6 release), its level and its progress through the stage (0 to 1, the live record's); none when idle.
         Attack, decay and release follow the level along their curves; delay and hold move with the progress; while a
