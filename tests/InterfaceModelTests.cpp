@@ -1232,6 +1232,8 @@ public:
             arpStates(*synth, *panel, shoot);
             // WP10 chunk 6: the row menu, the Rename, Replace and Delete boxes, Revert, in their own block (listStates)
             listStates(*synth, *panel, shoot, t == 0);
+            // WP30 bundle 2: the Sounds lane's states and the names a row cuts, in their own block (soundStates)
+            soundStates(*synth, *panel, shoot, t == 0);
             // WP10 chunks 8 to 10: the browser and Save sound, in their own block (browserStates)
             browserStates(*synth, *panel, shoot);
             drawnSound();
@@ -1883,6 +1885,104 @@ public:
         (void) folder.deleteRecursively();
         panel.typeSearch("x"); // the real folder read again, as the panel opened with it
         panel.typeSearch({});
+    }
+
+    /** WP30 bundle 2: the Sounds lane's states, each in both looks:
+          sounds-typical   the sound's room, its lit row with the bar, the pills, the scroll mark
+          sounds-scrolled  the wheel scrolled the room, the mark lower, the lit row out of view
+          sounds-search    "pad" searched: the well's ring, the ×, a room's pill first on each row
+          sounds-none      a search with no hit: ‹ Back and "No sounds found"
+          sounds-top       the list at its top: the rows above the rooms, then the rooms
+          sounds-missing   Steinway Grand with no library: greyed, "Not installed" rightmost
+        With the first look it lists every name a row cuts: every room's rows, and each factory sound searched by its
+        own name (a search row has its room's pill first, so less room). WP30 says the room lists cut none at 403. */
+    void soundStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot, bool log)
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        auto& model = synth.getInterfaceModel();
+        auto& list = panel.board().soundList();
+        if (synth.getViewState().lidOpen)
+            expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        model.openHomeFor(0);
+        panel.frameNow();
+        shoot("sounds-typical");
+        list.mouseWheelMove(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), {}, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &list, &list,
+                                             juce::Time::getCurrentTime(), {}, juce::Time::getCurrentTime(), 1, false),
+                            juce::MouseWheelDetails { 0.0f, -10.0f, false, false, false });
+        shoot("sounds-scrolled");
+        model.openHomeFor(0);
+        panel.typeSearch("pad");
+        shoot("sounds-search");
+        panel.typeSearch("zzqxw");
+        expect(list.says().contains("No sounds found"), "no hit: the words");
+        shoot("sounds-none");
+        panel.typeSearch({});
+        model.openHomeFor(0);
+        model.back();
+        shoot("sounds-top");
+        {
+            auto& library = sv3::SampleLibrary::instance();
+            const auto root = library.root();
+            const auto nowhere = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth no library snapshot");
+            (void) nowhere.createDirectory();
+            library.setRoot(nowhere);
+            panel.typeSearch("Steinway");
+            shoot("sounds-missing");
+            panel.typeSearch({});
+            library.setRoot(root);
+            (void) nowhere.deleteRecursively();
+        }
+        if (log)
+        {
+            // every room's rows (by room and by kind), then each factory sound searched by its own name
+            juce::StringArray inRooms, inSearch;
+            for (const bool byKind : { false, true })
+            {
+                model.openHomeFor(0);
+                model.back();
+                panel.frameNow();
+                const auto top = model.browserList();
+                if (const int sw = top.rows.indexOf(byKind ? "Show by kind" : "Show by room"); sw >= 0)
+                    model.clickBrowserRow(sw);
+                panel.frameNow();
+                const auto rooms = model.browserList();
+                for (int r = 0; r < rooms.rows.size(); ++r)
+                {
+                    if (rooms.rows[r].startsWith("Undo: ") || rooms.rows[r].startsWith("Clear layer ") || rooms.rows[r].startsWith("Show by "))
+                        continue;
+                    model.openHomeFor(0);
+                    model.back();
+                    panel.frameNow();
+                    const int at = model.browserList().rows.indexOf(rooms.rows[r]);
+                    if (at < 0)
+                        continue;
+                    model.clickBrowserRow(at);
+                    panel.frameNow();
+                    for (const auto& cut : list.cutNames())
+                        inRooms.addIfNotAlreadyThere(rooms.rows[r] + ": " + cut);
+                }
+            }
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            {
+                const auto name = coolsynth::presets::getFactoryPreset(i).name;
+                panel.typeSearch(name);
+                for (const auto& cut : list.cutNames())
+                    if (cut.startsWith(name))
+                        inSearch.addIfNotAlreadyThere(cut);
+            }
+            panel.typeSearch({});
+            logMessage("the Sounds lane cuts in a room's list " + juce::String(inRooms.size()) + " names" + (inRooms.isEmpty() ? juce::String() : ": " + inRooms.joinIntoString(" | ")));
+            logMessage("the Sounds lane cuts in a search " + juce::String(inSearch.size()) + " names" + (inSearch.isEmpty() ? juce::String() : ": " + inSearch.joinIntoString(" | ")));
+            expect(inRooms.isEmpty(), "no factory name cut in a room's list (WP30): " + inRooms.joinIntoString(" | "));
+            // back to the rooms
+            model.openHomeFor(0);
+            model.back();
+            panel.frameNow();
+            if (const int sw = model.browserList().rows.indexOf("Show by room"); sw >= 0)
+                model.clickBrowserRow(sw);
+        }
+        model.openHomeFor(0);
+        panel.frameNow();
     }
 
     /** WP10 chunk 7, the Arp and Chord box beside the list (coolsynth-etched-arp-box.html way A): folded, open with its nine

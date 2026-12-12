@@ -9,7 +9,7 @@
 
 /*
     Layout (0.10.1, WP30 soundsLane): the section reaches from under the strip (164) to the hint line, the lanes' ground;
-    in it the Sounds lane (16, 8, 403 by 192 in its coordinates), its head and display from the lane's x 24 (no card: the
+    in it the Sounds lane (16, 8, 192 high in its coordinates, 411 wide by JUCE's text where the drawing has 403), its head and display from the lane's x 24 (no card: the
     head and the display lie on the lane): the search well, By room and By kind 26 high at the lane's y 4, the display
     (a well) at its y 36, 152 high, five rows of 28 inside 6 of padding, the row's box 4 in.
 */
@@ -86,6 +86,7 @@ namespace coolsynth::panel
         juce::String marks; // a sound's row: the layers that have it loaded, "A", "B", "AB" (WP14)
         juce::String notInstalled; // the library instrument it plays that is not here: greyed, as the browser's (0.9.6)
         bool back = false, cursor = false, used = false, lastShown = false, lineAbove = false;
+        bool searchRow = false; // a sound found by a search: its last pill is its room's, drawn first (WP30)
 
         void resized() override { menuSpot.setBounds(getLocalBounds()); }
 
@@ -129,13 +130,12 @@ namespace coolsynth::panel
             6 apart, the last one's right 8 in. */
         [[nodiscard]] std::vector<std::pair<juce::String, juce::Rectangle<float>>> pillPlaces() const
         {
+            const auto drawn = drawnPills();
             juce::StringArray all;
-            if (notInstalled.isNotEmpty())
-                all.add("Not installed");
-            for (int i = pills.size() - 1; i >= 0; --i)
-                all.add(pills[i]);
+            for (int i = drawn.size() - 1; i >= 0; --i)
+                all.add(drawn[i]);
             std::vector<std::pair<juce::String, juce::Rectangle<float>>> out;
-            float px = static_cast<float>(getWidth()) - 8.0f;
+            float px = owner.rowWidth() - 8.0f;
             for (const auto& p : all)
             {
                 const float pw = std::ceil(widthOf(pillFont(), p)) + 10.0f;
@@ -154,12 +154,24 @@ namespace coolsynth::panel
             if (back)
                 return 120.0f;
             const auto places = pillPlaces();
-            const float right = places.empty() ? static_cast<float>(getWidth()) - 8.0f : places.back().second.getX() - 6.0f;
+            const float right = places.empty() ? owner.rowWidth() - 8.0f : places.back().second.getX() - 6.0f;
             return right - nameX();
         }
 
         /** Whether its name is cut (an ellipsis): for the snapshot's list of cut names. */
         [[nodiscard]] bool nameCut() const { return widthOf(nameFont(), text) > nameRoom(); }
+
+        /** Its pills as drawn, left to right: its own (a search's row its room first: the model lists it last), then
+            "Not installed" (WP30; read_screen reads them so). */
+        [[nodiscard]] juce::StringArray drawnPills() const
+        {
+            auto all = pills;
+            if (searchRow && all.size() > 1)
+                all.move(all.size() - 1, 0);
+            if (notInstalled.isNotEmpty())
+                all.add("Not installed");
+            return all;
+        }
 
         void mouseUp(const juce::MouseEvent& e) override
         {
@@ -276,6 +288,137 @@ namespace coolsynth::panel
         SoundList& owner;
     };
 
+    /** The scroll mark (WP30): 3 wide at the display's right, 6 in from its top, right and foot; the track faint, the
+        part in view as long as the rows in view are of all, where they are. Shown while more than five rows are
+        listed; it takes no mouse (the wheel scrolls the list). The MCP reads it as list.scroll. */
+    class SoundList::ScrollMark final : public juce::Component
+    {
+    public:
+        explicit ScrollMark(SoundList& o) : owner(o)
+        {
+            setInterceptsMouseClicks(false, false);
+            setWantsKeyboardFocus(false);
+            setAccessible(false); // the list's own count and the rows say it to a screen reader
+        }
+
+        void show(int firstRow, int count)
+        {
+            if (firstRow == first && count == n)
+                return;
+            first = firstRow;
+            n = count;
+            setVisible(n > visibleRows);
+            repaint();
+        }
+
+        /** The part in view, in its own coordinates. */
+        [[nodiscard]] juce::Rectangle<float> thumb() const
+        {
+            const float h = static_cast<float>(getHeight());
+            if (n <= 0)
+                return {};
+            return { 0.0f, h * static_cast<float>(first) / static_cast<float>(n), static_cast<float>(getWidth()),
+                     h * static_cast<float>(juce::jmin(visibleRows, n)) / static_cast<float>(n) };
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            const auto& p = owner.skin().colours;
+            g.setColour(p.hair.withMultipliedAlpha(0.5f));
+            g.fillRoundedRectangle(getLocalBounds().toFloat(), 1.5f);
+            g.setColour(p.wellDim);
+            g.fillRoundedRectangle(thumb(), 1.5f);
+        }
+
+        [[nodiscard]] juce::String says() const
+        {
+            if (n <= visibleRows)
+                return "no scroll mark: all " + juce::String(n) + (n == 1 ? " row" : " rows") + " in view";
+            return "scroll mark (read only), rows " + juce::String(first + 1) + " to " + juce::String(juce::jmin(n, first + visibleRows)) + " of "
+                   + juce::String(n) + " in view";
+        }
+
+    private:
+        SoundList& owner;
+        int first = -1, n = -1;
+    };
+
+    /** The search's × (WP30): while searched, at the well's right; a click clears the search, as Escape does. */
+    class SoundList::ClearCross final : public juce::Component, public Clickable
+    {
+    public:
+        explicit ClearCross(SoundList& o) : owner(o)
+        {
+            setMouseClickGrabsKeyboardFocus(false);
+            setWantsKeyboardFocus(false); // Escape in the field clears it; one stop of the keys stays one
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+            setTitle("Clear the search");
+            setHelpText(juce::String(juce::CharPointer_UTF8("Clear the search \xc2\xb7 click")));
+        }
+
+        void click() override
+        {
+            auto& list = owner;
+            list.typeSearch({});
+        }
+
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            // WP30: "×" in F.name, the well's dim ink, centred in 14 by 26
+            const auto& p = owner.skin().colours;
+            const auto font = type::item();
+            g.setFont(font);
+            kit::wordInk(g, p.wellDim);
+            const juce::String cross(juce::CharPointer_UTF8("\xc3\x97"));
+            const float baseline = static_cast<float>(getHeight()) * 0.5f + capHeightOf(font) * 0.5f;
+            kit::shapedText(g, cross, juce::Rectangle<float>(0.0f, baseline - font.getAscent(), static_cast<float>(getWidth()), font.getHeight()),
+                            juce::Justification::centredTop, false);
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            juce::AccessibilityActions actions;
+            actions.addAction(juce::AccessibilityActionType::press, [this] { click(); });
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button, std::move(actions));
+        }
+
+    private:
+        SoundList& owner;
+    };
+
+    /** "No sounds found" (WP30): a search with no hit, in the display's second row's place, under ‹ Back. */
+    class SoundList::NoHit final : public juce::Component
+    {
+    public:
+        explicit NoHit(SoundList& o) : owner(o)
+        {
+            setInterceptsMouseClicks(false, false);
+            setAccessible(false); // the search's count says it (WP12)
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            const auto& p = owner.skin().colours;
+            const auto font = type::silk();
+            g.setFont(font);
+            kit::wordInk(g, p.wellDim);
+            const juce::String words("No sounds found");
+            const float w = static_cast<float>(getWidth()), middle = static_cast<float>(getHeight()) * 0.5f;
+            const float baseline = middle + capHeightOf(font) * 0.5f;
+            kit::shapedText(g, words, juce::Rectangle<float>(0.0f, baseline - font.getAscent(), w, font.getHeight()), juce::Justification::centredTop, false);
+            noteText(font, words, 0.0f, w, middle, juce::Justification::centred);
+        }
+
+    private:
+        SoundList& owner;
+    };
+
     SoundList::SoundList(Context c, coolsynth::ui::InterfaceModel& m, UiMap& names, std::function<void()> onChange)
         : Section(std::move(c)), model(m), map(names), changed(std::move(onChange)),
           byRoom(skin(), repaints(), "By room", false), byKind(skin(), repaints(), "By kind", false)
@@ -320,7 +463,11 @@ namespace coolsynth::panel
         };
         layOutHead();
         field.setBounds(searchArea.reduced(1.0f).getSmallestIntegerContainer());
+        field.setBorder(juce::BorderSize<int>(0, 0, 0, 29)); // WP30: the typed words end 30 before the well's right, clear of the ×
         addAndMakeVisible(field);
+        clearCross = std::make_unique<ClearCross>(*this);
+        clearCross->setBounds(juce::Rectangle<float>(searchArea.getRight() - 22.0f, searchArea.getY(), 14.0f, headHeight).getSmallestIntegerContainer());
+        addChildComponent(*clearCross);
 
         byRoom.lit = [this] { return ! model.listedByKind(); };
         byKind.lit = [this] { return model.listedByKind(); };
@@ -350,6 +497,13 @@ namespace coolsynth::panel
         // the rows' box: inside the display's 6 of padding, the rows 4 in from its sides (WP30)
         box->setBounds(listArea().reduced(rowInset, listPad).getSmallestIntegerContainer());
         addAndMakeVisible(*box);
+        noHit = std::make_unique<NoHit>(*this);
+        noHit->setBounds(juce::Rectangle<float>(listArea().getX(), listArea().getY() + listPad + rowHeight, listArea().getWidth(), rowHeight).getSmallestIntegerContainer());
+        addChildComponent(*noHit);
+        scrollMark = std::make_unique<ScrollMark>(*this);
+        scrollMark->setBounds(juce::Rectangle<float>(listArea().getRight() - 6.0f, listArea().getY() + 6.0f, 3.0f, listArea().getHeight() - 12.0f).getSmallestIntegerContainer());
+        addChildComponent(*scrollMark);
+        map.add("list.scroll", *scrollMark, [this] { return scrollMark->says(); });
         for (auto* b : { &byRoom, &byKind })
         {
             b->kind = CapButton::Kind::radio;
@@ -371,6 +525,47 @@ namespace coolsynth::panel
             map.remove(r->menuSpot);
         }
         map.remove(*laneSpot);
+        map.remove(*scrollMark);
+    }
+
+    float SoundList::rowWidth() const
+    {
+        return listArea().getWidth() - 2.0f * rowInset - (static_cast<int>(rows.size()) > visibleRows ? 6.0f : 0.0f);
+    }
+
+    juce::StringArray SoundList::cutNames() const
+    {
+        juce::StringArray out;
+        for (const auto& r : rows)
+            if (! r->back && r->nameCut())
+                out.add(r->text + (r->drawnPills().isEmpty() ? juce::String() : " [" + r->drawnPills().joinIntoString(", ") + "]"));
+        return out;
+    }
+
+    bool SoundList::foundNothing() const
+    {
+        if (model.searchText().isEmpty())
+            return false;
+        for (int i = 0; i < static_cast<int>(rows.size()); ++i)
+            if (model.browserRowSound(i) >= 0)
+                return false;
+        return true;
+    }
+
+    void SoundList::placeExtras()
+    {
+        scrollMark->show(firstShown(), static_cast<int>(rows.size()));
+        const bool none = foundNothing();
+        if (noHit->isVisible() != none)
+            noHit->setVisible(none);
+        const bool searched = model.searchText().isNotEmpty();
+        if (clearCross->isVisible() != searched)
+            clearCross->setVisible(searched);
+        if (searched != shownSearched)
+        {
+            shownSearched = searched;
+            remake(); // the well's ring while searched
+        }
     }
 
     juce::Rectangle<float> SoundList::listOnBoard() const { return listArea() + getPosition().toFloat(); }
@@ -545,6 +740,7 @@ namespace coolsynth::panel
             row->back = list.firstRowIsBack && i == 0;
             row->marks = model.layerMarksOf(model.browserRowSound(i));
             row->notInstalled = model.soundNotInstalled(model.browserRowSound(i));
+            row->searchRow = model.searchText().isNotEmpty() && model.browserRowSound(i) >= 0;
             row->menuSpot.sound = model.browserRowSound(i) >= 0;
             row->setTitle(row->text);
             row->setHelpText(rowHint(list, i));
@@ -554,7 +750,7 @@ namespace coolsynth::panel
             // WP10's name, list.row.N; row.N, the name it was built with, stays as a second (TODO 51)
             map.add("list.row." + juce::String(i + 1), r, [&r]
             {
-                return "row, " + r.text + (r.pills.isEmpty() ? juce::String() : " [" + r.pills.joinIntoString(", ") + "]")
+                return "row, " + r.text + (r.drawnPills().isEmpty() ? juce::String() : " [" + r.drawnPills().joinIntoString(", ") + "]")
                        + (r.marks.isNotEmpty() ? " [loaded in " + (r.marks.length() == 2 ? juce::String("A and B") : r.marks) + "]" : juce::String())
                        + (r.notInstalled.isNotEmpty() ? " (greyed: " + r.notInstalled + " is not installed)" : juce::String())
                        + (r.used ? " (playing or in use)" : "") + (r.cursor ? " (the cursor)" : "") + (r.isVisible() ? "" : " (scrolled out of view)");
@@ -594,7 +790,7 @@ namespace coolsynth::panel
             const bool last = i == juce::jmin(n, first + visibleRows) - 1;
             if (shown) // in the rows' box, 4 in from the display's sides; 6 narrower with the scroll mark beside them
                 row.setBounds(juce::Rectangle<float>(0.0f, rowHeight * static_cast<float>(i - first),
-                                                     listArea().getWidth() - 2.0f * rowInset - (n > visibleRows ? 6.0f : 0.0f), rowHeight)
+                                                     rowWidth(), rowHeight)
                                   .getSmallestIntegerContainer());
             // a hairline above a row, not the first in view, where neither it nor the row above is lit (WP30)
             const bool line = shown && i > first && ! row.cursor && ! rows[static_cast<std::size_t>(i - 1)]->cursor;
@@ -607,6 +803,7 @@ namespace coolsynth::panel
                     repaints().ask(row);
             }
         }
+        placeExtras();
     }
 
     void SoundList::lookAgain()
@@ -747,6 +944,7 @@ namespace coolsynth::panel
         const bool room = byRoom.refresh();
         if (byKind.refresh() || room)
             remake();
+        placeExtras();
     }
 
     juce::String SoundList::says() const
@@ -759,8 +957,12 @@ namespace coolsynth::panel
                 + (scrolledTo >= 0 ? juce::String(" (scrolled by the wheel)") : juce::String()) + ":");
         for (const auto& r : rows)
             out.add("  " + juce::String(r->cursor ? "> " : "  ") + r->text + (r->marks.isNotEmpty() ? "   [loaded in " + r->marks + "]" : juce::String())
+                    + (r->drawnPills().isEmpty() ? juce::String() : "   [" + r->drawnPills().joinIntoString(", ") + "]")
                     + (r->used ? "   (playing or in use)" : "")
                     + (r->notInstalled.isNotEmpty() ? "   (greyed: " + r->notInstalled + " is not installed)" : juce::String()));
+        if (foundNothing())
+            out.add("    No sounds found");
+        out.add("  " + scrollMark->says());
         return out.joinIntoString("\n");
     }
 
@@ -822,6 +1024,11 @@ namespace coolsynth::panel
         g.setColour(p.well);
         g.fillRoundedRectangle(searchArea, 6.0f);
         kit::noteDrawn("well", searchArea);
+        if (shownSearched) // WP30: while searched, a 1.5 ring inside the well in its dim ink
+        {
+            g.setColour(p.wellDim);
+            g.drawRoundedRectangle(searchArea.reduced(0.75f), 5.25f, 1.5f);
+        }
         byRoom.paintStill(g, byRoomArea);
         byKind.paintStill(g, byKindArea);
         g.setColour(p.well);

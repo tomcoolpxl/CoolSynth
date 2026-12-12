@@ -33,7 +33,7 @@ namespace coolsynth::panel
         /** Only the Sounds lane takes the mouse (0.10.1): the section is the lanes' ground from the strip to the hint
             line, the Arp, Chord and Macros lying over the rest. */
         bool hitTest(int x, int y) override;
-        /** The Sounds lane in its coordinates (WP30: 16, 8, 403 by 192). */
+        /** The Sounds lane in its coordinates (WP30: 16, 8, 192 high; 411 wide where the drawing has 403, as JUCE's text places the Macros button). */
         [[nodiscard]] static juce::Rectangle<float> laneArea();
 
         /** As if typed into the search field, at once. */
@@ -51,6 +51,14 @@ namespace coolsynth::panel
         class SearchField;
         class MenuSpot;
         class RowsBox;
+        class ScrollMark;
+        class ClearCross;
+        class NoHit;
+
+        /** The names a row cuts with an ellipsis, of every row listed (in view or not): for the snapshot's list. */
+        [[nodiscard]] juce::StringArray cutNames() const;
+        /** A row's width: the display less 4 each side, and 6 for the scroll mark while it shows (WP30). */
+        [[nodiscard]] float rowWidth() const;
 
         /** A sound row's menu (WP10 chunk 6, D402 look B): opened by a right-click on the row, or the MCP's click on
             "list.row.N.menu"; at the row's middle, 16 after its name's end (coolsynth-etched-questions-7.html?q=6). */
@@ -86,6 +94,14 @@ namespace coolsynth::panel
         std::vector<std::unique_ptr<Row>> rows;
         std::unique_ptr<RowsBox> box; // the rows' parent, a list to a screen reader (WP12)
         std::unique_ptr<juce::Component> laneSpot; // "lane.sounds" for the MCP: no mouse, no keys
+        std::unique_ptr<ScrollMark> scrollMark;    // "list.scroll" (WP30): the track and the part in view
+        std::unique_ptr<ClearCross> clearCross;    // the search's × while searched
+        std::unique_ptr<NoHit> noHit;              // "No sounds found" under ‹ Back
+        bool shownSearched = false;                // the search well's ring drawn in the kept image
+        /** A search with no hit: only ‹ Back listed. */
+        [[nodiscard]] bool foundNothing() const;
+        /** After a change of rows, of the first row in view or of the search: the mark, the ×, the words. */
+        void placeExtras();
         juce::String typed;
         juce::uint32 typedAt = 0;
         juce::String shownTitle;
