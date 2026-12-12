@@ -1351,10 +1351,21 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       unplugged and the card's outline, Ctrl+V's target after the lid closes, the Matrix's chosen routing after a
       change of layer); the Silver pictures compared; two tries only the user's hands can do (knob 5 on the
       MiniLab with the lid closed, a second controller's CC 14 and 15 in a DAW).
-    - The redesign asked for by the user (the other session's prototype in
-      `docs/design/mockups/simplified-layout/`, untracked) and the macros as performance knobs with one
-      destination: WP28 checks what is possible; the forks come as pick lists; nothing built before.
-    - WP25's seven picks for 0.9.8 are held until WP28 says which of them the redesign leaves standing.
+    - The redesign, decided (D496, `docs/design/interface-packages/WP28-redesign-as-a-theme.md`): the new panel
+      replaces today's in four releases right after 0.9.8, visuals first. First the lid open (Fresh and Ice,
+      only loaded modules, names for codes; its build drawing is WP29), second the lid closed (the Arp and Chord
+      lanes always open), third the level bars, the newest-voice scope and the faders' meters (engine work, sound
+      runs), fourth the pins (each of the eight knobs a pin or a macro, D494; the strip named Pinned with
+      coloured tags).
+    - Built into the new panel, in those releases or straight after: the growing card, the drags, the Arp box's
+      drawing, the sample's Loop marks, the 2-second trace (D486, D490) and the polish (D483).
+    - Of WP25's seven points three are settled (D490); four are still to ask, before the release that builds
+      them: a card unfolded and grown at once, the Arp drawing's long patterns, Random in it, the zone lines.
+    - The pins' unchecked points (D496): an older version loading a sound with a pin key; hosts showing a
+      parameter moved without a host edit (the Hosted VST3 test, then REAPER and Bitwig by hand); a macro
+      beside pins drawn at true size before the pins' release.
+    - The compressor's dot (WP24 pick 3A) and the glass's aliasing on low notes wait for an engine change
+      (D491); the third redesign release changes the engine and can carry the detector's level.
     - Distortion, the amp and the cabinets go to the very end of the queue (the user); Q2 of
       `docs/design/sound-work/distortion-questions.md` (circuits, curves that follow the playing, or fixed
       curves) is restated and not asked; its picture still shows the old three options.
