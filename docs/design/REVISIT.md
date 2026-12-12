@@ -252,6 +252,17 @@ Add a line whenever something is settled for now; take it out when it has been l
 - Voices sits after EG in the browse order, where 0.10.3's Notes card was, and the panel outlines no card while it is in hand. Look again when the tab row's read-outs get a controller badge.
 - The Layer B box draws its chain only where it fits whole in more than 20 px; at 112 it never does. Look again if the box grows.
 
+## The names and the pins (0.11.0, WP34 bundles 3 and 4, settled by the builder)
+
+- LFO Shape's "Smooth Random" prints "Rnd glide" under the knob (u-he's "rand glide"); the hint and the DAW keep the whole word. Look again if players do not read it as a shape.
+- Two Grain effects beside a Grain source read "Grain FX 1" and "Grain FX 2": the number follows the shown word. Look again if a sound ever holds both.
+- FM counts as acting while a routing moves Amount, even from 0. Look again if a routing that only pulls Amount down to 0 should pale the word.
+- A VA on Ring or AM with nothing before it keeps Amount live (it still sets the VA's level), its word pale with ", Amount still sets its level". Look again with the combine block's next pass.
+- The way to a pinned setting is ringed only while nothing on screen shows the setting; the combine block is ringed whenever it holds it. Look again if players want the chip ringed every time.
+- The pin drag drops on knobs and bars only, not on the combine block's mode word; pick mode does pin the word. Look again if players drag onto the word.
+- In pick mode a click on a chain chip ends the mode without opening the card, as the cover takes the mouse's click. Look again if players expect the chip to open its card on the way.
+- A crowded line drops its widest chips to three letters one at a time, so "Com" can stand beside "Comp" on the fullest line. Look again if the mix reads as a fault.
+
 ## A sound change (0.10.4, D517, settled by the builder)
 
 - Loading a sound into layer B also ends layer A's held notes: one unit plays both layers, so the 10 ms fade takes both. Look again if playing one layer while swapping the other's sound is wanted; it needs the layers in separate units.
