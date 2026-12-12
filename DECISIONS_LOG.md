@@ -11245,3 +11245,9 @@ them and dictated.
 - Each is tagged when its builder's run is clean and the lead's check passes, then the next starts. 0.10.2 changes the engine: its tag waits for a green whole-bank sound run on GitHub.
 - The user on working side by side: "Be very careful. Sometimes things can't go parallel." Builds run strictly in sequence; the engine change is made by 0.10.2's own builder, engine first; beside a builder only drawing and paper agents run, writing their own new files.
 - Still held for the user: an upload of the instrument library; an edit of a published release page.
+
+## D499. Nothing is held for the user; the 0.9.2 page names the Mac's files (2026-12-12)
+
+- The user, on D498's "still held for the user": "I am doing nothing. Nothing. You do everything. ... Uploading the instrument library? ... Editing an already published release page? You do that." So nothing waits for the user's word any more: the lead edits published pages and uploads the instrument library when the library release is built.
+- Done at once: the 0.9.2 release page offered the Mac's files while its Install and Files sections named only the Windows ones (found by D473's inventory). The page now has a Mac line under Install and the Mac's installer, archives and checksums under Files; nothing else changed, the ten files untouched. `docs/releases/v0.9.2.md` says the same, its "Windows only" gone.
+- The library upload: when the library release's builder has packed and checked the files (D483's picks: levels evened in the app, packs only), the upload to the dataset follows without a question, and `installer/Instruments.iss` is committed only after the files are there.
