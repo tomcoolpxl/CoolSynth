@@ -16,6 +16,7 @@
 #include <cmath>
 #include <initializer_list>
 
+#include "interface/CombineModes.h"
 #include "interface/ModRoutings.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
@@ -433,6 +434,10 @@ namespace coolsynth::ui
             else if (local.startsWith("genv.")) source = Source::genv;
             else if (local.startsWith("step.")) source = Source::step;
             else if (local.startsWith("chaos.")) source = Source::chaos;
+            // Env 2 has no chip to drag since 0.11.0 (WP34): its step is the Env knob on Filter 1's card, or the menu
+            if (source == Source::env2 && (sourcesRead(layer) & bit(source)) == 0)
+                return make("not routed", choiceOf(prefix + "p1.type") != 0 ? juce::String("turn up Env on Filter 1")
+                                                                            : juce::String("add a filter"));
             if (source != Source::none && (sourcesRead(layer) & bit(source)) == 0)
                 return make("not routed", "drag " + synth.getModRoutings().sourceName(layer, static_cast<int>(source)) + " onto a knob");
 
@@ -563,16 +568,24 @@ namespace coolsynth::ui
                 }
                 if (field == "amount" && slotIndex >= 2)
                 {
-                    static const char* const takesFm[] { "VA", "Wavetable", "FM2", "FM4", "Chip" };
-                    const bool fm = std::any_of(std::begin(takesFm), std::end(takesFm), [&type](const char* t) { return type == t; });
+                    // WP34's combine block: a mode the type does not use ("Noise has no Sync", a click on the word
+                    // goes to its first), then Sync and Live, which take no amount (combine::modesOf, as the engine)
+                    namespace modes_ = coolsynth::ui::combine;
+                    const auto modes = modes_::modesOf(type);
+                    const auto mode = modes_::modeNames()[juce::jlimit(0, modes_::modeNames().size() - 1, combine)];
                     if (combine == 0)
                         return make("Combine Off", "choose a Combine");
-                    if (combine == 1)
-                        return make("Combine Sync", "choose Ring, FM or AM");
-                    if (combine == 5)
-                        return make("Combine Live", "choose Ring or AM");
-                    if (combine == 3 && ! fm)
-                        return make(type + " takes no FM", "choose Ring or AM");
+                    if (! modes.contains(mode))
+                        return make(type + " has no " + mode, "click: " + modes[0]);
+                    if (combine == 1 || combine == 5)
+                    {
+                        juce::StringArray others;
+                        for (const auto& m : modes)
+                            if (m != "Sync" && m != "Live")
+                                others.add(m);
+                        const auto choose = others.size() > 1 ? others.joinIntoString(", ", 0, others.size() - 1) + " or " + others[others.size() - 1] : others[0];
+                        return make(mode + " takes no amount", "choose " + choose);
+                    }
                 }
                 // a live Grain plays the slot before it: its own sample and its Key Track do nothing
                 if (grainLive && (setting == "Sample" || field == "key"))

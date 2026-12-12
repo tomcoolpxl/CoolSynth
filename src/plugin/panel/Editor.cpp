@@ -929,9 +929,10 @@ namespace coolsynth::panel
         ownArp->paintStill(g, ownArpArea);
         if (view.tab < 2)
         {
-            // the other layer's box (WP29's tabRow()): a solid 1 px hairline, 6 round; its name in F.top in ink 10 in, its
-            // chain 10 after in F.small dim, cut with an ellipsis before "Edit", which ends 10 in from the right; an empty
-            // layer "Empty" and no Edit
+            // the other layer's box (WP29's tabRow(), q5 A's tabRow5): a solid 1 px hairline, 6 round; its name in F.top in
+            // ink 10 in, "Edit" in F.small dim ending 10 in from the right. Its chain ("Empty" for an empty layer) 10 after
+            // the name only where it fits whole in more than 20 (never cut, D522): in q5's box of 112 it does not, so the
+            // box reads "Layer B" and "Edit"; the chain stays in its hint and read_screen
             g.setColour(p.hair);
             g.drawRoundedRectangle(otherArea.reduced(0.5f), 5.5f, 1.0f);
             const auto lines = juce::StringArray::fromLines(shownOther);
@@ -941,24 +942,13 @@ namespace coolsynth::panel
             kit::noteDrawn("box", otherArea);
             letterCaps(g, nameFont, p.ink, name, x, middle);
             const float chainX = x + widthOf(nameFont, name) + 10.0f;
-            if (lines[1] == "empty")
-                letterCaps(g, font, p.dim, "Empty", chainX, middle);
-            else
-            {
-                const juce::String end("Edit");
-                const float endX = otherArea.getRight() - 10.0f - widthOf(font, end);
+            const juce::String end("Edit");
+            const float endX = otherArea.getRight() - 10.0f - widthOf(font, end);
+            if (endX > chainX) // q5: Edit where the box is wider than the name, Edit and 30
                 letterCaps(g, font, p.dim, end, endX, middle);
-                auto chain = lines[1];
-                const float room = endX - 10.0f - chainX;
-                if (widthOf(font, chain) > room)
-                {
-                    const juce::String dots(juce::CharPointer_UTF8("\xe2\x80\xa6"));
-                    while (chain.isNotEmpty() && widthOf(font, chain.trimEnd() + dots) > room)
-                        chain = chain.dropLastCharacters(1);
-                    chain = chain.trimEnd() + dots;
-                }
+            const auto chain = lines[1] == "empty" ? juce::String("Empty") : lines[1];
+            if (const float room = endX - 10.0f - chainX; room > 20.0f && widthOf(font, chain) <= room)
                 letterCaps(g, font, p.dim, chain, chainX, middle);
-            }
         }
         paintRule(g, static_cast<float>(getHeight()) - 1.0f);
     }

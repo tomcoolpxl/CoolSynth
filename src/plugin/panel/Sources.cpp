@@ -816,6 +816,14 @@ namespace coolsynth::panel
             for (const auto& s : sources::all())
                 if (wanted.equalsIgnoreCase(s.name) || wanted.equalsIgnoreCase(sources::lettered(s)) || wanted == s.key)
                 {
+                    // WP34: Env 1 and Env 2 have no chip; they are the Amp EG and EG cards
+                    if (s.key == "env1" || s.key == "env2")
+                    {
+                        const auto letter = strip.rack.layer() == 1 ? juce::String("B") : juce::String("A");
+                        said = s.key == "env1" ? "Env 1 is on the Amp EG card (card." + letter + ".AMPEG)"
+                                               : "Env 2 is on the EG card (card." + letter + ".EG)";
+                        return false;
+                    }
                     const bool had = strip.shownNow.contains(s.key);
                     strip.addSource(s.key);
                     said = sources::lettered(s) + (had ? " (its chip was shown: chosen)" : " (its chip shown and chosen)");

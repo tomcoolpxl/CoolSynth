@@ -4,6 +4,7 @@
 #include <map>
 #include <optional>
 
+#include "interface/CombineModes.h"
 #include "interface/InterfaceModel.h"
 #include "interface/ViewState.h"
 #include "parameters/ParameterIDs.h"
@@ -47,6 +48,8 @@ namespace coolsynth::panel
         constexpr float laneLeft = 16.0f, lanePad = 4.0f, laneLabelX = 20.0f, laneLabelWidth = 16.0f, laneLabelGap = 4.0f, cardsX = 40.0f;
         constexpr float leftLaneWidth = 906.0f, leftCardsRoom = 878.0f, rightLaneX = 930.0f, rightLaneWidth = 334.0f, rightCardX = 954.0f;
         constexpr float rowLeft = laneLeft, rowRight = 1264.0f, effectsRight = 1260.0f, gap = 8.0f;
+        // WP34 bundle 2 (D520): a combine block 44 wide, 5 after the source card before it, 3 before its own
+        constexpr float combineWidth = 44.0f, combineBefore = 5.0f, combineAfter = 3.0f;
         // A card 114 high, compact 54; the Amp and Notes cards 292 wide (4 knobs). A "+" 40 wide; an empty group of
         // effects' wide "+" 150.
         constexpr float cardWidth = 292.0f, cardHeight = 114.0f, compactHeight = 54.0f, plusWidth = 40.0f, wideAddWidth = 150.0f;
@@ -423,6 +426,16 @@ namespace coolsynth::panel
                 click();
             else if (onMenu)
                 onMenu();
+        }
+
+        /** The wheel over it (the combine block's mode, WP34); without it the wheel goes on to its parent. */
+        std::function<void(const juce::MouseWheelDetails&)> onWheel;
+        void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override
+        {
+            if (onWheel)
+                onWheel(wheel);
+            else
+                juce::Component::mouseWheelMove(e, wheel);
         }
 
         /** What it is to a screen reader (WP12): a button; a switch (Own arp, the pin, the lamp), checked while `on`; a
@@ -930,6 +943,19 @@ namespace coolsynth::panel
                         return s.id;
                 return juce::String();
             };
+            // WP34 bundle 2: G2's and G3's Combine and Amount left the card for the combine block; the screen still
+            // draws the combined cycle from them
+            const auto withCombine = [&v](std::vector<mainKnobs::Setting> all)
+            {
+                if (v.kind == mainKnobs::Kind::source && ! v.empty && v.code.startsWith("G") && v.code.substring(1).getIntValue() > 1)
+                {
+                    const auto prefix = v.typeId.upToLastOccurrenceOf(".", false, false);
+                    for (const auto& [field, name] : { std::pair<const char*, const char*> { "combine", "Combine" }, { "amount", "Amount" } })
+                        if (std::none_of(all.begin(), all.end(), [&](const mainKnobs::Setting& s) { return s.name == name; }))
+                            all.push_back(mainKnobs::Setting { prefix + "." + field, name });
+                }
+                return all;
+            };
             const auto part = v.layer == 1 ? pv::Part::b : pv::Part::a;
             const auto& p = rack.skin().colours;
             kind = v.kind == mainKnobs::Kind::source ? 0 : v.kind == mainKnobs::Kind::filter ? 1 : 2;
@@ -954,6 +980,7 @@ namespace coolsynth::panel
                 names = { "Shape", "Pulse Width" };
                 std::vector<mainKnobs::Setting> all(v.settings.main.begin(), v.settings.main.end()); // combined, every one does (0.9.7)
                 all.insert(all.end(), v.settings.rest.begin(), v.settings.rest.end());
+                all = withCombine(std::move(all));
                 for (const auto& s : all)
                     if (s.id.isNotEmpty())
                     {
@@ -990,9 +1017,9 @@ namespace coolsynth::panel
                 drawing = Drawing::envelope;
                 colour = p.screenInk;
                 // envelope 1 (Amp EG) or 2 (EG, WP34) by the one rule its chip and its modulator row have (D397): its
-                // times, sustain and curves
+                // times, sustain and curves; Loop and One Shot marked as the modulator panel's picture marks them (WP34)
                 envelopeIndex = v.kind == mainKnobs::Kind::eg ? 1 : 0;
-                for (const char* field : { "delay", "attack", "hold", "decay", "sustain", "release", "attackCurve", "decayCurve", "releaseCurve" })
+                for (const char* field : { "delay", "attack", "hold", "decay", "sustain", "release", "attackCurve", "decayCurve", "releaseCurve", "loop", "oneShot" })
                     ids.push_back(pv::envelopeParameterId(part, envelopeIndex + 1, field));
             }
             else if (v.kind == mainKnobs::Kind::notes)
@@ -1007,6 +1034,7 @@ namespace coolsynth::panel
                 drawing = Drawing::type;
                 std::vector<mainKnobs::Setting> all(v.settings.main.begin(), v.settings.main.end());
                 all.insert(all.end(), v.settings.rest.begin(), v.settings.rest.end());
+                all = withCombine(std::move(all));
                 for (const auto& s : all)
                     if (s.id.isNotEmpty())
                     {
@@ -1221,10 +1249,22 @@ namespace coolsynth::panel
             g.reduceClipRegion(getLocalBounds());
             const auto box = juce::AffineTransform::scale(static_cast<float>(getWidth()) / screens::boxWidth, static_cast<float>(getHeight()) / screens::boxHeight);
             const float alpha = dim ? Knob::idleOpacity : 1.0f; // an off slot's picture pale (WP15 E11)
+            // Amp EG's and EG's Loop and One Shot (WP34), as the modulator panel's picture draws them (Sources.cpp
+            // drawShape): the line leaves the sustain's fifth to them, the fill keeps the whole envelope
+            screens::EnvelopeMarks marks;
+            juce::Path under(line);
+            if (drawing == Drawing::envelope)
+                if (const auto e = envelopeNow(); e.loop || e.oneShot)
+                {
+                    marks = screens::envelopeMarks(e, envelopeX0, envelopeX1, envelopeTop, envelopeFoot);
+                    auto plain = e;
+                    plain.loop = plain.oneShot = false;
+                    under = screens::envelope(plain, envelopeX0, envelopeX1, envelopeTop, envelopeFoot);
+                }
             if (fill)
             {
                 g.setColour(colour.withAlpha(0.18f * alpha));
-                g.fillPath(screens::filled(line), box);
+                g.fillPath(screens::filled(under), box);
             }
             if (compressor) // WP32: a faint 1:1 diagonal under the curve, the curve 1.6 wide
             {
@@ -1236,6 +1276,22 @@ namespace coolsynth::panel
             }
             g.setColour(colour.withMultipliedAlpha(alpha));
             g.strokePath(line, juce::PathStrokeType(compressor ? 1.6f : 2.0f), box);
+            if (! marks.thin.isEmpty()) // Loop: attack, hold and decay again in the sustain's fifth, 1 px
+            {
+                juce::Path thin(marks.thin);
+                thin.applyTransform(box);
+                g.strokePath(thin, juce::PathStrokeType(1.0f));
+                coolsynth::kit::noteDrawn("envelope mark", thin.getBounds(), "Loop");
+            }
+            if (! marks.dashed.isEmpty()) // One Shot: the sustain skipped, dashed 3 and 3
+            {
+                juce::Path dashedLine(marks.dashed), dashes;
+                dashedLine.applyTransform(box);
+                const float pattern[] { 3.0f, 3.0f };
+                juce::PathStrokeType(2.0f).createDashedStroke(dashes, dashedLine, pattern, 2);
+                g.fillPath(dashes);
+                coolsynth::kit::noteDrawn("envelope mark", dashedLine.getBounds(), "One Shot");
+            }
             // the response in use while a note sounds (0.9.7, WP24 1A): 1 px in the same colour at 75 %, the set one stays
             if (liveLine.has_value())
             {
@@ -1370,8 +1426,29 @@ namespace coolsynth::panel
         [[nodiscard]] screens::Envelope envelopeNow() const
         {
             const auto u = [this](std::size_t i) { return 2 * i + 1 < values.size() ? values[2 * i + 1] : 0.0f; };
-            return { u(0) / 1000.0f, u(1) / 1000.0f, u(2) / 1000.0f, u(3) / 1000.0f, u(4), u(5) / 1000.0f, u(6), u(7), u(8) };
+            screens::Envelope e { u(0) / 1000.0f, u(1) / 1000.0f, u(2) / 1000.0f, u(3) / 1000.0f, u(4), u(5) / 1000.0f, u(6), u(7), u(8) };
+            e.loop = u(9) >= 0.5f; // WP34: Loop and One Shot, as the modulator panel's picture reads them
+            e.oneShot = u(10) >= 0.5f;
+            return e;
         }
+
+    public:
+        /** read_screen's words for Amp EG's and EG's screen (WP34): Loop drawn as a 1 px line, One Shot dashed; empty when
+            neither is on or for any other screen. */
+        [[nodiscard]] juce::String envelopeSays() const
+        {
+            if (drawing != Drawing::envelope || values.empty())
+                return {};
+            const auto e = envelopeNow();
+            juce::StringArray marks;
+            if (e.loop)
+                marks.add("loop (a 1 px line)");
+            if (e.oneShot)
+                marks.add("one shot (the sustain dashed)");
+            return marks.isEmpty() ? juce::String() : "; its screen: " + marks.joinIntoString(", ");
+        }
+
+    private:
 
         /** Sample and Grain: the outline of the recording the slot plays (D381); Wavetable: the user's own table's frames.
             The factory's samples (SampleBank) are made when the engine is prepared; until then the page's picture. A
@@ -2602,7 +2679,7 @@ namespace coolsynth::panel
                    + (view.ownArp < 0 ? juce::String() : ", " + ownArpWords(view)) + (shownOff ? ", off" : "") + "): " + values.joinIntoString(", ")
                    + (screen->liveCurve().has_value() ? "; its screen: the set curve and a thin one in use"
                       : screen->drawsInUse() ? "; its screen: the values in use" : "")
-                   + (open ? screen->compressorSays() : juce::String());
+                   + (open ? screen->compressorSays() + screen->envelopeSays() : juce::String()); // WP34: Loop, One Shot
         }
 
         /** Its names in the map, in the pattern card.<layer>.<slot>[.part]. */
@@ -2960,6 +3037,434 @@ namespace coolsynth::panel
         RackRow& row;
     };
 
+    /** The combine block (WP34 "The combine block", D520): 44 by 114 in the card colour between two source cards, the
+        link of G2 or G3 with the slot right before it. The on/off dot at (4, 9); the mode in a well 25 by 16 at (16, 6)
+        (a click steps through the modes the type uses, never Off; the wheel too; a right click its menu); Amount, a 44
+        knob on the cards' knob row. The plate, the dot, the well, the word and Amount's still part are in the row's kept
+        image; the knob paints its moving parts. To a screen reader a group, "Combine, VA 2 with VA 1". */
+    class RackRow::Combine final : public juce::Component
+    {
+    public:
+        Combine(RackRow& r, int slotIndex) : row(r), rack(r.rack), slot(slotIndex)
+        {
+            setMouseClickGrabsKeyboardFocus(false);
+            setInterceptsMouseClicks(false, true); // only its dot, its word and its knob take the mouse
+            setFocusContainerType(FocusContainerType::focusContainer);
+            power = std::make_unique<RackSpot>();
+            mode = std::make_unique<RackSpot>();
+            addAndMakeVisible(*power);
+            addAndMakeVisible(*mode);
+            power->setTitle("On");
+            power->kind = RackSpot::Kind::toggle;
+            power->on = [this] { return shownMode != "Off"; };
+            power->onClick = [this] { toggle(); };
+            mode->setTitle("Mode");
+            mode->kind = RackSpot::Kind::chooser;
+            mode->value = [this] { return shownMode; };
+            mode->onClick = [this] { setMode(stepped(modeNow(), true)); };
+            mode->onMenu = [this] { showMenu(); };
+            mode->onWheel = [this](const juce::MouseWheelDetails& wheel) { turn(wheel); };
+            mode->listChoices = [this] { return choicesNow(); };
+            mode->pick = [this](const juce::String& choice, juce::String& said)
+            {
+                const auto allowed = choicesNow();
+                const int i = allowed.indexOf(choice.trim(), true);
+                if (i < 0)
+                {
+                    said = "choose one of: " + allowed.joinIntoString(", ");
+                    return false;
+                }
+                setMode(allowed[i]);
+                said = "Combine " + allowed[i];
+                return true;
+            };
+            amount = std::make_unique<Knob>(rack.skin(), rack.model(), rack.repaints(), knobSize, false);
+            amount->showsIdle = true; // D404: pale at Off, Sync, Live and a mode the type does not use
+            amount->wearRings();
+            addChildComponent(*amount);
+            loadsSeen = rack.processor().loadsMade();
+        }
+
+        ~Combine() override { forget(); }
+
+        juce::Rectangle<float> area; // in its row
+        bool shownCompact = false;
+        CardView view;               // the card after it: G2 or G3
+        juce::String before;         // the card before it, as its head names it: "VA 1"
+
+        /** Its cards: `v` the one after it, `beforeLabel` the one before; true when that changed. */
+        bool show(const CardView& v, const juce::String& beforeLabel)
+        {
+            if (v == view && beforeLabel == before && named)
+                return false;
+            const bool rename = ! named || v.nameBase() != view.nameBase();
+            view = v;
+            before = beforeLabel;
+            const auto prefix = view.typeId.upToLastOccurrenceOf(".", false, false); // "pA.g2"
+            combineParameter = dynamic_cast<juce::AudioParameterChoice*>(rack.parameter(prefix + ".combine"));
+            rack.bindKnob(*amount, amountPlace(), rack.sectionColour(mainKnobs::Kind::source));
+            const auto title = "Combine, " + labelOf(view) + " with " + before;
+            if (title != getTitle())
+            {
+                setTitle(title);
+                if (auto* h = getAccessibilityHandler())
+                    h->notifyAccessibilityEvent(juce::AccessibilityEvent::titleChanged);
+            }
+            if (rename)
+                registerNames();
+            (void) readWords();
+            return true;
+        }
+
+        /** Its place in the row; `compact`: the head alone, 54 high, Amount hidden. True when it moved. */
+        bool layOut(juce::Rectangle<float> where, bool compact)
+        {
+            const bool changed = where != area || compact != shownCompact || ! isVisible();
+            area = where;
+            shownCompact = compact;
+            setBounds(whole(area));
+            const auto o = area.getPosition() - getPosition().toFloat();
+            power->setBounds(whole(juce::Rectangle<float>(12.0f, 18.0f).withCentre(dotCentre) + o));
+            mode->setBounds(whole(wellArea + o));
+            amount->place(whole(cardKnobBox({ (combineWidth - knobSize) * 0.5f, knobY }) + o));
+            for (auto& part : amount->parts) // its rings' names lie over it (nameMarks)
+                part->setBounds(amount->getLocalBounds());
+            amount->setVisible(! compact);
+            if (compact)
+            {
+                rack.map().remove(*amount);
+                for (auto& part : amount->parts)
+                    rack.map().remove(*part);
+            }
+            else if (named && rack.map().find(nameBase() + ".amount") != amount.get())
+                nameAmount();
+            setVisible(true);
+            return changed;
+        }
+
+        /** Hidden: no block before this card now; its names go. */
+        void hide()
+        {
+            if (! isVisible() && ! named)
+                return;
+            setVisible(false);
+            forget();
+        }
+
+        /** Reads the mode and Amount; true when its still part changed (the row is made again). */
+        void readValues()
+        {
+            if (! isVisible())
+                return;
+            if (amount->isVisible())
+            {
+                const bool moved = amount->refresh();
+                if (rack.ringKnob(*amount) && ! moved)
+                    rack.repaints().ask(*amount);
+            }
+            bool changed = readWords();
+            changed = amount->takeIdleChange() || changed;
+            if (changed)
+                row.remake();
+        }
+
+        void showLive(const sv3::LiveFrame& frame)
+        {
+            if (isVisible() && amount->isVisible() && amount->parameter() != nullptr)
+                (void) amount->setLive(rack.liveValueOf(*amount->parameter(), frame));
+        }
+
+        /** Its still parts, into its row's image (in the row's coordinates). */
+        void paintStill(juce::Graphics& g) const
+        {
+            const auto& skin = rack.skin();
+            const auto& p = skin.colours;
+            kit::drawPlate(g, skin, area, false);
+            kit::drawPowerDot(g, skin, area.getPosition() + dotCentre, shownMode != "Off", rack.sectionColour(mainKnobs::Kind::source));
+            const auto well = wellArea + area.getPosition();
+            kit::noteDrawn("well", well);
+            g.setColour(p.well);
+            g.fillRoundedRectangle(well, 4.0f);
+            // the word in the well's ink; Off, or a mode the type does not use, in wellDim (WP34)
+            letterCaps(g, wordFont(), shownPale ? p.wellDim : p.wellInk, shownMode, well.getX(), well.getCentreY(), well.getWidth(), juce::Justification::centred);
+            if (amount->isVisible())
+                RackRow::Card::paintKnobStill(g, rack, *amount, getPosition().toFloat());
+        }
+
+        /** Its part of the row's line for read_screen: "[Sync, Amount 50 % idle]", "[Ring 40 %]", "[Off]". */
+        [[nodiscard]] juce::String says() const
+        {
+            if (shownMode == "Off")
+                return "[Off]";
+            const auto word = shownMode + (missingMode() ? " (" + view.typeName + " has no " + shownMode + ")" : juce::String());
+            if (amount->idle())
+                return "[" + word + ", Amount " + amount->valueText() + " idle]";
+            return "[" + word + " " + amount->valueText() + "]";
+        }
+
+        [[nodiscard]] juce::String nameBase() const { return view.nameBase() + ".combine"; }
+        [[nodiscard]] Knob& amountKnob() { return *amount; }
+        /** The slot after it: 1 for G2, 2 for G3. */
+        [[nodiscard]] int slotAfter() const noexcept { return slot; }
+
+        /** A group to a screen reader (WP12, WP34): "Combine, VA 2 with VA 1", holding the dot, the mode and Amount. */
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::group);
+        }
+
+    private:
+        static inline const juce::Point<float> dotCentre { 9.0f, 14.0f };          // the power dot, 10 across at (4, 9)
+        static inline const juce::Rectangle<float> wellArea { 16.0f, 6.0f, 25.0f, 16.0f };
+        static juce::Font wordFont() { return kit::cssFont(kit::Face::label, 10.0f, 0.0f); } // Archivo Semi Condensed 600 10
+        enum MenuRow { pinRow = 50, unpinRow = 51, pinFirst = 100 };
+
+        [[nodiscard]] static juce::String labelOf(const CardView& v) { return v.label.isNotEmpty() ? v.label : v.typeName; }
+        [[nodiscard]] juce::String head() const { return view.owner + dot + labelOf(view); } // "A · VA 2"
+        [[nodiscard]] Place amountPlace() const
+        {
+            return { mainKnobs::Setting { view.typeId.upToLastOccurrenceOf(".", false, false) + ".amount", "Amount" }, view.where() };
+        }
+        [[nodiscard]] juce::String modeNow() const { return combineParameter != nullptr ? combineParameter->getCurrentChoiceName() : juce::String("Off"); }
+        [[nodiscard]] juce::StringArray modes() const { return coolsynth::ui::combine::modesOf(view.typeName); }
+        [[nodiscard]] juce::StringArray choicesNow() const
+        {
+            juce::StringArray c { "Off" };
+            c.addArray(modes());
+            return c;
+        }
+        [[nodiscard]] bool missingMode() const { return shownMode != "Off" && ! modes().contains(shownMode); }
+        [[nodiscard]] std::size_t layerIndex() const { return view.layer == 1 ? 1u : 0u; }
+
+        /** A load forgets the modes the dot turned off (WP34: after a load, the type's first mode). */
+        void forgetAfterLoad()
+        {
+            if (const auto loads = rack.processor().loadsMade(); loads != loadsSeen)
+            {
+                loadsSeen = loads;
+                remembered = {};
+            }
+        }
+
+        /** What the dot turns on to: the mode last set this session for the slot, if the type uses it, else its first. */
+        [[nodiscard]] juce::String onMode()
+        {
+            forgetAfterLoad();
+            const auto& kept = remembered[layerIndex()];
+            return modes().contains(kept) ? kept : modes()[0];
+        }
+
+        /** The mode one step on (`forward`) or back from `from` among the type's; from Off, the dot's. */
+        [[nodiscard]] juce::String stepped(const juce::String& from, bool forward)
+        {
+            if (from == "Off")
+                return onMode();
+            return forward ? coolsynth::ui::combine::nextOf(view.typeName, from) : coolsynth::ui::combine::previousOf(view.typeName, from);
+        }
+
+        /** Sets the mode, one undo step; the mode it leaves for Off, or the one it sets, kept for the dot. */
+        void setMode(const juce::String& to)
+        {
+            const int index = coolsynth::ui::combine::modeNames().indexOf(to);
+            const auto from = modeNow();
+            if (combineParameter == nullptr || index < 0 || to == from)
+                return;
+            forgetAfterLoad();
+            remembered[layerIndex()] = to != "Off" ? to : from;
+            auto* p = combineParameter;
+            rack.processor().performUndoableEdit(view.where() + dot + "Combine " + to, [p, index]
+            {
+                p->setValueNotifyingHost(p->convertTo0to1(static_cast<float>(index)));
+            });
+            if (readWords())
+                row.remake();
+        }
+
+        void toggle() { setMode(modeNow() == "Off" ? onMode() : juce::String("Off")); }
+
+        /** The wheel (WP34): a notch down the next mode, up the one before; never Off. Steps close together are one
+            undo step, as a knob's (InterfaceModel::nudge). */
+        void turn(const juce::MouseWheelDetails& wheel)
+        {
+            // a notched wheel: a step a turn whatever its size; a smooth one adds up to whole notches
+            const int notches = wheel.isSmooth ? Knob::wheelNotches(wheel, wheelSum) : (wheel.deltaY < 0.0f ? -1 : wheel.deltaY > 0.0f ? 1 : 0);
+            if (notches == 0 || combineParameter == nullptr)
+                return;
+            auto to = modeNow();
+            for (int i = 0; i < std::abs(notches); ++i)
+                to = stepped(to, notches < 0);
+            const int index = coolsynth::ui::combine::modeNames().indexOf(to);
+            if (index < 0 || to == modeNow())
+                return;
+            forgetAfterLoad();
+            remembered[layerIndex()] = to;
+            rack.processor().setAsJoinedStep(*combineParameter, combineParameter->convertTo0to1(static_cast<float>(index)),
+                                             coolsynth::ui::InterfaceModel::nudgeJoinMilliseconds);
+            if (readWords())
+                row.remake();
+        }
+
+        /** Its menu (WP34): Off and the type's modes, the one in use ticked; then Pin to knob (a choice can be pinned,
+            SynthAudioProcessor::canPin) and Unpin while it is pinned. One undo step each. */
+        void showMenu()
+        {
+            if (combineParameter == nullptr)
+                return;
+            const auto id = combineParameter->getParameterID();
+            Menu::Spec spec;
+            spec.head = head() + dot + "Combine";
+            spec.mapName = nameBase() + ".mode.menu";
+            spec.columns.push_back({});
+            auto& items = spec.columns.front().items;
+            const auto now = modeNow();
+            for (const auto& m : choicesNow())
+            {
+                Menu::Item i;
+                i.text = m;
+                i.id = coolsynth::ui::combine::modeNames().indexOf(m) + 1;
+                i.lens = true;
+                i.ticked = m == now;
+                items.push_back(i);
+            }
+            int pinnedOn = 0;
+            if (rack.processor().canPin(id))
+            {
+                pinnedOn = rack.model().pinnedKnobOf(id);
+                Menu::Item rule;
+                rule.kind = Menu::Item::Kind::separator;
+                items.push_back(rule);
+                Menu::Item pin;
+                pin.text = "Pin to knob";
+                pin.id = pinRow;
+                pin.name = "pin";
+                for (int k = 1; k <= sv3::macroCount; ++k)
+                {
+                    Menu::Item r;
+                    r.text = rack.model().pinRowWords(k, id); // "pinned here ✓" picks nothing
+                    r.id = pinFirst + k - 1;
+                    r.name = juce::String(k);
+                    pin.children.push_back(r);
+                }
+                items.push_back(pin);
+                if (pinnedOn > 0)
+                {
+                    Menu::Item unpin;
+                    unpin.text = "Unpin from knob " + juce::String(pinnedOn);
+                    unpin.id = unpinRow;
+                    unpin.name = "unpin";
+                    items.push_back(unpin);
+                }
+            }
+            Menu::showFor(*mode, std::move(spec), [safe = juce::Component::SafePointer<Combine>(this), id, pinnedOn](int chosen)
+            {
+                if (safe == nullptr || chosen == 0)
+                    return;
+                auto& rack = safe->rack;
+                if (chosen >= 1 && chosen <= coolsynth::ui::combine::modeNames().size())
+                    safe->setMode(coolsynth::ui::combine::modeNames()[chosen - 1]);
+                else if (chosen >= pinFirst && chosen < pinFirst + sv3::macroCount)
+                {
+                    // one undo step that replaces whatever the knob held (WP31, as the knob menu's)
+                    const int knob = chosen - pinFirst + 1;
+                    if (knob != pinnedOn)
+                    {
+                        rack.processor().pinToKnob(id, knob - 1);
+                        rack.model().say("Combine pinned to knob " + juce::String(knob));
+                    }
+                }
+                else if (chosen == unpinRow && pinnedOn > 0)
+                {
+                    rack.processor().unpinKnob(pinnedOn - 1);
+                    rack.model().say("Combine unpinned from knob " + juce::String(pinnedOn) + dot + "Undo brings it back");
+                }
+            });
+        }
+
+        /** Reads the mode, the word's paleness and the hints; true when the kept image's part changed. */
+        bool readWords()
+        {
+            const auto now = modeNow();
+            const bool missing = now != "Off" && ! modes().contains(now);
+            // the word pale at Off and at a mode the type does not use; idle too where G1 is empty or off (IdleRules)
+            const auto idleWhy = missing ? view.typeName + " has no " + now
+                                         : combineParameter != nullptr ? rack.model().idleReason(combineParameter->getParameterID()) : juce::String();
+            const bool pale = now == "Off" || idleWhy.isNotEmpty();
+            const bool changed = now != shownMode || pale != shownPale;
+            shownMode = now;
+            shownPale = pale;
+            const auto next = stepped(now, true);
+            const auto with = (now == "Off" ? juce::String("Combine: Off") : "Combine: " + now + " with " + before);
+            const auto wordHint = head() + dot + with + (idleWhy.isNotEmpty() ? dot + "idle: " + idleWhy : juce::String())
+                                  + dot + "click: " + next + dot + "right-click: menu";
+            if (mode->getHelpText() != wordHint)
+                mode->setHelpText(wordHint);
+            const auto dotHint = head() + dot + (now == "Off" ? "Combine: off" + dot + "click: on (" + onMode() + ")" : "Combine: on" + dot + "click: off");
+            if (power->getHelpText() != dotHint)
+                power->setHelpText(dotHint);
+            if (getHelpText() != head() + dot + with)
+                setHelpText(head() + dot + with);
+            return changed;
+        }
+
+        /** Its names in the map: card.A.G2.combine and its .power, .mode and .amount (with its rings and menu). */
+        void registerNames()
+        {
+            forget();
+            named = true;
+            auto& map = rack.map();
+            const auto base = nameBase();
+            map.add(base, *this, [this]
+            {
+                const auto now = modeNow();
+                const auto why = rack.model().idleReason(view.typeId.upToLastOccurrenceOf(".", false, false) + ".amount");
+                juce::String line = "combine block, " + now + " with " + before;
+                if (now != "Off" && ! modes().contains(now))
+                    line << ", the mode idle: " << view.typeName << " has no " << now;
+                line << ", Amount " << amount->valueText() << (amount->idle() ? " idle" + (why.isNotEmpty() ? " (" + why + ")" : juce::String()) : juce::String());
+                line << " (a click on .mode steps to " << stepped(now, true) << "; .power turns it " << (now == "Off" ? "on" : "off")
+                     << "; .mode takes a choice by name: " << choicesNow().joinIntoString(", ") << ")";
+                return line;
+            });
+            map.add(base + ".power", *power, [this]
+            {
+                return shownMode == "Off" ? "power dot, off (a click turns it on to " + onMode() + ")" : juce::String("power dot, on (a click turns it off)");
+            });
+            map.add(base + ".mode", *mode, [this]
+            {
+                return "the mode in a well, " + shownMode + (shownPale ? juce::String(" (pale)") : juce::String())
+                       + " (a click steps to " + stepped(shownMode, true) + "; the wheel steps; a right click opens its menu; or a choice by name: "
+                       + choicesNow().joinIntoString(", ") + ")";
+            });
+            if (amount->isVisible() || ! shownCompact)
+                nameAmount();
+        }
+
+        void nameAmount() { rack.nameMarks(nameBase() + ".amount", *amount, amountPlace(), nullptr); }
+
+        void forget()
+        {
+            auto& map = rack.map();
+            for (auto* c : std::initializer_list<juce::Component*> { this, power.get(), mode.get(), amount.get() })
+                map.remove(*c);
+            for (auto& part : amount->parts)
+                map.remove(*part);
+            named = false;
+        }
+
+        RackRow& row;
+        Rack& rack;
+        const int slot; // 1 for G2, 2 for G3
+        std::unique_ptr<RackSpot> power, mode;
+        std::unique_ptr<Knob> amount;
+        juce::AudioParameterChoice* combineParameter = nullptr;
+        juce::String shownMode { "Off" };
+        bool shownPale = true, named = false;
+        float wheelSum = 0.0f;
+        // the mode the dot turns on to, per layer, this session; forgotten at a load
+        std::array<juce::String, 2> remembered;
+        std::uint32_t loadsSeen = 0;
+    };
+
     // ---- A row -----------------------------------------------------------------------------------------------------
 
     RackRow::RackRow(Context c, Rack& r, int row) : Section(std::move(c)), rack(r), which(row)
@@ -2972,6 +3477,12 @@ namespace coolsynth::panel
         }
         label = std::make_unique<Label>(*this);
         addAndMakeVisible(*label);
+        if (row == 0)
+            for (std::size_t i = 0; i < combines.size(); ++i)
+            {
+                combines[i] = std::make_unique<Combine>(*this, static_cast<int>(i) + 1); // before G2, before G3
+                addChildComponent(*combines[i]);
+            }
         for (std::size_t i = 0; i < (row == 2 ? 2u : 1u); ++i)
         {
             adds[i] = std::make_unique<Add>(*this, i == 1);
@@ -2994,6 +3505,8 @@ namespace coolsynth::panel
         for (auto& a : adds)
             if (a != nullptr)
                 rack.map().remove(*a);
+        for (auto& c : combines)
+            c.reset();
         cards.clear();
     }
 
@@ -3109,12 +3622,33 @@ namespace coolsynth::panel
                 order.push_back(static_cast<int>(cells.size()));
                 cells.push_back(cell);
             }
-            const auto fits = effectsRow::fit(cells, order, leftCardsRoom - (plus ? plusWidth + gap : 0.0f));
+            // WP34 bundle 2: a combine block before G2 and before G3 where the slot right before it holds a source, 44
+            // wide, 5 after the card before and 3 before its own; each takes 44 + 5 + 3 - 8 of the cards' room. None
+            // before G3 when G2 is empty (its stored mode stays).
+            std::vector<Combine*> blockBefore(filled.size(), nullptr);
+            float blocksRoom = 0.0f;
+            if (which == 0)
+                for (std::size_t i = 1; i < filled.size(); ++i)
+                    if (filled[i]->view.slot == filled[i - 1]->view.slot + 1)
+                        for (auto& b : combines)
+                            if (b != nullptr && b->slotAfter() == filled[i]->view.slot)
+                            {
+                                blockBefore[i] = b.get();
+                                blocksRoom += combineBefore + combineWidth + combineAfter - gap;
+                            }
+            const auto fits = effectsRow::fit(cells, order, leftCardsRoom - (plus ? plusWidth + gap : 0.0f) - blocksRoom);
             float x = cardsX;
             for (std::size_t i = 0; i < filled.size(); ++i)
             {
                 auto& card = *filled[i];
                 const bool isCompact = view.compactCards.count(card.view.owner + "." + card.view.code) > 0;
+                if (auto* b = blockBefore[i])
+                {
+                    const float bx = x - gap + combineBefore;
+                    changed = b->show(card.view, filled[i - 1]->view.label.isNotEmpty() ? filled[i - 1]->view.label : filled[i - 1]->view.typeName) || changed;
+                    changed = b->layOut({ bx, top, combineWidth, isCompact ? compactHeight : cardHeight }, isCompact) || changed;
+                    x = bx + combineWidth + combineAfter;
+                }
                 auto fit = fits[i];
                 fit.tab = fit.tab && ! isCompact; // a compact card has no side tab (WP34, as the right-hand column's)
                 const float w = effectsRow::widthOf(fit);
@@ -3122,6 +3656,12 @@ namespace coolsynth::panel
                 card.setVisible(true);
                 x += w + gap;
             }
+            for (auto& b : combines)
+                if (b != nullptr && std::find(blockBefore.begin(), blockBefore.end(), b.get()) == blockBefore.end())
+                {
+                    changed = changed || b->isVisible();
+                    b->hide();
+                }
             const float tileHeight = compact ? compactHeight : cardHeight;
             if (filled.empty())
             {
@@ -3245,6 +3785,9 @@ namespace coolsynth::panel
         for (auto& card : cards)
             if (card->isVisible() && ! card->view.empty)
                 card->showLive(frame);
+        for (auto& b : combines)
+            if (b != nullptr)
+                b->showLive(frame);
     }
 
     void RackRow::restLive()
@@ -3285,6 +3828,9 @@ namespace coolsynth::panel
         for (auto& card : cards)
             if (card->isVisible())
                 card->readValues();
+        for (auto& b : combines)
+            if (b != nullptr)
+                b->readValues();
     }
 
     void RackRow::paintStill(juce::Graphics& g)
@@ -3334,6 +3880,9 @@ namespace coolsynth::panel
         for (auto& card : cards)
             if (card->isVisible())
                 card->paintStill(g);
+        for (auto& b : combines)
+            if (b != nullptr && b->isVisible())
+                b->paintStill(g);
         for (auto& a : adds)
             if (a != nullptr && a->isVisible())
             {
@@ -3366,7 +3915,13 @@ namespace coolsynth::panel
             return juce::String(rowNames[which]) + ", folded to a line: " + shownFold;
         juce::StringArray parts;
         for (const auto& card : cards)
+        {
+            // a combine block between its cards (WP34): "[Sync, Amount 50 % idle]", "[Ring 40 %]", "[Off]"
+            for (const auto& b : combines)
+                if (b != nullptr && b->isVisible() && ! card->view.empty && card->view.kind == mainKnobs::Kind::source && b->slotAfter() == card->view.slot)
+                    parts.add(b->says());
             parts.add(card->says());
+        }
         for (const auto& a : adds)
             if (a != nullptr && a->isVisible())
                 parts.add(a->name + " " + (a->words.isNotEmpty() ? a->words : juce::String("+")));
@@ -4733,6 +5288,51 @@ namespace coolsynth::panel
         return rows[static_cast<std::size_t>(row)]->card(place).screenDimmed();
     }
 
+    namespace
+    {
+        /** WP34 bundle 2 ("The combine block"): G2's and G3's Combine and Amount leave the card for the block between it
+            and the card before; the card's view only: the controller's and the DAW's pages of G2 and G3 keep them. The
+            places after them move up. */
+        mainKnobs::Settings withoutCombine(mainKnobs::Settings s)
+        {
+            const auto combined = [](const mainKnobs::Setting& x) { return x.id.endsWith(".combine") || x.id.endsWith(".amount"); };
+            std::vector<mainKnobs::Setting> all;
+            for (const auto& x : s.main)
+                if (! combined(x))
+                    all.push_back(x);
+            const auto mainKept = all.size();
+            for (const auto& x : s.rest)
+                if (! combined(x))
+                    all.push_back(x);
+            if (mainKept == 4 && all.size() == s.rest.size() + 4)
+                return s; // neither was there
+            mainKnobs::Settings out;
+            for (std::size_t k = 0; k < 4 && k < all.size(); ++k)
+                out.main[k] = all[k];
+            if (all.size() > 4)
+                out.rest.assign(all.begin() + 4, all.end());
+            return out;
+        }
+    }
+
+    juce::String Rack::envKnobId(int layer) { return pv::voiceParameterId(layer == 1 ? pv::Part::b : pv::Part::a, "env2ToP1"); }
+
+    juce::String Rack::envMoves(int layer) const
+    {
+        // what Env 2 moves through the knob: P1's first setting, as the Matrix's fixed row names it
+        for (const auto& r : const_cast<coolsynth::ui::ModRoutings&>(modRoutings).rows())
+            if (r.kind == RoutingRow::Kind::builtIn && r.layer == layer && r.source == static_cast<int>(sv3::ModSource::env2) && r.targetSetting.isNotEmpty())
+                return r.targetSetting;
+        const auto slots = interfaceModel.slotsOf(1, layer);
+        if (! slots.empty() && ! slots[0].empty)
+        {
+            const auto s = mainKnobs::settingsOf(synth.getValueTreeState(), mainKnobs::Kind::filter, slots[0].typeId.upToLastOccurrenceOf(".", false, false), slots[0].typeName);
+            if (s.main[0].name.isNotEmpty())
+                return s.main[0].name;
+        }
+        return "Filter 1";
+    }
+
     CardView Rack::viewOf(int row, int place) const
     {
         CardView v;
@@ -4780,6 +5380,10 @@ namespace coolsynth::panel
         {
             v.typeName = slot.typeName;
             v.settings = mainKnobs::settingsOf(state, v.kind, slot.typeId.upToLastOccurrenceOf(".", false, false), slot.typeName);
+            if (row == 1 && place == 0)
+                v.settings = mainKnobs::withEnvKnob(std::move(v.settings), l); // WP34 bundle 2 (q8 A): Env second on P1's card
+            if (row == 0 && place > 0)
+                v.settings = withoutCombine(std::move(v.settings)); // WP34 bundle 2: on the combine block between the cards
             // its head's name (WP29): numbered in slot order where its group (the layer's inserts, the master's) holds
             // more than one of its type, "VA 1", "VA 2"
             const bool master = slot.code.startsWith("F");
@@ -5287,6 +5891,9 @@ namespace coolsynth::panel
     {
         // each modulation with its amount, which have rings, the count, and the value in use the arc ends on (D443)
         juce::String text = (k.look().size < 30.0f ? "small knob, " : "knob, ") + k.name + " = " + k.valueText();
+        for (int envLayer = 0; envLayer < 2; ++envLayer)
+            if (place.setting.id == envKnobId(envLayer)) // WP34 bundle 2: "knob, Env = 20 % (pA.voice.env2ToP1, how far Env 2 moves Cutoff)"
+                text << " (" << place.setting.id << ", how far Env 2 moves " << envMoves(envLayer) << ")";
         if (synth.isLocked(place.setting.id))
             text << ", locked (a padlock on its cap)"; // WP11 bundle 3, WP15 bundle 6
         if (k.learning())
@@ -5379,6 +5986,14 @@ namespace coolsynth::panel
         // WP11's line before the mouse's words: "A · P2 Ladder · Cutoff: 12.0 kHz · mod: Warmth -35 %, Env 2"
         auto* p = parameter(place.setting.id);
         juce::String text = place.where + dot + place.setting.name + ": " + (p != nullptr ? p->getCurrentValueAsText() : juce::String());
+        for (int envLayer = 0; envLayer < 2; ++envLayer)
+            if (p != nullptr && place.setting.id == envKnobId(envLayer))
+            {
+                // WP34 bundle 2: "A · Ladder · Env: +20 % · how far Env 2 moves Cutoff", signed as it runs both ways
+                const auto value = p->getCurrentValueAsText();
+                text = place.where + dot + place.setting.name + ": " + (p->convertFrom0to1(p->getValue()) >= 0.005f && ! value.startsWith("+") ? "+" + value : value)
+                       + dot + "how far Env 2 moves " + envMoves(envLayer);
+            }
         juce::StringArray by;
         for (const auto& row : const_cast<coolsynth::ui::ModRoutings&>(modRoutings).movers(place.setting.id))
             by.add(modRoutings.sourceName(row.layer, row.source) + (row.kind == RoutingRow::Kind::builtIn ? juce::String() : " " + percent(row.amount)));

@@ -138,7 +138,7 @@ public:
             logMessage("Ctrl+C: " + hint.noticeNow());
             expect(hint.noticeNow().contains("P1"), "copied the focused card: " + hint.noticeNow());
             board.setNotice({}, 1);
-            (void) rig.panel->keysForMcp({}, "card.A.P1.knob.2");
+            (void) rig.panel->keysForMcp({}, "card.A.P1.knob.3"); // 0.11.0 (WP34 bundle 2): a slot setting of P1's, past Env
             board.pointAt(nullptr);
             expect(rig.panel->keyPressed(ctrlV), "Ctrl+V taken");
             logMessage("Ctrl+V: " + hint.noticeNow());

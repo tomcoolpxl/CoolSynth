@@ -671,7 +671,11 @@ public:
             expectEquals(got.joinIntoString(" | "), expected.joinIntoString(" | "));
             expect(bothLayers[0] && bothLayers[1], "both layers' cards, whichever is in view");
             expect(numbered, "each card's pages by its type and number: Ladder 1, Ladder 2");
-            expect(got.contains("A" + dot + "Amp/Amp 1") && got.contains("B" + dot + "Notes/Notes 1"), got.joinIntoString(" | "));
+            // 0.11.0 (WP34, D522, bundle 2): the Amp card is Amp EG, the Notes card's place EG, then Voices with the
+            // Notes page's settings
+            expect(got.contains("A" + dot + "Amp EG/Amp EG 1") && got.contains("B" + dot + "EG/EG 1") && got.contains("A" + dot + "Voices/Voices 1")
+                       && got.contains("B" + dot + "Voices/Voices 1"),
+                   got.joinIntoString(" | "));
             expect(blank, "a knob a page leaves blank is empty");
             logMessage(juce::String(static_cast<int>(pages.size())) + " pages: " + got.joinIntoString(" | ").substring(0, 400));
         }
@@ -685,7 +689,7 @@ public:
             // a card of more than one page
             InterfaceModel::KnobsCard longCard;
             for (const auto& card : model.cardsOf(0))
-                if (longCard.none() && model.knobPagesOf(card).size() > 1 && ! card.amp && ! card.notes)
+                if (longCard.none() && model.knobPagesOf(card).size() > 1 && ! card.amp && ! card.notes && ! card.voices) // 0.11.0 (WP34 bundle 2): a slot
                     longCard = card;
             expect(! longCard.none(), "a card of two pages in the sound");
             if (! longCard.none())
@@ -766,7 +770,9 @@ public:
                 for (int t = 1; t < type->choices.size(); ++t)
                 {
                     type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(t)));
-                    const auto settings = mk::settingsOf(state, slot.kind, slot.prefix, type->getCurrentChoiceName());
+                    auto settings = mk::settingsOf(state, slot.kind, slot.prefix, type->getCurrentChoiceName());
+                    if (slot.card.section == 1 && slot.card.slot == 0) // 0.11.0 (WP34 bundle 2): P1's pages as its card, Env second
+                        settings = mk::withEnvKnob(std::move(settings), 0);
                     std::vector<mk::Setting> order(settings.main.begin(), settings.main.end());
                     order.insert(order.end(), settings.rest.begin(), settings.rest.end());
                     const auto pages = model.knobPagesOf(slot.card);

@@ -475,17 +475,22 @@ public:
             // the browse knob with the lid open: Supersaw's layer A has G1, the Amp EG, P1, P2, the EG, then F1 and F2.
             // 0.11.0 (WP34): the Notes card is gone and the EG card (Env 2) is in its place; "Amp EG and EG can be the
             // card in hand" (WP34's MiniLab line). The Amp EG card's code stays "AMP" (its MCP name card.A.AMPEG).
-            const juce::StringArray order { "A.AMP", "A.P1", "A.P2", "A.EG", "M.F1", "M.F2" };
+            // 0.11.0 (WP34 bundle 2, D522): the Voices card after EG, where the Notes card was; the panel has no Voices
+            // card (its settings are the tab row's), so nothing is outlined on it ("" below)
+            const juce::StringArray order { "A.AMP", "A.P1", "A.P2", "A.EG", "", "M.F1", "M.F2" };
             for (const auto& next : order)
             {
                 model.browseKnob(1);
                 panel->frameNow();
-                expect(outlined().startsWith(next + " "), "one step on: " + next + ", outlined " + outlined());
+                if (next.isEmpty())
+                    expect(outlined().isEmpty() && model.cardWhere(model.knobsCard()).endsWith("Voices"), "one step on: Voices, nothing outlined: " + outlined());
+                else
+                    expect(outlined().startsWith(next + " "), "one step on: " + next + ", outlined " + outlined());
             }
             model.browseKnob(1);
             panel->frameNow();
             expect(outlined().startsWith("M.F2 "), "it stops at the last card: " + outlined());
-            model.browseKnob(-6);
+            model.browseKnob(-7);
             panel->frameNow();
             expect(outlined().startsWith("A.G1 "), "and back to the first: " + outlined());
             // the lid closed: the list scrolls, the knobs stay where they are

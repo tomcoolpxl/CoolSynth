@@ -1265,9 +1265,11 @@ juce::String PanelEditor::describeForMcp(bool withNames)
         {
             const auto followed = model.controllerCard();
             const bool outlined = model.controllerSetUp() && ! followed.none() && followed.layer == view.tab;
+            // D522: the Voices card is no card on the panel (its settings are the tab row's read-outs): nothing outlined
             out.add("RACK: " + board.rack().says() // WP06: each card with its type and its four values
-                    + (outlined ? "; outlined in ink: " + model.cardWhere(followed) + ", the card the controller's knobs follow"
-                                : juce::String("; no card outlined")));
+                    + (outlined && followed.voices ? "; no card outlined (the controller's knobs hold " + model.cardWhere(followed) + ": the tab row's Mode, Voices, Glide, Bend)"
+                       : outlined ? "; outlined in ink: " + model.cardWhere(followed) + ", the card the controller's knobs follow"
+                                  : juce::String("; no card outlined")));
         }
     }
     if (board.rack().dragOn()) // WP09: a source in the air, what it is over and what lights for it

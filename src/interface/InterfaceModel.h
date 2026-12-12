@@ -228,16 +228,18 @@ namespace coolsynth::ui
         void clickBrowserRow(int row);
         void turnBrowser(int steps);
         /** A controller's browse knob (D411): with the lid open it steps the card a controller's knobs are on along the
-            filled cards of the layer in view (the sources, the Amp, the filters, Notes, the effects, the master
+            filled cards of the layer in view (the sources, Amp EG, the filters, EG, Voices, the effects, the master
             effects), and the knobs follow; with the lid closed it scrolls the sound list. A type list open on a
             controller's screen takes it first. */
         void browseKnob(int steps);
-        /** Where a controller's knobs are (D406): a slot (section 0 sources, 1 filters, 3 effects) or the Amp or Notes
-            card of a layer; none on the macros or another of Home's pages. */
+        /** Where a controller's knobs are (D406): a slot (section 0 sources, 1 filters, 3 effects) or the Amp EG, EG or
+            Voices card of a layer (WP34: `amp` Amp EG, `notes` EG in the Notes card's place, `voices` the voice settings
+            with the Notes card's arp and chord, D522; the panel shows these in the tab row); none on the macros or another
+            of Home's pages. */
         struct KnobsCard
         {
             int layer = -1, section = -1, slot = -1;
-            bool amp = false, notes = false;
+            bool amp = false, notes = false, voices = false;
             [[nodiscard]] bool none() const noexcept { return layer < 0; }
             bool operator==(const KnobsCard&) const = default;
         };
@@ -316,8 +318,8 @@ namespace coolsynth::ui
         [[nodiscard]] std::vector<KnobPage> knobPagesOf(const KnobsCard&) const;
         /** A card as the panel heads it: "A · P2 Ladder", "B · Amp", "Master · F2 Reverb"; "Macros" for none. */
         [[nodiscard]] juce::String cardWhere(const KnobsCard&) const;
-        /** The filled cards of a layer in the rack's order (sources, Amp, filters, Notes, inserts; none of an empty
-            layer's), and the master's filled effects. */
+        /** The filled cards of a layer in the rack's order (sources, Amp EG, filters, EG, Voices, inserts; none of an
+            empty layer's), and the master's filled effects. Voices sits where 0.10.3's Notes card did, after EG (D522). */
         [[nodiscard]] std::vector<KnobsCard> cardsOf(int layer) const;
         [[nodiscard]] std::vector<KnobsCard> masterCards() const;
         /** The controller's page now: its index in its card's pages (each card keeps its own), the page, how many. */
@@ -658,6 +660,9 @@ namespace coolsynth::ui
         int currentPart = 0;
         int loadInto = -1; // the browser's Load into: -1 whole, 0 A, 1 B (WP14)
         int currentLivePage = 0;
+        // WP34 (D522): Home's Voice page holds the Voices card; the browse knob's EG card (Env 2, no Home page of its
+        // own) shares that page and is told apart by this; any page click lets it go
+        bool egHeld = false;
         std::array<int, sectionCount> slotCursor {};
         std::map<juce::String, int> pageOfSlot;
         std::map<juce::String, int> controllerPageOf; // each card's controller page (WP11 bundle 4), by cardKey

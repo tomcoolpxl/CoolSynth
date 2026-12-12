@@ -243,6 +243,21 @@ namespace coolsynth::panel::mainKnobs
         return out;
     }
 
+    Settings withEnvKnob(Settings s, int layer)
+    {
+        std::vector<Setting> all(s.main.begin(), s.main.end());
+        all.insert(all.end(), s.rest.begin(), s.rest.end());
+        all.insert(all.begin() + 1, Setting { pv::voiceParameterId(layer == 1 ? pv::Part::b : pv::Part::a, "env2ToP1"), "Env" });
+        // the empty place among the four, now pushed past them, goes (a Crusher's or a Folder's fourth)
+        if (all.size() > 4 && all[4].id.isEmpty())
+            all.erase(all.begin() + 4);
+        Settings out;
+        for (std::size_t k = 0; k < 4; ++k)
+            out.main[k] = all[k];
+        out.rest.assign(all.begin() + 4, all.end());
+        return out;
+    }
+
     Settings notesSettings(int layer, bool ownArp)
     {
         const auto part = layer == 1 ? pv::Part::b : pv::Part::a;

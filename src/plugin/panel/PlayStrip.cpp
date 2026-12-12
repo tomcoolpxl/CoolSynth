@@ -132,6 +132,23 @@ namespace coolsynth::panel
 
         // The strip's lettering (WP29's F): a chip's name F.chip, its second line F.chipD, the small words F.small, the
         // upright labels F.lab, a macro's name F.name, a tag F.tag, a macro's number F.badge; the joins and the letters
+        /** A source's combine mode as the engine plays it (WP34; Voice.cpp hands a generator the previous slot's link, an
+            empty or switched-off slot's link is empty): the mode's word while it acts on `before`, empty where the
+            engine does nothing with it (Off, the slot before empty or off, a mode the type does not use, Sync after a
+            source with no wrap track). The modes each type uses: VA, Chip: Sync, Ring, FM, AM; FM2, FM4, Wavetable: Ring,
+            FM, AM; Grain: Ring, AM, Live; the rest: Ring, AM. */
+        juce::String combineActing(const juce::String& slotType, const juce::String& before, int mode)
+        {
+            if (mode <= 0 || mode >= pv::combineModeNames.size() || before.isEmpty())
+                return {};
+            const auto word = pv::combineModeNames[mode];
+            const bool sync = slotType == "VA" || slotType == "Chip";
+            const bool fm = sync || slotType == "FM2" || slotType == "FM4" || slotType == "Wavetable";
+            const bool uses = word == "Ring" || word == "AM" || (word == "Sync" && sync) || (word == "FM" && fm) || (word == "Live" && slotType == "Grain");
+            const bool wraps = before == "VA" || before == "Chip" || before == "FM2" || before == "FM4" || before == "Wavetable";
+            return uses && (word != "Sync" || wraps) ? word : juce::String();
+        }
+
         juce::Font chipFont() { return type::cap(); }
         juce::Font chipLineFont() { return kit::cssFont(kit::Face::mono, 10.0f); }
         juce::Font labelFont() { return kit::cssFont(kit::Face::labelBold, 10.0f); }
@@ -785,6 +802,45 @@ namespace coolsynth::panel
         PlayStrip& strip;
     };
 
+    /** The join between two sources on the chain (WP34): the "+" or the combine mode's word, painted with the chain; this
+        is its click spot and its name, chain.A.G2.join. A click does what the chip after it does: its card in hand, its
+        stage on the scope. */
+    class PlayStrip::JoinView final : public juce::Component, public Clickable
+    {
+    public:
+        explicit JoinView(PlayStrip& s) : strip(s)
+        {
+            setWantsKeyboardFocus(true);
+            setMouseClickGrabsKeyboardFocus(false);
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+        }
+        juce::String card;  // the source after it, "A.G2"
+        juce::String words; // "join, Sync (VA 2 synced to VA 1)"
+        bool keyPressed(const juce::KeyPress& key) override { return focus::isPressKey(key) && (click(), true); }
+        void click() override
+        {
+            for (const auto& c : strip.laid.chips)
+                if (c.card == card)
+                {
+                    strip.chooseChip(c);
+                    return;
+                }
+        }
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+        }
+
+    private:
+        PlayStrip& strip;
+    };
+
     /** A macro's name and its grip (WP09): a press that moves 5 drags the macro onto a knob, as a chip is dragged. It
         paints nothing: the name and the grip are in the Macros strip's kept image. */
     class PlayStrip::MacroName final : public juce::Component
@@ -1397,6 +1453,16 @@ namespace coolsynth::panel
         for (int i = 1; i <= pv::masterEffectSlots; ++i)
             addSwitch({ pv::Part::a, pv::SlotKind::master, i });
         shownSwitches = switchesNow();
+        // the sources' combine modes (WP34): the "+" before a source becomes its mode's word; a view a join can take
+        for (const auto part : { pv::Part::a, pv::Part::b })
+            for (int i = 1; i <= pv::partGeneratorSlots; ++i)
+                combines.push_back(synth.getValueTreeState().getRawParameterValue(pv::fixedParameterId({ part, pv::SlotKind::generator, i }, "combine")));
+        shownCombines = combinesNow();
+        for (int i = 0; i < 2 * (pv::partGeneratorSlots - 1); ++i)
+        {
+            joinViews.push_back(std::make_unique<JoinView>(*this));
+            addChildComponent(*joinViews.back());
+        }
         showPicture(pictureNow());
     }
 
@@ -1409,6 +1475,8 @@ namespace coolsynth::panel
         if (outSpot != nullptr)
             map.remove(*outSpot);
         for (auto& v : chipViews)
+            map.remove(*v);
+        for (auto& v : joinViews)
             map.remove(*v);
         for (auto& l : letters)
             if (l != nullptr)
@@ -2114,6 +2182,10 @@ namespace coolsynth::panel
                             row.back().mode = mode->getCurrentValueAsText();
                         if (section == 0 && slot.code.startsWith("G"))
                             row.back().missing = synth.missingUserFile(layer, slot.code.substring(1).getIntValue()); // K15
+                        // WP34: the combine mode's word in the "+"'s place while it acts on the slot right before
+                        if (section == 0 && i > 0 && ! slots[i - 1].empty && plays(slots[i - 1]))
+                            if (const auto* combine = synth.getValueTreeState().getRawParameterValue(slot.typeId.upToLastOccurrenceOf(".", false, false) + ".combine"))
+                                row.back().join = combineActing(slot.typeName, slots[i - 1].typeName, static_cast<int>(std::lround(combine->load())));
                     }
                 }
             }
@@ -2156,6 +2228,41 @@ namespace coolsynth::panel
         return on;
     }
 
+    std::uint32_t PlayStrip::combinesNow() const
+    {
+        std::uint32_t modes = 0;
+        for (std::size_t i = 0; i < combines.size() && i < 10; ++i)
+            if (combines[i] != nullptr)
+                modes |= static_cast<std::uint32_t>(juce::jlimit(0, 7, static_cast<int>(std::lround(combines[i]->load())))) << (3 * i);
+        return modes;
+    }
+
+    float PlayStrip::joinWidthOf(const juce::String& word, bool crowded)
+    {
+        if (word.isEmpty() || word == "+")
+            return crowded ? crowdJoinW : joinW;
+        return 3.0f + std::ceil(widthOf(kit::cssFont(kit::Face::label, crowded ? 10.0f : 11.0f), word)) + 3.0f;
+    }
+
+    juce::String PlayStrip::sourceNameOf(int layer, const juce::String& code) const
+    {
+        // WP34's words: the type, numbered in slot order when the layer's sources hold two or more of it ("VA 2")
+        const auto slots = model.slotsOf(0, layer);
+        juce::String typeName;
+        for (const auto& s : slots)
+            if (s.code == code)
+                typeName = s.typeName;
+        int count = 0, number = 0;
+        for (const auto& s : slots)
+            if (! s.empty && s.typeName == typeName)
+            {
+                ++count;
+                if (s.code == code)
+                    number = count;
+            }
+        return count >= 2 ? typeName + " " + juce::String(number) : typeName;
+    }
+
     PlayStrip::Chain PlayStrip::layOutChain(const Picture& drawn)
     {
         // topStrip() of coolsynth-redesign-r1.html: each layer's chips from 44, a "+" between sources and an arrow after
@@ -2188,11 +2295,13 @@ namespace coolsynth::panel
             float x = chainX;
             for (std::size_t i = 0; i < line.size(); ++i)
             {
-                if (i > 0) // a "+" before a source, an arrow before the rest
+                if (i > 0) // a "+" (or the combine mode's word, WP34) before a source, an arrow before the rest
                 {
                     const bool plus = line[i].colour == 0;
-                    out.joins.push_back({ { x, rowsY[static_cast<std::size_t>(r)], joinW, rowH }, plus ? "+" : "", plus ? 0 : 1, false });
-                    x += joinW;
+                    const auto word = plus ? (line[i].join.isNotEmpty() ? line[i].join : juce::String("+")) : juce::String();
+                    const float w = plus ? joinWidthOf(word, false) : joinW;
+                    out.joins.push_back({ { x, rowsY[static_cast<std::size_t>(r)], w, rowH }, word, plus ? 0 : 1, false, plus ? cardOf(r, line[i]) : juce::String() });
+                    x += w;
                 }
                 Chip c;
                 c.block = line[i];
@@ -2250,6 +2359,13 @@ namespace coolsynth::panel
             }
             // a line still wider than the chain's room with short names (the fullest sounds, which the drawing has no case
             // for): its widest chips by their codes alone, one at a time until it fits, so it never reaches the scope
+            // the joins before each chip: a "+" or the combine mode's word (WP34, 600 10, no arrow) before a source, an
+            // arrow before the rest
+            const auto joinOf = [&](std::size_t i)
+            {
+                const bool plus = row < 2 && list[i].colour == 0;
+                return plus ? (list[i].join.isNotEmpty() ? list[i].join : juce::String("+")) : juce::String();
+            };
             std::vector<juce::String> shown;
             std::vector<float> widths;
             float sum = x + (lead ? outWidth + 2.0f : 0.0f);
@@ -2257,7 +2373,7 @@ namespace coolsynth::panel
             {
                 shown.push_back(shortNameOf(nameOf(list[i])));
                 widths.push_back(shortWidth(list[i]));
-                sum += widths.back() + (i > 0 ? crowdJoinW : 0.0f);
+                sum += widths.back() + (i > 0 ? joinWidthOf(joinOf(i), true) : 0.0f);
             }
             while (sum > chainX + chainW)
             {
@@ -2277,8 +2393,10 @@ namespace coolsynth::panel
                 if (i > 0)
                 {
                     const bool plus = row < 2 && list[i].colour == 0;
-                    crowd.joins.push_back({ { x, y, crowdJoinW, crowdH }, plus ? "+" : "", plus ? 0 : 1, true });
-                    x += crowdJoinW;
+                    const auto word = joinOf(i);
+                    const float w = plus ? joinWidthOf(word, true) : crowdJoinW;
+                    crowd.joins.push_back({ { x, y, w, crowdH }, word, plus ? 0 : 1, true, plus ? cardOf(row, list[i]) : juce::String() });
+                    x += w;
                 }
                 Chip c;
                 c.block = list[i];
@@ -2354,6 +2472,7 @@ namespace coolsynth::panel
             const auto mapName = "chain." + (c.row == 2 ? juce::String("master") : owner) + "." + (c.block.code.isEmpty() ? juce::String("amp") : c.block.code);
             map.add(mapName, v, [&v] { return v.says(); });
         }
+        showJoins();
         // the hints once every chip is placed (a level's words name what follows it); the silent chips as their bars
         // stand, kept across the new picture where a chip kept its stage
         std::uint64_t silent = 0;
@@ -2378,6 +2497,59 @@ namespace coolsynth::panel
         followScopeAsk();
         remake();
         showSilent(silent);
+    }
+
+    void PlayStrip::showJoins()
+    {
+        // WP34: each join between two sources its spot and name, "chain.A.G2.join": "join, Sync (VA 2 synced to VA 1)";
+        // the "+" "join, + (VA 2 mixed with VA 1)"
+        for (auto& v : joinViews)
+            map.remove(*v);
+        std::size_t used = 0;
+        for (const auto& j : laid.joins)
+        {
+            if (j.card.isEmpty() || used >= joinViews.size())
+                continue;
+            const Chip* after = nullptr;
+            const Chip* before = nullptr;
+            for (const auto& c : laid.chips)
+            {
+                if (c.card == j.card)
+                    after = &c;
+                else if (std::abs(c.area.getRight() - j.area.getX()) < 0.5f && std::abs(c.area.getY() - j.area.getY()) < 0.5f)
+                    before = &c;
+            }
+            if (after == nullptr || before == nullptr)
+                continue;
+            auto& v = *joinViews[used++];
+            const int layer = after->row;
+            const juce::String owner = layer == 0 ? "A" : "B";
+            const auto self = sourceNameOf(layer, after->block.code), other = sourceNameOf(layer, before->block.code);
+            const auto mode = after->block.join;
+            juce::String how;
+            if (mode == "Sync")
+                how = self + " synced to " + other;
+            else if (mode == "Ring")
+                how = self + " ring-modulated by " + other;
+            else if (mode == "FM")
+                how = self + " FM from " + other;
+            else if (mode == "AM")
+                how = self + " AM from " + other;
+            else if (mode == "Live")
+                how = self + " live from " + other;
+            else
+                how = self + " mixed with " + other;
+            v.card = j.card;
+            v.words = "join, " + j.text + " (" + how + ")";
+            v.setBounds(whole(j.area));
+            v.setTitle(owner + dot + j.text);
+            if (const auto hint = owner + dot + (mode.isEmpty() ? how : mode + ": " + how) + dot + "click: scope and edit"; hint != v.getHelpText())
+                v.setHelpText(hint);
+            v.setVisible(true);
+            map.add("chain." + owner + "." + after->block.code + ".join", v, [&v] { return v.words; });
+        }
+        for (; used < joinViews.size(); ++used)
+            joinViews[used]->setVisible(false);
     }
 
     void PlayStrip::placeOutSpot()
@@ -2597,7 +2769,7 @@ namespace coolsynth::panel
                 if (c.row != row)
                     continue;
                 if (! first)
-                    s << (row < 2 && c.block.colour == 0 ? juce::String(" + ") : arrow);
+                    s << (row < 2 && c.block.colour == 0 ? (c.block.join.isNotEmpty() ? " " + c.block.join + " " : juce::String(" + ")) : arrow); // WP34: "Sync"
                 first = false;
                 s << (c.block.code.isNotEmpty() ? c.block.code + " " : juce::String()) << c.block.name;
                 // WP32: a stage quiet while notes play, "Silent" on its second line and its name dimmed, or a crowded chip's
@@ -2665,9 +2837,11 @@ namespace coolsynth::panel
         // a slot switched on or off (WP10, D417): the chain leaves it out or shows it again; a second line's setting
         // changed (a filter's Mode, a VA's shape): its words follow it
         const bool modeMoved = std::any_of(modesShown.begin(), modesShown.end(), [](const auto& m) { return m.first->getValue() != m.second; });
-        if (const auto on = switchesNow(); on != shownSwitches || modeMoved)
+        const auto combinedNow = combinesNow(); // WP34: a source's combine mode, its word on the chain
+        if (const auto on = switchesNow(); on != shownSwitches || modeMoved || combinedNow != shownCombines)
         {
             shownSwitches = on;
+            shownCombines = combinedNow;
             if (auto now = pictureNow(); now != picture)
                 showPicture(std::move(now));
             else
@@ -2951,7 +3125,9 @@ namespace coolsynth::panel
         const auto& p = skin().colours;
         const auto ink = p.light ? p.ink : p.dim;
         const float middle = j.area.getCentreY();
-        if (j.kind == 0)
+        if (j.kind == 0 && j.text != "+") // a combine mode's word (WP34): 600 11, 10 crowded, no arrow
+            letter(g, kit::cssFont(kit::Face::label, j.small ? 10.0f : 11.0f), ink, j.text, j.area.getX(), middle, j.area.getWidth(), juce::Justification::centred);
+        else if (j.kind == 0)
             letter(g, kit::cssFont(kit::Face::label, j.small ? 11.0f : 12.0f), ink, j.text, j.area.getX(), middle, j.area.getWidth(), juce::Justification::centred);
         else if (j.kind == 1)
         {

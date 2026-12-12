@@ -988,9 +988,9 @@ public:
             expectEquals(model->deviceScreen().line2, juce::String("G1 VA"), "then the slot again");
             model->stepControllerPage(1, false);
             expectEquals(model->deviceScreen().line1, "A" + dot + "VA 2/2");
-            model->browseKnob(1); // the Amp card
-            expectEquals(model->deviceScreen().line1, "A" + dot + "Amp");
-            expectEquals(model->deviceScreen().line2, juce::String("Amp"));
+            model->browseKnob(1); // the Amp card: 0.11.0 (WP34, D522) Amp EG, its page count after the name
+            expect(model->deviceScreen().line1.startsWith("A" + dot + "Amp EG"), model->deviceScreen().line1);
+            expectEquals(model->deviceScreen().line2, juce::String("Amp EG"));
             // every type's lines inside their widths, a long name and value cut, the page kept
             auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter("pA.g1.type"));
             model->openSlot(0, 0, 0); // once: a click on the card it is on opens its type list
@@ -1258,10 +1258,11 @@ public:
             // "A card unfolded, a knob's box"; both rows compact and the effects row folded (with the modulator row and
             // the keys folded too, as the drawing's "Compact and folded", 554 high (D406))
             shoot("layer-a");
-            // D431: the Notes card's Own arp on, its lens lit; off again
-            expect(panel->clickForMcp("card.A.NOTES.ownArp").startsWith("Clicked"));
+            // D431: Own arp on, its lens lit; off again. 0.11.0 (WP34): the Notes card is gone, Own arp is the tab row's
+            // switch (tab.ownArp)
+            expect(panel->clickForMcp("tab.ownArp").startsWith("Clicked"));
             shoot("own-arp-on");
-            expect(panel->clickForMcp("card.A.NOTES.ownArp").startsWith("Clicked"));
+            expect(panel->clickForMcp("tab.ownArp").startsWith("Clicked"));
             expect(panel->clickForMcp("tab.layerB").startsWith("Clicked"));
             shoot("layer-b");
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
@@ -1438,6 +1439,8 @@ public:
                 // and F1 whole; F1 very narrow (WP29: no narrow size); G1 compact (no lamp there, the name pale) and unfolded.
                 // Then the envelope marks from a made-up record: Env 1 chosen, held at the middle of its sustain and
                 // mid-attack (its chip, the modulator row's picture, the Amp card's screen); the Global Env chosen, held.
+                // 0.11.0 (WP34): Env 1 has no chip (its picture and mark are the Amp EG card's screen), so Env 3 is held
+                // with it and chosen through "+ Add modulator", for the chip's mark and the modulator row's picture.
                 auto& view = synth->getViewState();
                 auto& board = panel->board();
                 auto& rack = board.rack();
@@ -1466,25 +1469,27 @@ public:
 
                 if (const auto* genv = coolsynth::panel::sources::find("genv"))
                     (void) synth->getModRoutings().add(0, genv->id, "pA.g1.p1", 0.1f); // used, so its chip has a mark
-                expect(panel->clickForMcp("source.env1").startsWith("Clicked"));
+                // 0.11.0 (WP34): Env 3's chip shown and chosen, as source.env1's click chose Env 1's before
+                expect(panel->clickForMcp("source.add", std::nullopt, "Env 3").startsWith("Clicked"));
                 coolsynth::synth::v3::LiveFrame f {};
                 f.layers[0].voices = 1;
-                f.layers[0].envelopeStage = { 5, 0, 0 }; // Env 1 held on its sustain
-                f.layers[0].envelopeLevel = { 0.5f, 0.0f, 0.0f };
+                f.layers[0].envelopeStage = { 5, 0, 5 }; // Env 1 (and Env 3, 0.11.0 (WP34)) held on its sustain
+                f.layers[0].envelopeLevel = { 0.5f, 0.0f, 0.5f };
                 f.layers[0].globalEnvelopeStage = 5;     // and the global envelope
                 f.layers[0].globalEnvelope = 1.0f;
                 board.showLive(f, 100.0 + t);
                 shoot("envelope-mark-sustain");
-                f.layers[0].envelopeStage = { 2, 0, 0 }; // Env 1 halfway up its attack
-                f.layers[0].envelopeLevel = { 0.5f, 0.0f, 0.0f };
+                f.layers[0].envelopeStage = { 2, 0, 2 }; // Env 1 (and Env 3, 0.11.0 (WP34)) halfway up its attack
+                f.layers[0].envelopeLevel = { 0.5f, 0.0f, 0.5f };
                 board.showLive(f, 100.5 + t);
                 shoot("envelope-mark-attack");
                 expect(panel->clickForMcp("source.add", std::nullopt, "Global Env").startsWith("Clicked")); // WP29: + Add modulator
-                f.layers[0].envelopeStage = { 5, 0, 0 };
+                f.layers[0].envelopeStage = { 5, 0, 5 };
                 board.showLive(f, 101.0 + t);
                 shoot("envelope-mark-global");
                 board.showLive(coolsynth::synth::v3::LiveFrame {}, 101.5 + t); // no note: the marks go
-                expect(panel->clickForMcp("source.env1").startsWith("Clicked"));
+                // 0.11.0 (WP34): no Env 1 chip to choose again; the chosen chip left to the default, the first shown
+                view.selectedModulator = {};
                 drawnSound();
                 panel->frameNow();
             }
@@ -2448,13 +2453,15 @@ public:
 
     /** WP09 bundle 2: a source dragged onto a knob (D420, D427, D444), as the drawings place the pointer:
           drag-env2        Env 2 in the air, lid open, the pointer 0.3 of the way from the chip to P2's Cutoff across and 0.55
-                           down (questions-2.html?q=1 way A, questions-6.html?q=1 way A), the whole board
+                           down (questions-2.html?q=1 way A, questions-6.html?q=1 way A), the whole board; 0.11.0 (WP34):
+                           Env 3's chip, Env 2 having none
           drag-step-seq    Step Seq over the filters compact, Chorus in I2, the master's Delay very narrow and Reverb whole
                            with two rings on Damping, the pointer at the top of the empty F3 (questions-6.html?q=2), the whole board
           drag-macro       macro 4's name in the air, the pointer at the top of G2 (questions-6.html?q=4 way A), the whole board
           play-grips       the Macros plate with each name's grip, twice its size (questions-2.html?q=2 way B)
           drop-box         LFO 1 dropped on P2's Cutoff: its box beside it, twice its size (questions-2.html?q=7 way A)
-          drop-amp-level   LFO 1 dropped on the Amp's Level: its box at its left (questions-6.html?q=5 way A), twice its size
+          drop-amp-level   LFO 1 dropped on the Amp's Level: its box at its left (questions-6.html?q=5 way A), twice its size;
+                           0.11.0 (WP34): Level is behind Amp EG's side tab, so on the opened Amp EG card
         The lid open on layer A; the sound is the caller's to load again. */
     void dragStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot,
                     const std::function<void(const juce::String&, juce::Rectangle<int>)>& shootArea)
@@ -2516,13 +2523,14 @@ public:
                 model.setSlotType(layer, section, slot, std::max(0, index));
         };
         panel.frameNow();
-        // Env 2 heading for P2's Cutoff
+        // Env 2 heading for P2's Cutoff. 0.11.0 (WP34): Env 2 has no chip (it is on the EG card), so Env 3's chip is the
+        // envelope in the air; the picture keeps its name
         {
-            showChip("env2");
-            const auto chip = onBoard("source.env2");
+            showChip("env3");
+            const auto chip = onBoard("source.env3");
             const auto target = centreOf("card.A.P2.knob.1");
             const juce::Point<float> tip { std::round(chip.getCentreX() + 0.3f * (target.x - chip.getCentreX())), std::round(chip.getY() + 0.55f * (target.y - chip.getY())) };
-            inAir(src(sv3::ModSource::env2), "source.env2", tip, "drag-env2");
+            inAir(src(sv3::ModSource::env3), "source.env3", tip, "drag-env2");
         }
         // Step Seq over compact filters and the drawing's effects row
         {
@@ -2588,15 +2596,23 @@ public:
             (void) panel.clickForMcp("macros");
         panel.frameNow();
         // LFO 1 dropped on P2's Cutoff, and on the Amp's Level
+        // 0.11.0 (WP34): the Amp card is Amp EG (card.A.AMPEG); its four knobs are Env 1's A D S R and Level is a hidden
+        // place, so the card is opened by its side tab and LFO 1 dropped on the opened card's Level
         for (const auto& [target, card, picture] : { std::tuple<juce::String, juce::String, juce::String> { "card.A.P2.knob.1", "card.A.P2", "drop-box" },
-                                                     std::tuple<juce::String, juce::String, juce::String> { "", "card.A.AMP", "drop-amp-level" } })
+                                                     std::tuple<juce::String, juce::String, juce::String> { "", "card.A.AMPEG", "drop-amp-level" } })
         {
             auto nameText = target;
+            auto shown = card; // the card in the picture: the opened Amp EG card for its Level (0.11.0 (WP34))
             if (nameText.isEmpty())
-                for (int n = 1; n <= 8; ++n)
-                    if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(map.find(card + ".knob." + juce::String(n))); k != nullptr && k->parameter() != nullptr
-                                                                                                                      && k->parameter()->getParameterID() == "pA.mix.level")
-                        nameText = card + ".knob." + juce::String(n);
+            {
+                expect(panel.clickForMcp(card + ".arrow").startsWith("Clicked"), picture + ": Amp EG opened by its side tab");
+                panel.frameNow();
+                shown = card + ".opened";
+                for (int n = 1; n <= 17; ++n)
+                    if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(map.find(card + ".opened.knob." + juce::String(n))); k != nullptr && k->parameter() != nullptr
+                                                                                                                             && k->parameter()->getParameterID() == "pA.mix.level")
+                        nameText = card + ".opened.knob." + juce::String(n);
+            }
             auto* chip = map.find("source.lfo1");
             expect(chip != nullptr && nameText.isNotEmpty(), picture + ": the chip and the knob");
             if (chip == nullptr || nameText.isEmpty())
@@ -2607,10 +2623,12 @@ public:
             panel.frameNow();
             expect(rack.box().isOpen(), picture + ": the box open");
             const auto box = board.getLocalArea(rack.box().getParentComponent(), rack.box().getBounds());
-            logMessage(picture + ": " + said + "; the box at " + box.toString() + ", the card at " + onBoard(card).toString());
-            shootArea(picture, box.getUnion(onBoard(card).getSmallestIntegerContainer()).expanded(12));
+            logMessage(picture + ": " + said + "; the box at " + box.toString() + ", the card at " + onBoard(shown).toString());
+            shootArea(picture, box.getUnion(onBoard(shown).getSmallestIntegerContainer()).expanded(12));
             expect(synth.undo(), picture + ": one undo step");
             (void) panel.clickForMcp("box.close");
+            if (shown != card && rack.unfolded().source() != nullptr) // 0.11.0 (WP34): the opened Amp EG card closed again
+                expect(panel.clickForMcp(card + ".opened.arrow").startsWith("Clicked"), picture + ": Amp EG closed again");
             panel.frameNow();
         }
     }
@@ -3578,10 +3596,11 @@ public:
                         if (synth.getModRoutings().add(0, src::find(key)->id, knob->parameter()->getParameterID(), 0.25f) >= 0)
                             return;
         };
-        // the drawing's worst case's order of sources, routed one by one until `count` chips show
+        // the drawing's worst case's order of sources, routed one by one until `count` chips show. 0.11.0 (WP34): Env 2
+        // left out, as it has no chip (on the EG card), so twelve sources, each a chip
         const auto useUntil = [&](int count)
         {
-            for (const char* key : { "env2", "env3", "genv", "lfo1", "lfo2", "glfo1", "step", "chaos", "velocity", "key", "random", "wheel", "bend" })
+            for (const char* key : { "env3", "genv", "lfo1", "lfo2", "glfo1", "step", "chaos", "velocity", "key", "random", "wheel", "bend" })
             {
                 panel.frameNow();
                 if (chips() >= count)
@@ -3594,7 +3613,9 @@ public:
         if (! synth.getViewState().lidOpen)
             expect(panel.clickForMcp("lid").startsWith("Clicked"));
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
-        expect(panel.clickForMcp("source.env1").startsWith("Clicked"));
+        // 0.11.0 (WP34): no Env 1 chip to choose (Env 1 is on the Amp EG card); the chosen chip left to the default, the
+        // first shown, as a new sound's
+        synth.getViewState().selectedModulator = {};
         synth.getViewState().modulatorRowFolded = false;
         board.viewChanged();
         useUntil(5);
@@ -3609,12 +3630,17 @@ public:
         expect(board.menu().showing(), "the menu open");
         shoot("mods-menu");
         (void) panel.clickForMcp("escape");
-        useUntil(13);
-        expectEquals(chips(), 13, "thirteen chips");
-        (void) panel.clickForMcp("source.env2");
+        // 0.11.0 (WP34): twelve, the drawing's thirteen less Env 1 and Env 2 (no chips; on the Amp EG and EG cards) with
+        // Pitch Bend after Mod Wheel; still past the eleven a line holds, so the second line shows. The picture keeps its
+        // name, and Env 3, the first envelope with a chip, is chosen where Env 2 was
+        useUntil(12);
+        expectEquals(chips(), 12, "twelve chips");
+        (void) panel.clickForMcp("source.env3");
         shoot("mods-13");
         expectEquals(panel.designHeight(), 923, "the second line: 54 taller");
-        expect(panel.clickForMcp("source.env1").startsWith("Clicked"));
+        // 0.11.0 (WP34): the chosen chip back to the default, the first shown (was source.env1's click)
+        synth.getViewState().selectedModulator = {};
+        board.viewChanged();
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
     }
@@ -3718,7 +3744,8 @@ public:
         // rings: P1's first and fourth knobs moved by Env 3 and LFO 1, LFO 2 a third ("+1", shown by the fourth's short
         // name; the first's neighbour leaves no room, and its box lists them, Env 2 and Velocity fixed there)
         coolsynth::controls::Knob* first = nullptr;
-        for (const char* name : { "card.A.P1.knob.1", "card.A.P1.knob.4" })
+        // 0.11.0 (WP34 bundle 2): Env is P1's second knob, the card's other knobs one number on
+        for (const char* name : { "card.A.P1.knob.1", "card.A.P1.knob.5" })
         {
             auto* k = dynamic_cast<coolsynth::controls::Knob*>(map.find(name));
             expect(k != nullptr && k->parameter() != nullptr, juce::String(name));
@@ -3732,9 +3759,9 @@ public:
         panel.frameNow();
         logMessage("states-rings: " + (first != nullptr ? first->name + ": " + juce::String(static_cast<int>(first->rings.size())) + " rings, count " + juce::String(first->count) : juce::String()));
         shoot("states-rings");
-        // learn: P1's second knob waiting for a control
-        expect(panel.clickForMcp("card.A.P1.knob.2.menu").startsWith("Clicked"));
-        expect(panel.clickForMcp("card.A.P1.knob.2.menu.MIDI learn").startsWith("Clicked"));
+        // learn: P1's Resonance waiting for a control (0.11.0, WP34 bundle 2: its third knob, after Env)
+        expect(panel.clickForMcp("card.A.P1.knob.3.menu").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.P1.knob.3.menu.MIDI learn").startsWith("Clicked"));
         shoot("states-learn");
         (void) panel.clickForMcp("escape");
         // the box beside P1's first knob, and flipped left beside the Amp card's
@@ -3745,9 +3772,9 @@ public:
         shoot("states-box-left");
         rack.box().close();
         panel.frameNow();
-        // drag: LFO 1's chip held over P1's second knob, its rings lit
+        // drag: LFO 1's chip held over P1's Resonance, its rings lit (0.11.0, WP34 bundle 2: its third knob, after Env)
         if (auto* chip = map.find("source.lfo1"); chip != nullptr)
-            if (auto* target = dynamic_cast<coolsynth::controls::Knob*>(map.find("card.A.P1.knob.2")))
+            if (auto* target = dynamic_cast<coolsynth::controls::Knob*>(map.find("card.A.P1.knob.3")))
             {
                 rack.startDrag(static_cast<int>(sv3::ModSource::lfo1), *chip);
                 rack.moveDrag(board.getLocalPoint(target, target->centre()));

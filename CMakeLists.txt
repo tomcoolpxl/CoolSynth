@@ -277,6 +277,9 @@ if(BUILD_TESTING)
             tests/TopStripTests.cpp
             tests/LanesCardsTests.cpp
             tests/LayoutRelease6Tests.cpp
+            tests/LayoutCombineTests.cpp
+            tests/LayoutChainFixesTests.cpp
+            tests/LayoutEnvVoicesTests.cpp
             tests/ModulationLaneTests.cpp
             tests/KnobStatesTests.cpp
             tests/PinsTests.cpp
