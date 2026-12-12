@@ -167,6 +167,8 @@ namespace coolsynth::controls
         float bandFrom = 0.0f;                     // 0.5 for a setting with a middle
         std::vector<coolsynth::kit::Ring> rings;   // what moves it (WP06: a card's knob, ModRoutings::movers; WP09: the two largest)
         int count = 0;                             // WP09: its further modulations, "+2" by its name (its section prints it)
+        float nameShift = 0.0f;                    // 0.10.1: its name moved left so the count fits beside it, the two
+                                                   // centred under the knob as the drawing's knobWords() (Rack::countArea)
         /** Parts its section names for the MCP (WP09: its rings and its count), kept with it. */
         std::vector<std::unique_ptr<juce::Component>> parts;
         /** Its menu (WP11, D448): a right click, Shift+F10 or the Menu key over it (its section's), a long press on

@@ -1341,7 +1341,9 @@ public:
         }
         expectEquals(texts.joinIntoString(","), choosable->choices().joinIntoString(","), "every type, Off last");
         expect(menu.spec().choice, "a choice menu: a lens on every row");
-        expectEquals(menu.heads().joinIntoString(""), juce::String(juce::CharPointer_UTF8("P2 \xc2\xb7 Type")));
+        // headed by the module's name as its card heads it (0.10.1; 0.10.0 named the slot, P2)
+        const auto head = menu.heads().joinIntoString("");
+        expect(head.startsWith(before) && head.endsWith(juce::String(juce::CharPointer_UTF8(" \xc2\xb7 Type"))), "the module's name: " + head);
         inside(panel, "type");
         shoot(panel, "type");
         const auto other = texts[0] == before ? texts[1] : texts[0];

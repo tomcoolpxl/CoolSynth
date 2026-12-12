@@ -67,6 +67,7 @@ namespace coolsynth::panel
         juce::Font slimNameFont() { return kit::cssFont(kit::Face::labelBold, 10.0f, 0.0f); } // a very narrow card's name
         juce::Font addFont() { return kit::cssFont(kit::Face::labelBold, 11.0f, 0.0f); }    // a wide "+" tile's words
         juce::Font plusFont() { return kit::cssFont(kit::Face::labelBold, 18.0f, 0.0f); }   // a "+"
+        constexpr float offScreenOpacity = 0.4f; // a switched-off card's screen glass (the drawing's screen() with dim)
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
 
@@ -1914,6 +1915,7 @@ namespace coolsynth::panel
         bool placeCounts()
         {
             bool changed = false;
+            float left = 4.0f; // where a name moved for its count may start: after the knob before it and its count
             for (std::size_t k = 0; k < knobs.size(); ++k)
             {
                 std::optional<juce::Rectangle<float>> at;
@@ -1921,9 +1923,12 @@ namespace coolsynth::panel
                 {
                     std::optional<juce::Rectangle<float>> next;
                     if (k + 1 < knobs.size() && knobs[k + 1]->isVisible())
-                        next = Rack::nameTextArea(*knobs[k + 1]);
-                    at = Rack::countArea(*knobs[k], next, static_cast<float>(getWidth()) - 4.0f);
+                        next = Rack::nameTextArea(*knobs[k + 1]).translated(-knobs[k + 1]->nameShift, 0.0f); // where it stands unmoved
+                    at = Rack::countArea(*knobs[k], next, static_cast<float>(getWidth()) - 4.0f, left);
+                    left = (at.has_value() ? at->getRight() : Rack::nameTextArea(*knobs[k]).getRight()) + 3.0f;
                 }
+                else
+                    knobs[k]->nameShift = 0.0f;
                 changed = changed || at != countAt[k] || knobs[k]->count != countShown[k];
                 countAt[k] = at;
                 countShown[k] = knobs[k]->count;
@@ -2102,7 +2107,7 @@ namespace coolsynth::panel
             kit::drawPlate(g, skin, area, true);
             g.reduceClipRegion(whole(area.withHeight(area.getHeight() + 6.0f)));
             paintHeader(g, rack, view, area, knobsShown, false, shownOff, shownDot);
-            kit::drawScreen(g, skin, screenArea + area.getPosition());
+            kit::drawScreen(g, skin, screenArea + area.getPosition(), shownOff ? offScreenOpacity : 1.0f);
             const auto o = getPosition().toFloat();
             for (std::size_t k = 0; k < knobs.size(); ++k)
                 if (knobs[k]->isVisible())
@@ -2130,7 +2135,7 @@ namespace coolsynth::panel
             const auto at = k.getBounds().toFloat() + o;
             kit::wordInk(g, rack.skin().colours.ink);
             g.setFont(Knob::nameFont());
-            kit::shapedText(g, letteredOf(k), (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
+            kit::shapedText(g, letteredOf(k), (k.nameArea() + at.getPosition()).translated(k.nameShift, 0.0f).expanded(20.0f, 0.0f), juce::Justification::centred, false);
         }
 
         /** The name a card letters under a knob: its short name where it has one (D383, WP29's SHORT). */
@@ -2213,7 +2218,7 @@ namespace coolsynth::panel
             const bool dim = k.idle() || (k.parameter() != nullptr && soundWideWords(k.parameter()->getParameterID()).isNotEmpty());
             kit::wordInk(g, dim ? rack.skin().colours.dim : rack.skin().colours.ink);
             g.setFont(Knob::nameFont());
-            kit::shapedText(g, letteredOf(k), (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
+            kit::shapedText(g, letteredOf(k), (k.nameArea() + at.getPosition()).translated(k.nameShift, 0.0f).expanded(20.0f, 0.0f), juce::Justification::centred, false);
         }
 
         void readValues()
@@ -3391,6 +3396,7 @@ namespace coolsynth::panel
     {
         bool changed = false;
         const auto n = static_cast<std::size_t>(knobsAcross);
+        float left = 4.0f;
         for (std::size_t i = 0; i < pool.size(); ++i)
         {
             std::optional<juce::Rectangle<float>> at;
@@ -3400,9 +3406,14 @@ namespace coolsynth::panel
                 const bool sameLine = i + 1 < n || (i + 1 > n && (i + 1 - n) % n != 0);
                 std::optional<juce::Rectangle<float>> next;
                 if (i + 1 < pool.size() && static_cast<int>(i + 1) < used && pool[i + 1]->isVisible() && sameLine)
-                    next = Rack::nameTextArea(*pool[i + 1]);
-                at = Rack::countArea(*pool[i], next, width - 4.0f);
+                    next = Rack::nameTextArea(*pool[i + 1]).translated(-pool[i + 1]->nameShift, 0.0f); // where it stands unmoved
+                if (i % n == 0)
+                    left = 4.0f; // a new line
+                at = Rack::countArea(*pool[i], next, width - 4.0f, left);
+                left = (at.has_value() ? at->getRight() : Rack::nameTextArea(*pool[i]).getRight()) + 3.0f;
             }
+            else
+                pool[i]->nameShift = 0.0f;
             changed = changed || at != countAt[i] || pool[i]->count != countShown[i];
             countAt[i] = at;
             countShown[i] = pool[i]->count;
@@ -3433,7 +3444,7 @@ namespace coolsynth::panel
         g.setColour(p.line);
         g.fillRect(1.0f, 26.0f, width - 2.0f, 1.0f);
         RackRow::Card::paintHeader(g, rack, shown, plate, knobsAcross, true, lampOff);
-        kit::drawScreen(g, skin, screenArea);
+        kit::drawScreen(g, skin, screenArea, lampOff ? offScreenOpacity : 1.0f);
         g.setColour(p.line);
         g.fillRect(9.0f, sepY, width - 18.0f, 1.0f); // the drawing's line under the card's own knobs, 9 in each side
         for (int i = 0; i < used; ++i)
@@ -3992,9 +4003,9 @@ namespace coolsynth::panel
         height = footer + 29.5f;
         if (still)
         {
-            // beside the knob as the drawing has it, kept inside the editor under its tabs
+            // beside the knob as the drawing has it, kept inside the editor under its tab row (34 high, WP29)
             float x = juce::jlimit(rowLeft, rowRight - width, anchor.getCentreX() + boxFromKnobX);
-            float y = juce::jlimit(static_cast<float>(rack.editorTop()) + 36.0f, juce::jmax(static_cast<float>(rack.editorTop()) + 36.0f, static_cast<float>(rack.editorBottom()) - height - 12.0f),
+            float y = juce::jlimit(static_cast<float>(rack.editorTop()) + 34.0f, juce::jmax(static_cast<float>(rack.editorTop()) + 34.0f, static_cast<float>(rack.editorBottom()) - height - 12.0f),
                                    anchor.getY() + boxFromKnobY);
             if (besideMiddle.has_value())
             {
@@ -4860,20 +4871,31 @@ namespace coolsynth::panel
     {
         const auto area = k.nameArea() + k.getPosition().toFloat();
         const float w = kit::shapedWidth(Knob::nameFont(), k.lettered.isNotEmpty() ? k.lettered : k.name);
-        return area.withSizeKeepingCentre(w, area.getHeight());
+        return area.withSizeKeepingCentre(w, area.getHeight()).translated(k.nameShift, 0.0f);
     }
 
-    std::optional<juce::Rectangle<float>> Rack::countArea(const Knob& k, std::optional<juce::Rectangle<float>> nextName, float right)
+    std::optional<juce::Rectangle<float>> Rack::countArea(Knob& k, std::optional<juce::Rectangle<float>> nextName, float right, float left)
     {
+        k.nameShift = 0.0f;
         if (k.count <= 0)
             return std::nullopt;
         // in the name's own lettering, 3 after it, on its line (questions-2.html?q=4 way A); on whole pixels (D406)
         const auto name = nameTextArea(k);
         const float w = kit::shapedWidth(Knob::nameFont(), countText(k.count));
-        const juce::Rectangle<float> area { std::ceil(name.getRight() + 3.0f), name.getY(), w, name.getHeight() }; // at least 3
-        if (area.getRight() > right || (nextName.has_value() && area.getRight() + 3.0f > nextName->getX()))
-            return std::nullopt; // no room beside the name: left out, the box lists them all
-        return area;
+        const auto beside = [w](juce::Rectangle<float> n) { return juce::Rectangle<float> { std::ceil(n.getRight() + 3.0f), n.getY(), w, n.getHeight() }; }; // at least 3
+        const auto fits = [&](juce::Rectangle<float> a) { return a.getRight() <= right && ! (nextName.has_value() && a.getRight() + 3.0f > nextName->getX()); };
+        if (const auto area = beside(name); fits(area))
+            return area;
+        // a long neighbour (Cutoff beside Resonance, 0.10.1): the name and its count centred together under the knob, as
+        // the drawing's knobWords() puts them, the name moved left on whole pixels
+        const float shift = -std::ceil((3.0f + w) * 0.5f);
+        const auto moved = name.translated(shift, 0.0f);
+        if (const auto area = beside(moved); fits(area) && moved.getX() >= left)
+        {
+            k.nameShift = shift;
+            return area;
+        }
+        return std::nullopt; // no room at all: left out, the box lists them all
     }
 
     juce::String Rack::countWords(const Place& place)
@@ -5089,9 +5111,10 @@ namespace coolsynth::panel
         if (type == nullptr)
             return;
         selectSlot(v);
-        // the etched menu (D402): the types, "Off" last, the slot's lit; its head the slot's code, as the page's "F1 · Type"
+        // the etched menu (D402): the types, "Off" last, the slot's lit; its head the module's name as its card heads it
+        // ("Ladder · Type", 0.10.1: the cards lost their slot tags), the slot's code for an empty one
         Menu::Spec spec;
-        spec.head = v.code + dot + "Type";
+        spec.head = (v.label.isNotEmpty() ? v.label : v.code) + dot + "Type";
         spec.choice = true;
         spec.columns.push_back({});
         const int current = type->getIndex();
@@ -5590,7 +5613,7 @@ namespace coolsynth::panel
             return total + gap * static_cast<float>(juce::jmax(0, static_cast<int>(fits.size()) - 1));
         }
 
-        std::vector<Fit> fit(const std::vector<Cell>& cells, const std::vector<int>& order, float space)
+        std::vector<Fit> fit(const std::vector<Cell>& cells, const std::vector<int>& order, float space, bool pastEven)
         {
             // the drawing's sizeLane(): the knobs each card would get with the lane shared out evenly
             const int count = static_cast<int>(cells.size());
@@ -5653,6 +5676,29 @@ namespace coolsynth::panel
                 if (widthOf(fits) > space)
                 {
                     --fits[*smallest].knobs;
+                    break;
+                }
+            }
+            // the effects lane's room still left (TODO 66, 0.10.1): a knob more for the card with the most settings
+            // hidden, until no knob fits; the drawing's sizeLane() stops at the even share and leaves it empty
+            for (int guard = 0; pastEven && guard < 400; ++guard)
+            {
+                std::optional<std::size_t> most;
+                for (std::size_t i = 0; i < cells.size(); ++i)
+                {
+                    const auto& c = cells[i];
+                    const int hidden = juce::jmax(1, c.places) - fits[i].knobs;
+                    if (c.kept || c.startKnobs > 0 || fits[i].slim || hidden <= 0)
+                        continue;
+                    if (! most.has_value() || hidden > juce::jmax(1, cells[*most].places) - fits[*most].knobs)
+                        most = i;
+                }
+                if (! most.has_value())
+                    break;
+                ++fits[*most].knobs;
+                if (widthOf(fits) > space)
+                {
+                    --fits[*most].knobs;
                     break;
                 }
             }
@@ -5719,7 +5765,7 @@ namespace coolsynth::panel
             for (std::size_t i = 0; i < cells.size(); ++i)
                 if (cells[i].card == newestFirst[t])
                     order.push_back(static_cast<int>(i));
-        const auto fitted = effectsRow::fit(cells, order, space);
+        const auto fitted = effectsRow::fit(cells, order, space, true);
         std::vector<effectsRow::Fit> out(views.size());
         std::size_t next = 0;
         for (std::size_t i = 0; i < views.size(); ++i)

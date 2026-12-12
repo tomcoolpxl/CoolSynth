@@ -2618,8 +2618,12 @@ public:
                 if (slim)
                     expectEquals(size, juce::String("very narrow"), juce::String(row.name) + ": " + code + " " + type);
                 else
-                    // within one of the most, or every knob the card has shown (a card of fewer settings stops there)
-                    expect(knobsOf(map, code) >= 1 && (knobsOf(map, code) >= most - 1 || ! valueOf(map, nameOf(code)).upToFirstOccurrenceOf("):", false, false).contains(" more")), juce::String(row.name) + ": " + code + " " + type + " " + size + ", the most " + juce::String(most));
+                    // within one of the most, or every knob the card has shown (a card of fewer settings stops there),
+                    // or the lane full: 0.10.1 gives the room left past the even share to the cards with most hidden
+                    // (D506), so one card can grow past the others until no knob's 52 is left
+                    expect(knobsOf(map, code) >= 1 && (knobsOf(map, code) >= most - 1 || ! valueOf(map, nameOf(code)).upToFirstOccurrenceOf("):", false, false).contains(" more")
+                                                       || rowRight(map, panel.board()) > 1260 - 52),
+                           juce::String(row.name) + ": " + code + " " + type + " " + size + ", the most " + juce::String(most));
                 said.add(juce::String(code) + " " + size);
             }
             checkLane(synth, panel, row.name);

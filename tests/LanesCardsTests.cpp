@@ -226,12 +226,14 @@ public:
         const auto addEffects = area("add.A.effects"), addMaster = area("add.master");
         expectEquals(i1.getX(), 40, "I1 at 40");
         expectEquals(i1.getY(), 470, "4 under the effects lane's top");
-        expectEquals(i1.getWidth(), 84 + 52 * 3, "two plus two: three knobs each, the screen kept");
+        // two plus two: three knobs each at the even share, then the room left to the cards with most hidden (D506)
+        expect(i1.getWidth() >= 84 + 52 * 3 && (i1.getWidth() - 84) % 52 == 0, "two plus two: three knobs or more, the screen kept: " + juce::String(i1.getWidth()));
         expectEquals(i2.getX(), i1.getRight() + 8, "I2 after I1");
         expectEquals(addEffects.getX(), i2.getRight() + 8, "the layer's \"+\" after I2");
         expectEquals(addEffects.getWidth(), 40, "40 wide");
         expectEquals(f1.getX(), addEffects.getRight() + 8 + 16 + 4, "F1 after the upright Master effects");
-        expectEquals(f1.getWidth(), i1.getWidth(), "the same knobs");
+        expect(f1.getWidth() >= 84 + 52 * 3 && (f1.getWidth() - 84) % 52 == 0, "F1 three knobs or more: " + juce::String(f1.getWidth()));
+        expect(addMaster.getRight() > 1260 - 52 || ! lineOf(map, "card.A.I1").contains(" more"), "no room left while I1 hides settings");
         expectEquals(f2.getX(), f1.getRight() + 8, "F2 after F1");
         expectEquals(addMaster.getX(), f2.getRight() + 8, "the master's \"+\" after F2");
         expect(addMaster.getRight() <= 1260, "inside the lane");
@@ -618,3 +620,91 @@ public:
 };
 
 static LanesFactoryTests lanesFactoryTests;
+
+/* 0.10.1 (TODO 66, D506): the effects lane's room left after the even share goes back to the cards as knobs, to the
+   card with the most settings hidden first; on every factory sound, layers A and B, no card hides a setting while a
+   knob's 52 is left free at the lane's end. */
+class LanesLeftoverTests final : public juce::UnitTest
+{
+public:
+    LanesLeftoverTests() : juce::UnitTest("Lanes and cards (0.10.1): the effects lane's room left goes to the cards", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The editor open on layer A's tab");
+        auto o = openLid();
+        expect(o.panel != nullptr);
+        if (o.panel == nullptr)
+            return;
+        auto& panel = *o.panel;
+        auto& synth = *o.synth;
+        auto& board = panel.board();
+        auto& map = board.map();
+        const auto area = [&](const juce::String& part)
+        {
+            auto* c = map.find(part);
+            return shownOn(c, &board) ? board.getLocalArea(c, c->getLocalBounds()) : juce::Rectangle<int>();
+        };
+        // "(open, 2 knobs, 3 more, ...)": the settings a card hides; a kept or very narrow card is left as it is
+        const auto hiddenOf = [](const juce::String& words)
+        {
+            const auto inside = words.fromFirstOccurrenceOf("(", false, false).upToFirstOccurrenceOf(")", false, false);
+            if (! inside.startsWith("open") || inside.contains("size kept"))
+                return 0;
+            for (const auto& bit : juce::StringArray::fromTokens(inside, ",", {}))
+                if (bit.trim().endsWith(" more"))
+                    return bit.trim().getIntValue();
+            return 0;
+        };
+
+        beginTest("Every factory sound, layers A and B: no setting hidden while 52 or more is left free in the effects lane");
+        int lanes = 0, grown = 0, failed = 0;
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+        {
+            const auto sound = coolsynth::presets::getFactoryPreset(i).name;
+            synth.setCurrentProgram(i);
+            for (const auto* tab : { "A", "B" })
+            {
+                expect(panel.clickForMcp(juce::String("tab.layer") + tab).startsWith("Clicked"));
+                panel.frameNow();
+                int right = 40, hidden = 0, knobs = 0, cards = 0;
+                juce::StringArray sizes;
+                for (const auto& part : cardNames(tab))
+                {
+                    if (! (part.contains(".I") || part.contains(".M.")))
+                        continue;
+                    const auto a = area(part);
+                    if (a.isEmpty())
+                        continue;
+                    right = juce::jmax(right, a.getRight());
+                    const auto words = lineOf(map, part);
+                    hidden += hiddenOf(words);
+                    ++cards;
+                    if (a.getWidth() != 58)
+                        knobs += (a.getWidth() - 84) / 52;
+                    sizes.add(part.fromLastOccurrenceOf(".", false, false) + " " + juce::String(a.getWidth() == 58 ? 0 : (a.getWidth() - 84) / 52)
+                              + "+" + juce::String(hiddenOf(words)));
+                }
+                for (const auto* add : { "add.A.effects", "add.B.effects", "add.master" })
+                    if (const auto a = area(add); ! a.isEmpty())
+                        right = juce::jmax(right, a.getRight());
+                const int free = 1260 - right;
+                ++lanes;
+                grown += knobs > 4 * cards ? 1 : 0;
+                if (cards > 0 && (sound == "Fizz Melody" || (hidden > 0 && free >= 52)))
+                    logMessage(sound + " " + tab + ": " + sizes.joinIntoString(", ") + " (knobs+hidden), free " + juce::String(free));
+                if (hidden > 0 && free >= 52)
+                {
+                    ++failed;
+                    expect(false, sound + " " + tab + ": " + juce::String(hidden) + " settings hidden with " + juce::String(free) + " px free");
+                }
+                expect(free >= 0, sound + " " + tab + ": inside the lane");
+            }
+        }
+        logMessage(juce::String(lanes) + " effects lanes, " + juce::String(grown) + " with cards past four knobs, " + juce::String(failed) + " leaving room unused");
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+    }
+};
+
+static LanesLeftoverTests lanesLeftoverTests;

@@ -214,11 +214,12 @@ namespace coolsynth::kit
         g.drawEllipse(disc(centre, 4.25f), 1.5f);
     }
 
-    void drawScreen(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area)
+    void drawScreen(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, float opacity)
     {
-        // WP29: a well, 4 round, flat
+        // WP29: a well, 4 round, flat; a switched-off card's at 0.4, so Ice's turns grey on its pale card (the drawing's
+        // screen() with dim, 0.10.1)
         noteDrawn("screen", area);
-        g.setColour(skin.colours.screen);
+        g.setColour(skin.colours.screen.withMultipliedAlpha(opacity));
         g.fillRoundedRectangle(area, 4.0f);
     }
 

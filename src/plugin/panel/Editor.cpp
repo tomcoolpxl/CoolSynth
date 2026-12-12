@@ -183,9 +183,6 @@ namespace coolsynth::panel
             setWantsKeyboardFocus(true); // WP12: a setting's keys
             setMouseClickGrabsKeyboardFocus(false);
             setMouseCursor(juce::MouseCursor::LeftRightResizeCursor);
-            if (setting != nullptr) // as wide as its widest value over its travel, so the row never moves
-                for (int k = 0; k <= 20; ++k)
-                    valueWidth = std::max(valueWidth, std::ceil(widthOf(settingValueFont(), spaced(setting->getText(static_cast<float>(k) / 20.0f, 64)))));
         }
 
         [[nodiscard]] float nameWidth() const { return std::ceil(widthOf(type::silk(), juce::String(settingWords[index]))); }
@@ -198,6 +195,8 @@ namespace coolsynth::panel
         [[nodiscard]] const juce::String& valueText() const noexcept { return shownText; }
         [[nodiscard]] float value() const noexcept { return shownValue < 0.0f ? 0.0f : shownValue; }
         [[nodiscard]] bool locked() const noexcept { return shownLocked; }
+        /** MIDI learn waits for a control for it (0.10.1, TODO 66): the well ringed in amber, "Learn" in its value's place. */
+        [[nodiscard]] bool learning() const noexcept { return shownLearning; }
 
         // the knob menu's (WP15 bundle 6)
         [[nodiscard]] juce::RangedAudioParameter* parameter() const noexcept override { return setting; }
@@ -233,16 +232,18 @@ namespace coolsynth::panel
                 return false;
             const float v = setting->getValue();
             const bool lockNow = owner.model.isLocked(*setting);
+            const bool learnNow = owner.model.learnTargetId() == setting->getParameterID();
             events.changed(*this, v != shownValue);
-            if (v == shownValue && lockNow == shownLocked)
+            if (v == shownValue && lockNow == shownLocked && learnNow == shownLearning)
                 return false;
             shownValue = v;
             shownLocked = lockNow;
+            shownLearning = learnNow;
             shownText = spaced(setting->getCurrentValueAsText());
             // name and value, then the knob's tail (WP11), its menu since WP15 bundle 6
             setHelpText(juce::String(settingWords[index]) + ": " + shownText + (shownLocked ? dot + "locked" : juce::String()) + dot + "drag" + dot
                         + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu");
-            setDescription(shownLocked ? juce::String("Locked") : juce::String());
+            setDescription(shownLearning ? juce::String("Learning") : shownLocked ? juce::String("Locked") : juce::String());
             owner.repaints().ask(*this);
             return true;
         }
@@ -340,6 +341,23 @@ namespace coolsynth::panel
             }
             if (typingBox != nullptr)
                 return;
+            if (shownLearning)
+            {
+                // MIDI learn waits for it (WP29's knob: the amber ring and the Learn tag): the well's edge ringed, 2 wide
+                // just inside it (the well ends at the setting's right edge, which would cut a ring outside), the tag in
+                // the value's place
+                const auto ring = well.reduced(controls::Knob::markRingWidth * 0.5f);
+                kit::noteDrawn("learn ring", ring);
+                g.setColour(p.amber);
+                g.drawRoundedRectangle(ring, 3.0f, controls::Knob::markRingWidth);
+                const auto tag = juce::Rectangle<float>(controls::Knob::learnTagWidth, controls::Knob::learnTagHeight).withCentre(well.getCentre());
+                kit::noteDrawn("tag", tag, "Learn");
+                g.fillRoundedRectangle(tag, 2.0f);
+                kit::wordInk(g, p.amberInk);
+                g.setFont(kit::cssFont(kit::Face::labelBold, 9.0f));
+                kit::shapedText(g, "Learn", tag, juce::Justification::centred, false);
+                return;
+            }
             // the value in the well's ink on the row's middle; locked, the padlock 3 in from the left and the value centred
             // in the rest, 3 after it, in Plex 10 where Plex 11 does not fit beside it
             auto room = well.reduced(3.0f, 0.0f);
@@ -499,9 +517,9 @@ namespace coolsynth::panel
         Editor& owner;
         const int index;
         juce::RangedAudioParameter* setting;
-        float valueWidth = 0.0f, shownValue = -1.0f, dragValue = 0.0f, lastX = 0.0f, wheelSum = 0.0f;
+        float shownValue = -1.0f, dragValue = 0.0f, lastX = 0.0f, wheelSum = 0.0f;
         juce::String shownText;
-        bool dragging = false, menuClick = false, shownLocked = false;
+        bool shownLearning = false, dragging = false, menuClick = false, shownLocked = false;
         controls::ValueEvents events;
         std::unique_ptr<juce::TextEditor> typingBox, retiredBox;
     };
@@ -563,6 +581,7 @@ namespace coolsynth::panel
             {
                 return juce::String("setting, ") + settingWords[i] + " = " + sv.valueText()
                        + (sv.locked() ? juce::String(", locked (a padlock beside its value)") : juce::String())
+                       + (sv.learning() ? juce::String(", learning (MIDI learn waits for a control: the amber ring and the Learn tag)") : juce::String())
                        + " (drag, or click with a value, or with a choice typed as text; .menu: the knob menu, with Lock and MIDI learn)";
             });
             settings[static_cast<std::size_t>(i)] = std::move(setting);
@@ -728,6 +747,9 @@ namespace coolsynth::panel
 
     void Editor::poll()
     {
+        // a MIDI learn waiting for Balance, Detune or Spread, or done (0.10.1): not a change of value, so read here
+        for (auto& setting : settings)
+            (void) setting->refresh();
         if (model.soloLayer() != shownSolo)
         {
             // a tab's Solo or Muted came or went (D406): the tabs and what follows them move
