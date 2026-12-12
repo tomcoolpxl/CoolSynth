@@ -11311,3 +11311,14 @@ them and dictated.
 ## D505. 0.9.8 is released (2026-12-12)
 
 - The Release run 48922576285 is green; https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.9.8 is published and marked latest, with its five Windows files (the installer, three archives, the checksums). No sound run: nothing in the sound changed (D503). The Mac stays at 0.9.2.
+
+## D506. 0.10.0 is built and tagged; the 0.10.1 builder starts (2026-12-12)
+
+- 0.10.0, the new panel with the lid open, is five commits, e596f91 to 0e981ab. The lead's check: tree clean and pushed, version 0.10.0, the engine untouched, the notes without unbuilt claims, and the snapshot pictures of both looks read (typical, the worst case in Ice, the lid closed): as drawn, nothing cut or overlapping. Tagged `v0.10.0`; the Release run is 48950737751. 647 test groups pass, Hosted VST3 among them; no sound test, nothing in the sound changed.
+- The measured heights are WP29's: 869 open, 941 with Macros, 995 at worst, 599 closed. On a 1080-high screen at 100 % all fit; at 125 % the closed lid fits and the open lid is made smaller to fit (90 % down to 79 %), the chosen size coming back on closing.
+- No factory sound makes a card very narrow.
+- A change a DAW shows: times from 10 ms up read in whole milliseconds ("600 ms", was "600.001 ms"), in the parameter's own text. Not taken: trimming on the knob only, which leaves the long text in DAWs. No ID changed.
+- Where the build left WP29, the builder's calls: "+ Add modulator" in four columns (drawn: two mixed); with nothing chosen the scope shows the last master effect, the code having no record of the output's wave (0.10.2 brings it); a crowded chain falls back to short codes; the closed lid's sound list 39 px taller so that the height is WP29's 599; a layer's effects and the master effects never swap with each other; a pick from "+ Add modulator" shows the chip and adds no routing.
+- The lead's call on the empty room in the effects lane (cards stopped at an even share, so Fizz Melody's six effects got one knob each with 250 px free): leftover room goes back to the cards as knobs, built in 0.10.1 with 0.10.0's other loose ends (the learn ring on Balance, Detune and Spread; "+N" beside Cutoff; the type list's head by name; Ice's off screen; the Velocity panel's words). Not taken: the room left empty as drawn.
+- Not checked, with the plan: the window's foot on the real screen at 100 and 125 % (the lead through the MCP server when the app runs, or the user's eyes); the 303 library's row-click test, which lives in the 303's repository and is untouched by this (its next build). Hands and eyes: dragging cards to swap them with a DAW's lanes still on the right settings, the shrink rule under automation, the learn ring and the box live, both looks at true size (`docs/try-checklist.md`).
+- The 0.10.1 builder starts now on WP30's five bundles and a sixth with the loose ends, without an engine change (D504).
