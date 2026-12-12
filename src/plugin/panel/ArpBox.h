@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "plugin/panel/ArpScreen.h"
+#include "plugin/panel/ChordKeys.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/UiMap.h"
 #include "ui/controls/Knob.h"
@@ -71,6 +72,8 @@ namespace coolsynth::panel
         /** The pattern screen (WP30 bundle 3): the pattern as set; 0.10.2 feeds it the notes and the step playing
             (ArpScreen::setNotes, ArpScreen::setPosition). */
         [[nodiscard]] ArpScreen& patternScreen() noexcept { return *screen; }
+        /** The Chord's keys (WP30 bundle 4): the chord as set, on C. */
+        [[nodiscard]] ChordKeys& chordKeyboard() noexcept { return *chordKeys; }
 
         /** The arp the lanes show: 0 or 1 a layer's own, ids::soundArp the sound's. */
         [[nodiscard]] int arpShown() const noexcept { return shownArp; }
@@ -99,7 +102,8 @@ namespace coolsynth::panel
 
         CapButton onSwitch, latch, newPatterns, learn;
         std::unique_ptr<Spot> arpSpot, arpLaneSpot, chordLaneSpot;
-        std::unique_ptr<ArpScreen> screen; // "arp.screen"
+        std::unique_ptr<ArpScreen> screen;   // "arp.screen"
+        std::unique_ptr<ChordKeys> chordKeys; // "chord.keys"
         /** The screen shown the arp in view's settings, as the engine gets them. */
         void showPattern();
         std::array<std::unique_ptr<coolsynth::controls::Knob>, arpKnobCount + chordKnobCount> pool;

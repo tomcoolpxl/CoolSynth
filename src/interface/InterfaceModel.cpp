@@ -728,6 +728,12 @@ namespace coolsynth::ui
         return text;
     }
 
+    int InterfaceModel::wholeValueOf(const juce::String& id, int otherwise) const
+    {
+        auto* p = parameter(id);
+        return p != nullptr ? juce::roundToInt(p->convertFrom0to1(p->getValue())) : otherwise;
+    }
+
     bool InterfaceModel::layerEmpty(int layer) const
     {
         const juce::String prefix = layer == 0 ? "pA" : "pB";

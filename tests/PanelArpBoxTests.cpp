@@ -8,6 +8,7 @@
 #include <array>
 #include <cmath>
 #include <memory>
+#include <tuple>
 #include <utility>
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -727,3 +728,172 @@ private:
 };
 
 static PanelArpScreenTests panelArpScreenTests;
+
+/* The Chord lane's keys and the zone lines (0.10.1, WP30 bundle 4): the chord as set on C in the keys' well, 11 to 22
+   white keys, Off lighting none; Strum in whole ms from 100; while Split is on the lines A and B in the 7 under the
+   keys, the split at its note's left. */
+class PanelChordLaneTests final : public juce::UnitTest
+{
+public:
+    PanelChordLaneTests() : juce::UnitTest("Panel (0.10.1): the Chord's keys, Strum's value and the zone lines", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The Chord's keys: the chord as set on C, 11 to 22 white keys, Off none lit");
+        coolsynth::midi::ControllerSetup::instance().useForTesting({});
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Supersaw"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        if (synth->getViewState().lidOpen)
+            (void) panel->clickForMcp("lid");
+        synth->getViewState().keysFolded = false;
+        panel->board().viewChanged();
+        panel->frameNow();
+        keys(*panel, *synth);
+        strum(*panel, *synth);
+        zones(*panel, *synth);
+    }
+
+private:
+    static int presetIndex(const juce::String& nameText)
+    {
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == nameText)
+                return i;
+        return -1;
+    }
+
+    void setPlain(SynthAudioProcessor& synth, const juce::String& id, float plain)
+    {
+        auto* p = synth.getValueTreeState().getParameter(id);
+        expect(p != nullptr, id);
+        if (p == nullptr)
+            return;
+        p->beginChangeGesture();
+        p->setValueNotifyingHost(p->convertTo0to1(plain));
+        p->endChangeGesture();
+    }
+
+    static juce::String valueOfName(coolsynth::panel::Board& board, const juce::String& name)
+    {
+        for (const auto& e : board.map().all())
+            if (e.name == name)
+                return e.valueText ? e.valueText() : juce::String("(no words)");
+        return "(not in the map)";
+    }
+
+    static juce::String litOf(const std::vector<int>& lit)
+    {
+        juce::StringArray s;
+        for (const int n : lit)
+            s.add(juce::String(n));
+        return s.joinIntoString(" ");
+    }
+
+    ARP_TEST_APART void keys(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        namespace pv = coolsynth::parameters::v3;
+        auto& board = panel.board();
+        auto& box = board.arpBox();
+        auto& shown = box.chordKeyboard();
+        expect(board.map().find("chord.keys") == &shown, "chord.keys in the map");
+        expectEquals(shown.getBounds().toString(), box.keysArea().getSmallestIntegerContainer().toString(), "in the keys' well at the card's (9, 32)");
+        const auto type = pv::soundChordParameterId("type");
+        const auto check = [&](float plain, const juce::String& lit, int whiteKeys, const juce::String& words)
+        {
+            setPlain(synth, type, plain);
+            panel.frameNow();
+            expectEquals(litOf(shown.lit()), lit, "type " + juce::String(plain));
+            expectEquals(shown.whiteKeys(), whiteKeys, "type " + juce::String(plain) + "'s white keys");
+            expect(valueOfName(board, "chord.keys").contains(words), valueOfName(board, "chord.keys"));
+        };
+        check(0.0f, "", 11, "none lit (Chord Off)");
+        check(3.0f, "0 4 7", 11, "C4 E4 G4 lit, root C4, 11 white keys");
+        check(1.0f, "0 12", 14, "C4 C5 lit");
+        check(11.0f, "0 3 7 10 14", 14, "C4 D#4 G4 A#4 D5 lit");
+        check(12.0f, "0 3 7 10 14 17", 14, "14 white keys");
+        // learned: as the engine plays it, sorted, the same note once
+        const std::array<float, 5> learned { 36.0f, 16.0f, 7.0f, 16.0f, 26.0f };
+        for (int i = 0; i < 5; ++i)
+            setPlain(synth, pv::soundChordParameterId("n" + juce::String(i + 1)), learned[static_cast<std::size_t>(i)]);
+        check(13.0f, "0 7 16 26 36", 22, "C4 G4 E5 D6 C7 lit, root C4, 22 white keys");
+        for (int i = 0; i < 5; ++i)
+            setPlain(synth, pv::soundChordParameterId("n" + juce::String(i + 1)), 0.0f);
+        check(13.0f, "0", 11, "C4 lit");
+        setPlain(synth, type, 0.0f);
+        panel.frameNow();
+    }
+
+    ARP_TEST_APART void strum(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        namespace pv = coolsynth::parameters::v3;
+        beginTest("Strum's value: one decimal under 100 ms, whole ms from 100, so it keeps to 8 characters");
+        auto* knob = dynamic_cast<coolsynth::controls::Knob*>(panel.board().map().find("chord.strum"));
+        expect(knob != nullptr, "chord.strum");
+        if (knob == nullptr)
+            return;
+        for (const auto& [plain, whole, printed] : { std::tuple { -200.0f, "-200.0 ms", "-200 ms" }, std::tuple { 150.0f, "150.0 ms", "150 ms" },
+                                                     std::tuple { 99.5f, "99.5 ms", "99.5 ms" }, std::tuple { -35.5f, "-35.5 ms", "-35.5 ms" } })
+        {
+            setPlain(synth, pv::soundChordParameterId("strum"), plain);
+            panel.frameNow();
+            expectEquals(knob->valueText(), juce::String(whole), "the whole value kept");
+            expectEquals(knob->shownValue(), juce::String(printed));
+            expect(knob->shownValue().length() <= 8, knob->shownValue());
+        }
+        setPlain(synth, pv::soundChordParameterId("strum"), 0.0f);
+        panel.frameNow();
+    }
+
+    ARP_TEST_APART void zones(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        namespace pv = coolsynth::parameters::v3;
+        beginTest("The zone lines: none in Stack; in Split A to the split and B from it, 2 short of the split note's left, in the 7 under the keys");
+        auto& board = panel.board();
+        auto* row = dynamic_cast<coolsynth::panel::KeysRow*>(board.map().find("keysRow"));
+        auto* zoneLines = board.map().find("keys.zones");
+        expect(row != nullptr && zoneLines != nullptr, "keysRow and keys.zones in the map");
+        if (row == nullptr || zoneLines == nullptr)
+            return;
+        setPlain(synth, pv::partModeParameterId, 0.0f);
+        panel.frameNow();
+        expect(row->zoneLines().empty() && ! zoneLines->isVisible(), "Stack: none");
+        expect(valueOfName(board, "keys.zones").contains("Split off"), valueOfName(board, "keys.zones"));
+        setPlain(synth, pv::partModeParameterId, 1.0f);
+        panel.frameNow();
+        const auto lines = row->zoneLines();
+        expect(zoneLines->isVisible(), "Split: shown");
+        expectEquals(static_cast<int>(lines.size()), 2);
+        expectEquals(row->splitNote(), 60, "the split note: layer B's lowest key, C4");
+        expect(valueOfName(board, "keys.zones").contains("A C-1 to B3, B C4 to G9; split at C4"), valueOfName(board, "keys.zones"));
+        const float split = row->keyLeft(60);
+        logMessage("the split at x " + juce::String(split, 2) + " in the row (the drawing's 568.2)");
+        expect(std::abs(split - 568.2f) < 1.0f, "C4's left within 1 of the drawing's 568.2: " + juce::String(split, 2));
+        if (lines.size() == 2)
+        {
+            expectEquals(lines[0].letter, juce::String("A"));
+            expectEquals(lines[0].letterX, 105.0f, "A's letter at the keys' ground's left");
+            expect(std::abs(lines[0].right - (split - 2.0f)) < 0.01f, "A's line ends 2 before the split");
+            expectEquals(lines[1].letter, juce::String("B"));
+            expect(std::abs(lines[1].letterX - (split + 2.0f)) < 0.01f, "B's letter 2 after the split");
+            expectEquals(lines[1].right, 1263.0f, "B's line to the ground's right");
+        }
+        const auto foot = zoneLines->getBounds();
+        expectEquals(foot.toString(), juce::Rectangle<int>(105, 56, 1158, 7).toString(), "the 7 under the keys");
+        // a layer's own range: B from C5 moves the split
+        setPlain(synth, pv::mixParameterId(pv::Part::b, "keyLow"), 72.0f);
+        panel.frameNow();
+        expectEquals(row->splitNote(), 72);
+        expect(valueOfName(board, "keys.zones").contains("split at C5"), valueOfName(board, "keys.zones"));
+        setPlain(synth, pv::mixParameterId(pv::Part::b, "keyLow"), 60.0f);
+        setPlain(synth, pv::partModeParameterId, 0.0f);
+        panel.frameNow();
+    }
+};
+
+static PanelChordLaneTests panelChordLaneTests;

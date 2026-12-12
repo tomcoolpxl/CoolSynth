@@ -133,6 +133,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/ArpBox.cpp
     src/plugin/panel/ArpPattern.cpp
     src/plugin/panel/ArpScreen.cpp
+    src/plugin/panel/ChordKeys.cpp
     src/plugin/panel/SmallBox.cpp
     src/plugin/panel/Browser.cpp
     src/plugin/panel/SaveSound.cpp

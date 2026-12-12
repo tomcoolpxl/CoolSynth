@@ -161,6 +161,8 @@ namespace coolsynth::controls
         juce::String lettered;                     // printed in place of the name when set (D383: a card's short name)
         juce::StringPairArray shortValues;         // a value word printed short (WP30: "Random Walk" as "Rnd walk"); the hint
                                                    // line, the menu and read_screen keep the whole word
+        std::function<juce::String(const juce::String&)> printShort; // a value printed its own way under the knob (WP30:
+                                                                    // Strum in whole ms from 100); empty: as it is
         juce::Colour band;                         // its value band's colour
         float bandFrom = 0.0f;                     // 0.5 for a setting with a middle
         std::vector<coolsynth::kit::Ring> rings;   // what moves it (WP06: a card's knob, ModRoutings::movers; WP09: the two largest)

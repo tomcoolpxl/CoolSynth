@@ -2082,6 +2082,49 @@ public:
             setTo(soundOn, soundWas);
             panel.frameNow();
         }
+        {
+            // WP30 bundle 4: the Chord's keys and the zone lines. Each setting put back after.
+            //   chord-off       Off: none lit, Strum idle
+            //   chord-major     Major: C E G lit on 11 white keys, the root's dot
+            //   chord-minor9    Minor 9: two octaves, 14 white keys; Strum -200 ms in whole ms
+            //   chord-learned   Learned C G E5 G5 D6 C7: 22 white keys
+            //   chord-learn     Learn waiting: its cap lit
+            //   split           Split on: the zone lines A and B under the keys, the split at C4
+            const auto chordId = [](const char* field) { return pv::soundChordParameterId(field); };
+            const auto plainOf = [&state](const juce::String& id) { auto* p = state.getParameter(id); return p != nullptr ? p->convertFrom0to1(p->getValue()) : 0.0f; };
+            const auto setPlain = [&setTo, &state](const juce::String& id, float plain)
+            {
+                if (auto* p = state.getParameter(id))
+                    setTo(id, p->convertTo0to1(plain));
+            };
+            const juce::StringArray touched { chordId("type"), chordId("strum"), chordId("n1"), chordId("n2"), chordId("n3"), chordId("n4"),
+                                              chordId("n5"), pv::partModeParameterId };
+            std::vector<float> was;
+            for (const auto& id : touched)
+                was.push_back(plainOf(id));
+            setPlain(chordId("type"), 0.0f);
+            shoot("chord-off");
+            setPlain(chordId("type"), 3.0f);
+            shoot("chord-major");
+            setPlain(chordId("type"), 11.0f);
+            setPlain(chordId("strum"), -200.0f);
+            shoot("chord-minor9");
+            setPlain(chordId("strum"), 35.5f);
+            const std::array<float, 5> learned { 7.0f, 16.0f, 19.0f, 26.0f, 36.0f };
+            for (int i = 0; i < 5; ++i)
+                setPlain(chordId(("n" + juce::String(i + 1)).toRawUTF8()), learned[static_cast<std::size_t>(i)]);
+            setPlain(chordId("type"), 13.0f);
+            shoot("chord-learned");
+            setPlain(chordId("type"), 3.0f);
+            setTo(learnId, 1.0f);
+            shoot("chord-learn");
+            setTo(learnId, learnWas);
+            setPlain(pv::partModeParameterId, 1.0f);
+            shoot("split");
+            for (int i = 0; i < touched.size(); ++i)
+                setPlain(touched[i], was[static_cast<std::size_t>(i)]);
+            panel.frameNow();
+        }
         setTo(soundOn, soundWas);
         setTo(ids::ownArpA, 1.0f);
         setTo(ids::arpEnabled, 1.0f);

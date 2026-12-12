@@ -690,7 +690,7 @@ namespace coolsynth::mcp
                           "meter.out on Volume's fader, the scope (read only), sound.previous, sound.next, prefs, lid, play.arp, the Arp and Chord "
                           "lanes arpBox (lane.sounds, lane.arp, lane.chord) with arp.on, arp.latch, arp.newPatterns, the knobs arp.rate, arp.pattern, arp.octaves, "
                           "arp.gate, arp.swing, arp.chance, arp.ratchet, arp.ratchetChance, arp.accentEvery, arp.accent, arp.rhythm, "
-                          "arp.pulses, arp.steps, arp.rotation, the pattern screen arp.screen (its page, the steps; a click turns the page), chord.type, chord.strum and chord.learn, the chain's chips "
+                          "arp.pulses, arp.steps, arp.rotation, the pattern screen arp.screen (its page, the steps; a click turns the page), chord.type, chord.strum and chord.learn, the chord's keys chord.keys (the notes lit), the zone lines under the keys keys.zones (the split note), the chain's chips "
                           "chain.A.G1, chain.A.amp, chain.B.P1, chain.master.F1 and so on, search, list.byRoom, "
                           "list.byKind, list.scroll (the scroll mark, read only: the rows in view and the count), list.row.1 and on (row.1 too), a sound row's menu list.row.N.menu (while open its rows by their words, "
                           "list.row.N.menu.Load into layer A and so on), the top bar's play.revert while the sound reads (edited) and "

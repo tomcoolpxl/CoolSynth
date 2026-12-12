@@ -182,6 +182,8 @@ namespace coolsynth::panel
         addAndMakeVisible(*arpSpot); // under the knobs and caps
         screen = std::make_unique<ArpScreen>(skin());
         addAndMakeVisible(*screen);
+        chordKeys = std::make_unique<ChordKeys>(skin());
+        addAndMakeVisible(*chordKeys);
 
         const auto clicked = [this]
         {
@@ -235,6 +237,14 @@ namespace coolsynth::panel
                 centre = { chordCardArea.getX() + middle + (at == arpKnobCount ? -26.0f : 26.0f), chordCardArea.getY() + chordKnobY };
                 knob->name = at == arpKnobCount ? "Chord" : "Strum";
                 knob->shortValues.set("Dominant 7", "Dom 7");
+                // Strum: whole ms from 100 ("-200 ms"), so its value keeps to 8 characters (WP30)
+                knob->printShort = [](const juce::String& whole)
+                {
+                    if (! whole.endsWith(" ms"))
+                        return juce::String();
+                    const double ms = whole.upToFirstOccurrenceOf(" ", false, false).getDoubleValue();
+                    return std::abs(ms) >= 99.95 ? juce::String(juce::roundToInt(ms)) + " ms" : juce::String();
+                };
             }
             knob->setBounds(whole(Knob::boxOf(centre - juce::Point<float>(knobSize, knobSize) * 0.5f, knobSize)));
             // WP11: the place as printed, the setting by its whole name, "Arp · Rate: 1/16", "Chord: Minor 7"
@@ -256,6 +266,7 @@ namespace coolsynth::panel
         arpLaneSpot->setBounds(whole(arpLane()));
         chordLaneSpot->setBounds(whole(chordLane()));
         screen->setBounds(whole(screenArea()));
+        chordKeys->setBounds(whole(keysArea()));
         layOutHead();
 
         map.add("arpBox", *this, [] { return juce::String("the Arp and Chord lanes, always open"); });
@@ -267,6 +278,7 @@ namespace coolsynth::panel
         {
             return screen->says() + (screen->pages() > 1 ? juce::String() : juce::String(" (one page)"));
         });
+        map.add("chord.keys", *chordKeys, [this] { return "display, " + chordKeys->says(); });
         map.add("lane.chord", *chordLaneSpot, [] { return juce::String("lane, Chord: Learn, the chord's keys, Chord and Strum"); });
         map.add("arp.on", onSwitch, [this]
         {
@@ -304,6 +316,7 @@ namespace coolsynth::panel
         map.remove(*arpLaneSpot);
         map.remove(*chordLaneSpot);
         map.remove(*screen);
+        map.remove(*chordKeys);
         for (auto* b : { &onSwitch, &latch, &newPatterns, &learn })
             map.remove(*b);
         map.remove(*this);
@@ -438,6 +451,16 @@ namespace coolsynth::panel
     void ArpBox::showPattern()
     {
         screen->showSettings(arppattern::fromParameters(synth.getValueTreeState(), shownArp), arpIsOn(synth, shownArp));
+        // the Chord's keys: the chord as set (WP30 bundle 4)
+        const auto plain = [this](const juce::String& field)
+        {
+            auto* p = chordSetting(field);
+            return p != nullptr ? juce::roundToInt(p->convertFrom0to1(p->getValue())) : 0;
+        };
+        std::array<int, 5> learned {};
+        for (int i = 0; i < 5; ++i)
+            learned[static_cast<std::size_t>(i)] = plain("n" + juce::String(i + 1));
+        chordKeys->showChord(plain("type"), learned);
     }
 
     void ArpBox::readValues()

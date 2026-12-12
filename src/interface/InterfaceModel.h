@@ -378,6 +378,8 @@ namespace coolsynth::ui
         [[nodiscard]] bool layerEmpty(int layer) const;
         [[nodiscard]] juce::String layerSoundName(int layer) const;
         [[nodiscard]] juce::String layerModeText() const;
+        /** A whole-numbered setting's value as set (a choice's index, an int), or otherwise when there is none. */
+        [[nodiscard]] int wholeValueOf(const juce::String& id, int otherwise) const;
         [[nodiscard]] bool typeListOpen() const noexcept { return typeList.open; }
         [[nodiscard]] bool inCategory() const noexcept { return browser.inCategory; }
         [[nodiscard]] int livePage() const noexcept { return currentLivePage; }
