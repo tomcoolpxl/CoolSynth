@@ -111,7 +111,7 @@ the current state.
 - No backward compatibility is required anywhere unless the user explicitly asks for it.
 - Patch and processor-state formats are not kept backward compatible by default: when the parameter contract
   changes, bump the format. Where a migration already exists (older states carried over), keep it working.
-- 0.5.0 is out now: before a change that would stop a saved project from loading, ask the user.
+- Released versions are in use (since 0.5.0): before a change that would stop a saved project from loading, ask the user.
 
 ## Project rules
 
