@@ -69,6 +69,10 @@ namespace coolsynth::panel
         /** The live pass (WP08): the "Out" meter from the record's main output, at the pass's time; each block's trace
             from its waveform in the record (WP10). */
         void showLive(const coolsynth::synth::v3::LiveFrame&, double secondsNow);
+        /** No record for restAfterSeconds (0.9.7, WP23): the meter falls at its rate from where it stands, every block's
+            trace flat, as silence would draw them. */
+        void rest(double secondsNow);
+        static constexpr double restAfterSeconds = 0.25;
         /** The meter's reading for read_screen and the tests: each column's lit cells, the clip's. */
         [[nodiscard]] juce::String meterSays() const;
         [[nodiscard]] std::array<int, 2> meterCells() const;

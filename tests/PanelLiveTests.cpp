@@ -666,7 +666,7 @@ public:
         f = {};
         board.showLive(f, 30.05 + 0.85);
         expectEquals(play.meterCells()[0], 5, "-5.7 dB less 10 dB: five cells (to -18)");
-        expect(! play.meterClipLit(), "the red cells only with the flag");
+        expect(play.meterClipLit(), "a clip's red held 1.5 s (0.9.7): still red 0.85 s on");
         expect(play.meterSays().contains("Out:"), play.meterSays());
         expect(panel.describeForMcp().contains("meter, Out:"), "read_screen says the meter");
         f.outputPeakLeft = 0.95f; // -0.45 dB: all ten
@@ -675,6 +675,7 @@ public:
         f = {};
         board.showLive(f, 41.0);
         expectEquals(play.meterCells()[0], 0, "fallen to nothing");
+        expect(! play.meterClipLit(), "the red dark once its 1.5 s are over");
         // silence in the DAW term, not the meter's floor (0.9.6, WP21's GAP marks): "Out: -inf dB"
         juce::Component* out = nullptr;
         for (auto* c : play.getChildren())

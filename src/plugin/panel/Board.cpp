@@ -333,8 +333,18 @@ namespace coolsynth::panel
         if (secondsNow - lastLivePass >= 1.0 / 30.0 - 1.0e-4)
         {
             lastLivePass = secondsNow;
+            // the meter's peaks and clip from every block since the last pass, not the newest block's alone (0.9.7, WP23)
+            const auto held = synth.getLiveState().takeOutput();
             if (synth.getLiveState().read(live))
+            {
+                live.outputPeakLeft = std::max(live.outputPeakLeft, held.left);
+                live.outputPeakRight = std::max(live.outputPeakRight, held.right);
+                live.outputClipped = live.outputClipped != 0 || held.clipped ? 1 : 0;
+                lastFrameAt = secondsNow;
                 showLive(live, secondsNow);
+            }
+            else if (secondsNow - lastFrameAt >= PlayStrip::restAfterSeconds)
+                play->rest(secondsNow); // no record (the host stopped calling): the meter falls, the glass goes flat
         }
         // 5. The fades of controls that asked for one: none in this package.
     }

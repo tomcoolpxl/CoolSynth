@@ -28,4 +28,29 @@ namespace coolsynth::plugin
     {
         return tap.read(into);
     }
+
+    namespace
+    {
+        void raise(std::atomic<float>& held, float value) noexcept
+        {
+            float now = held.load(std::memory_order_relaxed);
+            while (value > now && ! held.compare_exchange_weak(now, value, std::memory_order_relaxed))
+            {
+            }
+        }
+    }
+
+    void LiveState::holdOutput(float left, float right, bool clipped) noexcept
+    {
+        raise(heldLeft, left);
+        raise(heldRight, right);
+        if (clipped)
+            heldClip.store(true, std::memory_order_relaxed);
+    }
+
+    LiveState::HeldOutput LiveState::takeOutput() noexcept
+    {
+        return { heldLeft.exchange(0.0f, std::memory_order_relaxed), heldRight.exchange(0.0f, std::memory_order_relaxed),
+                 heldClip.exchange(false, std::memory_order_relaxed) };
+    }
 }

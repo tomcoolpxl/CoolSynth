@@ -17,6 +17,7 @@
 #include "plugin/panel/Trace.h"
 #include "synth/v3/LiveTap.h"
 #include "synth/v3/Part.h"
+#include "synth/v3/SoundUnit.h"
 #include "presets/FactoryPresets.h"
 
 /*
@@ -253,6 +254,11 @@ namespace coolsynth::panel
         // Volume's turn (D406): the master volume's travel, then the boost's above it, as InterfaceModel's fader 4
         constexpr float boostShare = coolsynth::ui::InterfaceModel::masterBoostTravel, volumeTurn = 1.0f + boostShare, maxBoost = 12.0f;
         constexpr std::array<float, 10> meterCellDb { -60.0f, -48.0f, -36.0f, -24.0f, -18.0f, -12.0f, -9.0f, -6.0f, -3.0f, -1.0f };
+        // A clip's red cells held this long, so one short clip is seen (0.9.7, WP23; a peak-hold of 1.5 s, as the hold
+        // time of common clip lamps)
+        constexpr double clipHoldSeconds = 1.5;
+        // A trace this quiet is not heard: drawn flat, not raised to the glass's swing (0.9.7, WP23)
+        constexpr float inaudiblePeak = 0.001f; // -60 dBFS
     }
 
     /** The meter's lit cells (the drawing's: 0 to 7 green, 8 and 9 amber, 10 and 11 red), over the glass's unlit ones;
@@ -287,12 +293,17 @@ namespace coolsynth::panel
                         cells[c] = i + 1;
             }
             showHint();
-            if (cells == lit && clipped == clipLit)
+            if (clipped)
+                clipUntil = now + clipHoldSeconds;
+            const bool red = now < clipUntil;
+            if (cells == lit && red == clipLit)
                 return;
             lit = cells;
-            clipLit = clipped;
+            clipLit = red;
             strip.repaints().ask(*this);
         }
+
+        double clipUntil = -1.0e9;
 
         void paint(juce::Graphics& g) override
         {
@@ -378,11 +389,12 @@ namespace coolsynth::panel
             its 96 by 70 onto the trace; repainted only when a point moved by half a pixel or more. All zero (an empty or
             silent slot): the flat line on the middle. True when it moved: the strip repaints the moved blocks as one
             rectangle (showLive). */
-        bool showTrace(const coolsynth::synth::v3::LiveTrace& t)
+        bool showTrace(const coolsynth::synth::v3::LiveTrace& t, bool heard = true)
         {
             int largest = 0;
-            for (const auto point : t.points)
-                largest = std::max(largest, std::abs(static_cast<int>(point)));
+            if (heard && t.peak >= inaudiblePeak) // else flat: not raised to the glass's swing (0.9.7, WP23)
+                for (const auto point : t.points)
+                    largest = std::max(largest, std::abs(static_cast<int>(point)));
             constexpr int n = coolsynth::synth::v3::liveTracePoints;
             const float unit = box.getHeight() / traceUnitsHigh;
             std::array<float, n> ys {};
@@ -913,12 +925,27 @@ namespace coolsynth::panel
             const auto wave = static_cast<std::size_t>(b.block.wave);
             bool now = false;
             if (b.row < 2 && wave < frame.layers[static_cast<std::size_t>(b.row)].traces.size())
-                now = blockViews[i]->showTrace(frame.layers[static_cast<std::size_t>(b.row)].traces[wave]);
+            {
+                // a layer at the bottom of its Level is off (SoundUnit::silentLevelDb): its blocks flat (0.9.7, WP23)
+                const auto& layer = frame.layers[static_cast<std::size_t>(b.row)];
+                now = blockViews[i]->showTrace(layer.traces[wave], layer.ampLevelDb > coolsynth::synth::v3::SoundUnit::silentLevelDb);
+            }
             else if (b.row == 2 && wave < frame.masterTraces.size())
                 now = blockViews[i]->showTrace(frame.masterTraces[wave]);
             if (now)
                 moved = moved.isEmpty() ? blockViews[i]->getBounds() : moved.getUnion(blockViews[i]->getBounds());
         }
+        if (! moved.isEmpty())
+            repaints().askArea(*this, moved);
+    }
+
+    void PlayStrip::rest(double secondsNow)
+    {
+        meter->show(0.0f, 0.0f, false, secondsNow);
+        juce::Rectangle<int> moved;
+        for (auto& v : blockViews)
+            if (v->showTrace({}))
+                moved = moved.isEmpty() ? v->getBounds() : moved.getUnion(v->getBounds());
         if (! moved.isEmpty())
             repaints().askArea(*this, moved);
     }
