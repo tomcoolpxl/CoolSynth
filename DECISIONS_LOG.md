@@ -11326,3 +11326,9 @@ them and dictated.
 ## D507. 0.10.0 is released (2026-12-12)
 
 - The Release run 48950737751 is green; https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.10.0 is published and marked latest, with its five Windows files. No sound run: the engine is untouched (D506). The Mac stays at 0.9.2.
+
+## D508. The chain stays packed; contributors come through forks (2026-12-12)
+
+- The user, on the chain in the top strip, where layer B's Amp sits under layer A's second module because each layer's chips are packed to the left: "nono keep it packed". So A and B are not lined up in columns by section; the lead had started to have both drawn and did not.
+- The user asked what must change so that others, his brother first, can send pull requests. Read from GitHub: the repository is public, MIT, forking allowed, Issues on, the three submodules public, no branch rule, one collaborator (the owner), no workflow that runs on a pull request, fork pull requests of first-time contributors waiting for approval. So nothing must change: a fork and a pull request work today.
+- Taken, the lead's recommendation: contributors work through forks; nobody is added as a collaborator (on a personal repository that is write access: pushing to `main` and pushing a version tag, which starts the Release workflow); no branch rule, since the owner's own work goes straight to `main`. Added by an agent: `CONTRIBUTING.md`, a pull request template, and a check that builds and runs the interface tests on each pull request. Not taken: a collaborator with a rule on `main` and on tags; no check, each pull request tried by hand.
