@@ -205,6 +205,7 @@ namespace coolsynth::panel
         Rack& rack;
         RackRow::Card* from = nullptr;
         CardView shown;
+        int skinShown = -1; // the skin's revision it was set up under (0.11.0 repair)
         float height = 0.0f;
         std::vector<std::unique_ptr<coolsynth::controls::Knob>> pool;
         std::vector<std::unique_ptr<juce::Component>> names, pickers, counts; // a knob's name, a file's list in its place, its count (WP09)
@@ -231,6 +232,7 @@ namespace coolsynth::panel
         std::vector<int> numbersShown; // each knob's controller number, 0 none
         std::vector<juce::StringArray> marksShown; // each knob's marks as painted: its number, a learned control (K11)
         std::vector<bool> pinsShown;               // each knob pinned as painted: its marks beside the square (WP33)
+        std::unique_ptr<juce::Component> shadow;   // its soft shadow on the board, behind it (0.11.0 repair, FloatShadow.h)
     };
 
     /** A knob's box (state "A card unfolded, a knob's box"): the setting's name and slot, its value, a row per routing
@@ -302,6 +304,7 @@ namespace coolsynth::panel
         std::unique_ptr<Readout> value;
         float height = 0.0f;
         bool canBeMoved = false;
+        std::unique_ptr<juce::Component> shadow; // its soft shadow on the board, behind it (0.11.0 repair, FloatShadow.h)
     };
 
     /** The rack: its rows, the unfolded card and the knob's box, and what they share. Owned by the board. */

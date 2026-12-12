@@ -36,7 +36,8 @@ namespace coolsynth::kit
         // The crisp shadows (#skin.sh-crisp, and .lt for silver), as alphas
         float plateLit;                 // a plate's top edge, white
         float plateNear, plateFar;      // under a plate, black: 2 down, then 4 down
-        float floatNear, floatFar;      // under what floats, black: 5 down, then 11 down
+        float floatNear, floatFar;      // under what floats, black: 5 down, then 11 down (the drag's ghost, the dialogs)
+        juce::Colour floatShadow;       // a raised box's soft shadow (q12, 0 8px 24px): Fresh black .6, Ice #0d1114 .45
         juce::Colour boxEdge;           // a dialog's or small box's edge (D421, --edge2 of coolsynth-etched-questions-5.html)
         float glassLine;                // the light line under a display, white
 

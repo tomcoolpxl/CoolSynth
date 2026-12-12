@@ -734,11 +734,8 @@ public:
             {
                 if (lo::shownOn(map.find("source." + key), &board))
                     (void) panel.clickForMcp("source." + key);
-                if (view.selectedModulator != key)
-                {
-                    view.selectedModulator = key;
-                    row.lookAgain();
-                }
+                if (view.selectedModulator != key) // not in use: shown by "+ Add modulator" and chosen (0.11.0 repair)
+                    expect(panel.clickForMcp("source.add", std::nullopt, key).startsWith("Clicked"), key + " added");
             }
             panel.frameNow();
             if (! lo::shownOn(map.find("modrow.shape"), &board))

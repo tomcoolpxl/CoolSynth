@@ -14,6 +14,7 @@
 #include "plugin/SampleChoices.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Drag.h"
+#include "plugin/panel/FloatShadow.h"
 #include "plugin/panel/LevelBar.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Screens.h"
@@ -116,7 +117,7 @@ namespace coolsynth::panel
         juce::String shortKnobName(const juce::String& name)
         {
             static const std::pair<const char*, const char*> shorts[] {
-                { "Pulse Width", "P Width" }, { "Phase Rand", "Phase Rnd" }, { "G3 To Cutoff", "G3 > Cut" }, { "Pick Position", "Pick Pos" },
+                { "Pulse Width", "P Width" }, { "Phase Rand", "Phase Rnd" }, { "G3 To Cutoff", "Src 3 > Cut" }, { "Pick Position", "Pick Pos" },
                 { "Op 2 Level", "Op 2 Lvl" }, { "Combine Amount", "Amount" }, { "Modulation", "Mod" }, { "Retrigger", "Retrig" },
                 { "Atk curve", "Atk crv" }, { "Dec curve", "Dec crv" }, { "Rel curve", "Rel crv" } };
             for (const auto& [full, cut] : shorts)
@@ -1971,8 +1972,15 @@ namespace coolsynth::panel
             type->onClick = [this] { rack.showTypeList(view, *type); };
             type->listChoices = [this] { return rack.typeChoices(view); };
             type->pick = [this](const juce::String& c, juce::String& said) { return rack.chooseType(view, c, said); };
-            // the side tab (WP34, q7 C): opens the card, or closes it when it is the opened one
-            more->onClick = [this] { if (rack.unfolded().source() == this) rack.fold(); else rack.unfold(*this); };
+            // the side tab (WP34, q7 C): opens the card, or closes it when it is the opened one; a card with no side tab
+            // opens nothing (0.11.0 repair: the MCP reached it by name)
+            more->onClick = [this]
+            {
+                if (rack.unfolded().source() == this)
+                    rack.fold();
+                else if (shownTabbed)
+                    rack.unfold(*this);
+            };
             // to a screen reader (WP12): the switches, the fold, the type's chooser
             arrow->setTitle("Compact");
             arrow->kind = RackSpot::Kind::toggle;
@@ -2240,9 +2248,12 @@ namespace coolsynth::panel
         /** Shows a slot; true when what is printed changed. */
         bool show(const CardView& v)
         {
-            if (v == view && named)
+            // the same slot under another look (0.11.0 repair: Juno Pad's cards kept Fresh's bands and screen after Ice
+            // was chosen) binds again; only a skin change does, never a frame
+            if (v == view && named && skinShown == rack.skin().revision)
                 return false;
             const bool newNames = ! named || v.nameBase() != view.nameBase() || v.empty != view.empty || v.settings != view.settings;
+            skinShown = rack.skin().revision;
             view = v;
             boundKnobs = 0;
             bindUpTo(static_cast<int>(knobs.size()));
@@ -2517,6 +2528,7 @@ namespace coolsynth::panel
             const auto at = k.getBounds().toFloat() + o;
             kit::wordInk(g, rack.skin().colours.ink);
             g.setFont(Knob::nameFont());
+            noteKnobName(k, at);
             kit::shapedText(g, letteredOf(k), (k.nameArea() + at.getPosition()).translated(k.nameShift, 0.0f).expanded(20.0f, 0.0f), juce::Justification::centred, false);
         }
 
@@ -2586,7 +2598,15 @@ namespace coolsynth::panel
             const bool dim = k.idle() || (k.parameter() != nullptr && soundWideWords(k.parameter()->getParameterID()).isNotEmpty());
             kit::wordInk(g, dim ? rack.skin().colours.dim : rack.skin().colours.ink);
             g.setFont(Knob::nameFont());
+            noteKnobName(k, at);
             kit::shapedText(g, letteredOf(k), (k.nameArea() + at.getPosition()).translated(k.nameShift, 0.0f).expanded(20.0f, 0.0f), juce::Justification::centred, false);
+        }
+
+        /** For the tests (0.11.0 repair): a knob's name as lettered, in the kit's list of drawn parts ("knob name"). */
+        static void noteKnobName(const Knob& k, juce::Rectangle<float> at)
+        {
+            if (kit::listingDrawnParts())
+                kit::noteDrawn("knob name", (k.nameArea() + at.getPosition()).translated(k.nameShift, 0.0f), letteredOf(k));
         }
 
         void readValues()
@@ -2996,6 +3016,7 @@ namespace coolsynth::panel
         std::unique_ptr<juce::Component> dotPart; // "N more"'s dot, for the map (WP15 E15): drawn in the kept image, no mouse
         std::unique_ptr<juce::Component> pinPart; // the side tab's pin square, for the map (WP34 bundle 4): as the dot
         bool named = false;
+        int skinShown = -1; // the skin's revision its knobs were bound and its screen set up under
     };
 
     /** A lane's label (WP29's lane()), or the effects lane folded to its line: a click compacts the row's cards or opens
@@ -3176,13 +3197,16 @@ namespace coolsynth::panel
         bool shownCompact = false;
         CardView view;               // the card after it: G2 or G3
         juce::String before;         // the card before it, as its head names it: "VA 1"
+        int skinShown = -1;          // the skin's revision Amount was bound under
 
         /** Its cards: `v` the one after it, `beforeLabel` the one before; true when that changed. */
         bool show(const CardView& v, const juce::String& beforeLabel)
         {
-            if (v == view && beforeLabel == before && named)
+            // another look binds Amount again, its band in the new Sources colour (0.11.0 repair)
+            if (v == view && beforeLabel == before && named && skinShown == rack.skin().revision)
                 return false;
             const bool rename = ! named || v.nameBase() != view.nameBase();
+            skinShown = rack.skin().revision;
             view = v;
             before = beforeLabel;
             const auto prefix = view.typeId.upToLastOccurrenceOf(".", false, false); // "pA.g2"
@@ -4035,6 +4059,7 @@ namespace coolsynth::panel
     {
         nameRegion("More settings"); // WP12; WP34 keeps the region's name
         makeSeeThrough();
+        shadow = std::make_unique<FloatShadow>(skin(), *this, 12.0f); // q12's soft shadow, behind it on the board
         screen = std::make_unique<RackScreen>(rack);
         addAndMakeVisible(*screen);
         for (auto& h : header)
@@ -4152,6 +4177,7 @@ namespace coolsynth::panel
         // top on the card's top; a Sources, Filters or effects card grows right from its left edge and moves left to end
         // at its lane's card edge (918, or 1260), Amp EG and EG grow left, ending at 1260. Its side tab at its right.
         shown = from->view;
+        skinShown = rack.skin().revision;
         const int count = Rack::placesOf(shown);
         const auto shape = openedShapeOf(count, from->knobsShown);
         knobsAcross = shape.across;
@@ -4302,8 +4328,10 @@ namespace coolsynth::panel
             rack.fold();
             return;
         }
-        // its card changed or moved (WP34: it opens on its card's place)
-        if (! (from->view == shown) || from->area + from->getParentComponent()->getPosition().toFloat() != cardShownAt)
+        // its card changed or moved (WP34: it opens on its card's place), or another look was chosen (0.11.0 repair: its
+        // knobs' bands and its screen in the new colours; only on a skin change)
+        if (! (from->view == shown) || from->area + from->getParentComponent()->getPosition().toFloat() != cardShownAt
+            || skinShown != rack.skin().revision)
             setUp();
         readValues(); // a knob may have gone idle (D404: a layer soloed or emptied)
     }
@@ -4406,10 +4434,9 @@ namespace coolsynth::panel
         const auto& p = skin.colours;
         const juce::Rectangle<float> all { 0.0f, 0.0f, width, height };
         const juce::Rectangle<float> plate { 0.0f, 0.0f, plateWidth, height };
-        // raised (WP34, q12 A): the menus' ground, the float shadow, its side tab "‹" at its right, a 1 px line inside
-        // and one outside round all of it
+        // raised (WP34, q12 A): the menus' ground, its side tab "‹" at its right, a 1 px line inside and one outside round
+        // all of it; its soft shadow drawn behind it on the board (the 0.11.0 repair's FloatShadow)
         kit::noteDrawn("plate", all);
-        kit::drawFloatShadow(g, skin, all, 6.0f);
         g.setColour(p.floatGround);
         g.fillRoundedRectangle(all, 6.0f);
         paintSideTab(g, skin, { plateWidth, 0.0f, sideTabWidth, height }, 0, true, std::nullopt);
@@ -4786,6 +4813,7 @@ namespace coolsynth::panel
     {
         makeSeeThrough();
         tail = std::make_unique<Tail>(*this);
+        shadow = std::make_unique<FloatShadow>(skin(), *this, 12.0f); // q12's soft shadow, behind it on the board
         closeLink = std::make_unique<Link>();
         matrixLink = std::make_unique<Link>();
         resetLink = std::make_unique<Link>();
@@ -5107,7 +5135,8 @@ namespace coolsynth::panel
         const auto& skin = this->skin();
         const auto& p = skin.colours;
         const juce::Rectangle<float> plate { 0.0f, 0.0f, width, height };
-        kit::drawFloatingBox(g, skin, plate); // WP29's floatPlate: its ground, the float shadow, 6 round
+        // WP29's floatPlate: its ground, 6 round; its soft shadow drawn behind it on the board (0.11.0 repair)
+        kit::drawFloatingBox(g, skin, plate, std::nullopt, kit::BoxShadow::none);
         const auto silk = type::silk();
         const auto name = shown.setting.name;
         // the head (WP29's knobBox()): the setting's name in F.box (Archivo Semi Condensed 12) in ink, its place 10
@@ -5482,7 +5511,8 @@ namespace coolsynth::panel
         if (! v.empty)
         {
             v.typeName = slot.typeName;
-            v.settings = mainKnobs::settingsOf(state, v.kind, slot.typeId.upToLastOccurrenceOf(".", false, false), slot.typeName);
+            v.settings = mainKnobs::panelWords(mainKnobs::settingsOf(state, v.kind, slot.typeId.upToLastOccurrenceOf(".", false, false), slot.typeName),
+                                               v.kind, slot.typeName); // the panel's words (0.11.0 repair: "Src 3 > Cut")
             if (row == 1 && place == 0)
                 v.settings = mainKnobs::withEnvKnob(std::move(v.settings), l); // WP34 bundle 2 (q8 A): Env second on P1's card
             if (row == 0 && place > 0)
@@ -7454,6 +7484,14 @@ namespace coolsynth::panel
             if (auto* p = block->modeSetting(&c))
             {
                 name = "Combine";
+                return p;
+            }
+        // any other setting control whose knob menu offers Pin to knob (0.11.0 repair): the tab row's read-outs, Balance
+        // to Bend; pick mode rings it in a rounded box and a click pins it, as the menu does
+        if (auto* control = dynamic_cast<const coolsynth::controls::SettingControl*>(&c))
+            if (auto* p = control->parameter())
+            {
+                name = control->settingName();
                 return p;
             }
         return nullptr;

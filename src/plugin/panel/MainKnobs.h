@@ -67,6 +67,13 @@ namespace coolsynth::panel::mainKnobs
     /** A slot's card: `kind` source, filter or effect, the slot's type parameter's prefix ("pA.g1", "f2"), its type's
         name. Empty when the slot is Off. */
     [[nodiscard]] Settings settingsOf(juce::AudioProcessorValueTreeState&, Kind, const juce::String& prefix, const juce::String& type);
+    /** A slot's settings in the panel's words (0.11.0 repair, D524): a name that holds a slot code reads in words on the
+        card, its hint, its box and its menu, the Ladder's "G3 To Cutoff" as "Source 3 To Cutoff", lettered "Src 3 > Cut".
+        The controller's and the DAW's pages keep settingsOf's names, the DAW's own. */
+    [[nodiscard]] Settings panelWords(Settings, Kind, const juce::String& type);
+    /** One setting's name in the panel's words (panelWords' rule): "Source 3 To Cutoff" for the Ladder's "G3 To
+        Cutoff", its lettering into `lettered` when given; any other name as it is. */
+    [[nodiscard]] juce::String panelName(Kind, const juce::String& type, const juce::String& setting, juce::String* lettered = nullptr);
     /** The Amp card's and the Notes card's, for layer 0 or 1. */
     [[nodiscard]] Settings ampSettings(int layer);
     /** The Notes card: under "more", the arp and chord the layer plays (D380): its own with `ownArp`, else the sound's. */

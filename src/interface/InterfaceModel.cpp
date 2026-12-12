@@ -1415,6 +1415,16 @@ namespace coolsynth::ui
         touched();
     }
 
+    juce::String InterfaceModel::volumeText() const
+    {
+        // what the Master fader's travel plays (D225, D228): over its top the Boost, below it the Master Volume
+        if (const float db = masterBoostDb(); db > 0.0f)
+            return "+" + juce::String(db, 1) + " dB";
+        if (auto* p = parameter(coolsynth::parameters::ids::volumeMaster))
+            return p->getCurrentValueAsText();
+        return {};
+    }
+
     float InterfaceModel::masterTravel() const
     {
         return faderValue(3) + masterBoostTravel * masterBoostDb() / 12.0f;

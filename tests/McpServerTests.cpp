@@ -17,6 +17,7 @@
 #include "interface/ModRoutings.h"
 #include "midi/ControllerSetup.h"
 #include "mcp/McpServer.h"
+#include "interface/PartNames.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/PanelEditor.h"
@@ -2335,7 +2336,8 @@ private:
             expectEquals(r->getHelpText(), other + dot + "click: choose" + dot + "double-click: choose and close", "WP11's words");
         (void) clickNamed(row);
         expect(plays().has_value() && plays()->name == other, "the slot plays " + other);
-        expectEquals(synth.getUndoLabel(), juce::String("Sample A G1"), "one undo step");
+        expectEquals(synth.getUndoLabel(), "Sample into " + coolsynth::ui::names::placeOf(synth.getValueTreeState(), "pA.g1"),
+                     "one undo step (0.11.0 repair: was \"Sample A G1\")");
         screen = readScreen();
         expect(lineOf(screen, "  " + row + ": ").contains("(the cursor, the card's slot plays it)"), lineOf(screen, "  " + row + ": "));
         expect(lineOf(screen, "  browser.undo: ").contains("Undo: back to " + before->title()), lineOf(screen, "  browser.undo: "));
@@ -2383,7 +2385,8 @@ private:
         expect(lineOf(readScreen(), "  browser.row.1: ").contains("row, Mcp Loud, no family, Your files"), lineOf(readScreen(), "  browser.row.1: "));
         (void) clickNamed("browser.row.1");
         expectEquals(synth.getUserFile(0, 1), juce::String("Mcp Loud.wav"), "the file in the slot");
-        expectEquals(synth.getUndoLabel(), juce::String("Sample A G1"), "one undo step");
+        expectEquals(synth.getUndoLabel(), "Sample into " + coolsynth::ui::names::placeOf(synth.getValueTreeState(), "pA.g1"),
+                     "one undo step (0.11.0 repair: was \"Sample A G1\")");
         synth.levelUserFilesNow(); // the background's measure, here and now
         const float gain = synth.getUserFileGain(0, 1);
         logMessage("Mcp Loud.wav in A G1: levelled by " + juce::String(gain, 2) + " dB");

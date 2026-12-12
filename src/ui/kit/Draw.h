@@ -58,12 +58,23 @@ namespace coolsynth::kit
 
     void drawPlateShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float cornerRadius);    // under a plate: 2 down, then 4 down, fainter
     void drawSetInEdge(juce::Graphics&, const Skin&, juce::Rectangle<float> glass, float cornerRadius);      // a display: hard dark edge 2 deep at the top, a light line under it
-    void drawFloatShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float cornerRadius);    // an unfolded card, a knob's box: 5 down, then 11 down
+    void drawFloatShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float cornerRadius);    // the drag's ghost, a dialog: 5 down, then 11 down
+    /** A raised box's soft shadow (0.11.0 repair, q12's floatShadow): CSS 0 8px 24px in floatShadow, drawn outside the
+        box only. Where it reaches: 16 above `plate`, 24 to each side, 32 below as CSS cuts it; the area given is the box
+        8 down and 40 round, where the blur's last traces end. */
+    [[nodiscard]] juce::Rectangle<float> softShadowArea(juce::Rectangle<float> plate);
+    /** It drawn round `plate` from a picture made once per size, corner, look and screen scale and kept (JUCE's image
+        cache; `keep`, when given, holds it as long as its owner wants it): a frame only copies pixels, never blurs. */
+    void drawSoftShadow(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float cornerRadius, juce::Image* keep = nullptr);
+    /** Which shadow a floating box draws: the two bands (the dialogs, as 0.10.x), the soft one (a box whose component
+        has room round it: the menus), or none (a box whose soft shadow a FloatShadow behind it draws). */
+    enum class BoxShadow { bands, soft, none };
     /** A dialog or a small box over the panel (Preferences, the controller card, a menu, a knob's box): the plate, 6
         round, floating with the float shadow, its 1 px edge in boxEdge and a hairline of light (capLit) just inside its
         top, as the buttons have (D421: way C of coolsynth-etched-questions-5.html). Noted as a "plate". `ground`: its
         fill where it is not --card (the sound browser's, --bg: coolsynth-etched-questions-8.html ?q=1 way B). */
-    void drawFloatingBox(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, std::optional<juce::Colour> ground = {});
+    void drawFloatingBox(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, std::optional<juce::Colour> ground = {},
+                         BoxShadow shadow = BoxShadow::bands);
     /** What lies over the panel (WP34, q12 A): a 1 px line in raisedOuter at the box's edge and one in raisedInner
         inside it, both within `plate`. The floating box's, and the opened card's. */
     void drawRaisedEdge(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float corner = 6.0f);

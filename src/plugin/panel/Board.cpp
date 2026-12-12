@@ -14,6 +14,7 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Editor.h"
 #include "plugin/panel/KeysRow.h"
+#include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Prefs.h"
@@ -289,16 +290,8 @@ namespace coolsynth::panel
             if (board.pickKnob <= 0)
                 return;
             const auto& p = board.look.colours;
-            if (const auto place = placeArea(); ! place.isEmpty())
-            {
-                // the ink at 10 % (Fresh), 14 % (Ice), its edge 1.5 in the ink, radius 6
-                g.setColour(p.ink.withAlpha(p.light ? 0.14f : 0.10f));
-                g.fillRoundedRectangle(place, 6.0f);
-                g.setColour(p.ink);
-                g.drawRoundedRectangle(place.reduced(0.75f), 5.25f, 1.5f);
-                kit::noteDrawn("pick place", place, juce::String(board.pickKnob));
-            }
-            // every pinnable setting a dashed ring in the ink, 2 wide, dashes 3 and 2.6: a knob's round it 1 out from a
+            // the place lit is the Pinned strip's own (0.11.0 repair: PlayStrip::lightPlace, the same when a free "+" is
+            // pointed at); every pinnable setting a dashed ring in the ink, 2 wide, dashes 3 and 2.6: a knob's round it 1 out from a
             // drag's, a bar's, a fader's or a word's round its box
             const float dashes[] { 3.0f, 2.6f };
             const juce::PathStrokeType stroke(2.0f);
@@ -1228,6 +1221,12 @@ namespace coolsynth::panel
         ++look.revision;
         play->lookAgain(); // the knobs' bands take the theme's colours
         arps->lookAgain();
+        // the rack's cards, the combine blocks' Amount, the opened card and the modulator row bind again, their bands and
+        // screens in the new colours (0.11.0 repair: Juno Pad kept Fresh's after Ice was chosen); those hidden do when
+        // they come into view. Only here, on a skin change, never on a frame
+        for (auto* s : cards->sections())
+            if (s->isVisible())
+                s->lookAgain();
         for (auto* s : sections())
             s->remake();
         preferences->remake();
@@ -1453,6 +1452,14 @@ namespace coolsynth::panel
             hoverShown = text;
             hint->setHover(text);
         }
+        // q1's lit place (0.11.0 repair): pick mode's knob, else a free "+" the pointer rests on (macro.N.pick), drawn by
+        // the Pinned strip from a kept picture
+        int pointedPlace = 0;
+        if (pickKnob <= 0 && c != nullptr && c->isVisible())
+            if (const auto name = names.nameOf(*c); name.startsWith("macro.") && name.endsWith(".pick"))
+                pointedPlace = name.fromFirstOccurrenceOf("macro.", false, false).getIntValue();
+        if (play != nullptr)
+            play->lightPlace(pickKnob > 0 ? pickKnob : pointedPlace);
         followOutline();
         followHoverRing(c);
     }
@@ -1569,6 +1576,19 @@ namespace coolsynth::panel
                     return "chain." + juce::String(master ? "master" : layer == 1 ? "B" : "A") + "." + s.code;
                 }
             }
+        // a setting of the Amp EG card (the layer's Level, Pan, Pitch, Env 1): the layer's Amp chip (0.11.0 repair, the
+        // real case on Supersaw, whose hidden setting of layer B lies on its Amp EG card)
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            const auto settings = mainKnobs::ampEgSettings(layer);
+            bool here = false;
+            for (const auto& one : settings.main)
+                here = here || (one.id.isNotEmpty() && one.id == parameterId);
+            for (const auto& one : settings.rest)
+                here = here || one.id == parameterId;
+            if (here)
+                return "chain." + juce::String(layer == 1 ? "B" : "A") + ".amp";
+        }
         return {};
     }
 

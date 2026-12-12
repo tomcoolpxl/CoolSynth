@@ -609,6 +609,9 @@ public:
             board.setSkin(look, true);
             panel.frameNow();
             const juce::String which = look == 0 ? "Fresh" : "Ice";
+            // the pointer off the place first: pointing at a free "+" lights it too (0.11.0 repair, q1)
+            (void) panel.hoverForMcp("nothing");
+            panel.frameNow();
             const auto before = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
             expect(panel.clickForMcp("macro.3.pick").startsWith("Clicked"));
             panel.frameNow();

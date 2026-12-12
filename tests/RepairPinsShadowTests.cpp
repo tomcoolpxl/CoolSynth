@@ -1,0 +1,1059 @@
+// The 0.11.0 repair build (D524), the pins and the shadow: the raised boxes' soft shadow as question 12's page draws it
+// (docs/design/mockups/questions-2026-12-12/q12.html, qbase.js's floatShadow: Fresh 0 8px 24px rgba(0,0,0,.6), Ice
+// 0 8px 24px rgba(13,17,20,.45)), the free "+" lit while pointed at as question 1's page draws it (q1.html, qlib.js's
+// litPlace), pick mode ringing exactly what a knob menu's Pin to knob can pin, and the real case driven once through the
+// MCP's names on Supersaw as it ships. Read through the map, the MCP's calls, the drawn parts (kit::listDrawnParts) and
+// pixels, so these fail at run time before the repair. Groups "Repair (0.11.0): ..." and the pictures "PanelSnapshot
+// (0.11.0 repair): ...". The processors and editors live on the heap, each check in a member function of its own (MSVC
+// Debug frames).
+
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <memory>
+#include <set>
+#include <vector>
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include "PaintTiming.h"
+#include "interface/InterfaceModel.h"
+#include "interface/ViewState.h"
+#include "parameters/ParameterIDs.h"
+#include "plugin/PanelEditor.h"
+#include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/Board.h"
+#include "plugin/panel/KeysRow.h"
+#include "plugin/panel/Menu.h"
+#include "plugin/panel/Parts.h"
+#include "plugin/panel/Rack.h"
+#include "plugin/panel/UiMap.h"
+#include "presets/FactoryPresets.h"
+#include "ui/controls/Knob.h"
+#include "ui/kit/Draw.h"
+#include "ui/kit/Skin.h"
+
+namespace
+{
+namespace repairPins
+{
+    using coolsynth::controls::Knob;
+    using coolsynth::panel::Board;
+    using coolsynth::panel::Section;
+    using Kind = coolsynth::ui::InterfaceModel::KnobKind;
+    namespace ids = coolsynth::parameters::ids;
+
+    int soundNamed(const juce::String& wanted)
+    {
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == wanted)
+                return i;
+        return -1;
+    }
+
+    struct Opened
+    {
+        std::unique_ptr<SynthAudioProcessor> synth;
+        std::unique_ptr<juce::AudioProcessorEditor> editor;
+        PanelEditor* panel = nullptr;
+    };
+
+    /** The editor on Supersaw as it ships, the lid open on layer A's tab, the Pinned strip hidden; no panel: null. */
+    std::unique_ptr<Opened> openSupersaw()
+    {
+        auto o = std::make_unique<Opened>();
+        o->synth = std::make_unique<SynthAudioProcessor>();
+        o->synth->setCurrentProgram(juce::jmax(0, soundNamed("Supersaw")));
+        o->synth->getViewState().macrosOpen = false;
+        o->editor.reset(o->synth->createEditorAndMakeActive());
+        o->panel = dynamic_cast<PanelEditor*>(o->editor.get());
+        if (o->panel != nullptr)
+        {
+            if (! o->synth->getViewState().lidOpen)
+                (void) o->panel->clickForMcp("lid");
+            (void) o->panel->clickForMcp("tab.layerA");
+            o->panel->frameNow();
+        }
+        return o;
+    }
+
+    /** read_screen's line that starts with `start`, empty with none. */
+    juce::String screenLine(const juce::String& text, const juce::String& start)
+    {
+        if (! text.contains(start))
+            return {};
+        return text.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false);
+    }
+
+    bool shownOn(const juce::Component* c, const juce::Component* top)
+    {
+        for (auto* at = c; at != nullptr && at != top; at = at->getParentComponent())
+            if (! at->isVisible())
+                return false;
+        return c != nullptr;
+    }
+
+    Knob* knobNamed(Board& board, const juce::String& part) { return dynamic_cast<Knob*>(board.map().find(part)); }
+
+    juce::String parameterOf(Board& board, const juce::String& part)
+    {
+        if (auto* c = dynamic_cast<coolsynth::controls::SettingControl*>(board.map().find(part)))
+            if (auto* p = c->parameter())
+                return p->getParameterID();
+        return {};
+    }
+
+    juce::Point<float> centreOf(Board& board, Knob& k) { return board.getLocalPoint(&k, k.centre()); }
+
+    void put(SynthAudioProcessor& synth, int layer, int section, int slot, const juce::String& type)
+    {
+        auto& model = synth.getInterfaceModel();
+        const auto slots = model.slotsOf(section, layer);
+        if (slot >= static_cast<int>(slots.size()))
+            return;
+        if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(slots[static_cast<std::size_t>(slot)].typeId)))
+            model.setSlotType(layer, section, slot, juce::jmax(0, type.isEmpty() ? 0 : choice->choices.indexOf(type)));
+    }
+
+    void layerOf(SynthAudioProcessor& synth, int layer, const juce::StringArray& sources, const juce::StringArray& shapers, const juce::StringArray& inserts)
+    {
+        for (int i = 0; i < 3; ++i)
+        {
+            put(synth, layer, 0, i, sources[i]);
+            put(synth, layer, 1, i, shapers[i]);
+        }
+        for (int i = 0; i < 6; ++i)
+            put(synth, layer, 3, i, inserts[i]);
+    }
+
+    /** WP29's typical sound: A two VAs, a Ladder, LoFi and Reverb; B a VA, an SVF, Chorus; the master's Delay and Reverb. */
+    void typical(SynthAudioProcessor& synth)
+    {
+        layerOf(synth, 0, { "VA", "VA", "" }, { "Ladder", "", "" }, { "LoFi", "Reverb", "", "", "", "" });
+        layerOf(synth, 1, { "VA", "", "" }, { "SVF", "", "" }, { "Chorus", "", "", "", "", "" });
+        const juce::StringArray effects { "Delay", "Reverb", "", "", "", "" };
+        for (int i = 0; i < 6; ++i)
+            put(synth, 0, 3, 6 + i, effects[i]);
+    }
+
+    /** Knob `knob` (1 to 8) made free whatever the sound had on it (the test's set-up, not the player's way). */
+    void freeKnob(SynthAudioProcessor& synth, int knob)
+    {
+        synth.pinToKnob(ids::space, knob - 1);
+        synth.unpinKnob(knob - 1);
+    }
+
+    /** The Pinned strip shown in the face in view. */
+    void showPinned(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        if (! synth.getViewState().macrosShown())
+            (void) panel.clickForMcp("pinned");
+        panel.frameNow();
+    }
+
+    juce::String pickLine(PanelEditor& panel) { return screenLine(panel.describeForMcp(true), "pick mode: knob"); }
+
+    juce::String saidOn(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        return panel.board().hintLine().says() + " | " + panel.board().hintLine().noticeNow() + " | " + synth.getInterfaceModel().noticeText();
+    }
+
+    struct Drawn
+    {
+        juce::String kind, text;
+        juce::Rectangle<float> area; // in the board
+    };
+
+    /** What every visible component under `top` (the whole board when null) draws, in the board's pixels. */
+    std::vector<Drawn> drawnOn(Board& board, const juce::Component* top = nullptr)
+    {
+        std::vector<Drawn> out;
+        std::vector<coolsynth::kit::DrawnPart> list;
+        juce::Image image(juce::Image::ARGB, 1280, 1400, true, juce::SoftwareImageType());
+        std::function<void(juce::Component&)> visit = [&](juce::Component& c)
+        {
+            if (! c.isVisible())
+                return;
+            const auto at = board.getLocalPoint(&c, juce::Point<int>()).toFloat();
+            list.clear();
+            coolsynth::kit::listDrawnParts(&list);
+            {
+                juce::Graphics g(image);
+                if (auto* s = dynamic_cast<Section*>(&c))
+                    s->paintStill(g);
+                else
+                    c.paint(g);
+            }
+            coolsynth::kit::listDrawnParts(nullptr);
+            for (const auto& p : list)
+                out.push_back({ p.kind, p.text, p.area + at });
+            for (auto* child : c.getChildren())
+                visit(*child);
+        };
+        if (top != nullptr)
+            visit(*const_cast<juce::Component*>(top));
+        else
+            for (auto* child : board.getChildren())
+                visit(*child);
+        return out;
+    }
+
+    std::vector<Drawn> ofKind(const std::vector<Drawn>& parts, const juce::String& kind)
+    {
+        std::vector<Drawn> out;
+        for (const auto& p : parts)
+            if (p.kind == kind)
+                out.push_back(p);
+        return out;
+    }
+
+    bool sameArea(juce::Rectangle<float> a, juce::Rectangle<float> b, float tolerance = 1.5f)
+    {
+        return std::abs(a.getX() - b.getX()) <= tolerance && std::abs(a.getY() - b.getY()) <= tolerance
+               && std::abs(a.getRight() - b.getRight()) <= tolerance && std::abs(a.getBottom() - b.getBottom()) <= tolerance;
+    }
+
+    int distance(juce::Colour a, juce::Colour b)
+    {
+        return juce::jmax(std::abs(a.getRed() - b.getRed()), std::abs(a.getGreen() - b.getGreen()), std::abs(a.getBlue() - b.getBlue()));
+    }
+
+    juce::Image snapshot(PanelEditor& panel)
+    {
+        panel.frameNow();
+        auto& board = panel.board();
+        return board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
+    }
+
+    /** panel-layout-NAME.png (Ice) or panel-layout-NAME-fresh.png beside the test program. */
+    void savePicture(juce::UnitTest& t, PanelEditor& panel, const juce::String& name, int look)
+    {
+        const auto image = snapshot(panel);
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        const auto file = folder.getChildFile("panel-layout-" + name + (look == 0 ? juce::String("-fresh") : juce::String()) + ".png");
+        file.deleteFile();
+        juce::FileOutputStream out(file);
+        juce::PNGImageFormat().writeImageToStream(image, out);
+        t.expect(image.isValid(), name);
+    }
+
+    // ---- The shadow's fall-off (item 1) ---------------------------------------------------------------------------
+
+    /** How far below a box's plate the pixels are read: the CSS shadow 0 8px 24px ends 8 + 24 = 32 below it. */
+    constexpr int reach = 40;
+
+    /** The shadow's colour in each look (qbase.js's floatShadow): Fresh black, Ice #0d1114. */
+    juce::Colour shadeOf(bool ice) { return ice ? juce::Colour(13, 17, 20) : juce::Colours::black; }
+
+    int roomOf(juce::Colour c, juce::Colour shade)
+    {
+        return juce::jmax(c.getRed() - shade.getRed(), c.getGreen() - shade.getGreen(), c.getBlue() - shade.getBlue());
+    }
+
+    /** The shadow's opacity over one pixel, from the board without the box and with it: on its brightest channel,
+        (before - after) / (before - shade); -1 where the ground is too near the shade to read. */
+    float alphaOf(juce::Colour before, juce::Colour after, juce::Colour shade)
+    {
+        const int b[] { before.getRed(), before.getGreen(), before.getBlue() };
+        const int a[] { after.getRed(), after.getGreen(), after.getBlue() };
+        const int s[] { shade.getRed(), shade.getGreen(), shade.getBlue() };
+        int c = 0;
+        for (int i = 1; i < 3; ++i)
+            if (b[i] - s[i] > b[c] - s[c])
+                c = i;
+        const int room = b[c] - s[c];
+        if (room < 12)
+            return -1.0f;
+        return static_cast<float>(b[c] - a[c]) / static_cast<float>(room);
+    }
+
+    struct FallOff
+    {
+        std::vector<float> alpha; // d = 0 to reach rows below the plate; -1 where it cannot be read
+        int x = -1, top = 0;
+    };
+
+    /** The shadow down a vertical line out from the plate's bottom edge: the column 30 or more inside its sides whose
+        ground reads best, the nearest the middle among equals. */
+    FallOff fallOffUnder(const juce::Image& before, const juce::Image& after, juce::Rectangle<float> plate, bool ice)
+    {
+        FallOff f;
+        f.top = static_cast<int>(std::ceil(plate.getBottom() - 0.01f));
+        if (plate.getWidth() < 64.0f || f.top + reach >= before.getHeight())
+            return f;
+        const auto shade = shadeOf(ice);
+        int bestRoom = -1;
+        float bestFromMiddle = 1.0e9f;
+        for (int x = static_cast<int>(std::ceil(plate.getX())) + 30; x <= static_cast<int>(plate.getRight()) - 30; ++x)
+        {
+            int room = 255;
+            for (int d = 0; d <= reach; ++d)
+                room = juce::jmin(room, roomOf(before.getPixelAt(x, f.top + d), shade));
+            const float fromMiddle = std::abs(static_cast<float>(x) - plate.getCentreX());
+            if (room > bestRoom || (room == bestRoom && fromMiddle < bestFromMiddle))
+            {
+                bestRoom = room;
+                bestFromMiddle = fromMiddle;
+                f.x = x;
+            }
+        }
+        if (f.x < 0)
+            return f;
+        for (int d = 0; d <= reach; ++d)
+            f.alpha.push_back(alphaOf(before.getPixelAt(f.x, f.top + d), after.getPixelAt(f.x, f.top + d), shade));
+        return f;
+    }
+
+    /** q12's soft shadow under the box: there at its edge, no step larger than a small share of the whole, several
+        levels, still there 16 below, the ground's own colour from 35 below (the CSS blur's extent, 32). */
+    void expectSoft(juce::UnitTest& t, const FallOff& f, bool ice, const juce::String& what)
+    {
+        t.expect(f.x >= 0, what + ": a column under the box to read (its plate too narrow or too low?)");
+        if (f.x < 0 || static_cast<int>(f.alpha.size()) <= reach)
+            return;
+        juce::StringArray said;
+        for (const auto a : f.alpha)
+            said.add(a < 0.0f ? juce::String("-") : juce::String(a, 2));
+        t.logMessage(what + ": the shadow's opacity at x " + juce::String(f.x) + " from y " + juce::String(f.top) + " down: " + said.joinIntoString(" "));
+        const auto at = [&f](int d) { return f.alpha[static_cast<std::size_t>(d)]; };
+        float edge = -1.0f;
+        for (int d = 0; d <= 2 && edge < 0.0f; ++d)
+            edge = at(d);
+        t.expect(edge >= 0.15f, what + ": a shadow under the box's edge (" + juce::String(edge, 2) + ")");
+        float worstStep = 0.0f;
+        int last = -1;
+        std::set<int> levels;
+        for (int d = 0; d <= 32; ++d)
+        {
+            if (at(d) < -0.5f)
+                continue;
+            levels.insert(juce::roundToInt(at(d) / 0.04f));
+            if (last >= 0 && d - last <= 2)
+                worstStep = juce::jmax(worstStep, std::abs(at(d) - at(last)));
+            last = d;
+        }
+        const float allowed = juce::jmax(0.1f, 0.2f * edge);
+        t.expect(worstStep <= allowed, what + ": a smooth fall-off, its largest step " + juce::String(worstStep, 2) + " (at most " + juce::String(allowed, 2) + ")");
+        t.expect(levels.size() >= 5, what + ": " + juce::String(static_cast<int>(levels.size())) + " levels of 4 % down to 32 below (5 or more: no bands)");
+        float middle = 0.0f;
+        int counted = 0;
+        for (int d = 14; d <= 18; ++d)
+            if (at(d) >= 0.0f)
+            {
+                middle += at(d);
+                ++counted;
+            }
+        middle = counted > 0 ? middle / static_cast<float>(counted) : 0.0f;
+        t.expect(counted > 0 && middle >= 0.05f, what + ": still there 16 below (0 8px 24px fades out 32 below): " + juce::String(middle, 3));
+        float tail = 0.0f;
+        for (int d = 35; d <= reach; ++d)
+            tail = juce::jmax(tail, at(d));
+        t.expect(tail <= (ice ? 0.04f : 0.08f), what + ": the ground's own colour from 35 below: " + juce::String(tail, 3));
+    }
+
+    /** The plate a section draws first (kit::drawFloatingBox's or the opened card's "plate"), in the board. */
+    juce::Rectangle<float> plateOf(Board& board, const juce::Component* box)
+    {
+        if (box == nullptr || ! shownOn(box, &board))
+            return {};
+        const auto plates = ofKind(drawnOn(board, box), "plate");
+        return plates.empty() ? juce::Rectangle<float>() : plates.front().area;
+    }
+
+    // ---- Pick mode against the menus (item 3) -----------------------------------------------------------------------
+
+    struct OnScreen
+    {
+        juce::String name;
+        juce::Component::SafePointer<juce::Component> part;
+        bool knob = false;
+    };
+
+    /** Every setting control on screen (a knob, a fader, the tab row's Balance to Bend) whose middle nothing floats over,
+        by its map name. */
+    std::vector<OnScreen> settingsOnScreen(Board& board)
+    {
+        std::vector<OnScreen> out;
+        juce::StringArray seen;
+        const auto sectionOf = [&board](juce::Component* at) -> juce::Component*
+        {
+            while (at != nullptr && at->getParentComponent() != &board)
+                at = at->getParentComponent();
+            return at;
+        };
+        std::vector<juce::Component*> parts;
+        for (const auto& e : board.map().all())
+            parts.push_back(e.component);
+        for (auto* c : parts)
+        {
+            if (c == nullptr || dynamic_cast<coolsynth::controls::SettingControl*>(c) == nullptr || ! shownOn(c, &board))
+                continue;
+            const auto name = board.map().nameOf(*c);
+            if (name.isEmpty() || seen.contains(name))
+                continue;
+            auto* k = dynamic_cast<Knob*>(c);
+            const auto middle = k != nullptr ? board.getLocalPoint(k, k->centre()).roundToInt() : board.getLocalArea(c, c->getLocalBounds()).getCentre();
+            if (! board.getLocalBounds().contains(middle) || sectionOf(board.getComponentAt(middle)) != sectionOf(c))
+                continue;
+            seen.add(name);
+            OnScreen s;
+            s.name = name;
+            s.part = juce::Component::SafePointer<juce::Component>(c);
+            s.knob = k != nullptr;
+            out.push_back(s);
+        }
+        return out;
+    }
+
+    /** True when `name`'s menu, opened by its MCP name, has a Pin to knob row; the menu closed after. */
+    bool menuPins(PanelEditor& panel, const juce::String& name)
+    {
+        auto& menu = panel.board().menu();
+        (void) panel.clickForMcp(name + ".menu");
+        bool pins = false;
+        if (menu.showing())
+        {
+            for (const auto& column : menu.spec().columns)
+                for (const auto& item : column.items)
+                    pins = pins || item.text == "Pin to knob";
+            menu.close(0);
+        }
+        panel.frameNow();
+        return pins;
+    }
+
+    // ---- The real case (item 5) -------------------------------------------------------------------------------------
+
+    /** Supersaw as it ships: knob 4 (Vibrato) cleared as the player clears a place, pick mode from its "+", a setting of
+        Layer B that hides behind a side tab pinned through it, then the way rings with the lid closed and open. `shoot`
+        takes a picture's name, or is empty. */
+    void realCase(juce::UnitTest& t, PanelEditor& panel, SynthAudioProcessor& synth, const std::function<void(const juce::String&)>& shoot)
+    {
+        auto& board = panel.board();
+        auto& map = board.map();
+        auto& model = synth.getInterfaceModel();
+        auto& view = synth.getViewState();
+        const juce::String knob = "macro.4";
+        showPinned(panel, synth);
+        t.expect(model.knobKind(4) == Kind::macro, "Supersaw's knob 4 is a macro (Vibrato)");
+
+        // a macro's own menu has no row that clears it: the player pins a setting there (it replaces the macro) and unpins it
+        if (panel.clickForMcp(knob + ".menu").startsWith("Clicked") && board.menu().showing())
+        {
+            juce::StringArray rows;
+            for (const auto& column : board.menu().spec().columns)
+                for (const auto& item : column.items)
+                    if (item.text.isNotEmpty())
+                        rows.add(item.text);
+            t.logMessage("knob 4's menu as Supersaw ships: " + rows.joinIntoString(", "));
+            board.menu().close(0);
+        }
+        t.expect(panel.clickForMcp("card.A.P1.knob.1.menu").startsWith("Clicked"), "the SVF's Cutoff's menu");
+        t.expect(panel.clickForMcp("card.A.P1.knob.1.menu.pin").startsWith("Clicked"), "Pin to knob");
+        t.expect(panel.clickForMcp("card.A.P1.knob.1.menu.pin.4").startsWith("Clicked"), "its row 4");
+        panel.frameNow();
+        t.expect(model.knobKind(4) == Kind::pin, "the Cutoff on knob 4, the macro gone");
+        t.expect(panel.clickForMcp(knob + ".menu").startsWith("Clicked"), "knob 4's menu");
+        t.expect(panel.clickForMcp(knob + ".menu.unpin").startsWith("Clicked"), "its Unpin row");
+        panel.frameNow();
+        t.expect(model.knobKind(4) == Kind::free, "knob 4's place cleared");
+
+        // the lid closed, as the player sees the panel; the "+" starts pick mode
+        if (view.lidOpen)
+            (void) panel.clickForMcp("lid");
+        showPinned(panel, synth);
+        t.expect(shownOn(map.find(knob + ".pick"), &board), "knob 4's \"+\" shows");
+        t.expect(panel.clickForMcp(knob + ".pick").startsWith("Clicked"), "macro.4.pick clicked");
+        panel.frameNow();
+        t.expect(board.pickingKnob() == 4 && view.lidOpen, "pick mode for knob 4, the lid opened: " + pickLine(panel));
+        t.expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"), "Layer B's tab");
+        panel.frameNow();
+        t.expect(view.tab == 1 && board.pickingKnob() == 4, "Layer B in view, still picking");
+
+        // Layer B's first card with a side tab: its VA when it hides settings, else the nearest real case
+        static const char* const codes[] { "G1", "G2", "G3", "P1", "P2", "P3", "AMPEG", "EG", "I1", "I2", "I3", "I4", "I5", "I6" };
+        juce::String card;
+        for (const auto* code : codes)
+            if (card.isEmpty() && shownOn(map.find("card.B." + juce::String(code) + ".arrow"), &board))
+                card = "card.B." + juce::String(code);
+        if (! shownOn(map.find("card.B.G1.arrow"), &board))
+            t.logMessage("Layer B's VA has no side tab: it shows all its settings. The nearest real case: " + (card.isEmpty() ? juce::String("none") : card));
+        t.expect(card.isNotEmpty(), "a card of Layer B with a side tab");
+        if (card.isEmpty())
+            return;
+        juce::StringArray shut;
+        for (int k = 1; k <= 20; ++k)
+            if (shownOn(map.find(card + ".knob." + juce::String(k)), &board))
+                shut.add(parameterOf(board, card + ".knob." + juce::String(k)));
+        t.expect(panel.clickForMcp(card + ".arrow").startsWith("Clicked"), card + "'s side tab");
+        panel.frameNow();
+        t.expect(board.rack().unfolded().source() != nullptr && board.pickingKnob() == 4, card + " opened, still picking");
+        juce::String hidden, id;
+        for (int k = 1; k <= 30 && hidden.isEmpty(); ++k)
+        {
+            const auto name = card + ".opened.knob." + juce::String(k);
+            const auto p = parameterOf(board, name);
+            if (shownOn(map.find(name), &board) && p.isNotEmpty() && ! shut.contains(p) && synth.canPin(p))
+            {
+                hidden = name;
+                id = p;
+            }
+        }
+        t.logMessage("the hidden setting: " + hidden + " (" + id + ")");
+        t.expect(hidden.isNotEmpty(), "a pinnable setting that hides behind " + card + "'s side tab");
+        if (hidden.isEmpty())
+            return;
+        if (shoot)
+        {
+            board.pointAtForTesting(map.find(hidden));
+            shoot("real-pick");
+            board.pointAtForTesting(nullptr);
+        }
+        t.expect(panel.clickForMcp(hidden).startsWith("Clicked"), hidden + " clicked");
+        panel.frameNow();
+        t.expectEquals(synth.pinOf(3).parameterId, id, "pinned to knob 4");
+        t.expect(board.pickingKnob() == 0, "pick mode over");
+        t.expect(saidOn(panel, synth).contains("pinned to knob 4"), "the notice: " + saidOn(panel, synth));
+        (void) panel.clickForMcp("escape");
+        panel.frameNow();
+        t.expect(board.rack().unfolded().source() == nullptr, "Escape closed the opened card");
+
+        const auto code = card.fromLastOccurrenceOf(".", false, false);
+        // the Amp EG card's settings are the Amp chip's (0.11.0 repair: Board::chipNameOf)
+        const auto chip = "chain.B." + (code == "AMPEG" ? juce::String("amp") : code);
+        const bool hasChip = shownOn(map.find(chip), &board);
+        if (! hasChip)
+            t.logMessage(card + " has no chip in the chain (" + chip + "): with the lid closed the way has nothing to ring");
+
+        // the lid closed: knob 4's ring, the chip
+        (void) panel.clickForMcp("lid");
+        showPinned(panel, synth);
+        t.expect(! view.lidOpen, "the lid closed");
+        t.logMessage(panel.hoverForMcp(knob).upToFirstOccurrenceOf("\n", false, false));
+        {
+            const auto rings = board.hoverRingsShown();
+            const auto line = screenLine(panel.describeForMcp(true), "hover ring:");
+            t.logMessage("lid closed: " + rings + " | read_screen: " + line);
+            t.expect(rings.contains("knob 4"), "knob 4 ringed: " + rings);
+            t.expect(line.isNotEmpty() && line.contains("knob 4"), "read_screen's hover ring line: " + line);
+            if (hasChip)
+                t.expect(rings.contains(chip) && line.contains(chip), "the chip ringed: " + rings);
+            t.expect(! view.lidOpen && view.tab == 1, "pointing moved nothing");
+            if (shoot)
+                shoot("real-way-closed");
+        }
+        (void) panel.hoverForMcp("nothing");
+
+        // the lid open, Layer A in view: the Layer B tab
+        (void) panel.clickForMcp("lid");
+        (void) panel.clickForMcp("tab.layerA");
+        showPinned(panel, synth);
+        (void) panel.hoverForMcp(knob);
+        {
+            const auto rings = board.hoverRingsShown();
+            const auto line = screenLine(panel.describeForMcp(true), "hover ring:");
+            t.logMessage("lid open, Layer A: " + rings + " | read_screen: " + line);
+            t.expect(rings.contains("tab.layerB") && line.contains("tab.layerB"), "Layer B's tab ringed: " + rings);
+            if (hasChip)
+                t.expect(rings.contains(chip), "the chip ringed: " + rings);
+            t.expect(view.lidOpen && view.tab == 0, "pointing moved nothing");
+            if (shoot)
+                shoot("real-way-open");
+        }
+        (void) panel.hoverForMcp("nothing");
+
+        // Layer B in view: the card's side tab
+        (void) panel.clickForMcp("tab.layerB");
+        panel.frameNow();
+        (void) panel.hoverForMcp(knob);
+        {
+            const auto rings = board.hoverRingsShown();
+            t.logMessage("lid open, Layer B: " + rings);
+            t.expect(rings.contains(card + ".arrow"), card + "'s side tab ringed: " + rings);
+        }
+        (void) panel.hoverForMcp("nothing");
+    }
+}
+}
+
+// ---- 1. The raised boxes' soft shadow (q12) --------------------------------------------------------------------------
+
+class RepairShadowTests final : public juce::UnitTest
+{
+public:
+    RepairShadowTests() : juce::UnitTest("Repair (0.11.0): the raised boxes' soft shadow (q12, 0 8px 24px)", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("An opened card (VA 1's side tab): the shadow falls off smoothly to 32 below, both looks");
+        openedCard();
+        beginTest("The knob's box (the Cutoff's name): the same");
+        knobBox();
+        beginTest("A menu (the Cutoff's): the same");
+        menu();
+        beginTest("The Matrix's box over its grid (Supersaw's Warmth on the Ladder's Cutoff): the same");
+        matrixBox();
+    }
+
+private:
+    void openedCard()
+    {
+        using namespace repairPins;
+        auto o = openSupersaw();
+        expect(o->panel != nullptr);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& board = panel.board();
+        typical(*o->synth);
+        panel.frameNow();
+        for (int look = 1; look >= 0; --look)
+        {
+            board.setSkin(look, true);
+            const juce::String which = look == 1 ? "Ice" : "Fresh";
+            // opened and closed once first: what the click leaves chosen stays in the picture without the box
+            (void) panel.clickForMcp("card.A.G1.arrow");
+            board.rack().closeAll();
+            const auto before = snapshot(panel);
+            expect(panel.clickForMcp("card.A.G1.arrow").startsWith("Clicked"), "VA 1's side tab");
+            const auto after = snapshot(panel);
+            const auto plate = plateOf(board, &board.rack().unfolded());
+            expect(! plate.isEmpty(), which + ": the opened card's plate");
+            expectSoft(*this, fallOffUnder(before, after, plate, look == 1), look == 1, which + ", the opened card");
+            board.rack().closeAll();
+            panel.frameNow();
+        }
+        board.setSkin(o->synth->panelTheme(), o->synth->panelValueMarks());
+    }
+
+    void knobBox()
+    {
+        using namespace repairPins;
+        auto o = openSupersaw();
+        expect(o->panel != nullptr);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& board = panel.board();
+        typical(*o->synth);
+        panel.frameNow();
+        for (int look = 1; look >= 0; --look)
+        {
+            board.setSkin(look, true);
+            const juce::String which = look == 1 ? "Ice" : "Fresh";
+            (void) panel.clickForMcp("card.A.P1.knob.1.name");
+            (void) panel.clickForMcp("box.close");
+            const auto before = snapshot(panel);
+            expect(panel.clickForMcp("card.A.P1.knob.1.name").startsWith("Clicked"), "the Cutoff's name");
+            const auto after = snapshot(panel);
+            const auto plate = plateOf(board, &board.rack().box());
+            expect(! plate.isEmpty(), which + ": the knob's box open");
+            expectSoft(*this, fallOffUnder(before, after, plate, look == 1), look == 1, which + ", the knob's box");
+            (void) panel.clickForMcp("box.close");
+            board.rack().closeAll();
+            panel.frameNow();
+        }
+        board.setSkin(o->synth->panelTheme(), o->synth->panelValueMarks());
+    }
+
+    void menu()
+    {
+        using namespace repairPins;
+        auto o = openSupersaw();
+        expect(o->panel != nullptr);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& board = panel.board();
+        typical(*o->synth);
+        panel.frameNow();
+        for (int look = 1; look >= 0; --look)
+        {
+            board.setSkin(look, true);
+            const juce::String which = look == 1 ? "Ice" : "Fresh";
+            (void) panel.clickForMcp("card.A.P1.knob.1.menu");
+            board.menu().close(0);
+            const auto before = snapshot(panel);
+            expect(panel.clickForMcp("card.A.P1.knob.1.menu").startsWith("Clicked"), "the Cutoff's menu");
+            const auto after = snapshot(panel);
+            expect(board.menu().showing(), which + ": the menu open");
+            const auto plate = board.menu().plateArea();
+            expectSoft(*this, fallOffUnder(before, after, plate, look == 1), look == 1, which + ", a menu");
+            board.menu().close(0);
+            panel.frameNow();
+        }
+        board.setSkin(o->synth->panelTheme(), o->synth->panelValueMarks());
+    }
+
+    void matrixBox()
+    {
+        using namespace repairPins;
+        auto o = openSupersaw();
+        expect(o->panel != nullptr);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& board = panel.board();
+        expect(panel.clickForMcp("tab.matrix").startsWith("Clicked"), "the Matrix tab");
+        (void) panel.clickForMcp("matrix.grid");
+        panel.frameNow();
+        for (int look = 1; look >= 0; --look)
+        {
+            board.setSkin(look, true);
+            const juce::String which = look == 1 ? "Ice" : "Fresh";
+            const auto before = snapshot(panel);
+            const auto picked = panel.clickForMcp("matrix.cell.Warmth.A.P2.Ladder.Cutoff");
+            expect(picked.startsWith("Clicked"), "Warmth's knob on the Cutoff: " + picked.substring(0, 120));
+            const auto after = snapshot(panel);
+            const auto plate = plateOf(board, board.map().find("matrix.box"));
+            expect(! plate.isEmpty(), which + ": the Matrix's box open");
+            expectSoft(*this, fallOffUnder(before, after, plate, look == 1), look == 1, which + ", the Matrix's box");
+            (void) panel.clickForMcp("matrix.box.close");
+            panel.frameNow();
+        }
+        board.setSkin(o->synth->panelTheme(), o->synth->panelValueMarks());
+    }
+};
+
+static RepairShadowTests repairShadowTests;
+
+class RepairShadowTimeTests final : public juce::UnitTest
+{
+public:
+    RepairShadowTimeTests() : juce::UnitTest("Repair (0.11.0): the shadow is painted from a kept picture, not blurred each frame", "Interface") {}
+
+    void runTest() override
+    {
+        using namespace repairPins;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The board's paint where an opened card and its shadow lie, the card closed and open");
+        auto o = openSupersaw();
+        expect(o->panel != nullptr);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& board = panel.board();
+        typical(*o->synth);
+        expect(panel.clickForMcp("card.A.G1.arrow").startsWith("Clicked"), "VA 1's side tab");
+        panel.frameNow();
+        // the card and the CSS shadow's reach round it: 24 to the sides, 16 above, 32 below
+        const auto card = board.getLocalArea(&board.rack().unfolded(), board.rack().unfolded().getLocalBounds());
+        const auto area = card.withTrimmedTop(-16).withTrimmedLeft(-24).withTrimmedRight(-24).withTrimmedBottom(-32).getIntersection(board.getLocalBounds());
+        const auto paintArea = [&board, area](juce::Graphics& g)
+        {
+            g.setOrigin(-area.getX(), -area.getY());
+            board.paintEntireComponent(g, true);
+        };
+        using coolsynth::tests::paintTiming::bestMs;
+        const double openMs = bestMs(area.getWidth(), area.getHeight(), paintArea);
+        board.rack().closeAll();
+        panel.frameNow();
+        const double closedMs = bestMs(area.getWidth(), area.getHeight(), paintArea);
+        logMessage("the opened card's area with its shadow: " + juce::String(openMs, 2) + " ms open, " + juce::String(closedMs, 2) + " ms closed");
+        // no slower than 0.11.0 before the repair (the two bands: 12.73 ms open, 5.79 ms added), with 20 % for the
+        // Debug program's noise
+        expect(openMs < 15.3, "the card open: " + juce::String(openMs, 2) + " ms, over 15.3 (before the repair 12.73)");
+        expect(openMs - closedMs < 6.95, "the card and its shadow add " + juce::String(openMs - closedMs, 2) + " ms, over 6.95 (before the repair 5.79; a blur each frame would add more)");
+    }
+};
+
+static RepairShadowTimeTests repairShadowTimeTests;
+
+// ---- 2. Pointing at a free "+" lights its place (q1 A, step 1) -----------------------------------------------------------
+
+class RepairPlusPointedTests final : public juce::UnitTest
+{
+public:
+    RepairPlusPointedTests() : juce::UnitTest("Repair (0.11.0): pointing at a free \"+\" lights its place (q1 A)", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        for (int look = 1; look >= 0; --look)
+        {
+            beginTest(juce::String(look == 1 ? "Ice" : "Fresh") + ": macro.3.pick pointed at, pick mode off: the place lit as pick mode lights it, the \"+\" ring whole in the ink");
+            pointed(look);
+        }
+    }
+
+private:
+    void pointed(int look)
+    {
+        using namespace repairPins;
+        auto o = openSupersaw();
+        expect(o->panel != nullptr);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& synth = *o->synth;
+        auto& board = panel.board();
+        const juce::String which = look == 1 ? "Ice" : "Fresh";
+        typical(synth);
+        freeKnob(synth, 3);
+        showPinned(panel, synth);
+        board.setSkin(look, true);
+        const auto& colours = board.skin().colours;
+
+        // pick mode's lit place, the lid open: the reference
+        expect(panel.clickForMcp("macro.3.pick").startsWith("Clicked"), "pick mode");
+        const auto picking = snapshot(panel);
+        const auto litInPick = ofKind(drawnOn(board), "pick place");
+        expectEquals(static_cast<int>(litInPick.size()), 1, which + ": pick mode lights the place");
+        (void) panel.clickForMcp("escape");
+        panel.frameNow();
+        expect(board.pickingKnob() == 0 && synth.getViewState().lidOpen, which + ": pick mode over, the lid still open");
+        if (litInPick.empty())
+            return;
+        const auto place = litInPick[0].area;
+
+        (void) panel.hoverForMcp("nothing");
+        const auto rest = snapshot(panel);
+        expect(ofKind(drawnOn(board), "pick place").empty(), which + ": nothing lit with the pointer off");
+        logMessage(panel.hoverForMcp("macro.3.pick").upToFirstOccurrenceOf("\n", false, false));
+        const auto pointedAt = snapshot(panel);
+        expect(board.pickingKnob() == 0, which + ": pointing starts nothing");
+        const auto lit = ofKind(drawnOn(board), "pick place");
+        expectEquals(static_cast<int>(lit.size()), 1, which + ": the place lit while pointed at");
+        if (! lit.empty())
+        {
+            expectEquals(lit[0].text, juce::String("3"), which + ": place 3");
+            expect(sameArea(lit[0].area, place), which + ": where pick mode lights it: " + lit[0].area.toString() + " against " + place.toString());
+        }
+        // the ink's wash, 8 inside the place's bottom right corner, as pick mode's (10 % Fresh, 14 % Ice)
+        {
+            const auto p = place.toNearestInt();
+            const juce::Rectangle<int> probe { p.getRight() - 10, p.getBottom() - 10, 3, 3 };
+            const float share = colours.light ? 0.14f : 0.10f;
+            int worst = 0;
+            for (int y = probe.getY(); y < probe.getBottom(); ++y)
+                for (int x = probe.getX(); x < probe.getRight(); ++x)
+                    worst = juce::jmax(worst, distance(pointedAt.getPixelAt(x, y), rest.getPixelAt(x, y).interpolatedWith(colours.ink, share)));
+            expect(worst <= 6, which + ": the ink's wash while pointed at (" + juce::String(worst) + " off)");
+        }
+        // the same pixels in the place as pick mode's lit place
+        {
+            const auto p = place.toNearestInt().getIntersection(board.getLocalBounds());
+            int worst = 0;
+            for (int y = p.getY(); y < p.getBottom(); ++y)
+                for (int x = p.getX(); x < p.getRight(); ++x)
+                    worst = juce::jmax(worst, distance(pointedAt.getPixelAt(x, y), picking.getPixelAt(x, y)));
+            expect(worst <= 8, which + ": the place drawn as pick mode draws it (" + juce::String(worst) + " off)");
+        }
+        // q1's lit place: the "+" ring whole (no dashes) and in the ink, not the dim
+        if (auto* knob3 = knobNamed(board, "macro.3"))
+        {
+            const auto centre = centreOf(board, *knob3);
+            int gaps = 0;
+            for (int i = 0; i < 72; ++i)
+            {
+                const float a = juce::MathConstants<float>::twoPi * static_cast<float>(i) / 72.0f;
+                const int px = juce::roundToInt(centre.x + 14.25f * std::cos(a)), py = juce::roundToInt(centre.y + 14.25f * std::sin(a));
+                int best = 1000;
+                juce::Colour bestColour;
+                for (int dy = -1; dy <= 1; ++dy)
+                    for (int dx = -1; dx <= 1; ++dx)
+                        if (const auto c = pointedAt.getPixelAt(px + dx, py + dy); distance(c, colours.ink) < best)
+                        {
+                            best = distance(c, colours.ink);
+                            bestColour = c;
+                        }
+                if (best > 60 || distance(bestColour, colours.dim) <= best)
+                    ++gaps;
+            }
+            expect(gaps <= 3, which + ": the \"+\" ring whole and in the ink (q1's lit place): " + juce::String(gaps) + " of 72 points dashed or dim");
+        }
+        (void) panel.hoverForMcp("nothing");
+        expect(ofKind(drawnOn(board), "pick place").empty(), which + ": the pointer off, nothing lit");
+        board.setSkin(synth.panelTheme(), synth.panelValueMarks());
+    }
+};
+
+static RepairPlusPointedTests repairPlusPointedTests;
+
+// ---- 3. Pick mode rings exactly what the knob menu's Pin to knob pins ------------------------------------------------
+
+class RepairPickRingsTests final : public juce::UnitTest
+{
+public:
+    RepairPickRingsTests() : juce::UnitTest("Repair (0.11.0): pick mode rings exactly where the menu offers Pin to knob", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("Supersaw, the lid open on Layer A, LFO 1 in the modulator row: every setting on screen ringed == its menu has Pin to knob");
+        everyRing();
+    }
+
+private:
+    void everyRing()
+    {
+        using namespace repairPins;
+        auto o = openSupersaw();
+        expect(o->panel != nullptr);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& synth = *o->synth;
+        auto& board = panel.board();
+        (void) panel.clickForMcp("source.lfo1"); // Sync, Retrigger and One Shot on the modulator row
+        freeKnob(synth, 3);
+        showPinned(panel, synth);
+        expect(panel.clickForMcp("macro.3.pick").startsWith("Clicked"), "pick mode");
+        panel.frameNow();
+        juce::StringArray ringed;
+        for (const auto& r : ofKind(drawnOn(board), "pick ring"))
+            ringed.addIfNotAlreadyThere(r.text);
+        logMessage(pickLine(panel));
+        (void) panel.clickForMcp("escape");
+        panel.frameNow();
+        expect(board.pickingKnob() == 0 && synth.getViewState().lidOpen && synth.getViewState().tab == 0, "pick mode over, the panel as it was");
+
+        const auto onScreen = settingsOnScreen(board);
+        juce::StringArray wrong, pinsNotKnobs;
+        int pinning = 0;
+        for (const auto& s : onScreen)
+        {
+            if (s.part == nullptr)
+                continue;
+            const bool pins = menuPins(panel, s.name);
+            const bool ring = ringed.contains(s.name);
+            pinning += pins ? 1 : 0;
+            if (pins != ring)
+                wrong.add(s.name + (pins ? " (Pin to knob, no ring)" : " (a ring, no Pin to knob)"));
+            if (pins && ! s.knob)
+                pinsNotKnobs.add(s.name);
+        }
+        logMessage(juce::String(static_cast<int>(onScreen.size())) + " settings on screen, " + juce::String(pinning) + " with Pin to knob, " + juce::String(ringed.size())
+                   + " ringed; not knobs with Pin to knob: " + pinsNotKnobs.joinIntoString(", "));
+        expect(onScreen.size() > 20, "the settings on screen found");
+        expect(wrong.isEmpty(), "ringed where the menu offers Pin to knob, and only there: " + wrong.joinIntoString(", "));
+        for (const auto* name : { "modrow.sync", "modrow.retrigger", "modrow.oneShot" })
+        {
+            const auto id = parameterOf(board, name);
+            logMessage(juce::String(name) + " (" + id + "): ringed " + (ringed.contains(name) ? "yes" : "no") + ", can pin " + (synth.canPin(id) ? "yes" : "no"));
+        }
+
+        beginTest("A setting the menu pins that is not a knob (the tab row's Balance to Bend) is picked by pick mode's click");
+        if (pinsNotKnobs.isEmpty())
+        {
+            logMessage("no setting on screen outside the knobs has Pin to knob");
+            return;
+        }
+        const auto name = pinsNotKnobs[0];
+        const auto id = parameterOf(board, name);
+        expect(panel.clickForMcp("macro.3.pick").startsWith("Clicked"), "pick mode");
+        expect(panel.clickForMcp(name).startsWith("Clicked"), name + " clicked");
+        panel.frameNow();
+        expectEquals(synth.pinOf(2).parameterId, id, name + " pinned to knob 3");
+        expect(board.pickingKnob() == 0, "the mode over");
+        synth.unpinKnob(2);
+        panel.frameNow();
+    }
+};
+
+static RepairPickRingsTests repairPickRingsTests;
+
+// ---- 5. The real case, once, through the MCP's names ---------------------------------------------------------------
+
+class RepairRealPinTests final : public juce::UnitTest
+{
+public:
+    RepairRealPinTests() : juce::UnitTest("Repair (0.11.0): the real case on Supersaw, a place cleared, a hidden setting of Layer B pinned, the way", "Interface") {}
+
+    void runTest() override
+    {
+        using namespace repairPins;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("Supersaw as it ships, through the MCP's names only");
+        auto o = openSupersaw();
+        expect(o->panel != nullptr);
+        if (o->panel == nullptr)
+            return;
+        realCase(*this, *o->panel, *o->synth, nullptr);
+    }
+};
+
+static RepairRealPinTests repairRealPinTests;
+
+// ---- The pictures ------------------------------------------------------------------------------------------------
+
+class RepairPinsShadowSnapshotTests final : public juce::UnitTest
+{
+public:
+    RepairPinsShadowSnapshotTests() : juce::UnitTest("PanelSnapshot (0.11.0 repair): the shadows, the pointed \"+\", the real pin", "CoolSynth") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The pictures, Ice and Fresh, beside the test program");
+        for (int look = 1; look >= 0; --look)
+        {
+            shadows(look);
+            plusPointed(look);
+            real(look);
+        }
+    }
+
+private:
+    void shadows(int look)
+    {
+        using namespace repairPins;
+        {
+            auto o = openSupersaw();
+            expect(o->panel != nullptr);
+            if (o->panel == nullptr)
+                return;
+            auto& panel = *o->panel;
+            panel.board().setSkin(look, true);
+            typical(*o->synth);
+            (void) panel.clickForMcp("card.A.G1.arrow");
+            savePicture(*this, panel, "shadow-opened", look);
+            panel.board().setSkin(o->synth->panelTheme(), o->synth->panelValueMarks());
+        }
+        auto o = openSupersaw();
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        panel.board().setSkin(look, true);
+        (void) panel.clickForMcp("tab.matrix");
+        (void) panel.clickForMcp("matrix.grid");
+        (void) panel.clickForMcp("matrix.cell.Warmth.A.P2.Ladder.Cutoff");
+        savePicture(*this, panel, "shadow-matrix-box", look);
+        panel.board().setSkin(o->synth->panelTheme(), o->synth->panelValueMarks());
+    }
+
+    void plusPointed(int look)
+    {
+        using namespace repairPins;
+        auto o = openSupersaw();
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& synth = *o->synth;
+        panel.board().setSkin(look, true);
+        typical(synth);
+        freeKnob(synth, 3);
+        (void) panel.clickForMcp("lid"); // q1 A step 1: the lid closed
+        showPinned(panel, synth);
+        (void) panel.hoverForMcp("macro.3.pick");
+        savePicture(*this, panel, "plus-pointed", look);
+        (void) panel.hoverForMcp("nothing");
+        panel.board().setSkin(synth.panelTheme(), synth.panelValueMarks());
+    }
+
+    void real(int look)
+    {
+        using namespace repairPins;
+        auto o = openSupersaw();
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& synth = *o->synth;
+        panel.board().setSkin(look, true);
+        realCase(*this, panel, synth, [this, &panel, look](const juce::String& name) { savePicture(*this, panel, name, look); });
+        panel.board().setSkin(synth.panelTheme(), synth.panelValueMarks());
+    }
+};
+
+static RepairPinsShadowSnapshotTests repairPinsShadowSnapshotTests;

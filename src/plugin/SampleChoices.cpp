@@ -5,6 +5,7 @@
 #include <map>
 
 #include "plugin/SynthAudioProcessor.h"
+#include "interface/PartNames.h"
 #include "parameters/v3/SlotParameters.h"
 #include "presets/Ratings.h"
 #include "synth/v3/InstrumentCatalogue.h"
@@ -331,9 +332,10 @@ namespace coolsynth::samples
         return std::nullopt;
     }
 
-    juce::String undoLabel(SlotRef slot)
+    juce::String undoLabel(SynthAudioProcessor& synth, SlotRef slot)
     {
-        return "Sample " + slot.code();
+        // the slot's place by the shared names rule, as it stands before the step (0.11.0 repair: was "Sample A G1")
+        return "Sample into " + coolsynth::ui::names::placeOf(synth.getValueTreeState(), coolsynth::ui::names::prefixOf(slot.layer, "G" + juce::String(slot.slot)));
     }
 
     bool apply(SynthAudioProcessor& synth, const Target& target, const Choice& choice, bool toRecent)
@@ -347,7 +349,7 @@ namespace coolsynth::samples
             if (const auto now = playing(synth, slot); now && now->sameAs(choice))
                 return false;
 
-        synth.performUndoableEdit(undoLabel(slot), [&]
+        synth.performUndoableEdit(undoLabel(synth, slot), [&]
         {
             if (target.becomesSample)
                 if (auto* type = typeOf(synth, slot))

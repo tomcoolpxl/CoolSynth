@@ -11,6 +11,8 @@
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/FloatShadow.h"
+#include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/Menu.h"
 #include "synth/v3/ModMatrix.h"
 #include "synth/v3/Modulation.h"
@@ -142,8 +144,27 @@ namespace coolsynth::panel
             return coolsynth::ui::names::nameOf(state, coolsynth::ui::names::prefixOf(l.row.layer, tag));
         }
 
+        /** A slot's setting in the panel's words (0.11.0 repair, MainKnobs::panelName): the Ladder's "G3 To Cutoff" as
+            "Source 3 To Cutoff"; the cells' MCP names keep the routing's own. Any other line's setting as it is. */
+        juce::String settingWordsOf(const juce::AudioProcessorValueTreeState& state, const Matrix::Line& l)
+        {
+            if (! slotTag(l.row.targetTag))
+                return l.row.targetSetting;
+            namespace mk = coolsynth::panel::mainKnobs;
+            const auto prefix = coolsynth::ui::names::prefixOf(l.row.layer, l.row.targetTag);
+            const int section = coolsynth::ui::names::sectionOf(prefix);
+            const auto* type = dynamic_cast<const juce::AudioParameterChoice*>(state.getParameter(prefix + ".type"));
+            if (type == nullptr || section < 0)
+                return l.row.targetSetting;
+            const auto kind = section == 0 ? mk::Kind::source : section == 1 ? mk::Kind::filter : mk::Kind::effect;
+            return mk::panelName(kind, type->getCurrentChoiceName(), l.row.targetSetting);
+        }
+
         /** What follows the tag: the setting alone under a slot's name (its type is in the name), else the target. */
-        juce::String afterTagOf(const Matrix::Line& l) { return slotTag(l.row.targetTag) ? l.row.targetSetting : l.target(); }
+        juce::String afterTagOf(const juce::AudioProcessorValueTreeState& state, const Matrix::Line& l)
+        {
+            return slotTag(l.row.targetTag) ? settingWordsOf(state, l) : l.target();
+        }
 
 
         /** True when the component and every parent under the window are visible (the window's own flag is the host's
@@ -776,7 +797,7 @@ namespace coolsynth::panel
             const auto& at = owner.shown[static_cast<std::size_t>(l)];
             const auto arrow = juce::String(juce::CharPointer_UTF8(" \xe2\x96\xbe"));
             const auto viaText = (at.via.isEmpty() ? juce::String("None") : at.via) + arrow, curveText = at.curve + arrow;
-            const auto head = at.source + arrowWord + at.row.targetSetting;
+            const auto head = at.source + arrowWord + settingWordsOf(owner.synth.getValueTreeState(), at); // the panel's words (0.11.0 repair)
             // a slot by its place, "Master · Reverb 2" (0.11.0, WP34 bundle 3); else "A · AMP"
             const auto where = slotTag(at.row.targetTag)
                                    ? coolsynth::ui::names::placeOf(owner.synth.getValueTreeState(), coolsynth::ui::names::prefixOf(at.row.layer, at.row.targetTag))
@@ -835,7 +856,8 @@ namespace coolsynth::panel
         void paintStill(juce::Graphics& g) override
         {
             const auto& p = skin().colours;
-            kit::drawFloatingBox(g, skin(), { 0.0f, 0.0f, static_cast<float>(G::boxWidth), kbHeight }); // D421
+            // D421; its soft shadow drawn on the board in front of the Matrix, the plate cut out (0.11.0 repair)
+            kit::drawFloatingBox(g, skin(), { 0.0f, 0.0f, static_cast<float>(G::boxWidth), kbHeight }, std::nullopt, kit::BoxShadow::none);
             const auto silk = type::silk();
             // the head: the routing in the ink, where it is dim, the close mark at the right (the drawing's kbox head)
             letterCaps(g, silk, p.ink, headWords, kbPad, kbHeadMiddle);
@@ -862,6 +884,8 @@ namespace coolsynth::panel
         std::unique_ptr<Readout> amount;
         juce::String headWords, whereWords;
         bool laidOut = false;
+        // q12's soft shadow (0.11.0 repair): on the board just in front of the Matrix, so the Matrix's edge does not cut it
+        FloatShadow shadow { skin(), *this, 16.0f, 6.0f, 2 };
     };
 
     // ---- The amount's bar ------------------------------------------------------------------------------------------
@@ -2880,7 +2904,7 @@ namespace coolsynth::panel
             const float w = tagWidth(words);
             const bool plain = ! slotTag(tag);
             kit::drawTag(g, skin(), { x + targetX, middle - 8.0f, w, 16.0f }, words, tagColour(tag), plain ? std::optional<juce::Colour>(p.panel) : std::nullopt);
-            letter(g, silk, p.ink, afterTagOf(l), x + targetX + w + 8.0f, middle);
+            letter(g, silk, p.ink, afterTagOf(synth.getValueTreeState(), l), x + targetX + w + 8.0f, middle);
         }
         if (l.via.isNotEmpty())
         {
@@ -3015,7 +3039,7 @@ namespace coolsynth::panel
         // 0.11.0 (WP34 bundle 3): a slot's tag its name, no type line over the setting (the name holds the type)
         name.code = l.row.targetTag;
         name.tag = tagWordsOf(synth.getValueTreeState(), l);
-        name.setting = l.row.targetSetting;
+        name.setting = settingWordsOf(synth.getValueTreeState(), l); // the panel's words (0.11.0 repair)
         name.type = slotTag(l.row.targetTag) ? juce::String() : l.row.targetType;
         const float top = static_cast<float>((gridArea != nullptr ? gridArea->getY() : 0) - gridScrollY + row.y);
         const float middle = top + G::knobMiddle, tx = static_cast<float>(rowX) + 10.0f, w = tagWidth(name.tag);

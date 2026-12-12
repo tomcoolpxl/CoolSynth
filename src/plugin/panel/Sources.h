@@ -123,7 +123,8 @@ namespace coolsynth::panel
     /** The source strip, WP29's modulation lane (0.10.0): a section with one kept image (the lane, its upright label, the
         chips' wells and names, the "+ Add modulator" tile); each chip a component that paints its shape, with its mark a
         component of its own. The chips: Env 1 and the sources the layer in view uses, with those whose last routing
-        went and those "+ Add modulator" showed kept until the next load (WP28), and the chosen one. The modulator row's
+        went and those "+ Add modulator" showed kept until the next load (WP28); the chosen one is one of them, else the
+        first (0.11.0 repair: a stored choice not in use gets no chip). The modulator row's
         panel lies over the lane under them, a section of its own. */
     class SourceStrip final : public Section
     {
@@ -252,6 +253,7 @@ namespace coolsynth::panel
         Rack& rack;
         const sources::Source* shown = nullptr;
         int shownLayer = -1;
+        int skinShown = -1; // the skin's revision its knobs were bound under (0.11.0 repair: bound again on another look)
         float top = 0.0f;
         bool folded = false;
         coolsynth::synth::v3::LiveLayer lastLive {};

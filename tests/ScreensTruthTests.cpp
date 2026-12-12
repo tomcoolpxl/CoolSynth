@@ -337,7 +337,6 @@ public:
         beginTest("Length 8: the row's step 12 says it is not played, step 3 does not");
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetNamed("Supersaw"));
-        synth->getViewState().selectedModulator = "step";
         synth->getViewState().modulatorRowFolded = false;
         std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
         auto* panel = dynamic_cast<PanelEditor*>(editor.get());
@@ -346,6 +345,10 @@ public:
             return;
         auto& state = synth->getValueTreeState();
         expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        // the Step Seq shown by "+ Add modulator" and chosen (0.11.0 repair: a source not in use has no chip until added)
+        panel->frameNow();
+        expect(panel->clickForMcp("source.add", std::nullopt, "Step Seq").startsWith("Clicked"), "the Step Seq added");
+        expectEquals(synth->getViewState().selectedModulator, juce::String("step"), "and chosen");
         auto* length = state.getParameter(coolsynth::parameters::v3::stepParameterId(coolsynth::parameters::v3::Part::a, "length"));
         expect(length != nullptr, "the Step Seq's Length");
         if (length != nullptr)

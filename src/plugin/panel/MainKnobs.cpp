@@ -207,6 +207,44 @@ namespace coolsynth::panel::mainKnobs
         return out;
     }
 
+    juce::String panelName(Kind kind, const juce::String& type, const juce::String& setting, juce::String* lettered)
+    {
+        // the lead's pick in D524: "Src 3 > Cut" under the knob, the whole words on the hint line; the third source
+        // by its place's words, not its type (that changes with the sound and is too long)
+        struct Word
+        {
+            Kind kind;
+            const char *type, *setting, *name, *lettered;
+        };
+        static const Word words[] { { Kind::filter, "Ladder", "G3 To Cutoff", "Source 3 To Cutoff", "Src 3 > Cut" } };
+        for (const auto& w : words)
+            if (w.kind == kind && type == w.type && setting == w.setting)
+            {
+                if (lettered != nullptr)
+                    *lettered = w.lettered;
+                return w.name;
+            }
+        return setting;
+    }
+
+    Settings panelWords(Settings s, Kind kind, const juce::String& type)
+    {
+        const auto inWords = [&](Setting& one)
+        {
+            juce::String lettered;
+            if (const auto name = panelName(kind, type, one.name, &lettered); name != one.name)
+            {
+                one.name = name;
+                one.lettered = lettered;
+            }
+        };
+        for (auto& one : s.main)
+            inWords(one);
+        for (auto& one : s.rest)
+            inWords(one);
+        return s;
+    }
+
     Settings ampSettings(int layer)
     {
         const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
