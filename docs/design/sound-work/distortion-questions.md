@@ -139,6 +139,76 @@ What they share.
 - Factory sounds that teach it, built from the recipes: a crunch keys sound (Tube shaper, Drive effect at 30 %), a fuzz lead (the fuzz recipe), an amp lead (the amp recipe) and a crushed one. None of the 209 sounds today is a guitar-like distortion; the heaviest Drive effect is Amount 0.6.
 - Found on the way: a knob's value line is 48 px; "Ping-Pong" (the Delay's Mode, a main knob) measures 54 px at the value's 10 px PlexMono and is cut on the panel (Knob.cpp numberArea, shapedText without ellipses). Not checked on the running app.
 
+## Curves or circuits in the references
+
+Asked for Q2: is each reference's distortion a static curve (a waveshaper, with filters and oversampling around it), a dynamic model (its behaviour moves with the level: a bias shift, sag, an envelope) or a modelled circuit (the maker names components or circuit modelling)?
+Only the makers' own words decide the class; where they say nothing, it is "not stated".
+
+The core five.
+- Serum 2: one Distortion module of "13 types of distortion, including two dual-waveshaper modes" (Serum 2 User Guide p.167, xferrecords.com/manual/serum-2).
+  - X-Shaper and X-Shaper Asym are drawn curves that Drive morphs between: static curves. Downsample lowers the sample rate.
+  - Tube, the default, and the other modes: not stated. The guide does not list them.
+  - Serum 2 adds an Overdrive mode and a fixed DC bias (static.xferrecords.com/Serum%202%20What's%20New.pdf). Its new filters are "virtual analog"; circuit modelling not stated.
+- Phase Plant: the Distortion snapin's six types: not stated (kilohearts.com/docs/snapins).
+  - Its Bias is a fixed "DC offset" before the curve. Its Dynamics restores the input's level contour ("preserve the dynamics of the input"); the curve itself does not move.
+  - Faturator "preserves the dynamics of your sound"; how is not stated (kilohearts.com/docs/faturator).
+  - The nearest to a circuit is a filter: the Ladder snapin "Simulates saturation of electronic components".
+- Pigments 7: the Distortion effect has "Sixteen distortion types" from "soft clipping to analog tape", drawn as a transfer curve. The class is not stated, and the manual names none of the 16 (Pigments manual 7.0 p.195, downloads.arturia.net/products/pigments/manual/pigments_Manual_7_0_0_EN.pdf).
+  - The Rage filter puts a clipper inside "a feedback loop designed to feed the resonance" (p.164).
+  - Its five modes: Diode "sharp, asymmetric clipping", Distortion, Softclip, Tape and Transistor. Circuit modelling not stated.
+  - Rage changes with level because of the loop, not because of a modelled part.
+- Hive 2: Soft Clip "Smoothly compresses peaks", Hard Clip "chops off the top and bottom", Foldback reflects the peaks: static curves by the maker's description. Corrode is a crusher (Hive user guide p.54, dl.u-he.com/manuals/plugins/hive/Hive-user-guide.pdf).
+  - The circuit wording is in its filters: the Dirty engine's "Sallen-Key diode ring", whose resonance "depends on the Input gain" (pp.9, 28).
+- Diva: no distortion effect.
+  - Its filters are modelled circuits, "methods from industrial circuit simulators (e.g. PSpice)" (Diva user guide p.6, dl.u-he.com/manuals/plugins/diva/Diva-user-guide.pdf).
+  - They depend on level: the Bite filter's tone "is highly dependent on input signal levels" (p.35).
+- Twin 3: Drive runs from "subtle to modest saturation" to "screaming amp distortion"; class not stated (fabfilter.com/help/twin/using/fxsection).
+  - The filters have "internal saturation", Raw "lots of overdrive", Tube "nice overdrive"; circuit modelling not stated (fabfilter.com/help/twin/using/filters).
+
+The distortion products.
+- Decapitator: each style is "Modeled after" one unit (Ampex 350, Chandler TG, Neve 1057, the Culture Vulture's triode and pentode), made by analysing the hardware "in our lab" (soundtoys.com/wp-content/uploads/Decapitator-Manual.pdf).
+  - The maker calls them "changing, responsive models", not a static snapshot.
+  - So: dynamic models. Circuit modelling, bias and sag: not stated.
+- Saturn 2: Tube, Tape, Amp and Transformer are "distortion models, inspired by" the hardware (fabfilter.com/help/saturn/). Circuit or curve: not stated.
+  - The FX styles are described as processes (Foldback "very digital sounding").
+  - Oversampling up to 32x.
+  - The per-band Dynamics knob, compression or gating, is a stage beside the curve, not part of it (fabfilter.com/help/saturn/using/bandcontrols).
+- Ableton Live 12 (ableton.com/en/manual/live-audio-effect-reference/):
+  - Amp and Cabinet use "physical modelling technology" with Softube: modelled circuits.
+  - Pedal's Overdrive, Distortion and Fuzz: modelling not stated.
+  - Roar's Soft Sine "uses a sinusoidal curve"; its Diode Clipper is "a virtual analog clipping circuit emulation"; its Tube Preamp "preserves a signal's transients and dynamics".
+  - Saturator is a stated curve.
+- Dist Coldfire has Analog types (Tape, Tube, Transistor, Transformer, Germanium, Force) and Digital ones (Rectifier, Bit Crusher, Bit Inverter, Wavefolder, Waveshaper). Circuit modelling: not stated on Arturia's pages (arturia.com/products/software-effects/dist-coldfire/overview). Its praise is sourced:
+  - Sound On Sound calls it "one of the most comprehensive distortion plug-ins around", with analogue types that "behave more like overdriven circuitry" (soundonsound.com/reviews/arturia-dist-coldfire).
+  - Engadget hears "digital harshness" at the highest levels of Transistor and Germanium (engadget.com/arturia-dist-coldfire-distortion-plugin-204028687.html).
+
+What it adds up to.
+- No core synth's distortion effect is said to be a circuit. Where the class is stated, it is a curve (Serum's X-Shapers, Hive's three, Pigments' curve screen).
+- The circuits in the synths are filters: Diva's, Hive's Dirty, Phase Plant's Ladder.
+- Among the products, only Ableton calls a distortion a circuit (Amp, Roar's Diode Clipper). Only Soundtoys says its models move with the level.
+- Cleans up when played softer, or sputters like a fuzz: no maker of the five synths or four products says so. The nearest:
+  - Diva's Bite and Hive's filters change with the input level.
+  - Decapitator saturates more "the harder the signal is pushed".
+  - Roar's Shaper Bias at extremes makes the signal "go completely quiet".
+  - Hive's Corrode turns quiet signals into "clicks or even silence".
+- So Crunch, Diode and Fuzz as circuits would go beyond what every reference synth does.
+
+What players and reviewers say.
+- About the synths' own distortion: useful, and rarely praised for itself.
+  - Phase Plant, a KVR user review: "the distortion wasn't insanely good" (kvraudio.com/product/phase-plant-by-kilohearts/reviews).
+  - Serum, KVR: "basic distortion effects" (kvraudio.com/forum/viewtopic.php?p=8100080).
+  - Pigments, KVR: it "might sound lame" until its own saturation, EQ and compressor are added (kvraudio.com/forum/viewtopic.php?p=7914633). Sound On Sound in 2019: its effects "sound better than your average built-in synth effects" (soundonsound.com/reviews/arturia-pigments).
+  - Pigments 7's Rage, Sound On Sound: "all very musical", Transistor "straight into 303 territory" (soundonsound.com/reviews/arturia-pigments-7).
+  - Twin 3: Sound On Sound and MusicRadar praise its effects and its lack of aliasing, but do not judge the Drive (soundonsound.com/reviews/fabfilter-twin-3, musicradar.com/reviews/fabfilter-twin-3).
+  - Hive 2 and Diva: no opinion found on their distortion.
+- Against dedicated products:
+  - In a KVR thread on aliasing in built-in distortion, users say "Just use distortion on mixer channel" and "oversample the hell out of it" (kvraudio.com/forum/viewtopic.php?p=7465339).
+  - In another, the advice is to use the synth's effect while arranging, then "swap it out for a higher quality third party effect" (kvraudio.com/forum/viewtopic.php?p=7467962).
+  - KVR, 2024: "The days of 'digital can't do saturation' are long over" (kvraudio.com/forum/viewtopic.php?p=8840234).
+  - KVR: Saturn 2 "arguably the best overall multiband saturator"; Roar "truly a step up from Saturator" (kvraudio.com/forum/viewtopic.php?p=8885691).
+  - Search text only: a Gearspace post, "External FX can offer a lot higher quality and variety than your typical built in FX"; Diva's effects called "vanilla" on KVR.
+- The complaints are aliasing and plainness, not thinness. The praise in synths goes to drive inside filters (Rage, Diva).
+
 ## The user's questions
 
 Six questions. Part 6 depends on Part 1 (6 A and B need 1 A or B); Part 4 is what Part 3 A expects after it; Part 2 only matters with Part 1 A or B.
@@ -168,24 +238,55 @@ C: keep the two knobs; add the hint lines and factory sounds only.
 - Consequence: no overdrive, fuzz or diode clipping on a layer's mix; the recipes are what there is.
 - Side effects: small, no engine work, nothing saved changes.
 
-### Q2. Should Crunch, Diode and Fuzz be their circuits, from the shared circuit solver?
+### Q2. Should Crunch, Diode and Fuzz be their circuits, curves that follow the playing, or fixed curves?
 
-Today: no such Types; the engine's `CircuitWdf.h` solves the 303's and 808's circuits and has every part these pedals need.
+Today: no such Types. The engine's `CircuitWdf.h` already solves the 303's and 808's circuits and has every part these pedals need.
+Restated after the reference check (see "Curves or circuits in the references").
+The Distortion effect sits in a layer's slots after the amp envelope, so a softer note reaches it quieter and all of a chord reaches it at once.
 
-A, recommended: Crunch, Diode and Fuzz as their circuits; Soft, Tube and Rectify as curves.
-- What they are: the Tube Screamer's clipping stage (an op-amp with a diode pair in its feedback, its clean signal added, the 720 Hz pre-emphasis); the DS-1's or RAT's diode pair to ground behind an RC; the Fuzz Face's two transistors, silicon, with the circuit's bias trimmer on Bias and the source's impedance on a fourth unfolded knob, Input (a guitar's volume knob).
-- Context: Yeh, Abel and Smith (DAFx-07) model exactly these stages; chowdsp_wdf and Werner's work run them in real time.
-- Consequence for the sound: the clipping follows the playing as the pedals do; a softer note cleaner, a low note squarer, a fuzz that sputters at a note's end and cleans up when played softer.
+A, recommended: Crunch, Diode and Fuzz as their circuits from the shared solver; Soft, Tube and Rectify as curves.
+- What they are:
+  - Crunch: the Tube Screamer's clipping stage, an op-amp with a diode pair in its feedback, its clean signal added and its 720 Hz pre-emphasis.
+  - Diode: the DS-1's or RAT's diode pair to ground behind an RC.
+  - Fuzz: the Fuzz Face's two transistors, silicon. The bias trimmer is on Bias, and the source's impedance is on a fourth unfolded knob, Input (a guitar's volume knob).
+- Context:
+  - This goes beyond every reference synth: none says its distortion effect is a circuit. Their circuits are filters (Diva, Hive's Dirty, Phase Plant's Ladder).
+  - Among the products, only Ableton models distortion circuits (Amp, Roar's Diode Clipper). Decapitator, the best-regarded saturator here, says its models move with the level.
+  - Yeh, Abel and Smith (DAFx-07) model exactly these stages.
+- Why it comes first: it is the only option where the cleanup, the sputter and the way a pedal clips highs and lows differently come from the circuit itself rather than from constants tuned by hand.
+- Consequence for the sound: the clipping follows the playing as the pedals do.
+  - A softer note plays cleaner and a low note clips squarer.
+  - The Fuzz sputters at a note's end and cleans up with Input or a softer note.
+  - A chord's notes intermodulate as they do in a pedal.
+- Strength or risk:
+  - A strength for the sound: it is the touch no reference synth offers, and the drive players praise in synths is circuit-like drive inside filters (Diva, Rage).
+  - A risk, because no synth proves it in use. A synth layer is hotter and steadier than a pickup, so each circuit needs its input scaled to a guitar's level, or the cleanup never shows. And the cost is not measured.
 - Existing sounds and files: none change (new Types).
-- CPU: not measured. The 303's filter loop is some 2.2 µs a sample at 192 kHz; a pedal has far fewer parts, run at 4x per layer slot in stereo.
-- Side effects: large. New circuit files beside the 303's and 808's in the engine, the solver untouched; a cost test in `V3ModuleCostReport`; germanium's leakage is not in the solver, so the Fuzz is the silicon Fuzz Face. Proved by an engine test per circuit against its SPICE netlist (as `tools/tb303` and `tools/tr808` do), `DeterminismTests`, "Sound runs".
+- CPU: not measured.
+  - For scale, the 303's filter loop takes about 2.2 µs a sample at 192 kHz. A pedal has far fewer parts, run at 4x per layer slot in stereo.
+  - If the measured cost is too high for six slots, B is the fallback under the same names.
+- Side effects: large.
+  - New circuit files beside the 303's and 808's in the engine; the solver itself is untouched. A cost test in `V3ModuleCostReport`.
+  - Germanium's leakage is not in the solver, so the Fuzz is the silicon Fuzz Face.
+  - Proved by an engine test per circuit against its SPICE netlist (as `tools/tb303` and `tools/tr808` do), `DeterminismTests` and "Sound runs".
 
-B: every Type a fixed curve with filters around it.
-- Context: Yeh calls a static curve with filters "a cheap and effective approximation" of the pedals.
-- Consequence: the same names and card; one curve at every level, so no cleanup, no sputter.
-- CPU small; size medium; no circuit files.
+B: curves that follow the playing (a dynamic model).
+- What it is: each Type is a curve whose bias moves with the level, through an envelope with its own times per Type. Tube gets its sag and blocking. The Fuzz gets a bias that starves on quiet tails, so it sputters and gates.
+- Context: Decapitator's "changing, responsive models"; Roar's Tube Preamp, which keeps the dynamics, and its Bias, which can "go completely quiet". In the technique section: a bias that follows the envelope gives a tube's sag (Pakarinen and Yeh).
+- Consequence for the sound: cleanup and sputter are designed in, not emergent.
+  - Close at moderate settings.
+  - Less exact at the extremes and in chords.
+  - It lacks the circuit's frequency-dependent clipping (the Tube Screamer's feedback loop clips highs differently from lows).
+- CPU: small to medium, the curves' cost plus an envelope per Type.
+- Side effects: medium to large. No circuit files; the envelope constants are set per Type against SPICE plots of the pedals, which still have to be made.
 
-C: no Fuzz; Diode is the hardest Type.
+C: every Type a fixed curve with filters around it.
+- Context: this is what Serum, Hive, Pigments and Phase Plant say where they say anything. Yeh calls it "a cheap and effective approximation" of the pedals.
+- Consequence for the sound: one curve at every level, so no cleanup and no sputter. It matches the reference synths, not the pedals.
+- CPU small; no circuit files.
+
+D: no Fuzz; Diode is the hardest Type (goes with A, B or C).
+- Context: Serum, Hive and Phase Plant have no fuzz type. Ableton's Pedal and Coldfire's Germanium do.
 - Consequence: one Type fewer; the fuzz recipe stays the way to a fuzz.
 
 ### Q3. Should CoolSynth get a guitar amp?
@@ -272,8 +373,16 @@ C: all keep Drive, with hint lines.
 
 ## What I could not check
 
-- Pigments' 16 Distortion algorithms by name: the manual PDFs were over the fetch limit or refused. The user opens the Pigments manual on arturia.com in a browser, or a helper with a PDF reader reads its Distortion page.
-- Serum 2's full list of distortion modes: its user guide is over 10 MB. The user opens xferrecords.com/manual/serum-2.
+- Pigments' 16 Distortion algorithms by name: the Pigments 7 manual opened in a browser (p.195), but it does not list them. Only the plug-in's own menu shows them.
+- Serum 2's full list of distortion modes: the Serum 2 User Guide opened in a browser (pp.167-168), but it does not list them either.
+- Pages that would not open for the reference check, for the user to open:
+  - kilohearts.com/docs/distortion (404)
+  - support.arturia.com/hc/en-us/articles/23729034214940-Pigments-New-in-Pigments-7 (403)
+  - The Dist Coldfire manual, arturia.com/api/download/products/dist-coldfire/manual/dist-coldfire_Manual_1_0_0_EN.pdf (36 MB, a download, not opened)
+  - admiralbumblebee.com/music/2019/07/13/Kilohearts-Phase-Plant-Review.html (403)
+  - gearspace.com/threads/another-synth-distortion-thread.821425/ (403)
+  - soundonsound.com/reviews/arturia-pigments-7 (paywalled after the opening)
+  - xferrecords.com/web-manual/serum-2/distortion (404)
 - Saturn 2's 28 style names (only the families are confirmed); the FabFilter help page for styles was not found. A helper finds it from the help's index.
 - Logic's Amp Designer model list. A helper reads Apple's current Logic Pro guide.
 - The ElectroSmash circuit pages (Fuzz Face, Big Muff, Tube Screamer) answered 404 to the fetcher; the Fuzz Face points rest on search text. The user opens them in a browser.
@@ -287,6 +396,6 @@ C: all keep Drive, with hint lines.
 ## Sources
 
 - Code: `external/coolsynth-engine/src/synth/GlobalFxRack.cpp`, `LoFi.h`, `ModernFx.h`, `v3/Inserts.h`, `v3/ShaperProcessors.h`, `v3/LadderProcessor.h`, `v3/SvfProcessor.h`, `v3/KickGenerator.h`, `v3/Tb303Generator.h`, `v3/Voice.h`, `v3/Part.h`, `v3/CircuitWdf.h`, `v3/Tb303Output.h`, `v3/Tr909BassDrum.h`; `src/plugin/panel/MainKnobs.cpp`, `Screens.cpp`; `resources/presets/*.csbank`.
-- Makers: the Serum 1 manual and Serum 2 What's New (xferrecords.com); kilohearts.com docs; arturia.com; dl.u-he.com Hive and Diva user guides; fabfilter.com help for Twin 3 and Saturn 2; the Decapitator manual (soundtoys.com); ableton.com Live 12 audio effect reference and Roar pack page; help.apple.com Logic Pro 10.4.5 (Amp Designer, Pedalboard); celestion.com Vintage 30 data sheet.
-- Reviews: soundonsound.com (Pigments 7, Twin 3, Dist Coldfire, Live 12's Roar, Colin Cartmell on cabinet IRs); musicradar.com (Serum's effects, best saturation plugins, Roar); tapeop.com (Decapitator, Saturn 2); attackmagazine.com (Saturn 2, Pigments 7); delamar.de and gearnews.com (Pigments 3.5).
+- Makers: the Serum 1 manual, Serum 2 What's New and the Serum 2 User Guide (xferrecords.com); kilohearts.com docs; arturia.com and the Pigments 7.0 manual (downloads.arturia.net); dl.u-he.com Hive and Diva user guides; fabfilter.com help for Twin 3 and Saturn 2; the Decapitator manual (soundtoys.com); ableton.com Live 12 audio effect reference and Roar pack page; help.apple.com Logic Pro 10.4.5 (Amp Designer, Pedalboard); celestion.com Vintage 30 data sheet.
+- Reviews: soundonsound.com (Pigments 7, Twin 3, Dist Coldfire, Live 12's Roar, Colin Cartmell on cabinet IRs); musicradar.com (Serum's effects, best saturation plugins, Roar); tapeop.com (Decapitator, Saturn 2); attackmagazine.com (Saturn 2, Pigments 7); delamar.de and gearnews.com (Pigments 3.5); engadget.com (Dist Coldfire); the KVR Audio forum threads named in "Curves or circuits in the references".
 - Technique: Parker, Zavalishin, Le Bivic, DAFx-16 (dafx16.vut.cz); Chowdhury, "Practical Considerations for Antiderivative Anti-Aliasing" (ccrma.stanford.edu/~jatin/Notebooks/adaa.html) and chowdsp_wdf (arxiv.org/pdf/2210.12554); Vicanek, "Note on Alias Suppression in Digital Distortion" (vicanek.de/articles/AADistortion.pdf); Yeh's thesis 2009, Yeh and Smith DAFx-06 (the Bassman stack), Yeh, Abel, Smith DAFx-07 (pedals; the diode limiter), Yeh, Bank, Karjalainen DAFx-08 (cabinet), all at ccrma.stanford.edu/~dtyeh; Pakarinen and Yeh 2009, Computer Music Journal; Julius Smith, DC Blocker (ccrma.stanford.edu/~jos/filters/DC_Blocker.html); ampbooks.com/mobile/dsp/preamp; valvewizard.co.uk/cabsim.html; eCircuitCenter's Tube Screamer stage; coda-effects.com (the Big Muff tone stack); Blue Cat Destructor's manual; Wright, Damskägg, Välimäki DAFx-19 (black-box models, a note only).
