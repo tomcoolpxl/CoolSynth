@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Question 5: where the Notes card goes</title>
+<link rel="stylesheet" href="q.css">
+<!-- One question, its options only. ?look=fresh (default) or ?look=ice. True size: 1 CSS px = 1 panel px at 100 %. -->
+</head>
+<body>
+<div id="doc">
+<h1>Question 5: where the Notes card goes</h1>
+<p class="ask">With the Notes card out of the open lid, where do its settings go: Mode, Voices, Glide, Bend, the Own arp switch, and the arp and chord under "7 more"?</p>
+</div>
+<div id="result"></div>
+<script src="qbase.js"></script>
+<script src="qlib.js"></script>
+<script src="q5lib.js"></script>
+<script>
+'use strict';
+/* Every option keeps the "7 more" (Rate, Pattern, Octaves, Gate, Swing of the arp the layer plays, then its Chord and
+   Strum) where 0.10.3 already has them a second time: the lid closed's Arp and Chord, which edit the arp of the layer
+   last in view, its own while Own arp is on (ArpBox.cpp 118-121, 361-363). */
+
+// ---- A: the tab row, after Spread: Mode, Voices, Glide, Bend as Balance's wells, then Own arp ----
+// widths for the longest values (PartParameters.cpp 671-682, 35): "Legato" and "Unison", 16 voices, "999 ms", 24
+const TAB_ITEMS = [['Mode', 'Poly', 48, .1], ['Voices', '16', 28, 1], ['Glide', '0.0 ms', 50, 0], ['Bend', '2', 28, .08]];
+const TAB_WORST = [['Mode', 'Legato', 48, .5], ['Voices', '16', 28, 1], ['Glide', '999 ms', 50, .45], ['Bend', '24', 28, 1]];
+function tabItems(root, ctx, x, y, h, ice) {
+  div(root, x - 7, y + 5, 1, h - 10, { background: P.hair });
+  x += 5; ctx.tabItems = [];
+  (ctx.o.worstItems ? TAB_WORST : TAB_ITEMS).forEach(t => { const x0 = x; x = tabWell(root, x, y, h, t[0], t[1], t[2], t[3]); ctx.tabItems.push({ n: t[0], x: x0, r: x }); x += 12; });
+  const w = lensButton(root, x, y + 4, 'Own arp', false, ice); ctx.ownArp = { x, w }; x += w + 12;
+  return x;
+}
+
+// ---- B: a Voices lane on the lid closed, between Sounds and the Arp: the layer switch, Own arp, four knobs two by two,
+// on the Arp's two knob rows (237 and 309) ----
+const VLANE = { w: 178, soundsW: 318 };
+function voicesLane(root, ctx, x, y, w, h) {
+  const ice = ctx.look === 'ice';
+  div(root, x, y, w, h, { background: P.plate, borderRadius: '10px' });
+  ctx.labStrip(x + 4, y + 4, h - 8, 'Voices', ice ? P.floatBg : 'transparent', ice ? P.ink : P.dim);
+  const cx = x + 24, cw = w - 28;
+  div(root, cx, y + 4, cw, h - 8, { background: P.card, borderRadius: '6px', boxShadow: ice ? P.shadow : 'none' });
+  // the layer it shows: A or B, as the tab last open; the same letter as "Glide A" on Always
+  [['A', true], ['B', false]].forEach((l, i) => { const b = div(root, cx + 9 + 26 * i, y + 8, 24, 18, { background: l[1] ? P.tabOn : P.btn, borderRadius: '4px', border: (!l[1] && ice) ? `1px solid ${P.btnEdge}` : 'none' });
+    txt(b, l[0], 0, 0, 24 - (!l[1] && ice ? 2 : 0), 18 - (!l[1] && ice ? 2 : 0), F.small, l[1] ? P.tabOnInk : P.btnInk, 'center'); });
+  const ow = Math.ceil(tw('Own arp', F.small)) + 29;
+  lensButton(root, cx + cw - 9 - ow, y + 8, 'Own arp', false, ice);
+  ctx.vKnobs = [];
+  NOTES4().forEach((k, i) => { const kx = cx + cw / 2 + (i % 2 ? 26 : -26), ky = 237 + 72 * Math.floor(i / 2);
+    knob(root, kx, ky, k, { hue: ice ? hueOnWell('amp') : P.amp, ice }); knobWords(root, kx, ky + 20, k); ctx.vKnobs.push({ cx: kx, cy: ky }); });
+}
+
+// ---- C: a third right lane "Voices" beside the effects lane, holding today's Notes card ----
+function notesThird(root, ctx, x, y) {
+  const c = m('A', 'NOTES', 'Notes'); c.n = 4; c.name = 'Notes';
+  c.set.forEach(k => { if (k && k.n === 'Octaves') k.v = '1 oct'; if (k && k.n === 'Strum') k.v = '0.0 ms'; });
+  ctx.pos['A.NOTES'] = drawCard(root, c, x, y, ctx); ctx.pos['A.NOTES'].name = 'Notes';
+}
+// a sound with the effects lane full (worst(): six layer effects, six master effects) on q4 C's lanes
+function fullFx() {
+  const s = soundC(), w = worst();
+  s.name = 'Everything On'; s.A.ins = w.A.ins; s.master = w.master; s.touched = w.touched; s.otherBox = 'VA → Amp';
+  return s;
+}
+const knobsShown = ctx => ctx.fxShown.reduce((a, c) => a + c.n, 0);
+
+function render() {
+  const L = LOOK;
+  // ---------------- A ----------------
+  const a = buildC5(L, soundC(), { tabItems, hint: 'Layer A' + D + 'Voices: 16' + D + 'drag' + D + 'Shift: fine' + D + 'double-click: reset' + D + 'right-click: menu', hintStrong: true });
+  const dA = option('A', 'In the tab row after Spread, as small read-outs like Balance: Mode, Voices, Glide and Bend of the layer whose tab is open, and the Own arp switch. The arp and chord stay on the lid closed (they already follow the layer last open).', true);
+  frame(dA, a);
+  const vA = a.tabItems.find(t => t.n === 'Voices');
+  pointer(a.root, vA.r - 4, M.tabs.y + 16, 'hand');
+  meas('A: tab row: Spread ends at ' + a.spreadEnd + ', the new items ' + a.tabItems[0].x + ' to ' + (a.ownArp.x + a.ownArp.w) + ' (' + (a.ownArp.x + a.ownArp.w - a.tabItems[0].x + 12) + ' wide with the rule); '
+    + a.tabItems.map(t => t.n + ' ' + t.x + '-' + t.r).join(', ') + '; Own arp ' + a.ownArp.x + ' w ' + a.ownArp.w + '; Layer B box ' + a.otherBoxX + ' w ' + a.otherBoxW + ' (today ' + buildC5(L, soundC(), {}).otherBoxW + '); wells y ' + (M.tabs.y + 2) + ' h 22 as Balance\'s');
+  // the closed Layer B box at its smallest: the other layer's longest chain from the worst sound
+  const a2 = buildC5(L, Object.assign(soundC(), { otherBox: 'WT + VA + Sample → Ladder → Drive → Comb → Amp → 6 effects' }), { tabItems, worstItems: true });
+  sub(dA, 'The tab row at its longest values (Legato, 16, 999 ms, 24) with Layer B holding the most a layer can');
+  cropOf(dA, a2, [0, M.tabs.y - 8, M.W, M.tabs.h + 16]);
+  meas('A: the Layer B box ' + a2.otherBoxW + ' wide holds "Layer B", the chain lettered to fit, "Edit"');
+
+  // ---------------- B ----------------
+  const b = buildClosed5(L, soundC(), { soundsW: VLANE.soundsW, voices: { w: VLANE.w, draw: voicesLane } });
+  const dB = option('B', 'A Voices lane on the lid closed, as the other designer\'s draft: Mode, Voices, Glide and Bend of one layer, A or B chosen in its head (the same letter as "Glide A" on Always), Own arp beside it. The sound list and the arp\'s screen get narrower; the open lid has no voice settings.', false);
+  frame(dB, b);
+  meas('B: lid closed: Sounds 16 to ' + (16 + b.soundsW) + ' (' + b.soundsW + ', today 398), Voices ' + b.voicesX + ' to ' + (b.voicesX + VLANE.w) + ' (' + VLANE.w + '), Arp ' + (1074 - b.arpW) + ' to 1074 (' + b.arpW + ', today 652), its pattern screen ' + b.arpScreenW + ' wide (today 244), its knobs unchanged at 727 on; Voices knob rows ' + b.vKnobs[0].cy + ' and ' + b.vKnobs[2].cy + ' = the Arp\'s ' + b.arpKnobs[0].cy + ' and ' + b.arpKnobs[7].cy + ' (offset 0)');
+  const b2 = buildC5(L, soundC(), {});
+  sub(dB, 'The lid open: as question 4 C draws it, no voice settings');
+  frame(dB, b2);
+
+  // ---------------- dropped: a third right lane beside the effects (measured, not drawn: it does not fit at the worst case) ----------------
+  const third = { label: 'Voices', draw: notesThird };
+  const c = buildC5(L, soundC(), { third });
+
+
+  const cw = buildC5(L, fullFx(), { third }), cf = buildC5(L, fullFx(), {});
+
+
+
+  const unH = 122 + 76 * Math.ceil(7 / 4) + 1, foot = c.hintY - M.gap, cardY = c.rows.fx + M.lane.pad;
+  meas('dropped third lane: the Notes card at (' + c.pos['A.NOTES'].x + ', ' + c.pos['A.NOTES'].y + '), knob row ' + c.pos['A.NOTES'].knobs[0].cy + ' = Delay\'s ' + c.pos['M.F1'].knobs[0].cy + '; effects lane ' + (c.G.leftW) + ' wide (was 1248), cards room ' + c.fxSpace + ' (was ' + cf.fxSpace
+    + '); 12 effects show ' + knobsShown(cw) + ' knobs (' + cw.fxShown.filter(x => x.vn).length + ' very narrow) against ' + knobsShown(cf) + ' (' + cf.fxShown.filter(x => x.vn).length + ' very narrow); "7 more" unfolds 292 by ' + unH + ', lifted from ' + cardY + ' to ' + (foot - unH) + ' over the Modulation lane');
+
+  // ---------------- C ----------------
+  const ampAll = () => envMod('Amp EG', 'Amp EG', ADSR1().concat(AMP4(), NOTES4()));
+  const d = buildC5(L, soundC(), { amp: ampAll, openSide: 'Amp EG' });
+  const sd = sideOpen(d, 'Amp EG', { across: 8, growLeft: true, after: (f, bx) => { const ow = Math.ceil(tw('Own arp', F.small)) + 29; lensButton(f, bx.cw - 9 - ow, 4, 'Own arp', false, LOOK === 'ice'); } });
+  const dD = option('C', 'Behind the Amp EG card\'s arrow, after Level, Pan, Pitch and Velocity: a second row with Mode, Voices, Glide and Bend, and Own arp in its head.', false);
+  frame(dD, d);
+  meas('C: opened ' + sd.w + ' by ' + sd.h + ' at (' + sd.x + ', ' + sd.y + '), ' + sd.rows + ' rows of ' + sd.across + ', ' + sd.edgeGap + ' from the panel\'s right edge; covers ' + sd.covers.join(', ') + ': ' + sd.coveredKnobs.join(', ') + '; row 2 at y ' + sd.knobs[8].cy);
+}
+startPage(render);
+</script>
+</body>
+</html>

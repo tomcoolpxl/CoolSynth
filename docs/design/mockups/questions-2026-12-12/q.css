@@ -1,0 +1,24 @@
+@font-face { font-family: "ASC"; font-weight: 600; src: url("../../../../resources/fonts/ArchivoSemiCondensed-SemiBold.ttf"); }
+@font-face { font-family: "ASC"; font-weight: 700; src: url("../../../../resources/fonts/ArchivoSemiCondensed-Bold.ttf"); }
+@font-face { font-family: "Arc"; font-weight: 500; src: url("../../../../resources/fonts/Archivo-Medium.ttf"); }
+@font-face { font-family: "Arc"; font-weight: 800; src: url("../../../../resources/fonts/Archivo-ExtraBold.ttf"); }
+@font-face { font-family: "Plex"; font-weight: 500; src: url("../../../../resources/fonts/IBMPlexMono-Medium.ttf"); }
+@font-face { font-family: "Plex"; font-weight: 600; src: url("../../../../resources/fonts/IBMPlexMono-SemiBold.ttf"); }
+html, body { margin: 0; background: #08090b; color: #d9d6cf; font: 14px/1.45 "Arc", system-ui, sans-serif; }
+#doc { padding: 16px 10px 60px; width: 1300px; box-sizing: border-box; }
+h1 { margin: 0 0 6px; font: 600 24px/1.25 "ASC", sans-serif; color: #f0ece2; }
+p.ask { margin: 4px 0 8px; font: 500 16px/1.4 "Arc", sans-serif; color: #f0ece2; max-width: 1270px; }
+section.opt { margin: 26px 0 0; padding-top: 12px; border-top: 3px double #3a362f; }
+section.opt h2 { margin: 0 0 4px; font: 700 20px/1.25 "ASC", sans-serif; color: #f0ece2; }
+p.cap { margin: 2px 0 10px; max-width: 1270px; font: 500 15px/1.4 "Arc", sans-serif; color: #e2dccf; }
+p.moment { margin: 12px 0 5px; font: 600 14px/1.3 "ASC", sans-serif; color: #c4b5ff; }
+.row { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.row > div { flex: 0 0 auto; }
+.frame { position: relative; width: 1280px; }
+.crop { position: relative; overflow: hidden; border-radius: 4px; }
+.crop > .panel { position: absolute; }
+.panel { position: relative; overflow: hidden; }
+.panel * { box-sizing: border-box; }
+.a { position: absolute; }
+.t { position: absolute; white-space: nowrap; overflow: hidden; }
+#result { display: none; }

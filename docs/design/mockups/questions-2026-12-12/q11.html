@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Question 11: the Sources menu</title>
+<link rel="stylesheet" href="q.css">
+<!-- One question, its options only. ?look=fresh (default) or ?look=ice. True size: 1 CSS px = 1 panel px at 100 %. -->
+</head>
+<body>
+<div id="doc">
+<h1>Question 11: the Sources menu</h1>
+<p class="ask">The Sources lane's "+" lists its 15 types in two plain columns, in engine order. Should the menu group them under heads?</p>
+</div>
+<div id="result"></div>
+<script src="qbase.js"></script>
+<script src="qlib.js"></script>
+<script src="q9lib.js"></script>
+<script>
+'use strict';
+// Layer A with two VAs: its "+" is the lane's last place (a layer holds three sources, G1 to G3)
+function sound() {
+  const s = typical();
+  s.tab = 'A';
+  s.A.src = nameRow([m('A', 'G1', 'VA'), m('A', 'G2', 'VA', { patch: { Detune: { v: '12 ct', f: .25 } } })]);
+  s.chainChosen = null; s.cardChosen = null; s.touched = [];
+  return s;
+}
+const HEAD = 'Add a source to Layer A';
+// today (Rack.cpp 6188-6274): two columns past 8 rows, (15 + 1) / 2 = 8 in the first, engine order (Voice.h 77-96)
+const TODAY = [{ items: ['VA', 'Noise', 'FM2', 'FM4', 'Wavetable', 'String', 'Modal', 'Sample'] }, { items: ['Grain', 'Chip', 'Kick', 'TB-303', '808 Drums', '808 Metal', '808 Snare & Clap'] }];
+// A: four heads, engine order inside each
+const GROUPS = [['Synths', ['VA', 'Noise', 'FM2', 'FM4', 'Wavetable', 'Chip', 'TB-303']], ['Physical models', ['String', 'Modal']],
+  ['Samples', ['Sample', 'Grain']], ['Drums', ['Kick', '808 Drums', '808 Metal', '808 Snare & Clap']]];
+// C: a few words after each name, from what each generator plays (the *Generator.h heads)
+const WORDS = { VA: 'analog waves', Noise: 'white, pink, chip', FM2: '2 operators', FM4: '4 operators', Wavetable: 'scanned waves', Chip: 'game consoles',
+  'TB-303': 'acid bass voice', String: 'plucked string', Modal: 'struck bars, bells', Sample: 'instruments, your file', Grain: 'grain clouds',
+  Kick: '808, 909, modern', '808 Drums': 'kick, toms, congas', '808 Metal': 'hats, cymbal, cowbell', '808 Snare & Clap': 'snare, clap, maracas' };
+const colsA = () => GROUPS.map(g => ({ head: g[0], items: g[1] }));
+const colsC = () => GROUPS.map(g => ({ head: g[0], items: g[1].map(t => ({ t, right: WORDS[t] })) }));
+
+function open(d, o, cols, what) {
+  const L = LOOK;
+  sub(d, what);
+  const c = buildPanel(L, sound(), {});
+  const p = c.pos['plus.src'];
+  const b = realMenu(c, p, { head: HEAD, choice: true, columns: cols });
+  pointer(c.root, p.x + 20, p.y + 60, 'arrow');
+  frame(d, c);
+  const inside = b.x >= 4 && b.x + b.w <= M.W - 4 && b.y + b.h + 11 <= c.H - 4;
+  meas(o + ' menu ' + b.w + ' x ' + b.h + ' at ' + b.x + ',' + b.y + ' (the "+" at ' + p.x + ',' + p.y + ', ' + p.w + ' x ' + p.h + '; ' + (b.up ? 'opens above it' : 'opens under it') + (b.x !== p.x ? ', moved left by ' + (p.x - b.x) : '') +
+    '); columns ' + b.widths.join(', ') + '; right edge ' + (b.x + b.w) + ' of 1280, foot ' + (b.y + b.h) + ' of ' + c.H + '; ' + (inside ? 'inside the panel' : 'NOT inside the panel'));
+  return b;
+}
+
+function render() {
+  let d = option('A', 'The "+" opens four headed columns, Synths (VA, Noise, FM2, FM4, Wavetable, Chip, TB-303), Physical models (String, Modal), Samples (Sample, Grain) and Drums (Kick and the three 808s); you click a name as today.', true);
+  open(d, 'A', colsA(), 'The Sources lane\'s "+" open, at the lane\'s last place (after VA 1 and VA 2)');
+  meas('A longest rows: "Physical models" head ' + Math.ceil(tw('Physical models', MN.silk)) + ' px, "808 Snare & Clap" ' + Math.ceil(twLS('808 Snare & Clap', MN.row, MN.ls)) + ' px + 12 + 15 + 12');
+
+  d = option('B', 'As today: the "+" opens two plain columns, eight and seven names in engine order (VA to Sample, Grain to 808 Snare & Clap), no heads.', false);
+  open(d, 'B', TODAY, 'The Sources lane\'s "+" open, at the lane\'s last place');
+
+  d = option('C', 'As A, with a few dim words after each name saying what it plays ("TB-303  acid bass voice", "Modal  struck bars, bells"); the columns get wider.', false);
+  open(d, 'C', colsC(), 'The Sources lane\'s "+" open, at the lane\'s last place');
+  const longest = Object.keys(WORDS).map(k => ({ k, w: 12 + 15 + twLS(k, MN.row, MN.ls) + 8 + tw(WORDS[k], MN.right) + 12 })).sort((a, b) => b.w - a.w)[0];
+  meas('C the widest row "' + longest.k + '  ' + WORDS[longest.k] + '" needs ' + Math.ceil(longest.w) + ' px');
+}
+start(render);
+</script>
+</body>
+</html>

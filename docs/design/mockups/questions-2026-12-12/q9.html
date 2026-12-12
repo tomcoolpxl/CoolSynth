@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Question 9: two parts named Drive</title>
+<link rel="stylesheet" href="q.css">
+<!-- One question, its options only. ?look=fresh (default) or ?look=ice. True size: 1 CSS px = 1 panel px at 100 %. -->
+</head>
+<body>
+<div id="doc">
+<h1>Question 9: two parts named Drive</h1>
+<p class="ask">The shaper in a layer's Filters lane (per voice, Soft, Hard or Tube) and the effect in the effects lanes are both called "Drive". Which one, if either, is shown with another word?</p>
+</div>
+<div id="result"></div>
+<script src="qbase.js"></script>
+<script src="qlib.js"></script>
+<script src="q9lib.js"></script>
+<script>
+'use strict';
+// the two new words, each a copy of its part. Neither is in PlayStrip::shortNameOf's list (PlayStrip.cpp 2309-2324), so a
+// crowded chain keeps it whole, and a line still too wide shows its widest chips by their codes (2262-2274), as qlib does
+T.Distortion = Object.assign({}, T.DriveFx, { short: 'Distortion' });
+T.Saturator = Object.assign({}, T.Drive, { short: 'Saturator' });
+const WORDS = { A: { shaper: 'Drive', fx: 'Distortion' }, B: { shaper: 'Drive', fx: 'Drive' }, C: { shaper: 'Saturator', fx: 'Drive' } };
+const shaperOf = (o, l, slot, patch) => m(l, slot, WORDS[o].shaper, { patch });
+const fxOf = (o, l, slot, patch) => WORDS[o].fx === 'Drive' ? m(l, slot, 'DriveFx', { name: 'Drive', patch }) : m(l, slot, WORDS[o].fx, { patch });
+const SHAPER = { Drive: { v: '14.0 dB', f: .39 }, Curve: { v: 'Tube', f: 1 }, Tone: { v: '45 %', f: .45 } };
+const FX = { Amount: { v: '30 %', f: .3 }, Mix: { v: '70 %', f: .7 } };
+
+// Buzz Drop (14-night-bus.csbank: two VAs an octave down through the tube Drive, then the Ladder), with the effect Drive
+// added as I3 after its Pitch and Compressor: both parts in Layer A
+function sound(o) {
+  const s = typical();
+  s.name = 'Buzz Drop'; s.edited = true; s.room = 'Night Bus · Bass'; s.voices = '0/0 voices'; s.cpu = 'CPU 0%';
+  s.A = { src: nameRow([m('A', 'G1', 'VA', { patch: { Octave: { v: '-1', f: .25 }, Level: { v: '70 %', f: .7 } } }),
+                        m('A', 'G2', 'VA', { patch: { Shape: { v: 'Pulse', f: 1 }, 'Pulse Width': { v: '35 %', f: .35 }, Octave: { v: '-1', f: .25 }, Level: { v: '50 %', f: .5 } } })]),
+          flt: [shaperOf(o, 'A', 'P1', SHAPER), m('A', 'P2', 'Ladder', { patch: { Cutoff: { v: '650 Hz', f: .35 }, Resonance: { v: '25 %', f: .25 } } })],
+          ins: [m('A', 'I1', 'Pitch'), m('A', 'I2', 'Compressor'), fxOf(o, 'A', 'I3', FX)] };
+  s.B = { src: [], flt: [], ins: [] }; s.master = []; s.otherBox = null; s.tab = 'A';
+  s.mods = ['Env 1', 'Env 2', 'Env 3']; s.modChosen = 'Env 1';
+  s.chainChosen = null; s.cardChosen = null; s.touched = [];
+  s.knobs = [MAC('Bright', '0 %', 0, 2), MAC('Rip', '0 %', 0, 3), MAC('Scoop', '0 %', 0, 1), MAC('Growl', '0 %', 0, 2), DFT(4), DFT(5), DFT(6), DFT(7)];
+  return s;
+}
+// the fullest sound (r5's Everything On) with the shaper as P2 and the effect as I4 in both layers: the chain crowded
+function fullest(o) {
+  const s = worst(); s.tab = 'A';
+  ['A', 'B'].forEach(l => { s[l].flt[1] = shaperOf(o, l, 'P2', SHAPER); s[l].ins[3] = fxOf(o, l, 'I4', FX); });
+  s.mods = ['Env 1', 'Env 2']; s.modChosen = 'Env 1';
+  return s;
+}
+const TAIL = D + 'drag' + D + 'Shift: fine' + D + 'double-click: reset' + D + 'right-click: menu';
+const hintShaper = o => 'A' + D + 'P1 ' + WORDS[o].shaper + D + 'Drive: 14.0 dB' + D + 'mod: Rip 35 %' + TAIL;
+const hintFx = o => 'A' + D + 'I3 ' + WORDS[o].fx + D + 'Amount: 30 %' + TAIL;
+const chipW = (ctx, id) => { const c = ctx.root.querySelector('[data-chip="' + id + '"]'); return c ? parseFloat(c.style.width) : null; };
+
+function show(o, rec, caption, fact) {
+  const L = LOOK, W = WORDS[o];
+  const d = option(o, caption, rec);
+  if (fact) Pcap(fact, d, 'cap');
+  // chain, full size and crowded
+  sub(d, 'The chain at full size: Layer A reads VA + VA → ' + W.shaper + ' → Ladder → Amp → Pitch → Comp → ' + W.fx);
+  const c1 = buildPanel(L, sound(o), {}); cropOf(d, c1, [0, 48, 844, 120]);
+  const s1 = c1.s;
+  meas(o + ' full chain: shaper chip ' + chipW(c1, 'A.P1') + ' wide, effect chip ' + chipW(c1, 'A.I3') + ' wide; the chain ends at ' + Math.round(s1._chainRight) + ' (its room ends at 612), crowded ' + s1._chainCrowded);
+  sub(d, 'The chain crowded (the fullest sound, both parts in both layers): short names');
+  const c2 = buildPanel(L, fullest(o), {}); cropOf(d, c2, [0, 48, 844, 120]);
+  const shownOf = id => { const c = c2.root.querySelector('[data-chip="' + id + '"]'); return c ? c.textContent : '?'; };
+  meas(o + ' crowded: shaper chip ' + chipW(c2, 'A.P2') + ' wide ("' + shownOf('A.P2') + '"), effect chip ' + chipW(c2, 'A.I4') + ' wide ("' + shownOf('A.I4') + '"); line A ' + JSON.stringify(c2.s._crowdLines.A) + ', line B ' + JSON.stringify(c2.s._crowdLines.B));
+  // both cards
+  sub(d, 'Both cards: the shaper in Filters (per voice), the effect in Layer A effects');
+  const c3 = buildPanel(L, sound(o), {}); cropOf(d, c3, [0, laneY(1) - 4, M.W, 2 * (M.lane.h + M.gap) + 4]);
+  const p1 = c3.pos['A.P1'], i3 = c3.pos['A.I3'];
+  meas(o + ' card heads: shaper "' + W.shaper + '" ' + Math.ceil(tw(W.shaper, F.name)) + ' px on a card ' + p1.w + ' wide; effect "' + W.fx + '" ' + Math.ceil(tw(W.fx, F.name)) + ' px on a card ' + i3.w + ' wide');
+  sub(d, 'The fullest Filters and effects lanes: the effect card at its narrowest');
+  const c4 = buildPanel(L, fullest(o), {}); cropOf(d, c4, [0, laneY(1) - 4, M.W, 2 * (M.lane.h + M.gap) + 4]);
+  const f4 = c4.pos['A.I4'];
+  meas(o + ' fullest: effect card ' + f4.w + ' wide (' + (f4.w === M.card.vnW ? 'very narrow, the name upright in 80' : f4.knobs.length + ' knob') + '); "' + W.fx + '" ' + Math.ceil(tw(W.fx, F.small)) + ' px upright / ' + Math.ceil(tw(W.fx, F.name)) + ' px in a head');
+  // the menus
+  sub(d, 'The Filters lane\'s "+" open');
+  const c5 = buildPanel(L, sound(o), {});
+  const pf = c5.pos['plus.flt'];
+  const mf = realMenu(c5, pf, { head: 'Add a filter or shaper to Layer A', choice: true,
+    columns: [{ head: 'Filters', items: ['Ladder', 'SVF', 'Formant', 'Comb'] }, { head: 'Shapers', items: ['Crusher', 'Folder', W.shaper] }] });
+  pointer(c5.root, pf.x + 20, pf.y + 60, 'arrow');
+  cropOf(d, c5, [0, laneY(1) - 4, M.W, mf.y + mf.h + 18 - (laneY(1) - 4)]);
+  meas(o + ' filters menu ' + mf.w + ' x ' + mf.h + ' at ' + mf.x + ',' + mf.y + '; columns ' + mf.widths.join(' and ') + '; "' + W.shaper + '" ' + Math.ceil(twLS(W.shaper, MN.row, MN.ls)) + ' px in a column of ' + mf.widths[1] + ' (12 + 15 + words + 12)');
+  sub(d, 'The Layer A effects\' "+" open');
+  const c6 = buildPanel(L, sound(o), {});
+  const pe = { x: i3.x + i3.w + M.gap, y: i3.y, w: M.card.plusW, h: M.card.h };
+  const me = realMenu(c6, pe, { head: 'Add an effect to Layer A', choice: true,
+    columns: [{ items: [W.fx, 'LoFi', 'Phaser', 'Flanger', 'Chorus', 'Delay', 'Reverb'] }, { items: ['Compressor', 'EQ', 'Pump', 'Grain', 'Room', 'Pitch', 'Stutter'] }] });
+  pointer(c6.root, pe.x + 20, pe.y + 60, 'arrow');
+  cropOf(d, c6, [0, laneY(2) - 4, M.W, me.y + me.h + 18 - (laneY(2) - 4)]);
+  meas(o + ' effects menu ' + me.w + ' x ' + me.h + ' at ' + me.x + ',' + me.y + '; columns ' + me.widths.join(' and ') + '; "' + W.fx + '" ' + Math.ceil(twLS(W.fx, MN.row, MN.ls)) + ' px');
+  // the hint line
+  sub(d, 'The hint line, pointing at the shaper\'s first knob (Drive)');
+  const c7 = buildPanel(L, sound(o), { hint: hintShaper(o), hintStrong: true, hoverCard: 'A.P1.0' }); hintCrop(d, c7);
+  sub(d, 'The hint line, pointing at the effect\'s first knob (Amount)');
+  const c8 = buildPanel(L, sound(o), { hint: hintFx(o), hintStrong: true, hoverCard: 'A.I3.0' }); hintCrop(d, c8);
+  meas(o + ' hints ' + Math.ceil(tw(hintShaper(o), F.hint)) + ' and ' + Math.ceil(tw(hintFx(o), F.hint)) + ' px of the line\'s 1128');
+}
+
+function render() {
+  show('A', true, 'The effect reads "Distortion" on its chip, card, "+" menus and hint; the per-voice shaper stays "Drive".', '6 of the synths checked call their bus effect Distortion.');
+  show('B', false, 'As today: both read "Drive" on chips, cards, "+" menus and hints.');
+  show('C', false, 'The per-voice shaper reads "Saturator" on its chip, card, "+" menu and hint; the effect stays "Drive".');
+}
+start(render);
+</script>
+</body>
+</html>

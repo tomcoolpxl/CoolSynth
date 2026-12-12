@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Question 4: the amp envelope and where the envelopes sit</title>
+<link rel="stylesheet" href="q.css">
+<!-- One question, its options only. ?look=fresh (default) or ?look=ice. True size: 1 CSS px = 1 panel px at 100 %. -->
+</head>
+<body>
+<div id="doc">
+<h1>Question 4: the amp envelope and where the envelopes sit</h1>
+<p class="ask">Where should the amp envelope's Attack, Decay, Sustain and Release sit, and where do the envelopes go?</p>
+</div>
+<div id="result"></div>
+<script src="qbase.js"></script>
+<script src="qlib.js"></script>
+<script>
+'use strict';
+// Supersaw as 0.10.3's pictures have it, with Env 2 on the Ladder's Cutoff (the filter envelope), Env 1 chosen
+const ENV1 = { a: '8.0 ms', d: '500 ms', s: '90 %', r: '420 ms' };
+const ADSR1 = () => [S('Attack', ENV1.a, .1), S('Decay', ENV1.d, .4), S('Sustain', ENV1.s, .9), S('Release', ENV1.r, .4)];
+const ADSR2 = () => [S('Attack', '2.0 ms', .05), S('Decay', '300 ms', .35), S('Sustain', '0 %', 0), S('Release', '200 ms', .3)];
+const AMP4 = () => [S('Level', '-8.5 dB', .6), S('Pan', '0.00', .5, 1), S('Pitch', '0', .5, 1), S('Velocity', '100 %', 1)];
+function sound() {
+  const s = typical();
+  s.name = 'Supersaw'; s.edited = true; s.room = 'Main Stage · Lead · Stack'; s.voices = '0/0 voices'; s.cpu = 'CPU 0%';
+  s.A = { src: [m('A', 'G1', 'VA', { patch: { Unison: { v: '7', f: .4 }, Detune: { v: '50 ct', f: .5 }, Level: { v: '85 %', f: .85 }, Spread: { v: '100 %', f: 1 }, Mix: { v: '75 %', f: .75 }, 'Key Track': { v: 'On', f: 1 } } })],
+          flt: [m('A', 'P1', 'SVF', { patch: { Cutoff: { v: '120.0 Hz', f: .2 } } }), m('A', 'P2', 'Ladder', { patch: { Cutoff: { v: '12.0 kHz', f: .85, rings: [['ringEnv', .85, .6]] } } })], ins: [] };
+  s.B = { src: [m('B', 'G1', 'VA', { patch: { Shape: { v: 'Sine', f: 0 } } })], flt: [], ins: [] };
+  s.master = [m('M', 'F1', 'Delay'), m('M', 'F2', 'Reverb', { patch: { Modulation: { v: '50 %', f: .5 } } })];
+  s.mods = ['Env 1', 'Env 2', 'LFO 1', 'Velocity', 'Pitch bend']; s.modChosen = 'Env 1';
+  s.otherBox = 'VA → Amp'; s.chainChosen = null; s.cardChosen = null; s.touched = [];
+  s.knobs = plainKnobs();
+  return s;
+}
+
+/* C: the draft's layout on our panel. The right column holds "Amp env" (card "Amp EG") beside Sources and "Filter env"
+   (card "EG") beside Filters; each card 292 with a side arrow 14 wide, so the column is 334 and the left lanes 906; the
+   Modulation lane under them; the effects lane last. The Notes card leaves the open lid. */
+const C = { arrowW: 14 };
+C.cardW = 292 + C.arrowW; C.rightW = 4 + 16 + 4 + C.cardW + 4; C.rightX = M.W - M.margin - C.rightW; C.leftW = C.rightX - M.gap - M.margin;
+function egCard(root, ctx, x, y, name, set, ice) {
+  const mod = { layer: 'A', slot: name, type: 'EG', kind: 'amp', set, name, scr: 'env', short: name, n: 4 };
+  const p = drawCard(root, mod, x, y, ctx);
+  const a = div(root, x + 292 - 6, y, C.arrowW + 6, M.card.h, { background: P.btn, borderRadius: '0 6px 6px 0', border: ice ? `1px solid ${P.btnEdge}` : 'none', borderLeft: `1px solid ${P.hair}` });
+  txt(a, '›', 6, 0, C.arrowW - 2, M.card.h - 2, '700 14px ASC', P.ink, 'center');
+  return p;
+}
+function buildC(look, s, o = {}) {
+  P = PAL[look]; const ice = look === 'ice';
+  s.knobs = s.knobs || plainKnobs(); s.pinOf = pinMap(s);
+  const y0 = OPEN_Y, rowsY = [y0, y0 + M.lane.h + M.gap], modY = y0 + 2 * (M.lane.h + M.gap), fxY = modY + M.mod.h + M.gap;
+  const hintY = fxY + M.lane.h + M.gap, H = hintY + M.hint.h + M.keys.h;
+  const root = document.createElement('div'); root.className = 'panel'; root.dataset.look = look;
+  Object.assign(root.style, { width: M.W + 'px', height: H + 'px', background: P.frame });
+  if (ice) div(root, 6, M.top.h, M.W - 12, hintY - 4 - M.top.h, { background: P.face, borderRadius: '12px' });
+  const ctx = { look, s, root, pos: {}, knobState: {}, H, hintY, y0 };
+  topBar(root, s, ice, o); topStrip(root, s, ice, o); tabRow(root, s, ice, o);
+  const L = s.A, room = C.leftW - M.lane.pad * 2 - M.lane.label - M.lane.labelGap;
+  [['Sources', 'src', 'laneSrc', L.src, 'Amp env', 'Amp EG', ADSR1()], ['Filters', 'flt', 'laneFlt', L.flt, 'Filter env', 'EG', ADSR2()]].forEach((r, ri) => {
+    const ly = rowsY[ri];
+    lane(root, M.margin, ly, C.leftW, M.lane.h, r[0], r[1], r[2], ice);
+    const cx0 = M.margin + M.lane.pad + M.lane.label + M.lane.labelGap, cy = ly + M.lane.pad;
+    sizeLane(r[3], room - M.card.plusW - M.gap, []);
+    let x = cx0; r[3].forEach(c => { ctx.pos[c.layer + '.' + c.slot] = drawCard(root, c, x, cy, ctx); x += cardW(c.n) + M.gap; });
+    plusTile(root, x, cy, M.card.plusW, M.card.h, hueOf(r[1]));
+    lane(root, C.rightX, ly, C.rightW, M.lane.h, r[4], 'amp', 'laneAmp', ice);
+    ctx.pos[r[5]] = egCard(root, ctx, C.rightX + M.lane.pad + M.lane.label + M.lane.labelGap, cy, r[5], r[6], ice);
+  });
+  modLane(root, s, ice, modY, o, ctx);
+  // the effects lane, as buildPanel's fork A
+  lane(root, M.margin, fxY, M.W - 2 * M.margin, M.lane.h, 'Layer A effects', 'fx', 'laneFx', ice);
+  const x0 = M.margin + M.lane.pad + M.lane.label + M.lane.labelGap, ecy = fxY + M.lane.pad;
+  const total = M.W - M.margin - M.lane.pad - x0 - (M.lane.label + M.gap + M.lane.labelGap);
+  const mas = s.master, space = total - (150 + M.gap) - M.card.plusW;
+  fitFx(mas, space, 'even', []);
+  let x = x0; plusTile(root, x, ecy, 150, M.card.h, P.fx, '+ Add an effect'); x += 150 + M.gap;
+  sublabel(root, x, fxY + M.lane.pad, 'Master effects', ice); x += M.lane.label + M.lane.labelGap;
+  mas.forEach(c => { ctx.pos[c.layer + '.' + c.slot] = drawCard(root, c, x, ecy, ctx); x += cardW(c.n) + M.gap; });
+  plusTile(root, x, ecy, M.card.plusW, M.card.h, P.fx);
+  hintAndKeys(root, s, ice, hintY, o);
+  ctx.rows = { src: rowsY[0], flt: rowsY[1], mod: modY, fx: fxY };
+  return ctx;
+}
+
+function render() {
+  const L = LOOK;
+  // ---- A ----
+  const ampSet = () => ({ envLink: true, set: ADSR1().concat(AMP4()) });
+  const a = buildPanel(L, sound(), { amp: ampSet, env: ENV1, hint: 'Amp' + D + 'Env 1' + D + 'click: show Env 1 in Modulation', hintStrong: true });
+  const amp = a.pos['A.AMP'];
+  const d = option('A', 'The amp envelope on the Amp card: Attack, Decay, Sustain and Release of Env 1 (the same settings as Env 1\'s panel, each follows the other) with Level, Pan, Pitch and Velocity under "4 more"; a click on the card\'s "Env 1" chooses Env 1 in Modulation. Everything else stays. The panel is '
+    + a.H + ' px high.', true);
+  pointer(a.root, amp.envMark.x + 10, amp.envMark.y + 8, 'hand');
+  frame(d, a);
+  meas('A: the Amp card ' + amp.w + ' wide shows ' + amp.knobs.length + ' knobs (84 + 52 x 4 = 292), "4 more"; its knob row at y ' + amp.knobs[0].cy + ', the VA card\'s at ' + a.pos['A.G1'].knobs[0].cy + ' (offset ' + (amp.knobs[0].cy - a.pos['A.G1'].knobs[0].cy) + '); Env 1 mark ' + amp.envMark.w + ' wide at x ' + amp.envMark.x + '; the Env 1 chip at ' + JSON.stringify(a.modChips['Env 1']) + '; panel ' + a.H);
+  // ---- B ----
+  const b = buildPanel(L, sound(), {});
+  const d2 = option('B', 'As today: the envelopes live only in the Modulation lane at the bottom; the Amp card shows Level, Pan, Pitch and Velocity and a small screen of Env 1. The panel is ' + b.H + ' px high.', false);
+  frame(d2, b);
+  // ---- C ----
+  const c = buildC(L, sound(), {});
+  const d3 = option('C', 'The other designer\'s layout on our panel: "Amp env" beside Sources (Amp EG, its arrow opens Level, Pan, Pitch, Velocity), "Filter env" beside Filters (EG, its arrow opens Amount), Modulation moved up, the effects last; Notes (Mode, Voices, Glide, Bend) moves to the lid closed. The panel is '
+    + c.H + ' px high; moved against today: Amp (968, 210) to Amp EG (' + c.pos['Amp EG'].x + ', ' + c.pos['Amp EG'].y + '), Notes out of the open lid, EG new at (' + c.pos['EG'].x + ', ' + c.pos['EG'].y + '), Modulation from y ' + (OPEN_Y + 3 * (M.lane.h + M.gap)) + ' to ' + c.rows.mod + ', the effects from y ' + (OPEN_Y + 2 * (M.lane.h + M.gap)) + ' to ' + c.rows.fx + ', the right column 320 to ' + C.rightW + ' wide, the Sources and Filters lanes 920 to ' + C.leftW + '.', false);
+  frame(d3, c);
+  meas('C: right column ' + C.rightW + ' at x ' + C.rightX + ' (card 292 + arrow ' + C.arrowW + '), left lanes ' + C.leftW + ' (cards room ' + (C.leftW - 28) + ', was 892); VA shows ' + c.pos['A.G1'].knobs.length + ' knobs (today 14); Amp EG knob row y ' + c.pos['Amp EG'].knobs[0].cy + ' = VA\'s ' + c.pos['A.G1'].knobs[0].cy + '; EG knob row ' + c.pos['EG'].knobs[0].cy + ' = SVF\'s ' + c.pos['A.P1'].knobs[0].cy + '; height ' + c.H + ' (today ' + b.H + ')');
+}
+start(render);
+</script>
+</body>
+</html>

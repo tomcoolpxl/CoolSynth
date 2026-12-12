@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Question 2b: showing where a pinned setting lives, without a jump</title>
+<link rel="stylesheet" href="q.css">
+<!-- One question, its options only. ?look=fresh (default) or ?look=ice. True size: 1 CSS px = 1 panel px at 100 %. -->
+</head>
+<body>
+<div id="doc">
+<h1>Question 2b: showing where a pinned setting lives, without a jump</h1>
+<p class="ask">Pointing at a pinned knob rings it and its setting's own knob. What else should show when that setting is not on screen?</p>
+</div>
+<div id="result"></div>
+<pre id="meas2b" style="display:none"></pre>
+<script src="qbase.js"></script>
+<script src="qlib.js"></script>
+<script src="q2b.js"></script>
+<script>
+'use strict';
+// The hardest case, as question 2: knob 3 pinned to Layer B's VA 2 Semitone, under VA 2's "10 more".
+const r1 = n => Math.round(n * 10) / 10;
+const hand = c => pointer(c.root, c.strip[2].cx + 4, c.strip[2].cy + 3, 'hand');
+function closedCase(L, hint, lead) {
+  const c = buildClosed(L, sound2b(), { hot: 3, hint, hintStrong: true });
+  if (lead) c.chipRing = ringChip(c, 'B.G2');
+  hand(c); return c;
+}
+function openCase(L, hint, lead) {
+  const c = buildPanel(L, sound2b(), { pinnedOpen: true, hot: 3, hint, hintStrong: true });
+  if (lead) { c.chipRing = ringChip(c, 'B.G2'); c.tabRing = ringTab(c, 'B'); }
+  hand(c); return c;
+}
+// Layer B in view: at rest, the square beside "10 more"; pointing, the chip and "10 more" ringed (the tab is the one in view)
+function restB(d, L) {
+  const c = buildPanel(L, layerB(sound2b()), {});
+  const h = moreSquare(c, 'B.G2', 3);
+  cropOf(d, c, [16, c.y0, 924, M.lane.h]);
+  return h;
+}
+function pointB(d, L, hint) {
+  const c = buildPanel(L, layerB(sound2b()), { pinnedOpen: true, hot: 3, hint, hintStrong: true });
+  const h = moreSquare(c, 'B.G2', 3);
+  ringMore(c, 'B.G2', h); ringChip(c, 'B.G2'); hand(c);
+  cropOf(d, c, [0, 52, M.W, c.y0 + M.lane.h - 52]);
+  return c;
+}
+
+function render() {
+  const L = LOOK;
+  // ---- A ----
+  let d = option('A', 'Light the way. While you point at the pinned knob, the nearest things on screen that lead to the setting are ringed in the hover ring\'s ink: the module\'s chip in the chain (always on screen), the layer\'s tab when the lid is open and the other layer is in view, and the card\'s "N more" when the setting is folded under it. All the time, "N more" wears the pin\'s numbered square when a pinned setting hides under it, as it wears a dot for a modulated one. Nothing moves or opens.', true);
+  sub(d, '1. The lid closed, Layer A in view: you point at knob 3. Its ring, and Layer B\'s VA 2 chip ringed in the chain');
+  const a1 = closedCase(L, H_TODAY, true); frame(d, a1);
+  sub(d, '2. The lid open, Layer A in view: you point at knob 3. Its ring, the VA 2 chip and the "Layer B" tab ringed');
+  const a2 = openCase(L, H_TODAY, true); frame(d, a2);
+  sub(d, '3. All the time, no pointer, Layer B in view: VA 2\'s "10 more" wears knob 3\'s square (Sources lane)');
+  const hr = restB(d, L);
+  sub(d, '4. Layer B in view, you point at knob 3: the VA 2 chip and "10 more" with its square ringed (the tab is already the one in view)');
+  pointB(d, L, H_TODAY);
+  sub(d, '5. The tight spots: a crowded chain (its chips 26 high, VA 30 wide), and a card with both a modulated hidden setting (its dot) and a pinned one, while you point');
+  const rw = row(d);
+  const sw = worst();
+  sw.knobs = [MAC('Warmth', '0 %', 0, 2), MAC('Thickness', '0 %', 0, 1), PIN('Semitone', '+7', .79, 'src', 'B · VA', { id: 'B.G2.11', bip: true }), FREE(), DFT(4), DFT(5), DFT(6), DFT(7)];
+  const cw = buildClosed(L, sw, { hot: 3 });
+  const crowd = ringChip(cw, 'B.G2');
+  const cwBox = document.createElement('div'); rw.appendChild(cwBox); cropOf(cwBox, cw, [16, 52, 600, 112]);
+  const cb = buildPanel(L, layerB(sound2b()), {});
+  const hb = moreSquare(cb, 'B.G2', 3);
+  const dotB = moreDot(cb, 'B.G2', L === 'ice' ? P.ringLfo : P.lfo);
+  const ringB = ringMore(cb, 'B.G2', hb);
+  const cbBox = document.createElement('div'); rw.appendChild(cbBox);
+  cropOf(cbBox, cb, [hb.pos.x + hb.pos.w - 200, hb.pos.y - 8, 208, 64]);
+
+  // ---- measures (A) ----
+  const ch = a1.chipRing, tb = a2.tabRing, nameW = tw('VA 2', F.chip), crW = tw(crowd.el.textContent, F.chip);
+  const xW = tw('×', F.name), xL = hb.crossL + (11 - xW) / 2;
+  const ringIn = { l: ringB.l + 2, r: ringB.r - 2 };
+  const lines = [
+    'Ring: the hover ring\'s ink, 2 wide, laid inside the thing\'s own edge (as a drag lights a bar\'s or a card\'s edge); on a chip, a well, in the well\'s ink.',
+    'Chain chip ' + ch.w + ' by ' + ch.h + ' at ' + ch.x + ',' + ch.y + ': the ring covers 0 to 2 in; the name at 8 (6 clear), the second line at 19; the level bar 33 to 37 (1 clear), its -6 dB mark 32 to 38 touches the ring (0), the notch of a loud stage (31 to 39) runs 1 into it. The joins outside the chip are untouched.',
+    'Crowded chip ' + crowd.w + ' by ' + crowd.h + ': "' + crowd.el.textContent + '" ' + r1(crW) + ' wide, centred, ' + r1((crowd.w - crW) / 2 - 2) + ' clear of the ring each side; the short bar 19 to 22, 2 clear; the short notch (18 to 24) touches it (0). Outside the chip a ring would cross the 6 px join arrows (they start 2 and end 8 into a 10 join), so it stays inside.',
+    'Layer B tab ' + r1(tb.w) + ' by ' + tb.h + ' at ' + r1(tb.x) + ',' + tb.y + ': its words 12 in, 10 clear of the ring; the tabs stay 8 apart.',
+    '"' + hb.words + '" on VA 2 (' + hb.pos.w + ' wide): the words ' + r1(hb.moreLeft) + ' to ' + hb.moreRight + ' (' + r1(hb.ww) + '), the square ' + hb.sqL + ' to ' + hb.sqR + ' (13 by 13, 7 to 20, 4 before the words), the ring ' + ringB.l + ' to ' + ringB.r + ' and 3 to 24 (inside it 2 clear of the square at the left, top and foot, 2 past the words), × at ' + r1(xL) + ': ' + r1(xL - ringB.r) + ' clear. The power dot ends at ' + r1(hb.powerR) + ', ' + r1(ringB.l - hb.powerR) + ' before the ring.',
+    'Collision: the modulation dot (' + r1(dotB.l) + ' to ' + r1(dotB.r) + ', 7.5 to 12.5) lies on the ring\'s right side (' + (ringB.r - 2) + ' to ' + ringB.r + '). As WP33 does for the square over a knob\'s ring, the dot is drawn over the ring with a 1 px edge in the card\'s colour, so the ring stops at it.'
+  ];
+  // narrow cards: the name's room with the square
+  const nr = (w, n, words, slim) => { const moreR = w - 9 - (slim ? 0 : 18), wl = moreR - tw(words, F.small), sq = Math.round(wl - 4 - 13); return { roomWith: Math.floor(sq - 8 - 22 - 19), roomWithout: Math.floor(wl - 8 - 22 - 19) }; };
+  const n3 = nr(cardW(3), 3, '13 more', false), n1 = nr(cardW(1), 1, '+15', true);
+  lines.push('Narrow cards: on a card of 3 knobs (' + cardW(3) + ', "13 more") the name keeps ' + n3.roomWith + ' px with the square (' + n3.roomWithout + ' without); on a card of 1 knob (' + cardW(1) + ', "+15") ' + n1.roomWith + ' (' + n1.roomWithout + '). "Wavetable 3" needs ' + Math.ceil(tw('Wavetable 3', F.name)) + '. A very narrow effect card (58) has no "N more": it would light its outline, as a drag does, and has no place for the square.');
+  lines.forEach(t => { meas(t); });
+  const p = Pcap('', d, 'cap'); p.style.fontSize = '13px'; p.innerHTML = ''; p.style.display = 'none'; // the measures are in the report, not on the owner's page
+  lines.forEach(t => { const s = document.createElement('div'); s.textContent = t; p.appendChild(s); });
+
+  // ---- B ----
+  d = option('B', 'Say the way. Nothing new is ringed; while you point at the pinned knob, the hint line adds what to click to see the setting, after its value and before the knob\'s own tail. It says nothing when the setting is on screen.', false);
+  sub(d, '1. The lid closed, Layer A in view: you point at knob 3');
+  frame(d, closedCase(L, H_CLOSED, false));
+  sub(d, '2. The lid open, Layer A in view: you point at knob 3');
+  frame(d, openCase(L, H_OPEN_A, false));
+  sub(d, '3. The worst case: a renamed pin, the longest place, setting, value and movers, a two-digit count. Today\'s words, then with the way; in a host (room ' + ROOM.host + ') and in the app beside the computer keys (room ' + ROOM.app + '); the hair is the room\'s end');
+  const wt = tw(H_WORST_TODAY, F.hint), ww2 = tw(H_WORST_WAY, F.hint);
+  const s1 = hintStrip(d, H_WORST_TODAY, ROOM.host), s2 = hintStrip(d, H_WORST_WAY, ROOM.host), s3 = hintStrip(d, H_WORST_TODAY, ROOM.app), s4 = hintStrip(d, H_WORST_WAY, ROOM.app);
+  const cutOf = (full, shown) => shown === full ? 'nothing cut' : 'cut, it ends "' + shown.slice(-34) + '" (' + r1(tw(full, F.hint) - (shown === s3 || shown === s4 ? ROOM.app : ROOM.host)) + ' too long)';
+  const hl = ['Drawn case: closed ' + r1(tw(H_CLOSED, F.hint)) + ', open ' + r1(tw(H_OPEN_A, F.hint)) + ', today ' + r1(tw(H_TODAY, F.hint)) + ' wide: all fit both rooms.',
+    'The way adds ' + r1(tw(WAY(['open the lid', 'Layer B', '13 more']), F.hint)) + ' at most. Worst today ' + r1(wt) + ', with the way ' + r1(ww2) + '.',
+    'Host (' + ROOM.host + '): today ' + cutOf(H_WORST_TODAY, s1) + '; with the way ' + cutOf(H_WORST_WAY, s2) + '.',
+    'App (' + ROOM.app + '): today ' + cutOf(H_WORST_TODAY, s3) + '; with the way ' + cutOf(H_WORST_WAY, s4) + '. The way comes before the knob\'s tail, so the tail is what goes.'];
+  hl.forEach(t => meas(t));
+  const q = Pcap('', d, 'cap'); q.style.fontSize = '13px'; q.style.display = 'none'; hl.forEach(t => { const s = document.createElement('div'); s.textContent = t; q.appendChild(s); });
+
+  // ---- C ----
+  d = option('C', 'Both A and B: the way ringed on the panel and said on the hint line; "N more" wears the square all the time.', false);
+  sub(d, '1. The lid closed, Layer A in view: you point at knob 3');
+  frame(d, closedCase(L, H_CLOSED, true));
+  sub(d, '2. The lid open, Layer A in view: you point at knob 3');
+  frame(d, openCase(L, H_OPEN_A, true));
+  sub(d, '3. All the time, no pointer, Layer B in view: as A, "10 more" wears knob 3\'s square');
+  restB(d, L);
+
+  // ---- D ----
+  d = option('D', 'As being built (WP33): the two rings only. Pointing at knob 3 rings it; the setting\'s own knob is not on screen, so nothing else shows: no chip, no tab, no words; only the tag "B · VA 2" under the knob, as today.', false);
+  sub(d, '1. The lid closed, Layer A in view: you point at knob 3');
+  frame(d, closedCase(L, H_TODAY, false));
+  sub(d, '2. The lid open, Layer A in view: you point at knob 3');
+  frame(d, openCase(L, H_TODAY, false));
+}
+start(render);
+</script>
+</body>
+</html>

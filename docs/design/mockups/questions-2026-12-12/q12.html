@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Question 12: seeing where an opened card ends</title>
+<link rel="stylesheet" href="q.css">
+<!-- One question, its options only. ?look=fresh (default) or ?look=ice. True size: 1 CSS px = 1 panel px at 100 %. -->
+</head>
+<body>
+<div id="doc">
+<h1>Question 12: seeing where an opened card ends</h1>
+<p class="ask">An opened card lies over its neighbours. How should it stand out from what is under it?</p>
+</div>
+<div id="result"></div>
+<script src="qbase.js"></script>
+<script src="qlib.js"></script>
+<script src="q5lib.js"></script>
+<script src="q12lib.js"></script>
+<script>
+'use strict';
+const OPTS = [
+  ['A', 'Raised: the opened card one step lighter, a light line and a dark line round it, and its shadow.', true],
+  ['B', 'The same two lines round it and a shadow all round; the card keeps the card colour.', false],
+  ['C', 'The same two lines; while the card is open, the other cards and the lanes are dimmed. The tabs, the hint line and the keys are not.', false],
+  ['D', 'As drawn so far: the card colour and a soft shadow below it, no edge.', false]
+];
+function render() {
+  const L = LOOK;
+  OPTS.forEach(([k, cap, rec]) => {
+    const d = option(k, cap, rec);
+    const c1 = case1(L, k);
+    sub(d, 'A source opened by its arrow over the next two sources, the Sources lane full');
+    geo12(k + '1', c1, cropOf(d, c1, c1.crop));
+    const c2 = case2(L, k);
+    sub(d, 'Amp EG opened to the whole envelope, over the ends of Sources and Filters');
+    geo12(k + '2', c2, cropOf(d, c2, c2.crop));
+    meas(k + ' case 1: opened ' + c1.box.w + ' by ' + c1.box.h + ' at (' + c1.box.x + ', ' + c1.box.y + '), covers ' + c1.side.covers.join(', ') + '; foot ' + (c1.box.y + c1.box.h) + ', hint line at ' + c1.hintY + (c1.scrim ? ', dimming ' + c1.scrim.y + ' to ' + (c1.scrim.y + c1.scrim.h) : ''));
+    meas(k + ' case 2: opened ' + c2.box.w + ' by ' + c2.box.h + ' at (' + c2.box.x + ', ' + c2.box.y + '), covers ' + c2.side.covers.join(', ') + '; foot ' + (c2.box.y + c2.box.h) + ', hint line at ' + c2.hintY + (c2.scrim ? ', dimming ' + c2.scrim.y + ' to ' + (c2.scrim.y + c2.scrim.h) : ''));
+  });
+  measEdges(L);
+  const pre = document.createElement('pre'); pre.id = 'geo12'; pre.style.display = 'none'; pre.textContent = JSON.stringify(GEO12); document.body.appendChild(pre);
+}
+startPage(render);
+</script>
+</body>
+</html>
