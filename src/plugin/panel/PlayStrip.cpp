@@ -195,18 +195,16 @@ namespace coolsynth::panel
             letterCaps(g, font, colour, text, box.getX(), c.y, box.getWidth(), juce::Justification::centred);
         }
 
-        // The "Out" meter (WP08, D387): it rises at once and falls at a steady rate, with no held peak mark.
-        // The rate: 20 dB in 1.7 s, the return time of the IEC 60268-10 Type I peak meter (20 dB in 1.7 +/- 0.3 s;
-        // Wikipedia, "Peak programme meter")
-        constexpr float meterFallDbPerSecond = 20.0f / 1.7f;
-        // The scale (D397): the ten lower cells lit from these levels, finer near the top; the two red ones only while the
-        // clip works.
         // Volume's turn (D406): the master volume's travel, then the boost's above it, as InterfaceModel's fader 4
         constexpr float boostShare = coolsynth::ui::InterfaceModel::masterBoostTravel, volumeTurn = 1.0f + boostShare, maxBoost = 12.0f;
-        constexpr std::array<float, 10> meterCellDb { -60.0f, -48.0f, -36.0f, -24.0f, -18.0f, -12.0f, -9.0f, -6.0f, -3.0f, -1.0f };
-        // A clip's red cells held this long, so one short clip is seen (0.9.7, WP23; a peak-hold of 1.5 s, as the hold
-        // time of common clip lamps)
-        constexpr double clipHoldSeconds = 1.5;
+        // The four faders' meters (WP32, coolsynth-redesign-r3.html's fader() and M.meter), from the fader's centre cx and
+        // its track's top ty: two columns 3 wide at cx + 7 and cx + 11, from ty + 6 to ty + 64 (-60 to 0 dB over 58, one
+        // pixel about one dB); the top cell 7 by 4 at ty; the -6 dB mark 3 by 1 at cx + 15 in the ink; the peak tick 3 by
+        // 1.5. They rise at once and fall 20 dB in 1.7 s (the IEC 60268-10 Type I return, LevelBar's), the tick held 1 s.
+        constexpr float meterDx = 7.0f, meterColumnW = 3.0f, meterColumnStep = 4.0f, meterCellW = 7.0f, meterCellH = 4.0f;
+        constexpr float meterColumnTop = 6.0f, meterColumnH = 58.0f, meterMarkDx = 15.0f, meterMarkW = 3.0f, meterTickH = 1.5f;
+        /** A level's height up a meter, in the meter's own rows (0 its top cell's top): whole pixels. */
+        int meterRowOf(float db) { return juce::roundToInt(meterColumnTop + meterColumnH * (1.0f - levels::meterFraction(db))); }
 
         // WP32's chip with its bar (coolsynth-redesign-r3.html's M.chip and M.short): the name at 5, 14 high; the second
         // line at 19, 12 high; the bar at 33, 4 high, 6 in from each side, round 1; the notch 2 by 8 from 31; the -6 dB
@@ -234,53 +232,73 @@ namespace coolsynth::panel
         }
     }
 
-    /** The "Out" meter on Volume's fader (0.10.0, WP29): two columns 3 wide, 7 and 11 right of the track, as high as
-        it, filled from the bottom to the level in tenths (the cells' levels of D397), in the LFO's colour as the drawing
-        has it; the clip's cell 7 by 4 at their top, red while a clip is held, else a hairline. Volume's value line says
-        "Clip" in the red meanwhile. It paints only when a column's tenths or the clip change. */
+    /** A fader's meter (0.10.2, WP32; Volume's the "Out" meter of 0.10.0): two columns 3 wide, 7 and 11 right of the
+        track, from 6 under its top to its foot, -60 to 0 dB straight; the fill in mFill to -6 dB, mAmber above; the
+        peak tick held a second. Its top cell, 7 by 4 at the track's top: on Volume a rectangle, red while a clip of the
+        output's soft clip is held (1.5 s), when Volume's value line says "Clip"; on Layer A, Layer B and Effects a
+        triangle, filled amber while a level over 0 dBFS is held (1.5 s), hollow otherwise; never red there (nothing
+        clips there). The columns' tracks and the -6 dB mark are in the strip's kept image; this paints the fills, the
+        ticks and the cell, and only when one of them moved a pixel or the cell changed (WP32 "What redraws each frame").
+        It leaves its fader's thumb alone: the thumb lies over the meter, as the drawing has it. */
     class PlayStrip::Meter final : public juce::Component
     {
     public:
-        explicit Meter(PlayStrip& s) : strip(s)
+        Meter(PlayStrip& s, int which) : fader(which), strip(s)
         {
             // the mouse finds it, for its line on the hint line (WP11), which follows the meter (D429)
             setMouseClickGrabsKeyboardFocus(false);
             showHint();
         }
 
-        std::array<float, 2> shownDb { -100.0f, -100.0f };
-        std::array<int, 2> lit {};
-        bool clipLit = false;
+        const int fader;            // 0 Layer A, 1 Layer B, 2 Effects, 3 Volume
+        std::array<LevelBar, 2> columns; // left, right: each its level and its held peak, in dBFS
+        bool lampLit = false;       // Volume: the clip's cell red; the others: the triangle filled
+        double lampUntil = -1.0e9;
 
-        void show(float left, float right, bool clipped, double now)
+        [[nodiscard]] bool volume() const noexcept { return fader == 3; }
+
+        /** The meter as drawn now, in its own rows: each column's fill top and amber's start (-1: none), its tick's top
+            (-1: none), and the lamp. */
+        struct Drawn
         {
-            const float seconds = lastAt < 0.0 ? 0.0f : static_cast<float>(std::max(0.0, now - lastAt));
-            lastAt = now;
-            const std::array<float, 2> peaks { left, right };
-            std::array<int, 2> cells {};
+            std::array<int, 2> fillTop { -1, -1 }, tickTop { -1, -1 };
+            bool lamp = false;
+            bool operator==(const Drawn&) const = default;
+        };
+        [[nodiscard]] Drawn drawnNow() const
+        {
+            Drawn d;
             for (std::size_t c = 0; c < 2; ++c)
             {
-                // at once up, down at the steady rate
-                const float db = juce::Decibels::gainToDecibels(std::abs(peaks[c]), -100.0f);
-                shownDb[c] = std::max(db, std::max(-100.0f, shownDb[c] - meterFallDbPerSecond * seconds));
-                for (int i = 0; i < 10; ++i)
-                    if (shownDb[c] >= meterCellDb[static_cast<std::size_t>(i)])
-                        cells[c] = i + 1;
+                if (const int row = meterRowOf(columns[c].levelDb()); columns[c].levelDb() > levels::meterLowDb && row < juce::roundToInt(meterColumnTop + meterColumnH))
+                    d.fillTop[c] = row;
+                if (columns[c].peakDb() > levels::meterLowDb)
+                    d.tickTop[c] = meterRowOf(std::min(columns[c].peakDb(), levels::meterHighDb)) - 1;
             }
-            showHint();
-            if (clipped)
-                clipUntil = now + clipHoldSeconds;
-            const bool red = now < clipUntil;
-            if (red != clipLit && strip.faders[3] != nullptr)
-                strip.faders[3]->setAlarmWords(red ? juce::String("Clip") : juce::String()); // Volume's value line
-            if (cells == lit && red == clipLit)
-                return;
-            lit = cells;
-            clipLit = red;
-            strip.repaints().ask(*this);
+            d.lamp = lampLit;
+            return d;
         }
 
-        double clipUntil = -1.0e9;
+        /** One record's peaks (linear, 1.0 is 0 dBFS, the largest since the last read) and, on Volume, whether the
+            output passed the soft clip's knee; at `now` in seconds. */
+        void show(float left, float right, bool clipped, double now)
+        {
+            columns[0].show(left, levels::busFullScale, false, now);
+            columns[1].show(right, levels::busFullScale, false, now);
+            const bool lampNow = volume() ? clipped : std::max(std::abs(left), std::abs(right)) > levels::busFullScale;
+            if (lampNow)
+                lampUntil = now + levels::lampHoldSeconds;
+            const bool lit = now < lampUntil;
+            if (volume() && lit != lampLit && strip.faders[3] != nullptr)
+                strip.faders[3]->setAlarmWords(lit ? juce::String("Clip") : juce::String()); // Volume's value line
+            lampLit = lit;
+            showHint();
+            if (const auto now_ = drawnNow(); ! (now_ == drawnAs))
+            {
+                drawnAs = now_;
+                strip.repaints().ask(*this);
+            }
+        }
 
         /** The thumb's half of the first column stays the fader's: only from the second column on is the meter's. */
         bool hitTest(int x, int) override { return x >= 4; }
@@ -288,22 +306,64 @@ namespace coolsynth::panel
         void paint(juce::Graphics& g) override
         {
             const auto& p = strip.skin().colours;
-            const auto colour = p.light ? p.ringLfo : p.lfo; // the drawing's: ringLfo on Ice, lfo on Fresh
-            const float h = static_cast<float>(getHeight());
-            for (int c = 0; c < 2; ++c)
+            // the fader's thumb lies over the meter (the drawing draws it after): not painted over
+            if (const auto* k = strip.faders[static_cast<std::size_t>(fader)].get(); k != nullptr && k->placement.has_value())
             {
-                const float level = h * static_cast<float>(lit[static_cast<std::size_t>(c)]) / 10.0f;
-                if (level <= 0.0f)
-                    continue;
-                g.setColour(colour);
-                g.fillRect(4.0f * static_cast<float>(c), h - level, 3.0f, level);
+                const auto thumb = kit::faderThumb(k->placement->track + k->getPosition().toFloat(), k->value()) - getPosition().toFloat();
+                g.excludeClipRegion(thumb.getSmallestIntegerContainer());
             }
-            g.setColour(clipLit ? p.red : p.hair);
-            g.fillRect(0.0f, 0.0f, 7.0f, 4.0f);
-            kit::noteDrawn("clip", { 0.0f, 0.0f, 7.0f, 4.0f }, clipLit ? "lit" : "dark");
+            const int foot = juce::roundToInt(meterColumnTop + meterColumnH);
+            const int amberFrom = meterRowOf(levels::hardDb);
+            for (std::size_t c = 0; c < 2; ++c)
+            {
+                const float x = meterColumnStep * static_cast<float>(c);
+                if (const int top = drawnAs.fillTop[c]; top >= 0)
+                {
+                    const int fillFrom = std::max(top, amberFrom);
+                    g.setColour(p.meterFill);
+                    g.fillRect(x, static_cast<float>(fillFrom), meterColumnW, static_cast<float>(foot - fillFrom));
+                    if (top < amberFrom)
+                    {
+                        g.setColour(p.meterAmber);
+                        g.fillRect(x, static_cast<float>(top), meterColumnW, static_cast<float>(amberFrom - top));
+                    }
+                    kit::noteDrawn("meter", { x, static_cast<float>(top), meterColumnW, static_cast<float>(foot - top) }, top < amberFrom ? "amber" : "fill");
+                }
+                if (const int tick = drawnAs.tickTop[c]; tick >= 0)
+                {
+                    g.setColour(p.meterTick);
+                    g.fillRect(x, static_cast<float>(tick), meterColumnW, meterTickH);
+                    kit::noteDrawn("mark", { x, static_cast<float>(tick), meterColumnW, meterTickH }, "peak tick");
+                }
+            }
+            if (volume())
+            {
+                g.setColour(lampLit ? p.red : p.hair);
+                g.fillRect(0.0f, 0.0f, meterCellW, meterCellH);
+                kit::noteDrawn("clip", { 0.0f, 0.0f, meterCellW, meterCellH }, lampLit ? "lit" : "dark");
+            }
+            else
+            {
+                juce::Path triangle;
+                if (lampLit)
+                {
+                    triangle.addTriangle(0.0f, meterCellH, meterCellW * 0.5f, 0.0f, meterCellW, meterCellH);
+                    g.setColour(p.meterOver);
+                    g.fillPath(triangle);
+                }
+                else
+                {
+                    // hollow: its 1 px edge inside the cell
+                    triangle.addTriangle(0.5f, meterCellH - 0.5f, meterCellW * 0.5f, 0.5f, meterCellW - 0.5f, meterCellH - 0.5f);
+                    g.setColour(p.hair);
+                    g.strokePath(triangle, juce::PathStrokeType(1.0f));
+                }
+                kit::noteDrawn("mark", { 0.0f, 0.0f, meterCellW, meterCellH }, lampLit ? "over, filled" : "over, hollow");
+            }
         }
 
-        /** To a screen reader (WP12): a progress bar named "Out", its words read when asked, raising nothing. */
+        /** To a screen reader (WP12): a progress bar named "Out" (Volume's) or "Layer A meter", its words read when
+            asked, raising nothing. */
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
         {
             struct Level final : juce::AccessibilityTextValueInterface
@@ -312,7 +372,7 @@ namespace coolsynth::panel
                 bool isReadOnly() const override { return true; }
                 juce::String getCurrentValueAsString() const override
                 {
-                    return meter.peakWords() + (meter.clipLit ? ", clipped" : "");
+                    return meter.peakWords() + (meter.lampLit ? (meter.volume() ? ", clipped" : ", over 0 dB") : "");
                 }
                 void setValueAsString(const juce::String&) override {}
                 Meter& meter;
@@ -321,25 +381,32 @@ namespace coolsynth::panel
                                                                 juce::AccessibilityHandler::Interfaces { std::make_unique<Level>(*this) });
         }
 
-    private:
         /** The louder side as the meter shows it, "-6.0 dB peak"; silence at the meter's floor "-inf dB", the DAW term
             (0.9.6, WP21). */
         [[nodiscard]] juce::String peakWords() const
         {
-            const float db = std::max(shownDb[0], shownDb[1]);
-            return db <= -99.95f ? juce::String("-inf dB") : juce::String(db, 1) + " dB peak";
+            const float db = std::max(columns[0].levelDb(), columns[1].levelDb());
+            return db <= levels::floorDb + 0.05f ? juce::String("-inf dB") : juce::String(db, 1) + " dB peak";
         }
 
-        /** WP11's words: "Out: -6.0 dB peak", "Out: -inf dB" in silence. */
+        /** Its name on the hint line and to a screen reader: "Out" (Volume's, as since 0.10.0), "Layer A meter". */
+        [[nodiscard]] juce::String nameWords() const
+        {
+            static const char* const names[] { "Layer A meter", "Layer B meter", "Effects meter", "Out" };
+            return names[fader];
+        }
+
+    private:
+        /** WP11's words: "Out: -6.0 dB peak", "Out: -inf dB" in silence; "Layer A meter: +1.0 dB peak, over 0 dB". */
         void showHint()
         {
-            const auto words = "Out: " + peakWords();
+            const auto words = nameWords() + ": " + peakWords() + (lampLit && ! volume() ? juce::String(", over 0 dB") : juce::String());
             if (words != getHelpText())
                 setHelpText(words);
         }
 
         PlayStrip& strip;
-        double lastAt = -1.0;
+        Drawn drawnAs;
     };
 
     /** A chip of the chain (0.10.0, WP29): its click, its hint and its name in the map. The chip is in the strip's kept
@@ -1215,12 +1282,13 @@ namespace coolsynth::panel
         for (int j = 0; j < 4; ++j)
         {
             auto& k = *faders[static_cast<std::size_t>(j)];
-            map.add(faderIds[j], k, [&k]
+            map.add(faderIds[j], k, [this, &k, j]
             {
                 return "fader, " + k.name + " = " + k.valueText()
                        + (k.alarmWordsShown().isNotEmpty() ? ", " + k.alarmWordsShown() + " shown in the red in its value line" : juce::String())
                        + (k.locked() ? juce::String(", locked (a padlock on its thumb)") : juce::String())
-                       + (k.idle() ? ", idle: " + k.idleWords() : juce::String()); // the faders' reasons too (WP26 N7)
+                       + (k.idle() ? ", idle: " + k.idleWords() : juce::String()) // the faders' reasons too (WP26 N7)
+                       + "; " + faderMeterSays(j);                                // its meter (0.10.2, WP32)
             });
             map.addAlias(faderOldIds[j], faderIds[j]);
         }
@@ -1242,12 +1310,17 @@ namespace coolsynth::panel
         { return "Sound: " + (shown.endsWith(" (edited)") ? shown.dropLastCharacters(9) + ", edited" : shown); };
         poll();
 
-        // the "Out" meter on Volume's fader (0.10.0): its two columns 7 and 11 right of the track, its clip cell over them
-        meter = std::make_unique<Meter>(*this);
-        addAndMakeVisible(*meter);
-        meter->setBounds(whole({ faderX(3) + 7.0f, faderTop, 7.0f, faderTravel }));
-        map.add("meter.out", *meter, [this] { return meterSays(); });
-        meter->setTitle("Out");
+        // a meter on each fader (0.10.2, WP32; Volume's the "Out" meter of 0.10.0): its two columns 7 and 11 right of the
+        // track, its top cell over them; read_screen gives each with its fader's line, Volume's also as meter.out
+        for (int j = 0; j < 4; ++j)
+        {
+            auto& meter = meters[static_cast<std::size_t>(j)];
+            meter = std::make_unique<Meter>(*this, j);
+            addAndMakeVisible(*meter);
+            meter->setBounds(whole({ faderX(j) + meterDx, faderTop, meterCellW, faderTravel }));
+            meter->setTitle(meter->nameWords());
+        }
+        map.add("meter.out", *meters[3], [this] { return meterSays(); });
 
         // the chain's chips (WP29): a view for each chip it can show, hidden until a picture shows it
         for (int i = 0; i < chainChips; ++i)
@@ -1294,8 +1367,8 @@ namespace coolsynth::panel
 
     PlayStrip::~PlayStrip()
     {
-        if (meter != nullptr)
-            map.remove(*meter);
+        if (meters[3] != nullptr)
+            map.remove(*meters[3]);
         if (scope != nullptr)
             map.remove(*scope);
         if (outSpot != nullptr)
@@ -1323,7 +1396,13 @@ namespace coolsynth::panel
 
     void PlayStrip::showLive(const coolsynth::synth::v3::LiveFrame& frame, double secondsNow)
     {
-        meter->show(frame.outputPeakLeft, frame.outputPeakRight, frame.outputClipped != 0, secondsNow);
+        // the faders' meters (WP32): each layer after its fader, the effects' bus after the master's slots, the output
+        // after the soft clip with its clip, each left and right
+        const auto& m = frame.meters;
+        meters[0]->show(m.layerFader[0][0], m.layerFader[0][1], false, secondsNow);
+        meters[1]->show(m.layerFader[1][0], m.layerFader[1][1], false, secondsNow);
+        meters[2]->show(m.effects[0], m.effects[1], false, secondsNow);
+        meters[3]->show(frame.outputPeakLeft, frame.outputPeakRight, frame.outputClipped != 0, secondsNow);
         // the scope (WP32): the stage asked for, from the record's scope; a layer's stage while that layer sits at the
         // bottom of its Level (SoundUnit::silentLevelDb) drawn flat, as it is not heard (0.9.7, WP23)
         followScopeAsk();
@@ -1337,7 +1416,8 @@ namespace coolsynth::panel
 
     void PlayStrip::rest(double secondsNow)
     {
-        meter->show(0.0f, 0.0f, false, secondsNow);
+        for (auto& m : meters)
+            m->show(0.0f, 0.0f, false, secondsNow);
         scope->showRest();
         followBars(nullptr, secondsNow);
     }
@@ -1510,14 +1590,42 @@ namespace coolsynth::panel
         return r;
     }
 
-    std::array<int, 2> PlayStrip::meterCells() const { return meter->lit; }
-    bool PlayStrip::meterClipLit() const { return meter->clipLit; }
+    bool PlayStrip::meterClipLit() const { return meters[3]->lampLit; }
+
+    PlayStrip::MeterReading PlayStrip::meterOf(int fader) const
+    {
+        const auto& m = *meters[static_cast<std::size_t>(juce::jlimit(0, 3, fader))];
+        MeterReading r;
+        const auto drawn = m.drawnNow();
+        for (std::size_t c = 0; c < 2; ++c)
+        {
+            r.levelDb[c] = m.columns[c].levelDb();
+            r.peakDb[c] = m.columns[c].peakDb();
+            r.fillTop[c] = drawn.fillTop[c];
+            r.tickTop[c] = drawn.tickTop[c];
+        }
+        r.amberFrom = meterRowOf(levels::hardDb);
+        r.foot = juce::roundToInt(meterColumnTop + meterColumnH);
+        r.lamp = m.lampLit;
+        r.area = m.getBounds();
+        return r;
+    }
+
+    juce::String PlayStrip::faderMeterSays(int fader) const
+    {
+        // "meter left -12.0 dB, right -13.0 dB, peak -9.0 dB and -10.0 dB, not over"; Volume's "..., no clip" or
+        // "clipped: its cell red, Clip in its value line"; levels as its hint says them (0.9.6), "-inf dB" for silence
+        const auto& m = *meters[static_cast<std::size_t>(juce::jlimit(0, 3, fader))];
+        const auto words = "meter left " + tenthDb(m.columns[0].levelDb()) + ", right " + tenthDb(m.columns[1].levelDb()) + ", peak "
+                           + tenthDb(m.columns[0].peakDb()) + " and " + tenthDb(m.columns[1].peakDb());
+        if (m.volume())
+            return words + (m.lampLit ? ", clipped: its cell red, Clip in its value line" : ", no clip");
+        return words + (m.lampLit ? ", over 0 dBFS: its triangle amber" : ", not over");
+    }
 
     juce::String PlayStrip::meterSays() const
     {
-        const auto db = [](float d) { return d <= -99.95f ? juce::String("-inf dB") : juce::String(d, 1) + " dB"; }; // as its hint (0.9.6)
-        return "meter, Out (on Volume's fader): left " + db(meter->shownDb[0]) + " (" + juce::String(meter->lit[0]) + " tenths), right "
-               + db(meter->shownDb[1]) + " (" + juce::String(meter->lit[1]) + " tenths), the clip's cell " + (meter->clipLit ? "lit, Volume reads Clip" : "dark");
+        return "meter, Out (on Volume's fader): " + faderMeterSays(3).fromFirstOccurrenceOf("meter ", false, false);
     }
 
     void PlayStrip::showLid(bool open)
@@ -2886,10 +2994,20 @@ namespace coolsynth::panel
         g.setColour(p.hair);
         g.fillRect(hairX, stripY + 12.0f, 1.0f, stripH - 24.0f);
         kit::noteDrawn("rule", { hairX, stripY + 12.0f, 1.0f, stripH - 24.0f });
-        // the OUT meter's two columns beside Volume's track, unlit (its lit part and its clip cell are the Meter's)
-        g.setColour(p.track);
-        g.fillRect(faderX(3) + 7.0f, faderTop, 3.0f, faderTravel);
-        g.fillRect(faderX(3) + 11.0f, faderTop, 3.0f, faderTravel);
+        // each fader's meter (WP32): its two columns beside the track, unlit, and the -6 dB mark beside the right one in
+        // the ink, so amber's start is shown by place (the fills, the ticks and the top cell are the Meter's)
+        for (int j = 0; j < 4; ++j)
+        {
+            const float x = faderX(j) + meterDx;
+            g.setColour(p.meterTrack);
+            for (int c = 0; c < 2; ++c)
+                g.fillRect(x + meterColumnStep * static_cast<float>(c), faderTop + meterColumnTop, meterColumnW, meterColumnH);
+            kit::noteDrawn("meter", { x, faderTop + meterColumnTop, meterColumnStep + meterColumnW, meterColumnH }, "columns");
+            const juce::Rectangle<float> mark { faderX(j) + meterMarkDx, faderTop + static_cast<float>(meterRowOf(levels::hardDb)), meterMarkW, 1.0f };
+            g.setColour(p.ink);
+            g.fillRect(mark);
+            kit::noteDrawn("mark", mark, "-6 dB");
+        }
         for (const auto& k : faders)
             paintKnobStill(g, *k, k->getPosition().toFloat(), false, k->hasSetting() && k->idle(), true);
         // K11 (D467 B): the controller's marks over the Always knobs and the faders that hold its controls

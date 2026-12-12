@@ -142,6 +142,11 @@ namespace coolsynth::kit
         p.barAmber = C(0xffffb35c);
         p.barTick = C(0xffe9e6df);
         p.barMark = C(0xffa3a5aa);
+        p.meterTrack = C(0xff3a3f48);  // WP32: the faders' meters
+        p.meterFill = C(0xff5fd0c0);
+        p.meterAmber = C(0xffffb35c);
+        p.meterTick = C(0xffe9e6df);
+        p.meterOver = C(0xffffb35c);
         // the sound's 8 macros as picked (D380), Graphite's
         p.macro = { C(0xff6db7ff), C(0xff9fd06a), C(0xff7fd3e8), C(0xfff060e8), C(0xffff8496), C(0xffffb890), C(0xfff2ea6a), C(0xff7ef0b4) };
         p.plateNear = 0.0f;            // Fresh's cards lie flat, no shadow
@@ -220,6 +225,11 @@ namespace coolsynth::kit
         p.barAmber = C(0xffffb35c);
         p.barTick = C(0xffdfe7eb);
         p.barMark = C(0xff9fb0ba);
+        p.meterTrack = C(0xff2b3740);  // WP32: the faders' meters, dark columns, the fills bright on them
+        p.meterFill = C(0xff7fd4ff);
+        p.meterAmber = C(0xffffb35c);  // on the dark column
+        p.meterTick = C(0xffffffff);
+        p.meterOver = C(0xff8a4400);   // the "over" triangle on the pale plate: Ice's amber
         // the macros darkened for the pale card
         p.macro = { C(0xff1f6fe0), C(0xff1f8a36), C(0xff0a7fa6), C(0xffc81ac0), C(0xffd8304e), C(0xff96582a), C(0xff7d7d00), C(0xff008f66) };
         p.plateNear = 0.3f;            // a card's 1 px shadow, in ink (the drawing's 0 1px 2px rgba(31,42,49,.3))

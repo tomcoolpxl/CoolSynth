@@ -3120,3 +3120,77 @@ public:
 };
 
 static McpScopeTests mcpScopeTests;
+
+/* 0.10.2 (WP32 bundle 4): read_screen on fader.layerA, fader.layerB, fader.effects and fader.volume gives its meter's
+   level, peak and over (Volume: clip); meter.out stays; each fader pictured by name. The record made up. */
+class McpFaderMeterTests final : public juce::UnitTest
+{
+public:
+    McpFaderMeterTests() : juce::UnitTest("MCP server (0.10.2): the faders' meters", "Tools") {}
+
+    void runTest() override
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("read_screen on fader.*: the meter's level, peak and over or clip; meter.out stays; each pictured by name");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == "Supersaw")
+                synth->setCurrentProgram(i);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        juce::Component* shown = editor.get();
+        coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
+        auto call = [&](const juce::String& arguments) { return server.handleMessage(request(33, "tools/call", json(arguments))); };
+        auto readScreen = [&] { return firstText(call(R"({"name":"read_screen","arguments":{}})")); };
+        const auto lineOf = [](const juce::String& screen, const juce::String& start)
+        { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
+        panel->frameNow();
+        {
+            const auto screen = readScreen();
+            for (const auto* name : { "fader.layerA", "fader.layerB", "fader.effects" })
+                expect(lineOf(screen, "  " + juce::String(name) + ": ").contains("meter left -inf dB, right -inf dB, peak -inf dB and -inf dB, not over"),
+                       lineOf(screen, "  " + juce::String(name) + ": "));
+            expect(lineOf(screen, "  fader.volume: ").contains("meter left -inf dB, right -inf dB, peak -inf dB and -inf dB, no clip"), lineOf(screen, "  fader.volume: "));
+            expect(lineOf(screen, "  meter.out: ").contains("meter, Out (on Volume's fader): left -inf dB"), lineOf(screen, "  meter.out: "));
+        }
+        // Layer A over 0 dBFS (+1 dB left), Layer B at -18 dB, the effects at -24 dB, the output clipped at -1 dB
+        sv3::LiveFrame f {};
+        f.meters.layerFader[0] = { juce::Decibels::decibelsToGain(1.0f), juce::Decibels::decibelsToGain(-3.0f) };
+        f.meters.layerFader[1] = { juce::Decibels::decibelsToGain(-18.0f), juce::Decibels::decibelsToGain(-19.0f) };
+        f.meters.effects = { juce::Decibels::decibelsToGain(-24.0f), juce::Decibels::decibelsToGain(-26.0f) };
+        f.outputPeakLeft = f.outputPeakRight = juce::Decibels::decibelsToGain(-1.0f);
+        f.outputClipped = 1;
+        double now = 400.0;
+        panel->board().showLive(f, now);
+        {
+            const auto screen = readScreen();
+            expect(lineOf(screen, "  fader.layerA: ").contains("meter left 1.0 dB, right -3.0 dB, peak 1.0 dB and -3.0 dB, over 0 dBFS: its triangle amber"),
+                   lineOf(screen, "  fader.layerA: "));
+            expect(lineOf(screen, "  fader.layerB: ").contains("meter left -18.0 dB, right -19.0 dB, peak -18.0 dB and -19.0 dB, not over"), lineOf(screen, "  fader.layerB: "));
+            expect(lineOf(screen, "  fader.effects: ").contains("meter left -24.0 dB, right -26.0 dB, peak -24.0 dB and -26.0 dB, not over"), lineOf(screen, "  fader.effects: "));
+            expect(lineOf(screen, "  fader.volume: ").contains("meter left -1.0 dB, right -1.0 dB, peak -1.0 dB and -1.0 dB, clipped: its cell red, Clip in its value line"),
+                   lineOf(screen, "  fader.volume: "));
+            expect(lineOf(screen, "  meter.out: ").contains("left -1.0 dB, right -1.0 dB") && lineOf(screen, "  meter.out: ").contains("clipped"), lineOf(screen, "  meter.out: "));
+        }
+        for (const auto* name : { "fader.layerA", "fader.layerB", "fader.effects", "fader.volume", "meter.out" })
+        {
+            const auto shot = call(R"({"name":"screenshot","arguments":{"area":")" + juce::String(name) + R"(","zoom":2}})");
+            expect(shot["result"]["content"][0]["type"].toString() == "image", juce::String(name) + " pictured: " + shot["result"]["content"][0]["text"].toString());
+        }
+        // 1.6 s of silence: the lamps out, the levels fallen, the peaks held a second then falling
+        panel->board().showLive(sv3::LiveFrame {}, now += 1.6);
+        {
+            const auto screen = readScreen();
+            expect(lineOf(screen, "  fader.layerA: ").contains("not over"), lineOf(screen, "  fader.layerA: "));
+            expect(lineOf(screen, "  fader.volume: ").contains("no clip"), lineOf(screen, "  fader.volume: "));
+        }
+        panel->board().showLive(sv3::LiveFrame {}, now += 10.0);
+        editor.reset();
+    }
+};
+
+static McpFaderMeterTests mcpFaderMeterTests;

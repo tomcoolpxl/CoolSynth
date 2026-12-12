@@ -95,6 +95,10 @@ namespace coolsynth::kit
         // 0.10.2 (WP32 "The colours added"): a chain chip's level bar on the well, both looks dark there: its track, its
         // amber past -6 dB and the notch, the held peak tick, the -6 dB mark
         juce::Colour barTrack, barAmber, barTick, barMark;
+        // 0.10.2 (WP32 "The colours added"): the four faders' meters on the strip's plate: a column (mTrack), its fill to
+        // -6 dB (mFill), past it (mAmber), the held peak tick (mTick), the "over 0 dBFS" triangle on the plate (Ice's dark
+        // amber on its pale plate)
+        juce::Colour meterTrack, meterFill, meterAmber, meterTick, meterOver;
     };
 
     struct Skin

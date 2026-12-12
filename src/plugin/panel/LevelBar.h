@@ -33,6 +33,18 @@ namespace coolsynth::panel
         // the floor of the numbers kept: silence
         inline constexpr float floorDb = -100.0f;
 
+        // The four faders' meters (WP32 "The drawing's measures"): -60 to 0 dBFS straight in dB, one pixel about one dB;
+        // amber from hardDb as the bars; the peak tick held peakHoldSeconds; Volume's clip cell and the others' "over 0
+        // dBFS" triangle held lampHoldSeconds (the hold of common clip lamps, as the OUT meter's clip since 0.9.7)
+        inline constexpr float meterLowDb = -60.0f, meterHighDb = 0.0f;
+        inline constexpr double lampHoldSeconds = 1.5;
+
+        /** Where `db` lies up a fader's meter, 0 at its foot, 1 at its top. */
+        [[nodiscard]] inline float meterFraction(float db) noexcept
+        {
+            return std::clamp((db - meterLowDb) / (meterHighDb - meterLowDb), 0.0f, 1.0f);
+        }
+
         /** Where `db` lies along the bar, 0 at its left end, 1 at its right. */
         [[nodiscard]] inline float barFraction(float db) noexcept
         {
