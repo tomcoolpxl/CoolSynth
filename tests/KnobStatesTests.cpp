@@ -905,7 +905,8 @@ public:
             }
             const auto line = lineOf(panel.describeForMcp(true), "hover ring:");
             logMessage(line);
-            expect(line.startsWith("hover ring: knob 1 and A" + dot + "P1 ") && line.endsWith(dot + cutoff->name), from + ": read_screen " + line);
+            // 0.11.0 (WP34 bundle 3): the card by its name ("A · Ladder · Cutoff"), no "P1" code
+            expect(line.startsWith("hover ring: knob 1 and A" + dot) && ! line.contains(dot + "P1 ") && line.endsWith(dot + cutoff->name), from + ": read_screen " + line);
         };
         board.pointAtForTesting(knob1);
         checkRings("strip knob 1");
@@ -920,8 +921,10 @@ public:
         board.pointAtForTesting(knob1);
         const auto onB = ringsOf({});
         int cardParts = 0;
+        // 0.11.0 (WP34 bundle 4): the way to the setting (its chip, Layer A's tab) rings too; the cards' parts are
+        // "card", "bar" and "plate"
         for (const auto& d : onB)
-            cardParts += d.text != "strip" ? 1 : 0;
+            cardParts += d.text == "card" || d.text == "bar" || d.text == "plate" ? 1 : 0;
         expectEquals(cardParts, 0, "layer B's tab: nothing rings on the cards (" + board.hoverRingsShown() + ")");
         board.pointAtForTesting(nullptr);
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
@@ -942,7 +945,7 @@ public:
             const auto card = cutoff->hint();
             logMessage(hint);
             logMessage(card);
-            const auto place = card.upToFirstOccurrenceOf(": ", false, false); // "A · P1 Ladder · Cutoff"
+            const auto place = card.upToFirstOccurrenceOf(": ", false, false); // "A · Ladder · Cutoff" (0.11.0, WP34 bundle 3)
             expect(hint.startsWith("Knob 1" + dot + place + ": "), "the strip's line: " + hint);
             expectEquals(hint.indexOf("right-click"), hint.lastIndexOf("right-click"), "one right-click");
             expect(hint.contains("right-click: menu") && ! hint.contains("unpin"), "the knob's own tail");

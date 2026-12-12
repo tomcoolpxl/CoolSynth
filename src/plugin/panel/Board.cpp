@@ -60,12 +60,18 @@ namespace coolsynth::panel
                         if (child == this || ! child->isVisible())
                             continue;
                         if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(child))
-                            if (auto* p = knob->parameter(); p != nullptr && ! knob->fader)
+                            if (auto* p = knob->parameter(); p != nullptr)
                                 if (const int n = any ? model.pinnedKnobOf(p->getParameterID()) : 0; n > 0)
                                 {
                                     // WP33: the square filled with its ground, the top strip's plate or a card's
                                     const bool onStrip = knob->findParentComponentOfClass<PlayStrip>() != nullptr;
-                                    now.push_back({ knob, n, getLocalPoint(knob, knob->centre()), onStrip ? skin.colours.strip : skin.colours.plate });
+                                    const auto centre = getLocalPoint(knob, knob->centre());
+                                    // a knob's at its top left (22 left of its middle, 25 over it); a fader's (WP33, 0.11.0
+                                    // bundle 4) on its marks' left at the strip's 68, beside the fader's top
+                                    const auto badge = knob->fader && knob->getParentComponent() != nullptr
+                                                           ? juce::Rectangle<float>(centre.x - 26.0f, getLocalPoint(knob->getParentComponent(), juce::Point<float>(0.0f, 68.0f)).y, 13.0f, 13.0f)
+                                                           : juce::Rectangle<float>(centre.x - 22.0f, centre.y - 25.0f, 13.0f, 13.0f);
+                                    now.push_back({ knob, n, badge, onStrip ? skin.colours.strip : skin.colours.plate });
                                 }
                         walk(*child);
                     }
@@ -109,7 +115,7 @@ namespace coolsynth::panel
                 askRings();
             }
 
-            [[nodiscard]] bool ringsShown() const noexcept { return ! rings.empty() || stripRing.has_value(); }
+            [[nodiscard]] bool ringsShown() const noexcept { return ! rings.empty() || stripRing.has_value() || ! ways.empty(); }
 
             void paint(juce::Graphics& g) override
             {
@@ -142,11 +148,12 @@ namespace coolsynth::panel
                     g.drawEllipse(*stripRing, ringWidth);
                     kit::noteDrawn("hover ring", *stripRing, "strip");
                 }
+                paintWays(g); // q2b A (WP34 bundle 4)
                 for (const auto& w : worn)
                 {
                     if (w.knob == nullptr)
                         continue;
-                    const juce::Rectangle<float> badge { w.centre.x - 22.0f, w.centre.y - 25.0f, 13.0f, 13.0f };
+                    const auto badge = w.badge;
                     kit::noteDrawn("pin badge", badge, juce::String(w.number));
                     g.setColour(w.ground);
                     g.fillRoundedRectangle(badge, 2.0f);
@@ -163,15 +170,17 @@ namespace coolsynth::panel
             {
                 juce::Component::SafePointer<coolsynth::controls::Knob> knob;
                 int number = 0;
-                juce::Point<float> centre;
+                juce::Rectangle<float> badge;
                 juce::Colour ground;
-                bool operator==(const Worn& o) const { return knob == o.knob && number == o.number && centre == o.centre && ground == o.ground; }
+                bool operator==(const Worn& o) const { return knob == o.knob && number == o.number && badge == o.badge && ground == o.ground; }
             };
             static constexpr float ringWidth = 2.0f;
             void askRings()
             {
                 for (const auto& l : rings)
                     repaint(l.area.expanded(ringWidth + 1.0f).getSmallestIntegerContainer());
+                for (const auto& w : ways)
+                    repaint(w.area.expanded(ringWidth + 1.0f).getSmallestIntegerContainer());
                 if (stripRing.has_value())
                     repaint(stripRing->expanded(ringWidth + 1.0f).getSmallestIntegerContainer());
             }
@@ -180,8 +189,143 @@ namespace coolsynth::panel
             std::vector<Worn> worn;
             std::vector<DragLayer::Lit> rings;
             std::optional<juce::Rectangle<float>> stripRing;
+
+        public:
+            /** q2b A (WP34 bundle 4): the way to a pinned setting that does not show, each part ringed inside its own
+                edge in the ink, 2 wide: a chain chip ("chip"), the other layer's tab ("tab"), a card's side tab ("side
+                tab") or a compact card's arrow ("arrow"); and the combine block holding it ("block"). */
+            struct Way
+            {
+                juce::Rectangle<float> area;
+                juce::String kind;
+                float radius = 4.0f;
+                bool operator==(const Way& o) const { return area == o.area && kind == o.kind && radius == o.radius; }
+            };
+            void setWays(std::vector<Way> now)
+            {
+                if (now == ways)
+                    return;
+                askRings();
+                ways = std::move(now);
+                askRings();
+            }
+            void paintWays(juce::Graphics& g) const
+            {
+                for (const auto& w : ways)
+                {
+                    // q2b: in the hover ring's ink; on a chip, a well, in the well's ink (Ice's ink is as dark as the well)
+                    g.setColour(w.kind == "chip" ? skin.colours.wellInk : skin.colours.ink);
+                    g.drawRoundedRectangle(w.area.reduced(ringWidth * 0.5f), juce::jmax(0.0f, w.radius - ringWidth * 0.5f), ringWidth);
+                    kit::noteDrawn("hover ring", w.area, w.kind);
+                }
+            }
+
+        private:
+            std::vector<Way> ways;
         };
     }
+
+    /** Pick mode's cover (0.11.0, WP34 bundle 4, q1 A): over every section and the drag, under the dialogs and the menus,
+        shown only while picking. It draws the place lit and a dashed ring on every pinnable setting on screen, and takes
+        every click but those pick mode passes (the layer tabs, the lid's button, the side tabs, the free place): the
+        click is the pick's, the control under it never turns. */
+    class Board::PickCover final : public juce::Component
+    {
+    public:
+        explicit PickCover(Board& b) : board(b)
+        {
+            setAccessible(false); // read_screen's pick line says it (pickSays)
+            setMouseClickGrabsKeyboardFocus(false);
+            setWantsKeyboardFocus(false);
+        }
+
+        bool probing = false; // set while the board looks for what lies under it
+
+        bool hitTest(int x, int y) override
+        {
+            if (probing || board.pickKnob <= 0)
+                return false;
+            return ! board.pickPasses(under({ x, y }));
+        }
+
+        void mouseDown(const juce::MouseEvent& e) override
+        {
+            auto* part = under(e.getPosition());
+            if (e.mods.isPopupMenu()) // a right click ends it, nothing pinned
+            {
+                (void) board.endPick();
+                return;
+            }
+            (void) board.pickClick(part);
+        }
+
+        /** The rings drawn again when the settings on screen moved (a tab, the lid, a card opened). */
+        void follow()
+        {
+            std::vector<juce::Rectangle<float>> now;
+            for (const auto& t : board.pickTargets())
+                now.push_back(t.area);
+            now.push_back(placeArea());
+            if (now != shown)
+            {
+                shown = std::move(now);
+                repaint();
+            }
+        }
+
+        /** The place lit: knob N's plate place, the knob's x - 4, the plate's top + 3, 148 by 58 (q1's drawing). */
+        [[nodiscard]] juce::Rectangle<float> placeArea() const
+        {
+            const auto strip = board.play->knobs();
+            const int k = juce::jlimit(1, 8, board.pickKnob);
+            auto* knob = strip[static_cast<std::size_t>(k - 1)];
+            if (knob == nullptr || ! focus::shownWithin(knob, &board))
+                return {};
+            return board.getLocalArea(knob, juce::Rectangle<float>(-4.0f, 11.0f, 148.0f, 58.0f));
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            if (board.pickKnob <= 0)
+                return;
+            const auto& p = board.look.colours;
+            if (const auto place = placeArea(); ! place.isEmpty())
+            {
+                // the ink at 10 % (Fresh), 14 % (Ice), its edge 1.5 in the ink, radius 6
+                g.setColour(p.ink.withAlpha(p.light ? 0.14f : 0.10f));
+                g.fillRoundedRectangle(place, 6.0f);
+                g.setColour(p.ink);
+                g.drawRoundedRectangle(place.reduced(0.75f), 5.25f, 1.5f);
+                kit::noteDrawn("pick place", place, juce::String(board.pickKnob));
+            }
+            // every pinnable setting a dashed ring in the ink, 2 wide, dashes 3 and 2.6: a knob's round it 1 out from a
+            // drag's, a bar's, a fader's or a word's round its box
+            const float dashes[] { 3.0f, 2.6f };
+            const juce::PathStrokeType stroke(2.0f);
+            g.setColour(p.ink);
+            for (const auto& t : board.pickTargets())
+            {
+                juce::Path shape, dashed;
+                if (t.round)
+                    shape.addEllipse(t.area);
+                else
+                    shape.addRoundedRectangle(t.area, 3.0f);
+                stroke.createDashedStroke(dashed, shape, dashes, 2);
+                g.fillPath(dashed);
+                kit::noteDrawn("pick ring", t.area, t.name);
+            }
+        }
+
+    private:
+        juce::Component* under(juce::Point<int> local)
+        {
+            const juce::ScopedValueSetter<bool> guard(probing, true);
+            return board.getComponentAt(board.getLocalPoint(this, local));
+        }
+
+        Board& board;
+        std::vector<juce::Rectangle<float>> shown;
+    };
 
     Board::Board(SynthAudioProcessor& s, Host h)
         : synth(s), model(s.getInterfaceModel()), host(std::move(h)),
@@ -211,6 +355,13 @@ namespace coolsynth::panel
                                                                 [this](bool redo) { undoStep(redo); },
                                                                 [this](bool redo) { return stepWords(redo); } });
         play->onSave = [this] { saveSound().show(); }; // the top bar's Save (K12, 0.9.5): the box Prefs' row opens
+        // a free knob's "+" (0.11.0, WP34 bundle 4): its click pick mode, its drag the rack's pin drag
+        play->onPick = [this](int knob) { startPick(knob); };
+        play->onPinDrag = [this](int knob, const juce::Component& from)
+        {
+            (void) endPick();
+            cards->startPinDrag(knob, from);
+        };
         list = std::make_unique<SoundList>(context, model, names, changed);
         lidFace = std::make_unique<Editor>(context, synth.getViewState(), model, synth.getValueTreeState(), names, [this](int tab) { showTab(tab); }, changed);
         lidFace->notice = [this](const juce::String& text) { setNotice(text, 5000); };
@@ -298,6 +449,9 @@ namespace coolsynth::panel
         // mouse's alone, left out of the screen reader's tree (WP12)
         addAndMakeVisible(cards->dragLayer());
         cards->dragLayer().setAccessible(false);
+        // pick mode's cover (WP34 bundle 4): over the drag, under the dialogs and the menus, shown while picking
+        pickCover = std::make_unique<PickCover>(*this);
+        addChildComponent(*pickCover);
         preferences =std::make_unique<Prefs>(context, synth, names); // last: over everything when shown (D399)
         addChildComponent(*preferences);
         // the sound browser (WP10 chunks 8 to 10), over Preferences, under the small boxes it opens and the menus
@@ -488,6 +642,7 @@ namespace coolsynth::panel
         show(*keys, ! folded);
         cards->dragLayer().setBounds(getLocalBounds());
         pinBadges->setBounds(getLocalBounds());
+        pickCover->setBounds(getLocalBounds());
         preferences->setBounds(getLocalBounds());
         controllerSetup->setBounds(getLocalBounds());
         sounds->setBounds(getLocalBounds()); // 16 in from the window's edges, at whatever height it has (D417)
@@ -629,6 +784,15 @@ namespace coolsynth::panel
         placeFocusMark();
         followOutline(); // a routing made or gone, a section shown or moved: what the source moves now
         static_cast<PinBadges&>(*pinBadges).follow(*this); // WP31: the pinned settings' knobs wear their number
+        if (pickKnob > 0)
+        {
+            // pick mode (WP34 bundle 4): its knob no longer free (pinned elsewhere, a sound loaded) ends it; else its
+            // rings follow what shows
+            if (model.knobKind(pickKnob) != coolsynth::ui::InterfaceModel::KnobKind::free)
+                (void) endPick();
+            else
+                pickCover->follow();
+        }
     }
 
     juce::StringArray Board::pinBadgesShown() const
@@ -739,7 +903,7 @@ namespace coolsynth::panel
             return;
         }
         const int pages = juce::jmax(1, model.controllerPageCount());
-        const auto where = model.cardWhere(model.controllerCard())
+        const auto where = model.panelWhere(model.controllerCard()) // "Knobs: A · Ladder, page 2 of 3" (0.11.0, WP34 bundle 3)
                            + (pages > 1 ? ", page " + juce::String(model.controllerPageIndex() + 1) + " of " + juce::String(pages) : juce::String());
         if (saidKnobs.isNotEmpty() && where != saidKnobs)
             saying->say("Knobs: " + where);
@@ -1282,6 +1446,8 @@ namespace coolsynth::panel
             else
                 text = at->getHelpText();
         }
+        if (pickKnob > 0) // pick mode's standing words (WP34 bundle 4) wherever the pointer rests
+            text = "Knob " + juce::String(pickKnob) + ": click a setting to pin it" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "Esc: cancel";
         if (text != hoverShown)
         {
             hoverShown = text;
@@ -1346,8 +1512,252 @@ namespace coolsynth::panel
                 words.add(play->placeWordsOf(setting->getParameterID()) + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 "))
                           + PlayStrip::pinnedSettingName(*setting));
         }
+        // q2b A (0.11.0, WP34 bundle 4): the way to the setting while nothing on screen shows it, its chip on the chain,
+        // the other layer's tab with the lid open, the card's side tab (a compact card's arrow); and the combine block
+        // that holds it
+        std::vector<PinBadges::Way> ways;
+        juce::StringArray wayNames;
+        if (setting != nullptr)
+        {
+            const auto id = setting->getParameterID();
+            const auto add = [&](juce::Component* part, const juce::String& kind, float radius)
+            {
+                if (part == nullptr || ! focus::shownWithin(part, this))
+                    return;
+                ways.push_back({ getLocalArea(part, part->getLocalBounds()).toFloat(), kind, radius });
+                wayNames.add(names.nameOf(*part));
+            };
+            if (auto* block = cards->combineShowing(id))
+                add(block, "block", 6.0f);
+            if (parts.empty())
+            {
+                const auto chip = chipNameOf(id);
+                if (chip.isNotEmpty())
+                    add(names.find(chip), "chip", 4.0f);
+                const auto& view = synth.getViewState();
+                const int layer = id.startsWith("pA.") ? 0 : id.startsWith("pB.") ? 1 : -1;
+                if (view.lidOpen && layer >= 0 && view.tab != layer)
+                    add(names.find(layer == 1 ? "tab.layerB" : "tab.layerA"), "tab", 4.0f);
+                bool compact = false;
+                if (auto* hiding = cards->hiddenOn(id, compact))
+                    add(hiding, compact ? "arrow" : "side tab", compact ? 4.0f : 6.0f);
+            }
+        }
+        if (! wayNames.isEmpty())
+            words.add("way: " + wayNames.joinIntoString(", "));
         hoverRingWords = words.isEmpty() ? juce::String() : "hover ring: " + words.joinIntoString(" and ");
         static_cast<PinBadges&>(*pinBadges).setRings(std::move(parts), stripRing);
+        static_cast<PinBadges&>(*pinBadges).setWays(std::move(ways));
+    }
+
+    juce::String Board::chipNameOf(const juce::String& parameterId) const
+    {
+        // the chain's chip of the slot that holds it (q2b A): "chain.B.G2", "chain.master.F1"
+        for (int layer = 0; layer < 2; ++layer)
+            for (int section = 0; section < coolsynth::ui::InterfaceModel::sectionCount; ++section)
+            {
+                const auto slots = model.slotsOf(section, layer);
+                for (int i = 0; i < static_cast<int>(slots.size()); ++i)
+                {
+                    const auto& s = slots[static_cast<std::size_t>(i)];
+                    if (s.typeId.isEmpty() || s.empty)
+                        continue;
+                    const auto prefix = s.typeId.upToLastOccurrenceOf(".", true, false); // "pB.g2."
+                    if (! parameterId.startsWith(prefix))
+                        continue;
+                    const bool master = section == 3 && i >= 6;
+                    return "chain." + juce::String(master ? "master" : layer == 1 ? "B" : "A") + "." + s.code;
+                }
+            }
+        return {};
+    }
+
+    // ---- Pick mode (0.11.0, WP34 bundle 4, q1 A) ------------------------------------------------------------------------
+
+    void Board::startPick(int knob)
+    {
+        if (knob < 1 || knob > 8)
+            return;
+        if (pickKnob == knob) // a second click on the lit place ends it
+        {
+            (void) endPick();
+            return;
+        }
+        if (host.cancelLearn) // pick mode and a waiting MIDI learn cancel each other
+            host.cancelLearn();
+        cards->cancelDrag();
+        // the settings to pick from on screen: the lid open, and the Pinned strip with the lit place in view
+        if (! synth.getViewState().lidOpen)
+            toggleLid();
+        if (! synth.getViewState().macrosShown())
+            toggleMacros();
+        pickKnob = knob;
+        hint->setNotice({}, 0);
+        pickCover->setVisible(true);
+        catchUp();
+        pickCover->repaint();
+        hoverOver(hovered.getComponent());
+        trace("pick mode for knob " + juce::String(knob));
+    }
+
+    bool Board::endPick()
+    {
+        if (pickKnob <= 0)
+            return false;
+        pickKnob = 0;
+        pickCover->setVisible(false);
+        hoverShown = {}; // the standing words go: the hint line says what lies under the pointer again
+        hoverOver(hovered.getComponent());
+        return true;
+    }
+
+    bool Board::pickPasses(const juce::Component* part) const
+    {
+        for (auto* at = part; at != nullptr && at != this; at = at->getParentComponent())
+        {
+            // the menus and the dialogs over the panel work as ever
+            if (at == menus.get() || at == boxes.get() || at == sounds.get() || at == saving.get() || at == preferences.get()
+                || at == controllerSetup.get())
+                return true;
+            // the layer tabs, the lid's button, the side tabs (an opened card's "‹" too) and the free places
+            const auto name = names.nameOf(*at);
+            if (name == "tab.layerA" || name == "tab.layerB" || name == "lid" || name.endsWith(".arrow")
+                || (name.startsWith("macro.") && name.endsWith(".pick")))
+                return true;
+        }
+        return false;
+    }
+
+    juce::RangedAudioParameter* Board::pickSettingOf(juce::Component* part, juce::String& name, bool& refused) const
+    {
+        refused = false;
+        const auto strip = play->knobs();
+        for (auto* at = part; at != nullptr && at != this; at = at->getParentComponent())
+        {
+            if (auto* p = cards->settingOfPart(*at, name))
+            {
+                // the eight strip knobs are what is pinned to, never a setting to pin: a click on one only ends it
+                if (std::find(strip.begin(), strip.begin() + 8, at) != strip.begin() + 8)
+                    return nullptr;
+                if (synth.canPin(p->getParameterID()))
+                    return p;
+                refused = true;
+                return nullptr;
+            }
+            // a choice of its own (a card's type, a sample): a setting that cannot be pinned
+            if (auto* chooser = dynamic_cast<Choosable*>(at); chooser != nullptr && ! chooser->choices().isEmpty())
+            {
+                refused = true;
+                name = at->getTitle().isNotEmpty() ? at->getTitle() : juce::String("This");
+                return nullptr;
+            }
+        }
+        return nullptr;
+    }
+
+    juce::String Board::pickClick(juce::Component* part)
+    {
+        const int knob = pickKnob;
+        if (knob <= 0)
+            return {};
+        juce::String name;
+        bool refused = false;
+        auto* setting = part != nullptr ? pickSettingOf(part, name, refused) : nullptr;
+        (void) endPick();
+        if (setting != nullptr)
+        {
+            // one undo step, "Pin Fine to knob 3"; its value kept
+            synth.pinToKnob(setting->getParameterID(), knob - 1);
+            const auto words = name + " pinned to knob " + juce::String(knob);
+            setNotice(words, 4000);
+            catchUp();
+            return words;
+        }
+        if (refused)
+        {
+            const auto words = "Knob " + juce::String(knob) + ": " + name + " can't be pinned";
+            setNotice(words, 4000, true);
+            return words;
+        }
+        return {};
+    }
+
+    std::vector<Board::PickTarget> Board::pickTargets() const
+    {
+        std::vector<PickTarget> out;
+        if (pickKnob <= 0)
+            return out;
+        const juce::ScopedValueSetter<bool> guard(pickCover->probing, true);
+        auto* board = const_cast<Board*>(this);
+        const auto strip = play->knobs();
+        // the board's own child a part lies in: a part another section floats over at its middle is not ringed
+        const auto sectionOf = [this](juce::Component* at) -> juce::Component*
+        {
+            while (at != nullptr && at->getParentComponent() != this)
+                at = at->getParentComponent();
+            return at;
+        };
+        const auto uncovered = [&](juce::Component& c, juce::Point<float> middle)
+        {
+            return sectionOf(board->getComponentAt(middle.roundToInt())) == sectionOf(&c);
+        };
+        std::function<void(juce::Component&)> visit = [&](juce::Component& c)
+        {
+            for (auto* child : c.getChildren())
+            {
+                if (! child->isVisible())
+                    continue;
+                if (&c == this && (child == pickCover.get() || child == pinBadges.get() || child == &cards->dragLayer() || child == menus.get()
+                                   || child == boxes.get() || child == sounds.get() || child == saving.get() || child == preferences.get()
+                                   || child == controllerSetup.get() || child == mark.get()))
+                    continue;
+                juce::String name;
+                if (auto* p = cards->settingOfPart(*child, name))
+                {
+                    const bool own = std::find(strip.begin(), strip.begin() + 8, child) != strip.begin() + 8;
+                    if (! own && synth.canPin(p->getParameterID()))
+                    {
+                        PickTarget t;
+                        t.part = child;
+                        t.name = names.nameOf(*child);
+                        auto* k = dynamic_cast<coolsynth::controls::Knob*>(child);
+                        juce::Point<float> middle;
+                        if (k != nullptr && ! k->fader)
+                        {
+                            // 1 out from a drag's ring: r = size/2 - 11 + 7.5 + 3 per ring (two at most), + 1
+                            middle = getLocalPoint(k, k->centre());
+                            const float r = k->look().size < 30.0f ? 10.5f + 3.0f
+                                                                    : k->look().size * 0.5f - 11.0f + 7.5f
+                                                                          + 3.0f * static_cast<float>(std::min(k->rings.size(), std::size_t { 2 })) + 1.0f;
+                            t.area = juce::Rectangle<float>(2.0f * r, 2.0f * r).withCentre(middle);
+                        }
+                        else
+                        {
+                            t.round = false;
+                            t.area = getLocalArea(child, child->getLocalBounds()).toFloat().expanded(2.0f);
+                            middle = t.area.getCentre();
+                        }
+                        if (uncovered(*child, middle))
+                            out.push_back(t);
+                    }
+                    continue; // a knob's parts are the knob's
+                }
+                visit(*child);
+            }
+        };
+        visit(*board);
+        return out;
+    }
+
+    juce::String Board::pickSays() const
+    {
+        if (pickKnob <= 0)
+            return {};
+        juce::StringArray ringed;
+        for (const auto& t : pickTargets())
+            ringed.add(t.name.isNotEmpty() ? t.name : t.part->getTitle());
+        return "pick mode: knob " + juce::String(pickKnob) + " (Esc cancels), " + juce::String(ringed.size()) + " settings ringed: "
+               + (ringed.isEmpty() ? juce::String("none") : ringed.joinIntoString(", "));
     }
 
     bool Board::keepsKeys(const juce::Component* clicked)
@@ -1384,7 +1794,8 @@ namespace coolsynth::panel
         for (auto* at = e.eventComponent; at != nullptr && ! onBox; at = at->getParentComponent())
             onBox = dynamic_cast<const SmallBox*>(at) != nullptr || dynamic_cast<const Browser*>(at) != nullptr
                     || dynamic_cast<const SaveSound*>(at) != nullptr;
-        if (dynamic_cast<const Menu*>(e.eventComponent) == nullptr && ! onBox)
+        // pick mode's cover (WP34 bundle 4) took the click as the pick's: nothing under it folds or closes
+        if (dynamic_cast<const Menu*>(e.eventComponent) == nullptr && ! onBox && e.eventComponent != pickCover.get())
             cards->clickedOn(e.eventComponent);
     }
 

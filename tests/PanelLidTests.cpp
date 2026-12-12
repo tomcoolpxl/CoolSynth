@@ -805,7 +805,8 @@ public:
         screen = readScreen();
         expect(screen.upToFirstOccurrenceOf("\n", false, false).contains("the lid open on the Matrix as a list"), screen.upToFirstOccurrenceOf("\n", false, false));
         expect(screen.contains("MATRIX: "), "the routings as text");
-        expect(screen.contains(juce::String(juce::CharPointer_UTF8("Warmth \xe2\x86\x92 A \xc2\xb7 P2 Ladder \xc2\xb7 Cutoff   -35 %"))), "Warmth's row: the setting's own text");
+        // 0.11.0 (WP34 bundle 3): the target by its name, "A · Ladder · Cutoff"
+        expect(screen.contains(juce::String(juce::CharPointer_UTF8("Warmth \xe2\x86\x92 A \xc2\xb7 Ladder \xc2\xb7 Cutoff   -35 %"))), "Warmth's row: the setting's own text");
         expect(screen.contains("01 Layer A, 5 of 24:") && screen.contains("03 Master effects, 3:"), "the groups");
         for (const char* nameText : { "tab.layerA", "tab.layerB", "tab.matrix", "matrix", "matrix.list", "matrix.grid", "matrix.row.1", "matrix.row.1.amount",
                                   "matrix.row.1.remove", "matrix.row.1.via", "matrix.row.1.curve", "matrix.cell.Warmth.A.P2.Ladder.Cutoff" })
@@ -865,7 +866,7 @@ public:
         }
         expectEquals(matrix.selection(), 0, "Warmth's routing selected");
         expect(matrix.boxOpen(), "its box open");
-        expect(readScreen().contains(juce::String(juce::CharPointer_UTF8("matrix.box: section, the knob's box of Warmth \xe2\x86\x92 A \xc2\xb7 P2 Ladder \xc2\xb7 Cutoff: -35 %"))),
+        expect(readScreen().contains(juce::String(juce::CharPointer_UTF8("matrix.box: section, the knob's box of Warmth \xe2\x86\x92 A \xc2\xb7 Ladder \xc2\xb7 Cutoff: -35 %"))), // 0.11.0 (WP34 bundle 3)
                "the box read");
         expect(click(R"({"name":"matrix.box.via","choice":"Vibrato"})").startsWith("Clicked matrix.box.via to Vibrato"));
         panel->frameNow();

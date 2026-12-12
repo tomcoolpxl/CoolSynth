@@ -8,6 +8,7 @@
 #include "diagnostics/FlightRecorder.h"
 #include "interface/ControllerInput.h"
 #include "interface/InterfaceModel.h"
+#include "interface/PartNames.h"
 #include "midi/ControllerSetup.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
@@ -249,7 +250,8 @@ namespace coolsynth::mcp
         tools.push_back({ "set_slot_type",
                           "Gives a slot a type (e.g. slot 'pA.g1', type 'Sample'), with that type's own defaults, as the panel's "
                           "type list does. Types: generators Off, VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip, Kick, TB-303, 808 Drums, 808 Metal, 808 Snare & Clap; "
-                          "processors Off, Ladder, SVF, Crusher, Folder, Drive, Formant, Comb; effects by their names.",
+                          "processors Off, Ladder, SVF, Crusher, Folder, Saturator, Formant, Comb; effects by their names (Distortion). "
+                          "The stored name Drive works for both.",
                           objectSchema({ { "slot", typeSchema("string", "e.g. 'pA.g1', 'pB.p2', 'pA.i3', 'f1'") },
                                          { "type", typeSchema("string", "The type's name as the screen shows it") } },
                                        { "slot", "type" }),
@@ -261,15 +263,19 @@ namespace coolsynth::mcp
                                   return textResult("No slot " + prefix, true);
                               // as the panel's type list: the model's one change of type (its file and modulations, WP15)
                               auto* choice = dynamic_cast<juce::AudioParameterChoice*>(type);
-                              const int index = choice != nullptr ? choice->choices.indexOf(args["type"].toString().trim(), true) : -1;
+                              // the shown word or the stored one: "Saturator", "Distortion" and "Drive" (0.11.0, WP34 bundle 3)
+                              const int index = choice != nullptr ? choice->choices.indexOf(coolsynth::ui::names::storedType(args["type"].toString()), true) : -1;
                               if (index < 0)
                                   return textResult("No type " + args["type"].toString() + " in " + prefix, true);
                               auto& model = synth.getInterfaceModel();
-                              const bool changed = model.changeType(prefix + ".type", index, "Type " + prefix);
+                              // the step by the slot's name as it was, "Type VA"; the type as the panel shows it, "Saturator"
+                              namespace names = coolsynth::ui::names;
+                              const auto shown = [&] { return names::shownType(names::sectionOf(prefix), type->getCurrentValueAsText()); };
+                              const bool changed = model.changeType(prefix + ".type", index, "Type " + names::nameOf(synth.getValueTreeState(), prefix));
                               const auto words = changed ? model.typeChangeWords() : juce::String();
                               if (! changed)
-                                  return textResult(prefix + " is " + type->getCurrentValueAsText() + " already; nothing changed.");
-                              return textResult(prefix + " is now " + type->getCurrentValueAsText() + ", at its defaults"
+                                  return textResult(prefix + " is " + shown() + " already; nothing changed.");
+                              return textResult(prefix + " is now " + shown() + ", at its defaults"
                                                 + (words.isNotEmpty() ? "; " + words : juce::String()) + ".");
                           } });
 
@@ -710,7 +716,7 @@ namespace coolsynth::mcp
                           "cursor and what plays and the Arp and Chord box beside it (lid closed) or the tabs and, on a layer's tab, each card with its type and four values (a compressor's card also its screen's input peak and reduction, its dot), on the Matrix, every routing under its group (lid open), "
                           "while a source is dragged its DRAG line (what it is over, what lights), "
                           "the hint line, the keys, and every name in the panel's map with what it is and its value (macro.1 to "
-                          "macro.8 in the Pinned strip (each a pin, a default, a macro or free), a macro's name with the grip macro.N.name (the drag tool takes it), the Pinned button pinned (macros its old name), glide, brightness, space, "
+                          "macro.8 in the Pinned strip (each a pin, a default, a macro or free), a macro's name with the grip macro.N.name (the drag tool takes it), a free knob's \"+\" macro.N.pick (a click starts pick mode, read_screen's \"pick mode:\" line; the drag tool takes macro.N), the Pinned button pinned (macros its old name), glide, brightness, space, "
                           "the faders fader.layerA, fader.layerB, fader.effects, fader.volume (volumeA, volumeB, volumeFx, volume their second names; "
                           "each with its meter's level and peak left and right, over 0 dBFS or not, Volume's clip), "
                           "meter.out on Volume's fader, the scope (read only), sound.previous, sound.next, prefs, lid, play.arp, the Arp and Chord "
@@ -828,9 +834,11 @@ namespace coolsynth::mcp
                           "drags up or down from it: the routing made and turned in one move, one undo step. 'from' a card's head ('card.A.G2.drag') "
                           "'onto' another card of its lane ('card.A.G1') swaps the two slots with all their settings, one undo step "
                           "(WP29; the DAW's parameters stay with the places); with drop false the held card dims and the target shows "
-                          "its ink frame and 'Swap'. Answers with what the panel "
+                          "its ink frame and 'Swap'. 'from' a free knob of the Pinned strip ('macro.3', its \"+\" macro.3.pick) 'onto' "
+                          "a setting pins that setting to the knob, one undo step; only the setting under the pointer lights (0.11.0). "
+                          "Answers with what the panel "
                           "says afterwards.",
-                          objectSchema({ { "from", typeSchema("string", "A chip ('source.env2'), a macro's name ('macro.3.name'), a card's head ('card.A.G2.drag'), a knob's ring ('card.A.G1.knob.3.ring.1') or a Matrix grid's socket ('matrix.cell.Warmth.A.P2.Ladder.Cutoff')") },
+                          objectSchema({ { "from", typeSchema("string", "A chip ('source.env2'), a macro's name ('macro.3.name'), a free knob's place ('macro.3'), a card's head ('card.A.G2.drag'), a knob's ring ('card.A.G1.knob.3.ring.1') or a Matrix grid's socket ('matrix.cell.Warmth.A.P2.Ladder.Cutoff')") },
                                          { "onto", typeSchema("string", "A knob's or a bar's name, e.g. 'card.A.P2.knob.1', a card for a card's head ('card.A.G1'), or 'nothing' (not for a ring)") },
                                          { "drop", typeSchema("boolean", "Let go (true by default); false keeps the drag on over its target") },
                                          { "amount", typeSchema("number", "For a ring or a socket: the modulation's amount, -1 to 1 (0.25 is +25 %)") } },

@@ -185,6 +185,26 @@ namespace coolsynth::panel
             repaints.askArea(*this, l.area.expanded(ringWidth).getSmallestIntegerContainer());
     }
 
+    void DragLayer::setLit(std::vector<Lit> parts)
+    {
+        if (! shown)
+            return;
+        const auto same = [&]
+        {
+            if (parts.size() != lit.size())
+                return false;
+            for (std::size_t i = 0; i < parts.size(); ++i)
+                if (parts[i].kind != lit[i].kind || parts[i].area != lit[i].area)
+                    return false;
+            return true;
+        };
+        if (same())
+            return;
+        askLit();
+        lit = std::move(parts);
+        askLit();
+    }
+
     void DragLayer::moveTo(juce::Point<float> tip)
     {
         if (! shown || tip == at)
@@ -312,7 +332,7 @@ namespace coolsynth::panel
         {
             kit::drawChipCopy(g, skin, copy, colour);
             g.setFont(copyFont());
-            kit::wordInk(g, p.ink);
+            kit::wordInk(g, p.wellInk); // the well's own ink: Ice's ink is dark, as dark as the well (0.11.0 bundle 4)
             // .chip.ghost span: bottom 6, as the chip's name sits 6 over its foot
             kit::shapedText(g, words, juce::Rectangle<float>(copy.getX() + 1.0f, copy.getBottom() - 11.0f - 20.0f, copy.getWidth() - 2.0f, 40.0f),
                             juce::Justification::centred, false);

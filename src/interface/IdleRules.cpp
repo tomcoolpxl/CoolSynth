@@ -18,6 +18,7 @@
 
 #include "interface/CombineModes.h"
 #include "interface/ModRoutings.h"
+#include "interface/PartNames.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
@@ -261,7 +262,7 @@ namespace coolsynth::ui
             for (int f = 1; f <= pv::masterEffectSlots && ! any; ++f)
                 any = choiceOf("f" + juce::String(f) + ".type") != 0 && isOn("f" + juce::String(f) + ".on");
             if (! any)
-                return make("no master effects", "add an effect to F1");
+                return make("no master effects", "add one"); // 0.11.0 (WP34 bundle 3): no slot code
         }
         // Brightness and Space (WP26 E15): every filter, every delay, reverb and room of the sound
         if (id == ids::brightness || id == ids::space)
@@ -411,13 +412,14 @@ namespace coolsynth::ui
                 if (sources && ! tracking)
                     return make("Key Track off", "turn on Key Track", "Turn on Key Track", turnOn);
             }
-            // Env 2 and Velocity to P1: nothing without a P1 playing
+            // Env 2 and Velocity to P1: nothing without a P1 playing; the slot by its name (0.11.0, WP34 bundle 3)
             if (local == "voice.env2ToP1" || local == "voice.velToP1")
             {
+                const auto p1 = names::nameOf(state, prefix + "p1");
                 if (choiceOf(prefix + "p1.type") == 0)
-                    return make("P1 empty", "add a filter to P1");
+                    return make(p1 + " empty", "add a filter");
                 if (! isOn(prefix + "p1.on"))
-                    return make("P1 off", "turn on P1", "Turn on P1", { { prefix + "p1.on", 1.0f } });
+                    return make(p1 + " off", "turn it on", "Turn on " + p1, { { prefix + "p1.on", 1.0f } });
             }
         }
 
@@ -436,7 +438,7 @@ namespace coolsynth::ui
             else if (local.startsWith("chaos.")) source = Source::chaos;
             // Env 2 has no chip to drag since 0.11.0 (WP34): its step is the Env knob on Filter 1's card, or the menu
             if (source == Source::env2 && (sourcesRead(layer) & bit(source)) == 0)
-                return make("not routed", choiceOf(prefix + "p1.type") != 0 ? juce::String("turn up Env on Filter 1")
+                return make("not routed", choiceOf(prefix + "p1.type") != 0 ? "turn up Env on " + names::nameOf(state, prefix + "p1")
                                                                             : juce::String("add a filter"));
             if (source != Source::none && (sourcesRead(layer) & bit(source)) == 0)
                 return make("not routed", "drag " + synth.getModRoutings().sourceName(layer, static_cast<int>(source)) + " onto a knob");
@@ -559,12 +561,13 @@ namespace coolsynth::ui
                     return true;
                 }();
                 if ((field == "combine" || field == "amount") && slotIndex >= 2 && ! plays(otherSlot(slotIndex - 1))
-                    && ! (type == "VA" && (combine == 2 || combine == 4)))
+                    && ! (field == "amount" && type == "VA" && (combine == 2 || combine == 4))) // a VA's Ring and AM Amount still scale its level
                 {
-                    const auto before = "G" + juce::String(slotIndex - 1);
+                    // the source before by its name, "VA off", "Source 1 empty" (0.11.0, WP34 bundle 3)
+                    const auto before = names::nameOf(state, otherSlot(slotIndex - 1));
                     if (choiceOf(otherSlot(slotIndex - 1) + ".type") == 0)
-                        return make(before + " empty", "add a source to " + before);
-                    return make(before + " off", "turn on " + before, "Turn on " + before, { { otherSlot(slotIndex - 1) + ".on", 1.0f } });
+                        return make(before + " empty", "add a source");
+                    return make(before + " off", "turn it on", "Turn on " + before, { { otherSlot(slotIndex - 1) + ".on", 1.0f } });
                 }
                 if (field == "amount" && slotIndex >= 2)
                 {
@@ -586,6 +589,14 @@ namespace coolsynth::ui
                         const auto choose = others.size() > 1 ? others.joinIntoString(", ", 0, others.size() - 1) + " or " + others[others.size() - 1] : others[0];
                         return make(mode + " takes no amount", "choose " + choose);
                     }
+                }
+                if (field == "combine" && slotIndex >= 2 && combine > 0)
+                {
+                    // 0.11.0 bundle 3: the mode does nothing with the source before it (combine::idleWhy, the rule the
+                    // block and the chain read: Sync with no wrap track before it, FM at Amount 0, a second Grain on Live)
+                    const auto link = coolsynth::ui::combine::linkOf(synth.getValueTreeState(), synth.getModRoutings(), prefix, slotIndex);
+                    if (const auto why = coolsynth::ui::combine::idleWhy(link); why.isNotEmpty())
+                        return make(why, coolsynth::ui::combine::stepFor(link));
                 }
                 // a live Grain plays the slot before it: its own sample and its Key Track do nothing
                 if (grainLive && (setting == "Sample" || field == "key"))
@@ -662,9 +673,10 @@ namespace coolsynth::ui
                         return make("Mode " + optionWord("Mode"), "set Mode to LP24", "Set Mode to LP24", { toOption("Mode", 0) });
                     if (setting == "G3 To Cutoff" && ! plays(otherSlot(3)))
                     {
+                        const auto g3 = names::nameOf(state, otherSlot(3)); // "Source 3 empty", "Noise off" (0.11.0, WP34 bundle 3)
                         if (choiceOf(otherSlot(3) + ".type") == 0)
-                            return make("G3 empty", "add a source to G3");
-                        return make("G3 off", "turn on G3", "Turn on G3", { { otherSlot(3) + ".on", 1.0f } });
+                            return make(g3 + " empty", "add a source");
+                        return make(g3 + " off", "turn it on", "Turn on " + g3, { { otherSlot(3) + ".on", 1.0f } });
                     }
                 }
                 if (type == "SVF")

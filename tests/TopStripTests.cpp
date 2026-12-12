@@ -169,7 +169,7 @@ public:
         expect(lineOf(map, "chain.A.P1").contains("Ladder"), lineOf(map, "chain.A.P1"));
         expect(lineOf(map, "chain.master.F1").contains("Delay"), lineOf(map, "chain.master.F1"));
         expect(panel.describeForMcp().contains("  chain.A.G1: "), "read_screen lists chain.A.G1");
-        expect(board.playStrip().pictureSays().contains("A: G1 VA"), board.playStrip().pictureSays());
+        expect(board.playStrip().pictureSays().contains("A: VA"), board.playStrip().pictureSays()); // by its name (0.11.0, WP34 bundle 3)
         logMessage("the typical chain: " + board.playStrip().pictureSays());
 
         beginTest("Nothing chosen: the scope on the newest voice after A's Amp (WP32); a chip clicked with the lid closed opens it on its layer, the scope and the card in hand follow");

@@ -1,6 +1,7 @@
 #include "ModRoutings.h"
 
 #include "interface/InterfaceModel.h"
+#include "interface/PartNames.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "synth/v3/EffectRoutes.h"
@@ -53,8 +54,9 @@ namespace coolsynth::ui
                     p->setValueNotifyingHost(normalised);
         }
 
-        /** "A · P2 Ladder", "Master · F2 Reverb": who the slot belongs to, its code and its current type. The code
-            and the type also go to the target's tag and type. */
+        /** "A · Ladder", "Master · Reverb 2": who the slot belongs to and its name by the one rule (0.11.0, WP34 bundle
+            3, names::placeOf). The code and the stored type still go to the target's tag and type (the MCP's
+            matrix.cell names are built from them). */
         juce::String slotLabel(const State& state, const pv::SlotPath& path, int& typeIndex, Target& t)
         {
             const char* letter = path.kind == pv::SlotKind::generator ? "G"
@@ -62,11 +64,9 @@ namespace coolsynth::ui
                                : path.kind == pv::SlotKind::insert    ? "I" : "F";
             auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(pv::typeParameterId(path)));
             typeIndex = type != nullptr ? type->getIndex() : 0;
-            const juce::String whose = path.kind == pv::SlotKind::master ? juce::String("Master")
-                                                                          : layerLetter(path.part == pv::Part::b ? 1 : 0);
             t.tag = letter + juce::String(path.index);
             t.type = type != nullptr ? type->getCurrentChoiceName() : juce::String();
-            return whose + dot() + t.tag + (type != nullptr ? " " + t.type : juce::String());
+            return coolsynth::ui::names::placeOf(state, pv::slotPrefix(path));
         }
 
         /** One of a slot's twelve values; stale when its type is Off, has no such value or does not let it move. */

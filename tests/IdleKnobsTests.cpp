@@ -539,7 +539,8 @@ public:
         auto* layerB = dynamic_cast<ctl::Knob*>(board.map().find("volumeB"));
         auto* effects = dynamic_cast<ctl::Knob*>(board.map().find("volumeFx"));
         expect(layerB != nullptr && layerB->idleWords() == "layer empty, choose a sound for B", layerB != nullptr ? layerB->hint() : juce::String("volumeB"));
-        expect(effects != nullptr && effects->idleWords() == "no master effects, add an effect to F1", effects != nullptr ? effects->hint() : juce::String("volumeFx"));
+        // 0.11.0 (WP34 bundle 3): no slot code in the step, "add one"
+        expect(effects != nullptr && effects->idleWords() == "no master effects, add one", effects != nullptr ? effects->hint() : juce::String("volumeFx"));
         expect(screen.contains("Layer B = ") && screen.contains("idle: layer empty, choose a sound for B"), "read_screen's fader words");
 
         beginTest("D483: the idle knob at 40 %, its name and value at full strength in the dim ink, both looks pictured");

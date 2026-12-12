@@ -458,7 +458,8 @@ public:
             panel->frameNow();
             screenNow = readScreen();
             expect(lineOf(screenNow, "  chain.A.P1: ").contains("SVF") && lineOf(screenNow, "  chain.A.P1: ").contains("HP"), lineOf(screenNow, "  chain.A.P1: "));
-            expect(lineOf(screenNow, "  the chain: ").contains("P1 SVF"), lineOf(screenNow, "  the chain: "));
+            // 0.11.0 (WP34 bundle 3): the chain's line by names, "SVF", no "P1"
+            expect(lineOf(screenNow, "  the chain: ").contains("SVF") && ! lineOf(screenNow, "  the chain: ").contains("P1 SVF"), lineOf(screenNow, "  the chain: "));
             expect(lineOf(screenNow, "  the chain: ").contains("HP"), "the mode on the chain's line");
 
             // a block clicked opens the lid on its layer
@@ -1077,7 +1078,9 @@ private:
         beginTest("MCP: read_screen's controller line, the knobs' card, page and settings");
         auto screen = readScreen();
         const auto line = screen.fromFirstOccurrenceOf("CONTROLLER: ", false, false).upToFirstOccurrenceOf("\n", false, false);
-        expect(line.contains("its knobs follow " + model.cardWhere(model.controllerCard())) && line.contains("knob 1 " + model.controllerKnob(1).name)
+        // 0.11.0 (WP34 bundle 3): the panel's words for the card (panelWhere: "A · Ladder"); cardWhere keeps the codes for
+        // the DAW's remote control pages
+        expect(line.contains("its knobs follow " + model.panelWhere(model.controllerCard())) && line.contains("knob 1 " + model.controllerKnob(1).name)
                    // the faders only where the profile has them (WP26 C19): this one has none
                    && line.contains(model.controllerHasFader(1) ? "faders Layer A" : "; no faders"),
                line);
@@ -1643,8 +1646,9 @@ private:
         (void) clickNamed("card.A.P1.menu");
         (void) clickNamed("card.A.P1.menu.Swap with");
         juce::String partner;
+        // 0.11.0 (WP34 bundle 3): the rows name the slots ("B · Ladder", "B · Filter 1 (empty)"); B's first is B.P1
         for (const auto& r : menu.subRows())
-            if (r.text.startsWith("B" + dot + "P1"))
+            if (r.text.startsWith("B" + dot) && partner.isEmpty())
                 partner = r.text;
         expect(partner.isNotEmpty(), "B.P1 among the slots to swap with");
         (void) clickNamed("card.A.P1.menu.Swap with." + partner);
@@ -2282,7 +2286,7 @@ private:
         expect(before.has_value(), "the new Sample card plays a sample");
         if (! before.has_value())
             return;
-        const auto forA = "For A" + dot + "G1 Sample";
+        const auto forA = "For A" + dot + "Sample"; // 0.11.0 (WP34 bundle 3): the card by its name
         auto screen = readScreen();
         expect(lineOf(screen, "BROWSER (").contains("browser, tab Samples, " + forA + ": " + before->title()), lineOf(screen, "BROWSER ("));
         expect(lineOf(screen, "  browser.for: ").contains("label, " + forA + ": " + before->title()), lineOf(screen, "  browser.for: "));
@@ -2435,7 +2439,8 @@ private:
         browser.scrollTo(0);
         panel.frameNow();
         screen = readScreen();
-        expect(lineOf(screen, "  browser.for: ").contains("For A" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "G1 Sample (A click puts the sample into A")
+        // 0.11.0 (WP34 bundle 3): the slot by its name, "For A · Sample"
+        expect(lineOf(screen, "  browser.for: ").contains("For A" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "Sample (A click puts the sample into A")
                    && screen.contains("  browser.intoA: ") && ! screen.contains("  browser.intoWhole: "),
                "the sound's browser on Samples, its own words: " + lineOf(screen, "  browser.for: "));
         expect(lineOf(screen, "BROWSER (").contains("a click goes into A G1"), lineOf(screen, "BROWSER ("));
@@ -3028,7 +3033,8 @@ public:
         (void) call(R"({"name":"click","arguments":{"name":"matrix.grid"}})");
         panel->frameNow();
         auto screen = firstText(call(R"({"name":"read_screen","arguments":{}})"));
-        expect(screen.contains("; drawn as \"Ladder\" over \"P2 Cutoff\""), screen.fromFirstOccurrenceOf("the grid:", true, false).substring(0, 800));
+        // 0.11.0 (WP34 bundle 3): the tag is the slot's name, no type line over it
+        expect(screen.contains("; drawn as the tag \"Ladder\" beside \"Cutoff\""), screen.fromFirstOccurrenceOf("the grid:", true, false).substring(0, 800));
         expect(screen.contains("or drag up or down from it (adds and turns)"), "the drag said");
         const auto dragged = firstText(call(R"({"name":"drag","arguments":{"from":"matrix.cell.Thickness.A.P2.Ladder.Cutoff","amount":0.4}})"));
         expect(dragged.startsWith("Dragged matrix.cell.Thickness.A.P2.Ladder.Cutoff to 40 %"), dragged.substring(0, 300));
@@ -3462,7 +3468,9 @@ public:
             expect(hovered.contains("Knob 1 " + juce::String(juce::CharPointer_UTF8("\xc2\xb7 "))), "the hint names the knob first: " + hovered.upToFirstOccurrenceOf("\n", false, false));
             const auto ring = lineOf("hover ring:");
             logMessage(ring);
-            expect(ring.startsWith("hover ring: knob 1 and A " + juce::String(juce::CharPointer_UTF8("\xc2\xb7 P1 "))) && ring.endsWith(" " + cardKnob->name),
+            // 0.11.0 (WP34 bundle 3): the card by its name, no "P1"
+            expect(ring.startsWith("hover ring: knob 1 and A " + juce::String(juce::CharPointer_UTF8("\xc2\xb7 "))) && ! ring.contains(juce::String(juce::CharPointer_UTF8("\xc2\xb7 P1 ")))
+                       && ring.endsWith(" " + cardKnob->name),
                    "read_screen's hover ring line: " + ring);
             (void) call(R"({"name":"hover","arguments":{"name":"nothing"}})");
             expect(lineOf("hover ring:").isEmpty(), "no ring with the pointer off");
@@ -3490,12 +3498,15 @@ public:
             panel->frameNow();
             expect(synth->pinOf(0).empty(), "the second pin let go");
         }
-        // a free 1 to 4 clicked: the hint line says how to pin
+        // a free 1 to 4 clicked: pick mode, read_screen's line names it; Escape ends it
+        // 0.11.0 (WP34 bundle 4): the free "+" starts pick mode, no longer a notice on how to pin
         for (int k = 1; k <= 4; ++k)
             if (model.knobKind(k) == coolsynth::ui::InterfaceModel::KnobKind::free)
             {
                 (void) click("macro." + juce::String(k));
-                expect(model.noticeText().contains("is free: right-click any setting, Pin to knob"), "the free + click: " + model.noticeText());
+                expect(lineOf("pick mode: knob " + juce::String(k)).isNotEmpty(), "the free + click: pick mode: " + screen());
+                (void) click("escape");
+                expect(lineOf("pick mode: knob").isEmpty(), "Escape ends pick mode");
                 break;
             }
         editor.reset();

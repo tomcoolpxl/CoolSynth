@@ -516,7 +516,11 @@ public:
                 for (const auto* card : { "A.G2", "A.G3" })
                 {
                     const auto* join = fixesJoinBefore(chain, card);
-                    const auto wanted = fixesShownJoin(mode, juce::String(card) == "A.G2" ? g1 : type);
+                    auto wanted = fixesShownJoin(mode, juce::String(card) == "A.G2" ? g1 : type);
+                    // 0.11.0 bundle 3, the one combine rule: only the first Grain on Live gets the recording (Voice.cpp),
+                    // so G3's Live after G2's reads "+"
+                    if (juce::String(card) == "A.G3" && type == "Grain" && mode == "Live")
+                        wanted = "+";
                     expect(join != nullptr && join->text == wanted, juce::String(card) + ": the join reads " + (join != nullptr ? join->text : juce::String("nothing"))
                                                                         + ", not " + wanted);
                     if (join != nullptr && wanted != "+")
@@ -545,7 +549,9 @@ public:
                 for (const auto& c : chain.chips)
                     if (c.row == 0)
                     {
+                        // 0.11.0 (WP34 bundle 3): no chip by its code any more; a code here is a fault
                         codes += c.shown == c.block.code ? 1 : 0;
+                        expect(c.block.code.isEmpty() || c.shown != c.block.code, juce::String(c.card) + " shown by its code " + c.shown);
                         widths.add(c.shown + " " + juce::String(c.area.getWidth(), 0));
                     }
                 for (const auto* card : { "A.G2", "A.G3" })

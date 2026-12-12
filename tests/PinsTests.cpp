@@ -624,7 +624,8 @@ public:
         beginTest("The tags: a pin's where, a default's Default, a macro's count; the button's N");
         s.pinToKnob(cutoff, 0);
         expect(model.knobKind(1) == Kind::pin);
-        expectEquals(model.knobTag(1), "A" + dot + "Ladder", "a pin's tag");
+        // 0.11.0 (WP34 bundle 3): Supersaw's P2 is a Ladder too, so P1 is "Ladder 1" by the one naming rule
+        expectEquals(model.knobTag(1), "A" + dot + "Ladder 1", "a pin's tag");
         expect(model.pinTagOf(cutoff).section == coolsynth::ui::InterfaceModel::Section::filters, "in the Filters' colour");
         expect(model.pinTagOf("pA.g1.p1").section == coolsynth::ui::InterfaceModel::Section::sources, "a source's");
         expectEquals(model.pinTagOf(ids::space).words, juce::String("Always"));
@@ -647,7 +648,7 @@ public:
 
         beginTest("Pin to knob's rows");
         expectEquals(model.pinRowWords(1, cutoff), "1  Cutoff" + dot + "pinned here " + juce::String(juce::CharPointer_UTF8("\xe2\x9c\x93")));
-        expectEquals(model.pinRowWords(1, "pA.p1.p2"), "1  Replace Cutoff" + dot + "A Ladder");
+        expectEquals(model.pinRowWords(1, "pA.p1.p2"), "1  Replace Cutoff" + dot + "A Ladder 1"); // "Ladder 1" (WP34 bundle 3)
         if (model.knobKind(5) == Kind::defaultPin)
             expectEquals(model.pinRowWords(5, cutoff), "5  " + model.knobName(5) + dot + "default");
         for (int k = 2; k <= 4; ++k)

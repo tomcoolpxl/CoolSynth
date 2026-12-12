@@ -136,16 +136,17 @@ public:
         auto* cutoff = parameterOf(*synth, "pB.p1.p1");
         gestured(*cutoff, cutoff->getValue() > 0.5f ? 0.2f : 0.8f);
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        expectEquals(synth->getUndoLabel(), "B" + dot + "P1 Ladder" + dot + "Cutoff", "E9: the step's own name, as the screen reader hears it");
+        // 0.11.0 (WP34 bundle 3): the slot by its name, "B · Ladder · Cutoff", not "B · P1 Ladder · Cutoff"
+        expectEquals(synth->getUndoLabel(), "B" + dot + "Ladder" + dot + "Cutoff", "E9: the step's own name, as the screen reader hears it");
         expect(panel->keyPressed(ctrlZ), "Ctrl+Z taken");
         panel->frameNow();
         const auto said = board.hintLine().says();
-        expect(said.contains("Undo: B" + dot + "P1 Ladder" + dot + "Cutoff"), "E9: the hint line names the step: " + said);
+        expect(said.contains("Undo: B" + dot + "Ladder" + dot + "Cutoff"), "E9: the hint line names the step: " + said);
         expect(said.contains("layer B"), "E9: and says it is in layer B, out of view: " + said);
         expect(board.announcer().lines().size() > 0 && board.announcer().lines().back().text == said, "and the screen reader hears the same");
         expect(panel->keyPressed(ctrlY), "Ctrl+Y taken");
         panel->frameNow();
-        expect(board.hintLine().says().contains("Redo: B" + dot + "P1 Ladder" + dot + "Cutoff"), "E9: and the redo: " + board.hintLine().says());
+        expect(board.hintLine().says().contains("Redo: B" + dot + "Ladder" + dot + "Cutoff"), "E9: and the redo: " + board.hintLine().says());
         (void) panel->clickForMcp("tab.layerB");
         expect(panel->keyPressed(ctrlZ), "Ctrl+Z taken");
         expect(! board.hintLine().says().contains("in layer B"), "with layer B in view, no 'in layer B': " + board.hintLine().says());
@@ -174,13 +175,13 @@ public:
             logMessage("Undo " + undoButton->getBounds().toString() + ", Redo " + redoButton->getBounds().toString() + ", Panic "
                        + panic->getBounds().toString() + ", CPU " + load->getBounds().toString());
         }
-        expect(undoButton->getHelpText().contains("Undo: B" + dot + "P1 Ladder" + dot + "Cutoff"), "Undo names its step on hover: " + undoButton->getHelpText());
+        expect(undoButton->getHelpText().contains("Undo: B" + dot + "Ladder" + dot + "Cutoff"), "Undo names its step on hover: " + undoButton->getHelpText());
         const float before = cutoff->getValue();
         expect(panel->clickForMcp("undo").startsWith("Clicked"), "a click on Undo");
         panel->frameNow();
         expect(std::abs(cutoff->getValue() - before) > 1.0e-4f, "Undo undid the Cutoff");
         expect(board.hintLine().says().contains("Undo: "), "the button names its step too: " + board.hintLine().says());
-        expect(redoButton->getHelpText().contains("Redo: B" + dot + "P1 Ladder" + dot + "Cutoff"), "Redo names its step on hover: " + redoButton->getHelpText());
+        expect(redoButton->getHelpText().contains("Redo: B" + dot + "Ladder" + dot + "Cutoff"), "Redo names its step on hover: " + redoButton->getHelpText());
         expect(panel->clickForMcp("redo").startsWith("Clicked"), "a click on Redo");
         panel->frameNow();
         expectWithinAbsoluteError(cutoff->getValue(), before, 1.0e-5f, "Redo did it again");

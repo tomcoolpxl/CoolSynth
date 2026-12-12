@@ -85,6 +85,7 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     host.heightChanged = [this] { fitToDesign(); };
     host.onFrame = [this] { everyFrame(); };
     host.takeKeys = [this] { coolsynth::panel::focus::moveTo(*this, coolsynth::panel::focus::How::mouse); };
+    host.cancelLearn = [this] { (void) cancelLearning(); }; // pick mode starts (0.11.0, WP34 bundle 4)
     panelBoard = std::make_unique<coolsynth::panel::Board>(synth, std::move(host));
     addAndMakeVisible(*panelBoard);
     // Preferences (D399) is the board's; what it opens or changes beyond the board is the editor's
@@ -475,6 +476,8 @@ bool PanelEditor::closeCards()
 {
     // Escape stops a Learn and closes Prefs or the controller card first (D197, D211); the topmost box first: an open
     // menu, then a small box (D425, WP10 chunk 6)
+    if (panelBoard->endPick()) // pick mode first (0.11.0, WP34 bundle 4): an opened card stays
+        return true;
     if (cancelLearning())
         return true;
     if (auto& rack = panelBoard->rack(); rack.dragOn()) // a source dragged onto a knob (WP09): put back, nothing added
@@ -1163,6 +1166,7 @@ void PanelEditor::learn(int placeNumber, const juce::String& parameterId, const 
     cancelLearning();
     const bool press = parameterId.isEmpty() && cm::isButtonPlace(place);
     // WP11: the knob's own name ("MIDI learn Brightness"), else the controller's place
+    (void) panelBoard->endPick(); // MIDI learn ends pick mode (0.11.0, WP34 bundle 4)
     const auto what = settingLabel.isNotEmpty() ? settingLabel : cm::placeName(place);
     const auto escape = juce::String(juce::CharPointer_UTF8(" \xc2\xb7 Esc: cancel"));
     panelBoard->setNotice("MIDI learn " + what + ": " + (press ? "press a pad or button" : "turn a knob right, then left")
@@ -1268,7 +1272,7 @@ juce::String PanelEditor::describeForMcp(bool withNames)
             // D522: the Voices card is no card on the panel (its settings are the tab row's read-outs): nothing outlined
             out.add("RACK: " + board.rack().says() // WP06: each card with its type and its four values
                     + (outlined && followed.voices ? "; no card outlined (the controller's knobs hold " + model.cardWhere(followed) + ": the tab row's Mode, Voices, Glide, Bend)"
-                       : outlined ? "; outlined in ink: " + model.cardWhere(followed) + ", the card the controller's knobs follow"
+                       : outlined ? "; outlined in ink: " + model.panelWhere(followed) + ", the card the controller's knobs follow" // names (0.11.0, WP34 bundle 3)
                                   : juce::String("; no card outlined")));
         }
     }
@@ -1362,7 +1366,7 @@ juce::String PanelEditor::describeForMcp(bool withNames)
                 const auto idle = model.idleOf(faderIds[f]);
                 faders.add(juce::String(faderWords[f]) + (idle.idle() ? " (idle: " + idle.words() + ")" : juce::String()));
             }
-        out.add("CONTROLLER: " + who + "; its knobs follow " + model.cardWhere(model.controllerCard()) + ", page "
+        out.add("CONTROLLER: " + who + "; its knobs follow " + model.panelWhere(model.controllerCard()) + ", page "
                 + juce::String(model.controllerPageIndex() + 1) + " of " + juce::String(juce::jmax(1, model.controllerPageCount())) + ": "
                 + knobs.joinIntoString(", ") + (faders.isEmpty() ? juce::String("; no faders") : "; faders " + faders.joinIntoString(", "))
                 + (setup.isLearning() ? "; a learn is listening for a control"
@@ -1401,6 +1405,9 @@ juce::String PanelEditor::describeForMcp(bool withNames)
         // WP33: what the pointer's pinned knob rings, "hover ring: knob 1 and A · P1 Ladder · Cutoff"
         if (const auto& ring = panelBoard->hoverRingsShown(); ring.isNotEmpty())
             out.add(ring);
+        // 0.11.0 (WP34 bundle 4): pick mode, "pick mode: knob 3 (Esc cancels), 42 settings ringed: card.A.P1.knob.1, ..."
+        if (const auto pick = panelBoard->pickSays(); pick.isNotEmpty())
+            out.add(pick);
     }
     return out.joinIntoString("\n");
 }
@@ -1617,6 +1624,45 @@ juce::String PanelEditor::dragForMcp(const juce::String& from, const juce::Strin
         frameNow();
         return "Dragged " + from + " onto " + (onto.isEmpty() ? juce::String("nothing") : onto) + ": " + said;
     }
+    // a free knob's "+" dragged onto a setting (0.11.0, WP34 bundle 4, q1 C): "macro.3" or "macro.3.pick" while knob 3 is
+    // free; a drop on a pinnable setting pins it there, one undo step
+    if (from.startsWith("macro.") && ! from.endsWith(".name"))
+    {
+        const auto rest = from.fromFirstOccurrenceOf("macro.", false, false);
+        const int knob = rest.getIntValue();
+        if (knob >= 1 && knob <= 8 && (rest == juce::String(knob) || rest == juce::String(knob) + ".pick")
+            && model.knobKind(knob) == coolsynth::ui::InterfaceModel::KnobKind::free)
+        {
+            auto* place = panelBoard->map().find("macro." + juce::String(knob) + ".pick");
+            if (place == nullptr || ! shownOnBoard(place))
+                return "Not dragged: knob " + juce::String(knob) + "'s free place does not show (the Pinned strip hidden: click pinned).";
+            juce::Point<float> tip { 2.0f, 2.0f };
+            if (onto.isNotEmpty() && onto != "nothing")
+            {
+                auto* target = panelBoard->map().find(onto);
+                if (target == nullptr || ! shownOnBoard(target))
+                    return "Nothing called '" + onto + "' to drop onto; a setting's knob, bar or word, or 'nothing'.";
+                if (auto* knobThere = dynamic_cast<coolsynth::controls::Knob*>(target))
+                    tip = panelBoard->getLocalPoint(knobThere, knobThere->centre());
+                else
+                    tip = panelBoard->getLocalArea(target, target->getLocalBounds()).toFloat().getCentre();
+            }
+            (void) panelBoard->endPick();
+            rack.startPinDrag(knob, *place);
+            rack.moveDrag(tip);
+            panelBoard->hintDrag();
+            if (! drop)
+            {
+                frameNow();
+                return "In the air: " + rack.dragSays() + ". The hint line: " + rack.dragLine();
+            }
+            const auto said = rack.dropDrag(tip);
+            panelBoard->hintDrag();
+            panelBoard->catchUp();
+            frameNow();
+            return "Dragged " + from + " onto " + (onto.isEmpty() ? juce::String("nothing") : onto) + ": " + said;
+        }
+    }
     int source = 0;
     if (from.startsWith("source."))
         if (const auto* s = coolsynth::panel::sources::find(from.fromFirstOccurrenceOf("source.", false, false)))
@@ -1666,6 +1712,18 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
         panelBoard->catchUp();
         return "Clicked " + name + extra + ".";
     };
+    // 0.11.0 (WP34 bundle 4): in pick mode a click is the pick's, as the mouse's reaches its cover: a setting pinned, one
+    // that cannot be pinned refused, anything else only ends it; the layer tabs, the lid, the side tabs, the free places,
+    // the menus and the dialogs work as ever
+    if (panelBoard->pickingKnob() > 0 && name != "escape" && name != "shiftF10" && name != "menuKey" && name != "ctrlC" && name != "ctrlV")
+    {
+        auto* part = panelBoard->map().find(name);
+        if (part != nullptr ? ! panelBoard->pickPasses(part) : name.startsWith("chain."))
+        {
+            const auto said = panelBoard->pickClick(part);
+            return clicked(said.isEmpty() ? juce::String(" (pick mode ended)") : " (" + said + ")");
+        }
+    }
     // WP16: a knob or a ring of the grid clicked selects its routing (the knob's box opens); the box's Scaled by and
     // Curve take a choice by name as a row's do
     if (name.startsWith("matrix.cell.") && ! value.has_value())
@@ -1836,8 +1894,9 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
             return "Not set: " + name + " has no setting.";
         if (! value.has_value() && knob->drawsNothing && knob->onClick) // the Pinned strip's free "+" (WP31): its click
         {
-            knob->onClick();
-            return clicked(" (a free knob: " + model.noticeText() + ")");
+            knob->onClick(); // pick mode (0.11.0, WP34 bundle 4)
+            return clicked(panelBoard->pickingKnob() > 0 ? juce::String(" (a free knob: pick mode on, the next click on a setting pins it; Esc ends it)")
+                                                         : juce::String(" (a free knob: pick mode ended)"));
         }
         if (! value.has_value())
             return "Not set: " + name + " is a knob; give it a value from 0 to 1.";

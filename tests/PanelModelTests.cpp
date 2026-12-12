@@ -74,12 +74,14 @@ public:
             const auto rows = synth->getModRoutings().rows();
             for (const auto& row : rows)
                 logMessage("  " + describe(row));
+            // 0.11.0 (WP34 bundle 3): the targets by the slots' names, "A · Ladder · Cutoff", "Master · Reverb · Size";
+            // the row's tag keeps the code
             bool warmth = false;
             for (const auto& row : rows)
-                if (row.kind == RoutingRow::Kind::matrix && row.layer == 0 && row.targetName == named("A | P2 Ladder | Cutoff"))
+                if (row.kind == RoutingRow::Kind::matrix && row.layer == 0 && row.targetName == named("A | Ladder | Cutoff"))
                     warmth = row.source == src(sv3::ModSource::macro1) && std::abs(row.amount + 0.35f) < 1.0e-4f && ! row.stale
                              && row.targetId == "pA.p2.p1";
-            expect(warmth, "A | P2 Ladder | Cutoff from macro 1 at -0.35");
+            expect(warmth, "A | Ladder | Cutoff from macro 1 at -0.35");
             expectEquals(synth->macroNames()[0], juce::String("Warmth"));
             expectEquals(synth->getModRoutings().sourceNames()[src(sv3::ModSource::macro1)], juce::String("Macro 1"));
 
@@ -91,9 +93,9 @@ public:
                     expect(! row.stale, row.targetName);
                 }
             expectEquals(routes.size(), 3);
-            expect(routes.contains(named("Master | F2 Reverb | Damping")), routes.joinIntoString(", "));
-            expect(routes.contains(named("Master | F2 Reverb | Size")), routes.joinIntoString(", "));
-            expect(routes.contains(named("Master | F1 Delay | Feedback")), routes.joinIntoString(", "));
+            expect(routes.contains(named("Master | Reverb | Damping")), routes.joinIntoString(", "));
+            expect(routes.contains(named("Master | Reverb | Size")), routes.joinIntoString(", "));
+            expect(routes.contains(named("Master | Delay | Feedback")), routes.joinIntoString(", "));
         }
 
         beginTest("A routing's amount reads as a percentage in the setting itself, and reads typed text back (D378)");
@@ -165,15 +167,16 @@ public:
                         return row.targetTag + "/" + row.targetType + "/" + row.targetSetting;
                 return juce::String("no row on " + target);
             };
-            expectEquals(apart("A | P2 Ladder | Cutoff"), juce::String("P2/Ladder/Cutoff"));
-            expectEquals(apart("A | G1 VA | Detune"), juce::String("G1/VA/Detune"));
+            // 0.11.0 (WP34 bundle 3): the whole name by the slot's name; the tag still the code, the type the stored one
+            expectEquals(apart("A | Ladder | Cutoff"), juce::String("P2/Ladder/Cutoff"));
+            expectEquals(apart("A | VA | Detune"), juce::String("G1/VA/Detune"));
             expectEquals(apart("A | Env 1 | Times"), juce::String("ENV/Env 1/Times"));
             expectEquals(apart("A | Amp | Pitch"), juce::String("AMP//Pitch"));
             expectEquals(apart("A | Amp | Level"), juce::String("AMP//Level"));
             expectEquals(apart("A | LFO 1 | Rate"), juce::String("LFO/LFO 1/Rate"));
             expectEquals(apart("A | LFO 1 | Depth"), juce::String("LFO/LFO 1/Depth"));
-            expectEquals(apart("Master | F2 Reverb | Damping"), juce::String("F2/Reverb/Damping"));
-            expectEquals(apart("B | G1 VA | Shape"), juce::String("G1/VA/Shape"));
+            expectEquals(apart("Master | Reverb | Damping"), juce::String("F2/Reverb/Damping"));
+            expectEquals(apart("B | VA | Shape"), juce::String("G1/VA/Shape"));
             // every row's name is still its owner, the tag and type, the setting
             for (const auto& row : routings.rows())
                 if (row.targetTag.isNotEmpty())
@@ -245,7 +248,7 @@ public:
                 {
                     ++env2;
                     expectEquals(row.targetId, juce::String("pA.p1.p1"));
-                    expectEquals(row.targetName, named("A | P1 Ladder | Cutoff"));
+                    expectEquals(row.targetName, named("A | Ladder | Cutoff"));
                     expectWithinAbsoluteError(row.amount, 0.06f, 1.0e-4f); // Reese's env2ToP1
                 }
             expectEquals(env2, 1);
@@ -346,7 +349,7 @@ public:
             int detune = -1;
             juce::String detuneId;
             for (const auto& row : routings.rows())
-                if (row.kind == RoutingRow::Kind::matrix && row.targetName == named("A | G1 VA | Detune"))
+                if (row.kind == RoutingRow::Kind::matrix && row.targetName == named("A | VA | Detune"))
                 {
                     detune = row.index;
                     detuneId = row.targetId;
@@ -381,7 +384,7 @@ public:
             type->endChangeGesture();
             for (const auto& row : routings.rows())
                 if (row.kind == RoutingRow::Kind::matrix && row.layer == 0 && row.index == detune)
-                    expect(! row.stale && row.targetName == named("A | G1 VA | Detune"), row.targetName);
+                    expect(! row.stale && row.targetName == named("A | VA | Detune"), row.targetName);
             expect(routings.canBeMoved(detuneId));
             // the panel's Change type takes the slot's rows away in its own step (WP15 E3); Undo brings them back
             model.setSlotType(0, 0, 0, staleType);
@@ -570,8 +573,9 @@ public:
             expect(view.rowCompact(0, 0) && ! view.rowCompact(0, 1), "the sources compact, G2 and G3 empty; the filters not yet");
             for (const auto& card : { "A.P1", "A.P2" })
                 view.compactCards.insert(card);
-            expect(! view.rowCompact(0, 1), "the Notes card is not compact yet");
-            view.compactCards.insert("A.NOTES");
+            // 0.11.0: the filters' lane ends on the EG card (WP34 bundle 1, D522), no longer the Notes card
+            expect(! view.rowCompact(0, 1), "the EG card is not compact yet");
+            view.compactCards.insert("A.EG");
             expect(view.rowCompact(0, 1), "P3 is empty: it lowers with the others");
             expectEquals(view.designHeight(), 505, "compact and folded: both compact lanes 62, the effects folded to 32 and the modulator row's line of 24 (WP29 bundle 4: 869 less 60, 60, 90 and 86)");
             {

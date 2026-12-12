@@ -4,6 +4,7 @@
 #include "plugin/SynthAudioProcessor.h"
 
 #include "interface/InterfaceModel.h"
+#include "interface/PartNames.h"
 #include "interface/ViewState.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
@@ -754,7 +755,7 @@ namespace coolsynth::panel
             for (int section = 0; section < 2; ++section)
                 for (const auto& slot : model.slotsOf(section, layer))
                     if (! slot.empty)
-                        blocks.add(slot.typeName);
+                        blocks.add(coolsynth::ui::names::shownType(section, slot.typeName)); // "Saturator" (0.11.0, WP34 bundle 3)
             blocks.add("Amp");
         }
         return juce::String(layer == 0 ? "Layer A" : "Layer B") + "\n" + (blocks.isEmpty() ? juce::String("empty") : blocks.joinIntoString(arrow));

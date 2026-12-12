@@ -15,6 +15,7 @@
 #include "interface/ControllerInput.h"
 #include "interface/MiniLab3Driver.h"
 #include "interface/ModRoutings.h"
+#include "interface/PartNames.h"
 #include "midi/ControllerSetup.h"
 #include "midi/MiniLab3Protocol.h"
 #include "parameters/GlobalParameterBindings.h"
@@ -4295,11 +4296,6 @@ juce::String SynthAudioProcessor::stepNameOf(int parameterIndex) const
     {
         return s.length() == 2 && juce::String("gpif").containsChar(s[0]) && juce::CharacterFunctions::isDigit(s[1]) ? s.toUpperCase() : juce::String();
     };
-    const auto typeOf = [this](const juce::String& prefix)
-    {
-        auto* type = dynamic_cast<juce::AudioParameterChoice*>(parameters.getParameter(prefix + ".type"));
-        return type != nullptr ? type->getCurrentChoiceName() : juce::String();
-    };
     // the setting's own name, without the layer and slot its host name carries ("A G1 On" is "On")
     const auto bare = [&name](const juce::String& layer, const juce::String& code)
     {
@@ -4311,18 +4307,13 @@ juce::String SynthAudioProcessor::stepNameOf(int parameterIndex) const
     if (first == "pA" || first == "pB")
     {
         const auto layer = first.getLastCharacters(1);
+        // the slot by its name, "B · Ladder · Cutoff" (0.11.0, WP34 bundle 3), the layer's lead kept
         if (const auto code = slotCode(second); code.isNotEmpty())
-        {
-            const auto type = typeOf(first + "." + second);
-            return layer + dot + code + (type.isNotEmpty() ? " " + type : juce::String()) + dot + bare(layer, code);
-        }
+            return coolsynth::ui::names::placeOf(parameters, first + "." + second) + dot + bare(layer, code);
         return layer + dot + bare(layer, {});
     }
     if (const auto code = slotCode(first); code.startsWith("F"))
-    {
-        const auto type = typeOf(first);
-        return "Master" + dot + code + (type.isNotEmpty() ? " " + type : juce::String()) + dot + bare({}, code);
-    }
+        return coolsynth::ui::names::placeOf(parameters, first) + dot + bare({}, code); // "Master · Reverb 2 · Mix"
     return name;
 }
 

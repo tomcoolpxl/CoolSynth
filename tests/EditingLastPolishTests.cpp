@@ -188,7 +188,9 @@ public:
         expect(k != nullptr && ! k->idle(), "lit");
         if (k == nullptr)
             return;
-        expect(k->hint().startsWith("A" + dot + "G1 Sample" + dot + "Normalize: On" + dot + "gain +3.3 dB"), k->hint());
+        // 0.11.0 (WP34 bundle 3): the card by its name, "A · Sample", not "A · G1 Sample" (one Sample in A, unnumbered)
+        expect(k->hint().startsWith("A" + dot + "Sample" + dot + "Normalize: On" + dot + "gain +3.3 dB")
+                   || k->hint().startsWith("A" + dot + "Sample 1" + dot + "Normalize: On" + dot + "gain +3.3 dB"), k->hint());
         expect(lineOf(map, nameText).contains("gain +3.3 dB"), lineOf(map, nameText));
         auto* norm = synth.getValueTreeState().getParameter("pA.g1.norm");
         norm->setValueNotifyingHost(0.0f);

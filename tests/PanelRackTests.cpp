@@ -13,6 +13,7 @@
 #include "PaintTiming.h"
 #include "interface/InterfaceModel.h"
 #include "interface/ModRoutings.h"
+#include "interface/PartNames.h"
 #include "interface/ViewState.h"
 #include "mcp/CoolSynthTools.h"
 #include "mcp/McpServer.h"
@@ -153,10 +154,13 @@ public:
                             // WP29: only loaded modules are drawn; an empty slot keeps its name, not shown
                             expect(card != nullptr && shownWithin(card, &board) == ! (slots[i].empty || (row == 2 && view.effectsFolded)), juce::String(sound) + ": " + nameText);
                             const auto said = valueOf(map, nameText);
+                            // 0.11.0 (WP34 bundle 3): a card by its name ("VA 2", "Saturator"), an empty slot "Source 2 empty"
+                            const auto prefix = coolsynth::ui::names::prefixOf(layer, slots[i].code);
+                            const auto& state = synth->getValueTreeState();
                             if (slots[i].empty)
-                                expect(said.startsWith("empty slot, " + slots[i].code + " empty"), juce::String(sound) + ": " + said);
+                                expect(said.startsWith("empty slot, " + coolsynth::ui::names::nameOf(state, prefix) + " empty"), juce::String(sound) + ": " + said);
                             else
-                                expect(said.startsWith("card, " + slots[i].code + " " + slots[i].typeName + " ("), juce::String(sound) + ": " + said);
+                                expect(said.startsWith("card, " + coolsynth::ui::names::nameOf(state, prefix, false) + " ("), juce::String(sound) + ": " + said);
                         }
                     }
                     // 0.11.0 (WP34): the Amp EG card (card.X.AMPEG, its old name card.X.AMP an alias) and the EG card
@@ -640,7 +644,8 @@ public:
                     if (auto* knob = dynamic_cast<Knob*>(map.find("card.A.G2.knob." + juce::String(k))))
                         four.add(knob->name);
                 expectEquals(four.joinIntoString(", "), juce::String("Table, Position, Detune, Level"), "Wavetable's four");
-                expect(valueOf(map, "card.A.G2").startsWith("card, G2 Wavetable"), valueOf(map, "card.A.G2"));
+                // 0.11.0 (WP34 bundle 3): the card by its name, no code
+                expect(valueOf(map, "card.A.G2").startsWith("card, Wavetable"), valueOf(map, "card.A.G2"));
                 expect(synth->undo(), "one undo step");
                 panel->frameNow();
                 expect(valueOf(map, "card.A.G2").startsWith("empty slot"), "empty again: " + valueOf(map, "card.A.G2"));
@@ -657,7 +662,8 @@ public:
                 const auto opened = panel->clickForMcp("card.A.G2.knob.1");
                 expect(opened.startsWith("Clicked") && browser.showing() && browser.tab() == coolsynth::panel::Browser::Tab::samples,
                        "by name, it opens the browser for its card: " + opened.substring(0, 120));
-                expect(browser.says().contains("For A " + juce::String(juce::CharPointer_UTF8("\xc2\xb7")) + " G2 Sample"), browser.says().upToFirstOccurrenceOf("\n", false, false));
+                // 0.11.0 (WP34 bundle 3): "For A · Sample", the card by its name
+                expect(browser.says().contains("For A " + juce::String(juce::CharPointer_UTF8("\xc2\xb7")) + " Sample"), browser.says().upToFirstOccurrenceOf("\n", false, false));
                 browser.hide();
                 panel->frameNow();
                 expect(synth->undo(), "the type undone");
@@ -2246,6 +2252,22 @@ public:
                 logMessage("draw, ms (the best of five medians of 9, software renderer at 175 %), every slot filled: a frame of the layer tab's kept still parts "
                            "with one knob moving " + juce::String(frameMs, 2) + " (budget 5); every card's knobs, bars and screen drawn at once "
                            + juce::String(allMs, 2) + " (a section made anew, budget 30)");
+                // each section on its own, made anew (0.11.0: where the time goes, printed)
+                {
+                    juce::StringArray each;
+                    const char* names[] { "the editor", "row 1", "row 2", "row 3" };
+                    for (std::size_t i = 0; i < parts.size(); ++i)
+                    {
+                        auto* s = parts[i];
+                        const double ms = bestMs(editorArea.getWidth(), editorArea.getHeight(), [&](juce::Graphics& g)
+                        {
+                            g.setOrigin(s->getPosition() - editorArea.getPosition());
+                            s->paintEntireComponent(g, false);
+                        });
+                        each.add(juce::String(names[i]) + " " + juce::String(ms, 2));
+                    }
+                    logMessage("every slot filled, each section made anew, ms: " + each.joinIntoString(", "));
+                }
                 expect(frameMs < 7.5, "every slot filled, a frame: " + juce::String(frameMs, 2) + " ms, over 7.5 (budget 5)");
                 expect(allMs < 30.0, "every slot filled, every card at once: " + juce::String(allMs, 2) + " ms, over 30");
             }
@@ -2301,10 +2323,11 @@ public:
         auto screen = readScreen();
         expect(screen.contains("RACK: the rack of layer A:"), "the rack as text");
         // WP29: a card says its size and knob count; G1 alone in its lane shows every knob it has, its first values first
-        const auto g1Line = screen.fromFirstOccurrenceOf("G1 VA (open, ", true, false).upToFirstOccurrenceOf("\n", false, false);
+        // 0.11.0 (WP34 bundle 3): the cards by their names, "VA (open, ", "Delay (open, ", no codes
+        const auto g1Line = screen.fromFirstOccurrenceOf("card, VA (open, ", true, false).upToFirstOccurrenceOf("\n", false, false);
         expect(g1Line.isNotEmpty() && g1Line.contains("knobs") && g1Line.contains("): Shape Saw, Unison 7, Detune 50 ct"), "G1 with its values: " + g1Line);
-        const auto f1Line = screen.fromFirstOccurrenceOf("F1 Delay (", true, false).upToFirstOccurrenceOf("\n", false, false);
-        expect(f1Line.startsWith("F1 Delay (open, ") && f1Line.contains("): Time 375 ms"), "the master's F1, its size in a word (WP29 effects lane): " + f1Line);
+        const auto f1Line = screen.fromFirstOccurrenceOf("card, Delay (", true, false).upToFirstOccurrenceOf("\n", false, false);
+        expect(f1Line.startsWith("card, Delay (open, ") && f1Line.contains("): Time 375 ms"), "the master's F1, its size in a word (WP29 effects lane): " + f1Line);
         // 0.11.0 (WP34): the side tab is card.X.Y.arrow (".more" an alias, not listed); the Amp card is Amp EG,
         // card.A.AMPEG (".AMP" an alias); the Notes card's place is the EG card, card.A.EG
         for (const char* nameText : { "card.A.G1", "card.A.G1.type", "card.A.G1.arrow", "card.A.G1.compact", "card.A.G1.knob.1", "card.A.G1.knob.1.name",
@@ -2324,12 +2347,12 @@ public:
         // a type by name; without one, the types
         expect(click(R"({"name":"card.A.G2.type"})").contains("Wavetable"), "the types listed");
         expect(click(R"({"name":"card.A.G2.type","choice":"Noise"})").startsWith("Clicked card.A.G2.type to Noise"));
-        expect(readScreen().contains("G2 Noise (open"), "G2 is Noise");
+        expect(readScreen().contains("card, Noise (open"), "G2 is Noise"); // by its name (0.11.0, WP34 bundle 3)
         expect(synth->undo(), "undo the type");
         // the box: opened by a knob's name, its amount set, closed
         expect(click(R"({"name":"card.A.P2.knob.1.name"})").startsWith("Clicked"));
         screen = readScreen();
-        expect(screen.contains("the knob's box: A · P2 Ladder · Cutoff"), "the box as text");
+        expect(screen.contains("the knob's box: A · Ladder · Cutoff"), "the box as text"); // by its name (0.11.0, WP34 bundle 3)
         expect(screen.contains("moved by Warmth"), "its routing");
         expect(click(R"({"name":"box.row.1.amount"})").startsWith("Not set"), "an amount wants a value");
         expect(click(R"({"name":"box.close"})").startsWith("Clicked"));
@@ -2913,7 +2936,7 @@ public:
         expect(knobsOf(map, "F1") > delayKnobs, "let go, Delay grows: " + sizeOf(map, "F1"));
         // read_screen says each effect card's size in words
         const auto screen = panel.describeForMcp();
-        expect(screen.contains("F1 Delay (open, "), screen.fromFirstOccurrenceOf("Effects:", false, false).substring(0, 400));
+        expect(screen.contains("card, Delay (open, "), screen.fromFirstOccurrenceOf("Effects:", false, false).substring(0, 400)); // 0.11.0 (WP34 bundle 3)
         // every name inside its section, with the lane crowded
         build(synth, panel, pageRows()[6]);
         int checked = 0;
@@ -3343,9 +3366,10 @@ public:
         };
 
         beginTest("A whole card's lamp: a source, a filter and a master effect");
-        oneCard("card.A.G1", "pA.g1.on", "A" + dot + "G1 VA", "whole");
-        oneCard("card.A.P2", "pA.p2.on", "A" + dot + "P2 Ladder", "whole");
-        oneCard("card.M.F1", "f1.on", "Master" + dot + "F1 Delay", "whole");
+        // 0.11.0 (WP34 bundle 3): the places by the cards' names, "A · VA", "Master · Delay"
+        oneCard("card.A.G1", "pA.g1.on", "A" + dot + "VA", "whole");
+        oneCard("card.A.P2", "pA.p2.on", "A" + dot + "Ladder", "whole");
+        oneCard("card.M.F1", "f1.on", "Master" + dot + "Delay", "whole");
 
         beginTest("A very narrow effect card's lamp; its upright name pale (WP29: no narrow size)");
         view.cardSizes["M.F1"] = 2;
@@ -3357,7 +3381,7 @@ public:
             // the upright name 9 to 21 across in the body under the power dot, clear of the small knobs from 30
             const juce::Rectangle<int> vname { 9, 26, 12, 80 };
             expect(pixelsLike(board, *card, vname, colours.ink) > 0, "very narrow: the name in the lettering's ink");
-            oneCard("card.M.F1", "f1.on", "Master" + dot + "F1 Delay", "very narrow");
+            oneCard("card.M.F1", "f1.on", "Master" + dot + "Delay", "very narrow");
             expect(panel->clickForMcp("card.M.F1.lamp").startsWith("Clicked"));
             panel->frameNow();
             expectEquals(pixelsLike(board, *card, vname, colours.ink), 0, "very narrow, off: the name pale");
@@ -3398,7 +3422,7 @@ public:
         expect(rack.unfolded().source() != nullptr, "P2 opened");
         expect(lampOf("card.A.P2.opened") != nullptr && lampOf("card.A.P2.opened")->getParentComponent() == static_cast<juce::Component*>(&rack.unfolded()),
                "opened: card.A.P2.opened.lamp is the opened card's lamp");
-        oneCard("card.A.P2.opened", "pA.p2.on", "A" + dot + "P2 Ladder", "opened");
+        oneCard("card.A.P2.opened", "pA.p2.on", "A" + dot + "Ladder", "opened");
         expect(panel->clickForMcp("card.A.P2.opened.arrow").startsWith("Clicked")); // its side tab closes it (was "Less")
         panel->frameNow();
         expect(rack.unfolded().source() == nullptr, "closed");

@@ -3,6 +3,7 @@
 #include <cmath>
 #include <map>
 
+#include "interface/PartNames.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -229,6 +230,8 @@ namespace coolsynth::ui::clip
             x->setAttribute("version", coolsynth::presets::patchFormatVersion);
             x->setAttribute("what", s.family());
             x->setAttribute("from", s.label());
+            // its name as the notices say it, "A · Ladder" (0.11.0, WP34 bundle 3); "from" keeps the code
+            x->setAttribute("fromName", s.slot() ? coolsynth::ui::names::placeOf(synth.getValueTreeState(), s.prefix()) : s.label());
             if (s.slot())
                 x->setAttribute("type", typeNameOf(synth, s));
             for (const auto& [id, p] : parametersUnder(synth, s.prefix() + "."))
@@ -309,11 +312,19 @@ namespace coolsynth::ui::clip
             return out;
         }
 
-        /** The spot's name with its type, as the notices say it: "A · P2 Ladder", "B · LFO 1". */
+        /** The spot as the notices and the undo history say it (0.11.0, WP34 bundle 3): a slot by its name, "A · Ladder",
+            "B · Source 2" (empty), "Master · Reverb 2"; a modulator by its label, "B · LFO 1". */
         juce::String named(SynthAudioProcessor& synth, const Spot& s)
         {
-            const auto type = typeNameOf(synth, s);
-            return s.label() + (type.isNotEmpty() && type != "Off" ? " " + type : juce::String());
+            if (s.slot())
+                return coolsynth::ui::names::placeOf(synth.getValueTreeState(), s.prefix());
+            return s.label();
+        }
+
+        /** A stored type as the target slot shows it: "Drive" is "Saturator" in a filter slot, "Distortion" else. */
+        juce::String shownTypeIn(const Spot& s, const juce::String& stored)
+        {
+            return coolsynth::ui::names::shownType(coolsynth::ui::names::sectionOf(s.prefix()), stored);
         }
     }
 
@@ -566,12 +577,13 @@ namespace coolsynth::ui::clip
             said = "Paste: the clipboard holds " + juce::String(x->getStringAttribute("what") == "effect" ? "an " : "a ")
                    + x->getStringAttribute("what") + ", not " + (to.family() == "effect" ? "an " : "a ") + to.family();
             if (x->getStringAttribute("what") == to.family())
-                said = "Paste: " + to.label() + " takes no " + x->getStringAttribute("type");
+                said = "Paste: " + named(synth, to) + " takes no " + shownTypeIn(to, x->getStringAttribute("type"));
             return false;
         }
         int dropped = 0, removed = 0;
         juce::String fixed;
-        synth.performUndoableEdit("Paste " + to.label(), [&]
+        const auto into = named(synth, to); // as it was: "B · Filter 1" (0.11.0, WP34 bundle 3)
+        synth.performUndoableEdit("Paste " + into, [&]
         {
             // another type in the slot: the routings that ended in it meant the old type's settings (WP15 E3)
             if (to.slot() && typeNameOf(synth, to) != x->getStringAttribute("type"))
@@ -584,8 +596,11 @@ namespace coolsynth::ui::clip
                         ++dropped;
         });
         synth.structureChanged();
-        said = "Pasted " + x->getStringAttribute("from") + (x->getStringAttribute("type").isNotEmpty() ? " " + x->getStringAttribute("type") : juce::String())
-               + " into " + to.label() + alsoSaid(removed, fixed) + leftOut(dropped);
+        // "Pasted A · Ladder into B · Filter 1"; a copy made before 0.11.0 has no fromName: its code and its type
+        const auto from = x->getStringAttribute("fromName").isNotEmpty()
+                              ? x->getStringAttribute("fromName")
+                              : x->getStringAttribute("from") + (x->getStringAttribute("type").isNotEmpty() ? " " + x->getStringAttribute("type") : juce::String());
+        said = "Pasted " + from + " into " + into + alsoSaid(removed, fixed) + leftOut(dropped);
         return true;
     }
 
@@ -674,7 +689,7 @@ namespace coolsynth::ui::clip
     {
         if (! a.slot() || ! b.slot() || a.family() != b.family() || a == b || (a.kind == Kind::master && b.kind == Kind::master && a.index == b.index))
         {
-            said = "Swap: " + a.label() + " and " + b.label() + " do not swap";
+            said = "Swap: " + (a.slot() ? named(synth, a) : a.label()) + " and " + (b.slot() ? named(synth, b) : b.label()) + " do not swap";
             return false;
         }
         const auto da = describe(synth, a, false), db = describe(synth, b, false);
@@ -682,14 +697,15 @@ namespace coolsynth::ui::clip
         auto* typeB = typeOf(synth, b);
         if (typeA == nullptr || typeB == nullptr || ! typeA->choices.contains(db->getStringAttribute("type")) || ! typeB->choices.contains(da->getStringAttribute("type")))
         {
-            said = "Swap: " + (typeB != nullptr && ! typeB->choices.contains(da->getStringAttribute("type")) ? b.label() + " takes no " + da->getStringAttribute("type")
-                                                                                                                : a.label() + " takes no " + db->getStringAttribute("type"));
+            said = "Swap: " + (typeB != nullptr && ! typeB->choices.contains(da->getStringAttribute("type")) ? named(synth, b) + " takes no " + shownTypeIn(b, da->getStringAttribute("type"))
+                                                                                                                : named(synth, a) + " takes no " + shownTypeIn(a, db->getStringAttribute("type")));
             return false;
         }
+        // 0.11.0 (WP34 bundle 3): the two by their names as they were, "Swap A · VA and B · Source 2"
         const auto namedA = named(synth, a), namedB = named(synth, b);
         int dropped = 0;
         juce::String fixed;
-        synth.performUndoableEdit("Swap " + a.label() + " and " + b.label(), [&]
+        synth.performUndoableEdit("Swap " + namedA + " and " + namedB, [&]
         {
             // each slot's modulations follow it: read before the types move, taken out of their rows, then written
             // where the slot is now
@@ -699,7 +715,7 @@ namespace coolsynth::ui::clip
             apply(synth, *da, b, true);
             for (const auto& s : { a, b })
                 if (const auto went = letFixedConnectionsGo(synth, s); went.isNotEmpty())
-                    fixed = s.label() + ": " + went;
+                    fixed = named(synth, s) + ": " + went;
             for (const auto& list : { fromA, fromB })
                 for (const auto& [row, held] : list)
                     clearRow(synth, row);
@@ -717,7 +733,7 @@ namespace coolsynth::ui::clip
 
     void reset(SynthAudioProcessor& synth, const Spot& s)
     {
-        synth.performUndoableEdit("Reset " + s.label(), [&]
+        synth.performUndoableEdit("Reset " + named(synth, s), [&]
         {
             for (const auto& [id, p] : parametersUnder(synth, s.prefix() + "."))
                 if (id != "type")
@@ -734,7 +750,7 @@ namespace coolsynth::ui::clip
             return {};
         int removed = 0;
         juce::String fixed;
-        synth.performUndoableEdit("Clear " + s.label(), [&]
+        synth.performUndoableEdit("Clear " + named(synth, s), [&]
         {
             if (auto* type = typeOf(synth, s))
                 setPlain(*type, 0.0f); // Off
