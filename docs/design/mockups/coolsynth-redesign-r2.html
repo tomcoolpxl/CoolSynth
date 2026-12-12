@@ -1,0 +1,993 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>CoolSynth: the redesign's second release, the lid closed (build drawing)</title>
+<!-- WP30 (docs/design/interface-packages/WP30-redesign-release-2-lid-closed.md). The build drawing of 0.10.1:
+     the new panel with the lid closed, in Fresh and Ice, at true size (1 CSS px = 1 panel px at 100 %).
+     The palettes, fonts, knob, chain, scope, Always, faders, Macros strip, hint line and keys are WP29's
+     (coolsynth-redesign-r1.html), repeated here by name; the Sounds, Arp and Chord lanes are new.
+     Drawn by hand; the design project in simplified-layout*/ was read as data, nothing is copied from it.
+     ?look=fresh | ?look=ice              the typical case alone
+     ?state=<name>[&look=fresh|ice]       one state or case alone; state=all with a look gives the states sheet
+     ?fork=1 | ?fork=2                    one fork, only its options
+     window.__test() returns { ok, fails }: text overlap, text cut off, text contrast 4.5 to 1, signs 3 to 1,
+     true size. -->
+<style>
+@font-face { font-family: "ASC"; font-weight: 600; src: url("../../../resources/fonts/ArchivoSemiCondensed-SemiBold.ttf"); }
+@font-face { font-family: "ASC"; font-weight: 700; src: url("../../../resources/fonts/ArchivoSemiCondensed-Bold.ttf"); }
+@font-face { font-family: "Arc"; font-weight: 500; src: url("../../../resources/fonts/Archivo-Medium.ttf"); }
+@font-face { font-family: "Arc"; font-weight: 800; src: url("../../../resources/fonts/Archivo-ExtraBold.ttf"); }
+@font-face { font-family: "Plex"; font-weight: 500; src: url("../../../resources/fonts/IBMPlexMono-Medium.ttf"); }
+@font-face { font-family: "Plex"; font-weight: 600; src: url("../../../resources/fonts/IBMPlexMono-SemiBold.ttf"); }
+html, body { margin: 0; background: #08090b; color: #d9d6cf; font: 14px/1.45 "Arc", system-ui, sans-serif; }
+#bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: #15161a; border-bottom: 1px solid #2a2b30; position: sticky; top: 0; z-index: 50; font-size: 12px; }
+#bar a { padding: 2px 7px; border: 1px solid #3a3b41; border-radius: 4px; color: #d9d6cf; text-decoration: none; }
+#doc { padding: 14px 10px 60px; width: 1300px; box-sizing: border-box; }
+h1 { margin: 0 0 6px; font: 600 22px/1.25 "ASC", sans-serif; color: #f0ece2; }
+h2 { margin: 34px 0 6px; padding-top: 12px; border-top: 3px double #3a362f; font: 600 20px/1.25 "ASC", sans-serif; color: #f0ece2; }
+h3 { margin: 22px 0 6px; font: 600 16px/1.25 "ASC", sans-serif; color: #c4b5ff; }
+p.cap { margin: 6px 0 10px; max-width: 1270px; font: 500 14px/1.4 "Arc", sans-serif; color: #d9d2c4; }
+p.ask { margin: 6px 0 12px; font: 500 16px/1.4 "Arc", sans-serif; color: #f0ece2; }
+.frame { padding: 10px; background: #08090b; width: 1280px; }
+.sheet { display: flex; flex-wrap: wrap; gap: 16px 20px; }
+.cell { flex: 0 0 auto; }
+.cell .cap { font-size: 13px; max-width: 630px; }
+.crop { position: relative; overflow: hidden; border-radius: 4px; }
+.crop > .panel { position: absolute; }
+.panel { position: relative; overflow: hidden; }
+.panel * { box-sizing: border-box; }
+.a { position: absolute; }
+.t { position: absolute; white-space: nowrap; overflow: hidden; }
+.optlab { font: 700 17px/1.2 "ASC", sans-serif; color: #f0ece2; margin: 0 0 6px; }
+.rec { display: inline-block; margin-left: 8px; padding: 3px 7px; border-radius: 3px; background: #e9e6df; color: #111317; font: 700 11px/1 "ASC", sans-serif; vertical-align: 2px; }
+.sw { display: inline-flex; align-items: center; gap: 6px; width: 300px; margin: 2px 0; font: 500 12px/1.3 "Plex", monospace; color: #d9d6cf; }
+.sw i { display: inline-block; width: 28px; height: 16px; border-radius: 3px; border: 1px solid #555; }
+.cr { font: 500 12px/1.5 "Plex", monospace; color: #d9d6cf; }
+#result { margin: 8px 0; padding: 8px 12px; border: 1px solid #3a362f; border-radius: 6px; font: 500 13px/1.4 "Plex", monospace; }
+body.shot #bar, body.shot #result, body.shot .noshot { display: none; }
+body.shot #doc { padding: 10px; }
+body.shot h2 { margin-top: 0; border-top: 0; padding-top: 0; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <b>R2 drawing</b>
+  <a href="?look=fresh">fresh</a><a href="?look=ice">ice</a>
+  <a href="?state=all&look=fresh">states fresh</a><a href="?state=all&look=ice">states ice</a>
+  <a href="?state=measures">measures</a><a href="?state=worst">worst case</a>
+  <a href="?fork=1">fork 1</a><a href="?fork=2">fork 2</a>
+  <a href="?">all</a>
+</div>
+<div id="doc"><div id="result">check: running</div></div>
+<script>
+'use strict';
+/* ====================================================================================================================
+   1. Palettes: WP29's, entry for entry. Two entries are new for the closed lid's parts, marked "new".
+   ==================================================================================================================== */
+const PAL = {
+  fresh: {
+    frame: '#111317', face: '#111317', plate: '#191b20', card: '#14161a', well: '#0e1013', floatBg: '#23262c',
+    laneSrc: '#2b2018', laneFlt: '#2a2718', laneFx: '#17242f', laneAmp: '#22252b', laneMod: '#221d33',
+    ink: '#e9e6df', dim: '#a3a5aa', off: '#8b8d92', wellInk: '#e9e6df', wellDim: '#a3a5aa',
+    topInk: '#e9e6df', topDim: '#a3a5aa', topBtn: '#1d2026', btn: '#1d2026', btnInk: '#e9e6df', btnEdge: '#1d2026',
+    tabOn: '#e9e6df', tabOnInk: '#111317', track: '#3a3f48', cap: '#2a2e35', pointer: '#e9e6df', hair: '#3a3f48',
+    src: '#f0883e', flt: '#e6c94a', amp: '#d8d5cc', fx: '#6fb1ff', env: '#b3a6ee', lfo: '#5fd0c0', perf: '#e9e6df',
+    ringEnv: '#b3a6ee', ringLfo: '#5fd0c0', ringPerf: '#e9e6df', labSrcInk: '#f0883e', labFltInk: '#e6c94a',
+    labFxInk: '#6fb1ff', labAmpInk: '#d8d5cc', labModInk: '#b3a6ee', labelTabs: false,
+    amber: '#ffb35c', amberInk: '#111317', red: '#ff6a58', redOnWell: '#ff6a58', logo2: '#f0883e',
+    keysGround: '#0b0c0e', keyWhite: '#f3f1ea', keyBlack: '#111317', keyEdge: '#9a978f', range: '#f0883e',
+    shadow: '0 1px 2px rgba(0,0,0,.5)', floatShadow: '0 8px 24px rgba(0,0,0,.6)',
+    macro: ['#6db7ff', '#9fd06a', '#7fd3e8', '#f060e8', '#ff8496', '#ffb890', '#f2ea6a', '#7ef0b4'],
+    fillAlpha: 0.26,
+    amberOnWell: '#ffb35c', keyOffWell: '#60646a'          // new: the step playing, an unlit key on the Chord's screen
+  },
+  ice: {
+    frame: '#0b0f12', face: '#cdd8de', plate: '#c0ccd3', card: '#dce5ea', well: '#141b20', floatBg: '#eef3f6',
+    laneSrc: '#c0ccd3', laneFlt: '#c0ccd3', laneFx: '#c0ccd3', laneAmp: '#c0ccd3', laneMod: '#c0ccd3',
+    ink: '#1f2a31', dim: '#3f4d57', off: '#53626c', wellInk: '#dfe7eb', wellDim: '#9fb0ba',
+    topInk: '#dfe7eb', topDim: '#9fb0ba', topBtn: '#1a2127', btn: '#dce5ea', btnInk: '#1f2a31', btnEdge: '#5d6d78',
+    tabOn: '#1f2a31', tabOnInk: '#f4f8fa', track: '#2b3740', cap: '#e9eff2', pointer: '#1f2a31', hair: '#7d8d97',
+    src: '#ff3d7a', flt: '#ff8a1f', amp: '#f4f8fa', fx: '#19d3a2', env: '#9d8cff', lfo: '#7fd4ff', perf: '#dfe7eb',
+    ringEnv: '#5b45c8', ringLfo: '#0a756d', ringPerf: '#1f2a31', labSrcInk: '#0d1114', labFltInk: '#0d1114',
+    labFxInk: '#0d1114', labAmpInk: '#0d1114', labModInk: '#0d1114', labelTabs: true,
+    amber: '#8a4400', amberInk: '#ffffff', red: '#9a1208', redOnWell: '#ff6a58', logo2: '#ff3d7a',
+    keysGround: '#0b0f12', keyWhite: '#e9eff2', keyBlack: '#0d1114', keyEdge: '#8a979f', range: '#ff8a1f',
+    shadow: '0 1px 2px rgba(31,42,49,.3)', floatShadow: '0 8px 24px rgba(13,17,20,.45)',
+    macro: ['#1f6fe0', '#1f8a36', '#0a7fa6', '#c81ac0', '#d8304e', '#96582a', '#7d7d00', '#008f66'],
+    fillAlpha: 0.30,
+    amberOnWell: '#ffb35c', keyOffWell: '#686d73'          // new; #ffb35c is WP29's CPU warning on Ice's dark top bar
+  }
+};
+const PAL_NOTES = {
+  frame: 'the window ground (Ice: the dark band of the top bar, the hint line and the keys)',
+  face: 'the faceplate', plate: 'the top strip\'s plates, the Macros strip', card: 'the Arp and Chord cards',
+  well: 'the sound list, the pattern screen, the Chord\'s keys, chain chips, the scope', floatBg: 'menus',
+  laneAmp: 'the Sounds, Arp and Chord lanes', ink: 'lettering', dim: 'labels, lesser lettering, idle words',
+  wellInk: 'lettering on a well', wellDim: 'lesser lettering on a well', topInk: 'top bar lettering', topDim: 'top bar lesser lettering',
+  topBtn: 'top bar buttons', btn: 'buttons, switches off, unchosen caps', btnInk: 'button lettering', btnEdge: 'button edge (Ice)',
+  tabOn: 'a chosen cap, a switch on', tabOnInk: 'its lettering', track: 'a knob\'s value track', cap: 'a knob\'s cap',
+  hair: 'hairlines', src: 'sources', lfo: 'the Arp and Chord (steps, lit keys, arcs, labels)', amber: 'MIDI learn waiting',
+  red: 'Missing, No audio, clip', redOnWell: 'Missing on a well', amberOnWell: 'the step playing (new)',
+  keyOffWell: 'an unlit key on the Chord\'s screen (new)', range: 'the keyboard\'s range line, held keys'
+};
+
+/* ====================================================================================================================
+   2. Measures (px at 100 %). WP29's M by name; CL holds the closed lid's own. WP30 repeats every number.
+   ==================================================================================================================== */
+const M = {
+  W: 1280, margin: 16,
+  top: { h: 47, capY: 10, capH: 26 },
+  strip: { y: 52, h: 112, p1x: 16, p1w: 820, p2x: 844, p2w: 420, chainX: 44, chainW: 568, rowA: 64, rowB: 112, rowH: 40,
+           masterY: 88, scopeX: 624, scopeW: 200, scopeHeadY: 64, scopeBoxY: 80, scopeBoxH: 72 },
+  tabs: { y: 172, h: 26 },
+  macros: { h: 64 },
+  gap: 8,
+  lane: { h: 122, pad: 4, label: 16, labelGap: 4 },
+  card: { h: 114, head: 26, screenX: 9, screenY: 35, knob0: 105, pitch: 52, knobY: 58, nameY: 80, valueY: 92, lineH: 12 },
+  hint: { h: 26 }, keys: { h: 69 }
+};
+const CL = {
+  lanesY: 172, laneH: 192, cardH: 184,
+  // Sounds: head 26 at lane y 4, the display (a well) from lane y 36, 152 high, five rows of 28 inside 6 of padding
+  headH: 26, listY: 36, listH: 152, listPad: 6, rowH: 28, rows: 5,
+  // Arp: a card 624 wide (260 + 52 x 7); the pattern screen 244 x 141 at (9, 35); knobs from x 281, rows at y 58 and 130
+  arpCardW: 624, arpW: 652, arpScreenW: 244, arpScreenH: 141, arpKnob0: 281, row1: 58, row2: 130, perRow: 7,
+  arpCardW1: 520, arpW1: 548,   // fork 2 B: one row of five
+  // Chord: under the two buttons; its knobs share the Arp's second row line; its keys above them
+  chordY: 206, chordH: 158, chordKbdY: 32, chordKbdH: 38, chordKnobY: 96
+};
+const LANE_IN = M.lane.pad + M.lane.label + M.lane.labelGap; // 24: a lane's card starts here
+
+/* ====================================================================================================================
+   3. Fonts and measuring (WP29's)
+   ==================================================================================================================== */
+const F = {
+  logo: '800 16px Arc', top: '600 11px ASC', topMono: '500 12px Plex', name: '600 12px ASC', knob: '600 10px ASC',
+  val: '500 10px Plex', lab: '700 10px ASC', chip: '600 11px ASC', chipD: '500 10px Plex', small: '600 10px ASC',
+  hint: '500 12px Arc', menu: '700 11px ASC', menuH: '600 10px ASC', tag: '700 9px ASC', badge: '600 9px Plex',
+  well: '500 11px Plex', box: '600 12px ASC', mono11: '500 11px Plex', zone: '700 8px ASC'
+};
+const cv = document.createElement('canvas').getContext('2d');
+const tw = (s, f) => { cv.font = f.replace(/ASC/, '"ASC"').replace(/Arc$/, '"Arc"').replace(/Plex/, '"Plex"'); return cv.measureText(s).width; };
+const cssFont = f => { const m = f.match(/^(\d+) (\d+(?:\.\d+)?)px (\w+)$/); const fam = { ASC: '"ASC"', Arc: '"Arc"', Plex: '"Plex"' }[m[3]]; return `${m[1]} ${m[2]}px/1 ${fam}`; };
+
+/* ====================================================================================================================
+   4. The modules behind the chain (WP29's, for the top strip only)
+   ==================================================================================================================== */
+const S = (n, v, f, bip) => ({ n, v, f, bip: !!bip });
+const GEN_TAIL = [S('Pan', '0.00', .5, 1), S('Octave', '0', .5, 1), S('Semitone', '0', .5, 1), S('Fine', '0 ct', .5, 1), S('Key Track', '100 %', 1)];
+const COMBINE = [S('Combine', 'Off', 0), S('Amount', '0 %', 0)];
+const T = {
+  VA: { kind: 'src', set: [S('Shape', 'Saw', .67)], gen: 1 }, Wavetable: { kind: 'src', set: [S('Table', 'Basic', .1)], gen: 1, short: 'WT' },
+  Sample: { kind: 'src', set: [S('Sample', 'Rhodes C3', 0)], gen: 1, short: 'Smp' },
+  Ladder: { kind: 'flt', set: [], short: 'Lad', detail: 'LP24' }, SVF: { kind: 'flt', set: [], detail: 'HP' },
+  Drive: { kind: 'flt', set: [], short: 'Drv' }, Comb: { kind: 'flt', set: [], short: 'Cmb' },
+  LoFi: { kind: 'fx', set: [] }, Reverb: { kind: 'fx', set: [], short: 'Rev' }, Delay: { kind: 'fx', set: [], short: 'Dly' },
+  Chorus: { kind: 'fx', set: [], short: 'Cho' }, Phaser: { kind: 'fx', set: [], short: 'Phs' }, Compressor: { kind: 'fx', set: [], short: 'Cmp' },
+  EQ: { kind: 'fx', set: [] }, Room: { kind: 'fx', set: [], short: 'Rm' }, Pump: { kind: 'fx', set: [], short: 'Pmp' },
+  Grain: { kind: 'fx', set: [], short: 'Grn' }, Stutter: { kind: 'fx', set: [], short: 'Stt' }
+};
+function m(layer, slot, type, o = {}) {
+  const t = T[type]; let set = t.set.slice(); if (t.gen) { set = set.concat(GEN_TAIL); if (slot !== 'G1') set = set.concat(COMBINE); }
+  set = set.map(s => s && Object.assign({}, s));
+  return Object.assign({ layer, slot, type, kind: t.kind, set, name: type, short: t.short || type, detail: t.detail || '' }, o);
+}
+function nameRow(list) {
+  const c = {}; list.forEach(x => c[x.type] = (c[x.type] || 0) + 1);
+  const i = {}; list.forEach(x => { if (c[x.type] > 1) { i[x.type] = (i[x.type] || 0) + 1; x.name = x.type + ' ' + i[x.type]; x.short = (T[x.type].short || x.type) + i[x.type]; } });
+  return list;
+}
+
+/* ====================================================================================================================
+   5. The Arp's and the Chord's settings (ParameterLayout.cpp:160-234), today's printed names
+   ==================================================================================================================== */
+const ARP_ORDER = ['Rate', 'Pattern', 'Octaves', 'Gate', 'Swing', 'Ratchet', 'Ratch Prob', 'Chance', 'Acc Every', 'Accent', 'Rhythm', 'Pulses', 'Steps', 'Rotation'];
+const ARP_TODAY = ['Rate', 'Pattern', 'Octaves', 'Gate', 'Swing', 'Chance', 'Ratchet', 'Ratch Prob', 'Acc Every', 'Accent', 'Rhythm', 'Pulses', 'Steps', 'Rotation'];
+const PATTERNS = ['Up', 'Down', 'Up/Down', 'As Played', 'Converge', 'Diverge', 'Inside', 'Outside', 'Random', 'Random Walk', 'Chord'];
+const RATES = ['1/4', '1/8', '1/8T', '1/16', '1/16T', '1/32'];
+const CHORDS = { 'Off': [], 'Octave': [0, 12], 'Fifth': [0, 7], 'Major': [0, 4, 7], 'Minor': [0, 3, 7], 'Sus2': [0, 2, 7], 'Sus4': [0, 5, 7],
+  'Major 7': [0, 4, 7, 11], 'Minor 7': [0, 3, 7, 10], 'Dominant 7': [0, 4, 7, 10], 'Major 9': [0, 4, 7, 11, 14], 'Minor 9': [0, 3, 7, 10, 14],
+  'Minor 11': [0, 3, 7, 10, 14, 17], 'Learned': [0, 7, 12, 16, 19, 26, 31, 36] };
+const CHORD_NAMES = Object.keys(CHORDS);
+// values longer than 8 characters (50 px at 10 px Plex) get a short form under the knob; the hint line and the knob's box say it whole
+const VSHORT = { 'As Played': 'Played', 'Random Walk': 'Rnd walk', 'Euclidean': 'Euclid', 'Dominant 7': 'Dom 7' };
+const ARP_DEFAULT = () => ({ on: false, latch: false, newp: false, own: null, rate: '1/16', pattern: 'Up', oct: 1, gate: .5, swing: 0, chance: 1,
+  ratchet: 'Off', rprob: 0, accEvery: 'Off', accent: 0, rhythm: 'Straight', pulses: 4, steps: 8, rot: 0, held: null, playing: -1 });
+const CHORD_DEFAULT = () => ({ type: 'Off', strum: 0, learn: false, own: null });
+
+function arpKnobs(a) { // name, value, fraction, idle
+  const idleAll = !a.on;
+  const ratchetOff = a.ratchet === 'Off', accOff = a.accEvery === 'Off', straight = a.rhythm === 'Straight';
+  const pct = v => Math.round(v * 100) + ' %';
+  const k = {
+    'Rate': [a.rate, RATES.indexOf(a.rate) / 5], 'Pattern': [a.pattern, PATTERNS.indexOf(a.pattern) / 10], 'Octaves': [a.oct + ' oct', (a.oct - 1) / 2],
+    'Gate': [pct(a.gate), a.gate], 'Swing': [pct(a.swing), a.swing / .75], 'Chance': [pct(a.chance), a.chance],
+    'Ratchet': [a.ratchet, ['Off', 'x2', 'x3', 'x4'].indexOf(a.ratchet) / 3], 'Ratch Prob': [pct(a.rprob), a.rprob, ratchetOff],
+    'Acc Every': [a.accEvery, ['Off', '/2', '/3', '/4'].indexOf(a.accEvery) / 3], 'Accent': [pct(a.accent), a.accent, accOff],
+    'Rhythm': [a.rhythm, a.rhythm === 'Straight' ? 0 : 1], 'Pulses': [String(a.pulses), (a.pulses - 1) / 15, straight],
+    'Steps': [String(a.steps), (a.steps - 1) / 15, straight], 'Rotation': [String(a.rot), a.rot / 15, straight]
+  };
+  return n => { const v = k[n]; return { n, v: VSHORT[v[0]] || v[0], full: v[0], f: v[1], idle: idleAll || !!v[2] }; };
+}
+
+/* ====================================================================================================================
+   6. The sounds drawn
+   ==================================================================================================================== */
+function typical() {
+  return {
+    name: 'Warm Stack', edited: true, room: 'Main Stage · Pad · Stack', tempo: '120.0', voices: '6/32 voices', cpu: 'CPU 7%',
+    tab: 'A',
+    A: { src: nameRow([m('A', 'G1', 'VA'), m('A', 'G2', 'VA')]), flt: [m('A', 'P1', 'Ladder')], ins: [m('A', 'I1', 'LoFi'), m('A', 'I2', 'Reverb', { off: true })] },
+    B: { src: [m('B', 'G1', 'VA')], flt: [m('B', 'P1', 'SVF')], ins: [m('B', 'I1', 'Chorus')] },
+    master: [m('M', 'F1', 'Delay'), m('M', 'F2', 'Reverb')],
+    macros: [['Warmth', '0 %', 0, '2 settings'], ['Thickness', '0 %', 0, '1 setting'], ['Tail', '0 %', 0, '3 settings'], ['Vibrato', '0 %', 0, '1 setting'],
+             ['Free', '0 %', 0, '→ Glide', 1], ['Free', '0 %', 0, '→ Brightness', 1], ['Free', '0 %', 0, '→ Space', 1], ['Free', '0 %', 0, '→ Volume', 1]],
+    chainChosen: null,
+    arp: ARP_DEFAULT(), chord: CHORD_DEFAULT(),
+    list: { search: '', by: 'room', top: 0, cursor: 3, rows: [
+      { t: '‹ Back', back: 1 }, { t: 'Reese', pills: ['VA'] }, { t: 'Supersaw', pills: ['A+B', 'VA'] },
+      { t: 'Warm Stack', marks: 'AB', pills: ['A+B', 'VA'] }, { t: 'Riser', pills: ['VA'] }, { t: 'Pluck Drop', pills: ['VA'] },
+      { t: 'Hyper Lead', pills: ['VA'] }, { t: 'Neuro Growl', pills: ['FM4'] }, { t: 'Future Chord', pills: ['WT'] }] },
+    hint: null
+  };
+}
+function worst() {
+  const s = typical();
+  s.name = 'Minimoog Trilogy Lead'; s.edited = true; s.room = 'Conservatory · Arp & Sequence · Split'; s.voices = '32/32 voices'; s.cpu = 'CPU 64%'; s.cpuWarn = true;
+  const L = l => ({ src: nameRow([m(l, 'G1', 'Wavetable'), m(l, 'G2', 'VA'), m(l, 'G3', 'Sample')]), flt: [m(l, 'P1', 'Ladder'), m(l, 'P2', 'Drive'), m(l, 'P3', 'Comb')],
+    ins: [m(l, 'I1', 'LoFi'), m(l, 'I2', 'Chorus'), m(l, 'I3', 'Phaser'), m(l, 'I4', 'Compressor'), m(l, 'I5', 'EQ'), m(l, 'I6', 'Delay')] });
+  s.A = L('A'); s.B = L('B');
+  s.master = [m('M', 'F1', 'Delay'), m('M', 'F2', 'Reverb'), m('M', 'F3', 'Room'), m('M', 'F4', 'Pump'), m('M', 'F5', 'Grain'), m('M', 'F6', 'Stutter')];
+  s.macros = [['Brightness 2', '100 %', 1, '6 settings'], ['Thickness XL', '50 %', .5, '2 settings'], ['Long Release', '25 %', .25, '3 settings'],
+    ['Vibrato Deep', '75 %', .75, '1 setting'], ['Wobble Speed', '0 %', 0, '4 settings'], ['Free', '0 %', 0, '→ Brightness', 1],
+    ['Shimmer Mix', '33 %', .33, '2 settings'], ['Free', '0 %', 0, '→ Volume', 1]];
+  s.arp = Object.assign(ARP_DEFAULT(), { on: true, latch: true, newp: true, own: 'A', pattern: 'Random Walk', oct: 3, rate: '1/16T', gate: .8, swing: .75,
+    chance: .75, ratchet: 'x4', rprob: 1, accEvery: '/3', accent: 1, rhythm: 'Euclidean', pulses: 13, steps: 16, rot: 15, playing: 9 });
+  s.chord = { type: 'Learned', strum: -200, learn: false, own: 'A' };
+  s.split = true; s.tab = 'A';
+  s.list = { search: 'lead', by: 'room', top: 0, cursor: 1, rows: [
+    { t: '‹ Back', back: 1 }, { t: 'Minimoog Trilogy Lead', marks: 'AB', pills: ['Museum', 'A+B', 'VA'] },
+    { t: 'A Very Long Name I Gave My Own Lead Sound', marks: '', pills: ['My Sounds', 'WT'] }, { t: 'Prophet-5 Sync II', pills: ['Studio 1982', 'VA'] },
+    { t: 'Hyper Lead', pills: ['Main Stage', 'VA'] }, { t: 'Glass Lead', pills: ['Conservatory', 'A+B', 'Smp'] }, { t: 'Moog Taurus Lead', pills: ['Museum', 'VA'] }] };
+  return s;
+}
+
+/* ====================================================================================================================
+   7. Drawing helpers (WP29's)
+   ==================================================================================================================== */
+let P = PAL.fresh;
+function div(par, x, y, w, h, st = {}, cls = '') {
+  const d = document.createElement('div'); d.className = 'a ' + cls;
+  Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }, st);
+  par.appendChild(d); return d;
+}
+function txt(par, s, x, y, w, h, font, color, align = 'left', extra = {}) {
+  const d = document.createElement('span'); d.className = 't'; d.textContent = s;
+  Object.assign(d.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', font: cssFont(font), color, textAlign: align });
+  d.style.lineHeight = h + 'px'; Object.assign(d.style, extra); par.appendChild(d); return d;
+}
+function svg(par, x, y, w, h) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('width', w); s.setAttribute('height', h); s.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  s.classList.add('a'); Object.assign(s.style, { left: x + 'px', top: y + 'px', overflow: 'visible' }); par.appendChild(s); return s;
+}
+function sv(s, tag, at) { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in at) e.setAttribute(k, at[k]); s.appendChild(e); return e; }
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const mix = (a, b, t) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
+  const c = [16, 8, 0].map(s => Math.round(((x >> s) & 255) * (1 - t) + ((y >> s) & 255) * t)); return '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''); };
+function pt(cx, cy, r, f) { const a = (-135 + 270 * f) * Math.PI / 180; return [cx + r * Math.sin(a), cy - r * Math.cos(a)]; }
+function arcD(cx, cy, r, f0, f1) {
+  if (f1 < f0) [f0, f1] = [f1, f0]; if (f1 - f0 < 0.001) f1 = f0 + 0.001;
+  const [x0, y0] = pt(cx, cy, r, f0), [x1, y1] = pt(cx, cy, r, f1); const large = (f1 - f0) * 270 > 180 ? 1 : 0;
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+const hueOf = kind => P[{ src: 'src', flt: 'flt', fx: 'fx', amp: 'amp', env: 'env', lfo: 'lfo' }[kind] || 'ink'];
+const hueOnWell = hueOf;
+/* The knob (44 box), WP29's: cap r 10, track r 13.7 (3.4 wide), rings r 18.5 and 21.5. */
+function knob(par, cx, cy, k, opt = {}) {
+  const hue = opt.hue || P.ink; const g = svg(par, cx - 22, cy - 22, 44, 44);
+  const inner = sv(g, 'g', { opacity: (k.idle || opt.idle) ? 0.4 : 1 }); const c = 22;
+  sv(inner, 'path', { d: arcD(c, c, 13.7, 0, 1), stroke: P.track, 'stroke-width': 3.4, fill: 'none' });
+  const from = k.bip ? 0.5 : 0;
+  if (Math.abs(k.f - from) > 0.004) sv(inner, 'path', { d: arcD(c, c, 13.7, from, k.f), stroke: hue, 'stroke-width': 3.4, fill: 'none', 'data-sign': 'arc' });
+  sv(inner, 'circle', { cx: c, cy: c, r: 10, fill: P.cap, stroke: opt.ice ? '#9fb0ba' : 'none', 'stroke-width': opt.ice ? 0.75 : 0 });
+  const [px0, py0] = pt(c, c, 3.5, k.f), [px1, py1] = pt(c, c, 8, k.f);
+  sv(inner, 'line', { x1: px0, y1: py0, x2: px1, y2: py1, stroke: P.pointer, 'stroke-width': 2, 'stroke-linecap': 'round' });
+  if (k.learn) sv(g, 'circle', { cx: c, cy: c, r: 21.5, fill: 'none', stroke: P.amber, 'stroke-width': 2, 'data-sign': 'learn' });
+  return g;
+}
+function knobWords(par, cx, y0, k, opt = {}) {
+  const nameCol = k.idle ? P.dim : P.ink;
+  txt(par, k.n, cx - 25, y0, 50, 12, F.knob, nameCol, 'center');
+  if (k.learn) { const tg = div(par, cx - 17, y0 + 13, 34, 11, { background: P.amber, borderRadius: '2px' }); txt(tg, 'Learn', 0, 0, 34, 11, F.tag, P.amberInk, 'center'); }
+  else txt(par, k.v, cx - 25, y0 + 12, 50, 12, F.val, k.idle ? P.dim : P.ink, 'center');
+}
+function dot(par, x, y, on, hue, ice, ring) { // WP29's power dot: on = filled with a ring, off = hollow
+  div(par, x, y, 10, 10, { borderRadius: '50%', border: `1.5px solid ${ring || (ice ? P.ink : (on ? hue : P.off))}`, background: on ? hue : 'transparent' }, 'sign-dot');
+}
+function lane(root, x, y, w, h, label, kind, tint, ice) {
+  const l = div(root, x, y, w, h, { background: P[tint], borderRadius: '8px' });
+  const lab = div(l, M.lane.pad, M.lane.pad, M.lane.label, h - 2 * M.lane.pad, { background: ice ? (kind === 'amp' ? P.amp : hueOf(kind)) : 'transparent', borderRadius: '4px' });
+  const ink = ice ? '#0d1114' : (kind === 'amp' ? P.dim : hueOf(kind));
+  txt(lab, label, 2, 0, 12, h - 2 * M.lane.pad, F.lab, ink, 'center', { writingMode: 'vertical-rl', transform: 'rotate(180deg)', lineHeight: '12px', textAlign: 'center' });
+  return l;
+}
+/* A cap: the button of WP29's tab row. A switch is a cap with a dot: off = the button and a hollow ring, on = the chosen
+   tab's ink fill and a filled dot (two signs: fill and shape). */
+function cap(par, x, y, w, h, label, o = {}) {
+  const on = !!o.on, ice = P === PAL.ice;
+  const b = div(par, x, y, w, h, { background: on ? P.tabOn : P.btn, borderRadius: '6px', border: (!on && ice) ? `1px solid ${P.btnEdge}` : 'none' }, o.cls || '');
+  const inset = (!on && ice) ? 1 : 0;
+  if (o.sw) {
+    div(b, 9 - inset, (h - 10) / 2 - inset, 10, 10, { borderRadius: '50%', border: `1.5px solid ${on ? P.tabOnInk : P.dim}`, background: on ? (ice ? P.tabOnInk : P.lfo) : 'transparent' }, 'sign-dot');
+    txt(b, label, 25 - inset, -inset, w - 31, h, F.top, on ? P.tabOnInk : P.btnInk, 'left');
+  } else txt(b, label, -inset, -inset, w, h, F.top, on ? P.tabOnInk : P.btnInk, 'center');
+  return b;
+}
+const capW = (label, sw) => Math.ceil(tw(label, F.top) + (sw ? 34 : 24));
+
+/* ---- the top bar: WP29's, the Arp cap's dot filled while the arp in view is on ---- */
+function topBar(root, s, ice, o) {
+  const y = M.top.capY, h = M.top.capH;
+  const btn = (x, w, label, st = {}) => { const b = div(root, x, y, w, h, Object.assign({ background: P.topBtn, borderRadius: '6px' }, st)); txt(b, label, 0, 0, w, h, F.top, st.color || P.topInk, 'center'); return b; };
+  const lw1 = Math.ceil(tw('COOL', F.logo) + 4 * 2.56) + 2;
+  txt(root, 'COOL', 16, y, lw1, h, F.logo, P.topInk, 'left', { letterSpacing: '0.16em' });
+  txt(root, 'SYNTH', 16 + lw1, y, 151 - 16 - lw1 - 4, h, F.logo, P.logo2, 'left', { letterSpacing: '0.16em' });
+  btn(151, 22, '‹');
+  const well = div(root, 181, y, 230, h, { background: P.topBtn, borderRadius: '6px' });
+  // as today: the name cut first, " (edited)" kept whole after it
+  const edW = s.edited ? Math.ceil(tw(' (edited)', F.topMono)) + 1 : 0, nmW = Math.min(196 - edW, Math.ceil(tw(s.name, F.topMono)) + 1);
+  txt(well, s.name, 10, 0, nmW, h, F.topMono, P.topInk, 'left', { textOverflow: 'ellipsis' });
+  if (s.edited) txt(well, ' (edited)', 10 + nmW, 0, edW, h, F.topMono, P.topInk, 'left', { whiteSpace: 'pre' });
+  txt(well, '▾', 210, 0, 12, h, F.top, P.topDim, 'center');
+  btn(419, 22, '›');
+  let x = 449; const sw = tw('Save', F.top) + 24; btn(x, sw, 'Save'); x += sw + 8;
+  if (s.edited) { const rw = tw('Revert', F.top) + 24; btn(x, rw, 'Revert'); x += rw + 8; }
+  let r = M.W - M.margin;
+  const rb = (label, w) => { w = w || tw(label, F.top) + 24; r -= w; btn(r, w, label); r -= 8; return r + 8; };
+  rb('Prefs', 59); rb('Panic');
+  r -= 22; btn(r, 22, '↷', { color: P.topDim }); r -= 4; r -= 22; btn(r, 22, '↶'); r -= 10;
+  const cpu = o.noAudio ? 'No audio' : s.cpu; const cw = Math.max(44, tw(cpu, F.top) + (o.noAudio ? 14 : 0));
+  r -= cw;
+  if (o.noAudio) { txt(root, '!', r, y, 10, h, '700 12px ASC', ice ? P.redOnWell : P.red, 'center'); txt(root, cpu, r + 12, y, cw - 12, h, F.top, ice ? P.redOnWell : P.red, 'right'); }
+  else txt(root, cpu, r, y, cw, h, F.top, s.cpuWarn ? (ice ? '#ffb35c' : P.amber) : P.topDim, 'right');
+  r -= 10; const vw = tw('88/88 voices', F.top) + 2; r -= vw; txt(root, s.voices, r, y, vw, h, F.top, P.topDim, 'right'); r -= 12;
+  r -= 85; const tw2 = div(root, r, y, 85, h, { background: P.topBtn, borderRadius: '6px' }); txt(tw2, s.tempo + ' BPM', 0, 0, 85, h, F.topMono, P.topInk, 'center'); r -= 8;
+  r -= 45; btn(r, 45, 'Tap'); r -= 8;
+  r -= 60; const arp = btn(r, 60, ''); txt(arp, 'Arp', 24, 0, 30, h, F.top, P.topInk);
+  div(arp, 11, 9, 8, 8, { borderRadius: '50%', border: `1.5px solid ${s.arp.on ? P.topInk : P.topDim}`, background: s.arp.on ? P.lfo : 'transparent' }, 'sign-dot');
+  const roomX = x, roomW = r - 10 - roomX;
+  txt(root, s.room, roomX, y, roomW, h, F.top, P.topDim, 'left', { textOverflow: 'ellipsis' });
+}
+
+/* ---- the top strip: WP29's, unchanged (chain of named chips, one scope, Always, four faders) ---- */
+function topStrip(root, s, ice, o) {
+  const st = M.strip;
+  div(root, st.p1x, st.y, st.p1w, st.h, { background: P.plate, borderRadius: '10px' });
+  div(root, st.p2x, st.y, st.p2w, st.h, { background: P.plate, borderRadius: '10px' });
+  const chipOf = c => ({ id: c.layer + '.' + c.slot, name: c.name, short: c.short, detail: c.missing ? 'Missing' : (c.detail || (c.type === 'VA' ? 'Saw' : '')), kind: c.kind, missing: c.missing });
+  const rowOf = l => { const L = s[l]; if (!L.src.length) return null;
+    return { src: L.src.filter(c => !c.off).map(chipOf), rest: L.flt.filter(c => !c.off).map(chipOf).concat([{ id: l + '.AMP', name: 'Amp', short: 'Amp', detail: '', kind: 'amp' }]).concat(L.ins.filter(c => !c.off).map(chipOf)) }; };
+  const rows = { A: rowOf('A'), B: rowOf('B') };
+  const master = s.master.filter(c => !c.off).map(chipOf);
+  const JOIN = 14;
+  // the second line counts its "! " when missing (WP29's drawing left it out; its worst case was short chips)
+  const widthOf = (c, mode) => Math.max(36, Math.ceil(Math.max(tw(mode ? c.short : c.name, F.chip), c.detail && mode === 0 ? tw((c.missing ? '! ' : '') + c.detail, F.chipD) : 0)) + 16);
+  const rowW = (r, mode) => r ? r.src.concat(r.rest).reduce((a, c) => a + widthOf(c, mode) + JOIN, -JOIN) : 0;
+  const mW = mode => master.length ? master.reduce((a, c) => a + widthOf(c, mode) + JOIN, 0) + 16 : 0;
+  const mode = Math.max(rowW(rows.A, 0), rowW(rows.B, 0)) + mW(0) > st.chainW ? 1 : 0;
+  if (mode === 1) {
+    const CJ = 10, cw = c => Math.max(30, Math.ceil(tw(c.short, F.chip)) + 10);
+    const line = (list, y, lead) => { let x = st.chainX;
+      if (lead) { txt(root, lead, x, y, 38, 26, F.small, P.dim); x += 40; }
+      list.forEach((c, i) => { if (i > 0) { txt(root, c.join, x, y, CJ, 26, '600 11px ASC', ice ? P.ink : P.dim, 'center'); x += CJ; }
+        const w = cw(c); chip(root, Object.assign({}, c, { name: c.short, detail: '' }), x, y, w, 0, s.chainChosen === c.id, ice, 26); x += w; });
+      return x; };
+    const ys = { A: 60, B: 92, M: 124 };
+    ['A', 'B'].forEach(l => { txt(root, l, 26, ys[l], 12, 26, '700 12px ASC', s.tab === l ? P.ink : P.dim, 'center');
+      const r = rows[l]; if (!r) return; line(r.src.map(c => Object.assign({ join: '+' }, c)).concat(r.rest.map(c => Object.assign({ join: '→' }, c))), ys[l]); });
+    if (master.length) { txt(root, 'M', 26, ys.M, 12, 26, '700 12px ASC', P.dim, 'center'); const x = line(master.map(c => Object.assign({ join: '→' }, c)), ys.M, 'A + B →'); txt(root, '→ Out', x + 2, ys.M, 34, 26, F.small, P.dim); }
+  } else {
+    const ry = { A: st.rowA, B: st.rowB }; let maxX = st.chainX;
+    ['A', 'B'].forEach(l => {
+      txt(root, l, 26, ry[l], 12, st.rowH, '700 12px ASC', s.tab === l ? P.ink : P.dim, 'center');
+      const r = rows[l];
+      if (!r) { const t = div(root, st.chainX, ry[l], 300, st.rowH, { border: `1px dashed ${P.src}`, borderRadius: '6px' }); txt(t, '+ Add a source to start Layer ' + l, 0, 0, 298, st.rowH - 2, F.chip, P.ink, 'center'); return; }
+      let x = st.chainX;
+      r.src.concat(r.rest).forEach((c, i) => { if (i > 0) { txt(root, i < r.src.length ? '+' : '→', x, ry[l], JOIN, st.rowH, '600 12px ASC', ice ? P.ink : P.dim, 'center'); x += JOIN; }
+        chip(root, c, x, ry[l], widthOf(c, 0), 0, s.chainChosen === c.id, ice); x += widthOf(c, 0); });
+      maxX = Math.max(maxX, x);
+    });
+    if (master.length) { const bx = maxX + 4; const sv1 = svg(root, bx, st.rowA + 20, 12, st.rowB - st.rowA);
+      sv(sv1, 'path', { d: `M0 0 H6 V${st.rowB - st.rowA} H0 M6 ${(st.rowB - st.rowA) / 2} H12`, stroke: ice ? P.ink : P.dim, 'stroke-width': 1.4, fill: 'none' });
+      let x = bx + 16;
+      master.forEach((c, i) => { if (i) { txt(root, '→', x, st.masterY, JOIN, st.rowH, '600 12px ASC', ice ? P.ink : P.dim, 'center'); x += JOIN; }
+        chip(root, c, x, st.masterY, widthOf(c, 0), 0, s.chainChosen === c.id, ice); x += widthOf(c, 0); });
+      txt(root, '→ Out', x + 2, st.masterY, 34, st.rowH, F.small, P.dim); }
+  }
+  txt(root, 'Scope · Output', st.scopeX, st.scopeHeadY, 130, 14, F.small, P.ink);
+  txt(root, 'All voices', st.scopeX + 130, st.scopeHeadY, 70, 14, F.small, P.dim, 'right');
+  const sb = div(root, st.scopeX, st.scopeBoxY, st.scopeW, st.scopeBoxH, { background: P.well, borderRadius: '6px' });
+  const ss = svg(sb, 0, 0, st.scopeW, st.scopeBoxH);
+  sv(ss, 'path', { d: `M4 ${st.scopeBoxH / 2} H${st.scopeW - 4}`, stroke: P.wellDim, 'stroke-width': .6, 'stroke-dasharray': '2 3', fill: 'none', opacity: .5 });
+  sv(ss, 'path', { d: 'M' + Array.from({ length: 97 }, (_, i) => { const t = i / 96, ph = (t * 2) % 1; const v = ph < .9 ? -1 + 2 * ph / .9 : 1 - 2 * (ph - .9) / .1;
+      return (4 + t * (st.scopeW - 8)).toFixed(1) + ' ' + (st.scopeBoxH / 2 - v * 22 * (1 - .25 * Math.pow(ph, 3))).toFixed(1); }).join(' L'), stroke: P.wellInk, 'stroke-width': 1.6, fill: 'none' });
+  const ax = st.p2x;
+  const lab = div(root, ax + 4, st.y + 4, 16, st.h - 8, { background: ice ? P.card : 'transparent', borderRadius: '4px' });
+  txt(lab, 'Always', 2, 0, 12, st.h - 8, F.lab, ice ? P.ink : P.dim, 'center', { writingMode: 'vertical-rl', transform: 'rotate(180deg)', lineHeight: '12px' });
+  [S('Glide ' + s.tab, '0.0 ms', 0), S('Brightness', '0 %', .5, 1), S('Space', '0 %', .5, 1)].forEach((k, i) => { const cx = ax + 50 + 52 * i; knob(root, cx, st.y + 40, k, { hue: P.ink, ice }); knobWords(root, cx, st.y + 62, k); });
+  div(root, ax + 188, st.y + 12, 1, st.h - 24, { background: P.hair });
+  [['Layer A', '0.0 dB', .8], ['Layer B', '0.0 dB', .8], ['Effects', '-3.0 dB', .72], ['Volume', '0.0 dB', .8]].forEach((f, i) => {
+    const cx = ax + 226 + 52 * i, ty = st.y + 10, th = 64;
+    div(root, cx - 2, ty, 4, th, { background: P.track, borderRadius: '2px' });
+    div(root, cx - 2, ty + th * (1 - f[2]), 4, th * f[2], { background: P.ink, borderRadius: '2px', opacity: .55 });
+    if (i === 3) { div(root, cx - 9, ty + th * .2 - .5, 5, 1.5, { background: P.ink });
+      div(root, cx + 7, ty, 3, th, { background: P.track }); div(root, cx + 11, ty, 3, th, { background: P.track });
+      div(root, cx + 7, ty + th * .5, 3, th * .5, { background: ice ? P.ringLfo : P.lfo }); div(root, cx + 11, ty + th * .46, 3, th * .54, { background: ice ? P.ringLfo : P.lfo });
+      div(root, cx + 7, ty, 7, 4, { background: P.hair }); }
+    div(root, cx - 10, ty + th * (1 - f[2]) - 5, 20, 10, { background: ice ? '#eef3f6' : P.ink, border: ice ? `1px solid ${P.ink}` : 'none', borderRadius: '3px', boxShadow: P.shadow });
+    txt(root, f[0], cx - 26, ty + th + 4, 52, 12, F.knob, P.ink, 'center'); txt(root, f[1], cx - 26, ty + th + 16, 52, 12, F.val, P.ink, 'center');
+  });
+}
+function chip(root, c, x, y, w, mode, chosen, ice, hh) {
+  const hue = hueOnWell(c.kind);
+  const st = { background: P.well, borderRadius: '6px' };
+  if (chosen) { st.background = mix(P.well, hue, P.fillAlpha); st.boxShadow = `inset 0 0 0 2px ${hue}`; }
+  const d = div(root, x, y, w, hh || M.strip.rowH, st); d.dataset.chip = c.id;
+  const tcol = chosen ? P.wellInk : hue;
+  if (hh) { txt(d, c.name, 3, 6, w - 6, 14, F.chip, tcol, 'center'); if (c.missing) div(d, w - 7, 3, 4, 4, { borderRadius: '50%', background: P.redOnWell }); return d; }
+  txt(d, c.name, 8, 6, w - 16, 14, F.chip, tcol);
+  if (mode === 0 && c.detail) txt(d, (c.missing ? '! ' : '') + c.detail, 8, 21, w - 16, 13, F.chipD, c.missing ? P.redOnWell : (chosen ? P.wellInk : P.wellDim));
+  return d;
+}
+
+/* ---- the Macros strip: WP29's, the same part in both faces (eight equal places of 152; 0.10.3 only adds the tags' colours) ---- */
+function macroStrip(root, s, ice, y) {
+  const h = M.macros.h;
+  div(root, M.margin, y, M.W - 2 * M.margin, h, { background: P.plate, borderRadius: '8px' });
+  const lab = div(root, M.margin + 4, y + 4, 16, h - 8, { background: ice ? P.card : 'transparent', borderRadius: '4px' });
+  txt(lab, 'Macros', 2, 0, 12, h - 8, F.lab, ice ? P.ink : P.dim, 'center', { writingMode: 'vertical-rl', transform: 'rotate(180deg)', lineHeight: '12px' });
+  const x0 = M.margin + 28, pw = (M.W - 2 * M.margin - 28 - 4) / 8;
+  s.macros.forEach((mc, i) => {
+    const px = x0 + i * pw, col = P.macro[i], free = !!mc[4];
+    knob(root, px + 24, y + h / 2, { f: mc[2] || 0, idle: free }, { hue: col, ice });
+    txt(root, String(i + 1), px + 2, y + 6, 10, 12, F.badge, P.dim);
+    const wx = px + 52;
+    if (!free) { const gs = svg(root, wx, y + 13, 5, 8); [0, 1].forEach(c => [0, 1, 2].forEach(r => sv(gs, 'circle', { cx: 1 + c * 3, cy: 1 + r * 3, r: .8, fill: P.dim }))); }
+    txt(root, mc[0], wx + 8, y + 10, pw - 62, 14, F.name, free ? P.dim : P.ink);
+    txt(root, mc[1], wx, y + 25, 60, 13, F.val, free ? P.dim : P.ink);
+    const tg = mc[3];
+    if (tg) { const tgw = tw(tg, F.tag) + 10; const t = div(root, wx, y + 41, tgw, 13, { background: P.well, borderRadius: '3px' });
+      txt(t, tg, 5, 0, tgw - 10, 13, F.tag, free ? P.wellDim : (ice ? mix(col, '#ffffff', .45) : col)); }
+  });
+}
+
+/* ---- the hint line and the keys (WP29's: 26 and 69, keys 56 high 6 under the hint line); the zone lines (WP25 part 7) ---- */
+function hintAndKeys(root, s, ice, y, o) {
+  const hint = s.hint || o.hint || 'Point at a control to see what it does.';
+  const strong = !!(o.notice || o.hintStrong);
+  if (o.notice) div(root, M.margin, y + 9, 6, 6, { borderRadius: '50%', background: ice ? P.topInk : P.ink });
+  txt(root, hint, M.margin + (o.notice ? 12 : 0), y, 820, M.hint.h, F.hint, ice ? (strong ? P.topInk : P.topDim) : (strong ? P.ink : P.dim));
+  let r = M.W - M.margin;
+  const hw = tw('Hide the keys ▾', F.small) + 2; r -= hw; txt(root, 'Hide the keys ▾', r, y, hw, M.hint.h, F.small, ice ? P.topDim : P.dim, 'right'); r -= 18;
+  ['Hold', 'Velocity 100', 'Octave ‹ C4 ›', 'Keys'].forEach(w => { const ww = tw(w, F.small) + 2; r -= ww; txt(root, w, r, y, ww, M.hint.h, F.small, ice ? P.topDim : P.dim, 'right'); r -= 14; });
+  const ky = y + M.hint.h + 6;
+  [['Pitch', 32], ['Mod', 75]].forEach(w => { div(root, w[1], ky, 22, 56, { background: ice ? '#1a2127' : '#1d2026', borderRadius: '4px' });
+    div(root, w[1] + 5, ky + (w[0] === 'Pitch' ? 23 : 40), 12, 9, { background: ice ? '#dfe7eb' : P.ink, borderRadius: '2px' }); });
+  const kg = div(root, 105, ky, 1158, 56, { background: P.keysGround, borderRadius: '4px', overflow: 'hidden' });
+  const ww = 1158 / 35;
+  const held = o.heldKeys || [];
+  for (let i = 0; i < 35; i++) div(kg, i * ww + .5, 0, ww - 1, 56, { background: held.includes(i) ? P.range : P.keyWhite, borderRadius: '0 0 3px 3px' });
+  [1, 2, 4, 5, 6].forEach(b => { for (let o2 = 0; o2 < 5; o2++) div(kg, (o2 * 7 + b) * ww - 11, 0, 22, 32, { background: P.keyBlack, borderRadius: '0 0 2px 2px' }); });
+  div(kg, 14 * ww, 0, 14 * ww, 3, { background: P.range, opacity: .85 });
+  // the computer keys' letters; on a held key in the keys' own black (#3a3d43 on the held orange is 4.30)
+  ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'].forEach((l, i) => txt(kg, l, (14 + i) * ww, 40, ww, 12, F.small, held.includes(14 + i) ? P.keyBlack : '#3a3d43', 'center'));
+  if (s.split) { // the zone lines: in the 7 px under the keys, a letter at each line's left end; the split at C4's left (x 568.2)
+    const fy = ky + 56, split = 105 + 14 * ww, zc = ice ? P.topInk : P.ink;
+    [['A', 105, split - 2], ['B', split + 2, 1263]].forEach(z => {
+      const lw = Math.ceil(tw(z[0], F.zone)) + 1;
+      txt(root, z[0], z[1], fy, lw, 7, F.zone, zc, 'left', { lineHeight: '7px' });
+      div(root, z[1] + lw + 3, fy + 2.5, z[2] - z[1] - lw - 3, 2, { background: zc, borderRadius: '1px' }, 'zone');
+    });
+  }
+}
+function floatPlate(root, x, y, w, h) { return div(root, x, y, w, h, { background: P.floatBg, borderRadius: '6px', boxShadow: P.floatShadow, zIndex: 20 }, 'float'); }
+function menu(ctx, anchor, title, groups, opt = {}) {
+  const rows = []; groups.forEach(g => { if (g[0]) rows.push({ h: true, t: g[0] }); g[1].forEach(r => rows.push(typeof r === 'string' ? { t: r } : r)); });
+  const colW = Math.max(190, ...rows.map(r => tw(r.t, F.menu) + 40));
+  const w = colW + 8, h = 26 + rows.length * 22 + 8;
+  let x = anchor.x, y = anchor.y;
+  if (y + h > ctx.H - 8) y = ctx.H - 8 - h;
+  if (x + w > M.W - 8) x = M.W - 8 - w;
+  const f = floatPlate(ctx.root, x, y, w, h);
+  txt(f, title, 12, 6, w - 24, 16, F.menuH, P.dim);
+  rows.forEach((r, i) => { const ry = 26 + i * 22;
+    if (r.rule) { div(f, 12, ry + 10, w - 24, 1, { background: P.hair, opacity: .6 }); return; }
+    if (opt.hot === r.t) div(f, 4, ry, colW, 22, { background: rgba(P.ink, .12), borderRadius: '4px' });
+    txt(f, r.t, 20, ry + 3, colW - 24, 16, F.menu, r.dim ? P.dim : P.ink); });
+  return f;
+}
+
+/* ====================================================================================================================
+   8. The closed lid's lanes: Sounds, Arp, Chord
+   ==================================================================================================================== */
+function soundsLane(root, x, y, w, s, ice, o) {
+  lane(root, x, y, w, CL.laneH, 'Sounds', 'amp', 'laneAmp', ice);
+  const cx = x + LANE_IN, right = x + w - M.lane.pad, L = s.list;
+  // head: the search well, By room, By kind (WP29's caps; the chosen one in ink)
+  const kw = capW('By kind'), rw = capW('By room');
+  cap(root, right - kw, y + 4, kw, CL.headH, 'By kind', { on: L.by === 'kind' });
+  cap(root, right - kw - 8 - rw, y + 4, rw, CL.headH, 'By room', { on: L.by === 'room' });
+  const sw = right - kw - 8 - rw - 8 - cx;
+  const sf = div(root, cx, y + 4, sw, CL.headH, { background: P.well, borderRadius: '6px', boxShadow: L.search ? `inset 0 0 0 1.5px ${P.wellDim}` : 'none' });
+  if (L.search) { txt(sf, L.search, 10, 0, sw - 40, CL.headH, F.mono11, P.wellInk); txt(sf, '×', sw - 22, 0, 14, CL.headH, F.name, P.wellDim, 'center'); }
+  else txt(sf, 'Search sounds', 10, 0, sw - 20, CL.headH, F.mono11, P.wellDim);
+  // the display
+  const dy = y + CL.listY, dw = right - cx;
+  const d = div(root, cx, dy, dw, CL.listH, { background: P.well, borderRadius: '6px', overflow: 'hidden' });
+  d.dataset.list = '1';
+  const rows = L.rows, top = L.top || 0, shown = rows.slice(top, top + CL.rows);
+  shown.forEach((r, i) => {
+    const ry = CL.listPad + i * CL.rowH, lit = (top + i) === L.cursor;
+    const rb = div(d, 4, ry, dw - 8 - (rows.length > CL.rows ? 6 : 0), CL.rowH, { background: lit ? mix(P.well, P.wellInk, .16) : 'transparent', borderRadius: '4px' });
+    if (lit) div(rb, 0, 5, 2, CL.rowH - 10, { background: P.wellInk, borderRadius: '1px' }, 'sign-lit');
+    if (i > 0 && !lit && (top + i - 1) !== L.cursor) div(d, 10, ry, dw - 20 - (rows.length > CL.rows ? 6 : 0), 1, { background: P.hair, opacity: .35 });
+    const rw0 = dw - 8 - (rows.length > CL.rows ? 6 : 0);
+    if (r.marks) txt(rb, r.marks, 8, 0, 18, CL.rowH, F.small, P.wellInk, 'left');
+    if (r.inUse) dot(rb, 10, 9, true, P.wellInk, false, P.wellInk);
+    // pills, right-aligned 6 apart; a room's pill in search results first
+    let px = rw0 - 8;
+    const pills = (r.pills || []).slice().reverse();
+    if (r.notInstalled) pills.unshift('Not installed');
+    const pillX = [];
+    pills.forEach(p => { const pw = Math.ceil(tw(p, F.tag)) + 10; px -= pw; pillX.push([p, px, pw]); px -= 6; });
+    const nameW = px - 30 + 6 - 6;
+    const ncol = r.back ? P.wellDim : (r.notInstalled ? P.wellDim : P.wellInk);
+    txt(rb, r.t, r.back ? 10 : 30, 0, r.back ? 120 : nameW, CL.rowH, r.back ? F.small : F.name, ncol, 'left', { textOverflow: 'ellipsis' });
+    pillX.forEach(([p, x2, pw]) => { const pb = div(rb, x2, (CL.rowH - 15) / 2, pw, 15, { border: `1px solid ${p === 'Not installed' ? P.wellInk : P.wellDim}`, borderRadius: '3px' });
+      txt(pb, p, 4, 0, pw - 10, 13, F.tag, p === 'Not installed' ? P.wellInk : P.wellDim, 'center'); });
+  });
+  if (L.none) txt(d, 'No sounds found', 0, CL.listPad + CL.rowH, dw, CL.rowH, F.small, P.wellDim, 'center');
+  if (rows.length > CL.rows) { // the scroll mark: as long as the part in view, where it is
+    const th = (CL.listH - 12) * CL.rows / rows.length, ty = 6 + (CL.listH - 12) * top / rows.length;
+    div(d, dw - 6, 6, 3, CL.listH - 12, { background: P.hair, borderRadius: '2px', opacity: .5 });
+    div(d, dw - 6, ty, 3, th, { background: P.wellDim, borderRadius: '2px' }, 'sign-scroll');
+  }
+  return { x: cx, y: dy, w: dw, rowY: i => dy + CL.listPad + i * CL.rowH };
+}
+
+function arpCard(root, x, y, s, ice, o = {}) {
+  const a = s.arp, one = !!o.oneRow, cw = one ? CL.arpCardW1 : CL.arpCardW;
+  const c = div(root, x, y, cw, CL.cardH, { background: P.card, borderRadius: '6px', boxShadow: ice ? P.shadow + ', inset 0 1px 0 #f3f7f9' : 'none' });
+  // head: On/Off, Latch, New patterns; at the right whose arp it is
+  let hx = 9;
+  const onW = capW('Off', true); cap(c, hx, 3, onW, 20, a.on ? 'On' : 'Off', { sw: 1, on: a.on }); hx += onW + 6;
+  const lw = capW('Latch', true); cap(c, hx, 3, lw, 20, 'Latch', { sw: 1, on: a.latch }); hx += lw + 6;
+  if (!one || o.unfolded) { const nw = capW('New patterns', true); cap(c, hx, 3, nw, 20, 'New patterns', { sw: 1, on: a.newp }); hx += nw + 6; }
+  let rx = cw - 9;
+  if (one) { const mw = tw(o.unfolded ? 'Less' : '9 more', F.small) + 1; txt(c, o.unfolded ? 'Less' : '9 more', rx - mw, 3, mw, 20, F.small, P.ink, 'right'); rx -= mw + 12; }
+  const who = a.own ? 'Layer ' + a.own + '\'s own arp' : 'Sets both layers';
+  const ww = tw(who, F.small) + 1; txt(c, who, rx - ww, 3, ww, 20, F.small, P.dim, 'right');
+  // the pattern screen
+  patternScreen(c, M.card.screenX, M.card.screenY, CL.arpScreenW, CL.arpScreenH, a, ice);
+  // the knobs
+  const K = arpKnobs(a), order = one ? ARP_ORDER.slice(0, 5) : ARP_ORDER;
+  order.forEach((n, i) => {
+    const row = Math.floor(i / CL.perRow), col = i % CL.perRow;
+    const kx = CL.arpKnob0 + M.card.pitch * col, ky = row ? CL.row2 : CL.row1;
+    const k = K(n); if (o.learn === n) k.learn = true;
+    knob(c, kx, ky, k, { hue: P.lfo, ice }); knobWords(c, kx, ky + 22, k);
+  });
+  return c;
+}
+/* The pattern screen (WP24 pick 4 A, WP25 parts 4 and 5): 16 steps of 14.5 a page, the page following the step playing,
+   a page mark "2/6"; higher notes higher; gate as length; swing shifts the even steps; ratchet splits a step; accent 2 px
+   taller; Euclidean rests empty; Random and Random Walk as the range each step can play; the step playing amber with a
+   mark above it. Off: the beat lines and the word. */
+function arpSteps(a) {
+  const held = a.held || [60, 64, 67];
+  let notes = []; for (let o = 0; o < a.oct; o++) held.forEach(n => notes.push(n + 12 * o)); notes.sort((p, q) => p - q);
+  let seq;
+  switch (a.pattern) {
+    case 'Down': seq = notes.slice().reverse().map(n => [n]); break;
+    case 'Up/Down': seq = notes.concat(notes.slice(1, -1).reverse()).map(n => [n]); break;
+    case 'Converge': { seq = []; let i = 0, j = notes.length - 1; while (i <= j) { seq.push([notes[i]]); if (i !== j) seq.push([notes[j]]); i++; j--; } break; }
+    case 'Chord': seq = [notes]; break;
+    case 'Random': case 'Random Walk': seq = Array.from({ length: 16 }, () => null); break;
+    default: seq = notes.map(n => [n]);
+  }
+  const total = seq.length;
+  // a cycle shorter than 16 repeats to fill the page
+  const page = seq.length <= 16 ? Array.from({ length: 16 }, (_, i) => seq[i % seq.length]) : null;
+  // Euclidean: step j of n plays when floor((j + 1) p / n) passes a whole number; Rotation turns the ring
+  const rest = i => { if (a.rhythm !== 'Euclidean') return false; const n = a.steps, p = Math.min(a.pulses, n), j = (i + a.rot) % n;
+    return Math.floor((j + 1) * p / n) === Math.floor(j * p / n); };
+  return { seq, total, page, notes, lo: notes[0], hi: notes[notes.length - 1], rest, nothingHeld: !a.held };
+}
+function patternScreen(par, x, y, w, h, a, ice) {
+  const box = div(par, x, y, w, h, { background: P.well, borderRadius: '4px' }); box.dataset.pattern = '1';
+  const s = svg(box, 0, 0, w, h), hue = P.lfo, SW = 14.5, X0 = 6;
+  for (let b = 0; b <= 4; b++) sv(s, 'line', { x1: X0 + b * SW * 4, y1: 14, x2: X0 + b * SW * 4, y2: h - 8, stroke: P.wellDim, 'stroke-width': 1, opacity: .3 });
+  if (!a.on) { txt(box, 'Arp off', 0, 0, w, h, F.small, P.wellDim, 'center'); return box; }
+  const st = arpSteps(a), many = st.total > 16;
+  const pages = Math.ceil(st.total / 16), pageNo = many ? Math.floor(Math.max(0, a.playing) / 16) : 0;
+  if (many) { const pm = (pageNo + 1) + '/' + pages; const pw = Math.ceil(tw(pm, F.badge)) + 1; txt(box, pm, w - 5 - pw, 2, pw, 11, F.badge, P.wellDim, 'right'); }
+  const span = Math.max(1, st.hi - st.lo), barH = span > 24 ? 4 : 6, top = 18, bot = h - 14;
+  const yOf = p => bot - barH - (p - st.lo) / span * (bot - top - barH);
+  const swing = a.swing * SW * 0.5, ratch = a.ratchet === 'Off' ? 1 : Number(a.ratchet.slice(1)), accN = a.accEvery === 'Off' ? 0 : Number(a.accEvery.slice(1));
+  for (let i = 0; i < 16; i++) {
+    const gi = pageNo * 16 + i; if (gi >= st.total && many) break;
+    const x0 = X0 + i * SW + (i % 2 ? swing : 0), bw = Math.max(2, a.gate * SW - 1.5);
+    const playing = a.playing >= 0 && (many ? gi === a.playing : i === a.playing % 16);
+    const col = playing ? P.amberOnWell : hue;
+    if (playing) sv(s, 'path', { d: `M${x0 + bw / 2 - 3} 4 L${x0 + bw / 2 + 3} 4 L${x0 + bw / 2} 9 Z`, fill: P.wellInk, 'data-sign': 'playhead' });
+    if (st.rest(gi)) continue;
+    const acc = accN && (gi % accN === 0) ? 2 : 0;
+    if (a.pattern === 'Random' || a.pattern === 'Random Walk') { // the range the step can play
+      let lo = st.lo, hi = st.hi;
+      if (a.pattern === 'Random Walk') { const idx = Math.min(st.notes.length - 1, i); hi = st.notes[idx]; }
+      const y1 = yOf(hi) - acc, y2 = yOf(lo) + barH, n = ratch > 1 && a.rprob > 0 ? ratch : 1, sub = (bw - (n - 1)) / n;
+      for (let r = 0; r < n; r++) sv(s, 'rect', { x: x0 + r * (sub + 1), y: y1, width: Math.max(1, sub), height: Math.max(barH, y2 - y1), fill: rgba(col, .22), stroke: col, 'stroke-width': 1.2, rx: 1.5,
+        opacity: n > 1 && a.rprob < 1 ? .55 : 1, 'data-sign': playing ? 'step-playing' : 'step' });
+      continue;
+    }
+    const notes = many ? st.seq[gi] : st.page[i];
+    notes.forEach(p => {
+      const by = yOf(p) - acc, bh = barH + acc;
+      if (ratch > 1 && a.rprob > 0) { const sub = (bw - (ratch - 1)) / ratch;
+        for (let r = 0; r < ratch; r++) sv(s, 'rect', { x: x0 + r * (sub + 1), y: by, width: Math.max(1, sub), height: bh, fill: col, opacity: a.rprob < 1 ? .55 : 1, rx: 1 }); }
+      else sv(s, 'rect', { x: x0, y: by, width: bw, height: bh, fill: col, opacity: st.nothingHeld ? .45 : 1, rx: 1, 'data-sign': playing ? 'step-playing' : 'step' });
+    });
+  }
+  if (st.nothingHeld) txt(box, 'No notes held: C E G shown', 6, h - 13, w - 12, 11, F.tag, P.wellDim);
+  return box;
+}
+
+function chordCard(root, x, y, w, h, s, ice, o = {}) {
+  const ch = s.chord, c = div(root, x, y, w, h, { background: P.card, borderRadius: '6px', boxShadow: ice ? P.shadow + ', inset 0 1px 0 #f3f7f9' : 'none' });
+  const lw = capW('Learn', true); cap(c, w - 9 - lw, 3, lw, 20, 'Learn', { sw: 1, on: ch.learn });
+  if (ch.own) txt(c, 'Layer ' + ch.own, 9, 3, w - lw - 24, 20, F.small, P.dim);
+  chordKeys(c, 9, CL.chordKbdY, w - 18, o.kbdH || CL.chordKbdH, ch.type, ice);
+  const ky = o.knobY || CL.chordKnobY, mid = w / 2;
+  const tf = CHORD_NAMES.indexOf(ch.type) / (CHORD_NAMES.length - 1);
+  // Strum: one decimal under 100 ms, whole ms from 100 ("-200 ms"), so the value keeps to 8 characters
+  const ks = [{ n: 'Chord', v: VSHORT[ch.type] || ch.type, f: tf }, { n: 'Strum', v: (Math.abs(ch.strum) >= 100 ? ch.strum.toFixed(0) : ch.strum.toFixed(1)) + ' ms', f: .5 + ch.strum / 400, bip: true, idle: ch.type === 'Off' }];
+  ks.forEach((k, i) => { const kx = mid + (i ? 26 : -26); knob(c, kx, ky, k, { hue: P.lfo, ice }); knobWords(c, kx, ky + 22, k); });
+  return c;
+}
+/* The Chord's keys (WP24 pick 4 A, WP25's settled screen): the chord on C, its root marked with a dark dot; white keys from C
+   to the top note's octave, at least 11, at most 22; Off lights none. */
+function chordKeys(par, x, y, w, h, type, ice) {
+  const iv = CHORDS[type] || [], topN = iv.length ? Math.max(...iv) : 0;
+  const nW = Math.max(11, Math.min(22, 7 * Math.ceil((topN + 1) / 12)));
+  const box = div(par, x, y, w, h, { background: P.well, borderRadius: '4px' }); box.dataset.chordkeys = type;
+  const s = svg(box, 0, 0, w, h), kw = (w - 4) / nW, WH = [0, 2, 4, 5, 7, 9, 11];
+  const lit = new Set(iv);
+  for (let i = 0; i < nW; i++) { const semi = Math.floor(i / 7) * 12 + WH[i % 7];
+    sv(s, 'rect', { x: 2 + i * kw + .5, y: 2, width: kw - 1, height: h - 4, rx: 1.2, fill: lit.has(semi) ? P.lfo : P.keyOffWell, 'data-sign': lit.has(semi) ? 'key-lit' : 'key-off' });
+    if (semi === 0 && lit.has(0)) sv(s, 'circle', { cx: 2 + i * kw + kw / 2, cy: h - 8, r: Math.min(2.4, kw / 4), fill: P.well, 'data-sign': 'root' }); }
+  for (let i = 0; i < nW - 1; i++) { const wi = i % 7; if (wi === 2 || wi === 6) continue; const semi = Math.floor(i / 7) * 12 + WH[wi] + 1;
+    sv(s, 'rect', { x: 2 + (i + 1) * kw - kw * .32, y: 2, width: kw * .64, height: (h - 4) * .6, rx: 1, fill: lit.has(semi) ? P.lfo : P.well, stroke: P.well, 'stroke-width': .8 }); }
+  return box;
+}
+
+/* ====================================================================================================================
+   9. The panel with the lid closed
+   ==================================================================================================================== */
+function layoutClosed(o) {
+  const arr = o.arrange || 'A', one = !!o.arpOneRow;
+  const lidW = Math.ceil(tw('Close the lid ▴', F.top) + 28), macW = Math.ceil(tw('Macros ▾', F.top) + 28);
+  const lidX = M.W - M.margin - lidW, macX = lidX - 8 - macW;
+  const arpW = one ? CL.arpW1 : CL.arpW, macros = !o.macrosHidden;
+  const L = { arr, lidW, macW, lidX, macX, arpW, macros };
+  if (arr === 'A') {
+    L.lanesY = CL.lanesY; L.chordX = macX; L.chordW = M.W - M.margin - macX; L.chordY = CL.chordY; L.chordH = CL.chordH;
+    L.lid = [lidX, M.tabs.y, lidW]; L.mac = [macX, M.tabs.y, macW];
+    L.arpX = macX - 8 - arpW; L.soundsW = L.arpX - 8 - M.margin;
+    L.macrosY = L.lanesY + CL.laneH + M.gap; L.hintY = macros ? L.macrosY + M.macros.h + M.gap : L.macrosY;
+  } else { // as first drawn: the strip under the top strip, a column at the right
+    L.macrosY = M.tabs.y; L.lanesY = macros ? M.tabs.y + M.macros.h + M.gap : M.tabs.y;
+    const colX = M.W - M.margin - lidW; L.lid = [colX, L.lanesY, lidW]; L.mac = [colX, L.lanesY + 34, lidW];
+    L.chordW = M.W - M.margin - macX; L.chordX = colX - 8 - L.chordW; L.chordY = L.lanesY; L.chordH = CL.laneH;
+    L.arpX = L.chordX - 8 - arpW; L.soundsW = L.arpX - 8 - M.margin;
+    L.hintY = L.lanesY + CL.laneH + M.gap;
+  }
+  L.keysY = L.hintY + M.hint.h; L.H = L.keysY + M.keys.h;
+  return L;
+}
+function buildClosed(look, s, o = {}) {
+  P = PAL[look]; const ice = look === 'ice';
+  const L = layoutClosed(o);
+  const root = document.createElement('div'); root.className = 'panel'; root.dataset.look = look;
+  Object.assign(root.style, { width: M.W + 'px', height: L.H + 'px', background: P.frame });
+  if (ice) div(root, 6, M.top.h, M.W - 12, L.hintY - 4 - M.top.h, { background: P.face, borderRadius: '12px' });
+  const ctx = { look, s, root, L, H: L.H, pos: {} };
+  topBar(root, s, ice, o); topStrip(root, s, ice, o);
+  // the two buttons, WP29's tab row buttons: the same places as with the lid open (A)
+  const macOn = L.macros;
+  cap(root, L.mac[0], L.mac[1], L.mac[2], M.tabs.h, macOn ? 'Macros ▴' : 'Macros ▾', { on: macOn });
+  cap(root, L.lid[0], L.lid[1], L.lid[2], M.tabs.h, 'Open the lid ▾');
+  ctx.pos.lid = { x: L.lid[0], y: L.lid[1], w: L.lid[2], h: 26 };
+  // the lanes
+  ctx.pos.list = soundsLane(root, M.margin, L.lanesY, L.soundsW, s, ice, o);
+  lane(root, L.arpX, L.lanesY, L.arpW, CL.laneH, s.arp.own ? 'Arp · Layer ' + s.arp.own : 'Arp', 'lfo', 'laneAmp', ice);
+  ctx.pos.arp = arpCard(root, L.arpX + LANE_IN, L.lanesY + M.lane.pad, s, ice, { oneRow: o.arpOneRow, learn: o.learnKnob });
+  lane(root, L.chordX, L.chordY, L.chordW, L.chordH, 'Chord', 'lfo', 'laneAmp', ice);
+  const chordCardH = L.chordH - 2 * M.lane.pad;
+  const knobY = L.arr === 'A' ? CL.chordKnobY : CL.row2;
+  ctx.pos.chord = chordCard(root, L.chordX + LANE_IN, L.chordY + M.lane.pad, L.chordW - LANE_IN - M.lane.pad, chordCardH, s, ice,
+    { knobY, kbdH: knobY - 22 - 6 - CL.chordKbdY });
+  if (L.macros) macroStrip(root, s, ice, L.macrosY);
+  hintAndKeys(root, s, ice, L.hintY, o);
+  return ctx;
+}
+
+/* ====================================================================================================================
+   10. The page: cases, states, palettes, forks
+   ==================================================================================================================== */
+const params = new URLSearchParams(location.search);
+const qLook = params.get('look'), qState = params.get('state'), qFork = params.get('fork');
+const doc = document.getElementById('doc');
+const H2 = t => { const h = document.createElement('h2'); h.textContent = t; doc.appendChild(h); return h; };
+const H3 = t => { const h = document.createElement('h3'); h.textContent = t; doc.appendChild(h); return h; };
+const Pcap = (t, par = doc, cls = 'cap') => { const p = document.createElement('p'); p.className = cls; p.textContent = t; par.appendChild(p); return p; };
+function whole(look, s, o, id, par = doc) {
+  const fr = document.createElement('div'); fr.className = 'frame'; fr.id = id;
+  const ctx = buildClosed(look, s, o); fr.appendChild(ctx.root); if (o.after) o.after(ctx); par.appendChild(fr); return ctx;
+}
+function crop(par, look, s, o, rect, cap, id) {
+  const cell = document.createElement('div'); cell.className = 'cell'; if (id) cell.id = id;
+  const ctx = buildClosed(look, s, o); if (o.after) o.after(ctx);
+  let [rx, ry, rw, rh] = typeof rect === 'function' ? rect(ctx) : rect;
+  rx = Math.max(0, Math.round(rx)); ry = Math.max(0, Math.round(ry)); rw = Math.min(M.W - rx, Math.round(rw)); rh = Math.min(ctx.H - ry, Math.round(rh));
+  const c = document.createElement('div'); c.className = 'crop'; Object.assign(c.style, { width: rw + 'px', height: rh + 'px' });
+  ctx.root.style.left = -rx + 'px'; ctx.root.style.top = -ry + 'px';
+  c.appendChild(ctx.root); cell.appendChild(c); if (cap) Pcap(cap, cell); par.appendChild(cell); return ctx;
+}
+const withArp = (o) => { const s = typical(); Object.assign(s.arp, o); return s; };
+function arpOn16() { const s = typical(); Object.assign(s.arp, { on: true, latch: true, pattern: 'Up', oct: 2, held: [60, 64, 67], playing: 5 });
+  s.chord = { type: 'Major', strum: 12, learn: false }; s.hint = 'Arp · Pattern: Up'; return s; }
+function arp94() { const s = typical(); const held = Array.from({ length: 16 }, (_, i) => 48 + [0, 2, 3, 5, 7, 8, 10, 12, 14, 15, 17, 19, 20, 22, 24, 26][i]);
+  Object.assign(s.arp, { on: true, latch: true, pattern: 'Up/Down', oct: 3, held, playing: 21, gate: .7, swing: .25, ratchet: 'x2', rprob: .5, accEvery: '/4', accent: .4 });
+  s.chord = { type: 'Minor 9', strum: 0, learn: false }; s.hint = 'Arp: 94 steps, page 2 of 6 follows the step playing'; return s; }
+function arpRandom() { const s = typical(); Object.assign(s.arp, { on: true, pattern: 'Random', oct: 2, held: [57, 60, 64, 67], playing: 6, rhythm: 'Euclidean', pulses: 5, steps: 8, rot: 1, newp: true });
+  s.chord = { type: 'Minor 7', strum: 30, learn: false }; s.hint = 'Arp · Pattern: Random · each step plays one of the notes in its range'; return s; }
+function missingCase() { const s = typical(); s.A.src[1] = m('A', 'G2', 'Sample', { missing: true, name: 'Sample' }); s.name = 'Rhodes Ballad'; s.edited = false;
+  s.list.rows = [{ t: '‹ Back', back: 1 }, { t: 'Rhodes Ballad', marks: 'AB', pills: ['A+B', 'Smp'] }, { t: 'Steinway Hall', pills: ['Smp'], notInstalled: true },
+    { t: 'Felt Upright', pills: ['Smp'] }, { t: 'Tape Keys', pills: ['Smp'] }]; s.list.cursor = 1; s.room = 'My Sounds · Keys · Stack'; return s; }
+function searchNone() { const s = typical(); s.list = { search: 'glassy choir', by: 'room', top: 0, cursor: -1, none: true, rows: [{ t: '‹ Back', back: 1 }] }; return s; }
+function topLevel() { const s = typical(); s.list = { search: '', by: 'room', top: 0, cursor: 5, rows: [
+  { t: 'Undo: back to Warm Stack (edited)' }, { t: 'Clear layer A' }, { t: 'Clear layer B' }, { t: 'Show by kind' },
+  { t: 'My Sounds' }, { t: 'Main Stage', inUse: 1 }, { t: 'Workshop' }, { t: 'Atelier' }, { t: 'Bedroom' }, { t: 'Arcade' }, { t: 'Outrun' }, { t: 'Observatory' },
+  { t: 'Greenhouse' }, { t: 'Basement' }, { t: 'Studio 1982' }, { t: 'Engine Room' }, { t: 'Clock Tower' }, { t: 'Conservatory' }, { t: 'Museum' }, { t: 'Night Bus' }] }; return s; }
+function freeAll(ctrl) { const s = typical(); s.name = 'Basic Saw'; s.edited = false; s.room = 'Workshop · Lead · Stack';
+  s.macros = Array.from({ length: 8 }, (_, i) => ['Free', '0 %', 0, ctrl && i >= 4 ? ['→ Glide', '→ Brightness', '→ Space', '→ Volume'][i - 4] : '', 1]); return s; }
+function wheel() { const s = typical(); s.list.top = 4; return s; }
+
+const CASES = {
+  'arp-on': { cap: 'The Arp on and latched, Up over two octaves of C E G: a cycle of six repeated over the page of 16; the step playing amber with a mark above it. The Chord on Major, its root dotted, Strum 12 ms. The top bar\'s Arp dot filled.', f: arpOn16, o: { heldKeys: [14, 16, 18] } },
+  'arp-94': { cap: 'A 94-step pattern (Up/Down over 16 held notes and three octaves): page 2/6, following the step playing; Ratchet x2 at 50 % (split, paler), every fourth step accented (2 px taller), Swing 25 %, Gate 70 %. The Chord on Minor 9: two octaves of keys.', f: arp94, o: {} },
+  random: { cap: 'Random with a Euclidean rhythm (5 of 8, rotated 1): each step drawn as the range of notes it can play, the rests empty; New patterns on. The Chord on Minor 7.', f: arpRandom, o: {} },
+  worst: { cap: 'The worst case: the longest factory name in the top bar, a search with room pills and a user\'s name cut with an ellipsis, five 12-letter macro names, the crowded chain, CPU 64 %, Layer A\'s own arp on Random Walk at 1/16T with everything up (Rnd walk under the knob, Random Walk on the hint line), the Chord Learned (22 keys), Strum -200 ms, Split on with its zone lines under the keys.', f: worst, o: {} },
+  missing: { cap: 'A sample of your own that is not there: "Missing" on its chain chip, the path on the hint line. A factory sound whose library instrument is not installed: its row dim with the pill "Not installed". No audio device: "No audio" with "!" in the CPU\'s place.', f: missingCase, o: { noAudio: true, hint: 'A · Sample · Missing: C:/Users/.../Rhodes Ballad.wav · the file is not there', hintStrong: true } },
+  'search-none': { cap: 'A search with no hit: "‹ Back" and the words "No sounds found" (the screen reader says the same today); × clears the search.', f: searchNone, o: {} },
+  'top-level': { cap: 'The list at its top: the Undo, Clear layer and Show by rows as today, then the rooms, the room in use with a filled dot; the scroll mark at the right.', f: topLevel, o: {} },
+  'macros-hidden': { cap: 'The Macros strip hidden by its button (remembered for the lid closed, apart from the lid open): the window 72 shorter.', f: typical, o: { macrosHidden: true } }
+};
+const STATES = {
+  'free-ctrl': { cap: 'A sound with no macros, a controller set up: all eight Free; 5 to 8 hand the controller\'s knob to Glide, Brightness, Space and Volume (D467), said in the tag.', f: () => freeAll(true), r: L => [0, L.macrosY - 4, 1280, 72] },
+  'free-none': { cap: 'The same with no controller: eight Free knobs, no tags; the places stay where they are (0.10.3 adds the pins\' tags in the same place).', f: () => freeAll(false), r: L => [0, L.macrosY - 4, 1280, 72] },
+  idle: { cap: 'The Arp off: the screen dark with its beat lines and "Arp off", every Arp knob idle (D483\'s 40 %), the words full strength in the dim ink; the Chord Off: Strum idle. The hint line names the reason and the step.', f: typical, o: { hint: 'Arp · Rate: 1/16 · idle: the arp is off, turn on Arp', hintStrong: true }, r: L => [L.arpX - 4, L.lanesY - 4, 1280 - L.arpX + 4, 200] },
+  learn: { cap: 'Chord Learn waiting: the Learn switch on; the hint line says what to do. A knob waiting for MIDI learn (Gate): WP29\'s amber ring and Learn tag.', f: () => { const s = typical(); s.chord.learn = true; s.arp.on = true; return s; }, o: { learnKnob: 'Gate', hint: 'Chord · Learn: play a chord · click: cancel', hintStrong: true }, r: L => [L.arpX - 4, L.lanesY - 4, 1280 - L.arpX + 4, 200] },
+  wheel: { cap: 'The wheel scrolled the list (D489): the sound playing (Warm Stack, lit) out of view above, the scroll mark lower; the arrows, a click or a load bring the rows back around it.', f: wheel, r: L => [0, L.lanesY - 4, L.soundsW + 24, 200] },
+  'row-menu': { cap: 'A row\'s right-click menu, as today: Load into layer A or B, Rename, Delete, Show in folder, Back.', f: typical, after: ctx => { const p = ctx.pos.list; menu(ctx, { x: p.x + 160, y: p.rowY(2) + 14 }, 'Supersaw', [[null, ['Load into layer A', 'Load into layer B', { rule: 1, t: '' }, { t: 'Rename…', dim: 1 }, { t: 'Delete…', dim: 1 }, { t: 'Show in folder', dim: 1 }, { rule: 1, t: '' }, 'Back']]], { hot: 'Load into layer B' }); }, r: L => [0, L.lanesY - 4, 640, 330] },
+  'random-walk': { cap: 'Random Walk at rest: a fan opening one note a step from the lowest, then the whole range (WP25 part 5).', f: () => { const s = typical(); Object.assign(s.arp, { on: true, pattern: 'Random Walk', oct: 2, held: [57, 60, 64, 67], playing: -1 }); return s; }, r: L => [L.arpX + 20, L.lanesY - 4, 262, 200] },
+  'chord-keys': { cap: 'The Chord\'s keys: Off (none lit, Strum idle), Major, Minor 9 (two octaves), Learned (22 keys at 6.1 px).', multi: ['Off', 'Major', 'Minor 9', 'Learned'] },
+  notice: { cap: 'A notice on the hint line for a few seconds, in full ink with a dot; the resting hint is dim.', f: typical, o: { notice: true, hint: 'Loaded Warm Stack into layers A and B' }, r: L => [0, L.hintY - 4, 900, 34] },
+  'prefs-size': { cap: 'Preferences\' WINDOW SIZE row (D483, WP22 pick 1 A) in the new look: five caps without "%", the size in use lit, the line naming the sizes too large for this screen; here a 1920 by 1080 screen at 125 % Windows scaling (785 of room).', prefs: true },
+  split: { cap: 'Split on (the room line says Split): the zone lines lettered A and B in the 7 px under the keys, the split at C4\'s left (x 568).', f: () => { const s = typical(); s.split = true; s.room = 'Main Stage · Pad · Split'; return s; }, r: L => [0, L.hintY, 1280, L.H - L.hintY] }
+};
+function caseOne(k, l) {
+  const c = CASES[k]; const s = c.f();
+  H3((l === 'fresh' ? 'Fresh' : 'Ice') + ': ' + k);
+  const ctx = whole(l, s, Object.assign({}, c.o), 'case-' + k + '-' + l);
+  Pcap(c.cap + ' Height ' + ctx.H + '.');
+}
+function stateOne(sheet, k, l) {
+  const st = STATES[k];
+  if (st.multi) { const cell = document.createElement('div'); cell.className = 'cell'; cell.id = 'state-' + k + '-' + l; sheet.appendChild(cell);
+    const row = document.createElement('div'); row.style.display = 'flex'; row.style.gap = '10px'; cell.appendChild(row);
+    st.multi.forEach(t => { const s = typical(); s.chord.type = t; if (t !== 'Off') s.chord.strum = 12; const L = layoutClosed({});
+      crop(row, l, s, {}, [L.chordX - 4, L.chordY - 4, L.chordW + 8, L.chordH + 8], null, null); });
+    Pcap((l === 'fresh' ? 'Fresh. ' : 'Ice. ') + st.cap, cell); return; }
+  if (st.prefs) { // Preferences' right column (317 wide, WP22), the row under KNOB VALUE ARCS: label, caps 16 under it, the line 46 under it
+    P = PAL[l]; const cell = document.createElement('div'); cell.className = 'cell'; cell.id = 'state-' + k + '-' + l; sheet.appendChild(cell);
+    const pn = document.createElement('div'); pn.className = 'panel'; pn.dataset.look = l; Object.assign(pn.style, { width: '1280px', height: '96px', background: P.frame });
+    const c = document.createElement('div'); c.className = 'crop'; Object.assign(c.style, { width: '345px', height: '96px' }); c.appendChild(pn); cell.appendChild(c);
+    const pl = div(pn, 0, 0, 345, 96, { background: P.floatBg, borderRadius: '6px' });
+    txt(pl, 'Window size', 14, 12, 200, 14, F.lab, P.dim);
+    let x = 14; ['75', '100', '125', '150', '200'].forEach(v => { const w = capW(v); cap(pl, x, 28, w, 26, v, { on: v === '100' }); x += w + 8; });
+    txt(pl, 'In per cent. New windows open at it.', 14, 58, 317, 14, F.small, P.dim);
+    txt(pl, 'Too large here: 150, 200. The open lid is fitted.', 14, 74, 317, 14, F.small, P.dim);
+    Pcap((l === 'fresh' ? 'Fresh. ' : 'Ice. ') + st.cap, cell); return; }
+  const s = st.f(); const o = Object.assign({}, st.o || {}); if (st.after) o.after = st.after;
+  const L = layoutClosed(o);
+  crop(sheet, l, s, o, st.r(L), (l === 'fresh' ? 'Fresh. ' : 'Ice. ') + st.cap, 'state-' + k + '-' + l);
+}
+function statesSheet(l) { const sh = document.createElement('div'); sh.className = 'sheet'; doc.appendChild(sh); Object.keys(STATES).forEach(k => stateOne(sh, k, l)); }
+function measures() {
+  whole('fresh', typical(), { after: ctx => {
+    const R = ctx.root, L = ctx.L; const ov = div(R, 0, 0, M.W, ctx.H, { background: 'rgba(8,9,11,.55)', zIndex: 30 }, 'float meas');
+    const lineY = (y, lab) => { div(ov, 0, y, M.W, 1, { background: '#ff4fd8' }); const t = txt(ov, lab, 1000, y + 1, 278, 13, '600 10px ASC', '#ffffff', 'right'); t.style.background = 'rgba(40,0,40,.85)'; };
+    const lineX = (x, lab, y) => { div(ov, x, 0, 1, ctx.H, { background: '#4fd8ff' }); const t = txt(ov, lab, x > 1220 ? x - 2 - tw(lab, '600 10px ASC') - 6 : x + 2, y, tw(lab, '600 10px ASC') + 6, 13, '600 10px ASC', '#ffffff'); t.style.background = 'rgba(0,30,40,.85)'; };
+    [[47, 'top bar 0–47'], [52, 'strip 52–164'], [172, 'lanes 172–364 (192); buttons 172–198'], [206, 'Chord lane 206–364'], [L.macrosY, 'Macros strip ' + L.macrosY + '–' + (L.macrosY + 64)],
+     [L.hintY, 'hint line ' + L.hintY + '–' + (L.hintY + 26)], [L.keysY, 'keys ' + L.keysY + '–' + L.H]].forEach(a => lineY(a[0], a[1]));
+    [[16, 'x 16', 300], [40, '40', 320], [16 + L.soundsW, String(16 + L.soundsW), 300], [L.arpX, String(L.arpX), 320], [L.arpX + 24 + 281 - 22, 'knobs ' + (L.arpX + 24 + 281), 340],
+     [L.chordX, String(L.chordX), 300], [L.lidX, String(L.lidX), 320], [1264, '1264', 300]].forEach(a => lineX(a[0], a[1], a[2]));
+    const cy = L.lanesY + 4;
+    txt(ov, 'Arp card ' + CL.arpCardW + ' × ' + CL.cardH + ': screen 244 × 141 at (9, 35); knobs x 281 + 52k, rows y 58 and 130; names 80 and 152', L.arpX + 24, cy + CL.cardH + 1, 620, 13, '600 10px ASC', '#ffe14f').style.background = 'rgba(30,30,0,.9)';
+    txt(ov, 'list: head 26, display 152 (5 rows of 28 in 6)', 40, cy + CL.cardH + 1, 300, 13, '600 10px ASC', '#ffe14f').style.background = 'rgba(30,30,0,.9)';
+  } }, 'measures');
+  Pcap('Lines at the measured edges (y magenta, x cyan), the panel dimmed under them. Lanes radius 8, padding 4, a 16 label strip, 4 to the card; cards radius 6.');
+}
+function palettes() {
+  ['fresh', 'ice'].forEach(l => {
+    H3(l === 'fresh' ? 'Fresh' : 'Ice');
+    const box = document.createElement('div'); doc.appendChild(box); box.id = 'pal-' + l;
+    Object.keys(PAL_NOTES).forEach(k => { const v = PAL[l][k]; if (typeof v !== 'string' || v[0] !== '#') return;
+      const sp = document.createElement('span'); sp.className = 'sw'; sp.innerHTML = `<i style="background:${v}"></i>${k} ${v}`; sp.title = PAL_NOTES[k]; box.appendChild(sp); });
+    const cr = document.createElement('div'); cr.className = 'cr'; doc.appendChild(cr);
+    cr.innerHTML = signPairs(l).map(p => `${p[0]}: ${p[1]} on ${p[2]} = ${ratio(p[1], p[2]).toFixed(2)} (needs ${p[3]})`).join('<br>');
+  });
+}
+/* The signs and curves of the closed lid's parts, with the ground they sit on: each must reach 3 to 1. */
+function signPairs(l) {
+  const p = PAL[l], out = []; const add = (n, a, b, need = 3) => out.push([n, a, b, need]);
+  add('step on the pattern screen', p.lfo, p.well); add('step playing on the screen', p.amberOnWell, p.well); add('playing mark on the screen', p.wellInk, p.well);
+  add('lit key against an unlit key', p.lfo, p.keyOffWell); add('unlit key on the screen', p.keyOffWell, p.well); add('root dot on a lit key', p.well, p.lfo);
+  add('Arp and Chord arcs on their track', p.lfo, p.track); add('switch on against the card', p.tabOn, p.card); add('switch on against off', p.tabOn, p.btn);
+  add('switch dot ring (off) on its cap', p.dim, p.btn); add('lit row\'s bar on the list', p.wellInk, p.well); add('scroll mark on the list', p.wellDim, p.well);
+  add('pill edge on the list', p.wellDim, p.well); add('zone line on the frame', l === 'ice' ? p.topInk : p.ink, p.frame);
+  add('Macros button on (ink) on the faceplate', p.tabOn, p.face);
+  if (l === 'ice') add('unchosen cap edge on the lane', p.btnEdge, p.laneAmp);
+  p.macro.forEach((c, i) => add('macro ' + (i + 1) + ' arc on its track', c, p.track, 1.5));
+  return out;
+}
+
+/* ---- forks: only the options ---- */
+function renderFork(n, inline) {
+  const opts = document.createElement('div'); opts.style.display = 'flex'; opts.style.flexDirection = 'column'; opts.style.gap = '14px';
+  const label = (d, op, text, rec) => { const lab = document.createElement('div'); lab.className = 'optlab'; lab.textContent = op + ': ' + text; if (rec) { const r = document.createElement('span'); r.className = 'rec'; r.textContent = 'recommended'; lab.appendChild(r); } d.appendChild(lab); };
+  if (n === '1') {
+    if (!inline) H2('Fork 1: the closed lid\'s order, and where the lid\'s button sits');
+    Pcap('Today the lid\'s button sits at the same place with the lid open and closed. The first drawing puts the eight knobs under the top strip and the lid\'s button in a column at the right of the lanes, so it moves when the lid opens. Drawn: the typical sound, Fresh, at true size.', doc, 'ask');
+    doc.appendChild(opts);
+    [['A', 'The lanes under the strip, the two buttons where they are with the lid open, the eight knobs above the keys', true, {}],
+     ['B', 'As first drawn: the eight knobs under the strip, the lanes below, the two buttons in a column at the right', false, { arrange: 'B' }]].forEach(op => {
+      const d = document.createElement('div'); opts.appendChild(d); label(d, op[0], op[1], op[2]);
+      const ctx = whole('fresh', typical(), op[3], 'fork1-' + op[0], d);
+      Pcap(op[0] === 'A' ? 'The lid\'s button and the Macros button at x ' + ctx.L.mac[0] + ' to 1264, y 172, the very places of the lid open (WP29); the Chord under them; the sound list ' + ctx.L.soundsW + ' wide; the knobs over the keys, as on the MiniLab. ' + ctx.H + ' high.'
+        : 'The lid\'s button at y ' + ctx.L.lid[1] + ' (72 lower than with the lid open), the Macros button under it; the sound list ' + ctx.L.soundsW + ' wide. ' + ctx.H + ' high.', d);
+    });
+  }
+  if (n === '2') {
+    if (!inline) H2('Fork 2: where the Arp\'s nine further settings go');
+    Pcap('Today the Arp box shows five knobs and "10 more" unfolds nine more (and New Patterns) over the hint line; the first drawing shows five and the words "10 more". Drawn: the lanes, Fresh, at true size; B folded and unfolded.', doc, 'ask');
+    doc.appendChild(opts);
+    const s = arpOn16();
+    [['A', 'All fourteen in view, two rows of seven beside the pattern', true], ['B', 'Five in view; "9 more" unfolds the card over the knobs and the hint line, as today', false]].forEach(op => {
+      const d = document.createElement('div'); opts.appendChild(d); label(d, op[0], op[1], op[2]);
+      if (op[0] === 'A') { const L = layoutClosed({}); const c = crop(d, 'fresh', s, {}, [0, L.lanesY - 6, 1280, CL.laneH + 12], null, null);
+        Pcap('Every setting a knob in its place; the card 624 wide, the lane as high as the list\'s five rows needs anyway (192); the sound list ' + L.soundsW + ' wide.', d); }
+      else { const row = document.createElement('div'); row.style.display = 'flex'; row.style.flexDirection = 'column'; row.style.gap = '8px'; d.appendChild(row);
+        const L = layoutClosed({ arpOneRow: true });
+        crop(row, 'fresh', s, { arpOneRow: true }, [0, L.lanesY - 6, 1280, CL.laneH + 12], null, null);
+        crop(row, 'fresh', s, { arpOneRow: true, after: ctx => unfoldArp(ctx) }, [0, L.lanesY - 6, 1280, L.H - L.lanesY + 6], null, null);
+        Pcap('The card 520 wide, the second row empty; the sound list ' + L.soundsW + ' wide. "9 more" lays the nine in two rows over the Macros strip (one card unfolded at a time, D500); "Less" folds them; New patterns shows only while unfolded, as today.', d); }
+    });
+  }
+}
+function unfoldArp(ctx) {
+  const L = ctx.L, x = L.arpX + LANE_IN, y = L.lanesY + M.lane.pad, extra = ARP_ORDER.slice(5);
+  const f = div(ctx.root, x, y, CL.arpCardW1, CL.cardH + 72, { background: P.card, borderRadius: '6px', boxShadow: P.floatShadow, zIndex: 20 }, 'float');
+  const inner = arpCard(f, 0, 0, ctx.s, ctx.look === 'ice', { oneRow: true, unfolded: true });
+  const K = arpKnobs(ctx.s.arp);
+  extra.forEach((n, i) => { const row = Math.floor(i / 5), col = i % 5; const kx = CL.arpKnob0 + 52 * col, ky = CL.row2 + row * 72;
+    const k = K(n); knob(f, kx, ky, k, { hue: P.lfo, ice: ctx.look === 'ice' }); knobWords(f, kx, ky + 22, k); });
+}
+
+function render() {
+  const one = qLook || qState || qFork;
+  if (one) document.body.classList.add('shot');
+  const looks = qLook ? [qLook] : ['fresh', 'ice'];
+  if (qFork) return renderFork(qFork);
+  if (!qState) {
+    if (!one) { const h = document.createElement('h1'); h.textContent = 'CoolSynth, the redesign\'s second release: the lid closed (build drawing, WP30)'; doc.appendChild(h);
+      Pcap('Every panel at true size: 1 px here is 1 px of the panel at 100 %. The fonts are the panel\'s own. Measures in WP30; palettes and contrast at the foot. ?look=, ?state=, ?fork= show one part alone.'); }
+    looks.forEach(l => { if (!qLook) H2('The typical case, ' + (l === 'fresh' ? 'Fresh' : 'Ice') + ', 1280 by ' + layoutClosed({}).H);
+      whole(l, typical(), {}, 'typical-' + l);
+      if (!qLook) Pcap('Warm Stack in Main Stage, lit in the list with its layers AB; the Arp and the Chord off; four named macros and four Free ones handing the controller\'s knobs 5 to 8 on (D467).'); });
+    if (qLook) return;
+    H2('Measures (Fresh)'); measures();
+    H2('Cases'); Object.keys(CASES).forEach(k => looks.forEach(l => caseOne(k, l)));
+    H2('States'); looks.forEach(l => statesSheet(l));
+    H2('Palettes and signs'); palettes();
+    H2('Fork 1'); renderFork('1', true);
+    H2('Fork 2'); renderFork('2', true);
+    return;
+  }
+  if (qState === 'all') { Object.keys(CASES).forEach(k => caseOne(k, looks[0])); statesSheet(looks[0]); return; }
+  if (qState === 'cases') { Object.keys(CASES).forEach(k => caseOne(k, looks[0])); return; }
+  if (qState === 'sheet') { statesSheet(looks[0]); return; }
+  if (qState === 'measures') { measures(); return; }
+  if (qState === 'palettes') { palettes(); return; }
+  if (CASES[qState]) { looks.forEach(l => caseOne(qState, l)); return; }
+  if (STATES[qState]) { const sh = document.createElement('div'); sh.className = 'sheet'; doc.appendChild(sh); looks.forEach(l => stateOne(sh, qState, l)); }
+}
+
+/* ====================================================================================================================
+   11. The check (WP29's)
+   ==================================================================================================================== */
+function lum(c) { const m = c.match(/\d+(\.\d+)?/g).map(Number); return 0.2126 * ch(m[0]) + 0.7152 * ch(m[1]) + 0.0722 * ch(m[2]); }
+function ch(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return `rgb(${n >> 16},${(n >> 8) & 255},${n & 255})`; }
+function ratio(a, b) { const x = lum(a[0] === '#' ? hexRgb(a) : a), y = lum(b[0] === '#' ? hexRgb(b) : b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+function parseC(c) { const m = c.match(/[\d.]+/g); if (!m) return null; const v = m.map(Number); return { r: v[0], g: v[1], b: v[2], a: v.length > 3 ? v[3] : 1 }; }
+let GROUNDS = null;
+function groundOf(el, pn) {
+  const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  if (!GROUNDS || GROUNDS.pn !== pn) GROUNDS = { pn, list: [pn, ...pn.querySelectorAll('div')].map((e, i) => {
+    const cs = getComputedStyle(e); let z = 0; for (let a = e; a && a !== pn; a = a.parentElement) z = Math.max(z, Number(getComputedStyle(a).zIndex) || 0);
+    return { e, i, z, c: parseC(cs.backgroundColor), b: e.getBoundingClientRect() }; }).filter(o => o.c && o.c.a > 0) };
+  const hit = GROUNDS.list.filter(o => { const b = o.b; return x >= b.left && x <= b.right && y >= b.top && y <= b.bottom; }).sort((a, b) => (b.z - a.z) || (b.i - a.i));
+  const layers = []; for (const o of hit) { layers.push(o.c); if (o.c.a >= 1) break; }
+  let base = { r: 8, g: 9, b: 11 };
+  for (let i = layers.length - 1; i >= 0; i--) { const c = layers[i]; base = { r: c.r * c.a + base.r * (1 - c.a), g: c.g * c.a + base.g * (1 - c.a), b: c.b * c.a + base.b * (1 - c.a) }; }
+  return `rgb(${base.r},${base.g},${base.b})`;
+}
+window.__measures = () => { const L = layoutClosed({}), B = layoutClosed({ arrange: 'B' }), U = layoutClosed({ arpOneRow: true });
+  return { A: L, B: { soundsW: B.soundsW, lidY: B.lid[1] }, fork2B: { soundsW: U.soundsW }, hidden: layoutClosed({ macrosHidden: true }).H,
+    byRoom: capW('By room'), byKind: capW('By kind'), onCap: capW('Off', true), latch: capW('Latch', true), newp: capW('New patterns', true), learn: capW('Learn', true) }; };
+window.__test = () => {
+  const fails = [];
+  document.querySelectorAll('.panel').forEach(pn => {
+    const pr = pn.getBoundingClientRect();
+    if (Math.abs(pr.width - M.W) > 0.5) fails.push('panel not at true size: ' + pr.width);
+    const floats = [...pn.querySelectorAll('.float')].filter(f => !f.classList.contains('meas')).map(f => f.getBoundingClientRect());
+    const ts = [...pn.querySelectorAll('.t')].filter(t => !t.closest('.meas') && t.textContent.trim());
+    const items = ts.map(t => { const r = t.getBoundingClientRect(); const fl = t.closest('.float');
+      const range = document.createRange(); range.selectNodeContents(t); const rr = range.getBoundingClientRect(); const up = !!t.style.writingMode;
+      return { t, up, r: (!up && rr.width) ? rr : r, scope: fl || pn, covered: !fl && floats.some(f => r.left < f.right && r.right > f.left && r.top < f.bottom && r.bottom > f.top) }; });
+    items.forEach(it => { const t = it.t; const ellip = t.style.textOverflow === 'ellipsis';
+      const cut = it.up ? t.scrollHeight > t.clientHeight + 1 : ((!ellip && t.scrollWidth > t.clientWidth + 1) || t.scrollHeight > t.clientHeight + 1);
+      if (cut) fails.push('cut: "' + t.textContent + '"'); });
+    for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+      const a = items[i], b = items[j]; if (a.scope !== b.scope || a.covered || b.covered) continue;
+      const ra = a.t.style.textOverflow === 'ellipsis' ? a.t.getBoundingClientRect() : a.r, rb = b.t.style.textOverflow === 'ellipsis' ? b.t.getBoundingClientRect() : b.r;
+      const ix = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left), iy = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      if (ix > 0.5 && iy > 0.5) fails.push('overlap: "' + a.t.textContent + '" / "' + b.t.textContent + '"');
+    }
+    // text inside the panel's bounds (nothing drawn off the window's foot)
+    items.forEach(it => { const b = it.t.getBoundingClientRect(); if (b.bottom > pr.bottom + 0.5 && !pn.closest('.crop')) fails.push('below the foot: "' + it.t.textContent + '"'); });
+    const annotated = !!pn.querySelector('.meas');
+    items.forEach(it => { if (it.covered || annotated) return; const t = it.t; const cs = getComputedStyle(t);
+      let op = 1; for (let e = t; e && e !== pn; e = e.parentElement) op *= Number(getComputedStyle(e).opacity);
+      if (op < 0.99) return;
+      const gr = groundOf(t, pn), r = ratio(cs.color, gr); if (r < 4.5) fails.push('contrast ' + r.toFixed(2) + ': "' + t.textContent + '" ' + cs.color + ' on ' + gr + ' (' + pn.dataset.look + ', ' + (pn.closest('[id]') || {}).id + ')'); });
+  });
+  ['fresh', 'ice'].forEach(l => signPairs(l).forEach(p => { const r = ratio(p[1], p[2]); if (r < p[3]) fails.push('sign ' + l + ': ' + p[0] + ' ' + r.toFixed(2)); }));
+  const uniq = [...new Set(fails)];
+  return { ok: uniq.length === 0, fails: uniq };
+};
+document.fonts.load('600 12px "ASC"').then(() => Promise.all(['700 10px "ASC"', '500 12px "Arc"', '800 16px "Arc"', '500 10px "Plex"', '600 9px "Plex"', '700 8px "ASC"'].map(f => document.fonts.load(f)))).then(() => {
+  render();
+  const r = document.getElementById('result');
+  const t = window.__test(); r.textContent = (t.ok ? 'check: ok' : 'check: ' + t.fails.length + ' fails: ' + t.fails.slice(0, 60).join(' | ')) + ' · height ' + document.getElementById('doc').getBoundingClientRect().bottom;
+  r.style.color = t.ok ? '#9fd06a' : '#ff8496';
+  document.body.dataset.ready = '1';
+});
+</script>
+</body>
+</html>
