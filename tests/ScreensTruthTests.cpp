@@ -118,7 +118,7 @@ namespace
     }
 
     /** The panel in both looks, panel-<name>.png and panel-<name>-silver.png beside the test program. */
-    void shootBothLooks(PanelEditor& panel, const juce::String& name)
+    void shootBothLooks(PanelEditor& panel, const juce::String& name, float scale = 1.0f)
     {
         const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
         auto& board = panel.board();
@@ -126,7 +126,7 @@ namespace
         {
             board.setSkin(t, true);
             panel.frameNow();
-            const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
+            const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, scale);
             const auto file = folder.getChildFile("panel-" + name + (t == 0 ? juce::String() : juce::String("-silver")) + ".png");
             (void) file.deleteFile();
             juce::FileOutputStream out(file);
@@ -1566,3 +1566,269 @@ public:
 };
 
 static ScreensMeterTests screensMeterTests;
+
+/*
+    The values in use on the cards' screens (WP24 picks 1A and 2A): while a note sounds, a filter row's card adds a thin
+    curve at the values its module is given and keeps the set curve; a source's card draws its wave at them. At rest
+    the settings alone. The live record is a real one, from a note rendered, with one value moved as a modulation would.
+*/
+class ScreensLiveTests final : public juce::UnitTest
+{
+public:
+    ScreensLiveTests() : juce::UnitTest("Screens (0.9.7): the values in use on the cards' screens", "Interface") {}
+
+    void runTest() override
+    {
+        beginTest("A note rendered: the live record");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Supersaw")); // G1 a VA, P2 a Ladder
+        synth->prepareToPlay(48000.0, 128);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& board = panel->board();
+        auto& rack = board.rack();
+        auto& state = synth->getValueTreeState();
+        // in view as in a window (the rack repaints only what is in view), with no window: no peer, nothing on the screen
+        editor->setVisible(true);
+        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        auto* cutoff = state.getParameter("pA.p2.p1");
+        expect(cutoff != nullptr, "P2's Cutoff");
+        if (cutoff == nullptr)
+            return;
+        cutoff->setValueNotifyingHost(placeOf(800.0f));
+        panel->frameNow();
+        board.setShowingForTesting(true);
+        board.frame(300.0); // the tap wanted
+        juce::AudioBuffer<float> buffer(2, 128);
+        juce::MidiBuffer midi;
+        midi.addEvent(juce::MidiMessage::noteOn(1, 60, 1.0f), 0);
+        for (int i = 0; i < 20; ++i)
+        {
+            buffer.clear();
+            synth->processBlock(buffer, midi);
+            midi.clear();
+        }
+        sv3::LiveFrame f {};
+        expect(synth->getLiveState().read(f), "a record");
+        expect(f.layers[0].voices > 0, "the note sounds");
+        const auto rest = [&] { auto r = f; r.layers[0].voices = 0; return r; };
+
+        beginTest("1A: a filter's thin curve follows the cutoff in use; the set curve stays");
+        {
+            board.showLive(rest(), 301.0);
+            const auto set = rack.screenOf(1, 1).line;
+            expect(! rack.screenLiveCurveOf(1, 1).has_value(), "at rest: the set curve alone");
+            logMessage("P2's cutoff in use as rendered: " + juce::String(f.layers[0].slots[4].value[0], 1) + " Hz");
+            auto moved = f;
+            moved.layers[0].slots[4].value[0] = 3200.0f; // two octaves over the knob, as an envelope would take it
+            board.showLive(moved, 301.1);
+            const auto thin = rack.screenLiveCurveOf(1, 1);
+            expect(thin.has_value(), "a note: the thin curve");
+            const float stays = apart(set, rack.screenOf(1, 1).line);
+            expect(stays < 0.01f, "the set curve does not move: " + juce::String(stays, 3));
+            expect(panel->describeForMcp().contains("a thin one in use"), "read_screen says it");
+            // the same at rest with the knob at 3.2 kHz
+            cutoff->setValueNotifyingHost(placeOf(3200.0f));
+            board.showLive(rest(), 301.2);
+            const auto at3200 = rack.screenOf(1, 1).line;
+            cutoff->setValueNotifyingHost(placeOf(800.0f));
+            panel->frameNow();
+            if (thin.has_value())
+            {
+                const float d = apart(*thin, at3200), fromSet = apart(*thin, set);
+                logMessage("the thin curve against the set curve at 3.2 kHz: " + juce::String(d, 2) + " px; against the set 800 Hz: " + juce::String(fromSet, 1) + " px");
+                expect(d < 0.5f, "the response in use");
+                expect(fromSet > 3.0f, "apart from the set one");
+            }
+            board.showLive(rest(), 301.3);
+            expect(! rack.screenLiveCurveOf(1, 1).has_value(), "the note gone: the thin curve gone");
+        }
+
+        beginTest("2A: a source's wave follows the Shape in use");
+        {
+            int shapeAt = 0;
+            for (int k = 1; k <= sv3::maxSlotParameters && shapeAt == 0; ++k)
+                if (auto* g = dynamic_cast<pv::GenericSlotParameter*>(state.getParameter("pA.g1.p" + juce::String(k))))
+                    if (k <= g->currentDescriptor().usedParams && juce::String(g->currentDescriptor().params[static_cast<std::size_t>(k - 1)].name) == "Shape")
+                        shapeAt = k;
+            expect(shapeAt > 0, "G1's Shape");
+            auto* shape = state.getParameter("pA.g1.p" + juce::String(shapeAt));
+            if (shape == nullptr)
+                return;
+            board.showLive(rest(), 302.0);
+            const auto set = rack.screenOf(0, 0).line;
+            const float setShape = f.layers[0].slots[0].value[static_cast<std::size_t>(shapeAt - 1)];
+            const float other = setShape < 1.5f ? setShape + 1.5f : setShape - 1.5f;
+            auto moved = f;
+            moved.layers[0].slots[0].value[static_cast<std::size_t>(shapeAt - 1)] = other;
+            board.showLive(moved, 302.1);
+            const auto inUse = rack.screenOf(0, 0).line;
+            expect(panel->describeForMcp().contains("the values in use"), "read_screen says it");
+            // the same at rest with the knob there
+            const float before = shape->getValue();
+            auto* generic = dynamic_cast<pv::GenericSlotParameter*>(shape);
+            shape->setValueNotifyingHost(sv3::unitsToNormalised(generic->currentDescriptor().params[static_cast<std::size_t>(shapeAt - 1)], other));
+            board.showLive(rest(), 302.2);
+            const auto atOther = rack.screenOf(0, 0).line;
+            shape->setValueNotifyingHost(before);
+            panel->frameNow();
+            const float d = apart(inUse, atOther), fromSet = apart(inUse, set);
+            logMessage("Shape " + juce::String(setShape, 2) + " set, " + juce::String(other, 2) + " in use: the wave " + juce::String(d, 2)
+                       + " px from the knob there, " + juce::String(fromSet, 1) + " px from the set wave");
+            expect(d < 0.5f, "the wave in use");
+            expect(fromSet > 3.0f, "moved from the set one");
+            board.showLive(rest(), 302.3);
+            expect(apart(rack.screenOf(0, 0).line, set) < 0.01f, "the note gone: the set wave again");
+        }
+
+        beginTest("The thin curve and the moved wave in both looks");
+        {
+            auto moved = f;
+            moved.layers[0].slots[4].value[0] = 3200.0f;
+            board.showLive(moved, 303.0);
+            shootBothLooks(*panel, "097-live-curve");
+            shootBothLooks(*panel, "097-live-curve-75", 0.75f); // the panel drawn at 75 %
+        }
+        board.setShowingForTesting(false);
+        editor.reset();
+    }
+};
+
+static ScreensLiveTests screensLiveTests;
+
+/*
+    The frame time with the values in use on the cards' screens (WP24 1A and 2A), the lid open on a full layer: three
+    sources whose pictures follow (VA, Wavetable, FM2), three filters (SVF, Ladder, Formant), an LFO on each, a note held.
+    Only old ways in: the same test runs on the code before the picks, for the before and after.
+*/
+class ScreensLiveFrameTests final : public juce::UnitTest
+{
+public:
+    ScreensLiveFrameTests() : juce::UnitTest("Screens (0.9.7): the frame time with the values in use", "Interface") {}
+
+    void runTest() override
+    {
+        beginTest("A note held, six cards' values moved by LFOs, the lid open");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetNamed("Supersaw"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& board = panel->board();
+        auto& repaints = board.repaints();
+        auto& model = synth->getInterfaceModel();
+        auto& state = synth->getValueTreeState();
+        // in view as in a window (the rack repaints only what is in view), with no window: no peer, nothing on the screen
+        editor->setVisible(true);
+        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        const auto fill = [&](int section, int slot, const juce::String& type)
+        {
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(model.slotsOf(section, 0)[static_cast<std::size_t>(slot)].typeId));
+            if (choice != nullptr)
+                model.setSlotType(0, section, slot, choice->choices.indexOf(type));
+        };
+        fill(0, 0, "VA");
+        fill(0, 1, "Wavetable");
+        fill(0, 2, "FM2");
+        fill(1, 0, "SVF");
+        fill(1, 1, "Ladder");
+        fill(1, 2, "Formant");
+        const auto idOf = [&](const juce::String& slot, const juce::String& name)
+        {
+            for (int k = 1; k <= sv3::maxSlotParameters; ++k)
+                if (auto* g = dynamic_cast<pv::GenericSlotParameter*>(state.getParameter(slot + ".p" + juce::String(k))))
+                    if (k <= g->currentDescriptor().usedParams && juce::String(g->currentDescriptor().params[static_cast<std::size_t>(k - 1)].name) == name)
+                        return slot + ".p" + juce::String(k);
+            return juce::String();
+        };
+        auto& routings = synth->getModRoutings();
+        const std::array<std::pair<juce::String, int>, 6> moved { { { idOf("pA.g1", "Shape"), static_cast<int>(sv3::ModSource::lfo1) },
+                                                                    { idOf("pA.g2", "Position"), static_cast<int>(sv3::ModSource::lfo2) },
+                                                                    { idOf("pA.g3", "Index"), static_cast<int>(sv3::ModSource::lfo1) },
+                                                                    { idOf("pA.p1", "Cutoff"), static_cast<int>(sv3::ModSource::lfo2) },
+                                                                    { idOf("pA.p2", "Cutoff"), static_cast<int>(sv3::ModSource::glfo1) },
+                                                                    { idOf("pA.p3", "Vowel"), static_cast<int>(sv3::ModSource::glfo2) } } };
+        juce::StringArray routed;
+        for (const auto& [id, source] : moved)
+            if (id.isNotEmpty())
+            {
+                (void) routings.add(0, source, id, 0.3f);
+                routed.add(id);
+            }
+        logMessage("routed: " + routed.joinIntoString(", "));
+        expectEquals(routed.size(), 6, "six settings moved");
+        panel->frameNow();
+        synth->prepareToPlay(48000.0, 256);
+        juce::AudioBuffer<float> buffer(2, 256);
+        board.setShowingForTesting(true);
+        double now = 500.0;
+        const auto paintArea = [&board](const juce::RectangleList<int>& area)
+        {
+            juce::Image image(juce::Image::ARGB, juce::roundToInt(1280.0f * 1.75f), juce::roundToInt(static_cast<float>(board.getHeight()) * 1.75f), true, juce::SoftwareImageType());
+            juce::Graphics g(image);
+            juce::RectangleList<int> pixels;
+            for (const auto& r : area)
+                pixels.add((r.toFloat() * 1.75f).getSmallestIntegerContainer());
+            g.reduceClipRegion(pixels);
+            g.addTransform(juce::AffineTransform::scale(1.75f));
+            const double p0 = juce::Time::getMillisecondCounterHiRes();
+            board.paintEntireComponent(g, false);
+            return juce::Time::getMillisecondCounterHiRes() - p0;
+        };
+        std::vector<double> work, paint;
+        juce::String who;
+        for (int i = 0; i < 90; ++i)
+        {
+            for (int b = 0; b < 3; ++b)
+            {
+                juce::MidiBuffer midi;
+                if (i == 0 && b == 0)
+                    midi.addEvent(juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(100)), 0);
+                buffer.clear();
+                synth->processBlock(buffer, midi);
+            }
+            repaints.forget();
+            now += 1.0 / 60.0;
+            const double t0 = juce::Time::getMillisecondCounterHiRes();
+            board.frame(now);
+            const double t1 = juce::Time::getMillisecondCounterHiRes();
+            juce::RectangleList<int> dirty;
+            for (std::size_t k = 0; k < repaints.since().size(); ++k)
+                if (auto* c = repaints.since()[k]; c != nullptr)
+                    dirty.add(board.getLocalArea(c, repaints.areasSince()[k]));
+            const double ms = dirty.isEmpty() ? 0.0 : paintArea(dirty);
+            if (i >= 10)
+            {
+                work.push_back(t1 - t0);
+                paint.push_back(ms);
+            }
+            if (i >= 80 && ! dirty.isEmpty()) // a frame with a live pass (30 a second, so every other)
+            {
+                who.clear();
+                std::map<juce::String, int> kinds;
+                for (auto* c : repaints.since())
+                    if (c != nullptr)
+                        ++kinds[juce::String(typeid(*c).name()).fromLastOccurrenceOf("::", false, false)];
+                for (const auto& [k, n] : kinds)
+                    who << k << " " << n << "; ";
+            }
+        }
+        const auto median = [](std::vector<double> v) { std::sort(v.begin(), v.end()); return v.empty() ? 0.0 : v[v.size() / 2]; };
+        const auto worst = [](const std::vector<double>& v) { return v.empty() ? 0.0 : *std::max_element(v.begin(), v.end()); };
+        logMessage("the lid open, a note held, six cards' values moving (ms, the 80 frames after the first ten, software renderer at 175 %): "
+                   "the frame's work median " + juce::String(median(work), 3) + ", worst " + juce::String(worst(work), 3)
+                   + "; painting what moved median " + juce::String(median(paint), 2) + ", worst " + juce::String(worst(paint), 2) + "; the last frame asked: " + who);
+        expect(median(work) < 3.0, "the frame's work under 3 ms");
+        expect(median(paint) < 7.5, "a live pass's painting, as Panel: the live parts holds it: " + juce::String(median(paint), 2));
+        board.setShowingForTesting(false);
+        synth->releaseResources();
+        editor.reset();
+    }
+};
+
+static ScreensLiveFrameTests screensLiveFrameTests;

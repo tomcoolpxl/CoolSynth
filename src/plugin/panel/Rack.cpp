@@ -172,18 +172,22 @@ namespace coolsynth::panel
 
         float tagWidth(const juce::String& code) { return std::ceil(kit::shapedWidth(kit::tagFont(), code) + 10.0f); } // whole pixels (D406)
 
-        /** A setting's value as a number in its own units: a slot's value in its type's units, any other as JUCE has it. */
-        float unitsOf(const juce::RangedAudioParameter& p)
+        /** A setting's value at a place (0 to 1 of its travel) as a number in its own units: a slot's value in its type's
+            units, any other as JUCE has it. */
+        float unitsAt(const juce::RangedAudioParameter& p, float place)
         {
             if (auto* generic = dynamic_cast<const pv::GenericSlotParameter*>(&p))
             {
                 const int n = p.getParameterID().fromLastOccurrenceOf(".p", false, false).getIntValue();
                 const auto& d = generic->currentDescriptor();
                 if (n >= 1 && n <= d.usedParams)
-                    return sv3::descriptorToUnits(d.params[static_cast<std::size_t>(n - 1)], p.getValue());
+                    return sv3::descriptorToUnits(d.params[static_cast<std::size_t>(n - 1)], place);
             }
-            return p.convertFrom0to1(p.getValue());
+            return p.convertFrom0to1(place);
         }
+
+        /** A setting's value as a number in its own units. */
+        float unitsOf(const juce::RangedAudioParameter& p) { return unitsAt(p, p.getValue()); }
 
         /** An amount on a card's line, "-35 %", as the Matrix writes it. */
         juce::String percent(float a)
@@ -787,7 +791,8 @@ namespace coolsynth::panel
         mock-up draws (VA, SVF, Ladder, Delay, Reverb, the Amp, Notes), the approved drawing's shape moved by the
         settings (Screens.h, the user's pick); the other 31 types the approved page's picture moved by the one or two
         settings it is about (D381, screens::pictureOf), or held still where no true picture can be made. At rest
-        nothing moves; with a note the Amp card's envelope has its mark (WP10, Mark below). */
+        nothing moves; with a note the Amp card's envelope has its mark (WP10, Mark below), a source draws the values its
+        module is given and a filter row's card a thin second curve from them (0.9.7, WP24 2A and 1A). */
     class RackScreen final : public juce::Component
     {
     public:
@@ -856,6 +861,9 @@ namespace coolsynth::panel
             beforePrefix = beforeType = {};
             beforeSettings.clear();
             combinedLine.reset();
+            liveValues.clear();
+            liveFrom.clear();
+            drawLive();
             if (v.kind == mainKnobs::Kind::source && ! v.empty && v.code.startsWith("G") && v.code.substring(1).getIntValue() > 1)
                 beforePrefix = v.typeId.upToLastOccurrenceOf(".g", true, false) + juce::String(v.code.substring(1).getIntValue() - 1);
             // a source's own file (D207) is the processor's, by layer and slot: the read follows it (0.9.6)
@@ -976,14 +984,7 @@ namespace coolsynth::panel
                 return false;
             values = std::move(now);
             texts = std::move(textsNow);
-            screens::Reading reading;
-            reading.place = [this](const juce::String& name) { return valueOf(values, name, 0); };
-            reading.units = [this](const juce::String& name) { return valueOf(values, name, 1); };
-            reading.text = [this](const juce::String& name)
-            {
-                const int i = names.indexOf(name);
-                return i >= 0 && i < texts.size() ? texts[i] : juce::String();
-            };
+            const auto reading = readingOf(values);
             if (! beforePrefix.isEmpty())
                 combine(reading);
             if (drawing == Drawing::type)
@@ -1001,6 +1002,17 @@ namespace coolsynth::panel
                     picture.still = false;
                 }
             }
+            // while a note sounds: the settings not modulated as now set, the picture in use again
+            if (! liveValues.empty())
+            {
+                for (std::size_t i = 0; i < liveFrom.size() && 2 * i + 1 < liveValues.size() && 2 * i + 1 < values.size(); ++i)
+                    if (! liveFrom[i])
+                    {
+                        liveValues[2 * i] = values[2 * i];
+                        liveValues[2 * i + 1] = values[2 * i + 1];
+                    }
+                drawLive();
+            }
             if (inView(*this))
                 rack.repaints().ask(*this);
             return true;
@@ -1009,20 +1021,70 @@ namespace coolsynth::panel
         /** The picture as it is now: a type's, or the line of one of the seven drawn screens (also for tests). */
         [[nodiscard]] screens::Picture shown() const
         {
+            if (kind == 0 && ! liveValues.empty()) // a source while it sounds: the values in use (0.9.7, WP24 2A)
+                return drawing == Drawing::type ? livePicture : lineFrom(liveValues, liveCombined);
             if (drawing == Drawing::type || drawing == Drawing::none || values.empty())
                 return drawing == Drawing::type ? picture : screens::Picture {};
-            const auto n = [this](std::size_t i) { return 2 * i < values.size() ? values[2 * i] : 0.0f; };      // its knob's place
-            const auto u = [this](std::size_t i) { return 2 * i + 1 < values.size() ? values[2 * i + 1] : 0.0f; }; // its units
+            return lineFrom(values, combinedLine);
+        }
+
+        /** A filter row's thin second curve, the response in use while a note sounds (0.9.7, WP24 1A); for tests and
+            read_screen. */
+        [[nodiscard]] std::optional<juce::Path> liveCurve() const { return liveLine; }
+        /** Whether a source's picture is drawn from the values in use now (0.9.7, WP24 2A). */
+        [[nodiscard]] bool drawsInUse() const { return kind == 0 && ! liveValues.empty(); }
+
+        /** The live pass for the picture (0.9.7, WP24 1A and 2A): while the layer sounds, a source's picture from the
+            values its module is given (Rack::liveValueOf: after the routings and Brightness), a filter row's thin second
+            curve from them; at rest the settings alone. Worked out again only when a value in use moved. */
+        void showValues(const sv3::LiveFrame& frame)
+        {
+            if (! inView(*this)) // under a closed lid: worked out when it shows again
+                return;
+            const bool follows = (kind == 0 && (drawing == Drawing::wave || drawing == Drawing::type))
+                                 || (kind == 1 && (drawing == Drawing::filter || drawing == Drawing::type));
+            std::vector<float> now;
+            std::vector<bool> from(ids.size(), false);
+            bool any = false;
+            if (follows && ! waiting && values.size() >= 2 * ids.size())
+                for (std::size_t i = 0; i < ids.size(); ++i)
+                {
+                    auto* p = rack.parameter(ids[i]);
+                    const auto live = p != nullptr ? rack.liveValueOf(*p, frame) : std::nullopt;
+                    from[i] = live.has_value();
+                    any = any || from[i];
+                    now.push_back(live.has_value() ? *live : values[2 * i]);
+                    now.push_back(live.has_value() ? unitsAt(*p, *live) : values[2 * i + 1]);
+                }
+            if (! any)
+                now.clear();
+            liveFrom = std::move(from);
+            if (now == liveValues)
+                return;
+            liveValues = std::move(now);
+            drawLive();
+            if (inView(*this))
+                rack.repaints().ask(*this);
+        }
+
+    private:
+        /** The line of one of the seven drawn screens from a reading's values (place, units pairs). */
+        [[nodiscard]] screens::Picture lineFrom(const std::vector<float>& from, const std::optional<juce::Path>& joined) const
+        {
+            if (drawing == Drawing::type || drawing == Drawing::none || from.empty())
+                return {};
+            const auto n = [&from](std::size_t i) { return 2 * i < from.size() ? from[2 * i] : 0.0f; };      // its knob's place
+            const auto u = [&from](std::size_t i) { return 2 * i + 1 < from.size() ? from[2 * i + 1] : 0.0f; }; // its units
             screens::Picture p;
             p.drawn = true;
             switch (drawing)
             {
-                case Drawing::wave: p.line = combinedLine.has_value() ? *combinedLine : screens::wave(u(0), u(1)); break;
+                case Drawing::wave: p.line = joined.has_value() ? *joined : screens::wave(u(0), u(1)); break;
                 case Drawing::filter:
                     if (type == "Ladder") // its Bass the fourth
                         p.line = screens::filter(texts[2], n(0), u(1), 0.0f, true, 0, 0.5f, u(3));
                     else
-                        p.line = screens::filter(texts[2], n(0), u(1), u(3), false, juce::roundToInt(u(4)), values.size() > 11 ? u(5) : 0.5f);
+                        p.line = screens::filter(texts[2], n(0), u(1), u(3), false, juce::roundToInt(u(4)), from.size() > 11 ? u(5) : 0.5f);
                     p.fill = true;
                     break;
                 case Drawing::delay: // synced: its Division at the tempo, as the engine plays it (D381)
@@ -1039,6 +1101,51 @@ namespace coolsynth::panel
             }
             return p;
         }
+
+        /** A reading of a set of values (place, units pairs, in the order of names) and the choices' words. */
+        [[nodiscard]] screens::Reading readingOf(const std::vector<float>& from) const
+        {
+            screens::Reading reading;
+            reading.place = [this, &from](const juce::String& name) { return valueOf(from, name, 0); };
+            reading.units = [this, &from](const juce::String& name) { return valueOf(from, name, 1); };
+            reading.text = [this](const juce::String& name)
+            {
+                const int i = names.indexOf(name);
+                return i >= 0 && i < texts.size() ? texts[i] : juce::String();
+            };
+            return reading;
+        }
+
+        /** The live picture or thin curve from liveValues; none at rest. */
+        void drawLive()
+        {
+            liveLine.reset();
+            liveCombined.reset();
+            livePicture = {};
+            if (liveValues.empty())
+                return;
+            const auto reading = readingOf(liveValues);
+            if (kind == 0)
+            {
+                if (! beforePrefix.isEmpty())
+                    liveCombined = combinedOf(reading);
+                if (drawing == Drawing::type)
+                {
+                    livePicture = screens::pictureOf(kind, type, reading, outline, read != nullptr ? &read->frames : nullptr);
+                    if (liveCombined.has_value())
+                    {
+                        livePicture.line = *liveCombined;
+                        livePicture.still = false;
+                    }
+                }
+            }
+            else if (drawing == Drawing::filter)
+                liveLine = lineFrom(liveValues, std::nullopt).line;
+            else if (const auto now = screens::pictureOf(kind, type, reading, outline); ! now.still)
+                liveLine = now.line;
+        }
+
+    public:
 
         void paint(juce::Graphics& g) override
         {
@@ -1060,6 +1167,12 @@ namespace coolsynth::panel
             }
             g.setColour(colour.withMultipliedAlpha(alpha));
             g.strokePath(line, juce::PathStrokeType(2.0f), box);
+            // the response in use while a note sounds (0.9.7, WP24 1A): 1 px in the same colour at 75 %, the set one stays
+            if (liveLine.has_value())
+            {
+                g.setColour(colour.withMultipliedAlpha(0.75f * alpha));
+                g.strokePath(*liveLine, juce::PathStrokeType(1.0f), box);
+            }
         }
 
         /** The live pass (WP10): the Amp card's mark, where envelope 1 is now (its stage, level and progress), by the
@@ -1189,6 +1302,12 @@ namespace coolsynth::panel
         juce::String beforePrefix, beforeType;
         std::vector<std::pair<juce::String, float>> beforeSettings;
         std::optional<juce::Path> combinedLine;
+        // While a note sounds (0.9.7, WP24 1A and 2A): the values in use as place, units pairs (empty at rest), which
+        // came from the live record, and what they draw: a source's picture, a filter row's thin curve
+        std::vector<float> liveValues;
+        std::vector<bool> liveFrom;
+        screens::Picture livePicture;
+        std::optional<juce::Path> liveLine, liveCombined;
 
         /** Reads the slot before; true when its type or a setting moved. */
         bool readBefore()
@@ -1215,11 +1334,12 @@ namespace coolsynth::panel
         }
 
         /** The combined cycle from this slot's reading and the slot before's (none while it does not combine). */
-        void combine(const screens::Reading& self)
+        void combine(const screens::Reading& self) { combinedLine = combinedOf(self); }
+
+        [[nodiscard]] std::optional<juce::Path> combinedOf(const screens::Reading& self) const
         {
-            combinedLine.reset();
             if (beforePrefix.isEmpty() || (read != nullptr && ! read->frames.empty())) // a user's own table: not played here
-                return;
+                return std::nullopt;
             screens::Reading before;
             before.units = [this](const juce::String& name)
             {
@@ -1229,7 +1349,7 @@ namespace coolsynth::panel
                 return 0.0f;
             };
             before.place = before.units;
-            combinedLine = screens::combined(type, self, beforeType, before);
+            return screens::combined(type, self, beforeType, before);
         }
     };
 
@@ -2091,8 +2211,11 @@ namespace coolsynth::panel
         {
             if (rack.unfolded().source() == this)
                 return;
-            if (screen->isVisible()) // the Amp card's mark (WP10)
+            if (screen->isVisible()) // the Amp card's mark (WP10); the values in use (0.9.7, WP24 1A and 2A)
+            {
                 screen->showLive(frame.layers[static_cast<std::size_t>(juce::jlimit(0, 1, view.layer))]);
+                screen->showValues(frame);
+            }
             for (std::size_t k = 0; k < 4; ++k)
             {
                 for (auto* knob : { knobs[k].get(), smallKnobs[k].get() })
@@ -2163,7 +2286,9 @@ namespace coolsynth::panel
             const bool isWhole = ! effect() || size == effectsRow::Size::whole;
             return view.code + " " + view.typeName + " (" + (unfolded ? "unfolded" : shownCompact ? "compact" : effect() ? effectsRow::word(size) : "open")
                    + (view.settings.rest.empty() || ! isWhole ? juce::String() : ", " + moreWords())
-                   + (view.ownArp < 0 ? juce::String() : ", " + ownArpWords(view)) + (shownOff ? ", off" : "") + "): " + values.joinIntoString(", ");
+                   + (view.ownArp < 0 ? juce::String() : ", " + ownArpWords(view)) + (shownOff ? ", off" : "") + "): " + values.joinIntoString(", ")
+                   + (screen->liveCurve().has_value() ? "; its screen: the set curve and a thin one in use"
+                      : screen->drawsInUse() ? "; its screen: the values in use" : "");
         }
 
         /** Its names in the map, in the pattern card.<layer>.<slot>[.part]. */
@@ -2281,6 +2406,9 @@ namespace coolsynth::panel
             (void) screen->refresh();
             return screen->shown();
         }
+
+        /** Its little screen's thin curve in use (0.9.7, WP24 1A), in the screen's box; for tests. */
+        [[nodiscard]] std::optional<juce::Path> screenLiveCurve() const { return screen->liveCurve(); }
 
         /** Where its little screen's mark is now, in the card's pixels (the Amp card's, WP10); for tests. */
         [[nodiscard]] std::optional<juce::Point<float>> screenMarkNow() const
@@ -2570,6 +2698,7 @@ namespace coolsynth::panel
                 (void) k.setLive(rack.liveValueOf(*k.parameter(), frame));
         // the Amp card's mark (WP10), as the card's
         static_cast<RackScreen&>(*screen).showLive(frame.layers[static_cast<std::size_t>(juce::jlimit(0, 1, shown.layer))]);
+        static_cast<RackScreen&>(*screen).showValues(frame);
     }
 
     void RackRow::readValues()
@@ -3758,6 +3887,13 @@ namespace coolsynth::panel
         if (row < 0 || row >= static_cast<int>(rows.size()) || place < 0 || place >= rows[static_cast<std::size_t>(row)]->cardCount())
             return {};
         return rows[static_cast<std::size_t>(row)]->card(place).screenNow();
+    }
+
+    std::optional<juce::Path> Rack::screenLiveCurveOf(int row, int place)
+    {
+        if (row < 0 || row >= static_cast<int>(rows.size()) || place < 0 || place >= rows[static_cast<std::size_t>(row)]->cardCount())
+            return std::nullopt;
+        return rows[static_cast<std::size_t>(row)]->card(place).screenLiveCurve();
     }
 
     std::optional<juce::Point<float>> Rack::screenMarkOf(int row, int place)
