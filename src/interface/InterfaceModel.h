@@ -448,6 +448,17 @@ namespace coolsynth::ui
         /** A word for the screen when a pick did more than its layer (D373): how many so far, and the last one. */
         [[nodiscard]] int noticeSerial() const noexcept { return notices; }
         [[nodiscard]] const juce::String& noticeText() const noexcept { return notice; }
+        /** The setting a MIDI learn in this window waits for (WP27 pick 3 A): its knob wears an amber ring and a LEARN tag
+            until a control is heard or Escape; empty for none. */
+        void setLearnTarget(const juce::String& parameterId)
+        {
+            if (learnTarget != parameterId)
+            {
+                learnTarget = parameterId;
+                touched();
+            }
+        }
+        [[nodiscard]] const juce::String& learnTargetId() const noexcept { return learnTarget; }
         /** How long the hint line says the notice: 6 s, a controller's word 2 s (WP26 pick 4 A). */
         [[nodiscard]] int noticeMilliseconds() const noexcept { return noticeFor; }
         /** The layers that have `sound` loaded (WP14), its row's mark: "A", "B", "AB" or empty. A ▶ audition in the
@@ -661,6 +672,7 @@ namespace coolsynth::ui
         juce::String notice;
         bool importantNotice = false; // the last notice a refusal (WP15 bundle 6)
         int noticeFor = 6000;         // how long the hint line says it: a controller's word 2 s (WP26 pick 4 A)
+        juce::String learnTarget;     // the setting a MIDI learn waits for (WP27 pick 3 A)
         /** A controller's knob that moved nothing, or a setting that does nothing now (WP26 pick 4 A): the hint line says
             it for 2 s, over what is being said, as a refusal; any controller, a plain one with no screen too. */
         void sayForController(const juce::String& words);

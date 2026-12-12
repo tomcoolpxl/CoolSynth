@@ -511,11 +511,18 @@ namespace coolsynth::panel
             h->notifyAccessibilityEvent(juce::AccessibilityEvent::titleChanged);
     }
 
+    int SoundList::firstShown() const
+    {
+        // As many rows as the plate holds, around the cursor, as the old screen scrolled its list; where the wheel
+        // scrolled them, from there (WP27 pick 1 A)
+        const int n = static_cast<int>(rows.size());
+        return juce::jlimit(0, juce::jmax(0, n - visibleRows), scrolledTo >= 0 ? scrolledTo : shownCursor - visibleRows / 2);
+    }
+
     void SoundList::placeRows()
     {
-        // As many rows as the plate holds, around the cursor, as the old screen scrolled its list
         const int n = static_cast<int>(rows.size());
-        const int first = juce::jlimit(0, juce::jmax(0, n - visibleRows), shownCursor - visibleRows / 2);
+        const int first = firstShown();
         for (int i = 0; i < n; ++i)
         {
             auto& row = *rows[static_cast<std::size_t>(i)];
@@ -555,6 +562,8 @@ namespace coolsynth::panel
         }
         if (! same || list.cursor != shownCursor || list.used != shownUsed)
         {
+            if (! same || list.cursor != shownCursor)
+                scrolledTo = -1; // the arrows, a click, a load or the browse knob: back around the cursor
             shownCursor = list.cursor;
             shownUsed = list.used;
             for (int i = 0; i < static_cast<int>(rows.size()); ++i)
@@ -674,7 +683,10 @@ namespace coolsynth::panel
     {
         juce::StringArray out;
         out.add("the list " + shownTitle + (model.searchText().isNotEmpty() ? ", searched for \"" + model.searchText() + "\"" : juce::String())
-                + (model.listedByKind() ? ", by kind" : ", by room") + ":");
+                + (model.listedByKind() ? ", by kind" : ", by room")
+                + (rows.empty() ? juce::String() : ", rows " + juce::String(firstShown() + 1) + " to "
+                                                   + juce::String(juce::jmin(static_cast<int>(rows.size()), firstShown() + visibleRows)) + " in view")
+                + (scrolledTo >= 0 ? juce::String(" (scrolled by the wheel)") : juce::String()) + ":");
         for (const auto& r : rows)
             out.add("  " + juce::String(r->cursor ? "> " : "  ") + r->text + (r->marks.isNotEmpty() ? "   [loaded in " + r->marks + "]" : juce::String())
                     + (r->used ? "   (playing or in use)" : "")
@@ -684,8 +696,9 @@ namespace coolsynth::panel
 
     void SoundList::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel)
     {
-        // The wheel moves the list's cursor, as the old screen did (D181): down goes down the list. It loads nothing
-        // (WP14): a player reads a room with it; a click, Return or the arrow keys load.
+        // The wheel scrolls the list, as every Windows list and the browser's do (WP27 pick 1 A; before, it moved the
+        // cursor, D181): the lit row stays on the sound playing. Down goes down the list; a click, Return or the arrow
+        // keys load; the arrows and a controller's browse knob bring the rows back around the cursor.
         if (wheel.isSmooth)
             wheelSum += wheel.deltaY * 8.5f;
         else
@@ -700,7 +713,13 @@ namespace coolsynth::panel
         wheelSum -= static_cast<float>(steps);
         if (steps == 0)
             return;
-        model.turnBrowser(-steps);
+        const int n = static_cast<int>(rows.size());
+        const int first = firstShown();
+        scrolledTo = juce::jlimit(0, juce::jmax(0, n - visibleRows), first - steps);
+        if (scrolledTo == first)
+            return; // at an end
+        placeRows();
+        rove();
         if (changed)
             changed();
     }

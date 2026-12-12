@@ -894,16 +894,19 @@ namespace coolsynth::panel
         verticalLabel(g, skin, "Drag onto a knob", { 17.0f, top, 46.0f, stripHeight });
         for (const auto& chip : chips)
         {
-            kit::drawChip(g, skin, chip->area, familyColour(skin, chip->source.family), chip->used);
-            // the name: 10 high, 42 from the chip's top, in the lettering's ink, pale when not used
-            letter(g, chipFont(), chip->used ? p.ink : p.dim, chip->source.name.toUpperCase(), chip->area.getX() + 1.0f, chip->area.getY() + 47.0f,
-                   chip->area.getWidth() - 2.0f, juce::Justification::centred);
-            if (chip->source.key == shownChosen)
+            const auto colour = familyColour(skin, chip->source.family);
+            const bool chosen = chip->source.key == shownChosen;
+            kit::drawChip(g, skin, chip->area, colour, chip->used || chosen);
+            if (chosen)
             {
-                // .chip.sel: an outline 2 wide in the lettering's ink, 1 outside the edge
-                g.setColour(p.ink);
-                g.drawRoundedRectangle(chip->area.expanded(2.0f), 8.0f, 2.0f);
+                // the chosen chip lit, filled in its own colour at 26 % under its moving picture; the 2 px ink outline is
+                // left to the card a controller follows (WP27 pick 2 A; before, .chip.sel's outline)
+                g.setColour(colour.withAlpha(chosenFill));
+                g.fillRoundedRectangle(chip->area.reduced(1.0f), 5.0f);
             }
+            // the name: 10 high, 42 from the chip's top, in the lettering's ink, pale when not used
+            letter(g, chipFont(), chip->used || chosen ? p.ink : p.dim, chip->source.name.toUpperCase(), chip->area.getX() + 1.0f, chip->area.getY() + 47.0f,
+                   chip->area.getWidth() - 2.0f, juce::Justification::centred);
         }
     }
 

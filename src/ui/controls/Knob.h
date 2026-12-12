@@ -237,6 +237,15 @@ namespace coolsynth::controls
             its name, dim and at full strength while the knob is pale; empty for its value. */
         void setValueWords(const juce::String& words);
         [[nodiscard]] const juce::String& valueWordsShown() const noexcept { return valueWords; }
+        /** A MIDI learn waits for its setting (WP27 pick 3 A): an amber ring round it and a LEARN tag in its value line
+            until a control is heard or Escape, read from the model (InterfaceModel::learnTargetId) with its value. */
+        [[nodiscard]] bool learning() const noexcept { return learningNow; }
+        /** Its box is open (WP27 pick 4 A): a ring in the lettering's ink round it while the box stands. */
+        void setBoxOpen(bool open);
+        [[nodiscard]] bool boxOpen() const noexcept { return boxOpenNow; }
+        /** The marking ring's radius from its middle and its width: on the outer edge of its square, over the ticks. */
+        [[nodiscard]] float markRingRadius() const noexcept;
+        static constexpr float markRingWidth = 2.0f;
         /** True once after the reason came, went or changed: its section makes its kept image (the still part) again. */
         bool takeIdleChange() noexcept { return std::exchange(idleChanged, false); }
         /** How pale: the unused macro knob's opacity (PlayStrip, the drawing's free knob). */
@@ -278,6 +287,9 @@ namespace coolsynth::controls
         bool readIdle();
         /** Reads whether its setting is locked; true when that changed. */
         bool readLocked();
+        /** Reads whether a MIDI learn waits for its setting; true when that changed. */
+        bool readLearning();
+        bool learningNow = false, boxOpenNow = false;
         /** Its description to a screen reader (WP12): the idle reason and "Locked", as they apply. */
         void describeState();
         void openTyping();

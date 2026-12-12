@@ -3408,9 +3408,52 @@ namespace coolsynth::panel
         }
     };
 
+    /** The box's tail (WP27 pick 4 A): a point 7 by 14 in the gap toward its knob, filled as the box's plate with its
+        edge on the two outer sides; 1 px over the plate's edge so the edge opens where it joins. */
+    class KnobBox::Tail final : public juce::Component
+    {
+    public:
+        explicit Tail(KnobBox& o) : owner(o)
+        {
+            setInterceptsMouseClicks(false, false);
+            setVisible(false);
+        }
+        bool pointsLeft = true;
+
+        void paint(juce::Graphics& g) override
+        {
+            const auto& p = owner.skin().colours;
+            const float w = static_cast<float>(getWidth()), h = static_cast<float>(getHeight());
+            juce::Path edge;
+            if (pointsLeft)
+            {
+                edge.startNewSubPath(w, 0.0f);
+                edge.lineTo(0.5f, h * 0.5f);
+                edge.lineTo(w, h);
+            }
+            else
+            {
+                edge.startNewSubPath(0.0f, 0.0f);
+                edge.lineTo(w - 0.5f, h * 0.5f);
+                edge.lineTo(0.0f, h);
+            }
+            auto fill = edge;
+            fill.closeSubPath();
+            g.setColour(p.plate);
+            g.fillPath(fill);
+            g.setColour(p.boxEdge);
+            g.strokePath(edge, juce::PathStrokeType(1.0f));
+            kit::noteDrawn("tail", getLocalBounds().toFloat());
+        }
+
+    private:
+        KnobBox& owner;
+    };
+
     KnobBox::KnobBox(Context c, Rack& r) : Section(std::move(c)), rack(r)
     {
         makeSeeThrough();
+        tail = std::make_unique<Tail>(*this);
         closeLink = std::make_unique<Link>();
         matrixLink = std::make_unique<Link>();
         resetLink = std::make_unique<Link>();
@@ -3481,6 +3524,7 @@ namespace coolsynth::panel
         // to a screen reader (WP12): the box named by the knob's place, its links by their words
         nameRegion(p.where + dot + p.setting.name);
         setFocusContainerType(FocusContainerType::keyboardFocusContainer); // WP12: Tab stays inside while the focus is
+        ringOpener(false);
         opener = nullptr;
         closeLink->setTitle("Close");
         matrixLink->setTitle("Show in the Matrix");
@@ -3500,12 +3544,61 @@ namespace coolsynth::panel
         refresh(true);
     }
 
+    void KnobBox::setOpener(juce::Component* c)
+    {
+        ringOpener(false);
+        opener = c;
+        ringOpener(true);
+        placeTail();
+    }
+
+    void KnobBox::ringOpener(bool on)
+    {
+        // the knob keeps a ring while its box stands (WP27 pick 4 A)
+        if (auto* knob = dynamic_cast<Knob*>(opener.getComponent()))
+            knob->setBoxOpen(on && isVisible());
+    }
+
+    juce::Rectangle<int> KnobBox::tailArea() const
+    {
+        return tail != nullptr && tail->isVisible() ? tail->getBounds() : juce::Rectangle<int>();
+    }
+
+    void KnobBox::placeTail()
+    {
+        // beside its knob: a point at the knob's middle (a bar's), on the side toward it, kept along the plate's side
+        auto* board = getParentComponent();
+        if (tail == nullptr || board == nullptr || ! isVisible() || ! besideTop.has_value())
+        {
+            if (tail != nullptr)
+                tail->setVisible(false);
+            return;
+        }
+        if (tail->getParentComponent() != board)
+            board->addChildComponent(*tail);
+        float pointY = anchor.getCentreY();
+        if (auto* knob = dynamic_cast<Knob*>(opener.getComponent()); knob != nullptr && knob->getParentComponent() != nullptr)
+            pointY = board->getLocalPoint(knob, knob->centre()).y;
+        const auto plate = getBounds().toFloat().withHeight(height);
+        tailLeft = plate.getX() >= anchor.getRight();
+        const float y = juce::jlimit(plate.getY() + 8.0f, juce::jmax(plate.getY() + 8.0f, plate.getBottom() - 8.0f - tailHeight), pointY - tailHeight * 0.5f);
+        const float x = tailLeft ? plate.getX() - tailWidth : plate.getRight() - 1.0f;
+        tail->pointsLeft = tailLeft;
+        tail->setBounds(whole({ x, y, tailWidth + 1.0f, tailHeight }));
+        tail->setVisible(true);
+        tail->toFront(false);
+        tail->repaint();
+    }
+
     void KnobBox::close()
     {
         if (! isVisible())
             return;
         const bool hadFocus = holdsFocus();
+        ringOpener(false);
         setVisible(false);
+        if (tail != nullptr)
+            tail->setVisible(false);
         movers.clear();
         for (auto& row : pool)
             row->setVisible(false);
@@ -3578,6 +3671,7 @@ namespace coolsynth::panel
                 y = juce::jlimit(0.0f, juce::jmax(0.0f, bottom - height), *besideTop);
             }
             setBounds(whole({ x, y, width, height + 12.0f }));
+            placeTail();
             closeLink->setBounds(whole({ width - boxPad - 10.0f, 7.0f, 14.0f, 17.0f }));
             const auto silk = type::silk();
             matrixLink->setBounds(whole({ boxPad - 2.0f, footer + 5.0f, widthOf(silk, "SHOW IN THE MATRIX \xe2\x80\xba") + 4.0f, 17.0f }));
@@ -3724,7 +3818,12 @@ namespace coolsynth::panel
                      + (r.kind == RoutingRow::Kind::builtIn ? juce::String("built in") : (i < pool.size() ? pool[i]->amount.text() : juce::String())));
         }
         auto* p = rack.parameter(shown.setting.id);
-        return shown.where + dot + shown.setting.name + ": " + (p != nullptr ? p->getCurrentValueAsText() : juce::String()) + "; "
+        // WP27 pick 4 A: where it stands, its tail toward the knob, the knob ringed
+        const auto* knob = dynamic_cast<const Knob*>(opener.getComponent());
+        const juce::String standing = tailArea().isEmpty() ? juce::String()
+            : juce::String(" (beside its knob, to its ") + (tailLeft ? "right" : "left") + ", its tail at the knob's middle"
+              + (knob != nullptr && knob->boxOpen() ? ", the knob ringed)" : ")");
+        return shown.where + dot + shown.setting.name + standing + ": " + (p != nullptr ? p->getCurrentValueAsText() : juce::String()) + "; "
                + (rows.isEmpty() ? juce::String("nothing moves it") : "moved by " + rows.joinIntoString(", ")) + " (box.close, box.matrix, box.reset"
                + (removableCount(movers) >= 2 ? juce::String(", box.removeAll") : juce::String())
                + (rows.isEmpty() ? juce::String() : ", box.row.N.amount and .remove") + ")";
@@ -4948,14 +5047,30 @@ namespace coolsynth::panel
             floating->show(nullptr);
     }
 
+    namespace
+    {
+        const juce::Component* sectionOf(const juce::Component* c, const juce::Component* board); // below, with the drags
+    }
+
     void Rack::openBox(const Place& place, juce::Component& at)
     {
-        // a knob's own box, not the room around it for its rings (WP09): the box opens where it did (D444 view 1)
+        // beside the knob, as after a drop (8 px, its top on the card's), to its left at the right edge, with a tail; the
+        // knob ringed while it stands (WP27 pick 4 A; before, over the knob, D444 view 1)
         auto* board = rows[0]->getParentComponent();
         const auto* knob = dynamic_cast<const Knob*>(&at);
         const auto own = knob != nullptr ? knob->box() : at.getBounds();
-        const auto area = board != nullptr && at.getParentComponent() != nullptr ? board->getLocalArea(at.getParentComponent(), own).toFloat() : own.toFloat();
-        knobBox->open(place, area);
+        auto area = board != nullptr && at.getParentComponent() != nullptr ? board->getLocalArea(at.getParentComponent(), own).toFloat() : own.toFloat();
+        if (knob != nullptr && knob->look().size >= 30.0f)
+            area = area.withSizeKeepingCentre(knobColumn, area.getHeight());
+        float cardTop = area.getY();
+        if (board != nullptr)
+        {
+            if (auto* card = dynamic_cast<RackRow::Card*>(at.getParentComponent()); card != nullptr && card->getParentComponent() != nullptr)
+                cardTop = board->getLocalArea(card->getParentComponent(), card->area).getY();
+            else if (auto* section = sectionOf(&at, board))
+                cardTop = static_cast<float>(section->getY());
+        }
+        knobBox->openBeside(place, area, cardTop);
         knobBox->setOpener(&at);
         if (focus::cameByKeys()) // opened from the keys (WP12): the focus into it
             knobBox->focusOn(-1);

@@ -214,8 +214,14 @@ namespace coolsynth::panel
         /** Closes it; when the focus was inside, it goes back to the control the box was opened from (WP12). */
         void close();
         [[nodiscard]] bool isOpen() const noexcept { return isVisible(); }
-        /** The knob or bar it was opened from: Escape and Close give the focus back to it (WP12). */
-        void setOpener(juce::Component* c) { opener = c; }
+        /** The knob or bar it was opened from: Escape and Close give the focus back to it (WP12); a knob keeps a ring
+            while the box stands (WP27 pick 4 A). */
+        void setOpener(juce::Component* c);
+        /** Its tail (WP27 pick 4 A): a small point on its side toward the knob, at the knob's middle, while it stands
+            beside it; in the board's pixels, empty when none. */
+        [[nodiscard]] juce::Rectangle<int> tailArea() const;
+        [[nodiscard]] bool tailPointsLeft() const noexcept { return tailLeft; }
+        static constexpr float tailWidth = 7.0f, tailHeight = 14.0f;
         [[nodiscard]] juce::Component* openedFrom() const noexcept { return opener.getComponent(); }
         /** The keys' focus into the box (WP12): the amount of the routing from `source`, else the first amount, else
             Close. */
@@ -241,6 +247,11 @@ namespace coolsynth::panel
         juce::Component::SafePointer<juce::Component> opener;
         juce::Rectangle<float> anchor;
         std::optional<float> besideTop; // opened after a drop: beside its knob, its top on the card's
+        class Tail;
+        std::unique_ptr<Tail> tail;     // WP27 pick 4 A: a sibling on the board, in the gap toward the knob
+        bool tailLeft = true;
+        void placeTail();
+        void ringOpener(bool on);
         std::vector<coolsynth::ui::RoutingRow> movers;
         std::vector<std::unique_ptr<Row>> pool;
         std::unique_ptr<Link> closeLink, matrixLink, resetLink, removeAllLink; // REMOVE ALL with two or more (WP15)

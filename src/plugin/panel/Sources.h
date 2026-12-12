@@ -138,6 +138,7 @@ namespace coolsynth::panel
         // On the rack's lines (D406): from 71 to 1263, whole widths, eight of 114 and the last two of 113, 6 apart.
         static constexpr float firstX = 71.0f, chipGap = 6.0f, chipHeight = 58.0f, lineStep = 64.0f, stripHeight = 122.0f;
         static constexpr float room = 1192.0f;
+        static constexpr float chosenFill = 0.26f; // the chosen chip's fill in its colour, both looks (WP27 pick 2 A)
         [[nodiscard]] static float chipWidth(int column) { return column < 8 ? 114.0f : 113.0f; }
         [[nodiscard]] static float chipX(int column) { return firstX + (114.0f + chipGap) * static_cast<float>(std::min(column, 8)) + (113.0f + chipGap) * static_cast<float>(std::max(0, column - 8)); }
 

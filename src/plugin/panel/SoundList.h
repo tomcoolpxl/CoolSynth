@@ -85,5 +85,7 @@ namespace coolsynth::panel
         juce::String shownTitle;
         int shownCursor = -2, shownUsed = -2;
         float wheelSum = 0.0f;
+        int scrolledTo = -1; // the first row in view after the wheel scrolled (WP27 pick 1 A); -1: around the cursor
+        [[nodiscard]] int firstShown() const;
     };
 }

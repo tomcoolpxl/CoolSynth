@@ -311,6 +311,7 @@ void PanelEditor::everyFrame()
     if (learningHere && ! setup.learningWith(learnToken))
     {
         learningHere = false;
+        model.setLearnTarget({});
         panelBoard->setNotice({}, 1);
     }
     // A learn listening in another CoolSynth window: every mapped control is silent here meanwhile, said (WP26 C13)
@@ -628,6 +629,7 @@ bool PanelEditor::cancelLearning()
         return false;
     learningHere = false;
     coolsynth::midi::ControllerSetup::instance().stopLearning(learnToken); // only this panel's own (review of D211)
+    model.setLearnTarget({}); // its knob's ring and tag go (WP27 pick 3 A)
     panelBoard->setNotice({}, 1);
     return true;
 }
@@ -1064,6 +1066,7 @@ void PanelEditor::learn(int placeNumber, const juce::String& parameterId, const 
     panelBoard->setNotice("MIDI learn " + what + ": " + (press ? "press a pad or button" : "turn a knob right, then left")
                               + escape, 0);
     learningHere = true;
+    model.setLearnTarget(parameterId); // the knob waiting: an amber ring and a LEARN tag (WP27 pick 3 A)
     juce::Component::SafePointer<PanelEditor> self(this);
     learnToken = cm::ControllerSetup::instance().learn(
         &synth.getControllerInput(),
@@ -1073,6 +1076,7 @@ void PanelEditor::learn(int placeNumber, const juce::String& parameterId, const 
             if (self == nullptr)
                 return;
             self->learningHere = false;
+            self->model.setLearnTarget({});
             auto& setup = cm::ControllerSetup::instance();
             auto changed = setup.map();
             if (changed.name.isEmpty())
@@ -1239,7 +1243,10 @@ juce::String PanelEditor::describeForMcp(bool withNames)
         out.add("CONTROLLER: " + who + "; its knobs follow " + model.cardWhere(model.controllerCard()) + ", page "
                 + juce::String(model.controllerPageIndex() + 1) + " of " + juce::String(juce::jmax(1, model.controllerPageCount())) + ": "
                 + knobs.joinIntoString(", ") + (faders.isEmpty() ? juce::String("; no faders") : "; faders " + faders.joinIntoString(", "))
-                + (setup.isLearning() ? "; a learn is listening for a control" : juce::String()));
+                + (setup.isLearning() ? "; a learn is listening for a control"
+                                            + (model.learnTargetId().isNotEmpty() ? juce::String(" for ") + model.learnTargetId() + ", its knob ringed in amber and tagged LEARN"
+                                                                                  : juce::String())
+                                      : juce::String()));
         // K10, K11 (0.9.2): the marks drawn on the Play strip's knobs, free macros' hand-off, the learned single settings
         // (each marked on its knob wherever it shows), the pads
         juce::StringArray learned;
