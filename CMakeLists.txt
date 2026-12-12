@@ -131,6 +131,8 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/Controller.cpp
     src/plugin/panel/Menu.cpp
     src/plugin/panel/ArpBox.cpp
+    src/plugin/panel/ArpPattern.cpp
+    src/plugin/panel/ArpScreen.cpp
     src/plugin/panel/SmallBox.cpp
     src/plugin/panel/Browser.cpp
     src/plugin/panel/SaveSound.cpp
@@ -241,6 +243,7 @@ if(BUILD_TESTING)
             tests/PanelLiveTests.cpp
             tests/PanelOldPartsTests.cpp
             tests/PanelArpBoxTests.cpp
+            tests/ArpPatternTests.cpp
             tests/SlotClipboardTests.cpp
             tests/PanelSoundListTests.cpp
             tests/PanelBrowserTests.cpp

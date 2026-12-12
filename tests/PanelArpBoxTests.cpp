@@ -543,3 +543,187 @@ public:
 };
 
 static PanelArpBoxTests panelArpBoxTests;
+
+/* The Arp's pattern screen on the panel (0.10.1, WP30 bundle 3, D504): in the screen's well, the pattern as set from
+   the arp in view's settings; "Arp off"; pages of 16 turned by a click or the MCP's arp.screen, the page mark "2/9";
+   0.10.2's feed (the notes, the step playing) turning the page to the step; the knobs' short values; no Arp name or
+   value wider than its place at the 52 pitch. */
+class PanelArpScreenTests final : public juce::UnitTest
+{
+public:
+    PanelArpScreenTests() : juce::UnitTest("Panel (0.10.1): the Arp's pattern screen, its pages and the short values", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The screen in its well, the pattern as set; Arp off");
+        coolsynth::midi::ControllerSetup::instance().useForTesting({});
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Supersaw"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        if (synth->getViewState().lidOpen)
+            (void) panel->clickForMcp("lid");
+        panel->frameNow();
+        screen(*panel, *synth);
+        pagesAndFeed(*panel, *synth);
+        shortValues(*panel, *synth);
+    }
+
+private:
+    static int presetIndex(const juce::String& nameText)
+    {
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == nameText)
+                return i;
+        return -1;
+    }
+
+    void setPlain(SynthAudioProcessor& synth, const char* layerAId, float plain)
+    {
+        namespace ids = coolsynth::parameters::ids;
+        auto* p = synth.getValueTreeState().getParameter(ids::arpOfLayer(ids::soundArp, layerAId));
+        expect(p != nullptr, layerAId);
+        if (p == nullptr)
+            return;
+        p->beginChangeGesture();
+        p->setValueNotifyingHost(p->convertTo0to1(plain));
+        p->endChangeGesture();
+    }
+
+    static juce::String valueOfName(coolsynth::panel::Board& board, const juce::String& name)
+    {
+        for (const auto& e : board.map().all())
+            if (e.name == name)
+                return e.valueText ? e.valueText() : juce::String("(no words)");
+        return "(not in the map)";
+    }
+
+    ARP_TEST_APART void screen(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        namespace ids = coolsynth::parameters::ids;
+        auto& board = panel.board();
+        auto& box = board.arpBox();
+        auto& shown = box.patternScreen();
+        expect(board.map().find("arp.screen") == &shown, "arp.screen in the map");
+        expectEquals(shown.getBounds().toString(), box.screenArea().getSmallestIntegerContainer().toString(), "in the screen's well, 244 by 141 at the card's (9, 35)");
+        setPlain(synth, ids::arpEnabled, 0.0f);
+        panel.frameNow();
+        expect(! shown.arpOn() && shown.says().contains("Arp off"), shown.says());
+        setPlain(synth, ids::arpEnabled, 1.0f);
+        setPlain(synth, ids::arpPattern, 0.0f); // Up
+        setPlain(synth, ids::arpOctaveRange, 1.0f);
+        setPlain(synth, ids::arpRhythm, 0.0f);
+        panel.frameNow();
+        logMessage(shown.says());
+        expect(shown.arpOn(), "on");
+        expectEquals(static_cast<int>(shown.pattern().steps.size()), 16, "Up over C E G: 16 steps, one page");
+        expectEquals(shown.pages(), 1);
+        expect(shown.pattern().example && shown.says().contains("shown on C E G"), "no notes known: C E G, said");
+        expect(shown.says().contains("not following the step playing"), "0.10.1 follows no step (D504)");
+        expect(valueOfName(board, "arp.screen").contains("Up, 1 octave: 16 steps"), valueOfName(board, "arp.screen"));
+        // Random: every step a range
+        setPlain(synth, ids::arpPattern, 8.0f);
+        panel.frameNow();
+        bool ranges = true;
+        for (const auto& step : shown.pattern().steps)
+            ranges = ranges && step.range;
+        expect(ranges, "Random: each step the range it can play");
+        setPlain(synth, ids::arpPattern, 0.0f);
+        panel.frameNow();
+        expect(! shown.pattern().steps.front().range, "Up again: notes");
+    }
+
+    ARP_TEST_APART void pagesAndFeed(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        namespace ids = coolsynth::parameters::ids;
+        beginTest("Pages: Up over 3 octaves under a 5 of 16 Euclid is 144 steps, 9 pages, turned by a click; 0.10.2's feed turns them to the step");
+        auto& board = panel.board();
+        auto& shown = board.arpBox().patternScreen();
+        setPlain(synth, ids::arpOctaveRange, 3.0f);
+        setPlain(synth, ids::arpRhythm, 1.0f);
+        setPlain(synth, ids::arpEuclideanPulses, 5.0f);
+        setPlain(synth, ids::arpEuclideanSteps, 16.0f);
+        panel.frameNow();
+        logMessage(shown.says());
+        expectEquals(static_cast<int>(shown.pattern().steps.size()), 144);
+        expectEquals(shown.pages(), 9);
+        expectEquals(shown.page(), 0);
+        expectEquals(shown.pageMark(), juce::String("1/9"));
+        expect(panel.clickForMcp("arp.screen").startsWith("Clicked"), "the MCP's click");
+        expectEquals(shown.pageMark(), juce::String("2/9"), "the next page");
+        expect(valueOfName(board, "arp.screen").contains("page 2/9"), valueOfName(board, "arp.screen"));
+        shown.turnPage(-2);
+        expectEquals(shown.pageMark(), juce::String("9/9"), "round from the first back to the last");
+        shown.turnPage(1);
+        // 0.10.2's feed: sixteen notes held, Up/Down over 3 octaves straight is 94 steps; the step playing turns the page
+        setPlain(synth, ids::arpRhythm, 0.0f);
+        setPlain(synth, ids::arpPattern, 2.0f); // Up/Down
+        panel.frameNow();
+        shown.setNotes({ 48, 50, 51, 53, 55, 56, 58, 60, 62, 63, 65, 67, 68, 70, 72, 74 });
+        expectEquals(static_cast<int>(shown.pattern().steps.size()), 94);
+        expectEquals(shown.pages(), 6);
+        shown.setPosition(20);
+        expectEquals(shown.pageMark(), juce::String("2/6"), "the page of step 21");
+        expect(shown.says().contains("step 21 playing"), shown.says());
+        shown.setPosition(-1);
+        shown.setNotes({});
+        expect(shown.pattern().example, "the example again");
+        setPlain(synth, ids::arpPattern, 0.0f);
+        setPlain(synth, ids::arpOctaveRange, 1.0f);
+        panel.frameNow();
+        expectEquals(shown.pages(), 1, "back to one page");
+        expectEquals(shown.page(), 0);
+    }
+
+    ARP_TEST_APART void shortValues(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        namespace ids = coolsynth::parameters::ids;
+        beginTest("Values over 8 letters printed short (Played, Rnd walk, Euclid, Dom 7), whole on the hint line; no name or value wider than its place");
+        auto& board = panel.board();
+        auto& map = board.map();
+        const auto knob = [&map](const char* name) { return dynamic_cast<coolsynth::controls::Knob*>(map.find(name)); };
+        const auto check = [&](const char* name, const juce::String& whole, const juce::String& shortWord)
+        {
+            panel.frameNow();
+            if (auto* k = knob(name))
+            {
+                expectEquals(k->valueText(), whole, juce::String(name) + ": the whole word kept");
+                expectEquals(k->shownValue(), shortWord, juce::String(name) + ": printed short");
+                expect(k->getHelpText().contains(whole), juce::String(name) + "'s hint line: " + k->getHelpText());
+            }
+        };
+        setPlain(synth, ids::arpPattern, 3.0f);
+        check("arp.pattern", "As Played", "Played");
+        setPlain(synth, ids::arpPattern, 9.0f);
+        check("arp.pattern", "Random Walk", "Rnd walk");
+        setPlain(synth, ids::arpRhythm, 1.0f);
+        check("arp.rhythm", "Euclidean", "Euclid");
+        if (auto* type = synth.getValueTreeState().getParameter(coolsynth::parameters::v3::soundChordParameterId("type")))
+        {
+            type->beginChangeGesture();
+            type->setValueNotifyingHost(type->convertTo0to1(9.0f)); // Dominant 7
+            type->endChangeGesture();
+            check("chord.type", "Dominant 7", "Dom 7");
+        }
+        // every name and value inside its place: the names within the 52 pitch, the values within the value line
+        juce::StringArray tooWide;
+        for (auto* k : board.arpBox().knobs())
+        {
+            const auto shownName = k->lettered.isNotEmpty() ? k->lettered : k->name;
+            if (coolsynth::panel::widthOf(coolsynth::controls::Knob::nameFont(), shownName) > 52.0f - 2.0f)
+                tooWide.add(shownName);
+            if (coolsynth::kit::shapedWidth(coolsynth::controls::Knob::numberFont(), k->shownValue()) > k->numberArea().getWidth() + 0.01f)
+                tooWide.add(k->name + " = " + k->shownValue());
+        }
+        expect(tooWide.isEmpty(), "too wide: " + tooWide.joinIntoString(" | "));
+        setPlain(synth, ids::arpPattern, 0.0f);
+        setPlain(synth, ids::arpRhythm, 0.0f);
+        panel.frameNow();
+    }
+};
+
+static PanelArpScreenTests panelArpScreenTests;

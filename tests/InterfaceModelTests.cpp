@@ -2016,6 +2016,72 @@ public:
         shoot("closed");
         setTo(soundOn, 1.0f);
         shoot("arp-on");
+        {
+            // WP30 bundle 3: the pattern screen's states. Each setting put back after.
+            //   arp-random       Random: the range each step can play
+            //   arp-randomwalk   Random Walk over 3 octaves: the range opening step by step
+            //   arp-pages        Up over 3 octaves under a 5 of 16 Euclid: 144 steps, its second page ("2/9"), the rests
+            //   arp-94           0.10.2's feed shown now: 16 notes held, Up/Down over 3 octaves, 94 steps, step 21 playing
+            //                    on page 2 ("2/6"), ratchet x2 at 50 %, accent every 4, swing 50 %
+            //   arp-worst        the drawing's worst: Random Walk at 1/16T with everything up, the values short
+            auto& screen = box.patternScreen();
+            const auto plainOf = [&state](const juce::String& id) { auto* p = state.getParameter(id); return p != nullptr ? p->convertFrom0to1(p->getValue()) : 0.0f; };
+            const auto setPlain = [&setTo, &state](const juce::String& id, float plain)
+            {
+                if (auto* p = state.getParameter(id))
+                    setTo(id, p->convertTo0to1(plain));
+            };
+            const auto arpId = [](const char* layerAId) { return juce::String(ids::arpOfLayer(ids::soundArp, layerAId)); };
+            const std::array<const char*, 13> touched { ids::arpPattern, ids::arpOctaveRange, ids::arpRhythm, ids::arpEuclideanPulses,
+                                                        ids::arpEuclideanSteps, ids::arpRatchetCount, ids::arpRatchetChance, ids::arpAccentEvery,
+                                                        ids::arpSwing, ids::arpRateDivision, ids::arpGate, ids::arpChance, ids::arpAccentAmount };
+            std::vector<float> was;
+            for (const auto* id : touched)
+                was.push_back(plainOf(arpId(id)));
+            setTo(soundOn, 1.0f);
+            setPlain(arpId(ids::arpPattern), 8.0f);
+            shoot("arp-random");
+            setPlain(arpId(ids::arpPattern), 9.0f);
+            setPlain(arpId(ids::arpOctaveRange), 3.0f);
+            shoot("arp-randomwalk");
+            setPlain(arpId(ids::arpPattern), 0.0f);
+            setPlain(arpId(ids::arpRhythm), 1.0f);
+            setPlain(arpId(ids::arpEuclideanPulses), 5.0f);
+            setPlain(arpId(ids::arpEuclideanSteps), 16.0f);
+            panel.frameNow();
+            screen.turnPage(1);
+            expectEquals(screen.pageMark(), juce::String("2/9"), "the Euclid's second page");
+            shoot("arp-pages");
+            setPlain(arpId(ids::arpRhythm), 0.0f);
+            setPlain(arpId(ids::arpPattern), 2.0f);
+            setPlain(arpId(ids::arpRatchetCount), 1.0f);
+            setPlain(arpId(ids::arpRatchetChance), 0.5f);
+            setPlain(arpId(ids::arpAccentEvery), 3.0f);
+            setPlain(arpId(ids::arpSwing), 0.5f);
+            panel.frameNow();
+            screen.setNotes({ 48, 50, 51, 53, 55, 56, 58, 60, 62, 63, 65, 67, 68, 70, 72, 74 });
+            screen.setPosition(20);
+            expectEquals(screen.pageMark(), juce::String("2/6"), "94 steps, step 21 on page 2");
+            shoot("arp-94");
+            screen.setPosition(-1);
+            screen.setNotes({});
+            setPlain(arpId(ids::arpPattern), 9.0f);
+            setPlain(arpId(ids::arpRateDivision), 4.0f); // 1/16T
+            setPlain(arpId(ids::arpGate), 1.0f);
+            setPlain(arpId(ids::arpChance), 1.0f);
+            setPlain(arpId(ids::arpRatchetCount), 3.0f);
+            setPlain(arpId(ids::arpRatchetChance), 1.0f);
+            setPlain(arpId(ids::arpAccentAmount), 1.0f);
+            setPlain(arpId(ids::arpSwing), 0.75f);
+            setPlain(arpId(ids::arpRhythm), 1.0f);
+            setPlain(arpId(ids::arpEuclideanPulses), 16.0f);
+            setPlain(arpId(ids::arpEuclideanSteps), 16.0f);
+            shoot("arp-worst");
+            for (std::size_t i = 0; i < touched.size(); ++i)
+                setPlain(arpId(touched[i]), was[i]);
+            setTo(soundOn, soundWas);
+            panel.frameNow();
+        }
         setTo(soundOn, soundWas);
         setTo(ids::ownArpA, 1.0f);
         setTo(ids::arpEnabled, 1.0f);

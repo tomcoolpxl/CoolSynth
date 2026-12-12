@@ -136,6 +136,8 @@ namespace coolsynth::kit
         p.keyRange = C(0xfff0883e);
         p.chosenFill = 0.26f;
         p.thumb = C(0xffe9e6df);
+        p.amberOnWell = C(0xffffb35c); // WP30: the step playing
+        p.keyOffWell = C(0xff60646a);  // WP30: an unlit key on the Chord's screen
         // the sound's 8 macros as picked (D380), Graphite's
         p.macro = { C(0xff6db7ff), C(0xff9fd06a), C(0xff7fd3e8), C(0xfff060e8), C(0xffff8496), C(0xffffb890), C(0xfff2ea6a), C(0xff7ef0b4) };
         p.plateNear = 0.0f;            // Fresh's cards lie flat, no shadow
@@ -208,6 +210,8 @@ namespace coolsynth::kit
         p.keyRange = C(0xffff8a1f);
         p.chosenFill = 0.30f;
         p.thumb = C(0xffeef3f6);
+        p.amberOnWell = C(0xffffb35c); // WP30: Ice's wells are dark too
+        p.keyOffWell = C(0xff686d73);
         // the macros darkened for the pale card
         p.macro = { C(0xff1f6fe0), C(0xff1f8a36), C(0xff0a7fa6), C(0xffc81ac0), C(0xffd8304e), C(0xff96582a), C(0xff7d7d00), C(0xff008f66) };
         p.plateNear = 0.3f;            // a card's 1 px shadow, in ink (the drawing's 0 1px 2px rgba(31,42,49,.3))

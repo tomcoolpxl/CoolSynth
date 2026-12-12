@@ -1,0 +1,340 @@
+#include "plugin/panel/ArpPattern.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <numeric>
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+#include "parameters/ParameterIDs.h"
+#include "synth/ArpChoices.h"
+#include "synth/EuclideanRhythm.h"
+
+/*
+    What the engine does, read from Arpeggiator.cpp, and what the model takes from it:
+
+    The sweep: index i is working-set note i % n, i / n octaves up (n notes, `total` = n * octaves). Up, As Played,
+    Down, Up/Down, Converge, Diverge, Inside and Outside pick a sweep index from melodicStepIndex, which counts the
+    picks. The sweep is not low to high when the notes span more than an octave (48..74 over 3 octaves goes 48..74,
+    60..86, 72..98); the model follows the sweep, never a sorted list.
+
+    A Euclidean rest picks nothing: the pattern, the swing's count and the accent's count stay where they were.
+
+    Swing: patternStepCounter counts the picks (a pick whose note falls outside 0..127 too); an odd count starts
+    swing * half a step late. Accent: emittedStepCounter counts the steps that sounded; a step whose count % N is 0
+    is accented. Ratchet: the gate split into `ratchet` equal hits when Ratchet Chance lets it.
+
+    Chord: every working-set note, (melodicStepIndex % octaves) octaves up; out-of-range notes left out of the chord.
+
+    Random: an octave and a note drawn each step, so any note of the sweep. Random Walk: randomWalkIndex starts at 0
+    and each pick first moves it (half up, a quarter down, a quarter stays; below 0 it bounces to 1, past the top to
+    total - 2), then plays it. So the first pick already lands on 0 or 1, and pick k (from 0) can reach the indices
+    0..min(k + 1, total - 1), every one of them (staying fills the gaps). Its range is the lowest and highest note of
+    those indices; it opens fully at pick total - 2.
+
+    Where the engine's phase can differ from the screen's start (the screen draws the pattern as set, from its start):
+    - patternStepCounter resets only when the arp is prepared (panic), never on a new chord, a pattern change or the
+      arp switching on; so in play the first step of a chord can be the swung one.
+    - The Euclidean position runs on with every step while the arp is on, keys or none, and with a host playing it
+      follows the bar; a key does not restart it.
+    - melodicStepIndex restarts when a key goes down with nothing held, on a pattern change and when the arp switches
+      on; a key added to a held chord keeps the walk where it was.
+    - emittedStepCounter restarts with every key change; a step failing Chance does not count, so with Chance under
+      100 % the accents move (the model assumes every step passes).
+*/
+namespace coolsynth::panel::arppattern
+{
+    namespace
+    {
+        using Choice = coolsynth::parameters::ArpPatternChoice;
+        namespace ids = coolsynth::parameters::ids;
+
+        constexpr int maxSlots = slotsPerPage * maxPages; // 1024: e.g. Up/Down over 16 notes and 3 octaves under a
+                                                          // 3 of 16 Euclid would need 1504
+
+        bool inMidi(int note) noexcept { return note >= 0 && note <= 127; }
+
+        /** The engine's convergeIndex: 0, last, 1, last - 1 ... */
+        int convergeIndex(int stepIndex, int length) noexcept
+        {
+            if (length <= 1)
+                return 0;
+            const int pair = stepIndex / 2;
+            return (stepIndex & 1) != 0 ? (length - 1 - pair) : pair;
+        }
+
+        /** The engine's divergeIndex: from the middle outwards. */
+        int divergeIndex(int stepIndex, int length) noexcept
+        {
+            if (length <= 1)
+                return 0;
+            const int mid = length / 2;
+            const int pair = stepIndex / 2;
+            const int index = (stepIndex & 1) != 0 ? (mid - 1 - pair) : (mid + pair);
+            return juce::jlimit(0, length - 1, index);
+        }
+
+        /** The engine's clamps, where it applies them. */
+        Settings clamped(Settings s) noexcept
+        {
+            s.pattern = juce::jlimit(0, static_cast<int>(Choice::chord), s.pattern);
+            s.octaves = juce::jlimit(1, 3, s.octaves);
+            s.gate = juce::jlimit(0.05f, 0.95f, s.gate);
+            s.swing = juce::jlimit(0.0f, 0.75f, s.swing);
+            s.ratchet = juce::jlimit(1, 4, s.ratchet);
+            s.ratchetChance = juce::jlimit(0.0f, 1.0f, s.ratchetChance);
+            if (s.accentEvery != 2 && s.accentEvery != 3 && s.accentEvery != 4)
+                s.accentEvery = 0;
+            s.steps = juce::jlimit(1, coolsynth::synth::maxEuclideanSteps, s.steps);
+            s.pulses = juce::jlimit(0, s.steps, s.pulses);
+            s.chance = juce::jlimit(0.0f, 1.0f, s.chance);
+            s.accentAmount = juce::jlimit(0.0f, 1.0f, s.accentAmount);
+            return s;
+        }
+
+        /** Sweep index `index`: working-set note index % n, index / n octaves up (may fall outside 0..127). */
+        int sweepNote(const std::vector<int>& held, int index) noexcept
+        {
+            const int n = static_cast<int>(held.size());
+            return held[static_cast<std::size_t>(index % n)] + 12 * (index / n);
+        }
+
+        /** The sweep index pick `pick` plays, for the patterns with one fixed note a step. */
+        int sweepIndex(Choice pattern, int pick, int n, int octaves) noexcept
+        {
+            const int total = n * octaves;
+            const int step = pick % total;
+            switch (pattern)
+            {
+                case Choice::down:
+                    return ((octaves - 1) - step / n) * n + (n - 1) - step % n;
+                case Choice::upDown:
+                {
+                    const int length = total > 1 ? 2 * total - 2 : 1;
+                    const int reflected = pick % length;
+                    return reflected >= total ? (2 * total - 2) - reflected : reflected;
+                }
+                case Choice::converge:
+                    return convergeIndex(step, total);
+                case Choice::diverge:
+                    return divergeIndex(step, total);
+                case Choice::inside:
+                    return (step / n) * n + convergeIndex(step % n, n);
+                case Choice::outside:
+                    return (step / n) * n + (n - 1) - convergeIndex(step % n, n);
+                case Choice::up:
+                case Choice::asPlayed:
+                default:
+                    return step;
+            }
+        }
+
+        /** The notes' cycle in played steps; Random Walk's: the picks until its range is fully open. */
+        int cycleOf(Choice pattern, int n, int octaves) noexcept
+        {
+            const int total = n * octaves;
+            switch (pattern)
+            {
+                case Choice::upDown:     return total > 1 ? 2 * total - 2 : 1;
+                case Choice::chord:      return octaves;
+                case Choice::random:     return 1;
+                case Choice::randomWalk: return juce::jmax(1, total - 1);
+                default:                 return total;
+            }
+        }
+
+        /** The slots of one whole run: the rhythm and the notes both back at their start (Random Walk: its range
+            open, on a whole rhythm cycle); 16 at least, the rest filled by going on; 64 pages at most. */
+        int slotCount(const Settings& s, Choice pattern, int cycle, const std::array<bool, coolsynth::synth::maxEuclideanSteps>& rhythm) noexcept
+        {
+            std::int64_t run = cycle;
+            if (s.euclidean)
+            {
+                int pulses = 0;
+                for (int i = 0; i < s.steps; ++i)
+                    pulses += rhythm[static_cast<std::size_t>(i)] ? 1 : 0;
+
+                if (pulses == 0)
+                    run = s.steps; // nothing plays
+                else if (pattern == Choice::randomWalk)
+                    run = static_cast<std::int64_t>((cycle + pulses - 1) / pulses) * s.steps;
+                else
+                    run = static_cast<std::int64_t>(s.steps) * cycle / std::gcd(pulses, cycle);
+            }
+            return static_cast<int>(std::clamp<std::int64_t>(run, slotsPerPage, maxSlots));
+        }
+    }
+
+    Settings fromParameters(juce::AudioProcessorValueTreeState& state, int arp)
+    {
+        // As SynthAudioProcessor hands them to the engine: the raw values, choices rounded to their index.
+        const auto value = [&state, arp](const char* layerAId, float fallback)
+        {
+            const auto* raw = state.getRawParameterValue(ids::arpOfLayer(arp, layerAId));
+            return raw != nullptr ? raw->load() : fallback;
+        };
+        const auto index = [&value](const char* layerAId, int fallback)
+        {
+            return static_cast<int>(std::lround(value(layerAId, static_cast<float>(fallback))));
+        };
+
+        Settings s;
+        s.pattern = index(ids::arpPattern, 0);
+        s.octaves = index(ids::arpOctaveRange, 1);
+        s.gate = value(ids::arpGate, 0.5f);
+        s.swing = value(ids::arpSwing, 0.0f);
+        s.chance = value(ids::arpChance, 1.0f);
+        const int ratchet = index(ids::arpRatchetCount, 0); // Off, x2, x3, x4
+        s.ratchet = ratchet >= 1 && ratchet <= 3 ? ratchet + 1 : 1;
+        s.ratchetChance = value(ids::arpRatchetChance, 0.0f);
+        const int accent = index(ids::arpAccentEvery, 0);   // Off, /2, /3, /4
+        s.accentEvery = accent >= 1 && accent <= 3 ? accent + 1 : 0;
+        s.accentAmount = value(ids::arpAccentAmount, 0.0f);
+        s.euclidean = index(ids::arpRhythm, 0) == static_cast<int>(coolsynth::parameters::ArpRhythmChoice::euclidean);
+        s.pulses = index(ids::arpEuclideanPulses, 4);
+        s.steps = index(ids::arpEuclideanSteps, 8);
+        s.rotation = index(ids::arpEuclideanRotation, 0);
+        // The processor also latches while the screen's Hold is on (D184); that is not a parameter and not read here.
+        s.latch = value(ids::arpLatch, 0.0f) >= 0.5f;
+        return clamped(s);
+    }
+
+    std::vector<int> workingSet(const Settings& settings, const std::vector<int>& notes)
+    {
+        std::vector<int> line;
+        line.reserve(notes.size());
+        for (const int note : notes)
+            if (inMidi(note))
+                line.push_back(note);
+
+        if (settings.latch)
+        {
+            // Every press a step, a key again too; the line drops its oldest past 64.
+            if (static_cast<int>(line.size()) > maxLatchedNotes)
+                line.erase(line.begin(), line.end() - maxLatchedNotes);
+        }
+        else
+        {
+            // Held keys: each once, its last press counting; past 16 the oldest goes.
+            std::vector<int> keys;
+            keys.reserve(line.size());
+            for (const int note : line)
+            {
+                keys.erase(std::remove(keys.begin(), keys.end(), note), keys.end());
+                keys.push_back(note);
+            }
+            if (static_cast<int>(keys.size()) > maxHeldNotes)
+                keys.erase(keys.begin(), keys.end() - maxHeldNotes);
+            line = std::move(keys);
+        }
+
+        if (settings.pattern == static_cast<int>(Choice::asPlayed))
+            return line;
+
+        // The other patterns: each note once, of the 16 pressed last, low to high (buildOrderedWorkingSet).
+        std::vector<int> once;
+        once.reserve(maxHeldNotes);
+        for (auto it = line.rbegin(); it != line.rend() && static_cast<int>(once.size()) < maxHeldNotes; ++it)
+            if (std::find(once.begin(), once.end(), *it) == once.end())
+                once.push_back(*it);
+        std::sort(once.begin(), once.end());
+        return once;
+    }
+
+    Pattern make(const Settings& settingsIn, const std::vector<int>& notes)
+    {
+        const Settings s = clamped(settingsIn);
+        const auto kind = static_cast<Choice>(s.pattern);
+
+        Pattern pattern;
+        pattern.example = notes.empty();
+        const auto held = workingSet(s, pattern.example ? exampleNotes() : notes);
+        const int n = static_cast<int>(held.size());
+        const int total = n * s.octaves;
+        const auto rhythm = coolsynth::synth::makeEuclideanCycle(s.pulses, s.steps, s.rotation);
+
+        pattern.cycle = n > 0 ? cycleOf(kind, n, s.octaves) : 0;
+        const int slots = n > 0 ? slotCount(s, kind, pattern.cycle, rhythm) : slotsPerPage;
+        pattern.steps.reserve(static_cast<std::size_t>(slots));
+
+        int picks = 0;   // the engine's picks from the start: melodicStepIndex and patternStepCounter
+        int sounded = 0; // the steps that sounded: emittedStepCounter
+        bool anySounds = false;
+
+        for (int slot = 0; slot < slots; ++slot)
+        {
+            Step step;
+            if (s.euclidean && ! rhythm[static_cast<std::size_t>(slot % s.steps)])
+            {
+                step.rest = true;
+                pattern.steps.push_back(std::move(step));
+                continue;
+            }
+            if (n == 0) // every key outside 0..127: the engine picks nothing
+            {
+                pattern.steps.push_back(std::move(step));
+                continue;
+            }
+
+            const int pick = picks++;
+            step.shift = (pick & 1) != 0 ? s.swing * 0.5f : 0.0f;
+
+            if (kind == Choice::chord)
+            {
+                const int shift = 12 * (pick % s.octaves);
+                for (const int note : held)
+                    if (inMidi(note + shift))
+                        step.notes.push_back(note + shift);
+            }
+            else if (kind == Choice::random || kind == Choice::randomWalk)
+            {
+                const int last = kind == Choice::random ? total - 1 : juce::jmin(pick + 1, total - 1);
+                for (int i = 0; i <= last; ++i)
+                {
+                    const int note = sweepNote(held, i);
+                    if (! inMidi(note))
+                        continue;
+                    step.low = step.range ? juce::jmin(step.low, note) : note;
+                    step.high = step.range ? juce::jmax(step.high, note) : note;
+                    step.range = true;
+                }
+            }
+            else
+            {
+                const int note = sweepNote(held, sweepIndex(kind, pick, n, s.octaves));
+                if (inMidi(note))
+                    step.notes.push_back(note);
+            }
+
+            if (! step.notes.empty())
+            {
+                step.low = *std::min_element(step.notes.begin(), step.notes.end());
+                step.high = *std::max_element(step.notes.begin(), step.notes.end());
+            }
+
+            if (step.range || ! step.notes.empty())
+            {
+                step.accent = s.accentEvery > 0 && sounded % s.accentEvery == 0;
+                ++sounded;
+                if (s.ratchet > 1 && s.ratchetChance > 0.0f)
+                {
+                    step.ratchet = s.ratchet;
+                    step.ratchetMaybe = s.ratchetChance < 1.0f;
+                }
+                pattern.low = anySounds ? juce::jmin(pattern.low, step.low) : step.low;
+                pattern.high = anySounds ? juce::jmax(pattern.high, step.high) : step.high;
+                anySounds = true;
+            }
+            pattern.steps.push_back(std::move(step));
+        }
+        return pattern;
+    }
+
+    int pages(const Pattern& pattern)
+    {
+        const int slots = static_cast<int>(pattern.steps.size());
+        return juce::jmax(1, (slots + slotsPerPage - 1) / slotsPerPage);
+    }
+}

@@ -89,6 +89,9 @@ namespace coolsynth::kit
         juce::Colour keyRange;                      // the keyboard's range line and held keys
         float chosenFill = 0.26f;                   // a chosen chip's fill in its colour (26 % Fresh, 30 % Ice)
         juce::Colour thumb;                         // a fader's thumb (Ice: pale with an ink edge)
+        // 0.10.1 (WP30's palettes, new): the Arp's step playing on its screen (fed from 0.10.2 on), an unlit key on the
+        // Chord's keyboard; both on a well
+        juce::Colour amberOnWell, keyOffWell;
     };
 
     struct Skin
