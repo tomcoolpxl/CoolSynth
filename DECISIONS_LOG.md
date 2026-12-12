@@ -11399,3 +11399,19 @@ them and dictated.
   - The unfolded card's width: A, at least four knobs across (292 wide), so no card reaches past the hint line (today 8 of 96 do, by up to 655 px). Not taken: B the card's own width with WP25's lift and scroll.
 - The drawing's calls, kept: a pinned fader wears its square beside the thumb; the square is filled so a ring does not run through its number; the pin hint says "right-click" once; a learned mark is left out on the card in hand where a pinned knob leaves it no room, and the hint and read_screen still say it.
 - Order, the lead's: the bug builder builds the four parts that both it and WP33 name (the hover ring, the hint, the mark beside the square, the meters' presses) as WP33 draws them; the 0.10.4 polish builder starts when the bug builder has finished, never beside it, and takes the rest in WP33's three bundles.
+
+## D517: 0.10.4's fixes are built locally; a sound change ends the old sound (2026-12-12)
+
+- Asked: "Make sure if you load a new sound that you don't have to press the panic button", "fix known bugs", "just do a local build so I can then start testing"; and "I am telling you it hangs."
+- The hang was reproduced on every load route before the fix (106 failed checks over nine routes): held keys, the pedal, Hold, a latched arp between steps and effect tails carried into the new sound.
+- Replaces D158 ("earlier sounds ring on"): any real sound change fades the old sound over 10 ms and ends it, its notes, its arp and its tails; the new sound starts in a fresh unit. Undo and redo of a load count as a new sound. Engine 2a4f53f, app f4b7885.
+  - Kept, the builder's calls: a key held through the load is silent until pressed again, as u-he does; 10 ms, the fade Stop already uses.
+  - Not taken: retriggering held keys; keeping D158; a 50 ms fade; fewer units (parked).
+  - Proof: one sound on its own renders byte for byte as before (39 sounds, two block sizes, live record off and on).
+  - Left as built, to look at again: loading into layer B also ends layer A's held notes, because one unit plays both layers (REVISIT).
+- The known bugs, app 8739042: the meters pass presses to their fader; the "Top strip" test crash; the Euclidean rhythm with swing on the arp screen; the arp's first note after silence; the badge beside a learned mark; the hover ring and the pin hint as WP33 draws them; a DAW's reset on a pinned knob goes to the setting's default; the scope under fast vibrato; the name's click spot; Escape through the MCP; the compressor's curve from the engine. preset_loudness.csv moved to docs/design/sound-work/levels/ as 0.9.4's record.
+  - Left with reason: the scope under wide unison (a design question), the MiniLab's 100 ms hold-off, the Euclidean position restarting with the arp's clock (changes sounds, needs a sound run), pins in factory files.
+  - The hover ring differs from WP33 in four small points (1 px on card bars, a full circle on the strip, no ring on an Always knob, none during a drag): kept.
+- Version 0.10.4, not tagged. Built: the app, the VST3 and the CLAP in build\CoolSynth_artefacts\Debug; the VST3 folder of the system links to the build, the CLAP there is a copy of 7 December.
+- Before any release: the whole-bank sound runs on GitHub, since the engine changed. The builder's one local run showed two faults older than this work (locks on the audio thread when pins tell the host; Riser and Glitch Pad over 0 dB with all macros full), parked in TODO.
+- Not checked: a real DAW re-reading a knob's default, any CLAP host, the running app. Plan: through the app's MCP server when the app runs, else the try checklist.
