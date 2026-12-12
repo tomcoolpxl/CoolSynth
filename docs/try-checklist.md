@@ -157,6 +157,10 @@ The keys:
   - Two VAs: between them the combine block. Click its word: Sync, Ring, FM, AM; the chain shows the word in place of "+". Its dot turns it off and back to the same mode. Change VA 2 to Noise while on Sync: the word and Amount go pale and the hint offers Ring.
   - The Env knob second on the first filter's card: turn it and watch the Matrix's fixed Env 2 row follow. Change that filter to Crusher: Env reads 0 %.
   - The Layer B box in the tab row reads "Layer B" and "Edit", nothing cut.
+  - VA 2 on FM, Amount at 0: the chain reads "+" and the word goes pale; Amount up, "FM" comes back. Sync after a Noise: pale too.
+  - Two Ladders: the hint line, the knob's box and the Matrix say "Ladder 1" and "Ladder 2", never "P1". A Drive shaper reads Saturator, a Drive effect Distortion; old sounds with Drive still load.
+  - Click a free "+" in the Pinned strip: the lid opens, its place lights and settings get dashed rings. Click Cutoff: pinned. Again, then Esc: nothing pinned. Drag a free "+" onto a knob: pinned on release.
+  - Pin a setting a card hides, close the lid and point at its knob: its chip in the chain is ringed; on the other layer's tab, the tab; the card's side tab wears the knob's number.
 - With a MiniLab, the browse knob on the lid: after EG it stops on Voices; the screen reads "A · Voices" and knob 1 turns Mode.
   - The type's name: the list of types, Off last.
 - The effects lane: fill it with effects and watch the cards lose knobs from the right, then the one touched longest ago turn very narrow; right-click a card's head > Keep this size and it holds. Load a sound: every card whole again.

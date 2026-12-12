@@ -41,10 +41,10 @@ Sounds and projects saved with 0.9.0 or later load in 0.10.3; those of 0.8.0 and
   - multisampled instruments, and your own WAV, AIFF and FLAC files, sliced or as a kit
   - sound chips: NES, Game Boy, C64 SID, AY and YM, Konami's SCC
   - circuit models of the TR-808's drums and the TB-303 bass line, and a modern kick
-- Filters and shapers: ladder, state-variable (with the Oberheim SEM's morph and the SID's 6581 and 8580), bit crusher, wavefolder, drive, formant, comb
+- Filters and shapers: ladder, state-variable (with the Oberheim SEM's morph and the SID's 6581 and 8580), bit crusher, wavefolder, saturator, formant, comb
 - Modulation: envelopes, LFOs, a 16-step sequencer, a 24-slot matrix per layer
 - Arpeggiator and chords: Euclidean rhythms, ratchets, chance, latched lines of up to 64 steps, chord memory; one for the sound, or one per layer
-- Effects: drive, lo-fi, phaser, flanger, chorus, tape and ping-pong delay, plate reverb with shimmer, room reverb, compressor, EQ, tempo-synced ducking, granular, pitch shifter, stutter
+- Effects: distortion, lo-fi, phaser, flanger, chorus, tape and ping-pong delay, plate reverb with shimmer, room reverb, compressor, EQ, tempo-synced ducking, granular, pitch shifter, stutter
 - Sounds: 209, in 15 rooms, from plain starting points to synthwave, techno, ambient, lo-fi, classic synths rebuilt in the Museum, an 808 kit and 40 sampled acoustic instruments; every one levelled to the same loudness
 - Controllers: MIDI learn, a guided setup, and ready setups for the Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3 and MiniLab 3, NI Komplete Kontrol M32 and A series, and the Novation Circuit and Circuit Tracks
 - In the app, an optional MCP server lets Claude Code read and set the sound and play notes
@@ -59,7 +59,7 @@ Along the top runs the chain of both layers: each module has a level bar that tu
 
 Beside it are Glide, Brightness and Space, and faders for Layer A, Layer B, the effects and the volume, each with a meter.
 
-The Pinned strip's eight knobs belong to the sound: each is a macro, or any setting you pin to it with a right-click and Pin to knob.
+The Pinned strip's eight knobs belong to the sound: each is a macro, or any setting you pin to it: click a free "+" and then the setting, drag the "+" onto it, or right-click it and choose Pin to knob.
 
 ![CoolSynth with the lid open on layer A: the Pinned strip with Cutoff pinned to knob 1, the source and filter cards with the Amp EG and EG cards beside them, the modulation lane and the effects](screenshot-lid.png)
 

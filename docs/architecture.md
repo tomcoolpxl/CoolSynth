@@ -312,7 +312,12 @@ Three things drive the same model and read it back:
   Voices, Glide, Bend and Own arp in place of the Notes card. Its second bundle puts the combine block between source
   cards (`RackRow::Combine` in `Rack.cpp`; each type's modes in `src/interface/CombineModes.h`), the Env knob second on
   the first filter's card and pages (`mainKnobs::withEnvKnob`), the mode's word in the chain, and gives the controller
-  and the DAW a Voices card (`KnobsCard::voices`) after EG.
+  and the DAW a Voices card (`KnobsCard::voices`) after EG. Its third and fourth bundles name every part by one rule
+  (`src/interface/PartNames.h`: "A · VA 2", "Master · Reverb 2", the shown words Saturator and Distortion over the
+  stored "Drive"; `InterfaceModel::panelWhere` for the panel, `cardWhere` kept for the DAW's pages), share one rule
+  for when a combine mode acts (`combine::idleWhy` in `CombineModes.h`), and add pick mode and the pin drag from a
+  free "+" (`Board::startPick` with its `PickCover`, `Rack::startPinDrag`) and the rings that show the way to a
+  pinned setting off screen.
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
   its screen and pad colours in step with the model. In the app it also passes the keys, bend, wheel and

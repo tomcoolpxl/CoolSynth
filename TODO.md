@@ -1487,8 +1487,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         four pointers still say "the panel of 0.10.3" (DESIGN_V3 662, IMPLEMENTATION_PLAN_V3 5, INTERFACE_PLAN 3,
         REVISIT 11); line 95 here uses an old click test name.
     - Found while building 0.11.0 bundle 1 (WP34), not built:
-      - The modulator row's LFO Shape value "Smooth Random" is cut (78 wide in 56). Seen on Whisper Air now that a
-        sound opens on its first chip (LFO 1) instead of Env 1; it was there before for anyone who chose LFO 1.
+      - ~~The modulator row's LFO Shape value "Smooth Random" is cut (78 wide in 56). Seen on Whisper Air now that a
+        sound opens on its first chip (LFO 1) instead of Env 1; it was there before for anyone who chose LFO 1.~~
+        0.11.0 bundle 3: printed "Rnd glide" (u-he's "rand glide"), the hint keeps the whole word.
       - The worst effects lane is 4 cards of 150 and 8 very narrow, not WP34's 3 and 9: WP34's count left out the 14
         a very narrow card gives back.
       - A click on Amp EG or EG selects nothing; the controller reaches them only by its browse knob. WP34 says the
@@ -1507,14 +1508,16 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - The frame-time test now paints the opened card whole each frame (3.35 ms against 2.53 without it in the
         Debug test program); a real frame repaints it only when one of its knobs moves.
     - Found while building 0.11.0 bundle 2 (WP34), not built:
-      - The combine block's Amount ring: its outer modulation ring reaches 25.8 from the knob's middle, the block's
-        component 22, so about 4 px of the ring are cut on each side (WP34 counted 0.8 past the edge for the 45.6 ring).
+      - ~~The combine block's Amount ring: its outer modulation ring reaches 25.8 from the knob's middle, the block's
+        component 22, so about 4 px of the ring are cut on each side (WP34 counted 0.8 past the edge for the 45.6 ring).~~
+        0.11.0 bundle 3: the block and Amount paint past their edges, the rings whole.
       - A press on the combine block selects no slot; a press on a card selects its slot.
-      - Two tables of each type's combine modes: `src/interface/CombineModes.h` (the block, IdleRules) and
+      - ~~Two tables of each type's combine modes: `src/interface/CombineModes.h` (the block, IdleRules) and
         `combineActing` in `PlayStrip.cpp` (the chain). The chain also knows Sync needs a source before with a wrap
         track (VA, Chip, FM2, FM4, Wavetable); the block does not, so after a Noise the chain reads "+" while the
-        block's word Sync stands lit.
-      - The chain shows "FM" with Amount at 0, where the engine does nothing.
+        block's word Sync stands lit.~~
+      - ~~The chain shows "FM" with Amount at 0, where the engine does nothing.~~ Both 0.11.0 bundle 3: one rule,
+        `combine::idleWhy`, for the block, the idle rules and the chain.
       - Combine and Amount stay on G2's and G3's controller and DAW pages (the block is not a card); the badges of a
         card in hand never reach the block's Amount.
       - The Amp env and Filter env read_screen lines put the screen's Loop and One Shot words before ", N hidden".
@@ -1522,6 +1525,18 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - The old "PanelSnapshot" group was not run with bundle 1 and failed 20 checks on the missing Env 1 and Env 2
         chips, the Notes card and Amp's Level; repaired with bundle 2. Its `card-unfolded-effect` picture is likely
         skipped (F1 hides nothing, so no side tab), and its `states-box-left` still clicks the alias `card.A.AMP`.
+    - Found while building 0.11.0 bundles 3 and 4 (WP34), not built:
+      - The Ladder's knob "G3 > Cut" still shows a slot code on the panel: it is the DAW's short name, which q10
+        keeps. Ask whether the panel's label reads "Src 3 > Cut".
+      - Matrix grid tags of long sample names ("808 Snare & Clap 2") may run past the tag column's 207.
+      - The sample undo names ("Sample A G1") and the sample loader's own notices keep their slot codes.
+      - The crowded chain mixes "Com" (a first-three cut) and "Comp" (the approved short word) when both a Comb and
+        a Compressor crowd one line.
+      - Pick mode rings no choice-only knob of the modulator row (Sync, Retrigger, One Shot) and q1 drew Sync
+        ringed; check which of them can be pinned.
+      - "Layout (0.11.0): a frame's paint" run with only the b3 groups beside it overflowed the stack at its start
+        (`_chkstk` in `LayoutPaintTimeTests::runTest`, MSVC Debug); with every 0.11.0 group or the broad run it
+        passes. Move its locals to the heap or split it, as the memory note says.
 
 ## Standing notes
 

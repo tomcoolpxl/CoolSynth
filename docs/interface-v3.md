@@ -54,7 +54,7 @@ The chain, on the left plate: layer A on one line, layer B under it, each a row 
 - The sources, the filters and shapers, then the Amp; then, after a bracket joining both layers, the master effects and Out.
 - A chip's second line names a filter's mode, a VA's wave, or `! Missing` for a sample file that is gone.
 - Between two sources, the + becomes the combine mode's word (Sync, Ring, FM, AM, Live) while the mode is on and the sources play it.
-- A slot switched off is left out; a muted layer and an empty layer B are drawn faint; where a line is crowded the chips narrow.
+- A slot switched off is left out; a muted layer and an empty layer B are drawn faint; where a line is crowded the chips narrow to short words (Sat, Dist, Comp), and a chip that still does not fit to its first three letters.
 - A click on a chip chooses it: the scope shows that stage, and its card is the card in hand (see Controllers); with the lid closed it opens the lid on that layer.
 - Each chip has a level bar along its foot, -48 to +6 dB, a peak tick held 1 s, falling as the meters do.
   - Sources and filters read the loudest single voice before the Amp ("a voice", 0 dB = 2.0); from the Amp on, the bus in dBFS.
@@ -88,9 +88,13 @@ The Pinned strip (0.10.3, was Macros): eight knobs for the whole sound, shared b
 - With the lid closed it sits above the hint line and the `Pinned (N)` button hides and shows it; with the lid open the same button at the right of the tab row opens and closes it, under the tab row. N counts pins and macros.
 - A knob is a pin, a macro, a default or free.
 - A pin is one setting, both ways: `Pin to knob ›` in any setting's knob menu (not the eight, the Matrix's amounts or Scaled by), one undo step, one setting on one knob. Its tag says where the setting lives, as `A · Ladder`, in its section's colour; the setting's own knob wears a square with the knob's number. `Unpin from knob N` in the setting's menu or `Unpin Cutoff` in the strip knob's menu lets it go.
-  - Pointing at a pinned strip knob or at its setting's knob rings both. The strip knob's hint names the place first, as `Knob 1 · A · P1 Ladder · Cutoff: 1.69 kHz`.
+  - Pointing at a pinned strip knob or at its setting's knob rings both. The strip knob's hint names the place first, as `Knob 1 · A · Ladder · Cutoff: 1.69 kHz`.
+  - When the setting is not on screen, the way to it is ringed too: its chip in the chain, the other layer's tab, and the card's side tab (a compact card's ▸).
+  - A card's side tab wears the pin's numbered square while a pinned setting hides under it; the faders wear it too.
 - A macro carries the sound's own name for it, as `Warmth`, its own colour and a tag `Macro · 3 settings`.
-- A free knob 5 to 8 is its default, with a dashed `Default` tag: 5 Glide of the layer playing, 6 Brightness, 7 Space, 8 Volume. A free 1 to 4 is a dashed `+`; a click says how to pin.
+- A free knob 5 to 8 is its default, with a dashed `Default` tag: 5 Glide of the layer playing, 6 Brightness, 7 Space, 8 Volume. A free 1 to 4 is a dashed `+`.
+  - A click on it starts pick mode: its place lights, the lid opens, every setting you can pin gets a dashed ring, and the next click on one pins it. A click elsewhere, Esc or the `+` again ends it; the layer tabs and side tabs still work.
+  - Dragging the `+` onto a setting pins it there; a drop anywhere else does nothing.
 - The host's lane for a pinned or default knob is the setting: its name ("1 Cutoff"), its value text, and a move of either reaches the other at the next audio block, with no automation written by CoolSynth. The DAW's reset on that lane puts the setting at its own default.
 - Pins are kept as `pin1` to `pin8` in the host state, the My Sound file, undo and Revert; 0.9.7 to 0.10.2 load such a sound without them.
 - A pinned knob is no modulation source: Modulate with leaves it out, the Matrix says `Knob N is a pin: unpin it first`. A slot's type change lets go of its settings' pins and says so.
@@ -179,8 +183,8 @@ A card is one slot.
 - An off slot's knobs and screen go pale, the hint says "slot off", and the knobs still turn.
 - A click on the type's name opens the list of types for that kind of slot.
   - Sources: VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip, Kick, TB-303, 808 Drums, 808 Metal, 808 Snare & Clap, Off.
-  - Filters and shapers: Ladder, SVF, Crusher, Folder, Drive, Formant, Comb, Off.
-  - Effects: Drive, LoFi, Phaser, Flanger, Chorus, Delay, Reverb, Compressor, EQ, Pump, Grain, Room, Pitch, Stutter, Off.
+  - Filters and shapers: Ladder, SVF, Crusher, Folder, Saturator, Formant, Comb, Off.
+  - Effects: Distortion, LoFi, Phaser, Flanger, Chorus, Delay, Reverb, Compressor, EQ, Pump, Grain, Room, Pitch, Stutter, Off.
 
 A click on the side tab opens the card: all its settings in rows of up to 15, raised over the lanes below on the card's top.
 - It grows right and moves left to stay in its lane; Amp EG and EG grow left.
@@ -197,6 +201,7 @@ Between two source cards sits the combine block: how the second source plays wit
 - Its dot switches Combine on or off; on, it goes back to the mode last set.
 - The mode in its well: a click or the wheel steps through the modes the type has (VA and Chip: Sync, Ring, FM, AM; FM2, FM4 and Wavetable: Ring, FM, AM; Grain: Ring, AM, Live; the rest: Ring, AM); a right click lists them with Off.
 - Amount, a knob as any other: it can be pinned and modulated. It is pale while the mode takes no amount (Off, Sync, Live) or the type lacks the mode, and the hint says what to choose.
+- The word goes pale, and the chain shows "+", wherever the mode does nothing: Sync after a source other than VA, Chip, FM2, FM4 or Wavetable, FM at Amount 0, a second Grain on Live, or the source before it empty or off. The hint says why.
 - The first source has none; neither has a third source after an empty second.
 
 The first filter's card has Env second, beside its first setting: how far Env 2 moves Cutoff (or the shaper's first setting), -100 to +100 %. It is the Matrix's fixed Env 2 row, so the two move together; a controller's and the DAW's pages of that card have it second too. With the first filter slot empty no card has it.
@@ -229,7 +234,7 @@ The lane labelled Modulation has a chip for each modulation source the layer use
 
 Under the chips, the chosen source's panel: its name, how many settings it moves in the layer, a sentence on what it does, a picture and its knobs.
 - An envelope: Attack, Decay, Sustain, Release, Times, then Delay, Hold, the three curves, Velocity, Key time, Loop and One shot.
-- An LFO: Shape, Rate, Delay, Fade, then Sync, Division, Phase, Retrigger and One shot, and Wheel on LFO 1.
+- An LFO: Shape, Rate, Delay, Fade, then Sync, Division, Phase, Retrigger and One shot, and Wheel on LFO 1. Its Smooth Random shape reads `Rnd glide` under the knob.
 - The step sequencer: Division, Length, Glide and Retrigger, and 16 steps: drag a step up or down, click its top to slide into it.
 - Chaos has Rate; the playing sources (Velocity, Key, Mod wheel and the rest) have no settings.
 - The panel folds to one line, `Modulator: click a source to edit`; folded, a click on a chip unfolds it with that source's settings.
@@ -271,7 +276,7 @@ A knob whose setting is locked shows a padlock on its cap, every size, its value
 
 A click on a knob's name, its "+N" or a compact bar's name opens the knob's box: a floating plate 320 wide beside the knob, its top a little above the knob's middle, with a tail pointing at the knob.
 - It opens right of the knob, or left of it where it would reach the window's right edge.
-- The head: the setting's name, its place, as `A · P2 Ladder`, and ×.
+- The head: the setting's name, its place, as `A · Ladder`, and ×.
 - Its value.
 - One row per modulation: the source's colour and name, an amount in a dark well filled from the middle in the source's colour (drag left or right, Shift for finer, a double-click for 0, the wheel a step) and × to remove it.
 - A connection the engine always makes reads `fixed` and cannot be removed.
@@ -329,7 +334,7 @@ A click on the sound's name opens the browser over the whole window.
 - At its foot: the sound loaded with its play button and stars, `Locked: <settings>` while settings are locked, `Undo: back to <sound> (edited)` and `Clear layer A` (the Load into layer, or on Whole layer B while it has a sound).
 - Escape, Close or a click on the dimmed panel closes it; during an audition, Escape ends the audition first.
 
-The Samples tab picks what a Sample or Grain card plays; it opens from the card, its head naming the card, as `For A · G1 Sample`.
+The Samples tab picks what a Sample or Grain card plays; it opens from the card, its head naming the card, as `For A · Sample`.
 - Opened from the sound's name, its head names the slot a click fills, as `For A · G2 (empty)`, with Into A and B: a sample chosen there edits the sound, and Revert takes it out.
 - Source: Instruments (the built-in samples and the installed library instruments, each style its own row), Your files (WAV, AIFF and FLAC files and folders in the library's User folder, `C:\ProgramData\CoolSynth\Library\User`; a folder plays as a kit, one file per key) and Recent.
 - Family: Keys, Strings, Brass, Winds, Mallets and Bells, Organs, Plucked; a family with nothing installed is left out.
@@ -348,11 +353,12 @@ Prefs › Save sound… opens the Save sound box over the panel.
 
 ## The hint line and the keys
 
-Under the panel, the hint line says what the control under the pointer is, its value and how to work it, as `A · P2 Ladder · Cutoff: 12.0 kHz · drag · Shift: fine · double-click: reset`.
+Under the panel, the hint line says what the control under the pointer is, its value and how to work it, as `A · Ladder · Cutoff: 12.0 kHz · drag · Shift: fine · double-click: reset`.
+- A part is named as its card names it, numbered only where its group holds two of that type, as `A · VA 2` or `Master · Reverb 2`. A Grain effect beside a Grain source is `Grain FX`. The DAW's names and the MiniLab's screen keep the slot codes.
 - With nothing under the pointer: `Point at a control to see what it does.` On the app's first start, until the first note, it says where to play.
-- A macro's hint names what it moves, largest first, as `Bell: 0 % · moves A · G3 VA Level 35 %, A · G1 FM2 Ratio 18 %`; with the lid open, pointing at a macro outlines those knobs.
+- A macro's hint names what it moves, largest first, as `Bell: 0 % · moves A · VA Level 35 %, A · FM2 Ratio 18 %`; with the lid open, pointing at a macro outlines those knobs.
 - In the app, the computer keys' switch, their octave, velocity and Hold at the line's right.
-- A notice stands in its place for a few seconds after something happened, as `Modulation added: Env 2 → A · P2 Ladder · Cutoff: +25 %` or a project from another CoolSynth version that cannot be opened.
+- A notice stands in its place for a few seconds after something happened, as `Modulation added: Env 2 → A · Ladder · Cutoff: +25 %` or a project from another CoolSynth version that cannot be opened.
 - While a library instrument loads: `Loading <instrument>…`, which the top bar's room line shows too.
 - The room line names each layer's room when the layers play two sounds, as `A Main Stage · B Conservatory · Stack`.
 
@@ -365,7 +371,7 @@ The keys: five octaves from C2, played with the mouse; held keys light.
 
 ## Right-click menus
 
-Every knob, on a card, in the Pinned strip, an Always knob, a fader, in the Arp and Chord lanes, and Balance, Detune and Spread, has one menu, headed by the knob's place, as `A · P2 Ladder · Cutoff`.
+Every knob, on a card, in the Pinned strip, an Always knob, a fader, in the Arp and Chord lanes, and Balance, Detune and Spread, has one menu, headed by the knob's place, as `A · Ladder · Cutoff`.
 - `Reset`, with `Double-click` at its right: the same as a double-click.
 - `Enter value…`, with `Ctrl-click` at its right, which opens the typing box on the knob's number; dim on a small knob, which has no number.
 - `Modulate with ›`, on a knob of the open lid's cards: the sources that can reach the setting, the envelopes, the LFOs, the other sources, then the macros by their names; one that moves it already is ticked. A screen reader hears the four groups by name.
@@ -501,7 +507,8 @@ In FL Studio your keys play the channel selected in the Channel Rack, and FL mov
 
 In the app, Prefs › MCP server › On lets Claude Code read and work the running app on `http://127.0.0.1:47613/mcp`. Only this computer can reach it.
 - `read_screen` gives the panel as text with the name of every part; `click` works a part by that name, with a value or a choice; `screenshot` pictures the window or one part, enlarged.
-- `drag` drags a chip or a macro's name onto a knob, or a knob's ring to an amount.
+- `drag` drags a chip or a macro's name onto a knob, or a knob's ring to an amount; from a free knob (`macro.3`) onto a setting it pins it.
+- `macro.3.pick` is a free knob's `+`: a click starts pick mode, and `read_screen` says `pick mode:` with every setting ringed.
 - `read_screen` also says each idle knob's reason and step, a knob waiting for MIDI learn ("learning"), Solo and Muted, the card the controller's knobs follow, which words the hint line shows and the CPU's band; while the pointer rings a pin and its setting, its `hover ring:` line names both.
 - `get_sound`, `list_parameters`, `set_values` (values as the screen writes them), `set_slot_type`, `list_presets`, `load_preset`, `list_files`, `set_file`.
 - `play` plays notes or a timed sequence, tells the loudest output and the voices, and with `file` writes what it played as a WAV.
