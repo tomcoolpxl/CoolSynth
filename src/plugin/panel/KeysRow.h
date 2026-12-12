@@ -44,6 +44,9 @@ namespace coolsynth::panel
             output); empty: its own. Read on a frame; said once as they come. */
         std::function<juce::String()> resting;
         [[nodiscard]] juce::String says() const;
+        /** Which of its words stand (WP27 repair, read_screen): "a notice", "a refusal", "loading", "the pointer's words"
+            or "resting". */
+        [[nodiscard]] juce::String saysWhat() const;
         /** What it letters: says(), fitted to its room. */
         [[nodiscard]] juce::String lettered() const;
 
@@ -88,6 +91,8 @@ namespace coolsynth::panel
         Readout line;
         juce::String hover, notice, loading, restingNow;
         juce::uint32 noticeUntil = 0;
+        bool noticeRefusal = false; // the notice a refusal, said over what is being said (read_screen, WP27)
+        int noticeLength = 0;       // its time in ms, 0: until replaced
     };
 
     class KeysRow final : public Section

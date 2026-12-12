@@ -1335,22 +1335,34 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       give each compressor's level, one float per insert slot and master effect, into `LiveFrame`.
 
 66. Picked and not built, and asked for and not decided (D489, 2026-12-12):
-    - The knobs that do nothing (`docs/design/interface-packages/WP26-knobs-that-do-nothing.md`), the six picks
+    - ~~The knobs that do nothing (`docs/design/interface-packages/WP26-knobs-that-do-nothing.md`), the six picks
       and the paper's repairs list: pale with a reason for every switch or mode elsewhere and for unrouted
       modulators and named macros; the reason and the step right after the value on the hint line; the step as
       the first line of the idle knob's menu; the MiniLab's screen and the hint line for a controller's dead
-      knob; an idle knob still turns; an empty knob place stays empty.
-    - The panel's state (`docs/design/interface-packages/WP27-the-panels-complete-state.md`), the four picks and
+      knob; an idle knob still turns; an empty knob place stays empty.~~ 0.9.8 bundles 1 to 3.
+    - ~~The panel's state (`docs/design/interface-packages/WP27-the-panels-complete-state.md`), the four picks and
       the paper's repairs: the sound list's wheel scrolls and the lit row stays on the sound playing; the chosen
       source chip filled in its own colour; an amber ring and a LEARN tag on a knob waiting for MIDI learn; the
-      knob's box beside the knob with a tail; and Ctrl+C and Ctrl+V's target, GLIDE's layer, the MACROS and
-      ALWAYS headings in ink, the Silver tab's and the A/B mark's contrast, the learn words kept, the Matrix's
-      ring, read_screen's additions.
-    - Their unchecked points: the engine's "does nothing" cases rendered at two values by a sound-track worker;
+      knob's box beside the knob with a tail; and Ctrl+C and Ctrl+V's target, GLIDE's layer,~~ ~~the learn words
+      kept, the Matrix's ring, read_screen's additions.~~ 0.9.8 bundles 4 and 5.
+    - The MACROS and ALWAYS headings in ink, the Silver tab's and the A/B mark's contrast: dropped: replaced by
+      the new look, D496.
+    - Their unchecked points: ~~the engine's "does nothing" cases rendered at two values by a sound-track worker;
       the state list walked once through the MCP server after 0.9.7; three headless tests (a controller
       unplugged and the card's outline, Ctrl+V's target after the lid closes, the Matrix's chosen routing after a
-      change of layer); the Silver pictures compared; two tries only the user's hands can do (knob 5 on the
-      MiniLab with the lid closed, a second controller's CC 14 and 15 in a DAW).
+      change of layer); the Silver pictures compared;~~ (0.9.8 bundles 1, 4 and 5) two tries only the user's
+      hands can do (knob 5 on the MiniLab with the lid closed, a second controller's CC 14 and 15 in a DAW).
+    - Found while building 0.9.8, not built:
+      - Escape sent through the MCP's keys tool after a knob's menu closed did not cancel a waiting MIDI learn
+        (the focus chain took it; the click tool's escape does). Check whether a real Escape key does the same.
+      - The words for a MIDI learn waiting in another CoolSynth window have no test: they are set in the panel's
+        frame timer only, which a headless test does not run.
+      - The knob's box flips to the knob's left at the panel's right edge, but no card reaches that edge in
+        today's layout, so no test has seen the flip drawn; the redesign's layout may.
+      - The MiniLab's own copy of a control, sent on by a host, is held off for 100 ms after the driver heard it;
+        a host that delivers its copy before the driver's callback runs still lets it through.
+      - The state walk cannot hold notes with the computer keys: they are the app's, and the test runs the
+        plugin's processor.
     - The redesign, decided (D496, `docs/design/interface-packages/WP28-redesign-as-a-theme.md`): the new panel
       replaces today's in four releases right after 0.9.8, visuals first. First the lid open (Fresh and Ice,
       only loaded modules, names for codes; its build drawing is WP29), second the lid closed (the Arp and Chord

@@ -261,6 +261,7 @@ namespace coolsynth::panel
         Picture picture;
         Glass laid;
         std::array<juce::String, 8> shownNames;
+        juce::String shownGlideName { "Glide" }; // GLIDE with its layer while both play (WP27 repair)
         bool lidShownOpen = false;
         class Meter;
         std::unique_ptr<Meter> meter;

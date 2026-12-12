@@ -439,6 +439,8 @@ namespace coolsynth::panel
     void HintLine::setNotice(const juce::String& text, int milliseconds, bool important, bool said)
     {
         notice = text;
+        noticeRefusal = important;
+        noticeLength = milliseconds;
         noticeUntil = text.isNotEmpty() && milliseconds > 0 ? juce::Time::getMillisecondCounter() + static_cast<juce::uint32>(milliseconds) : 0;
         line.refresh();
         if (text.isNotEmpty() && said && onNotice)
@@ -464,6 +466,16 @@ namespace coolsynth::panel
         line.refresh();
         if (now.isNotEmpty() && onNotice)
             onNotice(now, false);
+    }
+
+    juce::String HintLine::saysWhat() const
+    {
+        if (notice.isNotEmpty())
+            return juce::String(noticeRefusal ? "a refusal" : "a notice")
+                   + (noticeLength > 0 ? " for " + juce::String(noticeLength / 1000.0, noticeLength % 1000 == 0 ? 0 : 1) + " s" : juce::String(", until replaced"));
+        if (loading.isNotEmpty())
+            return "loading";
+        return hover.isNotEmpty() ? "the pointer's words" : "resting";
     }
 
     juce::String HintLine::says() const

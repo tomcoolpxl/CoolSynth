@@ -114,7 +114,7 @@ namespace coolsynth::kit
         p.barFill2 = C(0xff6a6253);   // --barfill2
         p.screenInk = C(0xffe9e4d8);  // --scrink
         p.cellNumber = C(0xffee7a30); // WP16's --pnum (--gen, #e8742a) a touch lighter: 4.5:1 on the etched stripe too
-        p.cellRing = C(0xffb9ad94);   // --psel: --printdim
+        p.cellRing = p.ink;           // the Matrix grid's chosen knob ringed in ink (WP27 repair; before --printdim, the ticks' colour)
         p.cellDot = C(0xffb9ad94);    // --pdot: --printdim
         p.cellDotRim = C(0xff050505); // --pdotrim: --knobedge
         p.socket = juce::Colours::black.withAlpha(0.3f); // .sock

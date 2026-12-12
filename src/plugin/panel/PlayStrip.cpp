@@ -1106,6 +1106,18 @@ namespace coolsynth::panel
         placeMacroNames();
         const auto part = model.part() == 1 ? pv::Part::b : pv::Part::a;
         always[0]->bind(state.getParameter(pv::voiceParameterId(part, "glide")));
+        {
+            // GLIDE names its layer while both layers play (WP27 repair): "GLIDE A" on the knob, "A · Glide" on the hint
+            // line and in read_screen; it follows the layer tab (E10)
+            auto& glide = *always[0];
+            const bool both = ! model.layerEmpty(0) && ! model.layerEmpty(1) && model.soloLayer() < 0;
+            const juce::String letter = model.part() == 1 ? "B" : "A";
+            glide.name = both ? "Glide " + letter : juce::String("Glide");
+            if (both)
+                glide.describe = [&glide, letter] { return letter + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 Glide: ")) + glide.valueText(); };
+            else
+                glide.describe = nullptr;
+        }
         always[1]->bind(state.getParameter(coolsynth::parameters::ids::brightness));
         always[2]->bind(state.getParameter(coolsynth::parameters::ids::space));
         always[3]->bind(state.getParameter(coolsynth::parameters::ids::volumeA));
@@ -1569,7 +1581,15 @@ namespace coolsynth::panel
 
     juce::String PlayStrip::says() const
     {
-        return name.text() + dot + room.text() + dot + tempo.text() + " BPM" + dot + voices.text() + dot + load.text();
+        // the CPU reading's band (WP27 repair): its ink under 60 %, yellow from 60, red from 90 (cpuColour)
+        const auto loadText = load.text();
+        juce::String band;
+        if (loadText.startsWith("CPU"))
+        {
+            const int percent = loadText.retainCharacters("0123456789").getIntValue();
+            band = percent >= 90 ? " (red, 90 % or more)" : percent >= 60 ? " (yellow, 60 % or more)" : " (plain, under 60 %)";
+        }
+        return name.text() + dot + room.text() + dot + tempo.text() + " BPM" + dot + voices.text() + dot + loadText + band;
     }
 
     juce::String PlayStrip::pictureSays() const
@@ -1623,12 +1643,14 @@ namespace coolsynth::panel
         for (int i = 0; i < 8; ++i)
             names[static_cast<std::size_t>(i)] = macros[static_cast<std::size_t>(i)]->name + (macros[static_cast<std::size_t>(i)]->hasSetting() ? "" : "\x01");
         showLetterHints(); // another sound in a layer
+        const bool glideRenamed = always[0]->name != shownGlideName; // "GLIDE A" while both layers play (WP27)
+        shownGlideName = always[0]->name;
         if (now != picture)
         {
             shownNames = names;
             showPicture(std::move(now));
         }
-        else if (names != shownNames)
+        else if (names != shownNames || glideRenamed)
         {
             shownNames = names;
             remake();
