@@ -1,7 +1,7 @@
 # The new interface: architecture
 
 Status: 2026-11-28, for the build of D375. Nothing is built.
-Since then: built in WP01 to WP12 and released in 0.9.0; the panel was drawn anew on it in 0.10.0 to 0.10.3 (WP28 to WP32), with the same parts and rules.
+Since then: built in WP01 to WP12 and released in 0.9.0; the panel was drawn anew on it in 0.10.0 to 0.10.3 (WP28 to WP32) and polished in 0.10.4 (WP33), with the same parts and rules.
 The design is in `docs/research/interface-directions.md`, the look in `docs/research/interface-styles.md`, the packages in `docs/design/interface-packages/`.
 Line numbers are those of 2026-11-28.
 
@@ -80,7 +80,7 @@ And for the whole sound: the six master effects' values after the effect routes,
 That is about 600 numbers, 2.4 kilobytes.
 
 How it is written.
-- Only the playing sound's unit writes (`current`, engine `EngineV3.h` 187); earlier sounds still ringing do not.
+- Only the playing sound's unit writes (`current`, engine `EngineV3.h` 187); a sound fading out after a sound change does not.
 - A unit is rendered by exactly one thread per block, the audio thread or a helper (`AudioWorkers.cpp` 167 to 174), and its two layers one after the other on that thread (`SoundUnit.cpp` 375 to 407).
 - So there is one writer per block, which is what a sequence lock needs: the writer raises a counter to odd, stores the numbers, raises it to even.
 - The numbers are stored as relaxed atomics, word by word, so a reader copying at the same moment is defined behaviour (the design of crill's `seqlock_object`).

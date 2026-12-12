@@ -1,7 +1,7 @@
 # CoolSynth: the panel
 
 What the player sees and does in CoolSynth's window, read from the code under `src/plugin/panel/`, `src/ui/`, `src/interface/` and `src/mcp/`.
-This is the panel of 0.10.3: the lid open drawn to WP29 (`docs/design/interface-packages/WP29-redesign-release-1-lid-open.md`), the lid closed to WP30 (`WP30-redesign-release-2-lid-closed.md`), the level bars, scope and meters to WP32 (`WP32-redesign-release-3-bars-and-scope.md`), the pins to WP31 (`WP31-redesign-release-4-pins.md`); 0.9.8's panel and the MiniLab drawing before it are in git history.
+This is the panel of 0.10.3: the lid open drawn to WP29 (`docs/design/interface-packages/WP29-redesign-release-1-lid-open.md`), the lid closed to WP30 (`WP30-redesign-release-2-lid-closed.md`), the level bars, scope and meters to WP32 (`WP32-redesign-release-3-bars-and-scope.md`), the pins to WP31 (`WP31-redesign-release-4-pins.md`), with 0.10.4's fixes as WP33 draws them (`WP33-redesign-release-5-polish.md`); 0.9.8's panel and the MiniLab drawing before it are in git history.
 How the parts are built: `docs/design/INTERFACE_ARCHITECTURE.md`. Why each part looks as it does: `docs/design/interface-packages/`.
 The panel is lettered in sentence case; words, menu rows and lists are written here as printed.
 
@@ -77,7 +77,8 @@ The right plate holds Always and four faders.
   - Layer A and B read the layer after its fader, Effects the effects' bus, Volume the output.
   - Over 0 dBFS, the small triangle above a layer's or the Effects' meter fills amber for 1.5 s; nothing clips there.
   - Volume's cell turns red while the output clips, from -1.9 dBFS, held 1.5 s, and its value line reads `Clip` meanwhile.
-  - The meters catch every block's peak and fall to rest when the host stops. Pointing at one gives its peak on the hint line.
+  - The meters catch every block's peak and fall to rest when the host stops. Pointing at one gives its peak on the hint line, ending as `· drag: Layer A fader`.
+  - A press, a drag, the wheel or a double-click on a meter works its fader.
 - A knob that does nothing at the moment, as Glide on an empty layer, is drawn pale and still turns (see Knobs).
 
 ## The Pinned strip
@@ -86,9 +87,10 @@ The Pinned strip (0.10.3, was Macros): eight knobs for the whole sound, shared b
 - With the lid closed it sits above the hint line and the `Pinned (N)` button hides and shows it; with the lid open the same button at the right of the tab row opens and closes it, under the tab row. N counts pins and macros.
 - A knob is a pin, a macro, a default or free.
 - A pin is one setting, both ways: `Pin to knob ›` in any setting's knob menu (not the eight, the Matrix's amounts or Scaled by), one undo step, one setting on one knob. Its tag says where the setting lives, as `A · Ladder`, in its section's colour; the setting's own knob wears a square with the knob's number. `Unpin from knob N` in the setting's menu or `Unpin Cutoff` in the strip knob's menu lets it go.
+  - Pointing at a pinned strip knob or at its setting's knob rings both. The strip knob's hint names the place first, as `Knob 1 · A · P1 Ladder · Cutoff: 1.69 kHz`.
 - A macro carries the sound's own name for it, as `Warmth`, its own colour and a tag `Macro · 3 settings`.
 - A free knob 5 to 8 is its default, with a dashed `Default` tag: 5 Glide of the layer playing, 6 Brightness, 7 Space, 8 Volume. A free 1 to 4 is a dashed `+`; a click says how to pin.
-- The host's lane for a pinned or default knob is the setting: its name ("1 Cutoff"), its value text, and a move of either reaches the other at the next audio block, with no automation written by CoolSynth.
+- The host's lane for a pinned or default knob is the setting: its name ("1 Cutoff"), its value text, and a move of either reaches the other at the next audio block, with no automation written by CoolSynth. The DAW's reset on that lane puts the setting at its own default.
 - Pins are kept as `pin1` to `pin8` in the host state, the My Sound file, undo and Revert; 0.9.7 to 0.10.2 load such a sound without them.
 - A pinned knob is no modulation source: Modulate with leaves it out, the Matrix says `Knob N is a pin: unpin it first`. A slot's type change lets go of its settings' pins and says so.
 - `Rename…` in a knob's menu, on its knob or its name, names it for this sound, up to 12 characters; an empty name gives the plain one back. One undo step.
@@ -102,6 +104,7 @@ With the lid closed the sound list is the Sounds lane at the left, five rows in 
 - At its top: the search field (`Search sounds`, Ctrl+F) with a × that clears it, By room and By kind.
 - A mark at its right shows where the rows in view are while there are more than five.
 - A sound loads whole, both layers; a row's menu loads it into one layer. A sound marked A+B fills both layers.
+- A load ends the sound before within 10 ms: its held notes, the pedal's, its arp and its effect tails, both layers even on a load into one. No Panic is needed; a key held through the load plays again when pressed.
 
 The rows at the top level: `Undo: back to <sound> (edited)` while an edit can be called back, `Clear layer B` while layer B has a sound (else `Clear layer A`), `Show by kind` or `Show by room`, then the rooms or the kinds.
 - Inside a room: `‹ Back`, then its sounds, each with pills for what makes its sound (VA, FM, WT, Smp and so on) and A+B where it fills both layers; a sound whose instrument is not installed is greyed with a `Not installed` pill.
@@ -371,7 +374,7 @@ The sound list's and the layer tab's menus are under their parts above.
 
 ## Keys on the computer keyboard
 
-- Ctrl+Z and Ctrl+Y: undo and redo, 200 steps. Every load, Clear layer and the list's Undo row is a step; only a project opened by the host starts the steps afresh.
+- Ctrl+Z and Ctrl+Y: undo and redo, 200 steps. Every load, Clear layer and the list's Undo row is a step; only a project opened by the host starts the steps afresh. A step that brings back another sound ends the sound playing as a load does.
   - The hint line names the step with its layer and slot, as "Undo: B · P1 Ladder · Cutoff", and adds "(in layer B)" when that layer is not in view; "Nothing to undo" with none. A learned chord is a step of its own.
   - While a knob is held, Ctrl+Z, Ctrl+Y and Ctrl+V wait: "Let go of the mouse first". A held drag is one step.
   - In a DAW, Ctrl+Z and Ctrl+Y with nothing to undo or redo go to the DAW's own undo.
@@ -439,7 +442,7 @@ What a set-up controller does.
 - With the lid closed the knobs hold the Pinned strip's eight knobs: a pin moves its setting, a macro its settings, a free knob 5 to 8 its default (Glide, Brightness, Space, Volume).
 - Faders 1 to 4: Layer A, Layer B, Effects and Volume, badged F1 to F4; fader 4 reaches +12 dB at the top.
 - Pads do nothing.
-- A learned setting shows its own small tag, as `CC74`.
+- A learned setting shows its own small tag, as `CC74`; on a pinned setting it sits beside the pin's square, or, on the card in hand where there is no room for both, is left to the hint line.
 - The frame and the badges follow the lid and the card in hand, and go with no controller set up or plugged in.
 
 In FL Studio a controller needs a numbered MIDI port, the same in FL's MIDI settings and in the plugin wrapper's Settings tab.
@@ -480,7 +483,7 @@ In FL Studio your keys play the channel selected in the Channel Rack, and FL mov
 In the app, Prefs › MCP server › On lets Claude Code read and work the running app on `http://127.0.0.1:47613/mcp`. Only this computer can reach it.
 - `read_screen` gives the panel as text with the name of every part; `click` works a part by that name, with a value or a choice; `screenshot` pictures the window or one part, enlarged.
 - `drag` drags a chip or a macro's name onto a knob, or a knob's ring to an amount.
-- `read_screen` also says each idle knob's reason and step, a knob waiting for MIDI learn ("learning"), Solo and Muted, the card the controller's knobs follow, which words the hint line shows and the CPU's band.
+- `read_screen` also says each idle knob's reason and step, a knob waiting for MIDI learn ("learning"), Solo and Muted, the card the controller's knobs follow, which words the hint line shows and the CPU's band; while the pointer rings a pin and its setting, its `hover ring:` line names both.
 - `get_sound`, `list_parameters`, `set_values` (values as the screen writes them), `set_slot_type`, `list_presets`, `load_preset`, `list_files`, `set_file`.
 - `play` plays notes or a timed sequence, tells the loudest output and the voices, and with `file` writes what it played as a WAV.
 - `panel` turns the MiniLab's knobs and main knob and presses its Page button; `read_log` reads the flight log.

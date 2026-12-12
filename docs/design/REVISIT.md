@@ -227,7 +227,7 @@ Add a line whenever something is settled for now; take it out when it has been l
 
 ## Pins (0.10.3, WP31, settled by the builder)
 
-- A pinned or default knob's host lane keeps the macro's default of 0 (WP31): a DAW's "reset to default" on it sets the setting to its lowest value. Look again if a DAW's reset is used on those lanes, with a proxy default that follows its target.
+- A pinned or default knob's host lane takes its setting's default since 0.10.4, and the host is told when the target changes; the knob's own start stays 0. Not seen in a real DAW, and a CLAP host may not read a default again. Look again if a DAW's reset on such a lane goes to the lowest value.
 - The macro's own value is kept for its routings and saved while its knob is a pin or a default (state, undo, Revert, the engine read it, not the lane's). Look again if a pinned knob's macro should forget its value.
 - A reset on a pinned knob keeps the pin and sets the setting to its own start, written through the knob so its lane records it.
 - Pin badges are drawn by one layer over the sections, found again each catch-up while a pin exists; a section repainting under a badge repaints the layer there too. Look again if the frame time with pins grows.

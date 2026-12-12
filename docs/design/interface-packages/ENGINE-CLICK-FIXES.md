@@ -541,6 +541,8 @@ What it changes in renders: none.
 
 Built: in CoolSynth's commit with the engine's pointer; L11 showed nothing: Undo and Redo of a Load under a ringing chord (Nebula Pad over Blanket Pad) were -45.9 and -44.1 dBFS above 3 kHz against -45.6 and -42.0 steady, and every layer action stays within 3 dB of the steady sound, so no NewSoundScope was added and the test stays a guard; the panel's keys have their own queue beside the MIDI thread's, and two threads pushing 10,000 messages each lose none and keep their order.
 
+Since 0.10.4 (D517): an undo or redo step that brings back another sound in a layer is a `NewSoundScope`, and every sound change ends the sound before with the 10 ms kill fade, not only a fourth quick one.
+
 ### The bank-wide guard
 
 The permanent test's last parts, after every fix is in.

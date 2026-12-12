@@ -40,7 +40,7 @@ Inside `processBlock`
 
 In the engine
 - A host block longer than prepared is cut into prepared-size pieces with their own offsets (`external/coolsynth-engine/src/synth/v3/EngineV3.cpp:429-452`). No delay.
-- A sound change (D158) moves the playing sound to another unit; a new key goes to the new unit in the same block (`EngineV3.cpp:173-242`, `:302-325`). No delay.
+- A sound change (D158; since 0.10.4 D517, the sound before fading out over 10 ms) moves the playing sound to another unit; a new key goes to the new unit in the same block (`EngineV3.cpp:173-242`, `:302-325`). No delay.
 - Multi-core: the units are rendered on the helpers while the audio thread waits for them in the same block (`EngineV3.cpp:515-519`, `AudioWorkers.cpp:231-267`). A note on a helper sounds in the same block, at the same sample, on or off.
 - Each part renders up to the next event and handles it at its exact sample (`Part.cpp:450-499`). Chord memory keeps the offsets; only Strum spreads the chord's later notes on purpose (`ChordMemory.h:149-212`).
 
@@ -194,7 +194,7 @@ A sampled instrument
 - Assert the onset at most `expected + 1 ms`; log it per instrument and style. With the test's stand-in library this checks the code; the real library's leading silence needs the same case run with the installed instruments (log only).
 
 Multi-core on and off
-- Hold a long note, change the sound so the first rings on as an earlier sound (as `V3EarlierSoundTests` does), so two units render; then the host's-path note.
+- Hold a long note, change the sound so the first fades out beside the new one (since 0.10.4 for 10 ms, so the note comes in the next block), so two units render; then the host's-path note.
 - Run with `setMultiCore(true)` and `false`: assert the same onset delay and bit-identical output.
 
 The app's MIDI input (JUCE's collector)
