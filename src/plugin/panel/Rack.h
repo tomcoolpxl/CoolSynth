@@ -224,10 +224,11 @@ namespace coolsynth::panel
 
         /** Opens the box of a setting, beside the knob or bar whose box in the board is `anchor`. */
         void open(const Place&, juce::Rectangle<float> anchor);
-        /** Opens it after a drop (D420, questions-2.html?q=7 and questions-6.html?q=5, way A): its left 8 after the
-            knob's right edge, else its right 8 before the knob's left; its top on the card's top; inside the window.
-            The anchor is the knob's (48 wide for a card's knob, the .kb) or the bar's box in the board. */
-        void openBeside(const Place&, juce::Rectangle<float> anchor, float cardTop);
+        /** Opens it beside its knob (D489, WP29's knobBox()): its left 10 after the anchor's right edge (34 after a card
+            knob's middle), else, where its right would pass 8 before the window's edge, its right 10 before the anchor's
+            left; its top 30 over the knob's middle (`knobMiddle`, in the board); inside the window. The anchor is the
+            knob's (48 wide for a card's knob, the .kb) or the bar's box in the board. */
+        void openBeside(const Place&, juce::Rectangle<float> anchor, float knobMiddle);
         /** Closes it; when the focus was inside, it goes back to the control the box was opened from (WP12). */
         void close();
         [[nodiscard]] bool isOpen() const noexcept { return isVisible(); }
@@ -238,7 +239,8 @@ namespace coolsynth::panel
             beside it; in the board's pixels, empty when none. */
         [[nodiscard]] juce::Rectangle<int> tailArea() const;
         [[nodiscard]] bool tailPointsLeft() const noexcept { return tailLeft; }
-        static constexpr float tailWidth = 7.0f, tailHeight = 14.0f;
+        /** The drawing's tail: 10 by 16, 9 of it in the gap and 1 over the plate. */
+        static constexpr float tailWidth = 9.0f, tailHeight = 16.0f;
         [[nodiscard]] juce::Component* openedFrom() const noexcept { return opener.getComponent(); }
         /** The keys' focus into the box (WP12): the amount of the routing from `source`, else the first amount, else
             Close. */
@@ -263,7 +265,7 @@ namespace coolsynth::panel
         Place shown;
         juce::Component::SafePointer<juce::Component> opener;
         juce::Rectangle<float> anchor;
-        std::optional<float> besideTop; // opened after a drop: beside its knob, its top on the card's
+        std::optional<float> besideMiddle; // opened beside its knob: the knob's middle in the board (its top 30 over it)
         class Tail;
         std::unique_ptr<Tail> tail;     // WP27 pick 4 A: a sibling on the board, in the gap toward the knob
         bool tailLeft = true;

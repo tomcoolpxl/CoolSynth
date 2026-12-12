@@ -180,9 +180,10 @@ public:
                 expect(rack.box().isOpen(), "the box open");
                 const auto anchor = board.getLocalArea(knob->getParentComponent(), knob->box().toFloat()).withSizeKeepingCentre(48.0f, static_cast<float>(knob->box().getHeight()));
                 const auto box = board.getLocalArea(rack.box().getParentComponent(), rack.box().getBounds()).toFloat();
-                const bool right = std::abs(box.getX() - (anchor.getRight() + 8.0f)) < 1.0f;
-                const bool left = std::abs(box.getRight() - (anchor.getX() - 8.0f)) < 1.0f;
-                expect(right || left, juce::String(name) + ": 8 beside the knob, at " + box.toString() + ", the knob's column " + anchor.toString());
+                // 10 beside the knob's 48 column, 34 from its middle (WP29's knobBox(), D489; 8 in 0.9.8)
+                const bool right = std::abs(box.getX() - (anchor.getRight() + 10.0f)) < 1.0f;
+                const bool left = std::abs(box.getRight() - (anchor.getX() - 10.0f)) < 1.0f;
+                expect(right || left, juce::String(name) + ": 10 beside the knob, at " + box.toString() + ", the knob's column " + anchor.toString());
                 expect(! box.intersects(anchor.withHeight(knob->look().size)), "the knob not covered");
                 const auto tail = rack.box().tailArea().toFloat();
                 const float middle = board.getLocalPoint(knob, knob->centre()).y;

@@ -338,8 +338,9 @@ namespace coolsynth::controls
 
     float Knob::markRingRadius() const noexcept
     {
-        // inside its square, every size: the small knob's 18 and the room its rings keep (3) give it 10
-        return isSmall(size) ? size * 0.5f + 1.0f : size * 0.5f - markRingWidth * 0.5f;
+        // the small knob's 18 and the room its rings keep (3) give it 10; a 44 knob's at 21.5, the drawing's knob() (its
+        // learn and box rings, 2 wide), a 58's at the same half pixel inside its edge
+        return isSmall(size) ? size * 0.5f + 1.0f : size * 0.5f - 0.5f;
     }
 
     bool Knob::readLocked()
@@ -580,19 +581,21 @@ namespace coolsynth::controls
         if (lockedNow)
             drawPadlock(g, padlockArea(), fader ? (skin.colours.light ? skin.colours.ink : skin.colours.well) : skin.colours.number); // a fader's on its thumb
         endPale();
-        // a learn waiting: an amber ring (WP27 pick 3 A); its box open: a ring in ink (pick 4 A); at full strength. A
-        // fader's an outline round its track and the thumb's travel (0.10.0)
+        // a learn waiting: the amber ring (WP29, D489; WP27 pick 3 A); its box open: a ring in ink (pick 4 A); at full
+        // strength, r 21.5 and 2 wide on a 44 knob as the drawing's knob(). A fader's an outline round its track and the
+        // thumb's travel (0.10.0)
+        const auto markColour = learningNow ? skin.colours.amber : skin.colours.ink;
         if ((learningNow || boxOpenNow) && fader && placement.has_value())
         {
             const auto outline = placement->track.withSizeKeepingCentre(26.0f, placement->track.getHeight() + 14.0f);
-            g.setColour(learningNow ? skin.colours.number : skin.colours.ink);
+            g.setColour(markColour);
             g.drawRoundedRectangle(outline.reduced(markRingWidth * 0.5f), 4.0f, markRingWidth);
             coolsynth::kit::noteDrawn(learningNow ? "learn ring" : "box ring", outline);
         }
         else if (learningNow || boxOpenNow)
         {
             const float r = markRingRadius();
-            g.setColour(learningNow ? skin.colours.number : skin.colours.ink);
+            g.setColour(markColour);
             g.drawEllipse(juce::Rectangle<float>(2.0f * r, 2.0f * r).withCentre(centre()), markRingWidth);
             coolsynth::kit::noteDrawn(learningNow ? "learn ring" : "box ring", juce::Rectangle<float>(2.0f * r, 2.0f * r).withCentre(centre()));
         }
@@ -600,10 +603,16 @@ namespace coolsynth::controls
             return; // no number
         if (learningNow && typingBox == nullptr && ! numberElsewhere.has_value())
         {
-            // the Learn tag in its value line, amber, lettered as a tag
+            // the Learn tag in its value line (the drawing's knobWords()): 34 by 11, 2 round, in the amber, "Learn" in
+            // F.tag (Archivo Semi Condensed bold 9) in the amber's ink, on the value line's middle
             const juce::String tag("Learn");
-            const float w = juce::jmin(numberArea().getWidth(), juce::GlyphArrangement::getStringWidth(coolsynth::kit::tagFont(), tag) + 10.0f);
-            coolsynth::kit::drawTag(g, skin, juce::Rectangle<float>(w, 16.0f).withCentre(numberArea().getCentre()), tag, skin.colours.number);
+            const auto area = juce::Rectangle<float>(learnTagWidth, learnTagHeight).withCentre(numberArea().getCentre());
+            coolsynth::kit::noteDrawn("tag", area, tag);
+            g.setColour(skin.colours.amber);
+            g.fillRoundedRectangle(area, 2.0f);
+            coolsynth::kit::wordInk(g, skin.colours.amberInk);
+            g.setFont(coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 9.0f));
+            coolsynth::kit::shapedText(g, tag, area, juce::Justification::centred, false);
             return;
         }
         const auto justification = placement.has_value() ? placement->numberJustification : juce::Justification(juce::Justification::centred);

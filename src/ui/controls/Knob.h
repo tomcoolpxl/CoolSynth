@@ -263,6 +263,8 @@ namespace coolsynth::controls
         /** A MIDI learn waits for its setting (WP27 pick 3 A): an amber ring round it and a LEARN tag in its value line
             until a control is heard or Escape, read from the model (InterfaceModel::learnTargetId) with its value. */
         [[nodiscard]] bool learning() const noexcept { return learningNow; }
+        /** The Learn tag (WP29, the drawing's knobWords()): 34 by 11 on the value line's middle. */
+        static constexpr float learnTagWidth = 34.0f, learnTagHeight = 11.0f;
         /** Its box is open (WP27 pick 4 A): a ring in the lettering's ink round it while the box stands. */
         void setBoxOpen(bool open);
         [[nodiscard]] bool boxOpen() const noexcept { return boxOpenNow; }

@@ -1357,8 +1357,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         (the focus chain took it; the click tool's escape does). Check whether a real Escape key does the same.
       - The words for a MIDI learn waiting in another CoolSynth window have no test: they are set in the panel's
         frame timer only, which a headless test does not run.
-      - The knob's box flips to the knob's left at the panel's right edge, but no card reaches that edge in
-        today's layout, so no test has seen the flip drawn; the redesign's layout may.
+      - ~~The knob's box flips to the knob's left at the panel's right edge, but no card reaches that edge in
+        today's layout, so no test has seen the flip drawn; the redesign's layout may.~~ Drawn and tested in
+        0.10.0 (panel-states-box-left).
       - The MiniLab's own copy of a control, sent on by a host, is held off for 100 ms after the driver heard it;
         a host that delivers its copy before the driver's callback runs still lets it through.
       - The state walk cannot hold notes with the computer keys: they are the app's, and the test runs the
@@ -1384,6 +1385,26 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - The reference manuals: the Serum 2 guide and the Pigments 7 manual did open in the browser pane (the
       distortion check); Hive's and Diva's guides open as pages. The claims marked unconfirmed in WP23 to WP27
       are to be rechecked against them after all the rest.
+    - Found while building 0.10.0, not built:
+      - The effects lane caps every card at the even share, as the drawing's sizeLane does, so room is left
+        empty: Fizz Melody's six effects get one knob each with about 250 px free. A lone card in a left lane
+        shows all its knobs (a VA 14). Whether leftover room goes to the cards with more settings is to ask.
+      - Balance, Detune and Spread show no amber ring or Learn tag while MIDI learn waits for them.
+      - A knob's "+N" is left off when the next knob's name leaves no room (Cutoff beside Resonance).
+      - The "+ Add modulator" menu covers the right half of the modulator panel while it is open, as drawn.
+      - The Velocity panel's words "Modulates: Amp · Level (fixed)" sit at x 510, in the knobs' place.
+      - In Ice an off card's screen keeps its dark glass with a dimmed trace; the drawing greys the glass.
+      - The power dot's MCP name is still `.lamp` and its read words "lamp, …"; the type list's head still
+        reads "G1 · Type" though the cards lost their slot tags.
+      - Rack.cpp still clamps with +36, the old tab row's height (34 now, no harm); Editor.cpp's LayerSetting
+        still measures its widest value, which the wells no longer use.
+      - The closed lid's list is 39 taller than 0.9.8's so Preferences fits with the keys folded; seen only in
+        snapshots.
+      - Unchecked: the window's foot on the user's 1080 screen at 100 % and 125 % (WP29 asks for an MCP
+        screenshot of the running app; this build started no app). Plan: the next session with the app
+        running takes screenshot and read_screen, lid closed, open, Macros open, 13 sources.
+      - Unchecked: the 303 library's row-click test (D358) lives in the CoolSynth303 repo, which none of these
+        changes touch. Plan: it runs in that repo's next build.
 
 ## Standing notes
 

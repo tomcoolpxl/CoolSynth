@@ -27,7 +27,8 @@ namespace coolsynth::panel
         // 8 apart (D406); the other layer's box (.other) 16 after them to the row's end, 1263
         // 0.10.0 (WP29's tab row): the row at 172 on the board, 8 under the top strip; the other layer's box ends 10
         // before the Macros button, which the Play strip lays at the row's right end with the lid's button
-        constexpr float rowTop = 8.0f, rowHeight = 26.0f, tabsX = 17.0f, tabGap = 8.0f, boxGap = 16.0f;
+        // (WP29's tabRow(): the tabs from the margin, 16)
+        constexpr float rowTop = 8.0f, rowHeight = 26.0f, tabsX = 16.0f, tabGap = 8.0f, boxGap = 16.0f;
         float rowEnd() { return PlayStrip::macrosButtonArea().getX() - 10.0f; }
         const char* const tabWords[] { "Layer A", "Layer B", "Matrix" };
         // Solo and Muted (D406): a small tag 7 after the tab's words, 12 high on its middle, its words 4 in each side
@@ -38,10 +39,12 @@ namespace coolsynth::panel
         {
             return std::ceil(widthOf(type::cap(), juce::String(tabWords[i])) + 24.0f + (tag.isEmpty() ? 0.0f : tagAfter + tagWidth(tag)));
         }
-        // Balance, Detune and Spread (D406, the additions page's "way 2"): 20 after the tabs (the row's 8 and 12), each
-        // its name, 6, a well 22 high on the row's middle, the next 14 on; a value in the well's face, a line 2 high at its
-        // foot in the sound's colour from where the setting starts to where it stands (from the middle for Balance)
-        constexpr float settingsAfter = 20.0f, settingGap = 14.0f, nameToWell = 6.0f, wellHeight = 22.0f, wellPad = 7.0f;
+        // Balance, Detune and Spread (D406, the additions page's "way 2"; WP29's tabRow()): 20 after the tabs (the row's 8
+        // and 12), each its name in the dim ink, 6, a dark well 22 high on the row's middle (58, 58 and 50 wide, 4 round),
+        // the next 14 on; the value in Plex 11 in the well's ink, a line 2 high 4 in from its sides at its foot in wellDim
+        // from where the setting starts to where it stands (from the middle for Balance)
+        constexpr float settingsAfter = 20.0f, settingGap = 14.0f, nameToWell = 6.0f, wellHeight = 22.0f;
+        constexpr float wellWidths[] { 58.0f, 58.0f, 50.0f };
         juce::Font settingValueFont() { return kit::cssFont(kit::Face::mono, 11.0f); }
         /** A percentage with a space, as the panel writes them (WP11): "40 %", "B 20 %". */
         juce::String spaced(const juce::String& text) { return text.endsWith("%") && ! text.endsWith(" %") ? text.dropLastCharacters(1) + " %" : text; }
@@ -79,7 +82,7 @@ namespace coolsynth::panel
             kit::drawCap(g, skin, getLocalBounds().toFloat(), chosen);
             const auto words = juce::String(tabWords[index]);
             const float middle = static_cast<float>(getHeight()) * 0.5f;
-            letterCaps(g, type::cap(), chosen ? skin.colours.hotInk : skin.colours.capInk, words, 12.0f, middle);
+            letterCaps(g, type::cap(), chosen ? skin.colours.tabOnInk : skin.colours.capInk, words, 12.0f, middle); // WP29: tabOnInk
             if (tag.isNotEmpty())
             {
                 // Solo in the lettering's ink with the panel's colour on it, and on the chosen (orange) tab dark with a light
@@ -186,7 +189,7 @@ namespace coolsynth::panel
         }
 
         [[nodiscard]] float nameWidth() const { return std::ceil(widthOf(type::silk(), juce::String(settingWords[index]))); }
-        [[nodiscard]] float wellWidth() const { return valueWidth + 2.0f * wellPad + 2.0f; }
+        [[nodiscard]] float wellWidth() const { return wellWidths[index]; }
         [[nodiscard]] float fullWidth() const { return nameWidth() + nameToWell + wellWidth(); }
         [[nodiscard]] juce::Rectangle<float> wellArea() const
         {
@@ -322,33 +325,34 @@ namespace coolsynth::panel
         {
             const auto& p = owner.skin().colours;
             const float middle = static_cast<float>(getHeight()) * 0.5f;
-            letterCaps(g, type::silk(), p.ink, juce::String(settingWords[index]), 0.0f, middle);
-            // a compact card's bar (WP15 bundle 6, D414's bar): its ground and edge, then the fill in the orange at 30 %
-            const auto bar = wellArea();
-            kit::drawBar(g, owner.skin(), bar, 0.0f, std::nullopt);
-            const auto inside = bar.reduced(1.0f);
+            letterCaps(g, type::silk(), p.dim, juce::String(settingWords[index]), 0.0f, middle);
+            // WP29's well: dark, 4 round; its fill line 2 high, 4 in from each side and 1 over its foot, in wellDim
+            const auto well = wellArea();
+            kit::noteDrawn("well", well);
+            g.setColour(p.well);
+            g.fillRoundedRectangle(well, 4.0f);
             {
                 // from the middle for Balance, from its start for the others
                 const float n = value(), from = index == 0 ? std::min(0.5f, n) : 0.0f, length = index == 0 ? std::abs(n - 0.5f) : n;
-                juce::Graphics::ScopedSaveState s(g);
-                juce::Path round;
-                round.addRoundedRectangle(inside, 2.0f);
-                g.reduceClipRegion(round);
-                g.setColour(p.barTint);
-                g.fillRect(inside.getX() + inside.getWidth() * from, inside.getY(), inside.getWidth() * length, inside.getHeight());
+                const float lineWidth = well.getWidth() - 8.0f;
+                g.setColour(p.wellDim);
+                g.fillRect(well.getX() + 4.0f + lineWidth * from, well.getBottom() - 3.0f, lineWidth * length, 2.0f);
             }
             if (typingBox != nullptr)
                 return;
-            // the value in the knobs' ink on its middle; locked, the padlock 2 in from the left and the value centred
-            // in the rest, 3 after it (the bar is its widest value and 7 each side: the two fit at every value)
-            auto room = inside.reduced(2.0f, 0.0f);
+            // the value in the well's ink on the row's middle; locked, the padlock 3 in from the left and the value centred
+            // in the rest, 3 after it, in Plex 10 where Plex 11 does not fit beside it
+            auto room = well.reduced(3.0f, 0.0f);
+            auto font = settingValueFont();
             if (shownLocked)
             {
                 controls::Knob::drawPadlock(g, juce::Rectangle<float>(controls::Knob::padlockWidth, 9.0f)
-                                                   .withCentre({ room.getX() + controls::Knob::padlockWidth * 0.5f, bar.getCentreY() }), p.screenInk);
+                                                   .withCentre({ room.getX() + controls::Knob::padlockWidth * 0.5f, middle }), p.wellInk);
                 room = room.withTrimmedLeft(controls::Knob::padlockWidth + controls::Knob::padlockGap);
+                if (widthOf(font, shownText) > room.getWidth())
+                    font = kit::cssFont(kit::Face::mono, 10.0f);
             }
-            letterCaps(g, settingValueFont(), p.screenInk, shownText, room.getX(), bar.getCentreY(), room.getWidth(), juce::Justification::centred);
+            letterCaps(g, font, p.wellInk, shownText, room.getX(), middle, room.getWidth(), juce::Justification::centred);
         }
 
         void mouseDown(const juce::MouseEvent& e) override
@@ -757,22 +761,36 @@ namespace coolsynth::panel
         paintPanel(g);
         if (view.tab < 2)
         {
-            // .other: 3 round, a dashed 1 px edge in --dash, padding 10, its words 10 apart
-            juce::Path edge, dashed;
-            edge.addRoundedRectangle(otherArea.reduced(0.5f), 2.5f);
-            const float dashes[] { 3.0f, 3.0f };
-            juce::PathStrokeType(1.0f).createDashedStroke(dashed, edge, dashes, 2);
-            g.setColour(p.dash);
-            g.fillPath(dashed);
+            // the other layer's box (WP29's tabRow()): a solid 1 px hairline, 6 round; its name in F.top in ink 10 in, its
+            // chain 10 after in F.small dim, cut with an ellipsis before "Edit", which ends 10 in from the right; an empty
+            // layer "Empty" and no Edit
+            g.setColour(p.hair);
+            g.drawRoundedRectangle(otherArea.reduced(0.5f), 5.5f, 1.0f);
             const auto lines = juce::StringArray::fromLines(shownOther);
-            const auto font = type::silk();
-            const float middle = otherArea.getCentreY(), x = otherArea.getX() + 11.0f;
+            const auto nameFont = type::cap(), font = type::silk();
+            const float middle = otherArea.getCentreY(), x = otherArea.getX() + 10.0f;
             const auto name = lines[0];
             kit::noteDrawn("box", otherArea);
-            letterCaps(g, font, p.ink, name, x, middle);
-            letterCaps(g, font, p.dim, lines[1] == "empty" ? juce::String("Empty") : lines[1], x + widthOf(font, name) + 10.0f, middle);
-            const auto end = juce::String("Click to edit");
-            letterCaps(g, font, p.dim, end, otherArea.getRight() - 11.0f - widthOf(font, end), middle);
+            letterCaps(g, nameFont, p.ink, name, x, middle);
+            const float chainX = x + widthOf(nameFont, name) + 10.0f;
+            if (lines[1] == "empty")
+                letterCaps(g, font, p.dim, "Empty", chainX, middle);
+            else
+            {
+                const juce::String end("Edit");
+                const float endX = otherArea.getRight() - 10.0f - widthOf(font, end);
+                letterCaps(g, font, p.dim, end, endX, middle);
+                auto chain = lines[1];
+                const float room = endX - 10.0f - chainX;
+                if (widthOf(font, chain) > room)
+                {
+                    const juce::String dots(juce::CharPointer_UTF8("\xe2\x80\xa6"));
+                    while (chain.isNotEmpty() && widthOf(font, chain.trimEnd() + dots) > room)
+                        chain = chain.dropLastCharacters(1);
+                    chain = chain.trimEnd() + dots;
+                }
+                letterCaps(g, font, p.dim, chain, chainX, middle);
+            }
         }
         paintRule(g, static_cast<float>(getHeight()) - 1.0f);
     }

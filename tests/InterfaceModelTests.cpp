@@ -1154,6 +1154,9 @@ public:
                 model.openHomeFor(0);
                 panel->frameNow();
                 expect(! synth->isPatchDirty(), "the README's sound unedited");
+                // a controller found on the machine running the tests puts its notice on the hint line: not the README's
+                panel->board().setNotice({}, 0);
+                panel->frameNow();
                 shoot("readme-closed");
                 expect(panel->clickForMcp("lid").startsWith("Clicked"));
                 expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
@@ -1220,6 +1223,9 @@ public:
             drawnSound();
             // WP29 bundle 4: the modulation lane's states, in their own block (modLaneStates)
             modLaneStates(*synth, *panel, shoot);
+            drawnSound();
+            // WP29 bundle 5: the knob's states and the tab row, in their own block (knobStates)
+            knobStates(*synth, *panel, shoot);
             drawnSound();
             model.openHomeFor(0);
             // WP10 chunk 7: the Arp and Chord box's states, in their own block (arpStates)
@@ -2729,6 +2735,101 @@ public:
         shoot("mods-13");
         expectEquals(panel.designHeight(), 923, "the second line: 54 taller");
         expect(panel.clickForMcp("source.env1").startsWith("Clicked"));
+        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        panel.frameNow();
+    }
+
+    /** WP29 bundle 5, the knob's states and the tab row, as the drawing's states chosen, idle, rings, learn, box, drag
+        and macros: the card in hand with its badges, an idle knob, a knob with two rings and "+1", learn waiting, the
+        knob's box beside its knob and flipped left at the right edge, a chip dragged onto a knob (the lit rings), the
+        Macros strip open, Solo on a tab with the other layer's box. The lid left closed. */
+    void knobStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot)
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        auto& board = panel.board();
+        auto& map = board.map();
+        auto& rack = board.rack();
+        auto& model = synth.getInterfaceModel();
+        auto& routings = synth.getModRoutings();
+        if (! synth.getViewState().lidOpen)
+            expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+        panel.frameNow();
+        // chosen: a controller set up, P1 in hand (its ink frame, the badges 1 to 8) and its chip chosen in the chain
+        model.setHardwareConnected(true);
+        expect(panel.clickForMcp("card.A.P1").startsWith("Clicked"), "P1 in hand");
+        (void) panel.clickForMcp("chain.A.P1");
+        shoot("states-chosen");
+        model.setHardwareConnected(false);
+        // idle: a knob drawn at 40 %, its words in the dim ink (D483); Unison at 1 makes Detune idle where the sound has none
+        {
+            const auto anyIdle = [&]
+            {
+                for (const char* card : { "card.A.G1", "card.A.G2", "card.A.P1" })
+                    for (int k = 1; k <= 8; ++k)
+                        if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(map.find(juce::String(card) + ".knob." + juce::String(k))); knob != nullptr && knob->idle())
+                            return juce::String(card) + ".knob." + juce::String(k) + " " + knob->name;
+                return juce::String();
+            };
+            if (anyIdle().isEmpty())
+                for (int k = 1; k <= 8; ++k)
+                    if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(map.find("card.A.G1.knob." + juce::String(k))); knob != nullptr && knob->name == "Unison")
+                        knob->setFromOutside(0.0f);
+            panel.frameNow();
+            logMessage("states-idle: " + anyIdle());
+            shoot("states-idle");
+        }
+        // rings: P1's first and fourth knobs moved by Env 3 and LFO 1, LFO 2 a third ("+1", shown by the fourth's short
+        // name; the first's neighbour leaves no room, and its box lists them, Env 2 and Velocity fixed there)
+        coolsynth::controls::Knob* first = nullptr;
+        for (const char* name : { "card.A.P1.knob.1", "card.A.P1.knob.4" })
+        {
+            auto* k = dynamic_cast<coolsynth::controls::Knob*>(map.find(name));
+            expect(k != nullptr && k->parameter() != nullptr, juce::String(name));
+            if (k == nullptr || k->parameter() == nullptr)
+                continue;
+            first = k;
+            for (const auto s : { sv3::ModSource::env3, sv3::ModSource::lfo1, sv3::ModSource::lfo2 })
+                if (routings.reach(0, static_cast<int>(s), k->parameter()->getParameterID()) == coolsynth::ui::ModRoutings::Reach::yes)
+                    (void) routings.add(0, static_cast<int>(s), k->parameter()->getParameterID(), s == sv3::ModSource::lfo1 ? -0.2f : 0.35f);
+        }
+        panel.frameNow();
+        logMessage("states-rings: " + (first != nullptr ? first->name + ": " + juce::String(static_cast<int>(first->rings.size())) + " rings, count " + juce::String(first->count) : juce::String()));
+        shoot("states-rings");
+        // learn: P1's second knob waiting for a control
+        expect(panel.clickForMcp("card.A.P1.knob.2.menu").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.P1.knob.2.menu.MIDI learn").startsWith("Clicked"));
+        shoot("states-learn");
+        (void) panel.clickForMcp("escape");
+        // the box beside P1's first knob, and flipped left beside the Amp card's
+        expect(panel.clickForMcp("card.A.P1.knob.1.name").startsWith("Clicked"));
+        shoot("states-box");
+        rack.box().close();
+        expect(panel.clickForMcp("card.A.AMP.knob.2.name").startsWith("Clicked"), "the Amp card's second knob");
+        shoot("states-box-left");
+        rack.box().close();
+        panel.frameNow();
+        // drag: LFO 1's chip held over P1's second knob, its rings lit
+        if (auto* chip = map.find("source.lfo1"); chip != nullptr)
+            if (auto* target = dynamic_cast<coolsynth::controls::Knob*>(map.find("card.A.P1.knob.2")))
+            {
+                rack.startDrag(static_cast<int>(sv3::ModSource::lfo1), *chip);
+                rack.moveDrag(board.getLocalPoint(target, target->centre()));
+                board.hintDrag();
+                panel.frameNow();
+                logMessage("states-drag: " + rack.dragSays());
+                shoot("states-drag");
+                rack.cancelDrag();
+                board.hintDrag();
+            }
+        // the Macros strip open
+        expect(panel.clickForMcp("macros").startsWith("Clicked"));
+        shoot("states-macros");
+        expect(panel.clickForMcp("macros").startsWith("Clicked"));
+        // Solo on layer A: its tab tagged, Muted on B's; the other layer's box with "Edit"
+        model.doLayerAction(6, 0);
+        shoot("states-tabs");
+        model.doLayerAction(6, 0);
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
     }

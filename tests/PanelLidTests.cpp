@@ -1002,3 +1002,78 @@ public:
 };
 
 static PanelMatrixCurveWordTests panelMatrixCurveWordTests;
+
+/* The window's heights of 0.10.0 (WP29 "The totals", bundle 5): 869 with the lid open, 941 with the Macros strip, 923
+   and 995 when the modulator chips take a second line (more than 11 sources in use), 599 with the lid closed (today's
+   1082 and 614). The board follows each. */
+class PanelHeightsTests final : public juce::UnitTest
+{
+public:
+    PanelHeightsTests() : juce::UnitTest("Panel: the window's heights (0.10.0)", "Interface") {}
+
+    void runTest() override
+    {
+        beginTest("869 lid open, 941 with the Macros strip, 923 and 995 with a second line of chips, 599 lid closed");
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Supersaw"));
+        synth->getViewState().macrosOpen = false;
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& board = panel->board();
+        const auto height = [&](int wanted, const juce::String& what)
+        {
+            panel->frameNow();
+            expectEquals(panel->designHeight(), wanted, what);
+            expectEquals(board.getHeight(), wanted, what + ": the board");
+        };
+        if (synth->getViewState().lidOpen)
+            (void) clickOn(*panel, "lid");
+        height(599, "the lid closed");
+        expect(clickOn(*panel, "lid").startsWith("Clicked"));
+        expect(clickOn(*panel, "tab.layerA").startsWith("Clicked"));
+        height(869, "the lid open");
+        expect(clickOn(*panel, "macros").startsWith("Clicked"));
+        height(941, "the Macros strip open");
+        expect(clickOn(*panel, "macros").startsWith("Clicked"));
+        height(869, "closed again");
+        // more than 11 sources in use: routings onto layer A's card knobs until a second line of chips shows
+        const auto chipsShown = [&]
+        {
+            int n = 0;
+            for (const auto& s : coolsynth::panel::sources::all())
+                n += visibleWithin(board.map().find("source." + s.key), &board) ? 1 : 0;
+            return n;
+        };
+        for (const char* key : { "env2", "env3", "genv", "lfo1", "lfo2", "glfo1", "step", "chaos", "velocity", "key", "random", "wheel", "bend", "glfo2" })
+        {
+            panel->frameNow();
+            if (chipsShown() >= 13)
+                break;
+            const auto* s = coolsynth::panel::sources::find(key);
+            if (s == nullptr)
+                continue;
+            bool routed = false;
+            for (const char* card : { "card.A.G1", "card.A.P1", "card.A.G2" })
+                for (int k = 1; k <= 6 && ! routed; ++k)
+                    if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(board.map().find(juce::String(card) + ".knob." + juce::String(k)));
+                        knob != nullptr && knob->parameter() != nullptr)
+                        routed = synth->getModRoutings().add(0, s->id, knob->parameter()->getParameterID(), 0.25f) >= 0;
+        }
+        panel->frameNow();
+        logMessage("chips shown: " + juce::String(chipsShown()));
+        expect(chipsShown() > 11, "more than 11 chips");
+        height(923, "a second line of chips");
+        expect(clickOn(*panel, "macros").startsWith("Clicked"));
+        height(995, "and the Macros strip");
+        expect(clickOn(*panel, "macros").startsWith("Clicked"));
+        expect(clickOn(*panel, "lid").startsWith("Clicked"));
+        height(599, "the lid closed again");
+        editor.reset();
+    }
+};
+
+static PanelHeightsTests panelHeightsTests;
