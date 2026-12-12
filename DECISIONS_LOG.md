@@ -11435,3 +11435,13 @@ them and dictated.
 - Open, from the owner while answering: "when cards grow bigger it is very very difficult to see the border of the larger card". Options are being drawn (question 12).
 - To settle in the build drawing: the opened envelope card is 566 by 198 and covers ten knobs; the EG card's opened part no longer holds Amount; "N more"'s pin square and ring move to the side arrow; a Grain source and a Grain effect in one layer read alike without codes; the crowded chain with both new names fits only with "Dist" (a sum of two measurements, to be measured).
 - Nothing is built. WP33's three polish bundles are held: the cards bundle is replaced by these answers, and a new build drawing comes first.
+
+## D519: an opened card is raised; the build drawing of D518's answers starts (2026-12-12)
+
+- Asked: "when cards grow bigger it is very very difficult to see the border of the larger card". Answer to question 12: "i select A".
+- Taken: A, raised. The opened card is one step lighter (the menus' ground), with a light line inside and a dark line outside, and its soft shadow. The edge reaches at least 5.89 (Fresh) and 4.27 (Ice) to 1 against every colour on the lanes.
+  - Not taken: B the same lines with the card's own colour and a shadow all round (leans on a shadow, weak on dark grounds); C the same lines with the rest dimmed by 35 % (words that still show fall under 4.5 to 1); D as drawn so far (the fill is the only edge, 1.00 against a neighbouring card).
+  - Found on the way: the app's unfolded card today has a 1 px hairline under 3 to 1 against half the colours it lies over, and a shadow of two hard bands below only. WP33 accepted that on purpose; this replaces it.
+  - An edge in the lane's colour was dropped before drawing: in Ice it fails 3 to 1 against seven colours, and a 2 px coloured ring already marks the chosen chip.
+- Next, the lead's: one build drawing and specification of D518's and this entry's answers (WP34), on paper, with what they leave open settled or listed as forks. 0.10.4 stays the fixes already built; WP33's cards bundle is replaced, its drags and its pins and strip bundle are carried into WP34 where the answers leave them standing. No builder before the owner has seen the drawing.
+- Not checked: the two lines in the real JUCE drawing at 125 and 150 % scale. Plan: a PanelSnapshot of the opened card in the build's tests, measured there.
