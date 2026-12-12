@@ -380,6 +380,18 @@ namespace
                         check("effects on its lane", p.effect, p.laneEffects, 4.5f); check("amp on its lane", p.amp, p.laneAmp, 4.5f);
                         check("env on its lane", p.envelope, p.laneModulation, 4.5f);
                     }
+                    // WP31's Pinned strip: a pin's tag words in its section's colour on the well, a macro's in the well's
+                    // ink, "Default" and the free "+" ring in the dim ink on the strip, Fresh's tag edges in the hue
+                    check("pin tag sources", p.source, p.well, 4.5f); check("pin tag filters", p.filter, p.well, 4.5f);
+                    check("pin tag effects", p.effect, p.well, 4.5f); check("pin tag amp", p.amp, p.well, 4.5f);
+                    check("pin tag modulation", p.envelope, p.well, 4.5f);
+                    check("default tag on strip", p.dim, p.strip, 4.5f); check("free ring on strip", p.dim, p.strip, 3.0f);
+                    check("pin badge edge on card", p.ink, p.plate, 3.0f);
+                    if (! p.light)
+                        for (const auto hue : { p.source, p.filter, p.effect, p.amp, p.envelope })
+                            check("pin tag edge on strip", hue, p.strip, 3.0f);
+                    else
+                        check("tag well on strip", p.well, p.strip, 3.0f);
                     logMessage(name + "contrast: " + ratios);
                 }
             }

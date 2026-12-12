@@ -734,7 +734,19 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
     if (parameterId.startsWith("macro") && parameterId.length() == 6 && ! panelBoard->rack().placeOf(*knob).has_value())
         macro = juce::jlimit(-1, coolsynth::synth::v3::macroCount - 1, static_cast<int>(parameterId.getLastCharacter() - '1'));
     if (macro >= 0)
-        column.items.push_back(row(knobRowRename, "Rename" + ellipsis));
+    {
+        auto rename = row(knobRowRename, "Rename" + ellipsis);
+        rename.name = "rename";
+        column.items.push_back(std::move(rename));
+        // a pinned knob's own menu (WP31): "Unpin Cutoff" between rules
+        if (model.knobKind(macro + 1) == coolsynth::ui::InterfaceModel::KnobKind::pin)
+        {
+            auto unpin = row(knobRowUnpin, "Unpin " + model.knobName(macro + 1));
+            unpin.name = "unpin";
+            column.items.push_back(rule);
+            column.items.push_back(std::move(unpin));
+        }
+    }
     // Modulate with › (WP12 "Making a routing without a mouse"), on a rack's knob or bar a source can reach: the source
     // strip's groups, then the macros by their names, a rule between; ticked when it moves the knob already, left out
     // when it cannot reach it; with the layer's slots in use, its rows dim under the notice's words
@@ -784,6 +796,28 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
             auto modulate = row(knobRowModulate, "Modulate with");
             modulate.children = std::move(sourcesRows);
             column.items.push_back(std::move(modulate));
+        }
+    }
+    // Pin to knob › (WP31, Fork 1 A): on every setting with a knob but the eight themselves, the Matrix's amounts and
+    // "Scaled by"; its eight rows by what each knob holds now, then "Unpin from knob N" while it is pinned
+    int pinnedOn = 0;
+    if (macro < 0 && parameterId.isNotEmpty() && synth.canPin(parameterId))
+    {
+        pinnedOn = model.pinnedKnobOf(parameterId);
+        auto pin = row(knobRowPin, "Pin to knob");
+        pin.name = "pin";
+        for (int k = 1; k <= coolsynth::synth::v3::macroCount; ++k)
+        {
+            auto r = row(knobRowPinFirst + k - 1, model.pinRowWords(k, parameterId)); // "pinned here ✓" picks nothing
+            r.name = juce::String(k);
+            pin.children.push_back(std::move(r));
+        }
+        column.items.push_back(std::move(pin));
+        if (pinnedOn > 0)
+        {
+            auto unpin = row(knobRowUnpin, "Unpin from knob " + juce::String(pinnedOn));
+            unpin.name = "unpin";
+            column.items.push_back(std::move(unpin));
         }
     }
     // its modulations (WP15 E13, as Surge XT's and Serum 2's knob menus list them): "Remove LFO 1" with its amount at the
@@ -838,11 +872,13 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
     if (const auto name = panelBoard->map().nameOf(*knob); name.isNotEmpty())
         spec.mapName = name + ".menu";
 
+    // the setting's name for the notices of a pin (WP31): a card knob's own, a strip knob's pinned setting's
+    const auto pinnedName = macro >= 0 ? model.knobName(macro + 1) : control->settingName();
     juce::Component::SafePointer<PanelEditor> self(this);
     juce::Component::SafePointer<juce::Component> safeKnob(knob);
     const auto controlOf = [](juce::Component* c) { return dynamic_cast<coolsynth::controls::SettingControl*>(c); };
     const auto label = control->settingName();
-    panelBoard->menu().show(std::move(spec), *knob, [self, safeKnob, controlOf, byPlace, place, parameterId, label, head, modLayer, removable, macro, idle](int chosen)
+    panelBoard->menu().show(std::move(spec), *knob, [self, safeKnob, controlOf, byPlace, place, parameterId, label, head, modLayer, removable, macro, idle, pinnedOn, pinnedName](int chosen)
     {
         if (self == nullptr || chosen == 0)
             return;
@@ -866,6 +902,18 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
                 if (safeKnob != nullptr && macro >= 0)
                     self->renameMacro(macro, *safeKnob);
                 return;
+            case knobRowUnpin:
+            {
+                // one undo step (WP31): "Cutoff unpinned from knob 1 · Undo brings it back"
+                const int knob = macro >= 0 ? macro + 1 : pinnedOn;
+                if (knob <= 0)
+                    return;
+                self->synth.unpinKnob(knob - 1);
+                self->panelBoard->setNotice(pinnedName + " unpinned from knob " + juce::String(knob) + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 "))
+                                                + "Undo brings it back", 4000);
+                self->panelBoard->catchUp();
+                return;
+            }
             case knobRowLearn:
                 self->learn(static_cast<int>(byPlace ? place : cm::Place::knob1), byPlace ? juce::String() : parameterId, label);
                 return;
@@ -889,6 +937,18 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
                 self->panelBoard->catchUp();
                 return;
             default:
+                if (chosen >= knobRowPinFirst && chosen < knobRowPinFirst + coolsynth::synth::v3::macroCount)
+                {
+                    // one undo step that replaces whatever the knob held (WP31, Part 11 A)
+                    const int knob = chosen - knobRowPinFirst + 1;
+                    if (knob != pinnedOn)
+                    {
+                        self->synth.pinToKnob(parameterId, knob - 1);
+                        self->panelBoard->setNotice(pinnedName + " pinned to knob " + juce::String(knob), 4000);
+                    }
+                    self->panelBoard->catchUp();
+                    return;
+                }
                 if (chosen >= knobRowRemoveFirst && chosen < knobRowModFirst)
                 {
                     if (const auto i = static_cast<std::size_t>(chosen - knobRowRemoveFirst); i < removable.size())
@@ -1315,6 +1375,23 @@ juce::String PanelEditor::describeForMcp(bool withNames)
                 + "; learned settings: " + (learned.isEmpty() ? juce::String("none") : learned.joinIntoString(", "))
                 + "; pads: not used");
     }
+    {
+        // WP31: what each of the eight knobs is, and the pin badges on the settings' own knobs
+        juce::StringArray eight;
+        for (int k = 1; k <= coolsynth::synth::v3::macroCount; ++k)
+        {
+            using Kind = coolsynth::ui::InterfaceModel::KnobKind;
+            const auto kind = model.knobKind(k);
+            auto* target = model.knobTarget(k);
+            const juce::String kindWord = kind == Kind::pin ? "pin" : kind == Kind::defaultPin ? "default" : kind == Kind::macro ? "macro" : "free";
+            eight.add("knob " + juce::String(k) + " " + model.knobName(k) + " (" + kindWord
+                      + (target != nullptr ? " " + target->getParameterID() : juce::String())
+                      + (model.knobTag(k).isNotEmpty() ? ", " + model.knobTag(k) : juce::String()) + ")"
+                      + (target != nullptr ? " = " + target->getCurrentValueAsText() : juce::String()));
+        }
+        const auto badges = panelBoard->pinBadgesShown();
+        out.add("PINNED: " + eight.joinIntoString(", ") + "; pin badges: " + (badges.isEmpty() ? juce::String("none") : badges.joinIntoString(", ")));
+    }
     return out.joinIntoString("\n");
 }
 
@@ -1740,6 +1817,11 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
     {
         if (! knob->hasSetting())
             return "Not set: " + name + " has no setting.";
+        if (! value.has_value() && knob->drawsNothing && knob->onClick) // the Pinned strip's free "+" (WP31): its click
+        {
+            knob->onClick();
+            return clicked(" (a free knob: " + model.noticeText() + ")");
+        }
         if (! value.has_value())
             return "Not set: " + name + " is a knob; give it a value from 0 to 1.";
         knob->setFromOutside(static_cast<float>(juce::jlimit(0.0, 1.0, *value)));

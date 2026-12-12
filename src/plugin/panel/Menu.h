@@ -41,6 +41,7 @@ namespace coolsynth::panel
             bool choice = false;        // its rows a choice: each with a lens, the ticked one lit (Change type ›)
             juce::String group;         // a submenu's row: the group it sits in for a screen reader, its rules drawn as
                                         // they are (0.9.6, TODO 57: Modulate with's Envelopes, LFOs and random...)
+            juce::String name;          // a second name in the map beside its words (WP31: "pin", "unpin", a submenu's "3")
         };
 
         struct Column

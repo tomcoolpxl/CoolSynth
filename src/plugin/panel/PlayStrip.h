@@ -114,6 +114,11 @@ namespace coolsynth::panel
         [[nodiscard]] juce::Rectangle<float> macroNameArea(int macro) const;
         /** The grip before a macro's name (D420; WP29's 2 by 3 dots at the place's x + 52), in the Macros strip. */
         [[nodiscard]] juce::Rectangle<float> gripArea(int macro) const;
+        /** A macro's knob has its grip and drags as a source; a pin, a default and a free knob not (WP31). */
+        [[nodiscard]] bool hasGrip(int macro) const;
+        /** What knob N is for the MCP (WP31): "a pin to A · Ladder · Cutoff (pA.p1.p1)", "its default, Glide A", "a macro
+            moving 3 settings", "free". */
+        [[nodiscard]] juce::String kindWords(int macro) const;
         /** A macro's name's capitals' middle, in the Macros strip. */
         [[nodiscard]] float macroNameMiddle(int macro) const;
         /** The CPU reading's colour (D406): the lettering's ink, yellow from 60 %, red from 90 %, darker on silver. */
@@ -281,6 +286,9 @@ namespace coolsynth::panel
         bool followController();
         std::array<juce::StringArray, 15> marksShown; // the 8 macros', then Glide's, Brightness', Space's and the 4 faders'
         std::array<bool, 8> freeShown {};             // the macros drawn Free
+        int pinnedShownCount = -1;                     // the Pinned button's N as lettered (WP31)
+        std::array<int, 8> kindsShown {};             // each knob's InterfaceModel::KnobKind as drawn (WP31)
+        std::array<juce::Colour, 8> tagHues {};       // a pin's tag words in its section's colour (WP31)
         /** The voice count 8 before the CPU reading's first letter (D406). */
         void placeVoices();
         /** Volume's turn (D406): the master volume to its top at four fifths, then the boost to +12 dB, as the old

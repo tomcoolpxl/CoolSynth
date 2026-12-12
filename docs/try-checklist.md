@@ -37,7 +37,10 @@ Always, the faders and the Macros strip:
 - Lid closed, the Macros strip sits above the hint line; the Macros button hides it and the window gets shorter, and it stays hidden at the next start. Lid open, Macros ▾ opens it under the tab row. A macro the sound does not use reads "Free", drawn faint. Is "Free" on the names' line?
 - Open and close the lid: its button stays in one place. Does the eye find it again at once?
 - GLIDE is the glide of the layer in view: open layer B's tab and GLIDE is layer B's at once. Is that what you expect?
-- Right-click a macro, Rename…, type a name: the knob takes it, Ctrl+Z gives the old one back; an empty name the plain one. Turn a Free macro: it moves.
+- Right-click a macro, Rename…, type a name: the knob takes it, Ctrl+Z gives the old one back; an empty name the plain one.
+- Pins (0.10.3): right-click Cutoff > Pin to knob › 1. Knob 1 reads Cutoff with "A · Ladder" under it and Cutoff's knob wears a small 1. Turn either: the other follows. Is the tag's colour clear against the strip?
+- Right-click the Pinned strip's knob 1 > Unpin Cutoff: the hint line says Undo brings it back; Ctrl+Z does. Click a free "+": does the hint line say how to pin?
+- In a DAW, record the knob 1 lane, play it back: Cutoff follows, and nothing else gets written.
 
 The sound list:
 - By room, By kind, the search field (Ctrl+F). Type a word: a × at the field's right clears it. Type nonsense: "No sounds found" under ‹ Back.
@@ -212,8 +215,8 @@ Playing from the computer keys, on your own keyboard (an AZERTY one is the one t
   - Tab and Shift+Tab walk every control and go round the whole panel.
   - Is the mark easy to see on Fresh and on Ice? On a very narrow card's small knob it sits inside the dial.
 - F6 and Shift+F6: the next or previous region.
-  - Lid closed: Top bar, Picture, Global, Sound list, Arp, Chord, Macros, Keys.
-  - Lid open on a layer: Top bar, Picture, Macros, Global, Tabs, Sources, Filters, Effects, Master effects, Modulation sources, the modulator row, Keys.
+  - Lid closed: Top bar, Picture, Global, Sound list, Arp, Chord, Pinned, Keys.
+  - Lid open on a layer: Top bar, Picture, Pinned, Global, Tabs, Sources, Filters, Effects, Master effects, Modulation sources, the modulator row, Keys.
 - On a focused knob: Up and Right raise, Down and Left lower, Shift for fine, Page Up and Page Down, Home to the minimum, End to the maximum, Delete resets, Return opens the typing box.
   - The sound list does not move while a knob has the keys.
 - Shift+F10 or the Menu key on a focused knob: its menu beside it.
@@ -309,7 +312,7 @@ Its driver On, in Prefs > MIDI CONTROLLER > SET UP… > MINILAB 3 DRIVER.
 - Prefs shows "MiniLab 3 (driver)" under MIDI CONTROLLER, not "None".
 - Learn a knob: right-click Cutoff > MIDI learn, turn the MiniLab's knob 1 right, then left: the hint line names it, as "Cutoff: CC 86 ch 1"; that knob then turns Cutoff, and a badge "CC86" sits on the Cutoff knob.
 - The guided setup, START…: the Browse knob step takes a turn of the main knob, the press step its press, each knob step a turn of that knob.
-- A sound whose macros 5 to 8 read FREE: lid closed, knobs 5 to 8 turn Glide, Brightness, Space and Volume, and each free macro's value line reads "→ GLIDE" and so on. A macro that moves something keeps its knob. Turn knob 5: does its screen show Glide at once?
+- A sound whose knobs 5 to 8 are free: lid closed, knobs 5 to 8 turn Glide, Brightness, Space and Volume, the strip showing them with a "Default" tag. A macro that moves something keeps its knob. Turn knob 5: does its screen show Glide at once?
 - Lid open on a card with fewer than 8 settings, turn knob 8: the screen shows "Knob 8" and "Nothing here", the hint line says so for 2 s.
 - In a DAW, a second controller's CC 14 and 15, learned onto two settings, reach them while the MiniLab's driver runs.
 - The badges, lid closed: 1 to 8 on the knobs the MiniLab's knobs turn, F1 to F4 on LAYER A, LAYER B, EFFECTS, VOLUME.

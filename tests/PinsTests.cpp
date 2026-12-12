@@ -11,6 +11,8 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "interface/InterfaceModel.h"
+#include "interface/ModRoutings.h"
+#include "synth/v3/Modulation.h"
 #include "interface/SlotClipboard.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
@@ -567,9 +569,103 @@ public:
     }
 };
 
+class PinsWordsTests final : public juce::UnitTest
+{
+public:
+    PinsWordsTests() : juce::UnitTest("Pins: the tags, the menu's rows, the notices and the Matrix's refusal", "Pins") {}
+
+    void runTest() override
+    {
+        using Kind = coolsynth::ui::InterfaceModel::KnobKind;
+        const juce::String cutoff = "pA.p1.p1";
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        auto synth = makeLadderSound();
+        auto& s = *synth;
+        auto& model = s.getInterfaceModel();
+
+        beginTest("The tags: a pin's where, a default's Default, a macro's count; the button's N");
+        s.pinToKnob(cutoff, 0);
+        expect(model.knobKind(1) == Kind::pin);
+        expectEquals(model.knobTag(1), "A" + dot + "Ladder", "a pin's tag");
+        expect(model.pinTagOf(cutoff).section == coolsynth::ui::InterfaceModel::Section::filters, "in the Filters' colour");
+        expect(model.pinTagOf("pA.g1.p1").section == coolsynth::ui::InterfaceModel::Section::sources, "a source's");
+        expectEquals(model.pinTagOf(ids::space).words, juce::String("Always"));
+        expectEquals(model.pinTagOf(ids::volumeA).words, juce::String("Faders"));
+        expectEquals(model.pinTagOf("pA.env2.attack").words, "A" + dot + "Env 2");
+        if (model.knobKind(5) == Kind::defaultPin)
+            expectEquals(model.knobTag(5), juce::String("Default"), "a default's tag");
+        int count = 0;
+        for (int k = 1; k <= 8; ++k)
+        {
+            if (model.knobKind(k) == Kind::macro)
+            {
+                const auto tag = model.knobTag(k);
+                expect(tag.startsWith("Macro" + dot) && tag.endsWith(model.macroSettingCount(k) == 1 ? " setting" : " settings"), tag);
+            }
+            if (model.knobKind(k) == Kind::pin || model.knobKind(k) == Kind::macro)
+                ++count;
+        }
+        expectEquals(model.pinnedCount(), count, "pins and macros, not defaults");
+
+        beginTest("Pin to knob's rows");
+        expectEquals(model.pinRowWords(1, cutoff), "1  Cutoff" + dot + "pinned here " + juce::String(juce::CharPointer_UTF8("\xe2\x9c\x93")));
+        expectEquals(model.pinRowWords(1, "pA.p1.p2"), "1  Replace Cutoff" + dot + "A Ladder");
+        if (model.knobKind(5) == Kind::defaultPin)
+            expectEquals(model.pinRowWords(5, cutoff), "5  " + model.knobName(5) + dot + "default");
+        for (int k = 2; k <= 4; ++k)
+            if (model.knobKind(k) == Kind::macro)
+                expect(model.pinRowWords(k, cutoff).startsWith(juce::String(k) + "  Replace "), model.pinRowWords(k, cutoff));
+            else if (model.knobKind(k) == Kind::free)
+                expectEquals(model.pinRowWords(k, cutoff), juce::String(k) + "  Free");
+
+        beginTest("Reset on a pinned knob: its setting's start, through the knob");
+        {
+            auto* knob = s.getValueTreeState().getParameter("macro1");
+            auto* target = s.getValueTreeState().getParameter(cutoff);
+            target->setValueNotifyingHost(0.123f);
+            model.resetToDefault(*knob);
+            s.mirrorPinsForTesting();
+            expectWithinAbsoluteError(target->getValue(), target->getDefaultValue(), 1.0e-4f, "Cutoff at its start");
+        }
+
+        beginTest("The Matrix refuses a pinned knob as a source; Modulate with leaves it out");
+        {
+            auto& routings = s.getModRoutings();
+            const auto macro1 = static_cast<int>(coolsynth::synth::v3::macroSource(0));
+            expect(routings.reach(0, macro1, "pA.p1.p2") == coolsynth::ui::ModRoutings::Reach::cannot, "left out");
+            const auto env2 = static_cast<int>(coolsynth::synth::v3::ModSource::env2);
+            const int made = routings.add(0, env2, "pA.p1.p2", 0.3f);
+            expect(made >= 0, "a routing from Env 2");
+            const coolsynth::ui::RoutingRow* row = nullptr;
+            for (const auto& r : routings.rows())
+                if (r.layer == 0 && r.source == env2 && r.targetId == "pA.p1.p2")
+                    row = &r;
+            expect(row != nullptr);
+            if (row != nullptr)
+            {
+                const auto copy = *row;
+                routings.setSource(copy, macro1);
+                expectEquals(model.noticeText(), juce::String("Knob 1 is a pin: unpin it first"));
+                bool still = false;
+                for (const auto& r : routings.rows())
+                    still = still || (r.layer == 0 && r.source == env2 && r.targetId == "pA.p1.p2");
+                expect(still, "the row keeps its source");
+                routings.setVia(copy, macro1);
+                expectEquals(model.noticeText(), juce::String("Knob 1 is a pin: unpin it first"), "Scaled by too");
+            }
+        }
+
+        beginTest("A type change says the pin went with it");
+        setType(s, "pA.p1", "Comb");
+        expect(s.pinOf(0).empty());
+        expect(model.typeChangeWords().contains("knob 1's pin went with it"), model.typeChangeWords());
+    }
+};
+
 static PinsStorageTests pinsStorageTests;
 static PinsOldVersionTests pinsOldVersionTests;
 static PinsLoadRulesTests pinsLoadRulesTests;
 static PinsMirrorTests pinsMirrorTests;
 static PinsDefaultsTests pinsDefaultsTests;
 static PinsSoundChangesTests pinsSoundChangesTests;
+static PinsWordsTests pinsWordsTests;

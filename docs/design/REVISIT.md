@@ -222,3 +222,12 @@ Add a line whenever something is settled for now; take it out when it has been l
 - The Amp card's little envelope has no Loop or One Shot marks; the chips and the modulator row do. Look again if players miss them there.
 - The host stopped mid-note is checked through the processor and the panel in one program, not through the hosted VST3, whose panel would need a window. Look again if a host is seen keeping the meter lit.
 - The cards' screens read a user's file or a library instrument on a worker; reading an instrument's outline marks its style wanted, so it stays in memory as if played. Look again if memory use with many library sounds open grows.
+
+## Pins (0.10.3, WP31, settled by the builder)
+
+- A pinned or default knob's host lane keeps the macro's default of 0 (WP31): a DAW's "reset to default" on it sets the setting to its lowest value. Look again if a DAW's reset is used on those lanes, with a proxy default that follows its target.
+- The macro's own value is kept for its routings and saved while its knob is a pin or a default (state, undo, Revert, the engine read it, not the lane's). Look again if a pinned knob's macro should forget its value.
+- A reset on a pinned knob keeps the pin and sets the setting to its own start, written through the knob so its lane records it.
+- Pin badges are drawn by one layer over the sections, found again each catch-up while a pin exists; a section repainting under a badge repaints the layer there too. Look again if the frame time with pins grows.
+- The closed lid's Chord lane still starts under the button: the wider "Pinned (8) ▾" moves it 13 px left, the Sounds lane 398 wide (411 in 0.10.1), the Chord's keys 136. Look again if a row's name is cut more often.
+- Ice's macro knobs on the strip are lightened by 45 %, as the drawing's arcs on the dark track; Fresh's keep their colour.

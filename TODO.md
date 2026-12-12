@@ -1459,6 +1459,15 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         (0.10.2)"). The Amp is amber in 128 of 209 sounds, the inserts in 103 of 157 and the master effects in 11
         of 19. The voice stages are amber in 33 of 533 (6.2 %). WP32 tunes only voiceFullScale. Whether a four-note
         chord should light the Amp's amber in most sounds is a question for WP32's follow-up.
+    - Found while building 0.10.3, not built:
+      - A host's "reset to default" on a pinned or default knob's lane writes the lane's default 0: knob 8's lane
+        reset sets Volume to its minimum. WP31 keeps getDefaultValue at 0; a proxy default that follows the target
+        would need the VST3 wrapper to hear the change (it reads defaults once).
+      - The UI rings that read a macro's raw APVTS value may lag a block after a knob turns pin or default, since the
+        APVTS value of a targeted proxy is its target's.
+      - BankFile has no pinN key: a factory sound cannot ship with pins. Add one if a factory sound should.
+      - The pin badge sits at the knob's top left where a learned control's CC mark also starts; on one knob with both
+        they may touch. Not seen in the snapshots; check with a learned and pinned setting.
 
 ## Standing notes
 

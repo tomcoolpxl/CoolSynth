@@ -80,15 +80,21 @@ The right plate holds Always and four faders.
   - The meters catch every block's peak and fall to rest when the host stops. Pointing at one gives its peak on the hint line.
 - A knob that does nothing at the moment, as Glide on an empty layer, is drawn pale and still turns (see Knobs).
 
-## Macros
+## The Pinned strip
 
-The Macros strip: eight knobs for the whole sound, shared by both layers, each with its own colour.
-- With the lid closed it sits above the hint line and the Macros button hides and shows it; with the lid open the same button at the right of the tab row opens and closes it, under the tab row.
-- A macro carries the sound's own name for it, as `Warmth`, and a tag with the number of settings it moves. One that the sound neither names nor uses reads Free and is drawn faint, and still turns.
+The Pinned strip (0.10.3, was Macros): eight knobs for the whole sound, shared by both layers.
+- With the lid closed it sits above the hint line and the `Pinned (N)` button hides and shows it; with the lid open the same button at the right of the tab row opens and closes it, under the tab row. N counts pins and macros.
+- A knob is a pin, a macro, a default or free.
+- A pin is one setting, both ways: `Pin to knob ›` in any setting's knob menu (not the eight, the Matrix's amounts or Scaled by), one undo step, one setting on one knob. Its tag says where the setting lives, as `A · Ladder`, in its section's colour; the setting's own knob wears a square with the knob's number. `Unpin from knob N` in the setting's menu or `Unpin Cutoff` in the strip knob's menu lets it go.
+- A macro carries the sound's own name for it, as `Warmth`, its own colour and a tag `Macro · 3 settings`.
+- A free knob 5 to 8 is its default, with a dashed `Default` tag: 5 Glide of the layer playing, 6 Brightness, 7 Space, 8 Volume. A free 1 to 4 is a dashed `+`; a click says how to pin.
+- The host's lane for a pinned or default knob is the setting: its name ("1 Cutoff"), its value text, and a move of either reaches the other at the next audio block, with no automation written by CoolSynth.
+- Pins are kept as `pin1` to `pin8` in the host state, the My Sound file, undo and Revert; 0.9.7 to 0.10.2 load such a sound without them.
+- A pinned knob is no modulation source: Modulate with leaves it out, the Matrix says `Knob N is a pin: unpin it first`. A slot's type change lets go of its settings' pins and says so.
 - `Rename…` in a macro's menu, on its knob or its name, names it for this sound, up to 12 characters; an empty name gives the plain one back. One undo step.
 - Six small dots before a macro's name show it can be dragged onto a knob to modulate it (see Drag to modulate).
 
-"Open the lid ▾" and the Macros button sit where they are with the lid open: "Close the lid ▴" ends the tab row, and the lid's button never moves.
+"Open the lid ▾" and the Pinned button sit where they are with the lid open: "Close the lid ▴" ends the tab row, and the lid's button never moves.
 
 ## The sound list
 

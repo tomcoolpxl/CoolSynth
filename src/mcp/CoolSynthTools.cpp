@@ -112,10 +112,34 @@ namespace coolsynth::mcp
                                     { "slots", slots } }));
             }
             // The sound's 8 macros (D375, D380), each with its id, the sound's name for it (empty: none) and its value.
+            // 0.10.3 (WP31): each knob's kind ("pin", "macro", "free", "default"), a pin's or a default's target and where
+            // it is ("A · Ladder", its slot's type), a macro's settings, the knob's name, the target's value, idle's reason
             juce::Array<juce::var> macros;
+            auto& model = synth.getInterfaceModel();
             for (int m = 1; m <= coolsynth::synth::v3::macroCount; ++m)
-                macros.add(object({ { "id", pv3::macroParameterId(m) }, { "name", synth.macroNames()[static_cast<std::size_t>(m - 1)] },
-                                    { "value", valueOf(synth, pv3::macroParameterId(m)) } }));
+            {
+                using Kind = coolsynth::ui::InterfaceModel::KnobKind;
+                const auto kind = model.knobKind(m);
+                auto* target = model.knobTarget(m);
+                auto* entry = new juce::DynamicObject();
+                entry->setProperty("id", pv3::macroParameterId(m));
+                entry->setProperty("kind", kind == Kind::pin ? "pin" : kind == Kind::defaultPin ? "default" : kind == Kind::macro ? "macro" : "free");
+                entry->setProperty("name", model.knobName(m));
+                entry->setProperty("soundName", synth.macroNames()[static_cast<std::size_t>(m - 1)]);
+                entry->setProperty("value", valueOf(synth, pv3::macroParameterId(m))); // the knob's lane: the target's words, a write waiting included
+                if (target != nullptr)
+                {
+                    entry->setProperty("target", target->getParameterID());
+                    entry->setProperty("where", model.pinTagOf(target->getParameterID()).words);
+                    if (const auto type = synth.pinOf(m - 1).slotType; type.isNotEmpty())
+                        entry->setProperty("type", type);
+                }
+                if (kind == Kind::macro)
+                    entry->setProperty("settings", model.macroSettingCount(m));
+                if (const auto idle = model.idleOf(pv3::macroParameterId(m)); idle.idle())
+                    entry->setProperty("idle", idle.words());
+                macros.add(juce::var(entry));
+            }
             // the settings locked through sound changes (WP11 bundle 3), each its id and name; a slot's setting locked on
             // another type than the slot holds names that type and is not held now (WP15 E7)
             juce::Array<juce::var> locked;
@@ -167,8 +191,9 @@ namespace coolsynth::mcp
         std::vector<Tool> tools;
 
         tools.push_back({ "get_sound",
-                          "The sound playing now: its name, its 8 macros (id 'macro1' to 'macro8', the sound's name for each, "
-                          "its value), whether the sound's own arp is on, both layers (play mode, voices, level, Own arp: Off "
+                          "The sound playing now: its name, its 8 knobs (id 'macro1' to 'macro8'; kind pin, macro, free or "
+                          "default; a pin's or default's target id, where (as its tag reads) and slot type; a macro's settings count; "
+                          "the knob's name, the sound's name for the macro, the value, idle with its reason), whether the sound's own arp is on, both layers (play mode, voices, level, Own arp: Off "
                           "plays the sound's arp and chord, On the layer's own) with every slot (G1-G3 "
                           "generators, P1-P3 processors, I1-I6 effects) and the master effects F1-F6; each slot's type and its "
                           "values by name, as the screen shows them, with each value's id for set_values. A Sample slot also "
@@ -685,7 +710,7 @@ namespace coolsynth::mcp
                           "cursor and what plays and the Arp and Chord box beside it (lid closed) or the tabs and, on a layer's tab, each card with its type and four values (a compressor's card also its screen's input peak and reduction, its dot), on the Matrix, every routing under its group (lid open), "
                           "while a source is dragged its DRAG line (what it is over, what lights), "
                           "the hint line, the keys, and every name in the panel's map with what it is and its value (macro.1 to "
-                          "macro.8 in the Macros strip, their names with the grip macro.1.name to macro.8.name (the drag tool takes them), the Macros button macros, glide, brightness, space, "
+                          "macro.8 in the Pinned strip (each a pin, a default, a macro or free), a macro's name with the grip macro.N.name (the drag tool takes it), the Pinned button pinned (macros its old name), glide, brightness, space, "
                           "the faders fader.layerA, fader.layerB, fader.effects, fader.volume (volumeA, volumeB, volumeFx, volume their second names; "
                           "each with its meter's level and peak left and right, over 0 dBFS or not, Volume's clip), "
                           "meter.out on Volume's fader, the scope (read only), sound.previous, sound.next, prefs, lid, play.arp, the Arp and Chord "
@@ -740,7 +765,7 @@ namespace coolsynth::mcp
                           "its rows (a dim row does nothing); in the Rename box 'rename.field' takes the new name as its choice, "
                           "'rename.Rename' renames (a name in use asks 'replace.Replace' or 'replace.Cancel' next, the old sound to the "
                           "Recycle Bin), 'rename.Cancel' closes it; a macro's menu 'macro.N.menu' (or 'macro.N.name.menu') has Rename (with "
-                          "the ellipsis) for the same box, where a blank name gives the macro its plain name back; the Delete box's 'delete.Delete' moves the sound to the Recycle Bin, "
+                          "the ellipsis) for the same box, where a blank name gives the macro its plain name back (also 'macro.N.menu.rename'), and a pinned knob's 'macro.N.menu.unpin' lets its pin go; any pinnable knob's menu, e.g. 'card.A.P1.knob.2.menu', has 'Pin to knob' ('...menu.pin') with the rows '...menu.pin.1' to '...menu.pin.8' and, while pinned, '...menu.unpin'; the Delete box's 'delete.Delete' moves the sound to the Recycle Bin, "
                           "'delete.Cancel' closes it. 'play.revert' loads the edited sound again as it was loaded (Ctrl+Z takes it back). "
                           "'undo' and 'redo' on the top bar take the last step back or do it again, as Ctrl+Z and Ctrl+Y, and name it on "
                           "the hint line; read_screen gives the step each would take, or dim with none. "
@@ -770,7 +795,7 @@ namespace coolsynth::mcp
                           "chain.A.<code> puts the MiniLab's knobs on that slot. While Preferences shows, its buttons by their prefs.* names "
                           "(the theme, the value marks, your keyboard...); 'escape' closes a menu, a small box or a card. Answers with what the panel says afterwards, without the list of names (read_screen has it).",
                           objectSchema({ { "name", typeSchema("string", "e.g. 'list.row.3' (or 'row.3'), 'sound.next', 'list.byKind', 'keys.fold', 'macro.1', "
-                                                                        "'fader.volume', 'macros', 'lid', 'tab.matrix', 'matrix.row.2.amount', 'layer.B', 'chain.A.P1'") },
+                                                                        "'fader.volume', 'pinned', 'lid', 'tab.matrix', 'matrix.row.2.amount', 'layer.B', 'chain.A.P1'") },
                                          { "value", typeSchema("number", "For a knob, a card's bar or a routing's amount: 0 to 1 of its travel") },
                                          { "choice", typeSchema("string", "For matrix.row.N.source, .via or .curve, or a card's .type: the choice's name, e.g. 'Vibrato', 'Wavetable', "
                                                                           "'Off', 'Exponential'; saveSound.kind: a kind, e.g. 'Bass'; for a text field (rename.field, search, "

@@ -222,6 +222,9 @@ namespace coolsynth::controls
             its name and value at full strength in the dim ink (D483), still turnable, and its hint line says
             " · idle: <reason>, <step>" right after the value (WP26 pick 1 A). Its section draws the still part so. */
         bool showsIdle = false;
+        /** The Pinned strip's free knob 1 to 4 (WP31): its section draws a dashed "+" ring in its place; the knob draws
+            nothing but still turns its macro. */
+        bool drawsNothing = false;
 
         /** A knob whose turn is not one setting's travel (D406: Volume runs along the master volume and on through the
             boost above it, 0 dB at four fifths, as the old Master fader did). Set before bind(); its setting stays the
