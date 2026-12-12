@@ -1233,6 +1233,9 @@ public:
             // 0.10.2, WP32 bundle 2: the chips' level bars and the hint line, in their own block (barStates)
             barStates(*synth, *panel, shoot, t == 1);
             drawnSound();
+            // 0.10.2, WP32 bundle 3: the scope's states, in their own block (scopeStates)
+            scopeStates(*synth, *panel, shoot, t == 1);
+            drawnSound();
             model.openHomeFor(0);
             // WP10 chunk 7: the Arp and Chord box's states, in their own block (arpStates)
             arpStates(*synth, *panel, shoot);
@@ -2713,6 +2716,250 @@ public:
         panel.frameNow();
     }
 
+    /** 0.10.2 (WP32 bundle 3): the scope's states on WP32's typical sound, each the whole board and the strip twice its
+        size beside it (panel-scope-*-chain.png): the default (nothing chosen, the newest voice after A's Amp), "→ Out"
+        (the main output, all voices), a stage (the Ladder), a pitched source (VA 1), a noise (free-running), a sample, an
+        effect (B's Chorus, all voices) and at rest. The records made up as WP32's drawing makes them (its waveAt): 192
+        columns of two cycles, each the smallest and largest of six points, at the window's peak. */
+    void scopeStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot, bool ice)
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        auto& model = synth.getInterfaceModel();
+        auto& state = synth.getValueTreeState();
+        auto& board = panel.board();
+        auto& strip = board.playStrip();
+        const auto put = [&](int layer, int section, int slot, const juce::String& type)
+        {
+            const auto slots = model.slotsOf(section, layer);
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slots[static_cast<std::size_t>(slot)].typeId));
+            expect(choice != nullptr);
+            if (choice == nullptr)
+                return;
+            const int index = type.isEmpty() ? 0 : choice->choices.indexOf(type);
+            expect(index >= 0, "the type " + type);
+            model.setSlotType(layer, section, slot, std::max(0, index));
+        };
+        const auto layer = [&](int which, const juce::StringArray& sources, const juce::StringArray& shapers, const juce::StringArray& inserts)
+        {
+            for (int i = 0; i < 3; ++i)
+            {
+                put(which, 0, i, sources[i]);
+                put(which, 1, i, shapers[i]);
+            }
+            for (int i = 0; i < 6; ++i)
+                put(which, 3, i, inserts[i]);
+        };
+        const auto master = [&](const juce::StringArray& effects)
+        {
+            for (int i = 0; i < 6; ++i)
+                put(0, 3, 6 + i, effects[i]);
+        };
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        const auto shootBoth = [&](const juce::String& nameText)
+        {
+            shoot(nameText);
+            auto image = board.createComponentSnapshot({ 0, 48, 844, 120 }, true, 2.0f);
+            const auto file = folder.getChildFile("panel-" + nameText + "-chain" + (ice ? "-ice" : "") + ".png");
+            file.deleteFile();
+            juce::FileOutputStream out(file);
+            juce::PNGImageFormat().writeImageToStream(image, out);
+        };
+        // WP32's waveAt: a saw, the Ladder's low-passed saw, a sample's partials, a chord's busy sum; a noise's 10 ms
+        const auto waveAt = [](const juce::String& kind, double t)
+        {
+            constexpr double tau = juce::MathConstants<double>::twoPi;
+            double v = 0.0;
+            if (kind == "saw")
+            {
+                for (int k = 1; k <= 28; ++k)
+                    v += std::sin(tau * k * t) / k;
+                return -v * 0.62;
+            }
+            if (kind == "lp")
+            {
+                for (int k = 1; k <= 28; ++k)
+                    v += std::sin(tau * k * t) / k / std::sqrt(1.0 + std::pow(k / 3.2, 4.0)) * (k == 4 ? 1.6 : 1.0);
+                return -v * 0.95;
+            }
+            if (kind == "smp")
+                return 0.62 * std::sin(tau * t) + 0.24 * std::sin(2.0 * tau * t + 0.6) + 0.1 * std::sin(3.0 * tau * t + 1.1) + 0.05 * std::sin(tau * 7.03 * t);
+            if (kind == "busy")
+            {
+                const double ratios[] { 1.0, 1.2599, 1.4983, 2.0 };
+                for (int i = 0; i < 4; ++i)
+                    for (int k = 1; k <= 10; ++k)
+                        v += std::sin(tau * k * ratios[i] * t + i * 1.7 + k * 0.3) / k / (1.0 + k / 4.0);
+                return v * 0.28 + 0.12 * std::sin(tau * 0.37 * t);
+            }
+            return 0.0;
+        };
+        const auto scopeOf = [&](int stage, int who, int note, float hz, const juce::String& kind, float peak)
+        {
+            sv3::LiveScope s;
+            s.stage = stage;
+            s.who = who;
+            s.note = note;
+            s.hz = hz;
+            s.peak = peak;
+            constexpr int n = sv3::liveScopeColumns;
+            std::array<double, n> lo {}, hi {};
+            std::uint32_t seed = 12345;
+            const auto random = [&seed] { seed = (seed * 1103515245u + 12345u) & 0x7fffffffu; return static_cast<double>(seed) / 2147483647.0; };
+            double largest = 0.0;
+            for (int i = 0; i < n; ++i)
+            {
+                double a = 1.0e9, b = -1.0e9;
+                for (int j = 0; j < 6; ++j)
+                {
+                    const double t = (i + j / 6.0) / n * 2.0;
+                    const double v = kind == "noise" ? (random() * 2.0 - 1.0) * (0.55 + 0.35 * std::sin(i * 0.07)) : waveAt(kind, t);
+                    a = std::min(a, v);
+                    b = std::max(b, v);
+                }
+                lo[static_cast<std::size_t>(i)] = a;
+                hi[static_cast<std::size_t>(i)] = b;
+                largest = std::max({ largest, std::abs(a), std::abs(b) });
+            }
+            for (std::size_t i = 0; i < lo.size(); ++i)
+            {
+                s.minMax[2 * i] = static_cast<std::int8_t>(juce::roundToInt(127.0 * lo[i] / largest));
+                s.minMax[2 * i + 1] = static_cast<std::int8_t>(juce::roundToInt(127.0 * hi[i] / largest));
+            }
+            return s;
+        };
+        // the typical sound's levels (barStates' typical), each layer playing
+        const auto record = [&](const sv3::LiveScope& s, bool noise)
+        {
+            sv3::LiveFrame f {};
+            f.layers[0].voices = f.layers[1].voices = 2;
+            const auto voiceAt = [](float db) { return coolsynth::panel::levels::voiceFullScale * juce::Decibels::decibelsToGain(db); };
+            auto& a = f.meters.layerStage[0];
+            auto& b = f.meters.layerStage[1];
+            a[0] = voiceAt(-13.0f);
+            a[1] = voiceAt(noise ? -20.0f : -14.0f);
+            a[3] = voiceAt(-9.0f);
+            a[6] = juce::Decibels::decibelsToGain(-12.0f);
+            a[7] = juce::Decibels::decibelsToGain(-13.0f);
+            b[0] = voiceAt(-15.0f);
+            b[3] = voiceAt(-17.0f);
+            b[6] = juce::Decibels::decibelsToGain(-19.0f);
+            b[7] = juce::Decibels::decibelsToGain(-18.0f);
+            f.meters.masterStage[0] = juce::Decibels::decibelsToGain(-12.0f);
+            f.meters.masterStage[1] = juce::Decibels::decibelsToGain(-13.0f);
+            f.scope = s;
+            return f;
+        };
+        static double now = 900.0; // on from the first look's pictures: the bars' clock never runs back
+        const auto show = [&](const sv3::LiveScope& s, bool noise = false)
+        {
+            panel.frameNow();
+            board.showLive(record(s, noise), now += 0.3);
+            board.showLive(record(s, noise), now += 0.3);
+        };
+        const auto clickIt = [&](const juce::String& name)
+        {
+            expect(panel.clickForMcp(name).startsWith("Clicked"), name + " clicked");
+            panel.frameNow();
+        };
+        const auto lidShut = [&]
+        {
+            if (synth.getViewState().lidOpen)
+                expect(panel.clickForMcp("lid").startsWith("Clicked"));
+            panel.frameNow();
+        };
+        const auto expectScope = [&](const char* head, const char* who, const char* note, const char* sync)
+        {
+            const auto r = strip.scopeShown();
+            expectEquals(r.head, juce::String(juce::CharPointer_UTF8(head)), "the head");
+            expectEquals(r.whoWords, juce::String(who), "who");
+            expectEquals(r.noteWords, juce::String(juce::CharPointer_UTF8(note)), "the note");
+            expectEquals(r.syncWords, juce::String(sync), "synced or free");
+        };
+        const auto toLayerA = [&]
+        {
+            if (! synth.getViewState().lidOpen)
+                expect(panel.clickForMcp("lid").startsWith("Clicked"));
+            expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+            lidShut();
+        };
+        const char* const synced = "synced to its pitch";
+
+        // nothing chosen first: every chip gone takes the choice with it, then WP32's typical sound
+        model.clearLayer(0);
+        model.clearLayer(1);
+        master({ "", "", "", "", "", "" });
+        panel.frameNow();
+        expect(strip.chosenStage().isEmpty(), "nothing chosen");
+        layer(0, { "VA", "VA", "" }, { "Ladder", "", "" }, { "LoFi", "", "", "", "", "" });
+        layer(1, { "VA", "", "" }, { "SVF", "", "" }, { "Chorus", "", "", "", "", "" });
+        master({ "Delay", "Reverb", "", "", "", "" });
+        toLayerA();
+        expect(strip.chosenStage().isEmpty(), "still nothing chosen");
+
+        // the default: the newest voice after A's Amp, a chord, one clean cycle
+        show(scopeOf(6, 1, 64, 329.63f, "lp", 0.3f));
+        expectEquals(strip.scopeShown().asked, -1, "the default asked");
+        expectScope("Scope \xc2\xb7 A \xc2\xb7 Amp", "Newest voice", "E4 \xc2\xb7 329.6 Hz", synced);
+        shootBoth("scope-default");
+        // at rest: the flat line, "Play a note", "No note"
+        panel.frameNow();
+        board.showLive(sv3::LiveFrame {}, now += 10.0);
+        expect(strip.scopeShown().resting, "at rest");
+        expectScope("Scope \xc2\xb7 A \xc2\xb7 Amp", "Newest voice", "No note", "");
+        shootBoth("scope-rest");
+        // "→ Out": the main output, all voices
+        clickIt("chain.out");
+        expectEquals(strip.scopeShown().asked, sv3::liveScopeOutput, "Out asks for the main output");
+        show(scopeOf(48, 2, 64, 329.63f, "busy", 0.4f));
+        expectScope("Scope \xc2\xb7 Output", "All voices", "on E4 \xc2\xb7 329.6 Hz", synced);
+        shootBoth("scope-output");
+        // a stage: the Ladder, the newest voice at its output
+        clickIt("chain.A.P1");
+        lidShut();
+        expectEquals(strip.scopeShown().asked, 3, "A's P1");
+        show(scopeOf(3, 1, 64, 329.63f, "lp", 0.5f));
+        expectScope("Scope \xc2\xb7 A \xc2\xb7 Ladder", "Newest voice", "E4 \xc2\xb7 329.6 Hz", synced);
+        shootBoth("scope-stage");
+        // a pitched source: VA 1, its own pitch, two cycles of a saw
+        clickIt("chain.A.G1");
+        lidShut();
+        expectEquals(strip.scopeShown().asked, 0, "A's G1");
+        show(scopeOf(0, 1, 64, 329.63f, "saw", 0.4f));
+        expectScope("Scope \xc2\xb7 A \xc2\xb7 VA", "Newest voice", "E4 \xc2\xb7 329.6 Hz", synced);
+        shootBoth("scope-pitched");
+        // a noise: no pitch, the newest 10 ms, free-running
+        layer(0, { "VA", "Noise", "" }, { "Ladder", "", "" }, { "LoFi", "", "", "", "", "" });
+        panel.frameNow();
+        clickIt("chain.A.G2");
+        lidShut();
+        expectEquals(strip.scopeShown().asked, 1, "A's G2");
+        show(scopeOf(1, 1, 64, 0.0f, "noise", 0.3f), true);
+        expectScope("Scope \xc2\xb7 A \xc2\xb7 Noise", "Newest voice", "E4 \xc2\xb7 no pitch", "free-running");
+        shootBoth("scope-noise");
+        // a sample: synced to the note's pitch
+        layer(0, { "VA", "Sample", "" }, { "Ladder", "", "" }, { "LoFi", "", "", "", "", "" });
+        panel.frameNow();
+        clickIt("chain.A.G2");
+        lidShut();
+        show(scopeOf(1, 1, 48, 130.81f, "smp", 0.3f));
+        expectScope("Scope \xc2\xb7 A \xc2\xb7 Sample", "Newest voice", "C3 \xc2\xb7 130.8 Hz", synced);
+        shootBoth("scope-sample");
+        // an effect: B's Chorus, all voices, framed on the newest voice's pitch
+        layer(0, { "VA", "VA", "" }, { "Ladder", "", "" }, { "LoFi", "", "", "", "", "" });
+        panel.frameNow();
+        clickIt("chain.B.I1");
+        lidShut();
+        expectEquals(strip.scopeShown().asked, 16 + sv3::liveTraceInsert(0), "B's I1");
+        show(scopeOf(16 + sv3::liveTraceInsert(0), 2, 64, 329.63f, "busy", 0.4f));
+        expectScope("Scope \xc2\xb7 B \xc2\xb7 Chorus", "All voices", "on E4 \xc2\xb7 329.6 Hz", synced);
+        shootBoth("scope-effect");
+        logMessage("the scope's states: " + strip.scopeSays());
+
+        board.showLive(sv3::LiveFrame {}, now += 10.0);
+        toLayerA();
+    }
+
+
     /** WP29 bundle 2, the top strip with the scope's trace from a made-up record: the typical chain, a stage chosen, the
         middle and the crowded chain, a muted layer, a slot off, a missing file, an empty layer B, the clip on Volume's
         meter, the Macros strip open and the lid closed. Called once a theme: each picture with its -ice twin. */
@@ -2780,6 +3027,18 @@ public:
                 }
             for (std::size_t i = 0; i < f.masterTraces.size(); ++i)
                 f.masterTraces[i] = wave(static_cast<int>(i + 1) % 4, 127);
+            // 0.10.2 (WP32): the scope the record carries, the newest voice's E4, two cycles of a soft square
+            f.scope.stage = 6;
+            f.scope.who = 1;
+            f.scope.note = 64;
+            f.scope.hz = 329.63f;
+            f.scope.peak = 0.5f;
+            for (int c = 0; c < sv3::liveScopeColumns; ++c)
+            {
+                const float x = 2.0f * static_cast<float>(c) / static_cast<float>(sv3::liveScopeColumns);
+                const auto v = static_cast<std::int8_t>(juce::roundToInt(127.0f * std::tanh(3.0f * std::sin(juce::MathConstants<float>::twoPi * x)) / std::tanh(3.0f)));
+                f.scope.minMax[static_cast<std::size_t>(2 * c)] = f.scope.minMax[static_cast<std::size_t>(2 * c + 1)] = v;
+            }
             return f;
         };
         static double now = 100.0; // on from the first theme's pictures: the meter's clock never runs back

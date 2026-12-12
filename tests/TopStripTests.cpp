@@ -172,9 +172,9 @@ public:
         expect(board.playStrip().pictureSays().contains("A: G1 VA"), board.playStrip().pictureSays());
         logMessage("the typical chain: " + board.playStrip().pictureSays());
 
-        beginTest("Nothing chosen: the scope says Output; a chip clicked with the lid closed opens it on its layer, the scope and the card in hand follow");
+        beginTest("Nothing chosen: the scope on the newest voice after A's Amp (WP32); a chip clicked with the lid closed opens it on its layer, the scope and the card in hand follow");
         expect(map.find("scope") != nullptr, "the scope by name");
-        expect(lineOf(map, "scope").contains(juce::String(juce::CharPointer_UTF8("Scope \xc2\xb7 Output"))), "nothing chosen: " + lineOf(map, "scope"));
+        expect(lineOf(map, "scope").contains(juce::String(juce::CharPointer_UTF8("Scope \xc2\xb7 A \xc2\xb7 Amp, Newest voice"))), "nothing chosen: " + lineOf(map, "scope"));
         expect(! view.lidOpen, "the lid closed");
         const auto said = panel.clickForMcp("chain.B.P1");
         expect(said.startsWith("Clicked"), said);
@@ -192,11 +192,18 @@ public:
         panel.frameNow();
         expectEquals(view.tab, 0, "A's chip: layer A's tab");
         expect(lineOf(map, "scope").contains(juce::String(juce::CharPointer_UTF8("Scope \xc2\xb7 A \xc2\xb7 Ladder"))), lineOf(map, "scope"));
-        // the scope's trace: the chosen stage's from the record
+        // the scope's trace: the record's scope, the stage asked for (WP32)
         sv3::LiveFrame f {};
-        for (int i = 0; i < sv3::liveTracePoints; ++i)
-            f.layers[0].traces[3].points[static_cast<std::size_t>(i)] = static_cast<std::int8_t>(juce::roundToInt(100.0f * std::sin(juce::MathConstants<float>::twoPi * 2.0f * static_cast<float>(i) / 128.0f)));
-        f.layers[0].traces[3].peak = 0.5f;
+        f.scope.stage = 3;
+        f.scope.who = 1;
+        f.scope.note = 64;
+        f.scope.hz = 329.63f;
+        f.scope.peak = 0.5f;
+        for (int c = 0; c < sv3::liveScopeColumns; ++c)
+        {
+            const auto v = static_cast<std::int8_t>(juce::roundToInt(100.0f * std::sin(juce::MathConstants<float>::twoPi * 2.0f * static_cast<float>(c) / 192.0f)));
+            f.scope.minMax[static_cast<std::size_t>(2 * c)] = f.scope.minMax[static_cast<std::size_t>(2 * c + 1)] = v;
+        }
         board.showLive(f, 20.0);
         const auto peaks = board.playStrip().tracePeaks();
         expect(! peaks.empty() && peaks.front() > 0.5f, "the scope draws A's P1 from the record");

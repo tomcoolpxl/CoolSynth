@@ -80,11 +80,11 @@ namespace coolsynth::panel
         [[nodiscard]] Section& lidRow() noexcept;
         [[nodiscard]] Section& macroStrip() noexcept;
 
-        /** The live pass (WP08): the "Out" meter from the record's main output, at the pass's time; the scope's trace
-            from the chosen stage's waveform in the record. */
+        /** The live pass (WP08): the "Out" meter from the record's main output, at the pass's time; the scope from the
+            record's scope (0.10.2, WP32: the stage the strip asked the engine for). */
         void showLive(const coolsynth::synth::v3::LiveFrame&, double secondsNow);
-        /** No record for restAfterSeconds (0.9.7, WP23): the meter falls at its rate from where it stands, the scope's
-            trace flat, as silence would draw them. */
+        /** No record for restAfterSeconds (0.9.7, WP23): the meter falls at its rate from where it stands, the scope at
+            rest ("Play a note"), as silence would draw them. */
         void rest(double secondsNow);
         static constexpr double restAfterSeconds = 0.25;
         /** The meter's reading for read_screen and the tests: each column's lit tenths, the clip's. */
@@ -132,10 +132,36 @@ namespace coolsynth::panel
         /** The chain as text: each layer's chips with the name and second line each shows, the master's, the slots
             switched off and left out; "crowded" when it takes the three short lines. */
         [[nodiscard]] juce::String pictureSays() const;
-        /** The scope's head and trace as text: "Scope · A · Ladder, all voices, ...". */
+        /** The scope for read_screen (WP32): its head, the stage, who, the note, its frequency, synced or free-running. */
         [[nodiscard]] juce::String scopeSays() const;
-        /** The stage the scope shows, as the chip's card ("A.P1", "B.AMP", "M.F2"); empty: nothing chosen. */
+        /** The stage the scope shows, as the chip's card ("A.P1", "B.AMP", "M.F2"), outputCard for "→ Out"; empty:
+            nothing chosen (the newest voice after its Amp in the layer in view). */
         [[nodiscard]] const juce::String& chosenStage() const noexcept { return chosen; }
+        /** chosenStage() while "→ Out" has chosen the main output for the scope. */
+        static inline const juce::String outputCard { "OUT" };
+
+        /** The scope as drawn now (0.10.2, WP32): what the strip asks the engine for (LiveTap::askScope's code, -1 the
+            default, and the layer in view), the head, and from the newest record the stage, who, the note, the
+            frequency, the words under the box and the 192 columns as drawn (each column's low and high, -1 to 1 of the
+            trace's swing, from the box's left edge + 4, a column a pixel). */
+        struct ScopeReading
+        {
+            int asked = -1, layer = 0;
+            juce::String head, whoWords;   // "Scope · A · Ladder", "Newest voice" or "All voices"
+            int stage = -1, who = 0, note = -1;
+            float hz = 0.0f, peak = 0.0f;
+            bool resting = true;           // nothing playing: the flat line, "Play a note", "No note"
+            juce::String noteWords, syncWords; // "E4 · 329.6 Hz", "synced to its pitch"
+            std::array<float, 192> low {}, high {};
+        };
+        [[nodiscard]] ScopeReading scopeShown() const;
+        /** The scope's places (WP32 "The drawing's measures"), in the strip's coordinates: its box, the line under it,
+            and the first column's left edge (the box's left + 4: the 192 columns centred in its 200). */
+        [[nodiscard]] static juce::Rectangle<float> scopeBoxArea();
+        [[nodiscard]] static juce::Rectangle<float> scopeLineArea();
+        static constexpr float scopeColumnsFrom = 4.0f, scopeSwingPixels = 28.0f;
+        /** The scope's frequency as the line under its box says it: "329.6 Hz". */
+        [[nodiscard]] static juce::String hzWords(float hz);
 
         /** One stage of the chain: its tag (empty for Amp), its colour, its name (its type), its trace. */
         struct Block
@@ -213,7 +239,7 @@ namespace coolsynth::panel
         /** Whether a type bends what it is given by design (WP32's clipping map): a filter's or a Drive's tanh, a
             feedback line's. */
         [[nodiscard]] static bool bendsWhatItIsGiven(const juce::String& type);
-        /** The scope's trace as last drawn, its largest swing from its middle line over the drawing's 22: 1 for a trace
+        /** The scope's trace as last drawn, its largest swing from its middle line over the drawing's 28: 1 for a trace
             that sounds, 0 for a flat one (one value). */
         [[nodiscard]] std::vector<float> tracePeaks() const;
         /** How many times the scope's trace asked to be repainted since the strip was made. */
@@ -266,9 +292,24 @@ namespace coolsynth::panel
         void paintChip(juce::Graphics&, const Chip&, bool silent) const;
         void paintJoin(juce::Graphics&, const Join&) const;
         int tabShown = -1; // the tab whose layer letter is in ink
-        /** The block the scope shows: the chosen stage's, else the nearest to the output (the last master effect's, else
-            the last stage of layer A's row, else B's). */
-        [[nodiscard]] const Block* scopeBlock(int& row) const;
+        /** The chip chosen for the scope, or null (nothing chosen, or "→ Out"). */
+        [[nodiscard]] const Chip* chosenChip() const;
+        /** The layer in view: the tab's, or the last layer's tab while another tab is up. */
+        [[nodiscard]] int layerInView() const;
+        /** What the scope asks the engine for (LiveTap::askScope): the chosen chip's code, 48 for "→ Out", -1 for the
+            default; and the head's words and colour for it. */
+        [[nodiscard]] int scopeCodeNow() const;
+        [[nodiscard]] juce::String scopeWhoWords() const;
+        [[nodiscard]] juce::Colour scopeHue() const;
+        /** The ask sent to the engine when it changed (a chip chosen, "→ Out", the layer in view). */
+        void followScopeAsk();
+        int askedCode = -2, askedLayer = -1;
+        /** "→ Out" clicked: the main output on the scope. */
+        void chooseOutput();
+        class OutSpot;
+        std::unique_ptr<OutSpot> outSpot;
+        /** "→ Out"'s spot over its words on the chain, shown while the chain prints them. */
+        void placeOutSpot();
 
         SynthAudioProcessor& synth;
         coolsynth::ui::InterfaceModel& model;

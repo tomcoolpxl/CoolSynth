@@ -108,8 +108,13 @@ namespace coolsynth::panel
         constexpr float joinW = 14.0f, crowdJoinW = 10.0f, crowdH = 26.0f, emptyBoxW = 300.0f;
         constexpr std::array<float, 3> crowdYs { 60.0f, 92.0f, 124.0f };
         constexpr float scopeX = 624.0f, scopeW = 200.0f, scopeHeadY = 64.0f, scopeBoxY = 80.0f, scopeBoxH = 72.0f;
-        constexpr float scopeSwing = 22.0f; // the drawing's trace swings about 22 either side of its middle
         const juce::Rectangle<float> scopeBox { scopeX, scopeBoxY, scopeW, scopeBoxH };
+        // WP32's scope (coolsynth-redesign-r3.html, scope()): the head at 64, 14 high, the stage in 128 and who at the right
+        // in 72; the line under the box at 153, 11 high, the note in 104 from 2 in and the sync in 96 at the right; the
+        // trace 1.3 wide, swinging 28 either side of the box's middle; "Play a note" in 80 by 12 from (60, middle - 16)
+        constexpr float scopeHeadW = 128.0f, scopeWhoW = 72.0f, scopeLineY = scopeBoxY + scopeBoxH + 1.0f, scopeLineH = 11.0f;
+        constexpr float scopeNoteW = 104.0f, scopeSyncW = 96.0f, scopeTraceWidth = 1.3f;
+        const juce::Rectangle<float> scopeLine { scopeX, scopeLineY, scopeW, scopeLineH };
         // Always (the second plate): its upright label at ax + 4, the knobs' centres at ax + 50 + 52 i on 92, 44 across,
         // their words from 114; a hairline at ax + 188; the faders at ax + 226 + 52 i, their tracks from 62, 64 high,
         // their names 4 under the track and their values 16 under it
@@ -202,8 +207,6 @@ namespace coolsynth::panel
         // A clip's red cells held this long, so one short clip is seen (0.9.7, WP23; a peak-hold of 1.5 s, as the hold
         // time of common clip lamps)
         constexpr double clipHoldSeconds = 1.5;
-        // A trace this quiet is not heard: drawn flat, not raised to the scope's swing (0.9.7, WP23)
-        constexpr float inaudiblePeak = 0.001f; // -60 dBFS
 
         // WP32's chip with its bar (coolsynth-redesign-r3.html's M.chip and M.short): the name at 5, 14 high; the second
         // line at 19, 12 high; the bar at 33, 4 high, 6 in from each side, round 1; the notch 2 by 8 from 31; the -6 dB
@@ -520,9 +523,12 @@ namespace coolsynth::panel
         std::array<int, 3> wordsFor {};
     };
 
-    /** The scope (0.10.0, WP29): the chosen stage's live trace, all voices, over its box in the strip's kept image (its
-        well and dashed middle line); its own peak on the drawing's swing of 22, 1.6 wide, in the stage's colour. It
-        takes no click. */
+    /** The scope (0.10.2, WP32): the stage the strip asked the engine for, from the record's scope, over its box in the
+        strip's kept image (its well and dotted middle line, the head above it). The 192 columns a pixel each from the
+        box's left + 4, each from its smallest to its largest sample joined to the next, 1.3 wide, in the stage's colour,
+        swinging 28 either side of the middle at the window's peak; under the box the note and its frequency, and synced or
+        free-running. Nothing playing: a flat line, "Play a note" in the box, "No note" under it. It repaints the box only
+        when a column moved half a pixel, the line under it only when its words changed. It takes no click. */
     class PlayStrip::Scope final : public juce::Component
     {
     public:
@@ -531,66 +537,101 @@ namespace coolsynth::panel
             setMouseClickGrabsKeyboardFocus(false);
         }
 
-        /** The waveform from the record, its own peak on the swing; all zero (silence, nothing to show): the flat line
-            on the middle. True when a point moved by half a pixel or more. */
-        bool showTrace(const coolsynth::synth::v3::LiveTrace& t, bool heard = true)
+        static constexpr int columns = coolsynth::synth::v3::liveScopeColumns;
+        int stage = -1, who = 0, note = -1;
+        float hz = 0.0f, peak = 0.0f;
+        bool resting = true;
+        juce::String noteWords { "No note" }, syncWords;
+        std::array<float, columns> low {}, high {}; // -1 to 1 of the swing, as drawn
+
+        /** The record's scope; `heard` false (its layer at the bottom of its Level, 0.9.7 WP23): drawn flat, as silence.
+            Asks its own repaints. */
+        void show(const coolsynth::synth::v3::LiveScope& s, bool heard)
         {
-            int largest = 0;
-            if (heard && t.peak >= inaudiblePeak) // else flat: not raised to the swing (0.9.7, WP23)
-                for (const auto point : t.points)
-                    largest = std::max(largest, std::abs(static_cast<int>(point)));
-            constexpr int n = coolsynth::synth::v3::liveTracePoints;
-            const float middle = static_cast<float>(getHeight()) * 0.5f;
-            std::array<float, n> ys {};
-            for (std::size_t i = 0; i < ys.size(); ++i)
+            stage = s.stage;
+            who = s.who;
+            note = s.note;
+            hz = s.hz;
+            peak = s.peak;
+            bool any = false;
+            for (const auto v : s.minMax)
+                any = any || v != 0;
+            const bool rest = s.who == 0 || (s.note < 0 && ! any);
+            std::array<float, columns> lo {}, hi {};
+            if (! rest && heard)
+                for (std::size_t c = 0; c < lo.size(); ++c)
+                {
+                    lo[c] = static_cast<float>(s.minMax[2 * c]) / 127.0f;
+                    hi[c] = static_cast<float>(s.minMax[2 * c + 1]) / 127.0f;
+                }
+            // the words under the box: "E4 · 329.6 Hz", "on E4 · 329.6 Hz" for all voices, "E4 · no pitch"; "No note"
+            juce::String words { "No note" }, sync;
+            if (! rest)
             {
-                const float v = largest > 0 ? static_cast<float>(t.points[i]) / static_cast<float>(largest) : 0.0f;
-                ys[i] = middle - scopeSwing * juce::jlimit(-1.0f, 1.0f, v);
+                if (s.note >= 0)
+                    words = (s.who == 2 ? juce::String("on ") : juce::String()) + juce::MidiMessage::getMidiNoteName(s.note, true, true, 4) + dot
+                            + (s.hz > 0.0f ? hzWords(s.hz) : juce::String("no pitch"));
+                sync = s.hz > 0.0f ? juce::String("synced to its pitch") : juce::String("free-running");
             }
-            if (drawn.size() == ys.size())
-            {
-                float moved = 0.0f;
-                for (std::size_t i = 0; i < ys.size(); ++i)
-                    moved = std::max(moved, std::abs(ys[i] - drawn[i]));
-                if (moved < 0.5f)
-                    return false;
-            }
-            drawn.assign(ys.begin(), ys.end());
-            line.clear();
-            const float w = static_cast<float>(getWidth()) - 8.0f;
-            for (std::size_t i = 0; i < ys.size(); ++i)
-            {
-                const float x = 4.0f + w * static_cast<float>(i) / static_cast<float>(n - 1);
-                if (i == 0)
-                    line.startNewSubPath(x, ys[i]);
-                else
-                    line.lineTo(x, ys[i]);
-            }
-            ++strip.traceRepaintCount;
-            return true;
+            showDrawn(rest, lo, hi, words, sync);
         }
+
+        /** Nothing to show: at rest. */
+        void showRest() { showDrawn(true, {}, {}, "No note", {}); stage = -1; who = 0; note = -1; hz = 0.0f; peak = 0.0f; }
 
         /** Its largest swing from the middle line as last drawn, over the swing. */
         [[nodiscard]] float peakDrawn() const
         {
-            const float middle = static_cast<float>(getHeight()) * 0.5f;
             float largest = 0.0f;
-            for (const auto y : drawn)
-                largest = std::max(largest, std::abs(y - middle));
-            return largest / scopeSwing;
+            for (std::size_t c = 0; c < low.size(); ++c)
+                largest = std::max({ largest, std::abs(low[c]), std::abs(high[c]) });
+            return largest;
         }
+
+        /** The box and the line under it, in its own coordinates. */
+        [[nodiscard]] juce::Rectangle<int> boxArea() const { return whole(scopeBox.translated(-static_cast<float>(getX()), -static_cast<float>(getY()))); }
+        [[nodiscard]] juce::Rectangle<int> lineArea() const { return whole(scopeLine.translated(-static_cast<float>(getX()), -static_cast<float>(getY()))); }
 
         void paint(juce::Graphics& g) override
         {
-            if (line.isEmpty())
-                return;
-            // the chosen stage's trace in its section's colour (WP29's scope: the Ladder's in the filters'), the output's in
-            // the well's ink
-            int row = -1;
-            const auto* b = strip.chosen.isNotEmpty() ? strip.scopeBlock(row) : nullptr;
             const auto& p = strip.skin().colours;
-            g.setColour(b != nullptr ? hueOf(p, b->colour) : p.wellInk);
-            g.strokePath(line, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            const auto box = scopeBox.translated(-static_cast<float>(getX()), -static_cast<float>(getY()));
+            const float middle = box.getY() + scopeBoxH * 0.5f, left = box.getX() + PlayStrip::scopeColumnsFrom;
+            if (g.clipRegionIntersects(boxArea()))
+            {
+                if (resting)
+                {
+                    // the flat line, 1.2 wide in the well's dim, and "Play a note" over it
+                    g.setColour(p.wellDim);
+                    g.fillRect(left, middle - 0.6f, static_cast<float>(columns), 1.2f);
+                    letter(g, type::silk(), p.wellDim, "Play a note", box.getX() + 60.0f, middle - 16.0f + 6.0f, 80.0f, juce::Justification::centred);
+                }
+                else
+                {
+                    // each column from its top to its bottom, joined to its neighbour (its top reaches the last one's
+                    // bottom and the other way): the drawing's path of uprights, 1.3 wide, square ends so a flat run shows
+                    juce::Path trace;
+                    const auto yOf = [&](float v) { return middle - PlayStrip::scopeSwingPixels * juce::jlimit(-1.0f, 1.0f, v); };
+                    for (std::size_t c = 0; c < low.size(); ++c)
+                    {
+                        const float top = c > 0 ? std::max(high[c], low[c - 1]) : high[c];
+                        const float bottom = c > 0 ? std::min(low[c], high[c - 1]) : low[c];
+                        const float x = left + static_cast<float>(c) + 0.5f;
+                        const float y0 = yOf(top) - scopeTraceWidth * 0.5f, y1 = yOf(bottom) + scopeTraceWidth * 0.5f;
+                        trace.addRectangle(x - scopeTraceWidth * 0.5f, y0, scopeTraceWidth, y1 - y0);
+                    }
+                    g.setColour(strip.scopeHue());
+                    g.fillPath(trace);
+                }
+            }
+            if (g.clipRegionIntersects(lineArea()))
+            {
+                // under the box: the note in Plex at the left, synced or free at the right, both in the plate's dim
+                const float y = scopeLineY - static_cast<float>(getY()) + scopeLineH * 0.5f;
+                letter(g, chipLineFont(), p.dim, noteWords, box.getX() + 2.0f, y, scopeNoteW);
+                if (syncWords.isNotEmpty())
+                    letter(g, type::silk(), p.dim, syncWords, box.getX() + scopeNoteW, y, scopeSyncW, juce::Justification::centredRight);
+            }
         }
 
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
@@ -599,9 +640,64 @@ namespace coolsynth::panel
         }
 
     private:
+        void showDrawn(bool rest, const std::array<float, columns>& lo, const std::array<float, columns>& hi, const juce::String& words, const juce::String& sync)
+        {
+            float moved = 0.0f;
+            for (std::size_t c = 0; c < lo.size(); ++c)
+                moved = std::max({ moved, std::abs(lo[c] - low[c]), std::abs(hi[c] - high[c]) });
+            if (rest != resting || moved * PlayStrip::scopeSwingPixels >= 0.5f)
+            {
+                resting = rest;
+                low = lo;
+                high = hi;
+                ++strip.traceRepaintCount;
+                strip.repaints().askArea(*this, boxArea());
+            }
+            if (words != noteWords || sync != syncWords)
+            {
+                noteWords = words;
+                syncWords = sync;
+                strip.repaints().askArea(*this, lineArea());
+            }
+        }
+
         PlayStrip& strip;
-        std::vector<float> drawn; // the points' heights as last drawn
-        juce::Path line;
+    };
+
+    /** "→ Out" on the chain (0.10.2, WP32 fork 2 A): a click shows the main output on the scope, all voices. Nothing
+        drawn: the words are in the strip's kept image. */
+    class PlayStrip::OutSpot final : public juce::Component, public Clickable
+    {
+    public:
+        explicit OutSpot(PlayStrip& s) : strip(s)
+        {
+            setWantsKeyboardFocus(true);
+            setMouseClickGrabsKeyboardFocus(false);
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+            // titled as printed, the arrow with it: the output meter is "Out"; the hint line starts with the name
+            setTitle(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92 Out")));
+            setHelpText("Out" + dot + "the main output on the scope, all voices" + dot + "click");
+        }
+        bool keyPressed(const juce::KeyPress& key) override { return focus::isPressKey(key) && (click(), true); }
+        void click() override { strip.chooseOutput(); }
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+        }
+        [[nodiscard]] juce::String says() const
+        {
+            return juce::String("button, ") + juce::String(juce::CharPointer_UTF8("\xe2\x86\x92")) + " Out, the main output"
+                   + (strip.chosen == PlayStrip::outputCard ? ", chosen: the scope shows it, all voices" : ", not chosen") + " (a click shows it on the scope)";
+        }
+
+    private:
+        PlayStrip& strip;
     };
 
     /** A macro's name and its grip (WP09): a press that moves 5 drags the macro onto a knob, as a chip is dragged. It
@@ -1159,13 +1255,18 @@ namespace coolsynth::panel
             chipViews.push_back(std::make_unique<ChipView>(*this));
             addChildComponent(*chipViews.back());
         }
-        // the scope: its trace over its box in the kept image; it takes no click
+        // the scope (WP32): its head, box and the line under it; the head and the box's well are in the kept image, the
+        // trace and the line its own; it takes no click
         scope = std::make_unique<Scope>(*this);
         addAndMakeVisible(*scope);
-        scope->setBounds(whole(scopeBox));
+        scope->setBounds(whole({ scopeX, scopeHeadY, scopeW, scopeLineY + scopeLineH - scopeHeadY }));
         scope->setTitle("Scope");
-        scope->setHelpText("Scope" + dot + "the chosen stage's waveform, all voices; a chip in the chain chooses the stage");
+        scope->setHelpText("Scope" + dot + "the chosen stage's newest voice, synced to its pitch; a chip or Out on the chain chooses the stage");
         map.add("scope", *scope, [this] { return scopeSays(); });
+        // "→ Out" (WP32 fork 2 A): a click chooses the main output for the scope; shown while the chain prints it
+        outSpot = std::make_unique<OutSpot>(*this);
+        addChildComponent(*outSpot);
+        map.add("chain.out", *outSpot, [this] { return outSpot->says(); });
         for (std::size_t r = 0; r < letters.size(); ++r)
         {
             letters[r] = std::make_unique<LetterSpot>();
@@ -1197,6 +1298,8 @@ namespace coolsynth::panel
             map.remove(*meter);
         if (scope != nullptr)
             map.remove(*scope);
+        if (outSpot != nullptr)
+            map.remove(*outSpot);
         for (auto& v : chipViews)
             map.remove(*v);
         for (auto& l : letters)
@@ -1221,31 +1324,21 @@ namespace coolsynth::panel
     void PlayStrip::showLive(const coolsynth::synth::v3::LiveFrame& frame, double secondsNow)
     {
         meter->show(frame.outputPeakLeft, frame.outputPeakRight, frame.outputClipped != 0, secondsNow);
-        // the scope (0.10.0): the chosen stage's trace from its layer's traces or the master's
-        int row = -1;
-        const auto* b = scopeBlock(row);
-        bool moved = false;
-        if (b == nullptr || b->wave < 0)
-            moved = scope->showTrace({});
-        else if (const auto wave = static_cast<std::size_t>(b->wave); row < 2)
-        {
-            // a layer at the bottom of its Level is off (SoundUnit::silentLevelDb): its trace flat (0.9.7, WP23)
-            const auto& layer = frame.layers[static_cast<std::size_t>(row)];
-            moved = wave < layer.traces.size() ? scope->showTrace(layer.traces[wave], layer.ampLevelDb > coolsynth::synth::v3::SoundUnit::silentLevelDb)
-                                               : scope->showTrace({});
-        }
-        else
-            moved = wave < frame.masterTraces.size() ? scope->showTrace(frame.masterTraces[wave]) : scope->showTrace({});
-        if (moved)
-            repaints().ask(*scope);
+        // the scope (WP32): the stage asked for, from the record's scope; a layer's stage while that layer sits at the
+        // bottom of its Level (SoundUnit::silentLevelDb) drawn flat, as it is not heard (0.9.7, WP23)
+        followScopeAsk();
+        const int code = frame.scope.stage;
+        bool heard = true;
+        if (code >= 0 && code < coolsynth::synth::v3::liveScopeMaster)
+            heard = frame.layers[static_cast<std::size_t>((code / 16) & 1)].ampLevelDb > coolsynth::synth::v3::SoundUnit::silentLevelDb;
+        scope->show(frame.scope, heard);
         followBars(&frame, secondsNow);
     }
 
     void PlayStrip::rest(double secondsNow)
     {
         meter->show(0.0f, 0.0f, false, secondsNow);
-        if (scope->showTrace({}))
-            repaints().ask(*scope);
+        scope->showRest();
         followBars(nullptr, secondsNow);
     }
 
@@ -1388,6 +1481,34 @@ namespace coolsynth::panel
     }
 
     std::vector<float> PlayStrip::tracePeaks() const { return { scope->peakDrawn() }; }
+
+    juce::Rectangle<float> PlayStrip::scopeBoxArea() { return scopeBox; }
+    juce::Rectangle<float> PlayStrip::scopeLineArea() { return scopeLine; }
+
+    juce::String PlayStrip::hzWords(float hz)
+    {
+        return juce::String(hz, 1) + " Hz";
+    }
+
+    PlayStrip::ScopeReading PlayStrip::scopeShown() const
+    {
+        ScopeReading r;
+        r.asked = scopeCodeNow();
+        r.layer = layerInView();
+        r.head = scopeHead();
+        r.whoWords = scopeWhoWords();
+        r.stage = scope->stage;
+        r.who = scope->who;
+        r.note = scope->note;
+        r.hz = scope->hz;
+        r.peak = scope->peak;
+        r.resting = scope->resting;
+        r.noteWords = scope->noteWords;
+        r.syncWords = scope->syncWords;
+        r.low = scope->low;
+        r.high = scope->high;
+        return r;
+    }
 
     std::array<int, 2> PlayStrip::meterCells() const { return meter->lit; }
     bool PlayStrip::meterClipLit() const { return meter->clipLit; }
@@ -1972,8 +2093,10 @@ namespace coolsynth::panel
     {
         picture = std::move(now);
         laid = layOutChain(picture);
-        // the chosen stage goes with its chip
-        if (chosen.isNotEmpty() && std::none_of(laid.chips.begin(), laid.chips.end(), [this](const Chip& c) { return c.card == chosen; }))
+        // the chosen stage goes with its chip, "→ Out" with its words (printed after the master's effects)
+        const bool outPrinted = std::any_of(laid.joins.begin(), laid.joins.end(), [](const Join& j) { return j.kind == 2; });
+        if (chosen == outputCard ? ! outPrinted
+                                 : chosen.isNotEmpty() && std::none_of(laid.chips.begin(), laid.chips.end(), [this](const Chip& c) { return c.card == chosen; }))
             chosen.clear();
         for (std::size_t i = 0; i < chipViews.size(); ++i)
         {
@@ -2017,10 +2140,24 @@ namespace coolsynth::panel
         placeOpening();
         showLetterHints();
         watchModes();
-        if (scope->showTrace({}))
-            repaints().ask(*scope);
+        placeOutSpot();
+        followScopeAsk();
         remake();
         showSilent(silent);
+    }
+
+    void PlayStrip::placeOutSpot()
+    {
+        if (outSpot == nullptr)
+            return;
+        for (const auto& j : laid.joins)
+            if (j.kind == 2)
+            {
+                outSpot->setBounds(whole(j.area));
+                outSpot->setVisible(true);
+                return;
+            }
+        outSpot->setVisible(false);
     }
 
     void PlayStrip::placeOpening()
@@ -2063,8 +2200,7 @@ namespace coolsynth::panel
         // master effect's card is the layer in view's (a master effect has no layer)
         chosen = c.card;
         trace("the chain's chip " + c.card + " clicked");
-        if (scope->showTrace({}))
-            repaints().ask(*scope);
+        followScopeAsk(); // the engine keeps the picture before until two cycles of the new stage are written (WP32)
         remake();
         int layer = c.row;
         if (layer == 2)
@@ -2076,57 +2212,113 @@ namespace coolsynth::panel
             actions.openCard(layer, c.card);
     }
 
-    const PlayStrip::Block* PlayStrip::scopeBlock(int& row) const
+    void PlayStrip::chooseOutput()
     {
+        // WP32 fork 2 A: "→ Out" shows the main output on the scope, all voices, framed on the newest voice's pitch
+        chosen = outputCard;
+        trace("the chain's Out clicked");
+        followScopeAsk();
+        remake();
+    }
+
+    const PlayStrip::Chip* PlayStrip::chosenChip() const
+    {
+        if (chosen.isEmpty() || chosen == outputCard)
+            return nullptr;
         for (const auto& c : laid.chips)
             if (c.card == chosen)
-            {
-                row = c.row;
-                return &c.block;
-            }
-        // nothing chosen: the stage nearest the output (the record has no waveform of the output itself)
-        if (! picture.effects.empty())
-        {
-            row = 2;
-            return &picture.effects.back();
-        }
-        for (int r = 0; r < 2; ++r)
-            if (! picture.layers[static_cast<std::size_t>(r)].empty())
-            {
-                row = r;
-                return &picture.layers[static_cast<std::size_t>(r)].back();
-            }
-        row = -1;
+                return &c;
         return nullptr;
+    }
+
+    int PlayStrip::layerInView() const
+    {
+        const auto& view = synth.getViewState();
+        return juce::jlimit(0, 1, view.tab < 2 ? view.tab : view.lastLayerTab);
+    }
+
+    int PlayStrip::scopeCodeNow() const
+    {
+        // LiveTap::askScope's codes: a layer's G1 .. I6 at layer x 16 + 0 .. 12, the master's F1 .. F6 at 32 + 0 .. 5, the
+        // main output 48; -1 the default, the newest voice after its Amp in the layer in view (WP32's settled default)
+        if (chosen == outputCard)
+            return coolsynth::synth::v3::liveScopeOutput;
+        if (const auto* c = chosenChip(); c != nullptr && c->block.wave >= 0)
+            return c->row < 2 ? c->row * 16 + c->block.wave : coolsynth::synth::v3::liveScopeMaster + c->block.wave;
+        return -1;
+    }
+
+    void PlayStrip::followScopeAsk()
+    {
+        const int code = scopeCodeNow(), layer = layerInView();
+        if (code == askedCode && layer == askedLayer)
+            return;
+        askedCode = code;
+        askedLayer = layer;
+        synth.getLiveState().askScope(code, layer);
+    }
+
+    juce::String PlayStrip::scopeWhoWords() const
+    {
+        // a voice stage (G1 to the Amp) the newest voice; a bus (an insert, a master effect, the output) all voices: what
+        // the engine scopes for the code (its LiveScope::who, 1 or 2), so the head can stand in the kept image
+        const int code = scopeCodeNow();
+        const bool voice = code < 0 || (code < coolsynth::synth::v3::liveScopeMaster && code % 16 <= coolsynth::synth::v3::liveTraceAmp);
+        return voice ? juce::String("Newest voice") : juce::String("All voices");
+    }
+
+    juce::Colour PlayStrip::scopeHue() const
+    {
+        // the stage's section colour (WP32's hueOnWell): the chosen chip's; the default the Amp's; the main output the
+        // meters' (the OUT meter's fill, WP32's mFill: the LFO colour in both looks, bright on the dark well)
+        const auto& p = skin().colours;
+        if (chosen == outputCard)
+            return p.lfo;
+        if (const auto* c = chosenChip())
+            return hueOf(p, c->block.colour);
+        return p.amp;
     }
 
     juce::String PlayStrip::scopeHead() const
     {
-        if (chosen.isEmpty())
+        // "Scope · A · Ladder", "Scope · Master · Delay", "Scope · Output"; nothing chosen "Scope · A · Amp", the layer in
+        // view's
+        if (chosen == outputCard)
             return "Scope" + dot + "Output";
-        int row = -1;
-        const auto* b = scopeBlock(row);
-        if (b == nullptr)
-            return "Scope" + dot + "Output";
-        return "Scope" + dot + (row == 2 ? juce::String("Master") : row == 1 ? juce::String("B") : juce::String("A")) + dot
-               + (b->code.isEmpty() ? juce::String("Amp") : b->name);
+        if (const auto* c = chosenChip())
+            return "Scope" + dot + (c->row == 2 ? juce::String("Master") : c->row == 1 ? juce::String("B") : juce::String("A")) + dot
+                   + (c->block.code.isEmpty() ? juce::String("Amp") : c->block.name);
+        return "Scope" + dot + (layerInView() == 1 ? juce::String("B") : juce::String("A")) + dot + "Amp";
     }
 
     juce::String PlayStrip::scopeSays() const
     {
-        int row = -1;
-        const auto* b = scopeBlock(row);
-        auto words = "scope, " + scopeHead() + ", all voices";
-        if (chosen.isEmpty())
+        // "scope, Scope · A · Ladder, Newest voice (the stage A.P1, chosen), E4 at 329.6 Hz, synced to its pitch, its trace
+        // moving, peak -12.0 dB; under the box: E4 · 329.6 Hz, synced to its pitch"
+        const int code = scopeCodeNow();
+        auto words = "scope, " + scopeHead() + ", " + scopeWhoWords();
+        if (chosen == outputCard)
+            words << " (the main output, chosen by Out)";
+        else if (chosen.isNotEmpty())
+            words << " (the stage " << chosen << ", chosen)";
+        else
+            words << " (nothing chosen: the newest voice after its Amp in layer " << (layerInView() == 1 ? "B" : "A") << ")";
+        words << ", asked code " << code << " in layer " << (layerInView() == 1 ? "B" : "A");
+        if (scope->resting)
+            words << ", nothing playing: a flat line, Play a note in the box, No note under it";
+        else
         {
-            if (b != nullptr)
-                words << ", nothing chosen: the trace of " << (row == 2 ? "Master" : row == 1 ? "B" : "A") << " "
-                      << (b->code.isEmpty() ? juce::String("Amp") : b->code + " " + b->name) << ", the stage nearest the output";
+            words << ", stage code " << scope->stage << ", " << (scope->who == 2 ? "all voices" : "the newest voice");
+            if (scope->note >= 0)
+                words << ", note " << juce::MidiMessage::getMidiNoteName(scope->note, true, true, 4) << " (" << scope->note << ")";
             else
-                words << ", nothing sounds";
+                words << ", no note";
+            words << (scope->hz > 0.0f ? ", frequency " + hzWords(scope->hz) + ", synced to its pitch" : juce::String(", no pitch, free-running"));
+            words << ", its trace " << (scope->peakDrawn() > 0.01f ? "moving" : "flat") << ", peak "
+                  << (scope->peak > 0.0f ? juce::String(juce::Decibels::gainToDecibels(scope->peak), 1) + " dB" : juce::String("-inf dB"));
+            words << "; under the box: " << scope->noteWords << (scope->syncWords.isNotEmpty() ? ", " + scope->syncWords : juce::String());
         }
-        words << ", its trace " << (scope->peakDrawn() > 0.01f ? "moving" : "flat") << " (a chip's click chooses the stage; it takes no click itself)";
-        return words;
+        return words + " (a chip's click or Out on the chain chooses the stage; it takes no click itself)";
     }
 
     juce::Colour PlayStrip::cpuColour(const kit::Palette& c, int percent)
@@ -2383,9 +2575,11 @@ namespace coolsynth::panel
             showLid(view.lidOpen); // its words and width are in the lid row's kept image
         if (view.macrosShown() != macrosShownOpen)
             showMacrosButton();
-        if (view.tab != tabShown) // the chain's letter of the layer in view in ink
+        if (view.tab != tabShown) // the chain's letter of the layer in view in ink; the scope's default head and ask follow
         {
             tabShown = view.tab;
+            if (scope != nullptr)
+                followScopeAsk();
             remake();
         }
         if (followController()) // K10, K11: the marks and the tags are in the kept images
@@ -2663,13 +2857,12 @@ namespace coolsynth::panel
         }
         paintChain(g);
 
-        // the scope: its head, "All voices", its well and dashed middle line; the trace is the Scope's
+        // the scope (WP32): its head, the stage in its colour (ink on Ice) and who at the right in the dim, its well and
+        // dotted middle line; the trace and the line under the box are the Scope's
         {
-            int row = -1;
-            const auto* b = chosen.isNotEmpty() ? scopeBlock(row) : nullptr;
-            const auto headInk = p.light || b == nullptr ? p.ink : hueOf(p, b->colour);
-            letter(g, type::silk(), headInk, scopeHead(), scopeX, scopeHeadY + 7.0f, 130.0f);
-            letter(g, type::silk(), p.dim, "All voices", scopeX + 130.0f, scopeHeadY + 7.0f, 70.0f, juce::Justification::centredRight);
+            const auto headInk = p.light ? p.ink : scopeHue();
+            letter(g, type::silk(), headInk, scopeHead(), scopeX, scopeHeadY + 7.0f, scopeHeadW);
+            letter(g, type::silk(), p.dim, scopeWhoWords(), scopeX + scopeHeadW, scopeHeadY + 7.0f, scopeWhoW, juce::Justification::centredRight);
             kit::noteDrawn("screen", scopeBox, "scope");
             g.setColour(p.well);
             g.fillRoundedRectangle(scopeBox, 6.0f);

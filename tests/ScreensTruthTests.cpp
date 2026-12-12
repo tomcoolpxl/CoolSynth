@@ -1528,17 +1528,17 @@ public:
             expect(rest < 0.01f, "the glass flat");
         }
 
-        beginTest("A layer at the bottom of its Level: its traces flat");
+        beginTest("A layer at the bottom of its Level: its scope flat");
         {
             sv3::LiveFrame f {};
-            for (auto& layer : f.layers)
-                for (auto& t : layer.traces)
-                {
-                    t.peak = 0.5f;
-                    for (std::size_t i = 0; i < t.points.size(); ++i)
-                        t.points[i] = static_cast<std::int8_t>(i % 16 < 8 ? 100 : -100);
-                }
-            // 0.10.0: one scope, on the stage chosen in the chain; layer A's G1 chosen
+            // 0.10.2 (WP32): the scope the record carries, of the stage asked for; layer A's G1 chosen
+            f.scope.stage = 0;
+            f.scope.who = 1;
+            f.scope.note = 60;
+            f.scope.hz = 261.6f;
+            f.scope.peak = 0.5f;
+            for (std::size_t i = 0; i < f.scope.minMax.size(); ++i)
+                f.scope.minMax[i] = static_cast<std::int8_t>(i % 32 < 16 ? 100 : -100);
             expect(panel->clickForMcp("chain.A.G1").startsWith("Clicked"), "chain.A.G1 chosen for the scope");
             const auto scopePeak = [&] { float n = 0.0f; for (const float p : play.tracePeaks()) n = std::max(n, p); return n; };
             f.layers[0].ampLevelDb = -60.0f;
@@ -1552,16 +1552,18 @@ public:
             float on = 0.0f;
             for (const float p : play.tracePeaks())
                 on = std::max(on, p);
-            for (auto& layer : f.layers)
-                for (auto& t : layer.traces)
-                    t.peak = 0.0005f; // -66 dBFS
+            // 0.10.2 (WP32): the engine scales a window to max(peak, -60 dB), so a fading tail under -60 dB shrinks rather
+            // than growing to fill the box: at -66 dB its peak is 127 x 0.0005 / 0.001, about 64 of 127, half the swing
+            f.scope.peak = 0.0005f;
+            for (auto& v : f.scope.minMax)
+                v = static_cast<std::int8_t>(v > 0 ? 64 : -64);
             board.showLive(f, 110.2);
             float quiet = 0.0f;
             for (const float p : play.tracePeaks())
                 quiet = std::max(quiet, p);
             logMessage("largest trace heard " + juce::String(on, 2) + ", at -66 dBFS " + juce::String(quiet, 2));
             expect(on > 0.5f, "heard: drawn");
-            expect(quiet < 0.01f, "under -60 dBFS: flat");
+            expectWithinAbsoluteError(quiet, 0.5f, 0.02f, "under -60 dBFS: shrunk to the window's share of -60 dB, not raised to the swing");
         }
         board.setShowingForTesting(false);
         editor.reset();

@@ -440,7 +440,8 @@ public:
             for (const auto& e : panel->board().map().all())
                 if (e.name.startsWith("chain."))
                 {
-                    expect(lineOf(screenNow, "  " + e.name + ": ").contains(": chip, "), e.name + " read as a chip");
+                    // 0.10.2 (WP32): "→ Out" after the master's effects is a button, the rest chips
+                    expect(lineOf(screenNow, "  " + e.name + ": ").contains(e.name == "chain.out" ? ": button, " : ": chip, "), e.name + " read as a chip");
                     (void) isPicture(e.name);
                 }
             expect(screenNow.contains("  chain.A.G1: chip, A") && screenNow.contains("  chain.A.amp: chip, A"), "layer A's first source and its Amp");
@@ -3040,3 +3041,82 @@ public:
 };
 
 static McpLevelBarTests mcpLevelBarTests;
+
+/* 0.10.2 (WP32 bundle 3): read_screen on the scope gives the stage, who, the note, its frequency and synced or free; the
+   scope and "→ Out" pictured by name, Out clicked by name (the scope itself takes no click). The record made up. */
+class McpScopeTests final : public juce::UnitTest
+{
+public:
+    McpScopeTests() : juce::UnitTest("MCP server (0.10.2): the scope", "Tools") {}
+
+    void runTest() override
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("read_screen on scope: stage, who, note, frequency, synced or free; scope and chain.out pictured; Out clicked");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == "Supersaw")
+                synth->setCurrentProgram(i);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        juce::Component* shown = editor.get();
+        coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
+        auto call = [&](const juce::String& arguments) { return server.handleMessage(request(32, "tools/call", json(arguments))); };
+        auto readScreen = [&] { return firstText(call(R"({"name":"read_screen","arguments":{}})")); };
+        const auto lineOf = [](const juce::String& screen, const juce::String& start)
+        { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
+        // a master effect, so the chain prints "→ Out"
+        auto& model = synth->getInterfaceModel();
+        {
+            const auto slots = model.slotsOf(3, 0);
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter(slots[6].typeId));
+            expect(choice != nullptr);
+            if (choice != nullptr)
+                model.setSlotType(0, 3, 6, std::max(0, choice->choices.indexOf("Delay")));
+        }
+        panel->frameNow();
+        // at rest
+        auto line = lineOf(readScreen(), "  scope: ");
+        expect(line.contains("nothing playing") && line.contains("Newest voice"), line);
+        // the newest voice's E4 at the default stage, A's Amp
+        sv3::LiveFrame f {};
+        f.layers[0].voices = 1;
+        f.scope.stage = sv3::liveTraceAmp;
+        f.scope.who = 1;
+        f.scope.note = 64;
+        f.scope.hz = 329.63f;
+        f.scope.peak = 0.3f;
+        for (int c = 0; c < sv3::liveScopeColumns; ++c)
+        {
+            const auto v = static_cast<std::int8_t>(juce::roundToInt(110.0f * std::sin(juce::MathConstants<float>::twoPi * 2.0f * static_cast<float>(c) / 192.0f)));
+            f.scope.minMax[static_cast<std::size_t>(2 * c)] = f.scope.minMax[static_cast<std::size_t>(2 * c + 1)] = v;
+        }
+        panel->board().showLive(f, 300.0);
+        line = lineOf(readScreen(), "  scope: ");
+        for (const auto* part : { "Scope \xc2\xb7 A \xc2\xb7 Amp", "Newest voice", "stage code 6", "note E4 (64)", "frequency 329.6 Hz", "synced to its pitch", "its trace moving" })
+            expect(line.contains(juce::String(juce::CharPointer_UTF8(part))), juce::String(juce::CharPointer_UTF8(part)) + " in: " + line);
+        // pictured and clicked by name
+        for (const auto* name : { "scope", "chain.out" })
+        {
+            const auto shot = call(R"({"name":"screenshot","arguments":{"area":")" + juce::String(name) + R"(","zoom":2}})");
+            expect(shot["result"]["content"][0]["type"].toString() == "image", juce::String(name) + " pictured: " + shot["result"]["content"][0]["text"].toString());
+        }
+        expect(firstText(call(R"({"name":"click","arguments":{"name":"chain.out"}})")).startsWith("Clicked chain.out"), "Out clicked by name");
+        panel->frameNow();
+        const auto screen = readScreen();
+        expect(lineOf(screen, "  scope: ").contains(juce::String(juce::CharPointer_UTF8("Scope \xc2\xb7 Output, All voices"))), lineOf(screen, "  scope: "));
+        expect(lineOf(screen, "  scope: ").contains("asked code 48"), lineOf(screen, "  scope: "));
+        expect(lineOf(screen, "  chain.out: ").contains("chosen"), lineOf(screen, "  chain.out: "));
+        expect(firstText(call(R"({"name":"click","arguments":{"name":"scope"}})")).startsWith("Not clicked"), "the scope takes no click");
+        panel->board().showLive(sv3::LiveFrame {}, 310.0);
+        while (synth->undo())
+            ;
+        editor.reset();
+    }
+};
+
+static McpScopeTests mcpScopeTests;

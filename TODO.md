@@ -1437,6 +1437,11 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - A "Top strip (0.10.0)" group run first (COOLSYNTH_TEST_ONLY="Top strip") crashes: its runTest calls
         expect() before its first beginTest, and JUCE's runner has no result yet to add that pass to. After another
         group ("strip", with Wheels first) it passes. Move each such expect after the first beginTest.
+      - The scope with a fast vibrato (LFO 1 at 25 Hz, half a semitone): its edge wanders 35 columns along the cycle
+        over a second, against 1 for a held saw and for a 5.5 Hz vibrato ("Panel: the scope stands still through the
+        processor"). Some windows find no rising crossing within a quarter period of the aim and start at the aim.
+      - An 8-voice unison's edge wanders 74 columns: the stack beats, and the window follows the newest voice's pitch.
+        Whether the scope should sum the stack or follow one voice of it is a design question for WP32's follow-up.
 
 ## Standing notes
 
