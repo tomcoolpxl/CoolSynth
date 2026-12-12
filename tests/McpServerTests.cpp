@@ -559,6 +559,9 @@ public:
                 expect(lineOf(screenNow, "  lane.arp: ").contains("lane, Arp"), lineOf(screenNow, "  lane.arp: "));
                 expect(lineOf(screenNow, "  lane.chord: ").contains("lane, Chord"), lineOf(screenNow, "  lane.chord: "));
                 expect(lineOf(screenNow, "  lane.sounds: ").contains("lane, Sounds"), lineOf(screenNow, "  lane.sounds: "));
+                // 0.10.1 bundle 2: the scroll mark pictured and read (read only), the rows' pills read
+                expect(pictureText("list.scroll").contains("3 x 140"), "the scroll mark, " + pictureText("list.scroll"));
+                expect(lineOf(screenNow, "  list.scroll: ").contains("rows ") && lineOf(screenNow, "  list.scroll: ").contains(" in view"), lineOf(screenNow, "  list.scroll: "));
                 expect(! screenNow.contains("  arp.more: "), "arp.more gone");
                 expect(lineOf(screenNow, "ARP AND CHORD: ").contains("Ratchet Chance"), lineOf(screenNow, "ARP AND CHORD: "));
             }

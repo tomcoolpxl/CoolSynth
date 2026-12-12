@@ -26,6 +26,7 @@
 #include "presets/MySounds.h"
 #include "presets/PatchState.h"
 #include "synth/v3/Part.h"
+#include "synth/v3/SampleLibrary.h"
 
 #if JUCE_MSVC
  #define LIST_TEST_APART __declspec(noinline)
@@ -644,3 +645,187 @@ private:
 };
 
 static PanelSoundListTests panelSoundListTests;
+
+
+/* The Sounds lane (0.10.1, WP30 bundle 2): the scroll mark at the display's right while more than five rows are listed,
+   as long as the part in view, read by the MCP as list.scroll; a search with no hit reading "No sounds found" under
+   Back; the search's × while searched, clearing it; read_screen's rows with their pills and "Not installed"; the
+   rooms spelled as the bank spells them. */
+class PanelSoundsLaneTests final : public juce::UnitTest
+{
+public:
+    PanelSoundsLaneTests() : juce::UnitTest("Panel (0.10.1): the Sounds lane's scroll mark, No sounds found, the search's x, the pills read", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The panel opens on Supersaw, the lid closed");
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Supersaw"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        if (synth->getViewState().lidOpen)
+            (void) panel->clickForMcp("lid");
+        panel->frameNow();
+        scrollMark(*panel, *synth);
+        noHit(*panel, *synth);
+        clearCross(*panel, *synth);
+        pillsRead(*panel, *synth);
+    }
+
+private:
+    static juce::String valueOfName(coolsynth::panel::Board& board, const juce::String& name)
+    {
+        for (const auto& e : board.map().all())
+            if (e.name == name)
+                return e.valueText ? e.valueText() : juce::String("(no words)");
+        return "(not in the map)";
+    }
+
+    static juce::Component* childTitled(juce::Component& parent, const juce::String& title)
+    {
+        for (auto* c : parent.getChildren())
+        {
+            if (c->getTitle() == title)
+                return c;
+            if (auto* inner = childTitled(*c, title))
+                return inner;
+        }
+        return nullptr;
+    }
+
+    LIST_TEST_APART void scrollMark(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        beginTest("The scroll mark: 3 wide at the display's right, 6 in, while more than five rows; as long as the part in view, where it is");
+        auto& board = panel.board();
+        auto& model = synth.getInterfaceModel();
+        model.openHomeFor(0);
+        panel.frameNow();
+        const auto display = board.soundList().listOnBoard();
+        auto* mark = board.map().find("list.scroll");
+        expect(mark != nullptr, "list.scroll in the map");
+        if (mark == nullptr)
+            return;
+        const auto words = valueOfName(board, "list.scroll");
+        logMessage("list.scroll: " + words);
+        const auto list = model.browserList();
+        const int n = list.rows.size();
+        expect(n > 5, "Supersaw's room has more than five rows: " + juce::String(n));
+        expect(mark->isVisible(), "shown with " + juce::String(n) + " rows");
+        const auto track = board.getLocalArea(mark, mark->getLocalBounds());
+        expectEquals(track.toString(), juce::Rectangle<float>(display.getRight() - 6.0f, display.getY() + 6.0f, 3.0f, display.getHeight() - 12.0f).toNearestInt().toString(),
+                     "the track at the display's right, 6 in, 3 wide");
+        expect(words.contains("of " + juce::String(n)), "the count read: " + words);
+        // the wheel scrolls: the first row in view moves, and the words with it
+        board.soundList().mouseWheelMove(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), {}, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                                          &board.soundList(), &board.soundList(), juce::Time::getCurrentTime(), {}, juce::Time::getCurrentTime(), 1, false),
+                                         juce::MouseWheelDetails { 0.0f, -10.0f, false, false, false });
+        panel.frameNow();
+        const auto scrolled = valueOfName(board, "list.scroll");
+        logMessage("scrolled: " + scrolled);
+        expect(scrolled != words, "the wheel moves the mark: " + scrolled);
+        // five rows or fewer: no mark
+        board.soundList().typeSearch("Supersaw");
+        panel.frameNow();
+        if (model.browserList().rows.size() <= 5)
+        {
+            expect(! mark->isVisible(), "no mark with five rows or fewer");
+            expect(valueOfName(board, "list.scroll").contains("no scroll mark"), valueOfName(board, "list.scroll"));
+        }
+        board.soundList().typeSearch({});
+        panel.frameNow();
+    }
+
+    LIST_TEST_APART void noHit(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        beginTest("A search with no hit: \"Back\" and the words \"No sounds found\", read as drawn");
+        auto& board = panel.board();
+        board.soundList().typeSearch("zzqxw");
+        panel.frameNow();
+        const auto list = synth.getInterfaceModel().browserList();
+        expect(list.rows.size() == 1 && list.firstRowIsBack, "only Back: " + list.rows.joinIntoString(" | "));
+        const auto says = board.soundList().says();
+        logMessage(says);
+        expect(says.contains("No sounds found"), "read_screen's list says it");
+        board.soundList().typeSearch("pad");
+        panel.frameNow();
+        expect(! board.soundList().says().contains("No sounds found"), "not with hits");
+        board.soundList().typeSearch({});
+        panel.frameNow();
+    }
+
+    LIST_TEST_APART void clearCross(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        beginTest("The search's x: while searched, 14 wide at the well's right less 22; a click clears the search");
+        auto& board = panel.board();
+        auto& list = board.soundList();
+        auto* cross = childTitled(list, "Clear the search");
+        expect(cross != nullptr, "the x is there");
+        if (cross == nullptr)
+            return;
+        expect(! cross->isVisible(), "hidden while nothing is searched");
+        list.typeSearch("pad");
+        panel.frameNow();
+        expect(cross->isVisible(), "shown while searched");
+        const auto field = board.getLocalArea(&list.searchField(), list.searchField().getLocalBounds());
+        const auto at = board.getLocalArea(cross, cross->getLocalBounds());
+        expect(std::abs(at.getRight() - (field.getRight() + 1 - 8)) <= 1 && at.getWidth() == 14 && at.getHeight() == 26,
+               "its place: " + at.toString() + " in the field " + field.toString());
+        if (auto* c = dynamic_cast<coolsynth::panel::Clickable*>(cross))
+            c->click();
+        panel.frameNow();
+        expect(synth.getInterfaceModel().searchText().isEmpty() && list.searchField().isEmpty(), "cleared");
+        expect(! cross->isVisible(), "and gone");
+    }
+
+    LIST_TEST_APART void pillsRead(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        namespace sv3 = coolsynth::synth::v3;
+        beginTest("read_screen: each row's pills as drawn, \"Not installed\" among them; the rooms as the bank spells them");
+        auto& board = panel.board();
+        auto& model = synth.getInterfaceModel();
+        model.openHomeFor(0);
+        panel.frameNow();
+        const auto says = board.soundList().says();
+        logMessage(says);
+        juce::String supersaw;
+        for (const auto& line : juce::StringArray::fromLines(says))
+            if (line.contains("Supersaw"))
+                supersaw = line;
+        expect(supersaw.contains("[A+B, VA]"), "Supersaw's pills, left to right: " + supersaw);
+        // a factory sound whose instrument is not here: its pill read, rightmost
+        auto& library = sv3::SampleLibrary::instance();
+        const auto root = library.root();
+        const auto nowhere = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth no library 0101");
+        (void) nowhere.createDirectory();
+        library.setRoot(nowhere);
+        board.soundList().typeSearch("Steinway");
+        panel.frameNow();
+        juce::String steinway;
+        for (const auto& line : juce::StringArray::fromLines(board.soundList().says()))
+            if (line.contains("Steinway Grand"))
+                steinway = line;
+        expect(steinway.contains("Not installed]"), "the pill read last: " + steinway);
+        expect(steinway.contains("[Conservatory, "), "a search's row: its room's pill first (WP30): " + steinway);
+        juce::String row;
+        for (const auto& e : board.map().all())
+            if (e.name.startsWith("list.row.") && ! e.name.endsWith(".menu") && e.valueText && e.valueText().contains("Steinway Grand"))
+                row = e.valueText();
+        expect(row.contains("Not installed]"), "list.row.N reads it too: " + row);
+        board.soundList().typeSearch({});
+        library.setRoot(root);
+        (void) nowhere.deleteRecursively();
+        panel.frameNow();
+        // the rooms as the bank spells them
+        model.openHomeFor(0);
+        model.back();
+        panel.frameNow();
+        const auto rooms = model.browserList().rows;
+        expect(rooms.contains("Main Stage"), "\"Main Stage\" as the bank spells it: " + rooms.joinIntoString(" | "));
+    }
+};
+
+static PanelSoundsLaneTests panelSoundsLaneTests;

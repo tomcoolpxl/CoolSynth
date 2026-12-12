@@ -692,7 +692,7 @@ namespace coolsynth::mcp
                           "arp.gate, arp.swing, arp.chance, arp.ratchet, arp.ratchetChance, arp.accentEvery, arp.accent, arp.rhythm, "
                           "arp.pulses, arp.steps, arp.rotation, chord.type, chord.strum and chord.learn, the chain's chips "
                           "chain.A.G1, chain.A.amp, chain.B.P1, chain.master.F1 and so on, search, list.byRoom, "
-                          "list.byKind, list.row.1 and on (row.1 too), a sound row's menu list.row.N.menu (while open its rows by their words, "
+                          "list.byKind, list.scroll (the scroll mark, read only: the rows in view and the count), list.row.1 and on (row.1 too), a sound row's menu list.row.N.menu (while open its rows by their words, "
                           "list.row.N.menu.Load into layer A and so on), the top bar's play.revert while the sound reads (edited) and "
                           "sound.name with (edited) and Revert, the small boxes rename, rename.field, rename.Rename, rename.Cancel, "
                           "rename.Name already in use, replace, replace.Replace, replace.Cancel, delete, delete.Delete, delete.Cancel "
