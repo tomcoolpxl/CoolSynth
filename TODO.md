@@ -1542,6 +1542,14 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - A compact card's arrow line says "no side tab (every setting on the card)" though it hides settings.
       - The browser's read_screen line says "a click goes into A G1" and the MCP's set_file answer "A G1 now plays".
       - The Matrix's screen-reader titles and hints still say "G3 To Cutoff" (`targetName`).
+    - Seen in the running app after the 0.11.0 repair (D525), not built:
+      - Juno Pad (edited, loaded in A and B) lists every master effects routing twice in the Matrix (Swell to
+        Reverb Size 10 % twice, Swirl to Chorus Rate and Depth twice). Check whether the factory sound has them once,
+        whether a load into each layer adds the master's routings again, and whether the depth doubles.
+      - A macro's menu has no row that frees its place; a place is free only when the sound has fewer than four
+        macros. So pick mode and the "+" drag were not driven in the running app, only in the tests.
+      - With the Pinned strip closed, a macro's menu opened through the MCP server appears in the middle of the panel.
+      - This computer's Boost is stored at +12 dB (the MiniLab's fader 4 at its top), so Volume reads +12.0 dB.
 
 ## Standing notes
 

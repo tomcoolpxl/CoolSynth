@@ -11522,3 +11522,18 @@ them and dictated.
 - Taken, the lead's: the Ladder's "G3 > Cut" reads "Src 3 > Cut" on the panel (the DAW's name stays). Not taken: the third source's type in the label (changes with the sound, too long).
 - Small, same build: sample undo names from the shared rule; a long Matrix tag measured and cut by rule; the frame-time test's locals on the heap; the arrow's MCP name refuses on a card with nothing hidden; WP34's worst effects lane corrected to four and eight.
 - Not checked in the running app: pick mode, the drag and the way rings (no sound at hand has a free place; the tests drive them through the same MCP names), a real DAW, a screen reader. Plan: after the repair build, on a sound with a place cleared and put back by undo; the DAW and the screen reader stay on the try checklist.
+
+## D525: 0.11.0's repair is built and seen in the running app; the release is 0.11.0 (2026-12-13)
+
+- Asked: "Which release will this be?" 0.11.0. It carries 0.10.4, which does not go out on its own; the last release out is 0.10.3. Before it goes: the user's try, the whole-bank sound runs on GitHub once (the engine changed in 0.10.4), the user's word.
+- Built and pushed (c65b9c6, 6a5fe40), the list of D524:
+  - Volume: the fader showed Master Volume with the Boost (D228), knob 8 and get_sound the Master alone. All three read Volume alike now; knob 8 turns along the fader's travel. This computer's Boost is stored at +12 dB, from the MiniLab's fader 4 at its top.
+  - The Modulation lane starts on the first source in use; an unused Env 3 or Global Env has no chip until added.
+  - The colours were a fault: a change of look did not redraw the cards. They redraw now.
+  - One type reads alike on a crowded chain; the soft shadow on the opened card, the boxes and the menus; a free "+" lights when pointed at; pick mode rings what the menu's "Pin to knob" takes, the tab row's read-outs too; "Src 3 > Cut".
+- Kept, the builder's calls: the on/off switches (Sync, Retrigger, One Shot, Loop) cannot be pinned and get no ring; a pinned setting on an envelope card rings the layer's Amp chip in the chain.
+- Seen in the running app (started once, through its MCP server, closed without saving): it opens in Ice, Juno Pad's cards in their right colours, the lane on Global LFO 1, "Src 3 > Cut", the fader at +12.0 dB as stored, the menu's soft shadow.
+- Not seen there: pick mode, the drag and the way rings. A place is free only on a sound with fewer than four macros, and a macro's menu cannot free one; the tests drive all three through the MCP names on a state like the real Supersaw. Plan: the user's try (hands), or a sound with a free place.
+- Parked in TODO item 66: the master effects' routings listed twice on Juno Pad loaded in both layers; no way to free a macro's place from its menu.
+- Frame time in the test program: 2.72 ms open, 1.76 ms closed, 3.53 ms with a card opened.
+- Not checked, with the plan: the Boost on the real MiniLab (fader 4 to the top, knob 8 reads +12.0 dB); CLAP in a host; the frame time on the real screen at 175 %; a screen reader. All on the try checklist.
