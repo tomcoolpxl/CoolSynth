@@ -5,10 +5,12 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <utility>
 #include <vector>
 
 #include "interface/TapTempo.h"
+#include "plugin/panel/LevelBar.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/TempoWell.h"
 #include "plugin/panel/UiMap.h"
@@ -192,6 +194,25 @@ namespace coolsynth::panel
 
         [[nodiscard]] const Picture& pictureShown() const noexcept { return picture; }
         [[nodiscard]] const Chain& chainShown() const noexcept { return laid; }
+
+        /** A chip's level bar (0.10.2, WP32) as it shows now, by the chip's card ("A.P1", "B.AMP", "M.F2"). */
+        struct BarReading
+        {
+            LevelBar::State state = LevelBar::State::rest;
+            float levelDb = levels::floorDb, peakDb = levels::floorDb; // on its scale; floorDb: nothing
+            bool voice = false; // a voice stage (G1 to P3, "a voice"), else the bus (dBFS)
+        };
+        [[nodiscard]] std::optional<BarReading> barOf(const juce::String& card) const;
+        /** Where a chip's bar is drawn (the chip at `area`, full or crowded), in the strip's coordinates: its track. */
+        [[nodiscard]] static juce::Rectangle<float> barTrackArea(juce::Rectangle<float> area, bool crowded);
+        /** The rows the bar repaints (its notch standing out of it included), in the chip's own coordinates. */
+        [[nodiscard]] static juce::Rectangle<int> barStripOf(juce::Rectangle<float> area, bool crowded);
+        /** What follows a chip on the chain and whether that bends (WP32's clipping map): the hint line's second
+            sentence, "Goes on to the Amp and LoFi; nothing after it bends". `hot`: the hard form's ending. */
+        [[nodiscard]] juce::String followsWords(const juce::String& card, bool hot) const;
+        /** Whether a type bends what it is given by design (WP32's clipping map): a filter's or a Drive's tanh, a
+            feedback line's. */
+        [[nodiscard]] static bool bendsWhatItIsGiven(const juce::String& type);
         /** The scope's trace as last drawn, its largest swing from its middle line over the drawing's 22: 1 for a trace
             that sounds, 0 for a flat one (one value). */
         [[nodiscard]] std::vector<float> tracePeaks() const;
@@ -242,7 +263,7 @@ namespace coolsynth::panel
             in the section that draws it). */
         void paintKnobStill(juce::Graphics&, const coolsynth::controls::Knob&, juce::Point<float> origin, bool free, bool dimName, bool nameToo) const;
         void paintChain(juce::Graphics&) const;
-        void paintChip(juce::Graphics&, const Chip&) const;
+        void paintChip(juce::Graphics&, const Chip&, bool silent) const;
         void paintJoin(juce::Graphics&, const Join&) const;
         int tabShown = -1; // the tab whose layer letter is in ink
         /** The block the scope shows: the chosen stage's, else the nearest to the output (the last master effect's, else
@@ -308,5 +329,11 @@ namespace coolsynth::panel
         std::uint64_t shownSwitches = 0;
         std::vector<std::pair<juce::RangedAudioParameter*, float>> modesShown; // each shown stage's second line and its value
         int traceRepaintCount = 0;
+        /** The chips' bars (WP32) from a record, or falling at rest with none (`frame` null): each repaints its bar's rows
+            when a pixel or its state moved; a chip turning silent or back makes the kept image follow (its name dims). */
+        void followBars(const coolsynth::synth::v3::LiveFrame* frame, double secondsNow);
+        /** The chips drawn silent in the kept image, one bit each by their place in the chain. */
+        std::uint64_t silentShown = 0;
+        void showSilent(std::uint64_t silent);
     };
 }

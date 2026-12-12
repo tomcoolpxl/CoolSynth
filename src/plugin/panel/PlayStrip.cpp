@@ -204,6 +204,31 @@ namespace coolsynth::panel
         constexpr double clipHoldSeconds = 1.5;
         // A trace this quiet is not heard: drawn flat, not raised to the scope's swing (0.9.7, WP23)
         constexpr float inaudiblePeak = 0.001f; // -60 dBFS
+
+        // WP32's chip with its bar (coolsynth-redesign-r3.html's M.chip and M.short): the name at 5, 14 high; the second
+        // line at 19, 12 high; the bar at 33, 4 high, 6 in from each side, round 1; the notch 2 by 8 from 31; the -6 dB
+        // mark 1 by 6 from 32; the tick 2 wide. The crowded chain's short chip (26 high): the name at 3, 14 high; the bar
+        // at 19, 3 high, 4 in; the notch 2 by 6 from 18; no mark. Each lettering's box centred on its middle (letter()).
+        constexpr float chipNameMiddle = 5.0f + 7.0f, chipLineMiddle = 19.0f + 6.0f, shortNameMiddle = 3.0f + 7.0f;
+        constexpr float chipBarInset = 6.0f, chipBarTop = 33.0f, chipBarHeight = 4.0f, notchTop = 31.0f, notchHeight = 8.0f, markTop = 32.0f, markHeight = 6.0f;
+        constexpr float shortBarInset = 4.0f, shortBarTop = 19.0f, shortBarHeight = 3.0f, shortNotchTop = 18.0f, shortNotchHeight = 6.0f;
+        constexpr float notchWidth = 2.0f, tickWidth = 2.0f;
+        constexpr float barTintShare = 0.22f; // the track from -6 dB on: 22 % amber over the well
+        const juce::String silentWord("Silent");
+
+        /** A level as the hint line says it, in whole dB: "-9 dB", "+2 dB", "-inf dB" for nothing. */
+        juce::String wholeDb(float db)
+        {
+            if (db <= levels::floorDb + 0.05f)
+                return "-inf dB";
+            const int n = juce::roundToInt(db);
+            return (n > 0 ? "+" : "") + juce::String(n) + " dB";
+        }
+        /** A level as read_screen says it, to a tenth: "-9.0 dB", "-inf dB". */
+        juce::String tenthDb(float db)
+        {
+            return db <= levels::floorDb + 0.05f ? juce::String("-inf dB") : juce::String(db, 1) + " dB";
+        }
     }
 
     /** The "Out" meter on Volume's fader (0.10.0, WP29): two columns 3 wide, 7 and 11 right of the track, as high as
@@ -314,8 +339,10 @@ namespace coolsynth::panel
         double lastAt = -1.0;
     };
 
-    /** A chip of the chain (0.10.0, WP29): its click, its hint and its name in the map; it paints nothing (the chip is in
-        the strip's kept image). A click shows its stage on the scope and makes its card the card in hand. */
+    /** A chip of the chain (0.10.0, WP29): its click, its hint and its name in the map. The chip is in the strip's kept
+        image (its well, its words, its bar's track); this paints only what moves on the bar (0.10.2, WP32): the fill,
+        amber past -6 dB, the notch and the peak tick. A click shows its stage on the scope and makes its card the card in
+        hand. */
     class PlayStrip::ChipView final : public juce::Component, public Clickable
     {
     public:
@@ -329,11 +356,121 @@ namespace coolsynth::panel
         bool keyPressed(const juce::KeyPress& key) override { return focus::isPressKey(key) && (click(), true); }
 
         Chip chip;
+        LevelBar bar;
+        bool voice = false;       // a voice stage, G1 to P3: "a voice"; else the bus
+        juce::String restWords;   // its hint with nothing playing: "A · P1 Ladder · click: scope and edit"
 
         void place(const Chip& c)
         {
+            if (c.card != chip.card)
+            {
+                bar.reset(); // another stage in this place: its bar starts at rest
+                drawnAs = {};
+                wordsFor = {};
+            }
             chip = c;
+            voice = c.row < 2 && c.block.wave >= 0 && c.block.wave < coolsynth::synth::v3::liveTraceAmp;
             setBounds(whole(c.area));
+        }
+
+        /** The bar as it would be drawn now, in design pixels: its state, the fill's end and the tick's place. */
+        struct Drawn
+        {
+            int state = 0, fillEnd = -1, tick = -1;
+            bool operator==(const Drawn&) const = default;
+        };
+        [[nodiscard]] Drawn drawnNow(bool crowded) const
+        {
+            Drawn d;
+            d.state = static_cast<int>(bar.state());
+            if (bar.drawn())
+            {
+                const float w = barTrackArea(chip.area, crowded).getWidth();
+                d.fillEnd = juce::roundToInt(levels::barFraction(bar.levelDb()) * w);
+                d.tick = bar.peakDb() > levels::barLowDb ? juce::roundToInt(levels::barFraction(bar.peakDb()) * w) : -1;
+            }
+            return d;
+        }
+
+        /** After the bar took a record: its rows repainted when a pixel or its state moved (WP32 "What redraws each
+            frame"); its hint's words when their numbers moved. */
+        void follow(bool crowded)
+        {
+            const auto now = drawnNow(crowded);
+            if (! (now == drawnAs))
+            {
+                drawnAs = now;
+                strip.repaints().askArea(*this, barStripOf(chip.area, crowded) + (chip.area.getPosition() - getPosition().toFloat()).roundToInt());
+            }
+            const std::array<int, 3> words { static_cast<int>(bar.state()), juce::roundToInt(bar.levelDb()), juce::roundToInt(bar.peakDb()) };
+            if (words != wordsFor)
+            {
+                wordsFor = words;
+                const auto line = hintWords();
+                if (line != getHelpText())
+                    setHelpText(line);
+            }
+        }
+
+        /** The hint line pointing at it (WP32): its level, its peak, what follows it and whether that bends; with nothing
+            playing, its click's words. */
+        [[nodiscard]] juce::String hintWords() const
+        {
+            const auto stage = chip.block.code.isEmpty() ? juce::String("Amp") : chip.block.name;
+            const auto unit = voice ? juce::String(" a voice") : juce::String();
+            switch (bar.state())
+            {
+                case LevelBar::State::rest:
+                    return restWords;
+                case LevelBar::State::silent:
+                    return stage + ": silent, under " + wholeDb(levels::silentDb) + unit + " while notes play.";
+                case LevelBar::State::lit:
+                case LevelBar::State::hard:
+                    break;
+            }
+            const bool hot = bar.state() == LevelBar::State::hard;
+            return stage + ": " + wholeDb(bar.levelDb()) + unit + ", peak " + wholeDb(bar.peakDb()) + (hot ? ": hot. " : ". ")
+                   + strip.followsWords(chip.card, hot) + ".";
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            if (! bar.drawn())
+                return;
+            const auto& p = strip.skin().colours;
+            const bool crowded = strip.laid.crowded;
+            const auto offset = chip.area.getPosition() - getPosition().toFloat();
+            const auto track = barTrackArea(chip.area, crowded).translated(-chip.area.getX(), -chip.area.getY()) + offset;
+            const float w = track.getWidth(), h = track.getHeight();
+            const float x6 = std::round(levels::barFraction(levels::hardDb) * w);
+            const float end = levels::barFraction(bar.levelDb()) * w;
+            // a muted layer's row lies under the plate's colour at 60 % in the kept image (U6): its bar's parts the same
+            const bool muted = chip.row == strip.picture.muted;
+            const auto ink = [&](juce::Colour c) { return muted ? c.interpolatedWith(p.strip, 0.6f) : c; };
+            const auto hue = ink(hueOf(p, chip.block.colour));
+            // the fill in the section's colour up to -6 dB, amber beyond it, and the notch standing out at its end
+            if (end > 0.0f)
+            {
+                g.setColour(hue);
+                g.fillRoundedRectangle(track.getX(), track.getY(), std::min(end, x6), h, 1.0f);
+            }
+            if (bar.state() == LevelBar::State::hard)
+            {
+                g.setColour(ink(p.barAmber));
+                if (end > x6)
+                    g.fillRect(track.getX() + x6, track.getY(), end - x6, h);
+                const float top = (crowded ? shortNotchTop : notchTop) + offset.y;
+                const juce::Rectangle<float> notch { track.getX() + end - notchWidth * 0.5f - 0.5f, top, notchWidth, crowded ? shortNotchHeight : notchHeight };
+                g.fillRoundedRectangle(notch, 1.0f);
+                kit::noteDrawn("mark", notch, "notch");
+            }
+            // the peak held, in the well's ink
+            if (bar.peakDb() > levels::barLowDb)
+            {
+                const float at = levels::barFraction(bar.peakDb()) * w;
+                g.setColour(ink(p.barTick));
+                g.fillRect(track.getX() + at - tickWidth * 0.5f, track.getY(), tickWidth, h);
+            }
         }
 
         void click() override { strip.chooseChip(chip); }
@@ -366,11 +503,21 @@ namespace coolsynth::panel
                 words << ", muted (layer " << (chip.row == 0 ? "B" : "A") << " solo)";
             if (strip.chosen == chip.card)
                 words << ", chosen: the scope shows it";
+            // its bar (WP32): the state, then the level and the held peak on its scale
+            words << ", bar " << LevelBar::nameOf(bar.state());
+            if (bar.state() == LevelBar::State::silent)
+                words << " (under " << tenthDb(levels::silentDb) << (voice ? " a voice" : "") << " while notes play, the bar empty)";
+            else if (bar.state() != LevelBar::State::rest)
+                words << ": level " << tenthDb(bar.levelDb()) << (voice ? " a voice" : "") << ", peak " << tenthDb(bar.peakDb());
+            else
+                words << " (nothing playing, its track only)";
             return words + " (a click shows it on the scope and opens the lid on its card)";
         }
 
     private:
         PlayStrip& strip;
+        Drawn drawnAs;
+        std::array<int, 3> wordsFor {};
     };
 
     /** The scope (0.10.0, WP29): the chosen stage's live trace, all voices, over its box in the strip's kept image (its
@@ -1091,6 +1238,7 @@ namespace coolsynth::panel
             moved = wave < frame.masterTraces.size() ? scope->showTrace(frame.masterTraces[wave]) : scope->showTrace({});
         if (moved)
             repaints().ask(*scope);
+        followBars(&frame, secondsNow);
     }
 
     void PlayStrip::rest(double secondsNow)
@@ -1098,6 +1246,145 @@ namespace coolsynth::panel
         meter->show(0.0f, 0.0f, false, secondsNow);
         if (scope->showTrace({}))
             repaints().ask(*scope);
+        followBars(nullptr, secondsNow);
+    }
+
+    void PlayStrip::followBars(const coolsynth::synth::v3::LiveFrame* frame, double secondsNow)
+    {
+        // each chip's stage from the record's meters (WP32): G1 to P3 the loudest voice before its Amp in voice units,
+        // from the Amp on the layer's bus, the master's effects their slot's; playing while its layer has a voice (a
+        // master effect: either layer)
+        std::uint64_t silent = 0;
+        const bool anyPlaying = frame != nullptr && (frame->layers[0].voices > 0 || frame->layers[1].voices > 0);
+        for (std::size_t i = 0; i < laid.chips.size() && i < chipViews.size(); ++i)
+        {
+            auto& v = *chipViews[i];
+            const auto& c = laid.chips[i];
+            float peak = 0.0f;
+            bool playing = false;
+            if (frame != nullptr && c.block.wave >= 0)
+            {
+                const auto wave = static_cast<std::size_t>(c.block.wave);
+                if (c.row < 2)
+                {
+                    const auto row = static_cast<std::size_t>(c.row);
+                    peak = wave < frame->meters.layerStage[row].size() ? frame->meters.layerStage[row][wave] : 0.0f;
+                    playing = frame->layers[row].voices > 0;
+                }
+                else
+                {
+                    peak = wave < frame->meters.masterStage.size() ? frame->meters.masterStage[wave] : 0.0f;
+                    playing = anyPlaying;
+                }
+            }
+            v.bar.show(peak, v.voice ? levels::voiceFullScale : levels::busFullScale, playing, secondsNow);
+            v.follow(laid.crowded);
+            if (v.bar.state() == LevelBar::State::silent && i < 64)
+                silent |= std::uint64_t { 1 } << i;
+        }
+        if (silent != silentShown)
+            showSilent(silent);
+    }
+
+    void PlayStrip::showSilent(std::uint64_t silent)
+    {
+        // the chips' names dim and "Silent" stands on their second line (a crowded chip's bar dotted): a still part, so
+        // each set of silent chips has its kept image, the last few kept, so notes starting and stopping cost no remake
+        silentShown = silent;
+        showLayout("silent " + juce::String::toHexString(static_cast<juce::int64>(silent)), 4);
+    }
+
+    std::optional<PlayStrip::BarReading> PlayStrip::barOf(const juce::String& card) const
+    {
+        for (std::size_t i = 0; i < laid.chips.size() && i < chipViews.size(); ++i)
+            if (laid.chips[i].card == card)
+            {
+                const auto& v = *chipViews[i];
+                return BarReading { v.bar.state(), v.bar.levelDb(), v.bar.peakDb(), v.voice };
+            }
+        return std::nullopt;
+    }
+
+    juce::Rectangle<float> PlayStrip::barTrackArea(juce::Rectangle<float> area, bool crowded)
+    {
+        const float inset = crowded ? shortBarInset : chipBarInset;
+        return { area.getX() + inset, area.getY() + (crowded ? shortBarTop : chipBarTop), area.getWidth() - 2.0f * inset,
+                 crowded ? shortBarHeight : chipBarHeight };
+    }
+
+    juce::Rectangle<int> PlayStrip::barStripOf(juce::Rectangle<float> area, bool crowded)
+    {
+        // the track's width and a pixel more each side (the notch and the tick stand a pixel past a full bar's end), the
+        // notch's height
+        const float inset = crowded ? shortBarInset : chipBarInset;
+        const float top = crowded ? shortNotchTop : notchTop, tall = crowded ? shortNotchHeight : notchHeight;
+        return juce::Rectangle<float>(inset - 2.0f, top, area.getWidth() - 2.0f * inset + 4.0f, tall).getSmallestIntegerContainer();
+    }
+
+    bool PlayStrip::bendsWhatItIsGiven(const juce::String& type)
+    {
+        // WP32's clipping map, the stages that bend by design: the Ladder's and the SVF's drive (tanh), the Drive
+        // processor and the Drive effect, the feedback of the Delay, the Pitch effect and the Comb, the Flanger's line
+        static const juce::StringArray bending { "Ladder", "SVF", "Drive", "Delay", "Pitch", "Flanger", "Comb" };
+        return bending.contains(type);
+    }
+
+    juce::String PlayStrip::followsWords(const juce::String& card, bool hot) const
+    {
+        // "Goes on to the Amp and LoFi; nothing after it bends", the stages after it on its row (a source: past the other
+        // sources, which sum beside it); the last of a layer's row goes on to the master's effects, the last of those to
+        // the output
+        std::size_t at = laid.chips.size();
+        for (std::size_t i = 0; i < laid.chips.size(); ++i)
+            if (laid.chips[i].card == card)
+                at = i;
+        if (at == laid.chips.size())
+            return {};
+        const auto& self = laid.chips[at];
+        std::vector<const Chip*> after;
+        for (std::size_t i = at + 1; i < laid.chips.size(); ++i)
+            if (laid.chips[i].row == self.row && laid.chips[i].block.colour != 0)
+                after.push_back(&laid.chips[i]);
+        if (after.empty() && self.row < 2)
+            for (const auto& c : laid.chips)
+                if (c.row == 2)
+                    after.push_back(&c);
+        const auto nameOf = [](const Chip& c)
+        {
+            // the Amp and a filter or shaper with "the", an effect by its name: "the Amp and LoFi"
+            const auto name = c.block.code.isEmpty() ? juce::String("Amp") : c.block.name;
+            return c.block.colour == 1 || c.block.colour == 3 ? "the " + name : name;
+        };
+        const auto listOf = [](const juce::StringArray& names)
+        {
+            if (names.size() <= 1)
+                return names.joinIntoString({});
+            return names.joinIntoString(", ", 0, names.size() - 1) + " and " + names[names.size() - 1];
+        };
+        if (after.empty())
+            return "Goes on to the output; only its soft clip bends, past " + juce::String(juce::Decibels::gainToDecibels(coolsynth::plugin::LiveState::clipKnee), 1) + " dB";
+        juce::StringArray names, bending;
+        for (const auto* c : after)
+        {
+            names.add(nameOf(*c));
+            if (bendsWhatItIsGiven(c->block.code.isEmpty() ? juce::String("Amp") : c->block.name))
+                bending.add(nameOf(*c));
+        }
+        auto words = "Goes on to " + listOf(names) + "; ";
+        if (bending.isEmpty())
+        {
+            words << "nothing after it bends";
+            const auto own = self.block.code.isEmpty() ? juce::String("Amp") : self.block.name;
+            if (hot && bendsWhatItIsGiven(own))
+                words << ", so it is heard as " << nameOf(self) << "'s own drive";
+        }
+        else
+        {
+            words << listOf(bending) << " after it " << (bending.size() == 1 ? "bends" : "bend");
+            if (hot)
+                words << ", so it is heard as " << bending[0] << "'s drive";
+        }
+        return words;
     }
 
     std::vector<float> PlayStrip::tracePeaks() const { return { scope->peakDrawn() }; }
@@ -1524,10 +1811,13 @@ namespace coolsynth::panel
         const auto lineOf = [](const Block& b) { return b.missing.isNotEmpty() ? missingWords : b.mode; };
         const auto cardOf = [](int row, const Block& b)
         { return juce::String(row == 0 ? "A" : row == 1 ? "B" : "M") + "." + (b.code.isEmpty() ? juce::String("AMP") : b.code); };
+        // a chip at least as wide as "Silent" on its second line, and 16 (WP32: 52), so the word never cuts; the crowded
+        // rule below measures with these widths
         const auto fullWidth = [&](const Block& b)
         {
             const auto line = lineOf(b);
-            const float widest = std::max(widthOf(chipFont(), nameOf(b)), line.isNotEmpty() ? widthOf(chipLineFont(), line) : 0.0f);
+            const float widest = std::max({ widthOf(chipFont(), nameOf(b)), line.isNotEmpty() ? widthOf(chipLineFont(), line) : 0.0f,
+                                            widthOf(chipLineFont(), silentWord) });
             return std::max(36.0f, std::ceil(widest) + 16.0f);
         };
         const auto shortWidth = [&](const Block& b) { return std::max(30.0f, std::ceil(widthOf(chipFont(), shortNameOf(nameOf(b)))) + 10.0f); };
@@ -1700,12 +1990,23 @@ namespace coolsynth::panel
             const auto what = c.block.code.isEmpty() ? juce::String("Amp") : c.block.code + " " + c.block.name;
             const juce::String owner = c.row == 0 ? "A" : c.row == 1 ? "B" : "Master";
             v.setTitle(owner + dot + what + (c.row == picture.muted ? dot + "muted" : juce::String())); // "A · G1 VA" (WP12), "· muted" (U6)
-            v.setHelpText(owner + dot + what + (c.block.missing.isNotEmpty() ? dot + c.block.missing + " (file missing)" : juce::String())
-                          + dot + "click: scope and edit");
+            v.restWords = owner + dot + what + (c.block.missing.isNotEmpty() ? dot + c.block.missing + " (file missing)" : juce::String())
+                          + dot + "click: scope and edit";
             v.setVisible(true);
             // chain.A.G1, chain.A.amp, chain.A.I1, chain.master.F1 (WP29: glass.* renamed, still by place)
             const auto mapName = "chain." + (c.row == 2 ? juce::String("master") : owner) + "." + (c.block.code.isEmpty() ? juce::String("amp") : c.block.code);
             map.add(mapName, v, [&v] { return v.says(); });
+        }
+        // the hints once every chip is placed (a level's words name what follows it); the silent chips as their bars
+        // stand, kept across the new picture where a chip kept its stage
+        std::uint64_t silent = 0;
+        for (std::size_t i = 0; i < laid.chips.size() && i < chipViews.size(); ++i)
+        {
+            auto& v = *chipViews[i];
+            if (const auto words = v.hintWords(); words != v.getHelpText())
+                v.setHelpText(words);
+            if (v.bar.state() == LevelBar::State::silent && i < 64)
+                silent |= std::uint64_t { 1 } << i;
         }
         for (std::size_t r = 0; r < letters.size(); ++r)
         {
@@ -1719,6 +2020,7 @@ namespace coolsynth::panel
         if (scope->showTrace({}))
             repaints().ask(*scope);
         remake();
+        showSilent(silent);
     }
 
     void PlayStrip::placeOpening()
@@ -1863,20 +2165,28 @@ namespace coolsynth::panel
         {
             juce::String s;
             bool first = true;
-            for (const auto& c : laid.chips)
+            for (std::size_t i = 0; i < laid.chips.size(); ++i)
             {
+                const auto& c = laid.chips[i];
                 if (c.row != row)
                     continue;
                 if (! first)
                     s << (row < 2 && c.block.colour == 0 ? juce::String(" + ") : arrow);
                 first = false;
                 s << (c.block.code.isNotEmpty() ? c.block.code + " " : juce::String()) << c.block.name;
+                // WP32: a stage quiet while notes play, "Silent" on its second line and its name dimmed, or a crowded chip's
+                // bar dotted
+                const bool silent = i < 64 && (silentShown >> i & 1u) != 0u;
                 if (c.block.missing.isNotEmpty())
                     s << " (" << (laid.crowded ? juce::String("a red dot") : missingWords + " under it in the red") << ", " << c.block.missing << " (file missing))"; // K15
+                else if (silent && ! laid.crowded)
+                    s << " (silent: Silent under it, dimmed)";
                 else if (c.detail.isNotEmpty())
                     s << " (" << c.detail << " under it)";
                 if (laid.crowded && c.shown != (c.block.code.isEmpty() ? juce::String("Amp") : c.block.name))
                     s << " (shown " << c.shown << ")";
+                if (silent && laid.crowded)
+                    s << " (silent: its bar dotted)";
             }
             return s;
         };
@@ -2135,11 +2445,13 @@ namespace coolsynth::panel
             letter(g, Knob::nameFont(), dimName ? p.dim : p.ink, k.name, name.getX(), name.getCentreY(), name.getWidth(), juce::Justification::centred);
     }
 
-    void PlayStrip::paintChip(juce::Graphics& g, const Chip& c) const
+    void PlayStrip::paintChip(juce::Graphics& g, const Chip& c, bool silent) const
     {
         // WP29's chip(): a well, 6 round; its name in its section's colour, its second line in the well's dim; chosen,
         // filled in its colour over the well with a 2 px edge inside it and lettered in the well's ink. Crowded: its
-        // short name centred, a red dot for a missing file.
+        // short name centred, a red dot for a missing file. Its level bar's still part along its foot (WP32): the track,
+        // tinted amber from -6 dB on, the -6 dB mark; silent (notes playing, the stage quiet), its words in the well's dim
+        // and "Silent" on its second line, a crowded chip's bar dotted instead
         const auto& p = skin().colours;
         const auto hue = hueOf(p, c.block.colour);
         const bool isChosen = chosen == c.card;
@@ -2152,10 +2464,38 @@ namespace coolsynth::panel
             g.setColour(hue);
             g.drawRoundedRectangle(a.reduced(1.0f), 5.0f, 2.0f);
         }
-        const auto ink = isChosen ? p.wellInk : hue;
+        const auto ink = silent ? p.wellDim : isChosen ? p.wellInk : hue;
+        // the bar's track
+        const auto track = barTrackArea(a, laid.crowded);
+        kit::noteDrawn("bar", track, c.card);
+        if (laid.crowded && silent)
+        {
+            // dotted: squares as high as the bar, one bar's height apart (the drawing's dotted border)
+            g.setColour(p.wellDim);
+            const float side = track.getHeight();
+            for (float x = track.getX(); x + side <= track.getRight() + 0.01f; x += 2.0f * side)
+                g.fillRect(x, track.getY(), side, side);
+            kit::noteDrawn("mark", track, "silent dots");
+        }
+        else
+        {
+            const float x6 = std::round(levels::barFraction(levels::hardDb) * track.getWidth());
+            g.setColour(p.barTrack);
+            g.fillRoundedRectangle(track, 1.0f);
+            // from -6 dB on, the track tinted with 22 % amber over the well, round at its right end only
+            juce::Path tint;
+            tint.addRoundedRectangle(track.getX() + x6, track.getY(), track.getWidth() - x6, track.getHeight(), 1.0f, 1.0f, false, true, false, true);
+            g.setColour(p.well.interpolatedWith(p.barAmber, barTintShare));
+            g.fillPath(tint);
+            if (! laid.crowded)
+            {
+                g.setColour(p.barMark);
+                g.fillRect(track.getX() + x6, a.getY() + markTop, 1.0f, markHeight);
+            }
+        }
         if (laid.crowded)
         {
-            letter(g, chipFont(), ink, c.shown, a.getX() + 3.0f, a.getY() + 6.0f + 7.0f, a.getWidth() - 6.0f, juce::Justification::centred);
+            letter(g, chipFont(), ink, c.shown, a.getX() + 3.0f, a.getY() + shortNameMiddle, a.getWidth() - 6.0f, juce::Justification::centred);
             if (c.block.missing.isNotEmpty())
             {
                 g.setColour(p.alarmOnDark);
@@ -2164,11 +2504,13 @@ namespace coolsynth::panel
             }
             return;
         }
-        letter(g, chipFont(), ink, c.shown, a.getX() + 8.0f, a.getY() + 6.0f + 7.0f, a.getWidth() - 16.0f);
-        if (c.detail.isNotEmpty())
+        letter(g, chipFont(), ink, c.shown, a.getX() + 8.0f, a.getY() + chipNameMiddle, a.getWidth() - 16.0f);
+        // a missing file keeps its "! Missing" in the red: it says why the stage is silent
+        const auto line = silent && c.block.missing.isEmpty() ? silentWord : c.detail;
+        if (line.isNotEmpty())
         {
-            const auto lineInk = c.block.missing.isNotEmpty() ? p.alarmOnDark : isChosen ? p.wellInk : p.wellDim;
-            letter(g, chipLineFont(), lineInk, c.detail, a.getX() + 8.0f, a.getY() + 21.0f + 6.5f, a.getWidth() - 16.0f);
+            const auto lineInk = c.block.missing.isNotEmpty() ? p.alarmOnDark : silent ? p.wellDim : isChosen ? p.wellInk : p.wellDim;
+            letter(g, chipLineFont(), lineInk, line, a.getX() + 8.0f, a.getY() + chipLineMiddle, a.getWidth() - 16.0f);
         }
     }
 
@@ -2261,8 +2603,8 @@ namespace coolsynth::panel
             g.strokePath(bracket, juce::PathStrokeType(1.4f));
             kit::noteDrawn("mark", bracket.getBounds().expanded(0.7f), "bracket");
         }
-        for (const auto& c : laid.chips)
-            paintChip(g, c);
+        for (std::size_t i = 0; i < laid.chips.size(); ++i)
+            paintChip(g, laid.chips[i], i < 64 && (silentShown >> i & 1u) != 0u);
         // a muted layer (U6): its row under the plate's own colour at 60 %, "Muted" under its letter (after its row on the
         // crowded lines), dim
         if (picture.muted == 0 || picture.muted == 1)

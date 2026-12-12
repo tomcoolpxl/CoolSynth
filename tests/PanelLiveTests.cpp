@@ -30,6 +30,7 @@
 #include "presets/PatchState.h"
 #include "synth/v3/Modulation.h"
 #include "ui/controls/Knob.h"
+#include "ui/kit/Skin.h"
 
 namespace
 {
@@ -1932,3 +1933,324 @@ public:
 };
 
 static PanelEnvelopeMarkTests panelEnvelopeMarkTests;
+
+/* 0.10.2 (WP32 bundle 2): the chain chips' level bars from the live record's meters, their states, what they repaint,
+   the hint line's words, the widths with "Silent", the crowded short chips and the contrast of every new colour. Fed
+   with made-up records of known levels, as the other live tests are. */
+class PanelLevelBarTests final : public juce::UnitTest
+{
+public:
+    PanelLevelBarTests() : juce::UnitTest("Panel: the chips' level bars", "Interface") {}
+
+    using PlayStrip = coolsynth::panel::PlayStrip;
+    using LevelBar = coolsynth::panel::LevelBar;
+    using State = LevelBar::State;
+
+    static float voiceAt(float db) { return coolsynth::panel::levels::voiceFullScale * juce::Decibels::decibelsToGain(db); }
+    static float busAt(float db) { return coolsynth::panel::levels::busFullScale * juce::Decibels::decibelsToGain(db); }
+
+    void runTest() override
+    {
+        namespace lv = coolsynth::panel::levels;
+        beginTest("The reference levels: -48 to +6 dB straight, -6 dB at 77.8 %; a bar rises at once, falls 20 dB in 1.7 s, holds its peak 1 s, is silent after half a second");
+        {
+            expectWithinAbsoluteError(lv::barFraction(-6.0f), 42.0f / 54.0f, 1.0e-5f, "-6 dB at 77.8 % of the bar");
+            expectWithinAbsoluteError(lv::barFraction(-48.0f), 0.0f, 1.0e-6f, "the left end");
+            expectWithinAbsoluteError(lv::barFraction(6.0f), 1.0f, 1.0e-6f, "the right end");
+            expectWithinAbsoluteError(lv::dbOf(1.0f, lv::voiceFullScale), -6.02f, 0.01f, "a voice stage at 1.0: -6 dB, where amber starts (WP32)");
+            LevelBar bar;
+            expect(bar.state() == State::rest, "new: at rest");
+            bar.show(voiceAt(-9.0f), lv::voiceFullScale, true, 0.0);
+            expect(bar.state() == State::lit, "-9 dB a voice: lit");
+            expectWithinAbsoluteError(bar.levelDb(), -9.0f, 0.01f, "at once");
+            bar.show(voiceAt(-1.0f), lv::voiceFullScale, true, 0.1);
+            expect(bar.state() == State::hard, "-1 dB: hard");
+            bar.show(0.0f, lv::voiceFullScale, false, 0.95);
+            expectWithinAbsoluteError(bar.levelDb(), -11.0f, 0.05f, "falls 10 dB in 0.85 s");
+            expectWithinAbsoluteError(bar.peakDb(), -1.0f, 0.01f, "its peak held within the second");
+            bar.show(0.0f, lv::voiceFullScale, false, 1.6);
+            expectWithinAbsoluteError(bar.peakDb(), -1.0f - lv::fallDbPerSecond * 0.65f, 0.05f, "then the peak falls at the bar's rate");
+            bar.show(0.0f, lv::voiceFullScale, false, 10.0);
+            expect(bar.state() == State::rest, "nothing playing and fallen: at rest");
+            bar.show(0.0f, lv::voiceFullScale, true, 10.1);
+            bar.show(0.0f, lv::voiceFullScale, true, 10.5);
+            expect(bar.state() != State::silent, "quiet for 0.4 s: not silent yet");
+            bar.show(0.0f, lv::voiceFullScale, true, 10.6);
+            expect(bar.state() == State::silent, "quiet for half a second while notes play: silent");
+            bar.show(voiceAt(-20.0f), lv::voiceFullScale, true, 10.7);
+            expect(bar.state() == State::lit, "sounding again: lit");
+            expectWithinAbsoluteError(lv::dbOf(busAt(-12.0f), lv::busFullScale), -12.0f, 0.01f, "a bus stage in dBFS");
+        }
+
+        const juce::ScopedJuceInitialiser_GUI gui;
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(presetIndex("Supersaw"));
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        auto& board = panel->board();
+        auto& strip = board.playStrip();
+        auto& map = board.map();
+        board.setNotice({}, 0);
+        // WP32's typical chain: A two VAs into a Ladder, its LoFi; B a VA into an SVF, its Chorus; the master's Delay and Reverb
+        setLayer(*synth, 0, { "VA", "VA", "" }, { "Ladder", "", "" }, { "LoFi", "", "", "", "", "" });
+        setLayer(*synth, 1, { "VA", "", "" }, { "SVF", "", "" }, { "Chorus", "", "", "", "", "" });
+        setMaster(*synth, { "Delay", "Reverb", "", "", "", "" });
+        panel->frameNow();
+        expect(! strip.chainShown().crowded, "the typical chain on two rows: " + strip.pictureSays());
+
+        beginTest("A known sound: each chip reads its stage's state; voice stages in voice units, from the Amp on dBFS");
+        // A plays; G1 at -13 dB a voice, G2 quiet, the Ladder at -1 then -3 (hot), the Amp at -12 dBFS, LoFi at -13; the
+        // master's Delay at -12, its Reverb at -3 (hot); B has no voice
+        sv3::LiveFrame f {};
+        f.layers[0].voices = 2;
+        auto& a = f.meters.layerStage[0];
+        a[0] = voiceAt(-13.0f);
+        a[1] = 0.0f;
+        a[3] = voiceAt(-1.0f);
+        a[6] = busAt(-12.0f);
+        a[7] = busAt(-13.0f);
+        f.meters.masterStage[0] = busAt(-12.0f);
+        f.meters.masterStage[1] = busAt(-3.0f);
+        double now = 200.0;
+        board.showLive(f, now);
+        a[3] = voiceAt(-3.0f);
+        for (int i = 0; i < 3; ++i)
+            board.showLive(f, now += 0.2);
+        const auto expectBar = [&](const juce::String& card, State state, float level, bool voice)
+        {
+            const auto r = strip.barOf(card);
+            expect(r.has_value(), card + ": a chip");
+            if (! r.has_value())
+                return;
+            expect(r->state == state, card + ": " + LevelBar::nameOf(r->state) + ", wanted " + LevelBar::nameOf(state));
+            expect(r->voice == voice, card + (voice ? ": a voice stage" : ": a bus stage"));
+            if (state == State::lit || state == State::hard)
+                expectWithinAbsoluteError(r->levelDb, level, 0.1f, card + "'s level");
+        };
+        expectBar("A.G1", State::lit, -13.0f, true);
+        expectBar("A.G2", State::silent, 0.0f, true);
+        expectBar("A.P1", State::hard, -3.0f, true);
+        expectBar("A.AMP", State::lit, -12.0f, false);
+        expectBar("A.I1", State::lit, -13.0f, false);
+        expectBar("M.F1", State::lit, -12.0f, false);
+        expectBar("M.F2", State::hard, -3.0f, false);
+        for (const auto* card : { "B.G1", "B.P1", "B.AMP", "B.I1" })
+            expectBar(card, State::rest, 0.0f, juce::String(card) != "B.AMP" && juce::String(card) != "B.I1");
+        if (const auto p1 = strip.barOf("A.P1"))
+            expectWithinAbsoluteError(p1->peakDb, -1.0f, 0.1f, "the Ladder's peak held at -1 dB");
+        expect(strip.pictureSays().contains("G2 VA (silent: Silent under it, dimmed) "), strip.pictureSays());
+        {
+            const auto screen = panel->describeForMcp();
+            const auto lineOf = [&](const juce::String& start) { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
+            expect(lineOf("  chain.A.P1: ").contains("bar hard: level -3.0 dB a voice, peak -1.0 dB"), lineOf("  chain.A.P1: "));
+            expect(lineOf("  chain.A.amp: ").contains("bar lit: level -12.0 dB, peak -12.0 dB"), lineOf("  chain.A.amp: "));
+            expect(lineOf("  chain.A.G2: ").contains("bar silent"), lineOf("  chain.A.G2: "));
+            expect(lineOf("  chain.B.G1: ").contains("bar rest"), lineOf("  chain.B.G1: "));
+            expect(lineOf("  chain.master.F2: ").contains("bar hard: level -3.0 dB, peak -3.0 dB"), lineOf("  chain.master.F2: "));
+        }
+
+        beginTest("The hint line pointing at a chip: its level, its peak, what follows it and whether that bends (WP32's words)");
+        {
+            const auto hintAt = [&](const juce::String& part)
+            {
+                board.pointAtForTesting(map.find(part));
+                return board.hintLine().says();
+            };
+            expectEquals(hintAt("chain.A.P1"), juce::String("Ladder: -3 dB a voice, peak -1 dB: hot. Goes on to the Amp and LoFi; nothing after it bends, "
+                                                            "so it is heard as the Ladder's own drive."));
+            expectEquals(hintAt("chain.A.G1"), juce::String("VA: -13 dB a voice, peak -13 dB. Goes on to the Ladder, the Amp and LoFi; the Ladder after it bends."));
+            expectEquals(hintAt("chain.A.amp"), juce::String("Amp: -12 dB, peak -12 dB. Goes on to LoFi; nothing after it bends."));
+            expectEquals(hintAt("chain.A.I1"), juce::String("LoFi: -13 dB, peak -13 dB. Goes on to Delay and Reverb; Delay after it bends."));
+            expectEquals(hintAt("chain.master.F2"), juce::String("Reverb: -3 dB, peak -3 dB: hot. Goes on to the output; only its soft clip bends, past -1.9 dB."));
+            expectEquals(hintAt("chain.A.G2"), juce::String("VA: silent, under -60 dB a voice while notes play."));
+            const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+            expectEquals(hintAt("chain.B.P1"), "B" + dot + "P1 SVF" + dot + "click: scope and edit", "at rest: its click's words");
+            board.pointAtForTesting(nullptr);
+        }
+
+        beginTest("Only what moved repaints: a chip's bar rows when it moved a pixel or changed state; nothing on a frame that moved nothing");
+        {
+            auto& repaints = board.repaints();
+            board.showLive(f, now += 0.033);
+            repaints.forget();
+            board.showLive(f, now += 0.033);
+            int chipAreas = 0;
+            for (std::size_t k = 0; k < repaints.since().size(); ++k)
+                chipAreas += repaints.since()[k]->getParentComponent() == &strip && repaints.since()[k] != &strip ? 1 : 0;
+            expectEquals(chipAreas, 0, "a frame of the same levels: no chip repainted");
+            for (const auto* c : repaints.since())
+                expect(c != &strip, "and the strip's kept image not made again");
+            repaints.forget();
+            a[3] = voiceAt(-20.0f); // the Ladder drops: it falls 2.4 dB, its peak held
+            a[0] = voiceAt(-6.5f);  // G1 rises
+            board.showLive(f, now += 0.2);
+            juce::StringArray asked;
+            for (std::size_t k = 0; k < repaints.since().size(); ++k)
+            {
+                auto* c = repaints.since()[k];
+                const auto area = repaints.areasSince()[k];
+                expect(c != &strip, "the strip itself not repainted");
+                if (c->getParentComponent() != &strip)
+                    continue;
+                asked.add(c->getTitle());
+                expect(area.getHeight() <= 8 && area.getY() >= 30, c->getTitle() + ": its bar's rows only, " + area.toString());
+            }
+            expectEquals(asked.size(), 2, "the two chips that moved: " + asked.joinIntoString(", "));
+            a[0] = voiceAt(-13.0f);
+            a[3] = voiceAt(-3.0f);
+        }
+
+        beginTest("Notes stopping: the bars fall at the meter's rate, the ticks fall after their second, then rest and the click's words");
+        {
+            sv3::LiveFrame quiet {};
+            const double from = now;
+            const float before = strip.barOf("A.G1") ? strip.barOf("A.G1")->levelDb : 0.0f;
+            board.showLive(quiet, now = from + 0.85);
+            if (const auto g1 = strip.barOf("A.G1"))
+                expectWithinAbsoluteError(g1->levelDb, before - 10.0f, 0.05f, "G1 10 dB lower 0.85 s on");
+            expect(! strip.pictureSays().contains("silent"), "no note: nothing silent");
+            board.showLive(quiet, now = from + 8.0);
+            for (const auto& c : strip.chainShown().chips)
+                if (const auto r = strip.barOf(c.card))
+                    expect(r->state == State::rest, c.card + " at rest");
+            board.pointAtForTesting(map.find("chain.A.P1"));
+            expect(board.hintLine().says().endsWith("click: scope and edit"), board.hintLine().says());
+            board.pointAtForTesting(nullptr);
+            // no record at all (the host stopped calling): the same, by the strip's rest
+            board.showLive(f, now += 0.1);
+            strip.rest(now += 8.0);
+            if (const auto r = strip.barOf("A.P1"))
+                expect(r->state == State::rest, "rest with no record");
+        }
+
+        beginTest("A chip is at least as wide as \"Silent\" and 16 (WP32: 52), the word inside it; the bar 6 in, at 33, 4 high");
+        {
+            const auto lineFont = coolsynth::kit::cssFont(coolsynth::kit::Face::mono, 10.0f);
+            const float silentWidth = coolsynth::panel::widthOf(lineFont, "Silent");
+            logMessage("\"Silent\" is " + juce::String(silentWidth, 2) + " wide in the chip's second line");
+            for (const auto& c : strip.chainShown().chips)
+            {
+                expect(c.area.getWidth() >= std::ceil(silentWidth) + 16.0f - 0.01f, c.card + ": " + juce::String(c.area.getWidth(), 1) + " wide");
+                const auto bar = PlayStrip::barTrackArea(c.area, false);
+                expectWithinAbsoluteError(bar.getY() - c.area.getY(), 33.0f, 0.01f, c.card + "'s bar at 33");
+                expectWithinAbsoluteError(bar.getHeight(), 4.0f, 0.01f, "4 high");
+                expectWithinAbsoluteError(bar.getX() - c.area.getX(), 6.0f, 0.01f, "6 in");
+                expectWithinAbsoluteError(c.area.getRight() - bar.getRight(), 6.0f, 0.01f, "and 6 from its right");
+            }
+        }
+
+        beginTest("The crowded chain's short chips: the bar at 19, 3 high, 4 in; their states read the same");
+        {
+            setLayer(*synth, 0, { "Wavetable", "FM4", "Noise" }, { "Ladder", "Formant", "Folder" }, { "Compressor", "Flanger", "Phaser", "Chorus", "Delay", "Reverb" });
+            setLayer(*synth, 1, { "Sample", "Grain", "808 Snare & Clap" }, { "SVF", "Comb", "Crusher" }, { "Drive", "LoFi", "Stutter", "Pitch", "Room", "Compressor" });
+            setMaster(*synth, { "EQ", "Compressor", "Flanger", "Stutter", "Delay", "Drive" });
+            panel->frameNow();
+            expect(strip.chainShown().crowded, "every slot filled: crowded");
+            sv3::LiveFrame c {};
+            c.layers[0].voices = c.layers[1].voices = 1;
+            for (std::size_t l = 0; l < 2; ++l)
+                for (std::size_t s = 0; s < 13; ++s)
+                    c.meters.layerStage[l][s] = s < 6 ? voiceAt(-14.0f) : busAt(-14.0f);
+            c.meters.layerStage[0][2] = 0.0f;          // A's Noise quiet
+            c.meters.layerStage[1][3] = voiceAt(-2.0f); // B's SVF hot
+            for (auto& m : c.meters.masterStage)
+                m = busAt(-12.0f);
+            c.meters.masterStage[5] = busAt(-3.0f);   // the master's Drive hot
+            for (int i = 0; i < 4; ++i)
+                board.showLive(c, now += 0.2);
+            expectBar("A.G3", State::silent, 0.0f, true);
+            expectBar("B.P1", State::hard, -2.0f, true);
+            expectBar("M.F6", State::hard, -3.0f, false);
+            expectBar("A.I3", State::lit, -14.0f, false);
+            expect(strip.pictureSays().contains("(silent: its bar dotted)"), strip.pictureSays());
+            for (const auto& chip : strip.chainShown().chips)
+            {
+                const auto bar = PlayStrip::barTrackArea(chip.area, true);
+                expect(std::abs(bar.getY() - chip.area.getY() - 19.0f) < 0.01f && std::abs(bar.getHeight() - 3.0f) < 0.01f
+                           && std::abs(bar.getX() - chip.area.getX() - 4.0f) < 0.01f,
+                       chip.card + "'s short bar: " + bar.toString());
+            }
+            board.showLive(sv3::LiveFrame {}, now += 10.0);
+        }
+
+        beginTest("Every new colour pair at 3 to 1 or more, both looks (WP32 \"The colours added\")");
+        for (const bool ice : { false, true })
+        {
+            const auto p = ice ? coolsynth::kit::ice() : coolsynth::kit::fresh();
+            const auto look = juce::String(ice ? "Ice" : "Fresh");
+            const auto tint = p.well.interpolatedWith(p.barAmber, 0.22f);
+            juce::StringArray said;
+            const auto pair = [&](const juce::String& what, juce::Colour fg, juce::Colour bg, float least = 3.0f)
+            {
+                const float r = coolsynth::kit::contrastRatio(fg, bg);
+                said.add(what + " " + juce::String(r, 2));
+                expect(r >= least, look + ": " + what + " " + juce::String(r, 2) + " to 1");
+            };
+            const std::array<std::pair<const char*, juce::Colour>, 4> hues { { { "source", p.source }, { "filter", p.filter }, { "effect", p.effect }, { "amp", p.amp } } };
+            for (const auto& [kind, hue] : hues)
+            {
+                pair(juce::String("the fill (") + kind + ") on its track", hue, p.barTrack);
+                pair(juce::String("the notch on a chosen ") + kind + " chip", p.barAmber, p.well.interpolatedWith(hue, p.chosenFill));
+            }
+            pair("amber past -6 dB on its tinted zone", p.barAmber, tint);
+            pair("the notch on the chip", p.barAmber, p.well);
+            pair("the peak tick on the track", p.barTick, p.barTrack);
+            pair("the peak tick on the tinted zone", p.barTick, tint);
+            pair("the -6 dB mark in the track", p.barMark, p.barTrack);
+            pair("the -6 dB mark on the chip", p.barMark, p.well);
+            pair("the silent dots on the chip", p.wellDim, p.well);
+            pair("\"Silent\" and a silent name on the chip (text)", p.wellDim, p.well, 4.5f);
+            logMessage(look + ": " + said.joinIntoString(", "));
+        }
+
+        board.showLive(sv3::LiveFrame {}, now += 10.0);
+        while (synth->undo())
+            ;
+        editor.reset();
+    }
+
+    /** A layer's slots set by type name (an empty name empties the slot): sources, filters and shapers, inserts. */
+    void setLayer(SynthAudioProcessor& synth, int layer, const juce::StringArray& sources, const juce::StringArray& shapers, const juce::StringArray& inserts)
+    {
+        auto& model = synth.getInterfaceModel();
+        const auto put = [&](int section, int slot, const juce::String& type)
+        {
+            const auto slots = model.slotsOf(section, layer);
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(slots[static_cast<std::size_t>(slot)].typeId));
+            expect(choice != nullptr);
+            if (choice == nullptr)
+                return;
+            const int index = type.isEmpty() ? 0 : choice->choices.indexOf(type);
+            expect(index >= 0, "the type " + type);
+            model.setSlotType(layer, section, slot, std::max(0, index));
+        };
+        for (int i = 0; i < 3; ++i)
+        {
+            put(0, i, sources[i]);
+            put(1, i, shapers[i]);
+        }
+        for (int i = 0; i < 6; ++i)
+            put(3, i, inserts[i]);
+    }
+
+    void setMaster(SynthAudioProcessor& synth, const juce::StringArray& effects)
+    {
+        auto& model = synth.getInterfaceModel();
+        for (int i = 0; i < 6; ++i)
+        {
+            const auto slots = model.slotsOf(3, 0);
+            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(slots[static_cast<std::size_t>(6 + i)].typeId));
+            expect(choice != nullptr);
+            if (choice == nullptr)
+                continue;
+            const int index = effects[i].isEmpty() ? 0 : choice->choices.indexOf(effects[i]);
+            expect(index >= 0, "the type " + effects[i]);
+            model.setSlotType(0, 3, 6 + i, std::max(0, index));
+        }
+    }
+};
+
+static PanelLevelBarTests panelLevelBarTests;

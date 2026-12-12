@@ -92,6 +92,9 @@ namespace coolsynth::kit
         // 0.10.1 (WP30's palettes, new): the Arp's step playing on its screen (fed from 0.10.2 on), an unlit key on the
         // Chord's keyboard; both on a well
         juce::Colour amberOnWell, keyOffWell;
+        // 0.10.2 (WP32 "The colours added"): a chain chip's level bar on the well, both looks dark there: its track, its
+        // amber past -6 dB and the notch, the held peak tick, the -6 dB mark
+        juce::Colour barTrack, barAmber, barTick, barMark;
     };
 
     struct Skin
