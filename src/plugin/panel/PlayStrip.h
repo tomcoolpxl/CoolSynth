@@ -119,6 +119,10 @@ namespace coolsynth::panel
         /** What knob N is for the MCP (WP31): "a pin to A · Ladder · Cutoff (pA.p1.p1)", "its default, Glide A", "a macro
             moving 3 settings", "free". */
         [[nodiscard]] juce::String kindWords(int macro) const;
+        /** A setting's place as its card names it (WP33): "A · P1 Ladder", "Master · F2 Reverb"; else its pin tag. */
+        [[nodiscard]] juce::String placeWordsOf(const juce::String& parameterId) const;
+        /** A pinned setting's own name as its knob letters it ("Cutoff"), the player's rename aside. */
+        [[nodiscard]] static juce::String pinnedSettingName(const juce::RangedAudioParameter&);
         /** A macro's name's capitals' middle, in the Macros strip. */
         [[nodiscard]] float macroNameMiddle(int macro) const;
         /** The CPU reading's colour (D406): the lettering's ink, yellow from 60 %, red from 90 %, darker on silver. */

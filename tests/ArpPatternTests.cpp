@@ -140,6 +140,7 @@ namespace
     struct Followed
     {
         int notesChecked = 0, notesWrong = 0, restsChecked = 0, restsWrong = 0, skipsChecked = 0, skipsWrong = 0, realigned = 0;
+        int startsChecked = 0, startsWrong = 0, reswung = 0; // 0.10.4: each note-on's start against the step lit's swing
         juce::String firstWrong;
     };
 
@@ -162,7 +163,7 @@ namespace
         const auto rhythm = makeEuclideanCycle(s.pulses, s.steps, s.rotation);
         Followed out;
         std::vector<int> shown;
-        int firstPick = 0;
+        int firstPick = 0, swingPhase = 0;
         auto made = ap::make(s, shown);
         int lastSteps = -1, lastEuclid = -2;
         const auto wrong = [&out](const juce::String& what)
@@ -178,20 +179,27 @@ namespace
             std::vector<int> notes(view.notes.begin(), view.notes.begin() + juce::jlimit(0, 64, view.noteCount));
             // ArpScreen::follow
             if (notes.empty())
-                firstPick = 0;
+                firstPick = swingPhase = 0;
             if (notes != shown)
             {
                 shown = notes;
-                made = ap::make(s, shown, s.euclidean ? firstPick : 0);
+                made = ap::make(s, shown, s.euclidean ? firstPick : 0, swingPhase);
             }
             if (s.euclidean && ! made.example)
                 if (const int want = ap::alignedFirstPick(s, made, view.steps, view.euclidSlot); want != made.firstPick)
                 {
                     firstPick = want;
-                    made = ap::make(s, shown, firstPick);
+                    made = ap::make(s, shown, firstPick, swingPhase);
                     ++out.realigned;
                 }
             const int slot = ap::playingSlot(s, made, view.steps, view.euclidSlot);
+            if (slot >= 0 && s.swing > 0.0f) // 0.10.4: the swing from the engine's walk count
+                if (const int want = ap::swingPhaseAt(made, slot, view.steps); want != made.swingPhase)
+                {
+                    swingPhase = want;
+                    made = ap::make(s, shown, s.euclidean ? firstPick : 0, swingPhase);
+                    ++out.reswung;
+                }
             const juce::String where = "at sample " + juce::String(static_cast<juce::int64>(start)) + ", steps " + juce::String(view.steps) + ", euclid "
                                        + juce::String(view.euclidSlot) + ", slot " + juce::String(slot);
             bool sounded = false;
@@ -214,6 +222,20 @@ namespace
                 {
                     ++out.notesWrong;
                     wrong("note " + juce::String(note) + " not in the step lit, " + where);
+                }
+                // its start in its step: the step lit's swing (0.10.4); ratchet's later hits left out (no case has one)
+                if (slot >= 0)
+                {
+                    ++out.startsChecked;
+                    const std::int64_t at = start + event.sampleOffset; // the step grid starts at the keys (the first note at once)
+                    const auto into = static_cast<double>(at % stepLength);
+                    const double wanted = static_cast<double>(made.steps[static_cast<std::size_t>(slot)].shift) * stepLength;
+                    if (std::abs(into - wanted) > 1.0)
+                    {
+                        ++out.startsWrong;
+                        wrong("note " + juce::String(note) + " starts " + juce::String(into, 0) + " into its step, the screen's swing "
+                              + juce::String(wanted, 0) + ", " + where);
+                    }
                 }
             }
             const bool moved = view.steps != lastSteps || view.euclidSlot != lastEuclid;
@@ -634,11 +656,29 @@ public:
             c->release = true;
         }
 
+        // 0.10.4: the swing from the engine's walk count; a 3-step cycle wraps at 15 of 16 slots, so pick 15 (swung) is
+        // lit on slot 0
+        {
+            auto* c = add("Up over C E G, 1 octave, swing 50 %, straight, 40 steps", static_cast<int>(Choice::up), 1, { 60, 64, 67 }, 40);
+            c->settings.swing = 0.5f;
+        }
+        // the walk met the rhythm a step in, its first pick reduced modulo the odd cycle of 3
+        {
+            auto* c = add("Up over C E G, Euclid 4 of 8, swing 50 %, the keys a step into the rhythm", static_cast<int>(Choice::up), 1, { 60, 64, 67 }, 60);
+            c->settings.swing = 0.5f;
+            c->settings.euclidean = true;
+            c->settings.pulses = 4;
+            c->settings.steps = 8;
+            c->idle = 1;
+        }
+
         for (const auto& c : cases)
         {
             const auto f = follow(c.settings, c.keys, c.steps, 7, c.idle, c.release);
             expect(f.notesChecked > 0, c.name + ": notes heard");
             expectEquals(f.notesWrong, 0, c.name + ": " + f.firstWrong);
+            expect(f.startsChecked > 0, c.name + ": starts checked");
+            expectEquals(f.startsWrong, 0, c.name + ": " + f.firstWrong);
             expectEquals(f.restsWrong, 0, c.name + ": " + f.firstWrong);
             expectEquals(f.skipsWrong, 0, c.name + ": " + f.firstWrong);
             if (c.settings.euclidean)
@@ -648,7 +688,8 @@ public:
             logMessage(c.name + ": " + juce::String(f.notesChecked) + " notes in the step lit (" + juce::String(f.notesWrong) + " not), "
                        + juce::String(f.restsChecked) + " rests lit as rests (" + juce::String(f.restsWrong) + " not), " + juce::String(f.skipsChecked)
                        + " silent picks on a played step (" + juce::String(f.skipsWrong) + " not), the pattern redrawn from the engine's place "
-                       + juce::String(f.realigned) + " times");
+                       + juce::String(f.realigned) + " times; " + juce::String(f.startsChecked) + " starts at the swing drawn ("
+                       + juce::String(f.startsWrong) + " not), the swing redrawn " + juce::String(f.reswung) + " times");
         }
     }
 };

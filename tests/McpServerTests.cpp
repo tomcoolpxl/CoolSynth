@@ -2664,6 +2664,64 @@ public:
 
 static McpControllerFixesTests mcpControllerFixesTests;
 
+/* 0.10.4: Escape through the keys tool cancels a MIDI learn waiting after a knob's menu closed (TODO 66: a closed menu
+   kept the recorded focus and took the key). */
+class McpKeysEscapeLearnTests final : public juce::UnitTest
+{
+public:
+    McpKeysEscapeLearnTests() : juce::UnitTest("MCP server (0.10.4): Escape by the keys tool cancels a waiting learn", "Tools") {}
+
+    void runTest() override
+    {
+        namespace cm = coolsynth::midi;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("A learn started from a knob's menu, then Escape through keys: no longer learning");
+        auto& setup = cm::ControllerSetup::instance();
+        const auto* mpk = cm::readyProfile("akai.mpkmini3");
+        expect(mpk != nullptr);
+        if (mpk == nullptr)
+            return;
+        setup.useForTesting(mpk->map);
+        auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->prepareToPlay(48000.0, 128);
+        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (coolsynth::presets::getFactoryPreset(i).name == "Supersaw")
+                synth->setCurrentProgram(i);
+        std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
+        auto* panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr);
+        if (panel == nullptr)
+            return;
+        juce::Component* shown = editor.get();
+        coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
+        auto call = [&](const juce::String& arguments) { return server.handleMessage(request(32, "tools/call", json(arguments))); };
+        auto click = [&](const juce::String& nameText)
+        {
+            const auto answer = firstText(call(R"({"name":"click","arguments":{"name":")" + nameText + R"("}})"));
+            expect(answer.startsWith("Clicked " + nameText), answer.substring(0, 160));
+            panel->frameNow();
+        };
+        if (! panel->describeForMcp(false).contains("the lid open"))
+            click("lid");
+        click("tab.layerA");
+        synth->getInterfaceModel().openSlot(0, 1, 0);
+        panel->frameNow();
+        coolsynth::panel::focus::forgetForTesting();
+        click("card.A.P1.knob.2.menu");
+        click("card.A.P1.knob.2.menu.MIDI learn");
+        expect(setup.isLearning(), "the learn waits");
+        const auto answer = firstText(call(R"({"name":"keys","arguments":{"keys":["Escape"]}})"));
+        logMessage(answer.substring(0, 200));
+        panel->frameNow();
+        expect(! setup.isLearning(), "Escape cancelled it: " + answer.substring(0, 200));
+        setup.stopAllLearning();
+        editor.reset();
+        setup.useForTesting({});
+    }
+};
+
+static McpKeysEscapeLearnTests mcpKeysEscapeLearnTests;
+
 /* D443 for 0.9.3's keeping: a saved sound whose library instrument is not installed reads greyed on read_screen's My
    sounds rows, and its row is pictured. */
 class McpKeepingFixesTests final : public juce::UnitTest
@@ -3387,6 +3445,19 @@ public:
         // the screenshot holds the strip
         const auto picture = call(R"({"name":"screenshot","arguments":{}})");
         expectEquals(picture["result"]["content"][0]["type"].toString(), juce::String("image"), "a screenshot");
+        // 0.10.4 (WP33): pointing at the strip knob, its line starts with the place and the setting rings with it
+        {
+            panel->board().setNotice({}, 0); // the pin's notice would stand over the pointer's words
+            const auto hovered = firstText(call(R"({"name":"hover","arguments":{"name":"macro.1"}})"));
+            logMessage(hovered.upToFirstOccurrenceOf("\n", false, false));
+            expect(hovered.contains("Knob 1 " + juce::String(juce::CharPointer_UTF8("\xc2\xb7 "))), "the hint names the knob first: " + hovered.upToFirstOccurrenceOf("\n", false, false));
+            const auto ring = lineOf("hover ring:");
+            logMessage(ring);
+            expect(ring.startsWith("hover ring: knob 1 and A " + juce::String(juce::CharPointer_UTF8("\xc2\xb7 P1 "))) && ring.endsWith(" " + cardKnob->name),
+                   "read_screen's hover ring line: " + ring);
+            (void) call(R"({"name":"hover","arguments":{"name":"nothing"}})");
+            expect(lineOf("hover ring:").isEmpty(), "no ring with the pointer off");
+        }
         // Modulate with leaves the pinned knob out; the Matrix refuses it as a source
         auto& routings = synth->getModRoutings();
         expect(routings.reach(0, static_cast<int>(coolsynth::synth::v3::macroSource(0)), id) == coolsynth::ui::ModRoutings::Reach::cannot,

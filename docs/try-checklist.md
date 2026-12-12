@@ -4,6 +4,22 @@ The copy to try is `build\try\CoolSynth.exe`. 0.10.0 brought the new panel with 
 Nothing in it has been tried by a person. Say what feels wrong; one line each is enough.
 Each line says what to do, then what should happen.
 
+## Since 0.10.3 (0.10.4, a local build)
+
+Loading a sound never needs Panic now:
+- Hold a chord, or let a long release ring, or hold the pedal, and pick another sound in the list: the old sound stops within a moment, without a click. Let go of the keys: nothing is left.
+- The same with the arp running, latched, or held by Hold: the old pattern stops at the load; keys pressed after it play the new sound's arp.
+- Try ‹ and ›, Revert, Ctrl+Z after a load, and a host's program change: each ends the old sound the same way.
+- A key still held through the load is silent until it is pressed again. Is that what you expect?
+
+The pins and the faders:
+- Point at a pinned strip knob: it and the setting's own knob on its card are ringed; point at the card's knob: both again. The hint reads "Knob 1 · A · P1 SVF · Cutoff: …" and says right-click once.
+- Learn a controller on a pinned knob: its mark sits beside the pin's square, not over it.
+- Press or drag on a fader's meter, wheel it, double-click it: the fader moves as on its track.
+- In a DAW, reset a pinned knob's lane to its default: the setting goes to its own default, not to its lowest value.
+
+The arp with swing: hold a chord, let go, play again: the first note comes on the key, the lit step is where the screen says.
+
 ## The first start
 
 - Start the app: it opens 1280 wide, made smaller to fit the screen.

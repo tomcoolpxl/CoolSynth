@@ -1353,10 +1353,11 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       change of layer); the Silver pictures compared;~~ (0.9.8 bundles 1, 4 and 5) two tries only the user's
       hands can do (knob 5 on the MiniLab with the lid closed, a second controller's CC 14 and 15 in a DAW).
     - Found while building 0.9.8, not built:
-      - Escape sent through the MCP's keys tool after a knob's menu closed did not cancel a waiting MIDI learn
-        (the focus chain took it; the click tool's escape does). Check whether a real Escape key does the same.
-      - The words for a MIDI learn waiting in another CoolSynth window have no test: they are set in the panel's
-        frame timer only, which a headless test does not run.
+      - ~~Escape sent through the MCP's keys tool after a knob's menu closed did not cancel a waiting MIDI learn
+        (the focus chain took it; the click tool's escape does).~~ Fixed in 0.10.4: a closed menu kept the focus and
+        ate the key; the key router passes over a hidden focus, a hidden menu takes no key.
+      - The words for a MIDI learn waiting in another CoolSynth window have no test. Since bf6a312 frameNow() runs
+        the panel's per-frame code, so a headless test can; still not written.
       - ~~The knob's box flips to the knob's left at the panel's right edge, but no card reaches that edge in
         today's layout, so no test has seen the flip drawn; the redesign's layout may.~~ Drawn and tested in
         0.10.0 (panel-states-box-left).
@@ -1423,56 +1424,65 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         Their loudest 400 ms rose 1.2 to 1.7 dB, so the levelling tool's correction was taken for two: Rolling
         Tines master 6 to 5 dB (-19.2 to -20.2 LUFS), Tremolo Garden -2.5 to -3 dB (-19.6 to -20.1 LUFS).
         Ratchet Run is held by its chord peak, Dulcimer Rain's loudest moment did not move.
-      - In play the arp can start elsewhere than the pattern screen's first step: the swing count resets only
-        when the arp is prepared, the Euclidean position runs on with no keys held, a key added to a held chord
-        keeps the walk where it was. 0.10.2's feed of the playing step makes this visible; check it there.
-      - A knob whose name moved left for its "+N" keeps its name's click spot and MCP box where the name stood
-        (Rack's knobNames bounds); a click on the moved name's left part misses it. Seen by reading.
+      - ~~In play the arp can start elsewhere than the pattern screen's first step: the swing count resets only
+        when the arp is prepared.~~ Fixed in 0.10.4 (engine 2a4f53f): swing counts the walk, so a new chord starts
+        on its key, as the screen draws it. Left: the Euclidean position runs on with no keys held (restarting it
+        changes Mallet Clocks and the Euclid sounds: a sound run first); a key added to a held chord keeps the walk
+        where it was (common arp behaviour, the screen follows it).
+      - ~~A knob whose name moved left for its "+N" keeps its name's click spot and MCP box where the name stood
+        (Rack's knobNames bounds).~~ Fixed in 0.10.4, on cards, unfolded cards and the modulator panel.
       - The effects lane's leftover rule (most settings hidden first) can leave one card at four knobs beside
         cards at one (Fizz Melody A: Pitch 4, Drive 1); look again with the user's eyes whether an even spread
         reads better.
     - Found while building 0.10.2, not built:
-      - preset_loudness.csv at the top of the repo is still 0.9.4's whole-bank reading; its rows for Rolling
-        Tines and Tremolo Garden no longer match their master. A whole levelling run writes it afresh.
-      - A "Top strip (0.10.0)" group run first (COOLSYNTH_TEST_ONLY="Top strip") crashes: its runTest calls
-        expect() before its first beginTest, and JUCE's runner has no result yet to add that pass to. After another
-        group ("strip", with Wheels first) it passes. Move each such expect after the first beginTest.
-      - The scope with a fast vibrato (LFO 1 at 25 Hz, half a semitone): its edge wanders 35 columns along the cycle
-        over a second, against 1 for a held saw and for a 5.5 Hz vibrato ("Panel: the scope stands still through the
-        processor"). Some windows find no rising crossing within a quarter period of the aim and start at the aim.
-      - An 8-voice unison's edge wanders 74 columns: the stack beats, and the window follows the newest voice's pitch.
-        Whether the scope should sum the stack or follow one voice of it is a design question for WP32's follow-up.
-      - The faders' meters take the mouse over their second column (cx + 11 to cx + 14, as Volume's OUT meter did
-        since 0.10.0), so a press there gives the meter's hint and does not move the fader; now on all four faders.
-        Whether the meter should pass presses to its fader is a small follow-up.
-      - The compressor's dot uses the panel's own copy of the curve's law (screens::compressorOutDb), held against
-        the real Compressor by ScreensTruthTests. The engine's computeGainReductionDb is private to Compressor.cpp.
-        An exported function in the engine would make the law one source.
+      - ~~preset_loudness.csv at the top of the repo is still 0.9.4's whole-bank reading.~~ 0.10.4: moved to
+        docs/design/sound-work/levels/preset_loudness-0.9.4.csv as that run's record (6 masters differ from the bank
+        now); the top-level name is ignored, so a local tool run leaves no stale copy there.
+      - ~~A "Top strip (0.10.0)" group run first crashes: its runTest calls expect() before its first
+        beginTest.~~ Fixed in 0.10.4, with the same in ControllerFixesTests, PinsTests and
+        PlayingWithoutKeyboardTests.
+      - ~~The scope with a fast vibrato (LFO 1 at 25 Hz) wanders 35 columns.~~ Fixed in 0.10.4 (engine 2a4f53f):
+        a window that lost its lock starts at the latest rising crossing; 6 columns, the window's own breathing.
+      - An 8-voice unison's edge wanders (74 columns, 58 in 0.10.4): the stack beats, and the window follows the
+        newest voice's pitch. Whether the scope should sum the stack or follow one voice of it is a design question
+        for WP32's follow-up (WP33 left it there).
+      - ~~The faders' meters take the mouse over their second column.~~ Fixed in 0.10.4 as WP33 draws it: a press,
+        drag, wheel and double-click on a meter are its fader's; its hint adds "drag: Layer A fader".
+      - ~~The compressor's dot uses the panel's own copy of the curve's law.~~ Fixed in 0.10.4 (engine 2a4f53f):
+        Compressor::staticGainReductionDb, the screen draws from it.
       - The compressor's dot sits on the static curve at the detector's input peak, not at the gain reduction the
         compressor applies at that moment (attack and release lag it). A second mark for the live reduction would
         need the engine to report it.
-      - Under a Euclidean rhythm the pattern screen redraws from the pick where the engine's walk met the rhythm
-        (ArpScreen::follow, arppattern::alignedFirstPick). Its swing shifts then follow that pick's parity, and the
-        engine's swing count (patternStepCounter, reset only in prepare) can differ, as ArpPattern.cpp's top comment
-        says.
+      - ~~Under a Euclidean rhythm the pattern screen's swing shifts can differ from the engine's.~~ Fixed in
+        0.10.4: the screen takes its swing phase from the engine's step count.
       - With C3 E3 G3 C4 at velocity 100, the bus stages read amber far more often than the voice stages do ("Levels
         (0.10.2)"). The Amp is amber in 128 of 209 sounds, the inserts in 103 of 157 and the master effects in 11
         of 19. The voice stages are amber in 33 of 533 (6.2 %). WP32 tunes only voiceFullScale. Whether a four-note
         chord should light the Amp's amber in most sounds is a question for WP32's follow-up.
     - Found while building 0.10.3, not built:
-      - A host's "reset to default" on a pinned or default knob's lane writes the lane's default 0: knob 8's lane
-        reset sets Volume to its minimum. WP31 keeps getDefaultValue at 0; a proxy default that follows the target
-        would need the VST3 wrapper to hear the change (it reads defaults once).
-      - The UI rings that read a macro's raw APVTS value may lag a block after a knob turns pin or default, since the
-        APVTS value of a targeted proxy is its target's.
+      - ~~A host's "reset to default" on a pinned or default knob's lane writes the lane's default 0.~~ Fixed in
+        0.10.4: the lane's default is its setting's, and the host is told when the target changes (JUCE's VST3
+        wrapper reads defaults again then); the knob's own start stays 0. Unchecked in real DAWs (Live, REAPER,
+        Bitwig re-reading a default after a title change); a CLAP host may not re-read it at all.
+      - ~~The UI rings that read a macro's raw APVTS value may lag a block.~~ Not a fault: no ring reads it (the
+        knobs read getValue(), the target's at once); only JUCE's own raw copy follows a block later.
       - BankFile has no pinN key: a factory sound cannot ship with pins. Add one if a factory sound should.
-      - The pin badge sits at the knob's top left where a learned control's CC mark also starts; on one knob with both
-        they may touch. Not seen in the snapshots; check with a learned and pinned setting.
-      - Drawn in WP31, not built: pointing at a pinned knob rings both the strip's knob and the setting's own knob in
-        ink. Build a hover ring pass with a snapshot of the state.
-      - Drawn in WP31, not built: the hint line names the place before the setting; today the setting's name comes
-        first. Fix with a hint-line test.
-      - The pin badge is left off faders, where the drawn position does not fit. Decide where a fader's square goes.
+      - ~~The pin badge and a learned control's CC mark overlap on one knob.~~ Fixed in 0.10.4 as WP33 draws it:
+        the square filled with its ground, the mark 2 after it, left out on the card in hand (said in the hint).
+      - ~~Drawn in WP31, not built: the hover ring on both knobs; the hint's place first.~~ Built in 0.10.4 as WP33
+        draws them (panel-pins-hover-strip, panel-pins-hover-card).
+      - The pin badge is left off faders: WP33 draws it, for the 0.10.4 polish builder.
+    - Found while fixing after 0.10.3, not built:
+      - "Audio scenarios" (whole bank, run locally once by mistake): processBlock takes locks through mirrorPins'
+        setValueNotifyingHost (JUCE's listener lock), in "a switch to the next preset" and "thirty-two notes"; and
+        with all macros full Riser is 6.9 dB and Glitch Pad 5.4 dB louder (over the 4 dB limit), likely since
+        0.10.3's defaults on knobs 5 to 8. Both seen once, not traced to a commit; check on GitHub's run.
+      - A MIDI program change reaching the app's own MIDI input changes no sound (the standalone ignores it; a host
+        maps it through the VST3 program parameter). A feature if wanted.
+      - With D158 gone the engine keeps four units only for quick changes: fewer would save memory (about 600 MB
+        at four). Measure before changing.
+      - The README pictures read "0/0 voices": the test never runs the top bar's poll.
+      - Loading into one layer fades the whole sound, the other layer's held notes too (one unit plays both).
 
 ## Standing notes
 

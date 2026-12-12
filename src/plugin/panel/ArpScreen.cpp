@@ -94,7 +94,7 @@ namespace coolsynth::panel
     void ArpScreen::follow(std::vector<int> notesNow, int steps, int euclidStep)
     {
         if (notesNow.empty())
-            firstPick = 0;
+            firstPick = swingPhase = 0;
         setNotes(std::move(notesNow));
         // under a Euclidean rhythm the walk meets the rhythm where the engine has it: the pattern drawn from there
         if (on && settings.euclidean && ! made.example)
@@ -103,7 +103,15 @@ namespace coolsynth::panel
                 firstPick = want;
                 rebuild();
             }
-        setPosition(on ? arppattern::playingSlot(settings, made, steps, euclidStep) : -1);
+        const int slot = on ? arppattern::playingSlot(settings, made, steps, euclidStep) : -1;
+        // the swing follows the engine's walk count (0.10.4): the step lit swung as the engine swings it
+        if (slot >= 0 && settings.swing > 0.0f)
+            if (const int want = arppattern::swingPhaseAt(made, slot, steps); want != made.swingPhase)
+            {
+                swingPhase = want;
+                rebuild();
+            }
+        setPosition(slot);
     }
 
     int ArpScreen::pages() const { return arppattern::pages(made); }
@@ -126,7 +134,7 @@ namespace coolsynth::panel
 
     void ArpScreen::rebuild()
     {
-        made = arppattern::make(settings, notes, settings.euclidean ? firstPick : 0);
+        made = arppattern::make(settings, notes, settings.euclidean ? firstPick : 0, swingPhase);
         shownPage = juce::jlimit(0, pages() - 1, shownPage);
         if (playing >= static_cast<int>(made.steps.size()))
             playing = -1;

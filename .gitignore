@@ -88,3 +88,6 @@ tools/references/
 # The listening pass's answers and pre-check results (tools/listening-pass), read back by Claude
 /tools/listening-pass/marks.json
 /tools/listening-pass/precheck.json
+
+# The levelling tool writes its reading into the folder it runs in; the 0.9.4 record is in docs/design/sound-work/levels
+/preset_loudness.csv

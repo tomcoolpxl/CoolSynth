@@ -1786,7 +1786,7 @@ namespace coolsynth::panel
             k.place(whole(box.withSizeKeepingCentre(56.0f, box.getHeight())));
             const Place place { settings[i], where };
             rack.bindKnob(k, place);
-            n.setBounds(whole(k.nameArea() + k.getPosition().toFloat()));
+            n.setBounds(whole(k.nameArea().translated(k.nameShift, 0.0f) + k.getPosition().toFloat())); // where the name is lettered
             n.onClick = [this, &k, place] { rack.openBox(place, k); };
             n.setHelpText(place.where + dot + place.setting.name + dot + "click: modulation");
             counts[i]->onClick = n.onClick; // the count opens the box as the name does (D429)
@@ -1870,6 +1870,8 @@ namespace coolsynth::panel
             }
             else
                 pool[i]->nameShift = 0.0f;
+            if (static_cast<int>(i) < used) // the name's click spot where the name is lettered (0.10.4)
+                names[i]->setBounds(whole(pool[i]->nameArea().translated(pool[i]->nameShift, 0.0f) + pool[i]->getPosition().toFloat()));
             changed = changed || at != countAt[i] || pool[i]->count != countShown[i];
             countAt[i] = at;
             countShown[i] = pool[i]->count;

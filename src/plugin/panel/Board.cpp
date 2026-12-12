@@ -62,7 +62,11 @@ namespace coolsynth::panel
                         if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(child))
                             if (auto* p = knob->parameter(); p != nullptr && ! knob->fader)
                                 if (const int n = any ? model.pinnedKnobOf(p->getParameterID()) : 0; n > 0)
-                                    now.push_back({ knob, n, getLocalPoint(knob, knob->centre()) });
+                                {
+                                    // WP33: the square filled with its ground, the top strip's plate or a card's
+                                    const bool onStrip = knob->findParentComponentOfClass<PlayStrip>() != nullptr;
+                                    now.push_back({ knob, n, getLocalPoint(knob, knob->centre()), onStrip ? skin.colours.strip : skin.colours.plate });
+                                }
                         walk(*child);
                     }
                 };
@@ -84,14 +88,68 @@ namespace coolsynth::panel
                 return said;
             }
 
+            /** WP33's hover ring: the card's parts as a drag lights them and the strip knob's ring, in the ink, under the
+                badges; none clears them. */
+            void setRings(std::vector<DragLayer::Lit> parts, std::optional<juce::Rectangle<float>> strip)
+            {
+                const auto same = [&]
+                {
+                    if (parts.size() != rings.size() || strip != stripRing)
+                        return false;
+                    for (std::size_t i = 0; i < parts.size(); ++i)
+                        if (parts[i].kind != rings[i].kind || parts[i].area != rings[i].area)
+                            return false;
+                    return true;
+                };
+                if (same())
+                    return;
+                askRings();
+                rings = std::move(parts);
+                stripRing = strip;
+                askRings();
+            }
+
+            [[nodiscard]] bool ringsShown() const noexcept { return ! rings.empty() || stripRing.has_value(); }
+
             void paint(juce::Graphics& g) override
             {
+                // the hover ring first (WP33): a filled square over it stops it at the square's edge
+                g.setColour(skin.colours.ink);
+                for (const auto& l : rings)
+                    switch (l.kind)
+                    {
+                        case DragLayer::Lit::Kind::ring:
+                        {
+                            const auto c = l.area.getCentre();
+                            const float r = l.area.getWidth() * 0.5f;
+                            juce::Path arc;
+                            arc.addCentredArc(c.x, c.y, r, r, 0.0f, juce::degreesToRadians(-135.0f), juce::degreesToRadians(135.0f), true);
+                            g.strokePath(arc, juce::PathStrokeType(ringWidth, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+                            kit::noteDrawn("hover ring", l.area, "card");
+                            break;
+                        }
+                        case DragLayer::Lit::Kind::bar:
+                            g.drawRoundedRectangle(l.area.reduced(0.5f), 2.5f, 1.0f); // the bar's own edge, as a drag's
+                            kit::noteDrawn("hover ring", l.area, "bar");
+                            break;
+                        case DragLayer::Lit::Kind::card:
+                            g.drawRoundedRectangle(l.area.reduced(0.5f), 5.5f, 1.0f); // the card's own edge, as a drag's
+                            kit::noteDrawn("hover ring", l.area, "plate");
+                            break;
+                    }
+                if (stripRing.has_value()) // WP31's 21.5, as the knob's box ring
+                {
+                    g.drawEllipse(*stripRing, ringWidth);
+                    kit::noteDrawn("hover ring", *stripRing, "strip");
+                }
                 for (const auto& w : worn)
                 {
                     if (w.knob == nullptr)
                         continue;
                     const juce::Rectangle<float> badge { w.centre.x - 22.0f, w.centre.y - 25.0f, 13.0f, 13.0f };
                     kit::noteDrawn("pin badge", badge, juce::String(w.number));
+                    g.setColour(w.ground);
+                    g.fillRoundedRectangle(badge, 2.0f);
                     g.setColour(skin.colours.ink);
                     g.drawRoundedRectangle(badge.reduced(0.75f), 2.0f, 1.5f);
                     kit::wordInk(g, skin.colours.ink);
@@ -106,11 +164,22 @@ namespace coolsynth::panel
                 juce::Component::SafePointer<coolsynth::controls::Knob> knob;
                 int number = 0;
                 juce::Point<float> centre;
-                bool operator==(const Worn& o) const { return knob == o.knob && number == o.number && centre == o.centre; }
+                juce::Colour ground;
+                bool operator==(const Worn& o) const { return knob == o.knob && number == o.number && centre == o.centre && ground == o.ground; }
             };
+            static constexpr float ringWidth = 2.0f;
+            void askRings()
+            {
+                for (const auto& l : rings)
+                    repaint(l.area.expanded(ringWidth + 1.0f).getSmallestIntegerContainer());
+                if (stripRing.has_value())
+                    repaint(stripRing->expanded(ringWidth + 1.0f).getSmallestIntegerContainer());
+            }
             const kit::Skin& skin;
             coolsynth::ui::InterfaceModel& model;
             std::vector<Worn> worn;
+            std::vector<DragLayer::Lit> rings;
+            std::optional<juce::Rectangle<float>> stripRing;
         };
     }
 
@@ -551,7 +620,10 @@ namespace coolsynth::panel
         sayFolds();
         sayWaiting(false);
         if (cards->dragOn())
+        {
             hintDrag(); // a source in the air (WP09): what a drop does, not what the pressed chip is
+            followHoverRing(nullptr); // the drag lights its own (WP33)
+        }
         else if (! hintFollowsFocus && (hovered != nullptr || hoverShown.isNotEmpty()))
             hoverOver(hovered.getComponent()); // a value that changed under the mouse; a row made anew under it
         placeFocusMark();
@@ -1216,6 +1288,66 @@ namespace coolsynth::panel
             hint->setHover(text);
         }
         followOutline();
+        followHoverRing(c);
+    }
+
+    void Board::followHoverRing(juce::Component* c)
+    {
+        coolsynth::controls::Knob* knob = nullptr;
+        for (auto* at = c; at != nullptr && at != this && knob == nullptr; at = at->getParentComponent())
+            knob = dynamic_cast<coolsynth::controls::Knob*>(at);
+        // the knob number the setting is pinned on, and the setting
+        int number = 0;
+        juce::RangedAudioParameter* setting = nullptr;
+        if (knob != nullptr && ! cards->dragOn())
+        {
+            const auto strip = play->knobs();
+            for (int i = 0; i < 8; ++i)
+                if (strip[static_cast<std::size_t>(i)] == knob)
+                    if (auto* target = model.pinTargetOf(i + 1))
+                    {
+                        number = i + 1;
+                        setting = target;
+                    }
+            if (number == 0 && ! knob->fader)
+                if (auto* p = knob->parameter())
+                    if (const int n = model.pinnedKnobOf(p->getParameterID()); n > 0)
+                    {
+                        number = n;
+                        setting = p;
+                    }
+        }
+        std::vector<DragLayer::Lit> parts;
+        std::optional<juce::Rectangle<float>> stripRing;
+        juce::StringArray found;
+        juce::StringArray words;
+        if (setting != nullptr)
+        {
+            // the strip knob while it shows and nothing floats over its middle
+            const auto boardChildOf = [this](juce::Component* at) -> juce::Component*
+            {
+                while (at != nullptr && at->getParentComponent() != this)
+                    at = at->getParentComponent();
+                return at;
+            };
+            auto* stripKnob = play->knobs()[static_cast<std::size_t>(number - 1)];
+            if (focus::shownWithin(stripKnob, this))
+            {
+                const auto middle = getLocalPoint(stripKnob, stripKnob->centre());
+                if (boardChildOf(getComponentAt(middle.roundToInt())) == boardChildOf(stripKnob))
+                {
+                    const float r = stripKnob->markRingRadius();
+                    stripRing = juce::Rectangle<float>(2.0f * r, 2.0f * r).withCentre(middle);
+                    words.add("knob " + juce::String(number));
+                }
+            }
+            parts = cards->partsShowing(setting->getParameterID(), found);
+            if (! parts.empty())
+                words.add(play->placeWordsOf(setting->getParameterID()) + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 "))
+                          + PlayStrip::pinnedSettingName(*setting));
+        }
+        hoverRingWords = words.isEmpty() ? juce::String() : "hover ring: " + words.joinIntoString(" and ");
+        static_cast<PinBadges&>(*pinBadges).setRings(std::move(parts), stripRing);
     }
 
     bool Board::keepsKeys(const juce::Component* clicked)

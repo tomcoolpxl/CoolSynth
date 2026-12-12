@@ -1391,6 +1391,9 @@ juce::String PanelEditor::describeForMcp(bool withNames)
         }
         const auto badges = panelBoard->pinBadgesShown();
         out.add("PINNED: " + eight.joinIntoString(", ") + "; pin badges: " + (badges.isEmpty() ? juce::String("none") : badges.joinIntoString(", ")));
+        // WP33: what the pointer's pinned knob rings, "hover ring: knob 1 and A · P1 Ladder · Cutoff"
+        if (const auto& ring = panelBoard->hoverRingsShown(); ring.isNotEmpty())
+            out.add(ring);
     }
     return out.joinIntoString("\n");
 }

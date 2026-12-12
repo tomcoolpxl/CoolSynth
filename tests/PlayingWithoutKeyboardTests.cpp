@@ -375,6 +375,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("Letters with Ctrl never play: Ctrl+Z undoes, Ctrl+X, Ctrl+C and Ctrl+V move no octave or velocity");
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->actAsAppForTesting(true);
         std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
@@ -389,7 +390,6 @@ public:
         TypingKeyboard us(*panel, Keys::usLayout());
         const juce::ModifierKeys ctrl(juce::ModifierKeys::ctrlModifier | juce::ModifierKeys::commandModifier);
 
-        beginTest("Letters with Ctrl never play: Ctrl+Z undoes, Ctrl+X, Ctrl+C and Ctrl+V move no octave or velocity");
         synth->loadSound(0);
         expect(synth->canUndo(), "a step to undo");
         const auto loaded = synth->getPatchName();
@@ -497,6 +497,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("A knob clicked with the mouse: the first key shows its mark, the second works it");
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->actAsAppForTesting(true);
         std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
@@ -509,7 +510,6 @@ public:
         panel->frameNow();
         TypingKeyboard us(*panel, Keys::usLayout());
 
-        beginTest("A knob clicked with the mouse: the first key shows its mark, the second works it");
         auto* volume = board.map().find("volume");
         expect(volume != nullptr, "VOLUME");
         if (volume == nullptr)

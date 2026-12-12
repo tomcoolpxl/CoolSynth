@@ -144,6 +144,12 @@ namespace coolsynth::parameters::v3
         float getValue() const override;
         juce::String getText(float normalised, int maximumStringLength) const override;
         float getValueForText(const juce::String& text) const override;
+        /** A pin or a default: its setting's start, so a host's "reset to default" on the lane puts the setting there
+            (0.10.4); a macro or a free knob: its own, 0. The processor tells the host when the target changes. */
+        float getDefaultValue() const override;
+        /** The knob's own start, whatever it is a pin to: what a load or a reset gives its own value. */
+        [[nodiscard]] float ownDefaultValue() const noexcept { return convertTo0to1(ownStart); }
+        static constexpr float ownStart = 0.0f;
 
     private:
         const juce::String prefix; // "1 " .. "8 "
@@ -153,6 +159,9 @@ namespace coolsynth::parameters::v3
         std::atomic<float> pendingValue { std::numeric_limits<float>::quiet_NaN() };
     };
     [[nodiscard]] std::unique_ptr<juce::AudioParameterFloat> makeMacroParameter(int oneBasedMacro);
+    /** A parameter's own start, what a load or a reset gives it: a knob's own (MacroParameter::ownDefaultValue, never its
+        pin's), the rest their getDefaultValue(). */
+    [[nodiscard]] float ownDefaultOf(const juce::RangedAudioParameter& p);
     [[nodiscard]] std::unique_ptr<juce::AudioParameterFloat> makeGlideParameter(Part part);
     /** What belongs to the patch as a whole: the part mode. */
     [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makePartsGroup();

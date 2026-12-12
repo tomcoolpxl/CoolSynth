@@ -758,6 +758,8 @@ namespace coolsynth::panel
 
     bool Menu::keyPressed(const juce::KeyPress& key)
     {
+        if (! isVisible())
+            return false; // closed, it takes no key (0.10.4: a closed menu kept the focus and ate Escape)
         // Tab closes it, nothing picked, the focus back to its opener (WP12, as Escape)
         if (key.getKeyCode() == juce::KeyPress::tabKey)
         {
