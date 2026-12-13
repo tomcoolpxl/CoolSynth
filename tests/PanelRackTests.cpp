@@ -828,13 +828,13 @@ public:
                 const int layer = part == pv::Part::b ? 1 : 0;
                 for (int press = 0; press < 2; ++press)
                 {
-                    const int sourcesBefore = model.openSlotOf(layer, 0), filtersBefore = model.openSlotOf(layer, 1);
                     card->click();
                     panel->frameNow();
                     const auto inHand = model.knobsCard();
                     expectEquals(inHand.layer, layer, what + ": the card in hand in its layer");
                     expect(envelope == 1 ? inHand.amp : inHand.notes, what + ": the card in hand (press " + juce::String(press + 1) + ")");
-                    expect(model.openSlotOf(layer, 0) == sourcesBefore && model.openSlotOf(layer, 1) == filtersBefore, what + ": no slot opened");
+                    // the card in hand has moved to the envelope card: no slot of the layer is the open one any more
+                    expect(model.openSlotOf(layer, 0) < 0 && model.openSlotOf(layer, 1) < 0, what + ": no slot open");
                     expect(! model.typeListOpen(), what + ": no type list");
                 }
             };
