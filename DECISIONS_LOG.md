@@ -11844,3 +11844,19 @@ them and dictated.
 - The owner, on D549's plan: "WAY TOO EXPENSIVE. that why we have ci".
 - Withdrawn from D549: the builder's review of its own diff for the Mac's compiler, and the Mac run by hand before the tag.
 - As it is now: the builder writes and tests on Windows as always; the lead tags when the Windows tests pass; the Release workflow's Mac job is the check. If it fails, the error in its log is repaired and the release is tagged again; nothing was published by the failed run.
+
+## D551: 0.12.0 released for Windows and the Mac; 0.12.1's fix built, its sound runs started (2026-12-13)
+
+- 0.12.0: tag v0.12.0 on 475cb3d, Release workflow 49115537421 green, published 14:03 UTC with ten files, the first release since 0.9.2 that the workflow builds for both systems. https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.12.0
+  - WP38 (48b8d9c): the VA order, the master effects' own lane (314 wide), Voices on the closed lid with an A | B switch, the Arp narrow when off and with six knobs when on (Rate, Pattern, Octaves, Gate, Ratchet, Chance, the six most set across the factory bank).
+  - WP39 (8d33f1a): two arrows at a card's edge and nothing else; folded, normal, all settings; compact gone; the x under the pointer; Delete and Backspace clear the card in hand.
+  - The Mac's two fixes (734192a, 808a7cf) are under it unchanged. The Mac job compiled the new code at the first try, with no review for it (D550).
+  - No Sound runs: no file of the engine or the processor changed since v0.11.2 (D534's rule; read from the diff).
+  - The builder was stopped once by the lead and restarted for round two only: a review for the Mac's compiler that the lead had ordered (D549) kept running after the owner refused it. The lead's fault: the order should not have been given, and a stop, not a message, was the way to end it.
+  - Held nothing: "the warm first paint under 30 ms" read 30.7 ms once in the 274-group run and 20.5 to 25.2 ms alone, three times.
+  - The lead looked once at panel-wp39-sizes, -edge, panel-wp38-closed-on and -open (Ice): as picked.
+  - Choices of the builder: every filled card keeps the 14 px for its arrows, so cards that showed everything are 14 wider; a card with one or two knobs gets the x only when its name still fits; the Master effects strip folds its lane.
+  - Open, for hands: the x under a real pointer and Tab's focus; Delete and Backspace inside a DAW; the master lane's width (two master effects: one knob and one folded card), parked in TODO 66.
+- 0.12.1 (6a00d0e, a1725a8): Juno Pad's and Deep Field's master effect routes once, in layer A, at the summed amounts (0.2, 0.16, 0.3; 0.1); a test over all 209 factory sounds refuses a master route in both layers. Renders before and after: identical with the macros at 0, differences under -130 dBFS with them up.
+  - Side effects, in its notes: another sound loaded over layer A leaves layer B without those master routes; saves made before 0.12.1 keep both.
+  - Sound runs 49117567159 failed in a minute at its checkout: the lead passed a shortened commit id. Started again as 49117787378 on b34f587 with the full id. The tag follows when it is green.
