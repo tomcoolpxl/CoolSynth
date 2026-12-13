@@ -1,0 +1,116 @@
+# Prototyping CoolSynth's panel
+
+This folder is for drawing new designs of CoolSynth's panel as web pages, at the panel's true size, with the engine's real settings.
+A prototype is one whole design, its look included, handed over as a folder of pages and a short note.
+Nothing here needs a compiler, git, Python or a server: a page opens by a double-click on its .html file.
+
+If you are an AI helping a designer: this file is your entry point. Read it whole, then the files it names under "Read next".
+
+## The synth in short
+
+CoolSynth is a two-layer software synth (a standalone app, a VST3 and a CLAP plugin), version 0.12.2 in these facts.
+
+- Two layers, A and B, each a full synth voice; the sound mixes them.
+  - Between them: a play mode (Poly, Mono, Legato, Unison, Kit, per layer), Balance, Detune and Spread.
+- Per layer, 3 sources, in slots G1 to G3.
+  - 15 source types: VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip, Kick, TB-303, 808 Drums, 808 Metal, 808 Snare & Clap.
+  - Every source has Level, Pan, Octave, Semitone, Fine, Key Track, On, and a Combine mode (Sync, Ring, FM, AM, Live) with its Amount.
+- Per layer, 3 filters or shapers, in slots P1 to P3: Ladder, SVF, Crusher, Folder, Saturator, Formant, Comb.
+- Per layer, 6 effects, in slots I1 to I6, of 14 types: Distortion, LoFi, Phaser, Flanger, Chorus, Delay, Reverb, Compressor, EQ, Pump, Grain, Room, Pitch, Stutter.
+- 6 master effects after the layers are mixed, slots F1 to F6, of the same 14 types.
+- Every slot can be Off; a slot's knobs follow its type (facts/modules.json lists each type's knobs and the ones its card shows).
+- Modulators, per layer: 3 envelopes (the first is the amp envelope), 2 LFOs per voice, 2 layer LFOs, a layer envelope, a 16-step sequencer and a chaos source.
+- The modulation matrix: 24 rows per layer (source, destination, amount, via, curve) and 8 routes to the effects; 30 sources, Off included.
+- 8 macros for the whole sound.
+- The Pinned strip: 8 knobs shown with the lid closed; each is a macro, one pinned setting, or for 5 to 8 a default (Glide, Brightness, Space, Volume).
+- The arpeggiator: one for the sound, or a layer's own (Own arp): rate 1/4 to 1/32, 11 patterns, 1 to 3 octaves, gate, swing, chance, ratchets, accents, a Euclidean rhythm, latch.
+- The chord: one for the sound or a layer's own, 13 chord types besides Off, strum, and up to 5 learned notes.
+- Master: Brightness, Space, the faders Layer A, Layer B, FX send and Volume, and a Master Boost.
+- 1264 settings in all, each with an id, a range, a unit and a default.
+- Two looks: Ice (light, the default) and Fresh (dark).
+- The panel is 1280 pixels wide: 539 high with the lid closed, 869 with the lid open.
+  - The lid closed shows the sounds, the arp, the chord and the Pinned strip above the keys; the lid open shows a layer's lanes of cards, or the Matrix.
+
+## Read next
+
+- [kit/README.md](kit/README.md): the kit, every cs- element and its attributes, states and clicks, looks. Read all of it before drawing.
+- [facts/FACTS.md](facts/FACTS.md): every setting id, every module type and its knobs, the fonts, the panel's named parts. The same facts as JSON are in facts/.
+- [kit/panel.html](kit/panel.html): the current panel drawn with the kit. Start from it.
+- The real app, in three pictures at the top of the repository (and at the top of the downloaded kit):
+  - screenshot.png, the lid closed in Ice
+  - screenshot-lid.png, the lid open on layer A in Ice
+  - screenshot-fresh.png, the lid open in Fresh
+  - They are 2560 wide, twice the panel's size; a prototype is drawn at 1280.
+- [docs/interface-v3.md](../../interface-v3.md) in the repository: how the panel behaves, for depth. Not in the downloaded kit.
+
+## Making a prototype
+
+- Copy prototypes/_template to prototypes/<yyyy-mm-dd>-<short-name>/, for example prototypes/2026-12-20-wide-filters/.
+  - The kit's README says prototypes/your-name; the dated name is the one to use.
+- Build its pages with the kit's cs- elements, as kit/README.md describes; plain HTML only where a design needs something the kit lacks.
+- Every control names what it is:
+  - setting="pA.lfo1.rate" for one of the engine's settings, an id from facts/settings.json
+  - new="Drift: a slow random pitch wander per voice" for a control the engine does not have, at least 8 characters saying what it does
+  - part="tab.matrix" for something of the current panel that is not a setting, a name from facts/parts.json
+- The look is a look.js beside the pages (the template's is a copy of Ice); a light and a dark look are two files of one design.
+- Images, fonts and patterns go beside the pages, at their native size: one image pixel is one panel pixel.
+- Draw at true size, 1280 wide, and view at 100 % browser zoom. The kit never scales.
+- States and clicks are attributes (when=, toggles=, sets=, shows=): a page needs no script of its own besides its look.
+- Before handing over, open each page with ?describe=1 added to its address, or run CS.describe() in the browser's console.
+  - It must list no unbound control and no problem, and the page must show no box of problems under the panel.
+
+## What a page must not do
+
+The check (tools/prototype_check.py) refuses these. It reads text only, comments included.
+
+- Load anything from outside: no http:, https:, ws:, wss:, ftp:, mailto: or file: address and no //host address in any .html, .js, .css, .svg or .json.
+  - The SVG namespace names (xmlns="http://www.w3.org/2000/svg" and the like) are allowed as names.
+  - Notes in .md and .txt files may hold addresses.
+- Use a data: address that can carry script (HTML, XML, SVG, JavaScript). A data: PNG or font is fine.
+- Name a file outside its own folder, ../../kit/ and ../../facts/: no other ../ path, no path starting with /, no drive letter, no javascript: or other scheme.
+- Run code beyond its states: no fetch(, XMLHttpRequest, WebSocket, EventSource, sendBeacon, import( or type="module", eval(, new Function, setTimeout or setInterval with a string.
+- Keep or send anything: no localStorage, sessionStorage, indexedDB, document.cookie, window.open, serviceWorker, Worker(, postMessage.
+- Use the elements iframe, object, embed, a form with an action, base, a meta refresh, or a link whose rel is not stylesheet or icon.
+- Put script in an SVG: no script element, no on...= handler, no foreignObject.
+- Name a setting, part or cs- element the facts and the kit do not have.
+- Hold other files than .html .js .css .md .png .jpg .jpeg .svg .json .txt, links, more than 60 files, a file over 3 MB, or more than 15 MB in all.
+
+## The hand-over
+
+The folder holds:
+
+- index.html, the first board, and any further pages
+- look.js, and any further look files
+- the images and fonts the look uses
+- HANDOVER.md, copied from the template, every heading kept and filled in
+  - Summary, Made against and Boards must hold text; the rest may say "nothing"
+  - every new= text of the pages, copied as it stands under New controls, with what it does and its range
+- one picture per page at true size as PNG, named after its page: index.html and index.png
+  - In Chrome or Edge: F12, then the device toolbar (Ctrl+Shift+M); set Responsive, width 1280, device pixel ratio 1 (the toolbar's ⋮ menu adds that field); then the ⋮ menu, Capture full size screenshot.
+  - On a screen scaled above 100 %, a plain screenshot is larger than the panel: use the steps above.
+
+It comes in as a pull request to main, from a branch named prototype/<short-name>, that adds one new folder and changes nothing else.
+
+With GitHub's website alone:
+
+- Open the repository on GitHub and go to the folder docs/design/prototyping/prototypes.
+- Click Add file, then Upload files.
+- Drag the whole prototype folder from your computer onto the page; it arrives as one folder with its files.
+- Under the commit message, choose to create a new branch for this commit and start a pull request; name the branch prototype/<short-name>; click Propose changes.
+- On the next page, check that the base is main and click Create pull request.
+- To change it later: pick the branch prototype/<short-name> in the branch menu, go to your folder, Add file, Upload files, and commit straight to that branch. The pull request follows.
+
+With git: a branch prototype/<short-name> from main, one commit or more adding the folder, a push, a pull request to main.
+
+## What happens then
+
+- The check named "prototype check" runs on the pull request within a minute or two and lists every problem with its file and line.
+  - Correct them on the same branch; the check runs again.
+- The lead (the owner's AI) runs the same check, merges a pull request that passes and changes only its own folder, opens the pages on a local server that serves only this folder, and reports to the owner.
+- The owner decides what is built, and when: a prototype is a proposal, not an order. Nothing of it goes into the app until the owner names it for a release.
+
+## Keeping up with the facts
+
+- The facts are generated from the app's code at every change of the engine or the panel, and committed with it.
+- A prototype states in HANDOVER.md, under Made against, the facts version it was made against (the version line of facts/FACTS.md).
+- After an update of the kit or the facts, open each page again, run CS.describe() and correct what it reports: a renamed setting, a new part name, a knob that moved.
