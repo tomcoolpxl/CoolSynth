@@ -141,8 +141,11 @@ Five findings from the pictures, fixed in 0.11.1:
 - A pinned knob's pointer is longer (see Pins).
 - Pick mode's words stayed on the hint line after Esc when the pointer rested on nothing, as did the armed words; both now go when their mode ends.
 
-panel-look-knobs.png is a row of real knobs cut from the board at 2x, one per state. Its one-source, note-playing and two pinned cells still show the wrong knob: the test sets those states by setting number, and VA 1's card shows other settings in those places.
+panel-look-knobs.png is a row of real knobs cut from the board at 2x, one per state, each state set through the knob shown by its own setting; the pinned two come from the opened card, where Spread and Mix are. Its two several-sources cells show Detune with four sources, not three: the sound already routes one to it.
 
-Times (the machine slower this run, its plain paint 14.9 to 17.2 ms against 14.54):
-- The cut on 23 knobs' moving parts: 2.29 ms against 1.20 uncut, 1.09 ms in all, about 6 % of the armed board's 17.37.
-- The whole board armed, median of five runs: 18.70 ms; plain 16.16 ms.
+The cut's gaps are filled ring pieces in one path, filled once; stroked arcs cost 1.07 ms on 23 knobs, the pieces 0.77.
+
+Times, medians of three runs with nothing else running:
+- Before this round's last build: the whole board 14.89 ms plain and 18.49 armed; the warm first paint after the lid opens 21.8 ms.
+- After: 14.60 plain and 17.25 armed (17.37 before the cut existed); the warm first paint 21.5 ms; the opened card and its shadow 13.55 open, 7.03 closed.
+- Last round's 16.16 for the plain board was the machine: the same build gave 14.89 with nothing else running.
