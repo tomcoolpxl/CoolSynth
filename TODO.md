@@ -1570,6 +1570,25 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         Strings' macro 2 to i1.depth).
       - On Ice the "Armed" tag's fill is 2.2 to 2.9 to 1 against the macro's place (its letters 4.1 and up, its
         ink edge carries it); look again if the tag reads weak on the screen.
+    - From the layout draft's newer export (Draft1 of 2026-12-13, D532), not built and not decided:
+      - The look, at our knob size: the shaded cap with a soft shadow (one kept image per size, look and scale,
+        as the menus' shadow), an arc about 4.6 wide touching the cap, the pointer in #2b363f, the screens'
+        gradient with a hairline edge and the curve clipped to the rounded corners, the on/off dot left of the
+        name with a glow on Ice, a selected card's outline inside the plate. Fresh needs its own values: a dark
+        cap, no white glow.
+      - Small rules: "Oct" and "Res" as the panel's short names (the DAW's names stay), "FX send" on the third
+        fader, the Modulation lane blue and the envelope lanes purple, the lane's name strip joined to the lane
+        (22 wide) and grey when nothing in the lane is on (his grey is 1.36 to 1 on the lane: stronger).
+      - The owner's decisions, each with a picture first: knobs at 39 px (they run into the modulation rings at
+        18.5 and 21.5, so the rings, the 52 spacing and the fit rules all move); the EG card as Attack, Decay,
+        EG int and a Target switch (the engine has Env 2 to the first filter only; Pitch and Pitch 2 would be
+        Matrix routings or new parameters); the cross and the hidden count off the cards (Remove needs another
+        home first); a Fold button against our compact cards; the VA card's first five (his: Shape, Pitch, Fine,
+        Oct, Level); Voices on the closed lid only; the pin's number in the middle of the knob (a black circle
+        with a white number is the controller's knob number on our cards); Arp and Chord narrow when off; the
+        master effects in their own column.
+      - Not to take as drawn: knobs with a middle that show no value arc; pictures dropped from three cards on;
+        fixed knob counts per card; another typeface (his Inter and JetBrains Mono) without a decision.
 
 ## Standing notes
 
