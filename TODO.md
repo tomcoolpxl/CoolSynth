@@ -1650,9 +1650,11 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - On Fresh an LFO's chip and its name over the modulator's knobs stay Fresh's teal #5fd0c0 beside the
         Modulation strip's blue #7fd4ff; the draft draws both in #7fd4ff. Changing Fresh's LFO colour moves the
         rest dots and spans too.
-      - Editing (WP15 bundle 4) E12, E13, E14 and (bundle 5) E15 fail on the stacked rings WP36 took away
+      - ~~Editing (WP15 bundle 4) E12, E13, E14 and (bundle 5) E15 fail on the stacked rings WP36 took away
         (Knob::ringAt -1, no ring parts, no ring dot on a side tab); seen on the 0.11.2 build, not caused by it.
-        Rewrite them for the one ring or retire them.
+        Rewrite them for the one ring or retire them.~~ Settled by "Tests: the editing groups follow the one
+        ring": E12 and E13 press and double-click a selected macro's span (Shift fine added), E14 counts spans
+        for knobs, E15 takes the hidden settings as the card counts them; no fault found in the panel.
       - The 2x pictures of a card on the board are soft: the card's kept still is drawn at 1x and scaled.
 
 ## Standing notes

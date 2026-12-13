@@ -20,6 +20,7 @@
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/SmallBox.h"
@@ -214,7 +215,7 @@ public:
         auto& rack = board.rack();
         auto& map = board.map();
         auto& routings = o.synth->getModRoutings();
-        // WP29: a card alone in its lane shows all its knobs; with G2 and G3 filled G1 has four, the rest hidden
+        // WP29: a card alone in its lane shows all its knobs; with G2 and G3 filled G1 shows fewer (WP36: two), the rest hidden
         for (int i = 1; i < 3; ++i)
             if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(o.synth->getValueTreeState().getParameter(o.synth->getInterfaceModel().slotsOf(0, 0)[static_cast<std::size_t>(i)].typeId)))
                 o.synth->getInterfaceModel().setSlotType(0, 0, i, type->choices.indexOf("VA"));
@@ -223,9 +224,24 @@ public:
         expect(view.settings.rest.size() >= 2, "G1 has more settings");
         if (view.settings.rest.size() < 2)
             return;
-        // the first hidden setting LFO 1 can reach, and another to move from its start
+        // WP36 (0.11.1): at the 54 pitch three sources show 2 knobs each, so the side tab hides the last of the four too
+        // (Detune and Level on a VA); the hidden settings are those past the knobs shown, as the card counts them
+        int shown = 0;
+        while (shownOnBoard(map.find("card.A.G1.knob." + juce::String(shown + 1)), &board))
+            ++shown;
+        std::vector<coolsynth::panel::mainKnobs::Setting> hidden;
+        for (int k = shown; k < 4; ++k)
+            if (view.settings.main[static_cast<std::size_t>(k)].id.isNotEmpty())
+                hidden.push_back(view.settings.main[static_cast<std::size_t>(k)]);
+        hidden.insert(hidden.end(), view.settings.rest.begin(), view.settings.rest.end());
+        juce::StringArray hiddenNames;
+        for (const auto& s : hidden)
+            hiddenNames.add(s.name);
+        logMessage("G1 shows " + juce::String(shown) + " knobs; hidden: " + hiddenNames.joinIntoString(", "));
+        // the first hidden setting LFO 1 can reach, and another to move from its start; every hidden one's own
+        // modulations cleared first (the sound's own move Detune)
         juce::String modId, modName, movedId, movedName;
-        for (const auto& s : view.settings.rest)
+        for (const auto& s : hidden)
         {
             if (s.id.isEmpty() || s.chooser)
                 continue;
