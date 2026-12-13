@@ -11810,3 +11810,17 @@ them and dictated.
 - The same builder does WP39 as a second round on top of WP38, without waiting for the lead in between; each round has its own limit of one build and two repair builds.
 - The lead tags 0.12.0 when both rounds' tests pass and the pictures have been looked at once, without asking. Only a failing test or a plainly wrong picture holds it; then it is repaired and released after.
 - Open points of WP39 settled by the lead in the brief: the bigger arrow grows a card one size and the smaller shrinks it; a folded card is 58 wide with the dot and the upright name and no small knobs; the envelope cards do not fold; a lane's name strip folds or unfolds its row; the effects' own fold when a lane is full stays; a saved compact state reads as folded; the Arp's side tab on the closed lid takes the same arrows.
+
+## D548: the Mac's fixes are in main; 0.12.0 is built on top of them (2026-12-13)
+
+- The owner works on the Mac in a session there and asked the Windows side to make sure its fixes "are properly in there somewhere". Checked on GitHub:
+  - 4254128 (README, in GitHub's editor), then 734192a and 808a7cf on main, pushed at 12:04 UTC.
+  - 734192a: the computer keys play on the Mac. ComputerKeys asked for a key's state with Windows' flag (0x10000) on every system; the Mac now asks without it.
+  - 808a7cf: on the Mac the panel takes the keyboard's focus when its window has it and nothing holds it.
+  - Both are inside JUCE_MAC or JUCE_WINDOWS guards, plus one maybe_unused on a constant: nothing changes on Windows.
+  - The Mac's files are on the releases v0.11.1 (with the keys fault) and v0.11.2 (built from 734192a, with the fix). No tag moved and no workflow ran. The README, GEMINI.md and both releases' notes name them; the Mac's current version is 0.11.2.
+  - Nothing from the Mac in the engine's repository, and no other branch.
+- Brought in line here: CONTRIBUTING.md and docs/design/MACOS.md still gave 0.9.2 as the Mac's version.
+- For 0.12.0: the builder's checkout was two commits behind with its own changes in PanelEditor.cpp, the file 808a7cf changes. It takes the Mac's two commits in before round two's build, so the tested state holds them and neither side's lines are lost. The notes of 0.12.0 say the Mac's current version is 0.11.2.
+- Not checked from Windows: that the two fixes work. They were seen on the Mac by its own session (its commit messages say so); a Windows build does not compile those lines.
+- Left to the Mac's side: whether 0.12.0 gets Mac files. D376 stands for the Windows side: no Mac work done or proposed from here.

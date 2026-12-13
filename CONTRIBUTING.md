@@ -38,7 +38,7 @@ Add `-DCOOLSYNTH_ENABLE_VST3_USER_INSTALL=ON` to the first command to copy the V
 
 ## Building on a Mac or Linux
 
-Releases are Windows only for now; the Mac's last release is 0.9.2 (`docs/design/MACOS.md`).
+The workflow's releases are Windows only; the Mac's files are built on a Mac and added by hand. The Mac's current version is 0.11.2 (`docs/design/MACOS.md`).
 
 On a Mac with Apple silicon you need the Xcode command line tools, CMake 3.22 or newer and Ninja (`brew install cmake ninja`):
 
