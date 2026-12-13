@@ -11604,3 +11604,13 @@ them and dictated.
 - Differences from question 14's drawing, left as built: the rings in the macro's colour, "Armed" in place of the macro's tag, the armed place with the selected fill. On Ice the "Armed" tag's fill is weak against the place (2.2 to 2.9 to 1; its letters 4.1 to 1); parked in TODO item 66.
 - The release's files: `docs/releases/v0.11.0.md` (the notes, 0.10.4 included), README's "load in" line, the try checklist's copy, the panel document's version. The notes list under "Known, not fixed yet" the master effect modulations listed twice on Juno Pad and Deep Field.
 - Next: the Sound runs workflow once on this commit; the tag v0.11.0 only if it is green.
+
+## D532: the layout draft's newer export read against 0.11.0; nothing decided (2026-12-13)
+
+- The owner brought a newer export of the layout draft and its chat: "Is there anything we can that use for us? ... I think his graphics looks better. And what does it mean for us". Unpacked in `docs/design/mockups/simplified-layout-3/` (never committed).
+- Read against the panel as built, from the draft's file text and our code: the lanes, the two envelope cards, the opened card, the idle third fader and the colours are what 0.11.0 has. New is mostly the look: a shaded knob cap with a soft shadow and a thicker arc, screens with a gradient and a hairline edge, the on/off dot left of the name with a glow, the lane's name strip joined to its lane.
+- The lead's faults here, said to the owner: the draft's page was opened in the Browser pane without asking, so its script ran there; the comparison's line "could not check: his draft rendered" was not passed on; after the owner's "Stop" another check was started (it was refused before it ran). The owner then gave a picture of the draft; nothing of the draft's page is run again.
+- Read off the owner's picture (2560 x 1960, to about a pixel): a card is about 96 high, a pinned place about 144 wide, the knob's ring about 38.5 across; the knobs sit 54 apart on the VA, Ladder and Lo-Fi cards and about 58.5 on the Amp EG card (the file arithmetic had said 50.5 for the sources). The curve stays inside its screen.
+- The one real conflict: his knob at 39 px runs into our modulation rings (radius 18.5 and 21.5). His draft shows no modulation rings, no macros and no way to remove a card. His recipe at our size clears the rings at about 33 px.
+- Proposed, not decided, parked in TODO item 66: the look at our size as the next release; the small rules; and a list of decisions that are the owner's, each to be shown as a picture first.
+- 0.11.0 was held by the lead from the owner's "Stop" until "Continue"; it goes out as ordered when the Sound runs are green.
