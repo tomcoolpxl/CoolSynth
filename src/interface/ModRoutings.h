@@ -82,6 +82,10 @@ namespace coolsynth::ui
         /** Rows taken out together, one undo step named `label` (WP15 E13: the knob menu's Remove and Remove all, a
             ring's double-click); built-in rows are left. */
         void remove(const std::vector<RoutingRow>&, const juce::String& label);
+        /** A macro's menu's Clear (after 0.11.0), inside an edit the caller opened: every row with `source` as its source
+            taken out, in both layers and the master's effect routes, and every "scaled by" naming it set back to none.
+            The rows taken out; `scalings` gets the "scaled by" set back. */
+        int clearSource(int source, int& scalings);
         [[nodiscard]] juce::StringArray sourceNames() const;
         /** A source's name as a player reads it on a layer: a macro by the name its sound gives it ("Warmth"), the
             rest as the source strip names its chips (D405: "Global LFO 1", "Step Seq", "Rel Velocity", "Random"),

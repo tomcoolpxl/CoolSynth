@@ -641,21 +641,27 @@ namespace coolsynth::panel
         }
         [[nodiscard]] int keptCount() const noexcept { return kept.count(); }
 
+        /** The scale its kept image was made at, 0 before its first paint. */
+        [[nodiscard]] float scaleKept() const noexcept { return keptScale; }
+
+        /** Its kept image made now at `physical` pixels a unit, as its next paint at that scale would make it: the lid's
+            sections before the window grows, so the first frame at the new size only copies pictures. True when one
+            was drawn. */
+        bool prepare(float physical)
+        {
+            if (physical <= 0.0f || getWidth() <= 0 || getHeight() <= 0)
+                return false;
+            followScale(physical, false);
+            return kept.make(getLocalBounds().toFloat(), stillKey, keptScale, [this](juce::Graphics& c, juce::Rectangle<float>) { paintStill(c); }, keptOpaque());
+        }
+
         void paint(juce::Graphics& g) override
         {
             context.repaints.arrived();
             const float physical = g.getInternalContext().getPhysicalPixelScaleFactor();
-            if (keptScale <= 0.0f || (physical != keptScale && ! (context.resizing && context.resizing())))
-            {
-                if (keptScale > 0.0f && physical != keptScale)
-                    kept.clear();
-                keptScale = physical;
-            }
-            // A section clear of the frame's round corners covers all of its image: kept without alpha, copied, not
-            // blended (WP05: the Matrix, twice the Play strip's height, cost a third more than its budget blended)
-            const auto board = context.boardArea();
+            followScale(physical, context.resizing && context.resizing());
+            const bool opaque = keptOpaque();
             const auto mine = getBounds().toFloat();
-            const bool opaque = ! seeThrough && mine.getY() >= board.getY() + 12.0f && mine.getBottom() <= board.getBottom() - 12.0f;
             // On whole pixels of the screen (WP06): a section whose place falls between two (a rack's row at 46 below
             // the editor, 80.5 pixels at 175 %) would have its image resampled, blurred and three times as slow; the
             // image moves by less than half a pixel instead
@@ -698,6 +704,29 @@ namespace coolsynth::panel
         Context context;
 
     private:
+        /** The scale the kept image is made at: `physical` unless the window is being resized (the old one stretched);
+            one within a hair of the kept scale is the same (the scale worked out before a resize and the renderer's
+            own differ in the last bits; the images' keys round to 3 places). */
+        void followScale(float physical, bool resizingNow)
+        {
+            const bool same = std::abs(physical - keptScale) < 0.0005f;
+            if (keptScale <= 0.0f || (! same && ! resizingNow))
+            {
+                if (keptScale > 0.0f && ! same)
+                    kept.clear();
+                keptScale = physical;
+            }
+        }
+
+        /** A section clear of the frame's round corners covers all of its image: kept without alpha, copied, not
+            blended (WP05: the Matrix, twice the Play strip's height, cost a third more than its budget blended). */
+        [[nodiscard]] bool keptOpaque() const
+        {
+            const auto board = context.boardArea();
+            const auto mine = getBounds().toFloat();
+            return ! seeThrough && mine.getY() >= board.getY() + 12.0f && mine.getBottom() <= board.getBottom() - 12.0f;
+        }
+
         bool seeThrough = false;
         juce::String stillKey { "still" };
         kit::KeptImages kept;

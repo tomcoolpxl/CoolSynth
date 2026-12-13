@@ -144,6 +144,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/plugin/panel/ComputerKeys.cpp
     src/plugin/panel/Announcer.cpp
     src/plugin/panel/AnnouncerWindows.cpp
+    src/plugin/panel/WindowFrame.cpp
     src/ui/controls/Knob.cpp
     ${COOLSYNTH_KIT_SOURCES}
     src/plugin/RemoteControlPages.cpp

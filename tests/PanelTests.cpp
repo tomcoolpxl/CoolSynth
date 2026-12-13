@@ -441,7 +441,7 @@ public:
                         // q14 A (after 0.11.0): the owner's words for a macro's handle, "drag the handle onto a knob to
                         // assign", a sentence by choice
                         expect(part == word || part.startsWith(word + ": ") || (part.startsWith(word + " ") && part.contains(": "))
-                                   || part.startsWith("drag the handle onto a knob"),
+                                   || part.startsWith("drag the handle onto a knob") || part == "drag onto a knob to assign" /* WP35: the handle's own */,
                                view + ": " + e.name + ", \"" + part + "\" in: " + line);
                         break;
                     }
@@ -984,8 +984,8 @@ public:
         expect(menu.showing(), "a right click opens it");
         const auto rows = "Reset | Enter value" + ellipsis + " | MIDI learn | Remove MIDI mapping (dim) | MIDI controller setup" + ellipsis
                           + " | Lock through sound changes";
-        // a macro's knob adds Rename… after Enter value… (WP15 E16)
-        const auto macroRows = rows.replace("Enter value" + ellipsis, "Enter value" + ellipsis + " | Rename" + ellipsis);
+        // a macro's knob adds Rename… after Enter value… (WP15 E16), a real macro Clear in its own group (after 0.11.0)
+        const auto macroRows = rows.replace("Enter value" + ellipsis, "Enter value" + ellipsis + " | Rename" + ellipsis + " | Clear");
         expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), macroRows, "D402's rows; nothing mapped; no host in a test");
         expectEquals(rowCalled(menu, "Reset")->right, juce::String("Double-click"));
         expectEquals(menu.heads().joinIntoString(" | "), "Macro 1" + dot + macro->name, "the place as its head (D448)");
@@ -1012,6 +1012,7 @@ public:
         menu.keyPressed(juce::KeyPress(juce::KeyPress::downKey));
         menu.keyPressed(juce::KeyPress(juce::KeyPress::downKey));
         menu.keyPressed(juce::KeyPress(juce::KeyPress::downKey)); // over Rename… (WP15 E16)
+        menu.keyPressed(juce::KeyPress(juce::KeyPress::downKey)); // over Clear (after 0.11.0)
         expect(rowCalled(menu, "MIDI learn")->lit, "down over the rule to MIDI learn");
         menu.keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
         expect(! menu.showing() && board.hintLine().says().startsWith("MIDI learn " + macro->name), board.hintLine().says());

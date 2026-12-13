@@ -107,7 +107,7 @@ public:
     enum KnobRow { knobRowReset = 1, knobRowType, knobRowLearn, knobRowForget, knobRowSetup, knobRowLock, knobRowHost, knobRowModulate, knobRowRemoveAll,
                    knobRowRename /* a macro's Rename… (WP15 E16) */,
                    knobRowWake /* an idle knob's first row, its step done ("Turn on Arp", WP26 pick 2 A) */,
-                   knobRowPin /* Pin to knob › (WP31) */, knobRowUnpin /* Unpin from knob N, the strip's Unpin Cutoff */,
+                   knobRowPin /* Pin to knob › (WP31) */, knobRowUnpin /* Unpin from knob N, the strip's Unpin Cutoff */, knobRowClear /* a macro's Clear (after 0.11.0) */,
                    knobRowPinFirst = 20 /* Pin to knob ›'s rows: 20 plus the knob, 0 to 7 */,
                    knobRowHostFirst = 100,
                    knobRowRemoveFirst = 200 /* a modulation's Remove (WP15 E13): 200 plus its place in the list */,
@@ -136,7 +136,26 @@ public:
         title bar stays in view when the window cannot fit whole. */
     [[nodiscard]] static juce::Point<int> placeOnScreen(juce::Rectangle<int> window, int frameTop, int frameBottom, juce::Rectangle<int> area);
 
+    /** The app's own window takes the panel's ground in the look in use (the green flash, after 0.11.0): its background
+        colour, and on Windows 11 its caption and border colours (DwmSetWindowAttribute); set when the editor is put in
+        it and when the look changes. A host's window is never touched. The colour set, none when no window was. */
+    std::optional<juce::Colour> followWindowGround();
+    /** The colour followWindowGround gives a window: the panel's ground (the frame) in the look in use. */
+    [[nodiscard]] juce::Colour windowGround() const;
+    /** Tests: the editor's window is taken as the app's own, as the standalone's is. */
+    bool ownsWindowForTesting = false;
+    void parentHierarchyChanged() override;
+    /** A macro's menu's Clear (after 0.11.0): knob `knob` (1 to 8), a real macro, emptied in one undo step; its notice
+        ("Cleared Swirl: 6 modulations removed"), empty when it is no macro. */
+    juce::String clearMacro(int knob);
+
 private:
+    /** The app's own window grown (the lid, the Macros strip, the keys): painted whole at once (JUCE's Direct2D context
+        paints synchronously on the window's own WM_SHOWWINDOW), only for an opaque window on the screen that is ours;
+        true when asked. */
+    bool paintGrownWindowNow();
+    /** The window is the app's own (the standalone's, or a test's), not a host's. */
+    [[nodiscard]] juce::ResizableWindow* ownWindow() const;
 
     /** The host's rows for a setting, flat, their actions kept in hostActions. */
     std::vector<coolsynth::panel::Menu::Item> hostRows(juce::RangedAudioParameter&);

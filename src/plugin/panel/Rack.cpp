@@ -7428,6 +7428,19 @@ namespace coolsynth::panel
         dragWords = dragWordsOver(source, nullptr);
     }
 
+    std::vector<DragLayer::Lit> Rack::lightFor(int source, juce::StringArray& found)
+    {
+        found.clear();
+        using Reach = coolsynth::ui::ModRoutings::Reach;
+        const int l = layer();
+        return lightUp([&](juce::Component& c)
+        {
+            juce::String name;
+            auto* p = settingOf(&c, name);
+            return p != nullptr && modRoutings.reach(l, source, p->getParameterID()) == Reach::yes;
+        }, found);
+    }
+
     void Rack::moveDrag(juce::Point<float> tip)
     {
         if (! dragOn())

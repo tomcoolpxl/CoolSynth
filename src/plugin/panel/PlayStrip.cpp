@@ -878,16 +878,17 @@ namespace coolsynth::panel
     };
 
     /** A macro's handle (q14 A, after 0.11.0): a press that moves 5 drags the macro onto a knob, as its name's does; a press
-        let go without a move selects the macro (what it moves outlined); a right click the knob's menu. It paints
-        nothing: the handle is in the Macros strip's kept image. */
-    class PlayStrip::MacroHandle final : public juce::Component, public Clickable
+        let go without a move arms the macro (WP35: a drag on any knob then sets how much it moves there), again ends it;
+        a right click the knob's menu. Tab reaches it, Return or Space arm, a button to the screen reader ("Arm Warmth").
+        It paints nothing: the handle is in the Macros strip's kept image. */
+    class PlayStrip::MacroHandle final : public juce::Component, public Clickable, public coolsynth::controls::HasFocusOutline
     {
     public:
         MacroHandle()
         {
             setMouseClickGrabsKeyboardFocus(false);
+            setWantsKeyboardFocus(true);
             setMouseCursor(juce::MouseCursor::DraggingHandCursor);
-            setAccessible(false); // the mouse's handle (WP12): the macro's knob carries its name
         }
         PressDrag press;
         std::function<void()> onMenu, onClick;
@@ -895,6 +896,22 @@ namespace coolsynth::panel
         {
             if (onClick)
                 onClick();
+        }
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            if (! focus::isPressKey(key))
+                return false;
+            click();
+            return true;
+        }
+        [[nodiscard]] coolsynth::controls::FocusOutline focusOutline() const override
+        {
+            return { getLocalBounds().toFloat().expanded(2.0f), 5.0f, false };
+        }
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
         }
         void mouseDown(const juce::MouseEvent& e) override
         {
@@ -1322,7 +1339,7 @@ namespace coolsynth::panel
             handle->press.move = [this](const juce::MouseEvent& e) { if (actions.moveDrag) actions.moveDrag(e); };
             handle->press.drop = [this](const juce::MouseEvent& e) { if (actions.dropDrag) actions.dropDrag(e); };
             handle->onMenu = [this, i] { if (auto& k = *macros[static_cast<std::size_t>(i)]; k.onMenu) k.onMenu(); };
-            handle->onClick = [this, i] { if (onSelectMacro) onSelectMacro(i + 1); };
+            handle->onClick = [this, i] { if (onArmMacro) onArmMacro(i + 1); }; // WP35: its click arms, again ends it
             macroPlate->addAndMakeVisible(*handle);
             macroHandles[static_cast<std::size_t>(i)] = std::move(handle);
         }
@@ -1467,7 +1484,7 @@ namespace coolsynth::panel
                     [&k] { return "macro name, " + k.name + " (a click: what it moves outlined; drag it onto a knob: the drag tool; .menu: the knob's menu, with Rename)"; });
             // its handle (q14 A): the drag tool takes it as the name; a click selects
             map.add("macro." + juce::String(i + 1) + ".handle", *macroHandles[static_cast<std::size_t>(i)],
-                    [&k] { return "macro handle, " + k.name + " (drag it onto a knob: the drag tool, a lid closed opened; a click: what it moves outlined)"; });
+                    [this, i, &k] { return "macro handle, " + k.name + (armedPlace == i + 1 ? juce::String(", armed") : juce::String()) + " (drag it onto a knob: the drag tool, a lid closed opened; a click arms it, a drag on a knob then sets its amount; armed, a click ends it)"; });
             // a free knob's "+" (0.11.0, WP34 bundle 4): its click starts pick mode, the drag tool's macro.N pins by a drop
             map.add("macro." + juce::String(i + 1) + ".pick", *pickSpots[static_cast<std::size_t>(i)], [this, i]
             {
@@ -1937,7 +1954,7 @@ namespace coolsynth::panel
                 // the count in the tag moved: the name's and the handle's hint follow ("moves nothing yet" or not)
                 if (macroNames[static_cast<std::size_t>(m)] != nullptr && macroHandles[static_cast<std::size_t>(m)] != nullptr)
                 {
-                    macroNames[static_cast<std::size_t>(m)]->setHelpText(handleHint(m));
+                    macroNames[static_cast<std::size_t>(m)]->setHelpText(nameHint(m));
                     macroHandles[static_cast<std::size_t>(m)]->setHelpText(handleHint(m));
                 }
             }
@@ -2138,10 +2155,12 @@ namespace coolsynth::panel
         const auto& p = skin().colours;
         const auto area = gripArea(macro);
         const auto hue = p.macro[static_cast<std::size_t>(juce::jlimit(0, 7, macro))];
-        kit::noteDrawn("handle", area, juce::String(macro + 1));
-        g.setColour(hue);
+        // armed (WP35): filled in the ink, the arrows as ever; apart from its colour at a glance, in both looks
+        const bool armed = armedPlace == macro + 1;
+        kit::noteDrawn(armed ? "handle armed" : "handle", area, juce::String(macro + 1));
+        g.setColour(armed ? p.ink : hue);
         g.fillRoundedRectangle(area, 3.0f);
-        g.setColour(p.light ? p.ink : hue);
+        g.setColour(armed || p.light ? p.ink : hue);
         g.drawRoundedRectangle(area.reduced(0.5f), 2.5f, 1.0f);
         juce::Path arrows;
         const auto line = [&arrows](float x1, float y1, float x2, float y2) { arrows.startNewSubPath(x1, y1); arrows.lineTo(x2, y2); };
@@ -2159,12 +2178,22 @@ namespace coolsynth::panel
                      juce::AffineTransform::translation(area.getX() + 1.0f, area.getY() + 1.0f));
     }
 
-    juce::String PlayStrip::handleHint(int macro) const
+    juce::String PlayStrip::nameHint(int macro) const
     {
         const auto& k = *macros[static_cast<std::size_t>(juce::jlimit(0, 7, macro))];
         if (model.macroSettingCount(macro + 1) == 0)
             return k.name + " moves nothing yet" + dot + "drag the handle onto a knob";
         return k.name + dot + "drag the handle onto a knob to assign";
+    }
+
+    juce::String PlayStrip::handleHint(int macro) const
+    {
+        // WP35: "Warmth · drag onto a knob to assign · click: arm"; armed, "click: done"
+        const auto& k = *macros[static_cast<std::size_t>(juce::jlimit(0, 7, macro))];
+        const auto click = armedPlace == macro + 1 ? juce::String("click: done") : juce::String("click: arm");
+        if (model.macroSettingCount(macro + 1) == 0)
+            return k.name + " moves nothing yet" + dot + "drag onto a knob to assign" + dot + click;
+        return k.name + dot + "drag onto a knob to assign" + dot + click;
     }
 
     float PlayStrip::macroNameMiddle(int macro) const
@@ -2221,12 +2250,12 @@ namespace coolsynth::panel
             spot.setBounds(whole(macroNameArea(i)));
             spot.setVisible(hasGrip(i)); // WP31: a pin and a default are one setting, no source to drag
             // q14 A: "Warmth · drag the handle onto a knob to assign" (was "Warmth · drag onto a knob: modulate")
-            spot.setHelpText(handleHint(i));
+            spot.setHelpText(nameHint(i));
             auto& handle = *macroHandles[static_cast<std::size_t>(i)];
             handle.setBounds(whole(gripArea(i)));
             handle.setVisible(hasGrip(i));
             handle.setHelpText(handleHint(i));
-            juce::ignoreUnused(k);
+            handle.setTitle((armedPlace == i + 1 ? "Disarm " : "Arm ") + k.name); // the reader's button (WP35)
             // a free knob's "+" (0.11.0, WP34 bundle 4): 32 across round the knob's middle, only on a free knob
             if (pickSpots[static_cast<std::size_t>(i)] == nullptr)
                 continue;
@@ -3575,10 +3604,20 @@ namespace coolsynth::panel
         // off it, a macro selected and let go, copy kept pictures, they redraw nothing
         if (macroPlate == nullptr)
             return;
-        if (litPlace == 0 && markedMacro == 0)
+        if (litPlace == 0 && markedMacro == 0 && armedPlace == 0)
             macroPlate->showLayout("still", 4);
         else
-            macroPlate->showLayout("lit " + juce::String(litPlace) + " marked " + juce::String(markedMacro), 4);
+            macroPlate->showLayout("lit " + juce::String(litPlace) + " marked " + juce::String(markedMacro) + " armed " + juce::String(armedPlace), 4);
+    }
+
+    void PlayStrip::markArmed(int knob)
+    {
+        const int now = juce::isPositiveAndNotGreaterThan(knob, 8) ? knob : 0;
+        if (now == armedPlace)
+            return;
+        armedPlace = now;
+        placeMacroNames(); // the handle's hint and title: "click: done", "Disarm Warmth"
+        showPlaces();
     }
 
     bool PlayStrip::isMacroPart(const juce::Component* c) const
@@ -3674,14 +3713,25 @@ namespace coolsynth::panel
             // its tag at y 40, 15 high, at most 94 wide, words 5 in (WP31 "The tags"): a pin's words in its section's
             // colour on the well, Fresh with an edge in it; a macro's in the well's ink, a neutral edge; a default's
             // "Default" in the dim ink on no fill, a dashed edge
-            if (const auto& tag = macroTags[static_cast<std::size_t>(i)]; tag.isNotEmpty())
+            // armed (WP35): "Armed" in its place, on the macro's colour, lettered as the handle's arrows, Ice's edge the ink
+            const bool armed = macro && armedPlace == i + 1;
+            if (const auto tag = armed ? juce::String("Armed") : macroTags[static_cast<std::size_t>(i)]; tag.isNotEmpty())
             {
                 const auto font = macroTagFont();
                 const float room = macroPlace - 58.0f;
                 const juce::Rectangle<float> box { wx, y + 40.0f, std::min(room, std::ceil(widthOf(font, tag)) + 12.0f), 15.0f };
-                kit::noteDrawn("tag", box, tag);
+                kit::noteDrawn(armed ? "tag armed" : "tag", box, tag);
                 const auto inner = box.reduced(0.5f);
-                if (kind == coolsynth::ui::InterfaceModel::KnobKind::defaultPin)
+                if (armed)
+                {
+                    const auto hue = p.macro[static_cast<std::size_t>(i)];
+                    g.setColour(hue);
+                    g.fillRoundedRectangle(box, 3.0f);
+                    g.setColour(p.light ? p.ink : hue);
+                    g.drawRoundedRectangle(inner, 3.0f, 1.0f);
+                    letter(g, font, p.light ? juce::Colours::white : p.desk, tag, box.getX() + 5.0f, box.getCentreY(), box.getWidth() - 10.0f);
+                }
+                else if (kind == coolsynth::ui::InterfaceModel::KnobKind::defaultPin)
                 {
                     juce::Path edge, dashed;
                     edge.addRoundedRectangle(inner, 3.0f);

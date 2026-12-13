@@ -120,9 +120,16 @@ namespace coolsynth::panel
         [[nodiscard]] bool hasGrip(int macro) const;
         /** A drag from a handle starting (q14 A): the board opens the lid when it is closed, so there is a knob to drop on. */
         std::function<void()> onHandleDrag;
-        /** The hint of a macro's name and handle: "Warmth · drag the handle onto a knob to assign", or for one that moves
-            nothing "Warmth moves nothing yet · drag the handle onto a knob". */
+        /** The hint of a macro's handle (WP35): "Warmth · drag onto a knob to assign · click: arm" (armed "click: done"), for
+            one that moves nothing "Warmth moves nothing yet · drag onto a knob to assign · click: arm". */
         [[nodiscard]] juce::String handleHint(int macro) const;
+        /** The hint of a macro's name (its click selects, its drag assigns): "Warmth · drag the handle onto a knob to assign". */
+        [[nodiscard]] juce::String nameHint(int macro) const;
+        /** A handle's click (WP35): the board arms that macro, or ends it when it is armed. */
+        std::function<void(int knob)> onArmMacro;
+        /** Knob `knob`'s place (1 to 8) drawn armed: its handle filled in the ink, "Armed" in place of its tag; 0 none. */
+        void markArmed(int knob);
+        [[nodiscard]] int macroArmed() const noexcept { return armedPlace; }
         /** What knob N is for the MCP (WP31): "a pin to A · Ladder · Cutoff (pA.p1.p1)", "its default, Glide A", "a macro
             moving 3 settings", "free". */
         [[nodiscard]] juce::String kindWords(int macro) const;
@@ -428,6 +435,7 @@ namespace coolsynth::panel
         std::array<std::unique_ptr<PickSpot>, 8> pickSpots; // a free knob's "+" (WP34 bundle 4): a click picks, a drag pins
         int litPlace = 0; // the place drawn lit (0.11.0 repair): pick mode's knob or a pointed free "+", 1 to 8; 0 none
         int markedMacro = 0; // the selected macro's place, 1 to 8; 0 none
+        int armedPlace = 0;  // the armed macro's place (WP35), 1 to 8; 0 none
         void paintHandle(juce::Graphics&, int macro) const; // q14 A's handle, in the kept image
         void showPlaces(); // the kept picture of the lit and the marked place
         void placeMacroNames();

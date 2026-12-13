@@ -16,6 +16,7 @@
 #include "plugin/panel/TempoWell.h"
 #include "plugin/panel/Controller.h"
 #include "plugin/panel/Trace.h"
+#include "plugin/panel/WindowFrame.h"
 #include "plugin/panel/Editor.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Matrix.h"
@@ -103,6 +104,7 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     {
         synth.choosePanelTheme(theme);
         panelBoard->setSkin(synth.panelTheme(), synth.panelValueMarks());
+        (void) followWindowGround(); // the app's window takes the new look's ground
     };
     prefs.actions.valueArcs = [this](bool on)
     {
@@ -262,6 +264,11 @@ void PanelEditor::fitToDesign()
     coolsynth::panel::trace("fit: design height " + juce::String(h) + ", scale " + juce::String(scale, 4) + ", the screen " + juce::String(maxHeight)
                             + ", the editor is " + juce::String(getWidth()) + " x " + juce::String(getHeight()) + ", asks " + juce::String(width)
                             + " x " + juce::String(height));
+    // the green flash (after 0.11.0): every section that shows has its picture made at the scale the new size gives
+    // before the window grows, so its first frame only copies pictures
+    const float boardScale = juce::jmin(static_cast<float>(width) / static_cast<float>(designWidth), static_cast<float>(height) / static_cast<float>(h));
+    (void) panelBoard->prepareShown(boardScale);
+    const bool grows = height > getHeight();
     if (width != getWidth() || height != getHeight())
     {
         const juce::ScopedValueSetter<bool> guard(fitting, true);
@@ -269,6 +276,10 @@ void PanelEditor::fitToDesign()
     }
     else
         resized();
+    // the app's own window, grown: painted whole at once, not at the next screen refresh (the system's colour showed
+    // in the new strip for about 120 ms)
+    if (grows)
+        (void) paintGrownWindowNow();
     // The app's own window follows the editor's size a moment later: then it is moved up if it grew past the screen's
     // foot (seen in the app, WP05's check: the open lid ran under the taskbar). A host places its own window.
     if (juce::JUCEApplicationBase::isStandaloneApp())
@@ -277,6 +288,49 @@ void PanelEditor::fitToDesign()
             if (safe != nullptr)
                 safe->keepOnScreen();
         });
+}
+
+juce::ResizableWindow* PanelEditor::ownWindow() const
+{
+    if (! juce::JUCEApplicationBase::isStandaloneApp() && ! ownsWindowForTesting)
+        return nullptr; // a host's window is the host's
+    auto* window = dynamic_cast<juce::ResizableWindow*>(getTopLevelComponent());
+    return static_cast<const juce::Component*>(window) != static_cast<const juce::Component*>(this) ? window : nullptr;
+}
+
+juce::Colour PanelEditor::windowGround() const { return panelBoard->skin().colours.desk; }
+
+std::optional<juce::Colour> PanelEditor::followWindowGround()
+{
+    auto* window = ownWindow();
+    if (window == nullptr)
+        return std::nullopt;
+    const auto ground = windowGround();
+    // what shows where nothing has painted yet: the window's own ground (the standalone fills its content with the
+    // look and feel's colour, covered by the editor), and on Windows 11 the frame the system draws
+    window->setBackgroundColour(ground);
+    bool system = false;
+    if (auto* peer = window->getPeer(); peer != nullptr && window->isOnDesktop())
+        system = coolsynth::panel::windowFrame::setColours(peer->getNativeHandle(), ground);
+    coolsynth::panel::trace("the window's ground " + ground.toDisplayString(false) + (system ? ", the caption and border too" : ""));
+    return ground;
+}
+
+void PanelEditor::parentHierarchyChanged()
+{
+    juce::AudioProcessorEditor::parentHierarchyChanged();
+    (void) followWindowGround();
+}
+
+bool PanelEditor::paintGrownWindowNow()
+{
+    auto* window = ownWindow();
+    if (window == nullptr || ! window->isOnDesktop() || ! window->isVisible() || ! window->isOpaque())
+        return false;
+    auto* peer = window->getPeer();
+    if (peer == nullptr || (peer->getStyleFlags() & juce::ComponentPeer::windowIsSemiTransparent) != 0)
+        return false;
+    return coolsynth::panel::windowFrame::paintNow(peer->getNativeHandle());
 }
 
 void PanelEditor::keepOnScreen()
@@ -476,6 +530,8 @@ bool PanelEditor::closeCards()
 {
     // Escape stops a Learn and closes Prefs or the controller card first (D197, D211); the topmost box first: an open
     // menu, then a small box (D425, WP10 chunk 6)
+    if (panelBoard->endArm()) // an armed macro first (WP35): left selected, an opened card stays
+        return true;
     if (panelBoard->endPick()) // pick mode first (0.11.0, WP34 bundle 4): an opened card stays
         return true;
     if (panelBoard->endMacroSelection()) // a selected macro (after 0.11.0): its outline goes, the rest stays
@@ -759,6 +815,15 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
             column.items.push_back(rule);
             column.items.push_back(std::move(unpin));
         }
+        // a real macro's Clear (after 0.11.0), in its own group: the place emptied, Free with its "+" (the slot menu's
+        // word for emptying a place)
+        if (model.knobKind(macro + 1) == coolsynth::ui::InterfaceModel::KnobKind::macro)
+        {
+            auto clear = row(knobRowClear, "Clear");
+            clear.name = "clear";
+            column.items.push_back(rule);
+            column.items.push_back(std::move(clear));
+        }
     }
     // Modulate with › (WP12 "Making a routing without a mouse"), on a rack's knob or bar a source can reach: the source
     // strip's groups, then the macros by their names, a rule between; ticked when it moves the knob already, left out
@@ -926,6 +991,10 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
                 self->panelBoard->catchUp();
                 return;
             }
+            case knobRowClear:
+                if (macro >= 0)
+                    (void) self->clearMacro(macro + 1);
+                return;
             case knobRowLearn:
                 self->learn(static_cast<int>(byPlace ? place : cm::Place::knob1), byPlace ? juce::String() : parameterId, label);
                 return;
@@ -1008,6 +1077,28 @@ bool PanelEditor::wake(const coolsynth::ui::Idle& idle)
     const bool done = model.wake(idle);
     panelBoard->catchUp();
     return done;
+}
+
+juce::String PanelEditor::clearMacro(int knob)
+{
+    // a macro's Clear (after 0.11.0): its routings in both layers and the master's effect routes gone, every "scaled by"
+    // naming it set back to None, its plain name and its value 0; one undo step "Clear Swirl", the notice with Undo. An
+    // armed or selected macro ends that state; its MIDI mapping and its lock stay with the place.
+    if (knob < 1 || knob > coolsynth::synth::v3::macroCount || model.knobKind(knob) != coolsynth::ui::InterfaceModel::KnobKind::macro)
+        return {};
+    const auto name = model.knobName(knob);
+    (void) panelBoard->endArm();
+    if (panelBoard->selectedMacro() == knob)
+        (void) panelBoard->endMacroSelection();
+    auto& routings = panelBoard->rack().routings();
+    const int source = static_cast<int>(coolsynth::synth::v3::macroSource(knob - 1));
+    int removed = 0, scalings = 0;
+    synth.clearMacro(knob - 1, "Clear " + name, [&] { removed = routings.clearSource(source, scalings); });
+    const int count = removed + scalings;
+    const auto words = "Cleared " + name + (count > 0 ? ": " + juce::String(count) + (count == 1 ? " modulation" : " modulations") + " removed" : juce::String());
+    panelBoard->catchUp();
+    panelBoard->setNotice(coolsynth::panel::undoNotice::of(words), 8000);
+    return words;
 }
 
 void PanelEditor::renameMacro(int macro, juce::Component& knob)
@@ -1171,6 +1262,7 @@ void PanelEditor::learn(int placeNumber, const juce::String& parameterId, const 
     const bool press = parameterId.isEmpty() && cm::isButtonPlace(place);
     // WP11: the knob's own name ("MIDI learn Brightness"), else the controller's place
     (void) panelBoard->endPick(); // MIDI learn ends pick mode (0.11.0, WP34 bundle 4)
+    (void) panelBoard->endArm(); // and an armed macro (WP35)
     const auto what = settingLabel.isNotEmpty() ? settingLabel : cm::placeName(place);
     const auto escape = juce::String(juce::CharPointer_UTF8(" \xc2\xb7 Esc: cancel"));
     panelBoard->setNotice("MIDI learn " + what + ": " + (press ? "press a pad or button" : "turn a knob right, then left")
@@ -1287,6 +1379,8 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     // after 0.11.0: a macro clicked, what it moves outlined until a click elsewhere or Esc, and the ways rung
     if (const auto selected = board.selectedMacroSays(); selected.isNotEmpty())
         out.add(selected);
+    if (const auto armed = board.armedSays(); armed.isNotEmpty()) // WP35: an armed macro, its rings and what it moves
+        out.add(armed);
     out.add("HINT LINE: " + board.hintLine().says() + " (" + board.hintLine().saysWhat() + ")"); // which words stand (WP27)
     if (! view.keysFolded)
         out.add("KEYS: " + board.keysRow().says());
@@ -1654,6 +1748,7 @@ juce::String PanelEditor::dragForMcp(const juce::String& from, const juce::Strin
                 else
                     tip = panelBoard->getLocalArea(target, target->getLocalBounds()).toFloat().getCentre();
             }
+            (void) panelBoard->endArm();
             (void) panelBoard->endPick();
             rack.startPinDrag(knob, *place);
             rack.moveDrag(tip);
@@ -1682,6 +1777,7 @@ juce::String PanelEditor::dragForMcp(const juce::String& from, const juce::Strin
         // q14 A: the handle's drag opens a closed lid first, as the mouse's does
         if (source != 0 && from.endsWith(".handle") && start != nullptr && start->isVisible())
         {
+            (void) panelBoard->endArm(); // WP35: the handle's drag assigns one knob, the armed state ended first
             panelBoard->openLidForDrag();
             frameNow();
         }
@@ -1737,9 +1833,59 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
             return clicked(said.isEmpty() ? juce::String(" (pick mode ended)") : " (" + said + ")");
         }
     }
+    // WP35: a macro's handle clicked arms it (again ends it), answered with what is ringed
+    if (name.startsWith("macro.") && name.endsWith(".handle") && ! value.has_value() && choice.isEmpty())
+    {
+        const int knob = name.fromFirstOccurrenceOf("macro.", false, false).getIntValue();
+        const auto shown = [this](const juce::Component* c)
+        {
+            for (auto* at = c; at != nullptr && at != panelBoard.get(); at = at->getParentComponent())
+                if (! at->isVisible())
+                    return false;
+            return c != nullptr;
+        };
+        if (auto* part = panelBoard->map().find(name); part == nullptr || ! shown(part))
+            return "Nothing called '" + name + "' to click: a handle shows on a macro's place with the Macros strip open.";
+        const bool was = panelBoard->armedMacro() == knob;
+        (void) panelBoard->armMacro(knob);
+        if (was)
+            return clicked(" (no longer armed; " + panelBoard->hintLine().says() + ")");
+        if (panelBoard->armedMacro() != knob)
+            return clicked(" (not armed: knob " + juce::String(knob) + " is no macro)");
+        const auto ringed = panelBoard->armRingedNames();
+        return clicked(" (armed: " + juce::String(ringed.size()) + " ringed: " + (ringed.isEmpty() ? juce::String("none") : ringed.joinIntoString(", "))
+                       + "; a click on a ringed knob with a value 0 to 1 sets the amount, 0.5 none; the choice 'remove' removes; 'escape' ends it)");
+    }
+    // WP35: while a macro is armed a click is the armed state's, as the mouse's reaches its cover: a setting with a value
+    // sets the amount, 'remove' removes, one that cannot take it says why, anything else only ends it; the layer tabs,
+    // the lid, the side tabs and arrows, the chain's chips, the handles, the menus and the dialogs work as ever
+    if (panelBoard->armedMacro() > 0 && name != "escape" && name != "shiftF10" && name != "menuKey" && name != "ctrlC" && name != "ctrlV")
+    {
+        auto* part = panelBoard->map().find(name);
+        if (part != nullptr ? ! panelBoard->armPasses(part) : name.startsWith("chain."))
+        {
+            juce::Component* control = nullptr;
+            if (part != nullptr && panelBoard->armSettingOf(part, control) != nullptr && control != nullptr)
+            {
+                if (choice.trim().equalsIgnoreCase("remove"))
+                    return clicked(" (" + panelBoard->armRemove(control) + ")");
+                if (value.has_value())
+                {
+                    const float amount = static_cast<float>(juce::jlimit(0.0, 1.0, *value) * 2.0 - 1.0);
+                    const auto said = panelBoard->armSet(control, amount);
+                    return clicked(" (" + (said.isNotEmpty() ? said : panelBoard->hintLine().says()) + ")");
+                }
+                const auto why = panelBoard->armPress(control);
+                return clicked(why.isNotEmpty() ? " (" + why + ")"
+                                                : juce::String(" (armed: nothing set; give a value 0 to 1, 0.5 none, or the choice 'remove')"));
+            }
+            (void) panelBoard->armPress(part);
+            return clicked(" (no longer armed; " + panelBoard->hintLine().says() + ")");
+        }
+    }
     // a selected macro (after 0.11.0) goes with a click elsewhere, as the mouse's press on the board lets it go; a click
     // on a macro's knob or name keeps it (that macro's click selects it); the keys' names keep it, Escape ends it
-    if (panelBoard->selectedMacro() > 0)
+    if (panelBoard->selectedMacro() > 0 && panelBoard->armedMacro() <= 0)
         if (auto* part = panelBoard->map().find(name);
             (part != nullptr && ! panelBoard->playStrip().isMacroPart(part)) || (part == nullptr && name.startsWith("chain.")))
             (void) panelBoard->endMacroSelection();
@@ -1925,7 +2071,7 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
     // a macro's knob or name clicked (after 0.11.0): selected, what it moves outlined in its colour until a click elsewhere
     // or Esc; the answer names what is outlined and the ways rung
     if (! value.has_value() && choice.isEmpty() && panelBoard->playStrip().isMacroPart(c)
-        && (name.endsWith(".name") || name.endsWith(".handle") || name.fromFirstOccurrenceOf("macro.", false, false).containsOnly("0123456789")))
+        && (name.endsWith(".name") || name.fromFirstOccurrenceOf("macro.", false, false).containsOnly("0123456789")))
     {
         const int knob = name.fromFirstOccurrenceOf("macro.", false, false).getIntValue();
         if (model.knobKind(knob) == coolsynth::ui::InterfaceModel::KnobKind::macro)
