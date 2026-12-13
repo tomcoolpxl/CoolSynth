@@ -11951,3 +11951,16 @@ them and dictated.
   - The pull request check reads text only and runs nothing of the page: only its own folder changed, no network address, no file reached outside the prototyping folder, every setting id known, sizes within a limit.
   - The looks are files in one format: Ice and Fresh generated from the code, a prototype's own look beside its pages.
 - Not built by this: anything in the app. Inviting the designer as a collaborator is the owner's step, after the ruleset stands.
+
+## D558: 0.12.2 released after a Mac repair; main and the version tags guarded; the kit is written new (2026-12-13)
+
+- 0.12.2 is out: Release run 49134194120 green for Windows and the Mac, ten files.
+  - The first run (49132006511) failed in the Mac job: tests/Fixes0122Tests.cpp called expectEquals on two std::uint32_t, which clang cannot print unambiguously; MSVC accepts it. Repaired as an expect on equality (b1e6e7f); the unpublished tag was set on that commit and the run started again. Nothing had been published from the first run.
+  - To watch for: every new test file is compiled by the Mac job at a tag, and only there by clang. expectEquals on unsigned values is the known trap.
+- The guards, after the owner chose write access for the outside designer (D557) and invited him (the account is a collaborator with the write role):
+  - Ruleset 29419209, "main: only the owner pushes": updates, deletion and non-fast-forward pushes of the default branch are for the admin role alone. Tested: the lead's push of D557 went through, with GitHub's bypass notice in the output ("Cannot update this protected ref" under "Bypassed rule violations" is that notice, not a refusal).
+  - Ruleset 29419400, "version tags: only the owner": creating, moving and deleting refs/tags/v* is for the admin role alone, because a version tag starts the release build. Added by the lead in the same spirit as the first, not asked for by name. Its first real test is the next tag.
+- The owner on the kit: "just create better new kit". The kit is written new, not ported from the old question pages' kit; the C++ panel code and the generated facts are its truth.
+- The owner gave the designer's latest hand-over as the example the kit must be able to build ("the new tool should be able to build it - is a good example"; the pictures "belong to the handover zip"): his note, his two pattern images and the two boards' pictures, light and dark, 2560 x 1960. A fresh worker rebuilds it from the entry file alone once the kit stands; that is the workflow's acceptance test.
+- The owner: "ideally he doesn not need juce and all this crap". He needs no tools: pages open from disk by a double-click, the facts are generated here and committed, a prototype folder can be added through GitHub's website. Each release is to carry the prototyping folder as one small zip.
+- The facts are in (bbe273e): 1264 settings, 16 source types, 8 filters and shapers, 15 effects, 300 named panel parts in three states, the two looks, and FACTS.md; tests/PrototypingFactsTests.cpp writes them with COOLSYNTH_WRITE_FACTS=1 and fails when they are stale. Not checked: that the Mac writes the same bytes (text widths in the parts' bounds may differ).
