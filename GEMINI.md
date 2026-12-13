@@ -44,8 +44,8 @@ the current state.
   D538) carries that and the open lid's new layout: lanes with envelope cards, side tabs, the combine block, plain
   names, click to arm a macro, Clear in a macro's menu. 0.11.1 (2026-12-13, D535, D541) is the one-ring look: the
   layout draft's bigger knob, one ring, modulation as a dot with the range on demand. 0.11.2 (D543) takes the draft's small rules: Oct and Res, FX send,
-  the lanes' colours and joined name strips. Releases are Windows only; the Mac's current version is
-  0.9.2 (`docs/design/MACOS.md`).
+  the lanes' colours and joined name strips. The workflow's releases are Windows only; the Mac's files are built on the user's Mac and added by hand, its current version is
+  0.11.2 (`docs/design/MACOS.md`).
   The instruments are still the 0.3.0 zips.
 - The engine lives in its own public repository, `tomcoolpxl/coolsynth-engine`, a submodule at
   `external/coolsynth-engine` (D265), shared with the planned CoolSynth 808. Its `src/synth`, `src/diagnostics`,

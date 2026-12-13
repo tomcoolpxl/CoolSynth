@@ -69,7 +69,7 @@ namespace coolsynth::panel
             return nullptr;
         }
 
-        constexpr int extendedKeyModifier = 0x10000; // JUCE's: a key code that is a virtual key as it is
+        [[maybe_unused]] constexpr int extendedKeyModifier = 0x10000; // Windows only. JUCE's: a key code that is a virtual key as it is
 
         /** A letter in capitals, Latin-1's too (the C library's towupper leaves u grave alone in the C locale). */
         juce::juce_wchar upperCase(juce::juce_wchar c)
@@ -178,7 +178,13 @@ namespace coolsynth::panel
     ComputerKeys::ComputerKeys(juce::MidiKeyboardState& state, coolsynth::ui::InterfaceModel& m)
         : keys(state), model(m), keyboard(systemLayout())
     {
+       #if JUCE_WINDOWS
         isKeyDown = [](int key) { return key != 0 && juce::KeyPress::isKeyCurrentlyDown(key | extendedKeyModifier); };
+       #else
+        // The Mac's window keeps the keys that are down by their letter, with no flag on them (JUCE's
+        // NSViewComponentPeer, keysCurrentlyDown): with the flag no key was ever down and no note played (0.11.1).
+        isKeyDown = [](int key) { return key != 0 && juce::KeyPress::isKeyCurrentlyDown(key); };
+       #endif
     }
 
     ComputerKeys::~ComputerKeys() { releaseAll(); }
