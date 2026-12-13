@@ -1715,6 +1715,29 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         prototypes/<yyyy-mm-dd>-<short-name>.
       - The kit is tried in headless Chrome only; that the Mac writes the same facts bytes is not checked.
 
+67. The designer's simplified layout, planned and not built (D560, 2026-12-13; the owner: "put all the rest in
+    future to-do plans, so he knows that it's planned, not yet implemented"). 0.13.0 takes the look only. The
+    full list, also for the designer, is in `docs/design/prototyping/STATUS.md` under "The simplified layout in
+    the app"; keep the two in step.
+    - The layout: rows and cards in his sizes with the smaller picture and Fold; the Pinned bar with 8 places
+      under the tab row; the chain in two rows, the bigger scope, the taller top band; the wider tile between
+      the sources; the modulation section as tiles with one settings card and Sync, Retrigger and One shot as
+      switches; tab row, effects rows, hint line and keyboard as drawn; the EG card with EG int; the open
+      panel about 978 high. About 300 position checks in 15 test files are redone with it.
+    - New in the panel, no engine change: Copy to B and Copy to A; Hide pinned; the empty Pinned places 6 to
+      8; Layer LFO 1 (the engine's global LFO 1) with its tile and Matrix button; Chord on or off.
+    - Needs the engine, so a sound release: the envelope's Target switch (Cutoff, Pitch, Pitch 2; look first
+      whether a mod route can do it); Wheel on Layer LFO 1.
+    - For the designer to draw: the closed lid, the Matrix, the dark menus, and a place for the parts his
+      design leaves out (Save, Undo, Redo, the Arp light, Own arp, the other layer's box, the Pinned menu,
+      macros, the master chain, the wheels, each voice's LFO 1, and on the closed lid Ratchet, Chance, New
+      patterns and the Voices switch).
+    - The owner's decisions before the layout is built, each a pick list: the left-out parts; what the Pinned
+      bar holds; how a card is sized; the window's height; the Matrix and the closed lid restyled or rebuilt;
+      when the engine controls come.
+    - Untried: the setup on the designer's computer; his account pushing a branch; the kit in Firefox and
+      Safari.
+
 ## Standing notes
 
 - Adding a bank file used to make the link fail (LNK1236 on the embedded bank library) because of stale
