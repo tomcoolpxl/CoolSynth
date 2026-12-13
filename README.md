@@ -59,7 +59,7 @@ Along the top runs the chain of both layers: each module has a level bar that tu
 
 Beside it are Glide, Brightness and Space, and faders for Layer A, Layer B, the effects and the volume, each with a meter.
 
-The Pinned strip's eight knobs belong to the sound: each is a macro, or any setting you pin to it: click a free "+" and then the setting, drag the "+" onto it, or right-click it and choose Pin to knob. Drag a macro by the handle before its name onto a knob to have it move that setting; a click on a macro shows what it moves.
+The Pinned strip's eight knobs belong to the sound: each is a macro, or any setting you pin to it: click a free "+" and then the setting, drag the "+" onto it, or right-click it and choose Pin to knob. Drag a macro by the handle before its name onto a knob to have it move that setting, or click the handle to arm it and drag on any knob to set how much it moves; a click on a macro shows what it moves, and Clear in its menu frees its place.
 
 ![CoolSynth with the lid open on layer A: the Pinned strip with Cutoff pinned to knob 1, the source and filter cards with the Amp EG and EG cards beside them, the modulation lane and the effects](screenshot-lid.png)
 
