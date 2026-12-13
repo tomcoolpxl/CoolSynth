@@ -11579,3 +11579,14 @@ them and dictated.
   - Not taken: a patch to JUCE's window code (the read-only investigation's first choice): it must be carried across JUCE updates and the pipeline checks JUCE out unmodified.
   - Not taken: the software renderer (slower frames); a window background colour alone (the investigation found no source that calls it a fix under Direct2D).
 - It goes into the click-to-arm build if that has not started building, else a small build after it. Measured again on the screen afterwards with the same sampler.
+
+## D530: Clear in the macro's menu goes into 0.11.0; the doubled master routings stay out (2026-12-13)
+
+- The owner asked: "Why is the macro menu parked? What is the macro menu?" Looked at again: a free "+" is what pick mode and the "+" drag start from, a place is free only on a sound with fewer than four macros, and Supersaw and Juno Pad have four. Without a row that empties a macro, two of the three ways to pin that the owner picked are out of reach on such sounds. So it is taken into 0.11.0 (D529 had it parked).
+- Looked up (free pages): of seven products only Bitwig documents a command on the source that removes everything it moves ("Delete"); Serum 2 has "remove all modulators" on the target knob, Twin 3 "delete all slots" in the slot panel; Phase Plant, Hive 2 and Live remove one at a time; Pigments not found. No wording is the common one.
+- The row, options:
+  - Taken: "Clear", after Rename, on a real macro only: every routing from the macro gone in both layers and the master, every "scaled by" naming it back to None, the plain name and value 0, the place Free; one undo step; the notice with the Undo button. It is the panel's own word for emptying a place.
+  - Not taken: "Remove all modulation" (leaves a named, empty macro and no free place); "Delete" (Bitwig's word; the panel uses it for a sound's file).
+- The master effects' routings listed twice (the one check of D529), found by reading the code and the bank: Juno Pad and Deep Field hold their master effect routes once in each layer and the engine adds both, as their author meant when each layer had its own macros; since 0.9.0, the same in 0.10.3. The sound is right and the Matrix lists what the file holds. Not a loading fault, so not in 0.11.0. Parked with its fix: one route with the summed amount in the two bank entries, at a release that works on the bank.
+- The release's steps, read from the repository: the notes as docs/releases/v0.11.0.md in the tagged commit, README's "load in" line, the Sound runs workflow once on the commit to be tagged (32 to 47 minutes), then the annotated tag v0.11.0, whose push starts the Release workflow (19 to 34 minutes). The version is 0.11.0 in CMakeLists.txt already. Nothing has run on GitHub since 0.10.3.
+- Known risk for the Sound runs, seen once locally and never on GitHub: Riser and Glitch Pad over the 4 dB limit with every macro full; locks on the audio thread when pins tell the host.
