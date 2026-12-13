@@ -1473,10 +1473,12 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         draws them (panel-pins-hover-strip, panel-pins-hover-card).
       - The pin badge is left off faders: WP33 draws it, for the 0.10.4 polish builder.
     - Found while fixing after 0.10.3, not built:
-      - "Audio scenarios" (whole bank, run locally once by mistake): processBlock takes locks through mirrorPins'
+      - ~~"Audio scenarios" (whole bank, run locally once by mistake): processBlock takes locks through mirrorPins'
         setValueNotifyingHost (JUCE's listener lock), in "a switch to the next preset" and "thirty-two notes"; and
         with all macros full Riser is 6.9 dB and Glitch Pad 5.4 dB louder (over the 4 dB limit), likely since
-        0.10.3's defaults on knobs 5 to 8. Both seen once, not traced to a commit; check on GitHub's run.
+        0.10.3's defaults on knobs 5 to 8. Both seen once, not traced to a commit; check on GitHub's run.~~
+        Settled by the repair (D534): the block hands pin writes on quietly and tells no listener; the test
+        turns macro knobs only, and Riser is +3.7 dB, Glitch Pad +1.9 dB.
       - A MIDI program change reaching the app's own MIDI input changes no sound (the standalone ignores it; a host
         maps it through the VST3 program parameter). A feature if wanted.
       - With D158 gone the engine keeps four units only for quick changes: fewer would save memory (about 600 MB
@@ -1589,6 +1591,19 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         master effects in their own column.
       - Not to take as drawn: knobs with a middle that show no value arc; pictures dropped from three cards on;
         fixed knob counts per card; another typeface (his Inter and JetBrains Mono) without a decision.
+    - Found while repairing 0.11.0's Sound runs (D534), not built:
+      - One shared teller thread for all plugin instances instead of one each: the hosted VST3 test's leak lines
+        at exit are 9 with three instances, 6 before; one 24-byte thread record each (JUCE's thread holder), not
+        growing.
+      - The check in a real DAW: automate a pinned knob's lane in write mode; nothing may be recorded on the
+        setting's own lane, and the move arrives a block later.
+      - A project saved within 10 ms of a host's automation can store the setting's value from before the move.
+      - A host that changes program off its message thread was open to the silence before this repair.
+      - A CLAP instance starts no teller thread: the CLAP wrapper calls createPluginFilter() directly, so the
+        constructor sees wrapperType_Undefined, as in tests and tools (is_clap is already true there, not
+        asked). The timer tells the host there, on the message thread, which suits the wrapper's one-writer
+        queue (juce::AbstractFifo) and CLAP's request_flush (not on the audio thread). It works by accident: if
+        the teller thread is ever given to CLAP, two threads write that queue.
 
 ## Standing notes
 
