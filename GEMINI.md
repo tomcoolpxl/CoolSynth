@@ -140,8 +140,9 @@ the current state.
 - Prototyping (D557, `docs/design/prototyping/README.md`):
   - When a setting, a module type, a named panel part or a skin colour changes, run the group "Prototyping facts"
     with `COOLSYNTH_WRITE_FACTS=1`, then `python docs/design/prototyping/kit/make_facts_js.py`, and commit both.
-  - Prototypes come in by pull request, and the owner approves and merges every pull request. A session never
-    approves or merges one: it checks it, reads it, reports to the owner and asks the open points by pick list.
+  - Prototypes come in by pull request. The lead takes it in: it runs the check, opens the pages, and puts what
+    the prototype decides or leaves open to the owner as pick lists. The owner's answers are the approval; the
+    lead merges after them, never before.
   - To check a prototype pull request, run main's copy of the check on its branch:
     `git show origin/main:tools/prototype_check.py` into a temporary file, then that file with `--base origin/main`.
   - View prototypes only from a local server whose root is `docs/design/prototyping`.
@@ -170,8 +171,10 @@ the current state.
   over the bank. About 70 minutes with the machine doing nothing else.
 - `CoolSynthRender` and `CoolSynthPresetNormalizer` are not in the `build-debug` preset: rebuild them by target
   after any change to a bank file or the engine.
-- Pull requests only (D559): commit each verified chunk on a branch, push the branch and open a pull request.
-  The owner approves and merges every pull request. A session never approves, never merges and never pushes to `main`.
+- Pull requests only (D559): commit each verified chunk on a branch, push the branch and open a pull request;
+  nothing is pushed to `main` directly. The session handles the pull request: it checks it, reads it and puts
+  its decisions to the owner as pick lists. The owner's answers are the approval; the session merges after them.
+  The owner does not have to open GitHub.
 - A release: set the version in `CMakeLists.txt` (`project(CoolSynth VERSION ...)`; Preferences shows it), write
   `docs/releases/v<version>.md` (one line per paragraph and per bullet: the release page shows every line break),
   then push the tag `v<version>`. `.github/workflows/release.yml` only builds, packages and publishes; it runs no
