@@ -55,7 +55,7 @@ Always, the faders and the Macros strip:
 - GLIDE is the glide of the layer in view: open layer B's tab and GLIDE is layer B's at once. Is that what you expect?
 - Right-click a macro, Rename…, type a name: the knob takes it, Ctrl+Z gives the old one back; an empty name the plain one.
 - Pins (0.10.3): right-click Cutoff > Pin to knob › 1. Knob 1 reads Cutoff with "A · Ladder" under it and Cutoff's knob wears a small 1. Turn either: the other follows. Is the tag's colour clear against the strip?
-- Right-click the Pinned strip's knob 1 > Unpin Cutoff: the hint line says Undo brings it back; Ctrl+Z does. Click a free "+": does the hint line say how to pin?
+- Right-click the Pinned strip's knob 1 > Unpin Cutoff: the hint line says what went, with an Undo button; does the button bring it back? Clear a card with its ×: the same, and is the button gone after about 8 seconds or the next click? Click a free "+": does the hint line say how to pin?
 - In a DAW, record the knob 1 lane, play it back: Cutoff follows, and nothing else gets written.
 
 The sound list:
@@ -169,7 +169,7 @@ The keys:
   - With automation moving an effect, rest the pointer on the lane: nothing moves until it leaves.
 - The modulation lane: click a chip, its settings show in the panel under it.
   - Fold that panel and click a chip: the panel unfolds with its settings.
-- The Matrix: it opens on GRID; drag a knob, click it for its box (Scaled by, Curve, Bypass, Remove), double-click a socket: a modulation at +25 %, open ▸ 6 FIXED. Arrows move cell to cell, Enter takes a knob, Escape lets go. In LIST, drag an amount and open a row's source menu.
+- The Matrix: it opens on GRID; drag a knob, click it for its box (Scaled by, Curve, Bypass, Remove), click a socket (the hint line says how to add), double-click it: a modulation at +25 %, open ▸ 6 FIXED. Arrows move cell to cell, Enter takes a knob, Escape lets go. In LIST, drag an amount and open a row's source menu.
 
 ## Drag to modulate
 
@@ -179,7 +179,8 @@ The keys:
   - Drop on a knob: the hint line reads "Modulation added: LFO 1 → <the knob>: +25 %" and the knob's box opens beside the knob.
   - Drop on nothing: "No modulation added." Escape during a drag cancels it.
   - A knob LFO 1 already moves does not light; a drop on it opens its box. Would you drop on it to reach its box?
-- Drag a macro's name by its six dots onto a knob: the same, with the macro's colour.
+- Drag a macro by the small square before its name (the handle, a four-way arrow) onto a knob: the same, with the macro's colour. Its name drags too. With the lid closed, does a drag from the handle open the lid?
+- Click a macro's knob, name or handle: are the knobs it moves outlined and its place marked, and does the hint line say what it moves? A click elsewhere or Escape lets it go.
 - Drop on the Amp's LEVEL: the knob stays where it is and the loudness moves.
 - The Always knobs, the macros' own knobs, BALANCE, DETUNE and SPREAD take no drop.
 - Does a drag stutter or lag?

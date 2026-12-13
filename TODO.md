@@ -1542,6 +1542,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - A compact card's arrow line says "no side tab (every setting on the card)" though it hides settings.
       - The browser's read_screen line says "a click goes into A G1" and the MCP's set_file answer "A G1 now plays".
       - The Matrix's screen-reader titles and hints still say "G3 To Cutoff" (`targetName`).
+      - The `panel-tabs-solo` pictures crop the rack (an empty Filters lane and EG), not the tab row they are named for.
+      - The notice's Undo button stays through a controller's knob or the host's automation: neither makes an undo
+        step, so only its 8 s end it there (the mouse's press and a key end it at once).
+      - The browser's own notice line keeps " · Undo brings it back" as words, with no button.
     - Seen in the running app after the 0.11.0 repair (D525), not built:
       - Juno Pad (edited, loaded in A and B) lists every master effects routing twice in the Matrix (Swell to
         Reverb Size 10 % twice, Swirl to Chorus Rate and Depth twice). Check whether the factory sound has them once,

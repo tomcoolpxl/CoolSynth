@@ -100,7 +100,8 @@ The Pinned strip (0.10.3, was Macros): eight knobs for the whole sound, shared b
 - Pins are kept as `pin1` to `pin8` in the host state, the My Sound file, undo and Revert; 0.9.7 to 0.10.2 load such a sound without them.
 - A pinned knob is no modulation source: Modulate with leaves it out, the Matrix says `Knob N is a pin: unpin it first`. A slot's type change lets go of its settings' pins and says so.
 - `Rename…` in a knob's menu, on its knob or its name, names it for this sound, up to 12 characters; an empty name gives the plain one back. One undo step.
-- Six small dots before a macro's name show it can be dragged onto a knob to modulate it (see Drag to modulate).
+- A handle before a macro's name, a small square in its colour with a four-way arrow, drags it onto a knob to modulate it (see Drag to modulate); its name drags too. Defaults and free places have none.
+- A click on a macro's knob, name or handle selects it: what it moves is outlined in its colour and its place is marked until a click elsewhere or Escape; the way to a setting it moves that is not on screen is ringed (its chip, the other layer's tab, a card's side tab), and the hint line says `Warmth moves 2 settings`. Turning the knob selects nothing.
 
 "Open the lid ▾" and the Pinned button sit where they are with the lid open: "Close the lid ▴" ends the tab row, and the lid's button never moves.
 
@@ -152,9 +153,9 @@ With the lid open, a row under the top strip.
   - On the Matrix they are the layer last open.
   - They go pale when a rule makes them idle, as Voices outside Poly; the hint says why.
   - A click on Mode also opens its list: Poly, Mono, Legato, Unison, Kit.
-  - Own arp gives the layer its own arp and chord; off, the layer plays the sound's.
+  - Own arp, a switch like Latch, gives the layer its own arp and chord; off, the layer plays the sound's.
 - These settings work as knobs do: drag left or right, Shift, the wheel, a double-click to reset, Ctrl-click or Enter to type, the knob's right-click menu with MIDI learn and Lock; a locked one shows a padlock beside its value.
-- On a layer's tab, a box names the other layer, as `Layer B` with Edit at its right; its hint names that layer's chain; a click shows that layer.
+- On a layer's tab, a box names the other layer, as `Layer B` with Edit at its right; its hint names that layer's chain; a click shows that layer. Where Solo's values leave it too narrow for its name, only its outline shows.
 - At the right end: `Pinned (N)`, then "Close the lid ▴".
 
 A right click on a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Other layer: octave down`, `Other layer: octave up`, `Solo`, `Clear`.
@@ -288,7 +289,7 @@ A click on a knob's name, its "+N" or a compact bar's name opens the knob's box:
 
 ## Drag to modulate
 
-Drag a chip from the modulation lane, or a macro's name by its dots, onto a knob.
+Drag a chip from the modulation lane, or a macro's handle or name, onto a knob. A drag from a handle with the lid closed opens the lid.
 - A press that moves 5 pixels starts a drag; one that does not is a click.
 - A copy of the chip follows the pointer on a dotted line from where it started.
 - Every knob that can take the source lights with a full ring in the source's colour; so does the edge of a compact bar. A very narrow card lights its outline when all its small knobs can take it; when only some can, those knobs light, each with a ring.
@@ -315,7 +316,7 @@ As a list: groups for layer A (`01 Layer A 3 of 24`), layer B and the master eff
 
 As a grid: the sources in use across the top, the settings they move down the side in the list's groups; a card knob in each modulation's cell, its arc from the top in the source's colour and its amount under it.
 - The knob turns as a card's does; a click rings it and opens its box beside the grid: the amount, Scaled by, Curve, Bypass, "Show in the list ›" and Remove.
-- An empty cell is a socket; a double-click adds a modulation there at +25 %. A layer with all 24 in use fades its sockets.
+- An empty cell is a socket; a double-click adds a modulation there at +25 %, a drag up or down adds and sets it, and a single click only says so on the hint line. A layer with all 24 in use fades its sockets.
 - A routing bypassed stays but moves nothing; its knob is pale. Saved with the sound; older sounds load with none bypassed. In a host each is a switch, "A Mod 1 Bypass", at the end of the list.
 - `▸ 6 fixed` at a group's head shows the fixed connections as rings; a second modulation of the same source and setting gets a second row.
 
@@ -402,6 +403,7 @@ The sound list's and the layer tab's menus are under their parts above.
 
 - Ctrl+Z and Ctrl+Y: undo and redo, 200 steps. Every load, Clear layer and the list's Undo row is a step; only a project opened by the host starts the steps afresh. A step that brings back another sound ends the sound playing as a load does.
   - The hint line names the step with its layer and part, as "Undo: B · Ladder · Cutoff" or "Undo: Sample into A · Sample", and adds "(in layer B)" when that layer is not in view; "Nothing to undo" with none. A learned chord is a step of its own.
+  - A step that takes something away (a card's ×, Clear, a modulation's Remove, Remove all modulation, the Matrix's Remove, an unpin) says what went, with an Undo button after it on the hint line. It stays about 8 seconds, or until the next click, key or change; pointing at it keeps it, and Tab reaches it. A long notice is cut, never the button.
   - While a knob is held, Ctrl+Z, Ctrl+Y and Ctrl+V wait: "Let go of the mouse first". A held drag is one step.
   - In a DAW, Ctrl+Z and Ctrl+Y with nothing to undo or redo go to the DAW's own undo.
 - In the app, the computer keys play: A S D F G H J K L ; ' are C4 to F5, W E T Y U O P the black keys, Z and X the octave, C and V the velocity (1, 20, 40 … 120, 127), Space Hold. They go by the key's place, so AZERTY plays Q S D F … M Ù with W and X for the octave. Ctrl and Alt shortcuts, text fields, menus and boxes keep their keys; a key held while the window loses the focus is let go.
@@ -509,7 +511,7 @@ In FL Studio your keys play the channel selected in the Channel Rack, and FL mov
 
 In the app, Prefs › MCP server › On lets Claude Code read and work the running app on `http://127.0.0.1:47613/mcp`. Only this computer can reach it.
 - `read_screen` gives the panel as text with the name of every part; `click` works a part by that name, with a value or a choice; `screenshot` pictures the window or one part, enlarged.
-- `drag` drags a chip or a macro's name onto a knob, or a knob's ring to an amount; from a free knob (`macro.3`) onto a setting it pins it.
+- `drag` drags a chip or a macro's handle or name onto a knob, or a knob's ring to an amount; from a free knob (`macro.3`) onto a setting it pins it.
 - `macro.3.pick` is a free knob's `+`: a click starts pick mode, and `read_screen` says `pick mode:` with every setting ringed.
 - `read_screen` also says each idle knob's reason and step, a knob waiting for MIDI learn ("learning"), Solo and Muted, the card the controller's knobs follow, which words the hint line shows and the CPU's band; while the pointer rings a pin and its setting, its `hover ring:` line names both.
 - `get_sound`, `list_parameters`, `set_values` (values as the screen writes them), `set_slot_type`, `list_presets`, `load_preset`, `list_files`, `set_file`.
@@ -517,7 +519,7 @@ In the app, Prefs › MCP server › On lets Claude Code read and work the runni
 - `panel` turns the MiniLab's knobs and main knob and presses its Page button; `read_log` reads the flight log.
 - `controller` sends a CC, a note or an endless knob's step as a controller would, and says what it reached and moved; `read_screen`'s CONTROLLER line says which card and page the knobs follow, its CONTROLLER MARKS line which badges show where.
 
-Names follow the panel: `macro.3` (the Pinned strip's knob 3, whatever it holds), `macro.3.name`, `macro.3.menu`, `macro.3.menu.unpin`, `card.A.P2.knob.1.menu.pin.3`, `pinned` (the Pinned button, also `macros`), `lid`, `chain.A.G1`, `scope`, `fader.layerA`, `fader.volume`, `play.arp`, `list.row.2.menu`, `tab.matrix`, `tab.layerA.menu`, `tab.balance`, `tab.other`, `card.A.P2.knob.1`, `card.A.P2.knob.1.menu`, `card.A.P2.knob.1.ring.1`, `card.A.P2.menu`, `card.A.P2.keep`, `card.A.P2.clear`, `card.A.G1.lamp`, `add.A.sources`, `card.A.AMPEG`, `card.A.G2.arrow`, `card.A.G2.combine` (with `.power`, `.mode`, `.amount`), `chain.A.G2.join`, `source.env3`, `source.add`, `box.reset`, `matrix.row.3.amount`, `matrix.cell.Warmth.A.P2.Ladder.Cutoff` (a knob, or an empty socket's button), `matrix.box.bypass`, `controller.*`, `browser.*`, `saveSound.*`, `prefs.*`, and `escape` for the Escape key.
+Names follow the panel: `macro.3` (the Pinned strip's knob 3, whatever it holds), `macro.3.name`, `macro.3.handle`, `macro.3.menu`, `macro.3.menu.unpin`, `card.A.P2.knob.1.menu.pin.3`, `pinned` (the Pinned button, also `macros`), `lid`, `chain.A.G1`, `scope`, `fader.layerA`, `fader.volume`, `play.arp`, `list.row.2.menu`, `tab.matrix`, `tab.layerA.menu`, `tab.balance`, `tab.other`, `card.A.P2.knob.1`, `card.A.P2.knob.1.menu`, `card.A.P2.knob.1.ring.1`, `card.A.P2.menu`, `card.A.P2.keep`, `card.A.P2.clear`, `card.A.G1.lamp`, `add.A.sources`, `card.A.AMPEG`, `card.A.G2.arrow`, `card.A.G2.combine` (with `.power`, `.mode`, `.amount`), `chain.A.G2.join`, `source.env3`, `source.add`, `box.reset`, `matrix.row.3.amount`, `matrix.cell.Warmth.A.P2.Ladder.Cutoff` (a knob, or an empty socket: a click says how to add, the choice `double-click` adds), `hint.undo`, `matrix.box.bypass`, `controller.*`, `browser.*`, `saveSound.*`, `prefs.*`, and `escape` for the Escape key.
 - The faders still answer to their names before 0.10.0: `volumeA`, `volumeB`, `volumeFx` and `volume`.
 - Since 0.10.2 `read_screen` gives levels as numbers: a chip's bar (state, level, peak), `scope` (stage, who, note, frequency, synced or free), each fader's meter (level, peak, over or clip), a Compressor card's input peak and reduction, and `arp.screen`'s notes held and step playing; `chain.out` chooses the output for the scope.
 Out of its reach: Audio and MIDI settings…, Reset sound…, the server's own switch, and the MiniLab 3 driver's switch, which it reads only.
