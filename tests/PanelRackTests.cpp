@@ -3197,13 +3197,20 @@ public:
         const auto unlit = [&](const juce::String& card)
         {
             auto* spot = lampOf(card);
+            // 0.13.0 (D560): both looks draw the designer's dot, its ring in dotRing and no hue when off
             return spot != nullptr && pixelsLike(board, *spot, spot->getLocalBounds(), hueOf(card)) == 0
-                   && pixelsLike(board, *spot, spot->getLocalBounds(), colours.offInk) > 0;
+                   && pixelsLike(board, *spot, spot->getLocalBounds(), colours.labelTabs ? colours.dotRing : colours.offInk) > 0;
         };
         const auto nameInk = [&](const juce::String& card)
         {
             auto* type = map.find(card + ".type");
             return type == nullptr ? -1 : pixelsLike(board, *type, type->getLocalBounds(), hueOf(card));
+        };
+        // 0.13.0 (D560): a look with label tabs (both since then) writes the name in the ink
+        const auto nameLit = [&](const juce::String& card)
+        {
+            auto* type = map.find(card + ".type");
+            return type == nullptr ? -1 : pixelsLike(board, *type, type->getLocalBounds(), colours.labelTabs ? colours.ink : hueOf(card));
         };
         const auto oneCard = [&](const juce::String& card, const juce::String& id, const juce::String& where, const juce::String& size)
         {
@@ -3214,7 +3221,7 @@ public:
                 return;
             expect(on->getValue() >= 0.5f, size + ": " + id + " on as the sound loads");
             expect(lit(card), size + ": " + card + "'s lamp lit");
-            expect(nameInk(card) > 0 || size == "folded", size + ": its name in its section's colour"); // a folded card's upright name is in the ink
+            expect(nameLit(card) > 0 || size == "folded", size + ": its name in its section's colour (with label tabs: the ink)"); // a folded card's upright name is in the ink
             expectEquals(spot->getHelpText(), where + ": on" + dot + "click: off", size + ": the hint line, on");
             expect(valueOf(map, card + ".lamp").startsWith("lamp, on"), valueOf(map, card + ".lamp"));
             expect(panel->clickForMcp(card + ".lamp").startsWith("Clicked"), size + ": " + card + ".lamp clicked");

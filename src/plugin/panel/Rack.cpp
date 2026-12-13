@@ -1842,6 +1842,7 @@ namespace coolsynth::panel
                         path.addRoundedRectangle(r, corner);
                     return path;
                 };
+                kit::drawTagShadow(g, skin, shape(box, joined ? laneCorner : 4.0f)); // 0.13.0: the designer's tag shadow
                 g.setColour(tab);
                 g.fillPath(shape(box, joined ? laneCorner : 4.0f));
                 if (lit)
@@ -3988,8 +3989,7 @@ namespace coolsynth::panel
         if (which == 2 && shownFolded)
         {
             // folded: the lane 32 high, its line of words 24 high in it (no dashed edge: a dashed edge is a "+")
-            g.setColour(p.laneEffects);
-            g.fillRoundedRectangle({ laneLeft, laneTop, effectsRight + lanePad - laneLeft, rowHeight }, 8.0f);
+            paintLane(g, { laneLeft, laneTop, effectsRight + lanePad - laneLeft, rowHeight }, 8.0f, p.laneEffects);
             kit::noteDrawn("lane", { laneLeft, laneTop, effectsRight + lanePad - laneLeft, rowHeight });
             const auto text = " " + shownFold;
             const auto ink = p.labelTabs ? p.ink : p.effect;
@@ -4001,16 +4001,14 @@ namespace coolsynth::panel
         const auto tint = which == 0 ? p.laneSources : which == 1 ? p.laneFilters : p.laneEffects;
         // WP38: the layer's effects in the left lane as the Sources and Filters, the master's in the right column
         const juce::Rectangle<float> lane { laneLeft, laneTop, leftLaneWidth, rowHeight };
-        g.setColour(tint);
-        g.fillRoundedRectangle(lane, 8.0f);
+        paintLane(g, lane, 8.0f, tint);
         kit::noteDrawn("lane", lane);
         // WP37: the strip joined to the lane's left edge, the lane's full height; grey while nothing in the lane is on
         laneLabel(g, skin, shownLabel, { laneLeft, laneTop, stripWidth, rowHeight }, hue, hue, false, true, stripIdle());
         if (which < 2)
         {
             const juce::Rectangle<float> right { rightLaneX, laneTop, rightLaneWidth, rowHeight };
-            g.setColour(p.laneAmp);
-            g.fillRoundedRectangle(right, 8.0f);
+            paintLane(g, right, 8.0f, p.laneAmp);
             kit::noteDrawn("lane", right);
             // WP37: the envelope lanes' strips in the layout draft's purple (Amp EG and EG are always on)
             laneLabel(g, skin, which == 0 ? "Amp env" : "Filter env", { rightLaneX, laneTop, stripWidth, rowHeight }, p.laneEnvelopeHue,
@@ -4021,8 +4019,7 @@ namespace coolsynth::panel
             // WP38 (Q7 B): the Master effects lane under Filter env, at the right column's place, its strip joined as
             // the others (WP37), grey with no master effect on
             const juce::Rectangle<float> master { rightLaneX, laneTop, rightLaneWidth, rowHeight };
-            g.setColour(tint);
-            g.fillRoundedRectangle(master, 8.0f);
+            paintLane(g, master, 8.0f, tint);
             kit::noteDrawn("lane", master);
             laneLabel(g, skin, "Master effects", { rightLaneX, laneTop, stripWidth, rowHeight }, hue, hue, false, true, ! anyOn(6, 12));
         }

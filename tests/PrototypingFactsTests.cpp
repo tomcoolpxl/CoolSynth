@@ -793,9 +793,11 @@ namespace prototypingFacts
     X(ringEnvelope) X(ringLfo) X(amber) X(amberInk) X(red) X(logoSecond) X(laneSources) X(laneFilters) X(laneEffects)     \
     X(laneAmp) X(laneModulation) X(labelInk) X(keyRange) X(thumb) X(amberOnWell) X(keyOffWell) X(barTrack) X(barAmber)    \
     X(barTick) X(barMark) X(meterTrack) X(meterFill) X(meterAmber) X(meterTick) X(meterOver) X(laneModulationHue)         \
-    X(laneEnvelopeHue) X(laneIdle) X(laneIdleInk) X(lfoOnPlate) X(envelopeOnPlate)
+    X(laneEnvelopeHue) X(laneIdle) X(laneIdleInk) X(lfoOnPlate) X(envelopeOnPlate) X(labelFill) X(levelFill) X(shadowInk)  \
+    X(dotRing) X(optionOffInk) X(fadersLine)
 
-#define COOLSYNTH_FACT_FLOATS(X) X(brush) X(plateLit) X(plateNear) X(plateFar) X(floatNear) X(floatFar) X(glassLine) X(chosenFill)
+#define COOLSYNTH_FACT_FLOATS(X) X(brush) X(plateLit) X(plateNear) X(plateFar) X(floatNear) X(floatFar) X(glassLine) X(chosenFill) \
+    X(buttonNear) X(tagShadow) X(patternOpacity)
 #define COOLSYNTH_FACT_BOOLS(X) X(light) X(labelTabs)
 
     int listedColours()
@@ -1392,10 +1394,10 @@ public:
         expect(! panel.parts.empty(), "the panel's parts");
         for (const auto& s : settings)
             expect(s.group != "other", s.id + " has no group in the id scheme");
-        // every colour of the Palette listed (the array macro, 8 floats and 2 bools besides): what the struct holds beyond
+        // every colour of the Palette listed (the array macro, 11 floats and 2 bools besides): what the struct holds beyond
         // them is at most the padding after the two bools, 3 bytes each; a colour left out is 4 more
         {
-            const int fields = static_cast<int>(sizeof(juce::Colour)) * (pf::listedColours() + 8) + static_cast<int>(sizeof(float)) * 8
+            const int fields = static_cast<int>(sizeof(juce::Colour)) * (pf::listedColours() + 8) + static_cast<int>(sizeof(float)) * 11
                                + static_cast<int>(sizeof(bool)) * 2;
             const int beyond = static_cast<int>(sizeof(coolsynth::kit::Palette)) - fields;
             expect(beyond >= 0 && beyond <= 6, "a colour of kit::Palette is missing from COOLSYNTH_FACT_COLOURS (" + juce::String(beyond) + " bytes unlisted)");

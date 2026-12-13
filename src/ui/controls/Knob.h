@@ -105,7 +105,7 @@ namespace coolsynth::controls
             from the drawing's 9 px at 0.03 em (WP15 bundle 7) as far as every card's names hold: at 9.5 px FM4's
             Algorithm meets the card's screen. The numbers stay at 10 px: the widest that fit, "12.00 kHz", fill 54 of
             their 56 line, which starts at the screen's edge (docs/design/REVISIT.md). */
-        static constexpr float nameSize = 10.0f, numberSize = 10.0f, nameTracking = 0.0f; // WP29 F.knob and F.val
+        static constexpr float nameSize = 9.5f, numberSize = 10.0f, nameTracking = -0.02f; // WP29 F.knob and F.val; 0.13.0 (D560): Inter at 9.5, -0.02 em, within the 54 pitch
         /** The typing box of D394 (look A of coolsynth-etched-states.html): the well, the number in the lettering's ink,
             selected in the panel's orange at 50 %, the caret after it. Its text, place and keys are the caller's; the
             Matrix's amounts type in it too. */

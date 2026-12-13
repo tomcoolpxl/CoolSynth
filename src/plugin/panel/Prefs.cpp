@@ -44,7 +44,7 @@ namespace coolsynth::panel
         {
             const float padding = b.square ? 8.0f : 11.0f;
             // whole pixels, so caps 6 apart stay 6 apart (D406)
-            return std::ceil(2.0f * edge + 2.0f * padding + (b.hasLens() ? 14.0f : 0.0f) + widthOf(type::cap(), b.text()));
+            return std::ceil(2.0f * edge + 2.0f * padding + (b.hasLens() ? 14.0f : 0.0f) + widthOf(type::capRoom(), b.text()));
         }
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }

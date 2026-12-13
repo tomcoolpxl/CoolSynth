@@ -355,7 +355,7 @@ namespace coolsynth::controls
         return text;
     }
 
-    coolsynth::kit::KnobLook Knob::look() const noexcept { return { size, value(), band, macro, bandFrom, dial }; }
+    coolsynth::kit::KnobLook Knob::look() const noexcept { return { size, value(), band, macro, bandFrom, dial, ground == Ground::strip }; }
 
     juce::Font Knob::nameFont() { return coolsynth::kit::cssFont(coolsynth::kit::Face::label, nameSize, nameTracking); }
     juce::Font Knob::numberFont() { return coolsynth::kit::cssFont(coolsynth::kit::Face::mono, numberSize, 0.0f); }
@@ -736,7 +736,7 @@ namespace coolsynth::controls
         else
             coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), marks());
         if (lockedNow)
-            drawPadlock(g, padlockArea(), fader ? (skin.colours.light ? skin.colours.ink : skin.colours.well) : skin.colours.number); // a fader's on its thumb
+            drawPadlock(g, padlockArea(), fader ? skin.colours.plate : skin.colours.number); // a fader's on its thumb, the handle in the ink (0.13.0)
         endPale();
         // WP36: no learn ring and no box ring on a knob (the amber Learn tag stays); a fader keeps its outline round its
         // track and the thumb's travel (0.10.0), as it has no ring

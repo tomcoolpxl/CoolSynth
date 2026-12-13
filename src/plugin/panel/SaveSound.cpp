@@ -37,7 +37,7 @@ namespace coolsynth::panel
         /** A cap's width as the drawing's .cap2 (no lens): its 1 px edges, 11 each side (8 for .sq), on a whole pixel. */
         float capWidth(const CapButton& b)
         {
-            return std::ceil(2.0f * edge + 2.0f * (b.square ? 8.0f : 11.0f) + widthOf(type::cap(), b.text()));
+            return std::ceil(2.0f * edge + 2.0f * (b.square ? 8.0f : 11.0f) + widthOf(type::capRoom(), b.text()));
         }
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }

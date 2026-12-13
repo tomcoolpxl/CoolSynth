@@ -46,7 +46,7 @@ namespace coolsynth::panel
         float capWidth(const CapButton& b)
         {
             const float padding = b.square ? 8.0f : 11.0f;
-            return std::ceil(2.0f * edge + 2.0f * padding + (b.hasLens() ? 14.0f : 0.0f) + widthOf(type::cap(), b.text()));
+            return std::ceil(2.0f * edge + 2.0f * padding + (b.hasLens() ? 14.0f : 0.0f) + widthOf(type::capRoom(), b.text()));
         }
 
         /** Words broken into lines no wider than `width`, at spaces. */

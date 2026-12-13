@@ -17,13 +17,16 @@ namespace coolsynth::kit
             {
                 const auto make = [](const char* data, int size) { return juce::Typeface::createSystemTypefaceFor(data, static_cast<size_t>(size)); };
                 // the 303's table (ui/Theme.cpp, typefaceOf), its head here called title
-                typefaces[Face::label] = make(KitFonts::ArchivoSemiCondensedSemiBold_ttf, KitFonts::ArchivoSemiCondensedSemiBold_ttfSize);
-                typefaces[Face::labelBold] = make(KitFonts::ArchivoSemiCondensedBold_ttf, KitFonts::ArchivoSemiCondensedBold_ttfSize);
+                // 0.13.0 (D560): the designer's Inter and JetBrains Mono; the title stays Archivo ExtraBold
+                typefaces[Face::label] = make(KitFonts::InterMedium_ttf, KitFonts::InterMedium_ttfSize);
+                typefaces[Face::labelBold] = make(KitFonts::InterSemiBold_ttf, KitFonts::InterSemiBold_ttfSize);
                 typefaces[Face::title] = make(KitFonts::ArchivoExtraBold_ttf, KitFonts::ArchivoExtraBold_ttfSize);
-                typefaces[Face::body] = make(KitFonts::ArchivoMedium_ttf, KitFonts::ArchivoMedium_ttfSize);
-                typefaces[Face::stencil] = make(KitFonts::ArchivoCondensedSemiBold_ttf, KitFonts::ArchivoCondensedSemiBold_ttfSize);
-                typefaces[Face::mono] = make(KitFonts::IBMPlexMonoMedium_ttf, KitFonts::IBMPlexMonoMedium_ttfSize);
-                typefaces[Face::monoBold] = make(KitFonts::IBMPlexMonoSemiBold_ttf, KitFonts::IBMPlexMonoSemiBold_ttfSize);
+                typefaces[Face::body] = make(KitFonts::InterRegular_ttf, KitFonts::InterRegular_ttfSize);
+                typefaces[Face::stencil] = typefaces[Face::labelBold];
+                typefaces[Face::mono] = make(KitFonts::JetBrainsMonoRegular_ttf, KitFonts::JetBrainsMonoRegular_ttfSize);
+                typefaces[Face::monoBold] = make(KitFonts::JetBrainsMonoMedium_ttf, KitFonts::JetBrainsMonoMedium_ttfSize);
+                typefaces[Face::measure] = make(KitFonts::ArchivoSemiCondensedSemiBold_ttf, KitFonts::ArchivoSemiCondensedSemiBold_ttfSize);
+                typefaces[Face::measureBold] = make(KitFonts::ArchivoSemiCondensedBold_ttf, KitFonts::ArchivoSemiCondensedBold_ttfSize);
             }
 
             ~KeptFonts() override { clearSingletonInstance(); }

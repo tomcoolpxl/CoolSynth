@@ -403,9 +403,10 @@ public:
             const auto at = area("card.A.G1.opened");
             const auto outer = shot.getPixelAt(at.getX(), at.getY() + 60), inner = shot.getPixelAt(at.getX() + 1, at.getY() + 60);
             const auto fill = shot.getPixelAt(at.getX() + 4, at.getY() + 100);
-            expect(near(outer, juce::Colour(0xff0b0c0e)), "the outer line #0b0c0e: " + hex(outer));
-            expect(near(inner, juce::Colour(0xffd8d5cc)), "the inner line #d8d5cc: " + hex(inner));
-            expect(near(fill, juce::Colour(0xff23262c), 4), "the fill #23262c: " + hex(fill));
+            // 0.13.0 (D560): the dark look's own neutrals (Skin.cpp derives them from the designer's)
+            expect(near(outer, juce::Colour(0xff0b0f12)), "the outer line #0b0f12: " + hex(outer));
+            expect(near(inner, juce::Colour(0xff9aabb6)), "the inner line #9aabb6: " + hex(inner));
+            expect(near(fill, juce::Colour(0xff2a343b), 4), "the fill #2a343b: " + hex(fill));
         }
         rack.closeAll();
         board.setSkin(synth.panelTheme(), synth.panelValueMarks());

@@ -27,8 +27,8 @@ namespace coolsynth::panel
     namespace type
     {
         inline juce::Font silk() { return kit::cssFont(kit::Face::label, 10.0f); }               // WP29 F.small: small labels, sentence case
-        inline juce::Font cap() { return kit::cssFont(kit::Face::label, 11.0f); }                // WP29 F.top: a button's lettering
-        inline juce::Font capBig() { return kit::cssFont(kit::Face::label, 12.0f); }             // a big button (F.name's size)
+        inline juce::Font cap() { return kit::cssFont(kit::Face::labelBold, 11.0f); }            // WP29 F.top: a button's lettering (0.13.0: weight 600)
+        inline juce::Font capBig() { return kit::cssFont(kit::Face::labelBold, 12.0f); }         // a big button (F.name's size)
         inline juce::Font logo() { return kit::cssFont(kit::Face::title, 16.0f, 0.16f); }        // WP29 F.logo: Archivo ExtraBold 16, 0.16 em
         inline juce::Font wellNumber() { return kit::cssFont(kit::Face::mono, 12.0f); }          // WP29 F.topMono: the tempo
         inline juce::Font wellUnit() { return kit::cssFont(kit::Face::mono, 10.0f); }            // .well i
@@ -37,7 +37,10 @@ namespace coolsynth::panel
         inline juce::Font item() { return kit::cssFont(kit::Face::label, 12.0f); }               // .it, WP29 F.name
         inline juce::Font itemKind() { return kit::cssFont(kit::Face::label, 10.0f); }           // .it em, sentence case
         inline juce::Font engine() { return kit::cssFont(kit::Face::mono, 9.0f); }               // .eng
-        inline juce::Font hint() { return kit::cssFont(kit::Face::body, 12.0f); }                // .hintline: system-ui 500 in the drawing, the kit's medium face here
+        inline juce::Font hint() { return kit::cssFont(kit::Face::body, 11.0f); }
+        /** A button's lettering as it was before 0.13.0 (D560), only to measure: buttons and tabs sized from their
+            words keep their sizes under the new lettering, which is drawn in them. */
+        inline juce::Font capRoom() { return kit::cssFont(kit::Face::measure, 11.0f); }                // .hintline: 0.13.0, the designer's Inter 400 at 11
         inline juce::Font glassName() { return kit::cssFont(kit::Face::label, 10.0f); }          // .gx-pn, sentence case
         inline juce::Font glassLetter() { return kit::cssFont(kit::Face::labelBold, 11.0f); }    // .gx-pl
         inline juce::Font glassTag() { return kit::cssFont(kit::Face::labelBold, 8.0f); }        // .gx-pt: system-ui in the drawing, the tags' face here (WP01)
@@ -148,6 +151,14 @@ namespace coolsynth::panel
     }
 
     inline float widthOf(const juce::Font& font, const juce::String& text) { return kit::shapedWidth(font, text); }
+
+    /** `font` made smaller, if need be, so `text` fits `room` (0.13.0, D560: a reading in the wider new lettering keeps
+        the room the old one measured). */
+    inline juce::Font fittedTo(const juce::Font& font, const juce::String& text, float room)
+    {
+        const float w = widthOf(font, text);
+        return w <= room || w <= 0.0f ? font : font.withHeight(font.getHeight() * room / w * 0.995f);
+    }
 
     /** A controller's mark on a knob (D406's .kno, K11): 11 high, at least 11 wide, 2 each side of its words, radius 2,
         filled in the lettering's ink with the panel's colour on it; noted as "tag". Its width. */
@@ -298,16 +309,18 @@ namespace coolsynth::panel
         /** 0.10.1 (WP30's By room and By kind): filled in the chosen tab's ink while lit, its words centred; no lens. */
         bool fillWhenLit = false;
         /** A switch cap's width for `words` (WP30's capW(label, true)): the words, 34 more. */
-        [[nodiscard]] static float switchWidth(const juce::String& words) { return std::ceil(widthOf(type::cap(), words) + 34.0f); }
+        [[nodiscard]] static float switchWidth(const juce::String& words) { return std::ceil(widthOf(measureCap(), words) + 34.0f); }
         /** A plain cap's width for `words` (WP30's capW(label)): the words, 24 more. */
-        [[nodiscard]] static float plainWidth(const juce::String& words) { return std::ceil(widthOf(type::cap(), words) + 24.0f); }
+        [[nodiscard]] static float plainWidth(const juce::String& words) { return std::ceil(widthOf(measureCap(), words) + 24.0f); }
         /** The width the tab row's buttons take for `words` (the drawing's tw + 28): the words, a ▾ or ▴ after them, and
             14 each side. */
         [[nodiscard]] static float roomyWidth(const juce::String& words)
         {
             const auto plain = words.dropLastCharacters(2);
-            return std::ceil(widthOf(type::cap(), plain + " ") + 0.5f * 10.0f) + 28.0f;
+            return std::ceil(widthOf(measureCap(), plain + " ") + 0.5f * 10.0f) + 28.0f;
         }
+        /** The cap's lettering before 0.13.0 (D560), only to measure the widths above: the new lettering changes no size. */
+        [[nodiscard]] static juce::Font measureCap() { return type::capRoom(); }
 
         /** What it is to a screen reader (WP12): a button; a switch, checked while lit; a fold (the lid), expanded while
             lit; a choice of a radio group, checked while lit. */
@@ -360,21 +373,31 @@ namespace coolsynth::panel
             else
                 kit::drawCap(g, skin, area, fill);
             const auto ink = onTop ? skin.colours.topInk : fill ? skin.colours.tabOnInk : skin.colours.capInk;
+            // 0.13.0 (D560): the cap keeps the size the old lettering measured; words wider than that room are centred in
+            // it, so both sides keep the same padding
+            const auto balanced = [&area](float x, float contentWidth, float before = 0.0f)
+            {
+                const float left = x - area.getX() - before, right = area.getRight() - x - contentWidth;
+                return right < left ? x - 0.5f * (left - right) : x;
+            };
             if (switchDot)
             {
                 // the dot: 10 across, 9 in, its ring 1.5 wide (on: the tab's ink, filled in the LFOs' colour, on Ice in
                 // the tab's ink; off: the dim ink, hollow); the words 25 in (the drawing's inset of Ice's 1 px edge kept)
                 const auto& p = skin.colours;
-                const juce::Rectangle<float> dotArea { area.getX() + 9.0f, area.getCentreY() - 5.0f, 10.0f, 10.0f };
+                // never nearer an edge than 5: a longer name drawn smaller
+                const auto font = fittedTo(type::cap(), label, area.getWidth() - 10.0f - 16.0f);
+                const float dotX = balanced(area.getX() + 9.0f, 16.0f + widthOf(font, label));
+                const juce::Rectangle<float> dotArea { dotX, area.getCentreY() - 5.0f, 10.0f, 10.0f };
                 kit::noteDrawn("dot", dotArea, shownLit ? "on" : "off");
                 if (shownLit)
                 {
-                    g.setColour(p.light ? p.tabOnInk : p.lfo);
+                    g.setColour(p.labelTabs ? p.tabOnInk : p.lfo);
                     g.fillEllipse(dotArea);
                 }
                 g.setColour(shownLit ? p.tabOnInk : p.dim);
                 g.drawEllipse(dotArea.reduced(0.75f), 1.5f);
-                letterCaps(g, type::cap(), ink, label, area.getX() + 25.0f, area.getCentreY());
+                letterCaps(g, font, ink, label, dotX + 16.0f, area.getCentreY());
                 return;
             }
             if (fillWhenLit)
@@ -397,6 +420,8 @@ namespace coolsynth::panel
             const float em = large ? 11.5f : 10.0f;
             if (centred) // the words and the triangle after them on the button's middle
                 x = area.getCentreX() - (widthOf(font, words + ((down || up) ? juce::String(" ") : juce::String())) + ((down || up) ? 0.5f * em : 0.0f)) * 0.5f;
+            else
+                x = balanced(x, widthOf(font, words + ((down || up) ? juce::String(" ") : juce::String())) + ((down || up) ? 0.5f * em : 0.0f), lens ? 14.0f : 0.0f);
             letterCaps(g, font, ink, words, x, area.getCentreY()); // the capitals on the cap's middle (D406)
             const juce::Point<float> arrowAt { x + widthOf(font, words + " ") + 0.3f * em, area.getCentreY() };
             if (down) // "Open the lid ▾"
@@ -408,7 +433,7 @@ namespace coolsynth::panel
         void paint(juce::Graphics& g) override
         {
             if (lens)
-                kit::drawLens(g, skin, lensCentre(), shownLit, onTop && skin.colours.light ? std::optional<juce::Colour>(skin.colours.topInk) : std::nullopt);
+                kit::drawLens(g, skin, lensCentre(), shownLit, onTop && skin.colours.labelTabs ? std::optional<juce::Colour>(skin.colours.topInk) : std::nullopt);
         }
 
         void mouseUp(const juce::MouseEvent& e) override
@@ -677,6 +702,18 @@ namespace coolsynth::panel
         void paintPanel(juce::Graphics& g) const
         {
             kit::drawPanel(g, context.skin, context.boardArea().translated(static_cast<float>(-getX()), static_cast<float>(-getY())));
+        }
+
+        /** The board's top left in this section's pixels: where the designer's grain starts its tiles (0.13.0). */
+        juce::Point<float> boardOrigin() const
+        {
+            return context.boardArea().getPosition().translated(static_cast<float>(-getX()), static_cast<float>(-getY()));
+        }
+
+        /** A lane's ground in `colour` with the grain over it (0.13.0, D560). */
+        void paintLane(juce::Graphics& g, juce::Rectangle<float> area, float corner, juce::Colour colour) const
+        {
+            kit::drawLaneGround(g, context.skin, area, corner, colour, boardOrigin());
         }
 
         /** A section's 1 px bottom line in --line, as the drawing's .tb and .sec have. */

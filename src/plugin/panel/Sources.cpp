@@ -1137,8 +1137,7 @@ namespace coolsynth::panel
         paintPanel(g);
         // WP29's lane(): 8 round in its tint, its label upright at 20 (Fresh: the envelope's colour; Ice: on a tab of it)
         const juce::Rectangle<float> lane { laneX, top, laneWidth, laneHeight };
-        g.setColour(p.laneModulation);
-        g.fillRoundedRectangle(lane, 8.0f);
+        paintLane(g, lane, 8.0f, p.laneModulation);
         kit::noteDrawn("lane", lane);
         // WP37: the layout draft's blue, the strip joined to the lane's left edge, 22 wide, the lane's full height
         Rack::paintLaneLabel(g, skin, "Modulation", { laneX, top, stripWidth, laneHeight }, p.laneModulationHue, p.laneModulationHue, true);
@@ -1950,8 +1949,7 @@ namespace coolsynth::panel
         paintPanel(g);
         // WP29: it lies over the modulation lane, from the label's right edge to the lane's: the lane's tint, its foot's
         // round corners at the section's foot (its top lies over the section's, under the chips)
-        g.setColour(p.laneModulation);
-        g.fillRoundedRectangle({ SourceStrip::laneX - boardX, -100.0f, SourceStrip::laneWidth, static_cast<float>(getHeight()) + 100.0f }, 8.0f);
+        paintLane(g, { SourceStrip::laneX - boardX, -100.0f, SourceStrip::laneWidth, static_cast<float>(getHeight()) + 100.0f }, 8.0f, p.laneModulation);
         if (folded || shown == nullptr) // WP34: no chip chosen (none shown) shows the folded line too
         {
             // .fold: 24 high, a dashed edge, 4 round; the drawing's words

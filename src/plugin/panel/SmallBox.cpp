@@ -21,7 +21,7 @@ namespace coolsynth::panel
 
         juce::Font wellFont() { return kit::cssFont(kit::Face::labelBold, 12.0f, 0.03f); } // .rbox .well
         juce::Font bigFont() { return kit::cssFont(kit::Face::labelBold, 13.0f, 0.06f); }  // .rbox .big
-        float capWidth(const juce::String& text) { return std::ceil(2.0f + 22.0f + widthOf(type::cap(), text)); }
+        float capWidth(const juce::String& text) { return std::ceil(2.0f + 22.0f + widthOf(type::capRoom(), text)); }
 
         juce::String binWords()
         {

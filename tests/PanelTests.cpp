@@ -802,7 +802,7 @@ public:
         expect(click("prefs.theme.silver") && synth.panelTheme() == 1 && themes == 1, "Ice");
         expect(board.skin().colours.plate == coolsynth::kit::ice().plate && board.skin().colours.ink == juce::Colour(0xff1f2a31), "the board in Ice");
         expect(click("prefs.theme.graphite") && synth.panelTheme() == 0, "Fresh");
-        expect(board.skin().colours.ink == juce::Colour(0xffe9e6df) && board.skin().colours.desk == juce::Colour(0xff111317), "the board in Fresh");
+        expect(board.skin().colours.ink == juce::Colour(0xffe4ebef) && board.skin().colours.panel == juce::Colour(0xff161c21), "the board in Fresh"); // 0.13.0: the designer's dark look
         expect(click("prefs.valueArcs.off") && ! synth.panelValueMarks() && ! board.skin().valueMarks, "no value arcs");
         expect(click("prefs.valueArcs.on") && synth.panelValueMarks(), "value arcs");
         if (auto* audio = capCalled(prefs, juce::String(juce::CharPointer_UTF8("Audio and MIDI settings\xe2\x80\xa6"))))

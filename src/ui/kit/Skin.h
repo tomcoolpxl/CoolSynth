@@ -107,6 +107,13 @@ namespace coolsynth::kit
         // words in laneIdleInk; Fresh: the words); an LFO's and an envelope's colour as words on a pale plate (Ice darker
         // in the same hue, Fresh their own)
         juce::Colour laneModulationHue, laneEnvelopeHue, laneIdle, laneIdleInk, lfoOnPlate, envelopeOnPlate;
+        // 0.13.0 (D560, the outside designer's look-light.js and look-dark.js): the plain name tags (Always, Pinned) and
+        // their words' ground; a chain chip's level fill; what the shadows under cards and buttons are cast in; the
+        // on/off dot's ring; an upright switch's unlit words; the line between Always's knobs and the faders
+        juce::Colour labelFill, levelFill, shadowInk, dotRing, optionOffInk, fadersLine;
+        float buttonNear = 0.0f;     // a button's 1 px shadow under it, in shadowInk (light .3, dark .35)
+        float tagShadow = 0.0f;      // a lane's name tag's shadow on the lane, in the desk's colour (light .76, dark none)
+        float patternOpacity = 1.0f; // the grain on the lanes and the Pinned strip (light 1, dark .75 over the strip)
     };
 
     struct Skin
@@ -128,8 +135,9 @@ namespace coolsynth::kit
         inline constexpr float screenHeight = 70.0f;
     }
 
-    /** The two looks (WP29, D496 part 2), with WP29's values, never changed by code: Fresh the dark, Ice the pale. A
-        saved theme 0 (Graphite until 0.9.8) opens as Fresh, 1 (Silver) as Ice: the setting's number is unchanged. */
+    /** The two looks (WP29, D496 part 2), never changed by code: Fresh the dark, Ice the pale; since 0.13.0 (D560) the
+        outside designer's dark and light looks under the old names. A saved theme 0 (Graphite until 0.9.8) opens as
+        Fresh, 1 (Silver) as Ice: the setting's number is unchanged. */
     [[nodiscard]] Palette fresh();
     [[nodiscard]] Palette ice();
     /** The look of a saved theme number: 1 Ice, anything else Fresh. */

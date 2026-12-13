@@ -80,7 +80,7 @@ namespace coolsynth::panel
         /** A cap's width as the drawing's .cap2: its 1 px edges, 11 each side, a lens 7 and 7 after it, on a whole pixel. */
         float capWidth(const juce::String& text, bool lens)
         {
-            return std::ceil(2.0f * edge + 22.0f + (lens ? 14.0f : 0.0f) + widthOf(type::cap(), text));
+            return std::ceil(2.0f * edge + 22.0f + (lens ? 14.0f : 0.0f) + widthOf(type::capRoom(), text));
         }
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }

@@ -2942,10 +2942,11 @@ public:
             panel->frameNow();
             const auto* kb = faders[12];
             const auto thumb = coolsynth::kit::faderThumb(kb->placement->track + board.getLocalPoint(kb, juce::Point<int> {}).toFloat(), kb->value());
-            const auto box = thumb.getSmallestIntegerContainer();
+            const auto box = thumb.getSmallestIntegerContainer().withTrimmedRight(-12); // 0.13.0: the meter beside it too
             const auto shot2 = board.createComponentSnapshot(box, true, 1.0f);
             const auto onThumb = shot2.getPixelAt(board.getLocalArea(&strip, strip.meterOf(1).area).getX() + 1 - box.getX(), shot2.getHeight() / 2);
-            expect(onThumb == p.thumb, "Layer B's thumb drawn over its meter's column: " + onThumb.toDisplayString(false) + ", thumb " + thumb.toString());
+            // 0.13.0 (D560): the designer's round thumb, 15 across, ends before the meter beside it, which stays whole
+            expect(onThumb.getAlpha() > 0 && onThumb != p.thumb, "Layer B's meter whole beside its round thumb: " + onThumb.toDisplayString(true) + ", thumb " + thumb.toString());
             // the triangle held 1.5 s
             f.meters.layerFader[0] = { at(-20.0f), at(-20.0f) };
             f.meters.effects = { at(-20.0f), at(-20.0f) };
