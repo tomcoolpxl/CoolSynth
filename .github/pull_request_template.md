@@ -1,4 +1,4 @@
-A prototype hand-over needs only the check named "prototype check" and its HANDOVER.md; the rest of this template is for code.
+A prototype hand-over needs only the check named "prototype check" and a few lines on what it is; the rest of this template is for code.
 
 What changes and why:
 
