@@ -276,7 +276,8 @@ public:
             (void) panel.keyPressed(juce::KeyPress(juce::KeyPress::deleteKey));
             (void) panel.keyPressed(juce::KeyPress(juce::KeyPress::backspaceKey));
             panel.frameNow();
-            expectEquals(synth.undoRevision(), revision, "Delete and Backspace leave the envelope card alone");
+            // expect, not expectEquals: the revision is unsigned, and the Mac's compiler cannot choose how to print it
+            expect(synth.undoRevision() == revision, "Delete and Backspace leave the envelope card alone");
             expect(board.map().find(card) != nullptr, "the card still there");
         }
     }
