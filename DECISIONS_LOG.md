@@ -11923,3 +11923,14 @@ them and dictated.
 - The sixth of the six, knob 8 and the Boost, stays as D553 decided it at the owner's word ("you decide what is best"): a controller's knob 8 and the DAW's lane move Volume only; no code change.
 - No sound runs for 0.12.2. The owner: "no sound rerurs needed correct?" Correct: none of the five touches rendering code (the copy fix runs on a copy only, the Undo change only reports a move to the panel, the rest is panel and app), so no sound can change. This narrows D534: a processor change that cannot alter a render needs no Sound runs. Known cost: the whole test suite runs only there, so 0.12.2 is tagged on the groups its fixes touch, run locally.
 - The lead's fault, twice in one afternoon: building before the owner had finished deciding, then building a narrower list than the one they named.
+
+## D556: 0.12.2 tagged (2026-12-13)
+
+- The owner: "release it when ready". Tagged v0.12.2 on 0e40087; the Release run 49132006511 builds Windows and the Mac.
+- In it, as D555 lists: layer copies leave routes to master effects alone, the Boost saved by the app, a layer's insert effect routes under "Layer A effects" and "Layer B effects" in the Matrix (the rack's own words for that lane), a click on Amp EG or EG makes it the card in hand, any setting move ends the notice's Undo button. Commits 916b4b5 and 63084ac by the builder.
+- The builder had used its builds before its last three test repairs were compiled. The lead built the test program on the committed state and ran "Fixes (0.12.2)", "Panel: the rack" and "Layout (0.11.0 b3)": one check red, in the rewritten rack test, which asked that the open slot stay unchanged by a click on Amp EG; a source slot was open before, and no slot is open once the envelope card is in hand. The check now says that (0e40087); the three groups pass, 95 tests.
+- Before that the builder ran 165 groups, 937 sections, and Hosted VST3, on the product code as committed.
+- No sound runs, as D555 says; the whole test suite did not run for this tag.
+- The README was read against GEMINI.md's rules: no change needed.
+- Not checked, with the way to check: the Boost kept by the app after it ends, the frame on the envelope cards with a real controller, and automation in a real DAW ending the Undo button are lines in docs/try-checklist.md's 0.12.2 part, for build\try\CoolSynth-0.12.2.exe. Whether a controller's move ended the button before the fix was never shown by a run; the fix ends it either way and its test passes.
+- Parked in TODO 66 by the builder: a copy can drop routes without a word when more than 8 would need a row.
