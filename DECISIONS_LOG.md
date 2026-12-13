@@ -11663,3 +11663,16 @@ them and dictated.
   - The learn ring, the box ring, the pin's hover ring and the "+N" count go; the Learn tag, the box itself, the hint line and the Matrix still say it.
 - The pin's number moves onto the cap, as the draft draws it; the controller's knob number takes the rounded square, so the two stay apart.
 - The rings could be dragged to set an amount. That stays on a shown span; otherwise the amount is set in the knob's box, by an armed macro, or in the Matrix.
+
+## D536: the repair for 0.11.0 as built; the host is told of a pin's move from the plugin's own thread (2026-12-13)
+
+- Built and pushed as a32dbea, version still 0.11.0. Locally: the five groups that were red on GitHub pass; the pins' and undo's 21 groups pass; the whole app test program ran once for the first time (317 groups, 1615 tests, 44 minutes) with one failure, the hosted VST3 test's pin step, which led to the change below.
+- The silence: `applyFactoryPreset` clears what waits on each knob after its reset and again after the sound's values. Direct callers that were hit: the levelling tool, the render tool (its renders of factory sounds were silent since 0.10.3) and seven test files. The app's own loads were not hit. A host that changes program off its message thread was open to it.
+- With only their real macros full: Riser +3.7 dB, Glitch Pad +1.9 dB, both under the 4 dB limit; the loudest held to the limit is Ember Clav at +3.8 dB.
+- The locks, as built, differs from D534's "from the message thread by the timer":
+  - Taken: inside the block the write is stored without telling anyone; in a host the plugin tells the host from a low-priority thread of its own every 10 ms (the app and the tests from the 100 Hz timer). From the message thread JUCE's VST3 wrapper sends the move as an edit, which a DAW records; the pins must send a value with no edit (WP31), and the hosted test failed on it. The host gets the same parameter and value about one block later.
+  - Not taken: the message thread (records an edit); leaving the call in the audio block (the lock, as in the released 0.10.3).
+  - Left for later (TODO item 66): one shared thread for all instances instead of one each.
+- Not checked, with its plan: a real DAW with a pinned knob's lane in write mode (nothing may be recorded on the setting's own lane); the CLAP wrapper with a parameter change from a third thread (the builder reads its code before the Sound runs; in 0.10.3 the same call came from the audio thread).
+- The hosted VST3 test's leak lines at exit are 9 with three instances (6 before): one small thread record per instance alive, not growing.
+- Before the Sound runs: the pushed state is compiled once more, because comments and an unused test helper were changed after its last compile.
