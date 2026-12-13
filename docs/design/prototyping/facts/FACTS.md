@@ -1,0 +1,560 @@
+# CoolSynth's facts for prototypes
+
+Version 0.12.2.
+Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
+After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
+
+## The files
+
+- settings.json: every parameter of the plugin, in the host's order: id, the name a DAW shows, group, layer, kind, range, default, unit, choices.
+- modules.json: every module type per slot kind (sources, filters and shapers, a layer's effects, master effects) with its knobs, as the engine describes them and the panel names them.
+  - cardKnobs: the knobs a card shows at normal size, in the card's order.
+  - sourceExtras: the settings every source slot has besides its type's knobs.
+- parts.json: the panel's named parts, the names the app's MCP server reads and clicks, with kind, the setting each moves and its bounds in the 1280-wide panel's pixels.
+  - Three states: the lid closed (closed), the lid open on layer A (layerA), the Matrix tab (matrix); the sound Supersaw, the Ice look.
+- looks.json: the two looks, Ice and Fresh, every colour by the code's name; the fonts with their files and sizes; the panel's named measures.
+- FACTS.md: this page, the same facts in short lines.
+
+## Reading an id
+
+- pA. / pB.: layer A / layer B (layer "A" or "B"); an id without either belongs to the whole sound (layer null)
+- pX.g1-g3: the layer's sources (group source)
+- pX.p1-p3: the layer's filters and shapers (group filter)
+- pX.i1-i6: the layer's effects (group effect)
+- f1-f6: the master effects, after the layers are mixed (group masterEffect)
+- <slot>.type: the slot's type, one of modules.json's types for that slot kind; Off is a type
+- <slot>.p1-p12 (pN of a slot): generic knob whose meaning follows the slot's type, see modules.json (generic true, stored 0 to 1, its name and range the type's)
+- <slot>.on: the slot's switch; pX.gN.level, .pan, .oct, .semi, .fine, .key, .combine, .amount, .norm: every source slot's own settings (modules.json sourceExtras)
+- pX.env1-env3: the layer's envelopes, env1 the amp envelope (group envelope)
+- pX.lfo1, pX.lfo2: per-voice LFOs (group lfo); pX.glfo1, pX.glfo2: the layer's global LFOs (group layerLfo)
+- pX.genv: the layer's global envelope (group layerEnvelope)
+- pX.step: the step sequencer (group stepSequencer); pX.chaos: the chaos source (group chaos)
+- pX.voice: glide, drift and the like (group voice); pX.play: mode, voices, unison, bend (group play)
+- pX.mix: the layer's level, pan, pitch, key and velocity range, effects share (group mix)
+- pX.mod1-mod24: the modulation matrix's rows; pX.fx1-fx8: the effect routes (both group matrix)
+- pX.chord, chord: a layer's chord and the sound's (group chord)
+- pX.arp*, arp*, pX.ownArp: a layer's arpeggiator, the sound's, and whether a layer plays its own (group arp)
+- macro1-macro8: the sound's macros (group macro)
+- part.*: between the layers: mode, velocity split, balance, detune, spread (group mix, layer null)
+- masterGainDb, brightness, space, volumeA, volumeB, volumeFx, volumeMaster, masterBoost and arpInternalTempoBpm (the tempo while no host plays): the sound's master settings (group master)
+- anything else: group other
+
+Units:
+
+- %: stored 0 to 1 and shown times 100 (0.25 is 25 %)
+- Hz: shown as kHz from 1000; ms: shown as s from 1000
+- st: semitones; ct: cents; dB: decibels
+- an empty unit: a plain number, a choice or a switch
+- shown (settings.json): the text at min and at max, given where the number shown is not the stored one (a volume fader's 0 to 1 shown in dB)
+
+## Counts
+
+- 1264 settings.
+  - arp: 53
+  - chaos: 2
+  - chord: 24
+  - effect: 168
+  - envelope: 84
+  - filter: 84
+  - layerEnvelope: 26
+  - layerLfo: 36
+  - lfo: 36
+  - macro: 8
+  - master: 9
+  - masterEffect: 84
+  - matrix: 384
+  - mix: 24
+  - play: 18
+  - source: 138
+  - stepSequencer: 72
+  - voice: 14
+- source slots (g1, g2, g3): 16 types, Off included.
+- filter slots (p1, p2, p3): 8 types, Off included.
+- effect slots (i1, i2, i3, i4, i5, i6): 15 types, Off included.
+- masterEffect slots (f1, f2, f3, f4, f5, f6): 15 types, Off included.
+- Parts: 300 names in all.
+  - closed: 89
+  - layerA: 197
+  - matrix: 108
+- Panel: 1280 wide, 539 high with the lid closed, 869 open.
+
+## Module types and their knobs
+
+Each type: its stored name, the name the panel shows, its index in the type choice, then its knobs p1, p2 ... in order.
+A sub-line gives the card's knobs at normal size, in the card's order.
+
+### Sources (source: g1, g2, g3)
+
+- Off (index 0): no knobs
+- VA (index 1): Shape, Pulse Width, Unison, Detune, Spread, Mix, Phase Rand, Sub
+  - card: Shape, Semitone, Fine, Octave
+- Noise (index 2): Type, Tone, Resonance, Chip Mode, Clock, Width
+  - card: Type, Tone, Resonance, Level
+- FM2 (index 3): Ratio, Fine, Index, Feedback, Carrier, Mix
+  - card: Ratio, Index, Feedback, Level
+- FM4 (index 4): Algorithm, Op 2 Ratio, Op 3 Ratio, Op 4 Ratio, Op 2 Level, Op 3 Level, Op 4 Level, Feedback, Op 1 Wave, Op 2 Wave, Op 3 Wave, Op 4 Wave
+  - card: Algorithm, Op 2 Level, Feedback, Level
+- Wavetable (index 5): Table, Position, Unison, Detune, Spread, Phase Rand
+  - card: Table, Position, Detune, Level
+- String (index 6): Decay, Damping, Pick, Pick Position, Release Damp, Excitation
+  - card: Decay, Damping, Pick Position, Level
+- Modal (index 7): Material, Decay, Hardness, Strike Pos, Damping, Release Damp
+  - card: Material, Decay, Hardness, Level
+- Sample (index 8): Sample, Start, Loop, Loop Start, Loop End, Loop Fade, Reverse, Style, Slices, Count, Sensitivity, First Key
+  - card: Sample, Start, Loop, Level
+- Grain (index 9): Sample, Position, Scan, Size, Density, Spray, Pitch Spray, Spread
+  - card: Sample, Position, Size, Level
+- Chip (index 10): Chip, Wave, Duty, Table, Sequence, Speed, Depth, Decay, Sweep, Frame, Output, Raw
+  - card: Chip, Wave, Duty, Level
+- Kick (index 11): Model, Decay, Punch, Punch Time, Sigh, Click, Noise, Shape, Accent, Drive, Tone, Trigger
+  - card: Model, Decay, Punch, Level
+- TB-303 (index 12): Waveform, Cutoff, Resonance, Env Mod, Decay, Accent, Slide
+  - card: Cutoff, Resonance, Env Mod, Decay
+- 808 Drums (index 13): BD Level, BD Tone, BD Decay, LT/LC Level, LT/LC Tuning, MT/MC Level, MT/MC Tuning, HT/HC Level, HT/HC Tuning, RS/CL Level, Accent, Punch Time
+  - card: BD Level, BD Decay, Accent, Level
+- 808 Metal (index 14): CB Level, CY Level, CY Tone, CY Decay, OH Level, OH Decay, CH Level, Accent, Tune, CB Pitch, CH Decay, CB Decay
+  - card: CH Level, OH Level, OH Decay, Level
+- 808 Snare & Clap (index 15): SD Level, SD Tone, SD Snappy, CP/MA Level, Accent, SD Tune, SD Decay, Snappy Decay, CP Decay, CP Spread, MA Decay
+  - card: SD Level, SD Snappy, CP/MA Level, Level
+
+### Filters and shapers (filter: p1, p2, p3)
+
+- Off (index 0): no knobs
+- Ladder (index 1): Cutoff, Resonance, Drive, Key Track, Mode, Bass, Source 3 To Cutoff, Leak
+  - card: Cutoff, Resonance, Mode, Drive
+- SVF (index 2): Cutoff, Resonance, Drive, Key Track, Mode, Morph, Character, Curve
+  - card: Cutoff, Resonance, Mode, Drive
+- Crusher (index 3): Bits, Rate, Mix
+  - card: Bits, Rate, Mix
+- Folder (index 4): Drive, Symmetry, Mix
+  - card: Drive, Symmetry, Mix
+- Drive, shown as Saturator (index 5): Drive, Curve, Tone, Mix
+  - card: Drive, Curve, Tone, Mix
+- Formant (index 6): Vowel, Size, Resonance, Mix
+  - card: Vowel, Size, Resonance, Mix
+- Comb (index 7): Tune, Feedback, Damping, Key Track, Polarity, Mix
+  - card: Tune, Feedback, Damping, Mix
+
+### A layer's effects (effect: i1, i2, i3, i4, i5, i6)
+
+- Off (index 0): no knobs
+- Drive, shown as Distortion (index 1): Amount, Mix
+  - card: Amount, Mix
+- LoFi (index 2): Wow, Flutter, Hiss, Crackle, Bandwidth, Bits, Rate, Mix
+  - card: Wow, Bandwidth, Bits, Mix
+- Phaser (index 3): Rate, Depth
+  - card: Rate, Depth
+- Flanger (index 4): Rate, Depth, Feedback, Mix
+  - card: Rate, Depth, Feedback, Mix
+- Chorus (index 5): Rate, Depth, Mix
+  - card: Rate, Depth, Mix
+- Delay (index 6): Time, Feedback, Mix, Sync, Division, Mode
+  - card: Time, Feedback, Mix, Mode
+- Reverb (index 7): Size, Damping, Mix, Pre-Delay, Low Cut, Modulation, Shimmer
+  - card: Size, Damping, Mix, Shimmer
+- Compressor (index 8): Amount, Mix
+  - card: Amount, Mix
+- EQ (index 9): Low, Tilt, High
+  - card: Low, Tilt, High
+- Pump (index 10): Depth, Division, Release
+  - card: Depth, Division, Release
+- Grain (index 11): Size, Density, Position, Spray, Pitch, Spread, Freeze, Mix
+  - card: Size, Density, Pitch, Mix
+- Room (index 12): Size, Damping, Width, Mix
+  - card: Size, Damping, Width, Mix
+- Pitch (index 13): Pitch, Fine, Spread, Mix, Delay, Sync, Division, Feedback, Mode, Window, Character
+  - card: Pitch, Fine, Spread, Mix
+- Stutter (index 14): Interval, Offset, Chance, Hold, Grid, Gate, Variation, Roll, Pitch, Decay, Reverse, Mode
+  - card: Interval, Chance, Roll, Mode
+
+### Master effects (masterEffect: f1, f2, f3, f4, f5, f6)
+
+- The same types and knobs as effect.
+
+### Every source slot's own settings (sourceExtras)
+
+- level: Level, 0 to 1 %, default 0.8
+- pan: Pan, -1 to 1, default 0
+- oct: Octave, -2 to 2, default 0
+- semi: Semitone, -12 to 12, default 0
+- fine: Fine, -50 to 50 ct, default 0
+- key: Key Track, off or on, default on
+- combine: Combine, choice of 6: Off, Sync, Ring, FM, AM, Live; default Off
+- amount: Combine Amount, 0 to 1 %, default 0.5
+- on: On, off or on, default on
+- norm: Normalize, off or on, default on
+
+## Settings outside the slots
+
+Layer A's are listed; layer B has the same under pB. Matrix rows mod2 to mod24, effect routes fx2 to fx8 and steps s2 to s16
+have the same fields as the first.
+
+### macro
+
+- macro1: Macro 1, 0 to 1 %, default 0
+- macro2: Macro 2, 0 to 1 %, default 0
+- macro3: Macro 3, 0 to 1 %, default 0
+- macro4: Macro 4, 0 to 1 %, default 0
+- macro5: Macro 5, 0 to 1 %, default 0
+- macro6: Macro 6, 0 to 1 %, default 0
+- macro7: Macro 7, 0 to 1 %, default 0
+- macro8: Macro 8, 0 to 1 %, default 0
+
+### voice
+
+- pA.voice.glide: A Glide, 0 to 5000 ms, default 0
+- pA.voice.env2ToP1: A Env 2 to P1, -1 to 1 %, default 0.2
+- pA.voice.velToP1: A Velocity to P1, -1 to 1 %, default 0
+- pA.voice.glideMode: A Glide Mode, choice of 2: Time, Rate; default Time
+- pA.voice.glideDown: A Glide Down, 0.25 to 4, default 1
+- pA.voice.drift: A Drift, 0 to 25 ct, default 0
+- pA.voice.wheelToLfo1: A Wheel to LFO 1, 0 to 1 %, default 0
+
+### master
+
+- brightness: Brightness, -1 to 1 %, default 0
+- space: Space, -1 to 1 %, default 0
+- volumeMaster: Master Volume, 0 to 1 dB, default 1 (shown off to 0.0 dB)
+- arpInternalTempoBpm: Internal BPM, 40 to 240 BPM, default 120
+- masterGainDb: Master Gain, -60 to 6 dB, default -6
+- volumeA: Layer A Volume, 0 to 1 dB, default 1 (shown off to 0.0 dB)
+- volumeB: Layer B Volume, 0 to 1 dB, default 1 (shown off to 0.0 dB)
+- volumeFx: Effects Volume, 0 to 1 dB, default 1 (shown off to 0.0 dB)
+- masterBoost: Master Boost, 0 to 12 dB, default 0
+
+### mix
+
+- part.mode: Layer Mode, choice of 3: Stack, Split, Velocity; default Stack
+- part.velSplit: Velocity Split, 2 to 127, default 64
+- part.velFade: Velocity Fade, 0 to 64, default 16
+- part.balance: Layer Balance, -1 to 1, default 0 (shown A 100% to B 100%)
+- part.detune: Layer Detune, 0 to 50 ct, default 0
+- part.spread: Layer Spread, 0 to 1 %, default 0
+- pA.mix.level: A Layer Level, -60 to 6 dB, default 0 (shown off to 6.0 dB)
+- pA.mix.pan: A Layer Pan, -1 to 1, default 0
+- pA.mix.transpose: A Layer Transpose, -36 to 36, default 0
+- pA.mix.fine: A Layer Fine, -100 to 100 ct, default 0
+- pA.mix.keyLow: A Key Low, 0 to 127, default 0
+- pA.mix.keyHigh: A Key High, 0 to 127, default 59
+- pA.mix.velLow: A Velocity Low, 1 to 127, default 1
+- pA.mix.velHigh: A Velocity High, 1 to 127, default 127
+- pA.mix.fx: A Layer Effects, 0 to 1 %, default 1
+
+### arp
+
+- arpEnabled: Arp, off or on, default off
+- arpRateDivision: Arp Rate, choice of 6: 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32; default 1/16
+- arpPattern: Arp Pattern, choice of 11: Up, Down, Up/Down, As Played, Converge, Diverge, Inside, Outside, Random, Random Walk, Chord; default Up
+- arpOctaveRange: Arp Octaves, 1 to 3, default 1
+- arpGate: Arp Gate, 0 to 1 %, default 0.5
+- arpSwing: Arp Swing, 0 to 0.75 %, default 0
+- arpChance: Arp Chance, 0 to 1 %, default 1
+- arpRatchetCount: Arp Ratchet, choice of 4: Off, x2, x3, x4; default Off
+- arpRatchetChance: Arp Ratchet Chance, 0 to 1 %, default 0
+- arpAccentEvery: Arp Accent Every, choice of 4: Off, /2, /3, /4; default Off
+- arpAccentAmount: Arp Accent Amount, 0 to 1 %, default 0
+- arpRhythm: Arp Rhythm, choice of 2: Straight, Euclidean; default Straight
+- arpEuclideanPulses: Arp Euclidean Pulses, 1 to 16, default 4
+- arpEuclideanSteps: Arp Euclidean Steps, 1 to 16, default 8
+- arpEuclideanRotation: Arp Euclidean Rotation, 0 to 15, default 0
+- arpLatch: Arp Latch, off or on, default off
+- arpNewPatterns: Arp New Patterns, off or on, default off
+- pA.ownArp: A Own Arp, off or on, default off
+- pA.arpEnabled: A Arp, off or on, default off
+- pA.arpRateDivision: A Arp Rate, choice of 6: 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32; default 1/16
+- pA.arpPattern: A Arp Pattern, choice of 11: Up, Down, Up/Down, As Played, Converge, Diverge, Inside, Outside, Random, Random Walk, Chord; default Up
+- pA.arpOctaveRange: A Arp Octaves, 1 to 3, default 1
+- pA.arpGate: A Arp Gate, 0 to 1 %, default 0.5
+- pA.arpSwing: A Arp Swing, 0 to 0.75 %, default 0
+- pA.arpChance: A Arp Chance, 0 to 1 %, default 1
+- pA.arpRatchetCount: A Arp Ratchet, choice of 4: Off, x2, x3, x4; default Off
+- pA.arpRatchetChance: A Arp Ratchet Chance, 0 to 1 %, default 0
+- pA.arpAccentEvery: A Arp Accent Every, choice of 4: Off, /2, /3, /4; default Off
+- pA.arpAccentAmount: A Arp Accent Amount, 0 to 1 %, default 0
+- pA.arpRhythm: A Arp Rhythm, choice of 2: Straight, Euclidean; default Straight
+- pA.arpEuclideanPulses: A Arp Euclidean Pulses, 1 to 16, default 4
+- pA.arpEuclideanSteps: A Arp Euclidean Steps, 1 to 16, default 8
+- pA.arpEuclideanRotation: A Arp Euclidean Rotation, 0 to 15, default 0
+- pA.arpLatch: A Arp Latch, off or on, default off
+- pA.arpNewPatterns: A Arp New Patterns, off or on, default off
+
+### chord
+
+- chord.type: Chord, choice of 14: Off, Octave, Fifth, Major, Minor, Sus2, Sus4, Major 7, Minor 7, Dominant 7, Major 9, Minor 9 and 2 more; default Off
+- chord.strum: Chord Strum, -200 to 200 ms, default 0
+- chord.n1: Learned Note 1, 0 to 36, default 0
+- chord.n2: Learned Note 2, 0 to 36, default 0
+- chord.n3: Learned Note 3, 0 to 36, default 0
+- chord.n4: Learned Note 4, 0 to 36, default 0
+- chord.n5: Learned Note 5, 0 to 36, default 0
+- chord.learn: Chord Learn, off or on, default off
+- pA.chord.type: A Chord, choice of 14: Off, Octave, Fifth, Major, Minor, Sus2, Sus4, Major 7, Minor 7, Dominant 7, Major 9, Minor 9 and 2 more; default Off
+- pA.chord.strum: A Chord Strum, -200 to 200 ms, default 0
+- pA.chord.n1: A Learned Note 1, 0 to 36, default 0
+- pA.chord.n2: A Learned Note 2, 0 to 36, default 0
+- pA.chord.n3: A Learned Note 3, 0 to 36, default 0
+- pA.chord.n4: A Learned Note 4, 0 to 36, default 0
+- pA.chord.n5: A Learned Note 5, 0 to 36, default 0
+- pA.chord.learn: A Chord Learn, off or on, default off
+
+### envelope
+
+- pA.env1.delay: A Env 1 Delay, 0 to 5000 ms, default 0
+- pA.env1.attack: A Env 1 Attack, 0.5 to 10000 ms, default 2
+- pA.env1.hold: A Env 1 Hold, 0 to 5000 ms, default 0
+- pA.env1.decay: A Env 1 Decay, 1 to 20000 ms, default 300
+- pA.env1.sustain: A Env 1 Sustain, 0 to 1 %, default 1
+- pA.env1.release: A Env 1 Release, 1 to 20000 ms, default 300
+- pA.env1.attackCurve: A Env 1 Attack Curve, -1 to 1, default -0.3
+- pA.env1.decayCurve: A Env 1 Decay Curve, -1 to 1, default -0.6
+- pA.env1.releaseCurve: A Env 1 Release Curve, -1 to 1, default -0.6
+- pA.env1.velocity: A Env 1 Velocity, 0 to 1 %, default 1
+- pA.env1.keyTime: A Env 1 Key Time, 0 to 1 %, default 0
+- pA.env1.loop: A Env 1 Loop, off or on, default off
+- pA.env1.oneShot: A Env 1 One Shot, off or on, default off
+- pA.env2.delay: A Env 2 Delay, 0 to 5000 ms, default 0
+- pA.env2.attack: A Env 2 Attack, 0.5 to 10000 ms, default 2
+- pA.env2.hold: A Env 2 Hold, 0 to 5000 ms, default 0
+- pA.env2.decay: A Env 2 Decay, 1 to 20000 ms, default 400
+- pA.env2.sustain: A Env 2 Sustain, 0 to 1 %, default 0.3
+- pA.env2.release: A Env 2 Release, 1 to 20000 ms, default 400
+- pA.env2.attackCurve: A Env 2 Attack Curve, -1 to 1, default -0.3
+- pA.env2.decayCurve: A Env 2 Decay Curve, -1 to 1, default -0.6
+- pA.env2.releaseCurve: A Env 2 Release Curve, -1 to 1, default -0.6
+- pA.env2.velocity: A Env 2 Velocity, 0 to 1 %, default 0
+- pA.env2.keyTime: A Env 2 Key Time, 0 to 1 %, default 0
+- pA.env2.loop: A Env 2 Loop, off or on, default off
+- pA.env2.oneShot: A Env 2 One Shot, off or on, default off
+- pA.env3.delay: A Env 3 Delay, 0 to 5000 ms, default 0
+- pA.env3.attack: A Env 3 Attack, 0.5 to 10000 ms, default 5
+- pA.env3.hold: A Env 3 Hold, 0 to 5000 ms, default 0
+- pA.env3.decay: A Env 3 Decay, 1 to 20000 ms, default 500
+- pA.env3.sustain: A Env 3 Sustain, 0 to 1 %, default 0.5
+- pA.env3.release: A Env 3 Release, 1 to 20000 ms, default 500
+- pA.env3.attackCurve: A Env 3 Attack Curve, -1 to 1, default -0.3
+- pA.env3.decayCurve: A Env 3 Decay Curve, -1 to 1, default -0.6
+- pA.env3.releaseCurve: A Env 3 Release Curve, -1 to 1, default -0.6
+- pA.env3.velocity: A Env 3 Velocity, 0 to 1 %, default 0
+- pA.env3.keyTime: A Env 3 Key Time, 0 to 1 %, default 0
+- pA.env3.loop: A Env 3 Loop, off or on, default off
+- pA.env3.oneShot: A Env 3 One Shot, off or on, default off
+- pA.env1.times: A Env 1 Times, 0.0625 to 16 %, default 1
+- pA.env2.times: A Env 2 Times, 0.0625 to 16 %, default 1
+- pA.env3.times: A Env 3 Times, 0.0625 to 16 %, default 1
+
+### lfo
+
+- pA.lfo1.shape: A LFO 1 Shape, choice of 8: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps; default Sine
+- pA.lfo1.rate: A LFO 1 Rate, 0.01 to 50 Hz, default 2
+- pA.lfo1.sync: A LFO 1 Sync, off or on, default off
+- pA.lfo1.division: A LFO 1 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
+- pA.lfo1.phase: A LFO 1 Phase, 0 to 360 °, default 0
+- pA.lfo1.retrigger: A LFO 1 Retrigger, off or on, default on
+- pA.lfo1.delay: A LFO 1 Delay, 0 to 10000 ms, default 0
+- pA.lfo1.fade: A LFO 1 Fade In, 0 to 10000 ms, default 0
+- pA.lfo1.oneShot: A LFO 1 One Shot, off or on, default off
+- pA.lfo2.shape: A LFO 2 Shape, choice of 8: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps; default Sine
+- pA.lfo2.rate: A LFO 2 Rate, 0.01 to 50 Hz, default 2
+- pA.lfo2.sync: A LFO 2 Sync, off or on, default off
+- pA.lfo2.division: A LFO 2 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
+- pA.lfo2.phase: A LFO 2 Phase, 0 to 360 °, default 0
+- pA.lfo2.retrigger: A LFO 2 Retrigger, off or on, default on
+- pA.lfo2.delay: A LFO 2 Delay, 0 to 10000 ms, default 0
+- pA.lfo2.fade: A LFO 2 Fade In, 0 to 10000 ms, default 0
+- pA.lfo2.oneShot: A LFO 2 One Shot, off or on, default off
+
+### layerLfo
+
+- pA.glfo1.shape: A Global LFO 1 Shape, choice of 8: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps; default Sine
+- pA.glfo1.rate: A Global LFO 1 Rate, 0.01 to 50 Hz, default 2
+- pA.glfo1.sync: A Global LFO 1 Sync, off or on, default on
+- pA.glfo1.division: A Global LFO 1 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
+- pA.glfo1.phase: A Global LFO 1 Phase, 0 to 360 °, default 0
+- pA.glfo1.retrigger: A Global LFO 1 Retrigger, off or on, default off
+- pA.glfo1.delay: A Global LFO 1 Delay, 0 to 10000 ms, default 0
+- pA.glfo1.fade: A Global LFO 1 Fade In, 0 to 10000 ms, default 0
+- pA.glfo1.oneShot: A Global LFO 1 One Shot, off or on, default off
+- pA.glfo2.shape: A Global LFO 2 Shape, choice of 8: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps; default Sine
+- pA.glfo2.rate: A Global LFO 2 Rate, 0.01 to 50 Hz, default 2
+- pA.glfo2.sync: A Global LFO 2 Sync, off or on, default on
+- pA.glfo2.division: A Global LFO 2 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
+- pA.glfo2.phase: A Global LFO 2 Phase, 0 to 360 °, default 0
+- pA.glfo2.retrigger: A Global LFO 2 Retrigger, off or on, default off
+- pA.glfo2.delay: A Global LFO 2 Delay, 0 to 10000 ms, default 0
+- pA.glfo2.fade: A Global LFO 2 Fade In, 0 to 10000 ms, default 0
+- pA.glfo2.oneShot: A Global LFO 2 One Shot, off or on, default off
+
+### matrix
+
+- pA.mod1.src: A Mod 1 Source, choice of 30: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 18 more; default Off
+- pA.mod1.dst: A Mod 1 Destination, choice of 93: Off, Pitch, VCA, Pan, LFO 1 Rate, LFO 2 Rate, G1 Pitch, G1 Level, G1 Pan, G1 Amount, G1 Param 1, G1 Param 2 and 81 more; default Off
+- pA.mod1.amount: A Mod 1 Amount, -1 to 1 %, default 0
+- pA.mod1.via: A Mod 1 Via, choice of 30: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 18 more; default Off
+- pA.mod1.curve: A Mod 1 Curve, choice of 6: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized; default Linear
+- pA.fx1.src: A FX Route 1 Source, choice of 30: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 18 more; default Off
+- pA.fx1.dst: A FX Route 1 Destination, choice of 145: Off, I1 Param 1, I1 Param 2, I1 Param 3, I1 Param 4, I1 Param 5, I1 Param 6, I1 Param 7, I1 Param 8, I1 Param 9, I1 Param 10, I1 Param 11 and 133 more; default Off
+- pA.fx1.amount: A FX Route 1 Amount, -1 to 1 %, default 0
+- pA.fx1.via: A FX Route 1 Via, choice of 30: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 18 more; default Off
+- pA.fx1.curve: A FX Route 1 Curve, choice of 6: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized; default Linear
+- pA.mod1.bypass: A Mod 1 Bypass, off or on, default off
+- pA.fx1.bypass: A FX Route 1 Bypass, off or on, default off
+
+### layerEnvelope
+
+- pA.genv.delay: A GEnv Delay, 0 to 60000 ms, default 0
+- pA.genv.attack: A GEnv Attack, 0.5 to 60000 ms, default 1000
+- pA.genv.hold: A GEnv Hold, 0 to 60000 ms, default 0
+- pA.genv.decay: A GEnv Decay, 1 to 60000 ms, default 1000
+- pA.genv.sustain: A GEnv Sustain, 0 to 1 %, default 1
+- pA.genv.release: A GEnv Release, 1 to 60000 ms, default 1000
+- pA.genv.attackCurve: A GEnv Attack Curve, -1 to 1, default 0
+- pA.genv.decayCurve: A GEnv Decay Curve, -1 to 1, default -0.6
+- pA.genv.releaseCurve: A GEnv Release Curve, -1 to 1, default -0.6
+- pA.genv.loop: A GEnv Loop, off or on, default off
+- pA.genv.sync: A GEnv Sync, off or on, default off
+- pA.genv.trigger: A GEnv Trigger, choice of 2: First Note, Every Note; default First Note
+- pA.genv.times: A GEnv Times, 0.0625 to 16 %, default 1
+
+### stepSequencer
+
+- pA.step.s1: A Step 1, -1 to 1, default 0
+- pA.step.slide1: A Step 1 Slide, off or on, default off
+- pA.step.division: A Step Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/16
+- pA.step.length: A Step Length, 1 to 16, default 16
+- pA.step.glide: A Step Glide, 0 to 1 %, default 0.5
+- pA.step.retrigger: A Step Retrigger, off or on, default on
+
+### chaos
+
+- pA.chaos.rate: A Chaos Rate, 0.01 to 10 Hz, default 0.5
+
+### play
+
+- pA.play.mode: A Play Mode, choice of 5: Poly, Mono, Legato, Unison, Kit; default Poly
+- pA.play.priority: A Key Priority, choice of 3: Last, Low, High; default Last
+- pA.play.voices: A Voices, 1 to 16, default 16
+- pA.play.unison: A Unison Voices, 2 to 8, default 4
+- pA.play.unisonDetune: A Unison Detune, 0 to 100 ct, default 15
+- pA.play.unisonSpread: A Unison Spread, 0 to 1 %, default 0.7
+- pA.play.voiceSpread: A Voice Spread, 0 to 1 %, default 0
+- pA.play.bendRange: A Bend Range, 0 to 24, default 2
+- pA.play.glideLegato: A Glide Legato Only, off or on, default off
+
+## The fonts
+
+- label: Archivo SemiCondensed SemiBold, weight 600, ArchivoSemiCondensed-SemiBold.ttf
+  - sizes used (px): type::silk 10, type::cap 11, type::capBig 12, type::wellNameUnit 10, type::item 12, type::itemKind 10, type::glassName 10, Knob::nameFont 10
+- labelBold: Archivo SemiCondensed Bold, weight 700, ArchivoSemiCondensed-Bold.ttf
+  - sizes used (px): type::glassLetter 11, type::glassTag 8
+- title: Archivo ExtraBold, weight 800, Archivo-ExtraBold.ttf
+  - sizes used (px): type::logo 16
+- body: Archivo Medium, weight 500, Archivo-Medium.ttf
+  - sizes used (px): type::hint 12
+- stencil: Archivo Condensed SemiBold, weight 600, ArchivoCondensed-SemiBold.ttf
+- mono: IBM Plex Mono Medium, weight 500, IBMPlexMono-Medium.ttf
+  - sizes used (px): type::wellNumber 12, type::wellUnit 10, type::wellName 12, type::engine 9, Knob::numberFont 10
+- monoBold: IBM Plex Mono SemiBold, weight 600, IBMPlexMono-SemiBold.ttf
+
+## The panel's parts by state
+
+Grouped by the name's first part; kinds, settings and bounds are in parts.json.
+
+### closed
+
+- arp: arp.on
+- arpBox: arpBox
+- brightness: brightness
+- chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2, chain.out
+- chord: chord.keys, chord.learn, chord.strum, chord.type
+- closed: closed.voices.bend, closed.voices.glide, closed.voices.layerA, closed.voices.layerB, closed.voices.mode, closed.voices.voices
+- fader: fader.effects, fader.layerA, fader.layerB, fader.volume
+- glide: glide
+- hint: hint
+- hintLine: hintLine
+- keyboard: keyboard
+- keys: keys.fold, keys.mod, keys.pitch
+- keysRow: keysRow
+- lane: lane.arp, lane.chord, lane.sounds, lane.voices
+- lid: lid
+- list: list.byKind, list.byRoom, list.row.1, list.row.2, list.row.2.menu, list.row.3, list.row.3.menu, list.row.4, list.row.4.menu, list.row.5, list.row.5.menu, list.scroll
+- load: load
+- macro: macro.1, macro.1.handle, macro.1.name, macro.2, macro.2.handle, macro.2.name, macro.3, macro.3.handle, macro.3.name, macro.4, macro.4.handle, macro.4.name, macro.5, macro.6, macro.7, macro.8
+- meter: meter.out
+- picture: picture.A, picture.B
+- pinned: pinned
+- play: play.arp, play.panic, play.save
+- playStrip: playStrip
+- prefs: prefs
+- redo: redo
+- scope: scope
+- search: search
+- sound: sound.name, sound.next, sound.previous, sound.room
+- soundList: soundList
+- space: space
+- tempo: tempo
+- undo: undo
+- voices: voices
+
+### layerA
+
+- add: add.A.effects, add.A.filters, add.A.sources, add.master
+- brightness: brightness
+- card: card.A.AMPEG, card.A.AMPEG.grow, card.A.AMPEG.knob.1, card.A.AMPEG.knob.1.name, card.A.AMPEG.knob.2, card.A.AMPEG.knob.2.name, card.A.AMPEG.knob.3, card.A.AMPEG.knob.3.name, card.A.AMPEG.knob.4, card.A.AMPEG.knob.4.name, card.A.AMPEG.shrink, card.A.EG, card.A.EG.grow, card.A.EG.knob.1, card.A.EG.knob.1.name, card.A.EG.knob.2, card.A.EG.knob.2.name, card.A.EG.knob.3, card.A.EG.knob.3.name, card.A.EG.knob.4, card.A.EG.knob.4.name, card.A.EG.shrink, card.A.G1, card.A.G1.clear, card.A.G1.drag, card.A.G1.grow, card.A.G1.knob.1, card.A.G1.knob.1.name, card.A.G1.knob.2, card.A.G1.knob.2.name, card.A.G1.knob.3, card.A.G1.knob.3.name, card.A.G1.knob.4, card.A.G1.knob.4.name, card.A.G1.knob.5, card.A.G1.knob.5.name, card.A.G1.knob.6, card.A.G1.knob.6.name, card.A.G1.knob.7, card.A.G1.knob.7.name, card.A.G1.knob.8, card.A.G1.knob.8.mod, card.A.G1.knob.8.name, card.A.G1.knob.9, card.A.G1.knob.9.name, card.A.G1.knob.10, card.A.G1.knob.10.name, card.A.G1.knob.11, card.A.G1.knob.11.name, card.A.G1.knob.12, card.A.G1.knob.12.name, card.A.G1.knob.13, card.A.G1.knob.13.name, card.A.G1.lamp, card.A.G1.shrink, card.A.G1.type, card.A.P1, card.A.P1.clear, card.A.P1.drag, card.A.P1.grow, card.A.P1.knob.1, card.A.P1.knob.1.name, card.A.P1.knob.2, card.A.P1.knob.2.name, card.A.P1.knob.3, card.A.P1.knob.3.name, card.A.P1.knob.4, card.A.P1.knob.4.name, card.A.P1.knob.5, card.A.P1.knob.5.name, card.A.P1.lamp, card.A.P1.shrink, card.A.P1.type, card.A.P2, card.A.P2.clear, card.A.P2.drag, card.A.P2.grow, card.A.P2.knob.1, card.A.P2.knob.1.mod, card.A.P2.knob.1.name, card.A.P2.knob.2, card.A.P2.knob.2.name, card.A.P2.knob.3, card.A.P2.knob.3.name, card.A.P2.knob.4, card.A.P2.knob.4.name, card.A.P2.knob.5, card.A.P2.knob.5.name, card.A.P2.lamp, card.A.P2.shrink, card.A.P2.type, card.M.F1, card.M.F1.clear, card.M.F1.drag, card.M.F1.grow, card.M.F1.grow.dot, card.M.F1.keep, card.M.F1.knob.1, card.M.F1.knob.1.name, card.M.F1.lamp, card.M.F1.shrink, card.M.F1.type, card.M.F2, card.M.F2.drag, card.M.F2.grow, card.M.F2.grow.dot, card.M.F2.keep, card.M.F2.lamp, card.M.F2.shrink
+- chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2, chain.out
+- editor: editor
+- fader: fader.effects, fader.layerA, fader.layerB, fader.volume
+- glide: glide
+- hint: hint
+- hintLine: hintLine
+- keyboard: keyboard
+- keys: keys.fold, keys.mod, keys.pitch
+- keysRow: keysRow
+- lid: lid
+- load: load
+- meter: meter.out
+- modrow: modrow, modrow.delay, modrow.delay.name, modrow.division, modrow.division.name, modrow.fade, modrow.fade.name, modrow.fold, modrow.oneShot, modrow.oneShot.name, modrow.phase, modrow.phase.name, modrow.rate, modrow.rate.mod, modrow.rate.name, modrow.retrigger, modrow.retrigger.name, modrow.shape, modrow.shape.name, modrow.sync, modrow.sync.name, modrow.wheelToLfo1, modrow.wheelToLfo1.name
+- picture: picture.A, picture.B
+- pinned: pinned
+- play: play.arp, play.panic, play.save
+- playStrip: playStrip
+- prefs: prefs
+- rack: rack, rack.A.effects, rack.A.filters, rack.A.sources, rack.M.effects
+- redo: redo
+- scope: scope
+- sound: sound.name, sound.next, sound.previous, sound.room
+- source: source.add, source.bend, source.lfo1, source.velocity
+- space: space
+- tab: tab.balance, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.other, tab.ownArp, tab.spread
+- tempo: tempo
+- undo: undo
+- voices: voices
+
+### matrix
+
+- brightness: brightness
+- chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2, chain.out
+- editor: editor
+- fader: fader.effects, fader.layerA, fader.layerB, fader.volume
+- glide: glide
+- hint: hint
+- hintLine: hintLine
+- keyboard: keyboard
+- keys: keys.fold, keys.mod, keys.pitch
+- keysRow: keysRow
+- lid: lid
+- load: load
+- matrix: matrix, matrix.cell.LFO1.A.AMP.Pitch, matrix.cell.LFO1.A.ENV.Env1.Times, matrix.cell.LFO1.A.G1.VA.Detune, matrix.cell.LFO1.A.LFO.LFO1.Rate, matrix.cell.LFO1.A.P2.Ladder.Cutoff, matrix.cell.LFO1.B.ENV.Env1.Times, matrix.cell.LFO1.B.G1.VA.Shape, matrix.cell.LFO1.M.F1.Delay.Feedback, matrix.cell.LFO1.M.F2.Reverb.Damping, matrix.cell.LFO1.M.F2.Reverb.Size, matrix.cell.Tail.A.AMP.Pitch, matrix.cell.Tail.A.ENV.Env1.Times, matrix.cell.Tail.A.G1.VA.Detune, matrix.cell.Tail.A.LFO.LFO1.Rate, matrix.cell.Tail.A.P2.Ladder.Cutoff, matrix.cell.Tail.B.ENV.Env1.Times, matrix.cell.Tail.B.G1.VA.Shape, matrix.cell.Tail.M.F1.Delay.Feedback, matrix.cell.Tail.M.F2.Reverb.Damping, matrix.cell.Tail.M.F2.Reverb.Size, matrix.cell.Thickness.A.AMP.Pitch, matrix.cell.Thickness.A.ENV.Env1.Times, matrix.cell.Thickness.A.G1.VA.Detune, matrix.cell.Thickness.A.LFO.LFO1.Rate, matrix.cell.Thickness.A.P2.Ladder.Cutoff, matrix.cell.Thickness.B.ENV.Env1.Times, matrix.cell.Thickness.B.G1.VA.Shape, matrix.cell.Thickness.M.F1.Delay.Feedback, matrix.cell.Thickness.M.F2.Reverb.Damping, matrix.cell.Thickness.M.F2.Reverb.Size, matrix.cell.Vibrato.A.AMP.Pitch, matrix.cell.Vibrato.A.ENV.Env1.Times, matrix.cell.Vibrato.A.G1.VA.Detune, matrix.cell.Vibrato.A.LFO.LFO1.Rate, matrix.cell.Vibrato.A.P2.Ladder.Cutoff, matrix.cell.Vibrato.B.ENV.Env1.Times, matrix.cell.Vibrato.B.G1.VA.Shape, matrix.cell.Vibrato.M.F1.Delay.Feedback, matrix.cell.Vibrato.M.F2.Reverb.Damping, matrix.cell.Vibrato.M.F2.Reverb.Size, matrix.cell.Warmth.A.AMP.Pitch, matrix.cell.Warmth.A.ENV.Env1.Times, matrix.cell.Warmth.A.G1.VA.Detune, matrix.cell.Warmth.A.LFO.LFO1.Rate, matrix.cell.Warmth.A.P2.Ladder.Cutoff, matrix.cell.Warmth.B.ENV.Env1.Times, matrix.cell.Warmth.B.G1.VA.Shape, matrix.cell.Warmth.M.F1.Delay.Feedback, matrix.cell.Warmth.M.F2.Reverb.Damping, matrix.cell.Warmth.M.F2.Reverb.Size, matrix.cells, matrix.fixed.A, matrix.fixed.B, matrix.grid, matrix.list, matrix.rows
+- meter: meter.out
+- picture: picture.A, picture.B
+- pinned: pinned
+- play: play.arp, play.panic, play.save
+- playStrip: playStrip
+- prefs: prefs
+- redo: redo
+- scope: scope
+- sound: sound.name, sound.next, sound.previous, sound.room
+- space: space
+- tab: tab.balance, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.ownArp, tab.spread
+- tempo: tempo
+- undo: undo
+- voices: voices

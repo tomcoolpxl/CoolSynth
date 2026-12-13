@@ -297,6 +297,7 @@ if(BUILD_TESTING)
             tests/SideColumnTests.cpp
             tests/BankRoutesTests.cpp
             tests/Fixes0122Tests.cpp
+            tests/PrototypingFactsTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests
