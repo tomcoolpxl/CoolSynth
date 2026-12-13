@@ -39,13 +39,32 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
   - multisampled instruments, and your own WAV, AIFF and FLAC files, sliced or as a kit
   - sound chips: NES, Game Boy, C64 SID, AY and YM, Konami's SCC
   - circuit models of the TR-808's drums and the TB-303 bass line, and a modern kick
-- Filters and shapers: ladder, state-variable (with the Oberheim SEM's morph and the SID's 6581 and 8580), bit crusher, wavefolder, saturator, formant, comb
-- Modulation: envelopes, LFOs, a 16-step sequencer, a 24-slot matrix per layer
-- Arpeggiator and chords: Euclidean rhythms, ratchets, chance, latched sequences of up to 64 steps, chord memory; one arpeggiator for the sound, or one per layer
-- Effects: distortion, lo-fi, phaser, flanger, chorus, tape and ping-pong delay, plate reverb with shimmer, room reverb, compressor, EQ, tempo-synced ducking, granular, pitch shifter, stutter
-- Sounds: 209 in 15 rooms, from init sounds to synthwave, techno, ambient, lo-fi, recreations of classic synths, an 808 kit and 40 sampled acoustic instruments; all loudness-matched
-- Controllers: MIDI learn, a setup wizard, and mappings for the Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3 and MiniLab 3, NI Komplete Kontrol M32 and A series, and the Novation Circuit and Circuit Tracks
-- MCP server (optional, in the app): Claude Code can read and set the sound and play notes
+- Filters and shapers
+  - ladder, and state-variable with the Oberheim SEM's morph and the SID's 6581 and 8580
+  - bit crusher, wavefolder, saturator, formant, comb
+- Modulation
+  - envelopes, LFOs and a 16-step sequencer
+  - a 24-slot matrix per layer
+- Arpeggiator and chords
+  - Euclidean rhythms, ratchets, chance
+  - latched sequences of up to 64 steps
+  - chord memory
+  - one arpeggiator for the sound, or one per layer
+- Effects
+  - distortion, lo-fi, compressor, EQ, tempo-synced ducking
+  - phaser, flanger, chorus
+  - tape and ping-pong delay, plate reverb with shimmer, room reverb
+  - granular, pitch shifter, stutter
+- Sounds
+  - 209 in 15 rooms, all loudness-matched
+  - init sounds, synthwave, techno, ambient, lo-fi, recreations of classic synths
+  - an 808 kit and 40 sampled acoustic instruments
+- Controllers
+  - MIDI learn and a setup wizard
+  - mappings for the Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3 and MiniLab 3, NI Komplete Kontrol M32 and A series, and the Novation Circuit and Circuit Tracks
+- MCP server
+  - optional, in the app
+  - Claude Code can read and set the sound and play notes
 
 ## Interface
 
