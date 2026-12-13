@@ -47,10 +47,12 @@ namespace coolsynth::panel
         // from where the setting starts to where it stands (from the middle for Balance)
         constexpr float settingsAfter = 20.0f, settingGap = 14.0f, nameToWell = 6.0f, wellHeight = 22.0f;
         // WP34 (q5 A): Mode, Voices, Glide and Bend after them, the layer in view's own (48, 28, 50 and 28 wide), a hair
-        // between the two groups; then the Own arp lens switch, 64 wide; the other layer's box takes the rest (about 112)
+        // between the two groups; then the Own arp switch; the other layer's box takes the rest (about 98)
         constexpr float wellWidths[] { 58.0f, 58.0f, 50.0f, 48.0f, 28.0f, 50.0f, 28.0f };
         constexpr int sharedSettings = 3, settingCount = 7;
-        constexpr float ownArpWidth = 64.0f;
+        /** Own arp: the panel's switch as Latch and New patterns are (WP30's capW(label, true)): its dot 9 in, its words
+            25 in and 9 or so before its right edge (0.11.0 repair: a fixed 64 left 3 after the words). */
+        float ownArpWidth() { return CapButton::switchWidth("Own arp"); }
         juce::Font settingValueFont() { return kit::cssFont(kit::Face::mono, 11.0f); }
         /** A percentage with a space, as the panel writes them (WP11): "40 %", "B 20 %". */
         juce::String spaced(const juce::String& text) { return text.endsWith("%") && ! text.endsWith(" %") ? text.dropLastCharacters(1) + " %" : text; }
@@ -662,8 +664,11 @@ namespace coolsynth::panel
             });
             settings[static_cast<std::size_t>(i)] = std::move(setting);
         }
-        // Own arp (WP34, q5 A): the layer in view's switch, a lens cap; its body in the kept image, its lens its own
-        ownArp = std::make_unique<CapButton>(skin(), repaints(), "Own arp", true);
+        // Own arp (WP34, q5 A): the layer in view's switch, drawn as the panel's other switches (0.11.0 repair: Latch's
+        // dot and padding, filled while on; was a lens cap whose words ran into its right edge); all of it in the kept
+        // image, made again when it switches
+        ownArp = std::make_unique<CapButton>(skin(), repaints(), "Own arp", false);
+        ownArp->switchDot = true;
         ownArp->kind = CapButton::Kind::toggle;
         ownArp->lit = [this] { return ownArpOn(); };
         ownArp->onClick = [this]
@@ -678,6 +683,7 @@ namespace coolsynth::panel
                     own->endChangeGesture();
                 });
             ownArpWords();
+            remake(); // its fill and dot are in the kept image
             if (changed)
                 changed();
         };
@@ -731,7 +737,7 @@ namespace coolsynth::panel
             setting->setBounds(juce::Rectangle<float>(x, rowTop, setting->fullWidth(), rowHeight).toNearestInt());
             x += setting->fullWidth() + settingGap;
         }
-        ownArpArea = { x, rowTop, ownArpWidth, rowHeight };
+        ownArpArea = { x, rowTop, ownArpWidth(), rowHeight };
         ownArp->setBounds(ownArpArea.toNearestInt());
         x = ownArpArea.getRight();
         otherArea = { x + boxGap, rowTop, rowEnd() - (x + boxGap), rowHeight };
@@ -887,7 +893,10 @@ namespace coolsynth::panel
             (void) setting->refresh();
         }
         if (ownArp->refresh())
+        {
             ownArpWords();
+            remake(); // switched from elsewhere (undo, the other layer's tab, the MCP): its fill and dot again
+        }
         if (layer != shownOwnLayer)
         {
             shownOwnLayer = layer;
@@ -924,7 +933,7 @@ namespace coolsynth::panel
     {
         const auto& p = skin().colours;
         paintPanel(g);
-        // WP34: the hair between the layers' three settings and the layer's own; the Own arp cap's body
+        // WP34: the hair between the layers' three settings and the layer's own; the Own arp switch, all of it
         g.setColour(p.hair);
         g.fillRect(hairX, rowTop + 4.0f, 1.0f, rowHeight - 8.0f);
         ownArp->paintStill(g, ownArpArea);
@@ -941,6 +950,13 @@ namespace coolsynth::panel
             const float middle = otherArea.getCentreY(), x = otherArea.getX() + 10.0f;
             const auto name = lines[0];
             kit::noteDrawn("box", otherArea);
+            // a box too narrow for its name and 10 a side (Solo's row with the widest values: about 27 wide) letters
+            // nothing: the outline stays, the hint and read_screen still name the layer
+            if (otherArea.getWidth() < 10.0f + widthOf(nameFont, name) + 10.0f)
+            {
+                paintRule(g, static_cast<float>(getHeight()) - 1.0f);
+                return;
+            }
             letterCaps(g, nameFont, p.ink, name, x, middle);
             const float chainX = x + widthOf(nameFont, name) + 10.0f;
             const juce::String end("Edit");

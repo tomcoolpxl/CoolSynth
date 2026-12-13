@@ -1305,7 +1305,7 @@ public:
                 if (rack.box().isOpen())
                     expect(panel->clickForMcp("box.close").startsWith("Clicked"));
                 logMessage("macro.1.name: " + valueOf(map, "macro.1.name") + "; its hint line: " + macroName->getHelpText());
-                expect(macroName->getHelpText().endsWith(juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "drag onto a knob: modulate"), macroName->getHelpText());
+                expect(macroName->getHelpText().endsWith(juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "drag the handle onto a knob to assign"), macroName->getHelpText()); // q14 A
             }
             // Escape puts the source back
             if (chip != nullptr)

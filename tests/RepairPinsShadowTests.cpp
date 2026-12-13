@@ -11,6 +11,7 @@
 #include <cmath>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <set>
 #include <vector>
 
@@ -24,7 +25,9 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/KeysRow.h"
+#include "plugin/panel/Matrix.h"
 #include "plugin/panel/Menu.h"
+#include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/UiMap.h"
@@ -1057,3 +1060,1107 @@ private:
 };
 
 static RepairPinsShadowSnapshotTests repairPinsShadowSnapshotTests;
+
+// ---- 6. The tab row: Own arp as the panel's switches, one top and bottom line (the owner's find after 0.11.0) --------
+
+class RepairTabRowTests final : public juce::UnitTest
+{
+public:
+    RepairTabRowTests() : juce::UnitTest("Repair (0.11.0): the tab row, Own arp padded as Latch, one top and one bottom line", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        for (int look = 0; look < 2; ++look)
+            inLook(look);
+    }
+
+private:
+    using Board = coolsynth::panel::Board;
+    using Drawn = repairPins::Drawn;
+
+    /** A cap's padding as drawn: from its edge to its first part (the dot, else the words) and from its words to its
+        right edge. */
+    struct Padding
+    {
+        bool found = false, dot = false;
+        float left = 0.0f, right = 0.0f;
+        juce::Rectangle<float> cap, text;
+    };
+
+    static juce::Rectangle<float> areaOf(Board& board, const juce::String& name)
+    {
+        auto* c = board.map().find(name);
+        return c != nullptr ? board.getLocalArea(c, c->getLocalBounds()).toFloat() : juce::Rectangle<float>();
+    }
+
+    static Padding paddingOf(const std::vector<repairPins::Drawn>& parts, juce::Rectangle<float> at, const juce::String& words)
+    {
+        Padding out;
+        for (const auto& p : parts)
+            if (p.kind == "cap" && repairPins::sameArea(p.area, at))
+                out.cap = p.area;
+        if (out.cap.isEmpty())
+            return out;
+        std::optional<juce::Rectangle<float>> dot;
+        for (const auto& p : parts)
+        {
+            if (p.kind == "dot" && out.cap.contains(p.area.getCentre()))
+                dot = p.area;
+            if (p.kind == "text" && p.text == words && out.cap.contains(p.area.getCentre()))
+                out.text = p.area;
+        }
+        if (out.text.isEmpty())
+            return out;
+        out.found = true;
+        out.dot = dot.has_value();
+        out.left = (dot.has_value() ? dot->getX() : out.text.getX()) - out.cap.getX();
+        out.right = out.cap.getRight() - out.text.getRight();
+        return out;
+    }
+
+    static juce::String said(const Padding& p)
+    {
+        return "cap " + p.cap.toString() + ", words " + p.text.toString() + ", padding left " + juce::String(p.left, 2) + " right "
+               + juce::String(p.right, 2) + (p.dot ? " (from its dot)" : " (no dot)");
+    }
+
+    /** The row's items as drawn, its texts checked against their boxes, its lines; every offset logged. */
+    void checkRow(Board& board, const juce::String& when)
+    {
+        using namespace repairPins;
+        const auto parts = drawnOn(board);
+        const auto row = areaOf(board, "tab.layerA");
+        expect(! row.isEmpty(), when + ": the tabs");
+        if (row.isEmpty())
+            return;
+        const float top = row.getY(), bottom = row.getBottom(), middle = row.getCentreY();
+        const auto inRow = [&](const juce::Rectangle<float>& a) { return a.getCentreY() > top && a.getCentreY() < bottom; };
+        // the boxes: the three tabs, Own arp, Pinned and the lid's button (caps), the other layer's box; the wells
+        std::vector<Drawn> boxes, wells, texts;
+        for (const auto& p : parts)
+        {
+            if (! inRow(p.area))
+                continue;
+            if (p.kind == "cap" || p.kind == "box")
+                boxes.push_back(p);
+            else if (p.kind == "well")
+                wells.push_back(p);
+            else if (p.kind == "text")
+                texts.push_back(p);
+        }
+        const auto byX = [](const Drawn& a, const Drawn& b) { return a.area.getX() < b.area.getX(); };
+        std::sort(boxes.begin(), boxes.end(), byX);
+        std::sort(wells.begin(), wells.end(), byX);
+        expectEquals(static_cast<int>(boxes.size()), 7, when + ": three tabs, Own arp, the other layer's box, Pinned, the lid's button");
+        expectEquals(static_cast<int>(wells.size()), 7, when + ": seven wells, Balance to Bend");
+        juce::StringArray lines;
+        for (const auto& b : boxes)
+        {
+            juce::StringArray inside;
+            for (const auto& t : texts)
+                if (b.area.contains(t.area.getCentre()))
+                {
+                    inside.add("\"" + t.text + "\" " + juce::String(t.area.getX() - b.area.getX(), 2) + " | " + juce::String(b.area.getRight() - t.area.getRight(), 2)
+                               + " baseline " + juce::String(t.area.getBottom(), 2));
+                    // no words within the padding of an edge: 8 for a cap (Latch's 9 less a rounding), 9.5 for the box's 10
+                    const float least = b.kind == "box" ? 9.5f : 8.0f;
+                    expect(t.area.getX() - b.area.getX() >= least - 0.01f && b.area.getRight() - t.area.getRight() >= least - 0.01f,
+                           when + ": \"" + t.text + "\" " + juce::String(least, 1) + " or more inside its " + b.kind + " " + b.area.toString() + ": "
+                               + juce::String(t.area.getX() - b.area.getX(), 2) + " and " + juce::String(b.area.getRight() - t.area.getRight(), 2));
+                }
+            lines.add(b.kind + " " + b.area.toString() + " " + inside.joinIntoString(", "));
+            // one top and one bottom line: the tabs'
+            expect(std::abs(b.area.getY() - top) < 0.01f && std::abs(b.area.getBottom() - bottom) < 0.01f,
+                   when + ": a " + b.kind + " on the tabs' top " + juce::String(top) + " and bottom " + juce::String(bottom) + ": " + b.area.toString());
+        }
+        for (const auto& w : wells)
+        {
+            juce::StringArray inside;
+            for (const auto& t : texts)
+                if (w.area.contains(t.area.getCentre()))
+                {
+                    inside.add("\"" + t.text + "\" " + juce::String(t.area.getX() - w.area.getX(), 2) + " | " + juce::String(w.area.getRight() - t.area.getRight(), 2));
+                    // the value 3 or more in from its well's sides (LayerSetting::paint's room)
+                    expect(t.area.getX() - w.area.getX() >= 3.0f - 0.01f && w.area.getRight() - t.area.getRight() >= 3.0f - 0.01f,
+                           when + ": \"" + t.text + "\" inside its well " + w.area.toString());
+                }
+            lines.add("well " + w.area.toString() + " " + inside.joinIntoString(", "));
+            // the wells 22 high on the row's middle (D406, WP29), all on one top and bottom
+            expect(std::abs(w.area.getY() - wells.front().area.getY()) < 0.01f && std::abs(w.area.getBottom() - wells.front().area.getBottom()) < 0.01f,
+                   when + ": a well on the wells' top and bottom: " + w.area.toString());
+            expect(std::abs(w.area.getCentreY() - middle) <= 0.5f, when + ": a well on the row's middle: " + w.area.toString());
+        }
+        for (const auto& t : texts)
+            expect(std::abs(t.area.getCentreY() - middle) <= 0.5f, when + ": \"" + t.text + "\" on the row's middle " + juce::String(middle) + ": " + t.area.toString());
+        // in order, none over the next, the lid's button ending on the panel's right line, 1264, nothing past it
+        std::vector<Drawn> all = boxes;
+        all.insert(all.end(), wells.begin(), wells.end());
+        std::sort(all.begin(), all.end(), byX);
+        for (std::size_t i = 1; i < all.size(); ++i)
+            expect(all[i - 1].area.getRight() <= all[i].area.getX() + 0.01f,
+                   when + ": " + all[i - 1].kind + " " + all[i - 1].area.toString() + " before " + all[i].kind + " " + all[i].area.toString());
+        if (! boxes.empty())
+            expect(std::abs(boxes.back().area.getRight() - 1264.0f) < 0.01f, when + ": the lid's button ends at 1264: " + boxes.back().area.toString());
+        for (const auto& t : texts)
+        {
+            expect(t.area.getRight() <= 1264.0f, when + ": \"" + t.text + "\" inside 1264");
+            // words wholly inside a box or well, or clear of it (a name past its box's edge is caught here, where its
+            // middle may lie outside every box)
+            for (const auto& b : all)
+                if (t.area.intersects(b.area))
+                    expect(b.area.contains(t.area), when + ": \"" + t.text + "\" " + t.area.toString() + " crosses the edge of the " + b.kind + " " + b.area.toString());
+        }
+        logMessage(when + ": the row " + juce::String(top) + " to " + juce::String(bottom) + ", its middle " + juce::String(middle) + "\n  "
+                   + lines.joinIntoString("\n  "));
+    }
+
+    /** Each of the row's seven settings at its widest words (they are lettered in Plex Mono: the longest is the widest). */
+    void widest(Board& board, SynthAudioProcessor& synth)
+    {
+        for (const char* name : { "tab.balance", "tab.detune", "tab.spread", "tab.mode", "tab.voices", "tab.glide", "tab.bend" })
+        {
+            auto* p = synth.getValueTreeState().getParameter(repairPins::parameterOf(board, name));
+            expect(p != nullptr, juce::String(name) + "'s setting");
+            if (p == nullptr)
+                continue;
+            const int steps = p->getNumSteps() > 1 && p->getNumSteps() < 1000 ? p->getNumSteps() - 1 : 400;
+            float best = 0.0f;
+            int longest = -1;
+            for (int i = 0; i <= steps; ++i)
+            {
+                const float v = static_cast<float>(i) / static_cast<float>(steps);
+                auto text = p->getText(v, 1024);
+                if (text.endsWith("%") && ! text.endsWith(" %"))
+                    text = text.dropLastCharacters(1) + " %";
+                if (text.length() > longest)
+                {
+                    longest = text.length();
+                    best = v;
+                }
+            }
+            p->setValueNotifyingHost(best);
+            logMessage(juce::String(name) + " at its widest: " + p->getCurrentValueAsText());
+        }
+    }
+
+    void inLook(int look)
+    {
+        using namespace repairPins;
+        const juce::String which = look == 1 ? "Ice" : "Fresh";
+        auto o = openSupersaw();
+        expect(o->panel != nullptr);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& synth = *o->synth;
+        auto& board = panel.board();
+        board.setSkin(look, true);
+        panel.frameNow();
+
+        beginTest(which + ": the model, Latch and New patterns in the Arp lane (the lid closed)");
+        (void) panel.clickForMcp("lid");
+        panel.frameNow();
+        Padding latch;
+        {
+            const auto parts = drawnOn(board);
+            latch = paddingOf(parts, areaOf(board, "arp.latch"), "Latch");
+            const auto patterns = paddingOf(parts, areaOf(board, "arp.newPatterns"), "New patterns");
+            expect(latch.found && latch.dot, which + ": Latch's cap, dot and words");
+            logMessage(which + ": Latch " + said(latch) + "; New patterns " + said(patterns));
+            if (patterns.found)
+                expect(std::abs(patterns.left - latch.left) < 0.01f && std::abs(patterns.right - latch.right) < 1.0f, which + ": New patterns padded as Latch");
+        }
+        (void) panel.clickForMcp("lid");
+        (void) panel.clickForMcp("tab.layerA");
+        panel.frameNow();
+
+        for (int on = 0; on < 2; ++on)
+        {
+            const juce::String state = on == 1 ? "on" : "off";
+            beginTest(which + ", Own arp " + state + ": its dot and words padded as Latch's, its content centred");
+            const bool isOn = synth.getValueTreeState().getParameter("pA.ownArp")->getValue() >= 0.5f;
+            if (isOn != (on == 1))
+                expect(panel.clickForMcp("tab.ownArp").startsWith("Clicked"));
+            panel.frameNow();
+            const auto own = paddingOf(drawnOn(board), areaOf(board, "tab.ownArp"), "Own arp");
+            logMessage(which + ", Own arp " + state + ": " + said(own));
+            expect(own.found, which + ": Own arp's cap and words drawn");
+            expect(own.dot, which + ": Own arp has the switches' dot");
+            if (own.found && latch.found)
+            {
+                expect(std::abs(own.left - latch.left) < 0.01f, which + ": its left padding Latch's " + juce::String(latch.left, 2) + ": " + juce::String(own.left, 2));
+                expect(own.right >= latch.left - 0.01f && own.right < latch.left + 1.01f,
+                       which + ": its right padding Latch's (9 to 10): " + juce::String(own.right, 2) + " (Latch " + juce::String(latch.right, 2) + ")");
+                expect(std::abs(own.left - own.right) <= 1.01f, which + ": its content centred within 1: " + juce::String(own.left, 2) + " and " + juce::String(own.right, 2));
+            }
+            checkRow(board, which + ", Own arp " + state);
+        }
+
+        beginTest(which + ": every setting of the row at its widest words, Own arp on");
+        widest(board, synth);
+        panel.frameNow();
+        panel.frameNow();
+        checkRow(board, which + ", the widest values");
+
+        // the tabs at their widest: Solo on layer A gives A "Solo" and B "Muted" (D406), and the other layer's box less
+        beginTest(which + ": the tabs at their widest (Solo on layer A), the other layer's box narrowed");
+        expect(panel.clickForMcp("tab.layerA.menu").startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerA.menu.Solo").startsWith("Clicked"));
+        panel.frameNow();
+        panel.frameNow();
+        checkRow(board, which + ", Solo on layer A");
+        {
+            // the other layer's box too narrow for its name and 10 a side letters nothing (the owner's pick, after
+            // 0.11.0): its outline stays, its hint still names the layer
+            auto* other = board.map().find("tab.other");
+            expect(other != nullptr && other->isVisible(), which + ": the other layer's box");
+            if (other != nullptr)
+            {
+                const auto area = board.getLocalArea(other, other->getLocalBounds()).toFloat();
+                const auto parts = drawnOn(board);
+                bool outlined = false;
+                juce::StringArray inside;
+                for (const auto& p : parts)
+                {
+                    if (p.kind == "box" && sameArea(p.area, area, 1.0f))
+                        outlined = true;
+                    if (p.kind == "text" && area.contains(p.area.getCentre()))
+                        inside.add(p.text);
+                }
+                const auto name = juce::String("Layer B");
+                const bool fits = area.getWidth() >= 20.0f + coolsynth::panel::widthOf(coolsynth::panel::type::cap(), name);
+                logMessage(which + ", Solo: the other layer's box " + area.toString() + (fits ? " fits" : " is too narrow for") + " its name; words in it: "
+                           + (inside.isEmpty() ? juce::String("none") : inside.joinIntoString(", ")));
+                expect(outlined, which + ": the box keeps its outline");
+                if (! fits)
+                    expect(inside.isEmpty(), which + ": a box too narrow letters nothing: " + inside.joinIntoString(", "));
+                expect(other->getHelpText().startsWith("Layer B"), which + ": its hint names the layer: " + other->getHelpText());
+            }
+        }
+        board.setSkin(synth.panelTheme(), synth.panelValueMarks());
+    }
+};
+
+static RepairTabRowTests repairTabRowTests;
+
+// ---- 7. A click on a macro shows what it moves; a socket's click says how; a removal notice names Undo ------------------
+// (the owner's finds after 0.11.0)
+
+class RepairMacroClickTests final : public juce::UnitTest
+{
+public:
+    RepairMacroClickTests()
+        : juce::UnitTest("Repair (0.11.0): a macro's click outlines what it moves; a socket's click says how to add; removals name Undo", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        macroClick();
+        socketClick();
+        removalNotices();
+    }
+
+private:
+    using Board = coolsynth::panel::Board;
+    const juce::String dot { juce::CharPointer_UTF8(" \xc2\xb7 ") };
+
+    static juce::MouseEvent mouseOn(juce::Component& target, juce::Point<float> down, juce::Point<float> at)
+    {
+        auto source = juce::Desktop::getInstance().getMainMouseSource();
+        const auto now = juce::Time::getCurrentTime();
+        return juce::MouseEvent(source, at, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &target, &target, now, down, now, 1, down != at);
+    }
+
+    /** The last words the announcer said (SAID). */
+    static juce::String lastSaid(Board& board)
+    {
+        const auto& lines = board.announcer().lines();
+        return lines.empty() ? juce::String() : lines.back().text;
+    }
+
+    void macroClick()
+    {
+        using namespace repairPins;
+        auto o = openSupersaw();
+        expect(o->panel != nullptr);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& synth = *o->synth;
+        auto& board = panel.board();
+        auto& model = synth.getInterfaceModel();
+        if (! synth.getViewState().macrosShown())
+            (void) panel.clickForMcp("pinned");
+        panel.frameNow();
+
+        beginTest("A macro clicked: what it moves outlined in its colour, its place marked, the count said, the way to layer B rung");
+        int knob = 0;
+        for (int k = 1; k <= 8 && knob == 0; ++k)
+            if (model.knobKind(k) == Kind::macro)
+                knob = k;
+        expect(knob > 0, "Supersaw has a macro in the Pinned strip");
+        if (knob == 0)
+            return;
+        const int source = static_cast<int>(coolsynth::synth::v3::macroSource(knob - 1));
+        auto& routings = board.rack().routings();
+        if (model.macroSettingCount(knob) == 0)
+            expect(routings.add(0, source, "pA.g2.p2", 0.4f) >= 0, "the macro onto VA 2");
+        const bool onB = routings.add(1, source, "pB.g1.p2", 0.3f) >= 0; // a setting of the layer not in view
+        panel.frameNow();
+        const int count = model.macroSettingCount(knob);
+        const auto name = model.knobName(knob);
+        const auto words = name + " moves " + juce::String(count) + (count == 1 ? " setting" : " settings");
+        expectEquals(board.macroMovesWords(knob), words);
+        const auto answer = panel.clickForMcp("macro." + juce::String(knob));
+        logMessage(answer.upToFirstOccurrenceOf("\n", false, false));
+        expect(answer.startsWith("Clicked macro." + juce::String(knob) + " (" + words + "; outlined: "), answer);
+        panel.frameNow();
+        expectEquals(board.selectedMacro(), knob, "selected");
+        expectEquals(board.playStrip().macroMarked(), knob, "its place marked");
+        expect(! board.rack().outlinedNames().isEmpty(), "what it moves in layer A outlined");
+        expectEquals(board.hintLine().says(), words, "the hint line names the count");
+        expectEquals(lastSaid(board), words, "and says it");
+        const auto screen = panel.describeForMcp(true);
+        const auto line = screenLine(screen, "selected macro: knob " + juce::String(knob));
+        logMessage(line);
+        expect(line.isNotEmpty(), "read_screen's selected macro line");
+        expect(screen.contains("OUTLINE: "), "read_screen's OUTLINE line");
+        if (onB)
+            expect(line.contains("way: ") && line.contains("tab.layerB"), "the way to layer B's setting rung on its tab: " + line);
+        bool marked = false;
+        for (const auto& p : drawnOn(board))
+            if (p.kind == "macro selected" && p.text == juce::String(knob))
+                marked = true;
+        expect(marked, "the place drawn marked");
+
+        beginTest("It stays when the pointer rests on nothing and on a knob, goes with Escape, a click elsewhere or another macro's click");
+        board.pointAtForTesting(nullptr);
+        panel.frameNow();
+        expect(! board.rack().outlinedNames().isEmpty(), "kept with the pointer on nothing");
+        (void) panel.clickForMcp("escape");
+        panel.frameNow();
+        expectEquals(board.selectedMacro(), 0, "Escape lets it go");
+        expectEquals(board.playStrip().macroMarked(), 0, "the mark gone");
+        expect(board.rack().outlinedNames().isEmpty(), "the outline gone");
+        expect(screenLine(panel.describeForMcp(true), "selected macro:").isEmpty(), "no selected macro line");
+        expect(panel.clickForMcp("macro." + juce::String(knob) + ".name").startsWith("Clicked"), "the name clicked");
+        expectEquals(board.selectedMacro(), knob, "the name's click selects it too");
+        expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
+        panel.frameNow();
+        expectEquals(board.selectedMacro(), 0, "a click elsewhere lets it go");
+        int other = 0;
+        for (int k = 1; k <= 8 && other == 0; ++k)
+            if (k != knob && model.knobKind(k) == Kind::macro)
+                other = k;
+        if (other > 0)
+        {
+            (void) panel.clickForMcp("macro." + juce::String(knob));
+            (void) panel.clickForMcp("macro." + juce::String(other));
+            expectEquals(board.selectedMacro(), other, "another macro's click selects that one");
+            (void) panel.clickForMcp("escape");
+        }
+        else
+            logMessage("Supersaw has one macro: another macro's click not checked");
+
+        beginTest("The mouse: a press let go on the name selects; a drag from it does not; a turn of the knob does not");
+        auto* nameSpot = board.map().find("macro." + juce::String(knob) + ".name");
+        auto* knobPart = dynamic_cast<Knob*>(board.map().find("macro." + juce::String(knob)));
+        expect(nameSpot != nullptr && knobPart != nullptr, "the name and the knob");
+        if (nameSpot != nullptr && knobPart != nullptr)
+        {
+            const juce::Point<float> at { 4.0f, 4.0f };
+            nameSpot->mouseDown(mouseOn(*nameSpot, at, at));
+            nameSpot->mouseUp(mouseOn(*nameSpot, at, at));
+            panel.frameNow();
+            expectEquals(board.selectedMacro(), knob, "a press let go on the name");
+            (void) panel.clickForMcp("escape");
+            const auto c = knobPart->centre();
+            knobPart->mouseDown(mouseOn(*knobPart, c, c));
+            knobPart->mouseDrag(mouseOn(*knobPart, c, c.translated(0.0f, -12.0f)));
+            knobPart->mouseUp(mouseOn(*knobPart, c, c.translated(0.0f, -12.0f)));
+            panel.frameNow();
+            expectEquals(board.selectedMacro(), 0, "a turn selects nothing");
+            knobPart->mouseDown(mouseOn(*knobPart, c, c));
+            knobPart->mouseUp(mouseOn(*knobPart, c, c));
+            panel.frameNow();
+            expectEquals(board.selectedMacro(), knob, "a click on the knob selects it");
+            (void) panel.clickForMcp("escape");
+        }
+
+        beginTest("Pointing at the name outlines as before; a macro that moves nothing says how to assign");
+        board.pointAtForTesting(nameSpot);
+        panel.frameNow();
+        expect(! board.rack().outlinedNames().isEmpty(), "pointing outlines what it moves");
+        board.pointAtForTesting(nullptr);
+        panel.frameNow();
+        std::vector<coolsynth::ui::RoutingRow> mine;
+        for (const auto& r : routings.rows())
+            if (r.source == source && r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
+                mine.push_back(r);
+        routings.remove(mine, "the test's");
+        panel.frameNow();
+        expectEquals(model.macroSettingCount(knob), 0, "the macro moves nothing now");
+        if (model.knobKind(knob) == Kind::macro)
+        {
+            const auto none = name + " moves nothing yet" + dot + "drag the handle onto a knob";
+            const auto said = panel.clickForMcp("macro." + juce::String(knob));
+            expect(said.contains(none), said.upToFirstOccurrenceOf("\n", false, false));
+            expectEquals(board.hintLine().says(), none);
+            expect(screenLine(panel.describeForMcp(true), "selected macro:").contains("outlined: none in view"), "nothing outlined");
+        }
+        else
+            logMessage("the macro became free with nothing to move: its words not checked");
+    }
+
+    void socketClick()
+    {
+        using namespace repairPins;
+        auto o = openSupersaw();
+        expect(o->panel != nullptr);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& board = panel.board();
+        auto& matrix = board.matrix();
+        (void) panel.clickForMcp("tab.matrix");
+        (void) panel.clickForMcp("matrix.grid");
+        panel.frameNow();
+
+        beginTest("An empty socket clicked adds nothing and says how; the choice \"double-click\" adds at +25 %");
+        juce::String cell;
+        for (const auto& entry : board.map().all())
+            if (entry.name.startsWith("matrix.cell.") && cell.isEmpty())
+                if (const int at = matrix.socketCellOf(board.map().find(entry.name)); at >= 0 && matrix.socketClickWords(at) == coolsynth::panel::Matrix::socketHowWords())
+                    cell = entry.name;
+        expect(cell.isNotEmpty(), "an empty socket in the grid");
+        if (cell.isEmpty())
+            return;
+        const auto how = "Drag up or down to add a modulation" + dot + "double-click: add at +25 %";
+        expectEquals(coolsynth::panel::Matrix::socketHowWords(), how);
+        const int before = matrix.groupCount(0) + matrix.groupCount(1) + matrix.groupCount(2);
+        const auto answer = panel.clickForMcp(cell);
+        logMessage(cell + ": " + answer.upToFirstOccurrenceOf("\n", false, false));
+        expect(answer.startsWith("Clicked " + cell + " (nothing added: " + how + ")"), answer);
+        panel.frameNow();
+        expectEquals(matrix.groupCount(0) + matrix.groupCount(1) + matrix.groupCount(2), before, "nothing added");
+        expectEquals(board.hintLine().says(), how, "the hint line says how");
+        expectEquals(lastSaid(board), how, "SAID");
+        expect(panel.describeForMcp(true).contains("  " + cell + ": socket, empty: "), "the socket's map line");
+        expect(panel.clickForMcp(cell, std::nullopt, "double-click").startsWith("Clicked " + cell + " (double-click: a routing added"), "double-clicked");
+        panel.frameNow();
+        expectEquals(matrix.groupCount(0) + matrix.groupCount(1) + matrix.groupCount(2), before + 1, "one routing added");
+        expect(o->synth->undo(), "one undo step");
+    }
+
+    void removalNotices()
+    {
+        using namespace repairPins;
+        auto o = openSupersaw();
+        expect(o->panel != nullptr);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& synth = *o->synth;
+        auto& board = panel.board();
+        auto& routings = board.rack().routings();
+        namespace sv3 = coolsynth::synth::v3;
+        const auto closing = coolsynth::panel::undoNotice::closing();
+        expectEquals(closing, dot + "Undo brings it back");
+
+        beginTest("The card's x: \"Cleared A · <slot>: 2 modulations removed · Undo brings it back\"");
+        expect(routings.add(0, static_cast<int>(sv3::ModSource::lfo1), "pA.p1.p1", 0.3f) >= 0, "LFO 1 on the Cutoff");
+        expect(routings.add(0, static_cast<int>(sv3::ModSource::lfo2), "pA.p1.p1", 0.2f) >= 0, "LFO 2 on the Cutoff");
+        panel.frameNow();
+        expect(panel.clickForMcp("card.A.P1.clear").startsWith("Clicked"), "the x clicked");
+        panel.frameNow();
+        const auto cleared = board.hintLine().says();
+        logMessage(cleared);
+        expect(cleared.startsWith("Cleared A" + dot) && cleared.contains("2 modulations removed") && cleared.endsWith(closing), cleared);
+        expect(board.hintLine().noticeOffersUndo(), "the notice offers Undo");
+        expectEquals(lastSaid(board), coolsynth::panel::undoNotice::wordsOf(cleared) + ". Undo available", "said without the ending, Undo available");
+        expect(synth.undo(), "Undo brings it back");
+        panel.frameNow();
+
+        beginTest("The knob menu's Remove and Remove all modulation end the same way");
+        expect(panel.clickForMcp("card.A.P1.knob.1.menu").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.P1.knob.1.menu.Remove LFO 1").startsWith("Clicked"), "Remove LFO 1");
+        panel.frameNow();
+        expect(board.hintLine().says().startsWith("Modulation removed: LFO 1") && board.hintLine().says().endsWith(closing), board.hintLine().says());
+        expect(synth.undo());
+        panel.frameNow();
+        expect(panel.clickForMcp("card.A.P1.knob.1.menu").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.P1.knob.1.menu.Remove all modulation").startsWith("Clicked"), "Remove all modulation");
+        panel.frameNow();
+        expect(board.hintLine().says().contains("modulations removed from") && board.hintLine().says().endsWith(closing), board.hintLine().says());
+        expect(synth.undo());
+        panel.frameNow();
+
+        beginTest("The Matrix's Remove gets a notice: \"Modulation removed: LFO 1 → ... · Undo brings it back\"");
+        (void) panel.clickForMcp("tab.matrix");
+        (void) panel.clickForMcp("matrix.list");
+        panel.frameNow();
+        auto& matrix = board.matrix();
+        // the Cutoff's routing's Remove by its row's name: matrix.row.N, N its place in the list (lineAt(N - 1) its line)
+        juce::String removeName, source;
+        for (int n = 1; n <= 200 && removeName.isEmpty(); ++n)
+            if (const int line = matrix.lineAt(n - 1); line >= 0 && line < static_cast<int>(matrix.lines().size()))
+            {
+                const auto& l = matrix.lines()[static_cast<std::size_t>(line)];
+                if (! l.fixed && l.row.targetId == "pA.p1.p1" && board.map().find("matrix.row." + juce::String(n) + ".remove") != nullptr)
+                {
+                    removeName = "matrix.row." + juce::String(n) + ".remove";
+                    source = l.source;
+                }
+            }
+        expect(removeName.isNotEmpty(), "the Cutoff's routing in the list, with its Remove");
+        if (removeName.isNotEmpty())
+        {
+            board.setNotice({}, 1);
+            expect(panel.clickForMcp(removeName).startsWith("Clicked"), "its Remove");
+            panel.frameNow();
+            const auto said = board.hintLine().says();
+            logMessage(said);
+            expect(said.startsWith("Modulation removed: " + source + juce::String(juce::CharPointer_UTF8(" \xe2\x86\x92 "))) && said.endsWith(closing), said);
+            expectEquals(lastSaid(board), coolsynth::panel::undoNotice::wordsOf(said) + ". Undo available", "said");
+            expect(synth.undo());
+        }
+    }
+};
+
+static RepairMacroClickTests repairMacroClickTests;
+
+// ---- 8. The notice's Undo button (q13 A) and the macros' handles (q14 A), after 0.11.0; the try pictures ---------------
+
+class RepairUndoHandleTests final : public juce::UnitTest
+{
+public:
+    RepairUndoHandleTests()
+        : juce::UnitTest("Repair (0.11.0): the notice's Undo button, the macros' handles, the try pictures", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        undoButton();
+        undoAfterEachRemove();
+        handles();
+        for (int look = 1; look >= 0; --look)
+            pictures(look);
+    }
+
+private:
+    using Board = coolsynth::panel::Board;
+    using HintLine = coolsynth::panel::HintLine;
+    const juce::String dot { juce::CharPointer_UTF8(" \xc2\xb7 ") };
+
+    /** panel-try-NAME.png (Ice) or panel-try-NAME-fresh.png beside the test program, the whole panel. */
+    void shoot(PanelEditor& panel, const juce::String& name, int look)
+    {
+        const auto image = repairPins::snapshot(panel);
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        const auto file = folder.getChildFile("panel-try-" + name + (look == 0 ? juce::String("-fresh") : juce::String()) + ".png");
+        file.deleteFile();
+        juce::FileOutputStream out(file);
+        juce::PNGImageFormat().writeImageToStream(image, out);
+        expect(image.isValid(), name);
+    }
+
+    static juce::Rectangle<float> areaOf(Board& board, const juce::Component& c)
+    {
+        return board.getLocalArea(&c, c.getLocalBounds()).toFloat();
+    }
+
+    /** The hint line's words as drawn (the text parts on its line), joined. */
+    static juce::String wordsDrawn(Board& board)
+    {
+        juce::StringArray out;
+        for (const auto& p : repairPins::drawnOn(board, &board.hintLine()))
+            if (p.kind == "text" && p.text != "Undo" && p.area.getX() < 900.0f)
+                out.add(p.text);
+        return out.joinIntoString(" | ");
+    }
+
+    void undoButton()
+    {
+        using namespace repairPins;
+        auto o = openSupersaw();
+        expect(o->panel != nullptr);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& synth = *o->synth;
+        auto& board = panel.board();
+        auto& hint = board.hintLine();
+        auto& routings = board.rack().routings();
+        namespace sv3 = coolsynth::synth::v3;
+        juce::uint32 fake = 1000000;
+        hint.clock = [&fake] { return fake; };
+
+        beginTest("The card's x: the notice's words without the ending, then Undo 12 after them; 8 s; said with Undo available");
+        expect(routings.add(0, static_cast<int>(sv3::ModSource::lfo1), "pA.p1.p1", 0.3f) >= 0);
+        expect(routings.add(0, static_cast<int>(sv3::ModSource::lfo2), "pA.p1.p1", 0.2f) >= 0);
+        panel.frameNow();
+        auto* type = synth.getValueTreeState().getParameter("pA.p1.type");
+        auto* cutoff = synth.getValueTreeState().getParameter("pA.p1.p1");
+        expect(type != nullptr && cutoff != nullptr);
+        if (type == nullptr || cutoff == nullptr)
+            return;
+        cutoff->setValueNotifyingHost(0.37f);
+        panel.frameNow();
+        const auto typeBefore = type->getCurrentValueAsText();
+        const auto cutoffBefore = cutoff->getValue();
+        const int rowsBefore = static_cast<int>(routings.rows().size());
+        expect(panel.clickForMcp("card.A.P1.clear").startsWith("Clicked"));
+        panel.frameNow();
+        expect(hint.undoShown(), "the Undo button shows");
+        const auto notice = hint.says();
+        expect(notice.startsWith("Cleared A" + dot) && notice.contains(": 2 modulations removed") && notice.endsWith(coolsynth::panel::undoNotice::closing()), notice);
+        const auto drawn = wordsDrawn(board);
+        logMessage("drawn: " + drawn);
+        expect(drawn.startsWith("Cleared A") && ! drawn.contains("Undo brings it back"), "the words without the ending: " + drawn);
+        const auto button = areaOf(board, hint.undoButton());
+        float wordsEnd = 0.0f;
+        for (const auto& p : drawnOn(board, &hint))
+            if (p.kind == "text" && p.text.startsWith("Cleared"))
+                wordsEnd = juce::jmax(wordsEnd, p.area.getRight());
+        logMessage("Undo button " + button.toString() + ", the words end at " + juce::String(wordsEnd, 2));
+        expect(std::abs(button.getX() - wordsEnd - 12.0f) <= 1.0f, "12 after the words: " + juce::String(button.getX() - wordsEnd, 2));
+        expectEquals(button.getHeight(), 20.0f, "20 high");
+        expectEquals(button.getWidth(), HintLine::undoWidth(), "Undo and 22 wide");
+        const auto line = areaOf(board, hint);
+        expect(std::abs(button.getCentreY() - line.getCentreY()) <= 0.5f, "on the line's middle");
+        expectEquals(hint.undoSecondsLeft(), 8, "8 s");
+        expect(screenLine(panel.describeForMcp(true), "HINT LINE:").contains("(a notice; Undo button shown, 8 s left)"), screenLine(panel.describeForMcp(true), "HINT LINE:"));
+        expect(panel.describeForMcp(true).contains("  hint.undo: button, Undo"), "read_screen lists hint.undo");
+        const auto& said = board.announcer().lines();
+        expect(! said.empty() && said.back().text.endsWith(". Undo available"), said.empty() ? juce::String() : said.back().text);
+        expect(hint.undoButton().getWantsKeyboardFocus() && ! hint.undoButton().hasKeyboardFocus(false), "reachable by Tab, not taking the keys");
+
+        beginTest("A click on Undo is the top bar's Undo: type, settings and modulations back; the notice says what came back");
+        expect(panel.clickForMcp("hint.undo").startsWith("Clicked"), "hint.undo clicked");
+        panel.frameNow();
+        expectEquals(type->getCurrentValueAsText(), typeBefore, "the type back");
+        expectWithinAbsoluteError(cutoff->getValue(), cutoffBefore, 1.0e-4f, "the settings back");
+        expectEquals(static_cast<int>(routings.rows().size()), rowsBefore, "the modulations back");
+        expect(hint.says().startsWith("Undo: Clear A" + dot), "the notice names the step: " + hint.says());
+        expect(! hint.undoShown(), "the button gone");
+
+        beginTest("The sample file comes back with a Sample card");
+        {
+            auto& model = synth.getInterfaceModel();
+            auto* g1 = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter("pA.g1.type"));
+            expect(g1 != nullptr);
+            if (g1 != nullptr && g1->choices.indexOf("Sample") > 0)
+            {
+                model.setSlotType(0, 0, 0, g1->choices.indexOf("Sample"));
+                synth.setUserFile(0, 1, "Kits/mine.wav");
+                panel.frameNow();
+                expect(panel.clickForMcp("card.A.G1.clear").startsWith("Clicked"));
+                panel.frameNow();
+                expectEquals(synth.getUserFile(0, 1), juce::String(), "the file let go with the card");
+                expect(hint.undoShown());
+                expect(panel.clickForMcp("hint.undo").startsWith("Clicked"));
+                panel.frameNow();
+                expectEquals(synth.getUserFile(0, 1), juce::String("Kits/mine.wav"), "the file back");
+                expectEquals(g1->getCurrentValueAsText(), juce::String("Sample"), "the Sample type back");
+            }
+        }
+
+        beginTest("Gone after 8 s; the pointer on it keeps it");
+        expect(panel.clickForMcp("card.A.P1.clear").startsWith("Clicked"));
+        panel.frameNow();
+        expect(hint.undoShown());
+        fake += 7000;
+        panel.frameNow();
+        expect(hint.undoShown(), "still there at 7 s");
+        expectEquals(hint.undoSecondsLeft(), 1);
+        fake += 1100;
+        panel.frameNow();
+        expect(! hint.undoShown(), "gone after 8 s");
+        expect(! hint.says().contains("Cleared"), "the notice gone too: " + hint.says());
+        expect(synth.undo());
+        panel.frameNow();
+
+        beginTest("Gone on the next action: a key, a knob turned, a press elsewhere");
+        const auto clearAgain = [&]
+        {
+            board.setNotice({}, 1);
+            expect(panel.clickForMcp("card.A.P1.clear").startsWith("Clicked"));
+            panel.frameNow();
+            expect(hint.undoShown());
+        };
+        clearAgain();
+        (void) panel.keyPressed(juce::KeyPress('k', juce::ModifierKeys::commandModifier | juce::ModifierKeys::shiftModifier, 0));
+        panel.frameNow();
+        expect(! hint.undoShown(), "a key ends it");
+        expect(synth.undo());
+        panel.frameNow();
+        clearAgain();
+        if (auto* volume = synth.getValueTreeState().getParameter(juce::String(coolsynth::parameters::ids::volumeMaster)))
+        {
+            // a knob turned by the hand: a gesture, one undo step (a controller's turn makes none, as before)
+            volume->beginChangeGesture();
+            volume->setValueNotifyingHost(volume->getValue() > 0.5f ? 0.3f : 0.7f);
+            volume->endChangeGesture();
+            panel.frameNow();
+            expect(! hint.undoShown(), "a knob turned (a new undo step) ends it");
+            expect(synth.undo());
+        }
+        expect(synth.undo());
+        panel.frameNow();
+        clearAgain();
+        auto* knob = board.map().find("fader.volume");
+        expect(knob != nullptr, "fader.volume");
+        if (knob != nullptr)
+        {
+            const auto source = juce::Desktop::getInstance().getMainMouseSource();
+            const auto now = juce::Time::getCurrentTime();
+            const juce::MouseEvent e(source, { 2.0f, 2.0f }, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, knob, knob, now, { 2.0f, 2.0f }, now, 1, false);
+            board.mouseDown(e); // the board's own listener, as a press anywhere reaches it
+            panel.frameNow();
+            expect(! hint.undoShown(), "a press elsewhere ends it");
+        }
+        expect(synth.undo());
+        panel.frameNow();
+
+        beginTest("A long notice: the words cut with an ellipsis, the button whole and inside the line");
+        board.setNotice(coolsynth::panel::undoNotice::of("Cleared A" + dot + "Ladder: 2 modulations removed; LFO 1, LFO 2, Env 2, Env 3, Warmth, Thickness and Velocity no longer move it, and more words to run past the end of the line, "
+                                                         "past the keys' switch and the octave, past Velocity and Hold, until the line has no room left for them at all"), 4000);
+        panel.frameNow();
+        expect(hint.undoShown());
+        const auto longButton = areaOf(board, hint.undoButton());
+        const auto room = areaOf(board, hint).getX() + 17.0f + hint.room();
+        const auto cut = hint.lettered();
+        juce::String drawnWords;
+        float end = 0.0f;
+        for (const auto& p : drawnOn(board, &hint))
+            if (p.kind == "text" && p.text.startsWith("Cleared"))
+            {
+                drawnWords = p.text;
+                end = p.area.getRight();
+            }
+        logMessage("long: \"" + drawnWords + "\" to " + juce::String(end, 1) + ", the button " + longButton.toString() + ", the room to " + juce::String(room, 1));
+        expect(drawnWords.endsWith(juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6"))) || drawnWords.endsWith("..."), "cut with an ellipsis: " + drawnWords);
+        expect(longButton.getRight() <= room + 0.5f, "the button whole inside the line's room");
+        expect(longButton.getX() >= end + 11.0f, "the words end before the button");
+        expectEquals(longButton.getWidth(), HintLine::undoWidth(), "the button whole");
+        juce::ignoreUnused(cut);
+        board.setNotice({}, 1);
+        panel.frameNow();
+        hint.clock = nullptr;
+
+        beginTest("The edge reaches 3 to 1 on the band in both looks; Undo's word 4.5 to 1");
+        for (int look = 0; look < 2; ++look)
+        {
+            board.setSkin(look, true);
+            const auto& p = board.skin().colours;
+            const float edge = coolsynth::kit::contrastRatio(p.topDim, p.desk), word = coolsynth::kit::contrastRatio(p.topInk, p.topButton),
+                        words = coolsynth::kit::contrastRatio(p.topInk, p.desk);
+            logMessage(juce::String(look == 1 ? "Ice" : "Fresh") + ": edge " + juce::String(edge, 2) + ", Undo " + juce::String(word, 2) + ", notice " + juce::String(words, 2));
+            expect(edge >= 3.0f, "the edge 3 to 1");
+            expect(word >= 4.5f && words >= 4.5f, "the words 4.5 to 1");
+        }
+        board.setSkin(synth.panelTheme(), synth.panelValueMarks());
+    }
+
+    void undoAfterEachRemove()
+    {
+        using namespace repairPins;
+        auto o = openSupersaw();
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& synth = *o->synth;
+        auto& board = panel.board();
+        auto& hint = board.hintLine();
+        auto& routings = board.rack().routings();
+        namespace sv3 = coolsynth::synth::v3;
+        const auto shownAfter = [&](const juce::String& what)
+        {
+            panel.frameNow();
+            logMessage(what + ": " + hint.says());
+            expect(hint.undoShown(), what + ": the Undo button shows: " + hint.says());
+            board.setNotice({}, 1);
+            panel.frameNow();
+        };
+        const auto twoOnCutoff = [&]
+        {
+            (void) routings.add(0, static_cast<int>(sv3::ModSource::lfo1), "pA.p1.p1", 0.3f);
+            (void) routings.add(0, static_cast<int>(sv3::ModSource::lfo2), "pA.p1.p1", 0.2f);
+            panel.frameNow();
+        };
+        beginTest("The Undo button after every remove: the x on a card and an effect, the slot menu's Clear, Remove, Remove all, the Matrix's Remove, an unpin");
+        expect(panel.clickForMcp("card.A.P1.clear").startsWith("Clicked"));
+        shownAfter("a card's x");
+        (void) synth.undo();
+        juce::String effect;
+        for (const auto& e : board.map().all())
+            if (effect.isEmpty() && e.name.startsWith("card.") && e.name.endsWith(".clear") && (e.name.contains(".I") || e.name.contains(".F")))
+                effect = e.name;
+        if (effect.isNotEmpty())
+        {
+            expect(panel.clickForMcp(effect).startsWith("Clicked"), effect);
+            shownAfter("an effect's x (" + effect + ")");
+            (void) synth.undo();
+        }
+        else
+            logMessage("no effect card with an x in view: the effect's x not checked here");
+        expect(panel.clickForMcp("card.A.P1.menu").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.P1.menu.Clear").startsWith("Clicked"), "the slot menu's Clear");
+        shownAfter("the slot menu's Clear");
+        (void) synth.undo();
+        twoOnCutoff();
+        expect(panel.clickForMcp("card.A.P1.knob.1.menu").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.P1.knob.1.menu.Remove LFO 1").startsWith("Clicked"));
+        shownAfter("the knob menu's Remove");
+        twoOnCutoff(); // LFO 2 and LFO 1 again: two, so the menu offers Remove all
+        expect(panel.clickForMcp("card.A.P1.knob.1.menu").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.P1.knob.1.menu.Remove all modulation").startsWith("Clicked"));
+        shownAfter("Remove all modulation");
+        twoOnCutoff();
+        (void) panel.clickForMcp("tab.matrix");
+        (void) panel.clickForMcp("matrix.list");
+        panel.frameNow();
+        juce::String remove;
+        for (const auto& e : board.map().all())
+            if (remove.isEmpty() && e.name.startsWith("matrix.row.") && e.name.endsWith(".remove"))
+                remove = e.name;
+        expect(remove.isNotEmpty(), "a Matrix row's Remove");
+        if (remove.isNotEmpty())
+        {
+            expect(panel.clickForMcp(remove).startsWith("Clicked"));
+            shownAfter("the Matrix's Remove");
+        }
+        (void) panel.clickForMcp("tab.layerA");
+        panel.frameNow();
+        expect(panel.clickForMcp("card.A.P1.knob.1.menu").startsWith("Clicked"));
+        if (panel.clickForMcp("card.A.P1.knob.1.menu.pin").startsWith("Clicked") && panel.clickForMcp("card.A.P1.knob.1.menu.pin.1").startsWith("Clicked"))
+        {
+            panel.frameNow();
+            expect(panel.clickForMcp("card.A.P1.knob.1.menu").startsWith("Clicked"));
+            expect(panel.clickForMcp("card.A.P1.knob.1.menu.unpin").startsWith("Clicked"), "unpin");
+            shownAfter("an unpin");
+        }
+        else
+            logMessage("the pin rows did not answer: the unpin not checked here (PinsTests check its notice)");
+    }
+
+    void handles()
+    {
+        using namespace repairPins;
+        auto o = openSupersaw();
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& synth = *o->synth;
+        auto& board = panel.board();
+        auto& model = synth.getInterfaceModel();
+        auto& strip = board.playStrip();
+        if (! synth.getViewState().macrosShown())
+            (void) panel.clickForMcp("pinned");
+        panel.frameNow();
+
+        beginTest("A handle on every macro, none on a default or a free place; its hint; MCP macro.N.handle");
+        int knob = 0;
+        for (int k = 1; k <= 8; ++k)
+        {
+            auto* h = board.map().find("macro." + juce::String(k) + ".handle");
+            expect(h != nullptr, "macro." + juce::String(k) + ".handle in the map");
+            const bool isMacro = model.knobKind(k) == Kind::macro;
+            if (h != nullptr)
+                expect(h->isVisible() == isMacro, "knob " + juce::String(k) + (isMacro ? ": a macro shows its handle" : ": no handle"));
+            if (isMacro && knob == 0)
+                knob = k;
+        }
+        expect(knob > 0, "a macro");
+        if (knob == 0)
+            return;
+        const auto name = model.knobName(knob);
+        auto* handle = board.map().find("macro." + juce::String(knob) + ".handle");
+        auto* nameSpot = board.map().find("macro." + juce::String(knob) + ".name");
+        expect(handle != nullptr && nameSpot != nullptr);
+        if (handle == nullptr || nameSpot == nullptr)
+            return;
+        const auto words = model.macroSettingCount(knob) == 0 ? name + " moves nothing yet" + dot + "drag the handle onto a knob"
+                                                              : name + dot + "drag the handle onto a knob to assign";
+        expectEquals(handle->getHelpText(), words, "the handle's hint");
+        expectEquals(nameSpot->getHelpText(), words, "the name's hint");
+        board.pointAtForTesting(board.map().find("macro." + juce::String(knob)));
+        panel.frameNow();
+        expect(board.hintLine().says().contains("drag the handle onto a knob"), "the knob's hint names the handle: " + board.hintLine().says());
+        board.pointAtForTesting(nullptr);
+        expect(panel.describeForMcp(true).contains("  macro." + juce::String(knob) + ".handle: macro handle, "), "read_screen lists the handle");
+
+        beginTest("Nothing overlaps: the handle clear of the dial, the name, the value and the tag at the longest name, lid open and closed");
+        synth.renameMacro(knob - 1, "Wwwwwwwwwwwwwwwwwwww");
+        panel.frameNow();
+        for (int lid = 0; lid < 2; ++lid)
+        {
+            const auto h = areaOf(board, *handle);
+            auto* k = dynamic_cast<Knob*>(board.map().find("macro." + juce::String(knob)));
+            expect(k != nullptr);
+            if (k == nullptr)
+                break;
+            const float r = k->markRingRadius();
+            const auto dial = juce::Rectangle<float>(2.0f * r, 2.0f * r).withCentre(board.getLocalPoint(k, k->centre()));
+            const auto parts = drawnOn(board, &strip.macroStrip());
+            juce::StringArray seen;
+            for (const auto& p : parts)
+                if ((p.kind == "text" || p.kind == "tag") && p.area.intersects(h) && p.text != juce::String(knob))
+                    seen.add(p.kind + " \"" + p.text + "\" " + p.area.toString());
+            const juce::String where = lid == 0 ? "lid open" : "lid closed";
+            logMessage(where + ": handle " + h.toString() + ", dial " + dial.toString() + "; over it: " + (seen.isEmpty() ? juce::String("nothing") : seen.joinIntoString(", ")));
+            expect(! h.intersects(dial), where + ": the handle clear of the dial");
+            expect(seen.isEmpty(), where + ": nothing lettered under the handle");
+            (void) panel.clickForMcp("lid");
+            panel.frameNow();
+        }
+        if (! synth.getViewState().lidOpen)
+            (void) panel.clickForMcp("lid");
+        synth.renameMacro(knob - 1, {});
+        panel.frameNow();
+
+        beginTest("The handle dragged onto Cutoff assigns the macro at +25 %, its box open; with the lid closed the lid opens");
+        auto& routings = synth.getModRoutings();
+        const int source = static_cast<int>(coolsynth::synth::v3::macroSource(knob - 1));
+        const auto onCutoff = [&]
+        {
+            for (const auto& r : routings.rows())
+                if (r.source == source && r.targetId == "pA.p1.p1")
+                    return true;
+            return false;
+        };
+        expect(! onCutoff());
+        const auto dragged = panel.dragForMcp("macro." + juce::String(knob) + ".handle", "card.A.P1.knob.1");
+        logMessage(dragged);
+        expect(dragged.startsWith("Dragged macro." + juce::String(knob) + ".handle onto card.A.P1.knob.1"), dragged);
+        expect(onCutoff(), "the routing made");
+        expect(synth.undo());
+        panel.frameNow();
+        (void) panel.clickForMcp("escape");
+        (void) panel.clickForMcp("lid");
+        panel.frameNow();
+        expect(! synth.getViewState().lidOpen, "the lid closed");
+        const auto closed = panel.dragForMcp("macro." + juce::String(knob) + ".handle", "card.A.P1.knob.1");
+        logMessage(closed);
+        expect(synth.getViewState().lidOpen, "the handle's drag opened the lid");
+        expect(onCutoff(), "and assigned the macro");
+        expect(synth.undo());
+        (void) panel.clickForMcp("escape");
+        panel.frameNow();
+
+        beginTest("A press on the handle without a move selects the macro; a drag of 5 from it does not");
+        {
+            const auto source0 = juce::Desktop::getInstance().getMainMouseSource();
+            const auto now = juce::Time::getCurrentTime();
+            const juce::Point<float> at { 7.0f, 7.0f };
+            const juce::MouseEvent e(source0, at, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, handle, handle, now, at, now, 1, false);
+            handle->mouseDown(e);
+            handle->mouseUp(e);
+            panel.frameNow();
+            expectEquals(board.selectedMacro(), knob, "selected");
+            (void) panel.clickForMcp("escape");
+            expectEquals(board.selectedMacro(), 0);
+        }
+    }
+
+    void pictures(int look)
+    {
+        using namespace repairPins;
+        const juce::String which = look == 1 ? "Ice" : "Fresh";
+        auto o = openSupersaw();
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& synth = *o->synth;
+        auto& board = panel.board();
+        auto& model = synth.getInterfaceModel();
+        board.setSkin(look, true);
+        panel.frameNow();
+        beginTest(which + ": the try pictures");
+        shoot(panel, "own-arp", look);
+        if (! synth.getViewState().macrosShown())
+            (void) panel.clickForMcp("pinned");
+        panel.frameNow();
+        shoot(panel, "macro-handles", look);
+        int knob = 0;
+        for (int k = 1; k <= 8 && knob == 0; ++k)
+            if (model.knobKind(k) == Kind::macro)
+                knob = k;
+        if (knob > 0)
+        {
+            (void) panel.dragForMcp("macro." + juce::String(knob) + ".handle", "card.A.P1.knob.1", false);
+            shoot(panel, "macro-handle-drag", look);
+            (void) panel.clickForMcp("escape");
+            const int source = static_cast<int>(coolsynth::synth::v3::macroSource(knob - 1));
+            (void) synth.getModRoutings().add(1, source, "pB.g1.p2", 0.3f); // a setting in layer B: its way ring
+            panel.frameNow();
+            (void) panel.clickForMcp("macro." + juce::String(knob));
+            shoot(panel, "macro-selected", look);
+            (void) panel.clickForMcp("escape");
+            board.setNotice({}, 1);
+            panel.frameNow();
+        }
+        expect(panel.clickForMcp("card.A.P1.clear").startsWith("Clicked"));
+        shoot(panel, "undo-button", look);
+        (void) synth.undo();
+        board.setNotice(coolsynth::panel::undoNotice::of("Cleared A" + dot + "Ladder: 2 modulations removed; LFO 1, LFO 2, Env 2, Env 3, Warmth, Thickness and Velocity no longer move it, and more words to run past the end of the line, past the keys' switch and the octave, past Velocity and Hold, until the line has no room left"), 4000);
+        shoot(panel, "undo-button-long", look);
+        board.setNotice({}, 1);
+        (void) panel.clickForMcp("lid");
+        panel.frameNow();
+        shoot(panel, "macro-handles-closed", look);
+        (void) panel.clickForMcp("lid");
+        (void) panel.clickForMcp("tab.matrix");
+        (void) panel.clickForMcp("matrix.list");
+        panel.frameNow();
+        for (const auto& e : board.map().all())
+            if (e.name.startsWith("matrix.row.") && e.name.endsWith(".remove"))
+            {
+                (void) panel.clickForMcp(e.name);
+                break;
+            }
+        shoot(panel, "undo-matrix-remove", look);
+        (void) synth.undo();
+        (void) panel.clickForMcp("matrix.grid");
+        panel.frameNow();
+        for (const auto& e : board.map().all())
+            if (e.name.startsWith("matrix.cell.") && board.matrix().socketCellOf(board.map().find(e.name)) >= 0)
+            {
+                (void) panel.clickForMcp(e.name);
+                break;
+            }
+        shoot(panel, "matrix-socket-hint", look);
+        (void) panel.clickForMcp("tab.layerA");
+        panel.frameNow();
+        for (const char* name : { "tab.balance", "tab.detune", "tab.spread" })
+            if (auto* p = synth.getValueTreeState().getParameter(parameterOf(board, name)))
+                p->setValueNotifyingHost(0.0f);
+        expect(panel.clickForMcp("tab.layerA.menu").startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerA.menu.Solo").startsWith("Clicked"));
+        panel.frameNow();
+        shoot(panel, "tabrow-solo", look);
+        (void) panel.clickForMcp("tab.layerA.menu");
+        (void) panel.clickForMcp("tab.layerA.menu.Solo"); // Solo off again
+        if (knob > 0)
+        {
+            // last, as it takes what the macro moves away: its handle pointed at says it moves nothing yet
+            const int source = static_cast<int>(coolsynth::synth::v3::macroSource(knob - 1));
+            std::vector<coolsynth::ui::RoutingRow> mine;
+            for (const auto& r : synth.getModRoutings().rows())
+                if (r.source == source && r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
+                    mine.push_back(r);
+            synth.getModRoutings().remove(mine, "the pictures'");
+            board.setNotice({}, 1);
+            panel.frameNow();
+            board.pointAtForTesting(board.map().find("macro." + juce::String(knob) + ".handle"));
+            panel.frameNow();
+            expect(board.hintLine().says().contains("moves nothing yet"), "the empty macro's hint: " + board.hintLine().says());
+            shoot(panel, "macro-empty-hint", look);
+            board.pointAtForTesting(nullptr);
+        }
+        board.setSkin(synth.panelTheme(), synth.panelValueMarks());
+    }
+};
+
+static RepairUndoHandleTests repairUndoHandleTests;

@@ -839,7 +839,7 @@ namespace coolsynth::panel
 
     /** A macro's name and its grip (WP09): a press that moves 5 drags the macro onto a knob, as a chip is dragged. It
         paints nothing: the name and the grip are in the Macros strip's kept image. */
-    class PlayStrip::MacroName final : public juce::Component
+    class PlayStrip::MacroName final : public juce::Component, public Clickable
     {
     public:
         MacroName()
@@ -851,6 +851,13 @@ namespace coolsynth::panel
         PressDrag press;
         /** A right click: the macro's knob menu, Rename… in it (WP15 E16), as Surge XT's macro name has its menu. */
         std::function<void()> onMenu;
+        /** A press let go without a move (after 0.11.0): the macro selected, as its knob's click. */
+        std::function<void()> onClick;
+        void click() override
+        {
+            if (onClick)
+                onClick();
+        }
         void mouseDown(const juce::MouseEvent& e) override
         {
             if (! e.mods.isPopupMenu())
@@ -865,7 +872,46 @@ namespace coolsynth::panel
                     onMenu();
                 return;
             }
-            (void) press.up(e);
+            if (! press.up(e) && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+    };
+
+    /** A macro's handle (q14 A, after 0.11.0): a press that moves 5 drags the macro onto a knob, as its name's does; a press
+        let go without a move selects the macro (what it moves outlined); a right click the knob's menu. It paints
+        nothing: the handle is in the Macros strip's kept image. */
+    class PlayStrip::MacroHandle final : public juce::Component, public Clickable
+    {
+    public:
+        MacroHandle()
+        {
+            setMouseClickGrabsKeyboardFocus(false);
+            setMouseCursor(juce::MouseCursor::DraggingHandCursor);
+            setAccessible(false); // the mouse's handle (WP12): the macro's knob carries its name
+        }
+        PressDrag press;
+        std::function<void()> onMenu, onClick;
+        void click() override
+        {
+            if (onClick)
+                onClick();
+        }
+        void mouseDown(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu())
+                press.down();
+        }
+        void mouseDrag(const juce::MouseEvent& e) override { (void) press.drag(e); }
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (e.mods.isPopupMenu())
+            {
+                if (onMenu && getLocalBounds().contains(e.getPosition()))
+                    onMenu();
+                return;
+            }
+            if (! press.up(e) && getLocalBounds().contains(e.getPosition()))
+                click();
         }
     };
 
@@ -1235,6 +1281,9 @@ namespace coolsynth::panel
                 // a free "+" (0.11.0, WP34 bundle 4, q1 A): pick mode, the next click on a setting pins it
                 if (kindsShown[static_cast<std::size_t>(i)] == static_cast<int>(coolsynth::ui::InterfaceModel::KnobKind::free) && onPick)
                     onPick(i + 1);
+                // a macro (after 0.11.0): selected, what it moves outlined until a click elsewhere or Esc; a turn selects nothing
+                else if (kindsShown[static_cast<std::size_t>(i)] == static_cast<int>(coolsynth::ui::InterfaceModel::KnobKind::macro) && onSelectMacro)
+                    onSelectMacro(i + 1);
             };
             knob->onMenu = [this, i]
             {
@@ -1256,8 +1305,26 @@ namespace coolsynth::panel
             spot->press.move = [this](const juce::MouseEvent& e) { if (actions.moveDrag) actions.moveDrag(e); };
             spot->press.drop = [this](const juce::MouseEvent& e) { if (actions.dropDrag) actions.dropDrag(e); };
             spot->onMenu = [this, i] { if (auto& k = *macros[static_cast<std::size_t>(i)]; k.onMenu) k.onMenu(); };
+            spot->onClick = [this, i] { if (onSelectMacro) onSelectMacro(i + 1); }; // shown only on a macro (placeMacroNames)
             macroPlate->addAndMakeVisible(*spot);
             macroNames[static_cast<std::size_t>(i)] = std::move(spot);
+            // the handle (q14 A): the name's drag, a lid closed opened first; its press without a move selects
+            auto handle = std::make_unique<MacroHandle>();
+            auto* h = handle.get();
+            handle->getProperties().set(modSourceKey(), source); // pointed at, what it moves outlined, as the name
+            handle->press.begin = [this, source, h]
+            {
+                if (onHandleDrag)
+                    onHandleDrag();
+                if (actions.startDrag)
+                    actions.startDrag(source, *h);
+            };
+            handle->press.move = [this](const juce::MouseEvent& e) { if (actions.moveDrag) actions.moveDrag(e); };
+            handle->press.drop = [this](const juce::MouseEvent& e) { if (actions.dropDrag) actions.dropDrag(e); };
+            handle->onMenu = [this, i] { if (auto& k = *macros[static_cast<std::size_t>(i)]; k.onMenu) k.onMenu(); };
+            handle->onClick = [this, i] { if (onSelectMacro) onSelectMacro(i + 1); };
+            macroPlate->addAndMakeVisible(*handle);
+            macroHandles[static_cast<std::size_t>(i)] = std::move(handle);
         }
         for (int i = 0; i < 8; ++i) // over the knobs (0.11.0, WP34 bundle 4): a free knob's "+", a click picks, a drag pins
         {
@@ -1391,11 +1458,16 @@ namespace coolsynth::panel
                        + (k.idle() ? ", idle: " + k.idleWords() : juce::String())
                        + (tag.isNotEmpty() ? ", its tag " + tag : juce::String())
                        + ", " + kindWords(i)
+                       + (markedMacro == i + 1 ? juce::String(", selected (what it moves outlined; a click elsewhere or Esc lets it go)") : juce::String())
                        + (macroPlate->isVisible() ? juce::String() : juce::String(", in the Pinned strip, hidden (the pinned button shows it)"));
             });
-            // its name and grip, dragged onto a knob (WP09, D443): the MCP's drag takes it; its right click the knob's menu
+            // its name and grip, dragged onto a knob (WP09, D443): the MCP's drag takes it; its right click the knob's menu;
+            // a click selects the macro (after 0.11.0)
             map.add("macro." + juce::String(i + 1) + ".name", *macroNames[static_cast<std::size_t>(i)],
-                    [&k] { return "macro name, " + k.name + " with its grip (drag it onto a knob: the drag tool; .menu: the knob's menu, with Rename)"; });
+                    [&k] { return "macro name, " + k.name + " (a click: what it moves outlined; drag it onto a knob: the drag tool; .menu: the knob's menu, with Rename)"; });
+            // its handle (q14 A): the drag tool takes it as the name; a click selects
+            map.add("macro." + juce::String(i + 1) + ".handle", *macroHandles[static_cast<std::size_t>(i)],
+                    [&k] { return "macro handle, " + k.name + " (drag it onto a knob: the drag tool, a lid closed opened; a click: what it moves outlined)"; });
             // a free knob's "+" (0.11.0, WP34 bundle 4): its click starts pick mode, the drag tool's macro.N pins by a drop
             map.add("macro." + juce::String(i + 1) + ".pick", *pickSpots[static_cast<std::size_t>(i)], [this, i]
             {
@@ -1862,6 +1934,12 @@ namespace coolsynth::panel
             {
                 macroTags[static_cast<std::size_t>(m)] = tag;
                 changed = true;
+                // the count in the tag moved: the name's and the handle's hint follow ("moves nothing yet" or not)
+                if (macroNames[static_cast<std::size_t>(m)] != nullptr && macroHandles[static_cast<std::size_t>(m)] != nullptr)
+                {
+                    macroNames[static_cast<std::size_t>(m)]->setHelpText(handleHint(m));
+                    macroHandles[static_cast<std::size_t>(m)]->setHelpText(handleHint(m));
+                }
             }
         return changed;
     }
@@ -1992,7 +2070,14 @@ namespace coolsynth::panel
                 };
             }
             else if (p != nullptr) // U8 (0.9.5): its name and value, then what it moves, "moves A · P2 Ladder Cutoff +40 %"
-                k.describe = [this, i, p, &k] { return k.name + ": " + p->getCurrentValueAsText() + macroMoves(i); };
+                // q14 A: then the handle, "· drag the handle onto a knob to assign" (one that moves nothing: "· moves
+                // nothing yet · drag the handle onto a knob")
+                k.describe = [this, i, p, &k]
+                {
+                    const auto moves = macroMoves(i);
+                    return k.name + ": " + p->getCurrentValueAsText()
+                           + (moves.isEmpty() ? dot + "moves nothing yet" + dot + "drag the handle onto a knob" : moves + dot + "drag the handle onto a knob to assign");
+                };
             else
                 k.describe = nullptr;
             // a knob on Volume, its default or a pin (0.11.0 repair): the Volume fader's turn, the Boost above 0 dB
@@ -2040,9 +2125,46 @@ namespace coolsynth::panel
 
     juce::Rectangle<float> PlayStrip::gripArea(int macro) const
     {
-        // the drawing's svg at (wx, y + 13), 5 by 8, its dots at 1 and 4 across, 1, 4 and 7 down
+        // q14 A's handle: 15 square at (wx, y + 9), where the drawing's grip was
         const float wx = macroPlaceX(juce::jlimit(0, 7, macro)) + 52.0f;
-        return { wx, macroPlateTop + 13.0f, 5.0f, 8.0f };
+        return { wx, macroPlateTop + handleTop, handleSize, handleSize };
+    }
+
+    void PlayStrip::paintHandle(juce::Graphics& g, int macro) const
+    {
+        // q14 A: 15 square, round 3, in the macro's colour; its 1 px edge Ice's ink (the colour alone is under 3 to 1 on
+        // Ice's plate), Fresh the colour itself; a four-way arrow of 1.3 in white on Ice, the frame's colour on Fresh,
+        // drawn in a 13 square inside the edge
+        const auto& p = skin().colours;
+        const auto area = gripArea(macro);
+        const auto hue = p.macro[static_cast<std::size_t>(juce::jlimit(0, 7, macro))];
+        kit::noteDrawn("handle", area, juce::String(macro + 1));
+        g.setColour(hue);
+        g.fillRoundedRectangle(area, 3.0f);
+        g.setColour(p.light ? p.ink : hue);
+        g.drawRoundedRectangle(area.reduced(0.5f), 2.5f, 1.0f);
+        juce::Path arrows;
+        const auto line = [&arrows](float x1, float y1, float x2, float y2) { arrows.startNewSubPath(x1, y1); arrows.lineTo(x2, y2); };
+        line(6.5f, 1.8f, 6.5f, 11.2f);
+        line(1.8f, 6.5f, 11.2f, 6.5f);
+        for (const auto& [ax, ay, bx, by, cx, cy] : { std::array<float, 6> { 4.7f, 3.6f, 6.5f, 1.8f, 8.3f, 3.6f }, std::array<float, 6> { 4.7f, 9.4f, 6.5f, 11.2f, 8.3f, 9.4f },
+                                                     std::array<float, 6> { 3.6f, 4.7f, 1.8f, 6.5f, 3.6f, 8.3f }, std::array<float, 6> { 9.4f, 4.7f, 11.2f, 6.5f, 9.4f, 8.3f } })
+        {
+            arrows.startNewSubPath(ax, ay);
+            arrows.lineTo(bx, by);
+            arrows.lineTo(cx, cy);
+        }
+        g.setColour(p.light ? juce::Colours::white : p.desk);
+        g.strokePath(arrows, juce::PathStrokeType(1.3f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded),
+                     juce::AffineTransform::translation(area.getX() + 1.0f, area.getY() + 1.0f));
+    }
+
+    juce::String PlayStrip::handleHint(int macro) const
+    {
+        const auto& k = *macros[static_cast<std::size_t>(juce::jlimit(0, 7, macro))];
+        if (model.macroSettingCount(macro + 1) == 0)
+            return k.name + " moves nothing yet" + dot + "drag the handle onto a knob";
+        return k.name + dot + "drag the handle onto a knob to assign";
     }
 
     float PlayStrip::macroNameMiddle(int macro) const
@@ -2082,12 +2204,12 @@ namespace coolsynth::panel
 
     juce::Rectangle<float> PlayStrip::macroNameArea(int macro) const
     {
-        // the grip and the name, from the grip's left to the name's end (in its 90), the name's line high
+        // the name, from after the handle to its end (in its 90), the name's line high
         const auto& k = *macros[static_cast<std::size_t>(juce::jlimit(0, 7, macro))];
         const float wx = macroPlaceX(juce::jlimit(0, 7, macro)) + 52.0f;
-        const float grip = hasGrip(macro) ? 8.0f : 0.0f; // WP31: only a macro has its six drag dots
+        const float grip = hasGrip(macro) ? handleSize + handleToName : 0.0f; // WP31: only a macro has its handle
         const float w = std::min(macroPlace - 54.0f - grip, std::ceil(widthOf(macroNameFont(), k.name)));
-        return { wx, macroPlateTop + 10.0f, grip + w, 14.0f };
+        return { wx + grip, macroPlateTop + 10.0f, w, 14.0f };
     }
 
     void PlayStrip::placeMacroNames()
@@ -2098,8 +2220,13 @@ namespace coolsynth::panel
             const auto& k = *macros[static_cast<std::size_t>(i)];
             spot.setBounds(whole(macroNameArea(i)));
             spot.setVisible(hasGrip(i)); // WP31: a pin and a default are one setting, no source to drag
-            // WP11 (D429): "Warmth · drag onto a knob: modulate", a Free one "Free · drag onto a knob: modulate"
-            spot.setHelpText(k.name + dot + "drag onto a knob: modulate");
+            // q14 A: "Warmth · drag the handle onto a knob to assign" (was "Warmth · drag onto a knob: modulate")
+            spot.setHelpText(handleHint(i));
+            auto& handle = *macroHandles[static_cast<std::size_t>(i)];
+            handle.setBounds(whole(gripArea(i)));
+            handle.setVisible(hasGrip(i));
+            handle.setHelpText(handleHint(i));
+            juce::ignoreUnused(k);
             // a free knob's "+" (0.11.0, WP34 bundle 4): 32 across round the knob's middle, only on a free knob
             if (pickSpots[static_cast<std::size_t>(i)] == nullptr)
                 continue;
@@ -3430,10 +3557,38 @@ namespace coolsynth::panel
         if (now == litPlace)
             return;
         litPlace = now;
-        // each lit state's still picture kept beside the unlit one (WP08's showLayout): the pointer on a "+" and off it
-        // copies kept pictures, it redraws nothing
-        if (macroPlate != nullptr)
-            macroPlate->showLayout(now > 0 ? "lit " + juce::String(now) : juce::String("still"), 3);
+        showPlaces();
+    }
+
+    void PlayStrip::markMacro(int knob)
+    {
+        const int now = juce::isPositiveAndNotGreaterThan(knob, 8) ? knob : 0;
+        if (now == markedMacro)
+            return;
+        markedMacro = now;
+        showPlaces();
+    }
+
+    void PlayStrip::showPlaces()
+    {
+        // each lit or marked state's still picture kept beside the plain one (WP08's showLayout): the pointer on a "+" and
+        // off it, a macro selected and let go, copy kept pictures, they redraw nothing
+        if (macroPlate == nullptr)
+            return;
+        if (litPlace == 0 && markedMacro == 0)
+            macroPlate->showLayout("still", 4);
+        else
+            macroPlate->showLayout("lit " + juce::String(litPlace) + " marked " + juce::String(markedMacro), 4);
+    }
+
+    bool PlayStrip::isMacroPart(const juce::Component* c) const
+    {
+        for (auto* at = c; at != nullptr && at != this; at = at->getParentComponent())
+            for (int i = 0; i < 8; ++i)
+                if (at == macros[static_cast<std::size_t>(i)].get() || at == macroNames[static_cast<std::size_t>(i)].get()
+                    || at == macroHandles[static_cast<std::size_t>(i)].get())
+                    return true;
+        return false;
     }
 
     void PlayStrip::paintMacroStrip(juce::Graphics& g, const Section&) const
@@ -3465,6 +3620,17 @@ namespace coolsynth::panel
             // q1's lit place (0.11.0 repair): pick mode's knob, or a free "+" the pointer rests on; the ink at 10 % (Fresh),
             // 14 % (Ice), its edge 1.5 in the ink, radius 6, under the place's parts
             const bool lit = litPlace == i + 1;
+            // the selected macro (after 0.11.0): its place in the macro's own colour, as the lit place in the ink
+            if (markedMacro == i + 1 && ! lit)
+            {
+                const auto place = placeArea(i + 1);
+                const auto hue = p.macro[static_cast<std::size_t>(i)];
+                g.setColour(hue.withAlpha(p.light ? 0.14f : 0.10f));
+                g.fillRoundedRectangle(place, 6.0f);
+                g.setColour(hue);
+                g.drawRoundedRectangle(place.reduced(0.75f), 5.25f, 1.5f);
+                kit::noteDrawn("macro selected", place, juce::String(i + 1));
+            }
             if (lit)
             {
                 const auto place = placeArea(i + 1);
@@ -3500,17 +3666,10 @@ namespace coolsynth::panel
                 continue;
             }
             paintKnobStill(g, k, k.getPosition().toFloat(), false, false, false);
-            if (macro) // the grip: 2 by 3 dots of 0.8 (D420), a macro's only
-            {
-                const auto grip = gripArea(i);
-                kit::noteDrawn("grip", grip);
-                g.setColour(p.dim);
-                for (int c = 0; c < 2; ++c)
-                    for (int r = 0; r < 3; ++r)
-                        g.fillEllipse(grip.getX() + 1.0f + 3.0f * static_cast<float>(c) - 0.8f, grip.getY() + 1.0f + 3.0f * static_cast<float>(r) - 0.8f, 1.6f, 1.6f);
-            }
+            if (macro) // the handle (q14 A, was D420's grip of dots), a macro's only
+                paintHandle(g, i);
             const bool dimName = k.hasSetting() && k.idle();
-            const float nx = wx + (macro ? 8.0f : 0.0f);
+            const float nx = wx + (macro ? handleSize + handleToName : 0.0f);
             letter(g, macroNameFont(), dimName ? p.dim : p.ink, k.name, nx, y + 10.0f + 7.0f, macroPlace - 58.0f - (nx - wx));
             // its tag at y 40, 15 high, at most 94 wide, words 5 in (WP31 "The tags"): a pin's words in its section's
             // colour on the well, Fresh with an edge in it; a macro's in the well's ink, a neutral edge; a default's

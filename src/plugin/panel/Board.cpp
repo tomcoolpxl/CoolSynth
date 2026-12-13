@@ -9,6 +9,7 @@
 #include "plugin/panel/SaveSound.h"
 #include "presets/MySounds.h"
 #include "interface/InterfaceModel.h"
+#include "interface/ModRoutings.h"
 #include "interface/ViewState.h"
 #include "midi/ControllerSetup.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -350,6 +351,9 @@ namespace coolsynth::panel
         play->onSave = [this] { saveSound().show(); }; // the top bar's Save (K12, 0.9.5): the box Prefs' row opens
         // a free knob's "+" (0.11.0, WP34 bundle 4): its click pick mode, its drag the rack's pin drag
         play->onPick = [this](int knob) { startPick(knob); };
+        play->onSelectMacro = [this](int knob) { (void) selectMacro(knob); };
+        // q14 A: a drag from a macro's handle with the lid closed opens it first, as pick mode does: the knobs to drop on
+        play->onHandleDrag = [this] { openLidForDrag(); };
         play->onPinDrag = [this](int knob, const juce::Component& from)
         {
             (void) endPick();
@@ -390,6 +394,9 @@ namespace coolsynth::panel
         hint =std::make_unique<HintLine>(context, synth.getViewState(), names, [this] { toggleKeys(); });
         saying = std::make_unique<Announcer>(*this);
         hint->onNotice = [this](const juce::String& words, bool important) { saying->say(words, important); }; // WP12: every notice said
+        // q13 A (after 0.11.0): the notice's Undo button is the top bar's Undo; a new undo step ends it
+        hint->onUndo = [this] { undoStep(false); };
+        hint->undoRevision = [this] { return synth.undoRevision(); };
         // U2: the app with no sound output says it where the eye rests, and where it is put right
         hint->resting = [this]() -> juce::String
         {
@@ -775,6 +782,12 @@ namespace coolsynth::panel
         else if (! hintFollowsFocus && (hovered != nullptr || hoverShown.isNotEmpty()))
             hoverOver(hovered.getComponent()); // a value that changed under the mouse; a row made anew under it
         placeFocusMark();
+        // a selected macro: let go when its knob is no macro any more (a sound loaded, a pin); else its way rings follow
+        // what shows when the pointer is not over the board (hoverOver follows them while it is)
+        if (macroSelected > 0 && model.knobKind(macroSelected) != coolsynth::ui::InterfaceModel::KnobKind::macro)
+            (void) endMacroSelection();
+        else if (macroSelected > 0 && ! cards->dragOn() && (hintFollowsFocus || hovered == nullptr))
+            followHoverRing(hovered.getComponent());
         followOutline(); // a routing made or gone, a section shown or moved: what the source moves now
         static_cast<PinBadges&>(*pinBadges).follow(*this); // WP31: the pinned settings' knobs wear their number
         if (pickKnob > 0)
@@ -812,6 +825,9 @@ namespace coolsynth::panel
                 break;
             }
         }
+        // a selected macro's, while the pointer rests on no other source (after 0.11.0: a click on a macro keeps it)
+        if (source == 0 && macroSelected > 0 && pickKnob <= 0)
+            source = static_cast<int>(coolsynth::synth::v3::macroSource(macroSelected - 1));
         cards->outlineSource(source);
         cards->pointAt(from); // a row label under it lights as a button (WP15 E15)
     }
@@ -1524,35 +1540,55 @@ namespace coolsynth::panel
         // that holds it
         std::vector<PinBadges::Way> ways;
         juce::StringArray wayNames;
+        const auto add = [&](juce::Component* part, const juce::String& kind, float radius)
+        {
+            if (part == nullptr || ! focus::shownWithin(part, this))
+                return;
+            const auto name = names.nameOf(*part);
+            if (wayNames.contains(name)) // one ring a part: two of a macro's settings behind one tab
+                return;
+            ways.push_back({ getLocalArea(part, part->getLocalBounds()).toFloat(), kind, radius });
+            wayNames.add(name);
+        };
+        // the way to a setting nothing on screen shows: its chip on the chain, the other layer's tab with the lid open,
+        // the card's side tab (a compact card's arrow)
+        const auto wayTo = [&](const juce::String& id)
+        {
+            const auto chip = chipNameOf(id);
+            if (chip.isNotEmpty())
+                add(names.find(chip), "chip", 4.0f);
+            const auto& view = synth.getViewState();
+            const int layer = id.startsWith("pA.") ? 0 : id.startsWith("pB.") ? 1 : -1;
+            if (view.lidOpen && layer >= 0 && view.tab != layer)
+                add(names.find(layer == 1 ? "tab.layerB" : "tab.layerA"), "tab", 4.0f);
+            bool compact = false;
+            if (auto* hiding = cards->hiddenOn(id, compact))
+                add(hiding, compact ? "arrow" : "side tab", compact ? 4.0f : 6.0f);
+        };
         if (setting != nullptr)
         {
             const auto id = setting->getParameterID();
-            const auto add = [&](juce::Component* part, const juce::String& kind, float radius)
-            {
-                if (part == nullptr || ! focus::shownWithin(part, this))
-                    return;
-                ways.push_back({ getLocalArea(part, part->getLocalBounds()).toFloat(), kind, radius });
-                wayNames.add(names.nameOf(*part));
-            };
             if (auto* block = cards->combineShowing(id))
                 add(block, "block", 6.0f);
             if (parts.empty())
-            {
-                const auto chip = chipNameOf(id);
-                if (chip.isNotEmpty())
-                    add(names.find(chip), "chip", 4.0f);
-                const auto& view = synth.getViewState();
-                const int layer = id.startsWith("pA.") ? 0 : id.startsWith("pB.") ? 1 : -1;
-                if (view.lidOpen && layer >= 0 && view.tab != layer)
-                    add(names.find(layer == 1 ? "tab.layerB" : "tab.layerA"), "tab", 4.0f);
-                bool compact = false;
-                if (auto* hiding = cards->hiddenOn(id, compact))
-                    add(hiding, compact ? "arrow" : "side tab", compact ? 4.0f : 6.0f);
-            }
+                wayTo(id);
         }
         if (! wayNames.isEmpty())
             words.add("way: " + wayNames.joinIntoString(", "));
         hoverRingWords = words.isEmpty() ? juce::String() : "hover ring: " + words.joinIntoString(" and ");
+        // a selected macro while no pin's ring shows (after 0.11.0): the way to each setting it moves that does not show,
+        // by the pins' own way rings; none while a drag or pick mode is on
+        macroWayNames.clear();
+        if (setting == nullptr && macroSelected > 0 && pickKnob <= 0 && ! cards->dragOn())
+        {
+            for (const auto& id : macroTargetIds(macroSelected))
+            {
+                juce::StringArray showing;
+                if (cards->partsShowing(id, showing).empty())
+                    wayTo(id);
+            }
+            macroWayNames = wayNames;
+        }
         static_cast<PinBadges&>(*pinBadges).setRings(std::move(parts), stripRing);
         static_cast<PinBadges&>(*pinBadges).setWays(std::move(ways));
     }
@@ -1592,6 +1628,79 @@ namespace coolsynth::panel
         return {};
     }
 
+    // ---- A macro selected (after 0.11.0: a click on a macro shows what it moves) -----------------------------------------
+
+    juce::StringArray Board::macroTargetIds(int knob) const
+    {
+        // as the macro's tag counts them (InterfaceModel::macroSettingCount): its routings that act
+        juce::StringArray out;
+        if (knob < 1 || knob > 8)
+            return out;
+        const int source = static_cast<int>(coolsynth::synth::v3::macroSource(knob - 1));
+        for (const auto& row : synth.getModRoutings().rows())
+            if (row.source == source && ! row.stale && ! row.bypassed && std::abs(row.amount) > 1.0e-6f && row.targetId.isNotEmpty())
+                out.addIfNotAlreadyThere(row.targetId);
+        return out;
+    }
+
+    juce::String Board::macroMovesWords(int knob) const
+    {
+        const auto name = model.knobName(knob);
+        const int n = model.macroSettingCount(knob);
+        if (n == 0)
+            return name + " moves nothing yet" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "drag the handle onto a knob";
+        return name + " moves " + juce::String(n) + (n == 1 ? " setting" : " settings");
+    }
+
+    juce::String Board::selectMacro(int knob)
+    {
+        if (knob < 1 || knob > 8 || model.knobKind(knob) != coolsynth::ui::InterfaceModel::KnobKind::macro || pickKnob > 0)
+            return {};
+        macroSelected = knob;
+        if (play != nullptr)
+            play->markMacro(knob);
+        followOutline();
+        followHoverRing(hovered.getComponent());
+        const auto words = macroMovesWords(knob);
+        setNotice(words, 5000); // on the hint line and said
+        trace("macro " + juce::String(knob) + " selected");
+        return words;
+    }
+
+    void Board::openLidForDrag()
+    {
+        if (! synth.getViewState().lidOpen)
+        {
+            toggleLid();
+            catchUp();
+        }
+    }
+
+    bool Board::endMacroSelection()
+    {
+        if (macroSelected <= 0)
+            return false;
+        macroSelected = 0;
+        if (play != nullptr)
+            play->markMacro(0);
+        followOutline();
+        followHoverRing(hovered.getComponent());
+        macroWayNames.clear();
+        return true;
+    }
+
+    juce::String Board::selectedMacroSays() const
+    {
+        if (macroSelected <= 0)
+            return {};
+        const auto& outlined = cards->outlinedNames();
+        return "selected macro: knob " + juce::String(macroSelected) + " " + model.knobName(macroSelected) + " (macro." + juce::String(macroSelected)
+               + "), " + macroMovesWords(macroSelected).fromFirstOccurrenceOf(" moves ", true, false).trimStart()
+               + "; outlined: " + (outlined.isEmpty() ? juce::String("none in view") : outlined.joinIntoString(", "))
+               + "; way: " + (macroWayNames.isEmpty() ? juce::String("none") : macroWayNames.joinIntoString(", "))
+               + " (a click elsewhere or Esc lets it go)";
+    }
+
     // ---- Pick mode (0.11.0, WP34 bundle 4, q1 A) ------------------------------------------------------------------------
 
     void Board::startPick(int knob)
@@ -1605,6 +1714,7 @@ namespace coolsynth::panel
         }
         if (host.cancelLearn) // pick mode and a waiting MIDI learn cancel each other
             host.cancelLearn();
+        (void) endMacroSelection(); // pick mode's rings in its place
         cards->cancelDrag();
         // the settings to pick from on screen: the lid open, and the Pinned strip with the lit place in view
         if (! synth.getViewState().lidOpen)
@@ -1805,6 +1915,13 @@ namespace coolsynth::panel
         focus::noteMouse(); // the keys' mark hides until the next key (WP12)
         hintFollowsFocus = false;
         noteListClick(e.eventComponent);
+        // a selected macro stays through a press on a macro's knob or name (its release selects that one, its drag turns
+        // it); a press anywhere else lets it go
+        if (macroSelected > 0 && (play == nullptr || ! play->isMacroPart(e.eventComponent)))
+            (void) endMacroSelection();
+        // the notice's Undo button goes with the player's next press anywhere but on it (q13 A)
+        if (hint != nullptr && e.eventComponent != &hint->undoButton() && ! hint->undoButton().isParentOf(e.eventComponent))
+            (void) hint->endUndo();
         if (! keepsKeys(e.eventComponent) && host.takeKeys)
             host.takeKeys();
         placeFocusMark();

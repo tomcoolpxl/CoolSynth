@@ -882,7 +882,11 @@ public:
         expect(! matrix.lines().front().row.bypassed, "undone");
         {
             const auto groupA = matrix.groupCount(0);
+            // after 0.11.0: a click adds nothing and says how; the choice "double-click" adds as the mouse's double-click
             expect(click(R"({"name":"matrix.cell.Thickness.A.P2.Ladder.Cutoff"})").startsWith("Clicked"), "a socket clicked");
+            panel->frameNow();
+            expectEquals(matrix.groupCount(0), groupA, "a click adds nothing");
+            expect(click(R"({"name":"matrix.cell.Thickness.A.P2.Ladder.Cutoff","choice":"double-click"})").startsWith("Clicked"), "a socket double-clicked");
             panel->frameNow();
             expectEquals(matrix.groupCount(0), groupA + 1, "a routing added at the socket");
             expect(synth->undo());

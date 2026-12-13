@@ -110,12 +110,19 @@ namespace coolsynth::panel
 
         /** The 8 macros, then Glide, Brightness, Space, then the faders Layer A, Layer B, Effects and Volume. */
         [[nodiscard]] std::vector<coolsynth::controls::Knob*> knobs() const;
-        /** A macro's name with its grip, as something to drag (WP09, macro.N.name): its box in the Macros strip. */
+        /** A macro's name, as something to drag (WP09, macro.N.name): its box in the Macros strip, after the handle. */
         [[nodiscard]] juce::Rectangle<float> macroNameArea(int macro) const;
-        /** The grip before a macro's name (D420; WP29's 2 by 3 dots at the place's x + 52), in the Macros strip. */
+        /** The handle before a macro's name (q14 A, after 0.11.0; was D420's grip of 2 by 3 dots): 15 square at the
+            place's x + 52, 9 down the plate, the name 5 after it; in the Macros strip. */
         [[nodiscard]] juce::Rectangle<float> gripArea(int macro) const;
-        /** A macro's knob has its grip and drags as a source; a pin, a default and a free knob not (WP31). */
+        static constexpr float handleSize = 15.0f, handleTop = 9.0f, handleToName = 5.0f;
+        /** A macro's knob has its handle and drags as a source; a pin, a default and a free knob not (WP31). */
         [[nodiscard]] bool hasGrip(int macro) const;
+        /** A drag from a handle starting (q14 A): the board opens the lid when it is closed, so there is a knob to drop on. */
+        std::function<void()> onHandleDrag;
+        /** The hint of a macro's name and handle: "Warmth · drag the handle onto a knob to assign", or for one that moves
+            nothing "Warmth moves nothing yet · drag the handle onto a knob". */
+        [[nodiscard]] juce::String handleHint(int macro) const;
         /** What knob N is for the MCP (WP31): "a pin to A · Ladder · Cutoff (pA.p1.p1)", "its default, Glide A", "a macro
             moving 3 settings", "free". */
         [[nodiscard]] juce::String kindWords(int macro) const;
@@ -156,6 +163,14 @@ namespace coolsynth::panel
             free "+" the pointer rests on; 0 none. Each lit state's still picture is kept: pointing redraws nothing. */
         void lightPlace(int knob);
         [[nodiscard]] int placeLit() const noexcept { return litPlace; }
+        /** A click (a press let go without a move) on a macro's knob or name (after 0.11.0): the board selects it. */
+        std::function<void(int knob)> onSelectMacro;
+        /** Knob `knob`'s place (1 to 8) marked as the selected macro: a wash of the macro's own colour, 14 % (Ice) or
+            10 % (Fresh), its edge 1.5 in that colour, radius 6, as the lit place's; noted as "macro selected". 0 none. */
+        void markMacro(int knob);
+        [[nodiscard]] int macroMarked() const noexcept { return markedMacro; }
+        /** True for a macro's knob or its name and grip, or a part of them. */
+        [[nodiscard]] bool isMacroPart(const juce::Component*) const;
         /** A place's lit area in the Macros strip: the knob's x - 4, the plate's top + 3, 148 by 58 (q1's drawing). */
         [[nodiscard]] juce::Rectangle<float> placeArea(int knob) const;
         /** The opening's line in the empty layer B's place (0.9.5, WP19 Part 3 B), shown until the first note. */
@@ -406,10 +421,15 @@ namespace coolsynth::panel
         std::unique_ptr<MacroPlate> macroPlate;
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 8> macros;
         class MacroName;
-        std::array<std::unique_ptr<MacroName>, 8> macroNames; // a macro's name and grip, dragged onto a knob (WP09)
+        std::array<std::unique_ptr<MacroName>, 8> macroNames; // a macro's name, dragged onto a knob (WP09)
+        class MacroHandle;
+        std::array<std::unique_ptr<MacroHandle>, 8> macroHandles; // a macro's handle (q14 A): dragged onto a knob, a press selects
         class PickSpot;
         std::array<std::unique_ptr<PickSpot>, 8> pickSpots; // a free knob's "+" (WP34 bundle 4): a click picks, a drag pins
         int litPlace = 0; // the place drawn lit (0.11.0 repair): pick mode's knob or a pointed free "+", 1 to 8; 0 none
+        int markedMacro = 0; // the selected macro's place, 1 to 8; 0 none
+        void paintHandle(juce::Graphics&, int macro) const; // q14 A's handle, in the kept image
+        void showPlaces(); // the kept picture of the lit and the marked place
         void placeMacroNames();
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 3> always; // Glide, Brightness, Space
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 4> faders; // Layer A, Layer B, Effects, Volume

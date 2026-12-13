@@ -438,7 +438,10 @@ public:
                 for (const auto& word : mouseWords)
                     if (part.startsWith(word + " ") || part.startsWith(word + ":") || part == word)
                     {
-                        expect(part == word || part.startsWith(word + ": ") || (part.startsWith(word + " ") && part.contains(": ")),
+                        // q14 A (after 0.11.0): the owner's words for a macro's handle, "drag the handle onto a knob to
+                        // assign", a sentence by choice
+                        expect(part == word || part.startsWith(word + ": ") || (part.startsWith(word + " ") && part.contains(": "))
+                                   || part.startsWith("drag the handle onto a knob"),
                                view + ": " + e.name + ", \"" + part + "\" in: " + line);
                         break;
                     }

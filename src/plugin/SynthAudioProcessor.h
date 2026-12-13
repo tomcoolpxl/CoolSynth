@@ -240,6 +240,8 @@ public:
     bool canRedo() const noexcept { return undoHistory.canRedo(); }
     juce::String getUndoLabel() const { return undoHistory.getUndoLabel(); }
     juce::String getRedoLabel() const { return undoHistory.getRedoLabel(); }
+    /** Rises with every undo step made, reopened, undone, redone or cleared (the hint line's Undo button ends on it). */
+    [[nodiscard]] std::uint32_t undoRevision() const noexcept { return undoHistory.revision(); }
     /** False with nothing to undo or redo, and while a gesture is held (a knob dragged, WP15 bundle 3): a held drag is
         one step, so an undo waits until the mouse is let go. */
     bool undo();

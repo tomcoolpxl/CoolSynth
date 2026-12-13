@@ -175,6 +175,19 @@ namespace coolsynth::panel
         bool holdAt(int column, int row, juce::String& why, juce::RangedAudioParameter*& held);
         /** The hint line's words for the grid's socket of `column` on `row` (WP11), or none where no socket is. */
         [[nodiscard]] juce::String squareHint(int column, int row) const;
+        /** What a single click on the grid's socket `cell` (its index in the grid's cells) says on the hint line and to a
+            screen reader, adding nothing (after 0.11.0): "Drag up or down to add a modulation · double-click: add at
+            +25 %"; a faded socket's "Layer A: all 24 mod slots in use."; empty where no socket is. */
+        [[nodiscard]] juce::String socketClickWords(int cell) const;
+        /** The single click's words said (the hint line and the announcer, through onNotice); false where no socket is. */
+        bool saySocketClick(int cell);
+        /** The words a single click on an empty socket says. */
+        static juce::String socketHowWords();
+        /** The cell index of a socket (the MCP's matrix.cell.* name found), -1 for anything else. */
+        [[nodiscard]] int socketCellOf(const juce::Component*) const;
+        /** The socket's double-click, as the MCP's click with the choice "double-click": a routing at +25 %, one undo
+            step; false with the reason said where it cannot be. */
+        bool doubleClickSocket(const juce::Component*);
 
         /** A row's curve as it is lettered (D442): "Exp" and "Log" where the whole word would come nearer the remove
             button than a bar's name comes to its value (curveNear, Rack.cpp's nameGap); every other curve, and these where
@@ -206,6 +219,8 @@ namespace coolsynth::panel
         class Fold;
 
     private:
+        /** A faded socket's words, for grid row `row`: "Layer A: all 24 mod slots in use." */
+        [[nodiscard]] juce::String fullWords(int row) const;
         friend class AmountBar;
         friend class Row;
         friend class Socket;
