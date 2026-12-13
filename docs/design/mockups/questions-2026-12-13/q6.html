@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Q6 · Arp and Chord when off</title>
+<style>
+@font-face { font-family: "ASC"; font-weight: 600; src: url("../../../../resources/fonts/ArchivoSemiCondensed-SemiBold.ttf"); }
+@font-face { font-family: "ASC"; font-weight: 700; src: url("../../../../resources/fonts/ArchivoSemiCondensed-Bold.ttf"); }
+@font-face { font-family: "Arc"; font-weight: 500; src: url("../../../../resources/fonts/Archivo-Medium.ttf"); }
+@font-face { font-family: "Plex"; font-weight: 500; src: url("../../../../resources/fonts/IBMPlexMono-Medium.ttf"); }
+html, body { margin: 0; background: #08090b; color: #d9d6cf; font: 14px/1.45 "Arc", system-ui, sans-serif; }
+#doc { padding: 16px 10px 60px; width: 1300px; box-sizing: border-box; }
+h1 { margin: 0 0 6px; font: 600 24px/1.25 "ASC", sans-serif; color: #f0ece2; }
+section.opt { margin: 26px 0 0; padding-top: 12px; border-top: 3px double #3a362f; }
+section.opt h2 { margin: 0 0 10px; font: 700 20px/1.25 "ASC", sans-serif; color: #f0ece2; }
+p.line { margin: 3px 0 0; max-width: 1270px; font: 500 15px/1.4 "Arc", sans-serif; color: #e2dccf; }
+img.real { display: block; margin: 0 0 10px; border-radius: 4px; }
+.pic { position: relative; overflow: hidden; border-radius: 4px; background: #cdd8de; margin: 0 0 10px; width: 1280px; height: 208px; }
+.pic * { box-sizing: border-box; }
+.pic img { position: absolute; display: block; }
+.pic img.st { image-rendering: pixelated; }
+.a { position: absolute; }
+.lane { position: absolute; background: #c0ccd3; border-radius: 8px; }
+.card { position: absolute; background: #dce5ea; border-radius: 6px; box-shadow: inset 0 1px 0 #f3f7f9, 0 1px 0 #909ca3; }
+.well { position: absolute; background: #141b20; border-radius: 4px; }
+.strip { position: absolute; border-radius: 4px; display: flex; align-items: center; justify-content: center; background: #7fd4ff; }
+.strip span { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 10px/12px "ASC"; color: #0d1114; white-space: nowrap; }
+.sep { position: absolute; height: 1px; background: #39434a; }
+.nm { position: absolute; font: 700 12px/16px "ASC"; color: #dfe7eb; white-space: nowrap; }
+.pills { position: absolute; display: flex; gap: 5px; justify-content: flex-end; }
+.pill { height: 15px; padding: 0 4px; border: 1px solid #9fb0ba; border-radius: 3px; font: 700 9px/13px "ASC"; color: #9fb0ba; white-space: nowrap; }
+.more { position: absolute; font: 600 10px/12px "ASC"; color: #1f2a31; white-space: nowrap; }
+</style>
+<!--
+  One question, its options only. Ice, true size: 1 CSS px = 1 panel px; every picture is the closed lid's row of lanes,
+  1280 wide (x as on the panel), board y 164..371. The same sound (Supersaw (edited)) in all: "off" is the arp and the
+  chord off (panel-look-closed.png, 0.11.1); "on" is the arp on (panel-arp-on-ice.png, its x 414..1073) and the chord on,
+  Major (panel-chord-major-ice.png, its Chord lane), both on the same build: the rest of the row is pixel-identical.
+  Real crops (q6-*.png) are cut with crop.ps1 at scale 1. Measured on the pictures: Sounds 16..413 (398), Arp 422..1073
+  (652), Chord 1082..1263 (182) under Pinned (1082..1164) and Open the lid (1173..1263); lanes 172..363 (192), cards 184
+  high, 24 in. B off: Sounds 930 (16..945, one real column at x 250 stretched by 532), Arp 120 (954..1073: strip and
+  card 92 with the real Off switch). C (the draft at our sizes): Pinned and Open the lid in a column of their own
+  (1173..1263) as the draft has them, since a 120 Chord cannot sit under them; off: Sounds 893 (16..908), Arp 120
+  (917..1036), Chord 120 (1045..1164); on: Sounds 553 (16..568), Arp 390 (577..966), Chord 190 (975..1164). The two-column
+  list: rows 28 high as ours; column 1 is the real rows (left, one stretched column, right); column 2 is drawn (Hyper Lead,
+  Neuro Growl, Future Chord, the room's other sounds, resources/presets/09-main-stage.csbank). C's knobs are real crops
+  (the Arp's first row from the arp-on picture, Chord and Strum from the chord-on one) on the Chord's knob line (y 306).
+-->
+<style>html{zoom:.72}</style>
+</head>
+<body>
+<div id="doc">
+<h1>Q6 · Arp and Chord when off</h1>
+
+<section class="opt">
+<h2>A · Keep their widths (recommended)</h2>
+<img class="real" src="q6-closed-off.png" width="1280" height="208" alt="Arp and Chord off, today: the Arp 652 wide with Arp off on its screen and 14 knobs, Chord 182 wide">
+<div class="pic" role="img" aria-label="Arp and Chord on, today: the same widths">
+  <img src="q6-closed-off.png" width="1280" height="208" style="left:0;top:0" alt="">
+  <img src="q6-arp-on.png" width="660" height="208" style="left:414px;top:0" alt="">
+  <img src="q6-chord-on.png" width="206" height="166" style="left:1074px;top:42px" alt="">
+</div>
+<p class="line">Arp 652 and Chord 182 wide, on or off: nothing moves when a sound loads.</p>
+<p class="line">Off, the Arp still shows its 14 knobs and "Arp off" on its screen. Costs nothing.</p>
+</section>
+
+<section class="opt">
+<h2>B · The Arp narrows when off</h2>
+<div class="pic" role="img" aria-label="Arp off: the Arp 120 wide with its Off switch, Sounds 930 wide, Chord as today">
+  <img src="q6-closed-off.png" width="1280" height="208" style="left:0;top:0" alt="">
+  <img class="st" src="q6-snd-mid.png" width="533" height="208" style="left:250px;top:0" alt="">
+  <img src="q6-snd-right.png" width="171" height="208" style="left:783px;top:0" alt="">
+  <div class="a" style="left:954px;top:0;width:128px;height:208px;background:#cdd8de"></div>
+  <div class="lane" style="left:954px;top:8px;width:120px;height:192px"></div>
+  <img src="q6-arp-label.png" width="24" height="192" style="left:954px;top:8px" alt="">
+  <div class="card" style="left:978px;top:12px;width:92px;height:184px"></div>
+  <img src="q6-off-switch.png" width="52" height="25" style="left:985px;top:13px" alt="">
+</div>
+<div class="pic" role="img" aria-label="Arp and Chord on: as today">
+  <img src="q6-closed-off.png" width="1280" height="208" style="left:0;top:0" alt="">
+  <img src="q6-arp-on.png" width="660" height="208" style="left:414px;top:0" alt="">
+  <img src="q6-chord-on.png" width="206" height="166" style="left:1074px;top:42px" alt="">
+</div>
+<p class="line">Off, the Arp is 120 wide (its strip and the Off switch) and Sounds grows from 398 to 930; on, as today.</p>
+<p class="line">Loading a sound with the arp on or off moves the lanes (17 of 209 factory sounds load with it on).</p>
+<p class="line">The arp's knobs are hidden while it is off.</p>
+</section>
+
+<section class="opt">
+<h2>C · The layout draft whole</h2>
+<div class="pic" role="img" aria-label="The layout draft at our sizes, Arp and Chord off: Sounds 893 wide in two columns, Arp 120, Chord 120, the Pinned and lid buttons in their own column">
+  <img src="q6-closed-off.png" width="1280" height="208" style="left:0;top:0" alt="">
+  <div class="a" style="left:6px;top:0;width:1268px;height:208px;background:#cdd8de"></div>
+  <!-- Sounds 16..908 -->
+  <div class="lane" style="left:16px;top:8px;width:893px;height:192px"></div>
+  <img src="q6-snd-label.png" width="24" height="192" style="left:16px;top:8px" alt="">
+  <img src="q6-head-left.png" width="210" height="26" style="left:40px;top:12px" alt="">
+  <img class="st" src="q6-head-mid.png" width="496" height="26" style="left:250px;top:12px" alt="">
+  <img src="q6-head-right.png" width="159" height="26" style="left:746px;top:12px" alt="">
+  <div class="well" style="left:40px;top:44px;width:865px;height:152px"></div>
+  <img src="q6-list-left.png" width="161" height="152" style="left:40px;top:44px" alt="">
+  <img class="st" src="q6-list-mid.png" width="197" height="152" style="left:201px;top:44px" alt="">
+  <img src="q6-list-right.png" width="70" height="152" style="left:398px;top:44px" alt="">
+  <div class="sep" style="left:482px;top:78px;width:412px"></div>
+  <div class="sep" style="left:482px;top:106px;width:412px"></div>
+  <div class="nm" style="left:506px;top:56px">Hyper Lead</div>
+  <div class="pills" style="left:700px;top:56px;width:192px"><span class="pill">VA</span></div>
+  <div class="nm" style="left:506px;top:84px">Neuro Growl</div>
+  <div class="pills" style="left:700px;top:84px;width:192px"><span class="pill">WT</span><span class="pill">FM</span></div>
+  <div class="nm" style="left:506px;top:112px">Future Chord</div>
+  <div class="pills" style="left:700px;top:112px;width:192px"><span class="pill">WT</span></div>
+  <!-- Arp 917..1036, off -->
+  <div class="lane" style="left:917px;top:8px;width:120px;height:192px"></div>
+  <img src="q6-arp-label.png" width="24" height="192" style="left:917px;top:8px" alt="">
+  <div class="card" style="left:941px;top:12px;width:92px;height:184px"></div>
+  <img src="q6-off-switch.png" width="52" height="25" style="left:961px;top:92px" alt="">
+  <!-- Chord 1045..1164, off -->
+  <div class="lane" style="left:1045px;top:8px;width:120px;height:192px"></div>
+  <div class="strip" style="left:1049px;top:12px;width:16px;height:184px"><span>Chord</span></div>
+  <div class="card" style="left:1069px;top:12px;width:92px;height:184px"></div>
+  <img src="q6-off-switch.png" width="52" height="25" style="left:1089px;top:92px" alt="">
+  <!-- the buttons' column 1173..1263, as the draft stacks them -->
+  <img src="q6-btn-lid.png" width="93" height="28" style="left:1172px;top:73px" alt="">
+  <img src="q6-btn-pinned.png" width="85" height="28" style="left:1176px;top:107px" alt="">
+</div>
+<div class="pic" role="img" aria-label="The layout draft at our sizes, Arp and Chord on: Sounds 553 wide in two columns, Arp 390 with five knobs, Latch and 10 more, Chord 190 with Learn, Chord and Strum">
+  <img src="q6-closed-off.png" width="1280" height="208" style="left:0;top:0" alt="">
+  <div class="a" style="left:6px;top:0;width:1268px;height:208px;background:#cdd8de"></div>
+  <!-- Sounds 16..568 -->
+  <div class="lane" style="left:16px;top:8px;width:553px;height:192px"></div>
+  <img src="q6-snd-label.png" width="24" height="192" style="left:16px;top:8px" alt="">
+  <img src="q6-head-left.png" width="210" height="26" style="left:40px;top:12px" alt="">
+  <img class="st" src="q6-head-mid.png" width="156" height="26" style="left:250px;top:12px" alt="">
+  <img src="q6-head-right.png" width="159" height="26" style="left:406px;top:12px" alt="">
+  <div class="well" style="left:40px;top:44px;width:525px;height:152px"></div>
+  <img src="q6-list-left.png" width="161" height="152" style="left:40px;top:44px" alt="">
+  <img class="st" src="q6-list-mid.png" width="27" height="152" style="left:201px;top:44px" alt="">
+  <img src="q6-list-right.png" width="70" height="152" style="left:228px;top:44px" alt="">
+  <div class="sep" style="left:312px;top:78px;width:242px"></div>
+  <div class="sep" style="left:312px;top:106px;width:242px"></div>
+  <div class="nm" style="left:336px;top:56px">Hyper Lead</div>
+  <div class="pills" style="left:440px;top:56px;width:112px"><span class="pill">VA</span></div>
+  <div class="nm" style="left:336px;top:84px">Neuro Growl</div>
+  <div class="pills" style="left:440px;top:84px;width:112px"><span class="pill">WT</span><span class="pill">FM</span></div>
+  <div class="nm" style="left:336px;top:112px">Future Chord</div>
+  <div class="pills" style="left:440px;top:112px;width:112px"><span class="pill">WT</span></div>
+  <!-- Arp 577..966, on: card 601..962 -->
+  <div class="lane" style="left:577px;top:8px;width:390px;height:192px"></div>
+  <img src="q6-arp-label.png" width="24" height="192" style="left:577px;top:8px" alt="">
+  <div class="card" style="left:601px;top:12px;width:362px;height:184px"></div>
+  <img src="q6-on-switch.png" width="52" height="25" style="left:608px;top:13px" alt="">
+  <img src="q6-latch.png" width="64" height="25" style="left:662px;top:13px" alt="">
+  <img src="q6-sets.png" width="70" height="15" style="left:845px;top:18px" alt="">
+  <div class="more" style="left:920px;top:19px">10 more</div>
+  <img src="q6-arp-row.png" width="270" height="80" style="left:648px;top:113px" alt="">
+  <!-- Chord 975..1164, on: card 999..1160 -->
+  <div class="lane" style="left:975px;top:8px;width:190px;height:192px"></div>
+  <div class="strip" style="left:979px;top:12px;width:16px;height:184px"><span>Chord</span></div>
+  <div class="card" style="left:999px;top:12px;width:162px;height:184px"></div>
+  <img src="q6-on-switch.png" width="52" height="25" style="left:1006px;top:13px" alt="">
+  <img src="q6-learn.png" width="65" height="24" style="left:1089px;top:13px" alt="">
+  <img src="q6-chord-knobs.png" width="110" height="75" style="left:1025px;top:118px" alt="">
+  <img src="q6-btn-lid.png" width="93" height="28" style="left:1172px;top:73px" alt="">
+  <img src="q6-btn-pinned.png" width="85" height="28" style="left:1176px;top:107px" alt="">
+</div>
+<p class="line">Arp 390 on (5 knobs, Latch, "10 more") or 120 off; Chord 190 on (Learn, Chord, Strum) or 120 off; the sound list in two columns.</p>
+<p class="line">The pattern screen, 9 arp knobs and New patterns go behind "10 more"; the Chord's keys go; the lanes move on every arp or chord switch.</p>
+<p class="line">Large: the closed lid redrawn, Pinned and Open the lid in a column of their own as in the draft.</p>
+</section>
+</div>
+</body>
+</html>

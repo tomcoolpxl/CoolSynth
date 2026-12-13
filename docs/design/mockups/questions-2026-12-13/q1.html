@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Q1 · The EG card</title>
+<style>
+@font-face { font-family: "ASC"; font-weight: 600; src: url("../../../../resources/fonts/ArchivoSemiCondensed-SemiBold.ttf"); }
+@font-face { font-family: "ASC"; font-weight: 700; src: url("../../../../resources/fonts/ArchivoSemiCondensed-Bold.ttf"); }
+@font-face { font-family: "Arc"; font-weight: 500; src: url("../../../../resources/fonts/Archivo-Medium.ttf"); }
+@font-face { font-family: "Plex"; font-weight: 500; src: url("../../../../resources/fonts/IBMPlexMono-Medium.ttf"); }
+@font-face { font-family: "Plex"; font-weight: 600; src: url("../../../../resources/fonts/IBMPlexMono-SemiBold.ttf"); }
+html, body { margin: 0; background: #08090b; color: #d9d6cf; font: 14px/1.45 "Arc", system-ui, sans-serif; }
+#doc { padding: 16px 10px 60px; width: 1300px; box-sizing: border-box; }
+h1 { margin: 0 0 6px; font: 600 24px/1.25 "ASC", sans-serif; color: #f0ece2; }
+section.opt { margin: 26px 0 0; padding-top: 12px; border-top: 3px double #3a362f; }
+section.opt h2 { margin: 0 0 10px; font: 700 20px/1.25 "ASC", sans-serif; color: #f0ece2; }
+p.line { margin: 3px 0 0; max-width: 1270px; font: 500 15px/1.4 "Arc", sans-serif; color: #e2dccf; }
+.pics { margin: 0 0 10px; display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.pics.col { flex-direction: column; gap: 10px; }
+.pic { position: relative; overflow: hidden; border-radius: 4px; flex: none; }
+.real { display: block; border-radius: 4px; flex: none; }
+.px, .real { image-rendering: pixelated; }
+.a { position: absolute; }
+svg.a { overflow: hidden; pointer-events: none; }
+.menu { box-shadow: 0 8px 24px rgba(0, 0, 0, .4); }
+</style>
+<!-- One question, its options only. Ice, true size: 1 CSS px = 1 panel px at 100 %. A is a real crop of panel-rules-open.png (0.11.2). B is that crop with its Ladder spliced (Env cut out, the rest moved 54 left), the real Env knob moved to the EG card as EG int, and the Target switch, the words "EG int", "Target" and the tab's "12" drawn. -->
+<style>html{zoom:.72}</style>
+</head>
+<body>
+<div id="doc">
+<h1>Q1 · The EG card</h1>
+<section class="opt">
+<h2>A · Keep the EG card as it is (recommended)</h2>
+<div class="pics">
+<img class="real" src="q1-lane.png" width="1252" height="128" alt="Filters lane today: the Ladder with Cutoff, Env, Res, Mode and the rest; the EG card with Attack, Decay, Sustain, Release">
+</div>
+<p class="line">Attack, Decay, Sustain and Release on the EG card; Env second on the first filter, beside Cutoff.</p>
+<p class="line">Costs nothing.</p>
+<p class="line">No target switch on the panel.</p>
+</section>
+<section class="opt">
+<h2>B · The layout draft’s EG int and Target, through the Matrix</h2>
+<div class="pics col">
+<div class="pic px" role="img" aria-label="Filters lane: the Ladder without Env; the EG card with Attack, Decay, EG int and Target on Cutoff" style="width:1252px;height:128px;background:url(q1-lane.png) 0px 0px no-repeat"><div class="a px" style="left:158px;top:0px;width:436px;height:128px;background:url(q1-lane.png) -212px 0px no-repeat"></div><div class="a" style="left:594px;top:4px;width:54px;height:122px;background:#c0ccd3"></div><div class="a" style="left:1118px;top:33px;width:113px;height:84px;background:#dce5ea"></div><div class="a px" style="left:1118px;top:36px;width:54px;height:78px;background:url(q1-lane.png) -158px -36px no-repeat"></div><div class="a" style="left:1126px;top:87px;width:38px;height:13px;background:#dce5ea"></div><div class="a" style="left:1233px;top:14px;width:11px;height:12px;background:#eef3f6"></div><svg class="a" style="left:0;top:0" width="1252" height="128" viewBox="14 404 1252 128"><text x="1159" y="502" text-anchor="middle" style="font:600 10px 'ASC'" fill="#1f2a31">EG int</text><rect x="1190.25" y="451" width="14" height="38" rx="7" fill="#141b20"/><circle cx="1197.25" cy="458" r="5" fill="#b9a8ff"/><text x="1208.25" y="461.2" text-anchor="start" style="font:600 9px 'ASC'" fill="#1f2a31">Cutoff</text><text x="1208.25" y="473.2" text-anchor="start" style="font:600 9px 'ASC'" fill="#7d8c96">Pitch</text><text x="1208.25" y="485.2" text-anchor="start" style="font:600 9px 'ASC'" fill="#7d8c96">Pitch 2</text><text x="1213" y="502" text-anchor="middle" style="font:600 10px 'ASC'" fill="#1f2a31">Target</text><text x="1213" y="514" text-anchor="middle" style="font:500 10px 'Plex'" fill="#1f2a31">Cutoff</text><text x="1253" y="427" text-anchor="middle" style="font:600 9px 'Plex'" fill="#3f4d57">12</text></svg></div>
+<div class="pic px" role="img" aria-label="Filter env lane: the EG card with Target on Pitch 2" style="width:348px;height:128px;background:url(q1-lane.png) -904px 0px no-repeat"><div class="a" style="left:214px;top:33px;width:113px;height:84px;background:#dce5ea"></div><div class="a px" style="left:214px;top:36px;width:54px;height:78px;background:url(q1-lane.png) -158px -36px no-repeat"></div><div class="a" style="left:222px;top:87px;width:38px;height:13px;background:#dce5ea"></div><div class="a" style="left:329px;top:14px;width:11px;height:12px;background:#eef3f6"></div><svg class="a" style="left:0;top:0" width="348" height="128" viewBox="918 404 348 128"><text x="1159" y="502" text-anchor="middle" style="font:600 10px 'ASC'" fill="#1f2a31">EG int</text><rect x="1190.25" y="451" width="14" height="38" rx="7" fill="#141b20"/><circle cx="1197.25" cy="482" r="5" fill="#b9a8ff"/><text x="1208.25" y="461.2" text-anchor="start" style="font:600 9px 'ASC'" fill="#7d8c96">Cutoff</text><text x="1208.25" y="473.2" text-anchor="start" style="font:600 9px 'ASC'" fill="#7d8c96">Pitch</text><text x="1208.25" y="485.2" text-anchor="start" style="font:600 9px 'ASC'" fill="#1f2a31">Pitch 2</text><text x="1213" y="502" text-anchor="middle" style="font:600 10px 'ASC'" fill="#1f2a31">Target</text><text x="1213" y="514" text-anchor="middle" style="font:500 10px 'Plex'" fill="#1f2a31">Pitch 2</text><text x="1253" y="427" text-anchor="middle" style="font:600 9px 'Plex'" fill="#3f4d57">12</text></svg></div>
+</div>
+<p class="line">Attack, Decay, EG int and a Target switch (Cutoff, Pitch, Pitch 2) on the EG card; Sustain and Release behind its side tab.</p>
+<p class="line">Large, no engine change: a target change writes a Matrix row; three factory sounds use Cutoff and Pitch 2 at once and need a “Cutoff + Pitch 2” state.</p>
+<p class="line">Env leaves the filter card; Sustain and Release go out of view (33 factory layers use them audibly).</p>
+</section>
+<section class="opt">
+<h2>C · The layout draft with new engine settings</h2>
+<p class="line">The same panel as B; the difference is in the engine and in the DAW’s list.</p>
+<p class="line">Large: an engine change and new DAW parameters instead of Matrix rows.</p>
+<p class="line">It breaks “the DAW’s list does not change”.</p>
+</section>
+</div>
+</body>
+</html>

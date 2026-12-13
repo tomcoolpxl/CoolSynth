@@ -11751,3 +11751,17 @@ them and dictated.
 - The seven: the EG card with a Target switch; the cross and the hidden count off the cards; Fold against compact cards; the VA card's first five knobs; Voices on the closed lid only; Arp and Chord narrow when off; the master effects in their own column.
 - How: one question per dialog, each with a picture of only its options in the Browser pane, the recommended option first, every option with its consequence and side effect. Nothing of the seven is built before its answer.
 - 0.11.2 (the small rules, WP37) is not part of this: it is built and tagged when its tests pass.
+
+## D543: 0.11.2 released; the owner's first four answers on the draft's seven (2026-12-13)
+
+- 0.11.2 (WP37, the draft's small rules): tag v0.11.2 on fc4fa29, Release workflow 49096446424 green, the five Windows files published. https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.11.2
+  - "Oct" and "Res" on the panel; "FX send" on the third fader (it is a send: read from the code, not measured); the Modulation lane blue, the envelope lanes purple; name strips joined to their lanes, grey when nothing in the lane is on.
+  - No Sound runs, by D534's rule: panel files only since v0.11.1.
+  - Four Editing groups (E12 to E15) were red on main since 0.11.1: they tested the rings WP36 removed and were not run then. Rewritten for the one ring in a910b70; none was a fault in the panel. 22 more groups around knobs, amounts, the Matrix and pins were run once: green.
+- The seven questions, each asked with its page in docs/design/mockups/questions-2026-12-13/ (q1 to q7), the lead's recommendation first. The owner's answers so far:
+  - Q4, the VA card's first five: B, the draft's order: Shape, Semitone, Fine, Oct, Level. Not taken: A (Shape, Oct, Unison, Detune, Level; recommended), C (today's). Known side effect: Unison and Detune go behind the side tab on layers with two or three sources (27 factory sounds).
+  - Q7, the master effects: B, their own column on the right, as cards. Not taken: A (the shared lane; recommended), C (name chips). By the fitting rule: two layer effects show 6 and 5 knobs, three show 3 each; two master effects show one knob and one very narrow card, three all very narrow.
+  - Q5, Mode, Voices, Glide and Bend: C, on the closed lid only, a Voices lane of four knobs (244 wide with its strip); the open lid's tab row loses the wells. Not taken: A (the tab row; recommended), B (both).
+  - Q6, Arp and Chord when off: B, the Arp narrows to its head when off, with the owner's addition: "there are too many knobs in the ARP. make a good selection of 5-6 knobs that are actually used and hide the rest behind the more arrow". Not taken: A (fixed widths; recommended), C (the draft whole). The selection is the lead's, from what the factory sounds set.
+- Open: Q1 (the EG card), Q2 (the cross and the hidden count), Q3 (Fold). Nothing of the seven is built before all are answered.
+- A correction to the paper work: it said three layer effects would drop from 4 knobs to 3 beside a master column; by the rule they show 2 each today beside two master effects and 3 each with the column.
