@@ -62,7 +62,7 @@ What comes first when two things pull
   - None.
 - Decided by the owner after the result (2026-12-13)
   - The title stays the redrawn approximation in Archivo ExtraBold. His is set in TT Racing, a commercial font of TypeType that a public repository may not carry.
-  - A prototype's pages may carry small scripts of their own, so that his agent can write the clicks the kit lacks (pick-to-pin and the pin dialog, Revert, Cancel, adding a card from the add menus, a chain chip leading to its card, the route count). The lead reads every page script before it opens a pull request's pages. To do: the check, the kit's README and the entry file.
+  - A prototype's pages may carry small scripts of their own, so that his agent can write the clicks the kit lacks (pick-to-pin and the pin dialog, Revert, Cancel, adding a card from the add menus, a chain chip leading to its card, the route count). The lead reads every page script before it opens a pull request's pages. Done in 9f3d634: the check lists every file with page script; the kit's README and the entry file say what a script may do. The check had in fact never refused a page's own script; only the documents said so.
   - Decided by the lead inside that: a page's script still may not reach the network or run text as code; the check keeps refusing those.
 
 ## Built before this file existed (D557, D558)
