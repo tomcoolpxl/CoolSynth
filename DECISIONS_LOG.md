@@ -11537,3 +11537,16 @@ them and dictated.
 - Parked in TODO item 66: the master effects' routings listed twice on Juno Pad loaded in both layers; no way to free a macro's place from its menu.
 - Frame time in the test program: 2.72 ms open, 1.76 ms closed, 3.53 ms with a card opened.
 - Not checked, with the plan: the Boost on the real MiniLab (fader 4 to the top, knob 8 reads +12.0 dB); CLAP in a host; the frame time on the real screen at 175 %; a screen reader. All on the try checklist.
+
+## D526: the owner's first try of 0.11.0: the cross gets an Undo button, macros a handle (2026-12-13)
+
+- The owner tried the local 0.11.0 and found: a card's cross removes at once ("It should ask if you're sure, right?"); the Own arp button misaligned; the Matrix "doesn't seem to do much"; macros could not be assigned by dragging, and a click on one showed nothing.
+- Looked up first (free pages; the manuals of Serum 2's FX and Matrix, Pigments, Hive 2 and Diva are PDF only and were not read):
+  - Removing a module: 0 of 8 products ask first (Phase Plant, Twin 3, Pro-Q 4, Saturn 2, Live, Bitwig, Serum 2, plus Hive 2 with a switch in its place); 6 document undo as the way back; none shows an Undo notice. Nielsen Norman Group, Apple, Microsoft and Material Design all advise against a box for a delete that can be undone; three want the undo shown.
+  - An empty matrix cell: none adds on a single click; the grids add by a drag in the cell (Wavetable, Meld, MiniFreak V).
+  - Macros: 4 of 5 reference synths drag from a handle on the source (Serum 2 from weak sources), none the knob itself; 4 of 5 show a source's targets on a click; 2 of 5 arm by a click.
+- Question 13, the cross (page q13). Picked: A, removed at once, the hint line shows the notice with an Undo button for about 8 seconds or until the next action. Not taken: B, a box every time; C, a box only when something would be lost.
+- Question 14, assigning a macro (page q14). Picked: A, a clear handle button beside each macro, dragged onto a knob. Not taken: B, click to arm (the size of pick mode, clashes with the click that shows targets); C, both.
+- Taken without a question, from the owner's own words and the count: a click on a macro selects it and outlines what it moves until a click elsewhere, with the pins' way rings for what is off screen.
+- Taken, the lead's: a single click on an empty Matrix socket adds nothing and says how to add; every notice of a remove says Undo brings it back and shows the button; Own arp becomes the panel's switch as Latch (words plus 34, the Layer B box gives 6); under Solo the Layer B box hides its name when too narrow (the builder's recommendation).
+- One build for all of it, still 0.11.0. No release without the owner's word.
