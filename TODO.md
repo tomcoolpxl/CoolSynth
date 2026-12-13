@@ -1714,6 +1714,20 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - The kit README says to copy the template to prototypes/your-name; the entry file asks for
         prototypes/<yyyy-mm-dd>-<short-name>.
       - The kit is tried in headless Chrome only; that the Mac writes the same facts bytes is not checked.
+    - Found while building 0.13.0 (D560, the designer's look), not built:
+      - Buttons, tabs, chips, the top bar's readings and the tab row's setting names keep the sizes the old lettering
+        measured; Inter is wider, so their words are centred in that room or drawn smaller (CPU 100 %, 88/88 voices,
+        Balance, Detune and Spread at about 89 %, long chip names). Size them from Inter when the layout is redone.
+      - Card type buttons, macro names and the modulator row's name arrow follow their words, so they are 2 to 8 px
+        wider than in 0.12.2; nothing beside them moves. The voices reading stands 8 before the CPU reading's first
+        letter, as before, so with the wider "CPU 0%" it sits 6 px further left.
+      - Knob names are Inter at 9.5 px and -0.02 em, not the designer's 10 px, to stay within the 54 pitch.
+      - The designer's idle lane grey #9fb0ba reads 1.4 to 1 on the Ice lane (the old rule was 3 to 1); his dark off
+        ink #74858f reads 3.3 to 1 on his dark card.
+      - Not taken from the look files yet: the engine pills' dark fill and inset shadow, the small buttons, the
+        combine block's fill, the off-card arcs and the idle opacity of .38.
+      - The Amp EG card's arcs are in the Amp's white; the designer's boards draw them in the envelope purple (the
+        card anatomy, planned under 67).
 
 67. The designer's simplified layout, planned and not built (D560, 2026-12-13; the owner: "put all the rest in
     future to-do plans, so he knows that it's planned, not yet implemented"). 0.13.0 takes the look only. The
