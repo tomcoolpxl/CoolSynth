@@ -1623,6 +1623,12 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - On Fresh the cap's edge is 1.15 to 1 on the card at its lower right (the draft's dark encoder melts into its
         ground there); on Ice the pink curve is 2.16 to 1 where the screen's glass is lightest.
       - The README's pictures and the try pictures still show the knob of 0.11.0.
+      - The Pinned strip's Brightness knob shows a pale arc from the start at 0 %; older than WP36, seen in its
+        repair round's pictures.
+      - panel-look-knobs.png: the one-source, note-playing and two pinned cells show the wrong knob; the test should
+        take each state's setting from the knob shown (its parameter's ID), not pA.g1.pN.
+      - The cut costs 1.09 ms on 23 knobs (about 6 % of the armed board); its gaps as filled ring pieces instead of
+        stroked arcs would skip the stroker.
       - The drag tool's "amount" still says "For a ring or a socket"; it is a span now.
       - Layout (0.11.0 b3)'s combine Amount group calls expect before beginTest, so it crashes when it runs first
         (older than WP36).

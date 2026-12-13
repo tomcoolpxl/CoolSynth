@@ -17,11 +17,12 @@ Modulation on a knob:
 - Point at a modulated knob: its ring shows how far the modulations reach. Tab onto it with the keyboard: the same, with a rounded box round the knob.
 - Hold a note on a sound with an LFO on Cutoff: a white dot moves on the ring.
 - Click a macro: each knob it moves shows the macro's span on its ring. Drag on a span: the amount changes, one Ctrl+Z puts it back. Drag it to 0 and let go: it is removed, with a notice and Undo.
-- Drag a chip toward a knob, click a macro's handle to arm it, or click a free "+": the knobs that can take it have their empty track dashed, and only one of these shows at a time.
+- Drag a chip toward a knob, click a macro's handle to arm it, or click a free "+": the knobs that can take it have their whole ring cut into segments, even at full value (try Spread at 100 %), and only one of these shows at a time. Press Esc after the free "+": its words leave the line at the bottom.
+- Click a macro on a knob it moves: the span shows inside the ring, a thin edge of the dark track on both sides.
 
 Pins, the card in hand and the heads:
-- Pin Cutoff to a knob: its number sits on the Cutoff's cap in a dark circle. Point at the Cutoff or at the strip knob: the circle turns white and the strip's place lights.
-- With a controller set up, the card in hand has a dark outline inside its edge and small numbered squares at its knobs' top right, clear of the rings.
+- Pin Cutoff to a knob: its number sits on the Cutoff's cap in a dark circle, the pointer showing past it toward the value. Point at the Cutoff or at the strip knob: the circle turns white and the strip's place lights.
+- With a controller set up, the card in hand has a dark outline inside its edge and small numbered squares at its knobs' top right, clear of the rings. Open it with its side tab: the opened card shows the same squares at the same place.
 - A card's on/off dot is now first in its head, above the screen's left edge; click it: the slot goes off and the screen goes pale.
 - The card screens are dark glass with rounded corners; the curve stays inside the corners.
 
