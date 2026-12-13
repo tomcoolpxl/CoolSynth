@@ -9,36 +9,12 @@ The designer starts you with one sentence: "Read docs/design/prototyping/README.
 
 ## Setting up, once
 
-You, the agent, do this setup yourself, once per computer.
-Check first and install only what is missing: git and Python are usually there already.
-Ask the designer only for the few things marked "the designer".
+You, the agent, set this up yourself, once per computer; work out the commands for the machine you are on.
 
-- Check what is there: git --version, gh --version, python --version (python3 --version on a Mac), and that Chrome or Edge is installed.
-- Install what is missing.
-  - On Windows, with winget:
-    - winget install -e --id GitHub.cli --accept-package-agreements --accept-source-agreements
-    - the same line with Git.Git for git, and with Python.Python.3.12 for Python
-    - A program installed this way is found only in a new terminal session: start one before going on.
-  - On a Mac, with Homebrew: brew install gh, and brew install git python if they are missing.
-    - Without Homebrew, the designer installs it once from brew.sh; it asks for his password.
-  - On Linux: the distribution's packages git, gh and python3.
-  - Chrome or Edge is for the screenshot command. Windows has Edge; on a Mac without either, the designer installs Chrome.
-- Log in to GitHub, once: gh auth login --hostname github.com --git-protocol https --web
-  - The command prints a one-time code and the address https://github.com/login/device, and then waits.
-  - Show the designer the code and the address in plain words.
-  - The designer opens that address in his own browser, signs in to GitHub, types the code and confirms.
-  - The command ends by itself once he has confirmed. That can take minutes: give it a long timeout, or run it in the background and read its output. If it waits for Enter, send an empty line.
-  - Never ask the designer for his password or a token, and never type either yourself.
-  - Then run gh auth setup-git, and check with gh auth status.
-- Accept the invitation to the repository, after the designer says yes.
-  - gh api user/repository_invitations lists the open invitations; take the id of the one for tomcoolpxl/CoolSynth.
-  - gh api -X PATCH user/repository_invitations/<id> accepts it.
-  - No invitation and no access: the designer asks the owner for one.
-  - Check: gh api repos/tomcoolpxl/CoolSynth --jq .permissions.push must print true.
-- Tell git who commits, only if it is not set yet (git config --global user.name prints nothing).
-  - Ask the designer which name to show: git config --global user.name "<name>"
-  - GitHub's no-reply address keeps his own address private: git config --global user.email "<id>+<login>@users.noreply.github.com", with id and login from gh api user.
-- Tell the designer what you installed and that the setup is done.
+- Needed: git, the GitHub command line tool (gh), Python, and Chrome or Edge. Install what is missing.
+- Log in with gh auth login, the browser way: show the designer the code and the address, and he confirms in his own browser. Never handle his password or a token.
+- Accept the invitation to tomcoolpxl/CoolSynth after his yes, and check that you may push.
+- Make sure git has a name and an e-mail address for commits.
 
 From here on you do everything yourself: clone, branch, commit, push, pull request.
 
