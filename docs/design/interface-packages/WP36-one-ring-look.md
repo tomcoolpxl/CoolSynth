@@ -48,13 +48,14 @@ The rest dot: a knob moved by modulation shows a dot under its ring at 6 o'clock
 The live dot: while a note plays and the value in use differs, a white dot 4.4 across with a 1 px ink rim on the ring's middle line at the value in use.
 
 Ranges on demand: a selected, hovered or armed source (a modulation chip, a macro's name or knob, the modulator row) shows its span on every knob it moves.
-- On the empty track the span fills the track's width in the source's colour; over the value arc it is a 1.8 line in the track's colour along the arc's middle.
+- On the empty track the span is the source's colour inset in the track: the track's width less 1 on each side, so 1 px of track frames it and the ring stays whole. Over the value arc it is a 1.8 line in the track's colour along the arc's middle.
 - The knob under the pointer or with the keys' focus shows the reach of all its modulations together, drawn the same way: the source's colour for one, #eef3f6 for several.
 - A drag on a span of the selected or armed source sets that source's amount, one undo step, Shift for fine; let go at 0 the modulation goes, with a notice and Undo. Arming's own drag on a knob is unchanged.
 
-Can take what you hold: while a source or a macro's handle is dragged, a macro is armed or pick mode is on, every knob that can take it has the empty part of its track dashed.
-- Ice: dashes in the track's own colour on the card; Fresh: #8a9aa6. Dashes 3 and 2.6 along the track, scaled with the ring.
-- An armed source's existing spans stay solid over the dashes. One mode shows at a time.
+Can take what you hold: while a source or a macro's handle is dragged, a macro is armed or pick mode is on, every knob that can take it has its whole ring cut into segments.
+- The same gaps run through the value arc as through the empty track, in the card's colour, so a knob at full value shows it too: coloured segments beside dark ones.
+- Ice: the empty track's segments in its own colour; Fresh: #8a9aa6. Segments 3 and gaps 2.6 along the ring's middle, scaled with the ring.
+- An armed source's existing spans stay solid and uncut. One mode shows at a time.
 - A compact card's bars and a very narrow card keep their lit or dashed outlines; the small knob follows the knob's rules on its one band.
 
 What went, and where it is now:
@@ -67,10 +68,11 @@ What went, and where it is now:
 ## Pins and the controller's numbers
 
 A pinned knob wears its number on its cap: a #1f2a31 circle 15.7 across on a 44 knob, the number in white mono, drawn over the pointer so the pointer's tip shows past it toward the value. It replaces the 13 px square at the top left.
+- On a pinned knob the pointer reaches the cap's edge less 2 (11.9 out on a 44 knob), so 4.1 of it shows past the circle; the draft's 10.3 left 3.6, which read as a stub.
 - With the pointer on the pinned knob or on its strip knob, the circle inverts (white, an ink rim, an ink number) and the strip's place lights as on hover; no ring. read_screen's hover line stays.
 - A fader keeps its square.
 
-The controller's knob number on the card in hand is a 13 rounded square (corner 3), filled in the card's colour with a 1.5 ink edge and an ink number, at the knob's top right. The Pinned strip's layout is unchanged.
+The controller's knob number on the card in hand is a 13 rounded square (corner 3), filled in the card's colour with a 1.5 ink edge and an ink number, at the knob's top right, on the card and on the opened card alike. The Pinned strip's layout and its own small marks are unchanged.
 
 ## Screens
 
@@ -108,7 +110,7 @@ Choices the layout draft left open, each taken closest to its picture:
 - The controller's square 3 further out each way than the old circle (12 right of the knob's middle, 28 over it), so its corner keeps off the larger ring.
 - The Always strip's knobs stay 52 apart: its faders' places are fixed.
 - A connection the engine always makes counts for the rest dot.
-- A knob the armed macro moves already is dashed too, its span solid over the dashes: it takes the armed drag like the rest.
+- A knob the armed macro moves already is cut too, its span solid and uncut: it takes the armed drag like the rest.
 - While a macro is armed, a click on a free place's "+" ends the armed state first (WP35); a second click starts pick mode. So the two dashed modes never meet.
 
 The heights do not move: the knob's box stays 44 high, so the lanes, the cards and the lid keep 0.11.0's heights.
@@ -129,4 +131,18 @@ The pictures (panel-look-*.png, Ice then Fresh) against the layout draft's:
 - The draft numbers the Pinned strip's knobs on their caps; the strip's layout is unchanged here, its numbers at the top left.
 - The draft has no side tab count, no controller squares and no outline for the card in hand.
 - The caps, rings, arcs and pointers match the draft's in size and colour; the pointer reads a little shorter.
-- The pictures after pick mode keep pick mode's words on the hint line until its notice times out.
+
+## Repair round
+
+Five findings from the pictures, fixed in 0.11.1:
+- A shown span is inset, the track framing it, so the ring reads whole on the light card.
+- "Can take what you hold" cuts the whole ring, the value arc too, so a knob at 100 % shows it.
+- The opened card drew the controller's numbers as filled squares at the top left; it now draws the card's outlined squares at the top right.
+- A pinned knob's pointer is longer (see Pins).
+- Pick mode's words stayed on the hint line after Esc when the pointer rested on nothing, as did the armed words; both now go when their mode ends.
+
+panel-look-knobs.png is a row of real knobs cut from the board at 2x, one per state. Its one-source, note-playing and two pinned cells still show the wrong knob: the test sets those states by setting number, and VA 1's card shows other settings in those places.
+
+Times (the machine slower this run, its plain paint 14.9 to 17.2 ms against 14.54):
+- The cut on 23 knobs' moving parts: 2.29 ms against 1.20 uncut, 1.09 ms in all, about 6 % of the armed board's 17.37.
+- The whole board armed, median of five runs: 18.70 ms; plain 16.16 ms.

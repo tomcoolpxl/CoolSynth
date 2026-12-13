@@ -88,13 +88,13 @@ The right plate holds Always and four faders.
 The Pinned strip (0.10.3, was Macros): eight knobs for the whole sound, shared by both layers.
 - With the lid closed it sits above the hint line and the `Pinned (N)` button hides and shows it; with the lid open the same button at the right of the tab row opens and closes it, under the tab row. N counts pins and macros.
 - A knob is a pin, a macro, a default or free.
-- A pin is one setting, both ways: `Pin to knob ›` in any setting's knob menu (not the eight, the Matrix's amounts or Scaled by), one undo step, one setting on one knob. Its tag says where the setting lives, as `A · Ladder`, in its section's colour; the setting's own knob wears the knob's number on its cap, white in a dark circle. `Unpin from knob N` in the setting's menu or `Unpin Cutoff` in the strip knob's menu lets it go.
+- A pin is one setting, both ways: `Pin to knob ›` in any setting's knob menu (not the eight, the Matrix's amounts or Scaled by), one undo step, one setting on one knob. Its tag says where the setting lives, as `A · Ladder`, in its section's colour; the setting's own knob wears the knob's number on its cap, white in a dark circle, its pointer showing past the circle. `Unpin from knob N` in the setting's menu or `Unpin Cutoff` in the strip knob's menu lets it go.
   - Pointing at a pinned strip knob or at its setting's knob lights the strip knob's place and turns the number on the setting's cap white with a dark rim. The strip knob's hint names the place first, as `Knob 1 · A · Ladder · Cutoff: 1.69 kHz`.
   - When the setting is not on screen, the way to it is ringed too: its chip in the chain, the other layer's tab, and the card's side tab (a compact card's ▸).
   - A card's side tab wears the pin's numbered square while a pinned setting hides under it; the faders wear it too.
 - A macro carries the sound's own name for it, as `Warmth`, its own colour and a tag `Macro · 3 settings`.
 - A free knob 5 to 8 is its default, with a dashed `Default` tag: 5 Glide of the layer playing, 6 Brightness, 7 Space, 8 Volume. A free 1 to 4 is a dashed `+`.
-  - Pointing at it lights its place. A click starts pick mode: the place stays lit, the lid opens, every setting the knob menu's Pin to knob takes has the empty part of its knob's track dashed (the tab row's read-outs get a dashed ring; on/off switches cannot be pinned), and the next click on one pins it. A click elsewhere, Esc or the `+` again ends it; the layer tabs and side tabs still work.
+  - Pointing at it lights its place. A click starts pick mode: the place stays lit, the lid opens, every setting the knob menu's Pin to knob takes has its knob's ring cut into segments (the tab row's read-outs get a dashed ring; on/off switches cannot be pinned), and the next click on one pins it. A click elsewhere, Esc or the `+` again ends it, and its words leave the hint line; the layer tabs and side tabs still work.
   - Dragging the `+` onto a setting pins it there; a drop anywhere else does nothing.
 - The host's lane for a pinned or default knob is the setting: its name ("1 Cutoff"), its value text, and a move of either reaches the other at the next audio block, with no automation written by CoolSynth. The DAW's reset on that lane puts the setting at its own default.
 - Pins are kept as `pin1` to `pin8` in the host state, the My Sound file, undo and Revert; 0.9.7 to 0.10.2 load such a sound without them.
@@ -102,7 +102,7 @@ The Pinned strip (0.10.3, was Macros): eight knobs for the whole sound, shared b
 - `Rename…` in a knob's menu, on its knob or its name, names it for this sound, up to 12 characters; an empty name gives the plain one back. One undo step.
 - A handle before a macro's name, a small square in its colour with a four-way arrow, drags it onto a knob to modulate it (see Drag to modulate); its name drags too. Defaults and free places have none.
 - A click on a macro's knob or name selects it: every knob it moves shows the macro's span in its colour and its place is marked until a click elsewhere or Escape; the way to a setting it moves that is not on screen is ringed (its chip, the other layer's tab, a card's side tab), and the hint line says `Warmth moves 2 settings`. Turning the knob selects nothing.
-- A click on the handle arms the macro (Return or Space on it too): the lid opens, the handle fills and the tag reads Armed, every knob it can move has the empty part of its track dashed, and its spans show solid on the knobs it already moves. A drag on any of them then sets how much the macro moves it, from -100 to +100 %, without turning the knob; a double-click or Delete removes it, and letting go at 0 % removes it with Undo. Escape, the handle again or a click on empty ground ends it; the layer tabs, side tabs and the lid's button keep it.
+- A click on the handle arms the macro (Return or Space on it too): the lid opens, the handle fills and the tag reads Armed, every knob it can move has its ring cut into segments, and its spans show solid and uncut on the knobs it already moves. A drag on any of them then sets how much the macro moves it, from -100 to +100 %, without turning the knob; a double-click or Delete removes it, and letting go at 0 % removes it with Undo. Escape, the handle again or a click on empty ground ends it; the layer tabs, side tabs and the lid's button keep it.
 - `Clear` in a macro's menu empties its place in one undo step: its modulations in both layers and on the master effects, the "scaled by" naming it, its name and its value. The place is Free again, with its `+`.
 
 "Open the lid ▾" and the Pinned button sit where they are with the lid open: "Close the lid ▴" ends the tab row, and the lid's button never moves.
@@ -193,7 +193,7 @@ A card is one slot.
 A click on the side tab opens the card: all its settings in rows of up to 14, raised over the lanes below on the card's top, with a soft shadow as the knob's box, the Matrix's box and the menus have. A card that hides nothing has no side tab.
 - It grows right and moves left to stay in its lane; Amp EG and EG grow left.
 - Its tab, Escape or a click outside closes it. One card opens at a time.
-The card the controller's knobs follow wears a 2 px dark outline inside its edge, and its knobs their numbers in small rounded squares at their top right.
+The card the controller's knobs follow wears a 2 px dark outline inside its edge, and its knobs their numbers in small rounded squares at their top right, the opened card's too.
 The arrow makes a card compact: its four main settings become bars with name and value, dragged left or right. Compact cards and lanes stay so until opened.
 
 The Amp EG card: Env 1, the amp envelope, which always moves the layer's level. Attack, Decay, Sustain and Release show; opened, the layer's Level, Pan and Pitch, Velocity and the rest of the envelope: Times, Delay, Hold, the three curves, Key time, Loop and One shot.
@@ -271,9 +271,9 @@ With the keyboard's focus, a rounded box goes round the knob, its name and its v
 A knob has one ring, and modulation never adds another.
 - A knob moved by modulation shows a small dot under its ring, in the gap at 6 o'clock: in the source's colour for one source, in ink (Fresh: pale) for several. A modulation that is bypassed or at 0 % does not count. A click on the dot opens the knob's box, which lists them all.
 - While a note plays, a white dot on the ring shows the value in use.
-- Pointing at the knob, or giving it the keyboard, shows the reach of all its modulations on its ring: in the source's colour on the empty track, a thin line along the value arc where it lies over it.
+- Pointing at the knob, or giving it the keyboard, shows the reach of all its modulations on its ring: in the source's colour on the empty track, a pixel of the track showing on each side, and a thin line along the value arc where it lies over it.
 - Selecting a source (a click on a macro, pointing at a chip, a macro's name or the modulator panel) shows its span on every knob it moves, the same way. A drag on that span sets the source's amount on that knob: one undo step, Shift for finer, let go at 0 % to remove it (with a notice and Undo); a connection the engine always makes does not move.
-- While something can be dropped or set on a knob (a source dragged, a macro armed, pick mode), the empty part of the track of every knob that can take it is dashed.
+- While something can be dropped or set on a knob (a source dragged, a macro armed, pick mode), the whole ring of every knob that can take it is cut into segments, the value arc too, so a knob at full value shows it.
 
 A knob whose setting is locked shows a padlock on its cap, every size, its value lettered under it as unlocked; Balance, Detune and Spread show it in their well, left of the value; and the hint line adds `locked` (see Right-click menus). A slot's setting locked on another type shows no padlock; its hint adds `locked on Ladder`.
 On a very narrow effect card the small knob follows the same rules on its one band.
@@ -295,7 +295,7 @@ A click on a knob's name, its modulation dot or a compact bar's name opens the k
 Drag a chip from the modulation lane, or a macro's handle or name, onto a knob. A drag from a handle with the lid closed opens the lid. To give a macro several knobs one after the other, click its handle to arm it instead (see the Pinned strip).
 - A press that moves 5 pixels starts a drag; one that does not is a click.
 - A copy of the chip follows the pointer on a dotted line from where it started.
-- Every knob that can take the source has the empty part of its track dashed; the edge of a compact bar lights in the source's colour. A very narrow card lights its outline when all its small knobs can take it; when only some can, those knobs dash their track.
+- Every knob that can take the source has its ring cut into segments; the edge of a compact bar lights in the source's colour. A very narrow card lights its outline when all its small knobs can take it; when only some can, those knobs dash their track.
 - The hint line says what a drop would do, or why it cannot: the layer's 24 modulation slots are full, or the source cannot reach that setting (a voice's envelope or LFO never reaches an effect).
 
 A drop adds the modulation at +25 %, or -25 % when less than a quarter of the travel is left above the value, as one undo step, and opens the knob's box beside the knob to set the amount.
