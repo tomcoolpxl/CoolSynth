@@ -11690,3 +11690,12 @@ them and dictated.
   - Not taken: changing the test first (an engine change and a new engine pin before a release that does not need one).
   - Not taken: releasing on the red run.
 - Parked in TODO item 66: the test should wait for a number of reads with a long limit, not count them in a fixed time.
+
+## D538: 0.11.0 released (2026-12-13)
+
+- The engine job run again (D537) passed, 19 reads where more than 10 are wanted: Sound runs 49068074901, second attempt, 17 of 17 jobs green on 3ef0130. https://github.com/tomcoolpxl/CoolSynth/actions/runs/49068074901
+- Tag v0.11.0 on 3ef0130; Release workflow 49073232163 green. https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.11.0
+- Published, Windows only: the installer, the standalone, VST3 and CLAP zips, the checksums.
+- In it: the open lid's layout (WP34), click to arm and Clear in a macro's menu (WP35), the standalone's flash under the growing window gone, the repair of D534 and D536, and 0.10.4's work, which was never released on its own.
+- Not in it: the one-ring look (D535), built next as 0.11.1.
+- Open with the release, each in TODO item 66 or the try list: a pinned knob's lane in a real DAW in write mode; CLAP in a real host; whether the lid's opening moves the window or takes the focus; the engine test that counts reads in a fixed time (19, 73 and 6 on the same engine).
