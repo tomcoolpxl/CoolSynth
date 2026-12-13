@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Question 14: assigning a macro</title>
+<link rel="stylesheet" href="q.css">
+<!-- One question, its options only. ?look=fresh (default) or ?look=ice. True size: 1 CSS px = 1 panel px at 100 %. -->
+</head>
+<body>
+<div id="doc">
+<h1>Question 14: assigning a macro</h1>
+<p class="ask">Today a macro is assigned by dragging its name onto a knob; dragging the macro's knob only turns it. How should assigning work?</p>
+</div>
+<div id="result"></div>
+<script src="qbase.js"></script>
+<script src="qlib.js"></script>
+<script src="q5lib.js"></script>
+<script src="q12lib.js"></script>
+<script>
+'use strict';
+/* Question 14's parts, over qbase.js, qlib.js, q5lib.js and q12lib.js (all left unchanged but for qlib's pinnedStrip,
+   copied here with the handle): the panel as 0.11.0 lays it out, the lid open with the Pinned strip, Warmth moving the
+   Ladder's Drive and Bass. */
+
+// the Ladder as 0.11.0 shows it (Env second, "Src 3 > Cut"); Warmth moves its Drive and Bass
+const WARM = () => P.macro[0]; // a macro's colour on a card's ring (the raw colour, as the drag lights knobs in q1)
+function ladder14(extra = {}) {
+  const c = m('A', 'P1', 'Ladder');
+  c.set = [S('Cutoff', '3.20 kHz', .6), S('Env', '0 %', 0), S('Resonance', '10 %', .1), S('Mode', 'LP24', .3), S('Drive', '0.0 dB', 0),
+    S('Key Track', '50 %', .5), S('Bass', '50 %', .5), S('Src 3 > Cut', '0.00', .5, 1), S('Leak', '0.00', 0)];
+  c.set[4].rings = [[WARM(), 0, .25]]; c.set[6].rings = [[WARM(), .5, .75]];
+  if (extra.cutoffArc) c.set[0].rings = [[WARM(), .6, .8]];
+  return c;
+}
+function sound14(extra) {
+  const s = soundC();
+  s.A.src = nameRow([m('A', 'G1', 'VA', { patch: { Unison: { v: '7', f: .4 }, Detune: { v: '50 ct', f: .5 }, Level: { v: '85 %', f: .85 } } }),
+    m('A', 'G2', 'VA', { patch: { Level: { v: '80 %', f: .8 } } })]);
+  s.A.flt = [ladder14(extra)];
+  s.A.ins = [m('A', 'I1', 'LoFi'), m('A', 'I2', 'Reverb')];
+  s.otherBox = 'VA → SVF → Amp → Chorus';
+  s.knobs = [MAC('Warmth', '0 %', 0, 2), MAC('Thickness', '0 %', 0, 1), MAC('Tail', '0 %', 0, 3), MAC('Vibrato', '0 %', 0, 1), DFT(4), DFT(5), DFT(6), DFT(7)];
+  return s;
+}
+const panel14 = (L, o = {}) => { P = PAL[L]; return buildArrowsEverywhere(L, sound14(o), Object.assign({ pinnedOpen: true }, o)); };
+
+/* The handle (A and C): a square of 15 (the pin's square is 13) in the macro's colour where today's dotted grip is, before
+   the name, always shown; a four-way arrow in it. Its edge: Ice the ink (the colour alone is under 3 to 1 on Ice's plate),
+   Fresh the colour itself. */
+const HANDLE = { size: 15, y: 9, after: 5 };
+const handleFill = i => P.macro[i];
+const handleEdge = (i, ice) => ice ? P.ink : P.macro[i];
+const handleIcon = ice => ice ? '#ffffff' : P.frame;
+function handle(root, x, y, i, ice) {
+  const b = div(root, x, y, HANDLE.size, HANDLE.size, { background: handleFill(i), border: `1px solid ${handleEdge(i, ice)}`, borderRadius: '3px' }, 'sign-handle');
+  const g = svg(b, 0, 0, 13, 13);
+  sv(g, 'path', { d: 'M6.5 1.8 V11.2 M1.8 6.5 H11.2 M4.7 3.6 L6.5 1.8 L8.3 3.6 M4.7 9.4 L6.5 11.2 L8.3 9.4 M3.6 4.7 L1.8 6.5 L3.6 8.3 M9.4 4.7 L11.2 6.5 L9.4 8.3',
+    stroke: handleIcon(ice), 'stroke-width': 1.3, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+  return { x, y, w: HANDLE.size, h: HANDLE.size, cx: x + HANDLE.size / 2, cy: y + HANDLE.size / 2 };
+}
+
+/* qlib's pinnedStrip, copied, with o.handles: the handle in the grip's place, the name after it */
+function pinnedStrip(root, s, ice, y, o = {}) {
+  const h = M.pinned.h;
+  div(root, M.margin, y, M.W - 2 * M.margin, h, { background: P.plate, borderRadius: '8px' });
+  const lab = div(root, M.margin + 4, y + 4, 16, h - 8, { background: ice ? P.floatBg : 'transparent', borderRadius: '4px' });
+  txt(lab, 'Pinned', 2, 0, 12, h - 8, F.lab, ice ? P.ink : P.dim, 'center', { writingMode: 'vertical-rl', transform: 'rotate(180deg)', lineHeight: '12px' });
+  const x0 = M.margin + 28, pw = M.pinned.place, pos = [];
+  s.knobs.forEach((kn, i) => {
+    const px = x0 + i * pw, cx = px + 24, cy = y + h / 2, wx = px + 52, room = pw - 58;
+    const p = { x: px, y, w: pw, h, cx, cy, wx }; pos.push(p);
+    const lit = o.litPlace === i + 1;
+    if (lit) div(root, px - 4, y + 3, pw - 4, h - 6, { background: rgba(P.ink, ice ? .14 : .10), border: `1.5px solid ${P.ink}`, borderRadius: '6px' }, 'sign-lit');
+    txt(root, String(i + 1), px + 2, y + 6, 10, 12, F.badge, lit ? P.ink : P.dim);
+    let hue, words, wcol, edge, ground = P.well, dash = false;
+    if (kn.k === 'pin') { hue = P[SEC_HUE[kn.sec]]; words = kn.where; wcol = hue; edge = ice ? P.well : hue; }
+    else if (kn.k === 'macro') { const c = P.macro[i]; hue = ice ? mix(c, '#ffffff', .45) : c; words = 'Macro' + D + kn.count + (kn.count === 1 ? ' setting' : ' settings'); wcol = P.wellInk; edge = ice ? P.well : P.dim; }
+    else { hue = P.amp; words = 'Default'; wcol = P.dim; edge = P.dim; ground = 'transparent'; dash = true; }
+    knob(root, cx, cy, { f: kn.f, bip: kn.bip, rings: kn.rings || [], idle: kn.idle, boxed: o.hot === i + 1 }, { hue, ice });
+    let nx = wx;
+    if (kn.k === 'macro') {
+      if (o.handles) { p.handle = handle(root, wx, y + HANDLE.y, i, ice); nx = wx + HANDLE.size + HANDLE.after; }
+      else { const gs = svg(root, wx, y + 13, 5, 8); [0, 1].forEach(c => [0, 1, 2].forEach(r => sv(gs, 'circle', { cx: 1 + c * 3, cy: 1 + r * 3, r: .8, fill: P.dim }))); nx = wx + 8; }
+    }
+    txt(root, letter(kn.n, F.name, room - (nx - wx)), nx, y + 10, room - (nx - wx), 14, F.name, kn.idle ? P.dim : P.ink);
+    txt(root, letter(kn.v, F.val, room), wx, y + 25, room, 13, F.val, kn.idle ? P.dim : P.ink);
+    const tgw = Math.min(room, Math.ceil(tw(words, F.tag)) + 12);
+    const t = div(root, wx, y + 40, tgw, 15, { background: ground, borderRadius: '3px', border: `1px ${dash ? 'dashed' : 'solid'} ${edge}` }, 'tag');
+    t.dataset.tag = kn.k;
+    txt(t, words, 5, 0, tgw - 12, 13, F.tag, wcol);
+    p.tag = { x: wx, y: y + 40, w: tgw, h: 15 };
+  });
+  return pos;
+}
+
+// what a macro can move (q1's list of what today's macro drag leaves unlit, and the switches)
+const NOMOD = ['Unison', 'Octave', 'Fine', 'Semitone', 'Key Track', 'Mode', 'Sync', 'Division', 'Phase Rand', 'Pitch', 'Velocity', 'Pulse Width'];
+const takes = k => k && pinnable(k) && !NOMOD.includes(k.n);
+const cardKnobs = ctx => Object.keys(ctx.pos).filter(id => /^A\.(G|P)\d$/.test(id)).flatMap(id => ctx.pos[id].knobs.map((k, i) => Object.assign({ id: id + '.' + i }, k)));
+const HINT_A = 'Warmth' + D + 'drag the handle onto a knob to assign';
+const HINT_ARMED = 'Warmth armed' + D + 'drag on any knob to set how much it moves' + D + 'Esc: done';
+const CROP = { x: 10, w: 640 };
+const mainRect = c => [CROP.x, OPEN_Y - 4, CROP.w, c.rows.flt + M.lane.h + 6 - (OPEN_Y - 4)];
+const hintRect = c => [CROP.x, c.hintY, CROP.w, M.hint.h];
+function stack(par, w) { const d = document.createElement('div'); if (w) d.style.width = w + 'px'; par.appendChild(d); return d; }
+const holder = () => document.createElement('div');
+
+// A: Warmth's handle dragged onto Cutoff: the ghost on a dotted line, Cutoff ringed (as the pin's drag, panel-layout-pin-drag.png)
+function dragCase(L) {
+  const c = panel14(L, { handles: true, hint: HINT_A, hintStrong: true });
+  const hd = c.strip[0].handle, cut = c.pos['A.P1'].knobs[0];
+  ringAt(c.root, cut.cx, cut.cy, 0, 'bold');
+  const gx = cut.cx, gy = cut.cy - 40;
+  dotted(c.root, hd.cx, hd.cy, gx, gy, P.ink); // in the ink, as the pin's drag draws it (Warmth's blue is 2.91 to 1 on Ice's plate)
+  const g = ghost(c.root, gx, gy, 'Warmth', WARM());
+  pointer(c.root, gx + 6, gy + 4, 'arrow');
+  meas(L + ' A: handle at ' + hd.x + ', ' + hd.y + ' (15), the name from ' + (hd.x + 20) + '; ghost ' + Math.round(g.w) + ' by ' + g.h + ' at ' + Math.round(g.x) + ', ' + Math.round(g.y));
+  return c;
+}
+// B and C: Warmth armed (lit), every knob that can take it ringed thin, a drag on Cutoff drawing Warmth's arc on it
+function armedCase(L, handles) {
+  const c = panel14(L, { handles, litPlace: 1, hint: HINT_ARMED, hintStrong: true, cutoffArc: true });
+  const all = cardKnobs(c).filter(k => takes(k.k));
+  all.forEach(k => { if (k.id !== 'A.P1.0') ringAt(c.root, k.cx, k.cy, (k.k.rings || []).length, 'dashed'); });
+  const cut = c.pos['A.P1'].knobs[0];
+  ringAt(c.root, cut.cx, cut.cy, 1, 'bold');
+  pointer(c.root, cut.cx + 4, cut.cy + 2, 'hand');
+  meas(L + (handles ? ' C' : ' B') + ': ' + (all.length - 1) + ' knobs ringed thin in the crop, Cutoff bold with Warmth\'s arc 0.60 to 0.80');
+  return c;
+}
+// decided, the same on every option: a click on Warmth lights it and rings the settings it moves (Drive, Bass)
+function decided(par, L) {
+  sub(par, 'decided: a click shows what the macro moves');
+  const c1 = panel14(L, { litPlace: 1 });
+  const p1 = c1.strip[0];
+  cropOf(par, c1, [p1.x - 10, p1.y - 4, M.pinned.place + 12, M.pinned.h + 8]).style.marginBottom = '6px';
+  const c2 = panel14(L, { litPlace: 1 });
+  const lad = c2.pos['A.P1'];
+  [4, 6].forEach(i => { const k = lad.knobs[i]; ringAt(c2.root, k.cx, k.cy, 1, 'bold'); });
+  cropOf(par, c2, [lad.x - 6, lad.y - 6, lad.w + 12, M.card.h + 12]);
+}
+function optionBody(d, L, words, build, hintWords) {
+  const r = row(d);
+  const left = stack(r, CROP.w), right = stack(r, M.W - CROP.w - 20);
+  sub(left, words);
+  const mc = build(); cropOf(left, mc, mainRect(mc));
+  sub(left, hintWords);
+  const hc = build(); cropOf(left, hc, hintRect(hc));
+  decided(right, L);
+}
+
+function render() {
+  const L = LOOK;
+  // ---- A ----
+  let d = option('A', 'A handle beside each macro: drag it onto any knob to assign the macro. The macro\'s knob itself still only turns.', false);
+  Pcap('4 of 5 reference synths drag from a handle.', d);
+  optionBody(d, L, 'Warmth\'s handle dragged onto Cutoff', () => dragCase(L), 'The hint line while you point at Warmth');
+  // ---- B ----
+  d = option('B', 'Click to arm: click the macro, then drag on any knob to set how much it moves; Escape when done. No dragging across the panel.', false);
+  Pcap('Phase Plant, Pigments and Bitwig work this way.', d);
+  optionBody(d, L, 'Warmth clicked (armed), then a drag on Cutoff', () => armedCase(L, false), 'The hint line while Warmth is armed');
+  // ---- C ----
+  d = option('C', 'Both: drag the handle onto a knob, or click the macro and drag on the knobs.', false);
+  optionBody(d, L, 'The handles shown; Warmth clicked (armed), then a drag on Cutoff', () => armedCase(L, true), 'The hint line while Warmth is armed');
+}
+
+/* the new parts' edges, 3 to 1 against their grounds, both looks */
+const base14 = window.__test;
+window.__test = () => {
+  const r = base14();
+  ['ice', 'fresh'].forEach(l => {
+    const p = PAL[l], ice = l === 'ice', keep = P; P = p;
+    const pairs = [];
+    [0, 1, 2, 3].forEach(i => { pairs.push(['handle ' + (i + 1) + ' edge on the plate', handleEdge(i, ice), p.plate, 3], ['handle ' + (i + 1) + ' edge on the lit place', handleEdge(i, ice), blendHex(p.ink, ice ? .14 : .10, p.plate), 3],
+      ['handle ' + (i + 1) + ' arrows on its fill', handleIcon(ice), handleFill(i), 3]); });
+    pairs.push(['thin ring (ink) on a card', p.ink, p.card, 3], ['thin ring (ink) on the Sources lane', p.ink, p.laneSrc, 3], ['thin ring on the Filters lane', p.ink, p.laneFlt, 3],
+      ['Warmth\'s arc on a card', WARM(), p.card, 3], ['ghost edge (Warmth) on the well', WARM(), p.well, 3], ['lit place edge on the plate', p.ink, p.plate, 3],
+      ['dotted line (ink) on the plate', p.ink, p.plate, 3], ['dotted line (ink) on the Sources lane', p.ink, p.laneSrc, 3], ['dotted line (ink) on a card', p.ink, p.card, 3]);
+    pairs.forEach(([n, a, b, need]) => { const v = ratio(a, b); meas(l + ': ' + n + ' ' + v.toFixed(2)); if (v < need) r.fails.push('edge ' + l + ': ' + n + ' ' + v.toFixed(2)); });
+    P = keep;
+  });
+  r.ok = r.fails.length === 0;
+  return r;
+};
+function blendHex(top, a, under) { const t = parseInt(top.slice(1), 16), u = parseInt(under.slice(1), 16);
+  return '#' + [16, 8, 0].map(s => Math.round(((t >> s) & 255) * a + ((u >> s) & 255) * (1 - a)).toString(16).padStart(2, '0')).join(''); }
+startPage(render);
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Question 13: the cross on a card</title>
+<link rel="stylesheet" href="q.css">
+<!-- One question, its options only. ?look=fresh (default) or ?look=ice. True size: 1 CSS px = 1 panel px at 100 %. -->
+</head>
+<body>
+<div id="doc">
+<h1>Question 13: the cross on a card</h1>
+<p class="ask">A click on the small × on a card's head removes the card at once, and nothing names Undo. What should the × do?</p>
+</div>
+<div id="result"></div>
+<script src="qbase.js"></script>
+<script src="qlib.js"></script>
+<script src="q5lib.js"></script>
+<script src="q12lib.js"></script>
+<script>
+'use strict';
+/* Question 13's parts, over qbase.js, qlib.js, q5lib.js and q12lib.js (all left unchanged): the panel as 0.11.0 lays it
+   out (q12's buildArrowsEverywhere), the Ladder as the app shows it, the notice with its Undo button on the hint line, and
+   the Clear box in question 12's raised look (the app draws the outer line inside the box, D522). */
+
+// the Ladder as 0.11.0 shows it (Env second, "Src 3 > Cut"), its Cutoff with two modulations
+function ladder13() {
+  const c = m('A', 'P1', 'Ladder');
+  c.set = [S('Cutoff', '3.20 kHz', .6), S('Env', '0 %', 0), S('Resonance', '10 %', .1), S('Mode', 'LP24', .3), S('Drive', '0.0 dB', 0),
+    S('Key Track', '50 %', .5), S('Bass', '50 %', .5), S('Src 3 > Cut', '0.00', .5, 1), S('Leak', '0.00', 0)];
+  c.set[0].rings = [['ringEnv', .6, .82], ['ringLfo', .48, .72]];
+  return c;
+}
+function sound13(o = {}) {
+  const s = soundC();
+  s.A.src = nameRow([m('A', 'G1', 'VA', { patch: { Unison: { v: '7', f: .4 }, Detune: { v: '50 ct', f: .5 }, Level: { v: '85 %', f: .85 } } }),
+    m('A', 'G2', 'VA', { patch: { Level: { v: '80 %', f: .8 } } })]);
+  s.A.flt = o.noLadder ? [] : [ladder13()];
+  s.A.ins = o.noChorus ? [m('A', 'I1', 'LoFi')] : [m('A', 'I1', 'LoFi'), m('A', 'I2', 'Chorus')];
+  s.otherBox = 'VA → SVF → Amp → Chorus';
+  return s;
+}
+const panel13 = (L, o = {}) => buildArrowsEverywhere(L, sound13(o), { hint: o.hint, notice: o.notice, hintStrong: o.hintStrong });
+// where a card's × is drawn (drawCard: 11 wide, 9 in from the right, 6 down, 14 high)
+const crossOf = p => ({ cx: p.x + p.w - 14.5, cy: p.y + 13 });
+// the hand just under the ×, so the × itself stays in view
+const handAt = (ctx, c) => pointer(ctx.root, c.cx + 3, c.cy + 7, 'hand');
+
+/* The notice on the hint line, then the Undo button: the top bar's button ground and ink (the hint line lies on the same
+   dark band), 20 high, round 4, a 1 px edge in the band's lesser ink so it shows against the band (3 to 1). */
+const UNDO = { gap: 12, h: 20, pad: 22 };
+function undoButton(ctx, words) {
+  const x = M.margin + Math.ceil(tw(words, F.hint)) + UNDO.gap, w = Math.ceil(tw('Undo', F.top)) + UNDO.pad, y = ctx.hintY + (M.hint.h - UNDO.h) / 2;
+  const b = div(ctx.root, x, y, w, UNDO.h, { background: P.topBtn, border: `1px solid ${P.topDim}`, borderRadius: '4px' }, 'sign-undo');
+  txt(b, 'Undo', 0, 0, w - 2, UNDO.h - 2, F.top, P.topInk, 'center');
+  meas(ctx.look + ' Undo button ' + w + ' by ' + UNDO.h + ' at ' + x + ', the words end at ' + Math.round(M.margin + tw(words, F.hint)));
+  return { x, y, w, h: UNDO.h };
+}
+
+/* The Clear box, as the sound list's Delete box (SmallBox): the plate in question 12's raised look (the menus' ground, the
+   outer tone then the inner tone, both inside the box, the soft shadow), the title in ASC bold 13 at 0.06 em, one line in
+   the hint face, the two caps 26 high at the right (the panel's buttons: Ice's edge, Fresh the Learn button's edge). */
+const BOX = { padX: 12, padY: 10, titleH: 18, lineY: 30, lineH: 16, capY: 56, capH: 26, gap: 8, title: '700 13px ASC' };
+function clearBox(ctx, id, title, line) {
+  const t = T12[ctx.look], tn = tones12(ctx.look), p = ctx.pos[id], ice = ctx.look === 'ice';
+  const titleW = tw(title, BOX.title) + 0.78 * title.length;
+  const capW = s => Math.ceil(tw(s, F.top)) + 24;
+  const caps = capW('Clear') + BOX.gap + capW('Cancel');
+  const w = Math.ceil(Math.max(titleW, tw(line, F.hint), caps)) + 2 * BOX.padX + 2, h = BOX.capY + BOX.capH + BOX.padY + 2;
+  const x = Math.round(p.x + p.w / 2 - w / 2), y = Math.round(p.y + p.h / 2 - h / 2);
+  const f = div(ctx.root, x, y, w, h, { background: t.raise, border: `1px solid ${tn.outer}`, borderRadius: '6px', boxShadow: P.floatShadow, zIndex: 20 }, 'float');
+  f.dataset.box = 'clear';
+  div(f, 0, 0, w - 2, h - 2, { border: `1px solid ${tn.inner}`, borderRadius: '5px' });
+  txt(f, title, BOX.padX, BOX.padY, Math.ceil(titleW) + 2, BOX.titleH, BOX.title, P.ink, 'left', { letterSpacing: '0.06em' });
+  txt(f, line, BOX.padX, BOX.lineY, Math.ceil(tw(line, F.hint)) + 2, BOX.lineH, F.hint, P.ink);
+  let cx = w - 2 - BOX.padX - caps;
+  ['Clear', 'Cancel'].forEach(s => {
+    const cw = capW(s);
+    const b = div(f, cx, BOX.capY, cw, BOX.capH, { background: P.btn, borderRadius: '6px', border: `1px solid ${ice ? P.btnEdge : P.dim}` });
+    txt(b, s, 0, 0, cw - 2, BOX.capH - 2, F.top, P.btnInk, 'center');
+    cx += cw + BOX.gap;
+  });
+  meas(ctx.look + ' box "' + title + '" ' + w + ' by ' + h + ' at ' + x + ', ' + y + ' over the card ' + p.x + ' to ' + (p.x + p.w) + ', ' + p.y + ' to ' + (p.y + p.h) + '; × at ' + Math.round(crossOf(p).cx) + ', clear of the box by ' + Math.round(crossOf(p).cx - 5.5 - (x + w)));
+  return { x, y, w, h };
+}
+// the moment of the click with a box: the lanes dimmed (question 12 C's dimming, the hint line and keys left), the box
+function askCtx(L, hint) {
+  const c = panel13(L, { hint, hintStrong: true });
+  const lad = c.pos['A.P1'];
+  scrim12(c); clearBox(c, 'A.P1', 'Clear A · Ladder?', 'Its settings and 2 modulations go with it.');
+  handAt(c, crossOf(lad));
+  return c;
+}
+const ASK_HINT = 'Clear A · Ladder?' + D + 'Enter: clear' + D + 'Esc: cancel';
+const LADDER_GONE = 'Cleared A · Ladder; 2 modulations removed';
+const CHORUS_GONE = 'Cleared A · Chorus';
+function stack(par) { const d = document.createElement('div'); par.appendChild(d); return d; }
+const pile = (par, crops) => { const d = stack(par); crops.forEach((c, i) => { if (i) c.style.marginTop = '4px'; d.appendChild(c); }); return d; };
+
+/* what was clicked: the Ladder's head as drawn today, the pointer on its × (the same on every option) */
+function crossCrop(d, L) {
+  sub(d, 'What is clicked: the × on the Ladder card\'s head, as drawn today');
+  const c = panel13(L);
+  const p = c.pos['A.P1'];
+  handAt(c, crossOf(p));
+  return cropOf(d, c, [p.x - 6, p.y - 6, p.w + 12, 48]);
+}
+const LANE = c => c.rows.flt - 4;
+
+function render() {
+  const L = LOOK;
+  // ---- A ----
+  let d = option('A', 'Removes at once. The hint line says what went and shows an Undo button for about 8 seconds, or until your next action; one click on Undo brings the card back with its settings and modulations.', false);
+  Pcap('Elsewhere: none of the 8 other synths and DAWs compared asks first; they remove at once and rely on Undo.', d);
+  crossCrop(d, L);
+  sub(d, 'Right after the click: the slot is empty, the notice and Undo on the hint line');
+  const a1 = panel13(L, { noLadder: true, hint: LADDER_GONE, notice: true });
+  undoButton(a1, LADDER_GONE); handAt(a1, crossOf({ x: 40, y: a1.rows.flt + 4, w: cardW(9) }));
+  const a2 = panel13(L, { noLadder: true, hint: LADDER_GONE, notice: true }); undoButton(a2, LADDER_GONE);
+  const ca1 = document.createElement('div'), ca2 = document.createElement('div');
+  pile(d, [cropOf(ca1, a1, [0, LANE(a1), M.W, M.lane.h + 8]), cropOf(ca2, a2, [0, a2.hintY, M.W, M.hint.h])]);
+
+  // ---- B ----
+  d = option('B', 'A box asks first, every time a × is clicked. Enter or Clear removes the card; Escape or Cancel keeps it.', false);
+  crossCrop(d, L);
+  sub(d, 'The moment of the click: the panel dimmed, the box over the card');
+  const b1 = askCtx(L, ASK_HINT), b2 = askCtx(L, ASK_HINT);
+  const cb1 = document.createElement('div'), cb2 = document.createElement('div');
+  pile(d, [cropOf(cb1, b1, [0, LANE(b1), M.W, M.lane.h + 8]), cropOf(cb2, b2, [0, b2.hintY, M.W, M.hint.h])]);
+
+  // ---- C ----
+  d = option('C', 'A box asks only when more than the card\'s defaults would go: modulations, a sample, or changed settings. An untouched card goes at once. Either way, Undo shows on the hint line as in A.', false);
+  crossCrop(d, L);
+  const r = row(d); r.style.gap = '20px';
+  const HALF = (M.W - 20) / 2, X0 = 10;
+  const left = stack(r), right = stack(r);
+  [left, right].forEach(e => { e.style.width = HALF + 'px'; });
+  sub(left, 'The Ladder, with 2 modulations: the box asks');
+  const c1 = askCtx(L, ASK_HINT), c2 = askCtx(L, ASK_HINT);
+  const cc1 = document.createElement('div'), cc2 = document.createElement('div');
+  pile(left, [cropOf(cc1, c1, [X0, LANE(c1), HALF, M.lane.h + 8]), cropOf(cc2, c2, [X0, c2.hintY, HALF, M.hint.h])]);
+  sub(right, 'An untouched Chorus: gone at once, with Undo');
+  const before = panel13(L), cho = before.pos['A.I2'], at = crossOf(cho);
+  const c3 = panel13(L, { noChorus: true, hint: CHORUS_GONE, notice: true }); undoButton(c3, CHORUS_GONE); // no pointer: the effects re-fit, so the old place of the × is now another card's
+  const c4 = panel13(L, { noChorus: true, hint: CHORUS_GONE, notice: true }); undoButton(c4, CHORUS_GONE);
+  const cc3 = document.createElement('div'), cc4 = document.createElement('div');
+  pile(right, [cropOf(cc3, c3, [X0, c3.rows.fx - 4, HALF, M.lane.h + 8]), cropOf(cc4, c4, [X0, c4.hintY, HALF, M.hint.h])]);
+  meas('Chorus before: ' + cho.x + ' to ' + (cho.x + cho.w) + ' (' + cho.n + ' knobs), its × at ' + Math.round(at.cx));
+}
+
+/* the new parts' edges and words, 3 to 1 and 4.5 to 1 against their grounds, both looks */
+const base13 = window.__test;
+window.__test = () => {
+  const r = base13();
+  ['ice', 'fresh'].forEach(l => {
+    const p = PAL[l], t = T12[l], tn = tones12(l), sc = t.scrim, dim = c => blend(sc, sc[3], c);
+    const edges = [['Undo edge on the hint band', p.topDim, p.frame], ['Clear and Cancel edges on the box', l === 'ice' ? p.btnEdge : p.dim, t.raise]];
+    [['dimmed card', p.card], ['dimmed Filters lane', p.laneFlt], ['dimmed Sources lane', p.laneSrc], ['dimmed face', t.ground], ['dimmed well', p.well], ['dimmed ink', p.ink], ['dimmed knob track', p.track], ['dimmed filters arc', p.flt]]
+      .forEach(([n, c]) => edges.push(['box edge (best tone) on the ' + n, ratio(tn.inner, dim(c)) >= ratio(tn.outer, dim(c)) ? tn.inner : tn.outer, dim(c)]));
+    edges.push(['box inner tone on the box fill', tn.inner, t.raise]);
+    edges.forEach(([n, a, b]) => { const v = ratio(a, b); meas(l + ': ' + n + ' ' + v.toFixed(2)); if (v < 3) r.fails.push('edge ' + l + ': ' + n + ' ' + v.toFixed(2)); });
+    [['Undo word', p.topInk, p.topBtn], ['box title and line', p.ink, t.raise], ['Clear and Cancel words', p.btnInk, p.btn], ['notice', p.topInk, p.frame]]
+      .forEach(([n, a, b]) => { const v = ratio(a, b); meas(l + ': ' + n + ' ' + v.toFixed(2)); if (v < 4.5) r.fails.push('words ' + l + ': ' + n + ' ' + v.toFixed(2)); });
+  });
+  r.ok = r.fails.length === 0;
+  return r;
+};
+startPage(render);
+</script>
+</body>
+</html>
