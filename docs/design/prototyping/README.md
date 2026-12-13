@@ -106,7 +106,8 @@ With git: a branch prototype/<short-name> from main, one commit or more adding t
 
 - The check named "prototype check" runs on the pull request within a minute or two and lists every problem with its file and line.
   - Correct them on the same branch; the check runs again.
-- The lead (the owner's AI) runs the same check, merges a pull request that passes and changes only its own folder, opens the pages on a local server that serves only this folder, and reports to the owner.
+- The lead (the owner's AI) runs the same check, opens the pages on a local server that serves only this folder, and reports to the owner. It does not approve or merge a pull request.
+- The owner approves and merges the pull request.
 - The owner decides what is built, and when: a prototype is a proposal, not an order. Nothing of it goes into the app until the owner names it for a release.
 
 ## Keeping up with the facts
