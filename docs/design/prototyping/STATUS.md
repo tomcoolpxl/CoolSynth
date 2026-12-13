@@ -8,6 +8,24 @@ Each pull request gets an entry: where it came from, the check's result, how it 
 
 In a session the lead puts the open decisions to the owner as pick lists and notes the answers here.
 
+## The order of work
+
+The owner, 2026-12-13: "these questions should be asked before we build things, not when the price is already paid."
+
+- First the questions: before anything is built, the lead puts every decision of that piece of work to the owner as pick lists, bundled, and notes the answers here.
+- Then the build, exactly as answered.
+- Then the pull request: the work comes in as one, and the lead handles it: check, merge, pages opened, pictures made with the kit's screenshot command.
+- Then the note: status, evidence and whatever came up during the build, in this file.
+- Then the owner: in a session the lead shows the result and puts what came up to the owner as pick lists.
+- Last the app: nothing of a prototype goes into the app until the owner names it for a release.
+
+What comes first when two things pull
+
+- The owner's words come before the lead's reading of them.
+- A question comes before the cost it decides.
+- Running work is not cancelled because of a correction; it is steered.
+- No dialog that asks the owner to allow or approve something; only pick lists about real decisions.
+
 ## Pull request 1: how a pull request is handled (2026-12-13)
 
 - From the lead, branch `docs/pull-requests-only`.
@@ -17,6 +35,17 @@ In a session the lead puts the open decisions to the owner as pick lists and not
 - Evidence: the owner's words, quoted in D559.
 - Open decisions for the owner
   - None.
+
+## Trial run: the designer's layout rebuilt in the kit (in work, 2026-12-13)
+
+- What it is: the designer's layout as it stood on 2026-12-13, rebuilt once with the kit so that he continues from it. It comes in as a pull request, as his own work will, to try the whole path.
+- Status: being built; no pull request yet.
+- Decided by the owner before the build (2026-12-13)
+  - The layout in both looks, light and dark; his small studies are not rebuilt.
+  - His two fonts, Inter and JetBrains Mono, are added to the kit with their licence texts.
+  - One page with two look files, not two pages.
+- Open decisions for the owner
+  - None yet; they are collected here when the pull request is handled.
 
 ## Built before this file existed (D557, D558)
 

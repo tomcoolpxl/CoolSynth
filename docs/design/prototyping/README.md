@@ -6,6 +6,30 @@ Nothing here needs a compiler or a server: a page opens by a double-click on its
 
 If you are an AI agent helping the designer: this file is your entry point. Read it whole, then the files it names under "Read next".
 
+## Setting up, once
+
+This part is for the designer, the person. It is done once per computer; after it the agent does everything else by itself.
+
+- Install git, the GitHub command line tool (gh) and Python.
+  - On Windows, in a terminal:
+    - winget install --id Git.Git -e
+    - winget install --id GitHub.cli -e
+    - winget install --id Python.Python.3.12 -e
+  - On a Mac, in Terminal:
+    - xcode-select --install (git and python3)
+    - brew install gh (with Homebrew, from brew.sh), or the installer from cli.github.com
+- Have Chrome or Edge installed; the screenshot command uses it without opening a window. Windows has Edge already.
+- Accept the invitation to the repository: the e-mail from GitHub, or https://github.com/tomcoolpxl/CoolSynth/invitations
+- Tell git who you are, once:
+  - git config --global user.name "Your Name"
+  - git config --global user.email "the e-mail address of your GitHub account"
+- Log in, once: gh auth login
+  - Choose GitHub.com, then HTTPS, then Yes to "Authenticate Git with your GitHub credentials", then "Login with a web browser".
+  - The browser opens; type the code the terminal shows and confirm.
+  - Check with: gh auth status
+- From here on your agent uses that login: it clones, makes the branch, commits, pushes and opens the pull request.
+  - Start it with: "Read docs/design/prototyping/README.md in the CoolSynth repository and follow it."
+
 ## Getting the kit
 
 - Clone the repository with git: git clone https://github.com/tomcoolpxl/CoolSynth.git

@@ -138,6 +138,9 @@ the current state.
   - Its pictures are 2560 wide (2x), Ice first, shot by the snapshot test from a panel that has drawn nothing yet (`panel-wp38-open-2x`, `-open-2x-fresh`, `-closed-on-2x` in `tests/PickedChangesTests.cpp`); never a 1x picture, never a stretched one. Shoot them again when the panel's look changes.
   - Before a release is tagged, read the README once against these points and against the release.
 - Prototyping (D557, `docs/design/prototyping/README.md`):
+  - The order of work is in `docs/design/prototyping/STATUS.md`, "The order of work": first the questions to
+    the owner as pick lists, then the build, then the pull request, then the note, then the owner sees the result.
+    A question is asked before the cost it decides, never after.
   - When a setting, a module type, a named panel part or a skin colour changes, run the group "Prototyping facts"
     with `COOLSYNTH_WRITE_FACTS=1`, then `python docs/design/prototyping/kit/make_facts_js.py`, and commit both.
   - The designer's agent clones the repository and opens a pull request with `gh pr create`; no note and no
