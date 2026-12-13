@@ -1599,6 +1599,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         setting's own lane, and the move arrives a block later.
       - A project saved within 10 ms of a host's automation can store the setting's value from before the move.
       - A host that changes program off its message thread was open to the silence before this repair.
+      - The engine's test "the record keeps its old fields ... never sees half a record" (V3LiveTapTests.cpp
+        about line 1440) wants more than 10 reads in 300 ms beside a writer that never rests. On GitHub's
+        machine it got 73 in one run and 6 in the next, same engine, 0 torn records both times (D537). Make
+        it wait for a number of reads, with a long limit, instead of counting them in a fixed time.
       - A CLAP instance starts no teller thread: the CLAP wrapper calls createPluginFilter() directly, so the
         constructor sees wrapperType_Undefined, as in tests and tools (is_clap is already true there, not
         asked). The timer tells the host there, on the message thread, which suits the wrapper's one-writer
