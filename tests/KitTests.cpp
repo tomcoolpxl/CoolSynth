@@ -110,7 +110,14 @@ namespace
                 paintStill(g);
             if (part != Part::still)
                 for (const auto& k : knobs)
-                    drawKnobMoving(g, skin, centreOf(k), { k.size, k.value, k.band, k.macro }, juce::Span<const Ring>(k.rings.data(), k.rings.size()), k.live);
+                {
+                    KnobMarks marks; // WP36: a modulated knob shows its rest dot and, while a note plays, its live dot
+                    if (! k.rings.empty())
+                        marks.restDot = k.rings.front().colour;
+                    marks.live = k.live;
+                    marks.ground = skin.colours.plate;
+                    drawKnobMoving(g, skin, centreOf(k), { k.size, k.value, k.band, k.macro }, marks);
+                }
         }
 
         void paintStill(juce::Graphics& g) const
@@ -426,7 +433,11 @@ namespace
                 const auto& cutoff = slice->knobs[7]; // two rings below
                 const std::vector<Ring> rings { { skin.colours.macro[0], 0.78f, 0.43f }, { skin.colours.macro[1], 0.78f, 0.9f } };
                 const auto knob = [&](juce::Graphics& g) {
-                    drawKnobMoving(g, skin, { 32.0f, 32.0f }, { cutoff.size, cutoff.value, cutoff.band, false }, juce::Span<const Ring>(rings.data(), rings.size()), 0.63f);
+                    KnobMarks marks; // WP36: its span shown (the hovered knob's reach), the rest dot and the live dot
+                    marks.spans = rings;
+                    marks.restDot = juce::Colour(0xff1f2a31);
+                    marks.live = 0.63f;
+                    drawKnobMoving(g, skin, { 32.0f, 32.0f }, { cutoff.size, cutoff.value, cutoff.band, false }, marks);
                 };
                 const auto warm = [&](juce::Graphics& g) { slice->paint(g, Slice::Part::both); };
                 medianMs(64, 64, knob); // warm the fonts, the shapes and the code once

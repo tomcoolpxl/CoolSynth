@@ -136,20 +136,20 @@ public:
         for (const char* lane : { "lane.sounds", "lane.arp", "lane.chord" })
             expect(board.map().find(lane) != nullptr, juce::String(lane) + " in the map");
         expect(board.map().find("arp.more") == nullptr, "arp.more gone: nothing folds (WP30)");
-        // the fourteen in two rows of seven, 52 apart, their lines at the card's 58 and 130
+        // the fourteen in two rows of seven, 54 apart (WP36, the cards' pitch; 52 before), their lines at the card's 58 and 130
         const std::array<const char*, 14> order { "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing", "arp.ratchet", "arp.ratchetChance",
                                                   "arp.chance", "arp.accentEvery", "arp.accent", "arp.rhythm", "arp.pulses", "arp.steps", "arp.rotation" };
         for (std::size_t i = 0; i < order.size(); ++i)
             if (auto* k = dynamic_cast<Knob*>(board.map().find(order[i])))
             {
                 const auto centre = board.getLocalPoint(k, k->centre());
-                const juce::Point<float> want { arpX + 24.0f + 281.0f + 52.0f * static_cast<float>(i % 7), 172.0f + 4.0f + (i < 7 ? 58.0f : 130.0f) };
+                const juce::Point<float> want { arpX + 24.0f + 279.0f + 54.0f * static_cast<float>(i % 7), 172.0f + 4.0f + (i < 7 ? 58.0f : 130.0f) };
                 expect(centre.getDistanceFrom(want) < 0.01f, juce::String(order[i]) + " at " + centre.toString() + ", wanted " + want.toString());
                 expect(k->isVisible(), juce::String(order[i]) + " shown");
             }
-        // Chord and Strum 26 each side of the card's middle (whole pixels), their line at the card's 96
+        // Chord and Strum 27 each side of the card's middle (WP36: 54 apart, 26 before; whole pixels), their line at the card's 96
         const float mid = m + 24.0f + std::floor((chordW - 28.0f) / 2.0f);
-        for (const auto& [what, x] : { std::pair<const char*, float> { "chord.type", mid - 26.0f }, std::pair<const char*, float> { "chord.strum", mid + 26.0f } })
+        for (const auto& [what, x] : { std::pair<const char*, float> { "chord.type", mid - 27.0f }, std::pair<const char*, float> { "chord.strum", mid + 27.0f } })
             if (auto* k = dynamic_cast<Knob*>(board.map().find(what)))
             {
                 const auto centre = board.getLocalPoint(k, k->centre());
@@ -551,7 +551,7 @@ static PanelArpBoxTests panelArpBoxTests;
 /* The Arp's pattern screen on the panel (0.10.1, WP30 bundle 3, D504): in the screen's well, the pattern as set from
    the arp in view's settings; "Arp off"; pages of 16 turned by a click or the MCP's arp.screen, the page mark "2/9";
    0.10.2's feed (the notes, the step playing) turning the page to the step; the knobs' short values; no Arp name or
-   value wider than its place at the 52 pitch. */
+   value wider than its place at the 54 pitch (WP36; 52 before). */
 class PanelArpScreenTests final : public juce::UnitTest
 {
 public:
@@ -713,12 +713,12 @@ private:
             type->endChangeGesture();
             check("chord.type", "Dominant 7", "Dom 7");
         }
-        // every name and value inside its place: the names within the 52 pitch, the values within the value line
+        // every name and value inside its place: the names within the 54 pitch (WP36), the values within the value line
         juce::StringArray tooWide;
         for (auto* k : board.arpBox().knobs())
         {
             const auto shownName = k->lettered.isNotEmpty() ? k->lettered : k->name;
-            if (coolsynth::panel::widthOf(coolsynth::controls::Knob::nameFont(), shownName) > 52.0f - 2.0f)
+            if (coolsynth::panel::widthOf(coolsynth::controls::Knob::nameFont(), shownName) > 54.0f - 2.0f)
                 tooWide.add(shownName);
             if (coolsynth::kit::shapedWidth(coolsynth::controls::Knob::numberFont(), k->shownValue()) > k->numberArea().getWidth() + 0.01f)
                 tooWide.add(k->name + " = " + k->shownValue());

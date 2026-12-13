@@ -1,7 +1,8 @@
 // The pins of 0.11.0, WP34's bundle 4 (docs/design/interface-packages/WP34-redesign-release-6-layout.md, "Pick mode and
 // the drag", q1 A and C, q2b A, "WP33 and WP31"; WP33 "The pins: the hover ring, the hint, the badge and its marks"): a
 // click on a free "+" of the Pinned strip starts pick mode (the place lit, the lid open, every pinnable setting on
-// screen ringed, the next click on one pins it), a free "+" dragged onto a setting pins it, the way to a pinned setting
+// screen ringed, a knob by its own dashed empty track since WP36, the next click on one pins it), a free "+" dragged
+// onto a setting pins it (WP36: the knob under the pointer dashed, no ring), the way to a pinned setting
 // that does not show (its chip, the other layer's tab and the card's side tab ringed while the pinned knob is pointed
 // at, the side tab wearing the pin's square), the combine block's Pin to knob row and ring, and WP33's fader square.
 // The drawings: docs/design/mockups/questions-2026-12-12/q1.html and q2b.html. Read through the map, the MCP's calls,
@@ -243,6 +244,25 @@ namespace pins
         return out;
     }
 
+    /** WP36: the shown knobs whose empty track is dashed for `why` (Knob::dashPick, dashDrag, dashArmed); a knob is no
+        longer ringed by a cover, it dashes its own track. */
+    std::vector<Knob*> dashedKnobs(Board& board, int why)
+    {
+        std::vector<Knob*> out;
+        std::function<void(juce::Component&)> visit = [&](juce::Component& c)
+        {
+            if (! c.isVisible())
+                return;
+            if (auto* k = dynamic_cast<Knob*>(&c); k != nullptr && (k->dashedFor() & why) != 0)
+                out.push_back(k);
+            for (auto* child : c.getChildren())
+                visit(*child);
+        };
+        for (auto* child : board.getChildren())
+            visit(*child);
+        return out;
+    }
+
     /** True when two areas agree to `tolerance` on every edge. */
     bool sameArea(juce::Rectangle<float> a, juce::Rectangle<float> b, float tolerance = 1.5f)
     {
@@ -374,7 +394,7 @@ public:
         expect(hovered.contains("Knob 3 is free" + dot + "click: pick a setting"), "the hint line while pointed: " + hovered);
         (void) panel.hoverForMcp("nothing");
 
-        beginTest("A click starts pick mode: the lid opens, the Pinned strip shows the place lit, the settings ringed");
+        beginTest("A click starts pick mode: the lid opens, the Pinned strip shows the place lit, the settings marked (knobs dashed, WP36)");
         expect(panel.clickForMcp("macro.3.pick").startsWith("Clicked"), "macro.3.pick clicked");
         panel.frameNow();
         expect(view.lidOpen, "the lid opened");
@@ -389,14 +409,23 @@ public:
         expect(! line.contains("macro.1") && ! line.contains("macro.2"), "the eight themselves never ringed: " + line);
         expect(saidOn(panel, synth).contains("Knob 3: click a setting to pin it" + dot + "Esc: cancel"), "the standing hint: " + saidOn(panel, synth));
         {
+            // WP36: a knob dashes its own empty track (dashPick); only the others (bars, faders, words) get the cover's
+            // dashed ring. Together, one for each one counted (was: a dashed ring for each)
             const auto parts = drawnOn(board);
             const auto rings = ofKind(parts, "pick ring");
-            expectEquals(static_cast<int>(rings.size()), ringed, "a dashed ring for each one counted");
+            const auto knobs = dashedKnobs(board, Knob::dashPick);
+            expectEquals(static_cast<int>(rings.size() + knobs.size()), ringed,
+                         "a dashed track or a dashed ring for each one counted (" + juce::String(static_cast<int>(knobs.size())) + " knobs, "
+                             + juce::String(static_cast<int>(rings.size())) + " rings)");
+            for (const auto& r : rings)
+                expect(dynamic_cast<Knob*>(board.map().find(r.text)) == nullptr || dynamic_cast<Knob*>(board.map().find(r.text))->fader,
+                       "no ring round a knob: " + r.text);
             if (auto* cutoff = knobNamed(board, "card.A.P1.knob.1"))
             {
                 const auto c = centreOf(board, *cutoff);
-                const auto round = ofKind(parts, "pick ring", [&](const Drawn& d) { return d.area.getCentre().getDistanceFrom(c) < 0.6f; });
-                expectEquals(static_cast<int>(round.size()), 1, "one round the Cutoff");
+                expect((cutoff->dashedFor() & Knob::dashPick) != 0, "the Cutoff's empty track dashed");
+                const auto round = ofKind(drawnOn(board, cutoff), "dashed track", [&](const Drawn& d) { return d.area.getCentre().getDistanceFrom(c) < 0.6f; });
+                expectEquals(static_cast<int>(round.size()), 1, "the dashed track drawn on the Cutoff");
             }
             const auto lit = ofKind(parts, "pick place");
             expectEquals(static_cast<int>(lit.size()), 1, "the place lit");
@@ -470,6 +499,7 @@ public:
         panel.frameNow();
         expect(pickLine(panel).isEmpty() && synth.pinOf(2).empty(), "Escape: over, nothing pinned");
         expect(ofKind(drawnOn(board), "pick ring").empty(), "no ring left");
+        expect(dashedKnobs(board, Knob::dashPick).empty(), "no knob's track left dashed (WP36)");
         expect(panel.clickForMcp("macro.3.pick").startsWith("Clicked"));
         expect(panel.clickForMcp("macro.3.pick").startsWith("Clicked"));
         panel.frameNow();
@@ -694,7 +724,7 @@ public:
         const auto cutoffId = cutoff->parameter()->getParameterID();
         const auto cutoffAt = centreOf(board, *cutoff);
 
-        beginTest("In the air over the Cutoff: the ghost \"Knob 3\" as the macro's, the dotted line from the place, the Cutoff lit");
+        beginTest("In the air over the Cutoff: the ghost \"Knob 3\" as the macro's, the dotted line from the place, the Cutoff's track dashed");
         const auto air = panel.dragForMcp("macro.3", "card.A.P1.knob.1", false);
         logMessage(air);
         expect(air.startsWith("In the air"), "the drag tool takes knob 3's free place: " + air);
@@ -707,17 +737,24 @@ public:
         const auto words = ofKind(drawnOn(board, &layer), "text", [](const Drawn& d) { return d.text == "Knob 3"; });
         expect(! words.empty(), "it reads Knob 3");
         expect(areaOf(board, "macro.3").expanded(2).toFloat().contains(layer.lineStart()), "the line from knob 3's place: " + layer.lineStart().toString());
-        expectEquals(static_cast<int>(layer.litParts().size()), 1, "only the setting under the pointer lit");
-        if (! layer.litParts().empty())
-            expect(layer.litParts()[0].area.getCentre().getDistanceFrom(cutoffAt) < 0.6f, "round the Cutoff");
+        // WP36: a knob under the pointer dashes its own empty track (dashDrag), no ring on the drag's layer
+        expect(layer.litParts().empty(), "no ring lit on the drag's layer");
+        {
+            const auto dashed = dashedKnobs(board, Knob::dashDrag);
+            expectEquals(static_cast<int>(dashed.size()), 1, "only the setting under the pointer dashed");
+            expect(! dashed.empty() && dashed[0] == cutoff, "the Cutoff's empty track");
+            expect(rack.litNames().contains("card.A.P1.knob.1"), "named lit: " + rack.litNames().joinIntoString(", "));
+        }
         expect(saidOn(panel, synth).contains("Knob 3"), "the hint line names the knob: " + saidOn(panel, synth));
         logMessage("Escape: " + panel.clickForMcp("escape"));
         panel.frameNow();
         expect(! rack.dragOn() && synth.pinOf(2).empty(), "Escape: put back, nothing pinned");
+        expect(dashedKnobs(board, Knob::dashDrag).empty(), "Escape: no track left dashed");
 
         beginTest("Over nothing pinnable nothing lights; let go there, nothing happens");
         (void) panel.dragForMcp("macro.3", "nothing", false);
-        expect(rack.dragOn() && rack.dragLayer().litParts().empty(), "nothing lit over the top strip's empty corner");
+        expect(rack.dragOn() && rack.dragLayer().litParts().empty() && dashedKnobs(board, Knob::dashDrag).empty(),
+               "nothing lit or dashed over the top strip's empty corner");
         (void) panel.clickForMcp("escape");
         const auto none = panel.dragForMcp("macro.3", "nothing");
         panel.frameNow();
@@ -742,7 +779,7 @@ public:
         if (spot != nullptr)
         {
             const auto from = spot->getLocalBounds().getCentre().toFloat();
-            bool draggedAt3 = true, draggedOver = false;
+            bool draggedAt3 = true, draggedOver = false, litIsCutoff = false;
             int lit = -1;
             juce::String ghostWords;
             pressMoveRelease(board, *spot, from, { board.getLocalPoint(spot, from.translated(3.0f, 0.0f)) },
@@ -754,13 +791,17 @@ public:
                              [&]
                              {
                                  draggedOver = rack.dragOn();
-                                 lit = static_cast<int>(rack.dragLayer().litParts().size());
+                                 // WP36: the Cutoff dashes its empty track (was: one ring on the drag's layer)
+                                 const auto dashed = dashedKnobs(board, Knob::dashDrag);
+                                 lit = static_cast<int>(dashed.size()) + static_cast<int>(rack.dragLayer().litParts().size());
+                                 litIsCutoff = dashed.size() == 1 && dashed[0] == cutoff;
                                  for (const auto& d : ofKind(drawnOn(board, &rack.dragLayer()), "text"))
                                      ghostWords << d.text << " ";
                              });
             panel.frameNow();
             expect(draggedOver, "a drag after 5 px");
-            expectEquals(lit, 1, "the Cutoff lit under the pointer");
+            expectEquals(lit, 1, "the Cutoff alone marked under the pointer");
+            expect(litIsCutoff, "the Cutoff's empty track dashed");
             expect(ghostWords.contains("Knob 3"), "the ghost: " + ghostWords);
             expectEquals(synth.pinOf(2).parameterId, cutoffId, "pinned by the mouse's drag");
             expect(! rack.dragOn(), "the drag over");

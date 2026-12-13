@@ -26,7 +26,7 @@ namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
     (P1 to P3) with the Notes card, and one effects lane across the width (the layer's I1 to I6, the upright "Master
     effects", the master's F1 to F6), which folds to one line. Only loaded modules are drawn, packed left, each ending
     group with its "+" (the type menu at the "+"); a slot keeps its place, its parameters and its names. A card is
-    84 + 52 per knob, the lane's rule giving every card of a lane the same knob count and turning the effect touched
+    84 + 54 per knob (WP36), the lane's rule giving every card of a lane the same knob count and turning the effect touched
     longest ago very narrow when even one knob each will not fit. A card has its type's name (its type list), a power
     dot (WP10), "N more", x (Clear), a little screen and its knobs (MainKnobs.h); compact, a grid of 4 bars; dragged by
     its head onto another card of its lane, the two slots swap (WP28). "N more" unfolds it over the lanes below as a
@@ -45,7 +45,7 @@ namespace coolsynth::panel
     class ModulatorRow;
     class DragLayer;
 
-    /** A lane's cards (WP29, coolsynth-redesign-r1.html's sizeLane()): every card 84 + 52 per knob, the cards of a lane
+    /** A lane's cards (WP29, coolsynth-redesign-r1.html's sizeLane()): every card 84 + 54 per knob (WP36), the cards of a lane
         at one knob count, the most that fits and never more than a card's own places; while the lane is too narrow the
         card with the most knobs loses one from its right, its screen kept; when every card is at one knob, the card
         touched longest ago turns very narrow (58). The effects lane holds the layer's and the master's effects. */
@@ -72,7 +72,7 @@ namespace coolsynth::panel
             bool operator==(const Fit&) const = default;
         };
 
-        inline constexpr float base = 84.0f, pitch = 52.0f, gap = 8.0f, slimWidth = 58.0f, tabWidth = 14.0f;
+        inline constexpr float base = 84.0f, pitch = 54.0f, gap = 8.0f, slimWidth = 58.0f, tabWidth = 14.0f; // WP36: 54 a knob
         [[nodiscard]] inline float widthOf(const Fit& f)
         {
             return f.slim ? slimWidth : base + pitch * static_cast<float>(f.knobs) + (f.tab ? tabWidth : 0.0f);
@@ -165,7 +165,7 @@ namespace coolsynth::panel
         static constexpr int layoutsKept = 3;
     };
 
-    /** The opened card (WP34, q7 C; the unfolded card before it): every setting its card has, in rows of at most 15,
+    /** The opened card (WP34, q7 C; the unfolded card before it): every setting its card has, in rows of at most 14 (WP36),
         the rows balanced, on its card's top; a Sources, Filters or effects card's grows right and moves left to end at
         its lane's card edge, Amp EG's and EG's grow left to end at 1260. Raised (q12 A): the menus' ground, two 1 px
         lines, the float shadow; its side tab "‹" closes it. Named card.X.Y.opened; the card's knob names lead to its. */
@@ -216,7 +216,7 @@ namespace coolsynth::panel
         std::unique_ptr<juce::Component> screen;
         std::array<std::unique_ptr<juce::Component>, 5> header; // the arrow, the type, "Less", × (Clear, WP29), the power dot (WP10)
         int used = 0;
-        int knobsAcross = 4; // its knobs across (WP34: rows of at most 15, balanced)
+        int knobsAcross = 4; // its knobs across (WP34: rows of at most 14, balanced)
         int rows = 1;
         float width = 292.0f, plateWidth = 278.0f; // all of it, and its plate without the side tab
         juce::String detailWords;                  // Amp EG's and EG's "Env 1 · 1 destination" (WP34)
@@ -637,7 +637,8 @@ namespace coolsynth::panel
         /** WP33's hover ring: the knobs, compact bars and very narrow cards of the layer in view that show `parameterId`,
             as a drag lights them (only what shows and is not covered); their names to `names`. None while a drag is on
             or the rack is hidden. Board coordinates. */
-        [[nodiscard]] std::vector<DragLayer::Lit> partsShowing(const juce::String& parameterId, juce::StringArray& names);
+        [[nodiscard]] std::vector<DragLayer::Lit> partsShowing(const juce::String& parameterId, juce::StringArray& names,
+                                                               std::vector<coolsynth::controls::Knob*>* knobs = nullptr);
         [[nodiscard]] bool dragOn() const;
         /** The hint line while a drag is on (WP11's words for packages 9 and 10). */
         [[nodiscard]] juce::String dragLine() const { return dragWords; }
@@ -652,18 +653,35 @@ namespace coolsynth::panel
         [[nodiscard]] std::optional<Place> placeOf(const juce::Component&) const;
         /** The words a drag of a source says over a control (null: over nothing). */
         [[nodiscard]] juce::String dragWordsOver(int source, juce::Component* control);
-        /** An armed macro's rings (WP35): what a drag of `source` lights now in the layer in view (reach yes), board
-            coordinates, their names to `names` in the same order. */
-        [[nodiscard]] std::vector<DragLayer::Lit> lightFor(int source, juce::StringArray& names);
+        /** An armed macro's marks (WP35, WP36): what a drag of `source` lights now in the layer in view (reach yes), board
+            coordinates, their names to `names` in the same order; the knobs among them to `knobs` (their empty track
+            dashed), not lit. */
+        [[nodiscard]] std::vector<DragLayer::Lit> lightFor(int source, juce::StringArray& names, std::vector<coolsynth::controls::Knob*>* knobs = nullptr);
+        /** WP36: the knobs whose empty track is dashed for `why` are exactly `now`; the others it dashed lose it. */
+        void dashKnobs(coolsynth::controls::Knob::Dash why, const std::vector<coolsynth::controls::Knob*>& now);
+        /** WP36: an armed macro's spans (solid, draggable) on the knobs it moves; 0 none. */
+        void armSpans(int source);
+        /** WP36: the knobs showing `source`'s span now (an armed macro's: dashed too, its span solid over the dashes). */
+        [[nodiscard]] std::vector<coolsynth::controls::Knob*> knobsShowingSpanOf(int source) const;
+        /** read_screen's ONE RING line (WP36): the knobs in view showing a span and whose (a source, their reach), and
+            those dashed and why (armed, pick, drag); empty when none. */
+        [[nodiscard]] juce::String knobMarksSays();
 
     private:
+        using KnobList = std::vector<juce::Component::SafePointer<coolsynth::controls::Knob>>;
+        std::map<int, KnobList> dashedKnobs; // WP36: what each reason dashed
+        KnobList spanKnobs;                  // WP36: the knobs a span shows on (selected, hovered or armed source)
+        int armedSpanSource = 0;
+        /** WP36: the spans of the shown sources set again on every knob in view (the armed one first, then the outlined). */
+        void showSpans();
         /** The effects row laid out again if its sizes changed; while a mouse button is held, after it is let go. */
         void fitEffects(bool remember);
         /** What lights for a test on a knob or bar (a drag's "can take it", the outline's "it moves it"): a full ring on
             a knob's next track, a compact bar's edge, a very narrow card's outline when every small knob passes; only
             what shows and is not covered by the unfolded card. Their names go to `names`. `anyOnCard`: a very narrow card
             outlined when any of its small knobs passes, not all. */
-        std::vector<DragLayer::Lit> lightUp(const std::function<bool(juce::Component&)>& passes, juce::StringArray& names, bool anyOnCard = false);
+        std::vector<DragLayer::Lit> lightUp(const std::function<bool(juce::Component&)>& passes, juce::StringArray& names, bool anyOnCard = false,
+                                            std::vector<coolsynth::controls::Knob*>* knobs = nullptr);
 
         Section::Context context;
         SynthAudioProcessor& synth;

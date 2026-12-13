@@ -243,7 +243,7 @@ namespace coolsynth::panel
         static constexpr float boardX = 36.0f; // the section's left on the board
         static constexpr float plateHeight = 110.0f, foldHeight = 24.0f, plateX = 40.0f - boardX, plateWidth = 1220.0f;
         static constexpr float contentX = 50.0f - boardX, whoWidth = 104.0f, pictureX = 160.0f - 50.0f, pictureWidth = 340.0f, pictureHeight = 92.0f;
-        static constexpr float knobsX = 510.0f - 50.0f, knobStep = 52.0f, sepShift = 13.0f;
+        static constexpr float knobsX = 510.0f - 50.0f, knobStep = 54.0f, sepShift = 13.0f; // WP36: the cards' 54 pitch
 
     private:
         bool refresh(bool force);

@@ -2894,10 +2894,10 @@ public:
             // a learned mark beside the square, and left out on the card in hand where the controller's circle stands
             auto& board = panel.board();
             board.pointAtForTesting(map.find("macro.1"));
-            expect(board.hoverRingsShown().startsWith("hover ring: knob 1 and "), "the strip knob rings: " + board.hoverRingsShown());
+            expect(board.hoverRingsShown().startsWith("hover ring: knob 1 (its place lit) and "), "the strip knob's place lit (WP36: no ring): " + board.hoverRingsShown());
             shoot("pins-hover-strip");
             board.pointAtForTesting(first);
-            expect(board.hoverRingsShown().startsWith("hover ring: knob 1 and "), "the card's knob rings: " + board.hoverRingsShown());
+            expect(board.hoverRingsShown().startsWith("hover ring: knob 1 (its place lit) and "), "the card's knob: the strip place lit (WP36: no ring): " + board.hoverRingsShown());
             shoot("pins-hover-card");
             board.pointAtForTesting(nullptr);
             namespace cm = coolsynth::midi;

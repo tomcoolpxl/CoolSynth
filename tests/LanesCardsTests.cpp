@@ -7,6 +7,8 @@
 // 0.11.0 (WP34, bundle 1): the Sources and Filters cards end by 918 (room 878); the right-hand column's Amp EG and EG
 // cards at 954, 306 wide with their side tab, to 1260 (the Notes card gone); the Modulation lane under the Filters, the
 // effects lane last (cards at 648); a card that hides settings is 14 wider for its side tab; "N more" became "N hidden".
+// 0.11.1 (WP36): cards 84 + 54 per knob; the Sources and Filters cards end by 914 (room 870); Amp EG and EG at 946, 314
+// wide with their side tab, to 1260.
 
 #include <cmath>
 #include <functional>
@@ -196,15 +198,15 @@ public:
         const auto g1 = area("card.A.G1"), g2 = area("card.A.G2"), p1 = area("card.A.P1");
         expectEquals(g1.getX(), 40, "G1 at the label's right + 4");
         expectEquals(g1.getY(), 210, "the cards 4 under the lane's top");
-        // 0.11.0 (WP34): the room 878, each card keeping 14 for its side tab
-        // 0.11.0 (WP34 bundle 2): the combine block between them, 5 + 44 + 3: five knobs each (816 of 878)
-        expectEquals(g1.getWidth(), 84 + 52 * 5 + 14, "two VAs in 878 with the combine block: five knobs each and the side tab");
+        // 0.11.0 (WP34): the room 878 (WP36: 870), each card keeping 14 for its side tab
+        // 0.11.0 (WP34 bundle 2): the combine block between them, 5 + 44 + 3: five knobs each (WP36: 836 of 870)
+        expectEquals(g1.getWidth(), 84 + 54 * 5 + 14, "two VAs in 870 with the combine block: five knobs each and the side tab");
         expectEquals(g2.getX(), g1.getRight() + 5 + 44 + 3, "G2 after G1's combine block");
         expectEquals(g2.getWidth(), g1.getWidth(), "every card of a row the same knobs");
         expectEquals(p1.getX(), 40, "P1 at 40");
         expectEquals(p1.getY(), 340, "on the Filters lane");
         // 0.11.0 (WP34 bundle 2): the Env knob is a place on P1's card
-        expectEquals(p1.getWidth(), 84 + 52 * 9, "the Ladder alone: all its eight settings and Env");
+        expectEquals(p1.getWidth(), 84 + 54 * 9, "the Ladder alone: all its eight settings and Env");
 
         beginTest("The \"+\" at each row's end: 40 wide, dashed, 8 after the last card");
         const auto addSources = area("add.A.sources"), addFilters = area("add.A.filters");
@@ -215,16 +217,16 @@ public:
         expectEquals(addFilters.getX(), p1.getRight() + 8, "add.A.filters after P1");
         expect(lineOf(map, "add.A.sources").isNotEmpty(), "read_screen reads it");
 
-        // 0.11.0 (WP34, q4 C, q6 A): Amp EG and EG in the right-hand column (334 at 930) at 930 + 4 + 16 + 4, four knobs
-        // and the side tab, to 1260; the Notes card gone
-        beginTest("Amp EG and EG in the right-hand column at x 954, four knobs and the tab, their knob lines the Sources' and Filters'");
+        // 0.11.0 (WP34, q4 C, q6 A): Amp EG and EG in the right-hand column at its x + 4 + 16 + 4, four knobs and the side
+        // tab, to 1260; the Notes card gone. WP36: the column 342 at 922, the cards at 946, 84 + 54 x 4 + 14 = 314
+        beginTest("Amp EG and EG in the right-hand column at x 946, four knobs and the tab, their knob lines the Sources' and Filters'");
         const auto amp = area("card.A.AMPEG"), eg = area("card.A.EG");
-        expectEquals(amp.getX(), 954, "the Amp EG card at 930 + 4 + 16 + 4");
-        expectEquals(amp.getWidth(), 306, "four knobs and the side tab");
+        expectEquals(amp.getX(), 946, "the Amp EG card at 922 + 4 + 16 + 4");
+        expectEquals(amp.getWidth(), 314, "four knobs and the side tab");
         expectEquals(amp.getRight(), 1260, "to 1260");
         expectEquals(amp.getY(), g1.getY(), "on the Sources' top");
-        expectEquals(eg.getX(), 954, "the EG card under it");
-        expectEquals(eg.getWidth(), 306, "four knobs and the side tab");
+        expectEquals(eg.getX(), 946, "the EG card under it");
+        expectEquals(eg.getWidth(), 314, "four knobs and the side tab");
         expectEquals(eg.getY(), p1.getY(), "on the Filters' top");
         expect(map.find("card.A.NOTES") == nullptr, "no Notes card");
         const auto knobAt = [&](const juce::String& part)
@@ -239,10 +241,11 @@ public:
         const auto i1 = area("card.A.I1"), i2 = area("card.A.I2"), f1 = area("card.M.F1"), f2 = area("card.M.F2");
         const auto addEffects = area("add.A.effects"), addMaster = area("add.master");
         // 0.11.0 (WP34): a card hiding settings is 14 wider for its side tab; its knobs are the width less 84 and the tab
+        // (WP36: 54 a knob)
         const auto knobsOf = [&](const juce::String& part)
         {
             const int w = area(part).getWidth() - 84 - (area(part + ".arrow").isEmpty() ? 0 : 14);
-            return w % 52 == 0 ? w / 52 : -1;
+            return w % 54 == 0 ? w / 54 : -1;
         };
         expectEquals(i1.getX(), 40, "I1 at 40");
         expectEquals(i1.getY(), 648, "4 under the effects lane's top (0.11.0: under the Modulation lane)");
@@ -253,12 +256,12 @@ public:
         expectEquals(addEffects.getWidth(), 40, "40 wide");
         expectEquals(f1.getX(), addEffects.getRight() + 8 + 16 + 4, "F1 after the upright Master effects");
         expect(knobsOf("card.M.F1") >= 3, "F1 three knobs or more: " + juce::String(f1.getWidth()));
-        expect(addMaster.getRight() > 1260 - 52 || ! lineOf(map, "card.A.I1").contains(" hidden"), "no room left while I1 hides settings");
+        expect(addMaster.getRight() > 1260 - 54 || ! lineOf(map, "card.A.I1").contains(" hidden"), "no room left while I1 hides settings (WP36: a knob's 54)");
         expectEquals(f2.getX(), f1.getRight() + 8, "F2 after F1");
         expectEquals(addMaster.getX(), f2.getRight() + 8, "the master's \"+\" after F2");
         expect(addMaster.getRight() <= 1260, "inside the lane");
 
-        beginTest("Every card's first four knobs at x 105 + 52k and y 58 in the card");
+        beginTest("Every card's first four knobs at x 105 + 54k and y 58 in the card (WP36: 54 apart, was 52)");
         for (const auto& part : cardNames("A"))
         {
             const auto card = area(part);
@@ -270,7 +273,7 @@ public:
                 if (! shownOn(knob, &board))
                     continue;
                 const auto c = board.getLocalPoint(knob, knob->centre());
-                expectWithinAbsoluteError(c.x - static_cast<float>(card.getX()), 105.0f + 52.0f * static_cast<float>(k - 1), 0.51f, part + ".knob." + juce::String(k) + " x");
+                expectWithinAbsoluteError(c.x - static_cast<float>(card.getX()), 105.0f + 54.0f * static_cast<float>(k - 1), 0.51f, part + ".knob." + juce::String(k) + " x");
                 expectWithinAbsoluteError(c.y - static_cast<float>(card.getY()), 58.0f, 0.51f, part + ".knob." + juce::String(k) + " y");
             }
         }
@@ -374,12 +377,12 @@ public:
         beginTest("An empty row: one wide \"+ Add …\" tile; an empty layer: \"+ Add a source to start Layer B\"");
         layerOf(synth, 0, { "VA", "", "" }, { "", "", "" }, { "", "", "", "", "", "" });
         panel.frameNow();
-        expectEquals(area("add.A.filters").getWidth(), 878, "the Filters lane's whole room (0.11.0, WP34: 878, was 892)");
+        expectEquals(area("add.A.filters").getWidth(), 870, "the Filters lane's whole room (0.11.1, WP36: 870, was 878; 892 before WP34)");
         expect(lineOf(map, "add.A.filters").contains("Add a filter or shaper"), lineOf(map, "add.A.filters"));
         synth.getInterfaceModel().clearLayer(1);
         expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(area("add.B.sources").getWidth(), 878, "the Sources lane's whole room (0.11.0, WP34: 878, was 892)");
+        expectEquals(area("add.B.sources").getWidth(), 870, "the Sources lane's whole room (0.11.1, WP36: 870, was 878; 892 before WP34)");
         expect(lineOf(map, "add.B.sources").contains("Add a source to start Layer B"), lineOf(map, "add.B.sources"));
         expect(! area("add.B.effects").isEmpty() && ! area("add.master").isEmpty(), "the effects' two \"+\"");
         expect(panel.clickForMcp("add.B.sources", std::nullopt, "Noise").startsWith("Clicked"));
@@ -511,10 +514,10 @@ public:
             // 0.11.0 (WP34): and 14 for the side tab on a card that hides settings
             const int tab = area(part + ".arrow").isEmpty() ? 0 : 14;
             if (a.getWidth() != 58)
-                expect((a.getWidth() - 84 - tab) % 52 == 0, part + ": 84 + 52 per knob (+ 14 with its tab), " + juce::String(a.getWidth()));
+                expect((a.getWidth() - 84 - tab) % 54 == 0, part + ": 84 + 54 per knob (+ 14 with its tab), " + juce::String(a.getWidth()));
         }
-        // 0.11.0 (WP34): the tab's 14 per card leaves room for four cards of one knob (150) and eight very narrow: 4 x 150
-        // + 8 x 58 + 11 x 8 + the Master effects label's 20 = 1172 in the 1220; five whole would need 1264
+        // 0.11.0 (WP34): the tab's 14 per card leaves room for four cards of one knob and eight very narrow. WP36 (54 a
+        // knob): 4 x 152 + 8 x 58 + 11 x 8 + the Master effects label's 20 = 1180 in the 1220; five whole would need 1274
         expect(slim > 0 && slim <= 8, "some very narrow, no more than needed: " + juce::String(slim));
         expectEquals(area("card.M.F6").getWidth(), 58, "the one touched longest ago very narrow");
         expect(area("card.M.F2").getWidth() > 58, "the newest kept with its knobs");
@@ -608,12 +611,12 @@ public:
                             ++overlaps;
                             expect(false, sound + " " + tab + ": " + part + " over " + parts[y].first);
                         }
-                    // 0.11.0 (WP34, q4 C): the right-hand column's cards at 954 (to 1260 with the tab); the Sources' and
-                    // Filters' cards end by 918
+                    // 0.11.0 (WP34, q4 C): the right-hand column's cards (to 1260 with the tab); the Sources' and Filters'
+                    // cards by the left lane's end. WP36: the column's cards at 946 (was 954), the left lane's end 914 (was 918)
                     const bool right = part.endsWith(".AMPEG") || part.endsWith(".EG");
                     const bool effects = part.contains(".I") || part.contains(".M.") || part.endsWith("effects") || part == "add.master";
-                    const int end = right || effects ? 1260 : 918;
-                    if (a.getX() < (right ? 954 : 40) || a.getRight() > end)
+                    const int end = right || effects ? 1260 : 914;
+                    if (a.getX() < (right ? 946 : 40) || a.getRight() > end)
                     {
                         ++misplaced;
                         expect(false, sound + " " + tab + ": " + part + " outside its lane: " + a.toString());
@@ -629,17 +632,19 @@ public:
                         if (! shownOn(knob, &board) || knob->look().size < 30.0f)
                             continue;
                         const auto c = board.getLocalPoint(knob, knob->centre());
-                        if (k <= 4 && std::abs(c.x - static_cast<float>(a.getX()) - (105.0f + 52.0f * static_cast<float>(k - 1))) > 0.51f)
+                        // WP36: the first four at 105 + 54k (was 52k)
+                        if (k <= 4 && std::abs(c.x - static_cast<float>(a.getX()) - (105.0f + 54.0f * static_cast<float>(k - 1))) > 0.51f)
                         {
                             ++misplaced;
                             expect(false, sound + " " + tab + ": " + part + ".knob." + juce::String(k) + " off its place");
                         }
+                        // WP36: a name within the 54 pitch less 2 (the shortening's threshold, 50 at the 52 pitch)
                         const auto lettered = knob->lettered.isNotEmpty() ? knob->lettered : knob->name;
-                        if (coolsynth::panel::widthOf(nameFont, lettered) > 50.0f)
+                        if (coolsynth::panel::widthOf(nameFont, lettered) > 52.0f)
                         {
                             ++cut;
                             expect(false, sound + " " + tab + ": " + part + ".knob." + juce::String(k) + " \"" + lettered + "\" "
-                                              + juce::String(coolsynth::panel::widthOf(nameFont, lettered), 1) + " wide at the 52 pitch");
+                                              + juce::String(coolsynth::panel::widthOf(nameFont, lettered), 1) + " wide at the 54 pitch");
                         }
                     }
                 }
@@ -657,7 +662,7 @@ static LanesFactoryTests lanesFactoryTests;
 
 /* 0.10.1 (TODO 66, D506): the effects lane's room left after the even share goes back to the cards as knobs, to the
    card with the most settings hidden first; on every factory sound, layers A and B, no card hides a setting while a
-   knob's 52 is left free at the lane's end. */
+   knob's 54 is left free at the lane's end (WP36: 54 a knob, was 52). */
 class LanesLeftoverTests final : public juce::UnitTest
 {
 public:
@@ -682,7 +687,7 @@ public:
         };
         // "(open, 2 knobs, 3 hidden, ...)": the settings a card hides; a kept or very narrow card is left as it is.
         // 0.11.0 (WP34): the card's line says "N hidden" where it said "N more"; its width has the side tab's 14, which the
-        // knob count below drops by its whole division by 52
+        // knob count below drops by its whole division by 54 (WP36)
         const auto hiddenOf = [](const juce::String& words)
         {
             const auto inside = words.fromFirstOccurrenceOf("(", false, false).upToFirstOccurrenceOf(")", false, false);
@@ -694,7 +699,7 @@ public:
             return 0;
         };
 
-        beginTest("Every factory sound, layers A and B: no setting hidden while 52 or more is left free in the effects lane");
+        beginTest("Every factory sound, layers A and B: no setting hidden while 54 or more is left free in the effects lane");
         int lanes = 0, grown = 0, failed = 0;
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
         {
@@ -718,8 +723,8 @@ public:
                     hidden += hiddenOf(words);
                     ++cards;
                     if (a.getWidth() != 58)
-                        knobs += (a.getWidth() - 84) / 52;
-                    sizes.add(part.fromLastOccurrenceOf(".", false, false) + " " + juce::String(a.getWidth() == 58 ? 0 : (a.getWidth() - 84) / 52)
+                        knobs += (a.getWidth() - 84) / 54;
+                    sizes.add(part.fromLastOccurrenceOf(".", false, false) + " " + juce::String(a.getWidth() == 58 ? 0 : (a.getWidth() - 84) / 54)
                               + "+" + juce::String(hiddenOf(words)));
                 }
                 for (const auto* add : { "add.A.effects", "add.B.effects", "add.master" })
@@ -728,9 +733,9 @@ public:
                 const int free = 1260 - right;
                 ++lanes;
                 grown += knobs > 4 * cards ? 1 : 0;
-                if (cards > 0 && (sound == "Fizz Melody" || (hidden > 0 && free >= 52)))
+                if (cards > 0 && (sound == "Fizz Melody" || (hidden > 0 && free >= 54)))
                     logMessage(sound + " " + tab + ": " + sizes.joinIntoString(", ") + " (knobs+hidden), free " + juce::String(free));
-                if (hidden > 0 && free >= 52)
+                if (hidden > 0 && free >= 54)
                 {
                     ++failed;
                     expect(false, sound + " " + tab + ": " + juce::String(hidden) + " settings hidden with " + juce::String(free) + " px free");

@@ -1283,6 +1283,8 @@ namespace coolsynth::panel
             knob->showsIdle = true; // D404
             knob->band = skin().colours.macro[static_cast<std::size_t>(i)];
             knob->valueWordsInLine = false; // K10's "→ Glide" on its tag
+            knob->dial = 48.0f;              // WP36: the Pinned strip's larger knob, the cards' proportions (the layout draft's 48 slot)
+            knob->ground = Knob::Ground::strip;
             const float px = macroPlaceX(i);
             knob->setBounds(whole({ px, 0.0f, macroPlace - 2.0f, macroPlateTop + macroPlateH }));
             Knob::Placement at;
@@ -1363,6 +1365,7 @@ namespace coolsynth::panel
         {
             auto knob = std::make_unique<Knob>(skin(), model, repaints(), alwaysKnobSize, false);
             knob->showsIdle = true; // D404: Glide on an empty layer
+            knob->ground = Knob::Ground::strip; // WP36
             knob->name = alwaysNames[j];
             knob->bandFrom = j == 0 ? 0.0f : 0.5f; // Brightness and Space have a middle (the drawing's bip)
             const float cx = alwaysCentreX(j);
@@ -3283,7 +3286,7 @@ namespace coolsynth::panel
             g.beginTransparencyLayer(Knob::idleOpacity);
             still();
             if (! k.hasSetting() && ! k.fader)
-                kit::drawKnobMoving(g, skin(), centre, { k.look().size, 0.0f, k.band, true, k.bandFrom }, {}, {});
+                kit::drawKnobMoving(g, skin(), centre, { k.look().size, 0.0f, k.band, true, k.bandFrom, k.look().dial });
             g.endTransparencyLayer();
         }
         else if (k.idle())

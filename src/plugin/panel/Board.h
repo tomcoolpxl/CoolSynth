@@ -205,11 +205,7 @@ namespace coolsynth::panel
         void pointAtForTesting(juce::Component* c) { hoverOver(c); }
         /** The MCP's hover: the pointer resting on a control, the hint line and the outline (WP15 E14) following it, not
             the keys' focus. */
-        void pointAt(juce::Component* c)
-        {
-            hintFollowsFocus = false;
-            hoverOver(c);
-        }
+        void pointAt(juce::Component* c); // WP36: a knob under it shows its reach, as under the mouse
 
         /** A click on anything but a knob or a text field leaves the computer's keys with the editor. Left to JUCE, a
             click on a row or on the panel's ground hands them to the first control that takes keys: the search
@@ -415,6 +411,7 @@ namespace coolsynth::panel
         std::unique_ptr<focus::Mark> mark;  // the keys' focus mark (WP12), under the menus
         std::unique_ptr<Menu> menus;        // over Preferences too
         juce::Component::SafePointer<juce::Component> hovered; // a list row can go while the mouse rests on it
+        juce::Component::SafePointer<juce::Component> mcpPointed; // WP36: the knob the MCP's hover rests on
         juce::Component::SafePointer<juce::Component> marked;  // the control the mark is round
         // WP12 nearestAfterLoss: the focused control, its region and its place there, to hand the focus on when it goes
         juce::Component::SafePointer<juce::Component> held;

@@ -75,16 +75,12 @@ namespace coolsynth::controls
     {
         if (wearsRings)
         {
-            if (isSmall(size))
-                roomAbove = roomSide = roomBelow = 3; // its ring's outer edge 11.25 from the middle of its 18
-            else
-            {
-                // the lit third track's outer edge: the body, 7.5, two tracks of 3 and half a ring's 2.6
-                const float reach = size * 0.5f - 11.0f + 7.5f + 6.0f + 1.3f;
-                roomAbove = static_cast<int>(std::ceil(reach - size * 0.5f));
-                roomSide = juce::jmax(0, static_cast<int>(std::ceil(reach - static_cast<float>(b.getWidth()) * 0.5f)));
-                roomBelow = 0; // the rings open downward, over its name
-            }
+            // WP36: what it paints reaches its ring's outer edge and the dashed track's 0.6 past it (its cap's shadow is
+            // its section's, in the kept image)
+            const float reach = coolsynth::kit::knobGeometry(look()).outer + 1.0f;
+            roomAbove = juce::jmax(0, static_cast<int>(std::ceil(reach - size * 0.5f)));
+            roomSide = juce::jmax(0, static_cast<int>(std::ceil(reach - static_cast<float>(b.getWidth()) * 0.5f)));
+            roomBelow = isSmall(size) ? roomAbove : 0;
         }
         setBounds(b.getX() - roomSide, b.getY() - roomAbove, b.getWidth() + 2 * roomSide, b.getHeight() + roomAbove + roomBelow);
     }
@@ -101,32 +97,34 @@ namespace coolsynth::controls
 
     int Knob::ringAt(juce::Point<float> p) const
     {
-        if (rings.empty() || ! ringHandler.amountOf || binding.parameter == nullptr)
+        // WP36: only a shown span of a selected or armed source takes a press, on its ring from the cap's edge to 2 past
+        // the ring, a few degrees past each end (WP15 E12); the rest of the ring is the knob's, which turns
+        if (shownSource <= 0 || ! sourceDraggable || ! ringHandler.amountOf || binding.parameter == nullptr)
+            return -1;
+        int i = -1;
+        for (std::size_t r = 0; r < rings.size() && i < 0; ++r)
+            if (rings[r].source == shownSource && rings[r].active)
+                i = static_cast<int>(r);
+        if (i < 0)
             return -1;
         const auto c = centre();
+        const auto geo = coolsynth::kit::knobGeometry(look());
         const float d = p.getDistanceFrom(c);
-        // the track's 270 degrees (0 at the top, clockwise), 8 more at each end for the round ends
-        if (std::abs(juce::radiansToDegrees(std::atan2(p.x - c.x, c.y - p.y))) > 143.0f)
+        if (d < geo.cap - 1.0f || d >= geo.outer + 2.0f)
             return -1;
-        // a ring takes the press only on its drawn arc, a few degrees past each end (WP15 E12): the rest of its track is
-        // the knob's, which turns
-        const auto onArc = [&](int ring)
-        {
-            const auto& drawn = rings[static_cast<std::size_t>(ring)];
-            const float from = juce::jlimit(0.0f, 1.0f, juce::jmin(drawn.from, drawn.to)), to = juce::jlimit(0.0f, 1.0f, juce::jmax(drawn.from, drawn.to));
-            if (to - from < 1.0e-4f)
-                return false; // not drawn
-            const float slack = ringSlackDegrees / 270.0f;
-            const float travel = (juce::radiansToDegrees(std::atan2(p.x - c.x, c.y - p.y)) + 135.0f) / 270.0f;
-            return travel >= from - slack && travel <= to + slack;
-        };
-        int i = -1;
+        const float degrees = juce::radiansToDegrees(std::atan2(p.x - c.x, c.y - p.y));
+        if (std::abs(degrees) > 135.0f + ringSlackDegrees)
+            return -1;
+        const auto& drawn = rings[static_cast<std::size_t>(i)];
+        const float from = juce::jlimit(0.0f, 1.0f, juce::jmin(drawn.from, drawn.to)), to = juce::jlimit(0.0f, 1.0f, juce::jmax(drawn.from, drawn.to));
+        if (to - from < 1.0e-4f)
+            return -1; // not drawn
+        const float slack = ringSlackDegrees / 270.0f;
+        const float travel = (degrees + 135.0f) / 270.0f;
+        if (travel < from - slack || travel > to + slack)
+            return -1;
         if (isSmall(size))
-        {
-            if (d < smallRingFrom || d >= smallRingTo)
-                return -1;
-            // a very narrow card's small knobs are 20 apart: the nearer middle takes the press
-            if (auto* parent = getParentComponent())
+            if (auto* parent = getParentComponent()) // a very narrow card's small knobs are 20 apart: the nearer middle's
             {
                 const auto here = parent->getLocalPoint(this, p);
                 for (auto* sibling : parent->getChildren())
@@ -134,17 +132,145 @@ namespace coolsynth::controls
                                                                      && here.getDistanceFrom(parent->getLocalPoint(k, k->centre())) < d)
                         return -1;
             }
-            i = 0;
-        }
-        else
+        return i;
+    }
+
+    void Knob::setDashed(Dash why, bool on)
+    {
+        const int now = on ? (dashedWhy | why) : (dashedWhy & ~why);
+        if (now == dashedWhy)
+            return;
+        dashedWhy = now;
+        repaints.ask(*this);
+    }
+
+    juce::String Knob::dashedWords() const
+    {
+        if ((dashedWhy & dashArmed) != 0)
+            return "armed";
+        if ((dashedWhy & dashPick) != 0)
+            return "pick";
+        if ((dashedWhy & dashDrag) != 0)
+            return "drag";
+        return {};
+    }
+
+    void Knob::showSource(int source, bool draggable)
+    {
+        if (source == shownSource && draggable == sourceDraggable)
+            return;
+        shownSource = source;
+        sourceDraggable = draggable;
+        repaints.ask(*this);
+    }
+
+    void Knob::setPin(int number, bool lit)
+    {
+        if (number == pinNumber && lit == pinIsLit)
+            return;
+        pinNumber = number;
+        pinIsLit = lit;
+        repaints.ask(*this);
+    }
+
+    std::optional<juce::Colour> Knob::restDot() const
+    {
+        std::optional<juce::Colour> one;
+        int source = 0;
+        for (const auto& r : rings)
+            if (r.active)
+            {
+                if (source != 0 && r.source != source)
+                    return skin.colours.light ? juce::Colour(0xff1f2a31) : juce::Colour(0xffeef3f6); // several
+                source = r.source;
+                one = r.colour;
+            }
+        return one;
+    }
+
+    bool Knob::reachShown() const { return hovering || hasKeyboardFocus(false); }
+
+    std::vector<coolsynth::kit::Ring> Knob::spansShown() const
+    {
+        std::vector<coolsynth::kit::Ring> out;
+        if (shownSource > 0)
         {
-            const float r = size * 0.5f - 11.0f;
-            if (d >= r + ringFrom && d < r + secondRingFrom)
-                i = 0;
-            else if (d >= r + secondRingFrom && d < r + ringsTo)
-                i = 1;
+            for (const auto& r : rings)
+                if (r.source == shownSource && r.active)
+                    out.push_back(r);
+            return out;
         }
-        return i >= 0 && i < static_cast<int>(rings.size()) && onArc(i) ? i : -1;
+        if (! reachShown())
+            return out;
+        // the reach of all its modulations together: each one's swing below and above the value added up
+        const float v = value();
+        float below = 0.0f, above = 0.0f;
+        juce::Array<int> sources;
+        std::optional<juce::Colour> colour;
+        for (const auto& r : rings)
+            if (r.active)
+            {
+                below += juce::jmax(0.0f, v - juce::jmin(r.from, r.to));
+                above += juce::jmax(0.0f, juce::jmax(r.from, r.to) - v);
+                sources.addIfNotAlreadyThere(r.source);
+                colour = r.colour;
+            }
+        if (! colour.has_value())
+            return out;
+        out.push_back({ sources.size() > 1 ? juce::Colour(0xffeef3f6) : *colour, juce::jlimit(0.0f, 1.0f, v - below), juce::jlimit(0.0f, 1.0f, v + above), 0, true });
+        return out;
+    }
+
+    juce::Rectangle<float> Knob::restDotArea() const
+    {
+        const auto geo = coolsynth::kit::knobGeometry(look());
+        const auto c = centre();
+        return juce::Rectangle<float>(2.0f * geo.dot, 2.0f * geo.dot).withCentre({ c.x, c.y + geo.middle });
+    }
+
+    coolsynth::kit::KnobMarks Knob::marks() const
+    {
+        coolsynth::kit::KnobMarks m;
+        m.spans = spansShown();
+        m.dashed = dashedWhy != 0;
+        m.restDot = restDot();
+        m.restRim = skin.colours.light && m.restDot.has_value() && *m.restDot != juce::Colour(0xff1f2a31);
+        m.live = shownLive;
+        m.pin = isSmall(size) ? 0 : pinNumber; // the small knob's cap is too small for a number: its hint says it
+        m.pinLit = pinIsLit;
+        m.ground = ground == Ground::strip ? skin.colours.strip : ground == Ground::floating ? skin.colours.floatGround : skin.colours.plate;
+        return m;
+    }
+
+    void Knob::resized()
+    {
+        if (! parts.empty())
+            parts.front()->setBounds(restDotArea().expanded(3.0f).getSmallestIntegerContainer());
+    }
+
+    void Knob::setHovered(bool on)
+    {
+        if (hovering == on)
+            return;
+        hovering = on;
+        if (restDot().has_value())
+            repaints.ask(*this);
+    }
+
+    void Knob::mouseEnter(const juce::MouseEvent&) { setHovered(true); }
+
+    void Knob::mouseExit(const juce::MouseEvent&) { setHovered(false); }
+
+    void Knob::focusGained(FocusChangeType)
+    {
+        if (restDot().has_value())
+            repaints.ask(*this);
+    }
+
+    void Knob::focusLost(FocusChangeType)
+    {
+        if (restDot().has_value())
+            repaints.ask(*this);
     }
 
     juce::String Knob::hintAt(juce::Point<float> local) const
@@ -170,7 +296,14 @@ namespace coolsynth::controls
     {
         if (fader && placement.has_value()) // round its track and thumb's travel
             return { placement->track.withSizeKeepingCentre(24.0f, placement->track.getHeight() + 12.0f), 4.0f, false };
-        return { juce::Rectangle<float>(size, size).withCentre(centre()), 0.0f, isSmall(size) };
+        const auto geo = coolsynth::kit::knobGeometry(look());
+        const auto dialArea = juce::Rectangle<float>(2.0f * geo.outer, 2.0f * geo.outer).withCentre(centre());
+        if (isSmall(size))
+            return { dialArea.expanded(1.0f), 0.0f, true };
+        // WP36: a rounded box round the knob, its name and its value
+        const auto words = nameArea().getUnion(numberArea());
+        return { dialArea.expanded(2.0f).getUnion(words.withSizeKeepingCentre(juce::jmin(words.getWidth(), dialArea.getWidth() + 10.0f), words.getHeight())),
+                 6.0f, false };
     }
     juce::Rectangle<float> Knob::nameArea() const noexcept
     {
@@ -222,7 +355,7 @@ namespace coolsynth::controls
         return text;
     }
 
-    coolsynth::kit::KnobLook Knob::look() const noexcept { return { size, value(), band, macro, bandFrom }; }
+    coolsynth::kit::KnobLook Knob::look() const noexcept { return { size, value(), band, macro, bandFrom, dial }; }
 
     juce::Font Knob::nameFont() { return coolsynth::kit::cssFont(coolsynth::kit::Face::label, nameSize, nameTracking); }
     juce::Font Knob::numberFont() { return coolsynth::kit::cssFont(coolsynth::kit::Face::mono, numberSize, 0.0f); }
@@ -560,9 +693,9 @@ namespace coolsynth::controls
 
     bool Knob::setLive(std::optional<float> live)
     {
-        // the dot runs on the first ring's track (drawKnobMoving), a small knob's on its ring's, 10.5 (D422, D444): a pixel
-        // of travel is 1 / (radius * 1.5 pi) of the range
-        const float trackLength = (isSmall(size) ? 10.5f : size * 0.5f - 11.0f + 7.5f) * juce::MathConstants<float>::pi * 1.5f;
+        // WP36: the dot runs on the ring's middle line (drawKnobMoving): a pixel of travel is 1 / (radius * 1.5 pi) of the
+        // range
+        const float trackLength = coolsynth::kit::knobGeometry(look()).middle * juce::MathConstants<float>::pi * 1.5f;
         std::optional<float> now;
         if (live.has_value() && binding.parameter != nullptr)
         {
@@ -596,32 +729,23 @@ namespace coolsynth::controls
         if (idle())
             g.beginTransparencyLayer(idleOpacity);
         const auto endPale = [&] { if (idle()) g.endTransparencyLayer(); };
-        // its ring or rings, the arc and dot (D422, D444); locked, the padlock on its cap, its value lettered as unlocked:
-        // both read at once (WP15 bundle 6; before, the padlock in the value's place)
+        // WP36 (D535): one ring, its value arc, the spans on demand, the dashed empty track, the rest dot, the live dot, the
+        // pin number; locked, the padlock on its cap, its value lettered as unlocked (WP15 bundle 6)
         if (fader && placement.has_value())
             coolsynth::kit::drawFaderMoving(g, skin, placement->track, value());
         else
-            coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), juce::Span<const coolsynth::kit::Ring>(rings.data(), rings.size()), shownLive);
+            coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), marks());
         if (lockedNow)
             drawPadlock(g, padlockArea(), fader ? (skin.colours.light ? skin.colours.ink : skin.colours.well) : skin.colours.number); // a fader's on its thumb
         endPale();
-        // a learn waiting: the amber ring (WP29, D489; WP27 pick 3 A); its box open: a ring in ink (pick 4 A); at full
-        // strength, r 21.5 and 2 wide on a 44 knob as the drawing's knob(). A fader's an outline round its track and the
-        // thumb's travel (0.10.0)
-        const auto markColour = learningNow ? skin.colours.amber : skin.colours.ink;
+        // WP36: no learn ring and no box ring on a knob (the amber Learn tag stays); a fader keeps its outline round its
+        // track and the thumb's travel (0.10.0), as it has no ring
         if ((learningNow || boxOpenNow) && fader && placement.has_value())
         {
             const auto outline = placement->track.withSizeKeepingCentre(26.0f, placement->track.getHeight() + 14.0f);
-            g.setColour(markColour);
+            g.setColour(learningNow ? skin.colours.amber : skin.colours.ink);
             g.drawRoundedRectangle(outline.reduced(markRingWidth * 0.5f), 4.0f, markRingWidth);
             coolsynth::kit::noteDrawn(learningNow ? "learn ring" : "box ring", outline);
-        }
-        else if (learningNow || boxOpenNow)
-        {
-            const float r = markRingRadius();
-            g.setColour(markColour);
-            g.drawEllipse(juce::Rectangle<float>(2.0f * r, 2.0f * r).withCentre(centre()), markRingWidth);
-            coolsynth::kit::noteDrawn(learningNow ? "learn ring" : "box ring", juce::Rectangle<float>(2.0f * r, 2.0f * r).withCentre(centre()));
         }
         if (isSmall(size))
             return; // no number
@@ -719,7 +843,9 @@ namespace coolsynth::controls
         }
         dragging = false;
         lastY = e.position.y;
-        // a press on a drawn ring takes its modulation (WP09), one on the body turns the knob
+        // WP36: a press on the rest dot, let go without a drag, opens the knob's box
+        pressOnDot = onRestDot && restDot().has_value() && restDotArea().expanded(3.0f).contains(e.position);
+        // a press on a shown span takes its modulation (WP09, WP36), one on the body turns the knob
         heldRing = ringAt(e.position);
         ringMoved = false;
         if (heldRing >= 0)
@@ -785,6 +911,11 @@ namespace coolsynth::controls
         if (clicked && e.mods.isCommandDown() && canType())
         {
             startTyping(); // Ctrl-click (Cmd-click on a Mac) types, as Bitwig's (WP15 bundle 6)
+            return;
+        }
+        if (clicked && std::exchange(pressOnDot, false) && onRestDot)
+        {
+            onRestDot();
             return;
         }
         if (clicked && onClick)

@@ -4,6 +4,8 @@
 #include "ui/kit/Text.h"
 
 #include <cmath>
+#include <functional>
+#include <map>
 
 namespace coolsynth::kit
 {
@@ -59,22 +61,7 @@ namespace coolsynth::kit
             p.addCentredArc(c.x, c.y, radius, radius, 0.0f, angleOf(a), angleOf(b), true);
             return p;
         }
-        float bodyRadiusOf(const KnobLook& k) { return k.size * 0.5f - 11.0f; }
-
         juce::Rectangle<float> disc(juce::Point<float> c, float radius) { return { c.x - radius, c.y - radius, radius * 2.0f, radius * 2.0f }; }
-
-        constexpr float bandRadius = 2.7f;   // past the body's radius: the pale line and the band (f3: r + 1 + 3.4 / 2)
-        constexpr float bandWidth = 3.4f;
-
-        // The small knob of a very narrow card (coolsynth-etched-effects-row.html, its mini()): the same parts at 18,
-        // the body 5 in radius, the pale line and the band at 7 (0.8 and 2.2 thick), the ticks from 6.9 to 8.7 and 0.7
-        // thick, the shadow 1 down and 5.3 round, the body's edge 1, the pointer from 1.75 to 4 and 1.4 thick.
-        constexpr float smallBody = 5.0f, smallBandRadius = 7.0f, smallBandWidth = 2.2f;
-        // D422's small knob (coolsynth-etched-modulation-explained.html ?q=6): its ring at the body's radius plus 5.5,
-        // 1.5 wide
-        constexpr float smallRingRadius = smallBody + 5.5f, smallRingWidth = 1.5f;
-
-        bool isSmall(const KnobLook& k) { return k.size < 30.0f; }
 
         std::vector<DrawnPart>* drawnList = nullptr;
 
@@ -173,6 +160,273 @@ namespace coolsynth::kit
             }
             return picture;
         }
+
+        // ---- WP36's kept pictures of round parts: the knob's cap and its shadow, the on/off dot. Each made once per
+        // size, look and screen scale, drawn 4 times finer and averaged down, its shadows blurred there (three box blurs
+        // for CSS's Gaussian, sigma = blur / 2); kept here, never blurred in a paint.
+
+        /** One CSS box-shadow, in CSS pixels at the picture's size. */
+        struct RoundShadow { float dx, dy, blur; juce::Colour colour; bool inset; };
+
+        constexpr int fine = 4; // the finer drawing's factor
+
+        /** A disc's coverage (0 to 1) on an n by n field of fine pixels, its middle at (cx, cy), `radius` in them. */
+        std::vector<float> discField(int n, float cx, float cy, float radius)
+        {
+            std::vector<float> out(static_cast<std::size_t>(n) * static_cast<std::size_t>(n));
+            for (int y = 0; y < n; ++y)
+                for (int x = 0; x < n; ++x)
+                {
+                    const float d = std::hypot(static_cast<float>(x) + 0.5f - cx, static_cast<float>(y) + 0.5f - cy);
+                    out[static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x)] = juce::jlimit(0.0f, 1.0f, radius - d + 0.5f);
+                }
+            return out;
+        }
+
+        /** Three box blurs of radius r across and down (sigma sqrt(r (r + 1))), as the menus' shadow. */
+        void blurField(std::vector<float>& field, int n, float sigma)
+        {
+            const int r = juce::roundToInt(std::sqrt(sigma * sigma + 0.25f) - 0.5f);
+            if (r < 1)
+                return;
+            std::vector<float> line;
+            for (int pass = 0; pass < 3; ++pass)
+                for (int y = 0; y < n; ++y)
+                    boxPass(field.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(n), n, 1, r, line);
+            for (int pass = 0; pass < 3; ++pass)
+                for (int x = 0; x < n; ++x)
+                    boxPass(field.data() + x, n, n, r, line);
+        }
+
+        /** A round part's picture: `half` CSS pixels each side of its middle at `scale`, `radius` its disc; `fill` gives a
+            point's colour in CSS pixels from the middle (none: no disc drawn, only its outer shadows), its inset shadows
+            over it, its outer ones under and round it (CSS draws an outer shadow outside the box only). First listed on
+            top, as CSS stacks them. Premultiplied, the screen's own kind. */
+        juce::Image makeRoundPicture(float half, float radius, float scale, const std::function<juce::Colour(float, float)>& fill,
+                                     const std::vector<RoundShadow>& shadows)
+        {
+            const int size = juce::jmax(2, static_cast<int>(std::ceil(2.0f * half * scale)));
+            const int n = size * fine;
+            const float unit = scale * static_cast<float>(fine); // fine pixels per CSS pixel
+            const float mid = static_cast<float>(n) * 0.5f, r = radius * unit;
+            const auto count = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
+            const auto disc = discField(n, mid, mid, r);
+            // premultiplied colour, per fine pixel
+            std::vector<float> ca(count, 0.0f), cr(count, 0.0f), cg(count, 0.0f), cb(count, 0.0f);
+            const auto over = [&](std::size_t i, juce::Colour c, float a)
+            {
+                ca[i] = a + ca[i] * (1.0f - a);
+                cr[i] = c.getFloatRed() * a + cr[i] * (1.0f - a);
+                cg[i] = c.getFloatGreen() * a + cg[i] * (1.0f - a);
+                cb[i] = c.getFloatBlue() * a + cb[i] * (1.0f - a);
+            };
+            // the outer shadows, the last listed first
+            for (auto it = shadows.rbegin(); it != shadows.rend(); ++it)
+                if (! it->inset)
+                {
+                    auto f = discField(n, mid + it->dx * unit, mid + it->dy * unit, r);
+                    blurField(f, n, it->blur * 0.5f * unit);
+                    for (std::size_t i = 0; i < count; ++i)
+                        if (const float a = f[i] * (1.0f - disc[i]) * it->colour.getFloatAlpha(); a > 0.0f)
+                            over(i, it->colour, a);
+                }
+            if (fill)
+            {
+                for (int y = 0; y < n; ++y)
+                    for (int x = 0; x < n; ++x)
+                    {
+                        const auto i = static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x);
+                        if (disc[i] <= 0.0f)
+                            continue;
+                        const auto c = fill((static_cast<float>(x) + 0.5f - mid) / unit, (static_cast<float>(y) + 0.5f - mid) / unit);
+                        over(i, c, disc[i] * c.getFloatAlpha());
+                    }
+                for (auto it = shadows.rbegin(); it != shadows.rend(); ++it)
+                    if (it->inset)
+                    {
+                        // the box's outside moved by the offset casts it; inside the disc only
+                        auto f = discField(n, mid + it->dx * unit, mid + it->dy * unit, r);
+                        for (auto& v : f)
+                            v = 1.0f - v;
+                        blurField(f, n, it->blur * 0.5f * unit);
+                        for (std::size_t i = 0; i < count; ++i)
+                            if (const float a = f[i] * disc[i] * it->colour.getFloatAlpha(); a > 0.0f)
+                            {
+                                // over the disc's own colour, its coverage kept
+                                const float keep = ca[i];
+                                over(i, it->colour, a);
+                                const float scaleBack = ca[i] > 0.0f ? keep / ca[i] : 0.0f;
+                                ca[i] = keep;
+                                cr[i] *= scaleBack;
+                                cg[i] *= scaleBack;
+                                cb[i] *= scaleBack;
+                            }
+                    }
+            }
+            juce::Image picture(juce::Image::ARGB, size, size, true);
+            const juce::Image::BitmapData data(picture, juce::Image::BitmapData::writeOnly);
+            const float share = 1.0f / static_cast<float>(fine * fine);
+            for (int y = 0; y < size; ++y)
+                for (int x = 0; x < size; ++x)
+                {
+                    float a = 0.0f, rr = 0.0f, gg = 0.0f, bb = 0.0f;
+                    for (int fy = 0; fy < fine; ++fy)
+                        for (int fx = 0; fx < fine; ++fx)
+                        {
+                            const auto i = static_cast<std::size_t>(y * fine + fy) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x * fine + fx);
+                            a += ca[i];
+                            rr += cr[i];
+                            gg += cg[i];
+                            bb += cb[i];
+                        }
+                    const auto byte = [share](float v) { return static_cast<juce::uint8>(juce::jlimit(0, 255, juce::roundToInt(v * share * 255.0f))); };
+                    auto* px = reinterpret_cast<juce::PixelARGB*>(data.getPixelPointer(x, y));
+                    const auto alpha = byte(a);
+                    px->setARGB(alpha, juce::jmin(alpha, byte(rr)), juce::jmin(alpha, byte(gg)), juce::jmin(alpha, byte(bb)));
+                }
+            return picture;
+        }
+
+        int picturesMade = 0;
+        bool shadowOverArc = false; // WP36's "say which": 1.86 ms more on the whole board (about 12 %), so no shadow over the arc
+
+        /** The kept round pictures: a few dozen at most (sizes, looks, scales, the dot's colours), dropped all at once past
+            256 (a host's windows at many scales). */
+        juce::Image keptRound(juce::uint64 key, const std::function<juce::Image()>& make)
+        {
+            static std::map<juce::uint64, juce::Image> kept;
+            if (const auto it = kept.find(key); it != kept.end())
+                return it->second;
+            if (kept.size() >= 256)
+                kept.clear();
+            ++picturesMade;
+            return kept[key] = make();
+        }
+
+        juce::uint64 keyOf(std::initializer_list<juce::uint64> parts)
+        {
+            juce::uint64 hash = 0x4b4e4f42; // "KNOB"
+            for (const auto v : parts)
+                hash = hash * 1000003u + v;
+            return hash;
+        }
+
+        juce::uint64 hundredths(float v) { return static_cast<juce::uint64>(juce::jmax(0, juce::roundToInt(v * 100.0f))); }
+
+        /** A colour along a CSS gradient's stops at t (0 to 1), in sRGB as CSS mixes them. */
+        juce::Colour alongStops(std::initializer_list<std::pair<float, juce::Colour>> stops, float t)
+        {
+            auto prev = *stops.begin();
+            if (t <= prev.first)
+                return prev.second;
+            for (const auto& s : stops)
+            {
+                if (t <= s.first)
+                    return prev.second.interpolatedWith(s.second, (t - prev.first) / juce::jmax(1.0e-6f, s.first - prev.first));
+                prev = s;
+            }
+            return prev.second;
+        }
+
+        /** The cap's look (the layout draft's .nk-disc on Ice, EncoderTest's dark cap on Fresh): its gradient at a point
+            (CSS pixels from its middle) and its shadows, in CSS pixels at the cap's radius. Ice's are the draft's in its
+            228-unit knob (the cap 164 units); Fresh's EncoderTest's on its 74 cap. */
+        juce::Colour capColourAt(bool light, float capRadius, float x, float y)
+        {
+            // along the box's diagonal from its top left (0) to its bottom right (1): CSS's 315 and 135 degrees on a square
+            const float t = 0.5f + (x + y) / (4.0f * capRadius);
+            if (light) // linear-gradient(315deg, #ffffff 0%, #eeeeee 50%, #d0d0d0 100%): white at the bottom right
+                return alongStops({ { 0.0f, juce::Colour(0xffd0d0d0) }, { 0.5f, juce::Colour(0xffeeeeee) }, { 1.0f, juce::Colour(0xffffffff) } }, t);
+            return alongStops({ { 0.0f, juce::Colour(0xff4a5863) }, { 0.45f, juce::Colour(0xff2b363f) }, { 1.0f, juce::Colour(0xff1c242b) } }, t);
+        }
+
+        std::vector<RoundShadow> capShadows(bool light, float capRadius)
+        {
+            if (light)
+            {
+                const float u = capRadius / 82.0f;
+                return { { 2.0f * u, 2.0f * u, 1.5f * u, juce::Colour::fromFloatRGBA(1.0f, 1.0f, 1.0f, 1.0f), true },
+                         { -2.0f * u, -2.0f * u, 3.0f * u, juce::Colour(110, 110, 110).withAlpha(0.16f), true },
+                         { -3.0f * u, -3.0f * u, 10.0f * u, juce::Colour(112, 112, 112).withAlpha(0.07f), false },
+                         { 2.0f * u, 3.0f * u, 7.0f * u, juce::Colour(96, 96, 96).withAlpha(0.14f), false },
+                         { 16.0f * u, 20.0f * u, 36.0f * u, juce::Colour(106, 106, 106).withAlpha(0.34f), false } };
+            }
+            const float u = capRadius / 37.0f;
+            return { { 2.0f * u, 3.0f * u, 2.0f * u, juce::Colours::white.withAlpha(0.30f), true },
+                     { -2.0f * u, -3.0f * u, 5.0f * u, juce::Colours::black.withAlpha(0.45f), true },
+                     { 0.0f, 1.0f * u, 2.0f * u, juce::Colour(15, 20, 25).withAlpha(0.40f), false } };
+        }
+
+        /** How far the cap's outer shadows reach past its middle: the largest offset and three sigma past its edge. */
+        float shadowHalf(bool light, float capRadius)
+        {
+            float reach = capRadius + 1.0f;
+            for (const auto& s : capShadows(light, capRadius))
+                if (! s.inset)
+                    reach = juce::jmax(reach, capRadius + juce::jmax(std::abs(s.dx), std::abs(s.dy)) + 1.5f * s.blur + 1.0f);
+            return reach;
+        }
+
+        float scaleOf(juce::Graphics& g) { return juce::jlimit(0.5f, 8.0f, g.getInternalContext().getPhysicalPixelScaleFactor()); }
+
+        /** The cap's shadow (its outer shadows, the cap cut out) and the cap (its gradient and inset shadows). */
+        juce::Image capShadowPicture(bool light, float capRadius, float scale, float& half)
+        {
+            half = shadowHalf(light, capRadius);
+            const float h = half;
+            return keptRound(keyOf({ 1u, light ? 1u : 0u, hundredths(capRadius), hundredths(scale) }),
+                             [&] { return makeRoundPicture(h, capRadius, scale, {}, capShadows(light, capRadius)); });
+        }
+
+        juce::Image capPicture(bool light, float capRadius, float scale, float& half)
+        {
+            half = capRadius + 4.0f;
+            const float h = half;
+            return keptRound(keyOf({ 2u, light ? 1u : 0u, hundredths(capRadius), hundredths(scale) }), [&]
+            {
+                std::vector<RoundShadow> insets;
+                for (const auto& s : capShadows(light, capRadius))
+                    if (s.inset)
+                        insets.push_back(s);
+                return makeRoundPicture(h, capRadius, scale, [light, capRadius](float x, float y) { return capColourAt(light, capRadius, x, y); }, insets);
+            });
+        }
+
+        /** A kept picture drawn with its middle on `c`: scaled from the screen's pixels, smoothly, so it lands on the
+            same fraction of a pixel as the strokes round it. */
+        void drawRound(juce::Graphics& g, const juce::Image& picture, juce::Point<float> c, float scale)
+        {
+            const float side = static_cast<float>(picture.getWidth()) / scale;
+            juce::Graphics::ScopedSaveState s(g);
+            g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality);
+            g.setOpacity(1.0f);
+            g.drawImageTransformed(picture, juce::AffineTransform::scale(1.0f / scale).translated(c.x - side * 0.5f, c.y - side * 0.5f));
+        }
+    }
+
+    int knobPicturesMade() { return picturesMade; }
+    void setKnobShadowOverArc(bool on) { shadowOverArc = on; }
+    bool knobShadowOverArc() { return shadowOverArc; }
+
+    KnobGeometry knobGeometry(const KnobLook& k)
+    {
+        // the draft's knob: a 38.72 ring (228 units at 0.16982), the cap 164 units, the arc 32; the pointer 14.25 wide
+        // from 17.85 to 67.75 units out with round ends (its ends' middles 0.219 and 0.532 of the ring's radius); the pin's
+        // circle 13 of the 32 button at 1.21. The small knob (18) keeps its 16.2 ring (its band's outer edge, 8.1).
+        const float dial = k.dial > 0.0f ? k.dial : (k.size < 30.0f ? 16.2f : k.size * 0.88f);
+        const float outer = dial * 0.5f;
+        KnobGeometry geo {};
+        geo.outer = outer;
+        geo.cap = outer * (164.0f / 228.0f);
+        geo.width = outer - geo.cap;
+        geo.middle = (outer + geo.cap) * 0.5f;
+        geo.pointerWidth = juce::jmax(1.4f, outer * 0.125f);
+        geo.pointerFrom = outer * 0.2193f;
+        geo.pointerTo = outer * 0.5315f;
+        geo.dot = juce::jmax(1.25f, outer * 0.1033f);    // 4 across on the 38.72 ring
+        geo.liveDot = juce::jmax(1.5f, outer * 0.1136f); // 4.4 across
+        geo.pin = outer * 0.4063f;                       // 15.73 across
+        return geo;
     }
 
     void listDrawnParts(std::vector<DrawnPart>* list) { drawnList = list; }
@@ -351,141 +605,241 @@ namespace coolsynth::kit
 
     void drawPowerDot(juce::Graphics& g, const Skin& skin, juce::Point<float> centre, bool on, juce::Colour colour, std::optional<juce::Colour> ringColour)
     {
-        // WP29 (WP28's repair, WP27 finding 10): a power dot, not a lamp; 10 across with a 1.5 ring. On: filled in its
-        // colour, the ring its colour on Fresh and ink on Ice; off: hollow, the ring in the off ink (Ice: ink). On and
-        // off differ by shape, not by colour alone.
+        // WP36 (the layout draft's .pw): 12 across with a 1.5 ring; on filled in its colour, off in the card's (Ice) or
+        // hollow (Fresh). Ice: the ring in ink, lit at its top left and shaded at its lower right (the draft's DOTSH), a
+        // kept picture per colour, state and scale; Fresh flat, its ring its colour, the off ink when off. On and off
+        // differ by more than colour: the fill and, on Ice, its brightness.
+        constexpr float radius = 6.0f, ringWidth = 1.5f;
         const auto& p = skin.colours;
-        const auto ring = ringColour.value_or(p.light ? p.ink : (on ? colour : p.offInk));
+        noteDrawn("power dot", disc(centre, radius));
+        if (p.light && ! ringColour.has_value())
+        {
+            const auto fill = on ? colour : p.plate;
+            const auto ring = p.ink;
+            const float scale = scaleOf(g);
+            constexpr float half = radius + 7.0f;
+            const auto picture = keptRound(keyOf({ 3u, static_cast<juce::uint64>(fill.getARGB()), static_cast<juce::uint64>(ring.getARGB()), hundredths(scale) }), [&]
+            {
+                const std::vector<RoundShadow> glow { { -0.5f, -0.5f, 1.5f, juce::Colour(112, 112, 112).withAlpha(0.10f), false },
+                                                      { 0.5f, 0.75f, 1.5f, juce::Colour(96, 96, 96).withAlpha(0.20f), false },
+                                                      { -1.0f, -1.0f, 1.5f, juce::Colours::white, false },
+                                                      { -1.5f, -1.5f, 3.0f, juce::Colours::white.withAlpha(0.95f), false },
+                                                      { 1.5f, 2.0f, 3.5f, juce::Colour(106, 106, 106).withAlpha(0.40f), false } };
+                return makeRoundPicture(half, radius, scale, [fill, ring](float x, float y)
+                {
+                    return std::hypot(x, y) < radius - ringWidth ? fill : ring;
+                }, glow);
+            });
+            drawRound(g, picture, centre, scale);
+            return;
+        }
+        const auto ring = ringColour.value_or(on ? colour : p.offInk);
         if (on)
         {
             g.setColour(colour);
-            g.fillEllipse(disc(centre, 5.0f));
+            g.fillEllipse(disc(centre, radius));
         }
         g.setColour(ring);
-        g.drawEllipse(disc(centre, 4.25f), 1.5f);
+        g.drawEllipse(disc(centre, radius - ringWidth * 0.5f), ringWidth);
     }
 
     void drawScreen(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, float opacity)
     {
-        // WP29: a well, 4 round, flat; a switched-off card's at 0.4, so Ice's turns grey on its pale card (the drawing's
-        // screen() with dim, 0.10.1)
+        // WP36 (the layout draft's screen): border 1 px, 6 round, a 135 degree gradient on the glass and another on its
+        // edge (CSS's padding-box and border-box). Fresh's own, darker at its top left than Ice's, on its dark card. A
+        // switched-off card's at 0.4 (WP29, 0.10.1).
         noteDrawn("screen", area);
-        g.setColour(skin.colours.screen.withMultipliedAlpha(opacity));
-        g.fillRoundedRectangle(area, 4.0f);
+        const bool light = skin.colours.light;
+        const auto gradient = [&](juce::Rectangle<float> box, std::initializer_list<std::pair<float, juce::Colour>> stops)
+        {
+            // CSS's 135deg: the line through the middle toward the bottom right, as long as the box's corners need
+            const float len = (box.getWidth() + box.getHeight()) * 0.70710678f;
+            const juce::Point<float> step { len * 0.5f * 0.70710678f, len * 0.5f * 0.70710678f };
+            const auto first = *stops.begin();
+            juce::ColourGradient cg(first.second.withMultipliedAlpha(opacity), box.getCentre() - step, (stops.end() - 1)->second.withMultipliedAlpha(opacity),
+                                    box.getCentre() + step, false);
+            for (const auto& s : stops)
+                if (s.first > 0.0f && s.first < 1.0f)
+                    cg.addColour(s.first, s.second.withMultipliedAlpha(opacity));
+            return cg;
+        };
+        // the edge a 1 px ring round the glass, not under it, so an off screen's 0.4 shows the card, never the edge
+        // through the glass
+        const auto glass = area.reduced(1.0f);
+        juce::Path edge;
+        edge.addRoundedRectangle(area, screenCorner);
+        edge.addRoundedRectangle(glass, screenCorner - 1.0f);
+        edge.setUsingNonZeroWinding(false);
+        g.setGradientFill(light ? gradient(area, { { 0.0f, juce::Colour(0xffc3d0d9) }, { 0.45f, juce::Colour(0xff50606c) }, { 1.0f, juce::Colour(0xff0c1115) } })
+                                : gradient(area, { { 0.0f, juce::Colour(0xff5a626e) }, { 0.45f, juce::Colour(0xff272c34) }, { 1.0f, juce::Colour(0xff050607) } }));
+        g.fillPath(edge);
+        g.setGradientFill(light ? gradient(glass, { { 0.0f, juce::Colour(0xff46586a) }, { 0.4f, juce::Colour(0xff1c262e) }, { 1.0f, juce::Colour(0xff05080a) } })
+                                : gradient(glass, { { 0.0f, juce::Colour(0xff2a313a) }, { 0.4f, juce::Colour(0xff12161b) }, { 1.0f, juce::Colour(0xff050608) } }));
+        g.fillRoundedRectangle(glass, screenCorner - 1.0f);
     }
 
     void drawKnobStill(juce::Graphics& g, const Skin& skin, juce::Point<float> c, const KnobLook& k)
     {
-        // WP29's knob (the drawing's knob()): a dark value track all the way round at the band's radius, 3.4 wide (the
-        // switch in Prefs shows or hides it), and a flat cap 1 inside the body's radius; Ice's pale cap a 0.75 edge. No
-        // ticks, no shadow.
+        // WP36's knob (the layout draft's .nk): the dark track all the way round (270 degrees, flat ends; the switch in
+        // Prefs shows or hides it), 1 under the cap's edge so no seam shows between them; the cap's shadow and the cap
+        // from kept pictures (Ice the draft's pale cap and its layered shadows, Fresh EncoderTest's dark cap)
         const auto& p = skin.colours;
-        const auto cap = [&](float radius, float edge)
-        {
-            g.setColour(p.knobCap);
-            g.fillEllipse(disc(c, radius));
-            if (p.light)
-            {
-                g.setColour(p.knobEdge);
-                g.drawEllipse(disc(c, radius - edge * 0.5f), edge);
-            }
-        };
-        if (isSmall(k))
-        {
-            if (skin.valueMarks)
-            {
-                g.setColour(p.track);
-                g.strokePath(arcOf(c, smallBandRadius, 0.0f, 1.0f), juce::PathStrokeType(smallBandWidth));
-            }
-            cap(smallBody - 0.5f, 0.6f);
-            return;
-        }
-        const float r = bodyRadiusOf(k);
+        const auto geo = knobGeometry(k);
+        noteDrawn("dial", disc(c, geo.outer));
         if (skin.valueMarks)
         {
+            const float inner = geo.cap - 1.0f;
             g.setColour(p.track);
-            g.strokePath(arcOf(c, r + bandRadius, 0.0f, 1.0f), juce::PathStrokeType(bandWidth));
+            g.strokePath(arcOf(c, (inner + geo.outer) * 0.5f, 0.0f, 1.0f), juce::PathStrokeType(geo.outer - inner, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
         }
-        cap(r - 1.0f, 0.75f);
+        const float scale = scaleOf(g);
+        float half = 0.0f;
+        drawRound(g, capShadowPicture(p.light, geo.cap, scale, half), c, scale);
+        drawRound(g, capPicture(p.light, geo.cap, scale, half), c, scale);
     }
 
-    void drawKnobMoving(juce::Graphics& g, const Skin& skin, juce::Point<float> c, const KnobLook& k,
-                        juce::Span<const Ring> rings, std::optional<float> liveValue)
+    void drawKnobMoving(juce::Graphics& g, const Skin& skin, juce::Point<float> c, const KnobLook& k, const KnobMarks& marks)
     {
         const auto& p = skin.colours;
+        const auto geo = knobGeometry(k);
         const float value = juce::jlimit(0.0f, 1.0f, k.value);
-        // The value in use (D422, D425; coolsynth-etched-modulation-explained.html ?q=5 and ?q=6): an arc on the first
-        // ring's track from the set value to the value in use, round ends, in the live dot's colour, and the dot at
-        // its tip
-        const auto inUse = [&](float radius, float arcWidth, float dotRadius)
+        const float lo = juce::jmin(value, k.bandFrom), hi = juce::jmax(value, k.bandFrom);
+        const bool arc = skin.valueMarks && hi - lo > 0.004f;
+        const auto band = [&](float a, float b, float radius, float width)
         {
-            if (! liveValue.has_value())
+            if (b - a < 1.0e-4f)
                 return;
-            const float at = juce::jlimit(0.0f, 1.0f, *liveValue);
-            g.setColour(p.live);
-            if (std::abs(at - value) > 1.0e-4f)
-                g.strokePath(arcOf(c, radius, juce::jmin(value, at), juce::jmax(value, at)),
-                             juce::PathStrokeType(arcWidth, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-            g.fillEllipse(disc(pointOf(c, radius, at), dotRadius));
-            noteDrawn("arc", disc(c, radius)); // its track's circle, for "Panel: alignment" (D406)
+            g.strokePath(arcOf(c, radius, a, b), juce::PathStrokeType(width, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
         };
-        if (isSmall(k)) // the small knob (D422, D444): band, one ring at the body's radius plus 5.5, the arc and the dot on it
+        // "Can take what you hold" (WP36): the empty track dashed, the track's colour on the plate (Fresh: #8a9aa6)
+        if (marks.dashed && skin.valueMarks)
         {
-            if (skin.valueMarks && std::abs(value - k.bandFrom) > 0.01f)
+            const auto dashColour = p.light ? p.track : juce::Colour(0xff8a9aa6);
+            const float inner = geo.cap, outer = geo.outer + 0.6f;
+            g.setColour(marks.ground);
+            const auto empty = [&](float a, float b) { band(a, b, (inner + outer) * 0.5f, outer - inner); };
+            if (arc)
             {
-                g.setColour(k.band);
-                g.strokePath(arcOf(c, smallBandRadius, k.bandFrom, value), juce::PathStrokeType(smallBandWidth));
+                empty(0.0f, lo);
+                empty(hi, 1.0f);
             }
-            // one ring only, the largest modulation (D444 view 2, way C: no second track on the 18 knob)
-            if (! rings.empty())
-                if (const float from = juce::jlimit(0.0f, 1.0f, rings[0].from), to = juce::jlimit(0.0f, 1.0f, rings[0].to); std::abs(to - from) >= 1.0e-4f)
-                {
-                    g.setColour(rings[0].colour);
-                    g.strokePath(arcOf(c, smallRingRadius, from, to), juce::PathStrokeType(smallRingWidth, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-                    noteDrawn("ring", disc(c, smallRingRadius));
-                }
-            juce::Path pointer;
-            pointer.startNewSubPath(pointOf(c, smallBody * 0.35f, value));
-            pointer.lineTo(pointOf(c, smallBody - 1.0f, value));
-            g.setColour(p.pointer);
-            g.strokePath(pointer, juce::PathStrokeType(1.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-            inUse(smallRingRadius, smallRingWidth, 1.3f); // the arc the ring's full width; the dot 1.3
-            return;
+            else
+                empty(0.0f, 1.0f);
+            // dashes 3 long and 2.6 apart along the middle line (the old dashed rings'), scaled with the ring
+            const float unit = geo.outer / 19.36f;
+            const float dashes[] { 3.0f * unit, 2.6f * unit };
+            const juce::PathStrokeType stroke(geo.width, juce::PathStrokeType::curved, juce::PathStrokeType::butt);
+            g.setColour(dashColour);
+            const auto dashed = [&](float a, float b)
+            {
+                if (b - a < 1.0e-4f)
+                    return;
+                juce::Path out;
+                stroke.createDashedStroke(out, arcOf(c, geo.middle, a, b), dashes, 2);
+                g.fillPath(out);
+            };
+            if (arc)
+            {
+                dashed(0.0f, lo);
+                dashed(hi, 1.0f);
+            }
+            else
+                dashed(0.0f, 1.0f);
+            noteDrawn("dashed track", disc(c, geo.outer));
         }
-        const float r = bodyRadiusOf(k);
-        // the value's arc on its track, in the section's colour (WP29)
-        if (skin.valueMarks && std::abs(value - k.bandFrom) > 0.004f)
+        // the value arc in the section's colour, from the cap's edge to the ring's (from the middle on a knob with one)
+        if (arc)
         {
             g.setColour(k.band);
-            g.strokePath(arcOf(c, r + bandRadius, k.bandFrom, value), juce::PathStrokeType(bandWidth));
+            band(lo, hi, geo.middle, geo.width);
+            noteDrawn("arc", disc(c, geo.middle));
+            // the cap's shadow falls on it as on the track (the draft's): its kept picture again, held to the arc
+            if (shadowOverArc)
+            {
+                juce::Graphics::ScopedSaveState s(g);
+                juce::Path held;
+                juce::PathStrokeType(geo.width, juce::PathStrokeType::curved, juce::PathStrokeType::butt).createStrokedPath(held, arcOf(c, geo.middle, lo, hi));
+                g.reduceClipRegion(held);
+                const float scale = scaleOf(g);
+                float half = 0.0f;
+                drawRound(g, capShadowPicture(p.light, geo.cap, scale, half), c, scale);
+            }
         }
-        for (size_t i = 0; i < rings.size(); ++i)
+        // ranges on demand (WP36): each span in its colour at the track's full width where the track is empty, a 1.8 line
+        // in the track's colour along the middle where it lies over the value arc
+        for (const auto& span : marks.spans)
         {
-            const auto& ring = rings[i];
-            const float from = juce::jlimit(0.0f, 1.0f, ring.from), to = juce::jlimit(0.0f, 1.0f, ring.to);
-            if (std::abs(to - from) < 1.0e-4f)
+            const float a = juce::jlimit(0.0f, 1.0f, juce::jmin(span.from, span.to)), b = juce::jlimit(0.0f, 1.0f, juce::jmax(span.from, span.to));
+            if (b - a < 1.0e-4f)
                 continue;
-            g.setColour(ring.colour);
-            g.strokePath(arcOf(c, r + 7.5f + 3.0f * static_cast<float>(i), from, to),
-                         juce::PathStrokeType(2.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-            noteDrawn("ring", disc(c, r + 7.5f + 3.0f * static_cast<float>(i))); // its track's circle (D406)
+            g.setColour(span.colour);
+            if (arc)
+            {
+                band(a, juce::jmin(b, lo), geo.middle, geo.width);
+                band(juce::jmax(a, hi), b, geo.middle, geo.width);
+                g.setColour(p.track);
+                band(juce::jmax(a, lo), juce::jmin(b, hi), geo.middle, 1.8f);
+            }
+            else
+                band(a, b, geo.middle, geo.width);
+            noteDrawn("span", disc(c, geo.middle), juce::String(a, 3) + " to " + juce::String(b, 3));
         }
-        juce::Path pointer; // the drawing's from 3.5 to 8 on its cap of 10
-        pointer.startNewSubPath(pointOf(c, (r - 1.0f) * 0.35f, value));
-        pointer.lineTo(pointOf(c, r - 3.0f, value));
-        g.setColour(p.pointer);
-        g.strokePath(pointer, juce::PathStrokeType(2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        // on the first ring's track, also with two rings (D427, questions-6.html?q=3 way A); 0.6 of the ring's width so
-        // the ring's edges stay visible along it (D422)
-        inUse(r + 7.5f, 2.6f * 0.6f, 2.2f);
+        // the rest dot: modulated, in the gap under the ring at 6 o'clock on its middle line
+        if (marks.restDot.has_value())
+        {
+            const auto at = disc({ c.x, c.y + geo.middle }, geo.dot);
+            g.setColour(*marks.restDot);
+            g.fillEllipse(at);
+            if (marks.restRim)
+            {
+                g.setColour(juce::Colour(0xff1f2a31));
+                g.drawEllipse(at.reduced(0.5f), 1.0f);
+            }
+            noteDrawn("rest dot", at);
+        }
+        // the pointer: the draft's dark one on Ice's pale cap, Fresh's light one on its dark cap
+        {
+            juce::Path pointer;
+            pointer.startNewSubPath(pointOf(c, geo.pointerFrom, value));
+            pointer.lineTo(pointOf(c, geo.pointerTo, value));
+            g.setColour(p.light ? juce::Colour(0xff2b363f) : p.pointer);
+            g.strokePath(pointer, juce::PathStrokeType(geo.pointerWidth, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        }
+        // the live dot: the value in use, white with an ink rim on the ring's middle line
+        if (marks.live.has_value())
+        {
+            const auto at = disc(pointOf(c, geo.middle, juce::jlimit(0.0f, 1.0f, *marks.live)), geo.liveDot);
+            g.setColour(juce::Colours::white);
+            g.fillEllipse(at);
+            g.setColour(juce::Colour(0xff1f2a31));
+            g.drawEllipse(at.reduced(0.5f), 1.0f);
+            noteDrawn("live dot", at);
+        }
+        // the pin number on the cap, over the pointer (its tip shows past it toward the value); lit: inverted
+        if (marks.pin > 0)
+        {
+            const auto at = disc(c, geo.pin);
+            const juce::Colour ink(0xff1f2a31);
+            g.setColour(marks.pinLit ? juce::Colours::white : ink);
+            g.fillEllipse(at);
+            if (marks.pinLit)
+            {
+                g.setColour(ink);
+                g.drawEllipse(at.reduced(0.5f), 1.0f);
+            }
+            wordInk(g, marks.pinLit ? ink : juce::Colours::white);
+            g.setFont(cssFont(Face::mono, geo.outer * 0.5f));
+            shapedText(g, juce::String(marks.pin), at, juce::Justification::centred, false);
+            noteDrawn(marks.pinLit ? "pin lit" : "pin", at, juce::String(marks.pin));
+        }
     }
 
     void drawKnobMark(juce::Graphics& g, const Skin& skin, juce::Point<float> c, const KnobLook& k, float at)
     {
-        const float r = bodyRadiusOf(k);
+        const auto geo = knobGeometry(k);
         juce::Path mark;
-        mark.startNewSubPath(pointOf(c, r + 7.5f, at));
-        mark.lineTo(pointOf(c, r + 11.5f, at));
+        mark.startNewSubPath(pointOf(c, geo.outer + 1.5f, at));
+        mark.lineTo(pointOf(c, geo.outer + 4.0f, at));
         g.setColour(skin.colours.ink);
         g.strokePath(mark, juce::PathStrokeType(2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }

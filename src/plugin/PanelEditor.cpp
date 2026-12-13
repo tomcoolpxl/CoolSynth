@@ -1376,6 +1376,8 @@ juce::String PanelEditor::describeForMcp(bool withNames)
         out.add("DRAG: " + board.rack().dragSays());
     if (const auto outline = board.rack().outlineSays(); outline.isNotEmpty()) // WP15 E14: what the hovered source moves
         out.add("OUTLINE: " + outline);
+    if (const auto ring = board.rack().knobMarksSays(); ring.isNotEmpty()) // WP36: the spans shown and the dashed tracks
+        out.add("ONE RING: " + ring);
     // after 0.11.0: a macro clicked, what it moves outlined until a click elsewhere or Esc, and the ways rung
     if (const auto selected = board.selectedMacroSays(); selected.isNotEmpty())
         out.add(selected);
@@ -1633,7 +1635,12 @@ juce::String PanelEditor::hoverForMcp(const juce::String& name)
     board.catchUp();
     frameNow();
     const auto outline = board.rack().outlineSays();
-    return "Hovered " + name + ". The hint line: " + board.hintLine().says() + (outline.isEmpty() ? juce::String() : ". OUTLINE: " + outline);
+    juce::String reach; // WP36: a knob under the pointer shows the reach of its modulations together
+    if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(part))
+        for (const auto& span : knob->spansShown())
+            reach << (reach.isEmpty() ? ". Its reach shown: " : ", ") << juce::String(juce::roundToInt(juce::jmin(span.from, span.to) * 100.0f)) << " to "
+                  << juce::String(juce::roundToInt(juce::jmax(span.from, span.to) * 100.0f)) << " % of its travel";
+    return "Hovered " + name + ". The hint line: " + board.hintLine().says() + reach + (outline.isEmpty() ? juce::String() : ". OUTLINE: " + outline);
 }
 
 juce::String PanelEditor::dragForMcp(const juce::String& from, const juce::String& onto, bool drop, std::optional<double> amount)
@@ -1670,22 +1677,33 @@ juce::String PanelEditor::dragForMcp(const juce::String& from, const juce::Strin
             return "Not dragged: " + from + ": " + panelBoard->hintLine().noticeNow();
         return "Dragged " + from + " to " + juce::String(juce::roundToInt(a * 100.0f)) + " %: a knob there now, one undo step.";
     }
-    // a knob's ring dragged to an amount (WP09, D389)
-    if (from.contains(".ring."))
+    // WP36: the span a selected or armed source shows on a knob, dragged to an amount (one undo step; 0 removes it)
+    if (from.endsWith(".span"))
     {
-        auto* part = panelBoard->map().find(from);
-        auto* knob = part != nullptr ? dynamic_cast<coolsynth::controls::Knob*>(part->getParentComponent()) : nullptr;
+        const auto knobName = from.dropLastCharacters(5);
+        auto* knob = dynamic_cast<coolsynth::controls::Knob*>(panelBoard->map().find(knobName));
         if (knob == nullptr)
-            return "Nothing called '" + from + "' to drag; read_screen lists a knob's rings as <knob>.ring.1 and .ring.2.";
+            return "Nothing called '" + knobName + "' to drag a span on; read_screen's ONE RING line names the knobs showing one.";
+        // the source whose span it shows; else the armed or selected macro's (its span shows from the next frame)
+        int source = knob->spansShown().empty() ? 0 : knob->sourceShown();
+        if (source <= 0 && panelBoard->armedMacro() > 0)
+            source = static_cast<int>(coolsynth::synth::v3::macroSource(panelBoard->armedMacro() - 1));
+        if (source <= 0 && panelBoard->selectedMacro() > 0)
+            source = static_cast<int>(coolsynth::synth::v3::macroSource(panelBoard->selectedMacro() - 1));
+        if (source <= 0)
+            return "Not dragged: " + knobName + " shows no span; select or arm a source first (a macro's click, its handle's click).";
         if (! amount.has_value())
             return "Not dragged: " + from + " takes an amount, -1 to 1 (0.25 is +25 %).";
+        int ring = -1;
+        for (int i = 0; i < static_cast<int>(knob->rings.size()) && ring < 0; ++i)
+            if (knob->rings[static_cast<std::size_t>(i)].source == source)
+                ring = i;
         juce::String said;
-        const int ring = from.fromLastOccurrenceOf(".ring.", false, false).getIntValue() - 1;
-        if (! rack.setRingFromOutside(*knob, ring, static_cast<float>(*amount), said))
-            return "Not dragged: " + from + ": " + said + ".";
+        if (ring < 0 || ! rack.setRingFromOutside(*knob, ring, static_cast<float>(*amount), said))
+            return "Not dragged: " + from + ": " + (said.isNotEmpty() ? said : juce::String("its source does not move it")) + ".";
         panelBoard->catchUp();
         frameNow();
-        return "Dragged " + from + " to " + said + ".";
+        return "Dragged " + from + " to " + said + (std::abs(*amount) < 0.005 ? " (let go at 0: the modulation removed, Undo brings it back)" : juce::String()) + ".";
     }
     // shown on the board, whether or not the window is on the screen (a test's is not)
     const auto shownOnBoard = [this](const juce::Component* c)

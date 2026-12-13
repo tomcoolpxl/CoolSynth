@@ -619,8 +619,9 @@ public:
     /** A layer's rack: each row's cards on one top (and one bottom when whole), from 71, the Sources and Filters rows on
         the four columns ending on 1263, the rows 8 apart, the head tags on one line, knob names and values on one line
         a row; the strip 8 under the effects and 8 over the modulator row, its chips 6 apart from 71 to 1263.
-        0.11.0 (WP34, q4 C): the Sources' and Filters' cards end by 918; Amp EG and EG at 954, to 1260 with their side tab
-        (a compact one, which has no tab, to 1246); the Modulation lane 8 under the Filters lane, the effects 8 under it. */
+        0.11.0 (WP34, q4 C): the Sources' and Filters' cards end by 914 (WP36; 918 before); Amp EG and EG at 946 (WP36; 954
+        before), to 1260 with their side tab (a compact one, which has no tab, to 1246); the Modulation lane 8 under the
+        Filters lane, the effects 8 under it. */
     ALIGN_TEST_APART void rack(coolsynth::panel::Board& board, const juce::String& what, bool compact = false)
     {
         auto& rack = board.rack();
@@ -637,11 +638,12 @@ public:
             }
             const auto bounds = board.getLocalArea(&row, row.getLocalBounds()).toFloat();
             // WP29: the loaded cards packed left from 40 (the effects' to 1260); no slot tag in a head. 0.11.0 (WP34): the
-            // left lanes' cards to 918, Amp EG and EG in the right-hand column (from 930) at 954
+            // left lanes' cards to 914, Amp EG and EG in the right-hand column (from 922) at 946 (WP36: the column 342 at
+            // 922, was 334 at 930 with its cards at 954)
             const auto all = ofKind(parts, { "plate" }, [&bounds](const Part& p) { return bounds.contains(p.area.getTopLeft()) && p.area.getHeight() >= 50.0f; });
             std::vector<Part> cards, right;
             for (const auto& c : all)
-                (r < 2 && c.area.getX() >= 930.0f ? right : cards).push_back(c);
+                (r < 2 && c.area.getX() >= 922.0f ? right : cards).push_back(c);
             rows.push_back(all);
             const auto nameText = what + ", row " + juce::String(r + 1);
             expect(! all.empty(), nameText + ": cards");
@@ -656,12 +658,12 @@ public:
                 expectEquals(static_cast<int>(right.size()), 1, nameText + ": the Amp EG or EG card in the right-hand column");
                 if (! right.empty())
                 {
-                    same(right.front().area.getX(), 954.0f, nameText + ": the right-hand card on 954");
-                    // WP34 q4 C: "cards 954 to 1246, tab to 1260"; a compact card has no side tab
+                    same(right.front().area.getX(), 946.0f, nameText + ": the right-hand card on 946");
+                    // WP34 q4 C: "cards to 1246, tab to 1260"; a compact card has no side tab. WP36: 946 + 84 + 54 x 4 = 1246
                     same(right.front().area.getRight(), compact ? 1246.0f : 1260.0f, nameText + (compact ? ": compact, no tab: to 1246" : ": with its tab to 1260"));
                 }
                 if (! cards.empty())
-                    expect(cards.back().area.getRight() <= 918.0f, nameText + ": the left lane's cards end by 918: " + juce::String(cards.back().area.getRight()));
+                    expect(cards.back().area.getRight() <= 914.0f, nameText + ": the left lane's cards end by 914: " + juce::String(cards.back().area.getRight()));
             }
             else if (! cards.empty())
                 expect(cards.back().area.getRight() <= 1260.0f, nameText + ": the effects end by 1260: " + juce::String(cards.back().area.getRight()));
@@ -718,19 +720,20 @@ public:
         }
     }
 
-    /** WP09 (D406): a knob's count on its name's line and baseline, 3 after the name on a whole pixel; the second ring
-        3 outside the first; the moving arc on the first ring's track. From the laid-out and drawn parts. */
+    /** WP36 (D535; WP09's count and second ring gone): a modulated knob's rest dot at 6 o'clock on its ring's middle line,
+        in the track's gap at the bottom, above its name; the value arc on that middle line; no count and no ring drawn.
+        From the laid-out and drawn parts. */
     ALIGN_TEST_APART void modulatedKnob(PanelEditor& panel, SynthAudioProcessor& synth)
     {
         namespace sv3 = coolsynth::synth::v3;
         using Reach = coolsynth::ui::ModRoutings::Reach;
-        beginTest("A modulated knob: its count on its name's line and baseline, the second ring 3 outside, the arc on the first track");
+        beginTest("A modulated knob: its rest dot at 6 o'clock on the ring's middle line, in the track's gap, above its name; no count");
         auto& board = panel.board();
         auto& map = board.map();
         auto& routings = synth.getModRoutings();
         const auto src = [](sv3::ModSource s) { return static_cast<int>(s); };
         Knob* knob = nullptr;
-        for (int k = 1; k <= 3 && knob == nullptr; ++k) // not the last: the count needs the room before the next name
+        for (int k = 1; k <= 3 && knob == nullptr; ++k)
             if (auto* c = dynamic_cast<Knob*>(map.find("card.A.G1.knob." + juce::String(k)));
                 c != nullptr && c->isVisible() && c->parameter() != nullptr && routings.reach(0, src(sv3::ModSource::env1), c->parameter()->getParameterID()) == Reach::yes)
                 knob = c;
@@ -747,53 +750,62 @@ public:
         knob->parameter()->setValueNotifyingHost(0.4f);
         panel.frameNow();
         (void) knob->setLive(0.55f);
-        expectEquals(static_cast<int>(knob->rings.size()), 2, "two rings");
-        expectEquals(knob->count, 2, "the count");
+        // WP36: every modulation kept on the knob (none drawn as a ring), no count; four sources: the rest dot in the ink
+        expectEquals(static_cast<int>(knob->rings.size()), 4, "every modulation kept for the rest dot and the spans");
+        expectEquals(knob->count, 0, "no count (WP36)");
+        const auto ink = board.skin().colours.light ? juce::Colour(0xff1f2a31) : juce::Colour(0xffeef3f6);
+        expect(knob->restDot().has_value() && *knob->restDot() == ink, "several sources: the rest dot in the ink");
         auto* card = map.find("card.A.G1");
         if (card != nullptr)
         {
-            // the count is in its row's kept image: the parts of the section the card is on, those by this knob
+            // the parts of the section the card is on (its kept image) and of the knob, those by this knob
             juce::Component* section = card;
             while (section != nullptr && dynamic_cast<Section*>(section) == nullptr)
                 section = section->getParentComponent();
-            const auto around = board.getLocalArea(knob->getParentComponent(), knob->getBounds()).toFloat().expanded(8.0f, 0.0f); // not the next knob, 56 on
+            const auto around = board.getLocalArea(knob->getParentComponent(), knob->getBounds()).toFloat().expanded(8.0f, 0.0f); // not the next knob, 54 on
             std::vector<Part> parts;
             for (const auto& p : partsOf(board, section != nullptr ? section : card))
                 if (around.contains(p.area.getCentre()))
                     parts.push_back(p);
-            const auto counts = ofKind(parts, { "text" }, [](const Part& p) { return p.text == "+2"; });
-            expectEquals(static_cast<int>(counts.size()), 1, "the count drawn");
+            // no "+N" count by the name, no ring round the knob
+            const auto counts = ofKind(parts, { "text" }, [](const Part& p) { return p.text.length() > 1 && p.text.startsWith("+") && p.text.substring(1).containsOnly("0123456789"); });
+            expectEquals(static_cast<int>(counts.size()), 0, "no count drawn");
+            expectEquals(static_cast<int>(ofKind(parts, { "ring" }).size()), 0, "no ring drawn");
+            const auto geo = coolsynth::kit::knobGeometry(knob->look());
+            const auto hub = board.getLocalPoint(knob, knob->centre()); // the knob's middle on the board
             const auto nameBox = knob->nameArea() + board.getLocalPoint(knob, juce::Point<int>()).toFloat();
-            const auto nameText = coolsynth::panel::Rack::nameTextArea(*knob) + board.getLocalPoint(knob->getParentComponent(), juce::Point<int>()).toFloat();
-            if (! counts.empty())
-            {
-                const auto& c = counts.front().area;
-                // one font, both centred up and down in boxes of one top and height: one baseline
-                same(c.getY(), nameBox.getY(), "the count's box top on the name's");
-                same(c.getHeight(), nameBox.getHeight(), "the count's box as high as the name's");
-                expect(std::abs(c.getY() - nameBox.getY()) < 0.01f && std::abs(c.getHeight() - nameBox.getHeight()) < 0.01f,
-                       "one baseline: " + juce::String(c.getY() - nameBox.getY(), 3) + " and " + juce::String(c.getHeight() - nameBox.getHeight(), 3) + " off");
-                expect(onWhole(c.getX()), "the count on a whole pixel: " + juce::String(c.getX(), 2));
-                const float after = c.getX() - nameText.getRight();
-                expect(after >= 3.0f - 0.01f && after < 4.0f, "the count 3 after the name, on the next whole pixel: " + juce::String(after, 2));
-                logMessage("the count: " + juce::String(after, 2) + " after the name, top and height "
-                           + juce::String(c.getY() - nameBox.getY(), 2) + " and " + juce::String(c.getHeight() - nameBox.getHeight(), 2) + " from the name's");
-            }
-            const auto rings = ofKind(parts, { "ring" });
+            const auto dots = ofKind(parts, { "rest dot" });
             const auto arcs = ofKind(parts, { "arc" });
-            expect(rings.size() == 2 && arcs.size() == 1, "two rings' tracks and the arc's drawn: " + juce::String(static_cast<int>(rings.size())) + " and " + juce::String(static_cast<int>(arcs.size())));
-            if (rings.size() == 2 && arcs.size() == 1)
+            expectEquals(static_cast<int>(dots.size()), 1, "one rest dot drawn");
+            expectEquals(static_cast<int>(arcs.size()), 1, "the value arc drawn");
+            if (dots.size() == 1)
             {
-                const auto first = rings[0].area.getWidth() < rings[1].area.getWidth() ? rings[0].area : rings[1].area;
-                const auto second = rings[0].area.getWidth() < rings[1].area.getWidth() ? rings[1].area : rings[0].area;
-                same(second.getWidth() * 0.5f - first.getWidth() * 0.5f, 3.0f, "the second ring's radius 3 past the first's");
-                expect(std::abs(second.getWidth() * 0.5f - first.getWidth() * 0.5f - 3.0f) < 0.01f, "the second ring 3 outside");
-                expect(first.getCentre().getDistanceFrom(second.getCentre()) < 0.01f, "the rings on one middle");
-                expect(arcs[0].area.getCentre().getDistanceFrom(first.getCentre()) < 0.01f && std::abs(arcs[0].area.getWidth() - first.getWidth()) < 0.01f,
-                       "the moving arc on the first ring's track: " + arcs[0].area.toString() + " and " + first.toString());
-                logMessage("the rings: radii " + juce::String(first.getWidth() * 0.5f, 2) + " and " + juce::String(second.getWidth() * 0.5f, 2)
-                           + ", the arc's " + juce::String(arcs[0].area.getWidth() * 0.5f, 2));
+                const auto& d = dots.front().area;
+                // 6 o'clock: under the knob's middle, on the ring's middle line (halfway from the cap's edge to the ring's)
+                expect(std::abs(d.getCentreX() - hub.x) < 0.01f, "the rest dot under the knob's middle: " + juce::String(d.getCentreX() - hub.x, 3) + " off");
+                expect(std::abs(d.getCentreY() - hub.y - geo.middle) < 0.01f,
+                       "the rest dot on the ring's middle line: " + juce::String(d.getCentreY() - hub.y, 2) + " under the middle, the line at " + juce::String(geo.middle, 2));
+                expect(std::abs(d.getWidth() * 0.5f - geo.dot) < 0.01f, "its size the kit's: " + juce::String(d.getWidth(), 2));
+                // in the track's gap at the bottom: the track runs 135 degrees either side of the top with flat ends, each
+                // end the line from the track's inner edge (1 under the cap's edge) to the ring's at 135 degrees; the dot
+                // keeps clear of both
+                juce::Point<float> foot;
+                for (const float side : { -1.0f, 1.0f })
+                {
+                    const auto towards = juce::Point<float>(side * std::sqrt(0.5f), std::sqrt(0.5f));
+                    const juce::Line<float> end(hub + towards * (geo.cap - 1.0f), hub + towards * geo.outer);
+                    const float clear = end.getDistanceFromPoint(d.getCentre(), foot) - geo.dot;
+                    expect(clear > 0.0f, juce::String(side < 0.0f ? "the track's start" : "the track's end") + " clear of the rest dot by " + juce::String(clear, 2));
+                }
+                // above the name
+                expect(d.getBottom() < nameBox.getY(), "the rest dot above the name: " + juce::String(nameBox.getY() - d.getBottom(), 2) + " between");
+                logMessage("the rest dot: " + juce::String(d.getCentreY() - hub.y, 2) + " under the middle, "
+                           + juce::String(nameBox.getY() - d.getBottom(), 2) + " above the name");
             }
+            // the value arc on the same middle line
+            if (arcs.size() == 1)
+                expect(arcs[0].area.getCentre().getDistanceFrom(hub) < 0.01f && std::abs(arcs[0].area.getWidth() * 0.5f - geo.middle) < 0.01f,
+                       "the value arc on the ring's middle line: " + arcs[0].area.toString());
         }
         (void) knob->setLive(std::nullopt);
         for (const auto& r : routings.rows())
@@ -873,7 +885,7 @@ public:
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
 
         // 0.11.0 (WP34, q7 C): the opened card (was "unfolded"), opened by its side tab (card.X.Y.arrow; .more an alias):
-        // every setting in balanced rows of at most 15, as many columns as it has across
+        // every setting in balanced rows of at most 14 (WP36; 15 before), as many columns as it has across
         beginTest("An unfolded card: its further knobs on the columns of its own; the knob's box");
         // 0.11.0 repair: a side tab only on a card that hides settings, and Supersaw's VA alone shows all 14; a VA in G2
         // while G1 is opened (as PanelRackTests' "Unfold" does), G2 empty again after

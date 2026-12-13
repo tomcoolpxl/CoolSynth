@@ -46,6 +46,7 @@ namespace coolsynth::panel
         const juce::Rectangle<float> gridButtonArea { 17.0f, 10.0f, 65.0f, 26.0f };
         const juce::Rectangle<float> listButtonArea { 90.0f, 10.0f, 62.0f, 26.0f };
         constexpr float toolsMiddle = 23.0f, headsMiddle = 52.0f, rightEdge = 1263.0f;
+        constexpr float matrixDial = 30.8f; // WP36: the grid knob's ring as before (its track's outer edge), the new look
         // The list: the column heads end at 62; under the last row 6, the section's padding 10 and its line
         constexpr int listTop = 62, listBottomGap = 17;
         constexpr int rowX = 17, rowWidth = 1246, rowHeight = 32, groupGap = 12, headHeight = 10, headGap = 4;
@@ -1726,6 +1727,7 @@ namespace coolsynth::panel
                     auto made = std::make_unique<coolsynth::controls::Knob>(skin(), synth.getInterfaceModel(), repaints(), static_cast<float>(G::knob), false);
                     auto* part = made.get();
                     part->bandFrom = 0.5f; // an amount has a middle: the band runs from the top, right for plus, left for minus
+                    part->dial = matrixDial; // WP36: the grid keeps its 30.8 ring in its 40 rows
                     part->numberElsewhere = juce::Rectangle<float>(0.0f, G::numberTop, static_cast<float>(G::knob), G::numberHeight);
                     part->onClick = [this, part]
                     {
@@ -3070,7 +3072,7 @@ namespace coolsynth::panel
                 if (alpha < 1.0f)
                     g.beginTransparencyLayer(alpha);
                 const auto* knob = dynamic_cast<const coolsynth::controls::Knob*>(c.part);
-                kit::drawKnobStill(g, skin(), middle, { static_cast<float>(G::knob), knob != nullptr ? knob->value() : 0.5f, sourceColour(l.row.source), false, 0.5f });
+                kit::drawKnobStill(g, skin(), middle, { static_cast<float>(G::knob), knob != nullptr ? knob->value() : 0.5f, sourceColour(l.row.source), false, 0.5f, matrixDial });
                 if (l.via.isNotEmpty()) // what scales it: a dot 5 across at the box's top right, in the scaling source's colour
                 {
                     g.setColour(sourceColour(l.row.via));
