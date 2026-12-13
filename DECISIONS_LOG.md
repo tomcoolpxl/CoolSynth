@@ -11824,3 +11824,17 @@ them and dictated.
 - For 0.12.0: the builder's checkout was two commits behind with its own changes in PanelEditor.cpp, the file 808a7cf changes. It takes the Mac's two commits in before round two's build, so the tested state holds them and neither side's lines are lost. The notes of 0.12.0 say the Mac's current version is 0.11.2.
 - Not checked from Windows: that the two fixes work. They were seen on the Mac by its own session (its commit messages say so); a Windows build does not compile those lines.
 - Left to the Mac's side: whether 0.12.0 gets Mac files. D376 stands for the Windows side: no Mac work done or proposed from here.
+
+## D549: the Mac is back in the release; what that changes for 0.12.0 (2026-12-13)
+
+- The owner: "mac session turned on mac ci". Read from main: 084a8c6 and 9aee658 by the Mac's session.
+  - release.yml: the job build-macos-assets runs again on a version tag (build and package, no tests, D457), and publish-release waits for it. A Mac build that fails stops the whole release, the Windows files too.
+  - macos.yml is unchanged: by hand only, not on pushes. The Mac's session started one run by hand on 9aee658.
+  - D376's pause is over by the owner's word there; this corrects D548's last line.
+- For 0.12.0 this means its code, written and tested on Windows only, is compiled by clang for the first time when the tag is pushed. The last time that happened after a pause three things did not compile (3af2afe).
+- So, before the tag, the lead runs the macOS workflow by hand once on the builder's final commit, as release.yml's own comment asks ("they are run on a Mac before the tag"). One run, after the last change.
+  - The Mac's build and package step green: tag at once.
+  - A compile error: the builder repairs it from the log, one more run, then the tag.
+  - Mac test failures in tests written for this build: read once. A real fault holds the tag; a difference of the platform (a typeface's widths, a timing) is parked in TODO 66 for the Mac's session and does not hold it, since the release job runs no tests on either system.
+  - Not taken: tagging without the run (a failed Mac job leaves a tag without a release, and the tag would have to move); running it on every push (D376's reason for by-hand stands: the builders push often).
+- 0.12.0's notes say "For Windows (x64) and for the Mac" and list the Mac's five files, as 0.9.2's did.
