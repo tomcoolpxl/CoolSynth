@@ -149,14 +149,16 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     2026-11-19 as the user chose. Every preset renders the same bits fresh and after a reset, live and bounced;
     bouncing waits for sounds to load and never fades for load; the arps' New Patterns switch; the test build
     watches the heap, locks, waits, sleeps and files in audio blocks; the worst-case cost test, the voice cap shown
-    on the screen and the live emergency. Set aside by the user for 0.7.0 (2026-11-25): Succession 808 after a reset
+    on the screen and the live emergency. Postponed by the owner on 2026-12-13 (D554), still open. Set aside by the
+    user for 0.7.0 (2026-11-25): Succession 808 after a reset
     differs from a fresh render from sample 18, by 0.0047 (the Kick's 808 circuit; likely solver state D341 to D347
     left behind); the determinism test skips its reset checks until it is fixed. A first look was stopped unfinished:
     its uncommitted FreshRenderDump test and CMake change sit in E:\github\coolsynth-engine. Left: the user's hands on the cap and the emergency (a heavy preset, a
     slow block size), and multi-core by layer if a single sound ever needs more than its share.
-38. From the audit after 0.7.0 (D371), not picked yet: the 909 fallback (D365's snap in `SlotParameters.cpp` acts
+38. From the audit after 0.7.0 (D371), not picked yet: ~~the 909 fallback (D365's snap in `SlotParameters.cpp` acts
     only when the slot is already a Kick, and a loaded state sets `p1` before `type`, so a saved 909 Kick loading
-    into another slot probably still plays the 909; no test covers it); Windows CI on push (only the Mac runs on
+    into another slot probably still plays the 909; no test covers it)~~ (overtaken: since WP14 F9 a slot's type is
+    written before its settings, tested in `tests/LoadingReviewTests.cpp`; D553); Windows CI on push (only the Mac runs on
     push); the D368 entry claimed but never written; `docs/architecture.md:84` still offers the TR-909; TODO 36 still
     says the 303 circuit replaces Open303 (D365 kept it).
 39. The engine's test program crashed once at exit after the beat sync's last network test (two apps on the
@@ -218,8 +220,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     to the system clipboard as text. Right click always opens a menu, Back is an item in every menu. Opened by right
     click, long press and Shift+F10; each change one undo step.
     Built in WP11 (3c77812 to 8c2b4a1) as D447 and D448 picked: the knob menu, the slot menu, Copy layer, Lock,
-    the system clipboard as text, one undo step each. Left: Back as an item in the knob and slot menus, which
-    close by Escape or a click beside as D402's drawing has them (the sound list's row menu has Back).
+    the system clipboard as text, one undo step each. ~~Left: Back as an item in the knob and slot menus, which
+    close by Escape or a click beside as D402's drawing has them (the sound list's row menu has Back).~~ Overtaken
+    by D402: Back only in the sound list's row menu (D553).
 30. The Succession bass drum. The Kick generator is built (D232) and Succession 808 drafted in Engine Room. The
     user changed the night's choice (D235): Werner's full circuit model of the 808 in wave digital filters. Built
     (D236): the full circuit with its envelope generator, our own root for every element (chowdsp_wdf not needed),
@@ -691,7 +694,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       names them; on layer B the Layers page starts on "Copy B to A" and runs at one press; "Empty layer" cannot be
       undone and the player has no undo; ~~the strips do not follow a hardware wheel~~ (0.9.5: "Wheels (0.9.5)").
 
-43. Faults found by the factory bank's review (`docs/research/factory-bank-faults.md`, D424), none fixed:
+43. Faults found by the factory bank's review (`docs/research/factory-bank-faults.md`, D424), none fixed. Its
+    library points (mono loss, abrupt one-shot ends) postponed by the owner on 2026-12-13 (D554), still open:
     - A host bounce does not wait for a library instrument that is missing or still short of memory: that layer
       bounces silent. The app shows a memory warning and the instrument stays missing until a restart.
     - The renderer prints "not installed" whatever the library's real reason is (here: too little sample memory
@@ -746,7 +750,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       re-attack fix. Given to the click-fix builder (`docs/design/interface-packages/ENGINE-CLICK-FIXES.md`).
     - The renders for D426's bank comparison came from a renderer with a few stale interface objects; its audio
       code was fresh. Not repeated.
-47. Found by the builder who landed the bank (2026-12-04, D428, D432), not done:
+47. Found by the builder who landed the bank (2026-12-04, D428, D432), not done. The click backlog, postponed by
+    the owner on 2026-12-13 (D554), still open:
     - Basic Sine at 14 ms: its four-note chord from silence keeps one tick (-79 dBFS above 3 kHz) up to a 40 ms
       attack, clean from 50; its phrase and single notes are clean at 14.
     - TX81Z LatelyBass: a click at 1.2576 s of its phrase, a key struck again while ringing, 7.6 ms after the
@@ -780,7 +785,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - The same run ended with a memory-leak dump of six 24-byte blocks after the last panel group; not known
       whether it is new.
 48. Found by the click-fix builder (2026-12-04, `docs/design/interface-packages/ENGINE-CLICK-FIXES.md`, D430,
-    D432, D433), not done:
+    D432, D433), not done; postponed by the owner on 2026-12-13 (D554), still open:
     - TX81Z LatelyBass's click 7.6 ms into a key struck again (1.2576 s of bank-land's phrase): operator 4's
       strong feedback turns its sine saw-like, with an edge once a cycle, and env3 holds the feedback up just as
       the edge comes. Struck 5 ms later the edge stays at 1.258 s; without the feedback routes there is
@@ -822,7 +827,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       chords up to 0.24 dB over -7.94 (Wire Hymn -7.70). CSV in `build/click-fixes/levels/`.
 
 49. Found by the builder of the click fixes' second run (2026-12-05, `docs/design/interface-packages/ENGINE-CLICK-FIXES.md`,
-    D438, D439), not done:
+    D438, D439), not done; postponed by the owner on 2026-12-13 (D554), still open:
     - FM4's wave change leaves the new wave's DC to its 5 Hz blocker (D426).
     - Ladder to SVF: a fresh SVF from rest, -96.9 dBFS, under the -90 floor.
     - The paper's shimmer test (40 dB in 10 s) cannot be met; the test asks a falling tail instead.
@@ -892,7 +897,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       `Samples.h`) or a long choice not in the list falls back to D438's end cut on a compact bar.
 
 50. Found by the builder of TODO 49's leftovers and D431's panel points (2026-12-05, engine 07cafa6, app 70a8244 and
-    3afa869), not done:
+    3afa869), not done; postponed by the owner on 2026-12-13 (D554), still open:
     - Done in WP10's run (2026-12-05): a voice's cells carry on across host blocks (Laser Lead's case passes at blocks
       of 7, 17, 100 and an uneven run), and so do the part's frames (the global LFOs, chaos, step and macros; Pressure
       Reese was 60 dB apart between 17 and 256); Room Size crossfades two rooms (it was a step), the bank-wide guard
@@ -1071,7 +1076,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       that leaves D155 and D162 as they are (`factory-bank-faults.md` near 176 to 186); the renderer prints
       `memoryReport().problem` instead of "not installed" (`tools/RenderPreset.cpp` near 260).~~ Since 0.9.4 a
       bounce waits up to a minute, as the renderer, for an instrument still loading or waiting for room (was 10 s);
-      one marked missing because it never fits the planned memory still bounces silent (`REVISIT.md`). The
+      one marked missing because it never fits the planned memory still bounces silent (`REVISIT.md`; postponed by
+      the owner on 2026-12-13, D554, still open). The
       renderer names the library's reason: not installed (with the folder), or the size against the memory.
     - For the 303 and 808 sessions: engine 8c58a87 changes how a Grain generator starts a note
       (`GrainGenerator.h`), nothing else.
@@ -1080,6 +1086,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       five sounds (Tremolo Garden, Bending Bowls, Spiral FM up; Satellite Ping, Euclid Pulse down) that, measured
       alone with `--only`, keep their master; their loudest reads 0.3 to 0.7 dB apart between the two. Not applied;
       `preset_loudness.csv` is the whole-bank run as written. Something the threads share reaches the measure.
+    - Postponed by the owner on 2026-12-13 (D554), still open: the library's mono loss and abrupt one-shot ends
+      below.
     - The library's channels and loud one-shot ends (D426, D454; `factory-bank-faults.md` 72 to 110, TODO 48's
       last-but-two bullet). An agent's rules, ready to port to `tools/PackLibrary.cpp`, measured, nothing packed:
       `build/sound-work/library/` (`align_rule.py`, `align_results.txt`, `zone_fade2.py`,
@@ -1181,9 +1189,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         ~~U6 (solo kept with the lid closed)~~ ("First minutes (0.9.3)" and "MCP server (0.9.3)" hold them), ~~U7
         (no tempo in the app; TODO 25, D235)~~ ("Tempo (0.9.5)"), ~~U8 (a macro does not say what it moves)~~, ~~K12 (Save sound only in
         Preferences)~~ (U8: "Macros (0.9.5)", K12: "Save (0.9.5)", both "MCP server (0.9.5): a macro's targets ..."), K15 (a missing sample file looks loaded), K16 (host parameter names repeat), ~~TODO 53 (Undo and Redo buttons)~~ (built by the editing builder).
-      - U9 (mouse velocity by height, unsaid), U10 (no manual link, no F1), U11 (small type, no zoom kept), U12
-        (lamp colours, a lamp on every list row, the arp's OFF), U13 (things that look like controls; the glass
-        click growing the window), U14 (idle knobs too faint on silver), U15 (notices over the hint line, the
+      - U9 (mouse velocity by height, unsaid), U10 (no manual link, no F1), ~~U11 (small type, no zoom kept)~~ (the
+        kept window size, 0.10.1), U12 (lamp colours, a lamp on every list row, the arp's OFF), U13 (things that
+        look like controls; the glass click growing the window), ~~U14 (idle knobs too faint on silver)~~ (0.9.8,
+        D483), U15 (notices over the hint line, the
         Arp box over it).
       - ~~The keeping paper's other polish: Ctrl+Z and Ctrl+Y always taken; arrows loading sounds with the lid
         closed; the window, lid, tab not kept with the project; the host's preset field not told about a load~~:
@@ -1279,7 +1288,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       "Opening (0.9.5)" holds it.
     - Anything a builder finds on the way to 0.9.2 goes onto this list as a line and is not built.
     - The click work, set apart and parked by the user ("separate off click work because that takes so long, and
-      park it for now"; before that: "no need for full audio tests. only ui work"):
+      park it for now"; before that: "no need for full audio tests. only ui work"); postponed again by the owner on
+      2026-12-13 (D554), still open:
       - No click run over every sound, no bank-wide guard, no engine suite and no determinism run for the UI and
         UX repairs; a bundle runs the groups it touches.
       - ~~Succession 808 since it plays the 808 (D466): 10 clicks, one at each note start, loudest -44.6 dBFS above
@@ -1373,8 +1383,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       coloured tags).
     - Built into the new panel, in those releases or straight after: the growing card, the drags, the Arp box's
       drawing, the sample's Loop marks, the 2-second trace (D486, D490) and the polish (D483).
-    - Of WP25's seven points three are settled (D490); four are still to ask, before the release that builds
-      them: a card unfolded and grown at once, the Arp drawing's long patterns, Random in it, the zone lines.
+    - ~~Of WP25's seven points three are settled (D490); four are still to ask, before the release that builds
+      them: a card unfolded and grown at once, the Arp drawing's long patterns, Random in it, the zone lines.~~
+      Settled by D500: three built in 0.10.1, the fourth overtaken by the three card sizes of 0.12.0.
     - The pins' unchecked points (D496): an older version loading a sound with a pin key; hosts showing a
       parameter moved without a host edit (the Hosted VST3 test, then REAPER and Bitwig by hand); a macro
       beside pins drawn at true size before the pins' release.
@@ -1485,6 +1496,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         at four). Measure before changing.
       - The README pictures read "0/0 voices": the test never runs the top bar's poll.
       - Loading into one layer fades the whole sound, the other layer's held notes too (one unit plays both).
+        Postponed by the owner on 2026-12-13 (D554), still open.
       - Docs, found while updating for 0.10.4: `docs/interface-v3.md`'s MCP section does not list the `keys` tool;
         four pointers still say "the panel of 0.10.3" (DESIGN_V3 662, IMPLEMENTATION_PLAN_V3 5, INTERFACE_PLAN 3,
         REVISIT 11); line 95 here uses an old click test name.
@@ -1494,8 +1506,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         0.11.0 bundle 3: printed "Rnd glide" (u-he's "rand glide"), the hint keeps the whole word.
       - The worst effects lane is 4 cards of 150 and 8 very narrow, not WP34's 3 and 9: WP34's count left out the 14
         a very narrow card gives back.
-      - A click on Amp EG or EG selects nothing; the controller reaches them only by its browse knob. WP34 says the
-        card in hand follows the selection.
+      - ~~A click on Amp EG or EG selects nothing; the controller reaches them only by its browse knob. WP34 says the
+        card in hand follows the selection.~~ Done in 0.12.2: a click makes either the card in hand.
       - The controller's and the CLAP's pages: the Amp card is now Amp EG (Env 1, three pages of 8), the Notes card's
         place is EG (Env 2, two pages). The DAW's Notes page (Mode, Voices, Glide, Bend, the arp) is gone; the
         parameters and their names are unchanged. Bundle 2 brings it back as Voices, after EG.
@@ -1536,17 +1548,19 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - ~~Pick mode rings no on/off switch.~~ The repair: they cannot be pinned (`canPin`), so no ring; REVISIT.
       - ~~The frame-time test overflowed the stack beside few groups.~~ The repair: split, on the heap.
     - Found while building the 0.11.0 repair (D524), not built:
-      - Knob 8 on the MiniLab and the DAW's lane move Volume alone; only the knob on the screen runs into the Boost.
-      - The app saves the state at once when a volume moves, but not when only the Boost moves
-        (`CoolSynthStandaloneApp.cpp` 115 to 126).
+      - ~~Knob 8 on the MiniLab and the DAW's lane move Volume alone; only the knob on the screen runs into the
+        Boost.~~ Decided, not a fault (D553): knob 8 on a controller and in the DAW's lane moves Volume only.
+      - ~~The app saves the state at once when a volume moves, but not when only the Boost moves
+        (`CoolSynthStandaloneApp.cpp` 115 to 126).~~ Done in 0.12.2: the Boost is watched as the faders are.
       - The dialogs (Preferences, Save sound, the browser, the small boxes, the controller card), the drag's ghost and
         the ghost chip keep the two-band shadow.
       - A compact card's arrow line says "no side tab (every setting on the card)" though it hides settings.
       - The browser's read_screen line says "a click goes into A G1" and the MCP's set_file answer "A G1 now plays".
       - The Matrix's screen-reader titles and hints still say "G3 To Cutoff" (`targetName`).
       - The `panel-tabs-solo` pictures crop the rack (an empty Filters lane and EG), not the tab row they are named for.
-      - The notice's Undo button stays through a controller's knob or the host's automation: neither makes an undo
-        step, so only its 8 s end it there (the mouse's press and a key end it at once).
+      - ~~The notice's Undo button stays through a controller's knob or the host's automation: neither makes an undo
+        step, so only its 8 s end it there (the mouse's press and a key end it at once).~~ Done in 0.12.2: any
+        setting moved, by the host or a controller, ends it.
       - The browser's own notice line keeps " · Undo brings it back" as words, with no button.
     - Seen in the running app after the 0.11.0 repair (D525), not built:
       - ~~Juno Pad (edited, loaded in A and B) lists every master effects routing twice in the Matrix (Swell to
@@ -1570,8 +1584,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         refuses identical master routes in both layers of one sound. It moves renders with macros up in the last
         bits, so it needs the whole-bank sound runs.~~ Done in 0.12.1, those amounts; the group "Factory bank
         (0.12.1): ..." refuses a master route in both layers.
-      - Matrix.cpp near line 1367 lists a layer's own insert routes (I1 to I6) under "Master effects" too (OB
-        Strings' macro 2 to i1.depth).
+      - ~~Matrix.cpp near line 1367 lists a layer's own insert routes (I1 to I6) under "Master effects" too (OB
+        Strings' macro 2 to i1.depth).~~ Done in 0.12.2: under "Layer A effects" or "Layer B effects".
       - On Ice the "Armed" tag's fill is 2.2 to 2.9 to 1 against the macro's place (its letters 4.1 and up, its
         ink edge carries it); look again if the tag reads weak on the screen.
     - From the layout draft's newer export (Draft1 of 2026-12-13, D532), not built and not decided:
@@ -1600,6 +1614,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - The check in a real DAW: automate a pinned knob's lane in write mode; nothing may be recorded on the
         setting's own lane, and the move arrives a block later.
       - A project saved within 10 ms of a host's automation can store the setting's value from before the move.
+        Postponed by the owner on 2026-12-13 (D554), still open.
       - A host that changes program off its message thread was open to the silence before this repair.
       - The engine's test "the record keeps its old fields ... never sees half a record" (V3LiveTapTests.cpp
         about line 1440) wants more than 10 reads in 300 ms beside a writer that never rests. On GitHub's
@@ -1671,11 +1686,22 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - docs/design/interface-packages/WP06-rack.md, ALIGNMENT-REVIEW.md and older TODO lines name pictures the
         WP39 tests renamed (compact, lamp-off-very-narrow).
     - Found while building 0.12.1, not built:
-      - Copy layer copies the layer's master effect routes too (copyLayerValues takes every pA. setting), so after
+      - ~~Copy layer copies the layer's master effect routes too (copyLayerValues takes every pA. setting), so after
         copying a layer of a sound with master routes (Juno Pad's A onto B) both layers hold them: the engine adds
-        both, the depth doubles and the Matrix lists each twice, as 0.12.0's Juno Pad did.
-      - A project or saved sound made with 0.9.0 to 0.12.0's Juno Pad or Deep Field keeps both layers' routes;
-        only a fresh pick from the list has them once.
+        both, the depth doubles and the Matrix lists each twice, as 0.12.0's Juno Pad did.~~ Done in 0.12.2: Copy
+        layer, Double and the octave copies copy no route to a master effect, and the target layer keeps its own.
+        Storing master routes with the sound was offered and not taken (D554, D555).
+      - ~~A project or saved sound made with 0.9.0 to 0.12.0's Juno Pad or Deep Field keeps both layers' routes;
+        only a fresh pick from the list has them once.~~ Decided, not a fault (D554): such saves keep their double
+        master routes.
+    - Found while building 0.12.2, not built:
+      - A copy onto a layer that holds master routes puts the source's other effect routes in the free rows; with
+        more than 8 together the rest are left out, and nothing says so.
+      - A load writes about 215 values outside the patch path (Supersaw to Juno Pad), so settingMoves() counts them;
+        harmless for the Undo button (a load is its own undo step), but the count is not only the player's moves.
+      - The Matrix draws the Layer A effects and Layer B effects headings when they are empty, as Master effects was.
+      - In this checkout `git pull --ff-only` stops with "Cannot fast-forward to multiple branches"; `git fetch`
+        then `git merge --ff-only origin/main` works.
 
 ## Standing notes
 

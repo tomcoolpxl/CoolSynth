@@ -74,6 +74,7 @@ The right plate holds Always and four faders.
   - Brightness moves every filter's cutoff of the sound together and Space makes every reverb and delay wetter or drier; both read 0 % at their middle, where the sound is as designed.
 - The faders Layer A, Layer B, FX send and Volume: the volumes of the two layers, how much of each layer goes into the master effects (the rest joins after them), and the master volume up to +12.0 dB. Every factory sound is levelled to the same loudness with room to spare at 0 dB; past it, Volume makes it up to 12 dB louder.
   - They work as knobs do: drag, Shift, the wheel, a double-click to reset, typing, the knob menu.
+  - The app saves where the four faders stand as soon as one of them moves, Volume above 0 dB included.
   - Knob 8 on Volume reads and turns as the Volume fader, the +12 dB above 0 dB included, and so does the MCP's knob 8.
 - Each fader has a meter beside it: left and right, -60 to 0 dB in a straight scale, amber above the -6 dB mark, a peak tick held 1 s.
   - Layer A and B read the layer after its fader, FX send the master effects' bus, Volume the output.
@@ -164,6 +165,7 @@ With the lid open, a row under the top strip.
 A right click on a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Other layer: octave down`, `Other layer: octave up`, `Solo`, `Clear`.
 - Then `Copy layer`, `Paste into layer A` and `Paste into layer B`: the whole layer through the clipboard, from this or another CoolSynth. The Paste rows are dim until a layer is copied.
 - Each action says on the hint line what it did and to which layer; Double what it sets.
+- Copy, Double and the octaves leave the master effects' modulation as it was: none is copied, and the other layer keeps its own.
 
 ## The lanes
 
@@ -202,7 +204,7 @@ A card has three sizes, in the Sources, Filters and both effects lanes.
 - All settings: the bigger arrow on a card that hides settings raises it over the lanes below, all its settings in rows of up to 14, with a soft shadow as the knob's box, the Matrix's box and the menus have. It grows right and moves left to stay in its lane; Amp EG and EG grow left. Its smaller arrow, Escape or a click outside closes it. One card opens at a time.
 - The smaller arrow on a normal card folds it. Amp EG and EG never fold.
 - Delete or Backspace clears the card in hand, as its ×: one undo step, with the notice and Undo. Not while a macro is armed, a menu or a text box is open.
-The card the controller's knobs follow wears a 2 px dark outline inside its edge, and its knobs their numbers in small rounded squares at their top right, the opened card's too.
+The card the controller's knobs follow wears a 2 px dark outline inside its edge, and its knobs their numbers in small rounded squares at their top right, the opened card's too. A click on a card makes it the card in hand, Amp EG and EG included.
 
 The Amp EG card: Env 1, the amp envelope, which always moves the layer's level. Attack, Decay, Sustain and Release show; opened, the layer's Level, Pan and Pitch, Velocity and the rest of the envelope: Times, Delay, Hold, the three curves, Key time, Loop and One shot.
 - Its screen draws envelope 1 with a dot moving along it while a note plays.
@@ -320,7 +322,7 @@ Hovering a chip, a macro's name or the modulator panel shows that source's span 
 The Matrix tab lists every modulation of the sound.
 - Grid and List at its top, the grid first and shown at first, and `New modulation: drag a source onto a knob` at the right.
 
-As a list: groups for layer A (`01 Layer A 3 of 24`), layer B and the master effects; the columns Source, Amount, Moves, Scaled by and Curve.
+As a list: groups for layer A (`01 Layer A 3 of 24`), layer B, each layer's own effects (`Layer A effects`, `Layer B effects`) and the master effects; the columns Source, Amount, Moves, Scaled by and Curve.
 - A row's source and its Scaled by source are chosen from menus; its amount is a bar to drag (Shift for finer, a double-click for none, a double-click on the number to type, the wheel a step); × removes the row.
 - Moves names the target as its card and setting.
 - Curves: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized. Where the column is narrow Exponential and Logarithmic read Exp and Log.
@@ -415,7 +417,7 @@ The sound list's and the layer tab's menus are under their parts above.
 
 - Ctrl+Z and Ctrl+Y: undo and redo, 200 steps. Every load, Clear layer and the list's Undo row is a step; only a project opened by the host starts the steps afresh. A step that brings back another sound ends the sound playing as a load does.
   - The hint line names the step with its layer and part, as "Undo: B · Ladder · Cutoff" or "Undo: Sample into A · Sample", and adds "(in layer B)" when that layer is not in view; "Nothing to undo" with none. A learned chord is a step of its own.
-  - A step that takes something away (a card's ×, Clear, a modulation's Remove, Remove all modulation, the Matrix's Remove, an unpin) says what went, with an Undo button after it on the hint line. It stays about 8 seconds, or until the next click, key or change; pointing at it keeps it, and Tab reaches it. A long notice is cut, never the button.
+  - A step that takes something away (a card's ×, Clear, a modulation's Remove, Remove all modulation, the Matrix's Remove, an unpin) says what went, with an Undo button after it on the hint line. It stays about 8 seconds, or until the next click, key or change, a controller's or the DAW's automation included; pointing at it keeps it, and Tab reaches it. A long notice is cut, never the button.
   - While a knob is held, Ctrl+Z, Ctrl+Y and Ctrl+V wait: "Let go of the mouse first". A held drag is one step.
   - In a DAW, Ctrl+Z and Ctrl+Y with nothing to undo or redo go to the DAW's own undo.
 - In the app, the computer keys play: A S D F G H J K L ; ' are C4 to F5, W E T Y U O P the black keys, Z and X the octave, C and V the velocity (1, 20, 40 … 120, 127), Space Hold. They go by the key's place, so AZERTY plays Q S D F … M Ù with W and X for the octave. Ctrl and Alt shortcuts, text fields, menus and boxes keep their keys; a key held while the window loses the focus is let go.
