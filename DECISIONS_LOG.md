@@ -11614,3 +11614,14 @@ them and dictated.
 - The one real conflict: his knob at 39 px runs into our modulation rings (radius 18.5 and 21.5). His draft shows no modulation rings, no macros and no way to remove a card. His recipe at our size clears the rings at about 33 px.
 - Proposed, not decided, parked in TODO item 66: the look at our size as the next release; the small rules; and a list of decisions that are the owner's, each to be shown as a picture first.
 - 0.11.0 was held by the lead from the owner's "Stop" until "Continue"; it goes out as ordered when the Sound runs are green.
+
+## D533: the layout draft's look at our knob size is built next, as 0.11.1 (2026-12-13)
+
+- Asked: "Build his knobs, screens and dots into the panel at our knob size as the next release?" The owner: "Yes, build it".
+- What is built, and only this: the shaded cap with its soft shadow, the thicker arc touching the cap and the pointer, on every knob; the cards' screens with the gradient, the hairline edge and the curve clipped inside; the on/off dot left of the name with its glow; a selected card's outline inside the plate. Ice as the draft draws it; Fresh with its own values (a dark cap from the draft's own study, no white glow).
+- Kept as ours: the knob's size class (the arc grows only as far as it clears the modulation rings, about 33 px across), a value arc on knobs with a middle, the cross, the side tab with its count, the compact cards, the card's first knobs, the typefaces.
+- Not in this build (TODO item 66): the small rules (Oct, Res, FX send, lane colours, the joined name strip) and every point that is the owner's decision (39 px knobs, the EG card's Target switch, Fold, Voices on the closed lid, the pin's number in the knob).
+- The version, options:
+  - Taken: 0.11.1. A repaint of parts that exist, as 0.10.1 to 0.10.3 were parts of one redesign.
+  - Not taken: 0.12.0 (no new part and no changed behaviour).
+- The cost of the shadows is measured in this build: each cap with its shadow drawn once and kept as an image; the board's paint time against today's 14.9 ms.
