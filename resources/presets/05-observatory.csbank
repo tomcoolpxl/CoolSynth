@@ -96,8 +96,7 @@ b.mod = src=macro2 dst=p1.res amount=0.3
 b.mod = src=macro3 dst=env1.time amount=0.4
 b.mod = src=glfo1 dst=p1.cutoff amount=0.1 via=macro4
 # Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
-fx = src=macro3 dst=f1.size amount=0.05
-b.fx = src=macro3 dst=f1.size amount=0.05
+fx = src=macro3 dst=f1.size amount=0.1
 
 [Shimmer Drone]
 room = Observatory
