@@ -13,9 +13,10 @@ The kit is new for 0.12.2 and shares nothing with the older mock-up pages under 
 - kit.js, the kit itself: one plain script, no libraries, no build step.
 - kit.css, its styles. kit.js adds it to the page by itself.
 - facts.js, the engine's and the panel's facts in one script: every setting, every module type and its knobs, the app's two looks, the panel's parts and measures.
-- fonts/, the app's own fonts with their licences (SIL Open Font License).
+- fonts/, the app's own fonts, and Inter and JetBrains Mono for a look to name, with their licences (SIL Open Font License).
 - panel.html, the current panel drawn with the kit: open it to see the kit at work.
 - make_facts_js.py, the lead's tool that writes facts.js.
+- shot.py, screenshots of pages for AI agents (see Screenshots below).
 
 The facts themselves are in ../facts/, generated from the code. The kit reads them and never changes them.
 
@@ -36,9 +37,17 @@ These additions to a page's address change what it shows:
 
 The panel is 1280 pixels wide. View pages at 100 % browser zoom: the kit never scales anything.
 
+## Screenshots
+
+For an AI agent: python kit/shot.py PAGE.html, or a prototype folder for all its pages; Python's standard library and an installed Chrome or Edge, nothing else.
+It runs the browser headless from file://, waits for the kit, and writes PAGE.png beside the page: 1280 wide, the page's full height.
+--look fresh draws another look (PAGE-fresh.png); --state lid=open, --state layer=B or any other panel state starts it there (PAGE-open.png, PAGE-B.png).
+--scale 2 gives a 2560-wide picture; --out DIR puts the pictures in DIR instead.
+Set CS_BROWSER to a browser's path if shot.py does not find one; the kit writes the page's height into data-cs-height on the html element for it.
+
 ## Starting a page
 
-Copy the folder prototypes/_template to prototypes/your-name and open its index.html.
+Copy the folder prototypes/_template to prototypes/&lt;yyyy-mm-dd&gt;-&lt;short-name&gt;/, for example prototypes/2026-12-20-wide-filters/, and open its index.html.
 
 The template is the current panel with the lid open on layer A, and one changed card: VA 1 with two new controls.
 
@@ -145,6 +154,9 @@ Any element takes these click attributes:
 - shows="#my-menu" opens a menu under the element, or shows and hides any other element by its id
 - hides="#my-box" hides an element
 - grows and shrinks step a card through folded, normal and all; empty means the card the element is in, grows="#vca" another one
+- idle-when="sync:On" dims the element, as idle= does, while those states hold
+
+look is a state as well: sets="look:dark", or a cs-switch with state="look", redraws the panel in that registered look.
 
 An example walk, each line a click:
 
@@ -153,7 +165,7 @@ An example walk, each line a click:
     <cs-tab sets="tab:matrix">Matrix</cs-tab>
     <cs-button shows="#pinned-menu">Pinned (4) ▾</cs-button>
 
-The kit draws the cards' own clicks without attributes: the two arrows grow and shrink a card, a click on a card chooses it, its dot switches it off, a click on a lane's name tag folds its cards.
+The kit draws the cards' own clicks without attributes: the two arrows grow and shrink a card, a click on a card chooses it, its dot switches it off, a click on a lane's name tag folds its cards, a click on a chain chip chooses it, a pin's × frees its place.
 
 A click on a menu row, on the page outside the menu, or Escape shuts an open menu and an opened card.
 
@@ -193,6 +205,7 @@ The dark band at the top: the logo, the sound with ‹ ›, Save, Revert, the ro
 - items= picks and orders the items: logo prev sound next save revert room arp tempo voices cpu undo redo panic prefs
 - title= the logo's words as HTML; a look's title image takes its place (see Looks)
 - children go before Arp
+- sounds="Blanket Pad|Glass Keys|Night Bass" a list for the ‹ › arrows to step through
 
     <cs-topbar sound="Blanket Pad" edited room="Bedroom · Pad · Stack" items="logo prev sound next revert room arp tempo voices panic prefs"></cs-topbar>
 
@@ -220,6 +233,8 @@ The signal chain, one line a layer, written as text.
 - chip-w= and pitch= size and space the chips; x=, row-a=, row-b= place them
 - detail="inline" letters "Ladder · LP24" on one line
 - one-layer draws a single line
+- fill="572" lays each line out as a row of chips that fills that width, each chip with the word or arrow before it
+- a numbered type ("VA 1") is the type with its number on the chip
 
     <cs-chain a="VA:Saw + VA:Saw > Ladder:LP24 > Amp > LoFi > Reverb" b="VA:Sine > Amp" master="LoFi > Reverb"></cs-chain>
 
@@ -230,6 +245,8 @@ A chain chip (cs-chain makes these) or a modulator tile.
 - kind="mod" a modulator tile: shape= its little picture (lfo, env, flat, step, random), its name as text, hue= its colour
 - kind="add" the dashed "+ Add modulator" tile
 - chosen, off (greyed), level= its level bar
+- hot letters its level bar in the look's barHot colour; the kit sets it above the look's chipHotLevel measure
+- path=, view=, line-w= a tile's picture drawn from a path of the page's own (see cs-card)
 
     <cs-chip kind="mod" shape="lfo" chosen part="source.lfo1">LFO 1</cs-chip>
 
@@ -241,6 +258,7 @@ The scope.
 - note= the words under it
 - picture= draws a wave in its box instead of "Play a note": scope, lfo, wave, none
 - box-h= its box's height
+- picture="path" with path=, view=, line-w= a trace of the page's own; hue= its colour
 
     <cs-scope picture="scope" stage="Scope · Output" who="Latest voice" style="left:608px; top:12px"></cs-scope>
 
@@ -258,6 +276,7 @@ A fader: its track and thumb, a meter beside it, its name and value under it.
 - level= the meter, 0 to 1
 - variant="slim" a thin track filled to its value with a round thumb
 - track-top=, track-h= the track's place and length
+- variant="slim" with level= adds a thin meter beside the track; hue= the meter's colour
 
     <cs-fader setting="volumeA" name="Layer A" variant="slim" level="0.6"></cs-fader>
 
@@ -273,6 +292,8 @@ A knob, its name and value under it.
 - pin="3" wears pin 3's number on its cap
 - moddot="macro2" a modulation dot under it in that colour
 - span="2" takes two places of a card's row
+- variant="always" draws it as the look's knobVariants.always (see Looks)
+- bare leaves out its name and value
 
     <cs-knob setting="pA.p1.p1" value="1690" pin="1"></cs-knob>
 
@@ -282,6 +303,7 @@ A value in a dark well, dragged sideways (Balance, Detune, Spread), its name bef
 
 - setting=, the value attributes, width= the well's width
 - bare draws the well alone, as a value pill
+- width="auto" fits the well to its words
 
     <cs-readout setting="part.detune" name="Detune" value="12.8"></cs-readout>
 
@@ -301,7 +323,7 @@ A switch, in one of three forms.
 - variant="pair": its options side by side, the chosen one lit: options="A|B" value="A", or state="layer" to set and follow a panel state
 - variant="pill": an upright pill of two or three positions with its name and value under it, as a knob's: options="On|Off" or "Cutoff|Pitch|Pitch 2"
 
-A bound switch takes its options from its setting's choices.
+A bound switch takes its options from its setting's choices. labels="Light|Dark" letters a pair's options differently from their values.
 
     <cs-switch setting="chord.learn">Learn</cs-switch>
     <cs-switch variant="pair" state="layer" options="A|B"></cs-switch>
@@ -344,6 +366,7 @@ cs-pin is one of the eight places.
 - number="cap" letters its number on the knob's cap instead of at its corner
 - closable adds a × to unpin it
 - idle dims it
+- a look's knobVariants.pin draws the pins' knobs
 
     <cs-pinned variant="slots">
       <cs-pin n="1" kind="pin" setting="pA.p1.p1" name="Cutoff" tag="A · Ladder" section="filter" number="cap" closable value="1690"></cs-pin>
@@ -376,7 +399,7 @@ Where it is and what it is:
 - type= the module type, as in ../facts/modules.json: "VA", "Ladder", "Reverb"; "Amp EG" and "EG" are the envelope cards. CS.types("source") lists them.
 - slot= its place, which binds its knobs to that slot's settings: "A.G1" (source 1 of layer A), "A.P1" (filter 1), "A.I1" (effect 1), "M.F1" (master effect 1), "A.AMP" (the amp envelope), "A.EG" (the filter envelope); pA.g1 works too
 - kind= source, filter, effect or envelope, when the type does not say it
-- name= the name on the card; by default the type, numbered ("VA 1", "VA 2"); sub= small words after it ("Env 1")
+- name= the name on the card; by default the type, numbered ("VA 1", "VA 2"); sub= small words after it ("Env 1"), sub="" none
 
 Its size:
 
@@ -398,12 +421,15 @@ Its picture, drawn from its values (an envelope from its Attack, Decay, Sustain 
 - picture= wave, noise, fm, wavetable, sample, lowpass, shaper, comb, crusher, env, lofi, reverb, delay, chorus, compressor, eq, pump, grain, pitch, stutter, lfo, flat, scope, arp, keys, none
 - picture-w=, picture-h=, picture-x=, picture-y= its size and place
 - hue= its colour, and the knobs' arcs
+- path="M4 34 L10 8 L40 8" with view="56 40" (the path's box) and line-w= draws the picture from a path of the page's own, stretched to the picture's box
 
 Its head and foot:
 
 - children with slot="head" go in its head, after the name; slot="under" under its picture
-- fold-button adds "‹ Fold" under its picture
-- arrows="two" the app's bigger and smaller arrows at its right edge, "one" a single › after a hair line, "none"
+- fold-button adds "‹ Fold" under its picture, which folds the card and unfolds it again; unfold-button="Open ›" its words while folded
+- fold="picture" keeps the picture and what is under it when folded, without the arrow
+- arrows="two" the app's bigger and smaller arrows at its right edge, "one" a single › after a hair line, "none"; arrow="›" the single arrow's sign
+- more="side" makes the single arrow open its other controls in a panel beside the card instead of growing it; more-note="+4 more" words at the panel's end; more-x=, more-pitch=, more-pad=, more-note-w= place them
 - nodot, nofold, noclose, nochoose leave out its dot, its folding, its ×, its choosing
 - menu="#id" opens that menu from its name
 
@@ -430,7 +456,7 @@ A design's own settings card, such as a modulator's, is a cs-card with a name= a
 
 ### cs-sep
 
-A hair line between groups of a card's controls. width= the room it takes.
+A hair line between groups of a card's controls. width= the room it takes; line= where in it the line runs, from its left.
 
 ### cs-combine
 
@@ -439,6 +465,7 @@ The block between two source cards: its on/off dot, its mode, the Amount knob.
 - slot= the second source ("A.G2"); on; mode= Ring, Sync, FM and the like; setting= its Amount
 - variant="strip" draws it as a narrow tinted card with the knob, its value and a dark foot with the mode and an arrow ("FM →")
 - width=, hue=
+- modes="FM|Ring|Sync" a click on the mode steps through them; mode="+" draws a narrow block with a + alone
 
     <cs-combine slot="A.G2" variant="strip" mode="FM" on></cs-combine>
 
@@ -500,7 +527,7 @@ cs-search is the search field; its words are the placeholder.
 The hint line under the panel. The kit writes into it what is under the pointer, with the setting's name and value.
 
 - text= its resting words
-- right= its right-hand words ("▾ Hide the keys" by default, which toggles the state keys)
+- right= its right-hand words ("▾ Hide the keys" by default, which toggles the state keys); right-hidden= the words while the keys are hidden
 
 ### cs-keys
 
@@ -510,6 +537,7 @@ The keyboard: five octaves from C2, the pitch and mod wheels.
 - lit="C4 E4 G4" lights keys
 - wheels="none" leaves the wheels out
 - keys-x=, keys-right= the keys' left and right edges
+- whites=52 how many white keys, instead of whole octaves
 
 ## Looks
 
@@ -555,12 +583,27 @@ These are a look's parts:
   - idleOpacity and offOpacity, how far idle and off controls dim (0.4)
   - patternOpacity and patternBlend, how a lane's pattern lies over its ground (1 and normal; multiply, overlay, screen)
   - fontLabel, fontLabelBold, fontTitle, fontBody, fontMono, fontMonoBold: a font family for that role
+  - idleWhole true dims an idle knob whole, its words with it
+  - pinTag "hue" letters the pins' tags in their section's colour; chipRing "hue" rings a chosen chain chip in its own colour
+  - addEdgeLine "hair" draws the add slots' dashed outlines half a pixel thin, with dashes half as long
+  - cardDotEdge and dotRing, the rings of the cards' and the combine's dots; screenDrawShift moves a card picture's drawing back onto a bordered screen ("-1px -1px")
+  - the finer parts, each a --cs- property with the old drawing as its default; the names say the part:
+    - the top bar: topbarRadius, panelRadius, title (titleFont, titleSize, titleWeight, titleSpacing, titleInk, titleMargin, titleTransform, titleFill, titleFillInk, titleShadow, titleFilter), topControlHeight, topGap, topSquareWidth, topWideWidth, topPrefsWidth, soundWidth, tempoWidth, topRead and topUnit words, facePad
+    - buttons and tabs: buttonHeight, weightButton, fontButton, small (smallHeight, smallFill, smallFont, smallSize, smallWeight, smallShadow), tabPad
+    - the chain and tiles: chain (chainFont, chainEntryGap, chainJoinGap, chainWordSize), chipName and chipBar parts, barHot, tile (tileWidth, tileHeight, tileRadius, tileBorder, tileInk, tileChosenRing, tileName and tilePic parts), tileAdd parts
+    - knobs, faders and pills: knobNameY, knobValueY, fontKnobName, weightKnobName, fader (faderWidth, faderTrack, faderTrackFill, faderThumbShadow, faderMeterX, faderMeterW, faderMeterRadius), fadersLine parts, pill (pillFill, pillFont, pillWeight, pillLine, pillOnInk, pillOffInk, pillOffOpacity, pillShadow), readout (readoutH, readoutPad, readoutRadius, readoutSize, readoutMark), amountBarY and amountTick parts
+    - cards: cardDotX, cardDotY, cardGap, cardName (X, Y, Min, Align, NodotX), weightCardName, fontCardName, screenBorder, arrowFont, arrowSize, arrowWeight, offArc, offName, sep (sepTop, sepH, sepLine), moreGround, moreShadow, combine parts (combineOffFill, combineDotX, combineKnobY, combineValueY, combineFoot parts, combineArrowFont and combineArrowWeight for the strip's arrow, and the like)
+    - lanes and pins: labelInset, labelRadius, laneStripGap, modulationGap, add (addEdge, addFont, addInk, addSize, addWeight, addWordsSize), pin (pinHeight, pinKnob, pinText, pinTag, pinName, pinValue, pinNo and pinPlus parts, pinCloseRight, pinCloseBottom)
+    - the hint and keys: hint (hintPad, hintInk, hintSize, hintWeight, hintRightFont, hintRightWeight), keysGap, keysBelow, keysRadius, keysTop, whiteKeyH, blackKeyH, keyRadius
 - measures: any of the panel's measures by name, in pixels: cardBase, gap, laneHeight and the like (the facts' measures, and --cs- properties of kit.css)
+  - the kit also reads these by name: cardPictureX, cardPictureY, cardPictureW, cardPictureH, cardUnderGap, cardKnobX, cardKnobY, cardTail, cardSide; cardMoreX, cardMorePitch, cardMorePad, cardMoreNoteGap; pill2Height, pill3Height, pillInset, pillDot, pillDotX; faderThumbSize, faderNameGap, faderValueGap; tilePictureW, tilePictureH; chipHotLevel; whiteKeyGap, blackKeyWidth
+  - a measure's name must not be a colour's: it becomes a --cs- property of the same name
 - knobStyle: the knob's drawing
   - ring, cap, pointerFrom, pointerTo, pointerWidth as shares of its size; sweep its travel in degrees
   - capFill and capShadow, CSS fills and shadows for the cap
   - track and pointer, colour names for the track and the pointer
   - capImage, a picture for the cap
+- knobVariants: knobs drawn another way, each by name, over the knobStyle: { always: { diameter: 40.91, cap: 0.75, nameGap: 22, valueGap: 38 } }. A cs-knob takes one with variant="always"; the one named pin draws the Pinned strip's knobs. Besides the knobStyle's parts a variant takes diameter, pinSize, pinFontSize, nameGap and valueGap.
 - images: pictures, each a --cs-img- property, drawn at their own size and tiled, never scaled:
   - title, the logo, in place of the word COOLSYNTH
   - lane, a pattern under every lane; lanePinned, under the Pinned strip
@@ -572,9 +615,13 @@ A picture is drawn at its pixel size, one picture pixel to one panel pixel. A pa
 
 A font of your own: put the file in your folder, add a @font-face rule in the page's style, and name its family in styles.
 
+The kit's own faces can be named one at a time as well: "CS Archivo Medium", "CS Archivo ExtraBold", "CS IBM Plex Mono Medium", "CS Archivo SemiCondensed SemiBold". Asked for a heavier weight than the face has, the browser thickens it.
+
 ## The fonts
 
 The kit loads the app's fonts from kit/fonts: Archivo, Archivo Semi Condensed, Archivo Condensed and IBM Plex Mono, under the SIL Open Font License.
+
+kit/fonts also holds Inter and JetBrains Mono, under the same licence. A look names them as "CS Inter" (one variable file, every weight from 100 to 900) and "CS JetBrains Mono" (400, 500, 600 and 700): fontLabel: '"CS Inter", sans-serif'. They load only on a page whose look names them.
 
 When a font cannot be loaded, the kit falls back to these, in order:
 

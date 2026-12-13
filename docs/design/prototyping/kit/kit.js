@@ -65,8 +65,8 @@
 
   function typeOf(name, kind) {
     if (!name) return null;
-    const k = String(name).toLowerCase();
-    return IX.type.get((kind || '*') + ':' + k) || (kind ? null : IX.type.get('*:' + k)) || null;
+    const k = String(name).toLowerCase(), bare = k.replace(/[\s-]/g, '');
+    return IX.type.get((kind || '*') + ':' + k) || (kind ? null : IX.type.get('*:' + k)) || IX.type.get((kind || '*') + ':' + bare) || null;
   }
   const typeNames = kind => { const g = F.modules && F.modules.slotKinds && F.modules.slotKinds[kind]; return g ? g.types.map(t => t.shownName || t.type) : []; };
   /* A measure by its looks.json name ("effectsRow::pitch"), the note in brackets left out. */
@@ -131,6 +131,23 @@
   const ROLE_SYSTEM = { label: 'label', labelBold: 'label', stencil: 'label', title: 'body', body: 'body', mono: 'mono', monoBold: 'mono' };
   const kebab = s => String(s).replace(/::/g, '-').replace(/\(.*?\)/g, '').trim().replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/[^a-zA-Z0-9-]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
 
+  /* Fonts in kit/fonts besides the app's, for a look to name: the designer's Inter (one variable file, every weight) and
+     JetBrains Mono. They load only on a page whose look names them, so the app's pages load as before. */
+  const MORE_FONTS = [
+    { family: 'Inter', file: 'InterVariable.woff2', weight: '100 900' },
+    { family: 'JetBrains Mono', file: 'JetBrainsMono-Regular.woff2', weight: '400' },
+    { family: 'JetBrains Mono', file: 'JetBrainsMono-Medium.woff2', weight: '500' },
+    { family: 'JetBrains Mono', file: 'JetBrainsMono-SemiBold.woff2', weight: '600' },
+    { family: 'JetBrains Mono', file: 'JetBrainsMono-Bold.woff2', weight: '700' }
+  ].map(d => Object.assign(d, { face: new FontFace('CS ' + d.family, `url("${new URL('fonts/' + d.file, KIT).href}")`, { weight: d.weight }) }));
+  for (const d of MORE_FONTS) document.fonts.add(d.face); // known from the start: a look switched to later loads them on use
+  async function loadLookFonts(look) { // the faces a look names, loaded before the panel is drawn
+    const said = JSON.stringify(look || {});
+    const wanted = MORE_FONTS.filter(d => said.includes('CS ' + d.family));
+    const loaded = await Promise.all(wanted.map(d => d.face.load().then(() => true).catch(() => false)));
+    if (loaded.some(x => !x)) problem(null, 'a font the look names could not be loaded from kit/fonts: its words are drawn in system fonts', true);
+  }
+
   /* The fonts: looks.json's roles, each a family, a weight and a file in kit/fonts; a system font stack where a file fails. */
   async function loadFonts() {
     const roles = (F.looks && F.looks.fonts) || {};
@@ -139,6 +156,9 @@
       const file = String(d.file || '').split(/[\\/]/).pop();
       const key = d.family + '|' + d.weight;
       if (file && !faces.has(key)) faces.set(key, new FontFace('CS ' + d.family, `url("${new URL('fonts/' + file, KIT).href}")`, { weight: String(d.weight || 400) }));
+      // each face also alone, under its family and style ("CS Archivo Medium"): a look may name one face, and the browser thickens it for a heavier weight
+      const alone = d.family + ' ' + (d.style || d.weight);
+      if (file && !faces.has(alone)) faces.set(alone, new FontFace('CS ' + alone, `url("${new URL('fonts/' + file, KIT).href}")`, { weight: String(d.weight || 400) }));
     }
     const loaded = await Promise.all([...faces.values()].map(f => f.load().then(x => { document.fonts.add(x); return true; }).catch(() => false)));
     if (loaded.some(x => !x)) problem(null, 'some fonts in kit/fonts could not be loaded: the words are drawn in system fonts and will not measure as the app\'s', true);
@@ -274,6 +294,10 @@
     const styles = Object.assign(derived, look.styles || {});
     for (const [k, v] of Object.entries(styles)) st.setProperty('--cs-' + kebab(k), String(v));
     panel.setAttribute('strip-mode', styles.stripMode);
+    panel.toggleAttribute('idle-whole', !!styles.idleWhole);
+    // pinTag "hue": the pins' tags lettered in their section's colour; chipRing "hue": a chosen chain chip ringed in its own colour;
+    // addEdgeLine "hair": the add slots' dashed outlines half a pixel thin
+    for (const [k, attr] of [['pinTag', 'pin-tag'], ['chipRing', 'chip-ring'], ['addEdgeLine', 'add-edge']]) if (styles[k]) panel.setAttribute(attr, styles[k]); else panel.removeAttribute(attr);
     // sections: the app's colours unless the look names its own; a string is the tag's and the arc's colour, an object
     // may give tag, arc, well (on a dark well), ground (the lane's fill) and image (the lane's picture)
     const given = look.sectionColours || {};
@@ -379,7 +403,7 @@
 
   /* ============================================================================================ states and clicks */
 
-  const PANEL_OWN = new Set(['look', 'class', 'style', 'id', 'light', 'title', 'part', 'strip-mode']);
+  const PANEL_OWN = new Set(['look', 'class', 'style', 'id', 'light', 'title', 'part', 'strip-mode', 'idle-whole', 'pin-tag', 'chip-ring', 'add-edge']);
   const panelOf = el => (el && el.closest && el.closest('cs-panel')) || document.querySelector('cs-panel');
   const stateOf = panel => { const o = {}; for (const a of panel.attributes) if (!PANEL_OWN.has(a.name)) o[a.name] = a.value; return o; };
   const pairs = text => String(text || '').trim().split(/\s+/).filter(Boolean).map(p => { const i = p.indexOf(':'); return i < 0 ? [p, null] : [p.slice(0, i), p.slice(i + 1)]; });
@@ -393,11 +417,35 @@
       return v.split('|').includes(now ?? '');
     });
   }
-  function setState(panel, key, value) { if (panel && !PANEL_OWN.has(key)) panel.setAttribute(key, value); }
+  function setState(panel, key, value) {
+    if (!panel) return;
+    if (key === 'look') { if (panel.getAttribute('look') !== value) { panel.setAttribute('look', value); relook(panel, value); } return; }
+    if (!PANEL_OWN.has(key)) panel.setAttribute(key, value);
+  }
+  /* look is a state too: toggles="look:mine-light|mine-dark" or a pair switch with state="look" draws the panel in another look. */
+  async function relook(panel, name) {
+    const got = await lookOf(name);
+    for (const prop of [...panel.style]) if (prop.startsWith('--cs-')) panel.style.removeProperty(prop);
+    applyLook(panel, got);
+    for (const el of panel.querySelectorAll('*')) if (el._built && el.render && !(el.tagName === 'CS-CHAIN')) el.render();
+    for (const el of panel.querySelectorAll('cs-chain')) el.render();
+    refreshState(panel);
+  }
+  /* A measure of the panel's look (its "measures"), else the facts' measure of that name, else dflt. */
+  function lookMeasure(el, name, dflt) {
+    const p = el && (el.tagName === 'CS-PANEL' ? el : panelOf(el));
+    const m = p && p._look && p._look.measures;
+    return m && typeof m[name] === 'number' ? m[name] : measure(name, dflt);
+  }
   /* After a change: shows what holds and hides what does not; tabs and switches that set a state show whether it holds. */
   function refreshState(panel) {
     for (const el of panel.querySelectorAll('[when]')) el.hidden = !holds(panel, el.getAttribute('when'));
-    for (const el of panel.querySelectorAll('cs-tab[sets], cs-button[sets][follows]')) el.toggleAttribute('chosen', holds(panel, el.getAttribute('sets')));
+    for (const el of panel.querySelectorAll('cs-tab[sets], cs-button[sets][follows], cs-chip[sets]')) el.toggleAttribute('chosen', holds(panel, el.getAttribute('sets')));
+    for (const el of panel.querySelectorAll('[idle-when]')) {
+      if (el._idleWhy === undefined) el._idleWhy = el.getAttribute('idle') || `idle while ${el.getAttribute('idle-when')}`;
+      if (holds(panel, el.getAttribute('idle-when'))) el.setAttribute('idle', el._idleWhy); else el.removeAttribute('idle');
+    }
+    for (const el of panel.querySelectorAll('cs-hint')) if (el._built) el.render();
     for (const el of panel.querySelectorAll('cs-switch[sets]')) { el.toggleAttribute('on', holds(panel, el.getAttribute('sets'))); el.render(); }
     for (const el of panel.querySelectorAll('cs-switch[state]')) el.render();
     for (const el of panel.querySelectorAll('cs-lane')) el.render();
@@ -496,7 +544,7 @@
     box.append(g);
     const X = f => (6 + f * (w - 12)).toFixed(1), Y = f => (hh - 7 - f * (hh - 14)).toFixed(1);
     const P = {
-      g, w, h: hh, X, Y, values,
+      g, w, h: hh, X, Y, values, colour,
       line: (d, width = 2, op = 1, col = colour) => g.append(sv('path', { d, fill: 'none', 'stroke-width': width, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', opacity: op, style: `stroke:${col}` })),
       area: (d, op = 0.22) => g.append(sv('path', { d, opacity: op, style: `fill:${colour}` })),
       fn: (f, n = 80) => 'M' + Array.from({ length: n + 1 }, (_, i) => X(i / n) + ' ' + Y(f(i / n))).join(' L'),
@@ -571,6 +619,12 @@
       for (let i = 0; i < 14; i++) P.g.append(sv('rect', { x: 4 + i * kw + 0.5, y: 4, width: kw - 1, height: P.h - 8, rx: 1.5, style: `fill:${lit.has(i) ? 'var(--cs-well-chord)' : 'var(--cs-white-key-top)'}` }));
       [1, 2, 4, 5, 6, 8, 9, 11, 12, 13].forEach(i => P.g.append(sv('rect', { x: 4 + i * kw - kw * 0.3, y: 4, width: kw * 0.6, height: (P.h - 8) * 0.6, rx: 1, style: 'fill:var(--cs-black-key)' })));
     },
+    path(P) { // a path of the page's own (path=, view="56 40" its box), stretched to the picture's box, its line with it
+      const [vw, vh] = String(P.values.view || '100 100').trim().split(/[\s,]+/).map(Number);
+      P.g.setAttribute('viewBox', `0 0 ${vw || 100} ${vh || 100}`); P.g.setAttribute('preserveAspectRatio', 'none');
+      P.g.append(sv('path', { d: P.values.path || '', fill: 'none', 'stroke-width': Number(P.values.lineW) || 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+        style: `stroke:${P.colour}` }));
+    },
     none() {}
   });
   // the picture each module type draws (a drawing, not a fact of the engine)
@@ -585,7 +639,7 @@
   const REGISTRY = {};   // tag -> { about, attrs }: the checks, CS.describe() and CS.elements() read it
   const CONTROLS = new Set(); // tags that are controls: they take setting=, new= or part=
   const GLOBAL = ['id', 'class', 'style', 'title', 'slot', 'hidden', 'lang', 'dir', 'tabindex', 'role', 'when', 'toggles', 'sets', 'shows', 'hides',
-    'grows', 'shrinks', 'hint', 'part', 'new', 'follows'];
+    'grows', 'shrinks', 'hint', 'part', 'new', 'follows', 'idle-when'];
   const VALUE = ['setting', 'name', 'value', 'text', 'norm', 'min', 'max', 'default', 'unit', 'choices', 'skew', 'from', 'idle', 'hue'];
 
   class Base extends HTMLElement {
@@ -701,6 +755,14 @@
         if (!make[item]) { problem(this, `cs-topbar items: "${item}" is none of ${TOP_ITEMS.replace(' |', '').split(' ').join(', ')}, |`); continue; }
         const el = make[item](); if (el) this.append(el);
       }
+      // sounds="A|B|C": the arrows step through these sounds, the sound's name shown bare
+      if (a('sounds')) {
+        const list = a('sounds').split('|').map(x => x.trim()), name = this.querySelector('.cs-sound');
+        const step = d => { const i = list.indexOf(this._sound ?? a('sound')); this._sound = list[(i + d + list.length) % list.length]; if (name) name.firstChild.textContent = this._sound; };
+        const prev = this.querySelector('[part="sound.previous"]'), next = this.querySelector('[part="sound.next"]');
+        if (prev) prev.addEventListener('click', () => step(-1));
+        if (next) next.addEventListener('click', () => step(1));
+      }
     }
     arrow(redo) {
       const g = svgBox(14, 12);
@@ -736,30 +798,43 @@
         for (let i = 0; i < tokens.length; i += 2) {
           const m = /^([^:@*]+)(?::([^@*]*))?(?:@([\d.]+))?(\*)?$/.exec(tokens[i].trim());
           if (!m) continue;
-          const type = m[1].trim();
+          const type = m[1].trim(), base = type.replace(/\s+\d+$/, ''); // "VA 1" is a VA, lettered "VA 1"
           let letter;
-          if (type === 'Amp') { afterAmp = true; letter = 'AMP'; }
+          if (base === 'Amp') { afterAmp = true; letter = 'AMP'; }
           else if (layer === 'M') letter = 'F';
           else if (afterAmp) letter = 'I';
-          else letter = typeOf(type, 'source') && !out.some(c => c.letter === 'P') ? 'G' : 'P';
+          else letter = typeOf(base, 'source') && !out.some(c => c.letter === 'P') ? 'G' : 'P';
           const code = letter === 'AMP' ? 'AMP' : letter + (++count[letter]);
-          if (type !== 'Amp' && !typeOf(type)) problem(this, `cs-chain: "${type}" is no module type; nearest: ${nearest(type, known()).join(', ')}`);
+          if (base !== 'Amp' && !typeOf(base)) problem(this, `cs-chain: "${type}" is no module type; nearest: ${nearest(type, known()).join(', ')}`);
           out.push({ type, detail: m[2] || '', level: m[3], chosen: !!m[4], letter, code, join: tokens[i - 1] || null });
         }
         return out;
       };
       const chipKind = c => c.letter === 'AMP' ? 'amp' : { G: 'source', P: 'filter', I: 'effect', F: 'effect' }[c.letter];
-      const chip = (c, layer, x, y) => {
+      const chip = (c, layer, x, y, into) => {
         const el = h('cs-chip', { kind: chipKind(c), part: `chain.${layer === 'M' ? 'master' : layer}.${c.code === 'AMP' ? 'amp' : c.code}`, chosen: c.chosen, level: c.level || null, generated: '',
           hint: `${layer === 'M' ? 'Master' : layer} · ${c.type}${c.detail ? ' · ' + c.detail : ''}: a click chooses it`,
-          style: `left:${x}px;top:${y}px;width:${c.letter === 'AMP' && !this.hasAttribute('chip-w') ? 46 : chipW}px` });
+          style: into ? null : `left:${x}px;top:${y}px;width:${c.letter === 'AMP' && !this.hasAttribute('chip-w') ? 46 : chipW}px` });
         el.dataset.type = c.type; el.dataset.detail = c.detail; if (inline) el.dataset.inline = '1';
-        this.append(el);
+        (into || this).append(el);
       };
+      // fill="572": each row a line of entries sharing that width, an entry its join (the layer's letter first) and its chip
+      const fill = this.hasAttribute('fill');
       let longest = 0;
       for (const layer of ['A', 'B']) {
         const text = this.getAttribute(layer.toLowerCase());
         if (text === null && layer === 'B' && this.hasAttribute('one-layer')) continue;
+        if (fill && text) {
+          const line = h('div', { class: 'cs-row', style: `left:${x0}px;top:${rowY[layer]}px;width:${num(this, 'fill', 572)}px;height:var(--cs-chip-height)` });
+          parse(text, layer).forEach((c, i) => {
+            const pre = i ? (c.join === '>' ? '→' : c.join.replace('>', '→')) : layer;
+            const entry = h('span', { class: 'cs-entry' }, [h('span', { class: i ? 'cs-join' + (/[A-Za-z]/.test(pre) ? ' cs-word' : '') : 'cs-layer', text: pre })]);
+            line.append(entry);
+            chip(c, layer, 0, 0, entry);
+          });
+          this.append(line);
+          continue;
+        }
         this.append(h('span', { class: 'cs-layer', text: layer, style: `top:${rowY[layer] + 13}px` }));
         if (!text) { this.append(h('span', { class: 'cs-add', part: `add.${layer}.sources`, hint: `Add a source to start Layer ${layer}`, style: `left:${x0}px;top:${rowY[layer]}px;width:${pitch * 4 + chipW}px;height:40px` }, [`+ Add a source to start Layer ${layer}`])); continue; }
         const row = parse(text, layer);
@@ -789,7 +864,17 @@
   /* cs-chip: a chain chip (cs-chain makes them) or a modulator tile: kind="mod" with shape= (lfo, env, flat, step,
      random) and hue=, its name as text; chosen; off greys it. kind="add" is the dashed "+ Add modulator". */
   class Chip extends Base {
-    build() { this._label = this.textContent.trim(); }
+    build() {
+      this._label = this.textContent.trim();
+      // a chain chip: a click chooses it, or lets it go
+      this.addEventListener('click', () => {
+        const chain = this.closest('cs-chain');
+        if (!chain || this.hasAttribute('sets')) return;
+        const was = this.hasAttribute('chosen');
+        for (const c of chain.querySelectorAll('cs-chip[chosen]')) c.removeAttribute('chosen');
+        if (!was) this.setAttribute('chosen', '');
+      });
+    }
     get label() { return this._label || this.dataset.type || ''; }
     render() {
       const kind = this.getAttribute('kind') || 'source';
@@ -798,10 +883,11 @@
         const hue = colourCss(this.getAttribute('hue') || 'modulation', 'well');
         this.style.setProperty('--cs-hue', hue);
         const w = this.offsetWidth || 104;
-        const pic = h('span', { class: 'cs-pic-box', 'data-w': w - 12, 'data-h': 24 });
+        const pic = h('span', { class: 'cs-pic-box', 'data-w': lookMeasure(this, 'tilePictureW', w - 12), 'data-h': lookMeasure(this, 'tilePictureH', 24) });
         this.append(pic, h('span', { class: 'cs-name', text: this._label }));
         const shape = this.getAttribute('shape') || 'lfo';
-        picture(pic, shape === 'flat' ? 'flat' : shape === 'env' ? 'env' : 'lfo', hue, { dot: 'none', Shape: this.getAttribute('wave') || 'Sine' });
+        picture(pic, this.getAttribute('path') ? 'path' : shape === 'flat' ? 'flat' : shape === 'env' ? 'env' : 'lfo', shape === 'flat' && this.getAttribute('path') ? 'var(--cs-well-ink)' : hue,
+          { dot: 'none', Shape: this.getAttribute('wave') || 'Sine', path: this.getAttribute('path'), view: this.getAttribute('view'), lineW: this.getAttribute('line-w') });
         return;
       }
       if (kind === 'add') { this.append(h('span', { class: 'cs-name', text: this._label || '+ Add modulator' })); return; }
@@ -811,6 +897,7 @@
       this.append(h('span', { class: 'cs-name', text: inline && d ? `${t} · ${d}` : t }));
       if (!inline) this.append(h('span', { class: 'cs-detail', text: d }));
       const level = num(this, 'level', 0.78);
+      this.toggleAttribute('hot', level >= lookMeasure(this, 'chipHotLevel', 2)); // a look's chipHotLevel: from that level the bar fills in barHot
       this.append(h('span', { class: 'cs-bar' }, [h('i', { style: `width:${level * 100}%` }), h('b', { style: `left:${level * 100}%` })]));
     }
   }
@@ -823,7 +910,10 @@
       this.textContent = '';
       const box = h('div', { class: 'cs-box', style: `height:${num(this, 'box-h', 72)}px` });
       this.append(h('div', { class: 'cs-head' }, [h('span', { text: 'Scope · ' + a('stage', 'A · Amp') }), h('span', { text: a('who', 'Newest voice') })]), box);
-      if (this.getAttribute('picture')) { box.dataset.w = this.offsetWidth || 200; box.dataset.h = num(this, 'box-h', 72); picture(box, this.getAttribute('picture'), 'var(--cs-well-ink)'); }
+      if (this.getAttribute('picture')) {
+        box.dataset.w = this.offsetWidth || 200; box.dataset.h = num(this, 'box-h', 72);
+        picture(box, this.getAttribute('picture'), colourCss(this.getAttribute('hue')) || 'var(--cs-well-ink)', { path: this.getAttribute('path'), view: this.getAttribute('view'), lineW: this.getAttribute('line-w') });
+      }
       else box.append(h('span', { text: a('play', 'Play a note') }), h('i'));
       if (a('note', 'No note')) this.append(h('div', { class: 'cs-note', text: a('note', 'No note') }));
     }
@@ -842,9 +932,12 @@
   class Knob extends Valued(Base) {
     build() { this.wire(true); }
     render() {
-      const ks = (this.panel && this.panel._knobStyle) || KNOB_STYLE.light;
+      // variant="name": the look's knobVariants[name] over its knobStyle (a knob drawn another way: its sizes, cap, pointer, diameter)
+      const base = (this.panel && this.panel._knobStyle) || KNOB_STYLE.light;
+      const variants = (this.panel && this.panel._look && this.panel._look.knobVariants) || {};
+      const ks = this.getAttribute('variant') && variants[this.getAttribute('variant')] ? Object.assign({}, base, variants[this.getAttribute('variant')]) : base;
       const inPin = this.parentElement && this.parentElement.tagName === 'CS-PIN';
-      const size = this.getAttribute('size') === 'small' ? 18 : num(this, 'diameter', 44);
+      const size = this.getAttribute('size') === 'small' ? 18 : num(this, 'diameter', ks.diameter || 44);
       const ring = size < 30 ? 16.2 : size * ks.ring, outer = ring / 2, cap = outer * ks.cap, mid = (outer + cap) / 2, width = outer - cap;
       const c = size / 2, sweep = ks.sweep || 270, f = this.norm, from = this.bipolar ? 0.5 : 0;
       const hue = colourCss(this.getAttribute('hue')) || 'var(--cs-hue, var(--cs-ink))';
@@ -853,17 +946,20 @@
       const g = svgBox(size, size);
       g.append(sv('path', { d: arc(c, (cap - 1 + outer) / 2, 0, 1, sweep), fill: 'none', 'stroke-width': outer - cap + 1, style: `stroke:var(--cs-${kebab(ks.track)})` }));
       if (Math.abs(f - from) > 0.004) g.append(sv('path', { d: arc(c, mid, from, f, sweep), fill: 'none', 'stroke-width': width, style: `stroke:${hue}` }));
-      dial.append(g, h('span', { class: 'cs-cap' + (ks.capImage ? ' cs-image' : ''), style: `left:${c - cap}px;top:${c - cap}px;width:${2 * cap}px;height:${2 * cap}px;font-size:${cap}px` }));
+      dial.append(g, h('span', { class: 'cs-cap' + (ks.capImage ? ' cs-image' : ''), style: `left:${c - cap}px;top:${c - cap}px;width:${2 * cap}px;height:${2 * cap}px;font-size:${cap}px` +
+        (ks !== base && ks.capFill ? `;background:${ks.capFill}` : '') + (ks !== base && ks.capShadow ? `;box-shadow:${ks.capShadow}` : '') }));
       const p = svgBox(size, size); p.classList.add('cs-pointer');
       const [x0, y0] = pt(c, outer * ks.pointerFrom, f, sweep), [x1, y1] = pt(c, outer * ks.pointerTo, f, sweep);
       p.append(sv('line', { x1: x0, y1: y0, x2: x1, y2: y1, 'stroke-width': Math.max(1.4, outer * ks.pointerWidth), 'stroke-linecap': 'round', style: `stroke:var(--cs-${kebab(ks.pointer)})` }));
       dial.append(p);
       if (this.getAttribute('pin')) {
-        const d = outer * ks.pinCircle * 1.1;
-        dial.append(h('span', { class: 'cs-pin-no', text: this.getAttribute('pin'), style: `left:${c - d / 2}px;top:${c - d / 2}px;width:${d}px;height:${d}px;font-size:${Math.max(8, d * 0.62)}px;line-height:${d}px` }));
+        const d = ks.pinSize || outer * ks.pinCircle * 1.1;
+        dial.append(h('span', { class: 'cs-pin-no', text: this.getAttribute('pin'), style: `left:${c - d / 2}px;top:${c - d / 2}px;width:${d}px;height:${d}px;font-size:${ks.pinFontSize || Math.max(8, d * 0.62)}px;line-height:${d}px` }));
       }
       this.append(dial);
-      if (size >= 30 && !inPin && !this.hasAttribute('bare')) this.append(h('span', { class: 'cs-name', text: this.label }), h('span', { class: 'cs-value', text: this.text }));
+      // a variant's nameGap and valueGap: its words that far under the knob's middle
+      const under = (gap, cls, text) => h('span', { class: cls, text, style: gap !== undefined && ks !== base ? `top:${size / 2 + gap}px` : null });
+      if (size >= 30 && !inPin && !this.hasAttribute('bare')) this.append(under(ks.nameGap, 'cs-name', this.label), under(ks.valueGap, 'cs-value', this.text));
       if (this.hasAttribute('badge')) this.append(h('span', { class: 'cs-badge', text: this.getAttribute('badge') }));
       if (this.hasAttribute('moddot')) this.append(h('span', { class: 'cs-moddot', style: `background:${colourCss(this.getAttribute('moddot') || 'modulation')}` }));
     }
@@ -877,10 +973,15 @@
       const f = this.norm, slim = this.getAttribute('variant') === 'slim';
       const top = num(this, 'track-top', 5), len = num(this, 'track-h', 64);
       this.textContent = '';
-      if (slim) this.append(h('span', { class: 'cs-track', style: `top:${top}px;height:${len}px` }, [h('i', { style: `height:${f * 100}%` })]), h('span', { class: 'cs-dot-thumb', style: `top:${top + len * (1 - f) - 7}px` }));
+      if (this.getAttribute('hue')) this.style.setProperty('--cs-meter-fill', colourCss(this.getAttribute('hue')));
+      const thumb = lookMeasure(this, 'faderThumbSize', 0); // a look's faderThumbSize: the slim thumb's size, its travel inside the track
+      if (slim) this.append(h('span', { class: 'cs-track', style: `top:${top}px;height:${len}px` }, [h('i', { style: `height:${f * 100}%` })]),
+        h('span', { class: 'cs-dot-thumb', style: `top:${thumb ? top + (len - thumb) * (1 - f) : top + len * (1 - f) - 7}px` }));
+      if (slim) { if (this.hasAttribute('level')) this.append(h('span', { class: 'cs-meter cs-one', style: `top:${top}px;height:${len}px` }, [h('i', { style: `--cs-level:${num(this, 'level', 0) * 100}%` })])); }
       else this.append(h('span', { class: 'cs-track', style: `top:${top}px;height:${len}px` }), h('span', { class: 'cs-thumb', style: `top:${(top + len * (1 - f) - 5).toFixed(1)}px` }),
         h('span', { class: 'cs-meter', style: `top:${top + 4}px;height:${len - 4}px` }, [h('i', { style: `--cs-level:${num(this, 'level', 0) * 100}%` }), h('i', { style: `--cs-level:${num(this, 'level', 0) * 100}%` })]));
-      this.append(h('span', { class: 'cs-name', text: this.label, style: `top:${top + len + 4}px` }), h('span', { class: 'cs-value', text: this.text, style: `top:${top + len + 17}px` }));
+      this.append(h('span', { class: 'cs-name', text: this.label, style: `top:${top + len + lookMeasure(this, 'faderNameGap', 4)}px` }),
+        h('span', { class: 'cs-value', text: this.text, style: `top:${top + len + lookMeasure(this, 'faderValueGap', 17)}px` }));
     }
   }
 
@@ -889,11 +990,11 @@
   class Readout extends Valued(Base) {
     build() { this.wire(false); }
     render() {
-      const f = this.norm, mid = this.bipolar, w = num(this, 'width', 58);
+      const f = this.norm, mid = this.bipolar, auto = this.getAttribute('width') === 'auto', w = auto ? 58 : num(this, 'width', 58);
       const lo = mid ? Math.min(0.5, f) : 0, hi = mid ? Math.max(0.5, f) : f;
       this.textContent = '';
       if (!this.hasAttribute('bare')) this.append(h('span', { class: 'cs-name', text: this.label }));
-      this.append(h('span', { class: 'cs-well', style: `width:${w}px` }, [this.text, this.hasAttribute('bare') ? null : h('i', { style: `left:${4 + (w - 8) * lo}px;width:${Math.max(1.5, (w - 8) * (hi - lo))}px` })]));
+      this.append(h('span', { class: 'cs-well', style: auto ? 'width:auto' : `width:${w}px` }, [this.text, this.hasAttribute('bare') ? null : h('i', { style: `left:${4 + (w - 8) * lo}px;width:${Math.max(1.5, (w - 8) * (hi - lo))}px` })]));
     }
   }
 
@@ -940,12 +1041,18 @@
     render() {
       const v = this.getAttribute('variant');
       this.textContent = '';
-      if (v === 'pair') { for (const o of this.options) this.append(h('span', { 'data-o': o, class: o === this.current ? 'cs-on' : '', text: o })); return; }
+      if (v === 'pair') {
+        const words = (this.getAttribute('labels') || '').split('|');
+        this.options.forEach((o, j) => this.append(h('span', { 'data-o': o, class: o === this.current ? 'cs-on' : '', text: words[j] || o })));
+        return;
+      }
       if (v === 'pill') {
         const opts = this.options, i = Math.max(0, opts.indexOf(this.current)), n = opts.length;
-        const hh = n === 2 ? 34 : 46;
-        this.style.setProperty('--cs-hue', colourCss(this.getAttribute('hue')) || 'var(--cs-hue, var(--cs-ink))');
-        const pill = h('span', { class: 'cs-pill', style: `height:${hh}px` }, [h('i', { style: `top:${3 + i * (hh - 18) / (n - 1)}px` })]);
+        // a look's pill2Height, pill3Height, pillInset and pillDot size the pill and its dot's travel
+        const hh = n === 2 ? lookMeasure(this, 'pill2Height', 34) : lookMeasure(this, 'pill3Height', 46), inset = lookMeasure(this, 'pillInset', 3), dot = lookMeasure(this, 'pillDot', 10) + (lookMeasure(this, 'pillDot', 0) ? 0 : 2);
+        if (this.getAttribute('hue')) this.style.setProperty('--cs-hue', colourCss(this.getAttribute('hue')));
+        else this.style.removeProperty('--cs-hue');
+        const pill = h('span', { class: 'cs-pill', style: `height:${hh}px` }, [h('i', { style: `top:${inset + i * (hh - 2 * inset - dot) / (n - 1)}px;left:${lookMeasure(this, 'pillDotX', 2)}px;width:${lookMeasure(this, 'pillDot', 10)}px;height:${lookMeasure(this, 'pillDot', 10)}px` })]);
         const labels = h('span', { class: 'cs-opts', style: `height:${hh}px` }, opts.map((o, j) => h('span', { 'data-o': o, class: j === i ? 'cs-on' : '', text: o })));
         this.append(h('span', { class: 'cs-pill-box' }, [pill, labels]), h('span', { class: 'cs-name', text: this.label }), h('span', { class: 'cs-value', text: this.current }));
         return;
@@ -995,13 +1102,18 @@
       this.textContent = '';
       if (!onCap) this.append(h('span', { class: 'cs-n', text: n }));
       if (kind === 'free') { this.append(h('span', { class: 'cs-plus', part: `macro.${n}.pick` }, [onCap ? h('b', { text: n }) : '+'])); return; }
-      this.append(h('cs-knob', { hue: colour, norm: String(this.norm), pin: onCap ? n : null, idle: this.hasAttribute('idle') ? this.getAttribute('idle') : null, generated: '' }));
+      const pv = this.panel && this.panel._look && this.panel._look.knobVariants && this.panel._look.knobVariants.pin; // a look's knobVariants.pin draws the eight knobs
+      this.append(h('cs-knob', { hue: colour, norm: String(this.norm), pin: onCap ? n : null, idle: this.hasAttribute('idle') ? this.getAttribute('idle') : null, generated: '', variant: pv ? 'pin' : null }));
       if (kind === 'macro') this.append(h('span', { class: 'cs-handle', part: `macro.${n}.handle` }));
       const tag = this.tag;
       if (tag && onCap) this.append(h('span', { class: 'cs-tag cs-tag-top', text: tag }));
       this.append(h('span', { class: 'cs-pname', part: `macro.${n}.name`, text: this.label }), h('span', { class: 'cs-pvalue', text: this.text }));
       if (tag && !onCap) this.append(h('span', { class: 'cs-tag' + (kind === 'default' ? ' cs-dashed' : kind === 'macro' ? ' cs-dark' : ''), text: tag }));
-      if (this.hasAttribute('closable')) this.append(h('span', { class: 'cs-x', text: '×', hint: 'Unpin' }));
+      if (this.hasAttribute('closable')) {
+        const x = h('span', { class: 'cs-x', text: '×', hint: 'Unpin: the place turns free' });
+        x.addEventListener('click', ev => { ev.stopPropagation(); this.setAttribute('kind', 'free'); this.render(); });
+        this.append(x);
+      }
     }
   }
 
@@ -1109,9 +1221,15 @@
       this._items = items;
       this._head = [...this.querySelectorAll(':scope > [slot="head"]')];
       this._under = [...this.querySelectorAll(':scope > [slot="under"]')];
-      if (this.hasAttribute('fold-button')) this._under.unshift(h('cs-button', { small: true, slot: 'under', shrinks: '', part: this._prefix ? `card.${this.code()}.shrink` : null }, [this.getAttribute('fold-button') || '‹ Fold']));
+      if (this.hasAttribute('fold-button')) {
+        this._foldButton = h('cs-button', { small: true, slot: 'under', part: this._prefix ? `card.${this.code()}.shrink` : null }, [this.getAttribute('fold-button') || '‹ Fold']);
+        this._foldButton.addEventListener('click', ev => { ev.stopPropagation(); this.size = this.size === 'folded' ? 'normal' : 'folded'; });
+        this._under.unshift(this._foldButton);
+      }
       this.style.setProperty('--cs-hue', colourCss(this.getAttribute('hue')) || arcOf(this._section));
       this.style.setProperty('--cs-hue-well', colourCss(this.getAttribute('hue'), 'well') || wellOf(this._section));
+      this.style.setProperty('--cs-hue-on', 'var(--cs-hue)'); // what an off card's arcs fall back to when its look names no offArc
+      this.style.setProperty('--cs-hue-well-on', 'var(--cs-hue-well)');
       if (!this.hasAttribute('size')) this.setAttribute('size', 'normal');
       // its parts, in a plate that an opened card can move left
       const code = this.code();
@@ -1123,9 +1241,14 @@
       this._x = isEnv || this.hasAttribute('noclose') ? null : h('span', { class: 'cs-x', text: '×', part: code ? `card.${code}.clear` : null, hint: 'Clear this slot' });
       if (this._x) this._x.addEventListener('click', ev => { ev.stopPropagation(); this.hidden = true; const l = this.closest('cs-lane'); if (l) l.render(); });
       this._pic = h('div', { class: 'cs-screen' });
-      this._grow = h('span', { class: 'cs-arrow cs-grow', part: code ? `card.${code}.grow` : null }, [this.arrowSvg(true)]);
+      const glyph = this.getAttribute('arrow'); // arrow="›": the single arrow as a letter in place of the drawn one
+      this._grow = h('span', { class: 'cs-arrow cs-grow' + (glyph ? ' cs-glyph' : ''), part: code ? `card.${code}.grow` : null }, [glyph || this.arrowSvg(true)]);
       this._shrink = h('span', { class: 'cs-arrow cs-shrink', part: code ? `card.${code}.shrink` : null }, [this.arrowSvg(false)]);
-      this._grow.addEventListener('click', ev => { ev.stopPropagation(); if (!this._grow.hasAttribute('dim')) this.step(1); });
+      this._grow.addEventListener('click', ev => {
+        ev.stopPropagation();
+        if (this.getAttribute('more') === 'side') { this.size = this.size === 'all' ? 'normal' : 'all'; return; }
+        if (!this._grow.hasAttribute('dim')) this.step(1);
+      });
       this._shrink.addEventListener('click', ev => { ev.stopPropagation(); if (!this._shrink.hasAttribute('dim')) this.step(-1); });
       this._sideLine = h('span', { class: 'cs-side-line' });
       this._hiddenMod = h('span', { class: 'cs-hidden-mod' });
@@ -1227,26 +1350,45 @@
        rows of up to 14, 76 apart and 8 more after the first, a hair line between. */
     geometry() {
       const pic = this.getAttribute('picture') === 'none' ? 0 : 1;
-      const pw = pic ? num(this, 'picture-w', measure('windowMeasure::screenWidth', 68)) : 0;
-      const px = num(this, 'picture-x', 9);
+      const pw = pic ? num(this, 'picture-w', lookMeasure(this, 'cardPictureW', measure('windowMeasure::screenWidth', 68))) : 0;
+      const px = num(this, 'picture-x', lookMeasure(this, 'cardPictureX', 9));
       const pitch = num(this, 'pitch', measure('effectsRow::pitch', 54));
-      const side = num(this, 'side', this.getAttribute('arrows') === 'none' ? 0 : measure('effectsRow::tabWidth', 14));
-      // the first knob's room starts 1 after the picture (78), so a card is effectsRow::base (84) + a pitch a knob + the side
-      const left = this.hasAttribute('knob-x') ? num(this, 'knob-x', 0) - pitch / 2 : pic ? px + pw + 1 : 0;
-      const y0 = num(this, 'knob-y', 58);
-      const tail = num(this, 'tail', pic && px === 9 && pw === 68 ? measure('effectsRow::base', 84) - 78 : 6);
+      const side = num(this, 'side', this.getAttribute('arrows') === 'none' ? 0 : lookMeasure(this, 'cardSide', measure('effectsRow::tabWidth', 14)));
+      // the first knob's room starts 1 after the picture (78), so a card is effectsRow::base (84) + a pitch a knob + the side;
+      // a look's cardKnobX puts the first knob's middle there instead, cardKnobY its height, cardTail the room after the last
+      const kx = this.hasAttribute('knob-x') ? num(this, 'knob-x', 0) : pic ? lookMeasure(this, 'cardKnobX', 0) : 0;
+      const left = kx ? kx - pitch / 2 : pic ? px + pw + 1 : 0;
+      const y0 = num(this, 'knob-y', lookMeasure(this, 'cardKnobY', 58));
+      const tail = num(this, 'tail', lookMeasure(this, 'cardTail', pic && px === 9 && pw === 68 ? measure('effectsRow::base', 84) - 78 : 6));
       const widthOf = el => el.tagName === 'CS-SEP' ? num(el, 'width', 16) : el.tagName === 'CS-AMOUNT' ? num(el, 'width', 96) + 8 : el.tagName === 'CS-READOUT' ? num(el, 'width', 58) + 12 : pitch * num(el, 'span', 1);
+      const sideMore = this.getAttribute('more') === 'side';
       const controls = this._items.filter(i => i.tagName !== 'CS-SEP');
       const size = this.size;
-      if (size === 'folded') return { w: num(this, 'folded-w', measure('effectsRow::slimWidth', 58)), places: [] };
+      // fold="picture": folded, the card keeps its name, picture and fold button, as wide as they are
+      if (size === 'folded') return { w: num(this, 'folded-w', this.getAttribute('fold') === 'picture' ? px * 2 + pw : measure('effectsRow::slimWidth', 58)), places: [] };
       let shownList;
-      if (size === 'all') shownList = this._items;
+      if (size === 'all' && !sideMore) shownList = this._items;
       else {
         const order = (this.getAttribute('normal-knobs') || '').split(/\s+/).filter(Boolean).map(x => controls[Number(x) - 1]).filter(Boolean);
         const generated = controls.length && controls[0].hasAttribute('generated');
         const count = Math.min(controls.length, num(this, 'knobs', generated ? this._normal || controls.length : controls.length));
         const keep = new Set(order.length ? order : controls.slice(0, count));
         shownList = this._items.filter((el, i, all) => keep.has(el) || (el.tagName === 'CS-SEP' && all.slice(0, i).some(x => keep.has(x)) && all.slice(i + 1).some(x => keep.has(x))));
+      }
+      if (sideMore) { // more="side": the card keeps its normal controls; all settings shows the rest in a panel beside it
+        const rest = this._items.filter(el => !shownList.includes(el) && el.tagName !== 'CS-SEP');
+        const extra = [];
+        if (size === 'all') {
+          // more-x= the first one's middle in the panel, more-pitch= their distance, more-note= words after them ("+6 more")
+          const mp = num(this, 'more-pitch', lookMeasure(this, 'cardMorePitch', pitch)), pad = num(this, 'more-pad', lookMeasure(this, 'cardMorePad', 16));
+          let x = num(this, 'more-x', lookMeasure(this, 'cardMoreX', pad + mp / 2));
+          for (const el of rest) { extra.push({ el, x, y: y0 }); x += mp; }
+          this._moreNoteX = x - mp / 2 + lookMeasure(this, 'cardMoreNoteGap', mp / 2);
+          this._moreW = Math.round(this.getAttribute('more-note') ? this._moreNoteX + num(this, 'more-note-w', 40) + pad : x - mp / 2 + pad);
+        }
+        let x = left;
+        const places = shownList.map(el => { const w = widthOf(el); const p = { el, x: x + w / 2, y: y0 }; x += w; return p; });
+        return { w: num(this, 'width', Math.round(x + tail + side)), places, extra, rows: 1, rowStep: 76, hidden: rest.length, side };
       }
       const rowsWanted = size === 'all' ? Math.ceil(shownList.filter(i => i.tagName !== 'CS-SEP').length / num(this, 'across', 14)) : num(this, 'rows', 1);
       const across = Math.ceil(shownList.filter(i => i.tagName !== 'CS-SEP').length / rowsWanted);
@@ -1266,58 +1408,72 @@
       if (!this._in) return;
       const g = this.geometry(), size = this.size, light = this.light;
       for (const el of this._items) if (el._built && el.render) el.render();
-      if (size !== 'all') this._normalW = g.w;
+      if (size !== 'all' || g.extra) this._normalW = g.w;
       this.style.width = (size === 'all' ? this._normalW || g.w : g.w) + 'px';
+      this.toggleAttribute('data-folded-picture', size === 'folded' && this.getAttribute('fold') === 'picture');
+      if (this._foldButton) this._foldButton.textContent = size === 'folded' ? this.getAttribute('unfold-button') || 'Open ›' : this.getAttribute('fold-button') || '‹ Fold';
       if (this.getAttribute('height')) this.style.height = num(this, 'height', 114) + 'px';
       // the look's rules for a card: Ice letters the name in ink, Fresh in the section's colour (WP29); the on/off dot
       this.style.setProperty('--cs-card-name', 'var(--cs-ink)');
-      this.style.setProperty('--cs-dot-edge', light ? 'var(--cs-ink)' : 'var(--cs-hue)');
-      if (!this.getAttribute('sub') && this._kind === 'envelope' && /env(\d)$/.test(this._prefix)) this.setAttribute('sub', 'Env ' + this._prefix.slice(-1));
+      this.style.setProperty('--cs-dot-edge', light ? 'var(--cs-card-dot-edge, var(--cs-ink))' : 'var(--cs-card-dot-edge, var(--cs-hue))'); // a look's cardDotEdge wins
+      if (!this.hasAttribute('sub') && this._kind === 'envelope' && /env(\d)$/.test(this._prefix)) this.setAttribute('sub', 'Env ' + this._prefix.slice(-1)); // sub="" for none
       this.style.setProperty('--cs-dot-off', light ? 'var(--cs-plate)' : 'transparent');
       this._title.textContent = this.title_();
       if (this.getAttribute('sub')) this._title.append(h('i', { text: this.getAttribute('sub') }));
       if (!this._dot) this.setAttribute('nodot', '');
       // the picture
       const kind = this.getAttribute('picture') || PICTURE_OF[String(this.getAttribute('type') || '').toLowerCase()] || (this._kind === 'envelope' ? 'env' : this._kind === 'filter' ? 'lowpass' : 'wave');
-      const pw = num(this, 'picture-w', measure('windowMeasure::screenWidth', 68)), ph = num(this, 'picture-h', measure('windowMeasure::screenHeight', 70)), px = num(this, 'picture-x', 9), py = num(this, 'picture-y', 35);
-      this._pic.hidden = kind === 'none' || size === 'folded';
+      const pw = num(this, 'picture-w', lookMeasure(this, 'cardPictureW', measure('windowMeasure::screenWidth', 68))), ph = num(this, 'picture-h', lookMeasure(this, 'cardPictureH', measure('windowMeasure::screenHeight', 70)));
+      const px = num(this, 'picture-x', lookMeasure(this, 'cardPictureX', 9)), py = num(this, 'picture-y', lookMeasure(this, 'cardPictureY', 35));
+      this._pic.hidden = kind === 'none' || (size === 'folded' && this.getAttribute('fold') !== 'picture');
       Object.assign(this._pic.style, { left: px + 'px', top: py + 'px', width: pw + 'px', height: ph + 'px' });
       this._pic.dataset.w = pw; this._pic.dataset.h = ph;
-      if (this._underBox) Object.assign(this._underBox.style, { left: px + 'px', top: (py + ph + 4) + 'px', width: pw + 'px' });
+      if (this._underBox) Object.assign(this._underBox.style, { left: px + 'px', top: (py + ph + lookMeasure(this, 'cardUnderGap', 4)) + 'px', width: pw + 'px' });
       this.repaint();
       // the controls
       for (const el of this._items) el.hidden = true;
-      for (const p of g.places) { p.el.hidden = false; p.el.style.left = p.x + 'px'; p.el.style.top = (p.y - 22) + 'px'; }
+      for (const p of g.places) { p.el.hidden = false; p.el.style.left = p.x + 'px'; p.el.style.top = (p.y - 22) + 'px'; if (this._in !== p.el.parentElement) this._in.insertBefore(p.el, this._sideLine); }
+      // more="side": the rest in a panel of its own beside the card, more-note= words at its end ("+6 more")
+      if (this._more) this._more.remove();
+      this._more = null;
+      if (g.extra && size === 'all') {
+        this._more = h('div', { class: 'cs-more', style: `width:${this._moreW}px` });
+        for (const p of g.extra) { p.el.hidden = false; p.el.style.left = p.x + 'px'; p.el.style.top = (p.y - 22) + 'px'; this._more.append(p.el); }
+        if (this.getAttribute('more-note')) this._more.append(h('span', { class: 'cs-more-note', text: this.getAttribute('more-note'), style: `left:${this._moreNoteX}px;top:${g.places.length ? g.places[0].y : 40}px` }));
+        this._in.append(this._more);
+      }
+      this.classList.toggle('cs-left', this._kind === 'envelope' || this.hasAttribute('grows-left'));
       this._in.querySelectorAll('.cs-sep-row').forEach(e => e.remove());
       if (size === 'all') for (let r = 1; r < g.rows; r++) this._in.append(h('span', { class: 'cs-sep-row', style: `top:${113 + g.rowStep * (r - 1)}px` }));
       // the arrows
       const arrows = this.getAttribute('arrows') || 'two';
       const nofold = this.hasAttribute('nofold') || this._kind === 'envelope';
-      this._grow.hidden = arrows === 'none' || (arrows === 'one' && size === 'all');
+      this._grow.hidden = arrows === 'none' || (arrows === 'one' && size === 'all' && !g.extra) || (size === 'folded' && this.getAttribute('fold') === 'picture');
       this._shrink.hidden = arrows !== 'two';
       this._sideLine.hidden = arrows !== 'one';
-      const growDim = size === 'all' || (size === 'normal' && g.hidden <= 0 && !this.hasAttribute('grows-always'));
+      const growDim = g.extra ? false : size === 'all' || (size === 'normal' && g.hidden <= 0 && !this.hasAttribute('grows-always'));
       const shrinkDim = size === 'folded' || (size === 'normal' && nofold);
       this._grow.toggleAttribute('dim', growDim); this._shrink.toggleAttribute('dim', shrinkDim);
       const one = arrows === 'one';
       this._grow.style.top = (one ? (this.offsetHeight || 114) / 2 - 10 : num(this, 'grow-y', 50) - 10) + 'px';
       this._shrink.style.top = (num(this, 'shrink-y', 66) - 10) + 'px';
       if (one) { this._grow.style.width = g.side + 'px'; this._sideLine.style.right = g.side + 'px'; }
+      this._sideLine.hidden = !one || (size === 'folded' && this.getAttribute('fold') === 'picture');
       this._grow.setAttribute('hint', size === 'folded' ? 'Unfold' : growDim ? 'Shows all its settings' : `All settings · ${g.hidden} more`);
       this._shrink.setAttribute('hint', size === 'all' ? 'Back to its size' : shrinkDim ? (nofold ? 'Never folds' : 'Folded') : 'Fold');
       if (this.hasAttribute('hidden-mod') && size !== 'all') { this._hiddenMod.style.background = colourCss(this.getAttribute('hidden-mod')) || 'var(--cs-arc-modulation)'; this._in.append(this._hiddenMod); } else this._hiddenMod.remove();
       this._in.style.width = g.w + 'px';
-      this._in.style.height = size === 'all' ? (114 + g.rowStep * (g.rows - 1) + (g.rows > 1 ? 8 : 0)) + 'px' : '';
+      this._in.style.height = size === 'all' && !g.extra ? (114 + g.rowStep * (g.rows - 1) + (g.rows > 1 ? 8 : 0)) + 'px' : '';
       this._in.style.left = '0px';
-      if (size === 'all') requestAnimationFrame(() => this.place());
+      if (size === 'all' && !g.extra) requestAnimationFrame(() => this.place());
     }
     /* The picture again, from the values its controls show now. */
     repaint() {
       if (!this._pic || this._pic.hidden) return;
       const kind = this.getAttribute('picture') || PICTURE_OF[String(this.getAttribute('type') || '').toLowerCase()] || (this._kind === 'envelope' ? 'env' : this._kind === 'filter' ? 'lowpass' : 'wave');
-      const vals = Object.assign({}, this._values);
+      const vals = Object.assign({}, this._values, { path: this.getAttribute('path'), view: this.getAttribute('view'), lineW: this.getAttribute('line-w') });
       for (const el of this._items) if (el.label) vals[el.label] = el.text !== undefined ? el.text : el.current;
-      picture(this._pic, kind, 'var(--cs-hue-well)', vals);
+      picture(this._pic, this.getAttribute('path') && !this.getAttribute('picture') ? 'path' : kind, 'var(--cs-hue-well)', vals);
     }
     /* An opened card grows right and moves left to stay in its lane; an envelope card (or grows-left) grows left. */
     place() {
@@ -1334,7 +1490,12 @@
   }
 
   /* cs-sep: a hair line between groups of a card's controls. */
-  class Sep extends Base {}
+  class Sep extends Base {
+    render() { // width= its room; line= where in it the hair line runs, from its left
+      if (this.getAttribute('width')) this.style.width = num(this, 'width', 16) + 'px';
+      if (this.getAttribute('line')) this.style.setProperty('--cs-sep-line', num(this, 'line', 8) + 'px');
+    }
+  }
 
   /* cs-combine: the block between two source cards: its on/off dot, its mode, the Amount knob. variant="strip" draws it as a
      narrow tinted card with the knob, its value and a dark strip at its foot with the mode and an arrow ("FM →"). */
@@ -1349,6 +1510,14 @@
       this._mode = h('span', { class: 'cs-mode', part: code ? `card.${code}.combine.mode` : null });
       this.prepend(this._dot, this._mode);
       this._dot.addEventListener('click', ev => { ev.stopPropagation(); this.toggleAttribute('on'); this.render(); });
+      // modes="+|Sync|Ring|FM|AM": a click on the mode steps through them; "+" is the plain sum, a narrow column
+      this._mode.addEventListener('click', ev => {
+        const list = (this.getAttribute('modes') || '').split('|').filter(Boolean);
+        if (!list.length) return;
+        ev.stopPropagation();
+        this.setAttribute('mode', list[(list.indexOf(this.getAttribute('mode') || list[0]) + 1) % list.length]);
+        this.render();
+      });
       if (!this.getAttribute('setting') && prefix && IX.setting.has(`${prefix}.combine`)) this.setAttribute('setting', `${prefix}.combine`);
       this.style.setProperty('--cs-hue', colourCss(this.getAttribute('hue')) || arcOf('source'));
     }
@@ -1356,7 +1525,10 @@
     hintText() { return `Combine: ${this.hasAttribute('on') ? this.getAttribute('mode') || 'Ring' : 'Off'}`; }
     render() {
       const on = this.hasAttribute('on'), strip = this.getAttribute('variant') === 'strip';
-      this._mode.textContent = on ? (this.getAttribute('mode') || 'Ring') + (strip ? ' →' : '') : 'Off';
+      const mode = this.getAttribute('mode') || 'Ring';
+      this._mode.textContent = mode === '+' ? '+' : on || this.hasAttribute('modes') ? mode + (strip ? ' ' : '') : 'Off';
+      if (strip && mode !== '+' && (on || this.hasAttribute('modes'))) this._mode.append(h('span', { class: 'cs-arrow', text: '→' })); // its own font: combineArrowFont
+      this._mode.setAttribute('hint', this.hasAttribute('modes') ? `Combine: ${mode}; a click steps to the next way` : 'Combine mode');
       if (!strip) this._knob.toggleAttribute('idle', !on);
       if (this.getAttribute('width')) this.style.width = num(this, 'width', 44) + 'px';
     }
@@ -1422,7 +1594,8 @@
       if (this.getAttribute('key')) this.append(h('i', { text: this.getAttribute('key') }));
       if (this.closest('cs-list')) {
         if (this.getAttribute('mark')) this.prepend(h('span', { class: 'cs-mark', text: this.getAttribute('mark') }));
-        for (const t of (this.getAttribute('tags') || '').split(/\s+/).filter(Boolean)) this.append(h('span', { class: 'cs-pill-tag', text: t }));
+        const tags = (this.getAttribute('tags') || '').split(/\s+/).filter(Boolean); // side by side at the row's right end
+        if (tags.length) this.append(h('span', { class: 'cs-tags' }, tags.map(t => h('span', { class: 'cs-pill-tag', text: t }))));
         this.addEventListener('click', () => { for (const i of this.closest('cs-list').querySelectorAll('cs-item[chosen]')) i.removeAttribute('chosen'); this.setAttribute('chosen', ''); });
       }
     }
@@ -1439,8 +1612,10 @@
       this._text = h('span', { class: 'cs-text', text: this._idle });
       const right = this.getAttribute('right') ?? '▾ Hide the keys';
       this.textContent = '';
-      this.append(this._text, right ? h('span', { class: 'cs-right', text: right, toggles: 'keys:shown|hidden', part: 'keys.fold' }) : '');
+      this._right = right ? h('span', { class: 'cs-right', text: right, toggles: 'keys:shown|hidden', part: 'keys.fold' }) : null;
+      this.append(this._text, this._right || '');
     }
+    render() { if (this._right && this.getAttribute('right-hidden')) this._right.textContent = this.panel && this.panel.getAttribute('keys') === 'hidden' ? this.getAttribute('right-hidden') : this.getAttribute('right') ?? '▾ Hide the keys'; }
     say(t) { this._text.textContent = t || this._idle; }
   }
 
@@ -1453,36 +1628,37 @@
       this.textContent = '';
       if (wheels) this.append(h('span', { class: 'cs-wheel-name', text: 'Pitch', style: 'left:17px' }), h('span', { class: 'cs-wheel', part: 'keys.pitch', style: 'left:32px' }, [h('b', { style: 'top:25px' })]),
         h('span', { class: 'cs-wheel-name', text: 'Mod', style: 'left:60px' }), h('span', { class: 'cs-wheel', part: 'keys.mod', style: 'left:75px' }, [h('b', { style: 'bottom:3px' })]));
-      const x0 = num(this, 'keys-x', wheels ? 107 : 16), x1 = num(this, 'keys-right', 1261), whites = oct * 7 + 1, kw = (x1 - x0) / whites;
+      const x0 = num(this, 'keys-x', wheels ? 107 : 16), x1 = num(this, 'keys-right', 1261), whites = num(this, 'whites', oct * 7 + 1), kw = (x1 - x0) / whites;
+      const gap = lookMeasure(this, 'whiteKeyGap', 1.5), bw = lookMeasure(this, 'blackKeyWidth', kw * 0.6); // a look's key gap and black key width
       const names = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
-      for (let i = 0; i < whites; i++) this.append(h('span', { class: 'cs-white', lit: lit.has(names[i % 7] + (from + Math.floor(i / 7))), style: `left:${(x0 + i * kw + 0.5).toFixed(2)}px;width:${(kw - 1.5).toFixed(2)}px` }));
+      for (let i = 0; i < whites; i++) this.append(h('span', { class: 'cs-white', lit: lit.has(names[i % 7] + (from + Math.floor(i / 7))), style: `left:${(x0 + i * kw + (gap === 1.5 ? 0.5 : 0)).toFixed(2)}px;width:${(kw - gap).toFixed(2)}px` }));
       for (let i = 0; i < whites - 1; i++) {
         const nm = names[i % 7];
         if (nm === 'E' || nm === 'B') continue;
-        this.append(h('span', { class: 'cs-black', lit: lit.has(nm + '#' + (from + Math.floor(i / 7))), style: `left:${(x0 + (i + 1) * kw - kw * 0.3).toFixed(2)}px;width:${(kw * 0.6).toFixed(2)}px` }));
+        this.append(h('span', { class: 'cs-black', lit: lit.has(nm + '#' + (from + Math.floor(i / 7))), style: `left:${(x0 + (i + 1) * kw - bw / 2).toFixed(2)}px;width:${bw.toFixed(2)}px` }));
       }
     }
   }
 
   function defineAll() {
     define('cs-panel', 'the window at true size; its attributes are its states', ['look', 'lid', 'layer', 'tab'], Panel);
-    define('cs-topbar', 'the top bar', ['sound', 'edited', 'room', 'tempo', 'voices', 'cpu', 'arp', 'items', 'title'], TopBar);
+    define('cs-topbar', 'the top bar', ['sound', 'edited', 'room', 'tempo', 'voices', 'cpu', 'arp', 'items', 'title', 'sounds'], TopBar);
     define('cs-face', 'the face under the top bar', [], Face);
     define('cs-plate', 'a flat plate', [], Plate);
     define('cs-box', 'a card\'s plate', [], Box);
     define('cs-row', 'a flex row, 8 apart', [], Row);
     define('cs-column', 'a flex column, 8 apart', [], Column);
     define('cs-top-strip', 'the top strip', [], TopStrip);
-    define('cs-chain', 'the chain', ['a', 'b', 'master', 'pitch', 'chip-w', 'x', 'row-a', 'row-b', 'detail', 'one-layer'], Chain);
-    define('cs-chip', 'a chain chip or a modulator tile', ['kind', 'hue', 'shape', 'wave', 'chosen', 'off', 'level', 'setting', 'generated'], Chip, true);
-    define('cs-scope', 'the scope', ['stage', 'who', 'play', 'note', 'picture', 'box-h'], Scope);
+    define('cs-chain', 'the chain', ['a', 'b', 'master', 'pitch', 'chip-w', 'x', 'row-a', 'row-b', 'detail', 'one-layer', 'fill'], Chain);
+    define('cs-chip', 'a chain chip or a modulator tile', ['kind', 'hue', 'shape', 'wave', 'chosen', 'off', 'level', 'hot', 'setting', 'generated', 'path', 'view', 'line-w'], Chip, true);
+    define('cs-scope', 'the scope', ['stage', 'who', 'play', 'note', 'picture', 'box-h', 'hue', 'path', 'view', 'line-w'], Scope);
     define('cs-always', 'the Always group', ['name'], Always);
     define('cs-faders', 'the faders', [], Faders);
     define('cs-fader', 'a fader', VALUE.concat(['level', 'variant', 'track-top', 'track-h']), Fader, true);
-    define('cs-knob', 'a knob', VALUE.concat(['size', 'diameter', 'badge', 'moddot', 'pin', 'span', 'generated']), Knob, true);
+    define('cs-knob', 'a knob', VALUE.concat(['size', 'diameter', 'badge', 'moddot', 'pin', 'span', 'generated', 'variant', 'bare']), Knob, true);
     define('cs-readout', 'a value in a dark well', VALUE.concat(['width', 'bare', 'span']), Readout, true);
     define('cs-amount', 'a modulation amount bar', VALUE.concat(['width']), Amount, true);
-    define('cs-switch', 'a switch, a pair or a pill', ['setting', 'name', 'on', 'variant', 'options', 'value', 'state', 'hue', 'idle', 'span'], Switch, true);
+    define('cs-switch', 'a switch, a pair or a pill', ['setting', 'name', 'on', 'variant', 'options', 'value', 'state', 'hue', 'idle', 'span', 'labels'], Switch, true);
     define('cs-button', 'a button', ['variant', 'dim', 'small', 'chosen', 'setting'], Button, true);
     define('cs-tab', 'a tab', ['chosen', 'tag', 'setting'], Tab, true);
     define('cs-tabrow', 'the tab row', [], TabRow);
@@ -1493,9 +1669,10 @@
     define('cs-lane', 'a section with its name tag', ['kind', 'name', 'section', 'idle', 'closed'], Lane);
     define('cs-card', 'a card: one slot', ['type', 'slot', 'kind', 'size', 'knobs', 'normal-knobs', 'off', 'name', 'sub', 'values', 'picture', 'picture-w', 'picture-h',
       'picture-x', 'picture-y', 'knob-x', 'knob-y', 'pitch', 'rows', 'row-step', 'across', 'width', 'height', 'tail', 'side', 'arrows', 'fold-button', 'folded-w',
-      'chosen', 'idle', 'nofold', 'nodot', 'dot', 'noclose', 'nochoose', 'hidden-mod', 'grows-left', 'grows-always', 'menu', 'hue', 'grow-y', 'shrink-y'], Card);
-    define('cs-sep', 'a hair line between a card\'s groups', ['width'], Sep);
-    define('cs-combine', 'the block between two sources', ['slot', 'on', 'mode', 'setting', 'variant', 'width', 'hue'], Combine, true);
+      'chosen', 'idle', 'nofold', 'nodot', 'dot', 'noclose', 'nochoose', 'hidden-mod', 'grows-left', 'grows-always', 'menu', 'hue', 'grow-y', 'shrink-y',
+      'fold', 'unfold-button', 'arrow', 'more', 'more-note', 'more-x', 'more-pitch', 'more-pad', 'more-note-w', 'path', 'view', 'line-w'], Card);
+    define('cs-sep', 'a hair line between a card\'s groups', ['width', 'line'], Sep);
+    define('cs-combine', 'the block between two sources', ['slot', 'on', 'mode', 'modes', 'setting', 'variant', 'width', 'hue'], Combine, true);
     define('cs-add', 'a dashed + tile', ['words', 'width'], Add);
     define('cs-modchips', 'the modulation lane\'s tiles', [], ModChips);
     define('cs-modpanel', 'the app\'s modulator panel', ['source', 'moves', 'note', 'shape', 'wave', 'hue', 'picture-w', 'picture-h', 'picture-x', 'picture-y', 'knob-x', 'pitch'], ModPanel);
@@ -1504,8 +1681,8 @@
     define('cs-item', 'a row of a menu or a list', ['key', 'chosen', 'dim', 'heading', 'mark', 'tags'], Item);
     define('cs-list', 'the sound list', [], List);
     define('cs-search', 'the search field', [], Search);
-    define('cs-hint', 'the hint line', ['text', 'right'], Hint);
-    define('cs-keys', 'the keys', ['octaves', 'from', 'lit', 'keys-x', 'keys-right', 'wheels'], Keys);
+    define('cs-hint', 'the hint line', ['text', 'right', 'right-hidden'], Hint);
+    define('cs-keys', 'the keys', ['octaves', 'from', 'lit', 'keys-x', 'keys-right', 'wheels', 'whites'], Keys);
   }
 
   /* ============================================================================================ the checks */
@@ -1621,7 +1798,9 @@
     const panels = [...document.querySelectorAll('cs-panel')];
     for (const p of panels) {
       if (PARAMS.get('look')) p.setAttribute('look', PARAMS.get('look'));
-      applyLook(p, await lookOf(p.getAttribute('look') || 'ice'));
+      const look = await lookOf(p.getAttribute('look') || 'ice');
+      await loadLookFonts(look);
+      applyLook(p, look);
     }
     defineAll();
     await document.fonts.ready;
@@ -1634,6 +1813,8 @@
     for (const c of document.querySelectorAll('cs-chip[kind="mod"], cs-scope[picture]')) c.render();
     showProblems();
     describeIfAsked();
+    // the bottom of the body's children, and of a panel's own children: a part placed under the panel (a look switch) is in the picture
+    document.documentElement.setAttribute('data-cs-height', String(Math.ceil(Math.max(0, ...[...document.body.children, ...document.querySelectorAll('cs-panel > *')].map(e => e.getBoundingClientRect().bottom + scrollY)))));
     document.documentElement.setAttribute('data-cs-ready', '1');
     return CS;
   })();
