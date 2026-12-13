@@ -11781,3 +11781,16 @@ them and dictated.
   - The Arp when off: 120 wide; the sound list takes the room. The Chord stays.
 - Not in 0.12.0: the cards' x, side column, compact and very narrow; the EG card; the engine and the processor.
 - By D541's rule the lead tags 0.12.0 when its tests pass, without waiting; no Sound runs if the diff shows panel files only.
+
+## D545: the side column: arrows only, no band, three sizes (the owner's pick from q3b) (2026-12-13)
+
+- Asked with docs/design/mockups/questions-2026-12-13/q3b.html, three variants on the real panel. The owner: B, arrows only, no band.
+  - Not taken: A (a darker band with a hairline; fold and all-settings arrows as two pairs; the lead's recommendation), C (a light band, one arrow stepping through three sizes with three marks, the draft's fold with the screen).
+- The lookup behind the page (9 products checked): none puts its size control in a column at the module's right edge (head 5, left 2, bottom 2); three have three sizes (Bitwig, Live, Reason's RV7000) and all three use two separate controls; a folded module shows its name or head only in 3 or 4; none found keeps a screen when folded. Not checked: Phase Plant, Serum 2, Pigments, Hive 2 (manuals as PDF or pages refused).
+- What B means, to be built as WP39 (0.12.1) after 0.12.0, together with Q2's answer:
+  - No band and no border at the card's right edge: a bigger and a smaller arrow there; the one that cannot go further is dimmed.
+  - Three sizes: folded (58 wide, the on/off dot and the name upright, the same in every lane), normal, all settings (the opened card of today, raised over the lanes).
+  - No number. The pin's square and the modulation dot stay at their places at the edge when a hidden setting is pinned or modulated.
+  - Compact (54 high with four value bars) and the head's small arrow go; the effects' very narrow card is the folded card.
+  - Q2 A with it: the x only while the pointer is on the card, Delete clears the card in hand.
+- Open points the lead settles in the brief and reports: what a click on a lane's name strip does (today it compacts the row: it will fold and unfold the row); the lane no longer gets lower, since a folded card keeps the lane's height; cards that hide nothing still have both arrows (fold, and all settings dimmed).
