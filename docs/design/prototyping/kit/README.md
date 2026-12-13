@@ -1,0 +1,629 @@
+# The prototyping kit
+
+The kit draws CoolSynth's panel in a web page, at its true size, from a handful of HTML elements.
+
+A prototype is one page built on it: one whole design, its look included.
+
+The lead reads every control of a page from the kit's own list, so nothing in a design has to be guessed.
+
+The kit is new for 0.12.2 and shares nothing with the older mock-up pages under docs/design/mockups.
+
+## What is in this folder
+
+- kit.js, the kit itself: one plain script, no libraries, no build step.
+- kit.css, its styles. kit.js adds it to the page by itself.
+- facts.js, the engine's and the panel's facts in one script: every setting, every module type and its knobs, the app's two looks, the panel's parts and measures.
+- fonts/, the app's own fonts with their licences (SIL Open Font License).
+- panel.html, the current panel drawn with the kit: open it to see the kit at work.
+- make_facts_js.py, the lead's tool that writes facts.js.
+
+The facts themselves are in ../facts/, generated from the code. The kit reads them and never changes them.
+
+## Viewing a page
+
+Double-click the page's .html file. It opens in the browser from disk, with no server and no tools.
+
+A local server works too, if you have one: serve the prototyping folder and open the page under it.
+
+A look written as a .json file needs that server. A look written as a .js file works both ways (see Looks below).
+
+These additions to a page's address change what it shows:
+
+- ?look=fresh draws it in another look, here the app's Fresh. Ice is the default.
+- ?lid=open, ?layer=B, ?tab=matrix, or any other state the page's panel has, starts it in that state.
+- ?describe=1 prints the kit's list of every control under the panel.
+- ?clean=1 hides the box of problems.
+
+The panel is 1280 pixels wide. View pages at 100 % browser zoom: the kit never scales anything.
+
+## Starting a page
+
+Copy the folder prototypes/_template to prototypes/your-name and open its index.html.
+
+The template is the current panel with the lid open on layer A, and one changed card: VA 1 with two new controls.
+
+A page starts like this:
+
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+    <meta charset="utf-8">
+    <title>Prototype: wider filter cards</title>
+    <script src="../../kit/facts.js"></script>
+    <script src="../../kit/kit.js"></script>
+    <script src="look.js"></script>
+    <style> body { margin: 0; background: #0b0f12; } </style>
+    </head>
+    <body>
+    <cs-panel look="mine" lid="open" layer="A" tab="layer">
+      ...
+    </cs-panel>
+    </body>
+    </html>
+
+facts.js goes before kit.js. The look's .js file goes after it.
+
+The `<meta charset="utf-8">` line matters: the panel's words use ·, ▾, ° and the like.
+
+Everything inside cs-panel is cs- elements, plus plain HTML where a design needs it.
+
+## The checks
+
+The kit checks a page as it draws it.
+
+A problem shows twice:
+
+- as a red ring around the element, its words in the element's tooltip
+- in a box under the panel that lists them all
+
+These are problems:
+
+- an element name the kit does not know, with the nearest names it does know
+- an attribute an element does not take, with the nearest ones it does
+- a setting= that is not one of the engine's settings, with the nearest ids
+- a control with neither setting= nor new= (see Binding below)
+- a shows= or hides= that matches nothing on the page
+- a look that could not be read
+
+The same list is in CS.problems() and in CS.describe().
+
+A finished page has no box of problems.
+
+## Binding a control to a setting
+
+Every knob, fader, switch and read-out is either one of the engine's settings or a new one.
+
+setting="id" binds it to a setting: the kit letters its name, unit, range and default from the facts.
+
+    <cs-knob setting="pA.lfo1.rate"></cs-knob>
+
+The ids are in ../facts/settings.json. In the browser's console, CS.settings("lfo1") lists the ids that hold "lfo1", and CS.setting("pA.lfo1.rate") shows one.
+
+A card with type= and slot= binds its own knobs: see cs-card.
+
+new="what it does" marks a control the engine does not have yet. Write in a sentence what it does.
+
+    <cs-knob new="Drift: a slow random pitch wander per voice" name="Drift" unit="ct" min="0" max="25" value="6"></cs-knob>
+
+A new control takes its name, unit, min, max, default, value and choices from its own attributes.
+
+part="name" marks something of the current panel that is not a setting, such as a button or a tab. The names are in ../facts/parts.json.
+
+A control with none of the three gets a red ring.
+
+## Values
+
+A bound control shows its setting's default until the page gives it a value.
+
+- value="0.85" a value in the setting's own range and unit (Level 0 to 1 is 85 %, Cutoff in Hz, a choice by its words: value="Saw")
+- norm="0.4" a place on the knob's travel instead, 0 to 1
+- text="A = B" letters the value differently, the place left as it is
+
+The kit letters values as the panel does: kHz from 1000 Hz, s from 1000 ms, %, ct, dB, st, °.
+
+A setting whose letters the facts do not give, such as Reverb's Size in seconds, takes text= or the card's "(text)" form: values="Size=0.88 (3.5 s)".
+
+A knob turns by dragging up and down, Shift for fine steps, the mouse wheel, and double-click back to its default.
+
+## States and clicks
+
+The panel's attributes are its states: lid="open", layer="A", tab="layer", and any others a page invents, such as arp="off" or menu="shut".
+
+An element with when= shows only while its states hold:
+
+- when="lid:open" while the lid is open
+- when="lid:open tab:layer" while both hold
+- when="layer:A|B" while either holds
+- when="arp:!on" while arp is anything but on
+- when="arp" while arp is set and is not off or false
+
+Any element takes these click attributes:
+
+- toggles="lid" switches a state between its two values: lid between closed and open, anything else between off and on
+- toggles="size:small|medium|large" steps through the values given
+- sets="tab:matrix layer:B" sets states; a cs-tab with sets= shows chosen while they hold
+- shows="#my-menu" opens a menu under the element, or shows and hides any other element by its id
+- hides="#my-box" hides an element
+- grows and shrinks step a card through folded, normal and all; empty means the card the element is in, grows="#vca" another one
+
+An example walk, each line a click:
+
+    <cs-button toggles="lid">Open the lid ▾</cs-button>
+    <cs-tab sets="tab:layer layer:B">Layer B</cs-tab>
+    <cs-tab sets="tab:matrix">Matrix</cs-tab>
+    <cs-button shows="#pinned-menu">Pinned (4) ▾</cs-button>
+
+The kit draws the cards' own clicks without attributes: the two arrows grow and shrink a card, a click on a card chooses it, its dot switches it off, a click on a lane's name tag folds its cards.
+
+A click on a menu row, on the page outside the menu, or Escape shuts an open menu and an opened card.
+
+A page needs no script of its own for any of this.
+
+CS.state() in the console shows the panel's states; CS.set("lid", "open") sets one.
+
+## The elements
+
+Every element below takes, besides its own attributes:
+
+- when=, toggles=, sets=, shows=, hides=, grows=, shrinks=
+- part=, new=, hint="words for the hint line"
+- id, class, style, title, and data- attributes
+
+Sizes are the panel's own: a page that writes no style gets the current panel's measures.
+
+style= moves and sizes anything: style="width:420px", style="margin-left:12px".
+
+### cs-panel
+
+The window, 1280 wide, in one look. Its attributes are its states.
+
+- look= the look's name: ice, fresh, or a registered look's name (see Looks); a .json file's name with a server
+- lid, layer, tab, and any state the page invents
+
+    <cs-panel look="ice" lid="closed" layer="A" tab="layer" arp="off"></cs-panel>
+
+### cs-topbar
+
+The dark band at the top: the logo, the sound with ‹ ›, Save, Revert, the room, then Arp, the tempo, the voices and the CPU, undo, redo, Panic and Prefs.
+
+- sound= the sound's name; edited adds "(edited)"
+- room= the words after Revert
+- tempo= ("120.0"), voices= ("14/16 voices"), cpu= ("CPU 18%")
+- arp lights the Arp button
+- items= picks and orders the items: logo prev sound next save revert room arp tempo voices cpu undo redo panic prefs
+- title= the logo's words as HTML; a look's title image takes its place (see Looks)
+- children go before Arp
+
+    <cs-topbar sound="Blanket Pad" edited room="Bedroom · Pad · Stack" items="logo prev sound next revert room arp tempo voices panic prefs"></cs-topbar>
+
+### cs-face, cs-plate, cs-box, cs-row, cs-column
+
+cs-face is the face under the top bar, that holds the strip, the tabs and the lanes.
+
+cs-plate is a flat plate in the strip's colour. cs-box is a card's plate, for a design's own boxes.
+
+cs-row and cs-column lay their children out in a row or a column, 8 apart.
+
+### cs-top-strip
+
+The two plates under the top bar: the chain and the scope, then Always and the faders. Its children are two cs-plate.
+
+### cs-chain
+
+The signal chain, one line a layer, written as text.
+
+- a= layer A, b= layer B, master= the master effects
+- ">" an arrow; "+" or a combine word (Sync, Ring, FM, AM, Live, "FM>") between two sources
+- "Type:detail" letters a detail under the type: "Ladder:LP24"
+- "*" after a chip chooses it; "Type@0.4" sets its level bar
+- an empty b= draws "+ Add a source"
+- chip-w= and pitch= size and space the chips; x=, row-a=, row-b= place them
+- detail="inline" letters "Ladder · LP24" on one line
+- one-layer draws a single line
+
+    <cs-chain a="VA:Saw + VA:Saw > Ladder:LP24 > Amp > LoFi > Reverb" b="VA:Sine > Amp" master="LoFi > Reverb"></cs-chain>
+
+### cs-chip
+
+A chain chip (cs-chain makes these) or a modulator tile.
+
+- kind="mod" a modulator tile: shape= its little picture (lfo, env, flat, step, random), its name as text, hue= its colour
+- kind="add" the dashed "+ Add modulator" tile
+- chosen, off (greyed), level= its level bar
+
+    <cs-chip kind="mod" shape="lfo" chosen part="source.lfo1">LFO 1</cs-chip>
+
+### cs-scope
+
+The scope.
+
+- stage= and who= the words above it ("Scope · A · Amp", "Newest voice")
+- note= the words under it
+- picture= draws a wave in its box instead of "Play a note": scope, lfo, wave, none
+- box-h= its box's height
+
+    <cs-scope picture="scope" stage="Scope · Output" who="Latest voice" style="left:608px; top:12px"></cs-scope>
+
+### cs-always and cs-faders
+
+cs-always is the Always group with its upright name tag; its children are knobs. name= changes the tag's words.
+
+cs-faders holds the faders after a hair line.
+
+### cs-fader
+
+A fader: its track and thumb, a meter beside it, its name and value under it.
+
+- setting= and the value attributes (see Values)
+- level= the meter, 0 to 1
+- variant="slim" a thin track filled to its value with a round thumb
+- track-top=, track-h= the track's place and length
+
+    <cs-fader setting="volumeA" name="Layer A" variant="slim" level="0.6"></cs-fader>
+
+### cs-knob
+
+A knob, its name and value under it.
+
+- setting= gives all three; name= changes its name
+- the value attributes, and for a new knob unit=, min=, max=, default=, choices="Sine|Saw|Square", skew=
+- size="small" the small knob without words; diameter= any size
+- hue= its arc's colour: a section's name (source, filter, effect, envelope, amp, modulation) or a colour; by default its card's or lane's
+- idle="why" draws it dimmed, as the app draws a control that does nothing at present
+- pin="3" wears pin 3's number on its cap
+- moddot="macro2" a modulation dot under it in that colour
+- span="2" takes two places of a card's row
+
+    <cs-knob setting="pA.p1.p1" value="1690" pin="1"></cs-knob>
+
+### cs-readout
+
+A value in a dark well, dragged sideways (Balance, Detune, Spread), its name before it.
+
+- setting=, the value attributes, width= the well's width
+- bare draws the well alone, as a value pill
+
+    <cs-readout setting="part.detune" name="Detune" value="12.8"></cs-readout>
+
+### cs-amount
+
+A modulation amount: a short bar that fills left or right from its middle, the destination and the signed amount under it.
+
+- setting= (a Matrix row's amount, such as pA.mod1.amount), name= the destination, value= from -1 to 1, width=
+
+    <cs-amount setting="pA.mod1.amount" name="VA 2 Detune" value="0.12"></cs-amount>
+
+### cs-switch
+
+A switch, in one of three forms.
+
+- plain: a lamp and its words (On, Latch, Own arp, Learn); on lights it; a click switches it
+- variant="pair": its options side by side, the chosen one lit: options="A|B" value="A", or state="layer" to set and follow a panel state
+- variant="pill": an upright pill of two or three positions with its name and value under it, as a knob's: options="On|Off" or "Cutoff|Pitch|Pitch 2"
+
+A bound switch takes its options from its setting's choices.
+
+    <cs-switch setting="chord.learn">Learn</cs-switch>
+    <cs-switch variant="pair" state="layer" options="A|B"></cs-switch>
+    <cs-switch variant="pill" setting="pA.lfo1.sync"></cs-switch>
+
+### cs-button
+
+A flat button, its words as text.
+
+- variant="ink" the filled one, "dashed" a dashed outline, "dark" the top bar's
+- small, dim, chosen
+
+    <cs-button part="pinned" shows="#pinned-menu">Pinned (4) ▾</cs-button>
+
+### cs-tab and cs-tabrow
+
+cs-tab is a tab. With sets= it shows chosen while those states hold. tag="Solo" adds a little tag after its name.
+
+cs-tabrow is the row under the top strip with the lid open: tabs, read-outs, switches, buttons. A `<span class="cs-spring"></span>` pushes what follows to the right.
+
+    <cs-tabrow>
+      <cs-tab sets="tab:layer layer:A">Layer A</cs-tab>
+      <cs-tab sets="tab:matrix">Matrix</cs-tab>
+      <span class="cs-spring"></span>
+      <cs-button toggles="lid">Close the lid ▴</cs-button>
+    </cs-tabrow>
+
+### cs-pinned and cs-pin
+
+cs-pinned is the Pinned strip: its name tag and eight cs-pin. variant="slots" sets each pin on a flat plate of its own. name= changes the tag's words.
+
+cs-pin is one of the eight places.
+
+- n= its number, 1 to 8
+- kind="pin" a pinned setting: setting=, its tag the setting's place ("A · Ladder") in its section's colour, section=
+- kind="macro" a macro: name=, colour= ("macro2"), tag="Macro · 2 settings", a drag handle
+- kind="default" one of the defaults that fill 5 to 8: Glide, Brightness, Space, Volume, with a dashed Default tag
+- kind="free" an empty place: a dashed ring with its number
+- tag= the tag's words, name= the name's
+- number="cap" letters its number on the knob's cap instead of at its corner
+- closable adds a × to unpin it
+- idle dims it
+
+    <cs-pinned variant="slots">
+      <cs-pin n="1" kind="pin" setting="pA.p1.p1" name="Cutoff" tag="A · Ladder" section="filter" number="cap" closable value="1690"></cs-pin>
+      <cs-pin n="4" kind="free" number="cap"></cs-pin>
+    </cs-pinned>
+
+### cs-lanes and cs-closed
+
+cs-lanes holds the lanes with the lid open, in rows 8 apart. cs-closed holds the lid closed's row of lanes.
+
+### cs-lane
+
+A section of cards with its upright name tag.
+
+- kind= sources, filters, effects, master, ampenv, filterenv, modulation (the lid open's); sounds, arp, voices, chord (the lid closed's)
+- any other kind with section= takes that section's colours: section="filter"
+- name= the tag's words
+- idle greys the tag; the kit greys it by itself while no card in the lane is on, as the app does
+
+A click on the tag folds every card in the lane, or unfolds them when all are folded.
+
+    <cs-lane kind="modulation" name="Layer A modulation"> ... </cs-lane>
+
+### cs-card
+
+One slot: a source, a filter, an effect, an envelope, or a design's own card.
+
+Where it is and what it is:
+
+- type= the module type, as in ../facts/modules.json: "VA", "Ladder", "Reverb"; "Amp EG" and "EG" are the envelope cards. CS.types("source") lists them.
+- slot= its place, which binds its knobs to that slot's settings: "A.G1" (source 1 of layer A), "A.P1" (filter 1), "A.I1" (effect 1), "M.F1" (master effect 1), "A.AMP" (the amp envelope), "A.EG" (the filter envelope); pA.g1 works too
+- kind= source, filter, effect or envelope, when the type does not say it
+- name= the name on the card; by default the type, numbered ("VA 1", "VA 2"); sub= small words after it ("Env 1")
+
+Its size:
+
+- size= folded, normal or all
+- knobs= how many controls it shows at normal size
+- width=, height= a fixed size; folded-w= its folded width
+
+Its values: values="Shape=Saw; Level=0.85; Size=0.88 (3.5 s)", by the knobs' names; words in brackets are the value's letters.
+
+Its controls: without control children the card makes its knobs from the facts, in the panel's order. With children it lays out its own, left to right:
+
+- cs-knob, cs-switch variant="pill", cs-amount, cs-readout
+- cs-sep, a hair line between groups
+- pitch= the distance between them (54 by default), knob-x= and knob-y= where they start
+- rows= and row-step= lay them out in rows; across= how many to a row
+
+Its picture, drawn from its values (an envelope from its Attack, Decay, Sustain and Release, a wave from its Shape):
+
+- picture= wave, noise, fm, wavetable, sample, lowpass, shaper, comb, crusher, env, lofi, reverb, delay, chorus, compressor, eq, pump, grain, pitch, stutter, lfo, flat, scope, arp, keys, none
+- picture-w=, picture-h=, picture-x=, picture-y= its size and place
+- hue= its colour, and the knobs' arcs
+
+Its head and foot:
+
+- children with slot="head" go in its head, after the name; slot="under" under its picture
+- fold-button adds "‹ Fold" under its picture
+- arrows="two" the app's bigger and smaller arrows at its right edge, "one" a single › after a hair line, "none"
+- nodot, nofold, noclose, nochoose leave out its dot, its folding, its ×, its choosing
+- menu="#id" opens that menu from its name
+
+Its states:
+
+- off its dot is off and it is dimmed
+- idle dims its dials, as a card that does nothing at present
+- chosen the card in hand
+- hidden-mod="macro2" a dot in that colour, for modulation hidden while the card is folded
+- grows-left grows to the left (envelope cards do so by themselves)
+
+The bigger arrow grows a card from folded to normal to all its settings; the smaller shrinks it.
+
+    <cs-card type="VA" slot="A.G1" knobs="5" values="Shape=Saw; Level=0.85"></cs-card>
+
+    <cs-card type="EG" slot="A.EG" arrows="one" fold-button picture-h="52">
+      <cs-knob setting="pA.env2.attack"></cs-knob>
+      <cs-knob setting="pA.env2.decay"></cs-knob>
+      <cs-knob new="EG int: the envelope's amount on its target" name="EG int" unit="%" min="-100" max="100" value="20"></cs-knob>
+      <cs-switch variant="pill" new="Target: what the envelope moves" name="Target" options="Cutoff|Pitch|Pitch 2" value="Cutoff"></cs-switch>
+    </cs-card>
+
+A design's own settings card, such as a modulator's, is a cs-card with a name= and its controls as children.
+
+### cs-sep
+
+A hair line between groups of a card's controls. width= the room it takes.
+
+### cs-combine
+
+The block between two source cards: its on/off dot, its mode, the Amount knob.
+
+- slot= the second source ("A.G2"); on; mode= Ring, Sync, FM and the like; setting= its Amount
+- variant="strip" draws it as a narrow tinted card with the knob, its value and a dark foot with the mode and an arrow ("FM →")
+- width=, hue=
+
+    <cs-combine slot="A.G2" variant="strip" mode="FM" on></cs-combine>
+
+### cs-add
+
+The dashed + that ends a group. words="+ Add a master effect" makes it a wide one; width= any width.
+
+### cs-modchips and cs-modpanel
+
+cs-modchips is the modulation lane's row of tiles (cs-chip kind="mod").
+
+cs-modpanel is the app's modulator panel under the tiles.
+
+- source= its name, moves= what it moves ("1 destination in Layer A"), note= a sentence
+- shape= or wave= its picture; hue=
+- picture-w=, picture-h=, picture-x=, picture-y=, knob-x=, pitch= place its parts
+- its knobs as children, cs-sep between groups
+
+### cs-picture
+
+A picture on its own: an arp's pattern, the chord's keys, a wave.
+
+- kind= any of the card pictures; hue=; lit="0 4 7" lights keys 0 to 13; foot= words under it
+- its size from its style's width and height
+
+    <cs-picture kind="keys" lit="0 4 7" style="width:136px; height:38px"></cs-picture>
+
+### cs-menu and cs-item
+
+cs-menu is a floating menu, shut until an element with shows="#its-id" opens it under that element.
+
+- head= its first, grey line
+- cs-item rows and `<hr>` lines
+- fixed keeps it where the page put it
+
+cs-item is a row of a menu or of the sound list.
+
+- key= its right-hand words: a shortcut, a target, a range
+- chosen, dim, heading (a grey group head)
+- in a list: mark= ("A"), tags= ("VA A+B", one tag a word); a click lights it
+
+A menu of cards or of targets is a cs-menu whose rows are the card types or the settings.
+
+    <cs-menu id="pinned-menu" head="Pinned: what the lid closed shows">
+      <cs-item key="1–4">Macros</cs-item>
+      <cs-item key="5–8">Defaults</cs-item>
+      <hr>
+      <cs-item>Pin a setting…</cs-item>
+    </cs-menu>
+
+### cs-list and cs-search
+
+cs-list is the sound list's dark well; its rows are cs-item.
+
+cs-search is the search field; its words are the placeholder.
+
+### cs-hint
+
+The hint line under the panel. The kit writes into it what is under the pointer, with the setting's name and value.
+
+- text= its resting words
+- right= its right-hand words ("▾ Hide the keys" by default, which toggles the state keys)
+
+### cs-keys
+
+The keyboard: five octaves from C2, the pitch and mod wheels.
+
+- octaves=, from= ("C2")
+- lit="C4 E4 G4" lights keys
+- wheels="none" leaves the wheels out
+- keys-x=, keys-right= the keys' left and right edges
+
+## Looks
+
+A look is every colour, font and measure of a design. The kit's styles use nothing else: each is a --cs- property the look sets.
+
+ice and fresh are the app's two looks, read from the facts.
+
+A look of your own is a .js file beside your page that registers it by name:
+
+    (window.CS_LOOKS = window.CS_LOOKS || {})["mine"] = {
+      extends: "ice",
+      light: true,
+      colours: { panel: "#cdd8de", ink: "#1f2a31" },
+      sectionColours: { source: "#ff3d7a" },
+      styles: { stripShadow: "2px 2px 4px rgba(0,0,0,.35)" },
+      knobStyle: { },
+      images: { lane: "patternLight.png", title: "title.png" }
+    };
+
+The page includes it after kit.js and names it: `<cs-panel look="mine">`.
+
+CS.look("mine", {...}) registers a look as well.
+
+A look written as a .json file (look="mine.json") is read only from a server; from disk it cannot be.
+
+A design with a light and a dark look writes two files of one design, look-light.js and look-dark.js, the dark one often extends="mine-light" with its own colours. ?look=mine-dark switches the page to it.
+
+The template's look.js is a copy of Ice to start from.
+
+These are a look's parts:
+
+- extends= another look's name: the look starts from it and changes only what it gives
+- light true or false: whether it is a light look; the kit picks its knob style and its shadows by it
+- colours: the app's named colours, each a --cs- property: panel is --cs-panel, plateEdge is --cs-plate-edge. Ice's list is in ../facts/looks.json; the ones the kit uses most are desk (behind the window), panel (the face), strip (the plates and lane grounds), plate (cards), ink, dim, well, wellInk, hair, track, button, buttonInk, tabOn, tabOnInk, topInk, topButton, whiteKeyTop, blackKey, macro1 to macro8
+- sectionColours: each section's colours. A colour alone is its tag's and its arcs' colour; an object gives tag (the name tag), arc (the knobs' arcs), well (on a dark well), ground (the lane's fill) and image (the lane's pattern). The sections are source, filter, effect, envelope, amp, modulation, arp, chord, voices, always, pinned, sounds
+- styles: the drawing the colours do not say, each a --cs- property:
+  - cardShadow, floatShadow (menus and opened cards), buttonShadow
+  - stripShadow, the name tags' shadow
+  - dotShadow, a glow round dots and lamps: "0 0 6px currentColor"
+  - screenFill, the pictures' dark screens
+  - stripMode, "fill" a filled name tag or "words" coloured words on the lane
+  - labelFill, the plain tags' fill; pinnedGround, the Pinned strip's
+  - idleOpacity and offOpacity, how far idle and off controls dim (0.4)
+  - patternOpacity and patternBlend, how a lane's pattern lies over its ground (1 and normal; multiply, overlay, screen)
+  - fontLabel, fontLabelBold, fontTitle, fontBody, fontMono, fontMonoBold: a font family for that role
+- measures: any of the panel's measures by name, in pixels: cardBase, gap, laneHeight and the like (the facts' measures, and --cs- properties of kit.css)
+- knobStyle: the knob's drawing
+  - ring, cap, pointerFrom, pointerTo, pointerWidth as shares of its size; sweep its travel in degrees
+  - capFill and capShadow, CSS fills and shadows for the cap
+  - track and pointer, colour names for the track and the pointer
+  - capImage, a picture for the cap
+- images: pictures, each a --cs-img- property, drawn at their own size and tiled, never scaled:
+  - title, the logo, in place of the word COOLSYNTH
+  - lane, a pattern under every lane; lanePinned, under the Pinned strip
+  - panel, strip, plate, card, button
+
+Pictures and fonts of a look sit in the page's own folder, named from the look's file: images: { lane: "patternLight.png" }.
+
+A picture is drawn at its pixel size, one picture pixel to one panel pixel. A pattern drawn at twice the size for a sharp screen looks twice as coarse: draw patterns at the panel's size.
+
+A font of your own: put the file in your folder, add a @font-face rule in the page's style, and name its family in styles.
+
+## The fonts
+
+The kit loads the app's fonts from kit/fonts: Archivo, Archivo Semi Condensed, Archivo Condensed and IBM Plex Mono, under the SIL Open Font License.
+
+When a font cannot be loaded, the kit falls back to these, in order:
+
+- the labels: Arial Narrow, Roboto Condensed, Segoe UI, Arial
+- the titles and other words: Segoe UI, Roboto, Helvetica Neue, Arial
+- the values: Consolas, Cascadia Mono, Menlo, DejaVu Sans Mono
+
+A page in a fallback font is wider or narrower than the panel: check that the kit's fonts are beside kit.js.
+
+## True size
+
+The panel is 1280 pixels wide, the lid closed about 539 high and open about 869, at the app's own measures.
+
+The kit draws at that size and never scales: one CSS pixel is one panel pixel.
+
+A design is drawn at that size too. View and capture it at 100 % zoom; a picture of it at twice the size is a screenshot at a device scale of 2, not a larger drawing.
+
+## What a page must not do
+
+- link or load anything from an outside address: no web fonts, no libraries, no pictures from the web
+- fetch anything except from its own folder, kit/ and facts/
+- carry script beyond its own look and its states: the kit's attributes do the clicks
+- use eval or anything like it
+- keep anything in the browser's storage: cookies, local storage and the like
+
+A page that keeps to these opens the same from disk and from a server, and the lead can read all of it.
+
+## CS.describe(): what the lead reads
+
+CS.describe() returns every control and part of the page as a list. ?describe=1 prints it under the panel.
+
+Each entry gives:
+
+- element: the element's name
+- setting, new or part: what it is
+- label: its place and name, as "A · VA 1 · Level"
+- state: its value and its place on its travel, its size, chosen, off, idle, its when= and its clicks
+- bounds: [left, top, width, height] in page pixels
+
+An entry with a problem carries it; problems of the whole page, such as a look not read, end the list. An entry marked unbound is a control with no setting=, new= or part=.
+
+## For the lead: the facts
+
+facts.js holds ../facts/*.json in one script, so a page works from disk, where a browser does not let a page read files.
+
+Run make_facts_js.py after the facts change, that is after the facts worker regenerates ../facts:
+
+    python docs/design/prototyping/kit/make_facts_js.py
+
+It needs Python 3 alone. The designer never runs it.
+
+A page served from a server can leave facts.js out: the kit then reads ../facts/*.json, and falls back to facts.js beside kit.js.
