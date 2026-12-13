@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.12.2.
+Version 0.13.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -442,18 +442,19 @@ have the same fields as the first.
 
 ## The fonts
 
-- label: Archivo SemiCondensed SemiBold, weight 600, ArchivoSemiCondensed-SemiBold.ttf
-  - sizes used (px): type::silk 10, type::cap 11, type::capBig 12, type::wellNameUnit 10, type::item 12, type::itemKind 10, type::glassName 10, Knob::nameFont 10
-- labelBold: Archivo SemiCondensed Bold, weight 700, ArchivoSemiCondensed-Bold.ttf
-  - sizes used (px): type::glassLetter 11, type::glassTag 8
+- label: Inter Medium, weight 500, Inter-Medium.ttf
+  - sizes used (px): type::silk 10, type::wellNameUnit 10, type::item 12, type::itemKind 10, type::glassName 10, Knob::nameFont 9.5
+- labelBold: Inter SemiBold, weight 600, Inter-SemiBold.ttf
+  - sizes used (px): type::cap 11, type::capBig 12, type::glassLetter 11, type::glassTag 8
 - title: Archivo ExtraBold, weight 800, Archivo-ExtraBold.ttf
   - sizes used (px): type::logo 16
-- body: Archivo Medium, weight 500, Archivo-Medium.ttf
-  - sizes used (px): type::hint 12
-- stencil: Archivo Condensed SemiBold, weight 600, ArchivoCondensed-SemiBold.ttf
-- mono: IBM Plex Mono Medium, weight 500, IBMPlexMono-Medium.ttf
+- body: Inter Regular, weight 400, Inter-Regular.ttf
+  - sizes used (px): type::hint 11
+- stencil: Inter SemiBold, weight 600, Inter-SemiBold.ttf
+  - sizes used (px): type::cap 11, type::capBig 12, type::glassLetter 11, type::glassTag 8
+- mono: JetBrains Mono Regular, weight 400, JetBrainsMono-Regular.ttf
   - sizes used (px): type::wellNumber 12, type::wellUnit 10, type::wellName 12, type::engine 9, Knob::numberFont 10
-- monoBold: IBM Plex Mono SemiBold, weight 600, IBMPlexMono-SemiBold.ttf
+- monoBold: JetBrains Mono Medium, weight 500, JetBrainsMono-Medium.ttf
 
 ## The panel's parts by state
 
