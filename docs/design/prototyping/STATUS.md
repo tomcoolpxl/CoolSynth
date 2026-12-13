@@ -69,11 +69,14 @@ What comes first when two things pull
 
 This list is for the designer as much as for the owner: it says what of the design the app has, and what is planned and not built yet.
 
-- In work now, for release 0.13.0: the look only
+- In the app with release 0.13.0 (built and tested 2026-12-13): the look only
   - Both colour sets: the design's light look replaces Ice, its dark look replaces Fresh.
   - Inter and JetBrains Mono, the slanted title, the grain texture, the white knob tops, the round fader handles.
   - Buttons, readouts, switches, tags, shadows, keys and menus in the design's style.
-  - Nothing moves and no control is added: every part stays where it is today.
+  - No control is added and the layout is as before. The wider lettering shifted one thing: the voices reading in the top bar sits 6 pixels further left; a few name buttons are 2 to 8 pixels wider with nothing beside them moving.
+  - Where the design's files name no colour (menus, dialogs, the side tabs, some of the dark look's edges, the warning colours), the builder derived one from the design's own greys.
+  - Two of the design's colour pairs are below the contrast rules: the idle lane grey on the light lane (1.4 to 1) and the dark look's "off" text on its card (3.3 to 1). Kept as designed; noted in TODO.md item 66.
+  - Not taken from the look files yet: the engine pills, the small buttons, the combine fill, the arcs of switched-off cards and the idle opacity.
 - Planned, not built: the layout
   - The rows and cards in the design's sizes, with the smaller picture and Fold.
   - The Pinned bar with 8 places under the tab row.
