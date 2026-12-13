@@ -720,7 +720,7 @@ namespace coolsynth::mcp
                           "cursor and what plays and the Arp and Chord box beside it (lid closed) or the tabs and, on a layer's tab, each card with its type and four values (a compressor's card also its screen's input peak and reduction, its dot), on the Matrix, every routing under its group (lid open), "
                           "while a source is dragged its DRAG line (what it is over, what lights), "
                           "the hint line, the keys, and every name in the panel's map with what it is and its value (macro.1 to "
-                          "macro.8 in the Pinned strip (each a pin, a default, a macro or free), a macro's name with the grip macro.N.name (the drag tool takes it), a free knob's \"+\" macro.N.pick (a click starts pick mode, read_screen's \"pick mode:\" line; the drag tool takes macro.N), the Pinned button pinned (macros its old name), glide, brightness, space, "
+                          "macro.8 in the Pinned strip (each a pin, a default, a macro or free), a macro's name macro.N.name and its handle macro.N.handle (the drag tool takes either; the handle's drag opens a closed lid; a click on either selects the macro), a free knob's \"+\" macro.N.pick (a click starts pick mode, read_screen's \"pick mode:\" line; the drag tool takes macro.N), the Pinned button pinned (macros its old name), glide, brightness, space, "
                           "the faders fader.layerA, fader.layerB, fader.effects, fader.volume (volumeA, volumeB, volumeFx, volume their second names; "
                           "each with its meter's level and peak left and right, over 0 dBFS or not, Volume's clip), "
                           "meter.out on Volume's fader, the scope (read only), sound.previous, sound.next, prefs, lid, play.arp, the Arp and Chord "
@@ -764,10 +764,11 @@ namespace coolsynth::mcp
                           "'arp.latch', 'arp.newPatterns' and 'chord.learn' switch theirs; each "
                           "one undo step), a tab ('tab.layerA', 'tab.layerB', 'tab.matrix'), or sets a knob to a "
                           "value as one drag (one undo step; the lane's arp.rate and the other arp.* knobs, chord.type, chord.strum too). On the Matrix: 'matrix.list' and 'matrix.grid' switch; 'matrix.row.N' "
-                          "selects a routing and 'matrix.cell.<source>.<target>' its lens; 'matrix.row.N.amount' (or a lens's name) takes a value as a knob "
+                          "selects a routing and 'matrix.cell.<source>.<target>' its lens (an empty socket's adds nothing and says how to add, as a single click; with the choice 'double-click' it adds the routing at +25 %, one undo step); 'matrix.row.N.amount' (or a lens's name) takes a value as a knob "
                           "does (0.5 is none); 'matrix.row.N.remove' removes it; 'matrix.row.N.source', '.via' and '.curve' take a choice by name; "
                           "'matrix.fixed.A' and 'matrix.fixed.B' open or fold the connections the engine always makes. On a layer's tab: 'card.A.G1' opens that slot for the MiniLab, its '.knob.N' and '.bar.N' take a value, '.type' a type by its choice, '.more' unfolds it, '.compact' makes it compact (an effect's: very narrow; a very narrow one opens whole by its own name), '.keep' keeps an effect's card at its size (Keep this size in the head's menu), '.clear' empties the slot (one undo step), 'add.A.sources' and the other \"+\" tiles open the type menu at the \"+\" or take a type by its choice (the group's first empty slot, one undo step), '.lamp' switches the slot on or off (one undo step; an off slot's knobs read 'idle: slot off'), '.more.dot' is read only (a hidden setting modulated), '.knob.N.name' and '.knob.N.count' open its box (box.row.N.amount, .remove, box.matrix, box.reset, box.close); 'rack.A.sources' and '.filters' make a row compact, 'rack.A.effects' folds the effects. "
                           "The lid's 'tab.balance', 'tab.detune', 'tab.spread' and the layer in view's 'tab.mode', 'tab.voices', 'tab.glide', 'tab.bend' take a value ('tab.ownArp' is a switch), and their '.menu' (as every knob's '.menu') opens the knob menu: Reset, Enter value, MIDI learn, Lock through sound changes. "
+                          "A macro's 'macro.N', 'macro.N.name' or 'macro.N.handle' clicked with no value or choice selects it: what it moves outlined in its colour, the way to what does not show ringed, until a click elsewhere or 'escape' (read_screen's \"selected macro:\" line). "
                           "A knob, a macro, an Always knob, a fader, an Arp box knob or tab.balance, .detune, .spread clicked with a choice (no value) takes it as typed text, as Enter value then Return: 'A 20' on Balance, '1.2 kHz' on a Cutoff; a text that says no value is refused, the answer and the hint line say '<name>: \"abc\" is not a value', and the box stays open until the keys tool's Escape from that name. "
                           "The sound list: 'list.row.N.menu' opens a sound row's menu as a right-click does, then "
                           "'list.row.N.menu.Load into layer A', '.Load into layer B', '.Rename' and '.Delete' (each with the menu's one-character "
@@ -809,7 +810,8 @@ namespace coolsynth::mcp
                                          { "value", typeSchema("number", "For a knob, a card's bar or a routing's amount: 0 to 1 of its travel") },
                                          { "choice", typeSchema("string", "For matrix.row.N.source, .via or .curve, or a card's .type: the choice's name, e.g. 'Vibrato', 'Wavetable', "
                                                                           "'Off', 'Exponential'; saveSound.kind: a kind, e.g. 'Bass'; for a text field (rename.field, search, "
-                                                                          "browser.search, saveSound.name): the text it takes; for a knob or tab.balance, .detune, .spread: a value typed") } },
+                                                                          "browser.search, saveSound.name): the text it takes; for a knob or tab.balance, .detune, .spread: a value typed; "
+                                                                          "for an empty socket matrix.cell.*: 'double-click'") } },
                                        { "name" }),
                           [window](const juce::var& args)
                           {
@@ -825,7 +827,7 @@ namespace coolsynth::mcp
 
         tools.push_back({ "drag",
                           "Drags a modulation source onto a knob, as the mouse does (WP09): 'from' a chip of a layer's tab "
-                          "('source.env2', 'source.lfo1', 'source.velocity') or a macro's name with its grip ('macro.1.name'), 'onto' a "
+                          "('source.env2', 'source.lfo1', 'source.velocity') or a macro's handle or name ('macro.1.handle', 'macro.1.name'), 'onto' a "
                           "knob or a compact card's bar by the name read_screen gives it ('card.A.P2.knob.1', 'card.A.G1.bar.2') or "
                           "'nothing'. A knob that can take the source gets a routing at +25 %, -25 % where a one-way source has less than "
                           "25 % room above the value (one undo step), and its box opens beside it; "

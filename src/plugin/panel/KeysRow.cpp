@@ -134,8 +134,8 @@ namespace coolsynth::panel
             const auto text = words();
             const float w = static_cast<float>(getWidth()), textWidth = widthOf(font, text);
             const float middle = static_cast<float>(getHeight()) * 0.5f;
-            letter(g, font, owner.skin().colours.dim, text, w - textWidth, middle);
-            triangle(g, owner.skin().colours.dim, { w - textWidth - widthOf(font, " ") - 3.0f, middle }, 9.5f, ! owner.view.keysFolded);
+            letter(g, font, owner.skin().colours.topDim, text, w - textWidth, middle);
+            triangle(g, owner.skin().colours.topDim, { w - textWidth - widthOf(font, " ") - 3.0f, middle }, 9.5f, ! owner.view.keysFolded);
         }
 
         void mouseUp(const juce::MouseEvent& e) override
@@ -315,26 +315,26 @@ namespace coolsynth::panel
                 {
                     const bool lit = it.kind == Kind::keys ? on() : holdOn();
                     kit::drawLens(g, skin, { 3.5f, middle }, lit);
-                    letter(g, f, skin.colours.ink, it.kind == Kind::keys ? "Keys" : "Hold", lensRoom, middle);
+                    letter(g, f, skin.colours.topInk, it.kind == Kind::keys ? "Keys" : "Hold", lensRoom, middle);
                     break;
                 }
                 case Kind::octave:
                 {
                     float x = 0.0f;
-                    letter(g, f, skin.colours.dim, "Octave", x, middle);
+                    letter(g, f, skin.colours.topDim, "Octave", x, middle);
                     x += widthOf(f, "Octave") + wordGap;
                     const juce::String left(juce::CharPointer_UTF8("\xe2\x80\xb9")), right(juce::CharPointer_UTF8("\xe2\x80\xba"));
-                    letter(g, f, skin.colours.ink, left, x, middle);
+                    letter(g, f, skin.colours.topInk, left, x, middle);
                     const float arrow = juce::jmax(widthOf(f, left), widthOf(f, right));
                     x += arrow + wordGap;
-                    letterOnBaseline(g, value(), skin.colours.ink, juce::MidiMessage::getMidiNoteName(low(), true, true, 4), x, baseline);
+                    letterOnBaseline(g, value(), skin.colours.topInk, juce::MidiMessage::getMidiNoteName(low(), true, true, 4), x, baseline);
                     x += widthOf(value(), "C4") + wordGap;
-                    letter(g, f, skin.colours.ink, right, x, middle);
+                    letter(g, f, skin.colours.topInk, right, x, middle);
                     break;
                 }
                 case Kind::velocity:
-                    letter(g, f, skin.colours.dim, "Velocity", 0.0f, middle);
-                    letterOnBaseline(g, value(), skin.colours.ink, juce::String(velocity()), widthOf(f, "Velocity") + wordGap, baseline);
+                    letter(g, f, skin.colours.topDim, "Velocity", 0.0f, middle);
+                    letterOnBaseline(g, value(), skin.colours.topInk, juce::String(velocity()), widthOf(f, "Velocity") + wordGap, baseline);
                     break;
                 case Kind::down:
                 case Kind::up:
@@ -364,6 +364,55 @@ namespace coolsynth::panel
         std::array<std::unique_ptr<Item>, 2> arrows;
     };
 
+    /** The notice's Undo button (after 0.11.0, q13 A): the top bar's button ground and ink on the dark band, 20 high,
+        round 4, its 1 px edge in the band's lesser ink (the plain top bar button reaches about 1.2 to 1 on the band). */
+    class HintLine::UndoButton final : public juce::Component, public Clickable
+    {
+    public:
+        explicit UndoButton(HintLine& o) : owner(o)
+        {
+            setWantsKeyboardFocus(true); // reached by Tab while it shows; it never takes the keys by itself
+            setMouseClickGrabsKeyboardFocus(false);
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+            setTitle("Undo");
+        }
+
+        void click() override
+        {
+            if (owner.onUndo)
+                owner.onUndo();
+        }
+        bool keyPressed(const juce::KeyPress& key) override { return focus::isPressKey(key) && (click(), true); }
+
+        void paint(juce::Graphics& g) override
+        {
+            const auto& p = owner.skin().colours;
+            const auto area = getLocalBounds().toFloat();
+            kit::noteDrawn("undo button", area, "Undo");
+            g.setColour(p.topButton);
+            g.fillRoundedRectangle(area, 4.0f);
+            g.setColour(p.topDim);
+            g.drawRoundedRectangle(area.reduced(0.5f), 3.5f, 1.0f);
+            const auto font = type::cap();
+            letter(g, font, p.topInk, "Undo", (area.getWidth() - widthOf(font, "Undo")) * 0.5f, area.getCentreY());
+        }
+
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+        }
+
+    private:
+        HintLine& owner;
+    };
+
     HintLine::HintLine(Context c, coolsynth::ui::ViewState& v, UiMap& names, std::function<void()> toggleKeys)
         : Section(std::move(c)), view(v), map(names),
           line(repaints(), [this] { return says(); },
@@ -372,8 +421,12 @@ namespace coolsynth::panel
                    // D431: a notice (a control learned, a sound that replaced both layers) in the lettering's own
                    // colour, the rest in the drawing's dim
                    // its first ink on the panel's left line, 17, as the logo's and the labels' (D406)
-                   const auto words = fitted(text, type::hint(), room());
-                   letter(g, type::hint(), notice.isNotEmpty() || loading.isNotEmpty() ? skin().colours.ink : skin().colours.dim, words,
+                   // a notice that offers Undo: its words without the ending, cut (never the button) to leave the button
+                   // and its gap their room
+                   const bool offers = notice.isNotEmpty() && undoNotice::offers(text);
+                   const auto words = offers ? fitted(undoNotice::wordsOf(text), type::hint(), room() - undoGap - undoWidth())
+                                             : fitted(text, type::hint(), room());
+                   letter(g, type::hint(), notice.isNotEmpty() || loading.isNotEmpty() ? skin().colours.topInk : skin().colours.topDim, words,
                           -inkLeftOf(type::hint(), words), hintMiddle, room());
                })
     {
@@ -388,8 +441,14 @@ namespace coolsynth::panel
         addAndMakeVisible(*fold);
         group = std::make_unique<KeysGroup>(*this, map);
         addChildComponent(*group);
+        undo = std::make_unique<UndoButton>(*this);
+        addChildComponent(*undo);
         map.add("hintLine", *this);
         map.add("hint", line, [this] { return "display, " + line.text(); });
+        map.add("hint.undo", *undo, [this]
+        {
+            return "button, Undo (the top bar's Undo, one step: " + undoNotice::wordsOf(notice) + "), " + juce::String(undoSecondsLeft()) + " s left";
+        });
         map.add("keys.fold", *fold, [this] { return "button, " + fold->words(); });
         line.refresh();
     }
@@ -419,6 +478,7 @@ namespace coolsynth::panel
             group->layOut();
         }
         line.refresh();
+        placeUndo(); // its words' room moved
     }
 
     void HintLine::clickFold()
@@ -439,13 +499,68 @@ namespace coolsynth::panel
 
     void HintLine::setNotice(const juce::String& text, int milliseconds, bool important, bool said)
     {
+        // a notice that offers Undo stands 8 s with its button (q13 A), from the undo history as it is now
+        const bool offers = undoNotice::offers(text);
+        if (offers)
+        {
+            milliseconds = undoMilliseconds;
+            undoMark = undoRevision ? undoRevision() : 0;
+        }
         notice = text;
         noticeRefusal = important;
         noticeLength = milliseconds;
-        noticeUntil = text.isNotEmpty() && milliseconds > 0 ? juce::Time::getMillisecondCounter() + static_cast<juce::uint32>(milliseconds) : 0;
+        noticeUntil = text.isNotEmpty() && milliseconds > 0 ? now() + static_cast<juce::uint32>(milliseconds) : 0;
         line.refresh();
+        placeUndo();
+        // said to a screen reader without the ending, as a live notice: "Cleared A · Ladder: 2 modulations removed. Undo
+        // available"
         if (text.isNotEmpty() && said && onNotice)
-            onNotice(text, important);
+            onNotice(offers ? undoNotice::wordsOf(text) + ". Undo available" : text, important);
+    }
+
+    float HintLine::undoWidth() { return std::ceil(widthOf(type::cap(), "Undo")) + undoPad; }
+
+    bool HintLine::undoShown() const { return undo != nullptr && undo->isVisible(); }
+
+    int HintLine::undoSecondsLeft() const
+    {
+        if (! undoShown() || noticeUntil == 0)
+            return 0;
+        const auto left = static_cast<juce::int32>(noticeUntil - now());
+        return left <= 0 ? 0 : (left + 999) / 1000;
+    }
+
+    bool HintLine::endUndo()
+    {
+        if (notice.isEmpty() || ! undoNotice::offers(notice))
+            return false;
+        setNotice({}, 0);
+        return true;
+    }
+
+    juce::Component& HintLine::undoButton() noexcept { return *undo; }
+
+    void HintLine::placeUndo()
+    {
+        if (undo == nullptr)
+            return;
+        const bool show = notice.isNotEmpty() && undoNotice::offers(notice);
+        if (show)
+        {
+            // 12 after the words as lettered, on the line's middle
+            const auto words = fitted(undoNotice::wordsOf(notice), type::hint(), room() - undoGap - undoWidth());
+            const float x = static_cast<float>(line.getX()) + std::ceil(widthOf(type::hint(), words) - inkLeftOf(type::hint(), words)) + undoGap;
+            undo->setBounds(juce::Rectangle<float>(x, (static_cast<float>(height) - undoHeight) * 0.5f, undoWidth(), undoHeight).toNearestInt());
+            undo->setTitle("Undo " + undoNotice::wordsOf(notice));
+        }
+        if (show != undo->isVisible())
+        {
+            // the keys stay where they are: a button that goes while it has them hands them back to the board
+            if (! show && undo->hasKeyboardFocus(false) && getParentComponent() != nullptr)
+                getParentComponent()->grabKeyboardFocus();
+            undo->setVisible(show);
+        }
+        undo->repaint();
     }
 
     void HintLine::setLoading(const juce::String& instrument)
@@ -471,6 +586,8 @@ namespace coolsynth::panel
 
     juce::String HintLine::saysWhat() const
     {
+        if (undoShown())
+            return "a notice; Undo button shown, " + juce::String(undoSecondsLeft()) + " s left";
         if (notice.isNotEmpty())
             return juce::String(noticeRefusal ? "a refusal" : "a notice")
                    + (noticeLength > 0 ? " for " + juce::String(noticeLength / 1000.0, noticeLength % 1000 == 0 ? 0 : 1) + " s" : juce::String(", until replaced"));
@@ -570,7 +687,16 @@ namespace coolsynth::panel
 
     void HintLine::poll()
     {
-        if (noticeUntil != 0 && static_cast<juce::int32>(juce::Time::getMillisecondCounter() - noticeUntil) >= 0)
+        if (undoShown())
+        {
+            // the pointer on the button keeps it a second past where it leaves; a new undo step (a knob turned, a load,
+            // an undo) is the player's next action and ends it
+            if (undo->isMouseOver(true))
+                noticeUntil = juce::jmax(noticeUntil, now() + 1000u);
+            else if (undoRevision && undoRevision() != undoMark)
+                (void) endUndo();
+        }
+        if (noticeUntil != 0 && static_cast<juce::int32>(now() - noticeUntil) >= 0)
             setNotice({}, 0);
         // U2: the resting words followed; new ones said once, over what is being said (a fault the player must hear)
         if (auto now = resting ? resting() : juce::String(); now != restingNow)

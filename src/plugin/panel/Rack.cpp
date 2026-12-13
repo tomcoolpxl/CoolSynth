@@ -3492,7 +3492,7 @@ namespace coolsynth::panel
                 else if (chosen == unpinRow && pinnedOn > 0)
                 {
                     rack.processor().unpinKnob(pinnedOn - 1);
-                    rack.model().say("Combine unpinned from knob " + juce::String(pinnedOn) + dot + "Undo brings it back");
+                    rack.model().say(undoNotice::of("Combine unpinned from knob " + juce::String(pinnedOn)));
                 }
             });
         }
@@ -6427,7 +6427,7 @@ namespace coolsynth::panel
                     case slotClear:
                     {
                         const auto also = clip::clear(synth, at); // the routings that went with it (WP15 E3)
-                        said = "Cleared " + slot.where().trimEnd() + (also.isNotEmpty() ? ": " + also : juce::String());
+                        said = undoNotice::of("Cleared " + slot.where().trimEnd() + (also.isNotEmpty() ? ": " + also : juce::String())); // as the x's
                         break;
                     }
                     default: return;
@@ -7091,8 +7091,9 @@ namespace coolsynth::panel
         if (auto* card = floating->source(); card != nullptr && card->view.nameBase() == v.nameBase())
             fold();
         const auto also = coolsynth::ui::clip::clear(synth, *spot); // the routings that went with it (WP15 E3)
+        // "Cleared A · Ladder: 2 modulations removed · Undo brings it back" (after 0.11.0: as unpin's, it names Undo)
         if (actions.notice)
-            actions.notice("Cleared " + v.where().trimEnd() + (also.isNotEmpty() ? ": " + also : juce::String()));
+            actions.notice(undoNotice::of("Cleared " + v.where().trimEnd() + (also.isNotEmpty() ? ": " + also : juce::String())));
         if (actions.changed)
             actions.changed();
     }
@@ -7768,8 +7769,8 @@ namespace coolsynth::panel
         const auto from = modRoutings.sourceName(first.layer, first.source);
         const bool one = gone.size() == 1;
         modRoutings.remove(gone, one ? "Remove " + from + dot + target : "Remove all modulation" + dot + target);
-        const auto words = one ? "Modulation removed: " + from + arrow + target
-                               : juce::String(static_cast<int>(gone.size())) + " modulations removed from " + target;
+        const auto words = undoNotice::of(one ? "Modulation removed: " + from + arrow + target
+                                              : juce::String(static_cast<int>(gone.size())) + " modulations removed from " + target);
         if (actions.notice)
             actions.notice(words);
         if (actions.changed)

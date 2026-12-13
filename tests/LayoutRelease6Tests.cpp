@@ -550,7 +550,7 @@ public:
                "in that order");
         const auto other = area("tab.other");
         expect(other.getX() > area("tab.ownArp").getRight(), "the box after Own arp");
-        expect(other.getWidth() >= 100 && other.getWidth() <= 130, "about 112 wide: " + juce::String(other.getWidth()));
+        expect(other.getWidth() >= 90 && other.getWidth() <= 130, "about 96 wide (Own arp a switch since the 0.11.0 repair): " + juce::String(other.getWidth()));
         expect(lineOf(map, "tab.mode").startsWith("setting, Mode = "), lineOf(map, "tab.mode"));
         expect(lineOf(map, "tab.voices").startsWith("setting, Voices = "), lineOf(map, "tab.voices"));
 

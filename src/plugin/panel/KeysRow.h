@@ -36,6 +36,9 @@ namespace coolsynth::panel
         void setNotice(const juce::String& text, int milliseconds, bool important = false, bool said = true);
         /** The notice standing, else "Loading …", else empty (WP14 F8: the open browser's line shows it too). */
         [[nodiscard]] juce::String noticeNow() const { return notice.isNotEmpty() ? notice : loading; }
+        /** True while the notice standing is one of a step that took something away and Undo brings back (it ends in
+            undoNotice::closing(), "· Undo brings it back"): where an Undo button would sit in it. */
+        [[nodiscard]] bool noticeOffersUndo() const { return undoNotice::offers(notice); }
         /** A sampled instrument being read in (D404): "Loading <instrument>…" stands on the line until it is ready, after
             a notice and over the mouse's words. Empty: none. */
         void setLoading(const juce::String& instrument);
@@ -78,10 +81,40 @@ namespace coolsynth::panel
 
         static constexpr int height = 26;
 
+        // The Undo button (after 0.11.0, q13 A): a notice that offers Undo (undoNotice::offers) letters its words without
+        // the " · Undo brings it back" ending, then a button "Undo" 12 after them: the top bar's button ground and ink,
+        // 20 high, round 4, a 1 px edge in the band's lesser ink (3 to 1 and more in both looks). It stands about 8 s, or
+        // until the player's next action: a press elsewhere, a key, a new undo step (a knob turned, a load); the pointer
+        // on it keeps it. A click is the top bar's Undo. Reached by Tab while it shows, never taking the keys itself.
+        static constexpr int undoMilliseconds = 8000;
+        static constexpr float undoGap = 12.0f, undoHeight = 20.0f, undoPad = 22.0f;
+        /** The button's width: "Undo" in the top bar's lettering and 22. */
+        [[nodiscard]] static float undoWidth();
+        /** True while the button shows. */
+        [[nodiscard]] bool undoShown() const;
+        /** The whole seconds it has left (rounded up), 0 while it does not show. */
+        [[nodiscard]] int undoSecondsLeft() const;
+        /** The player's next action: the notice that offers Undo goes, with its button; false when none stood. */
+        bool endUndo();
+        /** Its click (the board's top bar Undo). */
+        std::function<void()> onUndo;
+        /** The undo history's revision (SynthAudioProcessor::undoRevision): a new step, an undo or a redo after the notice
+            ends it. */
+        std::function<std::uint32_t()> undoRevision;
+        /** The clock its notices are timed by, in ms (juce::Time::getMillisecondCounter); the tests set their own. */
+        std::function<juce::uint32()> clock;
+        /** The button, for the tests and the board (null never). */
+        [[nodiscard]] juce::Component& undoButton() noexcept;
+
         class Fold;
         class KeysGroup;
+        class UndoButton;
 
     private:
+        [[nodiscard]] juce::uint32 now() const { return clock ? clock() : juce::Time::getMillisecondCounter(); }
+        void placeUndo();
+        std::unique_ptr<UndoButton> undo;
+        std::uint32_t undoMark = 0;
         void placeLine();
         coolsynth::ui::ViewState& view;
         UiMap& map;

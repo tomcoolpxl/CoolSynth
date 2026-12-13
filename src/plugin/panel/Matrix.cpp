@@ -454,10 +454,11 @@ namespace coolsynth::panel
         const int layer;
     };
 
-    /** An empty cell of the grid (WP16): a sunk socket, drawn in the kept image. A double-click, the MCP's click, Return
-        or Space make a routing of its column's source on its row's setting at +25 %, one undo step; a layer with no free
-        row of the kind fades its sockets, and they take nothing but say why. A button to a screen reader: "Add Warmth →
-        A · P2 Ladder · Cutoff". */
+    /** An empty cell of the grid (WP16): a sunk socket, drawn in the kept image. A double-click, the MCP's click with the
+        choice "double-click", Return or Space make a routing of its column's source on its row's setting at +25 %, one
+        undo step; a single click adds nothing and says how (after 0.11.0: "Drag up or down to add a modulation ·
+        double-click: add at +25 %"), as the MCP's plain click; a layer with no free row of the kind fades its sockets,
+        and they take nothing but say why. A button to a screen reader: "Add Warmth → A · P2 Ladder · Cutoff". */
     class Matrix::Socket final : public juce::Component, public Clickable, public coolsynth::controls::HasFocusOutline
     {
     public:
@@ -488,6 +489,7 @@ namespace coolsynth::panel
 
         void mouseDoubleClick(const juce::MouseEvent& e) override
         {
+            ++clicks; // the first click's words not said: the double-click adds
             if (! e.mods.isPopupMenu())
                 click();
         }
@@ -533,12 +535,25 @@ namespace coolsynth::panel
             owner.refresh();
         }
 
-        void mouseUp(const juce::MouseEvent&) override
+        void mouseUp(const juce::MouseEvent& e) override
         {
             if (auto* p = std::exchange(held, nullptr))
             {
                 owner.synth.getInterfaceModel().endDrag(*p);
                 owner.refresh();
+            }
+            // a single click (after 0.11.0): nothing added, how to add said once the double-click's time has gone by
+            // without a second click
+            else if (! refused && ! e.mods.isPopupMenu() && e.getNumberOfClicks() == 1 && std::abs(e.position.y - downY) < startPixels
+                     && getLocalBounds().contains(e.getPosition()))
+            {
+                const int serial = ++clicks;
+                juce::Component::SafePointer<Socket> self(this);
+                juce::Timer::callAfterDelay(juce::MouseEvent::getDoubleClickTimeout() + 20, [self, serial]
+                {
+                    if (self != nullptr && self->clicks == serial)
+                        (void) self->owner.saySocketClick(self->cell);
+                });
             }
             refused = false;
         }
@@ -570,6 +585,7 @@ namespace coolsynth::panel
     private:
         static constexpr float startPixels = 3.0f;
         Matrix& owner;
+        int clicks = 0; // a single click's words wait for this to stay unchanged (a double-click moves it)
         juce::RangedAudioParameter* held = nullptr;
         float downY = 0.0f, lastY = 0.0f, amount = 0.0f;
         bool refused = false;
@@ -1814,7 +1830,8 @@ namespace coolsynth::panel
                 const bool full = c.full;
                 map.add(name, s, [what, full, where]
                 {
-                    return "socket, empty: " + what + (full ? juce::String(" (faded: the layer's mod slots are all in use)") : juce::String(" (click: adds it at +25 %)"))
+                    return "socket, empty: " + what + (full ? juce::String(" (faded: the layer's mod slots are all in use)")
+                                                            : juce::String(" (click: says how to add; the choice 'double-click': adds it at +25 %)"))
                            + where();
                 });
             }
@@ -2416,7 +2433,12 @@ namespace coolsynth::panel
         if (! juce::isPositiveAndBelow(index, static_cast<int>(shown.size())) || shown[static_cast<std::size_t>(index)].fixed)
             return;
         const auto row = shown[static_cast<std::size_t>(index)].row;
+        // a notice as the card's box says it (after 0.11.0): "Modulation removed: Warmth → A · P2 Ladder · Cutoff · Undo
+        // brings it back"
+        const auto words = undoNotice::of("Modulation removed: " + shown[static_cast<std::size_t>(index)].source + arrowWord + row.targetName);
         routings.remove(row); // one undo step
+        if (onNotice)
+            onNotice(words);
         if (changed)
             changed();
     }
@@ -2513,8 +2535,7 @@ namespace coolsynth::panel
         // a faded socket takes nothing: its layer's rows are all in use
         if (std::any_of(gridCellList.begin(), gridCellList.end(), [column, row](const GridCell& c) { return c.row == row && c.column == column && c.full; }))
         {
-            why = "Layer " + juce::String(to.row.layer == 1 ? "B" : "A") + ": all "
-                  + (gridRowList[static_cast<std::size_t>(row)].group == 2 ? juce::String("effect mod slots") : juce::String("24 mod slots")) + " in use.";
+            why = fullWords(row);
             return false;
         }
         if (to.row.targetId.isEmpty())
@@ -2553,6 +2574,59 @@ namespace coolsynth::panel
         if (changed)
             changed();
         return true;
+    }
+
+    juce::String Matrix::fullWords(int row) const
+    {
+        const auto& to = shown[static_cast<std::size_t>(gridRowList[static_cast<std::size_t>(row)].line)];
+        return "Layer " + juce::String(to.row.layer == 1 ? "B" : "A") + ": all "
+               + (gridRowList[static_cast<std::size_t>(row)].group == 2 ? juce::String("effect mod slots") : juce::String("24 mod slots")) + " in use.";
+    }
+
+    juce::String Matrix::socketHowWords()
+    {
+        return "Drag up or down to add a modulation" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "double-click: add at +25 %";
+    }
+
+    juce::String Matrix::socketClickWords(int cell) const
+    {
+        if (! juce::isPositiveAndBelow(cell, static_cast<int>(gridCellList.size())))
+            return {};
+        const auto& c = gridCellList[static_cast<std::size_t>(cell)];
+        if (c.kind != GridCell::Kind::socket)
+            return {};
+        return c.full ? fullWords(c.row) : socketHowWords();
+    }
+
+    bool Matrix::saySocketClick(int cell)
+    {
+        const auto words = socketClickWords(cell);
+        if (words.isEmpty())
+            return false;
+        if (onNotice)
+            onNotice(words);
+        return true;
+    }
+
+    int Matrix::socketCellOf(const juce::Component* part) const
+    {
+        if (auto* s = dynamic_cast<const Socket*>(part))
+            return s->cell;
+        return -1;
+    }
+
+    bool Matrix::doubleClickSocket(const juce::Component* part)
+    {
+        if (auto* s = dynamic_cast<const Socket*>(part); s != nullptr && juce::isPositiveAndBelow(s->cell, static_cast<int>(gridCellList.size())))
+        {
+            const auto& c = gridCellList[static_cast<std::size_t>(s->cell)];
+            juce::String why;
+            if (makeAt(c.column, c.row, why))
+                return true;
+            if (why.isNotEmpty() && onNotice)
+                onNotice(why);
+        }
+        return false;
     }
 
     juce::String Matrix::squareHint(int column, int row) const

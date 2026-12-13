@@ -478,6 +478,8 @@ bool PanelEditor::closeCards()
     // menu, then a small box (D425, WP10 chunk 6)
     if (panelBoard->endPick()) // pick mode first (0.11.0, WP34 bundle 4): an opened card stays
         return true;
+    if (panelBoard->endMacroSelection()) // a selected macro (after 0.11.0): its outline goes, the rest stays
+        return true;
     if (cancelLearning())
         return true;
     if (auto& rack = panelBoard->rack(); rack.dragOn()) // a source dragged onto a knob (WP09): put back, nothing added
@@ -544,6 +546,9 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
         return panelBoard->tabFocus(! mods.isShiftDown());
     if (code == juce::KeyPress::F6Key && ! mods.isCommandDown() && ! mods.isAltDown() && ! panelBoard->menu().showing())
         return panelBoard->jumpRegion(! mods.isShiftDown());
+    // any other key is the player's next action: the notice's Undo button goes (q13 A); Tab and F6 above walk to it,
+    // and Return or Space on it reach the button itself, not this
+    (void) panelBoard->hintLine().endUndo();
     // Ctrl+Tab and Ctrl+Shift+Tab: the lid's tabs, with the lid open (WP12), round
     if (code == juce::KeyPress::tabKey && mods.isCommandDown() && ! mods.isAltDown() && ! panelBoard->menu().showing())
     {
@@ -917,8 +922,7 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
                 if (knob <= 0)
                     return;
                 self->synth.unpinKnob(knob - 1);
-                self->panelBoard->setNotice(pinnedName + " unpinned from knob " + juce::String(knob) + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 "))
-                                                + "Undo brings it back", 4000);
+                self->panelBoard->setNotice(coolsynth::panel::undoNotice::of(pinnedName + " unpinned from knob " + juce::String(knob)), 4000);
                 self->panelBoard->catchUp();
                 return;
             }
@@ -1280,6 +1284,9 @@ juce::String PanelEditor::describeForMcp(bool withNames)
         out.add("DRAG: " + board.rack().dragSays());
     if (const auto outline = board.rack().outlineSays(); outline.isNotEmpty()) // WP15 E14: what the hovered source moves
         out.add("OUTLINE: " + outline);
+    // after 0.11.0: a macro clicked, what it moves outlined until a click elsewhere or Esc, and the ways rung
+    if (const auto selected = board.selectedMacroSays(); selected.isNotEmpty())
+        out.add(selected);
     out.add("HINT LINE: " + board.hintLine().says() + " (" + board.hintLine().saysWhat() + ")"); // which words stand (WP27)
     if (! view.keysFolded)
         out.add("KEYS: " + board.keysRow().says());
@@ -1626,7 +1633,7 @@ juce::String PanelEditor::dragForMcp(const juce::String& from, const juce::Strin
     }
     // a free knob's "+" dragged onto a setting (0.11.0, WP34 bundle 4, q1 C): "macro.3" or "macro.3.pick" while knob 3 is
     // free; a drop on a pinnable setting pins it there, one undo step
-    if (from.startsWith("macro.") && ! from.endsWith(".name"))
+    if (from.startsWith("macro.") && ! from.endsWith(".name") && ! from.endsWith(".handle"))
     {
         const auto rest = from.fromFirstOccurrenceOf("macro.", false, false);
         const int knob = rest.getIntValue();
@@ -1667,14 +1674,20 @@ juce::String PanelEditor::dragForMcp(const juce::String& from, const juce::Strin
     if (from.startsWith("source."))
         if (const auto* s = coolsynth::panel::sources::find(from.fromFirstOccurrenceOf("source.", false, false)))
             source = s->id;
-    if (from.startsWith("macro.") && from.endsWith(".name"))
+    if (from.startsWith("macro.") && (from.endsWith(".name") || from.endsWith(".handle")))
     {
         const int macro = from.fromFirstOccurrenceOf("macro.", false, false).getIntValue();
         if (macro >= 1 && macro <= 8)
             source = static_cast<int>(coolsynth::synth::v3::macroSource(macro - 1));
+        // q14 A: the handle's drag opens a closed lid first, as the mouse's does
+        if (source != 0 && from.endsWith(".handle") && start != nullptr && start->isVisible())
+        {
+            panelBoard->openLidForDrag();
+            frameNow();
+        }
     }
     if (start == nullptr || source == 0 || ! shownOnBoard(start))
-        return "Nothing called '" + from + "' to drag: a chip (source.env2, on a layer's tab) or a macro's name (macro.1.name); read_screen lists them.";
+        return "Nothing called '" + from + "' to drag: a chip (source.env2, on a layer's tab) or a macro's handle or name (macro.1.handle, macro.1.name); read_screen lists them.";
     // the pointer's tip: the middle of the knob's travel or of the bar; "nothing": over the Play strip's empty top left
     juce::Point<float> tip { 2.0f, 2.0f };
     if (onto.isNotEmpty() && onto != "nothing")
@@ -1724,6 +1737,12 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
             return clicked(said.isEmpty() ? juce::String(" (pick mode ended)") : " (" + said + ")");
         }
     }
+    // a selected macro (after 0.11.0) goes with a click elsewhere, as the mouse's press on the board lets it go; a click
+    // on a macro's knob or name keeps it (that macro's click selects it); the keys' names keep it, Escape ends it
+    if (panelBoard->selectedMacro() > 0)
+        if (auto* part = panelBoard->map().find(name);
+            (part != nullptr && ! panelBoard->playStrip().isMacroPart(part)) || (part == nullptr && name.startsWith("chain.")))
+            (void) panelBoard->endMacroSelection();
     // WP16: a knob or a ring of the grid clicked selects its routing (the knob's box opens); the box's Scaled by and
     // Curve take a choice by name as a row's do
     if (name.startsWith("matrix.cell.") && ! value.has_value())
@@ -1733,6 +1752,17 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
         {
             matrix.select(line);
             return clicked(matrix.boxOpen() ? juce::String(" (selected: its box open, matrix.box)") : juce::String(" (selected)"));
+        }
+        // an empty socket (after 0.11.0): a click adds nothing and says how, as the mouse's single click; the choice
+        // "double-click" adds at +25 % as the mouse's double-click (one undo step)
+        auto* part = panelBoard->map().find(name);
+        if (const int cell = matrix.socketCellOf(part); cell >= 0)
+        {
+            if (choice.trim().equalsIgnoreCase("double-click"))
+                return clicked(matrix.doubleClickSocket(part) ? juce::String(" (double-click: a routing added at +25 %, one undo step)")
+                                                              : " (double-click: nothing added; " + panelBoard->hintLine().says() + ")");
+            (void) matrix.saySocketClick(cell);
+            return clicked(" (nothing added: " + matrix.socketClickWords(cell) + ")");
         }
     }
     if ((name == "matrix.box.via" || name == "matrix.box.curve") && choice.isNotEmpty())
@@ -1891,6 +1921,19 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
         if (! settable->setFromOutside(static_cast<float>(juce::jlimit(0.0, 1.0, *value)), said))
             return "Not set: " + name + ": " + said + ".";
         return clicked(" to " + juce::String(*value, 3) + " (" + said + ")");
+    }
+    // a macro's knob or name clicked (after 0.11.0): selected, what it moves outlined in its colour until a click elsewhere
+    // or Esc; the answer names what is outlined and the ways rung
+    if (! value.has_value() && choice.isEmpty() && panelBoard->playStrip().isMacroPart(c)
+        && (name.endsWith(".name") || name.endsWith(".handle") || name.fromFirstOccurrenceOf("macro.", false, false).containsOnly("0123456789")))
+    {
+        const int knob = name.fromFirstOccurrenceOf("macro.", false, false).getIntValue();
+        if (model.knobKind(knob) == coolsynth::ui::InterfaceModel::KnobKind::macro)
+        {
+            const auto said = panelBoard->selectMacro(knob);
+            panelBoard->catchUp();
+            return clicked(" (" + said + "; " + panelBoard->selectedMacroSays().fromFirstOccurrenceOf("; ", false, false) + ")");
+        }
     }
     if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(c))
     {

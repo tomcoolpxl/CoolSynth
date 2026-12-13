@@ -242,7 +242,30 @@ namespace coolsynth::panel
         /** read_screen's line while it is on: "pick mode: knob 3 (Esc cancels), 42 settings ringed: card.A.P1.knob.1,
             ..."; empty while it is off. */
         [[nodiscard]] juce::String pickSays() const;
+
+        // A macro selected (after 0.11.0, the owner's find: a click on a macro shows what it moves)
+        /** Selects macro knob `knob` (1 to 8, a macro: not a pin, a default or a free knob), as a click on its knob or its
+            name does: every knob and bar it moves in the layer in view outlined in its colour (as pointing at its name
+            outlines them) until a click elsewhere, Escape or another macro's click; its place marked in the Pinned strip;
+            the way to a setting it moves that does not show ringed as a pin's way (its chip, the other layer's tab, the
+            card's side tab); the hint line names the count. Returns the words said, empty when it is no macro. */
+        juce::String selectMacro(int knob);
+        /** Lets the selected macro go; false when none was. */
+        bool endMacroSelection();
+        /** A drag from a macro's handle starting (q14 A): the lid opened when it is closed, so there are knobs to drop on. */
+        void openLidForDrag();
+        [[nodiscard]] int selectedMacro() const noexcept { return macroSelected; }
+        /** The words a macro's click says: "Warmth moves 2 settings", "Warmth moves nothing yet · drag the handle onto a
+            knob". */
+        [[nodiscard]] juce::String macroMovesWords(int knob) const;
+        /** read_screen's line while one is selected: "selected macro: knob 2 Thickness, moves 2 settings; outlined:
+            card.A.P2.knob.1; way: tab.layerB"; empty while none is. */
+        [[nodiscard]] juce::String selectedMacroSays() const;
     private:
+        int macroSelected = 0;
+        juce::StringArray macroWayNames; // the ways the selected macro rings now (map names)
+        /** The settings macro knob `knob` moves (its routings that act: not stale, not bypassed, an amount), each once. */
+        [[nodiscard]] juce::StringArray macroTargetIds(int knob) const;
         int pickKnob = 0;
         class PickCover;
         std::unique_ptr<PickCover> pickCover; // over every section and the drag, under the menus and dialogs, while picking

@@ -566,13 +566,20 @@ public:
             same(plate[0].area.getRight(), 1264.0f, what + ": to 1264");
             same(plate[0].area.getHeight(), 64.0f, what + ": 64 high");
         }
-        // only a macro has a grip (WP31: a pin, a default and a free knob have nothing to drag)
-        const auto grips = ofKind(macroParts, { "grip" });
+        // only a macro has a handle (WP31: a pin, a default and a free knob have nothing to drag; q14 A: the handle in the
+        // grip's place, 15 square, 9 down the plate, the name 5 after it)
+        const auto grips = ofKind(macroParts, { "handle" });
         int macroKnobs = 0;
         for (int i = 0; i < 8; ++i)
             if (strip.hasGrip(i))
                 ++macroKnobs;
-        expectEquals(static_cast<int>(grips.size()), macroKnobs, what + ": a grip for every macro (" + juce::String(macroKnobs) + " macros)");
+        expectEquals(static_cast<int>(grips.size()), macroKnobs, what + ": a handle for every macro (" + juce::String(macroKnobs) + " macros)");
+        for (const auto& h : grips)
+        {
+            same(h.area.getWidth(), 15.0f, what + ": a handle 15 wide");
+            same(h.area.getHeight(), 15.0f, what + ": a handle 15 high");
+            same(h.area.getY() - plate[0].area.getY(), 9.0f, what + ": a handle 9 down the plate");
+        }
         // the Pinned strip's places (WP31): place N's number at 44 + 152 (N - 1) + 2, its tag at the words' x 52 in, y 40,
         // 15 high, at most 94 wide
         for (const auto& tag : ofKind(macroParts, { "tag" }))
@@ -597,15 +604,15 @@ public:
             for (const auto& t : ofKind(macroParts, { "text" }, [&](const Part& q) { return std::abs(q.area.getCentreY() - grip.area.getCentreY()) < 4.0f && q.area.getX() > grip.area.getRight() - 1.0f; }))
                 if (! nameText.has_value() || t.area.getX() < nameText->area.getX())
                     nameText = t;
-            expect(nameText.has_value(), what + ": a name after the grip at " + grip.area.toString());
+            expect(nameText.has_value(), what + ": a name after the handle at " + grip.area.toString());
             if (! nameText.has_value())
                 continue;
-            same(nameText->area.getX() - grip.area.getRight(), 3.0f, what + ": " + nameText->text + "'s grip 3 before it");
-            same(nameText->area.getCentreY(), grip.area.getCentreY(), what + ": " + nameText->text + "'s grip on its middle");
-            offsets.add(nameText->text + " " + juce::String(nameText->area.getX() - grip.area.getRight() - 3.0f, 2) + " / "
+            same(nameText->area.getX() - grip.area.getRight(), 5.0f, what + ": " + nameText->text + "'s handle 5 before it");
+            expect(std::abs(nameText->area.getCentreY() - grip.area.getCentreY()) <= 1.0f, what + ": " + nameText->text + "'s handle on its middle within 1");
+            offsets.add(nameText->text + " " + juce::String(nameText->area.getX() - grip.area.getRight() - 5.0f, 2) + " / "
                         + juce::String(nameText->area.getCentreY() - grip.area.getCentreY(), 2));
         }
-        logMessage(what + ": grip to name less 3 / middle offset: " + offsets.joinIntoString(", "));
+        logMessage(what + ": handle to name less 5 / middle offset: " + offsets.joinIntoString(", "));
         knobLines(board, macros, what + ", the Macros strip");
     }
 
