@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Prototype: name it here</title>
+<!-- A prototype page: copy this folder (prototypes/_template) to prototypes/<your-name>/ and change it.
+     kit/README.md says how. This example is the current panel with the lid open on layer A, and one changed card:
+     VA 1 has a new Drift knob and a new Sync switch, marked new= because the engine does not have them yet. -->
+<script src="../../kit/facts.js"></script>
+<script src="../../kit/kit.js"></script>
+<script src="look.js"></script>
+<style>
+  body { margin: 0; background: #0b0f12; }
+</style>
+</head>
+<body>
+<cs-panel look="mine" lid="open" layer="A" tab="layer">
+
+  <cs-topbar sound="Supersaw" edited room="Main Stage · Lead · Stack" tempo="120.0"></cs-topbar>
+
+  <cs-face>
+    <cs-top-strip>
+      <cs-plate>
+        <cs-chain a="VA:Saw + VA:Saw > Ladder:LP24 > Amp > LoFi > Reverb" b="VA:Sine > Amp" master="LoFi > Reverb"></cs-chain>
+        <cs-scope part="scope" style="left:608px; top:12px"></cs-scope>
+      </cs-plate>
+      <cs-plate>
+        <cs-always>
+          <cs-knob setting="pA.voice.glide" name="Glide A" part="glide"></cs-knob>
+          <cs-knob setting="brightness" part="brightness"></cs-knob>
+          <cs-knob setting="space" part="space"></cs-knob>
+        </cs-always>
+        <cs-faders>
+          <cs-fader setting="volumeA" name="Layer A" part="fader.layerA"></cs-fader>
+          <cs-fader setting="volumeB" name="Layer B" part="fader.layerB"></cs-fader>
+          <cs-fader setting="volumeFx" name="FX send" part="fader.effects"></cs-fader>
+          <cs-fader setting="volumeMaster" name="Volume" part="fader.volume" norm="0.8"></cs-fader>
+        </cs-faders>
+      </cs-plate>
+    </cs-top-strip>
+
+    <cs-tabrow>
+      <cs-tab part="tab.layerA" sets="layer:A" style="width:59px">Layer A</cs-tab>
+      <cs-tab part="tab.layerB" sets="layer:B" style="width:59px">Layer B</cs-tab>
+      <cs-tab part="tab.matrix" style="width:53px">Matrix</cs-tab>
+      <cs-readout setting="part.balance" name="Balance" text="A = B" part="tab.balance" style="margin-left:12px"></cs-readout>
+      <cs-readout setting="part.detune" name="Detune" part="tab.detune" style="margin-left:4px"></cs-readout>
+      <cs-readout setting="part.spread" name="Spread" part="tab.spread" width="50" style="margin-left:4px"></cs-readout>
+      <cs-switch setting="pA.ownArp" part="tab.ownArp" style="margin-left:4px; width:72px">Own arp</cs-switch>
+      <span class="cs-spring"></span>
+      <cs-button part="pinned" style="width:83px">Pinned (4) ▾</cs-button>
+      <cs-button part="lid" style="width:91px">Close the lid ▴</cs-button>
+    </cs-tabrow>
+
+    <cs-lanes>
+      <cs-lane kind="sources">
+        <!-- the changed card: VA 1 with two new controls after its own five -->
+        <cs-card type="VA" slot="A.G1" values="Shape=Saw; Level=0.85">
+          <cs-knob setting="pA.g1.p1"></cs-knob>
+          <cs-knob setting="pA.g1.semi"></cs-knob>
+          <cs-knob setting="pA.g1.fine"></cs-knob>
+          <cs-knob setting="pA.g1.oct"></cs-knob>
+          <cs-knob setting="pA.g1.level"></cs-knob>
+          <cs-sep></cs-sep>
+          <cs-knob new="Drift: a slow random pitch wander per voice" name="Drift" unit="ct" min="0" max="25" value="6"></cs-knob>
+          <cs-switch variant="pill" new="Sync: hard sync to source 2" name="Sync" options="On|Off" value="Off"></cs-switch>
+        </cs-card>
+        <cs-combine slot="A.G2"></cs-combine>
+        <cs-card type="VA" slot="A.G2" size="folded"></cs-card>
+        <cs-add></cs-add>
+      </cs-lane>
+      <cs-lane kind="ampenv">
+        <cs-card type="Amp EG" slot="A.AMP" values="Attack=8; Decay=500; Sustain=0.9; Release=420"></cs-card>
+      </cs-lane>
+      <cs-lane kind="filters">
+        <cs-card type="Ladder" slot="A.P1" values="Cutoff=3200; Resonance=0.1"></cs-card>
+        <cs-add></cs-add>
+      </cs-lane>
+      <cs-lane kind="filterenv">
+        <cs-card type="EG" slot="A.EG" idle values="Attack=2; Decay=400; Sustain=0.3; Release=400"></cs-card>
+      </cs-lane>
+      <cs-lane kind="modulation">
+        <cs-modchips>
+          <cs-chip kind="mod" shape="lfo" chosen part="source.lfo1">LFO 1</cs-chip>
+          <cs-chip kind="mod" shape="flat" part="source.velocity">Velocity</cs-chip>
+          <cs-chip kind="add" part="source.add">+ Add modulator</cs-chip>
+        </cs-modchips>
+        <cs-modpanel source="LFO 1" moves="1 destination in Layer A" note="Per voice.">
+          <cs-knob setting="pA.lfo1.shape"></cs-knob>
+          <cs-knob setting="pA.lfo1.rate"></cs-knob>
+          <cs-knob setting="pA.lfo1.delay"></cs-knob>
+          <cs-knob setting="pA.lfo1.fade" name="Fade"></cs-knob>
+        </cs-modpanel>
+      </cs-lane>
+      <cs-lane kind="effects">
+        <cs-card type="Reverb" slot="A.I1" values="Size=0.88 (3.5 s); Mix=0.3"></cs-card>
+        <cs-add></cs-add>
+      </cs-lane>
+      <cs-lane kind="master">
+        <cs-card type="LoFi" slot="M.F1" knobs="1"></cs-card>
+        <cs-add></cs-add>
+      </cs-lane>
+    </cs-lanes>
+  </cs-face>
+
+  <cs-hint></cs-hint>
+  <cs-keys></cs-keys>
+</cs-panel>
+</body>
+</html>
