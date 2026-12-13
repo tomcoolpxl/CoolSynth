@@ -11802,3 +11802,11 @@ them and dictated.
 - A hidden pinned setting is found from the Pinned strip as today: pointing at its knob there marks the way to the card and its arrow.
 - Not taken: the square without its digit (a second mark at the edge with no meaning of its own); the number in the hint line only is kept, as words.
 - Built with WP39 (0.12.1).
+
+## D547: one release, 0.12.0, for all of the owner's picks; automatic up to and including it (2026-12-13)
+
+- The owner: "do everything automatic releases until and including 0.12.1", then "cant you combine" the two, and to the lead's plan for one release: "yes do that".
+- So WP38 (the VA order, the master effects' column, Voices and the Arp on the closed lid) and WP39 (the side column of D545 and D546, the x under the pointer of Q2 A) go out together as 0.12.0. There is no 0.12.1 from this list.
+- The same builder does WP39 as a second round on top of WP38, without waiting for the lead in between; each round has its own limit of one build and two repair builds.
+- The lead tags 0.12.0 when both rounds' tests pass and the pictures have been looked at once, without asking. Only a failing test or a plainly wrong picture holds it; then it is repaired and released after.
+- Open points of WP39 settled by the lead in the brief: the bigger arrow grows a card one size and the smaller shrinks it; a folded card is 58 wide with the dot and the upright name and no small knobs; the envelope cards do not fold; a lane's name strip folds or unfolds its row; the effects' own fold when a lane is full stays; a saved compact state reads as folded; the Arp's side tab on the closed lid takes the same arrows.
