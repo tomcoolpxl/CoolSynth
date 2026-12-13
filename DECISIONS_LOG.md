@@ -11625,3 +11625,20 @@ them and dictated.
   - Taken: 0.11.1. A repaint of parts that exist, as 0.10.1 to 0.10.3 were parts of one redesign.
   - Not taken: 0.12.0 (no new part and no changed behaviour).
 - The cost of the shadows is measured in this build: each cap with its shadow drawn once and kept as an image; the board's paint time against today's 14.9 ms.
+
+## D534: 0.11.0's Sound runs red; three causes since the pins, repaired before the release (2026-12-13)
+
+- Sound runs 49055856939 on af7f70f: levelling 1 to 3 of 3 and app 1 to 3 of 4 failed; the engine's suite, the click detector, determinism, app 4 of 4 and the timing groups passed. No tag, no release.
+- Read from the logs and the committed code, not reproduced locally:
+  - Every factory sound silent in "V3 bank files", "V3 parts in the processor", "V3 insert slots in the processor" and in the levelling tool. Since the pins (d51852a, 0.10.3) free knob 8 stands for Volume; `applyFactoryPreset` resets every parameter to its default, the knob's own default 0 is taken as a turn of the knob and handed to Volume at the next block. The app's own load path marks a load in progress and is not hit; the tests and `tools/NormalizePresets.cpp` call `applyFactoryPreset` directly.
+  - Locks in audio blocks ("Audio scenarios"): `mirrorPins()` inside `processBlock` calls `setValueNotifyingHost`, which takes JUCE's listener lock. From d51852a, so it is in the released 0.10.3. The first of the two faults parked "check on GitHub's run".
+  - Riser +6.9 dB and Glitch Pad +5.4 dB with "all macros full": the test turns knobs 5 to 8 as macros; free knobs are Glide, Brightness and Space since the pins. The second parked fault. The sounds did not change.
+  - "V3 performance fuzz": the test holds one part for the whole run; since D517 every sound change starts a fresh unit.
+- No sound's playing or level changed. All four are repaired, then the Sound runs once more.
+- The locks, options:
+  - Taken: the pin's move is applied in the audio block as a stored raw value, and the host is told from the message thread by the timer that exists. D222: an audio block takes no lock.
+  - Not taken: taking the check out of the test; accepting JUCE's listener lock on the audio thread.
+- The silence: `applyFactoryPreset` clears what the reset left waiting on the knobs, so a reset to a knob's own default is never handed to its pin.
+- The two tests are brought to the decisions they lag behind (D496, D514: free knobs are not macros; D517: a fresh unit per sound change).
+- How this got through: no Sound runs was run for 0.10.3 or 0.10.4 (D514: "No engine change, so no sound run"), and local runs covered only the groups each bundle touched. From now on a release with processor changes gets the Sound runs, engine change or not.
+- The look work for 0.11.1 (D533) is set aside as a patch while the repair is built, so 0.11.0 holds none of it.
