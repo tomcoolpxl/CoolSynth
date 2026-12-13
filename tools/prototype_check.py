@@ -39,19 +39,6 @@ CODE_TYPES = {'.html', '.js', '.css', '.svg', '.json'}
 # The files that can hold script: these get the code checks.
 SCRIPT_TYPES = {'.html', '.js', '.svg'}
 
-HANDOVER_HEADINGS = [
-    'Summary',
-    'Made against',
-    'Boards',
-    'Layout and behaviour',
-    'Look',
-    'New controls',
-    'Settings whose place or role changed',
-    'Not decided yet',
-    'Questions for the owner',
-]
-# These must hold text besides the template's comments.
-HANDOVER_FILLED = ['Summary', 'Made against', 'Boards']
 NEW_MIN = 8
 
 # --- Addresses ---------------------------------------------------------------------------------------------------
@@ -242,7 +229,7 @@ def check_reference(path, line, ref, folder, facts, rep):
         return
     plain = urllib.parse.unquote(re.split(r'[?#]', ref, maxsplit=1)[0]).replace('\\', '/')
     target = os.path.normpath(os.path.join(os.path.dirname(path), plain))
-    # kit/ and facts/ as the folder sees them, two levels up: in the repository and in the downloaded kit alike.
+    # kit/ and facts/ as the folder sees them, two levels up.
     kit, facts_dir = (os.path.join(folder, '..', '..', name) for name in ('kit', 'facts'))
     if not (inside(target, folder) or inside(target, kit) or inside(target, facts_dir)):
         rep.fail(path, line, f'a path that leaves the prototype ({ref[:60]}): only its own folder, ../../kit/ and ../../facts/')
@@ -281,7 +268,7 @@ def check_code(path, text, rep):
                 rep.fail(path, line_of(text, m.start()), message)
 
 
-def check_bindings(path, text, facts, rep, new_texts):
+def check_bindings(path, text, facts, rep):
     # The kit reads no element in an HTML comment, so neither does this; the lines keep their numbers.
     text = re.sub(r'<!--.*?-->', lambda c: '\n' * c.group(0).count('\n'), text, flags=re.S)
     for m in SETTING_ATTR.finditer(text):
@@ -294,36 +281,14 @@ def check_bindings(path, text, facts, rep, new_texts):
         words = first(m).strip()
         if len(words) < NEW_MIN:
             rep.fail(path, line_of(text, m.start()), f'new="{words}" says too little: what it does, in at least {NEW_MIN} characters')
-        new_texts.append((path, line_of(text, m.start()), words))
     for m in CS_ELEMENT.finditer(text):
         if m.group(1) not in facts.elements:
             rep.fail(path, line_of(text, m.start()), f'<{m.group(1)}> is not an element of the kit (kit/README.md lists them)')
 
 
 # --- The folder ---------------------------------------------------------------------------------------------------
-def handover_sections(text):
-    sections, current = {}, None
-    for line in text.splitlines():
-        m = re.match(r'^##\s+(.+?)\s*#*\s*$', line)
-        if m:
-            current = m.group(1).strip().lower()
-            sections[current] = []
-        elif current is not None:
-            sections[current].append(line)
-    return {k: '\n'.join(v) for k, v in sections.items()}
-
-
-def without_comments(text):
-    return re.sub(r'<!--.*?-->', '', text, flags=re.S).strip()
-
-
-def normal(words):
-    return ' '.join(words.lower().split())
-
-
-def check_folder(folder, facts, rep, handover_content=True):
-    """Every check of one prototype folder. handover_content=False leaves out what only a filled-in hand-over has
-    (the pages' pictures, the text under the filled headings, the new controls in the note): the template's case."""
+def check_folder(folder, facts, rep):
+    """Every check of one prototype folder."""
     files, total = [], 0
     for dirpath, dirnames, filenames in os.walk(folder):
         for d in dirnames:
@@ -350,25 +315,9 @@ def check_folder(folder, facts, rep, handover_content=True):
     index = os.path.join(folder, 'index.html')
     if not os.path.isfile(index):
         rep.fail(folder, None, 'no index.html: the first page is index.html')
-    handover = os.path.join(folder, 'HANDOVER.md')
-    sections = {}
-    if not os.path.isfile(handover):
-        rep.fail(folder, None, 'no HANDOVER.md: copy it from prototypes/_template and fill it in')
-    else:
-        sections = handover_sections(read_text(handover))
-        for heading in HANDOVER_HEADINGS:
-            if heading.lower() not in sections:
-                rep.fail(handover, None, f'the heading "## {heading}" is missing (keep every heading of the template)')
-            elif handover_content and heading in HANDOVER_FILLED and not without_comments(sections[heading.lower()]):
-                rep.fail(handover, None, f'nothing written under "## {heading}"')
 
-    new_texts = []
     for path in files:
         ext = os.path.splitext(path)[1].lower()
-        if ext == '.html' and handover_content:
-            picture = os.path.splitext(path)[0] + '.png'
-            if not os.path.isfile(picture):
-                rep.fail(path, None, f'no picture {os.path.basename(picture)} beside it: one PNG per page, at true size')
         if ext not in CODE_TYPES:
             continue
         text = read_text(path)
@@ -377,13 +326,7 @@ def check_folder(folder, facts, rep, handover_content=True):
         if ext in SCRIPT_TYPES:
             check_code(path, text, rep)
         if ext == '.html':
-            check_bindings(path, text, facts, rep, new_texts)
-
-    if handover_content and new_texts and sections:
-        listed = normal(without_comments(sections.get('new controls', '')))
-        for path, line, words in new_texts:
-            if len(words) >= NEW_MIN and normal(words) not in listed:
-                rep.fail(path, line, f'new="{words}" is not under "## New controls" in HANDOVER.md (copy its text there)')
+            check_bindings(path, text, facts, rep)
 
 
 # --- The three ways in --------------------------------------------------------------------------------------------
@@ -449,7 +392,7 @@ def check_self(root, facts, rep):
                 if a.read() != b.read():
                     rep.fail(os.path.join(base, 'kit', 'facts.js'), None,
                              'stale: run python docs/design/prototyping/kit/make_facts_js.py and commit facts.js')
-    check_folder(os.path.join(base, 'prototypes', TEMPLATE), facts, rep, handover_content=False)
+    check_folder(os.path.join(base, 'prototypes', TEMPLATE), facts, rep)
     for dirpath, _, filenames in os.walk(os.path.join(base, 'kit')):
         for name in filenames:
             if os.path.splitext(name)[1].lower() in CODE_TYPES:

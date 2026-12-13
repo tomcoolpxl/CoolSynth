@@ -225,32 +225,3 @@ jobs:
             release-bundle/CoolSynth-macos-arm64-vst3-${{ github.ref_name }}.zip
             release-bundle/CoolSynth-macos-arm64-clap-${{ github.ref_name }}.zip
             release-bundle/CoolSynth-macos-arm64-sha256-${{ github.ref_name }}.txt
-
-      # The prototyping kit as one small download (D557): docs/design/prototyping's kit, facts, entry file and template
-      # with the app's three pictures, so a designer needs no copy of the repository. Attached after the release is
-      # published; these two steps may fail without failing the release.
-      - name: Check out the prototyping kit
-        continue-on-error: true
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          path: prototyping-kit-source
-          sparse-checkout: |
-            docs/design/prototyping/kit
-            docs/design/prototyping/facts
-            docs/design/prototyping/prototypes/_template
-
-      - name: Attach the prototyping kit
-        continue-on-error: true
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $from = 'prototyping-kit-source/docs/design/prototyping'
-          $kit = 'CoolSynth-prototyping-kit'
-          New-Item -ItemType Directory -Force "$kit/prototypes" | Out-Null
-          Copy-Item -Recurse "$from/kit", "$from/facts" $kit
-          Copy-Item -Recurse "$from/prototypes/_template" "$kit/prototypes"
-          Copy-Item "$from/README.md", 'prototyping-kit-source/screenshot.png', 'prototyping-kit-source/screenshot-lid.png', 'prototyping-kit-source/screenshot-fresh.png' $kit
-          & "$env:SystemRoot\System32\tar.exe" -a -c -f "$kit.zip" $kit
-          if ($LASTEXITCODE) { exit 1 }
-          gh release upload "$env:GITHUB_REF_NAME" "$kit.zip" --clobber --repo "$env:GITHUB_REPOSITORY"

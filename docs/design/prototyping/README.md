@@ -1,10 +1,16 @@
 # Prototyping CoolSynth's panel
 
 This folder is for drawing new designs of CoolSynth's panel as web pages, at the panel's true size, with the engine's real settings.
-A prototype is one whole design, its look included, handed over as a folder of pages and a short note.
-Nothing here needs a compiler, git, Python or a server: a page opens by a double-click on its .html file.
+A prototype is one whole design, its look included, handed over as a folder of pages in a pull request.
+Nothing here needs a compiler or a server: a page opens by a double-click on its .html file.
 
-If you are an AI helping a designer: this file is your entry point. Read it whole, then the files it names under "Read next".
+If you are an AI agent helping the designer: this file is your entry point. Read it whole, then the files it names under "Read next".
+
+## Getting the kit
+
+- Clone the repository with git: git clone https://github.com/tomcoolpxl/CoolSynth.git
+  - No submodules, no build tools and nothing of the app are needed; a plain clone leaves the submodules out.
+- Work in a new folder docs/design/prototyping/prototypes/<yyyy-mm-dd>-<short-name>/, copied from prototypes/_template.
 
 ## The synth in short
 
@@ -36,12 +42,12 @@ CoolSynth is a two-layer software synth (a standalone app, a VST3 and a CLAP plu
 - [kit/README.md](kit/README.md): the kit, every cs- element and its attributes, states and clicks, looks. Read all of it before drawing.
 - [facts/FACTS.md](facts/FACTS.md): every setting id, every module type and its knobs, the fonts, the panel's named parts. The same facts as JSON are in facts/.
 - [kit/panel.html](kit/panel.html): the current panel drawn with the kit. Start from it.
-- The real app, in three pictures at the top of the repository (and at the top of the downloaded kit):
+- The real app, in three pictures at the top of the repository:
   - screenshot.png, the lid closed in Ice
   - screenshot-lid.png, the lid open on layer A in Ice
   - screenshot-fresh.png, the lid open in Fresh
   - They are 2560 wide, twice the panel's size; a prototype is drawn at 1280.
-- [docs/interface-v3.md](../../interface-v3.md) in the repository: how the panel behaves, for depth. Not in the downloaded kit.
+- [docs/interface-v3.md](../../interface-v3.md): how the panel behaves, for depth.
 
 ## Making a prototype
 
@@ -75,32 +81,29 @@ The check (tools/prototype_check.py) refuses these. It reads text only, comments
 - Name a setting, part or cs- element the facts and the kit do not have.
 - Hold other files than .html .js .css .md .png .jpg .jpeg .svg .json .txt, links, more than 60 files, a file over 3 MB, or more than 15 MB in all.
 
-## The hand-over
+## Screenshots
+
+- python docs/design/prototyping/kit/shot.py <page.html or prototype folder> writes a PNG per page next to the page; --look NAME, --state NAME, --scale 2 and --out DIR change what it shoots and where.
+- It is how an agent looks at its own pages, with no clicking.
+- Pictures may be committed with the folder, but need not be.
+- The details are in kit/README.md, under "Screenshots".
+
+## Bringing it in
 
 The folder holds:
 
 - index.html, the first board, and any further pages
 - look.js, and any further look files
 - the images and fonts the look uses
-- HANDOVER.md, copied from the template, every heading kept and filled in
-  - Summary, Made against and Boards must hold text; the rest may say "nothing"
-  - every new= text of the pages, copied as it stands under New controls, with what it does and its range
-- one picture per page at true size as PNG, named after its page: index.html and index.png
-  - In Chrome or Edge: F12, then the device toolbar (Ctrl+Shift+M); set Responsive, width 1280, device pixel ratio 1 (the toolbar's ⋮ menu adds that field); then the ⋮ menu, Capture full size screenshot.
-  - On a screen scaled above 100 %, a plain screenshot is larger than the panel: use the steps above.
 
-It comes in as a pull request to main, from a branch named prototype/<short-name>, that adds one new folder and changes nothing else.
+It comes in as a pull request to main that adds one new folder and changes nothing else:
 
-With GitHub's website alone:
-
-- Open the repository on GitHub and go to the folder docs/design/prototyping/prototypes.
-- Click Add file, then Upload files.
-- Drag the whole prototype folder from your computer onto the page; it arrives as one folder with its files.
-- Under the commit message, choose to create a new branch for this commit and start a pull request; name the branch prototype/<short-name>; click Propose changes.
-- On the next page, check that the base is main and click Create pull request.
-- To change it later: pick the branch prototype/<short-name> in the branch menu, go to your folder, Add file, Upload files, and commit straight to that branch. The pull request follows.
-
-With git: a branch prototype/<short-name> from main, one commit or more adding the folder, a push, a pull request to main.
+- A branch named prototype/<short-name> from main.
+- Commits of that folder only: git add docs/design/prototyping/prototypes/<yyyy-mm-dd>-<short-name>, then git commit.
+- A push of the branch: git push -u origin prototype/<short-name>.
+- The pull request, with the GitHub command line: gh pr create --base main --title "..." --body-file <file>.
+  - Its text says what the prototype is, which facts version it was made against, and what is still open.
+- To change it later: commit to the same branch and push; the pull request follows.
 
 ## What happens then
 
@@ -113,5 +116,5 @@ With git: a branch prototype/<short-name> from main, one commit or more adding t
 ## Keeping up with the facts
 
 - The facts are generated from the app's code at every change of the engine or the panel, and committed with it.
-- A prototype states in HANDOVER.md, under Made against, the facts version it was made against (the version line of facts/FACTS.md).
+- Say in the pull request's text which facts version the prototype was made against (the version line of facts/FACTS.md).
 - After an update of the kit or the facts, open each page again, run CS.describe() and correct what it reports: a renamed setting, a new part name, a knob that moved.
