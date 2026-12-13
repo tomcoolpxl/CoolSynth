@@ -25,9 +25,9 @@ In a session the lead puts the open decisions to the owner as pick lists and not
 - Open decisions for the owner
   - None.
 - Decided
-  - The designer's agent clones the repository and works in it; no zip of the kit (the owner, 2026-12-13). To do: take the zip steps out of `release.yml`; the entry file says clone, build, push a branch, open the pull request.
+  - The designer's agent clones the repository and works in it; no zip of the kit (the owner, 2026-12-13). Done in e0aa25e: the zip steps are out of `release.yml`; the entry file says clone, build, push a branch, open the pull request.
   - The guard on version tags stays: only the owner's account creates, moves or deletes tags that start with v (the owner, 2026-12-13).
-  - A pull request needs neither a filled-in HANDOVER.md nor pictures made by hand (the owner, 2026-12-13). To do: take both out of the check, the template and the entry file.
+  - A pull request needs neither a filled-in HANDOVER.md nor pictures made by hand (the owner, 2026-12-13). Done in e0aa25e: both are out of the check, the template and the entry file.
   - Screenshots are built into the kit and made for AI agents. The owner: "Make the prototyping system in such a way that screenshots are very easy and built in" and "actual humans will not click that. This is for AI agents. No clicking." To do: one command that shoots every page, look and state; every state reachable by its address; the same command in the pull request check.
   - A pull request can hold more than a prototype folder; the lead then tells the owner what is in it (the owner, 2026-12-13: "It can hold more information. I just then want to know about it.").
 - Decided by the lead, small points

@@ -52,7 +52,6 @@ CoolSynth is a two-layer software synth (a standalone app, a VST3 and a CLAP plu
 ## Making a prototype
 
 - Copy prototypes/_template to prototypes/<yyyy-mm-dd>-<short-name>/, for example prototypes/2026-12-20-wide-filters/.
-  - The kit's README says prototypes/your-name; the dated name is the one to use.
 - Build its pages with the kit's cs- elements, as kit/README.md describes; plain HTML only where a design needs something the kit lacks.
 - Every control names what it is:
   - setting="pA.lfo1.rate" for one of the engine's settings, an id from facts/settings.json
