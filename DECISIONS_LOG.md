@@ -11838,3 +11838,9 @@ them and dictated.
   - Mac test failures in tests written for this build: read once. A real fault holds the tag; a difference of the platform (a typeface's widths, a timing) is parked in TODO 66 for the Mac's session and does not hold it, since the release job runs no tests on either system.
   - Not taken: tagging without the run (a failed Mac job leaves a tag without a release, and the tag would have to move); running it on every push (D376's reason for by-hand stands: the builders push often).
 - 0.12.0's notes say "For Windows (x64) and for the Mac" and list the Mac's five files, as 0.9.2's did.
+
+## D550: no extra Mac checking before a tag; CI is the check (2026-12-13)
+
+- The owner, on D549's plan: "WAY TOO EXPENSIVE. that why we have ci".
+- Withdrawn from D549: the builder's review of its own diff for the Mac's compiler, and the Mac run by hand before the tag.
+- As it is now: the builder writes and tests on Windows as always; the lead tags when the Windows tests pass; the Release workflow's Mac job is the check. If it fails, the error in its log is repaired and the release is tagged again; nothing was published by the failed run.
