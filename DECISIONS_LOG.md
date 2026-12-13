@@ -11550,3 +11550,9 @@ them and dictated.
 - Taken without a question, from the owner's own words and the count: a click on a macro selects it and outlines what it moves until a click elsewhere, with the pins' way rings for what is off screen.
 - Taken, the lead's: a single click on an empty Matrix socket adds nothing and says how to add; every notice of a remove says Undo brings it back and shows the button; Own arp becomes the panel's switch as Latch (words plus 34, the Layer B box gives 6); under Solo the Layer B box hides its name when too narrow (the builder's recommendation).
 - One build for all of it, still 0.11.0. No release without the owner's word.
+
+## D527: question 14 corrected to C: the handle and click to arm (2026-12-13)
+
+- The owner: "I made a mistake: i meant C", and asked which question: "Macros: C, both". This replaces D526's pick of A for question 14. The cross stays A, the Undo button.
+- The handle is in the build of D526 as briefed. Click to arm (click the macro, then drag on any knob to set how much it moves, Escape when done) is its own bundle right after, from a short specification, still 0.11.0 unless the owner says otherwise.
+- Open, for that specification: how the armed state and the click that shows what a macro moves share one click. Told to the owner with the options: the name's click arms and the knob's click shows the targets.
