@@ -1,7 +1,7 @@
 # CoolSynth: the panel
 
 What the player sees and does in CoolSynth's window, read from the code under `src/plugin/panel/`, `src/ui/`, `src/interface/` and `src/mcp/`.
-This is the panel of 0.11.1, the one-ring look of WP36 (`docs/design/interface-packages/WP36-one-ring-look.md`) over 0.11.0: the lid open drawn to WP29 (`docs/design/interface-packages/WP29-redesign-release-1-lid-open.md`), the lid closed to WP30 (`WP30-redesign-release-2-lid-closed.md`), the level bars, scope and meters to WP32 (`WP32-redesign-release-3-bars-and-scope.md`), the pins to WP31 (`WP31-redesign-release-4-pins.md`), with 0.10.4's fixes as WP33 draws them (`WP33-redesign-release-5-polish.md`); 0.9.8's panel and the MiniLab drawing before it are in git history.
+This is the panel of 0.11.2, the layout draft's small rules of WP37 (`docs/design/interface-packages/WP37-small-rules.md`) over 0.11.1's one-ring look of WP36 (`WP36-one-ring-look.md`) and 0.11.0: the lid open drawn to WP29 (`docs/design/interface-packages/WP29-redesign-release-1-lid-open.md`), the lid closed to WP30 (`WP30-redesign-release-2-lid-closed.md`), the level bars, scope and meters to WP32 (`WP32-redesign-release-3-bars-and-scope.md`), the pins to WP31 (`WP31-redesign-release-4-pins.md`), with 0.10.4's fixes as WP33 draws them (`WP33-redesign-release-5-polish.md`); 0.9.8's panel and the MiniLab drawing before it are in git history.
 How the parts are built: `docs/design/INTERFACE_ARCHITECTURE.md`. Why each part looks as it does: `docs/design/interface-packages/`.
 The panel is lettered in sentence case; words, menu rows and lists are written here as printed.
 
@@ -72,11 +72,11 @@ The right plate holds Always and four faders.
 - Always: Glide, Brightness and Space.
   - Glide is the glide of the layer in view: opening a layer's tab moves it, the card in hand and a controller's knobs there too. While both layers play it reads Glide A or Glide B.
   - Brightness moves every filter's cutoff of the sound together and Space makes every reverb and delay wetter or drier; both read 0 % at their middle, where the sound is as designed.
-- The faders Layer A, Layer B, Effects and Volume: the volumes of the two layers, of the effects, and the master volume up to +12.0 dB. Every factory sound is levelled to the same loudness with room to spare at 0 dB; past it, Volume makes it up to 12 dB louder.
+- The faders Layer A, Layer B, FX send and Volume: the volumes of the two layers, how much of each layer goes into the master effects (the rest joins after them), and the master volume up to +12.0 dB. Every factory sound is levelled to the same loudness with room to spare at 0 dB; past it, Volume makes it up to 12 dB louder.
   - They work as knobs do: drag, Shift, the wheel, a double-click to reset, typing, the knob menu.
   - Knob 8 on Volume reads and turns as the Volume fader, the +12 dB above 0 dB included, and so does the MCP's knob 8.
 - Each fader has a meter beside it: left and right, -60 to 0 dB in a straight scale, amber above the -6 dB mark, a peak tick held 1 s.
-  - Layer A and B read the layer after its fader, Effects the effects' bus, Volume the output.
+  - Layer A and B read the layer after its fader, FX send the master effects' bus, Volume the output.
   - Over 0 dBFS, the small triangle above a layer's or the Effects' meter fills amber for 1.5 s; nothing clips there.
   - Volume's cell turns red while the output clips, from -1.9 dBFS, held 1.5 s, and its value line reads `Clip` meanwhile.
   - The meters catch every block's peak and fall to rest when the host stops. Pointing at one gives its peak on the hint line, ending as `· drag: Layer A fader`.
@@ -166,7 +166,9 @@ A right click on a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Ot
 
 ## The lanes
 
-A layer's tab has lanes of cards, each with its name upright at its left.
+A layer's tab has lanes of cards, each with its name upright in a strip 22 wide at its left, joined to the lane.
+- The strip is in the lane's colour; in Ice a filled strip, in Fresh the words alone. It turns grey when nothing in the lane is on: no source or filter on, or none of the layer's effects on. Master effects' own tab goes grey when none of them is on.
+- Modulation's strip is light blue, Amp env's and Filter env's purple; these three never go grey.
 - Sources: the layer's loaded sources; beside them at the right, the Amp env lane with the Amp EG card.
 - Filters: the loaded filters and shapers; beside them, the Filter env lane with the EG card.
 - Then the modulation lane.
@@ -255,6 +257,8 @@ Every knob on the panel works the same.
 - A typed value that is not one is refused: the hint line says so, as `Cutoff: "abc" is not a value`, and the box stays open.
 - Its number follows while it moves, and the hint line names it with its value.
 - One drag is one undo step: Ctrl+Z undoes, Ctrl+Y redoes.
+
+On a card, an opened card and the Pinned strip, Octave is lettered Oct and Resonance Res; the hint line, the knob's box, the Matrix, the DAW and the MCP keep the whole word, and read_screen says `Resonance (printed Res)`.
 
 A knob that does nothing at the moment is drawn at 40 %, its name and value in the dim ink, and still turns.
 - Its hint says why and what wakes it, right after the value, as `Arp · Rate: 1/16 · idle: arp off, turn on Arp`.
@@ -449,7 +453,7 @@ Prefs or a click on the CPU reading opens Preferences, two columns with CoolSynt
 
 Ice, light, and Fresh, dark. Ice is the default where no look was ever chosen; a look once chosen is kept. A project or computer that chose Graphite opens in Fresh, one that chose Silver in Ice.
 - Both are drawn flat: plates and wells with no grain or bevels, buttons 6 round, the top bar on a dark band.
-- Colour is kept for meaning: each lane's colour (sources orange, filters yellow, effects blue, modulation violet in Fresh), the modulation rings and chips, the amber of MIDI learn, the red of a clip, and what moves.
+- Colour is kept for meaning: each lane's colour (sources orange, filters yellow, effects blue, the Modulation lane light blue, the envelope lanes purple; an LFO's or envelope's name over the modulator's knobs in its colour, darker on Ice's pale card), the modulation rings and chips, the amber of MIDI learn, the red of a clip, and what moves.
 
 ## Controllers
 
@@ -460,7 +464,7 @@ The controller setup card opens from Prefs › MIDI controller › Set up… or 
 - Status: what is set up, as `None`, `<name> (detected)`, `Custom mapping: 12 controls` or, for the MiniLab 3 on its driver, `MiniLab 3 on its driver: knobs, faders and browse knob mapped; MIDI learn hears it too.`
 - Controller presets: a list of ready setups with Load: Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3, Arturia MiniLab 3, NI Komplete Kontrol M32 and A series, Novation Circuit and Circuit Tracks. A known controller sets itself up when it is plugged in (of the two Circuits, the Circuit Tracks) while no setup of your own is saved, and the hint line says so once.
 - The Circuit's knobs send only once CC out is switched on in its Setup view.
-- Guided setup: Start… runs it: 17 steps, each with Back, Skip, Cancel and Done: knobs 1 to 8, the browse knob and its press, a Page button, the faders Layer A, Layer B, Effects and Volume, Shift and Back. Skip what your keyboard lacks.
+- Guided setup: Start… runs it: 17 steps, each with Back, Skip, Cancel and Done: knobs 1 to 8, the browse knob and its press, a Page button, the faders Layer A, Layer B, FX send and Volume, Shift and Back. Skip what your keyboard lacks.
 - MiniLab 3 driver: On lets CoolSynth drive the MiniLab's screen and knobs; Off makes it a keyboard like any other.
 - Reset: Remove all mappings…, then Remove or Cancel.
 - The setup is the computer's, shared by the app and the plugin in every project.
@@ -472,7 +476,7 @@ What a set-up controller does.
 - The browse knob steps from card to card with the lid open and through the sound list with it closed.
 - On each layer the browse knob also stops on Voices, after EG: Mode, Voices, Glide, Bend, then the arp and chord. The MiniLab's screen reads `A · Voices`; the panel outlines no card, as these are the tab row's read-outs.
 - With the lid closed the knobs hold the Pinned strip's eight knobs: a pin moves its setting, a macro its settings, a free knob 5 to 8 its default (Glide, Brightness, Space, Volume).
-- Faders 1 to 4: Layer A, Layer B, Effects and Volume, badged F1 to F4; fader 4 reaches +12 dB at the top.
+- Faders 1 to 4: Layer A, Layer B, FX send and Volume, badged F1 to F4; fader 4 reaches +12 dB at the top.
 - Pads do nothing.
 - A learned setting shows its own small tag, as `CC74`, at the knob's top left; a pinned setting's too, its pin number being on the cap.
 - The frame and the badges follow the lid and the card in hand, and go with no controller set up or plugged in.
