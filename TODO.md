@@ -1702,6 +1702,18 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - The Matrix draws the Layer A effects and Layer B effects headings when they are empty, as Master effects was.
       - In this checkout `git pull --ff-only` stops with "Cannot fast-forward to multiple branches"; `git fetch`
         then `git merge --ff-only origin/main` works.
+    - Found while building the prototyping workflow, not built:
+      - Facts gaps: VA's second knob list (Level, Pan, Unison, Detune) is not in modules.json and the kit hard-codes
+        it; Reverb Size's shown text is not in the facts; the Ladder card's Env knob pA.voice.env2ToP1 is missing
+        from modules.json; parts.json records VA 1 opened to 800 wide in its layer A state where the app shows 368.
+      - The kit draws layer B and the Matrix tab as a placeholder.
+      - A pin's default tag is the slot name where the app shows the card's.
+      - Pins of generic pN settings show no value without value=.
+      - picture="lfo" on a card of an unknown type draws an empty screen.
+      - kit/panel.html marks the Arp's New patterns switch new= where arpNewPatterns exists.
+      - The kit README says to copy the template to prototypes/your-name; the entry file asks for
+        prototypes/<yyyy-mm-dd>-<short-name>.
+      - The kit is tried in headless Chrome only; that the Mac writes the same facts bytes is not checked.
 
 ## Standing notes
 

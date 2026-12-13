@@ -121,6 +121,8 @@ Ideas for the panel are welcome as an issue, with a sketch or a screenshot if yo
 
 Drawings and mock-ups can also come as files in a pull request, in a folder of their own under `docs/design/mockups/`.
 
+A prototype built on the prototyping kit, as web pages with the engine's real settings, follows `docs/design/prototyping/README.md`.
+
 ## Licence
 
 CoolSynth's own code is under the MIT licence (`LICENSE`).

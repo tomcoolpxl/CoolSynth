@@ -1,3 +1,5 @@
+A prototype hand-over needs only the check named "prototype check" and its HANDOVER.md; the rest of this template is for code.
+
 What changes and why:
 
 How it was tried (tests run, DAW or app checks):
