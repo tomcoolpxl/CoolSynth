@@ -11860,3 +11860,19 @@ them and dictated.
 - 0.12.1 (6a00d0e, a1725a8): Juno Pad's and Deep Field's master effect routes once, in layer A, at the summed amounts (0.2, 0.16, 0.3; 0.1); a test over all 209 factory sounds refuses a master route in both layers. Renders before and after: identical with the macros at 0, differences under -130 dBFS with them up.
   - Side effects, in its notes: another sound loaded over layer A leaves layer B without those master routes; saves made before 0.12.1 keep both.
   - Sound runs 49117567159 failed in a minute at its checkout: the lead passed a shortened commit id. Started again as 49117787378 on b34f587 with the full id. The tag follows when it is green.
+
+## D552: 0.12.1 tagged after one red app shard, a stale test; the README corrected by the owner's words (2026-12-13)
+
+- Sound runs 49117787378 on b34f587: 16 of 17 jobs green, every engine and sound shard among them. Red: "app 2 of 4", one check of 99 in "After 0.11.0: a macro's menu's Clear" ("both layers, the master, two scalings").
+  - The check wanted Juno Pad's Swirl held in both layers, which was the doubling 0.12.1 removes. Not a fault of the fix. The 0.12.1 builder had not run that group.
+  - Repaired in 81abe1b: the test adds a route of its own from Swirl to a setting of layer B, so Clear still has both layers to empty. The group also names its first test before it expects anything (run first, it crashed). The group and the 16 "Repair (0.11.0)" groups run locally: green.
+  - Options: tag after the local run of the repaired group (taken: the change is one test file, the sounds were all green, the release job runs no tests); run all the Sound runs again, about 50 minutes on 16 machines (not taken: nothing but the test changed).
+- Tag v0.12.1 on 81abe1b, Release workflow 49123371332 started, for Windows and the Mac.
+- The README, by the owner's words on 2026-12-13, each change pushed at once:
+  - The download part is for both systems from one release; it no longer says the Mac is built by hand at 0.11.2 (7eae60f).
+  - No line on which versions' saves load: "FUCK THIS CRAP!!!! NO" (102b52d). Release notes keep it.
+  - Plain standard headings: Download, Getting started, Features, Interface, Documentation, License (b67b381).
+  - Plain wording throughout, and "do not overly highlight newly added fgeatures": the interface part cut to a few lines (6166de8).
+  - Every feature a bullet with its details in sub-bullets (d91d32d).
+  - The three pictures at 2560 wide: "SCREENSHOTS ARE LOW-RES" (da4037d). The snapshot test writes them at 2x from panels that have drawn nothing yet; a panel that drew at 1x first gives stretched labels.
+- One slip of the lead: a heredoc in a shell command while writing the README's edit script.
