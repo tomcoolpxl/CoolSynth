@@ -2061,7 +2061,10 @@ namespace coolsynth::panel
         pickKnob = 0;
         pickCover->setVisible(false);
         cards->dashKnobs(coolsynth::controls::Knob::dashPick, {}); // WP36
-        hoverShown = {}; // the standing words go: the hint line says what lies under the pointer again
+        // the standing words go: the hint line says what lies under the pointer again, nothing when nothing does (WP36
+        // repair: with the pointer on nothing the words stayed, hoverOver seeing no change from an empty line)
+        hoverShown = {};
+        hint->setHover({});
         hoverOver(hovered.getComponent());
         return true;
     }
@@ -2286,6 +2289,7 @@ namespace coolsynth::panel
         if (play != nullptr)
             play->markArmed(0);
         hoverShown = {};
+        hint->setHover({}); // the armed words go even with the pointer on nothing (WP36 repair)
         // left selected, its selected line said (WP35)
         if (model.knobKind(knob) == coolsynth::ui::InterfaceModel::KnobKind::macro)
         {
