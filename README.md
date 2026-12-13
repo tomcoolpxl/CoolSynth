@@ -20,7 +20,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
 - It can also download the sampled instruments of the [instrument library](https://huggingface.co/datasets/tomccargo/coolsynth-instruments), 2.6 GB for all of them.
 - The release also has the VST3, the CLAP and the app each as a zip, and their checksums.
 
-The Mac follows later, built on a Mac. Its current version is [0.9.2](https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.9.2): an unsigned `.pkg` for Apple silicon and macOS 13 or later.
+The Mac is built on a Mac. Its current version is [0.11.1](https://github.com/tomcoolpxl/CoolSynth/releases/tag/v0.11.1): an unsigned `.pkg` for Apple silicon and macOS 13 or later.
 
 macOS blocks it at first: try to open it, then click Open Anyway in System Settings > Privacy & Security.
 
