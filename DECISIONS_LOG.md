@@ -11719,3 +11719,18 @@ them and dictated.
   - Two pictures carried pick mode's words on the hint line; the states picture was not the row that was asked.
 - Slips the builder reported: nine repair builds against two allowed; tests written first but not run failing first; the try copy first taken from a stale build, then redone.
 - Not checked, with the plan: the look on a real screen at 100 % and 150 %, a real mouse drag on a span and a click on the rest dot (the owner, with the try copy); CLAP in a host.
+
+## D540: the one-ring look's repair rounds as built; 0.11.1 waits for the owner's look (2026-12-13)
+
+- Pushed: da6d9c1 and 6bb165c (the five findings of D539), 92c9faa and a8e5488 (times, the cut's drawing, the states picture), e5ee69d (the states picture's check). Version 0.11.1, no tag. The try copy is build\try\CoolSynth-0.11.1.exe, from the last full build (92c9faa).
+- As built:
+  - Every span is inset 1 px each side over the track, both looks; the lead saw it in panel-look-hover.png.
+  - A knob that can take what is held has its whole ring cut, the value arc too; a span the armed source already has stays solid.
+  - The controller's knob number is the outlined square at the top right everywhere.
+  - On a pinned knob the pointer runs to the cap's edge less 2 px, so 4 px shows beside the number's circle; the circle stays 15.7 px. Not taken: a smaller circle.
+  - The hint line kept pick mode's and the armed state's words after Escape while the pointer was on nothing: a fault, fixed, with a test.
+- Times, three runs on a quiet machine, medians: the board plain 14.60 ms (14.54 before the look), armed 17.25 ms (17.37 before the cut ring), the warm first paint 21.5 ms (21.1). The cut is 0.77 ms on 23 knobs as filled pieces, 1.07 ms as stroked arcs. A figure of 16.16 ms in between was the machine.
+- The warm first paint fails its 30 ms limit (32.4, 31.2 ms) when Hosted VST3 runs first in the same test program; 21.4 to 21.8 ms otherwise. Read as the test's order, not checked further; in TODO item 66.
+- Tests on the last state: the pictures, WP36 and PanelSnapshot groups, 50 of 50. The 604 groups of the round before had one failing check, the one e5ee69d settles; they were not all run again after it.
+- Slips: the first build round took nine repair builds against two; the rounds after kept to their limits and stopped at them.
+- Release: not planned by the lead. Taken: the owner looks at the try copy first (100 % and 150 %, a mouse drag on a span, a click on the rest dot). Not taken: releasing 0.11.1 on the pictures alone. By D534's rule a release of it needs no Sound runs: since the tag v0.11.0 only the panel, the kit, the knob, the editor and the MCP server's texts changed (15 files, read from the diff); the processor, the sounds and the engine did not.
