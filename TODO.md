@@ -1635,6 +1635,25 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - Layout (0.11.0 b3)'s combine Amount group calls expect before beginTest, so it crashes when it runs first
         (older than WP36).
       - With nothing free in the Pinned strip, pick mode cannot start; the tests clear macro 4 to reach it.
+    - Found while building 0.11.2 (WP37), not built:
+      - The cards stay at 40, 2 after the 22 strip; the layout draft leaves 6. Moving them 4 right moves every
+        card rule and the right column.
+      - The closed lid's lanes (Sounds, Arp, Chord) and the Pinned and Always strips keep their old name tabs;
+        the draft's joined 22 strip is only built for the open lid's lanes.
+      - A compact card's bars keep the whole names Octave and Resonance, cut by an ellipsis; the draft has no
+        compact cards.
+      - Fresh's Modulation lane keeps its violet tint #221d33 under the new blue words.
+      - The Fresh strips have no fill (Fresh draws no label tabs), so the join shows only as the words' place.
+      - On Ice the Modulation strip #7fd4ff is 1.00 to 1 against its lane, as the draft draws it; it stands
+        apart by hue only.
+      - The MiniLab's screen still names fader 3 "Effects", and the effects meter keeps "Effects meter".
+      - On Fresh an LFO's chip and its name over the modulator's knobs stay Fresh's teal #5fd0c0 beside the
+        Modulation strip's blue #7fd4ff; the draft draws both in #7fd4ff. Changing Fresh's LFO colour moves the
+        rest dots and spans too.
+      - Editing (WP15 bundle 4) E12, E13, E14 and (bundle 5) E15 fail on the stacked rings WP36 took away
+        (Knob::ringAt -1, no ring parts, no ring dot on a side tab); seen on the 0.11.2 build, not caused by it.
+        Rewrite them for the one ring or retire them.
+      - The 2x pictures of a card on the board are soft: the card's kept still is drawn at 1x and scaled.
 
 ## Standing notes
 

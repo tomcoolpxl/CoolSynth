@@ -1,8 +1,18 @@
 # Trying the app: what to look at
 
-The copy to try is `build\try\CoolSynth-0.11.1.exe`. 0.11.1 draws every knob at the layout draft's size with one ring; its lines are under "The one ring (0.11.1)". 0.10.0 brought the new panel with the lid open; its lines are under "The new panel (0.10.0)". 0.10.1 redraws the lid closed: three lanes, Sounds, Arp and Chord, the Macros strip above the keys, and Preferences' Window size; its lines are under "The closed window" and "The window's size (0.10.1)".
+The copy to try is `build\try\CoolSynth-0.11.2.exe`. 0.11.2 takes four small rules from the layout draft; its lines are under "The small rules (0.11.2)". 0.11.1 draws every knob at the layout draft's size with one ring; its lines are under "The one ring (0.11.1)". 0.10.0 brought the new panel with the lid open; its lines are under "The new panel (0.10.0)". 0.10.1 redraws the lid closed: three lanes, Sounds, Arp and Chord, the Macros strip above the keys, and Preferences' Window size; its lines are under "The closed window" and "The window's size (0.10.1)".
 Nothing in it has been tried by a person. Say what feels wrong; one line each is enough.
 Each line says what to do, then what should happen.
+
+## The small rules (0.11.2)
+
+- Open the lid in Ice: the Ladder reads Res under its knob; point at it: the hint line says Resonance. Open VA 1 with its side tab: it reads Oct.
+- Pin Resonance to a free knob: the Pinned strip reads Res; your DAW's lane still says Resonance.
+- The third fader reads FX send; turn it down with a master Reverb on: less of the sound goes into the reverb, the dry sound stays.
+- The Modulation lane's strip is light blue, Amp env's and Filter env's purple; click an LFO chip: its name over the knobs is a darker blue, its knobs' arcs blue.
+- Each lane's name strip sits flush on the lane's left edge, its left corners round, no gap to the lane.
+- Switch off both sources: the Sources strip turns grey with white words; switch one back on: its colour returns. The same with the filters and the layer's effects.
+- Switch to Fresh: the same lanes, the words alone in their colours, grey words when nothing is on. Do the grey words read clearly?
 
 ## The one ring (0.11.1)
 
