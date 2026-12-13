@@ -24,7 +24,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
   - macOS blocks it at first, because the installer isn't signed: try to open it, then click Open Anyway in System Settings > Privacy & Security.
 - The release also has the VST3, the CLAP and the app each as a zip for both systems, and their checksums.
 
-## Your first sound
+## Getting started
 
 - Open the CoolSynth app, or put CoolSynth on an instrument track in your DAW.
 - Play your MIDI keyboard, the keys on screen, or in the app your computer keyboard: A S D F G H J K L are the white keys from C4.
@@ -32,7 +32,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
 - Switch the Arp on, or click Learn in the Chord lane and play a chord.
 - Turn the eight knobs of the Pinned strip, then click Open the lid to edit the whole sound.
 
-## What it does
+## Features
 
 - Sound sources
   - virtual analog, noise, 2- and 4-operator FM, wavetable, Karplus-Strong string, modal (bars, bells), granular
@@ -47,7 +47,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
 - Controllers: MIDI learn, a guided setup, and ready setups for the Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3 and MiniLab 3, NI Komplete Kontrol M32 and A series, and the Novation Circuit and Circuit Tracks
 - In the app, an optional MCP server lets Claude Code read and set the sound and play notes
 
-## The panel
+## Interface
 
 The window has a lid.
 - Closed, it shows what you need to play: the sound list, the arp, the voices, the chord and the Pinned strip.
@@ -68,7 +68,7 @@ Two looks, Ice (light, the default) and Fresh (dark), are in Preferences.
 
 ![The Fresh look with the lid open: the source and filter cards with the Amp EG and EG cards beside them, the modulation lane, the layer's effects and the master effects](screenshot-fresh.png)
 
-## More
+## Documentation
 
 - [The panel](docs/interface-v3.md), part by part, with the computer keys, the controllers, the DAW and the MCP server
 - [The MiniLab 3 in a DAW](docs/minilab.md)
