@@ -1,6 +1,7 @@
 #include "plugin/panel/ArpBox.h"
 
 #include <cmath>
+#include <tuple>
 
 #include "interface/InterfaceModel.h"
 #include "parameters/ParameterIDs.h"
@@ -11,13 +12,18 @@
 #include "synth/v3/LiveTap.h"
 
 /*
-    Layout (WP30 "The measures", docs/design/mockups/coolsynth-redesign-r2.html arpCard and chordCard), in the
-    section's own coordinates: the section from the Arp lane's left (435: the drawing's 427, moved with the Macros button JUCE's text places) to the right line (1264), the lanes' top (172)
-    to their foot (364). The Arp lane 652 wide, its card 24 in and 624 wide; its head's switches 20 high at the card's
-    y 3 from its x 9, 6 apart, whose arp it is at the right 9 in; the pattern screen 244 by 141 at (9, 35); the knobs
-    from x 279 at the cards' 54 pitch (WP36; 281 at WP29's 52), seven a row, their lines at the card's y 58 and 130 (row 1 on WP29's card knob line).
-    The Chord lane under the two buttons, from y 34 (the board's 206), its card 141 by 150 (the drawing's 149): Learn at the right of its
-    head, the keys at (9, 32), Chord and Strum 52 apart about the card's middle on the line y 96.
+    Layout (WP30 "The measures", docs/design/mockups/coolsynth-redesign-r2.html arpCard and chordCard; WP38, the layout
+    draft's q5 and q6), in the section's own coordinates: the section from the Arp lane's left to the right line (1264),
+    the lanes' top (172) to their foot (364). The Arp lane 400 wide while it plays (422 to 822), its card 24 in and 372
+    wide: its head's switches 20 high at the card's y 3 from its x 9, 6 apart, whose arp it is at the right 9 in before
+    the side tab; the pattern screen 188 by 141 at (9, 35); the six knobs from x 224 at the cards' 54 pitch, three a row,
+    their lines at the card's y 58 and 130; the side tab 14 wide at the card's right. Off, the lane is 120 wide (702 to
+    822), its card 92 wide with the Off switch alone. Open, the whole Arp is raised over the lanes, 638 by 184 ending on
+    the card's right (180 to 818): the head, the screen 244 wide at (9, 35), the fourteen knobs from x 279, seven a row,
+    the side tab at its right. The Voices lane 244 wide (830 to 1074), its card 216 wide: "Voices" and the A | B switch
+    in its head, Mode, Voices, Glide and Bend 54 apart from the card's x 27 on the Arp's upper knob line (58). The Chord
+    lane under the two buttons, from y 34 (the board's 206), its card: Learn at the right of its head, the keys at (9,
+    32), Chord and Strum 54 apart about the card's middle on the line y 96.
 */
 namespace coolsynth::panel
 {
@@ -35,6 +41,14 @@ namespace coolsynth::panel
         constexpr float knobX0 = 279.0f, pitch = 54.0f, row1 = 58.0f, row2 = 130.0f; // WP36: the cards' 54 pitch, from 279 so the seventh ring (19.4) ends inside the 624 card
         constexpr int perRow = 7;
         constexpr float keysX = 9.0f, keysY = 32.0f, keysH = 38.0f, chordKnobY = 96.0f;
+        // WP38: the narrow Arp's screen (16 steps of 11) and its six knobs, three a row from 224 so the third ring ends
+        // 6.6 before the side tab; the open Arp the full card (624) and its tab; the Voices card's four from 27
+        constexpr float narrowScreenW = 188.0f, narrowKnobX0 = 224.0f;
+        constexpr int narrowPerRow = 3;
+        constexpr float tabWidth = 14.0f, fullCardWidth = 624.0f, openedWidth = fullCardWidth + tabWidth, tabChevronY = 58.0f;
+        constexpr float voicesKnobX0 = 27.0f;
+        const char* const voicesNames[] { "Mode", "Voices", "Glide", "Bend" };
+        const char* const voicesMcp[] { "mode", "voices", "glide", "bend" };
 
         /** A switch cap's width (WP30's capW with a dot): the words, 25 before them and 9 after. */
         float capWidth(const juce::String& text) { return CapButton::switchWidth(text); }
@@ -111,6 +125,61 @@ namespace coolsynth::panel
 
         /** "on · click: off" or "off · click: on" (WP11). */
         juce::String switchTail(bool on) { return on ? juce::String("on" + dot + "click: off") : juce::String("off" + dot + "click: on"); }
+
+        /** WP38: a setting's place among the narrow Arp's six, or -1 behind the side tab. */
+        int narrowPlaceOf(int index)
+        {
+            for (std::size_t n = 0; n < ArpBox::narrowSix.size(); ++n)
+                if (ArpBox::narrowSix[n] == index)
+                    return static_cast<int>(n);
+            return -1;
+        }
+
+        /** The Voices lane's settings (WP38, before WP34's tab row read-outs): the layer's Mode, Voices, Glide, Bend. */
+        juce::String voicesIdOf(int i, int layer)
+        {
+            const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
+            switch (i)
+            {
+                case 0: return pv::playParameterId(part, "mode");
+                case 1: return pv::playParameterId(part, "voices");
+                case 2: return pv::voiceParameterId(part, "glide");
+                default: return pv::playParameterId(part, "bendRange");
+            }
+        }
+
+        /** The Arp card's side tab (WP38): the rack's side tab's look (its plate, its edge, the chevron 5 by 9, 1.6 wide
+            in the ink, 58 down), no number; "›" closed, "‹" open. Drawn here: the rack's own is not touched. */
+        void paintArpTab(juce::Graphics& g, const kit::Skin& skin, juce::Rectangle<float> tab, bool open)
+        {
+            const auto& p = skin.colours;
+            kit::noteDrawn("side tab", tab, "arp");
+            juce::Path shape;
+            shape.addRoundedRectangle(tab.getX(), tab.getY(), tab.getWidth(), tab.getHeight(), 6.0f, 6.0f, false, true, false, true);
+            g.setColour(p.sideTabPlate);
+            g.fillPath(shape);
+            juce::Path edge;
+            const auto inner = tab.reduced(0.5f);
+            edge.addRoundedRectangle(inner.getX(), inner.getY(), inner.getWidth(), inner.getHeight(), 5.5f, 5.5f, false, true, false, true);
+            g.setColour(p.sideTabEdge);
+            g.strokePath(edge, juce::PathStrokeType(1.0f));
+            juce::Path sign;
+            const float sx = tab.getCentreX() - 2.5f, sy = tab.getY() + tabChevronY - 4.5f;
+            if (open)
+            {
+                sign.startNewSubPath(sx + 4.2f, sy + 0.8f);
+                sign.lineTo(sx + 0.8f, sy + 4.5f);
+                sign.lineTo(sx + 4.2f, sy + 8.2f);
+            }
+            else
+            {
+                sign.startNewSubPath(sx + 0.8f, sy + 0.8f);
+                sign.lineTo(sx + 4.2f, sy + 4.5f);
+                sign.lineTo(sx + 0.8f, sy + 8.2f);
+            }
+            g.setColour(p.ink);
+            g.strokePath(sign, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        }
     }
 
     int arpInView(SynthAudioProcessor& synth)
@@ -166,21 +235,57 @@ namespace coolsynth::panel
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override { return createIgnoredAccessibilityHandler(*this); }
     };
 
+    /** The Arp card's side tab (WP38): a click opens the whole Arp, or closes it; drawn in the section's kept image. */
+    class ArpBox::MoreTab final : public juce::Component, public Clickable
+    {
+    public:
+        explicit MoreTab(ArpBox& o) : owner(o)
+        {
+            setMouseClickGrabsKeyboardFocus(false);
+            setWantsKeyboardFocus(false);
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+            setTitle("All Arp settings");
+        }
+
+        void click() override { owner.setOpened(! owner.isOpened()); }
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+        }
+
+    private:
+        ArpBox& owner;
+    };
+
     ArpBox::ArpBox(Context c, SynthAudioProcessor& s, coolsynth::ui::InterfaceModel& m, UiMap& names, Actions a)
         : Section(std::move(c)), synth(s), model(m), map(names), actions(std::move(a)),
           onSwitch(skin(), repaints(), "Off", false),
           latch(skin(), repaints(), "Latch", false),
           newPatterns(skin(), repaints(), "New patterns", false),
-          learn(skin(), repaints(), "Learn", false)
+          learn(skin(), repaints(), "Learn", false),
+          layerA(skin(), repaints(), "A", false),
+          layerB(skin(), repaints(), "B", false)
     {
         // it lies over the lanes' ground, the list's section; only its lanes are its own
         makeSeeThrough();
         arpLaneSpot = std::make_unique<Spot>(false);
         chordLaneSpot = std::make_unique<Spot>(false);
+        voicesLaneSpot = std::make_unique<Spot>(false);
         arpSpot = std::make_unique<Spot>(true);
+        voicesSpot = std::make_unique<Spot>(true);
         addAndMakeVisible(*arpLaneSpot);
         addAndMakeVisible(*chordLaneSpot);
+        addAndMakeVisible(*voicesLaneSpot);
         addAndMakeVisible(*arpSpot); // under the knobs and caps
+        addAndMakeVisible(*voicesSpot);
+        moreTab = std::make_unique<MoreTab>(*this);
+        addChildComponent(*moreTab);
         screen = std::make_unique<ArpScreen>(skin());
         screen->useRepaints(context.repaints);
         addAndMakeVisible(*screen);
@@ -213,18 +318,35 @@ namespace coolsynth::panel
         onSwitch.speakAs("Arp");
         newPatterns.speakAs("New Patterns");
         learn.speakAs("Chord learn");
+        // WP38: the Voices card's A | B, which layer's four the lane shows; the open lid's tab stays as it is
+        for (auto* b : { &layerA, &layerB })
+        {
+            const int layer = b == &layerA ? 0 : 1;
+            b->kind = CapButton::Kind::radio;
+            b->fillWhenLit = true; // the chosen one filled in the tab's ink, as By room and By kind
+            b->lit = [this, layer] { return voicesShown == layer; };
+            b->onClick = [this, layer, clicked]
+            {
+                if (voicesShown == layer)
+                    return;
+                voicesShown = layer;
+                bindVoices();
+                remake();
+                clicked();
+            };
+            b->setHelpText(juce::String("Voices") + dot + "show Layer " + (layer == 1 ? "B" : "A") + "'s Mode, Voices, Glide and Bend" + dot + "click");
+            b->speakAs(juce::String("Voices of layer ") + (layer == 1 ? "B" : "A"));
+            b->refresh();
+            addAndMakeVisible(*b);
+        }
 
-        const auto arpCardArea = arpCard(), chordCardArea = chordCard();
         for (std::size_t i = 0; i < pool.size(); ++i)
         {
             auto knob = std::make_unique<Knob>(skin(), model, repaints(), knobSize, false);
             knob->showsIdle = true; // D404: pale while the arp is off, Pulses to Rotation while Rhythm is Straight
             const int at = static_cast<int>(i);
-            juce::Point<float> centre;
             if (at < arpKnobCount)
             {
-                const int place = arpSettings[i].place;
-                centre = { arpCardArea.getX() + knobX0 + pitch * static_cast<float>(place % perRow), arpCardArea.getY() + (place < perRow ? row1 : row2) };
                 knob->name = arpSettings[i].name;
                 knob->lettered = arpSettings[i].lettered;
                 // WP30: a value over 8 letters printed short under the knob; the hint line keeps the whole word
@@ -234,9 +356,6 @@ namespace coolsynth::panel
             }
             else
             {
-                // Chord and Strum 54 apart about the card's middle (74.5; WP36: the cards' pitch): on whole pixels, 47 and 101
-                const float middle = std::floor(chordCardArea.getWidth() * 0.5f);
-                centre = { chordCardArea.getX() + middle + (at == arpKnobCount ? -27.0f : 27.0f), chordCardArea.getY() + chordKnobY };
                 knob->name = at == arpKnobCount ? "Chord" : "Strum";
                 knob->shortValues.set("Dominant 7", "Dom 7");
                 // Strum: whole ms from 100 ("-200 ms"), so its value keeps to 8 characters (WP30)
@@ -248,7 +367,6 @@ namespace coolsynth::panel
                     return std::abs(ms) >= 99.95 ? juce::String(juce::roundToInt(ms)) + " ms" : juce::String();
                 };
             }
-            knob->setBounds(whole(Knob::boxOf(centre - juce::Point<float>(knobSize, knobSize) * 0.5f, knobSize)));
             // WP11: the place as printed, the setting by its whole name, "Arp · Rate: 1/16", "Chord: Minor 7"
             knob->describe = [this, at] { return knobPlace(at) + ": " + pool[static_cast<std::size_t>(at)]->valueText(); };
             // D429: a right click learns the setting, as macros 5 to 8 do (D380)
@@ -262,20 +380,71 @@ namespace coolsynth::panel
             pool[i] = std::move(knob);
         }
 
-        bindKnobs();
-        shownOn = arpIsOn(synth, shownArp);
-        setBounds(boundsOnBoard());
-        arpLaneSpot->setBounds(whole(arpLane()));
-        chordLaneSpot->setBounds(whole(chordLane()));
-        screen->setBounds(whole(screenArea()));
-        chordKeys->setBounds(whole(keysArea()));
-        layOutHead();
+        // WP38: the Voices lane's four, the master's colour, as every panel knob (drag, wheel, double-click, the hint
+        // line, the knob menu: Reset, Enter value, MIDI learn, Lock, Pin to knob)
+        for (std::size_t i = 0; i < voices.size(); ++i)
+        {
+            auto knob = std::make_unique<Knob>(skin(), model, repaints(), knobSize, false);
+            knob->showsIdle = true; // WP34's idle rules: Voices outside Poly, Glide in Kit
+            knob->name = voicesNames[i];
+            const int at = static_cast<int>(i);
+            knob->describe = [this, at]
+            {
+                auto& k = *voices[static_cast<std::size_t>(at)];
+                return juce::String("Layer ") + (voicesShown == 1 ? "B" : "A") + dot + voicesNames[at] + ": " + k.valueText();
+            };
+            knob->onMenu = [this, at]
+            {
+                auto& k = *voices[static_cast<std::size_t>(at)];
+                if (actions.learnSettingMenu && k.parameter() != nullptr)
+                    actions.learnSettingMenu(k.parameter()->getParameterID(), juce::String("Layer ") + (voicesShown == 1 ? "B" : "A") + dot + voicesNames[at], k);
+            };
+            addAndMakeVisible(*knob);
+            voices[i] = std::move(knob);
+        }
 
-        map.add("arpBox", *this, [] { return juce::String("the Arp and Chord lanes, always open"); });
+        bindKnobs();
+        seenTabLayer = juce::jlimit(0, 1, model.loadLayer());
+        voicesShown = seenTabLayer;
+        bindVoices();
+        shownOn = arpIsOn(synth, shownArp);
+        placeAll();
+
+        map.add("arpBox", *this, [this]
+        {
+            return juce::String("the Arp, Voices and Chord lanes; the Arp ")
+                   + (! shownOn ? "off, narrow" : opened ? "open, all fourteen settings raised over the lanes" : "on, six settings in view, the side tab opens all fourteen");
+        });
         map.add("lane.arp", *arpLaneSpot, [this]
         {
-            return "lane, " + letteredHead(arpHeadOf(shownArp)) + " (" + whoseArp(shownArp) + "): its switches, the pattern screen and fourteen knobs in two rows of seven";
+            return "lane, " + letteredHead(arpHeadOf(shownArp)) + " (" + whoseArp(shownArp) + ")"
+                   + (! shownOn ? juce::String(", narrow (120): the arp is off, its card only the Off switch")
+                      : opened ? juce::String(": open, raised over the lanes: its switches, the pattern screen and all fourteen knobs in two rows of seven")
+                               : juce::String(": its switches, the pattern screen and six knobs in two rows of three; the side tab (closed.arp.more) opens all fourteen"));
         });
+        map.add("closed.arp.more", *moreTab, [this]
+        {
+            return juce::String("side tab, the Arp's ") + (opened ? "open (a click, Escape or a click outside closes it)" : "closed (a click opens all fourteen settings)");
+        });
+        map.add("lane.voices", *voicesLaneSpot, [this]
+        {
+            return juce::String("lane, Voices · Layer ") + (voicesShown == 1 ? "B" : "A") + ": Mode, Voices, Glide and Bend of that layer; A | B chooses the layer";
+        });
+        for (std::size_t i = 0; i < voices.size(); ++i)
+        {
+            auto& k = *voices[i];
+            map.add("closed.voices." + juce::String(voicesMcp[i]), k, [this, &k]
+            {
+                return "knob, Layer " + juce::String(voicesShown == 1 ? "B" : "A") + " " + k.name + " = " + k.valueText()
+                       + (k.locked() ? juce::String(", locked (a padlock on its cap)") : juce::String())
+                       + (k.idle() ? " (idle: " + k.idleWords() + ")" : juce::String());
+            });
+        }
+        for (auto* b : { &layerA, &layerB })
+            map.add(b == &layerA ? "closed.voices.layerA" : "closed.voices.layerB", *b, [this, b]
+            {
+                return juce::String("switch, ") + (b == &layerA ? "A" : "B") + (b->isLit() ? ": lit, the lane shows this layer" : ": unlit (a click shows this layer)");
+            });
         map.add("arp.screen", *screen, [this]
         {
             return screen->says() + (screen->pages() > 1 ? juce::String() : juce::String(" (one page)"));
@@ -319,22 +488,152 @@ namespace coolsynth::panel
         map.remove(*chordLaneSpot);
         map.remove(*screen);
         map.remove(*chordKeys);
-        for (auto* b : { &onSwitch, &latch, &newPatterns, &learn })
+        for (auto& k : voices)
+            map.remove(*k);
+        map.remove(*voicesLaneSpot);
+        map.remove(*moreTab);
+        for (auto* b : { &onSwitch, &latch, &newPatterns, &learn, &layerA, &layerB })
             map.remove(*b);
         map.remove(*this);
     }
 
-    juce::Rectangle<int> ArpBox::boundsOnBoard() const
+    namespace
     {
-        const auto arp = closedLid::arpLane();
-        return whole({ arp.getX(), arp.getY(), closedLid::right - arp.getX(), arp.getHeight() });
+        /** The whole Arp raised (WP38), in the board's pixels: 638 by 184, its right on the playing Arp card's. */
+        juce::Rectangle<float> openedOnBoard()
+        {
+            const auto card = closedLid::cardOf(closedLid::arpLane(true));
+            return { card.getRight() - openedWidth, card.getY(), openedWidth, card.getHeight() };
+        }
     }
 
-    juce::Rectangle<float> ArpBox::arpLane() const { return closedLid::arpLane() - boundsOnBoard().getPosition().toFloat(); }
-    juce::Rectangle<float> ArpBox::chordLane() const { return closedLid::chordLane() - boundsOnBoard().getPosition().toFloat(); }
+    juce::Rectangle<int> ArpBox::boundsOnBoard() const
+    {
+        const auto arp = closedLid::arpLane(shownOn);
+        juce::Rectangle<float> all { arp.getX(), arp.getY(), closedLid::right - arp.getX(), arp.getHeight() };
+        if (opened) // the raised Arp and its soft shadow lie over the Sounds lane and the strips beside the lanes
+            all = all.getUnion(kit::softShadowArea(openedOnBoard()));
+        return whole(all);
+    }
+
+    juce::Point<float> ArpBox::origin() const { return boundsOnBoard().getPosition().toFloat(); }
+    juce::Rectangle<float> ArpBox::arpLane() const { return closedLid::arpLane(shownOn) - origin(); }
+    juce::Rectangle<float> ArpBox::voicesLane() const { return closedLid::voicesLane() - origin(); }
+    juce::Rectangle<float> ArpBox::chordLane() const { return closedLid::chordLane() - origin(); }
     juce::Rectangle<float> ArpBox::arpCard() const { return closedLid::cardOf(arpLane()); }
+    juce::Rectangle<float> ArpBox::voicesCard() const { return closedLid::cardOf(voicesLane()); }
     juce::Rectangle<float> ArpBox::chordCard() const { return closedLid::cardOf(chordLane()); }
-    juce::Rectangle<float> ArpBox::screenArea() const { return { arpCard().getX() + screenX, arpCard().getY() + screenY, screenW, screenH }; }
+    juce::Rectangle<float> ArpBox::openedPlate() const { return opened ? openedOnBoard() - origin() : juce::Rectangle<float>(); }
+
+    juce::Rectangle<float> ArpBox::moreArea() const
+    {
+        if (! shownOn)
+            return {};
+        const auto card = arpCard(); // open, the raised card's right is the card's: the tab stays where it was
+        return { card.getRight() - tabWidth, card.getY(), tabWidth, card.getHeight() };
+    }
+
+    juce::Rectangle<float> ArpBox::screenArea() const
+    {
+        if (opened)
+        {
+            const auto plate = openedPlate();
+            return { plate.getX() + screenX, plate.getY() + screenY, screenW, screenH };
+        }
+        return { arpCard().getX() + screenX, arpCard().getY() + screenY, narrowScreenW, screenH };
+    }
+
+    void ArpBox::setOpened(bool open)
+    {
+        open = open && shownOn; // only while the arp plays
+        if (open == opened)
+            return;
+        opened = open;
+        placeAll();
+        if (actions.changed)
+            actions.changed();
+    }
+
+    bool ArpBox::clickedOn(const juce::Component* clicked, juce::Point<int> onBoard)
+    {
+        if (! opened)
+            return false;
+        // a press on the raised Arp (its knobs, switches, screen, tab or ground) is its own; anywhere else closes it
+        if (clicked != nullptr && (clicked == this || isParentOf(clicked)) && openedPlate().contains((onBoard - getPosition()).toFloat()))
+            return false;
+        setOpened(false);
+        return true;
+    }
+
+    void ArpBox::placeAll()
+    {
+        if (! shownOn)
+            opened = false;
+        setBounds(boundsOnBoard());
+        arpLaneSpot->setBounds(whole(arpLane()));
+        voicesLaneSpot->setBounds(whole(voicesLane()));
+        voicesSpot->setBounds(whole(voicesCard()));
+        chordLaneSpot->setBounds(whole(chordLane()));
+        screen->setVisible(shownOn);
+        screen->setBounds(whole(screenArea()));
+        chordKeys->setBounds(whole(keysArea()));
+        moreTab->setVisible(shownOn);
+        moreTab->setBounds(whole(moreArea()));
+        moreTab->setHelpText(juce::String("Arp") + dot + (opened ? "all 14 settings" + dot + "click: fewer (Esc)" : "6 of 14 settings" + dot + "click: all 14"));
+        const auto card = arpCard(), plate = openedPlate();
+        const auto boxAt = [](juce::Point<float> centre) { return whole(Knob::boxOf(centre - juce::Point<float>(knobSize, knobSize) * 0.5f, knobSize)); };
+        for (int i = 0; i < arpKnobCount; ++i)
+        {
+            auto& k = *pool[static_cast<std::size_t>(i)];
+            const int place = arpSettings[static_cast<std::size_t>(i)].place, narrow = narrowPlaceOf(i);
+            const bool shown = shownOn && (opened || narrow >= 0);
+            if (opened)
+                k.setBounds(boxAt({ plate.getX() + knobX0 + pitch * static_cast<float>(place % perRow), plate.getY() + (place < perRow ? row1 : row2) }));
+            else if (narrow >= 0)
+                k.setBounds(boxAt({ card.getX() + narrowKnobX0 + pitch * static_cast<float>(narrow % narrowPerRow),
+                                    card.getY() + (narrow < narrowPerRow ? row1 : row2) }));
+            k.ground = opened ? Knob::Ground::floating : Knob::Ground::plate; // the dashed track's gaps on the raised card's ground
+            k.setVisible(shown);
+        }
+        // Chord and Strum 54 apart about the card's middle (74.5; WP36: the cards' pitch): on whole pixels, 47 and 101
+        const auto chord = chordCard();
+        const float middle = std::floor(chord.getWidth() * 0.5f);
+        for (int i = 0; i < chordKnobCount; ++i)
+            pool[static_cast<std::size_t>(arpKnobCount + i)]->setBounds(boxAt({ chord.getX() + middle + (i == 0 ? -27.0f : 27.0f), chord.getY() + chordKnobY }));
+        const auto voicesArea = voicesCard();
+        for (std::size_t i = 0; i < voices.size(); ++i)
+            voices[i]->setBounds(boxAt({ voicesArea.getX() + voicesKnobX0 + pitch * static_cast<float>(i), voicesArea.getY() + row1 }));
+        layOutHead();
+        if (actions.lanesMoved)
+            actions.lanesMoved(shownOn);
+        remake();
+    }
+
+    void ArpBox::bindVoices()
+    {
+        for (std::size_t i = 0; i < voices.size(); ++i)
+        {
+            auto& k = *voices[i];
+            auto* p = synth.getValueTreeState().getParameter(voicesIdOf(static_cast<int>(i), voicesShown));
+            k.steps = p != nullptr ? stopsOf(*p) : 0; // Mode over its five, Voices and Bend whole numbers, Glide smooth
+            k.bandFrom = 0.0f;
+            k.band = skin().colours.amp; // the master's colour, white on Ice
+            k.bind(p);
+            k.setTitle(juce::String("Layer ") + (voicesShown == 1 ? "B" : "A") + " " + k.name);
+            k.setHelpText(k.hint());
+        }
+        layerA.refresh();
+        layerB.refresh();
+        voicesSpot->setHelpText(juce::String("Voices") + dot + "Layer " + (voicesShown == 1 ? "B" : "A") + dot + "A | B: the layer shown");
+    }
+
+    std::vector<Knob*> ArpBox::voicesKnobs() const
+    {
+        std::vector<Knob*> all;
+        for (const auto& k : voices)
+            all.push_back(k.get());
+        return all;
+    }
 
     juce::Rectangle<float> ArpBox::keysArea() const
     {
@@ -345,7 +644,7 @@ namespace coolsynth::panel
     bool ArpBox::hitTest(int x, int y)
     {
         const juce::Point<float> at { static_cast<float>(x), static_cast<float>(y) };
-        return arpLane().contains(at) || chordLane().contains(at);
+        return arpLane().contains(at) || voicesLane().contains(at) || chordLane().contains(at) || openedPlate().contains(at);
     }
 
     std::vector<Knob*> ArpBox::knobs() const
@@ -393,7 +692,8 @@ namespace coolsynth::panel
     {
         // The Arp card's head (WP30): On or Off, Latch, New patterns from the card's x 9, 6 apart, 20 high at its y 3;
         // whose arp it is at its right, 9 in. The Chord card's: Learn ending 9 in from its right.
-        const auto card = arpCard();
+        // WP38: on the raised card while the whole Arp is open; Latch and New patterns only while the arp plays
+        const auto card = opened ? openedPlate() : arpCard();
         float x = card.getX() + headLeft;
         const auto place = [&x, &card](CapButton& b)
         {
@@ -409,12 +709,21 @@ namespace coolsynth::panel
         x = onArea.getRight() + headGap;
         latchArea = place(latch);
         newPatternsArea = place(newPatterns);
-        whoRight = card.getRight() - headLeft;
+        latch.setVisible(shownOn);
+        newPatterns.setVisible(shownOn);
+        whoRight = card.getRight() - tabWidth - headLeft; // before the side tab
         const auto chord = chordCard();
         const float learnWidth = capWidth(learn.text());
         learnArea = { chord.getRight() - headLeft - learnWidth, chord.getY() + headTop, learnWidth, headHeight };
         learn.setBounds(whole(learnArea));
         arpSpot->setBounds(whole(card));
+        // the Voices card's A | B at its head's right, 9 in, the two caps side by side as one switch
+        const auto vc = voicesCard();
+        const float bw = CapButton::plainWidth("B"), aw = CapButton::plainWidth("A");
+        layerBArea = { vc.getRight() - headLeft - bw, vc.getY() + headTop, bw, headHeight };
+        layerAArea = { layerBArea.getX() - aw, vc.getY() + headTop, aw, headHeight };
+        layerA.setBounds(whole(layerAArea));
+        layerB.setBounds(whole(layerBArea));
         showSwitchWords();
     }
 
@@ -439,12 +748,13 @@ namespace coolsynth::panel
         // the theme's colour; another arp in view (a layer's Own arp, the layer tab last in view)
         for (auto& k : pool)
             k->band = skin().colours.lfo;
+        for (auto& k : voices)
+            k->band = skin().colours.amp;
         if (arpInView(synth) != shownArp)
         {
             bindKnobs();
             shownOn = arpIsOn(synth, shownArp);
-            layOutHead();
-            remake();
+            placeAll();
         }
         readValues();
         poll();
@@ -469,7 +779,10 @@ namespace coolsynth::panel
     {
         showPattern();
         bool idleMoved = false;
-        for (auto& k : pool)
+        std::vector<Knob*> all = knobs();
+        for (auto* k : voicesKnobs())
+            all.push_back(k);
+        for (auto* k : all)
         {
             if (k->refresh())
                 k->setHelpText(k->hint());
@@ -486,19 +799,29 @@ namespace coolsynth::panel
         {
             bindKnobs();
             shownOn = arpIsOn(synth, shownArp);
-            layOutHead();
-            remake();
+            placeAll();
             readValues();
         }
         else if (arpIsOn(synth, shownArp) != shownOn)
         {
-            // "On" and "Off": its words in the kept image
+            // WP38: on or off (a click, a load, the host): the Arp lane's width, the knobs in view, the Sounds lane, in
+            // this one pass before the next paint; switched off, the open Arp closes
             shownOn = ! shownOn;
-            layOutHead();
-            remake();
+            placeAll();
+        }
+        // WP38: another layer tab in view: the Voices lane shows that layer (A | B chooses one without the tab)
+        if (const int tab = juce::jlimit(0, 1, model.loadLayer()); tab != seenTabLayer)
+        {
+            seenTabLayer = tab;
+            if (voicesShown != tab)
+            {
+                voicesShown = tab;
+                bindVoices();
+                remake();
+            }
         }
         bool moved = false;
-        for (auto* b : { &onSwitch, &latch, &newPatterns, &learn })
+        for (auto* b : { &onSwitch, &latch, &newPatterns, &learn, &layerA, &layerB })
             moved = b->refresh() || moved;
         if (moved)
             remake(); // a switch's fill and dot are in the kept image
@@ -506,77 +829,146 @@ namespace coolsynth::panel
         showPattern();
     }
 
+    void ArpBox::paintKnob(juce::Graphics& g, const Knob& k) const
+    {
+        // a knob's still part and its name under it, pale while it does nothing (D404, D483: the knob at 40 %, its name
+        // at full strength in the dim ink)
+        const auto& p = skin().colours;
+        const auto at = k.getBounds().toFloat();
+        const bool idle = k.hasSetting() && k.idle();
+        if (idle)
+            g.beginTransparencyLayer(Knob::idleOpacity);
+        kit::drawKnobStill(g, skin(), at.getPosition() + k.centre(), k.look());
+        if (idle)
+            g.endTransparencyLayer();
+        kit::wordInk(g, idle ? p.dim : p.ink);
+        g.setFont(Knob::nameFont());
+        const auto& shownName = k.lettered.isNotEmpty() ? k.lettered : k.name;
+        kit::shapedText(g, shownName, (k.nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
+    }
+
     void ArpBox::paintStill(juce::Graphics& g)
     {
         const auto& p = skin().colours;
-        // the lanes (WP29's lane in the neutral tint, WP30), their upright labels in the LFOs' colour, their cards
-        for (const auto& [lane, label] : { std::pair<juce::Rectangle<float>, juce::String> { arpLane(), letteredHead(arpHeadOf(shownArp)) },
-                                           std::pair<juce::Rectangle<float>, juce::String> { chordLane(), juce::String("Chord") } })
+        // the lanes (WP29's lane in the neutral tint, WP30), their upright labels (the Arp and Chord in the LFOs' colour,
+        // the Voices lane in the master's, WP38), their cards
+        const auto voicesLabel = juce::String("Voices") + dot + "Layer " + (voicesShown == 1 ? "B" : "A");
+        for (const auto& [lane, label, tab, words] : { std::tuple<juce::Rectangle<float>, juce::String, juce::Colour, juce::Colour> { arpLane(), letteredHead(arpHeadOf(shownArp)), p.lfo, p.lfo },
+                                                       std::tuple<juce::Rectangle<float>, juce::String, juce::Colour, juce::Colour> { voicesLane(), voicesLabel, p.amp, p.dim },
+                                                       std::tuple<juce::Rectangle<float>, juce::String, juce::Colour, juce::Colour> { chordLane(), juce::String("Chord"), p.lfo, p.lfo } })
         {
             g.setColour(p.laneAmp);
             g.fillRoundedRectangle(lane, 8.0f);
             kit::noteDrawn("lane", lane);
-            Rack::paintLaneLabel(g, skin(), label, closedLid::labelOf(lane), p.lfo, p.lfo);
+            Rack::paintLaneLabel(g, skin(), label, closedLid::labelOf(lane), tab, words);
         }
         kit::drawPlate(g, skin(), arpCard(), false);
+        kit::drawPlate(g, skin(), voicesCard(), false);
         kit::drawPlate(g, skin(), chordCard(), false);
-
-        // the Arp card's head: its switches, whose arp it is at the right
-        onSwitch.paintStill(g, onArea);
-        latch.paintStill(g, latchArea);
-        newPatterns.paintStill(g, newPatternsArea);
         const auto small = type::silk();
-        const auto who = whoseArp(shownArp);
-        letterCaps(g, small, p.dim, who, whoRight - widthOf(small, who), onArea.getCentreY());
-        learn.paintStill(g, learnArea);
-        if (shownArp != ids::soundArp) // the Chord card's head: whose chord it is, on a layer's own arp
-            letterCaps(g, small, p.dim, juce::String("Layer ") + (shownArp == 1 ? "B" : "A"), chordCard().getX() + headLeft, learnArea.getCentreY());
 
-        // the pattern screen's and the keys' wells (their drawings over them: ArpScreen, and WP30 bundle 4's keys)
-        kit::noteDrawn("screen", screenArea());
-        g.setColour(p.well);
-        g.fillRoundedRectangle(screenArea(), 4.0f);
-        kit::noteDrawn("screen", keysArea());
-        g.fillRoundedRectangle(keysArea(), 4.0f);
-
-        // each knob's still part and its name under it, pale while it does nothing (D404)
-        for (const auto& k : pool)
+        // the Arp card's head: its switches, whose arp it is at the right where it fits (WP38: Off alone while off)
+        const auto paintHead = [&]
         {
-            const auto at = k->getBounds().toFloat();
-            // idle (D404, D483): the knob at 40 %, its name at full strength in the dim ink
-            const bool idle = k->hasSetting() && k->idle();
-            if (idle)
-                g.beginTransparencyLayer(Knob::idleOpacity);
-            kit::drawKnobStill(g, skin(), at.getPosition() + k->centre(), k->look());
-            if (idle)
-                g.endTransparencyLayer();
-            kit::wordInk(g, idle ? p.dim : p.ink);
-            g.setFont(Knob::nameFont());
-            const auto& shownName = k->lettered.isNotEmpty() ? k->lettered : k->name;
-            kit::shapedText(g, shownName, (k->nameArea() + at.getPosition()).expanded(20.0f, 0.0f), juce::Justification::centred, false);
+            onSwitch.paintStill(g, onArea);
+            if (! shownOn)
+                return;
+            latch.paintStill(g, latchArea);
+            newPatterns.paintStill(g, newPatternsArea);
+            const auto who = whoseArp(shownArp);
+            if (const float whoX = whoRight - widthOf(small, who); whoX >= newPatternsArea.getRight() + headGap)
+                letterCaps(g, small, p.dim, who, whoX, onArea.getCentreY());
+        };
+        if (! opened)
+        {
+            paintHead();
+            if (shownOn)
+            {
+                kit::noteDrawn("screen", screenArea());
+                g.setColour(p.well);
+                g.fillRoundedRectangle(screenArea(), 4.0f);
+                paintArpTab(g, skin(), moreArea(), false);
+            }
+            for (int i = 0; i < arpKnobCount; ++i)
+                if (const auto& k = *pool[static_cast<std::size_t>(i)]; k.isVisible())
+                    paintKnob(g, k);
+        }
+
+        // the Voices card (WP38): "Voices" and A | B in its head, the four knobs
+        const auto vc = voicesCard();
+        letter(g, kit::cssFont(kit::Face::labelBold, 12.0f, 0.0f), p.ink, "Voices", vc.getX() + headLeft, layerAArea.getCentreY());
+        layerA.paintStill(g, layerAArea);
+        layerB.paintStill(g, layerBArea);
+        for (const auto& k : voices)
+            paintKnob(g, *k);
+
+        // the Chord card: Learn, whose chord it is on a layer's own arp, the keys' well, Chord and Strum
+        learn.paintStill(g, learnArea);
+        if (shownArp != ids::soundArp)
+            letterCaps(g, small, p.dim, juce::String("Layer ") + (shownArp == 1 ? "B" : "A"), chordCard().getX() + headLeft, learnArea.getCentreY());
+        kit::noteDrawn("screen", keysArea());
+        g.setColour(p.well);
+        g.fillRoundedRectangle(keysArea(), 4.0f);
+        for (int i = 0; i < chordKnobCount; ++i)
+            paintKnob(g, *pool[static_cast<std::size_t>(arpKnobCount + i)]);
+
+        // WP38: the whole Arp raised over the lanes, as the rack's opened card: its soft shadow, the menus' ground, the
+        // side tab at its right, a 1 px edge round it; its head, the screen's well and the fourteen knobs
+        if (opened)
+        {
+            const auto plate = openedPlate();
+            kit::drawSoftShadow(g, skin(), plate, 6.0f);
+            kit::noteDrawn("plate", plate, "arp opened");
+            g.setColour(p.floatGround);
+            g.fillRoundedRectangle(plate, 6.0f);
+            paintArpTab(g, skin(), moreArea(), true);
+            kit::drawRaisedEdge(g, skin(), plate, 6.0f);
+            paintHead();
+            kit::noteDrawn("screen", screenArea());
+            g.setColour(p.well);
+            g.fillRoundedRectangle(screenArea(), 4.0f);
+            for (int i = 0; i < arpKnobCount; ++i)
+                paintKnob(g, *pool[static_cast<std::size_t>(i)]);
         }
     }
 
     juce::String ArpBox::says() const
     {
-        // "Arp (the sound's, sets both layers): On, Latch off, New patterns off, Rate 1/16, …; Chord: Chord Off, Strum
-        // 0.0 ms, Learn off"
+        // "Arp (the sound's, sets both layers), in view with six: On, Latch off, New patterns off, Rate 1/16, …; Chord:
+        // Chord Off, Strum 0.0 ms, Learn off"
         juce::StringArray arp;
         arp.add(shownOn ? "On" : "Off");
-        arp.add(juce::String("Latch ") + (latch.isLit() ? "on" : "off"));
-        arp.add(juce::String("New patterns ") + (newPatterns.isLit() ? "on" : "off"));
+        if (shownOn)
+        {
+            arp.add(juce::String("Latch ") + (latch.isLit() ? "on" : "off"));
+            arp.add(juce::String("New patterns ") + (newPatterns.isLit() ? "on" : "off"));
+        }
         const auto knobWords = [](const Knob& k)
         {
             return k.name + " " + k.valueText() + (k.idle() ? " (idle: " + k.idleWords() + ")" : juce::String());
         };
         for (int i = 0; i < arpKnobCount; ++i)
-            arp.add(knobWords(*pool[static_cast<std::size_t>(i)]));
+            if (const auto& k = *pool[static_cast<std::size_t>(i)]; k.isVisible())
+                arp.add(knobWords(k));
         juce::StringArray chord;
         chord.add(knobWords(*pool[static_cast<std::size_t>(arpKnobCount)]));
         chord.add(knobWords(*pool[static_cast<std::size_t>(arpKnobCount + 1)]));
         chord.add(juce::String("Learn ") + (learn.isLit() ? "lit, listening for a chord" : "off"));
-        return arpHeadOf(shownArp) + (shownArp == ids::soundArp ? " (the sound's arp, sets both layers): " : " (the layer's own arp): ")
-               + arp.joinIntoString(", ") + "; the " + screen->says() + "; " + chordHeadOf(shownArp) + ": " + chord.joinIntoString(", ");
+        const auto size = ! shownOn ? juce::String("narrow (the arp off: its card only the Off switch)")
+                          : opened  ? juce::String("open (all 14 settings raised over the lanes; the side tab, Escape or a click outside closes it)")
+                                    : juce::String("in view with six (the side tab, closed.arp.more, opens all 14)");
+        return arpHeadOf(shownArp) + (shownArp == ids::soundArp ? " (the sound's arp, sets both layers), " : " (the layer's own arp), ") + size + ": "
+               + arp.joinIntoString(", ") + (shownOn ? "; the " + screen->says() : juce::String()) + "; " + chordHeadOf(shownArp) + ": " + chord.joinIntoString(", ");
+    }
+
+    juce::String ArpBox::voicesSays() const
+    {
+        // "Layer A (the tab last in view; A | B: A lit): Mode Poly, Voices 16, Glide 0.0 ms, Bend 2"
+        juce::StringArray four;
+        for (const auto& k : voices)
+            four.add(k->name + " " + k->valueText() + (k->idle() ? " (idle: " + k->idleWords() + ")" : juce::String()));
+        return juce::String("Layer ") + (voicesShown == 1 ? "B" : "A") + (voicesShown == seenTabLayer ? " (the layer tab last in view)" : " (chosen with A | B)")
+               + ": " + four.joinIntoString(", ");
     }
 
     void ArpBox::showLive(const coolsynth::synth::v3::LiveFrame& frame)

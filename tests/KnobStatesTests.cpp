@@ -458,8 +458,9 @@ public:
             expectEquals(m.getX(), b.getRight() + 8.0f, when + ": Matrix 8 after");
             const auto parts = drawnOn(board, &board.editor());
             const auto wells = ofKind(parts, "well");
-            // 0.11.0 (WP34 q5 A): Balance, Detune, Spread, then the layer's Mode, Voices, Glide and Bend
-            expectEquals(static_cast<int>(wells.size()), 7, when + ": seven wells");
+            // 0.11.0 (WP34 q5 A): Balance, Detune, Spread, then the layer's Mode, Voices, Glide and Bend. 0.12.0 (WP38): those
+            // four left for the closed lid's Voices lane, three wells (was seven)
+            expectEquals(static_cast<int>(wells.size()), 3, when + ": three wells");
             const juce::String names[] { "tab.balance", "tab.detune", "tab.spread" };
             const float widths[] { 58.0f, 58.0f, 50.0f };
             float lastRight = m.getRight() + 20.0f - 14.0f;
@@ -528,8 +529,10 @@ public:
             for (const auto& t : ofKind(parts, "text", [&](const Drawn& d) { return other.contains(d.area.getCentre()); }))
                 emptyWords.add(t.text);
             logMessage("layer B empty: " + emptyWords.joinIntoString(" | "));
-            // 0.11.0 (WP34 q5 A, D522): the box of 112 reads "Layer B" and "Edit", an empty layer too, as q5's page
-            expect(emptyWords.contains("Layer B") && emptyWords.contains("Edit") && ! emptyWords.contains("Empty"), "\"Layer B\" and Edit: " + emptyWords.joinIntoString(" | "));
+            // 0.11.0 (WP34 q5 A, D522): the box of 112 reads "Layer B" and "Edit", an empty layer too, as q5's page.
+            // 0.12.0 (WP38): the box wider with Mode to Bend gone from the row, so "Empty" fits whole between them (was:
+            // no "Empty")
+            expectEquals(emptyWords.joinIntoString(" | "), juce::String("Layer B | Empty | Edit"), "\"Layer B\", \"Empty\" and Edit");
             expect(rig.synth->undo(), "undone");
             panel.frameNow();
         }
@@ -561,9 +564,9 @@ public:
                 const auto& p = board.skin().colours;
                 const juce::String which = look == 0 ? "Fresh" : "Ice";
                 const auto wells = ofKind(drawnOn(board, &board.editor()), "well");
-                if (wells.size() != 7) // 0.11.0 (WP34 q5 A): three shared and the layer's four
+                if (wells.size() != 3) // 0.11.0 (WP34 q5 A): three shared and the layer's four; 0.12.0 (WP38): the three shared only
                 {
-                    expect(false, which + ": seven wells");
+                    expect(false, which + ": three wells");
                     continue;
                 }
                 const auto w = wells[2].area.toNearestInt();

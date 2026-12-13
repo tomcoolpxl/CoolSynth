@@ -221,13 +221,21 @@ private:
         // a read-out that only shows takes no keys
         if (auto* tempo = rig.named("tempo"))
             expect(! tempo->getWantsKeyboardFocus(), "the tempo is no stop of the keys");
-        // the Arp lane's Latch (0.10.1: nothing folds there, "10 more" gone)
+        // the Arp lane's Latch (0.10.1: nothing folds there, "10 more" gone). 0.12.0 (WP38): Latch is in view only with
+        // the arp on (Supersaw's is off): switched on for it, off again after
+        const bool arpWasOn = rig.board().arpBox().arpOnShown();
+        if (! arpWasOn)
+            expect(rig.panel->clickForMcp("arp.on").startsWith("Clicked"), "the arp on, so Latch shows");
+        rig.panel->frameNow();
         auto* latch = dynamic_cast<coolsynth::panel::CapButton*>(rig.named("arp.latch"));
         rig.focusOn("arp.latch");
         const bool latched = latch != nullptr && latch->isLit();
         expect(rig.press("Return") && latch != nullptr && latch->isLit() != latched, "the Arp lane's Latch");
         rig.focusOn("arp.latch");
         expect(rig.press("Space") && latch != nullptr && latch->isLit() == latched, "and back");
+        if (! arpWasOn)
+            expect(rig.panel->clickForMcp("arp.on").startsWith("Clicked"), "the arp off again");
+        rig.panel->frameNow();
         // a card's spot and the knob's box's links, the lid open on layer A
         rig.openLid(0);
         const auto compactWords = [&] { return rig.valueOf("card.A.P1.compact"); };

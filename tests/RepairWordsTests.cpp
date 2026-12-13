@@ -855,7 +855,7 @@ public:
         expect(o->panel != nullptr);
         if (o->panel == nullptr)
             return;
-        nothingHidden(*o->panel);
+        nothingHidden(*o->panel, *o->synth);
         somethingHidden(*o->panel, *o->synth);
     }
 
@@ -875,11 +875,16 @@ private:
         return out;
     }
 
-    void nothingHidden(PanelEditor& panel)
+    void nothingHidden(PanelEditor& panel, SynthAudioProcessor& synth)
     {
         beginTest("Factory Supersaw: an open card showing every setting; its arrow (and .more) answer \"Not clicked: nothing hidden\", nothing opens");
         auto& board = panel.board();
         auto& rack = board.rack();
+        // 0.12.0 (WP38): Supersaw's cards that showed every setting were its master Delay and Reverb in the shared
+        // effects lane; the master effects' own lane (314) shows one knob of one of them now. The same Delay in layer A's
+        // empty effects lane (870) shows all four
+        put(synth, 0, 3, 0, "Delay");
+        panel.frameNow();
         const auto cards = cardsShowingAll(board.map());
         logMessage("cards showing every setting: " + cards.joinIntoString(", ") + " (card.A.G1: " + lineOf(board.map(), "card.A.G1") + ")");
         expect(! cards.isEmpty(), "Supersaw has a card with nothing hidden");

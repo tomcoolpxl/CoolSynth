@@ -33,8 +33,13 @@ namespace coolsynth::panel
         /** Only the Sounds lane takes the mouse (0.10.1): the section is the lanes' ground from the strip to the hint
             line, the Arp, Chord and Macros lying over the rest. */
         bool hitTest(int x, int y) override;
-        /** The Sounds lane in its coordinates (WP30: 16, 8, 192 high; 411 wide where the drawing has 403, as JUCE's text places the Macros button). */
-        [[nodiscard]] static juce::Rectangle<float> laneArea();
+        /** The Sounds lane in its coordinates (WP30: 16, 8, 192 high; WP38: 398 wide with the Arp on, 678 with it off). */
+        [[nodiscard]] juce::Rectangle<float> laneArea() const;
+        /** The display (a well) under the head, in its coordinates. */
+        [[nodiscard]] juce::Rectangle<float> listArea() const;
+        /** WP38: the Arp in view on or off; the lane narrows or widens, everything in it placed again at once. */
+        void setArpOn(bool on);
+        [[nodiscard]] bool arpOnShown() const noexcept { return arpOn; }
 
         /** As if typed into the search field, at once. */
         void typeSearch(const juce::String& text);
@@ -90,6 +95,9 @@ namespace coolsynth::panel
         CapButton byRoom, byKind;
         /** The head on whole pixels (D406): the search, By room and By kind 8 apart, By kind ending on 487 with the list. */
         void layOutHead();
+        /** The head, the display and what lies on it, placed in the lane as wide as it is now (WP38). */
+        void placeLane();
+        bool arpOn = false; // WP38: the Arp in view on, the lane 398 wide; off, 678
         juce::Rectangle<float> searchArea, byRoomArea, byKindArea;
         std::vector<std::unique_ptr<Row>> rows;
         std::unique_ptr<RowsBox> box; // the rows' parent, a list to a screen reader (WP12)

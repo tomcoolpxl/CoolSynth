@@ -242,6 +242,17 @@ public:
         beginTest("The tab's dot: the ring colour of a modulation on a hidden setting");
         {
             auto& routings = board.rack().routings();
+            // 0.12.0 (WP38, Q4 B): the VA's five in view are Shape, Semitone, Fine, Octave and Level now, so Detune, which
+            // Supersaw's Macro 2 moves, is hidden: its modulations taken out first, so nothing hidden is modulated
+            {
+                std::vector<coolsynth::ui::RoutingRow> onDetune;
+                for (const auto& r : routings.movers("pA.g1.p4"))
+                    if (r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
+                        onDetune.push_back(r);
+                if (! onDetune.empty())
+                    routings.remove(onDetune, "Remove all");
+                panel.frameNow();
+            }
             expect(! shownOn(map.find("card.A.G1.arrow.dot"), &board), "no dot with nothing hidden modulated");
             // Pan is hidden on a VA at five knobs (WP34's picture; 0.11.0 (WP34 bundle 2): five beside the combine block)
             const juce::String panId = "pA.g1.pan";
@@ -267,23 +278,33 @@ public:
             expect(! area(name + ".arrow").isEmpty(), name + " has its tab");
             expect(area(name).getRight() <= 914, name + " ends by 914: " + area(name).toString());
         }
-        int whole = 0, slim = 0, right = 0;
+        // 0.12.0 (WP38, Q7 B): the layer's six and the master's six each in a lane of their own, fitted in its own width
+        int whole[2] {}, slim[2] {}, right[2] {}, left[2] { 1280, 1280 };
         juce::StringArray sizes;
         for (int i = 1; i <= 12; ++i)
         {
             const auto name = i <= 6 ? "card.A.I" + juce::String(i) : "card.M.F" + juce::String(i - 6);
+            const int lane = i <= 6 ? 0 : 1;
             const auto line = lineOf(map, name);
             if (line.contains("very narrow"))
-                ++slim;
+                ++slim[lane];
             else
-                ++whole;
-            right = juce::jmax(right, area(name).getRight());
+                ++whole[lane];
+            right[lane] = juce::jmax(right[lane], area(name).getRight());
+            left[lane] = juce::jmin(left[lane], area(name).getX());
             sizes.add(name.fromLastOccurrenceOf(".", false, false) + " " + juce::String(area(name).getWidth()));
         }
-        logMessage("the worst effects lane: " + juce::String(whole) + " whole, " + juce::String(slim) + " very narrow; " + sizes.joinIntoString(", "));
-        expectEquals(whole, 4, "four cards of one knob with their tab (WP34's rule, each very narrow card giving its 14 back)");
-        expectEquals(slim, 8, "and eight very narrow");
-        expect(right <= 1260, "inside 1260: " + juce::String(right));
+        logMessage("the worst effects lanes: the layer's " + juce::String(whole[0]) + " whole, " + juce::String(slim[0]) + " very narrow; the master's "
+                   + juce::String(whole[1]) + " whole, " + juce::String(slim[1]) + " very narrow; " + sizes.joinIntoString(", "));
+        // the layer's: six of one knob with their tab are 6 x 152 + 5 x 8 = 952 in its 870; one very narrow gives its 94
+        // back (WP34's rule): 5 x 152 + 58 + 40 = 858 (was four whole and eight very narrow in the shared 1220)
+        expectEquals(whole[0], 5, "the layer's lane: five cards of one knob with their tab");
+        expectEquals(slim[0], 1, "and one very narrow");
+        // the master's: six very narrow are 6 x 58 + 40 = 388 in its 314, so all very narrow, sharing it
+        expectEquals(whole[1], 0, "the master's lane: no card whole");
+        expectEquals(slim[1], 6, "all six very narrow");
+        expect(left[0] >= 40 && right[0] <= 910, "the layer's inside 40 to 910: " + juce::String(left[0]) + " to " + juce::String(right[0]));
+        expect(left[1] >= 946 && right[1] <= 1260, "the master's inside 946 to 1260: " + juce::String(left[1]) + " to " + juce::String(right[1]));
     }
 };
 
@@ -552,26 +573,26 @@ public:
         const auto part = pv::Part::a;
         const auto area = [&](const juce::String& part) { return areaOf(board, part); };
 
-        beginTest("Mode, Voices, Glide and Bend after Spread, then Own arp; the Layer B box takes the rest");
-        for (const auto* name : { "tab.mode", "tab.voices", "tab.glide", "tab.bend", "tab.ownArp" })
-            expect(! area(name).isEmpty(), juce::String(name) + " shown");
-        expect(area("tab.mode").getX() > area("tab.spread").getRight(), "after Spread");
-        expect(area("tab.voices").getX() > area("tab.mode").getRight() && area("tab.glide").getX() > area("tab.voices").getRight()
-                   && area("tab.bend").getX() > area("tab.glide").getRight() && area("tab.ownArp").getX() > area("tab.bend").getRight(),
-               "in that order");
+        // 0.12.0 (WP38, Q5 C): Mode, Voices, Glide and Bend left the tab row for the closed lid's Voices lane
+        // (closed.voices.*); Own arp follows Spread, the Layer B box takes the rest
+        beginTest("Own arp after Spread; the Layer B box takes the rest; Mode, Voices, Glide and Bend on the closed lid's Voices lane");
+        for (const auto* name : { "tab.mode", "tab.voices", "tab.glide", "tab.bend" })
+            expect(map.find(name) == nullptr, juce::String(name) + " gone from the tab row");
+        expect(! area("tab.ownArp").isEmpty(), "Own arp shown");
+        expect(area("tab.ownArp").getX() > area("tab.spread").getRight(), "after Spread");
         const auto other = area("tab.other");
         expect(other.getX() > area("tab.ownArp").getRight(), "the box after Own arp");
-        expect(other.getWidth() >= 90 && other.getWidth() <= 130, "about 96 wide (Own arp a switch since the 0.11.0 repair): " + juce::String(other.getWidth()));
-        expect(lineOf(map, "tab.mode").startsWith("setting, Mode = "), lineOf(map, "tab.mode"));
-        expect(lineOf(map, "tab.voices").startsWith("setting, Voices = "), lineOf(map, "tab.voices"));
+        expect(other.getWidth() > 400, "the box takes the wells' room: " + juce::String(other.getWidth()));
+        expect(lineOf(map, "closed.voices.mode").startsWith("knob, Layer A Mode = "), lineOf(map, "closed.voices.mode"));
+        expect(lineOf(map, "closed.voices.voices").startsWith("knob, Layer A Voices = "), lineOf(map, "closed.voices.voices"));
 
-        beginTest("They set the layer's own settings, as Balance does");
+        beginTest("The Voices lane's knobs set the layer's own settings");
         auto* voices = state.getParameter(pv::playParameterId(part, "voices"));
         expect(voices != nullptr);
-        expect(panel.clickForMcp("tab.voices", 0.0).startsWith("Clicked"), "Voices to its least");
+        expect(panel.clickForMcp("closed.voices.voices", 0.0).startsWith("Clicked"), "Voices to its least");
         expectWithinAbsoluteError(voices != nullptr ? voices->getValue() : -1.0f, 0.0f, 0.001f, "Voices at its least");
         auto* bend = state.getParameter(pv::playParameterId(part, "bendRange"));
-        expect(panel.clickForMcp("tab.bend", 1.0).startsWith("Clicked"), "Bend to its most");
+        expect(panel.clickForMcp("closed.voices.bend", 1.0).startsWith("Clicked"), "Bend to its most");
         expectWithinAbsoluteError(bend != nullptr ? bend->getValue() : -1.0f, 1.0f, 0.001f, "Bend at its most");
 
         beginTest("Own arp toggles the layer's switch");
@@ -581,10 +602,9 @@ public:
         expect(own != nullptr && std::abs(own->getValue() - before) > 0.5f, "Own arp switched");
         expect(lineOf(map, "tab.ownArp").contains(before < 0.5f ? "on" : "off"), lineOf(map, "tab.ownArp"));
 
-        beginTest("read_screen's editor line names them");
+        beginTest("read_screen's editor line names Own arp");
         const auto screen = panel.describeForMcp(true);
-        expect(screen.contains("Mode ") && screen.contains(", Voices ") && screen.contains(", Glide ") && screen.contains(", Bend ") && screen.contains(", Own arp "),
-               "the editor line");
+        expect(screen.contains(": Own arp "), "the editor line");
     }
 };
 

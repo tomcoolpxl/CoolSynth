@@ -24,6 +24,7 @@
 #include "parameters/v3/PartParameters.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/AccessTree.h"
@@ -1196,7 +1197,7 @@ private:
         std::sort(boxes.begin(), boxes.end(), byX);
         std::sort(wells.begin(), wells.end(), byX);
         expectEquals(static_cast<int>(boxes.size()), 7, when + ": three tabs, Own arp, the other layer's box, Pinned, the lid's button");
-        expectEquals(static_cast<int>(wells.size()), 7, when + ": seven wells, Balance to Bend");
+        expectEquals(static_cast<int>(wells.size()), 3, when + ": three wells, Balance, Detune, Spread (0.12.0, WP38: Mode to Bend on the closed lid)");
         juce::StringArray lines;
         for (const auto& b : boxes)
         {
@@ -1258,10 +1259,10 @@ private:
                    + lines.joinIntoString("\n  "));
     }
 
-    /** Each of the row's seven settings at its widest words (they are lettered in Plex Mono: the longest is the widest). */
+    /** Each of the row's three settings at its widest words (they are lettered in Plex Mono: the longest is the widest). */
     void widest(Board& board, SynthAudioProcessor& synth)
     {
-        for (const char* name : { "tab.balance", "tab.detune", "tab.spread", "tab.mode", "tab.voices", "tab.glide", "tab.bend" })
+        for (const char* name : { "tab.balance", "tab.detune", "tab.spread" }) // 0.12.0 (WP38): the three left on the row
         {
             auto* p = synth.getValueTreeState().getParameter(repairPins::parameterOf(board, name));
             expect(p != nullptr, juce::String(name) + "'s setting");
@@ -1304,6 +1305,11 @@ private:
         beginTest(which + ": the model, Latch and New patterns in the Arp lane (the lid closed)");
         (void) panel.clickForMcp("lid");
         panel.frameNow();
+        // 0.12.0 (WP38): Latch and New patterns are in view only with the arp on (Supersaw's is off): on for them, off after
+        const bool arpWasOn = board.arpBox().arpOnShown();
+        if (! arpWasOn)
+            expect(panel.clickForMcp("arp.on").startsWith("Clicked"), which + ": the arp on");
+        panel.frameNow();
         Padding latch;
         {
             const auto parts = drawnOn(board);
@@ -1314,6 +1320,9 @@ private:
             if (patterns.found)
                 expect(std::abs(patterns.left - latch.left) < 0.01f && std::abs(patterns.right - latch.right) < 1.0f, which + ": New patterns padded as Latch");
         }
+        if (! arpWasOn)
+            expect(panel.clickForMcp("arp.on").startsWith("Clicked"), which + ": the arp off again");
+        panel.frameNow();
         (void) panel.clickForMcp("lid");
         (void) panel.clickForMcp("tab.layerA");
         panel.frameNow();

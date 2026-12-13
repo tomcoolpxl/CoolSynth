@@ -997,8 +997,10 @@ private:
         }
         const int source = macroSourceOf(macro);
         auto& routings = board.rack().routings();
-        (void) routings.add(0, source, "pA.g2.p2", 0.4f);
-        (void) routings.add(0, source, "pA.g1.p3", -0.3f);
+        // 0.12.0 (WP38): the two VAs at the even share show Shape, Semitone, Fine, Octave and Level now: Pulse Width (p2)
+        // and Unison (p3) hide behind their side tabs, so the macro moves the two Levels, in view
+        (void) routings.add(0, source, "pA.g2.level", 0.4f);
+        (void) routings.add(0, source, "pA.g1.level", -0.3f);
         panel.frameNow();
         (void) panel.clickForMcp("macro." + juce::String(macro));
         panel.frameNow();
@@ -1524,8 +1526,11 @@ private:
         panel.frameNow();
         cell("plain", "card.A.G1.knob.1");
         // WP36 last round: each state set through the knob shown, by its own setting (pA.g1.pN is not the Nth knob shown)
-        auto* level = knobNamed(board, "card.A.G1.knob.4");
-        auto* detune = knobNamed(board, "card.A.G1.knob.3");
+        // 0.12.0 (WP38): VA 1 at the even share shows Shape, Semitone, Fine, Octave and Level now; of those only Shape
+        // and Level take modulation (Fine and Octave were Detune and Level): one source on Shape (knob 1, its plain
+        // cell already cut), several on Level (knob 5)
+        auto* level = knobNamed(board, "card.A.G1.knob.1");
+        auto* detune = knobNamed(board, "card.A.G1.knob.5");
         if (const auto levelId = idOf(level); levelId.isNotEmpty() && rowsOf(routings, levelId).empty())
             expect(routings.add(0, env2, levelId, 0.3f) >= 0, "one source on " + levelId);
         if (const auto detuneId = idOf(detune); detuneId.isNotEmpty())
@@ -1547,8 +1552,8 @@ private:
             named.add(sourceNames[row.source] + " " + juce::String(row.amount, 2)
                       + (row.kind == coolsynth::ui::RoutingRow::Kind::builtIn ? " (built in)" : row.kind == coolsynth::ui::RoutingRow::Kind::matrix ? " (matrix row " + juce::String(row.index + 1) + ")" : " (effect route)"));
         }
-        logMessage("Detune's routings: " + named.joinIntoString(", "));
-        expect(moving >= 2, "several sources: " + juce::String(moving) + " moving Detune");
+        logMessage("the several-sources knob's routings: " + named.joinIntoString(", "));
+        expect(moving >= 2, "several sources: " + juce::String(moving) + " moving " + (detune != nullptr ? detune->name : juce::String("it")));
         expect(detune != nullptr && detune->restDot() == (look == 1 ? ink : juce::Colour(0xffeef3f6)), "several: the rest dot in ink (Fresh: pale)");
         cutOut("one source", level);
         cutOut("several sources", detune);
@@ -1610,7 +1615,7 @@ private:
             // a selected source's span
             (void) panel.clickForMcp("macro." + juce::String(macro));
             panel.frameNow();
-            cell("selected source's span", "card.A.G1.knob.3");
+            cell("selected source's span", "card.A.G1.knob.5"); // 0.12.0 (WP38): the several-sources knob is Level, knob 5
             (void) panel.clickForMcp("escape");
             panel.frameNow();
         }
@@ -1641,7 +1646,7 @@ private:
             (void) panel.clickForMcp("escape");
         }
         // the pointer on the knob with three sources
-        (void) panel.hoverForMcp("card.A.G1.knob.3");
+        (void) panel.hoverForMcp("card.A.G1.knob.5"); // 0.12.0 (WP38): Level, knob 5 (was Detune, knob 3)
         savePicture(*this, crop(board, areaOf(board, "card.A.G1").expanded(8), 2.0f), "hover", look);
         (void) panel.hoverForMcp("nothing");
         if (macro > 0)

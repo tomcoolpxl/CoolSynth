@@ -256,9 +256,11 @@ public:
         expectEquals(i2.getX(), i1.getRight() + 8, "I2 after I1");
         expectEquals(addEffects.getX(), i2.getRight() + 8, "the layer's \"+\" after I2");
         expectEquals(addEffects.getWidth(), 40, "40 wide");
-        expectEquals(f1.getX(), addEffects.getRight() + 8 + 16 + 4, "F1 after the upright Master effects");
-        expect(knobsOf("card.M.F1") >= 3, "F1 three knobs or more: " + juce::String(f1.getWidth()));
-        expect(addMaster.getRight() > 1260 - 54 || ! lineOf(map, "card.A.I1").contains(" hidden"), "no room left while I1 hides settings (WP36: a knob's 54)");
+        // 0.12.0 (WP38, Q7 B): the master's effects in a lane of their own under Filter env, from 946; each lane fitted
+        // in its own width (two master effects: one card with a knob and one very narrow, PickedChangesTests)
+        expectEquals(f1.getX(), 946, "F1 at the master lane's 946");
+        expect(addEffects.getRight() <= 910, "the layer's \"+\" inside the layer's lane");
+
         expectEquals(f2.getX(), f1.getRight() + 8, "F2 after F1");
         expectEquals(addMaster.getX(), f2.getRight() + 8, "the master's \"+\" after F2");
         expect(addMaster.getRight() <= 1260, "inside the lane");
@@ -268,6 +270,10 @@ public:
         {
             const auto card = area(part);
             if (card.isEmpty())
+                continue;
+            // 0.12.0 (WP38, Q7 B): the master's two effects in their own lane (314) are one card with a knob and one very
+            // narrow (58), whose small knobs stand in a column: the whole cards' knobs here
+            if (card.getWidth() == 58)
                 continue;
             for (int k = 1; k <= 4; ++k)
             {
@@ -502,33 +508,45 @@ public:
         view.cardSizes.clear();
         board.rack().row(2).lookAgain();
         panel.frameNow();
-        int slim = 0;
+        int slim = 0, masterSlim = 0;
         juce::Rectangle<int> last;
         for (const auto& part : effectCards)
         {
             const auto a = area(part);
             expect(! a.isEmpty(), part + " shown");
-            expect(a.getX() >= 40 && a.getRight() <= 1260, part + " inside the lane: " + a.toString());
+            // 0.12.0 (WP38, Q7 B): each lane its own: the layer's cards 40 to 910, the master's 946 to 1260
+            const bool master = part.startsWith("card.M.");
+            expect(a.getX() >= (master ? 946 : 40) && a.getRight() <= (master ? 1260 : 910), part + " inside its lane: " + a.toString());
             if (! last.isEmpty())
                 expect(a.getX() >= last.getRight() + 8, part + " 8 or more after the one before");
             last = a;
-            slim += a.getWidth() == 58 ? 1 : 0;
+            // 0.12.0 (WP38): six very narrow master cards do not fit at 58 in the master's 314: they share what is left,
+            // (314 - 5 x 8) / 6, 45 each
+            const int slimWidth = master ? juce::jmin(58, (314 - 5 * 8) / 6) : 58;
+            if (master)
+                masterSlim += a.getWidth() == slimWidth ? 1 : 0;
+            else
+                slim += a.getWidth() == slimWidth ? 1 : 0;
             // 0.11.0 (WP34): and 14 for the side tab on a card that hides settings
             const int tab = area(part + ".arrow").isEmpty() ? 0 : 14;
-            if (a.getWidth() != 58)
+            if (a.getWidth() != slimWidth)
                 expect((a.getWidth() - 84 - tab) % 54 == 0, part + ": 84 + 54 per knob (+ 14 with its tab), " + juce::String(a.getWidth()));
         }
-        // 0.11.0 (WP34): the tab's 14 per card leaves room for four cards of one knob and eight very narrow. WP36 (54 a
-        // knob): 4 x 152 + 8 x 58 + 11 x 8 + the Master effects label's 20 = 1180 in the 1220; five whole would need 1274
-        expect(slim > 0 && slim <= 8, "some very narrow, no more than needed: " + juce::String(slim));
-        expectEquals(area("card.M.F6").getWidth(), 58, "the one touched longest ago very narrow");
-        expect(area("card.M.F2").getWidth() > 58, "the newest kept with its knobs");
+        // 0.12.0 (WP38, Q7 B): each lane by the rule in its own width. The layer's six at one knob with the tab are
+        // 6 x 152 + 5 x 8 = 952 in its 870: the one touched longest ago in it, Flanger (I4), very narrow,
+        // 5 x 152 + 58 + 40 = 858. The master's six do not fit even very narrow (6 x 58 + 40 = 388 of 314): all very narrow
+        // (was: four of one knob and eight very narrow in the shared 1220)
+        expectEquals(slim, 1, "one very narrow in the layer's lane, no more than needed");
+        expectEquals(masterSlim, 6, "the master's six all very narrow, sharing its 314");
+        expectEquals(area("card.A.I4").getWidth(), 58, "the one touched longest ago in the layer's lane very narrow");
+        expect(area("card.A.I5").getWidth() > 58, "the layer's newest kept with its knobs");
         expect(area("add.A.effects").isEmpty() && area("add.master").isEmpty(), "both groups full: no \"+\"");
 
+        // 0.12.0 (WP38): in the layer's lane, where a card opened whole can fit (the master's six stay very narrow)
         beginTest("A click on a very narrow card opens it whole; loading a sound makes every card whole");
-        expect(panel.clickForMcp("card.M.F6").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.I4").startsWith("Clicked"));
         panel.frameNow();
-        expect(area("card.M.F6").getWidth() > 58, "F6 whole now: " + area("card.M.F6").toString());
+        expect(area("card.A.I4").getWidth() > 58, "I4 whole now: " + area("card.A.I4").toString());
         view.cardSizes["A.I1"] = 2;
         synth.setCurrentProgram(juce::jmax(0, factorySound("Supersaw")));
         panel.frameNow();
@@ -711,38 +729,47 @@ public:
             {
                 expect(panel.clickForMcp(juce::String("tab.layer") + tab).startsWith("Clicked"));
                 panel.frameNow();
-                int right = 40, hidden = 0, knobs = 0, cards = 0;
-                juce::StringArray sizes;
-                for (const auto& part : cardNames(tab))
+                // 0.12.0 (WP38, Q7 B): two lanes, each fitted in its own width: the layer's effects and "+" to 910, the
+                // master's from 946 to 1260; the room left and the settings hidden counted in each lane
+                for (int lane = 0; lane < 2; ++lane)
                 {
-                    if (! (part.contains(".I") || part.contains(".M.")))
-                        continue;
-                    const auto a = area(part);
-                    if (a.isEmpty())
-                        continue;
-                    right = juce::jmax(right, a.getRight());
-                    const auto words = lineOf(map, part);
-                    hidden += hiddenOf(words);
-                    ++cards;
-                    if (a.getWidth() != 58)
-                        knobs += (a.getWidth() - 84) / 54;
-                    sizes.add(part.fromLastOccurrenceOf(".", false, false) + " " + juce::String(a.getWidth() == 58 ? 0 : (a.getWidth() - 84) / 54)
-                              + "+" + juce::String(hiddenOf(words)));
-                }
-                for (const auto* add : { "add.A.effects", "add.B.effects", "add.master" })
-                    if (const auto a = area(add); ! a.isEmpty())
+                    const bool master = lane == 1;
+                    int right = master ? 946 : 40, hidden = 0, knobs = 0, cards = 0;
+                    juce::StringArray sizes;
+                    for (const auto& part : cardNames(tab))
+                    {
+                        if (master ? ! part.contains(".M.") : ! part.contains(".I"))
+                            continue;
+                        const auto a = area(part);
+                        if (a.isEmpty())
+                            continue;
                         right = juce::jmax(right, a.getRight());
-                const int free = 1260 - right;
-                ++lanes;
-                grown += knobs > 4 * cards ? 1 : 0;
-                if (cards > 0 && (sound == "Fizz Melody" || (hidden > 0 && free >= 54)))
-                    logMessage(sound + " " + tab + ": " + sizes.joinIntoString(", ") + " (knobs+hidden), free " + juce::String(free));
-                if (hidden > 0 && free >= 54)
-                {
-                    ++failed;
-                    expect(false, sound + " " + tab + ": " + juce::String(hidden) + " settings hidden with " + juce::String(free) + " px free");
+                        const auto words = lineOf(map, part);
+                        hidden += hiddenOf(words);
+                        ++cards;
+                        const bool slim = a.getWidth() <= 58; // five or six very narrow master cards share its 314 (WP38)
+                        if (! slim)
+                            knobs += (a.getWidth() - 84) / 54;
+                        sizes.add(part.fromLastOccurrenceOf(".", false, false) + " " + juce::String(slim ? 0 : (a.getWidth() - 84) / 54)
+                                  + "+" + juce::String(hiddenOf(words)));
+                    }
+                    for (const auto* add : { "add.A.effects", "add.B.effects", "add.master" })
+                        if (const auto a = area(add); ! a.isEmpty() && (juce::String(add) == "add.master") == master)
+                            right = juce::jmax(right, a.getRight());
+                    const int laneEnd = master ? 1260 : 910;
+                    const int free = laneEnd - right;
+                    const juce::String which = master ? " master" : " layer";
+                    ++lanes;
+                    grown += knobs > 4 * cards ? 1 : 0;
+                    if (cards > 0 && (sound == "Fizz Melody" || (hidden > 0 && free >= 54)))
+                        logMessage(sound + " " + tab + which + ": " + sizes.joinIntoString(", ") + " (knobs+hidden), free " + juce::String(free));
+                    if (hidden > 0 && free >= 54)
+                    {
+                        ++failed;
+                        expect(false, sound + " " + tab + which + ": " + juce::String(hidden) + " settings hidden with " + juce::String(free) + " px free");
+                    }
+                    expect(free >= 0, sound + " " + tab + which + ": inside the lane");
                 }
-                expect(free >= 0, sound + " " + tab + ": inside the lane");
             }
         }
         logMessage(juce::String(lanes) + " effects lanes, " + juce::String(grown) + " with cards past four knobs, " + juce::String(failed) + " leaving room unused");

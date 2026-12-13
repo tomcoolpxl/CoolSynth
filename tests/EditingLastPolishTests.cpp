@@ -265,27 +265,29 @@ public:
         auto& map = board.map();
         auto& view = synth.getViewState();
         auto& model = synth.getInterfaceModel();
-        // twelve effects: the five touched last open with a knob each (Reverb among them), the rest very narrow (WP29)
-        const std::vector<std::pair<const char*, const char*>> twelve { { "I1", "Drive" }, { "I2", "LoFi" }, { "I3", "Phaser" }, { "I4", "Flanger" }, { "I5", "Chorus" },
-                                                                         { "I6", "Compressor" }, { "F1", "Delay" }, { "F2", "Reverb" }, { "F3", "EQ" }, { "F4", "Room" },
-                                                                         { "F5", "Pitch" }, { "F6", "Stutter" } };
+        // 0.12.0 (WP38, Q7 B): the master's effects have a lane of their own, where six or even three are all very narrow
+        // whatever was touched, so the scenario is in the layer's lane (was twelve effects in one shared lane): six
+        // effects, the five touched last open with a knob each (Reverb among them), the one touched longest ago, Stutter,
+        // very narrow (6 x 152 + 40 is 952 in its 870; 5 x 152 + 58 + 40, 858); the master's slots empty
+        const std::vector<std::pair<const char*, const char*>> six { { "I1", "Drive" }, { "I2", "Reverb" }, { "I3", "EQ" }, { "I4", "Flanger" }, { "I5", "Chorus" },
+                                                                      { "I6", "Stutter" } };
         for (int i = 0; i < 12; ++i)
         {
             auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(model.slotsOf(3, 0)[static_cast<std::size_t>(i)].typeId));
-            model.setSlotType(0, 3, i, choice == nullptr ? 0 : choice->choices.indexOf(twelve[static_cast<std::size_t>(i)].second));
+            model.setSlotType(0, 3, i, choice == nullptr || i >= 6 ? 0 : juce::jmax(0, choice->choices.indexOf(six[static_cast<std::size_t>(i)].second)));
         }
         o.panel->frameNow();
         view.touchedCards.clear();
-        for (const auto* c : { "F2", "F1", "I5", "F3", "F4", "I3", "I6", "I1", "I2", "I4", "F5", "F6" })
-            view.touchedCards.add((juce::String(c).startsWith("F") ? "M." : "A.") + juce::String(c));
+        for (const auto* c : { "I2", "I1", "I5", "I3", "I4", "I6" }) // newest first: Reverb, Drive, Chorus, EQ (fourth), Flanger, Stutter
+            view.touchedCards.add("A." + juce::String(c));
         view.pinnedCards.clear();
         view.cardSizes.clear();
         board.rack().row(2).lookAgain();
         double now = 300.0;
         const auto frame = [&] { now += 1.0 / 60.0; board.frame(now); };
         frame();
-        auto* reverb = map.find("card.M.F2");
-        auto* stutter = map.find("card.M.F6");
+        auto* reverb = map.find("card.A.I2");
+        auto* stutter = map.find("card.A.I6");
         expect(reverb != nullptr && stutter != nullptr);
         if (reverb == nullptr || stutter == nullptr)
             return;
@@ -298,43 +300,45 @@ public:
                     return juce::String(word);
             return "none: " + said;
         };
-        expectEquals(sizeOf("card.M.F2"), juce::String("open"), "Reverb open");
-        expectEquals(sizeOf("card.M.F3"), juce::String("open"), "EQ open, fourth touched last");
-        expectEquals(sizeOf("card.M.F6"), juce::String("very narrow"), "Stutter very narrow");
+        // 0.12.0 (WP38): the cards in the layer's lane (card.A.I2, I3, I6; were card.M.F2, F3, F6)
+        expectEquals(sizeOf("card.A.I2"), juce::String("open"), "Reverb open");
+        expectEquals(sizeOf("card.A.I3"), juce::String("open"), "EQ open, fourth touched last");
+        expectEquals(sizeOf("card.A.I6"), juce::String("very narrow"), "Stutter very narrow");
 
         // the pointer rests on Reverb; the host moves Stutter's setting: touched, but nothing moves until the pointer leaves
         board.pointAtForTesting(reverb);
         frame();
         const auto reverbAt = reverb->getBounds(), stutterAt = stutter->getBounds();
-        auto* p = synth.getValueTreeState().getParameter("f6.p1");
+        auto* p = synth.getValueTreeState().getParameter("pA.i6.p1"); // 0.12.0 (WP38): the layer's Stutter (was f6.p1)
         p->setValueNotifyingHost(p->getValue() < 0.5f ? 0.8f : 0.2f);
         frame();
         frame();
-        expectEquals(view.touchedCards[0], juce::String("M.F6"), "Stutter touched");
+        expectEquals(view.touchedCards[0], juce::String("A.I6"), "Stutter touched");
         expect(reverb->getBounds() == reverbAt && stutter->getBounds() == stutterAt,
                "nothing moved under the pointer: Reverb " + reverb->getBounds().toString() + " was " + reverbAt.toString());
-        expectEquals(sizeOf("card.M.F2"), juce::String("open"), "Reverb still open under the pointer");
-        expectEquals(sizeOf("card.M.F6"), juce::String("very narrow"), "Stutter, touched, still very narrow under the pointer");
+        expectEquals(sizeOf("card.A.I2"), juce::String("open"), "Reverb still open under the pointer");
+        expectEquals(sizeOf("card.A.I6"), juce::String("very narrow"), "Stutter, touched, still very narrow under the pointer");
         // a structure change while the pointer rests (a type changed by the host on another card): still held
         model.setSlotType(0, 3, 3, typeIndexOf(synth, model.slotsOf(3, 0)[3].typeId, "Phaser"));
         frame();
-        expectEquals(sizeOf("card.M.F2"), juce::String("open"), "Reverb still open after a type changed elsewhere");
+        expectEquals(sizeOf("card.A.I2"), juce::String("open"), "Reverb still open after a type changed elsewhere");
         expect(reverb->getBounds() == reverbAt, "Reverb in its place");
         // a pointer on the sources row is off the effects row: it fits itself again, the cards touched last open (the type
-        // changed touched I4, the host Stutter), EQ and Room, touched before them, give way
+        // changed touched I4, the host Stutter), EQ, touched longest ago now, gives way (0.12.0, WP38: the layer's lane
+        // has room for five open; was EQ and Room in the shared lane)
         board.pointAtForTesting(map.find("card.A.G1"));
         frame();
         const auto newest = "card." + view.touchedCards[0];
         expectEquals(sizeOf(newest), juce::String("open"), "the pointer gone: " + newest + ", touched last, opens");
-        expectEquals(sizeOf("card.M.F6"), juce::String("open"), "and Stutter");
-        expectEquals(sizeOf("card.M.F3"), juce::String("very narrow"), "and EQ gives way");
+        expectEquals(sizeOf("card.A.I6"), juce::String("open"), "and Stutter");
+        expectEquals(sizeOf("card.A.I3"), juce::String("very narrow"), "and EQ gives way");
 
         // the player's own press on a card (D391): laid out once it is let go, the pointer still on the row
-        board.pointAtForTesting(map.find("card.M.F3"));
+        board.pointAtForTesting(map.find("card.A.I3"));
         frame();
-        board.rack().touchCard(board.rack().viewOf(2, 8)); // F3 EQ pressed, the button already up in a test
+        board.rack().touchCard(board.rack().viewOf(2, 2)); // I3 EQ pressed, the button already up in a test (0.12.0, WP38: was F3, 8)
         frame();
-        expectEquals(sizeOf("card.M.F3"), juce::String("open"), "EQ, pressed, opens at the let-go");
+        expectEquals(sizeOf("card.A.I3"), juce::String("open"), "EQ, pressed, opens at the let-go");
         board.pointAtForTesting(nullptr);
         frame();
         view.touchedCards.clear();

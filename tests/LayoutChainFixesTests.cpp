@@ -627,8 +627,11 @@ public:
                     logMessage(juce::String(name) + " at its longest: " + p->getCurrentValueAsText());
                 }
 
-        // the box's texts and every text of the row, checked at one setting of the longest values
-        const auto check = [&](const juce::String& when, const juce::String& otherName)
+        // the box's texts and every text of the row, checked at one setting of the longest values. 0.12.0 (WP38): Mode,
+        // Voices, Glide and Bend left the row, so the box is wider and its chain fits whole beside the name (D522's rule:
+        // shown where it fits, never cut); was "name | Edit" only in q5's box of 112
+        const juce::String arrow(juce::CharPointer_UTF8(" \xe2\x86\x92 "));
+        const auto check = [&](const juce::String& when, const juce::String& otherName, const juce::String& otherChain)
         {
             panel.frameNow();
             const auto box = fixesAreaOf(board, "tab.other").toFloat();
@@ -658,8 +661,10 @@ public:
             juce::StringArray words;
             for (const auto& d : inBox)
                 words.add(d.text);
-            expectEquals(words.joinIntoString(" | "), otherName + " | Edit", when + ": the box shows its layer's name and Edit only (q5)");
+            expectEquals(words.joinIntoString(" | "), otherName + " | " + otherChain + " | Edit", when + ": the box shows its layer's name, its chain and Edit (0.12.0, WP38: the box wider)");
         };
+        // fixesTypical's chains: A two VAs into a Ladder, B a VA into an SVF
+        const auto chainA = "VA" + arrow + "VA" + arrow + "Ladder" + arrow + "Amp", chainB = "VA" + arrow + "SVF" + arrow + "Amp";
 
         for (const auto* mode : { "Legato", "Unison" })
             for (const bool longGlide : { false, true })
@@ -675,12 +680,12 @@ public:
                 const auto when = juce::String(mode) + ", Voices " + fixesTextOf(synth, pv::playParameterId(part, "voices")) + ", Glide " + fixesTextOf(synth, pv::voiceParameterId(part, "glide")) + ", Bend "
                                   + fixesTextOf(synth, pv::playParameterId(part, "bendRange"));
                 beginTest("The longest values: " + when);
-                check(when, "Layer B");
+                check(when, "Layer B", chainB);
             }
 
         beginTest("Layer B's tab: the box names Layer A");
         expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
-        check("layer B in view", "Layer A");
+        check("layer B in view", "Layer A", chainA);
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
         panel.frameNow();
 

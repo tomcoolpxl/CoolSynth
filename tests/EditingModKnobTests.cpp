@@ -181,7 +181,9 @@ public:
         auto& routings = o.synth->getModRoutings();
         const int macro1 = static_cast<int>(sv3::macroSource(0));
         juce::String knobName;
-        auto* k = macroTaker(board, routings, 3, 0, knobName);
+        // 0.12.0 (WP38): the VA's Detune is G1's eighth knob now (was the third; the third is Fine, which takes no
+        // modulation)
+        auto* k = macroTaker(board, routings, 8, 0, knobName);
         expect(k != nullptr, "a G1 knob Macro 1 can move");
         if (k == nullptr)
             return;
@@ -254,7 +256,8 @@ public:
             return;
         auto& board = o.panel->board();
         auto& routings = o.synth->getModRoutings();
-        auto* k = dynamic_cast<Knob*>(board.map().find("card.A.G1.knob.3"));
+        // 0.12.0 (WP38): the VA's Detune is G1's eighth knob now (was the third, now Fine, which takes no modulation)
+        auto* k = dynamic_cast<Knob*>(board.map().find("card.A.G1.knob.8"));
         expect(k != nullptr && k->parameter() != nullptr);
         if (k == nullptr || k->parameter() == nullptr)
             return;
@@ -265,7 +268,7 @@ public:
         o.panel->frameNow();
         const juce::String arrow(juce::CharPointer_UTF8(" \xe2\x86\x92 "));
         const auto target = routings.targetName(0, id);
-        expect(o.panel->clickForMcp("card.A.G1.knob.3.menu").startsWith("Clicked"), "the knob's menu");
+        expect(o.panel->clickForMcp("card.A.G1.knob.8.menu").startsWith("Clicked"), "the knob's menu");
         auto& menu = board.menu();
         juce::StringArray texts;
         for (const auto& r : menu.rows())
@@ -275,8 +278,8 @@ public:
         expect(texts.contains("Remove LFO 1 | +25 %"), "E13: LFO 1 too");
         expect(texts.contains("Remove all modulation"), "E13: Remove all modulation");
         const auto screen = o.panel->describeForMcp(true);
-        expect(screen.contains("  card.A.G1.knob.3.menu.Remove LFO 1: "), "read_screen names the row");
-        expect(o.panel->clickForMcp("card.A.G1.knob.3.menu.Remove LFO 1").startsWith("Clicked"), "picked by name");
+        expect(screen.contains("  card.A.G1.knob.8.menu.Remove LFO 1: "), "read_screen names the row");
+        expect(o.panel->clickForMcp("card.A.G1.knob.8.menu.Remove LFO 1").startsWith("Clicked"), "picked by name");
         o.panel->frameNow();
         expect(! rowFrom(routings, id, src(sv3::ModSource::lfo1)).has_value(), "LFO 1 removed");
         expect(rowFrom(routings, id, src(sv3::ModSource::env2)).has_value(), "Env 2 kept");
@@ -286,8 +289,8 @@ public:
         o.panel->frameNow();
         expect(rowFrom(routings, id, src(sv3::ModSource::lfo1)).has_value(), "LFO 1 back");
 
-        expect(o.panel->clickForMcp("card.A.G1.knob.3.menu").startsWith("Clicked"));
-        expect(o.panel->clickForMcp("card.A.G1.knob.3.menu.Remove all modulation").startsWith("Clicked"), "Remove all by name");
+        expect(o.panel->clickForMcp("card.A.G1.knob.8.menu").startsWith("Clicked"));
+        expect(o.panel->clickForMcp("card.A.G1.knob.8.menu.Remove all modulation").startsWith("Clicked"), "Remove all by name");
         o.panel->frameNow();
         expect(! rowFrom(routings, id, src(sv3::ModSource::lfo1)).has_value() && ! rowFrom(routings, id, src(sv3::ModSource::env2)).has_value(), "both removed");
         expect(board.hintLine().says().contains("2 modulations removed"), "the notice: " + board.hintLine().says());
@@ -302,7 +305,7 @@ public:
         {
             const int macro1 = static_cast<int>(sv3::macroSource(0));
             juce::String takerName;
-            auto* taker = macroTaker(board, routings, 1, 3, takerName);
+            auto* taker = macroTaker(board, routings, 1, 8, takerName); // 0.12.0 (WP38): skip Detune, now knob 8
             expect(taker != nullptr, "another G1 knob Macro 1 can move");
             if (taker != nullptr)
             {
@@ -344,7 +347,7 @@ public:
         }
 
         beginTest("Polish: the box's RESET says it resets the value and keeps the modulation; REMOVE ALL beside it");
-        expect(o.panel->clickForMcp("card.A.G1.knob.3.name").startsWith("Clicked"), "the knob's box");
+        expect(o.panel->clickForMcp("card.A.G1.knob.8.name").startsWith("Clicked"), "the knob's box");
         o.panel->frameNow();
         auto& box = board.rack().box();
         expect(box.isOpen(), "open");
@@ -368,14 +371,14 @@ public:
         box.close();
 
         // the knob menu with its modulations, both looks
-        expect(o.panel->clickForMcp("card.A.G1.knob.3.menu").startsWith("Clicked"));
+        expect(o.panel->clickForMcp("card.A.G1.knob.8.menu").startsWith("Clicked"));
         const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
         for (int t = 0; t < 2; ++t)
         {
             board.setSkin(t, true);
             o.panel->frameNow();
             if (! menu.showing())
-                (void) o.panel->clickForMcp("card.A.G1.knob.3.menu");
+                (void) o.panel->clickForMcp("card.A.G1.knob.8.menu");
             const auto area = menu.plateArea().getUnion(board.getLocalArea(k, k->getLocalBounds()).toFloat()).expanded(16.0f).getSmallestIntegerContainer()
                                   .getIntersection(board.getLocalBounds());
             auto image = board.createComponentSnapshot(area, true, 2.0f);
@@ -401,7 +404,8 @@ public:
         auto& board = o.panel->board();
         auto& rack = board.rack();
         auto& routings = o.synth->getModRoutings();
-        auto* k = dynamic_cast<Knob*>(board.map().find("card.A.G1.knob.3"));
+        // 0.12.0 (WP38): the VA's Detune is G1's eighth knob now (was the third, now Fine, which takes no modulation)
+        auto* k = dynamic_cast<Knob*>(board.map().find("card.A.G1.knob.8"));
         expect(k != nullptr && k->parameter() != nullptr);
         if (k == nullptr || k->parameter() == nullptr)
             return;
@@ -439,7 +443,8 @@ public:
         auto& board = o.panel->board();
         auto& rack = board.rack();
         auto& routings = o.synth->getModRoutings();
-        auto* detune = dynamic_cast<Knob*>(board.map().find("card.A.G1.knob.3"));
+        // 0.12.0 (WP38): the VA's Detune is G1's eighth knob now (was the third, now Fine, which takes no modulation)
+        auto* detune = dynamic_cast<Knob*>(board.map().find("card.A.G1.knob.8"));
         expect(detune != nullptr && detune->parameter() != nullptr);
         if (detune == nullptr || detune->parameter() == nullptr)
             return;
@@ -463,7 +468,7 @@ public:
         if (second == nullptr)
             return;
         const auto id2 = second->parameter()->getParameterID();
-        expect(routings.add(0, src(sv3::ModSource::lfo1), id, 0.25f) >= 0, "LFO 1 on G1's third knob");
+        expect(routings.add(0, src(sv3::ModSource::lfo1), id, 0.25f) >= 0, "LFO 1 on G1's Detune (knob 8)");
         expect(routings.add(0, macro1, id2, 0.3f) >= 0, "Macro 1 on " + secondName);
         o.panel->frameNow();
         auto* chip = board.map().find("source.lfo1");
@@ -473,7 +478,7 @@ public:
         board.pointAtForTesting(chip);
         o.panel->frameNow();
         logMessage("outlined: " + rack.outlinedNames().joinIntoString(", "));
-        expect(rack.outlinedNames().contains("card.A.G1.knob.3"), "E14: the chip hovered outlines the knob it moves");
+        expect(rack.outlinedNames().contains("card.A.G1.knob.8"), "E14: the chip hovered outlines the knob it moves");
         expect(! rack.outlinedNames().contains(secondName), "not the macro's");
         // WP36 (D535): a knob shows the source's span on its ring in place of an outline; only what is no knob (a compact
         // bar, a very narrow card) keeps a drawn outline part
@@ -510,7 +515,7 @@ public:
         {
             board.pointAtForTesting(macroName);
             o.panel->frameNow();
-            expect(rack.outlinedNames().contains(secondName) && ! rack.outlinedNames().contains("card.A.G1.knob.3"),
+            expect(rack.outlinedNames().contains(secondName) && ! rack.outlinedNames().contains("card.A.G1.knob.8"),
                    "E14: a macro's name outlines what it moves: " + rack.outlinedNames().joinIntoString(", "));
             board.pointAtForTesting(nullptr);
             o.panel->frameNow();
@@ -524,14 +529,14 @@ public:
                "E14: the modulator row names its targets: " + row.getHelpText());
         board.pointAtForTesting(&row);
         o.panel->frameNow();
-        expect(rack.outlinedNames().contains("card.A.G1.knob.3"), "hovering the modulator row outlines them");
+        expect(rack.outlinedNames().contains("card.A.G1.knob.8"), "hovering the modulator row outlines them");
         board.pointAtForTesting(nullptr);
         o.panel->frameNow();
 
         // with the keys on a chip (the MCP's keys tool), and the MCP's hover
         (void) o.panel->keysForMcp({}, "source.lfo1");
         o.panel->frameNow();
-        expect(rack.outlinedNames().contains("card.A.G1.knob.3"), "the keys on the chip outline its targets");
+        expect(rack.outlinedNames().contains("card.A.G1.knob.8"), "the keys on the chip outline its targets");
         coolsynth::panel::focus::moveTo(*o.panel, coolsynth::panel::focus::How::mouse);
         o.panel->frameNow();
         // 0.10.0: with the lid open the macros' names are in the Macros strip, opened by its button

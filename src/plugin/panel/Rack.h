@@ -23,8 +23,8 @@ namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
 /*
     The rack (D375, WP06, WP29's lanes, coolsynth-redesign-r1.html): a layer tab's cards under the open lid. Three
     lanes, each a section with one kept image: Sources (G1 to G3) with the Amp card in its right-hand column, Filters
-    (P1 to P3) with the Notes card, and one effects lane across the width (the layer's I1 to I6, the upright "Master
-    effects", the master's F1 to F6), which folds to one line. Only loaded modules are drawn, packed left, each ending
+    (P1 to P3) with the Notes card, and the effects: the layer's I1 to I6 in a left lane, the master's F1 to F6 in a lane
+    of their own under Filter env (WP38), the two folding to one line. Only loaded modules are drawn, packed left, each ending
     group with its "+" (the type menu at the "+"); a slot keeps its place, its parameters and its names. A card is
     84 + 54 per knob (WP36), the lane's rule giving every card of a lane the same knob count and turning the effect touched
     longest ago very narrow when even one knob each will not fit. A card has its type's name (its type list), a power
@@ -48,7 +48,8 @@ namespace coolsynth::panel
     /** A lane's cards (WP29, coolsynth-redesign-r1.html's sizeLane()): every card 84 + 54 per knob (WP36), the cards of a lane
         at one knob count, the most that fits and never more than a card's own places; while the lane is too narrow the
         card with the most knobs loses one from its right, its screen kept; when every card is at one knob, the card
-        touched longest ago turns very narrow (58). The effects lane holds the layer's and the master's effects. */
+        touched longest ago turns very narrow (58). The layer's effects and the master's are two lanes, each fitted in
+        its own width (WP38). */
     namespace effectsRow
     {
         enum class Size { whole = 0, slim = 2 }; // slim: "very narrow"
@@ -156,7 +157,7 @@ namespace coolsynth::panel
         std::unique_ptr<Label> label, foldLine;
         std::array<std::unique_ptr<Add>, 2> adds; // the "+" tiles (WP29): the row's, or the layer's effects' and the master's
         std::array<std::unique_ptr<Combine>, 2> combines; // the Sources row's combine blocks, before G2 and before G3 (WP34)
-        juce::Component masterLabel; // the effects row's upright "Master effects": its words on the hint line (WP11)
+        juce::Component masterLabel; // the Master effects lane's strip (WP38): its words on the hint line (WP11)
         /** WP37: whether a card from `from` to before `to` is filled and switched on (its lane's strip in its colour; grey
             when none). */
         [[nodiscard]] bool anyOn(std::size_t from, std::size_t to) const;

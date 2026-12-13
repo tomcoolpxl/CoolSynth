@@ -509,9 +509,16 @@ public:
                 panel->frameNow();
                 if (synth->getViewState().lidOpen)
                     (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
+                // 0.12.0 (WP38, Q6 B): the Arp off is narrow, its knobs and switches out of view; on, six knobs; its side
+                // tab (closed.arp.more) opens all fourteen. Switched on for the names here, off again at the end
+                screenNow = readScreen();
+                expect(lineOf(screenNow, "  arpBox: ").contains("the Arp off, narrow"), lineOf(screenNow, "  arpBox: "));
+                auto* arpOn = synth->getValueTreeState().getParameter("arpEnabled");
+                arpOn->setValueNotifyingHost(1.0f);
+                panel->frameNow();
                 screenNow = readScreen();
                 expect(screenNow.contains("ARP AND CHORD: Arp"), lineOf(screenNow, "ARP AND CHORD: "));
-                expect(lineOf(screenNow, "  arpBox: ").contains("always open"), lineOf(screenNow, "  arpBox: "));
+                expect(lineOf(screenNow, "  arpBox: ").contains("on, six settings in view"), lineOf(screenNow, "  arpBox: "));
                 for (const char* switchName : { "play.arp", "arp.on", "arp.latch", "arp.newPatterns", "chord.learn" })
                 {
                     const juce::String nameText(switchName);
@@ -526,6 +533,8 @@ public:
                     panel->frameNow();
                     expectEquals(lineOf(readScreen(), "  " + nameText + ": "), before, nameText + " undone");
                 }
+                expect(firstText(call(R"({"name":"click","arguments":{"name":"closed.arp.more"}})")).startsWith("Clicked closed.arp.more"), "the whole Arp opened");
+                panel->frameNow();
                 for (const char* knobName : { "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing", "arp.chance", "arp.ratchet",
                                               "arp.ratchetChance", "arp.accentEvery", "arp.accent", "arp.rhythm", "arp.pulses", "arp.steps",
                                               "arp.rotation", "chord.type", "chord.strum" })
@@ -552,13 +561,16 @@ public:
                                               "arp.newPatterns", "arp.chance", "arp.ratchet", "arp.ratchetChance", "arp.accentEvery", "arp.accent",
                                               "arp.rhythm", "arp.pulses", "arp.steps", "arp.rotation", "chord.type", "chord.strum" })
                     (void) isPicture(nameText);
+                (void) call(R"({"name":"click","arguments":{"name":"closed.arp.more"}})"); // the whole Arp closed again
+                panel->frameNow();
                 const auto pictureText = [&](const juce::String& area)
                 { return call(R"({"name":"screenshot","arguments":{"area":")" + area + R"(","zoom":1}})")["result"]["content"][1]["text"].toString(); };
                 // 0.10.1 (WP30): the lanes always open, nothing folds; arp.more gone. The drawing's 837 and 403 are 829 and 411 here:
                 // the lanes follow the Macros button, which JUCE's text puts at 1095, not the drawing's 1087. 0.10.3: the
                 // Pinned button, the wider of "Pinned (8) ▾" and "▴", at 1082: the Chord 13 wider, the Sounds 13 narrower
-                expect(pictureText("arpBox").contains("842 x 192"), "the Arp and Chord lanes, " + pictureText("arpBox"));
-                expect(pictureText("lane.arp").contains("652 x 192"), "the Arp lane, " + pictureText("lane.arp"));
+                // 0.12.0 (WP38): with the arp on, the Arp 400 wide (422 to 822), the Voices lane and the Chord after it
+                expect(pictureText("arpBox").contains("842 x 192"), "the Arp, Voices and Chord lanes, " + pictureText("arpBox"));
+                expect(pictureText("lane.arp").contains("400 x 192"), "the Arp lane, " + pictureText("lane.arp"));
                 expect(pictureText("lane.sounds").contains("398 x 192"), "the Sounds lane, " + pictureText("lane.sounds"));
                 screenNow = readScreen();
                 expect(lineOf(screenNow, "  lane.arp: ").contains("lane, Arp"), lineOf(screenNow, "  lane.arp: "));
@@ -568,13 +580,15 @@ public:
                 expect(pictureText("list.scroll").contains("3 x 140"), "the scroll mark, " + pictureText("list.scroll"));
                 expect(lineOf(screenNow, "  list.scroll: ").contains("rows ") && lineOf(screenNow, "  list.scroll: ").contains(" in view"), lineOf(screenNow, "  list.scroll: "));
                 // 0.10.1 bundles 3 and 4: the pattern screen and the Chord's keys pictured and read; the zone lines read
-                expect(pictureText("arp.screen").contains("244 x 141"), "the pattern screen, " + pictureText("arp.screen"));
+                expect(pictureText("arp.screen").contains("188 x 141"), "the narrow pattern screen (WP38), " + pictureText("arp.screen"));
                 expect(lineOf(screenNow, "  arp.screen: ").contains("pattern screen: "), lineOf(screenNow, "  arp.screen: "));
                 expect(pictureText("chord.keys").contains("136 x 38"), "the Chord's keys, " + pictureText("chord.keys"));
                 expect(lineOf(screenNow, "  chord.keys: ").contains("chord keys: "), lineOf(screenNow, "  chord.keys: "));
                 expect(lineOf(screenNow, "  keys.zones: ").contains("zone lines"), lineOf(screenNow, "  keys.zones: "));
                 expect(! screenNow.contains("  arp.more: "), "arp.more gone");
-                expect(lineOf(screenNow, "ARP AND CHORD: ").contains("Ratchet Chance"), lineOf(screenNow, "ARP AND CHORD: "));
+                expect(lineOf(screenNow, "ARP AND CHORD: ").contains("in view with six") && lineOf(screenNow, "ARP AND CHORD: ").contains("Chance "), lineOf(screenNow, "ARP AND CHORD: ")); // WP38: the six
+                arpOn->setValueNotifyingHost(0.0f);
+                panel->frameNow();
             }
 
             // D443, WP10 chunk 6: the sound list's row menu (the panel's own Menu, not a JUCE PopupMenu) and its rows, the
@@ -1721,7 +1735,8 @@ private:
             (void) panel.clickForMcp("lid");
         (void) panel.clickForMcp("tab.layerA");
         panel.frameNow();
-        const juce::String id = "pA.g1.p4", knob = "card.A.G1.knob.3";
+        // 0.12.0 (WP38): the VA's Detune (p4) is G1's eighth knob now (was the third; the third is Fine)
+        const juce::String id = "pA.g1.p4", knob = "card.A.G1.knob.8";
         for (const auto& r : routings.movers(id))
             routings.remove(r);
         expect(routings.add(0, static_cast<int>(sv3::ModSource::lfo1), id, 0.4f) >= 0);

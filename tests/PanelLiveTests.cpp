@@ -822,6 +822,17 @@ public:
         expect(knob != nullptr);
         if (knob == nullptr)
             return;
+        // 0.12.0 (WP38): the master effects have their own lane (314 wide): of Supersaw's two, Delay starts very
+        // narrow there, its knobs small (no number to type); a click on its card expands it, as a player's would
+        if (! knob->canType())
+        {
+            (void) panel.clickForMcp("card.M.F1");
+            panel.frameNow();
+            knob = dynamic_cast<Knob*>(board.map().find("card.M.F1.knob.1"));
+            expect(knob != nullptr && knob->canType(), "Delay expanded: its Time a whole knob");
+            if (knob == nullptr)
+                return;
+        }
         expect(knob->keyPressed(juce::KeyPress(juce::KeyPress::returnKey)), "Enter opens the box");
         expect(knob->typing(), "typing");
         auto* box = knob->typingEditor();

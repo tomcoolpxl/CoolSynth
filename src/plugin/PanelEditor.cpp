@@ -574,6 +574,11 @@ bool PanelEditor::closeCards()
         rack.fold();
         return true;
     }
+    if (auto& arps = panelBoard->arpBox(); arps.isOpened()) // the whole Arp raised over the lid closed's lanes (WP38)
+    {
+        arps.setOpened(false);
+        return true;
+    }
     if (auto& box = panelBoard->saveSound(); box.showing())
     {
         box.pressCancel(); // its Replace step back to the name first, as its Cancel (D429)
@@ -1361,6 +1366,7 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     {
         out.add("SOUND LIST: " + board.soundList().says().trimStart());
         out.add("ARP AND CHORD: " + board.arpBox().says()); // WP30: the lanes beside the Sounds lane
+        out.add("VOICES: " + board.arpBox().voicesSays()); // WP38: the Voices lane between the Arp and the Chord
     }
     else
     {
@@ -1375,9 +1381,9 @@ juce::String PanelEditor::describeForMcp(bool withNames)
         {
             const auto followed = model.controllerCard();
             const bool outlined = model.controllerSetUp() && ! followed.none() && followed.layer == view.tab;
-            // D522: the Voices card is no card on the panel (its settings are the tab row's read-outs): nothing outlined
+            // D522: the Voices card is no card on the panel (WP38: its settings are the closed lid's Voices lane): nothing outlined
             out.add("RACK: " + board.rack().says() // WP06: each card with its type and its four values
-                    + (outlined && followed.voices ? "; no card outlined (the controller's knobs hold " + model.cardWhere(followed) + ": the tab row's Mode, Voices, Glide, Bend)"
+                    + (outlined && followed.voices ? "; no card outlined (the controller's knobs hold " + model.cardWhere(followed) + ": the closed lid's Voices lane, Mode, Voices, Glide, Bend)"
                        : outlined ? "; outlined in ink: " + model.panelWhere(followed) + ", the card the controller's knobs follow" // names (0.11.0, WP34 bundle 3)
                                   : juce::String("; no card outlined")));
         }
@@ -2113,6 +2119,11 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
     {
         if (! knob->hasSetting())
             return "Not set: " + name + " has no setting.";
+        // WP38: an Arp knob not in view: behind the side tab while six show, or the arp off (its lane narrow)
+        if (name.startsWith("arp.") && ! knob->isVisible())
+            return panelBoard->arpBox().arpOnShown()
+                       ? "Not set: " + name + " is behind the Arp's side tab; click closed.arp.more to open all 14 settings."
+                       : "Not set: " + name + " is not in view: the arp is off (arp.on switches it on).";
         if (! value.has_value() && knob->drawsNothing && knob->onClick) // the Pinned strip's free "+" (WP31): its click
         {
             knob->onClick(); // pick mode (0.11.0, WP34 bundle 4)

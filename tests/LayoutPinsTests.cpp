@@ -162,7 +162,8 @@ namespace pins
         masterOf(synth, { "Delay", "Reverb", "", "", "", "" });
     }
 
-    /** q2b's hardest case: the typical sound with a second VA in layer B, whose Fine hides behind its side tab. */
+    /** q2b's hardest case: the typical sound with a second VA in layer B, whose Detune hides behind its side tab (0.12.0,
+        WP38: was Fine, now in view). */
     void twoVasInB(SynthAudioProcessor& synth)
     {
         typical(synth);
@@ -860,12 +861,14 @@ public:
         auto& map = board.map();
         auto& view = synth.getViewState();
         twoVasInB(synth);
-        const juce::String fine = "pB.g2.fine";
-        expect(synth.canPin(fine), "B's VA 2 Fine can be pinned");
-        synth.pinToKnob(fine, 2);
+        // 0.12.0 (WP38): the VA's Fine is its third knob now, in view at the even share: the hidden setting pinned is
+        // Detune (the eighth; VA 2 shows five)
+        const juce::String hiddenSetting = "pB.g2.p4";
+        expect(synth.canPin(hiddenSetting), "B's VA 2 Detune can be pinned");
+        synth.pinToKnob(hiddenSetting, 2);
         showPinned(panel, synth);
         auto* knob3 = knobNamed(board, "macro.3");
-        expect(knob3 != nullptr && synth.pinOf(2).parameterId == fine, "knob 3 pinned to B's VA 2 Fine");
+        expect(knob3 != nullptr && synth.pinOf(2).parameterId == hiddenSetting, "knob 3 pinned to B's VA 2 Detune");
         if (knob3 == nullptr)
             return;
         const auto ringsNamed = [&](const juce::String& text)
@@ -921,7 +924,7 @@ public:
         beginTest("Layer B in view, no pointer: VA 2's side tab wears knob 3's square at the names' line");
         expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
         panel.frameNow();
-        expect(knobHolding(board, "card.B.G2", fine).isEmpty(), "Fine hides behind VA 2's side tab");
+        expect(knobHolding(board, "card.B.G2", hiddenSetting).isEmpty(), "Detune hides behind VA 2's side tab"); // 0.12.0 (WP38): was Fine
         const auto tab = areaOf(board, "card.B.G2.arrow");
         const auto card = areaOf(board, "card.B.G2");
         expect(! tab.isEmpty(), "VA 2 has its side tab");
@@ -937,11 +940,12 @@ public:
                 expectWithinAbsoluteError(drawn[0].area.getCentreX(), tab.toFloat().getCentreX(), 0.6f, "centred on the tab");
                 expect(sameArea(square, drawn[0].area), "its map part where it is drawn: " + square.toString());
             }
-            expect(mapLine(map, "card.B.G2.arrow.pin").contains("knob 3") && mapLine(map, "card.B.G2.arrow.pin").contains("Fine"),
+            // 0.12.0 (WP38): Detune, was Fine
+            expect(mapLine(map, "card.B.G2.arrow.pin").contains("knob 3") && mapLine(map, "card.B.G2.arrow.pin").contains("Detune"),
                    "read_screen: " + mapLine(map, "card.B.G2.arrow.pin"));
-            expect(mapLine(map, "card.B.G2.arrow").contains("pinned: Fine on knob 3"), "the tab's line: " + mapLine(map, "card.B.G2.arrow"));
+            expect(mapLine(map, "card.B.G2.arrow").contains("pinned: Detune on knob 3"), "the tab's line: " + mapLine(map, "card.B.G2.arrow"));
             if (auto* t = map.find("card.B.G2.arrow"))
-                expect(t->getHelpText().contains(dot + "pinned: Fine on knob 3" + dot) && t->getHelpText().endsWith("click: open"), "its hint: " + t->getHelpText());
+                expect(t->getHelpText().contains(dot + "pinned: Detune on knob 3" + dot) && t->getHelpText().endsWith("click: open"), "its hint: " + t->getHelpText());
             expect(! shownOn(map.find("card.B.G1.arrow.pin"), &board), "VA 1's tab wears none");
         }
 
@@ -1163,9 +1167,9 @@ public:
             shoot("pin-drag");
             (void) panel.clickForMcp("escape");
 
-            // q2b A: knob 3 pinned to B's VA 2 Fine, hidden behind its side tab
+            // q2b A: knob 3 pinned to B's VA 2 Detune, hidden behind its side tab (0.12.0, WP38: was Fine, in view now)
             twoVasInB(synth);
-            synth.pinToKnob("pB.g2.fine", 2);
+            synth.pinToKnob("pB.g2.p4", 2);
             (void) panel.clickForMcp("lid");
             showPinned(panel, synth);
             board.pointAtForTesting(knobNamed(board, "macro.3"));
