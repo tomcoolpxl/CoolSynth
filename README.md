@@ -24,7 +24,7 @@ The Mac is built on a Mac. Its current version is [0.11.2](https://github.com/to
 
 macOS blocks it at first: try to open it, then click Open Anyway in System Settings > Privacy & Security.
 
-Sounds and projects saved with 0.9.0 or later load in 0.11.1; those of 0.8.0 and older do not.
+Sounds and projects saved with 0.9.0 or later load in 0.12.0; those of 0.8.0 and older do not.
 
 ## Your first sound
 
