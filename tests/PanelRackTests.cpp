@@ -550,6 +550,16 @@ public:
                 table.add(juce::String(juce::CharPointer_UTF8(s.type)) + " " + s.setting + " as " + s.lettered);
             table.sort(false);
             shortened.sort(false);
+            // WP37: the layout draft's Oct and Res on every type that has Octave or Resonance, beside the table's
+            juce::StringArray panelShorts;
+            for (int i = shortened.size(); --i >= 0;)
+                if (shortened[i].endsWith(" Octave as Oct") || shortened[i].endsWith(" Resonance as Res"))
+                {
+                    panelShorts.add(shortened[i]);
+                    shortened.remove(i);
+                }
+            expect(panelShorts.size() >= 15 + 5, "Octave on every source type (15) and Resonance on Noise, TB-303, Ladder, SVF, Formant: "
+                                                     + panelShorts.joinIntoString(", "));
             expectEquals(shortened.joinIntoString(", "), table.joinIntoString(", "), "the user's short names, on their cards");
             expectEquals(table.size(), 13, "D383's three and D385's ten");
             logMessage(juce::String(names) + " knob names; too long for their room (D383, D385): " + (tooLong.isEmpty() ? juce::String("none") : tooLong.joinIntoString("; ")));

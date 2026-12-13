@@ -48,6 +48,10 @@ namespace coolsynth::panel
         // 918), the Amp EG and EG cards in a 334 column at 930 (their cards at 954, 306 with the side tab, to 1260).
         // Effects: one lane 1248 wide, to 1264.
         constexpr float laneLeft = 16.0f, lanePad = 4.0f, laneLabelX = 20.0f, laneLabelWidth = 16.0f, laneLabelGap = 4.0f, cardsX = 40.0f;
+        // WP37 (the layout draft): a lane's name strip joined to its lane, at its left edge, 22 wide (16 to 38, 2 before
+        // the cards, which keep their places), its left corners the lane's 8; the Master effects tab inside the effects
+        // lane keeps its 16 at its place
+        constexpr float stripWidth = 22.0f, laneCorner = 8.0f;
         constexpr float leftLaneWidth = 898.0f, leftCardsRoom = 870.0f, rightLaneX = 922.0f, rightLaneWidth = 342.0f, rightCardX = 946.0f;
         // WP36: the right column 8 wider (342 at 922, its cards from 946), so Amp EG and EG keep their four knobs and
         // the tab at the 54 pitch (84 + 4 x 54 + 14 = 314, to 1260); the left lane 8 narrower (898, 870 for cards, to 914)
@@ -1840,21 +1844,37 @@ namespace coolsynth::panel
             filled in `tab`, its words in the label ink; on Fresh no tab, its words in `words`. Lit under the pointer or the
             keys (WP15 E15): the words in the lettering's ink, on Ice the tab ringed in it. */
         void laneLabel(juce::Graphics& g, const kit::Skin& skin, const juce::String& text, juce::Rectangle<float> box, juce::Colour tab, juce::Colour words,
-                       bool lit)
+                       bool lit, bool joined = false, bool idle = false)
         {
             const auto& p = skin.colours;
+            // WP37 (the layout draft): grey while nothing in the lane is on; on Ice a grey strip letters its words white
+            if (idle)
+                tab = words = p.laneIdle;
             if (p.labelTabs)
             {
+                // WP37: a joined strip is the lane's left edge, 22 wide: its left corners the lane's 8, its right edge
+                // square on the lane, no ground between; a strip inside a lane (Master effects) a tab 4 round
+                const auto shape = [&](juce::Rectangle<float> r, float corner)
+                {
+                    juce::Path path;
+                    if (joined)
+                        path.addRoundedRectangle(r.getX(), r.getY(), r.getWidth(), r.getHeight(), corner, corner, true, false, true, false);
+                    else
+                        path.addRoundedRectangle(r, corner);
+                    return path;
+                };
                 g.setColour(tab);
-                g.fillRoundedRectangle(box, 4.0f);
+                g.fillPath(shape(box, joined ? laneCorner : 4.0f));
                 if (lit)
                 {
-                    g.setColour(p.ink);
-                    g.drawRoundedRectangle(box.reduced(0.5f), 3.5f, 1.0f);
+                    g.setColour(idle ? p.laneIdleInk : p.ink);
+                    g.strokePath(shape(box.reduced(0.5f), (joined ? laneCorner : 4.0f) - 0.5f), juce::PathStrokeType(1.0f));
                 }
             }
             kit::noteDrawn("label", box, text);
-            const auto ink = p.labelTabs ? p.labelInk : lit ? p.ink : words;
+            if (idle)
+                kit::noteDrawn("label idle", box, text); // for the tests: the grey strip
+            const auto ink = p.labelTabs ? (idle ? p.laneIdleInk : p.labelInk) : lit ? p.ink : words;
             juce::Graphics::ScopedSaveState s(g);
             g.addTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, box.getCentreX(), box.getCentreY()));
             letter(g, laneFont(), ink, text, box.getCentreX() - 1000.0f, box.getCentreY(), 2000.0f, juce::Justification::centred);
@@ -3082,7 +3102,7 @@ namespace coolsynth::panel
                 return;
             }
             laneLabel(g, skin, row.shownLabel, getLocalBounds().toFloat(), row.rack.sectionColour(row.which == 0 ? mainKnobs::Kind::source : row.which == 1 ? mainKnobs::Kind::filter : mainKnobs::Kind::effect),
-                      skin.colours.ink, true);
+                      skin.colours.ink, true, true, row.stripIdle()); // WP37: the joined strip, grey or not, ringed
         }
 
         /** To a screen reader (WP12): the sources' and filters' "Compact all" a switch, the effects row's a fold. */
@@ -3655,12 +3675,13 @@ namespace coolsynth::panel
         const float inner = height - 2.0f * lanePad; // the cards' height in the lane: 114, 54 compact
         if (which == 2)
         {
-            label->setBounds(folded ? whole({ laneLabelX, top, effectsRight - laneLabelX, 24.0f }) : whole({ laneLabelX, top, laneLabelWidth, inner }));
+            // WP37: the strip joined to the lane, its whole height, is the label's click spot
+            label->setBounds(folded ? whole({ laneLabelX, top, effectsRight - laneLabelX, 24.0f }) : whole({ laneLeft, top - lanePad, stripWidth, height }));
             label->setHelpText("Layer " + l + " effects" + dot + "click: collapse"); // folded: below, with the line's words
         }
         else
         {
-            label->setBounds(whole({ laneLabelX, top, laneLabelWidth, inner }));
+            label->setBounds(whole({ laneLeft, top - lanePad, stripWidth, height }));
             label->setHelpText(juce::String(which == 0 ? "Sources" : "Filters") + dot + (compact ? "click: expand all" : "click: collapse all"));
         }
         const auto names = juce::StringArray { "sources", "filters", "effects" };
@@ -3668,7 +3689,10 @@ namespace coolsynth::panel
         rack.map().add("rack." + l + "." + names[which], *label, [this]
         {
             // a button (WP15 E15): lit while the pointer or the keys' focus is on it
-            const auto litWords = label->isLit() ? juce::String(", lit (the pointer on it)") : juce::String();
+            auto litWords = label->isLit() ? juce::String(", lit (the pointer on it)") : juce::String();
+            // WP37: the strip's colour, the lane's or grey with nothing in the lane on
+            if (! (which == 2 && shownFolded))
+                litWords << (stripIdle() ? ", its strip grey (nothing in the lane on)" : ", its strip in the lane's colour");
             if (which == 2)
                 return juce::String("fold, a button: the effects ") + (shownFolded ? "folded to a line: " + shownFold + " (a click shows them)" : "shown (a click folds them)") + litWords;
             return juce::String("row label, a button: ") + (shownCompact ? "compact (a click opens the cards)" : "open (a click makes the cards compact)") + litWords;
@@ -3964,6 +3988,20 @@ namespace coolsynth::panel
                 b->readValues();
     }
 
+    bool RackRow::anyOn(std::size_t from, std::size_t to) const
+    {
+        for (std::size_t i = from; i < to && i < cards.size(); ++i)
+            if (! cards[i]->view.empty && ! cards[i]->shownOff)
+                return true;
+        return false;
+    }
+
+    bool RackRow::stripIdle() const
+    {
+        // the Sources' and Filters' three slots (the fourth card is Amp EG or EG, in its own lane); the layer's six effects
+        return which == 2 ? ! anyOn(0, 6) : ! anyOn(0, 3);
+    }
+
     void RackRow::paintStill(juce::Graphics& g)
     {
         const auto& skin = this->skin();
@@ -3988,14 +4026,17 @@ namespace coolsynth::panel
         g.setColour(tint);
         g.fillRoundedRectangle(lane, 8.0f);
         kit::noteDrawn("lane", lane);
-        laneLabel(g, skin, shownLabel, { laneLabelX, rowTop, laneLabelWidth, rowHeight - 2.0f * lanePad }, hue, hue, false);
+        // WP37: the strip joined to the lane's left edge, the lane's full height; grey while nothing in the lane is on
+        laneLabel(g, skin, shownLabel, { laneLeft, laneTop, stripWidth, rowHeight }, hue, hue, false, true, stripIdle());
         if (which < 2)
         {
             const juce::Rectangle<float> right { rightLaneX, laneTop, rightLaneWidth, rowHeight };
             g.setColour(p.laneAmp);
             g.fillRoundedRectangle(right, 8.0f);
             kit::noteDrawn("lane", right);
-            laneLabel(g, skin, which == 0 ? "Amp env" : "Filter env", { rightLaneX + lanePad, rowTop, laneLabelWidth, rowHeight - 2.0f * lanePad }, p.amp, p.dim, false);
+            // WP37: the envelope lanes' strips in the layout draft's purple (Amp EG and EG are always on)
+            laneLabel(g, skin, which == 0 ? "Amp env" : "Filter env", { rightLaneX, laneTop, stripWidth, rowHeight }, p.laneEnvelopeHue,
+                      p.laneEnvelopeHue, false, true);
         }
         else if (masterLabel.isVisible())
         {
@@ -4006,7 +4047,7 @@ namespace coolsynth::panel
                 g.setColour(p.hair);
                 g.fillRect(box.withWidth(1.0f));
             }
-            laneLabel(g, skin, "Master effects", box, p.effect, p.effect, false);
+            laneLabel(g, skin, "Master effects", box, p.effect, p.effect, false, false, ! anyOn(6, 12)); // WP37: grey with none on
         }
         for (auto& card : cards)
             if (card->isVisible())
@@ -5335,7 +5376,7 @@ namespace coolsynth::panel
         // to the lane's foot
         const int laneY = top + juce::roundToInt(m.stripTop), rowY = top + juce::roundToInt(m.modulatorTop) - 4;
         const int laneBottom = laneY + juce::roundToInt(m.laneHeight);
-        const int rowX = static_cast<int>(laneLabelX + laneLabelWidth), rowRightEdge = static_cast<int>(rowRight);
+        const int rowX = static_cast<int>(ModulatorRow::boardX), rowRightEdge = static_cast<int>(rowRight); // WP37: 38, the strip's right
         sourceStrip->setBounds(0, laneY - 4, 1280, laneBottom + 4 - (laneY - 4));
         modRow->setBounds(rowX, rowY, rowRightEdge - rowX, laneBottom - rowY);
         sourceStrip->covered.clear();
@@ -5609,9 +5650,10 @@ namespace coolsynth::panel
             modRow->lookAgain();
     }
 
-    void Rack::paintLaneLabel(juce::Graphics& g, const kit::Skin& skin, const juce::String& text, juce::Rectangle<float> box, juce::Colour tab, juce::Colour words)
+    void Rack::paintLaneLabel(juce::Graphics& g, const kit::Skin& skin, const juce::String& text, juce::Rectangle<float> box, juce::Colour tab, juce::Colour words,
+                              bool joined)
     {
-        laneLabel(g, skin, text, box, tab, words, false);
+        laneLabel(g, skin, text, box, tab, words, false, joined);
     }
 
     void Rack::paintDashedTile(juce::Graphics& g, juce::Rectangle<float> area, juce::Colour colour) { dashedTile(g, area, colour); }
@@ -6041,7 +6083,9 @@ namespace coolsynth::panel
     juce::String Rack::knobSays(const Knob& k, const Place& place)
     {
         // each modulation with its amount, which have rings, the count, and the value in use the arc ends on (D443)
-        juce::String text = (k.look().size < 30.0f ? "small knob, " : "knob, ") + k.name + " = " + k.valueText();
+        // WP37: the name as the card letters it where it is short ("Octave (printed Oct)"), as the Arp lane's knobs say it
+        juce::String text = (k.look().size < 30.0f ? "small knob, " : "knob, ") + k.name
+                            + (k.look().size >= 30.0f && k.lettered.isNotEmpty() && k.lettered != k.name ? " (printed " + k.lettered + ")" : juce::String()) + " = " + k.valueText();
         for (int envLayer = 0; envLayer < 2; ++envLayer)
             if (place.setting.id == envKnobId(envLayer)) // WP34 bundle 2: "knob, Env = 20 % (pA.voice.env2ToP1, how far Env 2 moves Cutoff)"
                 text << " (" << place.setting.id << ", how far Env 2 moves " << envMoves(envLayer) << ")";

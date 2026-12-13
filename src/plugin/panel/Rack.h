@@ -157,6 +157,11 @@ namespace coolsynth::panel
         std::array<std::unique_ptr<Add>, 2> adds; // the "+" tiles (WP29): the row's, or the layer's effects' and the master's
         std::array<std::unique_ptr<Combine>, 2> combines; // the Sources row's combine blocks, before G2 and before G3 (WP34)
         juce::Component masterLabel; // the effects row's upright "Master effects": its words on the hint line (WP11)
+        /** WP37: whether a card from `from` to before `to` is filled and switched on (its lane's strip in its colour; grey
+            when none). */
+        [[nodiscard]] bool anyOn(std::size_t from, std::size_t to) const;
+        /** WP37: the row's lane strip grey (nothing in its lane on): the Sources' or Filters' slots, the layer's effects. */
+        [[nodiscard]] bool stripIdle() const;
         float rowTop = 0.0f, rowHeight = 122.0f; // the cards' top in the row (the lane's 4 of padding) and the lane's height
         bool shownCompact = false, shownFolded = false;
         juce::String shownLabel, shownFold;
@@ -357,7 +362,8 @@ namespace coolsynth::panel
         void modulatorChosenAgain();
         /** A lane's upright label and a dashed "+" tile with its words' font, as the lanes letter theirs (WP29's lane()
             and plusTile()): for the modulation lane. */
-        static void paintLaneLabel(juce::Graphics&, const kit::Skin&, const juce::String& text, juce::Rectangle<float> box, juce::Colour tab, juce::Colour words);
+        static void paintLaneLabel(juce::Graphics&, const kit::Skin&, const juce::String& text, juce::Rectangle<float> box, juce::Colour tab, juce::Colour words,
+                                   bool joined = false); // WP37: `joined`, the strip at its lane's left edge, left corners the lane's 8
         static void paintDashedTile(juce::Graphics&, juce::Rectangle<float> area, juce::Colour colour);
         [[nodiscard]] static juce::Font tileFont();
         /** The live pass (WP08): the newest record; the marks, the live dots and the little screens move. `secondsNow`

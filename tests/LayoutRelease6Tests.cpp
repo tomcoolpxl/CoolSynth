@@ -188,10 +188,11 @@ public:
         beginTest("q4 C: Sources and Filters, the Modulation lane under them, the effects last; the heights unchanged");
         typical(synth);
         panel.frameNow();
-        expectEquals(area("rack.A.sources").getY(), 210, "Sources at 206");
-        expectEquals(area("rack.A.filters").getY(), 340, "Filters 130 lower");
+        // 0.11.2 (WP37): the strips joined to their lanes, from the lanes' tops
+        expectEquals(area("rack.A.sources").getY(), 206, "Sources at 206");
+        expectEquals(area("rack.A.filters").getY(), 336, "Filters 130 lower");
         expectEquals(area("source.add").getY(), 470, "the Modulation lane 130 under the Filters, its chips 4 in");
-        expectEquals(area("rack.A.effects").getY(), 648, "the effects lane 8 under the Modulation lane's 170");
+        expectEquals(area("rack.A.effects").getY(), 644, "the effects lane 8 under the Modulation lane's 170");
         expectEquals(panel.designHeight(), 869, "the lid open: 869, as before");
         expect(area("card.A.I1").getBottom() <= hintTop(panel) - 8, "the effects' cards above the hint line");
 

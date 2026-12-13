@@ -214,18 +214,19 @@ public:
 
         // 0.11.0 (WP34, q4 C): the lane 8 under the Filters lane, the effects lane 8 under it, the hint line under those
         beginTest("The lane: 8 under the effects lane, 170 high, its label upright at x 20; the window 869 high");
+        // 0.11.2 (WP37): a lane's label is its strip, joined to the lane: from its top to its foot
         const auto filtersLabel = area("rack.A.filters");
-        const int laneTop = filtersLabel.getBottom() + 4 + 8;
+        const int laneTop = filtersLabel.getBottom() + 8;
         expectEquals(laneTop, 466, "the Filters lane ends at 458, the modulation lane 8 under it");
         const auto effectsLabel = area("rack.A.effects");
-        expectEquals(effectsLabel.getY() - 4, laneTop + 170 + 8, "the effects lane 8 under the modulation lane");
+        expectEquals(effectsLabel.getY(), laneTop + 170 + 8, "the effects lane 8 under the modulation lane");
         const auto strip = drawnBy(board.rack().strip());
         if (const auto label = firstOf(strip, "label", "Modulation"))
         {
-            expectWithinAbsoluteError(label->getX(), 20.0f, 0.01f, "the label at x 20, as every lane's");
-            expectWithinAbsoluteError(label->getWidth(), 16.0f, 0.01f, "16 wide");
-            expectWithinAbsoluteError(label->getY(), static_cast<float>(laneTop + 4), 0.01f, "4 under the lane's top");
-            expectWithinAbsoluteError(label->getHeight(), 162.0f, 0.01f, "the lane's 170 less its padding");
+            expectWithinAbsoluteError(label->getX(), 16.0f, 0.01f, "the strip at the lane's left, x 16, as every lane's");
+            expectWithinAbsoluteError(label->getWidth(), 22.0f, 0.01f, "22 wide");
+            expectWithinAbsoluteError(label->getY(), static_cast<float>(laneTop), 0.01f, "from the lane's top");
+            expectWithinAbsoluteError(label->getHeight(), 170.0f, 0.01f, "the lane's 170");
         }
         else
             expect(false, "the lane's label \"Modulation\" drawn");
@@ -244,7 +245,7 @@ public:
             oldLabel = oldLabel || p.text.containsIgnoreCase("Drag onto a knob");
         expect(! oldLabel, "the strip's old label is gone");
         expectEquals(panel.designHeight(), 869, "the lid open: WP29's 869");
-        expectEquals(board.hintLine().getY(), effectsLabel.getBottom() + 4 + 8, "the hint line 8 under the effects lane, the last (WP34)");
+        expectEquals(board.hintLine().getY(), effectsLabel.getBottom() + 8, "the hint line 8 under the effects lane, the last (WP34; WP37: the label is the lane's whole strip)");
 
         beginTest("The chips 120 by 48 from x 40, 6 apart; \"+ Add modulator\" 140 wide after them");
         const auto chips = shownChips(board);

@@ -48,6 +48,13 @@ namespace coolsynth::panel
             return f == sources::Family::envelope ? p.envelope : f == sources::Family::lfo ? p.lfo : p.ink;
         }
 
+        /** WP37: a family's colour as words on the modulator's pale plate: Ice's darker shade of its hue (4.5 to 1). */
+        juce::Colour familyWordsColour(const kit::Skin& skin, sources::Family f)
+        {
+            const auto& p = skin.colours;
+            return f == sources::Family::envelope ? p.envelopeOnPlate : f == sources::Family::lfo ? p.lfoOnPlate : p.ink;
+        }
+
         /** Words broken into lines no wider than `width`, as the browser wraps a block. */
         juce::StringArray wrap(const juce::Font& font, const juce::String& text, float width)
         {
@@ -1133,7 +1140,8 @@ namespace coolsynth::panel
         g.setColour(p.laneModulation);
         g.fillRoundedRectangle(lane, 8.0f);
         kit::noteDrawn("lane", lane);
-        Rack::paintLaneLabel(g, skin, "Modulation", { labelX, top + 4.0f, labelWidth, laneHeight - 8.0f }, p.envelope, p.envelope);
+        // WP37: the layout draft's blue, the strip joined to the lane's left edge, 22 wide, the lane's full height
+        Rack::paintLaneLabel(g, skin, "Modulation", { laneX, top, stripWidth, laneHeight }, p.laneModulationHue, p.laneModulationHue, true);
         for (const auto& chip : chips)
         {
             if (! chip->isVisible())
@@ -1158,7 +1166,7 @@ namespace coolsynth::panel
         if (adder->isVisible())
         {
             // the dashed tile (WP29's plusTile): the envelope's colour on Fresh, the lettering's ink on Ice
-            Rack::paintDashedTile(g, addArea, p.labelTabs ? p.ink : p.envelope);
+            Rack::paintDashedTile(g, addArea, p.labelTabs ? p.ink : p.laneModulationHue); // WP37: Fresh in the lane's blue
             kit::noteDrawn("add", addArea, "+ Add modulator");
             letter(g, Rack::tileFont(), p.ink, "+ Add modulator", addArea.getX(), addArea.getCentreY() - 1.0f, addArea.getWidth(), juce::Justification::centred);
         }
@@ -1810,7 +1818,8 @@ namespace coolsynth::panel
             const auto box = Knob::boxOf({ knobX(static_cast<int>(i)) + 2.0f, contentTop + 12.08f }, 44.0f);
             k.place(whole(box.withSizeKeepingCentre(56.0f, box.getHeight())));
             const Place place { settings[i], where };
-            rack.bindKnob(k, place);
+            // WP37: the knobs' arcs in the source's own colour, as the layout draft draws its display (was the cards' pink)
+            rack.bindKnob(k, place, shown != nullptr ? std::optional<juce::Colour>(familyColour(rack.skin(), shown->family)) : std::nullopt);
             n.setBounds(whole(k.nameArea().translated(k.nameShift, 0.0f) + k.getPosition().toFloat())); // where the name is lettered
             n.onClick = [this, &k, place] { rack.openBox(place, k); };
             n.setHelpText(place.where + dot + place.setting.name + dot + "click: modulation");
@@ -1973,7 +1982,7 @@ namespace coolsynth::panel
         // the name column (.mwho), centred down the 92: its name in its family's colour, what it moves, the page's sentence
         const float whoHeight = 24.85f + 13.3f * static_cast<float>(movesWords.size()) + (sayWords.isEmpty() ? 0.0f : 4.0f + 13.3f * static_cast<float>(sayWords.size()));
         const float whoTop = contentTop + (pictureHeight - whoHeight) * 0.5f;
-        const auto colour = familyColour(skin, shown->family);
+        const auto colour = familyWordsColour(skin, shown->family); // WP37: on Ice the hue darkened to read on the plate
         triangle(g, colour, { contentX + 0.66f * 12.0f * 0.5f, whoTop + 9.43f }, 12.0f, true);
         letter(g, whoFont(), colour, " " + shown->name, contentX + 0.66f * 12.0f, whoTop + 9.43f);
         float y = whoTop + 24.85f;

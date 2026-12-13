@@ -89,12 +89,23 @@ namespace coolsynth::panel::mainKnobs
         return names;
     }
 
+    juce::String panelShortName(const juce::String& setting)
+    {
+        // WP37: the layout draft's short names, every type alike; the DAW, the hint line, the box and the Matrix keep
+        // the whole word
+        static const std::pair<const char*, const char*> names[] { { "Octave", "Oct" }, { "Resonance", "Res" } };
+        for (const auto& [whole, lettered] : names)
+            if (setting == whole)
+                return lettered;
+        return {};
+    }
+
     juce::String shortNameOf(Kind kind, const juce::String& type, const juce::String& setting)
     {
         for (const auto& s : shortNames())
             if (s.kind == kind && type == s.type && setting == s.setting)
                 return juce::String(juce::CharPointer_UTF8(s.lettered));
-        return {};
+        return panelShortName(setting);
     }
 
     const Line* find(Kind kind, const juce::String& type)

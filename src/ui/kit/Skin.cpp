@@ -164,6 +164,15 @@ namespace coolsynth::kit
         p.cellDot = p.dim;
         p.cellDotRim = p.well;
         p.socket = juce::Colours::black.withAlpha(0.3f);
+        // WP37: the draft's blue as it is (9.1 to 9.9 to 1 on the lanes), the envelope's own purple (hue 251 to the
+        // draft's 249; 6.9 to 7.4 to 1); the draft's grey's hue at 4.71 to 5.12 to 1 on every lane (its #9fb0ba, 6.7 and
+        // up, read as lit)
+        p.laneModulationHue = C(0xff7fd4ff);
+        p.laneEnvelopeHue = p.envelope;
+        p.laneIdle = C(0xff7c94a1);
+        p.laneIdleInk = p.laneIdle;
+        p.lfoOnPlate = p.lfo;
+        p.envelopeOnPlate = p.envelope;
         sharedParts(p);
         return p;
     }
@@ -252,6 +261,15 @@ namespace coolsynth::kit
         p.cellDot = p.ink;
         p.cellDotRim = p.plate;
         p.socket = juce::Colours::black.withAlpha(0.12f);
+        // WP37: the layout draft's #7fd4ff and #9d8cff as drawn; its grey #9fb0ba (1.36 to 1 on the lane) darkened in
+        // its hue to 3.12 to 1, its words white at 4.78 (the label ink would be 3.71); the blue and the purple as words on
+        // the card darkened in their hue to 4.54 and 4.55 to 1 (as drawn 1.29 and 2.15)
+        p.laneModulationHue = C(0xff7fd4ff);
+        p.laneEnvelopeHue = C(0xff9d8cff);
+        p.laneIdle = C(0xff5b717f);
+        p.laneIdleInk = C(0xfff4f8fa);
+        p.lfoOnPlate = C(0xff006ba2);
+        p.envelopeOnPlate = C(0xff5c3fff);
         sharedParts(p);
         return p;
     }

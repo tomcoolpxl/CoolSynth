@@ -169,6 +169,7 @@ namespace coolsynth::panel
         // would pass the lane's 1220 of room; past that a second line 54 lower. In the drawing a chip's picture is 18
         // high 6 under its top, its name 14 high 28 under it, 8 in.
         static constexpr float laneX = 16.0f, laneWidth = 1248.0f, labelX = 20.0f, labelWidth = 16.0f;
+        static constexpr float stripWidth = 22.0f; // WP37: the name strip joined to the lane, 16 to 38, the lane's height
         static constexpr float chipsX = 40.0f, room = 1220.0f, chipWidth = 120.0f, chipMin = 88.0f, chipGap = 6.0f, chipHeight = 48.0f;
         static constexpr float addWidth = 140.0f, lineStep = 54.0f;
         /** The chips' width and how many go on a line, for `count` chips (WP29's modLane()). */
@@ -240,7 +241,7 @@ namespace coolsynth::panel
         // picture 340 by 92 at 160, the knobs' .kb from 512, 52 apart (the modulator row's page, build/wp08-measure/: a
         // knob's .kb 48, the thin line between the drawn settings and the rest 1 wide with 4 each side, so the knobs
         // after it are 13 further on; the step sequencer's bars 22 wide, 3 apart, in the picture's place).
-        static constexpr float boardX = 36.0f; // the section's left on the board
+        static constexpr float boardX = 38.0f; // the section's left on the board (WP37: from the joined strip's right, 38)
         static constexpr float plateHeight = 110.0f, foldHeight = 24.0f, plateX = 40.0f - boardX, plateWidth = 1220.0f;
         static constexpr float contentX = 50.0f - boardX, whoWidth = 104.0f, pictureX = 160.0f - 50.0f, pictureWidth = 340.0f, pictureHeight = 92.0f;
         static constexpr float knobsX = 510.0f - 50.0f, knobStep = 54.0f, sepShift = 13.0f; // WP36: the cards' 54 pitch
