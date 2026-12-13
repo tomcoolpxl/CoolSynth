@@ -1,7 +1,7 @@
 # CoolSynth: the panel
 
 What the player sees and does in CoolSynth's window, read from the code under `src/plugin/panel/`, `src/ui/`, `src/interface/` and `src/mcp/`.
-This is the panel of 0.10.3: the lid open drawn to WP29 (`docs/design/interface-packages/WP29-redesign-release-1-lid-open.md`), the lid closed to WP30 (`WP30-redesign-release-2-lid-closed.md`), the level bars, scope and meters to WP32 (`WP32-redesign-release-3-bars-and-scope.md`), the pins to WP31 (`WP31-redesign-release-4-pins.md`), with 0.10.4's fixes as WP33 draws them (`WP33-redesign-release-5-polish.md`); 0.9.8's panel and the MiniLab drawing before it are in git history.
+This is the panel of 0.11.0: the lid open drawn to WP29 (`docs/design/interface-packages/WP29-redesign-release-1-lid-open.md`), the lid closed to WP30 (`WP30-redesign-release-2-lid-closed.md`), the level bars, scope and meters to WP32 (`WP32-redesign-release-3-bars-and-scope.md`), the pins to WP31 (`WP31-redesign-release-4-pins.md`), with 0.10.4's fixes as WP33 draws them (`WP33-redesign-release-5-polish.md`); 0.9.8's panel and the MiniLab drawing before it are in git history.
 How the parts are built: `docs/design/INTERFACE_ARCHITECTURE.md`. Why each part looks as it does: `docs/design/interface-packages/`.
 The panel is lettered in sentence case; words, menu rows and lists are written here as printed.
 

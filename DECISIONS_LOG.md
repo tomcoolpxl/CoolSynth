@@ -11590,3 +11590,17 @@ them and dictated.
 - The master effects' routings listed twice (the one check of D529), found by reading the code and the bank: Juno Pad and Deep Field hold their master effect routes once in each layer and the engine adds both, as their author meant when each layer had its own macros; since 0.9.0, the same in 0.10.3. The sound is right and the Matrix lists what the file holds. Not a loading fault, so not in 0.11.0. Parked with its fix: one route with the summed amount in the two bank entries, at a release that works on the bank.
 - The release's steps, read from the repository: the notes as docs/releases/v0.11.0.md in the tagged commit, README's "load in" line, the Sound runs workflow once on the commit to be tagged (32 to 47 minutes), then the annotated tag v0.11.0, whose push starts the Release workflow (19 to 34 minutes). The version is 0.11.0 in CMakeLists.txt already. Nothing has run on GitHub since 0.10.3.
 - Known risk for the Sound runs, seen once locally and never on GitHub: Riser and Glitch Pad over the 4 dB limit with every macro full; locks on the audio thread when pins tell the host.
+
+## D531: click to arm, Clear and the green flash fix seen in the app; 0.11.0's release files (2026-12-13)
+
+- Built as one bundle (8c1ef75, docs c8cf57c): click to arm, Clear in a macro's menu, the lid's first frame. 59 groups of its tests pass after the builder repaired its own new tests; the hosted VST3's six small leak lines at exit are the same as the build before.
+- Seen in the running app through the MCP server, Ice, the try copy `build\try\CoolSynth-0.11.0.exe`:
+  - Juno Pad, macro 4's menu, Clear: "Cleared Swirl: 6 modulations removed" with the Undo button, the place free.
+  - Pick mode from that free place ("Knob 4: click a setting to pin it"), a click on the Ladder's Cutoff: "Cutoff pinned to knob 4". Pick mode had not been reachable in the app before (D524).
+  - The handle of macro 1: "Bright armed", 24 knobs ringed; an amount on the Ladder's Resonance: "Bright → A · Ladder · Resonance: +20 %", the knob outlined, 23 left ringed.
+- The green flash measured again with the same sampler, the lid opened twice: the new area is the panel's ground (rgb 11,15,18) for 30 ms and 17 ms, then the panel. No green sample. Before: rgb 0,204,106 for 143 ms and 117 ms (D529).
+- Kept by the builder for the paint at once: the show-window message to the standalone's own window, only when it grew (D529's second route; the resize at the start of a refresh was read out of JUCE as still waiting for the next refresh). The window's background, caption and border colour are the look's ground.
+- Not checked, with its plan: whether that message makes the window jump or take the focus when the lid opens. Nothing in the two openings showed it in the panel's text; the owner sees it at the first try, and the route is one guarded call to take out again.
+- Differences from question 14's drawing, left as built: the rings in the macro's colour, "Armed" in place of the macro's tag, the armed place with the selected fill. On Ice the "Armed" tag's fill is weak against the place (2.2 to 2.9 to 1; its letters 4.1 to 1); parked in TODO item 66.
+- The release's files: `docs/releases/v0.11.0.md` (the notes, 0.10.4 included), README's "load in" line, the try checklist's copy, the panel document's version. The notes list under "Known, not fixed yet" the master effect modulations listed twice on Juno Pad and Deep Field.
+- Next: the Sound runs workflow once on this commit; the tag v0.11.0 only if it is green.
