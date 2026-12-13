@@ -24,7 +24,7 @@ The Mac follows later, built on a Mac. Its current version is [0.9.2](https://gi
 
 macOS blocks it at first: try to open it, then click Open Anyway in System Settings > Privacy & Security.
 
-Sounds and projects saved with 0.9.0 or later load in 0.11.0; those of 0.8.0 and older do not.
+Sounds and projects saved with 0.9.0 or later load in 0.11.1; those of 0.8.0 and older do not.
 
 ## Your first sound
 
@@ -60,6 +60,8 @@ Along the top runs the chain of both layers: each module has a level bar that tu
 Beside it are Glide, Brightness and Space, and faders for Layer A, Layer B, the effects and the volume, each with a meter.
 
 The Pinned strip's eight knobs belong to the sound: each is a macro, or any setting you pin to it: click a free "+" and then the setting, drag the "+" onto it, or right-click it and choose Pin to knob. Drag a macro by the handle before its name onto a knob to have it move that setting, or click the handle to arm it and drag on any knob to set how much it moves; a click on a macro shows what it moves, and Clear in its menu frees its place.
+
+Every knob has one ring. A small dot under a knob says something modulates it, in the source's colour, or dark for several; a click on the dot lists them. Pointing at the knob shows how far they reach, and a selected source shows its span on each knob it moves, where a drag sets how much.
 
 ![CoolSynth with the lid open on layer A: the Pinned strip with Cutoff pinned to knob 1, the source and filter cards with the Amp EG and EG cards beside them, the modulation lane and the effects](screenshot-lid.png)
 
