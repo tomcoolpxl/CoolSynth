@@ -11,8 +11,11 @@ The pull request workflow (.github/workflows/prototype-check.yml) runs main's co
 cannot loosen its own check. The lead runs main's copy as well before a merge.
 
 What it refuses is listed in docs/design/prototyping/README.md under "What a page must not do"; the two lists agree.
+A page may carry small scripts of its own (D559): inline script elements, on...= handlers and .js files in its folder.
+For a folder that passes, the check lists each file with page script and its number of script lines.
 It is a guard, not a sandbox: code written to hide a name (window['fe' + 'tch']) is not found by reading text. The
-lead reads every page and views prototypes only from a server whose root is docs/design/prototyping.
+lead reads every page script the check lists and views prototypes only from a server whose root is
+docs/design/prototyping.
 """
 import argparse
 import os
@@ -76,8 +79,8 @@ DRIVE = re.compile(r'^[A-Za-z]:')
 SCHEME = re.compile(r'^([A-Za-z][A-Za-z0-9+.-]*):')
 
 # --- Code --------------------------------------------------------------------------------------------------------
-# What a page does not need for its own states: the kit's attributes do every click. Matched on text with word
-# boundaries, comments included.
+# What a page and its scripts may not do: reach outside, keep anything, or run text as code. Matched on text with word
+# boundaries, comments included, in every .html, .js and .svg file.
 CODE = [
     (r'\bfetch\s*\(', 'fetch(: a page loads nothing itself'),
     (r'\bXMLHttpRequest\b', 'XMLHttpRequest: a page loads nothing itself'),
@@ -113,6 +116,20 @@ SVG_SCRIPT = [(re.compile(r'(?i)<\s*script\b'), '<script> in an SVG: a picture r
               (re.compile(r'''(?i)(?<![\w-])on[a-z]+\s*=\s*["']'''), 'an on...= handler in an SVG: a picture runs nothing'),
               (re.compile(r'(?i)<\s*foreignObject\b'), '<foreignObject> in an SVG: a picture holds no page')]
 
+# --- Page script, listed for the lead ------------------------------------------------------------------------------
+# A page's own script: the body of a script element, and an on...= handler attribute. The handler names are the DOM's
+# event families, so a state a page invents (oneshot="Off") is not taken for one.
+SCRIPT_ELEMENT = re.compile(r'(?is)<\s*script\b[^>]*>(.*?)<\s*/\s*script\s*>')
+HANDLER = re.compile(r'''(?i)(?<![\w-])on(?:abort|afterprint|animation[a-z]*|auxclick|before[a-z]*|blur|cancel|'''
+                     r'''can[a-z]*|change|click|close|content[a-z]*|context[a-z]*|copy|cue[a-z]*|cut|dblclick|drag[a-z]*|'''
+                     r'''drop|duration[a-z]*|emptied|ended|error|focus[a-z]*|formdata|fullscreen[a-z]*|'''
+                     r'''gotpointercapture|hashchange|input|invalid|key[a-z]*|language[a-z]*|load[a-z]*|'''
+                     r'''lostpointercapture|message[a-z]*|mouse[a-z]*|offline|online|page[a-z]*|paste|pause|play[a-z]*|'''
+                     r'''pointer[a-z]*|popstate|progress|ratechange|rejection[a-z]*|reset|resize|scroll[a-z]*|search|'''
+                     r'''security[a-z]*|seek[a-z]*|select[a-z]*|slotchange|stalled|storage|submit|suspend|timeupdate|'''
+                     r'''toggle|touch[a-z]*|transition[a-z]*|unhandled[a-z]*|unload|volumechange|waiting|webkit[a-z]*|'''
+                     r'''wheel)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))''')
+
 # --- Bindings ----------------------------------------------------------------------------------------------------
 def attr_pattern(name):
     return re.compile(r'''(?<![\w-])''' + name + r'''\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))''')
@@ -141,14 +158,16 @@ class Report:
         self.root = root
         self.problems = []
         self.seen = set()
+        self.scripts = []
+
+    def name(self, path):
+        try:
+            return os.path.relpath(path, self.root).replace('\\', '/')
+        except ValueError:  # another drive
+            return path.replace('\\', '/')
 
     def fail(self, path, line, message):
-        where = '(the change)'
-        if path:
-            try:
-                where = os.path.relpath(path, self.root).replace('\\', '/')
-            except ValueError:  # another drive
-                where = path.replace('\\', '/')
+        where = self.name(path) if path else '(the change)'
         if line:
             where += f':{line}'
         key = (where, message)
@@ -156,12 +175,17 @@ class Report:
             self.seen.add(key)
             self.problems.append(f'FAIL {where}: {message}')
 
+    def script(self, path, lines):
+        self.scripts.append(f'Page script: {self.name(path)}: {lines} line{"" if lines == 1 else "s"}')
+
     def finish(self, what):
         for p in self.problems:
             print(p)
         if self.problems:
             print(f'{what}: {len(self.problems)} problem(s).')
             return 1
+        for s in self.scripts:
+            print(s)
         print(f'{what}: OK.')
         return 0
 
@@ -268,6 +292,21 @@ def check_code(path, text, rep):
                 rep.fail(path, line_of(text, m.start()), message)
 
 
+def script_lines(path, text):
+    """The lines of a page's own script in one file: all of a .js file; in an .html file, the script elements' bodies
+    and the on...= handlers' values. Blank lines do not count."""
+    def count(code):
+        return sum(1 for line in code.splitlines() if line.strip())
+    if path.lower().endswith('.js'):
+        return count(text)
+    n = 0
+    for m in SCRIPT_ELEMENT.finditer(text):
+        n += count(m.group(1))
+    for m in HANDLER.finditer(SCRIPT_ELEMENT.sub('', text)):
+        n += max(1, count(first(m)))
+    return n
+
+
 def check_bindings(path, text, facts, rep):
     # The kit reads no element in an HTML comment, so neither does this; the lines keep their numbers.
     text = re.sub(r'<!--.*?-->', lambda c: '\n' * c.group(0).count('\n'), text, flags=re.S)
@@ -287,8 +326,8 @@ def check_bindings(path, text, facts, rep):
 
 
 # --- The folder ---------------------------------------------------------------------------------------------------
-def check_folder(folder, facts, rep):
-    """Every check of one prototype folder."""
+def check_folder(folder, facts, rep, list_scripts=True):
+    """Every check of one prototype folder; with list_scripts, the files that hold page script, for the lead to read."""
     files, total = [], 0
     for dirpath, dirnames, filenames in os.walk(folder):
         for d in dirnames:
@@ -327,6 +366,10 @@ def check_folder(folder, facts, rep):
             check_code(path, text, rep)
         if ext == '.html':
             check_bindings(path, text, facts, rep)
+        if list_scripts and ext in ('.html', '.js'):
+            lines = script_lines(path, text)
+            if lines:
+                rep.script(path, lines)
 
 
 # --- The three ways in --------------------------------------------------------------------------------------------
@@ -392,7 +435,7 @@ def check_self(root, facts, rep):
                 if a.read() != b.read():
                     rep.fail(os.path.join(base, 'kit', 'facts.js'), None,
                              'stale: run python docs/design/prototyping/kit/make_facts_js.py and commit facts.js')
-    check_folder(os.path.join(base, 'prototypes', TEMPLATE), facts, rep)
+    check_folder(os.path.join(base, 'prototypes', TEMPLATE), facts, rep, list_scripts=False)
     for dirpath, _, filenames in os.walk(os.path.join(base, 'kit')):
         for name in filenames:
             if os.path.splitext(name)[1].lower() in CODE_TYPES:

@@ -173,6 +173,10 @@ A page needs no script of its own for any of this.
 
 CS.state() in the console shows the panel's states; CS.set("lid", "open") sets one.
 
+Where the kit lacks a behaviour, a page may carry a small script of its own, inline or as a .js file in its folder loaded after kit.js. It may not reach the network or run text as code; the lead reads every one.
+
+A page script may call these of the kit: CS.ready (a promise, kept once the panel is drawn), CS.state(), CS.set(key, value), CS.describe(), CS.problems(), CS.setting(id), CS.settings(filter), CS.types(kind), CS.elements() and CS.look(name, look).
+
 ## The elements
 
 Every element below takes, besides its own attributes:
@@ -643,8 +647,8 @@ A design is drawn at that size too. View and capture it at 100 % zoom; a picture
 
 - link or load anything from an outside address: no web fonts, no libraries, no pictures from the web
 - fetch anything except from its own folder, kit/ and facts/
-- carry script beyond its own look and its states: the kit's attributes do the clicks
-- use eval or anything like it
+- carry more script than the small behaviours the kit lacks: the kit's attributes do the clicks first
+- use eval or anything like it, in a page or in its scripts
 - keep anything in the browser's storage: cookies, local storage and the like
 
 A page that keeps to these opens the same from disk and from a server, and the lead can read all of it.
