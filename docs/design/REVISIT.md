@@ -275,3 +275,11 @@ Add a line whenever something is settled for now; take it out when it has been l
 - Loading a sound into layer B also ends layer A's held notes: one unit plays both layers, so the 10 ms fade takes both. Look again if playing one layer while swapping the other's sound is wanted; it needs the layers in separate units.
 - A key held through a load is silent until pressed again, as u-he does. Look again if players expect the new sound to take over held keys.
 - The scope under wide unison still wanders (58 columns): it shows the stack, not one voice. Look again with the scope's design.
+
+## The one-ring look (0.11.1, D535, D539)
+
+- How far a knob is modulated shows only on demand (pointer on the knob, or a source selected, hovered or armed); at rest there is a dot. Look again if the owner misses the range at a glance: the option not taken is a thin range line always inside the ring.
+- Several sources share one pale reach and one dot, so which source is not on the knob. Look again if that is missed; a dot per source was the other option.
+- At the bigger knob one source alone shows 13 knobs (a lone VA hides Key), three sources 2 each, the first of two filters 5. Look again with the card contents (the draft's first five on a VA).
+- The cap's shadow is not drawn over the value arc (about 12 % of the board's paint). Look again if the arc looks flat beside the draft.
+- Fresh's new screens read less well than the flat ones (curves 5.2 to 1 at the lightest glass, 7.5 and up before), and on Ice the pink curve is 2.16 to 1 at the glass's lightest corner. Look again at first try on a real screen.

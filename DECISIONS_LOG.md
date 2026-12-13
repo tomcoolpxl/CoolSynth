@@ -11699,3 +11699,23 @@ them and dictated.
 - In it: the open lid's layout (WP34), click to arm and Clear in a macro's menu (WP35), the standalone's flash under the growing window gone, the repair of D534 and D536, and 0.10.4's work, which was never released on its own.
 - Not in it: the one-ring look (D535), built next as 0.11.1.
 - Open with the release, each in TODO item 66 or the try list: a pinned knob's lane in a real DAW in write mode; CLAP in a real host; whether the lid's opening moves the window or takes the focus; the engine test that counts reads in a fixed time (19, 73 and 6 on the same engine).
+
+## D539: the one-ring look as built (WP36, 0.11.1, not released); five findings from its pictures repaired (2026-12-13)
+
+- Built and pushed as 29eadab and d755846, version 0.11.1, no tag. The knob at the draft's size (ring 38.7, cap 27.9, arc 5.4), 54 apart; one ring; the pin's number on the cap; the draft's screens and on/off dot; Fresh with its own values.
+- The builder's choices where the brief left one, all taken as built:
+  - No cap shadow over the value arc: it cost about 12 % of the board's paint.
+  - The right column 8 wider and the left lane 8 narrower, so the envelope cards keep four knobs. Not taken: Release behind the tab.
+  - The Always strip stays 52 apart (its faders' places are fixed); the Matrix keeps its small knob, drawn the new way.
+  - Connections the engine makes itself count for the rest dot.
+- What the bigger knob costs: one source alone shows 13 knobs against 14 (a lone VA hides Key); three sources show 2 each against 3; the first of two filters shows 5 against 6. Lanes and the lid keep their heights.
+- Times, before to after: the board plain 14.56 to 14.54 ms, armed 17.29 to 17.37 ms, the warm first paint 21.2 to 21.1 ms.
+- Fresh's screens read less well than before (curves 5.2 to 1 at the lightest glass, 7.5 and up before); on Ice the pink curve is 2.16 to 1 there. Both in REVISIT.
+- Findings from the lead's look at the pictures, sent back for one repair build:
+  - A shown span replaced the track at full width; pale on Ice's light card it read as a missing piece of ring. Taken: the span inset 1 px each side so the track frames it. Not taken: another colour for "several" on Ice; an ink outline.
+  - "Can take what you hold" dashed only the empty track, so a knob at 100 % showed nothing. Taken: the whole ring cut into segments, the value arc too. Not taken: a mark on the cap; dashing the empty track only.
+  - The controller's knob numbers were drawn two ways (card and opened card): one drawing, the outlined square at the top right.
+  - The pointer did not show beside the pin's circle on the cap.
+  - Two pictures carried pick mode's words on the hint line; the states picture was not the row that was asked.
+- Slips the builder reported: nine repair builds against two allowed; tests written first but not run failing first; the try copy first taken from a stale build, then redone.
+- Not checked, with the plan: the look on a real screen at 100 % and 150 %, a real mouse drag on a span and a click on the rest dot (the owner, with the try copy); CLAP in a host.
