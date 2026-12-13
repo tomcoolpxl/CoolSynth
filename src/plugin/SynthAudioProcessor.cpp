@@ -2985,6 +2985,23 @@ void SynthAudioProcessor::renameMacro(int macro, const juce::String& name)
     structureChanged(); // the panel names it again
 }
 
+void SynthAudioProcessor::clearMacro(int macro, const juce::String& label, const std::function<void()>& edit)
+{
+    if (! juce::isPositiveAndBelow(macro, coolsynth::synth::v3::macroCount))
+        return;
+    performUndoableEdit(label, [&]
+    {
+        if (edit)
+            edit();
+        soundMacroNames[static_cast<std::size_t>(macro)] = {};
+        if (auto* knob = parameters.getParameter(coolsynth::parameters::v3::macroParameterId(macro + 1)))
+            knob->setValueNotifyingHost(knob->convertTo0to1(0.0f));
+        setEditedParts(editedParts() | editedGlobal);
+    });
+    followMacroNames(); // the host's name for it
+    structureChanged(); // the panel reads the place again: Free, its "+"
+}
+
 void SynthAudioProcessor::followMacroNames()
 {
     // The knobs' targets first (WP31): a pin's or a default's name is its setting's

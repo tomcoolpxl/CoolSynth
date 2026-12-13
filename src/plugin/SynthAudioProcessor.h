@@ -453,6 +453,10 @@ public:
         is comma-separated); empty gives its plain name back. Kept with the sound as the loaded names are (the state, a
         saved sound, the undo snapshot); one undo step, "Rename Macro 5"; the sound reads (edited). Message thread. */
     void renameMacro(int macro, const juce::String& name);
+    /** A macro's menu's Clear (after 0.11.0): one undo step named `label` ("Clear Swirl"): `edit` runs inside it (the panel
+        takes the macro's routings and scalings away), then macro `macro` (0 to 7) has its plain name back and its value 0;
+        the sound reads (edited). Undo brings back the name, the value, the routings and the scalings. Message thread. */
+    void clearMacro(int macro, const juce::String& label, const std::function<void()>& edit);
     /** True when a routing of `layer` (a matrix row or an effect route, as its source or "scaled by") reads macro
         `macro` (0 to 7); never for an empty layer. */
     [[nodiscard]] bool layerReadsMacro(int layer, int macro) const;

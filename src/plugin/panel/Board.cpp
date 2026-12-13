@@ -321,6 +321,178 @@ namespace coolsynth::panel
         std::vector<juce::Rectangle<float>> shown;
     };
 
+    /** An armed macro's cover (WP35, q14 C): over every section, under the dialogs and the menus, shown only while armed.
+        It draws a dashed ring in the macro's colour on every knob and bar that can take it (the drag's lighting) and
+        takes every press but those the armed state passes (armPasses): a drag on a setting sets the macro's amount
+        there and never turns it, a double-click removes it, a press elsewhere ends the state; the wheel goes through. */
+    class Board::ArmCover final : public juce::Component
+    {
+    public:
+        explicit ArmCover(Board& b) : board(b)
+        {
+            setAccessible(false); // read_screen's armed line says it (armedSays)
+            setMouseClickGrabsKeyboardFocus(false);
+            setWantsKeyboardFocus(false);
+        }
+
+        bool probing = false; // set while the board looks through it (what lies under, what shows uncovered)
+
+        bool hitTest(int x, int y) override
+        {
+            if (probing || board.armKnob <= 0)
+                return false;
+            return ! board.armPasses(under({ x, y }));
+        }
+
+        void mouseDown(const juce::MouseEvent& e) override
+        {
+            control = nullptr;
+            dragging = refused = false;
+            downY = lastY = e.position.y;
+            if (e.mods.isPopupMenu()) // a right click ends it, as Escape
+            {
+                (void) board.endArm();
+                return;
+            }
+            auto* part = under(e.getPosition());
+            juce::Component* found = nullptr;
+            if (board.armSettingOf(part, found) != nullptr)
+            {
+                control = found; // a drag sets its amount; a click alone says why where it cannot take it
+                return;
+            }
+            (void) board.armPress(part);
+        }
+
+        void mouseDrag(const juce::MouseEvent& e) override
+        {
+            if (control == nullptr || refused)
+                return;
+            if (! dragging)
+            {
+                if (std::abs(e.position.y - downY) < startPixels)
+                    return;
+                dragging = true;
+                lastY = downY;
+                if (! board.armDragStart(control.getComponent()))
+                {
+                    refused = true; // said once, the rest of the drag does nothing
+                    return;
+                }
+            }
+            const float dy = lastY - e.position.y;
+            lastY = e.position.y;
+            if (dy != 0.0f)
+                board.armDragBy(dy, e.mods.isShiftDown());
+        }
+
+        void mouseUp(const juce::MouseEvent&) override
+        {
+            if (control != nullptr)
+            {
+                if (dragging && ! refused)
+                    (void) board.armDragEnd();
+                else if (! dragging)
+                    (void) board.armPress(control.getComponent());
+            }
+            control = nullptr;
+            dragging = refused = false;
+        }
+
+        void mouseDoubleClick(const juce::MouseEvent& e) override
+        {
+            juce::Component* found = nullptr;
+            if (board.armKnob > 0 && board.armSettingOf(under(e.getPosition()), found) != nullptr && board.armAmountOn(found).has_value())
+                (void) board.armRemove(found);
+        }
+
+        void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override
+        {
+            // scrolling goes through, a setting's own wheel never turns it while armed: the first part under the
+            // pointer that is no setting control takes it (a lane, a list)
+            juce::Component* found = nullptr;
+            auto* part = under(e.getPosition());
+            if (board.armSettingOf(part, found) != nullptr && found != nullptr)
+                part = found->getParentComponent();
+            if (part != nullptr && part != this && part != &board)
+                part->mouseWheelMove(e.getEventRelativeTo(part), wheel);
+        }
+
+        /** The rings drawn again when what shows moved (a tab, the lid, a card opened) or a routing came or went. */
+        void follow()
+        {
+            const juce::ScopedValueSetter<bool> guard(probing, true); // what shows uncovered, under it
+            juce::StringArray found;
+            auto now = board.armKnob > 0 ? board.cards->lightFor(board.armSource(), found) : std::vector<DragLayer::Lit> {};
+            std::vector<juce::Rectangle<float>> areas;
+            for (const auto& l : now)
+                areas.push_back(l.area);
+            if (areas != shownAreas || found != ringedNames)
+            {
+                shownAreas = std::move(areas);
+                lights = std::move(now);
+                ringedNames = std::move(found);
+                repaint();
+            }
+        }
+
+        [[nodiscard]] const juce::StringArray& ringed() const noexcept { return ringedNames; }
+        void clear()
+        {
+            lights.clear();
+            shownAreas.clear();
+            ringedNames.clear();
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            if (board.armKnob <= 0)
+                return;
+            // a dashed ring in the macro's colour, 2 wide, dashes 3 and 2.6 (q14 B and C): a knob's 1 out from a drag's
+            // ring, a bar's and a narrow card's round its box
+            const auto& p = board.look.colours;
+            g.setColour(p.macro[static_cast<std::size_t>(juce::jlimit(0, 7, board.armKnob - 1))]);
+            const float dashes[] { 3.0f, 2.6f };
+            const juce::PathStrokeType stroke(2.0f);
+            for (std::size_t i = 0; i < lights.size(); ++i)
+            {
+                const auto& l = lights[i];
+                juce::Path shape, dashed;
+                juce::Rectangle<float> area;
+                if (l.kind == DragLayer::Lit::Kind::ring)
+                {
+                    area = l.area.expanded(1.0f);
+                    shape.addEllipse(area);
+                }
+                else
+                {
+                    area = l.area.expanded(2.0f);
+                    shape.addRoundedRectangle(area, 4.0f);
+                }
+                stroke.createDashedStroke(dashed, shape, dashes, 2);
+                g.fillPath(dashed);
+                kit::noteDrawn("arm ring", area, i < static_cast<std::size_t>(ringedNames.size()) ? ringedNames[static_cast<int>(i)] : juce::String());
+            }
+        }
+
+    private:
+        static constexpr float startPixels = 3.0f;
+
+        juce::Component* under(juce::Point<int> local)
+        {
+            const juce::ScopedValueSetter<bool> guard(probing, true);
+            return board.getComponentAt(board.getLocalPoint(this, local));
+        }
+
+        Board& board;
+        std::vector<DragLayer::Lit> lights;
+        std::vector<juce::Rectangle<float>> shownAreas;
+        juce::StringArray ringedNames;
+        juce::Component::SafePointer<juce::Component> control; // the setting a press landed on
+        float downY = 0.0f, lastY = 0.0f;
+        bool dragging = false, refused = false;
+    };
+
     Board::Board(SynthAudioProcessor& s, Host h)
         : synth(s), model(s.getInterfaceModel()), host(std::move(h)),
           frameClock(*this, [this](double now) { frame(now); })
@@ -353,9 +525,16 @@ namespace coolsynth::panel
         play->onPick = [this](int knob) { startPick(knob); };
         play->onSelectMacro = [this](int knob) { (void) selectMacro(knob); };
         // q14 A: a drag from a macro's handle with the lid closed opens it first, as pick mode does: the knobs to drop on
-        play->onHandleDrag = [this] { openLidForDrag(); };
+        play->onHandleDrag = [this]
+        {
+            (void) endArm(); // WP35: the handle's drag assigns one knob, the armed state ended first
+            openLidForDrag();
+        };
+        // WP35: a handle's click (a press let go without a move, Return or Space on it) arms its macro, again ends it
+        play->onArmMacro = [this](int knob) { (void) armMacro(knob); };
         play->onPinDrag = [this](int knob, const juce::Component& from)
         {
+            (void) endArm();
             (void) endPick();
             cards->startPinDrag(knob, from);
         };
@@ -452,6 +631,9 @@ namespace coolsynth::panel
         // pick mode's cover (WP34 bundle 4): over the drag, under the dialogs and the menus, shown while picking
         pickCover = std::make_unique<PickCover>(*this);
         addChildComponent(*pickCover);
+        // an armed macro's cover (WP35): with pick mode's, over the drag, under the dialogs and the menus
+        armCover = std::make_unique<ArmCover>(*this);
+        addChildComponent(*armCover);
         preferences =std::make_unique<Prefs>(context, synth, names); // last: over everything when shown (D399)
         addChildComponent(*preferences);
         // the sound browser (WP10 chunks 8 to 10), over Preferences, under the small boxes it opens and the menus
@@ -532,7 +714,19 @@ namespace coolsynth::panel
         seenModelNotice = model.noticeSerial();
         addMouseListener(this, true); // what is under the mouse, for the hint line
         ledger.onAsked = [this] { frameClock.repaintAsked(); };
-        ledger.onArrived = [this] { frameClock.paintArrived(); };
+        ledger.onArrived = [this]
+        {
+            frameClock.paintArrived();
+            // the lid's first paint at its new size (the green flash, after 0.11.0): how long after the click, in the
+            // panel's trace, so the real app tells
+            if (lidClickedAt > 0.0)
+            {
+                const double ms = juce::Time::getMillisecondCounterHiRes() - std::exchange(lidClickedAt, 0.0);
+                auto* top = getTopLevelComponent();
+                trace("lid's first paint at the new size " + juce::String(ms, 1) + " ms after the click, the window "
+                      + (top != nullptr ? juce::String(top->getWidth()) + " x " + juce::String(top->getHeight()) : juce::String("none")));
+            }
+        };
     }
 
     Board::~Board()
@@ -643,6 +837,7 @@ namespace coolsynth::panel
         cards->dragLayer().setBounds(getLocalBounds());
         pinBadges->setBounds(getLocalBounds());
         pickCover->setBounds(getLocalBounds());
+        armCover->setBounds(getLocalBounds());
         preferences->setBounds(getLocalBounds());
         controllerSetup->setBounds(getLocalBounds());
         sounds->setBounds(getLocalBounds()); // 16 in from the window's edges, at whatever height it has (D417)
@@ -799,6 +994,19 @@ namespace coolsynth::panel
             else
                 pickCover->follow();
         }
+        if (armKnob > 0)
+        {
+            // an armed macro (WP35): a load, the Matrix tab or its knob no longer a macro ends it; else its rings and its
+            // knobs' keys follow what shows
+            if (model.knobKind(armKnob) != coolsynth::ui::InterfaceModel::KnobKind::macro || synth.loadsMade() != armLoads
+                || (synth.getViewState().lidOpen && synth.getViewState().tab == 2))
+                (void) endArm();
+            else
+            {
+                armCover->follow();
+                followArmKeys();
+            }
+        }
     }
 
     juce::StringArray Board::pinBadgesShown() const
@@ -808,6 +1016,7 @@ namespace coolsynth::panel
 
     void Board::followOutline()
     {
+        const juce::ScopedValueSetter<bool> seeThrough(armCover->probing, true); // what shows under an armed cover
         auto* from = hintFollowsFocus && marked != nullptr ? marked.getComponent() : hovered.getComponent();
         int source = 0;
         for (auto* at = from; at != nullptr && at != this; at = at->getParentComponent())
@@ -1253,6 +1462,35 @@ namespace coolsynth::panel
 
     void Board::scaleChanging() { startTimer(120); }
 
+    int Board::prepareShown(float boardScale)
+    {
+        // the screen's own factor: a section painted at the board's scale now (the top bar is always shown)
+        const auto now = getTransform();
+        const float scaleNow = std::sqrt(std::abs(now.mat00 * now.mat11 - now.mat01 * now.mat10));
+        if (! prepareBeforeGrowing || play == nullptr || play->scaleKept() <= 0.0f || scaleNow <= 0.0f || boardScale <= 0.0f)
+            return 0;
+        const float physical = play->scaleKept() / scaleNow * boardScale;
+        const double start = juce::Time::getMillisecondCounterHiRes();
+        int made = 0;
+        std::function<void(juce::Component&)> walk = [&](juce::Component& c)
+        {
+            for (auto* child : c.getChildren())
+            {
+                if (! child->isVisible())
+                    continue;
+                if (auto* s = dynamic_cast<Section*>(child))
+                    made += s->prepare(physical) ? 1 : 0;
+                walk(*child);
+            }
+        };
+        walk(*this);
+        preparedMs = juce::Time::getMillisecondCounterHiRes() - start;
+        if (made > 0)
+            trace("pictures made before the window grows: " + juce::String(made) + " at " + juce::String(physical, 3) + " in "
+                  + juce::String(preparedMs, 1) + " ms");
+        return made;
+    }
+
     void Board::timerCallback()
     {
         // 120 ms after the last change of size: every kept image is made again at the new scale
@@ -1351,6 +1589,7 @@ namespace coolsynth::panel
         view.keysFolded = ! view.keysFolded;
         synth.rememberViewState();
         layOut();
+        catchUp(); // the first frame at the new size is the final one: what shows read before the window changes
         if (host.heightChanged)
             host.heightChanged();
     }
@@ -1370,9 +1609,12 @@ namespace coolsynth::panel
         trace("lid toggled, now " + juce::String(view.lidOpen ? "open" : "closed") + ", design height " + juce::String(designHeight()));
         saying->say(view.lidOpen ? "Lid open" : "Lid closed"); // WP12: JUCE raises no expand-collapse change
         layOut();
+        // the button's words and lens, the sections now in view, read before the window grows: the first frame at the
+        // new size is the final one (the green flash, after 0.11.0)
+        catchUp();
+        lidClickedAt = juce::Time::getMillisecondCounterHiRes();
         if (host.heightChanged)
             host.heightChanged();
-        catchUp(); // the button's words and lens, the sections now in view
         trace("lid toggle done, lid " + juce::String(view.lidOpen ? "open" : "closed"));
     }
 
@@ -1389,9 +1631,9 @@ namespace coolsynth::panel
         trace("the Macros strip " + juce::String(view.macrosShown() ? "open" : "closed") + ", design height " + juce::String(designHeight()));
         saying->say(view.macrosShown() ? "Macros open" : "Macros closed");
         layOut();
+        catchUp(); // before the window changes: its first frame is the final one
         if (host.heightChanged)
             host.heightChanged();
-        catchUp();
     }
 
     void Board::showTab(int tab)
@@ -1452,6 +1694,12 @@ namespace coolsynth::panel
 
     void Board::hoverOver(juce::Component* c)
     {
+        if (armKnob > 0 && c != nullptr && c == armCover.get())
+        {
+            // an armed macro's cover (WP35): what lies under it is what the pointer is on
+            const juce::ScopedValueSetter<bool> seeThrough(armCover->probing, true);
+            c = getComponentAt(getMouseXYRelative());
+        }
         hovered = c;
         juce::String text;
         for (auto* at = c; at != nullptr && at != this && text.isEmpty(); at = at->getParentComponent())
@@ -1463,6 +1711,19 @@ namespace coolsynth::panel
         }
         if (pickKnob > 0) // pick mode's standing words (WP34 bundle 4) wherever the pointer rests
             text = "Knob " + juce::String(pickKnob) + ": click a setting to pin it" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "Esc: cancel";
+        if (armKnob > 0)
+        {
+            // an armed macro's standing words (WP35) wherever the pointer rests, but on a setting that cannot take it: why
+            juce::Component* control = nullptr;
+            juce::String why;
+            if (auto* p = armSettingOf(c, control); p != nullptr && control != nullptr)
+            {
+                juce::String name;
+                (void) cards->settingOfPart(*control, name);
+                why = armRefusal(*p, name);
+            }
+            text = why.isNotEmpty() ? why : armStandingWords();
+        }
         if (text != hoverShown)
         {
             hoverShown = text;
@@ -1482,6 +1743,7 @@ namespace coolsynth::panel
 
     void Board::followHoverRing(juce::Component* c)
     {
+        const juce::ScopedValueSetter<bool> seeThrough(armCover->probing, true); // what shows under an armed cover
         coolsynth::controls::Knob* knob = nullptr;
         for (auto* at = c; at != nullptr && at != this && knob == nullptr; at = at->getParentComponent())
             knob = dynamic_cast<coolsynth::controls::Knob*>(at);
@@ -1656,6 +1918,8 @@ namespace coolsynth::panel
     {
         if (knob < 1 || knob > 8 || model.knobKind(knob) != coolsynth::ui::InterfaceModel::KnobKind::macro || pickKnob > 0)
             return {};
+        if (armKnob > 0 && armKnob != knob) // another macro's click: the armed one ends first (WP35)
+            (void) endArm();
         macroSelected = knob;
         if (play != nullptr)
             play->markMacro(knob);
@@ -1714,6 +1978,7 @@ namespace coolsynth::panel
         }
         if (host.cancelLearn) // pick mode and a waiting MIDI learn cancel each other
             host.cancelLearn();
+        (void) endArm(); // pick mode and an armed macro never together (WP35)
         (void) endMacroSelection(); // pick mode's rings in its place
         cards->cancelDrag();
         // the settings to pick from on screen: the lid open, and the Pinned strip with the lit place in view
@@ -1890,6 +2155,409 @@ namespace coolsynth::panel
                + (ringed.isEmpty() ? juce::String("none") : ringed.joinIntoString(", "));
     }
 
+    // ---- An armed macro (WP35, q14 C) -----------------------------------------------------------------------------------
+
+    int Board::armSource() const
+    {
+        return armKnob > 0 ? static_cast<int>(coolsynth::synth::v3::macroSource(armKnob - 1)) : 0;
+    }
+
+    juce::String Board::armStandingWords() const
+    {
+        if (armKnob <= 0)
+            return {};
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        return model.knobName(armKnob) + " armed" + dot + "drag on any knob to set how much it moves" + dot + "Esc: done";
+    }
+
+    juce::String Board::armMacro(int knob)
+    {
+        if (knob < 1 || knob > 8 || model.knobKind(knob) != coolsynth::ui::InterfaceModel::KnobKind::macro)
+            return {};
+        if (armKnob == knob) // the armed handle again ends it
+        {
+            (void) endArm();
+            return {};
+        }
+        if (host.cancelLearn) // never together with MIDI learn or pick mode
+            host.cancelLearn();
+        (void) endPick();
+        cards->cancelDrag();
+        if (armHeld != nullptr)
+            (void) armDragEnd();
+        dropArmKeys();
+        // the knobs to set on screen: the lid open on a layer, and the Pinned strip with the place in view
+        if (! synth.getViewState().lidOpen)
+            toggleLid();
+        if (synth.getViewState().tab == 2)
+            showTab(model.part() == 1 ? 1 : 0);
+        if (! synth.getViewState().macrosShown())
+            toggleMacros();
+        armKnob = knob;
+        armLoads = synth.loadsMade();
+        macroSelected = knob; // armed is selected too: its outline and its way rings
+        if (play != nullptr)
+        {
+            play->markMacro(knob);
+            play->markArmed(knob);
+        }
+        hint->setNotice({}, 0);
+        armCover->setVisible(true);
+        catchUp();
+        armCover->follow();
+        followArmKeys();
+        hoverShown = {};
+        hoverOver(hovered.getComponent());
+        const auto said = model.knobName(knob) + " armed";
+        saying->say(said, false);
+        trace("macro " + juce::String(knob) + " armed, " + juce::String(armCover->ringed().size()) + " ringed");
+        return said;
+    }
+
+    bool Board::endArm()
+    {
+        if (armKnob <= 0)
+            return false;
+        if (armHeld != nullptr)
+            (void) armDragEnd();
+        const int knob = armKnob;
+        armKnob = 0;
+        armCover->setVisible(false);
+        armCover->clear();
+        dropArmKeys();
+        if (play != nullptr)
+            play->markArmed(0);
+        hoverShown = {};
+        // left selected, its selected line said (WP35)
+        if (model.knobKind(knob) == coolsynth::ui::InterfaceModel::KnobKind::macro)
+        {
+            macroSelected = knob;
+            if (play != nullptr)
+                play->markMacro(knob);
+            setNotice(macroMovesWords(knob), 5000);
+        }
+        else
+            (void) endMacroSelection();
+        hoverOver(hovered.getComponent());
+        trace("macro " + juce::String(knob) + " no longer armed");
+        return true;
+    }
+
+    bool Board::armPasses(const juce::Component* part) const
+    {
+        for (auto* at = part; at != nullptr && at != this; at = at->getParentComponent())
+        {
+            // the menus and the dialogs over the panel work as ever; the hint line and the keys
+            if (at == menus.get() || at == boxes.get() || at == sounds.get() || at == saving.get() || at == preferences.get()
+                || at == controllerSetup.get() || at == hint.get() || at == keys.get())
+                return true;
+            // the layer tabs and the Matrix's (which ends it), the lid's button, the side tabs and arrows, the chain's
+            // chips, the macros' handles (the armed one's click ends it, another's arms that one)
+            const auto name = names.nameOf(*at);
+            if (name == "tab.layerA" || name == "tab.layerB" || name == "tab.matrix" || name == "lid" || name.endsWith(".arrow")
+                || name.startsWith("chain.") || (name.startsWith("macro.") && name.endsWith(".handle")))
+                return true;
+        }
+        return false;
+    }
+
+    juce::RangedAudioParameter* Board::armSettingOf(juce::Component* part, juce::Component*& control) const
+    {
+        control = nullptr;
+        if (play == nullptr)
+            return nullptr;
+        const auto strip = play->knobs();
+        for (auto* at = part; at != nullptr && at != this; at = at->getParentComponent())
+        {
+            juce::String name;
+            if (auto* p = cards->settingOfPart(*at, name))
+            {
+                // the eight strip knobs hold the macros and the pins: none is a setting to arm onto
+                if (std::find(strip.begin(), strip.begin() + 8, at) != strip.begin() + 8)
+                    return nullptr;
+                control = at;
+                return p;
+            }
+        }
+        return nullptr;
+    }
+
+    std::optional<coolsynth::ui::RoutingRow> Board::armRowOn(const juce::String& parameterId)
+    {
+        const int source = armSource(), l = cards->layer();
+        if (source == 0 || parameterId.isEmpty())
+            return std::nullopt;
+        for (const auto& row : cards->routings().rows())
+            if (row.source == source && row.targetId == parameterId && row.kind != coolsynth::ui::RoutingRow::Kind::builtIn
+                && (row.layer == l || parameterId.startsWith("f")))
+                return row;
+        return std::nullopt;
+    }
+
+    juce::String Board::armTargetWords(const juce::String& parameterId, const juce::String& name)
+    {
+        const int l = cards->layer();
+        const auto target = cards->routings().targetName(l, parameterId);
+        return cards->routings().sourceName(l, armSource()) + juce::String(juce::CharPointer_UTF8(" \xe2\x86\x92 "))
+               + (target.isNotEmpty() ? target : name);
+    }
+
+    juce::String Board::armRefusal(juce::RangedAudioParameter& setting, const juce::String& name)
+    {
+        if (armKnob <= 0)
+            return {};
+        using Reach = coolsynth::ui::ModRoutings::Reach;
+        const int l = cards->layer();
+        const auto id = setting.getParameterID();
+        auto& mr = cards->routings();
+        const auto shown = name.isNotEmpty() ? name : setting.getName(40);
+        if (mr.targetName(l, id).isEmpty())
+            return shown + " takes no modulation";
+        switch (mr.reach(l, armSource(), id))
+        {
+            case Reach::yes:
+                return {};
+            case Reach::already:
+                return armRowOn(id).has_value() ? juce::String() : shown + ": a fixed connection, set in the Matrix";
+            case Reach::full:
+            {
+                auto kind = coolsynth::ui::RoutingRow::Kind::matrix;
+                (void) mr.rowKindFor(l, id, kind);
+                return "Layer " + juce::String(l == 1 ? "B" : "A") + ": all "
+                       + (kind == coolsynth::ui::RoutingRow::Kind::effectRoute ? juce::String("effect mod slots") : juce::String("24 mod slots")) + " in use.";
+            }
+            case Reach::cannot:
+                break;
+        }
+        return shown + " takes no modulation";
+    }
+
+    juce::String Board::armPress(juce::Component* part)
+    {
+        if (armKnob <= 0)
+            return {};
+        juce::Component* control = nullptr;
+        if (auto* p = armSettingOf(part, control); p != nullptr && control != nullptr)
+        {
+            // a setting: one that cannot take it says why; a ringed or outlined one waits for a drag (no box opens)
+            juce::String name;
+            (void) cards->settingOfPart(*control, name);
+            const auto why = armRefusal(*p, name);
+            if (why.isNotEmpty())
+                setNotice(why, 4000, true);
+            return why;
+        }
+        // empty ground, or a control that is no setting: the state ends, the macro left selected
+        (void) endArm();
+        return "ended";
+    }
+
+    bool Board::armDragStart(juce::Component* control)
+    {
+        if (armKnob <= 0 || control == nullptr || armHeld != nullptr)
+            return false;
+        juce::String name;
+        auto* p = cards->settingOfPart(*control, name);
+        if (p == nullptr)
+            return false;
+        const auto id = p->getParameterID();
+        if (const auto why = armRefusal(*p, name); why.isNotEmpty())
+        {
+            setNotice(why, 4000, true);
+            return false;
+        }
+        armHeldWords = armTargetWords(id, name);
+        if (const auto row = armRowOn(id))
+        {
+            // its routing there: its amount's gesture opened, the whole drag one undo step (as a ring's drag)
+            auto* amount = cards->amountParameterOf(*row);
+            if (amount == nullptr)
+                return false;
+            model.beginDrag(*amount);
+            armHeld = amount;
+            armHeldAmount = row->amount;
+            armHeldMade = false;
+        }
+        else
+        {
+            // none yet: made at 0 inside the drag's gesture (as a Matrix socket's drag), the add and the turn one step
+            juce::RangedAudioParameter* made = nullptr;
+            if (cards->routings().addHeld(cards->layer(), armSource(), id, made) < 0 || made == nullptr)
+            {
+                setNotice(armHeldWords + ": not added", 4000, true);
+                return false;
+            }
+            armHeld = made;
+            armHeldAmount = 0.0f;
+            armHeldMade = true;
+        }
+        armHeldId = id;
+        armHeldControl = control;
+        hint->setNotice(armHeldWords + ": " + Rack::amountWords(armHeldAmount), 4000, false, false);
+        return true;
+    }
+
+    void Board::armDragBy(float pixelsUp, bool fine)
+    {
+        if (armHeld == nullptr)
+            return;
+        const float travel = fine ? coolsynth::controls::Knob::fineDragPixels : coolsynth::controls::Knob::dragPixels;
+        armHeldAmount = juce::jlimit(-1.0f, 1.0f, armHeldAmount + 2.0f * pixelsUp / travel); // -100 to +100 %, as a knob's travel
+        if (const auto row = armRowOn(armHeldId))
+            cards->routings().setAmount(*row, armHeldAmount);
+        if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(armHeldControl.getComponent()))
+            if (cards->ringKnob(*k)) // its arc drawn live, as a ring's drag draws it
+                k->repaint();
+        hint->setNotice(armHeldWords + ": " + Rack::amountWords(armHeldAmount), 4000, false, false);
+    }
+
+    juce::String Board::armDragEnd()
+    {
+        auto* p = std::exchange(armHeld, nullptr);
+        if (p == nullptr)
+            return {};
+        const auto before = synth.undoRevision();
+        model.endDrag(*p);
+        const bool stepMade = synth.undoRevision() != before;
+        const auto id = armHeldId;
+        armHeldId = {};
+        juce::String said;
+        if (std::abs(armHeldAmount) < 0.005f)
+        {
+            // let go at 0 %: the drag's step taken back, then the routing it found removed as a step of its own, with
+            // the notice and Undo (its Undo gives back the amount it had); one the drag made leaves nothing
+            if (stepMade)
+                (void) synth.undo();
+            catchUp();
+            if (! armHeldMade)
+                if (const auto row = armRowOn(id))
+                    said = cards->removeModulations({ *row });
+            if (said.isEmpty())
+            {
+                said = armHeldWords + ": 0 %, nothing added";
+                setNotice(said, 4000);
+            }
+        }
+        else
+        {
+            said = armHeldWords + ": " + Rack::amountWords(armHeldAmount);
+            setNotice(said, 4000); // on the hint line and said
+        }
+        if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(armHeldControl.getComponent()))
+            if (cards->ringKnob(*k))
+                k->repaint();
+        armHeldControl = nullptr;
+        catchUp();
+        return said;
+    }
+
+    juce::String Board::armSet(juce::Component* control, float amount)
+    {
+        if (! armDragStart(control))
+            return hint->says();
+        armHeldAmount = juce::jlimit(-1.0f, 1.0f, amount);
+        if (const auto row = armRowOn(armHeldId))
+            cards->routings().setAmount(*row, armHeldAmount);
+        return armDragEnd();
+    }
+
+    juce::String Board::armRemove(juce::Component* control)
+    {
+        if (armKnob <= 0 || control == nullptr)
+            return {};
+        juce::String name;
+        auto* p = cards->settingOfPart(*control, name);
+        if (p == nullptr)
+            return {};
+        if (const auto row = armRowOn(p->getParameterID()))
+        {
+            auto said = cards->removeModulations({ *row }); // one undo step, the notice with Undo
+            catchUp();
+            return said;
+        }
+        const auto words = armTargetWords(p->getParameterID(), name) + ": nothing to remove";
+        setNotice(words, 4000);
+        return words;
+    }
+
+    std::optional<float> Board::armAmountOn(juce::Component* control)
+    {
+        if (armKnob <= 0 || control == nullptr)
+            return std::nullopt;
+        juce::String name;
+        if (auto* p = cards->settingOfPart(*control, name))
+            if (const auto row = armRowOn(p->getParameterID()))
+                return row->amount;
+        return std::nullopt;
+    }
+
+    bool Board::armKey(juce::Component* control, const juce::KeyPress& key)
+    {
+        if (armKnob <= 0)
+            return false;
+        juce::Component* found = nullptr;
+        if (armSettingOf(control, found) == nullptr || found == nullptr)
+            return false;
+        if (key.isKeyCode(juce::KeyPress::deleteKey) || key.isKeyCode(juce::KeyPress::backspaceKey))
+        {
+            (void) armRemove(found);
+            return true;
+        }
+        int way = 0;
+        if (key.isKeyCode(juce::KeyPress::upKey) || key.isKeyCode(juce::KeyPress::rightKey))
+            way = 1;
+        else if (key.isKeyCode(juce::KeyPress::downKey) || key.isKeyCode(juce::KeyPress::leftKey))
+            way = -1;
+        if (way == 0)
+            return false;
+        const float step = key.getModifiers().isShiftDown() ? 0.001f : 0.01f;
+        const float now = armAmountOn(found).value_or(0.0f);
+        (void) armSet(found, juce::jlimit(-1.0f, 1.0f, now + static_cast<float>(way) * step));
+        return true;
+    }
+
+    void Board::followArmKeys()
+    {
+        // the ringed and the outlined knobs take their keys here first while armed (the knob's keysFirst)
+        if (armKnob <= 0)
+            return;
+        juce::StringArray all = armCover->ringed();
+        all.addArray(cards->outlinedNames());
+        for (const auto& n : all)
+            if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(names.find(n)); k != nullptr && ! k->keysFirst)
+            {
+                k->keysFirst = [this, k](const juce::KeyPress& key) { return armKey(k, key); };
+                armKeyed.emplace_back(k);
+            }
+    }
+
+    void Board::dropArmKeys()
+    {
+        for (auto& k : armKeyed)
+            if (k != nullptr)
+                k->keysFirst = nullptr;
+        armKeyed.clear();
+    }
+
+    juce::StringArray Board::armRingedNames() const
+    {
+        return armCover != nullptr ? armCover->ringed() : juce::StringArray();
+    }
+
+    juce::String Board::armedSays() const
+    {
+        if (armKnob <= 0)
+            return {};
+        const auto& ringed = armCover->ringed();
+        const auto& outlined = cards->outlinedNames();
+        return "armed macro: knob " + juce::String(armKnob) + " " + model.knobName(armKnob) + " (macro." + juce::String(armKnob) + "), "
+               + macroMovesWords(armKnob).fromFirstOccurrenceOf(" moves ", true, false).trimStart()
+               + "; ringed (" + juce::String(ringed.size()) + "): " + (ringed.isEmpty() ? juce::String("none") : ringed.joinIntoString(", "))
+               + "; outlined: " + (outlined.isEmpty() ? juce::String("none in view") : outlined.joinIntoString(", "))
+               + "; way: " + (macroWayNames.isEmpty() ? juce::String("none") : macroWayNames.joinIntoString(", "))
+               + " (Esc, the handle again or a click on empty ground ends it)";
+    }
+
     bool Board::keepsKeys(const juce::Component* clicked)
     {
         // a knob and a routing's amount take the keys for a typed value, a text field for its text (its caret and so on
@@ -1917,7 +2585,8 @@ namespace coolsynth::panel
         noteListClick(e.eventComponent);
         // a selected macro stays through a press on a macro's knob or name (its release selects that one, its drag turns
         // it); a press anywhere else lets it go
-        if (macroSelected > 0 && (play == nullptr || ! play->isMacroPart(e.eventComponent)))
+        // (WP35: while a macro is armed its cover decides; a press it passes keeps both)
+        if (macroSelected > 0 && armKnob <= 0 && e.eventComponent != armCover.get() && (play == nullptr || ! play->isMacroPart(e.eventComponent)))
             (void) endMacroSelection();
         // the notice's Undo button goes with the player's next press anywhere but on it (q13 A)
         if (hint != nullptr && e.eventComponent != &hint->undoButton() && ! hint->undoButton().isParentOf(e.eventComponent))
@@ -1932,7 +2601,8 @@ namespace coolsynth::panel
             onBox = dynamic_cast<const SmallBox*>(at) != nullptr || dynamic_cast<const Browser*>(at) != nullptr
                     || dynamic_cast<const SaveSound*>(at) != nullptr;
         // pick mode's cover (WP34 bundle 4) took the click as the pick's: nothing under it folds or closes
-        if (dynamic_cast<const Menu*>(e.eventComponent) == nullptr && ! onBox && e.eventComponent != pickCover.get())
+        // (WP35: nor an armed macro's: a drag there sets an amount, a press on empty ground ends the state only)
+        if (dynamic_cast<const Menu*>(e.eventComponent) == nullptr && ! onBox && e.eventComponent != pickCover.get() && e.eventComponent != armCover.get())
             cards->clickedOn(e.eventComponent);
     }
 

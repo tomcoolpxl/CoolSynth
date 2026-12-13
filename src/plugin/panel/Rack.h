@@ -652,6 +652,9 @@ namespace coolsynth::panel
         [[nodiscard]] std::optional<Place> placeOf(const juce::Component&) const;
         /** The words a drag of a source says over a control (null: over nothing). */
         [[nodiscard]] juce::String dragWordsOver(int source, juce::Component* control);
+        /** An armed macro's rings (WP35): what a drag of `source` lights now in the layer in view (reach yes), board
+            coordinates, their names to `names` in the same order. */
+        [[nodiscard]] std::vector<DragLayer::Lit> lightFor(int source, juce::StringArray& names);
 
     private:
         /** The effects row laid out again if its sizes changed; while a mouse button is held, after it is let go. */

@@ -3,6 +3,7 @@
 #include <array>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -11,6 +12,7 @@
 #include "plugin/panel/FrameClock.h"
 #include "plugin/panel/Focus.h"
 #include "synth/v3/LiveTap.h"
+#include "interface/ModRoutings.h"
 #include "plugin/panel/UiMap.h"
 #include "ui/controls/Repaints.h"
 #include "ui/kit/Skin.h"
@@ -18,6 +20,7 @@
 class SynthAudioProcessor;
 namespace coolsynth::ui { class InterfaceModel; }
 namespace juce { class RangedAudioParameter; }
+namespace coolsynth::controls { class Knob; }
 
 /*
     The board (D375, WP04): the new panel's root, at the design size (1280 wide, ViewState::designHeight() high),
@@ -84,6 +87,14 @@ namespace coolsynth::panel
         /** The window's scale is changing: kept images are stretched, and made again 120 ms after the last change. */
         void scaleChanging();
         [[nodiscard]] bool resizing() const noexcept { return isTimerRunning(); }
+        /** Before the window grows (the lid, the Macros strip, the keys): every section that shows has its kept picture
+            made now at the board scale `boardScale` will give (the screen's own factor taken from what was painted
+            last), so the first frame at the new size only copies pictures. The number made; 0 before a first paint. */
+        int prepareShown(float boardScale);
+        /** The milliseconds the last prepareShown took. */
+        [[nodiscard]] double preparedMilliseconds() const noexcept { return preparedMs; }
+        /** Tests: false leaves the pictures to the first paint, as before (the cold time to compare with). */
+        bool prepareBeforeGrowing = true;
 
         /** A notice on the hint line, said; `important`: a refusal, said over what is being said (WP12). */
         void setNotice(const juce::String& text, int milliseconds, bool important = false);
@@ -261,7 +272,70 @@ namespace coolsynth::panel
         /** read_screen's line while one is selected: "selected macro: knob 2 Thickness, moves 2 settings; outlined:
             card.A.P2.knob.1; way: tab.layerB"; empty while none is. */
         [[nodiscard]] juce::String selectedMacroSays() const;
+
+        // A macro armed (WP35, q14 C): its handle clicked; a drag on any knob that can take it sets how much it moves there
+        /** Arms macro knob `knob` (1 to 8, a macro), or ends it when that one is armed: pick mode and a waiting MIDI learn
+            end, the lid opens, the macro is selected (its outline, its way rings), its place shows "Armed", every knob and
+            bar that can take it wears a dashed ring in its colour, and the hint line stands on "Warmth armed · drag on any
+            knob to set how much it moves · Esc: done". Returns the words said, empty when nothing was armed. */
+        juce::String armMacro(int knob);
+        /** Ends the armed state, the macro left selected and its selected line said; false when none was armed. */
+        bool endArm();
+        [[nodiscard]] int armedMacro() const noexcept { return armKnob; }
+        /** True for what a press passes to while armed, the state kept: the layer tabs, the Matrix tab, the lid's button,
+            the side tabs and arrows, the chain's chips, the macros' handles, the hint line and the keys, the menus and
+            dialogs over the panel. */
+        [[nodiscard]] bool armPasses(const juce::Component*) const;
+        /** The setting control under `part` (a knob, a bar, a read-out) and its setting while armed; null for none. */
+        juce::RangedAudioParameter* armSettingOf(juce::Component* part, juce::Component*& control) const;
+        /** Why the armed macro cannot take `setting` here ("Mode takes no modulation", "Layer A: all 24 mod slots in use.");
+            empty when it can (a ring) or does already (its outline). */
+        [[nodiscard]] juce::String armRefusal(juce::RangedAudioParameter& setting, const juce::String& name);
+        /** A press while armed on `part` that is no pass and no drag: a setting that cannot take it says why, a ringed or
+            outlined one does nothing (its box never opens), anything else ends the armed state. Returns the words. */
+        juce::String armPress(juce::Component* part);
+        /** The amount drag on a ringed or outlined control (the cover's, the tests'): starts past 3 pixels with the
+            routing made at 0 where none was; each move sets it, up more (180 px the whole way, Shift 800); let go is one
+            undo step, at 0 % the routing removed with the notice and Undo. armDragStart is false (and says why) where
+            the control cannot take it. */
+        bool armDragStart(juce::Component* control);
+        void armDragBy(float pixelsUp, bool fine);
+        juce::String armDragEnd();
+        [[nodiscard]] bool armDragOn() const noexcept { return armHeld != nullptr; }
+        /** One amount set on a control while armed (the keys, the MCP's value), one undo step; 0 removes it. */
+        juce::String armSet(juce::Component* control, float amount);
+        /** The macro's routing on a control removed while armed (a double-click, Delete, the MCP's 'remove'), one undo
+            step, the notice with Undo. */
+        juce::String armRemove(juce::Component* control);
+        /** A focused knob's key while armed: Up, Down, Right and Left set the amount (1 %, Shift 0.1 %), Delete removes. */
+        bool armKey(juce::Component* control, const juce::KeyPress& key);
+        /** The armed macro's amount on a control's setting, none when it moves nothing there. */
+        [[nodiscard]] std::optional<float> armAmountOn(juce::Component* control);
+        /** The map names of what an armed macro rings now. */
+        [[nodiscard]] juce::StringArray armRingedNames() const;
+        /** read_screen's line while armed: "armed macro: knob 1 Warmth (macro.1), moves 3 settings; ringed (42): ...;
+            outlined: ...; way: ... (Esc, the handle again or a click on empty ground ends it)"; empty while none is. */
+        [[nodiscard]] juce::String armedSays() const;
+        /** The standing words while armed. */
+        [[nodiscard]] juce::String armStandingWords() const;
     private:
+        double preparedMs = 0.0;
+        double lidClickedAt = 0.0; // the lid's click, for the trace of its first paint at the new size (0 none waiting)
+        int armKnob = 0;
+        std::uint32_t armLoads = 0;      // the loads made when it was armed: a new load ends it
+        class ArmCover;
+        std::unique_ptr<ArmCover> armCover; // over every section, under the menus and dialogs, while armed
+        juce::RangedAudioParameter* armHeld = nullptr; // the amount whose gesture the drag opened
+        juce::String armHeldId, armHeldWords;          // the setting the drag sets and its "Warmth → A · Ladder · Cutoff"
+        float armHeldAmount = 0.0f;
+        bool armHeldMade = false;                      // the drag made the routing
+        juce::Component::SafePointer<juce::Component> armHeldControl;
+        std::vector<juce::Component::SafePointer<coolsynth::controls::Knob>> armKeyed; // knobs whose keysFirst it holds
+        void followArmKeys();
+        void dropArmKeys();
+        [[nodiscard]] std::optional<coolsynth::ui::RoutingRow> armRowOn(const juce::String& parameterId);
+        [[nodiscard]] juce::String armTargetWords(const juce::String& parameterId, const juce::String& name);
+        [[nodiscard]] int armSource() const;
         int macroSelected = 0;
         juce::StringArray macroWayNames; // the ways the selected macro rings now (map names)
         /** The settings macro knob `knob` moves (its routings that act: not stale, not bypassed, an amount), each once. */

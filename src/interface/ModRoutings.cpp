@@ -612,6 +612,32 @@ namespace coolsynth::ui
 
     void ModRoutings::remove(const RoutingRow& row) { remove(std::vector<RoutingRow> { row }, "Remove modulation"); }
 
+    int ModRoutings::clearSource(int source, int& scalings)
+    {
+        scalings = 0;
+        if (source <= 0)
+            return 0;
+        const auto all = rows(); // read before any is changed
+        int removed = 0;
+        for (const auto& row : all)
+        {
+            if (row.kind == Kind::builtIn)
+                continue;
+            if (row.source == source)
+            {
+                for (const char* field : { "src", "dst", "amount", "via", "curve", "bypass" })
+                    setPlain(synth.getValueTreeState(), rowParameterId(row, field), 0.0f);
+                ++removed;
+            }
+            else if (row.via == source)
+            {
+                setPlain(synth.getValueTreeState(), rowParameterId(row, "via"), 0.0f);
+                ++scalings;
+            }
+        }
+        return removed;
+    }
+
     void ModRoutings::remove(const std::vector<RoutingRow>& rowsGone, const juce::String& label)
     {
         if (std::none_of(rowsGone.begin(), rowsGone.end(), [](const RoutingRow& r) { return r.kind != Kind::builtIn; }))
