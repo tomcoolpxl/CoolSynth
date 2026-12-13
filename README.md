@@ -24,8 +24,6 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
   - macOS blocks it at first, because the installer isn't signed: try to open it, then click Open Anyway in System Settings > Privacy & Security.
 - The release also has the VST3, the CLAP and the app each as a zip for both systems, and their checksums.
 
-Sounds and projects saved with 0.9.0 or later load in 0.12.0; those of 0.8.0 and older do not.
-
 ## Your first sound
 
 - Open the CoolSynth app, or put CoolSynth on an instrument track in your DAW.
