@@ -3,6 +3,8 @@
 // cards, q7 C's side tab and the opened card, q12 A's raised look, q5 A's tab row read-outs, the lane rule with the
 // tab's 14. Read through the map and the MCP's calls, as an agent reads the panel. Groups "Layout (0.11.0): ...", and
 // the pictures "PanelSnapshot (0.11.0): the layout". The processors and editors live on the heap (MSVC Debug frames).
+// 0.11.1 (WP36): 54 a knob; the left lane 898 from 16, its cards to 914 (870 room); the right column 342 at 922, its
+// cards at 946, 314 with the tab; the opened card in rows of at most 14.
 
 #include <cmath>
 #include <functional>
@@ -193,28 +195,30 @@ public:
         expectEquals(panel.designHeight(), 869, "the lid open: 869, as before");
         expect(area("card.A.I1").getBottom() <= hintTop(panel) - 8, "the effects' cards above the hint line");
 
-        beginTest("q4 C: the right column 334 wide at 930, its cards from 954 to 1260 with their tab; no Notes card");
+        // WP36: the column 8 wider (was 334 at 930, its cards at 954, 306), so the cards keep four knobs at 54
+        beginTest("q4 C: the right column 342 wide at 922, its cards from 946 to 1260 with their tab; no Notes card");
         const auto ampEg = area("card.A.AMPEG"), eg = area("card.A.EG");
-        expectEquals(ampEg.getX(), 954, "Amp EG at 954");
-        expectEquals(ampEg.getWidth(), 306, "four knobs and its tab: 292 + 14");
+        expectEquals(ampEg.getX(), 946, "Amp EG at 946");
+        expectEquals(ampEg.getWidth(), 314, "four knobs and its tab: 300 + 14");
         expectEquals(ampEg.getY(), 210, "on the Sources' top");
-        expectEquals(eg.getX(), 954, "EG at 954");
+        expectEquals(eg.getX(), 946, "EG at 946");
         expectEquals(eg.getY(), 340, "on the Filters' top");
-        expectEquals(eg.getWidth(), 306, "four knobs and its tab");
+        expectEquals(eg.getWidth(), 314, "four knobs and its tab");
         expect(map.find("card.A.NOTES") == nullptr, "the Notes card has gone from the open lid");
         expect(map.find("card.A.AMP") != nullptr && map.find("card.A.AMP") == map.find("card.A.AMPEG"), "card.A.AMP answers as Amp EG");
         expect(lineOf(map, "card.A.AMPEG").contains("Amp EG"), lineOf(map, "card.A.AMPEG"));
         expect(lineOf(map, "card.A.EG").contains("EG"), lineOf(map, "card.A.EG"));
 
-        beginTest("The Sources' and Filters' cards end at 918: 906 wide from 16, the cards from 40");
+        // WP36: 898 wide (was 906), the cards to 914 (was 918)
+        beginTest("The Sources' and Filters' cards end at 914: 898 wide from 16, the cards from 40");
         const auto g1 = area("card.A.G1"), g2 = area("card.A.G2"), p1 = area("card.A.P1");
         expectEquals(g1.getX(), 40, "G1 at 40");
-        // 0.11.0 (WP34 bundle 2): the combine block between them, 5 + 44 + 3: five knobs each (816 of 878)
-        expectEquals(g1.getWidth(), 84 + 52 * 5 + 14, "two VAs in 878 less the + and the combine block: five knobs each and the tab");
+        // 0.11.0 (WP34 bundle 2): the combine block between them, 5 + 44 + 3: five knobs each (WP36: 836 of 870)
+        expectEquals(g1.getWidth(), 84 + 54 * 5 + 14, "two VAs in 870 less the + and the combine block: five knobs each and the tab");
         expectEquals(g2.getX(), g1.getRight() + 5 + 44 + 3, "G2 after G1's combine block");
         // 0.11.0 (WP34 bundle 2): the Env knob is a place on P1's card, so nine
-        expectEquals(p1.getWidth(), 84 + 52 * 9, "the Ladder alone: all eight and Env, no tab");
-        expect(area("add.A.sources").getRight() <= 918, "the + inside 918: " + area("add.A.sources").toString());
+        expectEquals(p1.getWidth(), 84 + 54 * 9, "the Ladder alone: all eight and Env, no tab");
+        expect(area("add.A.sources").getRight() <= 914, "the + inside 914: " + area("add.A.sources").toString());
 
         beginTest("q7 C: the side tab, 14 by 114 on the card's right side, its count; none on a card hiding nothing");
         const auto tab = area("card.A.G1.arrow");
@@ -249,15 +253,18 @@ public:
             expect(lineOf(map, "card.A.G1.arrow").contains("modulated"), lineOf(map, "card.A.G1.arrow"));
         }
 
-        beginTest("The worst case: Sources 3 + 3 + 3 and Filters 3 + 3 + 3, each with its tab; effects by the rule with the 14");
+        // WP36: 2 at the 54 pitch (3 at 52) for the Sources, whose two combine blocks leave 782 of the 870: 3 x (84 + 54 x 3
+        // + 14) + 16 = 796 does not fit, the rest behind the side tab; the Filters keep 3 (3 x 260 + 16 = 796 of 870)
+        beginTest("The worst case: Sources 2 + 2 + 2 and Filters 3 + 3 + 3, each with its tab; effects by the rule with the 14");
         worst(synth);
         panel.frameNow();
         for (const auto* code : { "G1", "G2", "G3", "P1", "P2", "P3" })
         {
             const auto name = "card.A." + juce::String(code);
-            expect(lineOf(map, name).contains("3 knobs"), name + ": " + lineOf(map, name));
+            const bool source = juce::String(code).startsWith("G");
+            expect(lineOf(map, name).contains(source ? "2 knobs" : "3 knobs"), name + ": " + lineOf(map, name));
             expect(! area(name + ".arrow").isEmpty(), name + " has its tab");
-            expect(area(name).getRight() <= 918, name + " ends by 918: " + area(name).toString());
+            expect(area(name).getRight() <= 914, name + " ends by 914: " + area(name).toString());
         }
         int whole = 0, slim = 0, right = 0;
         juce::StringArray sizes;
@@ -303,22 +310,23 @@ public:
         panel.frameNow();
         const auto area = [&](const juce::String& part) { return areaOf(board, part); };
 
-        beginTest("The tab opens VA 1 in one row of 14: 826 by 114 at 40, 210, raised over the lanes");
+        // WP36: 84 + 54 x 14 + 14 = 854 (was 826 at 52), to 894
+        beginTest("The tab opens VA 1 in one row of 14: 854 by 114 at 40, 210, raised over the lanes");
         expect(panel.clickForMcp("card.A.G1.arrow").startsWith("Clicked"), "the tab clicked");
         panel.frameNow();
         expect(rack.unfolded().source() != nullptr, "a card opened");
         const auto opened = area("card.A.G1.opened");
         expectEquals(opened.getX(), 40, "at the card's x");
         expectEquals(opened.getY(), 210, "on the card's top");
-        expectEquals(opened.getWidth(), 826, "84 + 52 x 14 + 14");
+        expectEquals(opened.getWidth(), 854, "84 + 54 x 14 + 14");
         expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 114, "one row (its component 12 more, for the shadow)");
         expect(lineOf(map, "card.A.G1.opened").contains("14 across, 1 row"), lineOf(map, "card.A.G1.opened"));
-        expect(panel.describeForMcp(true).contains("opened: card.A.G1, 14 across, 1 row, 826 by 114 at 40, 210"), "read_screen's opened line");
+        expect(panel.describeForMcp(true).contains("opened: card.A.G1, 14 across, 1 row, 854 by 114 at 40, 210"), "read_screen's opened line");
         const auto k14 = area("card.A.G1.opened.knob.14");
         expect(! k14.isEmpty(), "its fourteenth knob");
-        expectEquals(k14.getCentreX(), 40 + 105 + 52 * 13, "on the columns of 52 from 105");
+        expectEquals(k14.getCentreX(), 40 + 105 + 54 * 13, "on the columns of 54 from 105");
         expect(! area("card.A.G1.opened.arrow").isEmpty(), "its tab");
-        expectEquals(area("card.A.G1.opened.arrow").getRight(), 866, "the tab at its right end");
+        expectEquals(area("card.A.G1.opened.arrow").getRight(), 894, "the tab at its right end");
         if (auto* t = map.find("card.A.G1.opened.arrow"))
             expect(t->getHelpText().endsWith("click: close"), t->getHelpText());
         expect(map.find("card.A.G1.knob.14") != nullptr, "the card's knob names lead to the opened card's");
@@ -328,9 +336,9 @@ public:
         panel.frameNow();
         expect(area("card.A.G1.opened").isEmpty(), "VA 1 closed");
         const auto second = area("card.A.G2.opened");
-        expect(second.getRight() <= 918, "inside the lane's card edge: " + juce::String(second.getRight()));
+        expect(second.getRight() <= 914, "inside the lane's card edge (WP36: 914): " + juce::String(second.getRight()));
         // 0.11.0 (WP34 bundle 2): Combine and Amount are on the combine block, so VA 2 has VA 1's 14
-        expectEquals(second.getWidth(), 84 + 52 * 14 + 14, "the same rule: VA 2's 14 places in one row, as VA 1's");
+        expectEquals(second.getWidth(), 84 + 54 * 14 + 14, "the same rule: VA 2's 14 places in one row, as VA 1's");
         expect(lineOf(map, "card.A.G2.opened").contains("14 across, 1 row"), lineOf(map, "card.A.G2.opened"));
 
         beginTest("Closed by its tab");
@@ -417,13 +425,14 @@ public:
         expect(map.find("card.A.AMPEG.lamp") == nullptr && map.find("card.A.AMPEG.clear") == nullptr, "no power dot, no x");
         expect(lineOf(map, "card.A.AMPEG").contains("13 hidden"), lineOf(map, "card.A.AMPEG"));
 
-        beginTest("Amp EG opened: 17 in two rows of 9 and 8, 566 by 198 at 694, 210");
+        // WP36: 84 + 54 x 9 + 14 = 584 (was 566), from 1260 - 584 = 676
+        beginTest("Amp EG opened: 17 in two rows of 9 and 8, 584 by 198 at 676, 210");
         expect(panel.clickForMcp("card.A.AMPEG.arrow").startsWith("Clicked"));
         panel.frameNow();
         const auto amp = area("card.A.AMPEG.opened");
-        expectEquals(amp.getX(), 694, "grown left, ending at 1260");
+        expectEquals(amp.getX(), 676, "grown left, ending at 1260");
         expectEquals(amp.getY(), 210, "on the card's top");
-        expectEquals(amp.getWidth(), 566, "84 + 52 x 9 + 14");
+        expectEquals(amp.getWidth(), 584, "84 + 54 x 9 + 14");
         expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 198, "two rows (its component 12 more, for the shadow)");
         const juce::StringArray ampIds {
             pv::envelopeParameterId(part, 1, "attack"), pv::envelopeParameterId(part, 1, "decay"), pv::envelopeParameterId(part, 1, "sustain"),
@@ -437,16 +446,17 @@ public:
         expect(map.find("card.A.AMPEG.opened.knob.18") == nullptr, "seventeen, no more");
         const auto tenth = area("card.A.AMPEG.opened.knob.10");
         expectEquals(tenth.getCentreY() - area("card.A.AMPEG.opened.knob.1").getCentreY(), 76 + 8, "the second row 76 + 8 under the first");
-        expectEquals(tenth.getCentreX(), 694 + 105, "under the first column");
+        expectEquals(tenth.getCentreX(), 676 + 105, "under the first column");
         o.panel->board().rack().closeAll();
 
-        beginTest("EG opened: 14 in one row, 826 by 114 at 434, 340, Env 2's");
+        // WP36: 84 + 54 x 14 + 14 = 854 (was 826), from 1260 - 854 = 406
+        beginTest("EG opened: 14 in one row, 854 by 114 at 406, 340, Env 2's");
         expect(panel.clickForMcp("card.A.EG.arrow").startsWith("Clicked"));
         panel.frameNow();
         const auto eg = area("card.A.EG.opened");
-        expectEquals(eg.getX(), 434, "grown left, ending at 1260");
+        expectEquals(eg.getX(), 406, "grown left, ending at 1260");
         expectEquals(eg.getY(), 340, "on the card's top");
-        expectEquals(eg.getWidth(), 826, "84 + 52 x 14 + 14");
+        expectEquals(eg.getWidth(), 854, "84 + 54 x 14 + 14");
         expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 114, "one row (its component 12 more, for the shadow)");
         const juce::StringArray egFields { "attack", "decay", "sustain", "release", "velocity", "times", "delay", "hold", "attackCurve", "decayCurve", "releaseCurve",
                                            "keyTime", "loop", "oneShot" };
@@ -607,11 +617,12 @@ public:
             const char* card;
             int laneEdge;
         };
-        const Walk walks[] { { "Source", 0, 0, "card.A.G1", 918 }, { "Filter", 1, 0, "card.A.P1", 918 }, { "Effect", 3, 0, "card.A.I1", 1260 },
+        // WP36: the left lane's cards end by 914 (was 918); rows of at most 14 (was 15)
+        const Walk walks[] { { "Source", 0, 0, "card.A.G1", 914 }, { "Filter", 1, 0, "card.A.P1", 914 }, { "Effect", 3, 0, "card.A.I1", 1260 },
                              { "Master effect", 3, 11, "card.M.F6", 1260 } };
         for (const auto& w : walks)
         {
-            beginTest(juce::String(w.kind) + "s: every type opened in rows of at most 15, inside its lane, above the hint line");
+            beginTest(juce::String(w.kind) + "s: every type opened in rows of at most 14, inside its lane, above the hint line");
             layerOf(synth, 0, { "", "", "" }, { "", "", "" }, { "", "", "", "", "", "" });
             masterOf(synth, { "", "", "", "", "", "" });
             juce::StringArray lines;
@@ -635,9 +646,11 @@ public:
                 const auto opened = areaOf(board, name + ".opened");
                 const auto said = lineOf(board.map(), name + ".opened");
                 const int rows = said.fromFirstOccurrenceOf(" across, ", false, false).getIntValue();
+                const int across = said.upToFirstOccurrenceOf(" across", false, false).fromLastOccurrenceOf(", ", false, false).getIntValue();
                 lines.add(type + ": " + said.fromFirstOccurrenceOf(", ", false, false).upToFirstOccurrenceOf(" (", false, false));
                 expect(! opened.isEmpty(), type + " opened");
                 expect(rows >= 1 && rows <= 2, type + ": at most two rows: " + said);
+                expect(across >= 1 && across <= 14, type + ": at most 14 across (WP36): " + said);
                 expect(opened.getRight() <= w.laneEdge && opened.getX() >= 40, type + ": inside its lane: " + opened.toString());
                 expect(opened.getBottom() <= hint, type + ": above the hint line at " + juce::String(hint) + ": " + opened.toString());
                 rack.closeAll();

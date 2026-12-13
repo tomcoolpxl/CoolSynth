@@ -133,11 +133,10 @@ namespace coolsynth::controls
             std::function<juce::String(int ring)> hint;
         };
         RingHandler ringHandler;
-        /** The drawn ring under `local` (its own coordinates), or -1: on its track and on its drawn arc, from where it
-            starts to where it ends with ringSlackDegrees more at each end (WP15 E12: the rest of the track turns the
-            knob). On the 58 and 44 knobs the first ring's track from r + 5.3 to r + 9 (r the body's radius), the
-            second's to r + 12; inside r + 5.3 is the body (the band ends at r + 4.4, the ring starts at r + 6.2). On the
-            18 knob its ring's from 8.9 to 12, where no neighbouring small knob's middle is nearer. */
+        /** The modulation under `local` (its own coordinates) that a drag takes, an index into `rings`, or -1 (WP36): the
+            span of the source shown with `draggable` (selected or armed), on the ring from the cap's edge to 2 past it,
+            ringSlackDegrees past each end (WP15 E12: the rest turns the knob); on the 18 knob only where no neighbouring
+            small knob's middle is nearer. */
         [[nodiscard]] int ringAt(juce::Point<float> local) const;
         /** How far past a ring's drawn ends a press still takes it: its round end (1.3 of a 2.6 ring, 4 degrees at the
             44 knob's first track) and a little more. */
@@ -165,12 +164,53 @@ namespace coolsynth::controls
                                                                     // Strum in whole ms from 100); empty: as it is
         juce::Colour band;                         // its value band's colour
         float bandFrom = 0.0f;                     // 0.5 for a setting with a middle
-        std::vector<coolsynth::kit::Ring> rings;   // what moves it (WP06: a card's knob, ModRoutings::movers; WP09: the two largest)
-        int count = 0;                             // WP09: its further modulations, "+2" by its name (its section prints it)
+        float dial = 0.0f;                         // WP36: its ring's outer diameter, 0 for its size's (kit::knobGeometry)
+        enum class Ground { plate, strip, floating };
+        Ground ground = Ground::plate;              // WP36: the plate under it (the dashed track's gaps): a card's, a strip's, the menus'
+        /** What moves it (WP06: a card's knob, ModRoutings::movers; WP36: every modulation not at 0 %, largest first, each
+            with its source and whether it moves it now). None is drawn as a ring any more: the rest dot says it is
+            modulated, a span shows one on demand (spansShown). */
+        std::vector<coolsynth::kit::Ring> rings;
+        int count = 0;                             // WP09's "+2" count: WP36 draws none, its section keeps it 0
+
+        /** Why its empty track is dashed (WP36: it can take what is held): a source or a macro's handle dragged, a macro
+            armed, pick mode. Its owners set and clear their own; one mode at a time in practice. */
+        enum Dash { dashDrag = 1, dashArmed = 2, dashPick = 4 };
+        void setDashed(Dash why, bool on);
+        [[nodiscard]] int dashedFor() const noexcept { return dashedWhy; }
+        /** "armed", "pick", "drag", empty for none: read_screen's words. */
+        [[nodiscard]] juce::String dashedWords() const;
+        /** The source whose span shows (WP36: a selected, hovered or armed source; 0 none): its range on this knob in its
+            colour, where it moves it. `draggable`: a drag on the span sets its amount (selected or armed). */
+        void showSource(int source, bool draggable);
+        [[nodiscard]] int sourceShown() const noexcept { return shownSource; }
+        /** The pin number on its cap (WP36: 1 to 8, 0 none); `lit` while the pointer is on it or on its strip knob. */
+        void setPin(int number, bool lit);
+        [[nodiscard]] int pinShown() const noexcept { return pinNumber; }
+        [[nodiscard]] bool pinLit() const noexcept { return pinIsLit; }
+        /** The rest dot's colour (WP36): modulated by one source, its colour; by several, the ink (Fresh: #eef3f6); none
+            unmodulated (no routing that moves it now). */
+        [[nodiscard]] std::optional<juce::Colour> restDot() const;
+        /** The spans drawn now (WP36): the shown source's on this knob; else, under the pointer or with the keys' focus,
+            the reach of all its modulations together (one source's colour, several #eef3f6). */
+        [[nodiscard]] std::vector<coolsynth::kit::Ring> spansShown() const;
+        /** Whether the pointer or the keys are on it (its reach shows). */
+        [[nodiscard]] bool reachShown() const;
+        /** The rest dot's place in its own pixels (a click there opens its box). */
+        [[nodiscard]] juce::Rectangle<float> restDotArea() const;
+        /** A click on the rest dot (WP36): its section opens the knob's box. */
+        std::function<void()> onRestDot;
+        /** The pointer on it or off it, as mouseEnter and mouseExit (WP36; the MCP's hover). */
+        void setHovered(bool on);
+        void mouseEnter(const juce::MouseEvent&) override;
+        void mouseExit(const juce::MouseEvent&) override;
+        void focusGained(FocusChangeType) override;
+        void focusLost(FocusChangeType) override;
         float nameShift = 0.0f;                    // 0.10.1: its name moved left so the count fits beside it, the two
                                                    // centred under the knob as the drawing's knobWords() (Rack::countArea)
-        /** Parts its section names for the MCP (WP09: its rings and its count), kept with it. */
+        /** Parts its section names for the MCP, kept with it (WP36: its rest dot, ".mod", the first, kept on the dot). */
         std::vector<std::unique_ptr<juce::Component>> parts;
+        void resized() override;
         /** Its menu (WP11, D448): a right click, Shift+F10 or the Menu key over it (its section's), a long press on
             touch. */
         std::function<void()> onMenu;
@@ -269,12 +309,12 @@ namespace coolsynth::controls
             its name, dim and at full strength while the knob is pale; empty for its value. */
         void setValueWords(const juce::String& words);
         [[nodiscard]] const juce::String& valueWordsShown() const noexcept { return valueWords; }
-        /** A MIDI learn waits for its setting (WP27 pick 3 A): an amber ring round it and a LEARN tag in its value line
-            until a control is heard or Escape, read from the model (InterfaceModel::learnTargetId) with its value. */
+        /** A MIDI learn waits for its setting (WP27 pick 3 A): a LEARN tag in its value line (WP36: no amber ring) until a
+            control is heard or Escape, read from the model (InterfaceModel::learnTargetId) with its value. */
         [[nodiscard]] bool learning() const noexcept { return learningNow; }
         /** The Learn tag (WP29, the drawing's knobWords()): 34 by 11 on the value line's middle. */
         static constexpr float learnTagWidth = 34.0f, learnTagHeight = 11.0f;
-        /** Its box is open (WP27 pick 4 A): a ring in the lettering's ink round it while the box stands. */
+        /** Its box is open (WP27 pick 4 A; WP36: no ring drawn, a fader's outline only), said in its description. */
         void setBoxOpen(bool open);
         [[nodiscard]] bool boxOpen() const noexcept { return boxOpenNow; }
         /** The marking ring's radius from its middle and its width: on the outer edge of its square, over the ticks. */
@@ -340,6 +380,10 @@ namespace coolsynth::controls
         bool menuClick = false, dragging = false, bound = false, idleChanged = false, ringMoved = false, lockedNow = false;
         int heldRing = -1;
         int pressSerial = 0; // a long press's: moved on by every press, let go and drag
+        int dashedWhy = 0, shownSource = 0, pinNumber = 0;
+        bool sourceDraggable = false, pinIsLit = false, hovering = false, pressOnDot = false;
+        /** The marks it draws besides its value (WP36). */
+        [[nodiscard]] coolsynth::kit::KnobMarks marks() const;
         float ringAmount = 0.0f;
         juce::String idleWhy, idleWake;
         juce::String movedBy;    // its description's "Modulated by …" (WP12)

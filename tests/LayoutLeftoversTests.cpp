@@ -1,7 +1,7 @@
 // 0.11.0, bundle 3 (WP34; D520 to D523): what bundle 2 left. One rule for which combine modes a source type has and
 // when its mode acts on the slot before (the block's word and Amount, the idle rules and the chain all read it: the
-// block's word goes pale exactly where the chain reads "+"); the combine block's Amount rings drawn whole, past the
-// block's 44, without its hit area growing over the cards beside it; the modulator row's values (LFO 1's Shape
+// block's word goes pale exactly where the chain reads "+"); the combine block's Amount marks drawn whole (WP36: its
+// rest dot and span, were two rings past the block's 44), without its hit area growing over the cards beside it; the modulator row's values (LFO 1's Shape
 // "Smooth Random") never cut; and the whole panel's pictures with every bundle's parts in. Read through the map, the
 // MCP's calls, the chain as laid out, the kit's list of drawn parts and the board's pixels, so these fail at run time
 // before the parts are built. Groups "Layout (0.11.0 b3): ...", the pictures "PanelSnapshot (0.11.0 b3): ...". The
@@ -591,7 +591,7 @@ static LayoutLeftoversCombineRuleTests layoutLeftoversCombineRuleTests;
 class LayoutLeftoversAmountRingTests final : public juce::UnitTest
 {
 public:
-    LayoutLeftoversAmountRingTests() : juce::UnitTest("Layout (0.11.0 b3): the combine block's Amount rings drawn whole", "Interface") {}
+    LayoutLeftoversAmountRingTests() : juce::UnitTest("Layout (0.11.0 b3): the combine block's Amount, its rest dot and span drawn whole (WP36)", "Interface") {}
 
     void runTest() override
     {
@@ -605,7 +605,7 @@ public:
         auto& board = panel.board();
         auto& map = board.map();
 
-        beginTest("The typical sound, G2 on Ring at 50 %; a picture without rings, then LFO 1 and LFO 2 on Amount");
+        beginTest("The typical sound, G2 on Ring at 50 %; a picture unmodulated, then LFO 1 and LFO 2 on Amount, its rest dot and its span shown");
         lo::typical(synth);
         lo::setOn(synth, 1, true);
         lo::setOn(synth, 2, true);
@@ -616,12 +616,17 @@ public:
         namespace sv3 = coolsynth::synth::v3;
         expect(routings.add(0, static_cast<int>(sv3::ModSource::lfo1), lo::amountId(2), 1.0f) >= 0, "LFO 1 on Amount");
         expect(routings.add(0, static_cast<int>(sv3::ModSource::lfo2), lo::amountId(2), 0.9f) >= 0, "LFO 2 on Amount");
+        auto* amount = lo::amountKnob(map, 2);
+        // WP36 (D535): one ring; the modulations show as the rest dot under it and, pointed at, the span of their reach
+        // (was: two rings 3 apart, past the block's 44, named .ring.1 and .ring.2)
+        panel.frameNow();
+        if (amount != nullptr)
+            amount->setHovered(true);
         const auto ringed = lo::shot(panel);
-        expect(lo::shownOn(map.find("card.A.G2.combine.amount.ring.1"), &board), "the first ring named");
-        expect(lo::shownOn(map.find("card.A.G2.combine.amount.ring.2"), &board), "the second ring named");
+        expect(lo::shownOn(map.find("card.A.G2.combine.amount.mod"), &board), "the rest dot named");
+        expect(map.find("card.A.G2.combine.amount.ring.1") == nullptr && map.find("card.A.G2.combine.amount.ring.2") == nullptr, "no rings named (WP36)");
 
         const auto g1 = lo::areaOf(board, "card.A.G1"), g2 = lo::areaOf(board, "card.A.G2"), block = lo::areaOf(board, "card.A.G2.combine");
-        auto* amount = lo::amountKnob(map, 2);
         expect(! g1.isEmpty() && ! g2.isEmpty() && ! block.isEmpty() && amount != nullptr, "VA 1, the block, Amount and VA 2 shown");
         if (g1.isEmpty() || g2.isEmpty() || block.isEmpty() || amount == nullptr)
             return;
@@ -632,41 +637,49 @@ public:
         logMessage("VA 1 " + g1.toString() + ", the block " + block.toString() + ", VA 2 " + g2.toString() + ", Amount's middle " + middle.toString()
                    + ", Amount's component " + board.getLocalArea(amount, amount->getLocalBounds()).toString());
 
-        beginTest("The rings' drawn circles lie whole: inside what shows of the component that drew them; past the block by at most 4");
+        beginTest("The rest dot and the span drawn whole: inside what shows of the component that drew them; past the block by at most 4");
         {
-            int found = 0;
+            const auto geo = coolsynth::kit::knobGeometry(amount->look());
+            int dots = 0, spans = 0;
             juce::StringArray said;
+            const auto whole = [&](const juce::String& what, juce::Rectangle<float> outer, juce::Rectangle<float> shows)
+            {
+                said.add(what + ": " + outer.toString() + " in " + shows.toString());
+                expect(shows.expanded(0.5f).contains(outer), what + " drawn whole, not cut by its component or a parent: " + outer.toString() + " shows only " + shows.toString());
+                expect(outer.getX() >= static_cast<float>(block.getX()) - 4.0f && outer.getRight() <= static_cast<float>(block.getRight()) + 4.0f,
+                       what + " past the block's 44 by up to 4: " + outer.toString() + " for " + block.toString());
+                expect(outer.getY() >= static_cast<float>(block.getY()) && outer.getBottom() <= static_cast<float>(block.getBottom()), what + " inside the block's height: " + outer.toString());
+                expect(outer.getX() >= static_cast<float>(g1.getRight()) - 0.5f && outer.getRight() <= static_cast<float>(g2.getX()) + 0.5f,
+                       what + " off VA 1 and VA 2: " + outer.toString());
+            };
             for (const auto& d : lo::drawnOn(board))
             {
-                if (d.kind != "ring" || d.area.getCentre().getDistanceFrom(middle) > 1.5f || d.area.getWidth() < 30.0f)
-                    continue;
-                ++found;
-                const auto outer = d.area.expanded(1.3f); // the ring's 2.6 stroke on its track's circle
-                said.add("ring r " + juce::String(d.area.getWidth() * 0.5f, 1) + ": " + outer.toString() + " in " + d.shows.toString());
-                expect(d.shows.expanded(0.5f).contains(outer), "drawn whole, not cut by its component or a parent: " + outer.toString() + " shows only " + d.shows.toString());
-                expect(outer.getX() >= static_cast<float>(block.getX()) - 4.0f && outer.getRight() <= static_cast<float>(block.getRight()) + 4.0f,
-                       "past the block's 44 by up to 4: " + outer.toString() + " for " + block.toString());
-                expect(outer.getY() >= static_cast<float>(block.getY()) && outer.getBottom() <= static_cast<float>(block.getBottom()), "inside the block's height: " + outer.toString());
-                expect(outer.getX() >= static_cast<float>(g1.getRight()) - 0.5f && outer.getRight() <= static_cast<float>(g2.getX()) + 0.5f,
-                       "off VA 1 and VA 2: " + outer.toString());
+                if (d.kind == "rest dot" && d.by == amount)
+                {
+                    ++dots;
+                    whole("the rest dot", d.area, d.shows);
+                }
+                else if (d.kind == "span" && d.by == amount && d.area.getCentre().getDistanceFrom(middle) <= 1.5f)
+                {
+                    ++spans;
+                    // noted on its middle line; its band reaches the ring's outer edge
+                    whole("the span", juce::Rectangle<float>(2.0f * geo.outer, 2.0f * geo.outer).withCentre(d.area.getCentre()), d.shows);
+                }
             }
-            expect(found >= 2, "two rings drawn round Amount: " + juce::String(found));
+            expectEquals(dots, 1, "the rest dot drawn on Amount");
+            expectEquals(spans, 1, "the span of its reach drawn on Amount, pointed at");
             logMessage(said.joinIntoString("; "));
         }
 
-        beginTest("The pixels: the rings show in the gaps beside the block");
+        beginTest("The pixels: the cards beside the block untouched by the rest dot and the span");
         {
+            // WP36: nothing reaches into the gaps beside the block any more (the old second ring did), so the check that
+            // the rings showed there is gone; the cards' edges stay untouched
             const int cy = juce::roundToInt(middle.y);
-            const auto leftGap = juce::Rectangle<int>(block.getX() - 4, cy - 6, 4, 13);
-            const auto rightGap = juce::Rectangle<int>(block.getRight(), cy - 6, 4, 13);
-            const int left = lo::pixelsApart(bare, ringed, leftGap), right = lo::pixelsApart(bare, ringed, rightGap);
-            logMessage("pixels changed by the rings beside the block: " + juce::String(left) + " left, " + juce::String(right) + " right");
-            expect(left + right > 0, "the rings reach past the block's edges on the board's pixels");
-            // the cards beside it are untouched by the rings
             const int onG1 = lo::pixelsApart(bare, ringed, { g1.getRight() - 6, cy - 6, 6, 13 });
             const int onG2 = lo::pixelsApart(bare, ringed, { g2.getX(), cy - 6, 6, 13 });
-            expectEquals(onG1, 0, "VA 1's edge unchanged by the rings");
-            expectEquals(onG2, 0, "VA 2's edge unchanged by the rings");
+            expectEquals(onG1, 0, "VA 1's edge unchanged by the marks");
+            expectEquals(onG2, 0, "VA 2's edge unchanged by the marks");
         }
 
         beginTest("The cards beside it still take their presses: VA 1's tab and edge, VA 2's edge; Amount's middle reaches Amount");
@@ -807,7 +820,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("Amount with two rings, Ice and Fresh, beside the test program");
+        beginTest("Amount with two modulations (WP36: its rest dot), Ice and Fresh, beside the test program");
         auto o = lo::openLid();
         expect(o.panel != nullptr);
         if (o.panel == nullptr)

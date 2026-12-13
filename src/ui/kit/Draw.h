@@ -16,8 +16,40 @@ namespace coolsynth::kit
     /** size 58 on the Play strip, 44 on a card, 18 on a very narrow effect card (its own small measures, one ring at
         10.5 with the arc and dot on it, D422, D444; WP06 effects row). bandFrom: where the value band starts; a setting with a middle
         (Brightness, Space, a pan) starts it there, 0.5 (the window drawing's data-bi, WP04). */
-    struct KnobLook { float size; float value; juce::Colour band; bool macro; float bandFrom = 0.0f; };
-    struct Ring { juce::Colour colour; float from; float to; };                             // one modulation ring, in 0 to 1
+    struct KnobLook { float size; float value; juce::Colour band; bool macro; float bandFrom = 0.0f;
+                      float dial = 0.0f; }; // WP36: the dial's outer diameter, 0 for its size's (knobGeometry)
+    /** One modulation's range on a knob, in 0 to 1 of its travel (WP36: a span on its one ring); its source, and whether
+        it moves the setting now (not bypassed, not at 0 %). */
+    struct Ring { juce::Colour colour; float from; float to; int source = 0; bool active = true; };
+
+    /** WP36's knob (the layout draft's): one ring round a cap. `outer` the ring's outer radius, `cap` the cap's (the
+        value arc runs from the cap's edge to `outer`), `middle` the ring's middle line, the pointer from `pointerFrom` to
+        `pointerTo` (round ends past them) and `pointerWidth` wide, the rest dot's and the live dot's radius, the pin
+        number's circle. The draft's 38.72 ring on a 44 knob: cap 27.85, arc 5.44, pointer 2.42; everything in
+        proportion at another diameter (the Pinned strip's 48, the small knob's 16.2). */
+    struct KnobGeometry { float outer, cap, middle, width, pointerFrom, pointerTo, pointerWidth, dot, liveDot, pin; };
+    [[nodiscard]] KnobGeometry knobGeometry(const KnobLook&);
+    /** What a knob shows besides its value (WP36, D535: one ring): ranges on its ring (`spans`: full width on the empty
+        track, a 1.8 line in the track's colour over the value arc), its empty track dashed (it can take what is held),
+        the rest dot under its ring (modulated), the live dot (the value in use), the pin number on its cap (lit: the
+        pointer on it or its strip knob). `ground`: the plate under it, for the dashed track's gaps. */
+    struct KnobMarks
+    {
+        std::vector<Ring> spans;
+        bool dashed = false;
+        std::optional<juce::Colour> restDot;
+        bool restRim = false;
+        std::optional<float> live;
+        int pin = 0;
+        bool pinLit = false;
+        juce::Colour ground;
+    };
+    /** The cap's pictures made so far (WP36: one per diameter, look and screen scale, kept), for the tests. */
+    [[nodiscard]] int knobPicturesMade();
+    /** Whether the cap's shadow is drawn again over the value arc (WP36's "say which"): the moving part draws the kept
+        shadow picture clipped to the arc. On by default; the tests time it both ways. */
+    void setKnobShadowOverArc(bool);
+    [[nodiscard]] bool knobShadowOverArc();
 
     void drawPanel(juce::Graphics&, const Skin&, juce::Rectangle<float>);                   // the grained board
     void drawTraces(juce::Graphics&, const Skin&, const juce::Path& lines);                 // the etched lines with their pads
@@ -27,18 +59,25 @@ namespace coolsynth::kit
     void drawTag(juce::Graphics&, const Skin&, juce::Rectangle<float>, const juce::String& code, juce::Colour,
                  std::optional<juce::Colour> ink = {});
     void drawLamp(juce::Graphics&, const Skin&, juce::Point<float> centre, bool on);
-    /** WP29's power dot (a card's switch, Arp's): 10 across, on filled in `colour` with a ring, off hollow. */
+    /** WP36's on/off dot (a card's switch, Arp's): 12 across with a 1.5 ring; Ice's ring in ink, filled in `colour`
+        when on and in the card's colour when off, lit at its top left and shaded at its lower right (a kept picture per
+        colour, state and scale); Fresh's flat, its ring in `colour` (the off ink when off), filled when on. */
     void drawPowerDot(juce::Graphics&, const Skin&, juce::Point<float> centre, bool on, juce::Colour colour,
                       std::optional<juce::Colour> ring = {}); // ring: on a dark ground in a pale look, its ink
     /** WP29: a top bar button, on the dark band in both looks. */
     void drawTopCap(juce::Graphics&, const Skin&, juce::Rectangle<float>);
-    void drawScreen(juce::Graphics&, const Skin&, juce::Rectangle<float>, float opacity = 1.0f); // a little screen's dark glass;
-                                                                                                  // an off card's at 0.4 (WP29)
-    void drawKnobStill(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&);   // ticks, pale line, shadow, body
-    void drawKnobMoving(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&,
-                        juce::Span<const Ring> rings, std::optional<float> liveValue);                 // band, rings, pointer, the value in use: arc and dot (D422)
-    /** A mark on a knob's ring at `at` of its turn, outside the tick marks (coolsynth-etched-additions.html section 2,
-        Volume's 0 dB at four fifths): a line from 7.5 to 11.5 past the body, 2 wide, round, in the lettering's ink. */
+    /** A card's little screen (WP36, the layout draft's): its glass a 135 degree gradient, a 1 px edge in a gradient of
+        its own, 6 round; an off card's at 0.4 (WP29). screenCorner: where a picture on it is clipped. */
+    void drawScreen(juce::Graphics&, const Skin&, juce::Rectangle<float>, float opacity = 1.0f);
+    inline constexpr float screenCorner = 6.0f;
+    /** WP36: the track (270 degrees, flat ends), the cap's shadow and the cap, from kept pictures (made once per
+        diameter, look and screen scale; no blur here). Drawn into its section's kept image. */
+    void drawKnobStill(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&);
+    /** WP36: the value arc (from the middle on a knob with one), the shadow again over it, the spans, the dashed empty
+        track, the rest dot, the live dot, the pointer and the pin number. */
+    void drawKnobMoving(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&, const KnobMarks& = {});
+    /** A mark on a knob's ring at `at` of its turn, just outside it (coolsynth-etched-additions.html section 2,
+        Volume's 0 dB at four fifths): a line from 0.5 to 4 past the ring, 2 wide, round, in the lettering's ink. */
     void drawKnobMark(juce::Graphics&, const Skin&, juce::Point<float> centre, const KnobLook&, float at);
     /** 0.10.0's fader (WP29, the drawing's topStrip faders): its still part, the track 4 wide and 2 round in the
         track's colour over `track` (its middle line the fader's x), and a mark at `mark` of its travel when 0 or more

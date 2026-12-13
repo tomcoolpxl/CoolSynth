@@ -52,9 +52,10 @@ namespace coolsynth::panel
                 bool any = false;
                 for (int k = 1; k <= 8 && ! any; ++k)
                     any = model.pinTargetOf(k) != nullptr;
-                if (! any && worn.empty())
+                if (! any && worn.empty() && pinned.empty())
                     return;
                 std::vector<Worn> now;
+                std::vector<coolsynth::controls::Knob*> pinnedNow;
                 std::function<void(juce::Component&)> walk = [&](juce::Component& c)
                 {
                     for (auto* child : c.getChildren())
@@ -65,6 +66,13 @@ namespace coolsynth::panel
                             if (auto* p = knob->parameter(); p != nullptr)
                                 if (const int n = any ? model.pinnedKnobOf(p->getParameterID()) : 0; n > 0)
                                 {
+                                    // WP36: a knob's number on its own cap (inverted while lit); a fader keeps its square
+                                    if (! knob->fader)
+                                    {
+                                        knob->setPin(n, n == litNumber);
+                                        pinnedNow.push_back(knob);
+                                        continue;
+                                    }
                                     // WP33: the square filled with its ground, the top strip's plate or a card's
                                     const bool onStrip = knob->findParentComponentOfClass<PlayStrip>() != nullptr;
                                     const auto centre = getLocalPoint(knob, knob->centre());
@@ -79,6 +87,12 @@ namespace coolsynth::panel
                     }
                 };
                 walk(board);
+                for (auto& k : pinned)
+                    if (k != nullptr && std::find(pinnedNow.begin(), pinnedNow.end(), k.getComponent()) == pinnedNow.end())
+                        k->setPin(0, false);
+                pinned.clear();
+                for (auto* k : pinnedNow)
+                    pinned.emplace_back(k);
                 if (now != worn)
                 {
                     worn = std::move(now);
@@ -86,10 +100,25 @@ namespace coolsynth::panel
                 }
             }
 
-            /** For the MCP and the tests: "Cutoff 1" for each badge that shows. */
+            /** WP36: the knob number the pointer is on (a pinned knob or its strip knob); its knobs' numbers inverted. */
+            void setLitNumber(int number)
+            {
+                if (number == litNumber)
+                    return;
+                litNumber = number;
+                for (auto& k : pinned)
+                    if (k != nullptr)
+                        k->setPin(k->pinShown(), k->pinShown() == litNumber);
+            }
+
+            /** For the MCP and the tests: "Cutoff 1" for each pin that shows, a knob's on its cap ("Cutoff 1 lit" while
+                lit) and a fader's square. */
             [[nodiscard]] juce::StringArray shown() const
             {
                 juce::StringArray said;
+                for (const auto& k : pinned)
+                    if (k != nullptr && focus::shownWithin(k, getParentComponent()))
+                        said.add(k->name + " " + juce::String(k->pinShown()) + (k->pinLit() ? " lit" : ""));
                 for (const auto& w : worn)
                     if (w.knob != nullptr)
                         said.add(w.knob->name + " " + juce::String(w.number));
@@ -145,13 +174,8 @@ namespace coolsynth::panel
                             kit::noteDrawn("hover ring", l.area, "plate");
                             break;
                     }
-                if (stripRing.has_value()) // WP31's 21.5, as the knob's box ring
-                {
-                    g.drawEllipse(*stripRing, ringWidth);
-                    kit::noteDrawn("hover ring", *stripRing, "strip");
-                }
                 paintWays(g); // q2b A (WP34 bundle 4)
-                for (const auto& w : worn)
+                for (const auto& w : worn) // WP36: a fader's square; a knob's number is on its cap
                 {
                     if (w.knob == nullptr)
                         continue;
@@ -189,6 +213,8 @@ namespace coolsynth::panel
             const kit::Skin& skin;
             coolsynth::ui::InterfaceModel& model;
             std::vector<Worn> worn;
+            std::vector<juce::Component::SafePointer<coolsynth::controls::Knob>> pinned; // WP36: the knobs wearing a number
+            int litNumber = 0;
             std::vector<DragLayer::Lit> rings;
             std::optional<juce::Rectangle<float>> stripRing;
 
@@ -265,8 +291,14 @@ namespace coolsynth::panel
         void follow()
         {
             std::vector<juce::Rectangle<float>> now;
+            std::vector<coolsynth::controls::Knob*> knobs; // WP36: a knob's empty track dashed, no ring
             for (const auto& t : board.pickTargets())
+            {
                 now.push_back(t.area);
+                if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(t.part); k != nullptr && t.round)
+                    knobs.push_back(k);
+            }
+            board.cards->dashKnobs(coolsynth::controls::Knob::dashPick, knobs);
             now.push_back(placeArea());
             if (now != shown)
             {
@@ -299,6 +331,8 @@ namespace coolsynth::panel
             g.setColour(p.ink);
             for (const auto& t : board.pickTargets())
             {
+                if (t.round)
+                    continue; // WP36: a knob dashes its own empty track
                 juce::Path shape, dashed;
                 if (t.round)
                     shape.addEllipse(t.area);
@@ -423,7 +457,15 @@ namespace coolsynth::panel
         {
             const juce::ScopedValueSetter<bool> guard(probing, true); // what shows uncovered, under it
             juce::StringArray found;
-            auto now = board.armKnob > 0 ? board.cards->lightFor(board.armSource(), found) : std::vector<DragLayer::Lit> {};
+            std::vector<coolsynth::controls::Knob*> knobs; // WP36: their empty track dashed, the macro's spans solid on them
+            auto now = board.armKnob > 0 ? board.cards->lightFor(board.armSource(), found, &knobs) : std::vector<DragLayer::Lit> {};
+            board.cards->armSpans(board.armKnob > 0 ? board.armSource() : 0);
+            // the knobs it moves already take its drag too: their empty track dashed, its span solid over the dashes
+            if (board.armKnob > 0)
+                for (auto* k : board.cards->knobsShowingSpanOf(board.armSource()))
+                    if (std::find(knobs.begin(), knobs.end(), k) == knobs.end())
+                        knobs.push_back(k);
+            board.cards->dashKnobs(coolsynth::controls::Knob::dashArmed, knobs);
             std::vector<juce::Rectangle<float>> areas;
             for (const auto& l : now)
                 areas.push_back(l.area);
@@ -442,6 +484,8 @@ namespace coolsynth::panel
             lights.clear();
             shownAreas.clear();
             ringedNames.clear();
+            board.cards->dashKnobs(coolsynth::controls::Knob::dashArmed, {});
+            board.cards->armSpans(0);
         }
 
         void paint(juce::Graphics& g) override
@@ -471,7 +515,7 @@ namespace coolsynth::panel
                 }
                 stroke.createDashedStroke(dashed, shape, dashes, 2);
                 g.fillPath(dashed);
-                kit::noteDrawn("arm ring", area, i < static_cast<std::size_t>(ringedNames.size()) ? ringedNames[static_cast<int>(i)] : juce::String());
+                kit::noteDrawn("arm ring", area); // a bar's or a narrow card's box; a knob dashes its own track (WP36)
             }
         }
 
@@ -1772,6 +1816,7 @@ namespace coolsynth::panel
         std::optional<juce::Rectangle<float>> stripRing;
         juce::StringArray found;
         juce::StringArray words;
+        std::vector<coolsynth::controls::Knob*> knobsShowing; // WP36: the knobs of the setting in view
         if (setting != nullptr)
         {
             // the strip knob while it shows and nothing floats over its middle
@@ -1781,19 +1826,21 @@ namespace coolsynth::panel
                     at = at->getParentComponent();
                 return at;
             };
+            // WP36: no rings; its place on the Pinned strip lights and the knobs showing it invert their pin number
             auto* stripKnob = play->knobs()[static_cast<std::size_t>(number - 1)];
             if (focus::shownWithin(stripKnob, this))
             {
                 const auto middle = getLocalPoint(stripKnob, stripKnob->centre());
                 if (boardChildOf(getComponentAt(middle.roundToInt())) == boardChildOf(stripKnob))
                 {
-                    const float r = stripKnob->markRingRadius();
-                    stripRing = juce::Rectangle<float>(2.0f * r, 2.0f * r).withCentre(middle);
-                    words.add("knob " + juce::String(number));
+                    words.add("knob " + juce::String(number) + " (its place lit)");
+                    if (pickKnob <= 0 && play->placeLit() == 0)
+                        play->lightPlace(number);
                 }
             }
-            parts = cards->partsShowing(setting->getParameterID(), found);
-            if (! parts.empty())
+            knobsShowing.clear();
+            parts = cards->partsShowing(setting->getParameterID(), found, &knobsShowing);
+            if (! parts.empty() || ! knobsShowing.empty())
                 words.add(play->placeWordsOf(setting->getParameterID()) + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 "))
                           + PlayStrip::pinnedSettingName(*setting));
         }
@@ -1832,7 +1879,7 @@ namespace coolsynth::panel
             const auto id = setting->getParameterID();
             if (auto* block = cards->combineShowing(id))
                 add(block, "block", 6.0f);
-            if (parts.empty())
+            if (parts.empty() && knobsShowing.empty()) // WP36: a knob in view shows itself, no way to it
                 wayTo(id);
         }
         if (! wayNames.isEmpty())
@@ -1851,6 +1898,7 @@ namespace coolsynth::panel
             }
             macroWayNames = wayNames;
         }
+        static_cast<PinBadges&>(*pinBadges).setLitNumber(setting != nullptr ? number : 0);
         static_cast<PinBadges&>(*pinBadges).setRings(std::move(parts), stripRing);
         static_cast<PinBadges&>(*pinBadges).setWays(std::move(ways));
     }
@@ -1995,12 +2043,24 @@ namespace coolsynth::panel
         trace("pick mode for knob " + juce::String(knob));
     }
 
+    void Board::pointAt(juce::Component* c)
+    {
+        hintFollowsFocus = false;
+        if (auto* was = dynamic_cast<coolsynth::controls::Knob*>(mcpPointed.getComponent()); was != nullptr && was != c)
+            was->setHovered(false);
+        mcpPointed = c;
+        if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(c))
+            k->setHovered(true); // WP36: its reach shown, as under the mouse
+        hoverOver(c);
+    }
+
     bool Board::endPick()
     {
         if (pickKnob <= 0)
             return false;
         pickKnob = 0;
         pickCover->setVisible(false);
+        cards->dashKnobs(coolsynth::controls::Knob::dashPick, {}); // WP36
         hoverShown = {}; // the standing words go: the hint line says what lies under the pointer again
         hoverOver(hovered.getComponent());
         return true;
@@ -2119,11 +2179,9 @@ namespace coolsynth::panel
                         juce::Point<float> middle;
                         if (k != nullptr && ! k->fader)
                         {
-                            // 1 out from a drag's ring: r = size/2 - 11 + 7.5 + 3 per ring (two at most), + 1
+                            // WP36: its ring (the knob dashes its own empty track)
                             middle = getLocalPoint(k, k->centre());
-                            const float r = k->look().size < 30.0f ? 10.5f + 3.0f
-                                                                    : k->look().size * 0.5f - 11.0f + 7.5f
-                                                                          + 3.0f * static_cast<float>(std::min(k->rings.size(), std::size_t { 2 })) + 1.0f;
+                            const float r = kit::knobGeometry(k->look()).outer;
                             t.area = juce::Rectangle<float>(2.0f * r, 2.0f * r).withCentre(middle);
                         }
                         else

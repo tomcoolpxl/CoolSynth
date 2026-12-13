@@ -212,6 +212,25 @@ namespace repairPins
         return out;
     }
 
+    /** WP36: the map names of the shown knobs whose empty track is dashed for `why` (Knob::dashPick, dashArmed,
+        dashDrag): a knob is no longer ringed by a cover, it dashes its own track. */
+    juce::StringArray dashedNames(Board& board, int why)
+    {
+        juce::StringArray out;
+        std::function<void(juce::Component&)> visit = [&](juce::Component& c)
+        {
+            if (! c.isVisible())
+                return;
+            if (auto* k = dynamic_cast<Knob*>(&c); k != nullptr && (k->dashedFor() & why) != 0)
+                out.addIfNotAlreadyThere(board.map().nameOf(*k));
+            for (auto* child : c.getChildren())
+                visit(*child);
+        };
+        for (auto* child : board.getChildren())
+            visit(*child);
+        return out;
+    }
+
     bool sameArea(juce::Rectangle<float> a, juce::Rectangle<float> b, float tolerance = 1.5f)
     {
         return std::abs(a.getX() - b.getX()) <= tolerance && std::abs(a.getY() - b.getY()) <= tolerance
@@ -475,37 +494,49 @@ namespace repairPins
         panel.frameNow();
         t.expect(view.tab == 1 && board.pickingKnob() == 4, "Layer B in view, still picking");
 
-        // Layer B's first card with a side tab: its VA when it hides settings, else the nearest real case
+        // Layer B's first card whose side tab hides a pinnable setting: its VA when it hides one, else the nearest real
+        // case (WP36: at 54 a knob a lone VA shows 13 of its 14, the 14th Key, which cannot be pinned)
         static const char* const codes[] { "G1", "G2", "G3", "P1", "P2", "P3", "AMPEG", "EG", "I1", "I2", "I3", "I4", "I5", "I6" };
-        juce::String card;
+        juce::String card, hidden, id;
+        int tabs = 0;
         for (const auto* code : codes)
-            if (card.isEmpty() && shownOn(map.find("card.B." + juce::String(code) + ".arrow"), &board))
-                card = "card.B." + juce::String(code);
-        if (! shownOn(map.find("card.B.G1.arrow"), &board))
-            t.logMessage("Layer B's VA has no side tab: it shows all its settings. The nearest real case: " + (card.isEmpty() ? juce::String("none") : card));
-        t.expect(card.isNotEmpty(), "a card of Layer B with a side tab");
-        if (card.isEmpty())
-            return;
-        juce::StringArray shut;
-        for (int k = 1; k <= 20; ++k)
-            if (shownOn(map.find(card + ".knob." + juce::String(k)), &board))
-                shut.add(parameterOf(board, card + ".knob." + juce::String(k)));
-        t.expect(panel.clickForMcp(card + ".arrow").startsWith("Clicked"), card + "'s side tab");
-        panel.frameNow();
-        t.expect(board.rack().unfolded().source() != nullptr && board.pickingKnob() == 4, card + " opened, still picking");
-        juce::String hidden, id;
-        for (int k = 1; k <= 30 && hidden.isEmpty(); ++k)
         {
-            const auto name = card + ".opened.knob." + juce::String(k);
-            const auto p = parameterOf(board, name);
-            if (shownOn(map.find(name), &board) && p.isNotEmpty() && ! shut.contains(p) && synth.canPin(p))
+            if (hidden.isNotEmpty())
+                break;
+            const auto at = "card.B." + juce::String(code);
+            if (! shownOn(map.find(at + ".arrow"), &board))
+                continue;
+            ++tabs;
+            juce::StringArray shut;
+            for (int k = 1; k <= 20; ++k)
+                if (shownOn(map.find(at + ".knob." + juce::String(k)), &board))
+                    shut.add(parameterOf(board, at + ".knob." + juce::String(k)));
+            t.expect(panel.clickForMcp(at + ".arrow").startsWith("Clicked"), at + "'s side tab");
+            panel.frameNow();
+            t.expect(board.rack().unfolded().source() != nullptr && board.pickingKnob() == 4, at + " opened, still picking");
+            for (int k = 1; k <= 30 && hidden.isEmpty(); ++k)
             {
-                hidden = name;
-                id = p;
+                const auto name = at + ".opened.knob." + juce::String(k);
+                const auto p = parameterOf(board, name);
+                if (shownOn(map.find(name), &board) && p.isNotEmpty() && ! shut.contains(p) && synth.canPin(p))
+                {
+                    card = at;
+                    hidden = name;
+                    id = p;
+                }
+            }
+            if (hidden.isEmpty())
+            {
+                t.logMessage(at + "'s side tab hides nothing that can be pinned");
+                board.rack().closeAll();
+                panel.frameNow();
             }
         }
+        if (! shownOn(map.find("card.B.G1.arrow"), &board) || card != "card.B.G1")
+            t.logMessage("Layer B's VA hides no pinnable setting. The nearest real case: " + (card.isEmpty() ? juce::String("none") : card));
+        t.expect(tabs > 0, "a card of Layer B with a side tab");
         t.logMessage("the hidden setting: " + hidden + " (" + id + ")");
-        t.expect(hidden.isNotEmpty(), "a pinnable setting that hides behind " + card + "'s side tab");
+        t.expect(hidden.isNotEmpty(), "a pinnable setting that hides behind a side tab of Layer B");
         if (hidden.isEmpty())
             return;
         if (shoot)
@@ -886,7 +917,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("Supersaw, the lid open on Layer A, LFO 1 in the modulator row: every setting on screen ringed == its menu has Pin to knob");
+        beginTest("Supersaw, the lid open on Layer A, LFO 1 in the modulator row: every setting on screen ringed (a knob dashed, WP36) == its menu has Pin to knob");
         everyRing();
     }
 
@@ -906,13 +937,23 @@ private:
         showPinned(panel, synth);
         expect(panel.clickForMcp("macro.3.pick").startsWith("Clicked"), "pick mode");
         panel.frameNow();
+        // WP36: a knob is marked by its own dashed empty track (dashPick); the cover's dashed ring is only on the others
+        // (bars, faders, words). Both count as ringed
         juce::StringArray ringed;
         for (const auto& r : ofKind(drawnOn(board), "pick ring"))
             ringed.addIfNotAlreadyThere(r.text);
+        const auto dashedKnobs = dashedNames(board, Knob::dashPick);
+        for (const auto& n : dashedKnobs)
+        {
+            expect(! ringed.contains(n), n + ": dashed and ringed both");
+            ringed.addIfNotAlreadyThere(n);
+        }
         logMessage(pickLine(panel));
+        logMessage(juce::String(dashedKnobs.size()) + " knobs dashed");
         (void) panel.clickForMcp("escape");
         panel.frameNow();
         expect(board.pickingKnob() == 0 && synth.getViewState().lidOpen && synth.getViewState().tab == 0, "pick mode over, the panel as it was");
+        expect(dashedNames(board, Knob::dashPick).isEmpty(), "no knob's track left dashed");
 
         const auto onScreen = settingsOnScreen(board);
         juce::StringArray wrong, pinsNotKnobs;
@@ -2309,8 +2350,24 @@ private:
         const auto ringed = board.armRingedNames();
         expect(ringed.size() > 0, "knobs ringed");
         expect(! ringed.contains("macro." + juce::String(knob)), "the strip's own knobs are not ringed");
+        // WP36: a knob that can take it dashes its own empty track (dashArmed) and shows the macro's span; only a bar (or a
+        // very narrow card's box) keeps the cover's dashed "arm ring". Together, one for each ringed (was: a ring each)
+        // the knobs it moves already (the outlined) are dashed too, its span solid over the dashes
         const auto rings = ofKind(drawnOn(board), "arm ring");
-        expectEquals(static_cast<int>(rings.size()), ringed.size(), "a dashed ring drawn for each");
+        const auto dashedKnobs = dashedNames(board, Knob::dashArmed);
+        const int armedSource = static_cast<int>(coolsynth::synth::v3::macroSource(knob - 1));
+        int moved = 0;
+        for (const auto& n : dashedKnobs)
+            if (! ringed.contains(n))
+            {
+                auto* k = dynamic_cast<Knob*>(board.map().find(n));
+                expect(k != nullptr && k->sourceShown() == armedSource && ! k->spansShown().empty(), n + ": dashed, among the ringed or showing the macro's span");
+                ++moved;
+            }
+        expectEquals(static_cast<int>(rings.size()) + dashedKnobs.size(), ringed.size() + moved,
+                     "a dashed track or a dashed ring for each, and the knobs it moves (" + juce::String(dashedKnobs.size()) + " knobs, "
+                         + juce::String(static_cast<int>(rings.size())) + " rings, " + juce::String(moved) + " moved)");
+        expect(dashedKnobs.size() > 0, "knobs dashed");
         const auto parts = drawnOn(board, &board.playStrip().macroStrip());
         expect(! ofKind(parts, "handle armed").empty(), "the handle drawn armed");
         bool armedTag = false;
@@ -2350,6 +2407,7 @@ private:
         expectEquals(board.selectedMacro(), knob, "left selected");
         expect(board.hintLine().says().startsWith(name + " moves "), board.hintLine().says());
         expect(ofKind(drawnOn(board), "arm ring").empty(), "the rings gone");
+        expect(dashedNames(board, Knob::dashArmed).isEmpty(), "no knob's track left dashed (WP36)");
         expect(ofKind(drawnOn(board, &board.playStrip().macroStrip()), "handle armed").empty(), "the handle drawn as ever");
     }
 

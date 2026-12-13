@@ -23,6 +23,7 @@
 #include "presets/FactoryPresets.h"
 #include "synth/v3/Modulation.h"
 #include "ui/controls/Knob.h"
+#include "ui/kit/Draw.h"
 
 namespace
 {
@@ -279,16 +280,16 @@ public:
         expectEquals(amount.getHeight(), cardKnob.getHeight(), "its words at 80 and 92 as the cards' (the same knob box)");
         expectEquals(parameterOf(board, "card.A.G2.combine.amount"), amountId(2), "Amount is G2's Combine Amount");
 
-        beginTest("The lane's rule with the block: two sources 5 and 5 (878 less the + 48, the tabs 14, the block 44 + 5 + 3)");
-        // 2 x (84 + 52 x 5 + 14) + 52 + 48 = 816 of 878; 6 knobs would be 2 x 410 + 52 + 48 = 920
+        beginTest("The lane's rule with the block: two sources 5 and 5 (870 less the + 48, the tabs 14, the block 44 + 5 + 3)");
+        // WP36 (54 a knob, the room 870): 2 x (84 + 54 x 5 + 14) + 52 + 48 = 836 of 870; 6 knobs would be 2 x 422 + 52 + 48 = 944
         expectEquals(g1.getX(), 40, "G1 at 40");
-        expectEquals(g1.getWidth(), 84 + 52 * 5 + 14, "VA 1: five knobs and its tab");
-        expectEquals(g2.getWidth(), 84 + 52 * 5 + 14, "VA 2: five knobs and its tab");
+        expectEquals(g1.getWidth(), 84 + 54 * 5 + 14, "VA 1: five knobs and its tab");
+        expectEquals(g2.getWidth(), 84 + 54 * 5 + 14, "VA 2: five knobs and its tab");
         expect(lineOf(map, "card.A.G1").contains("5 knobs"), lineOf(map, "card.A.G1"));
         expect(lineOf(map, "card.A.G2").contains("5 knobs"), lineOf(map, "card.A.G2"));
         const auto plus = area("add.A.sources");
         expectEquals(plus.getX(), g2.getRight() + 8, "the + 8 after VA 2");
-        expect(plus.getRight() <= 918, "the + inside 918: " + plus.toString());
+        expect(plus.getRight() <= 914, "the + inside 914: " + plus.toString());
         logMessage("two sources: G1 " + g1.toString() + ", block " + block.toString() + ", G2 " + g2.toString() + ", + " + plus.toString());
 
         beginTest("Combine and Amount left VA 2's card: its places as VA 1's, its tab's count, the opened card in one row");
@@ -302,7 +303,7 @@ public:
         expect(panel.clickForMcp("card.A.G2.arrow").startsWith("Clicked"), "VA 2's tab");
         panel.frameNow();
         expect(lineOf(map, "card.A.G2.opened").contains("14 across, 1 row"), "14 places, one row: " + lineOf(map, "card.A.G2.opened"));
-        expectEquals(area("card.A.G2.opened").getWidth(), 84 + 52 * 14 + 14, "826 wide, as VA 1's");
+        expectEquals(area("card.A.G2.opened").getWidth(), 84 + 54 * 14 + 14, "854 wide, as VA 1's (WP36: 54 a knob)");
         for (int k = 1; k <= 16; ++k)
         {
             const auto id = parameterOf(board, "card.A.G2.opened.knob." + juce::String(k));
@@ -319,7 +320,9 @@ public:
         expect(area("card.A.G2") == g2, "VA 2 where it was: " + area("card.A.G2").toString());
         expect(lineOf(map, "card.A.G2.combine").startsWith("combine block, Off"), lineOf(map, "card.A.G2.combine"));
 
-        beginTest("The worst case with two blocks: 3, 3, 3 (3 x 254 + 2 x 52 = 866 of 878)");
+        // WP36: 2 at the 54 pitch (3 at 52): 3 x (84 + 54 x 3 + 14) + 2 x 52 = 884 is past the 870, so each card shows two
+        // and the rest behind its side tab; 3 x 206 + 2 x 52 = 722 of 870
+        beginTest("The worst case with two blocks: 2, 2, 2 (3 x 206 + 2 x 52 = 722 of 870)");
         worst(synth);
         setMode(synth, 2, "Sync");
         setMode(synth, 3, "Ring");
@@ -329,16 +332,16 @@ public:
         for (const auto* code : { "G1", "G2", "G3" })
         {
             const auto name = "card.A." + juce::String(code);
-            expect(lineOf(map, name).contains("3 knobs"), name + ": " + lineOf(map, name));
+            expect(lineOf(map, name).contains("2 knobs"), name + ": " + lineOf(map, name));
             expect(! area(name + ".arrow").isEmpty(), name + " has its tab");
         }
         expectEquals(w1.getX(), 40, "G1 at 40");
-        expectEquals(w1.getWidth(), 254, "84 + 52 x 3 + 14");
-        expectEquals(b2.getX(), 299, "G2's block 5 after G1");
-        expectEquals(w2.getX(), 346, "G2 3 after its block");
-        expectEquals(b3.getX(), 605, "G3's block 5 after G2");
-        expectEquals(w3.getX(), 652, "G3 3 after its block");
-        expectEquals(w3.getRight(), 906, "the lane ends at 906, inside 918");
+        expectEquals(w1.getWidth(), 206, "84 + 54 x 2 + 14");
+        expectEquals(b2.getX(), 251, "G2's block 5 after G1");
+        expectEquals(w2.getX(), 298, "G2 3 after its block");
+        expectEquals(b3.getX(), 509, "G3's block 5 after G2");
+        expectEquals(w3.getX(), 556, "G3 3 after its block");
+        expectEquals(w3.getRight(), 762, "the lane ends at 762, inside 914");
         expect(area("add.A.sources").isEmpty(), "no + with three sources");
         expect(panel.clickForMcp("card.A.G3.arrow").startsWith("Clicked"), "the Sample's tab");
         panel.frameNow();
@@ -706,15 +709,45 @@ public:
         setAmount(synth, 2, 0.4f);
         panel.frameNow();
 
-        beginTest("Amount is a knob as any: set by the MCP, its rings, its menu with Modulate with and Pin to knob");
+        // WP36 (D535): no mod rings any more; a modulated knob shows its rest dot, named ".mod" (was ".ring.1")
+        beginTest("Amount is a knob as any: set by the MCP, its rest dot, its menu with Modulate with and Pin to knob");
         expect(panel.clickForMcp("card.A.G2.combine.amount", 0.75).startsWith("Clicked"), "Amount set to 0.75");
         if (auto* p = synth.getValueTreeState().getParameter(amountId(2)))
             expectWithinAbsoluteError(p->getValue(), 0.75f, 0.001f, "G2's Amount moved");
         auto& routings = board.rack().routings();
+        expect(! shownOn(map.find("card.A.G2.combine.amount.mod"), &board), "no rest dot before a modulation");
         expect(routings.add(0, static_cast<int>(coolsynth::synth::v3::ModSource::lfo1), amountId(2), 0.3f) >= 0, "LFO 1 on Amount");
         panel.frameNow();
-        expect(shownOn(map.find("card.A.G2.combine.amount.ring.1"), &board), "its ring named");
-        expect(lineOf(map, "card.A.G2.combine.amount.ring.1").startsWith("ring, LFO 1"), lineOf(map, "card.A.G2.combine.amount.ring.1"));
+        if (auto* amountKnob = dynamic_cast<Knob*>(map.find("card.A.G2.combine.amount")))
+        {
+            const auto restDot = amountKnob->restDot();
+            expect(restDot.has_value(), "Amount's rest dot");
+            expect(! amountKnob->rings.empty() && restDot.has_value() && *restDot == amountKnob->rings.front().colour, "in LFO 1's colour, its one source");
+            // drawn by the knob, once, at 6 o'clock on its ring's middle line
+            std::vector<coolsynth::kit::DrawnPart> drawn;
+            juce::Image image(juce::Image::ARGB, juce::jmax(1, amountKnob->getWidth()), juce::jmax(1, amountKnob->getHeight()), true);
+            coolsynth::kit::listDrawnParts(&drawn);
+            {
+                juce::Graphics g(image);
+                amountKnob->paint(g);
+            }
+            coolsynth::kit::listDrawnParts(nullptr);
+            int dots = 0;
+            const auto middle = coolsynth::kit::knobGeometry(amountKnob->look()).middle;
+            for (const auto& part : drawn)
+                if (part.kind == "rest dot")
+                {
+                    ++dots;
+                    const auto at = part.area.getCentre() - amountKnob->centre();
+                    expect(std::abs(at.x) < 0.01f && std::abs(at.y - middle) < 0.01f, "the rest dot under Amount's middle, on the ring's middle line: " + at.toString());
+                }
+            expectEquals(dots, 1, "one rest dot drawn on Amount");
+        }
+        else
+            expect(false, "Amount a knob");
+        expect(shownOn(map.find("card.A.G2.combine.amount.mod"), &board), "its rest dot named");
+        expect(lineOf(map, "card.A.G2.combine.amount.mod").startsWith("rest dot, modulated by LFO 1"), lineOf(map, "card.A.G2.combine.amount.mod"));
+        expect(map.find("card.A.G2.combine.amount.ring.1") == nullptr, "no .ring.1 any more");
         expect(panel.clickForMcp("card.A.G2.combine.amount.menu").startsWith("Clicked"), "its knob menu");
         const auto knobMenu = menuWords(board);
         logMessage("Amount's menu: " + knobMenu.joinIntoString(" | "));

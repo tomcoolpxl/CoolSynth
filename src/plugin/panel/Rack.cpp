@@ -48,22 +48,24 @@ namespace coolsynth::panel
         // 918), the Amp EG and EG cards in a 334 column at 930 (their cards at 954, 306 with the side tab, to 1260).
         // Effects: one lane 1248 wide, to 1264.
         constexpr float laneLeft = 16.0f, lanePad = 4.0f, laneLabelX = 20.0f, laneLabelWidth = 16.0f, laneLabelGap = 4.0f, cardsX = 40.0f;
-        constexpr float leftLaneWidth = 906.0f, leftCardsRoom = 878.0f, rightLaneX = 930.0f, rightLaneWidth = 334.0f, rightCardX = 954.0f;
+        constexpr float leftLaneWidth = 898.0f, leftCardsRoom = 870.0f, rightLaneX = 922.0f, rightLaneWidth = 342.0f, rightCardX = 946.0f;
+        // WP36: the right column 8 wider (342 at 922, its cards from 946), so Amp EG and EG keep their four knobs and
+        // the tab at the 54 pitch (84 + 4 x 54 + 14 = 314, to 1260); the left lane 8 narrower (898, 870 for cards, to 914)
         constexpr float rowLeft = laneLeft, rowRight = 1264.0f, effectsRight = 1260.0f, gap = 8.0f;
         // WP34 bundle 2 (D520): a combine block 44 wide, 5 after the source card before it, 3 before its own
         constexpr float combineWidth = 44.0f, combineBefore = 5.0f, combineAfter = 3.0f;
         // A card 114 high, compact 54; the Amp and Notes cards 292 wide (4 knobs). A "+" 40 wide; an empty group of
         // effects' wide "+" 150.
         constexpr float cardWidth = 292.0f, cardHeight = 114.0f, compactHeight = 54.0f, plusWidth = 40.0f, wideAddWidth = 150.0f;
-        // Inside a card: the header 26 under its 1 px edge, the little screen 68 by 70, the knobs' middles at 105 + 52k,
+        // Inside a card: the header 26 under its 1 px edge, the little screen 68 by 70, the knobs' middles at 105 + 54k (WP36),
         // 58 down (their boxes' top left 22 before and above)
         constexpr float headerMiddle = 13.5f, arrowX = 9.0f, arrowWidth = 8.36f;
         const juce::Rectangle<float> screenArea { 9.0f, 35.0f, 68.0f, 70.0f };
-        constexpr float knobX = 83.0f, knobStep = 52.0f, knobY = 36.08f, knobSize = 44.0f;
-        // The opened card (WP34, q7 C): every setting in rows of at most 15, the rows balanced; a row's knobs 76 under the
+        constexpr float knobX = 83.0f, knobStep = 54.0f, knobY = 36.08f, knobSize = 44.0f; // WP36: 54 apart, the layout draft's
+        // The opened card (WP34, q7 C): every setting in rows of at most 14 (WP36; 15 at 52), the rows balanced; a row's knobs 76 under the
         // one before, the second 8 lower again, a hair line at 113 between
         constexpr float sepY = 113.0f, moreRowStep = 76.0f, secondRowExtra = 8.0f;
-        constexpr int mostAcross = 15;
+        constexpr int mostAcross = 14; // WP36: 84 + 54 x 14 + 14 = 854 in the 870 (15 at 52 filled the 878)
         // The side tab (WP34, q7 C): 14 by the card's height at its right side; the count at 6 to 18, the sign's middle on
         // the knob row (58), the pin square at 80, the modulation dot's middle at 101
         constexpr float sideTabWidth = 14.0f, tabCountTop = 6.0f, tabCountHeight = 12.0f, tabSignY = 58.0f, tabPinY = 80.0f, tabDotY = 101.0f;
@@ -112,7 +114,7 @@ namespace coolsynth::panel
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
 
-        /** A knob's name lettered short where it is wider than its 50 at the 52 pitch (WP29, the drawing's SHORT); the
+        /** A knob's name lettered short where it is wider than its 52 at the 54 pitch (WP36; 50 at 52) (WP29, the drawing's SHORT); the
             name itself everywhere else (its box, the hint line, the MCP). */
         juce::String shortKnobName(const juce::String& name)
         {
@@ -136,14 +138,7 @@ namespace coolsynth::panel
             paintControllerBadges(g, skin, box.getCentreX() - 24.0f, box.getY(), marks);
         }
 
-        /** A pinned knob's marks (WP33): on its pin square's line, 2 after the square, from (cx - 7, cy - 24); `centre`
-            in the coordinates painted in. */
-        void paintPinnedKnobMarks(juce::Graphics& g, const kit::Skin& skin, juce::Point<float> centre, const juce::StringArray& marks)
-        {
-            paintControllerBadges(g, skin, centre.x - 7.0f, centre.y - 24.0f, marks);
-        }
-
-        /** Each knob's setting pinned on a strip knob (WP31's square on it): the marks move beside the square. */
+        /** Each knob's setting pinned on a strip knob (WP31; WP36: its number on the knob's cap). */
         template <typename Knobs>
         std::vector<bool> pinsOf(coolsynth::ui::InterfaceModel& model, const Knobs& knobs, int count)
         {
@@ -154,15 +149,19 @@ namespace coolsynth::panel
             return pinned;
         }
 
-        /** The controller's knob number on the card in hand (WP29's badge(), WP27 finding 2): 13 round in ink, the number
-            in IBM Plex Mono semibold 9 in the card's colour, at the knob's top right (9 right of its middle, 25 over it). */
+        /** The controller's knob number on the card in hand (WP29's badge(), WP27 finding 2; WP36: a square, the pin's
+            number being the round one): 13 across, 3 round, filled in the card's colour, a 1.5 edge in ink, the number in
+            IBM Plex Mono semibold 9 in ink, at the knob's top right: 12 right of its middle and 28 over it (WP36: 3 further
+            out each way than the circle was, so its rounded corner keeps 1 px off the larger ring, 19.4 round). */
         void paintKnobBadge(juce::Graphics& g, const kit::Skin& skin, juce::Point<float> knobCentre, const juce::String& number)
         {
-            const juce::Rectangle<float> badge { knobCentre.x + 9.0f, knobCentre.y - 25.0f, 13.0f, 13.0f };
+            const juce::Rectangle<float> badge { knobCentre.x + 12.0f, knobCentre.y - 28.0f, 13.0f, 13.0f };
             kit::noteDrawn("badge", badge, number);
+            g.setColour(skin.colours.plate);
+            g.fillRoundedRectangle(badge, 3.0f);
             g.setColour(skin.colours.ink);
-            g.fillEllipse(badge);
-            kit::wordInk(g, skin.colours.plate);
+            g.drawRoundedRectangle(badge.reduced(0.75f), 2.25f, 1.5f);
+            kit::wordInk(g, skin.colours.ink);
             g.setFont(kit::cssFont(kit::Face::monoBold, 9.0f));
             kit::shapedText(g, number, badge, juce::Justification::centred, false);
         }
@@ -198,7 +197,7 @@ namespace coolsynth::panel
         juce::Rectangle<float> cardKnobBox(juce::Point<float> knobTopLeft)
         {
             const auto box = coolsynth::controls::Knob::boxOf(knobTopLeft, 44.0f);
-            return box.withSizeKeepingCentre(56.0f, box.getHeight());
+            return box.withSizeKeepingCentre(58.0f, box.getHeight()); // WP36: 58 at the 54 pitch, 2 over each neighbour
         }
 
         /** The small arrow the drawing sets before a label ("▾ Sources"): its advance, as the browser's fallback glyph. */
@@ -1251,7 +1250,13 @@ namespace coolsynth::panel
             // the drawing's box, 96 by 70, stretched to the glass (.disp: preserveAspectRatio none), its line 2 wide in
             // that box and its fill at 18 % (.fillp)
             juce::Graphics::ScopedSaveState s(g);
-            g.reduceClipRegion(getLocalBounds());
+            {
+                // WP36: held inside the screen's rounded glass (its 1 px edge and 5 round corners)
+                juce::Path glass;
+                glass.addRoundedRectangle(getLocalBounds().toFloat().reduced(1.0f), kit::screenCorner - 1.0f);
+                g.reduceClipRegion(glass);
+                kit::noteDrawn("screen clip", getLocalBounds().toFloat().reduced(1.0f));
+            }
             const auto box = juce::AffineTransform::scale(static_cast<float>(getWidth()) / screens::boxWidth, static_cast<float>(getHeight()) / screens::boxHeight);
             const float alpha = dim ? Knob::idleOpacity : 1.0f; // an off slot's picture pale (WP15 E11)
             // Amp EG's and EG's Loop and One Shot (WP34), as the modulator panel's picture draws them (Sources.cpp
@@ -1722,10 +1727,14 @@ namespace coolsynth::panel
             std::optional<juce::Point<float>> power;   // the power dot's middle
             std::optional<juce::Rectangle<float>> cross;
             bool hidden = false;                       // settings hidden: the side tab shows
+            float arrowX = 9.0f, nameX = 22.0f;       // WP36: after the dot where the card has one
         };
 
-        constexpr float headNameX = 22.0f, powerY = 14.0f;
+        constexpr float headNameX = 22.0f;
         constexpr float headHeight = 26.0f;
+        // WP36 (the layout draft's head: the dot first, gap 6): the on/off dot 12 across from the screen's left edge (9),
+        // its middle on the head's; the arrow 6 after it at 27, the name at 40 (the arrow's 13 to the name kept)
+        constexpr float dotHeadX = 9.0f, dotHeadSize = 12.0f, dotHeadGap = 6.0f;
 
         /** `w`: the plate's width; `knobs` the knobs it shows; `detail` the opened card's words after the name. */
         Head headOf(const CardView& v, float w, int knobs, const juce::String& detail = {})
@@ -1742,11 +1751,15 @@ namespace coolsynth::panel
                 h.cross = juce::Rectangle<float>(rx - 11.0f, 6.0f, 11.0f, 14.0f);
                 rx -= 18.0f;
             }
-            const float detailWidth = h.detail.isNotEmpty() ? widthOf(moreFont(), h.detail) + 6.0f : 0.0f;
-            const float room = rx - headNameX - (fixed ? detailWidth : 19.0f);
-            h.nameWidth = juce::jmax(0.0f, juce::jmin(widthOf(typeFont(), h.name), room));
             if (! fixed)
-                h.power = juce::Point<float>(headNameX + h.nameWidth + 7.0f + 5.0f, powerY);
+            {
+                h.power = juce::Point<float>(dotHeadX + dotHeadSize * 0.5f, headerMiddle);
+                h.arrowX = dotHeadX + dotHeadSize + dotHeadGap;
+                h.nameX = h.arrowX + (headNameX - arrowX);
+            }
+            const float detailWidth = h.detail.isNotEmpty() ? widthOf(moreFont(), h.detail) + 6.0f : 0.0f;
+            const float room = rx - h.nameX - (fixed ? detailWidth : 4.0f);
+            h.nameWidth = juce::jmax(0.0f, juce::jmin(widthOf(typeFont(), h.name), room));
             return h;
         }
 
@@ -2207,10 +2220,11 @@ namespace coolsynth::panel
         {
             if (shownOnKnobs)
             {
+                // WP36 (the layout draft's): 2 wide inside the plate, over the side tab's edge, 6 round as the card
                 const auto& p = rack.skin().colours;
                 g.setColour(p.ink);
-                g.drawRoundedRectangle(area.expanded(2.0f), 8.0f, 2.0f);
-                kit::noteDrawn("outline", area.expanded(3.0f));
+                g.drawRoundedRectangle(area.reduced(1.0f), 5.0f, 2.0f);
+                kit::noteDrawn("outline", area);
             }
             // a learned control's mark shows on any card (K11), the numbers only on the framed one: the controller's knob
             // as WP29's badge at the knob's top right, a learned control's mark at its top left as before
@@ -2229,17 +2243,11 @@ namespace coolsynth::panel
                         marks.remove(0);
                         circle = true;
                     }
-                    // WP33: a pinned knob's beside its square; with the controller's circle too the 14 between them hold
-                    // no mark, so it is left out (the hint and read_screen still say it)
+                    // WP36: a pinned knob's number is on its cap, so its learned marks keep their own place
+                    juce::ignoreUnused(circle);
                     if (marks.isEmpty())
                         continue;
-                    if (k < shownPins.size() && shownPins[k])
-                    {
-                        if (! circle)
-                            paintPinnedKnobMarks(g, rack.skin(), centre, marks);
-                    }
-                    else
-                        paintKnobMarks(g, rack.skin(), knobs[k]->box().toFloat() + o, marks);
+                    paintKnobMarks(g, rack.skin(), knobs[k]->box().toFloat() + o, marks);
                 }
         }
 
@@ -2331,7 +2339,7 @@ namespace coolsynth::panel
         [[nodiscard]] RackBar& bar(int k) { return *bars[static_cast<std::size_t>(k)]; }
 
         /** Lays its parts out for its place in the lane (WP29): `fit` its knobs, or very narrow (an effect's); true when
-            what is printed moved. Its knobs at x 105 + 52k and y 58 of the card, its screen kept on every size. */
+            what is printed moved. Its knobs at x 105 + 54k and y 58 of the card, its screen kept on every size. */
         bool layOut(juce::Rectangle<float> where, bool compact, effectsRow::Fit fit)
         {
             using effectsRow::Size;
@@ -2394,8 +2402,8 @@ namespace coolsynth::panel
             if (open)
             {
                 grip->setBounds(whole(juce::Rectangle<float>(0.0f, 0.0f, plateW, headHeight) + o));
-                arrow->setBounds(whole(juce::Rectangle<float>(arrowX - 3.0f, 4.0f, arrowWidth + 6.0f, 19.0f) + o));
-                type->setBounds(whole(juce::Rectangle<float>(headNameX - 2.0f, 4.0f, h.nameWidth + 4.0f, 19.0f) + o));
+                arrow->setBounds(whole(juce::Rectangle<float>(h.arrowX - 3.0f, 4.0f, arrowWidth + 6.0f, 19.0f) + o));
+                type->setBounds(whole(juce::Rectangle<float>(h.nameX - 2.0f, 4.0f, h.nameWidth + 4.0f, 19.0f) + o));
                 more->setBounds(whole(tabArea().translated(-area.getX(), -area.getY()) + o));
                 if (h.cross.has_value())
                     clear->setBounds(whole(juce::Rectangle<float>(h.cross->getX() - 1.0f, 4.0f, h.cross->getWidth() + 2.0f, 19.0f) + o));
@@ -2418,7 +2426,7 @@ namespace coolsynth::panel
             else if (slim)
                 lampAt = slimDotCentre();
             if (lampAt.has_value())
-                lamp->setBounds(whole((slim ? juce::Rectangle<float>(13.0f, 13.0f) : juce::Rectangle<float>(13.0f, 19.0f)).withCentre(*lampAt) + o));
+                lamp->setBounds(whole((slim ? juce::Rectangle<float>(15.0f, 15.0f) : juce::Rectangle<float>(18.0f, 19.0f)).withCentre(*lampAt) + o)); // WP36: the 12 dot and 3 each side
             lamp->setVisible(lampParameter != nullptr && lampAt.has_value());
             arrow->setVisible(! view.empty && ! slim);
             type->setVisible(! view.empty && ! slim && view.typeId.isNotEmpty());
@@ -2569,15 +2577,15 @@ namespace coolsynth::panel
             const auto& skin = rack.skin();
             const auto& p = skin.colours;
             const float x = area.getX(), y = area.getY();
-            triangle(g, p.dim, { x + arrowX + arrowWidth * 0.5f, y + headerMiddle }, 10.0f, true);
             const auto h = headOf(view, area.getWidth(), knobs, detail);
+            triangle(g, p.dim, { x + h.arrowX + arrowWidth * 0.5f, y + headerMiddle }, 10.0f, true);
             {
                 juce::Graphics::ScopedSaveState s(g);
-                g.reduceClipRegion(whole({ x + headNameX, y, h.nameWidth + 1.0f, headHeight }));
-                letter(g, typeFont(), nameInk(rack, view, off), h.name, x + headNameX, y + headerMiddle);
+                g.reduceClipRegion(whole({ x + h.nameX, y, h.nameWidth + 1.0f, headHeight }));
+                letter(g, typeFont(), nameInk(rack, view, off), h.name, x + h.nameX, y + headerMiddle);
             }
             if (h.detail.isNotEmpty())
-                letter(g, moreFont(), p.dim, h.detail, x + headNameX + h.nameWidth + 6.0f, y + headerMiddle);
+                letter(g, moreFont(), p.dim, h.detail, x + h.nameX + h.nameWidth + 6.0f, y + headerMiddle);
             if (h.power.has_value())
                 kit::drawPowerDot(g, skin, *h.power + area.getPosition(), ! off, rack.sectionColour(view.kind));
             if (h.cross.has_value())
@@ -3182,8 +3190,8 @@ namespace coolsynth::panel
             amount->showsIdle = true; // D404: pale at Off, Sync, Live and a mode the type does not use
             amount->wearRings();
             addChildComponent(*amount);
-            // its rings reach 22.8 from Amount's middle (the second ring's 21.5 and half its 2.6), past the block's 22
-            // either side (0.11.0 bundle 3): the block and Amount paint unclipped, so the rings show whole in the gaps
+            // its cap's shadow reaches past the block's 22 either side (0.11.0 bundle 3 for the rings then; WP36: one
+            // ring of 19.4, the shadow wider at the lower right): the block and Amount paint unclipped, so it shows whole in the gaps
             // beside it, while the block keeps its 44 for the map and the mouse (a press past the block's edge never
             // reaches Amount); Repaints asks the row to repaint Amount's whole area (Repaints.h)
             setPaintingIsUnclipped(true);
@@ -3235,9 +3243,7 @@ namespace coolsynth::panel
             const auto o = area.getPosition() - getPosition().toFloat();
             power->setBounds(whole(juce::Rectangle<float>(12.0f, 18.0f).withCentre(dotCentre) + o));
             mode->setBounds(whole(wellArea + o));
-            amount->place(whole(cardKnobBox({ (combineWidth - knobSize) * 0.5f, knobY }) + o));
-            for (auto& part : amount->parts) // its rings' names lie over it (nameMarks)
-                part->setBounds(amount->getLocalBounds());
+            amount->place(whole(cardKnobBox({ (combineWidth - knobSize) * 0.5f, knobY }) + o)); // WP36: its rest dot's .mod placed by the knob
             amount->setVisible(! compact);
             if (compact)
             {
@@ -4173,7 +4179,7 @@ namespace coolsynth::panel
 
     void Unfolded::setUp()
     {
-        // WP34 (q7 C): every setting the card has, in rows of at most 15, the rows balanced, on the card's columns; its
+        // WP34 (q7 C): every setting the card has, in rows of at most 14 (WP36), the rows balanced, on the card's columns; its
         // top on the card's top; a Sources, Filters or effects card grows right from its left edge and moves left to end
         // at its lane's card edge (918, or 1260), Amp EG and EG grow left, ending at 1260. Its side tab at its right.
         shown = from->view;
@@ -4274,8 +4280,8 @@ namespace coolsynth::panel
         lampParameter = rack.lampOf(shown);
         lampOff = RackRow::Card::switchedOff(lampParameter);
         const auto h = headOf(shown, plateWidth, knobsAcross, detailWords);
-        header[0]->setBounds(whole({ arrowX - 3.0f, 4.0f, arrowWidth + 6.0f, 19.0f }));
-        header[1]->setBounds(whole({ headNameX - 2.0f, 4.0f, h.nameWidth + 4.0f, 19.0f }));
+        header[0]->setBounds(whole({ h.arrowX - 3.0f, 4.0f, arrowWidth + 6.0f, 19.0f }));
+        header[1]->setBounds(whole({ h.nameX - 2.0f, 4.0f, h.nameWidth + 4.0f, 19.0f }));
         header[2]->setBounds(whole({ plateWidth, 0.0f, sideTabWidth, height })); // its side tab, "‹"
         header[1]->setVisible(shown.typeId.isNotEmpty());
         hasClear = h.cross.has_value();
@@ -4306,7 +4312,7 @@ namespace coolsynth::panel
         // the power dot (WP10): the slot's switch, where the card's head has it; the same words and name
         static_cast<RackScreen&>(*screen).setDim(lampOff); // WP15 E11
         if (h.power.has_value())
-            header[4]->setBounds(whole(juce::Rectangle<float>(13.0f, 19.0f).withCentre(*h.power)));
+            header[4]->setBounds(whole(juce::Rectangle<float>(18.0f, 19.0f).withCentre(*h.power))); // WP36: the 12 dot and 3 each side
         header[4]->setVisible(lampParameter != nullptr && h.power.has_value());
         header[4]->setHelpText(RackRow::Card::lampWords(shown, lampOff));
         if (lampParameter != nullptr)
@@ -4457,13 +4463,9 @@ namespace coolsynth::panel
                 if (const auto& at = countAt[static_cast<std::size_t>(i)]; at.has_value())
                     RackRow::Card::paintCount(g, rack, *pool[static_cast<std::size_t>(i)], *at);
                 const auto at = static_cast<std::size_t>(i);
-                if (at < marksShown.size() && ! marksShown[at].isEmpty())
-                {
-                    if (at < pinsShown.size() && pinsShown[at]) // WP33: beside the pin's square
-                        paintPinnedKnobMarks(g, skin, pool[at]->centre() + pool[at]->getPosition().toFloat(), marksShown[at]);
-                    else
-                        paintKnobMarks(g, skin, pool[at]->box().toFloat(), marksShown[at]);
-                }
+                pool[at]->ground = Knob::Ground::floating; // WP36: the dashed track's gaps on the menus' ground
+                if (at < marksShown.size() && ! marksShown[at].isEmpty()) // WP36: the pin's number is on the cap
+                    paintKnobMarks(g, skin, pool[at]->box().toFloat(), marksShown[at]);
             }
             else if (pickers[static_cast<std::size_t>(i)]->isVisible())
                 RackRow::Card::paintKnobName(g, rack, *pool[static_cast<std::size_t>(i)], {});
@@ -5686,8 +5688,8 @@ namespace coolsynth::panel
         auto* p = parameter(place.setting.id);
         knob.name = place.setting.name;
         knob.lettered = place.setting.lettered;
-        if (knob.lettered.isEmpty() && kit::shapedWidth(Knob::nameFont(), knob.name) > 50.0f)
-            knob.lettered = shortKnobName(knob.name); // WP29: no name cut at the 52 pitch
+        if (knob.lettered.isEmpty() && kit::shapedWidth(Knob::nameFont(), knob.name) > 52.0f) // WP36: the 54 pitch less 2
+            knob.lettered = shortKnobName(knob.name); // WP29: no name cut at the pitch
         knob.steps = p != nullptr ? stopsOf(*p) : 0;
         // a setting with a middle starts its band there (the drawing's data-bi: a pan, a pitch, an octave, a fine tune):
         // one that runs as far below 0 as above, from its 0. A level in dB (-60 to +6) has no middle.
@@ -5753,17 +5755,37 @@ namespace coolsynth::panel
             heldKnob = nullptr;
             heldRings.clear();
         };
-        knob.ringHandler.end = [this, k](int)
+        knob.ringHandler.end = [this, k](int ring)
         {
+            // WP36: a span let go at 0 removes its modulation, with its notice and Undo: the drag's step taken back,
+            // then the removal a step of its own, so its Undo gives back the amount it had (as Board::armDragEnd)
+            auto row = ringRow(*k, ring);
+            const auto before = synth.undoRevision();
             if (auto* amount = std::exchange(heldAmount, nullptr))
                 model().endDrag(*amount);
+            const bool stepMade = synth.undoRevision() != before;
             heldKnob = nullptr;
             heldRings.clear();
+            if (row.has_value() && row->kind != RoutingRow::Kind::builtIn && std::abs(row->amount) < 0.005f)
+            {
+                const auto source = row->source;
+                if (stepMade)
+                    (void) synth.undo();
+                std::optional<RoutingRow> again;
+                if (k->parameter() != nullptr)
+                    for (const auto& r : modRoutings.movers(k->parameter()->getParameterID()))
+                        if (r.source == source && r.layer == row->layer && ! again.has_value())
+                            again = r;
+                if (again.has_value())
+                    (void) removeModulations({ *again });
+            }
             if (ringKnob(*k))
                 repaints().ask(*k);
             if (actions.changed)
                 actions.changed();
         };
+        // WP36: a click on the rest dot opens the knob's box
+        knob.onRestDot = [this, k, place] { openBox(place, *k); };
         knob.ringHandler.zero = [this, k](int ring)
         {
             if (const auto row = ringRow(*k, ring))
@@ -5864,42 +5886,36 @@ namespace coolsynth::panel
             else
                 for (const auto& row : shown.rings)
                     rings.push_back(ringOf(row, v));
-            count = static_cast<int>(shown.counted.size());
             // its description (WP12): what moves it, largest first, three named and the rest counted
             juce::StringArray moves;
             int more = 0;
-            for (const auto* list : { &shown.rings, &shown.counted })
-                for (const auto& row : *list)
+            for (const auto& row : shown.rings)
+            {
+                if (moves.size() == 3)
                 {
-                    if (moves.size() == 3)
-                    {
-                        ++more;
-                        continue;
-                    }
-                    moves.add(modRoutings.sourceName(row.layer, row.source) + " "
-                              + (row.kind == RoutingRow::Kind::builtIn ? juce::String("fixed") : percent(row.amount))
-                              + (row.bypassed ? " bypassed" : ""));
+                    ++more;
+                    continue;
                 }
+                moves.add(modRoutings.sourceName(row.layer, row.source) + " "
+                          + (row.kind == RoutingRow::Kind::builtIn ? juce::String("fixed") : percent(row.amount))
+                          + (row.bypassed ? " bypassed" : ""));
+            }
             if (more > 0)
                 moves.add("and " + juce::String(more) + " more");
             knob.setMovedBy(moves.isEmpty() ? juce::String() : "Modulated by " + moves.joinIntoString(", "));
-            if (knob.look().size < 30.0f && rings.size() > 1) // the small knob: its largest alone (D444 view 2, way C)
-            {
-                count += static_cast<int>(rings.size()) - 1;
-                rings.resize(1);
-            }
         }
         else
             knob.setMovedBy({});
+        // WP36: no count; every modulation kept for the rest dot and the spans
         const bool same = count == knob.count && rings.size() == knob.rings.size()
-                          && std::equal(rings.begin(), rings.end(), knob.rings.begin(),
-                                        [](const kit::Ring& a, const kit::Ring& b) { return a.colour == b.colour && a.from == b.from && a.to == b.to; });
+                          && std::equal(rings.begin(), rings.end(), knob.rings.begin(), [](const kit::Ring& a, const kit::Ring& b)
+                                        { return a.colour == b.colour && a.from == b.from && a.to == b.to && a.source == b.source && a.active == b.active; });
         if (same)
             return false;
         knob.rings = std::move(rings);
         knob.count = count;
-        for (std::size_t i = 0; i < knob.parts.size() && i < 2; ++i) // its rings' names (nameMarks)
-            knob.parts[i]->setVisible(i < knob.rings.size());
+        if (! knob.parts.empty()) // its rest dot's name (nameMarks)
+            knob.parts.front()->setVisible(knob.restDot().has_value());
         return true;
     }
 
@@ -5909,10 +5925,10 @@ namespace coolsynth::panel
         auto movers = modRoutings.movers(parameterId);
         // a modulation at 0 % gets no ring and no count (D425); the box still lists it
         movers.erase(std::remove_if(movers.begin(), movers.end(), [](const RoutingRow& r) { return std::abs(r.amount) < 1.0e-6f; }), movers.end());
-        // the two largest by size, sign ignored; equal ones keep the Matrix's order (stable)
+        // largest first, sign ignored; equal ones keep the Matrix's order (stable). WP36: all of them on the knob (its one
+        // ring shows them on demand), none counted
         std::stable_sort(movers.begin(), movers.end(), [](const RoutingRow& a, const RoutingRow& b) { return std::abs(a.amount) > std::abs(b.amount); });
-        for (std::size_t i = 0; i < movers.size(); ++i)
-            (i < 2 ? shown.rings : shown.counted).push_back(movers[i]);
+        shown.rings = std::move(movers);
         return shown;
     }
 
@@ -5962,7 +5978,7 @@ namespace coolsynth::panel
         // a routing bypassed in the Matrix draws pale, as the Matrix draws its bypassed line (its bypassedOpacity, 0.4;
         // TODO 62): kept in view and in its place, but plainly not moving the knob
         const auto colour = sourceColour(row.source);
-        return { row.bypassed ? colour.withMultipliedAlpha(0.4f) : colour, from, to };
+        return { row.bypassed ? colour.withMultipliedAlpha(0.4f) : colour, from, to, row.source, ! row.bypassed && ! row.stale && std::abs(row.amount) > 1.0e-6f };
     }
 
     std::optional<float> Rack::liveValueOf(const juce::RangedAudioParameter& p, const sv3::LiveFrame& frame) const
@@ -6021,24 +6037,32 @@ namespace coolsynth::panel
         if (synth.isLocked(place.setting.id))
             text << ", locked (a padlock on its cap)"; // WP11 bundle 3, WP15 bundle 6
         if (k.learning())
-            text << ", learning (MIDI learn waits for a control: the amber ring and the Learn tag)"; // WP29 bundle 5
+            text << ", learning (MIDI learn waits for a control: the Learn tag)"; // WP29 bundle 5, WP36
         if (auto* p = k.parameter())
         {
-            const auto shown = shownOn(place.setting.id);
             juce::StringArray mods;
             for (const auto& row : modRoutings.movers(place.setting.id))
-            {
-                juce::String one = modRoutings.sourceName(row.layer, row.source) + " "
-                                   + (row.kind == RoutingRow::Kind::builtIn ? "fixed " + percent(row.amount) : percent(row.amount));
-                for (std::size_t i = 0; i < shown.rings.size() && i < k.rings.size(); ++i)
-                    if (shown.rings[i].kind == row.kind && shown.rings[i].layer == row.layer && shown.rings[i].index == row.index && shown.rings[i].source == row.source)
-                        one << " (ring " << static_cast<int>(i + 1) << (runsBothWays(row) ? ", both ways" : "") << ")";
-                mods.add(one);
-            }
+                mods.add(modRoutings.sourceName(row.layer, row.source) + " "
+                         + (row.kind == RoutingRow::Kind::builtIn ? "fixed " + percent(row.amount) : percent(row.amount))
+                         + (row.bypassed ? " bypassed" : "") + (runsBothWays(row) ? " (both ways)" : ""));
             if (! mods.isEmpty())
                 text << "; mod: " << mods.joinIntoString(", ");
-            if (k.count > 0)
-                text << "; count " << countText(k.count);
+            // WP36 (D535): the rest dot, the spans shown and the dashed track, and why
+            if (k.restDot().has_value())
+            {
+                juce::Array<int> sources;
+                for (const auto& r : k.rings)
+                    if (r.active)
+                        sources.addIfNotAlreadyThere(r.source);
+                text << "; rest dot (" << (sources.size() > 1 ? juce::String(sources.size()) + " sources, ink" : juce::String("one source, its colour")) << ")";
+            }
+            for (const auto& span : k.spansShown())
+                text << "; span " << juce::String(juce::jmin(span.from, span.to), 3) << " to " << juce::String(juce::jmax(span.from, span.to), 3)
+                     << (k.sourceShown() > 0 ? " (" + modRoutings.sourceName(layer(), k.sourceShown()) + ")" : juce::String(" (its reach)"));
+            if (const auto why = k.dashedWords(); why.isNotEmpty())
+                text << "; dashed (" << why << ")";
+            if (k.pinShown() > 0)
+                text << "; pin " << k.pinShown() << (k.pinLit() ? " lit" : "");
             if (const auto live = k.liveShown())
                 text << "; in use " << p->getText(*live, 64) << " (" << juce::String(*live, 3) << " of its travel)";
         }
@@ -6074,34 +6098,28 @@ namespace coolsynth::panel
 
     void Rack::nameMarks(const juce::String& name, Knob& k, const Place& place, juce::Component* count)
     {
-        // the two rings: the knob's own area, as the rings are drawn in it
-        while (k.parts.size() < 2)
+        // WP36 (D535): one ring; its rest dot named ".mod" (a click opens the box), on the dot under the ring
+        juce::ignoreUnused(count);
+        if (k.parts.empty())
         {
-            k.parts.push_back(std::make_unique<KnobMark>());
+            auto mark = std::make_unique<KnobMark>();
+            mark->onClick = [this, &k, place] { openBox(place, k); };
+            k.parts.push_back(std::move(mark));
             k.addChildComponent(*k.parts.back());
         }
-        for (std::size_t i = 0; i < 2; ++i)
+        auto& dotPart = *k.parts.front();
+        dotPart.setBounds(k.restDotArea().expanded(3.0f).getSmallestIntegerContainer());
+        dotPart.setVisible(k.restDot().has_value());
+        names.add(name + ".mod", dotPart, [this, &k, place]
         {
-            auto& part = *k.parts[i];
-            part.setBounds(k.getLocalBounds());
-            part.setVisible(i < k.rings.size());
-            names.add(name + ".ring." + juce::String(static_cast<int>(i) + 1), part, [this, &k, place, i]
-            {
-                const auto shown = shownOn(place.setting.id);
-                if (i >= shown.rings.size() || i >= k.rings.size())
-                    return juce::String("no ring");
-                const auto& row = shown.rings[i];
-                const auto& ring = k.rings[i];
-                return "ring, " + modRoutings.sourceName(row.layer, row.source) + (row.kind == RoutingRow::Kind::builtIn ? " fixed " : " ") + percent(row.amount)
-                       + (runsBothWays(row) ? ", both ways" : ", one way") + ", from " + juce::String(juce::jmin(ring.from, ring.to), 3) + " to "
-                       + juce::String(juce::jmax(ring.from, ring.to), 3) + " of the travel" + (row.kind == RoutingRow::Kind::builtIn ? " (fixed: not dragged)" : "");
-            });
-        }
-        if (count != nullptr)
-            names.add(name + ".count", *count, [this, &k, place]
-            {
-                return k.count > 0 ? "count, " + countWords(place) : juce::String("no count");
-            });
+            if (! k.restDot().has_value())
+                return juce::String("no rest dot (not modulated)");
+            juce::StringArray by;
+            for (const auto& row : shownOn(place.setting.id).rings)
+                if (! row.bypassed)
+                    by.add(modRoutings.sourceName(row.layer, row.source) + " " + (row.kind == RoutingRow::Kind::builtIn ? "fixed " + percent(row.amount) : percent(row.amount)));
+            return "rest dot, modulated by " + by.joinIntoString(", ") + dot + "click: the box";
+        });
         names.add(name, k, [this, &k, place] { return knobSays(k, place); });
     }
 
@@ -7311,8 +7329,52 @@ namespace coolsynth::panel
         return from + " can't modulate " + target + ".";
     }
 
-    std::vector<DragLayer::Lit> Rack::lightUp(const std::function<bool(juce::Component&)>& passes, juce::StringArray& found, bool anyOnCard)
+    std::vector<DragLayer::Lit> Rack::lightUp(const std::function<bool(juce::Component&)>& passes, juce::StringArray& found, bool anyOnCard,
+                                              std::vector<Knob*>* knobsOut)
     {
+        // WP36: with `knobsOut` a knob that passes is listed there (its own marks show it: its dashed track, its span),
+        // never ringed; a very narrow card's small knobs each on their own one band
+        if (knobsOut != nullptr)
+        {
+            std::vector<DragLayer::Lit> parts;
+            auto* board = dragging->getParentComponent();
+            if (board == nullptr)
+                return parts;
+            const auto uncovered = [&](juce::Component& c, juce::Point<float> at)
+            {
+                return sectionOf(board->getComponentAt(at.roundToInt()), board) == sectionOf(&c, board);
+            };
+            std::function<void(juce::Component&)> visit = [&](juce::Component& c)
+            {
+                if (! c.isVisible())
+                    return;
+                if (auto* k = dynamic_cast<Knob*>(&c))
+                {
+                    if (passes(*k) && uncovered(*k, board->getLocalPoint(k, k->centre())))
+                    {
+                        knobsOut->push_back(k);
+                        found.add(names.nameOf(*k));
+                    }
+                    return;
+                }
+                if (auto* b = dynamic_cast<RackBar*>(&c))
+                {
+                    const auto area = board->getLocalArea(b, b->getLocalBounds()).toFloat();
+                    if (passes(*b) && uncovered(*b, area.getCentre()))
+                    {
+                        parts.push_back({ DragLayer::Lit::Kind::bar, area });
+                        found.add(names.nameOf(*b));
+                    }
+                    return;
+                }
+                for (auto* child : c.getChildren())
+                    visit(*child);
+            };
+            for (auto* section : sections())
+                if (section != knobBox.get() && showsOn(*section, board))
+                    visit(*section);
+            return parts;
+        }
         // a knob a full ring on its next track, a compact bar its edge, a very narrow card its outline when all its small
         // knobs pass (D444 view 2, way C: its small knobs unchanged), else each small knob that passes a ring of its own
         // (0.9.6, TODO 52); only what shows, and not what an unfolded card or the box lies over
@@ -7350,7 +7412,7 @@ namespace coolsynth::panel
                 const auto middle = board->getLocalPoint(k, k->centre());
                 if (passes(*k) && uncovered(*k, middle))
                 {
-                    const float r = k->look().size * 0.5f - 11.0f + 7.5f + 3.0f * static_cast<float>(std::min(k->rings.size(), std::size_t { 2 }));
+                    const float r = kit::knobGeometry(k->look()).outer + 2.0f; // WP36: round its one ring
                     parts.push_back({ DragLayer::Lit::Kind::ring, juce::Rectangle<float>(2.0f * r, 2.0f * r).withCentre(middle) });
                     found.add(names.nameOf(*k));
                 }
@@ -7414,21 +7476,23 @@ namespace coolsynth::panel
         dragLayerIndex = layer();
         lit.clear();
         outlineSource(0); // the drag lights its own (WP15 E14)
-        // what can take the source (D420, D427, questions-6.html?q=2 way A); a very narrow card where some knob cannot
-        // take the source lights those that can, each a ring (0.9.6, TODO 52)
+        // what can take the source (D420, D427, questions-6.html?q=2 way A): WP36, a knob's empty track dashed, a compact
+        // bar lit by its edge
         using Reach = coolsynth::ui::ModRoutings::Reach;
+        std::vector<Knob*> taking;
         auto parts = lightUp([&](juce::Component& c)
         {
             juce::String name;
             auto* p = settingOf(&c, name);
             return p != nullptr && modRoutings.reach(dragLayerIndex, source, p->getParameterID()) == Reach::yes;
-        }, lit);
+        }, lit, false, &taking);
+        dashKnobs(Knob::dashDrag, taking);
         const auto chip = board->getLocalArea(&from, from.getLocalBounds()).toFloat();
         dragging->start(modRoutings.sourceName(dragLayerIndex, source), sourceColour(source), { chip.getCentreX(), chip.getY() }, std::move(parts));
         dragWords = dragWordsOver(source, nullptr);
     }
 
-    std::vector<DragLayer::Lit> Rack::lightFor(int source, juce::StringArray& found)
+    std::vector<DragLayer::Lit> Rack::lightFor(int source, juce::StringArray& found, std::vector<Knob*>* knobs)
     {
         found.clear();
         using Reach = coolsynth::ui::ModRoutings::Reach;
@@ -7438,7 +7502,101 @@ namespace coolsynth::panel
             juce::String name;
             auto* p = settingOf(&c, name);
             return p != nullptr && modRoutings.reach(l, source, p->getParameterID()) == Reach::yes;
-        }, found);
+        }, found, false, knobs);
+    }
+
+    void Rack::dashKnobs(Knob::Dash why, const std::vector<Knob*>& now)
+    {
+        auto& held = dashedKnobs[static_cast<int>(why)];
+        for (auto& k : held)
+            if (k != nullptr && std::find(now.begin(), now.end(), k.getComponent()) == now.end())
+                k->setDashed(why, false);
+        held.clear();
+        for (auto* k : now)
+        {
+            k->setDashed(why, true);
+            held.emplace_back(k);
+        }
+    }
+
+    juce::String Rack::knobMarksSays()
+    {
+        juce::StringArray spans, dashed;
+        std::function<void(juce::Component&)> visit = [&](juce::Component& c)
+        {
+            if (! c.isVisible())
+                return;
+            if (auto* k = dynamic_cast<Knob*>(&c))
+            {
+                const auto name = names.nameOf(*k);
+                if (name.isEmpty())
+                    return;
+                if (! k->spansShown().empty())
+                    spans.add(name + " (" + (k->sourceShown() > 0 ? modRoutings.sourceName(layer(), k->sourceShown()) : juce::String("its reach")) + ")");
+                if (const auto why = k->dashedWords(); why.isNotEmpty())
+                    dashed.add(name + " (" + why + ")");
+                return;
+            }
+            for (auto* child : c.getChildren())
+                visit(*child);
+        };
+        for (auto* section : sections())
+            visit(*section);
+        if (spans.isEmpty() && dashed.isEmpty())
+            return {};
+        return "spans: " + (spans.isEmpty() ? juce::String("none") : spans.joinIntoString(", ")) + "; dashed: "
+               + (dashed.isEmpty() ? juce::String("none") : dashed.joinIntoString(", "));
+    }
+
+    void Rack::armSpans(int source)
+    {
+        armedSpanSource = source;
+        showSpans();
+    }
+
+    std::vector<Knob*> Rack::knobsShowingSpanOf(int source) const
+    {
+        std::vector<Knob*> out;
+        for (const auto& k : spanKnobs)
+            if (k != nullptr && source > 0 && k->sourceShown() == source && ! k->spansShown().empty())
+                out.push_back(k.getComponent());
+        return out;
+    }
+
+    void Rack::showSpans()
+    {
+        // WP36 (D535): a selected, hovered or armed source's span on every knob it moves now in the layer in view; the
+        // armed one first. Draggable: a drag on it sets its amount.
+        const int l = layer();
+        const auto moves = [&](Knob& k, int source)
+        {
+            if (source <= 0 || k.parameter() == nullptr)
+                return false;
+            const auto id = k.parameter()->getParameterID();
+            for (const auto& row : modRoutings.movers(id))
+                if (row.source == source && ! row.stale && ! row.bypassed && std::abs(row.amount) > 1.0e-6f && (row.layer == l || id.startsWith("f")))
+                    return true;
+            return false;
+        };
+        std::vector<Knob*> now;
+        if (armedSpanSource > 0 || outlineFrom > 0)
+        {
+            juce::StringArray ignored;
+            (void) lightUp([&](juce::Component& c)
+            {
+                auto* k = dynamic_cast<Knob*>(&c);
+                return k != nullptr && (moves(*k, armedSpanSource) || moves(*k, outlineFrom));
+            }, ignored, false, &now);
+        }
+        for (auto& k : spanKnobs)
+            if (k != nullptr && std::find(now.begin(), now.end(), k.getComponent()) == now.end())
+                k->showSource(0, false);
+        spanKnobs.clear();
+        for (auto* k : now)
+        {
+            k->showSource(moves(*k, armedSpanSource) ? armedSpanSource : outlineFrom, true);
+            spanKnobs.emplace_back(k);
+        }
     }
 
     void Rack::moveDrag(juce::Point<float> tip)
@@ -7465,21 +7623,19 @@ namespace coolsynth::panel
             juce::String name;
             auto* control = pinTargetAt(tip, setting, name);
             std::vector<DragLayer::Lit> parts;
+            std::vector<Knob*> under;
             lit.clear();
             if (auto* board = dragging->getParentComponent(); control != nullptr && board != nullptr)
             {
+                // WP36: a knob's empty track dashed, any other control lit by its edge
                 auto* k = dynamic_cast<Knob*>(control);
                 if (k != nullptr && ! k->fader)
-                {
-                    const auto middle = board->getLocalPoint(k, k->centre());
-                    const float r = k->look().size < 30.0f ? 10.5f + 3.0f
-                                                            : k->look().size * 0.5f - 11.0f + 7.5f + 3.0f * static_cast<float>(std::min(k->rings.size(), std::size_t { 2 }));
-                    parts.push_back({ DragLayer::Lit::Kind::ring, juce::Rectangle<float>(2.0f * r, 2.0f * r).withCentre(middle) });
-                }
+                    under.push_back(k);
                 else
                     parts.push_back({ DragLayer::Lit::Kind::bar, board->getLocalArea(control, control->getLocalBounds()).toFloat() });
                 lit.add(names.nameOf(*control));
             }
+            dashKnobs(Knob::dashDrag, under);
             dragging->setLit(std::move(parts));
             const auto knob = "Knob " + juce::String(pinKnob);
             dragWords = control != nullptr ? knob + dot + "drop: pin " + name : knob + dot + "drop onto a setting: pin it";
@@ -7562,6 +7718,7 @@ namespace coolsynth::panel
             auto* target = dynamic_cast<RackRow::Card*>(swapTargetAt(tip));
             auto* held = std::exchange(dragCard, nullptr);
             dragging->stop();
+            dashKnobs(Knob::dashDrag, {}); // WP36: the dashed tracks go with it
             lit.clear();
             dragWords.clear();
             const auto notice = [this](const juce::String& text)
@@ -7593,6 +7750,7 @@ namespace coolsynth::panel
             auto* control = pinTargetAt(tip, setting, name);
             const int knob = std::exchange(pinKnob, 0);
             dragging->stop();
+            dashKnobs(Knob::dashDrag, {}); // WP36: the dashed tracks go with it
             lit.clear();
             dragWords.clear();
             if (control == nullptr || setting == nullptr)
@@ -7608,6 +7766,7 @@ namespace coolsynth::panel
         auto* control = dropTargetAt(tip);
         const int source = dragSource, l = dragLayerIndex;
         dragging->stop();
+        dashKnobs(Knob::dashDrag, {}); // WP36: the dashed tracks go with it
         lit.clear();
         dragWords.clear();
         return modulateWith(control, l, source);
@@ -7669,6 +7828,7 @@ namespace coolsynth::panel
         if (! dragOn())
             return;
         dragging->stop();
+        dashKnobs(Knob::dashDrag, {}); // WP36: the dashed tracks go with it
         lit.clear();
         dragWords.clear();
     }
@@ -7683,6 +7843,7 @@ namespace coolsynth::panel
             return;
         juce::StringArray found;
         std::vector<DragLayer::Lit> parts;
+        std::vector<Knob*> knobsMoved;
         if (source > 0)
         {
             const int l = layer();
@@ -7698,16 +7859,19 @@ namespace coolsynth::panel
                     if (row.source == source && ! row.stale && ! row.bypassed && std::abs(row.amount) > 1.0e-6f && (row.layer == l || id.startsWith("f")))
                         return true;
                 return false;
-            }, found, true);
+            }, found, true, &knobsMoved);
         }
         outlineFrom = source;
         outlinedParts = found;
+        // WP36: the knobs show the source's span on their ring; a compact bar keeps its outline
         dragging->outline(source > 0 ? sourceColour(source) : juce::Colour(), std::move(parts));
+        showSpans();
     }
 
-    std::vector<DragLayer::Lit> Rack::partsShowing(const juce::String& parameterId, juce::StringArray& found)
+    std::vector<DragLayer::Lit> Rack::partsShowing(const juce::String& parameterId, juce::StringArray& found, std::vector<Knob*>* knobs)
     {
-        // WP33's hover ring: the drag's shapes on what shows the setting (a very narrow card's outline for its small knob)
+        // WP33's hover ring: the drag's shapes on what shows the setting (a very narrow card's outline for its small knob);
+        // WP36: with `knobs`, the knobs listed there and not ringed
         if (parameterId.isEmpty() || ! shownNow || dragOn())
             return {};
         return lightUp([&](juce::Component& c)
@@ -7715,7 +7879,7 @@ namespace coolsynth::panel
             juce::String name;
             auto* p = settingOf(&c, name);
             return p != nullptr && p->getParameterID() == parameterId;
-        }, found, true);
+        }, found, true, knobs);
     }
 
     juce::Component* Rack::combineShowing(const juce::String& parameterId) const
@@ -7749,7 +7913,7 @@ namespace coolsynth::panel
         if (outlineFrom == 0)
             return {};
         return modRoutings.sourceName(layer(), outlineFrom) + " moves "
-               + (outlinedParts.isEmpty() ? juce::String("nothing in view") : outlinedParts.joinIntoString(", ")) + ", outlined in its colour";
+               + (outlinedParts.isEmpty() ? juce::String("nothing in view") : outlinedParts.joinIntoString(", ")) + ", its span shown in its colour";
     }
 
     float Rack::dropAmount(float value, int source)

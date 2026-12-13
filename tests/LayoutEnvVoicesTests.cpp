@@ -352,7 +352,7 @@ public:
         expectEquals(env->getCurrentValueAsText(), juce::String("20 %"), "whole percent as the DAW shows it");
         expect(env->getName(128).contains("Env 2 to P1"), "the host's name: " + env->getName(128));
 
-        beginTest("Second on P1's card, beside Cutoff (its middle + 52, the same row, EG's row); drawn from the middle");
+        beginTest("Second on P1's card, beside Cutoff (its middle + 54, WP36; the same row, EG's row); drawn from the middle");
         const auto ladder = p1SettingsOf(synth, 0);
         expectEquals(parameterOf(board, "card.A.P1.knob.1"), ladder.main[0].id, "knob 1: Cutoff");
         expectEquals(parameterOf(board, "card.A.P1.knob.2"), envA, "knob 2: Env");
@@ -360,7 +360,7 @@ public:
         expectEquals(parameterOf(board, "card.A.P1.knob.4"), ladder.main[2].id, "knob 4: Mode");
         const auto cutoffArea = area("card.A.P1.knob.1"), envArea = area("card.A.P1.knob.2");
         expect(! envArea.isEmpty(), "Env shown");
-        expectEquals(envArea.getCentreX(), cutoffArea.getCentreX() + 52, "Cutoff's middle + 52: " + envArea.toString());
+        expectEquals(envArea.getCentreX(), cutoffArea.getCentreX() + 54, "Cutoff's middle + 54 (WP36): " + envArea.toString());
         expectEquals(envArea.getCentreY(), cutoffArea.getCentreY(), "the same row");
         expectEquals(envArea.getCentreY(), area("card.A.EG.knob.1").getCentreY(), "offset 0 against EG's row");
         auto* envKnob = dynamic_cast<Knob*>(map.find("card.A.P1.knob.2"));
@@ -416,7 +416,7 @@ public:
 
         beginTest("Env counts as a place: the Ladder alone shows all of its places and Env, no tab");
         const int places = placesOf(ladder) + 1;
-        expectEquals(area("card.A.P1").getWidth(), 84 + 52 * places, "the Ladder's places and Env");
+        expectEquals(area("card.A.P1").getWidth(), 84 + 54 * places, "the Ladder's places and Env (54 a knob, WP36)");
         expect(area("card.A.P1.arrow").isEmpty(), "no tab: it hides nothing");
         expect(lineOf(map, "card.A.P1").contains(juce::String(places) + " knobs"), lineOf(map, "card.A.P1"));
 
@@ -434,7 +434,7 @@ public:
         panel.frameNow();
         expectEquals(parameterOf(board, "card.A.P1.opened.knob.2"), envA, "the opened card: Env second");
         expectEquals(parameterOf(board, "card.A.P1.opened.knob.3"), ladder.main[1].id, "then Resonance");
-        expectEquals(area("card.A.P1.opened").getWidth(), 84 + 52 * places + 14, "every place and Env in one row, its tab");
+        expectEquals(area("card.A.P1.opened").getWidth(), 84 + 54 * places + 14, "every place and Env in one row, its tab (54 a knob, WP36)");
         expect(lineOf(map, "card.A.P1.opened").contains(juce::String(places) + " across, 1 row"), lineOf(map, "card.A.P1.opened"));
         rack.closeAll();
         panel.frameNow();

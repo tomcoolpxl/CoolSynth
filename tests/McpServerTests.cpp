@@ -836,7 +836,7 @@ public:
             browserByMcp(*synth, *panel, panelServer);
             // WP10 chunk 11: the Samples tab and the browser opened from a card (samplesByMcp)
             samplesByMcp(*synth, *panel, panelServer);
-            // WP09: a knob's rings and count (modulationByMcp)
+            // WP09, WP36: a modulated knob's rest dot and reach (modulationByMcp)
             modulationByMcp(*synth, *panel, panelServer);
             // WP11 bundle 2: the slot menu, its rows beside it, Copy and Paste (slotMenuByMcp)
             slotMenuByMcp(*synth, *panel, panelServer);
@@ -1685,8 +1685,8 @@ private:
         (void) clickNamed("escape");
     }
 
-    /** D443, WP09: a modulated knob through the MCP. `<knob>.ring.1`, `.ring.2` and `.count` read, the count clicked
-        (it opens the knob's box), each pictured; the knob's own line says each modulation, its rings and its count. */
+    /** D443, WP09; WP36: a modulated knob through the MCP. Its rest dot `<knob>.mod` read, pictured and clicked (it opens
+        the knob's box); the pointer on it shows its reach; the knob's own line says each modulation and its rest dot. */
     MCP_TEST_APART void modulationByMcp(SynthAudioProcessor& synth, PanelEditor& panel, coolsynth::mcp::Server& server)
     {
         namespace sv3 = coolsynth::synth::v3;
@@ -1729,21 +1729,36 @@ private:
         expect(routings.add(0, static_cast<int>(sv3::ModSource::key), id, 0.2f) >= 0);
         panel.frameNow();
         const auto screen = readScreen();
-        expect(lineOf(screen, knob).contains("LFO 1") && lineOf(screen, knob).contains("(ring 1, both ways)") && lineOf(screen, knob).contains("count +1"),
+        // WP36 (D535): one ring; the knob's line says each modulation and its rest dot (three sources: ink), no ring
+        // numbers and no count
+        expect(lineOf(screen, knob).contains("LFO 1") && lineOf(screen, knob).contains("(both ways)") && lineOf(screen, knob).contains("rest dot (3 sources, ink)")
+                   && ! lineOf(screen, knob).contains("count +"),
                lineOf(screen, knob));
-        expect(lineOf(screen, knob + ".ring.1").startsWith("ring, LFO 1"), lineOf(screen, knob + ".ring.1"));
-        expect(lineOf(screen, knob + ".ring.2").startsWith("ring, Env 1"), lineOf(screen, knob + ".ring.2"));
-        expect(lineOf(screen, knob + ".count").contains("+1") && lineOf(screen, knob + ".count").contains("Key"), lineOf(screen, knob + ".count"));
-        for (const auto& nameText : { knob + ".ring.1", knob + ".ring.2", knob + ".count" })
-            (void) isPicture(nameText);
+        // its rest dot, .mod, names all three; .ring.1, .ring.2 and .count are gone
+        expect(lineOf(screen, knob + ".mod").startsWith("rest dot, modulated by LFO 1") && lineOf(screen, knob + ".mod").contains("Env 1")
+                   && lineOf(screen, knob + ".mod").contains("Key"),
+               lineOf(screen, knob + ".mod"));
+        for (const auto& gone : { knob + ".ring.1", knob + ".ring.2", knob + ".count" })
+            expect(! screen.contains("  " + gone + ": "), gone + " gone (WP36)");
+        (void) isPicture(knob + ".mod");
+        // the pointer on it shows the reach of its modulations together
         {
             auto* arguments = new juce::DynamicObject();
-            arguments->setProperty("name", knob + ".count");
+            arguments->setProperty("name", knob);
+            const auto answer = firstText(tool("hover", arguments));
+            expect(answer.contains("Its reach shown: "), answer.upToFirstOccurrenceOf("\n", false, false));
+            auto* off = new juce::DynamicObject();
+            off->setProperty("name", "nothing");
+            (void) tool("hover", off);
+        }
+        {
+            auto* arguments = new juce::DynamicObject();
+            arguments->setProperty("name", knob + ".mod");
             const auto answer = firstText(tool("click", arguments));
-            expect(answer.startsWith("Clicked " + knob + ".count"), answer);
+            expect(answer.startsWith("Clicked " + knob + ".mod"), answer);
         }
         panel.frameNow();
-        expect(board.rack().box().isOpen() && board.rack().box().place().setting.id == id, "the count opens the knob's box");
+        expect(board.rack().box().isOpen() && board.rack().box().place().setting.id == id, "the rest dot opens the knob's box");
         (void) panel.clickForMcp("box.close");
         for (const auto& r : routings.movers(id))
             routings.remove(r);
@@ -3451,7 +3466,9 @@ public:
         const auto pinned = lineOf("PINNED:");
         logMessage(pinned);
         expect(pinned.contains("knob 1 " + cardKnob->name + " (pin " + id), pinned);
-        expect(pinned.contains("pin badges: " + cardKnob->name + " 1"), "the badge on the card's knob: " + pinned);
+        // WP36: the knob's pin number on its cap (no square); read_screen's words kept
+        expect(pinned.contains("pin badges: " + cardKnob->name + " 1"), "the pin number on the card's knob: " + pinned);
+        expect(cardKnob->pinShown() == 1, "its cap shows 1");
         const auto strip1 = lineOf("macro.1:");
         expect(strip1.contains("a pin to A "), strip1);
         // control on macro.1 moves the setting (through the knob's lane)
@@ -3471,12 +3488,15 @@ public:
             expect(hovered.contains("Knob 1 " + juce::String(juce::CharPointer_UTF8("\xc2\xb7 "))), "the hint names the knob first: " + hovered.upToFirstOccurrenceOf("\n", false, false));
             const auto ring = lineOf("hover ring:");
             logMessage(ring);
-            // 0.11.0 (WP34 bundle 3): the card by its name, no "P1"
-            expect(ring.startsWith("hover ring: knob 1 and A " + juce::String(juce::CharPointer_UTF8("\xc2\xb7 "))) && ! ring.contains(juce::String(juce::CharPointer_UTF8("\xc2\xb7 P1 ")))
-                       && ring.endsWith(" " + cardKnob->name),
+            // 0.11.0 (WP34 bundle 3): the card by its name, no "P1"; WP36: no ring drawn, the strip's place lit and the card
+            // knob's pin number inverted (the line keeps its name)
+            expect(ring.startsWith("hover ring: knob 1 (its place lit) and A " + juce::String(juce::CharPointer_UTF8("\xc2\xb7 ")))
+                       && ! ring.contains(juce::String(juce::CharPointer_UTF8("\xc2\xb7 P1 "))) && ring.endsWith(" " + cardKnob->name),
                    "read_screen's hover ring line: " + ring);
+            expect(cardKnob->pinShown() == 1 && cardKnob->pinLit(), "the card knob's pin number lit");
             (void) call(R"({"name":"hover","arguments":{"name":"nothing"}})");
             expect(lineOf("hover ring:").isEmpty(), "no ring with the pointer off");
+            expect(cardKnob->pinShown() == 1 && ! cardKnob->pinLit(), "its pin number no longer lit");
         }
         // Modulate with leaves the pinned knob out; the Matrix refuses it as a source
         auto& routings = synth->getModRoutings();

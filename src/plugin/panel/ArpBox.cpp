@@ -15,7 +15,7 @@
     section's own coordinates: the section from the Arp lane's left (435: the drawing's 427, moved with the Macros button JUCE's text places) to the right line (1264), the lanes' top (172)
     to their foot (364). The Arp lane 652 wide, its card 24 in and 624 wide; its head's switches 20 high at the card's
     y 3 from its x 9, 6 apart, whose arp it is at the right 9 in; the pattern screen 244 by 141 at (9, 35); the knobs
-    from x 281 at WP29's 52 pitch, seven a row, their lines at the card's y 58 and 130 (row 1 on WP29's card knob line).
+    from x 279 at the cards' 54 pitch (WP36; 281 at WP29's 52), seven a row, their lines at the card's y 58 and 130 (row 1 on WP29's card knob line).
     The Chord lane under the two buttons, from y 34 (the board's 206), its card 141 by 150 (the drawing's 149): Learn at the right of its
     head, the keys at (9, 32), Chord and Strum 52 apart about the card's middle on the line y 96.
 */
@@ -32,7 +32,7 @@ namespace coolsynth::panel
         constexpr float knobSize = 44.0f;
         constexpr float headTop = 3.0f, headHeight = 20.0f, headGap = 6.0f, headLeft = 9.0f;
         constexpr float screenX = 9.0f, screenY = 35.0f, screenW = 244.0f, screenH = 141.0f;
-        constexpr float knobX0 = 281.0f, pitch = 52.0f, row1 = 58.0f, row2 = 130.0f;
+        constexpr float knobX0 = 279.0f, pitch = 54.0f, row1 = 58.0f, row2 = 130.0f; // WP36: the cards' 54 pitch, from 279 so the seventh ring (19.4) ends inside the 624 card
         constexpr int perRow = 7;
         constexpr float keysX = 9.0f, keysY = 32.0f, keysH = 38.0f, chordKnobY = 96.0f;
 
@@ -234,9 +234,9 @@ namespace coolsynth::panel
             }
             else
             {
-                // Chord and Strum 52 apart about the card's middle (74.5): on whole pixels, 48 and 100
+                // Chord and Strum 54 apart about the card's middle (74.5; WP36: the cards' pitch): on whole pixels, 47 and 101
                 const float middle = std::floor(chordCardArea.getWidth() * 0.5f);
-                centre = { chordCardArea.getX() + middle + (at == arpKnobCount ? -26.0f : 26.0f), chordCardArea.getY() + chordKnobY };
+                centre = { chordCardArea.getX() + middle + (at == arpKnobCount ? -27.0f : 27.0f), chordCardArea.getY() + chordKnobY };
                 knob->name = at == arpKnobCount ? "Chord" : "Strum";
                 knob->shortValues.set("Dominant 7", "Dom 7");
                 // Strum: whole ms from 100 ("-200 ms"), so its value keeps to 8 characters (WP30)

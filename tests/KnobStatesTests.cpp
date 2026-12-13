@@ -1,8 +1,9 @@
 // The knob's states and the tab row of 0.10.0 (WP29 bundle 5, docs/design/interface-packages/WP29-redesign-release-1-lid-open.md,
 // "Knobs", "The knob's box and drag to modulate", "The tab row", "Settled details"; the drawing's knob(), knobWords(),
-// badge(), tabRow(), floatPlate() and knobBox()): MIDI learn's amber ring and Learn tag and the read_screen word
-// "learning"; the knob's box beside the knob (its left 34 after the knob's middle, its top 30 over it), its tail, flipped
-// left at the panel's edge; the card in hand's ink frame with its badges 1 to 8, gone with the controller; the tab row
+// badge(), tabRow(), floatPlate() and knobBox()): MIDI learn's Learn tag (WP36: no amber ring on a knob) and the
+// read_screen word "learning"; the knob's box beside the knob (its left 34 after the knob's middle, its top 30 over it),
+// its tail, flipped left at the panel's edge; the card in hand's ink frame with its badges 1 to 8 (WP36: rounded
+// squares), gone with the controller; the tab row
 // at 172, its wells 58, 58 and 50 wide, the other layer's hairline box with "Edit". Read through the map, the drawn
 // parts (kit::listDrawnParts) and the pixels of a snapshot, in both looks. Groups "Knob states (0.10.0): ..." and
 // "Tab row (0.10.0): ...". The processors and editors live on the heap (MSVC Debug frames).
@@ -168,18 +169,18 @@ namespace
     }
 }
 
-/* MIDI learn waiting (D489, WP29): an amber ring round the knob (r 21.5, 2 wide) and a 34 by 11 amber tag "Learn" in
-   its value line, lettered in the amber's ink; read_screen says "learning" on the knob's line, on a card's knob and an
+/* MIDI learn waiting (D489, WP29): a 34 by 11 amber tag "Learn" in its value line, lettered in the amber's ink (WP36:
+   no amber ring round the knob any more); read_screen says "learning" on the knob's line, on a card's knob and an
    Always knob alike; Escape takes it away. */
 class KnobLearnStateTests final : public juce::UnitTest
 {
 public:
-    KnobLearnStateTests() : juce::UnitTest("Knob states (0.10.0): MIDI learn's amber ring and Learn tag", "Interface") {}
+    KnobLearnStateTests() : juce::UnitTest("Knob states (0.10.0): MIDI learn's Learn tag (WP36: no amber ring)", "Interface") {}
 
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("A card's knob waiting for MIDI learn: the amber ring, the Learn tag, \"learning\" on read_screen; Escape ends it");
+        beginTest("A card's knob waiting for MIDI learn: the Learn tag, no ring, \"learning\" on read_screen; Escape ends it");
         auto rig = openOnLayerA();
         expect(rig.panel != nullptr);
         if (rig.panel == nullptr)
@@ -200,14 +201,8 @@ public:
         expect(line.contains("learning"), "read_screen: " + line);
         const auto centre = board.getLocalPoint(cutoff, cutoff->centre());
         const auto parts = drawnOn(board, cutoff);
-        const auto rings = ofKind(parts, "learn ring");
-        expectEquals(static_cast<int>(rings.size()), 1, "one learn ring");
-        if (! rings.empty())
-        {
-            expectWithinAbsoluteError(rings[0].area.getCentreX(), centre.x, 0.6f, "the ring round the knob's middle");
-            expectWithinAbsoluteError(rings[0].area.getCentreY(), centre.y, 0.6f, "and its middle");
-            expectWithinAbsoluteError(rings[0].area.getWidth(), 43.0f, 0.6f, "r 21.5 (the drawing's knob())");
-        }
+        // WP36 (D535): no amber ring round the knob any more; the Learn tag says it
+        expect(ofKind(parts, "learn ring").empty(), "no learn ring (WP36)");
         const auto tags = ofKind(parts, "tag", [](const Drawn& d) { return d.text == "Learn"; });
         expectEquals(static_cast<int>(tags.size()), 1, "the Learn tag");
         const auto number = cutoff->numberArea() + board.getLocalPoint(cutoff, juce::Point<int>()).toFloat();
@@ -226,9 +221,10 @@ public:
             const auto& p = board.skin().colours;
             const auto image = snapshotOf(panel);
             const juce::String which = look == 0 ? "Fresh" : "Ice";
+            // where the old ring's top was (r 21.5): no amber (WP36)
             const auto top = juce::Rectangle<int>(juce::roundToInt(centre.x) - 3, juce::roundToInt(centre.y - 23.0f), 6, 3);
             const int ring = nearestIn(image, top, p.amber);
-            expect(ring <= 12, which + ": the ring's top in the amber (" + juce::String(ring) + ")");
+            expect(ring > 40, which + ": no amber ring over the knob (" + juce::String(ring) + ")");
             if (! tags.empty())
             {
                 const auto t = tags[0].area.toNearestInt();
@@ -243,7 +239,7 @@ public:
         panel.frameNow();
         expect(! cutoff->learning(), "Escape: no longer waiting");
         expect(! lineOf(panel.describeForMcp(true), "  card.A.P1.knob.1:").contains("learning"), "read_screen: no longer learning");
-        expect(ofKind(drawnOn(board, cutoff), "learn ring").empty(), "the ring gone");
+        expect(ofKind(drawnOn(board, cutoff), "tag", [](const Drawn& d) { return d.text == "Learn"; }).empty(), "the Learn tag gone");
 
         beginTest("An Always knob waiting for MIDI learn: its read_screen line says \"learning\" too");
         {
@@ -319,7 +315,8 @@ public:
             else
                 expectWithinAbsoluteError(tail.getX(), plate.getX() - 9.0f, 1.0f, "out of the plate's left side");
             expect(box.tailPointsLeft() == ! wantLeft, "the tail toward the knob");
-            expect(knob->boxOpen(), "the knob ringed");
+            expect(knob->boxOpen(), "the knob knows its box is open");
+            expect(ofKind(drawnOn(board, knob), "box ring").empty(), "WP36: no ring drawn round the knob");
             const auto said = lineOf(panel.describeForMcp(true), "  the knob's box");
             expect(said.contains(wantLeft ? "to its left" : "to its right"), said);
             // the foot's links from the left, in the drawing's order, 16 apart (their spots 2 outside the words)
@@ -338,7 +335,7 @@ public:
             }
             box.close();
             panel.frameNow();
-            expect(box.tailArea().isEmpty() && ! knob->boxOpen(), "closed: the tail and the ring go");
+            expect(box.tailArea().isEmpty() && ! knob->boxOpen(), "closed: the tail goes");
         };
         check("card.A.P1.knob.1", false);
         beginTest("The box flips to the knob's left at the panel's right edge (the Amp card's knob)");
@@ -347,10 +344,11 @@ public:
     }
 };
 
-/* The card in hand (WP29, WP27 finding 2): with a controller set up, the chosen card is the only ink frame (2 wide, 3
-   outside its plate) and its knobs carry the badges 1 to 8: 13 round, in ink, the number in the card's colour, at the
-   knob's top right (the drawing's badge(): 9 right of the knob's middle, 25 over it). The controller unplugged: frame
-   and badges go. */
+/* The card in hand (WP29, WP27 finding 2): with a controller set up, the chosen card is the only ink frame (WP36: 2 wide
+   inside its plate) and its knobs carry the badges 1 to 8 at the knob's top right. WP36: a 13 rounded square filled in
+   the card's colour with a 1.5 ink edge and the number in ink, 12 right of the knob's middle and 28 over it (was the
+   drawing's badge(): 13 round in ink, the number in the card's colour, 9 right and 25 over). The controller unplugged:
+   frame and badges go. */
 class CardInHandStateTests final : public juce::UnitTest
 {
 public:
@@ -393,8 +391,9 @@ public:
             logMessage("knob " + juce::String(n) + " at " + c.toString() + ": badge " + number + " at " + found->area.toString());
             expectWithinAbsoluteError(found->area.getWidth(), 13.0f, 0.01f, "13 across");
             expectWithinAbsoluteError(found->area.getHeight(), 13.0f, 0.01f, "13 high");
-            expectWithinAbsoluteError(found->area.getX(), c.x + 9.0f, 0.6f, "9 right of the knob's middle");
-            expectWithinAbsoluteError(found->area.getY(), c.y - 25.0f, 0.6f, "25 over it");
+            // WP36: 12 right of the knob's middle and 28 over it (were 9 and 25), off the larger ring
+            expectWithinAbsoluteError(found->area.getX(), c.x + 12.0f, 0.6f, "12 right of the knob's middle");
+            expectWithinAbsoluteError(found->area.getY(), c.y - 28.0f, 0.6f, "28 over it");
         }
         expect(numbered >= 4, "the card's knobs numbered: " + juce::String(numbered));
         for (int look = 0; look < 2; ++look)
@@ -402,11 +401,14 @@ public:
             board.setSkin(look, true);
             const auto image = snapshotOf(panel);
             const auto& p = board.skin().colours;
+            // WP36: a rounded square filled in the card's colour, its 1.5 edge and its number in ink (was a circle in ink,
+            // its number in the card's colour)
             for (const auto& b : badges)
             {
                 const auto a = b.area.toNearestInt();
-                expect(nearestIn(image, a.withSizeKeepingCentre(3, 3).translated(-4, 0), p.ink) <= 6, "badge " + b.text + ": filled in ink");
-                expect(nearestIn(image, a.reduced(3), p.plate) <= 50, "badge " + b.text + ": its number in the card's colour");
+                expect(nearestIn(image, a.withSizeKeepingCentre(3, 3).translated(-4, 0), p.plate) <= 6, "badge " + b.text + ": filled in the card's colour");
+                expect(nearestIn(image, { a.getX(), a.getCentreY() - 1, 2, 3 }, p.ink) <= 12, "badge " + b.text + ": its edge in ink");
+                expect(nearestIn(image, a.reduced(3), p.ink) <= 50, "badge " + b.text + ": its number in ink");
             }
         }
         board.setSkin(0, true);
@@ -590,11 +592,11 @@ public:
     }
 };
 
-/* 0.10.1, TODO 66's loose ends of 0.10.0: Balance, Detune and Spread show MIDI learn as a knob does (the amber ring and
-   the Learn tag, "learning" on read_screen); a knob's "+N" beside a long neighbour (Cutoff beside Resonance) moves its
-   name left and stays, the two centred under the knob as the drawing's knobWords(); the type list's head names the
-   module; an off card's screen glass at 0.4 (the drawing's screen() with dim), so Ice's turns grey; a level source's
-   words in the name column's type. */
+/* 0.10.1, TODO 66's loose ends of 0.10.0: Balance, Detune and Spread show MIDI learn (the amber ring round the well,
+   which WP36 keeps there though a knob has none now, and the Learn tag, "learning" on read_screen); a modulated knob beside a long neighbour (Cutoff beside Resonance): WP36
+   has no "+N" count (0.10.1 moved the name left for it), so the rest dot shows and both names stand whole; the type
+   list's head names the module; an off card's screen glass at 0.4 over the card (WP36: the glass a gradient, so
+   compared with the lit glass at the same spot), so Ice's turns grey; a level source's words in the name column's type. */
 class LayerSettingLearnTests final : public juce::UnitTest
 {
 public:
@@ -667,13 +669,13 @@ public:
 class CountBesideNeighbourTests final : public juce::UnitTest
 {
 public:
-    CountBesideNeighbourTests() : juce::UnitTest("Knob states (0.10.1): \"+N\" beside a long neighbour, the type list's head, an off card's screen", "Interface") {}
+    CountBesideNeighbourTests() : juce::UnitTest("Knob states (0.10.1): a modulated knob beside a long neighbour (WP36: no \"+N\"), the type list's head, an off card's screen", "Interface") {}
 
     void runTest() override
     {
         namespace sv3 = coolsynth::synth::v3;
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("Cutoff with three modulations beside Resonance: its \"+1\" shown, name and count centred under the knob");
+        beginTest("Cutoff with three modulations beside Resonance: WP36, no count; the rest dot, both names whole and apart");
         auto rig = openOnLayerA();
         expect(rig.panel != nullptr);
         if (rig.panel == nullptr)
@@ -690,7 +692,7 @@ public:
             return;
         logMessage("P2's first two knobs: " + cutoff->name + ", " + next->name);
         const auto id = cutoff->parameter()->getParameterID();
-        // three more modulations from sources the sound does not route there yet: two rings, then a count
+        // three more modulations from sources the sound does not route there yet (0.10.1: two rings, then a count)
         int added = 0;
         for (const auto s : { sv3::ModSource::lfo1, sv3::ModSource::lfo2, sv3::ModSource::env3, sv3::ModSource::macro1, sv3::ModSource::wheel,
                               sv3::ModSource::aftertouch, sv3::ModSource::velocity, sv3::ModSource::env2 })
@@ -704,47 +706,43 @@ public:
         panel.frameNow();
         panel.frameNow();
         logMessage(cutoff->name + ": rings " + juce::String(static_cast<int>(cutoff->rings.size())) + ", count " + juce::String(cutoff->count));
-        expect(cutoff->count > 0, "a count beyond its rings");
-        // the room it had beside its name where it stands, as 0.10.0 placed it
-        const auto unmoved = coolsynth::panel::Rack::nameTextArea(*cutoff).translated(-cutoff->nameShift, 0.0f);
-        const float countWidth = coolsynth::kit::shapedWidth(Knob::nameFont(), coolsynth::panel::Rack::countText(cutoff->count));
-        const auto nextName = coolsynth::panel::Rack::nameTextArea(*next);
-        logMessage("beside the name as it stands: " + juce::String(nextName.getX() - 3.0f - (std::ceil(unmoved.getRight() + 3.0f) + countWidth), 2)
-                   + " px left (negative: no room)");
-        auto* count = map.find("card.A.P2.knob.1.count");
-        expect(shownOn(count, &board), "the count shown (0.10.0 left it out)");
-        if (shownOn(count, &board))
+        // WP36 (D535): every modulation is on the knob, no "+N" count; several sources show one rest dot in ink
+        expect(cutoff->rings.size() >= 3, "every modulation on the knob: " + juce::String(static_cast<int>(cutoff->rings.size())));
+        expectEquals(cutoff->count, 0, "no count (WP36)");
+        expect(map.find("card.A.P2.knob.1.count") == nullptr, "no count's name");
+        expect(lineOf(panel.describeForMcp(true), "  card.A.P2.knob.1.count:").isEmpty(), "read_screen lists no count");
+        {
+            const auto dot = cutoff->restDot();
+            const auto ink = juce::Colour(board.skin().colours.light ? 0xff1f2a31 : 0xffeef3f6);
+            expect(dot.has_value() && *dot == ink, "the rest dot in ink for several sources");
+            expect(lineOf(panel.describeForMcp(true), "  card.A.P2.knob.1:").contains("rest dot ("), "read_screen names the rest dot");
+        }
+        // both names whole where they stand: unmoved, lettered in full in the row's kept image, apart
         {
             const auto parent = cutoff->getParentComponent();
-            const auto at = count->getBounds().toFloat().reduced(2.0f, 0.0f);
             const auto name = coolsynth::panel::Rack::nameTextArea(*cutoff);
-            logMessage("the name " + name.toString() + ", the count " + at.toString() + ", the next name " + nextName.toString()
-                       + ", the name moved " + juce::String(cutoff->nameShift, 1));
-            expect(at.getX() - name.getRight() >= 3.0f - 0.01f && at.getX() - name.getRight() < 4.0f, "3 after the name");
-            expect(at.getRight() + 3.0f <= nextName.getX() + 0.01f, "3 clear of the next name");
-            const float middle = parent->getLocalPoint(cutoff, cutoff->centre()).x;
-            expectWithinAbsoluteError((name.getX() + at.getRight()) * 0.5f, middle, 1.0f, "name and count centred under the knob");
-            // drawn in the row's kept image, where the count's spot is
-            const auto spot = boardArea(board, count);
-            const auto texts = ofKind(drawnOn(board, parent->getParentComponent()), "text", [&](const Drawn& d)
-                                      { return d.text == coolsynth::panel::Rack::countText(cutoff->count) && spot.expanded(1.0f).contains(d.area); });
-            expectEquals(static_cast<int>(texts.size()), 1, "the count drawn at its spot");
-            // 0.10.4: the name's click spot follows the moved name, centred on it within 1 px
+            const auto nextName = coolsynth::panel::Rack::nameTextArea(*next);
+            logMessage("the name " + name.toString() + ", the next name " + nextName.toString() + ", the name moved " + juce::String(cutoff->nameShift, 1));
+            expectEquals(cutoff->nameShift, 0.0f, "the name not moved (no count to make room for)");
+            expect(name.getRight() <= nextName.getX(), "the two names apart");
+            const auto letteredOf = [](const Knob& k) { return k.lettered.isNotEmpty() ? k.lettered : k.name; };
+            const auto names = drawnOn(board, parent->getParentComponent());
+            for (const auto* k : { cutoff, next })
+            {
+                const auto area = board.getLocalArea(parent, coolsynth::panel::Rack::nameTextArea(*k));
+                const auto drawn = ofKind(names, "knob name", [&](const Drawn& d) { return d.text == letteredOf(*k) && d.area.contains(area.getCentre()); });
+                expectEquals(static_cast<int>(drawn.size()), 1, k->name + ": its name lettered whole");
+            }
+            // 0.10.4: the name's click spot on the name, centred within 1 px
             auto* nameSpot = map.find("card.A.P2.knob.1.name");
             expect(nameSpot != nullptr, "the name's spot");
             if (nameSpot != nullptr)
             {
                 const auto spotAt = boardArea(board, nameSpot);
                 const auto drawnName = board.getLocalArea(parent, name);
-                logMessage("the name's spot " + spotAt.toString() + ", the moved name " + drawnName.toString());
-                expect(cutoff->nameShift < 0.0f, "the name moved left for its count");
-                expectWithinAbsoluteError(spotAt.getCentreX(), drawnName.getCentreX(), 1.0f, "the spot centred on the moved name");
-                expect(spotAt.contains(drawnName.getX() + 1.0f, drawnName.getCentreY()), "a click on the moved name's left part finds it");
+                expectWithinAbsoluteError(spotAt.getCentreX(), drawnName.getCentreX(), 1.0f, "the spot centred on the name");
             }
         }
-        const auto line = lineOf(panel.describeForMcp(true), "  card.A.P2.knob.1.count:");
-        logMessage(line);
-        expect(line.isNotEmpty(), "read_screen lists the count");
 
         beginTest("The type list's head names the module, not the slot (\"Ladder · Type\", not \"P1 · Type\")");
         {
@@ -765,7 +763,9 @@ public:
             panel.frameNow();
         }
 
-        beginTest("An off card's screen glass at 0.4 of its ink over the card, in both looks");
+        // WP36: the glass is a gradient, so the off pixel is compared with the lit pixel at the same spot, at 0.4 over the
+        // card (the screen as one piece at 0.4, as the drawing's screen() with dim)
+        beginTest("An off card's screen glass at 0.4 of the lit glass over the card, in both looks");
         {
             auto* card = map.find("card.A.P1");
             const auto screenOf = [&]
@@ -848,19 +848,20 @@ public:
     }
 };
 
-/* 0.10.4 (WP33 "Pins: the hover ring, the square, the marks"): pointing at strip knob 1 with a pin rings the setting's
-   own knob and the strip knob; pointing at the setting's knob rings both; on layer B's tab no card part rings; a compact
-   card lights its bar. The strip's hint names the place first and says the right-click once. A pinned and learned
-   knob's mark sits 2 after its square; on the card in hand, where the controller's circle stands, it is left out. */
+/* 0.10.4 (WP33 "Pins: the hover ring, the square, the marks"), WP36: pointing at strip knob 1 with a pin lights the
+   setting's knob's pin number and strip knob 1's place (no ring round a knob any more); pointing at the setting's knob
+   does the same; on layer B's tab no card part rings; a compact card lights its bar. The strip's hint names the place
+   first and says the right-click once. A pinned and learned knob: its pin on the cap, no square; its learned mark at
+   its own place, on the card in hand too. */
 class PinHoverRingTests final : public juce::UnitTest
 {
 public:
-    PinHoverRingTests() : juce::UnitTest("Pins (0.10.4): the hover ring, the strip's hint, the marks beside the square", "Interface") {}
+    PinHoverRingTests() : juce::UnitTest("Pins (0.10.4): the pin lit on hover (WP36), the strip's hint, the learned mark", "Interface") {}
 
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("Strip knob 1 rings P1's Cutoff and itself; the Cutoff rings both; layer B's tab rings no card; a compact card its bar");
+        beginTest("Strip knob 1 lights P1's Cutoff's pin and its own place; the Cutoff the same; layer B's tab rings no card; a compact card its bar");
         auto rig = openOnLayerA();
         expect(rig.panel != nullptr);
         if (rig.panel == nullptr)
@@ -881,43 +882,38 @@ public:
         rig.synth->pinToKnob(id, 0);
         panel.frameNow();
         const auto cardCentre = board.getLocalPoint(cutoff, cutoff->centre());
-        const auto stripCentre = board.getLocalPoint(knob1, knob1->centre());
         const auto ringsOf = [&](const juce::String& which)
         {
             return ofKind(drawnOn(board), "hover ring", [&](const Drawn& d) { return which.isEmpty() || d.text == which; });
         };
-        const auto checkRings = [&](const juce::String& from)
+        // WP36 (D535): no hover ring round a knob; the Cutoff's pin number on its cap turns lit and strip knob 1's place
+        // on the Pinned strip lights (was: an ink ring round each, r 21.5 on the strip, 18.5 and 3 a ring on the card)
+        const auto checkLit = [&](const juce::String& from)
         {
-            const auto strip = ringsOf("strip");
-            const auto card = ringsOf("card");
-            expectEquals(static_cast<int>(strip.size()), 1, from + ": the strip knob's ring");
-            expectEquals(static_cast<int>(card.size()), 1, from + ": the card knob's ring");
-            if (! strip.empty())
+            expect(ringsOf("strip").empty() && ringsOf("card").empty(), from + ": no ring round a knob (" + board.hoverRingsShown() + ")");
+            expect(cutoff->pinShown() == 1 && cutoff->pinLit(), from + ": the Cutoff's pin 1 lit");
+            expectEquals(board.playStrip().placeLit(), 1, from + ": strip knob 1's place lit");
+            const auto pins = ofKind(drawnOn(board, cutoff), "pin lit");
+            expectEquals(static_cast<int>(pins.size()), 1, from + ": the lit pin drawn on the Cutoff's cap");
+            if (! pins.empty())
             {
-                expectWithinAbsoluteError(strip[0].area.getCentreX(), stripCentre.x, 0.6f, from + ": round strip knob 1");
-                expectWithinAbsoluteError(strip[0].area.getCentreY(), stripCentre.y, 0.6f, from + ": round strip knob 1");
-                expectWithinAbsoluteError(strip[0].area.getWidth(), 43.0f, 0.01f, from + ": r 21.5 (WP31's)");
-            }
-            if (! card.empty())
-            {
-                const float r = card[0].area.getWidth() * 0.5f;
-                logMessage(from + ": the card's ring r " + juce::String(r, 1) + " with " + juce::String(static_cast<int>(cutoff->rings.size())) + " rings");
-                expectWithinAbsoluteError(card[0].area.getCentreX(), cardCentre.x, 0.6f, from + ": round the Cutoff");
-                expectWithinAbsoluteError(card[0].area.getCentreY(), cardCentre.y, 0.6f, from + ": round the Cutoff");
-                expectWithinAbsoluteError(r, 18.5f + 3.0f * static_cast<float>(std::min(cutoff->rings.size(), std::size_t { 2 })), 0.01f,
-                                          from + ": 18.5 and 3 a ring");
+                expectEquals(pins[0].text, juce::String("1"), from + ": its number");
+                expect(pins[0].area.contains(cardCentre), from + ": on the cap");
             }
             const auto line = lineOf(panel.describeForMcp(true), "hover ring:");
             logMessage(line);
-            // 0.11.0 (WP34 bundle 3): the card by its name ("A · Ladder · Cutoff"), no "P1" code
-            expect(line.startsWith("hover ring: knob 1 and A" + dot) && ! line.contains(dot + "P1 ") && line.endsWith(dot + cutoff->name), from + ": read_screen " + line);
+            // 0.11.0 (WP34 bundle 3): the card by its name ("A · Ladder · Cutoff"), no "P1" code; WP36: "(its place lit)"
+            expect(line.startsWith("hover ring: knob 1 (its place lit) and A" + dot) && ! line.contains(dot + "P1 ") && line.endsWith(dot + cutoff->name),
+                   from + ": read_screen " + line);
         };
         board.pointAtForTesting(knob1);
-        checkRings("strip knob 1");
+        checkLit("strip knob 1");
         board.pointAtForTesting(cutoff);
-        checkRings("the Cutoff");
+        checkLit("the Cutoff");
         board.pointAtForTesting(nullptr);
-        expect(ringsOf({}).empty() && board.hoverRingsShown().isEmpty(), "the pointer off: no ring");
+        expect(ringsOf({}).empty() && board.hoverRingsShown().isEmpty(), "the pointer off: no ring, no hover line");
+        expect(cutoff->pinShown() == 1 && ! cutoff->pinLit(), "the pointer off: the pin unlit");
+        expectEquals(board.playStrip().placeLit(), 0, "the pointer off: no place lit");
 
         // on layer B's tab, strip knob 1 rings no card part
         expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
@@ -955,7 +951,7 @@ public:
             expect(hint.contains("right-click: menu") && ! hint.contains("unpin"), "the knob's own tail");
         }
 
-        beginTest("A pinned and learned knob: its mark 2 after the square; on the card in hand the circle's, the mark left out");
+        beginTest("A pinned and learned knob: its pin on the cap, no square, its mark at its own place; on the card in hand beside the circle");
         namespace cm = coolsynth::midi;
         cm::ControllerMap learned;
         learned.link(id, { cm::ControlId::Kind::cc, 1, 74 }, cm::Encoding::absolute);
@@ -964,33 +960,44 @@ public:
         expect(panel.clickForMcp("card.A.G1").startsWith("Clicked"), "G1 in hand, not P1");
         panel.frameNow();
         const auto near =[&](const Drawn& d) { return d.area.intersects(juce::Rectangle<float>(80.0f, 40.0f).withCentre(cardCentre)); };
+        // WP36: a knob's pin is its number on the cap, no square beside it; the learned mark keeps a learned knob's own
+        // place, the knob's box's middle - 24 at its top (was: 2 after the square, from cx - 7 at cy - 24)
+        const auto ownPlace = board.getLocalArea(cutoff->getParentComponent(), cutoff->box()).toFloat();
         {
             const auto parts = drawnOn(board);
-            const auto squares = ofKind(parts, "pin badge", near);
+            expect(ofKind(parts, "pin badge", near).empty(), "no square on the Cutoff (WP36)");
+            const auto pins = ofKind(parts, "pin", [&](const Drawn& d) { return d.area.contains(cardCentre); });
+            expectEquals(static_cast<int>(pins.size()), 1, "the Cutoff's pin on its cap");
             const auto marks = ofKind(parts, "tag", near);
-            expectEquals(static_cast<int>(squares.size()), 1, "the Cutoff's square");
             expectEquals(static_cast<int>(marks.size()), 1, "its learned mark");
-            if (! squares.empty() && ! marks.empty())
+            if (! marks.empty())
             {
-                logMessage("the square " + squares[0].area.toString() + ", the mark " + marks[0].text + " " + marks[0].area.toString() + ", the knob's middle "
+                logMessage("the mark " + marks[0].text + " " + marks[0].area.toString() + ", the knob's box " + ownPlace.toString() + ", its middle "
                            + cardCentre.toString());
-                expect(! squares[0].area.intersects(marks[0].area), "the square and the mark apart");
-                expectWithinAbsoluteError(marks[0].area.getX() - squares[0].area.getRight(), 2.0f, 0.01f, "2 apart");
-                expectWithinAbsoluteError(marks[0].area.getX(), cardCentre.x - 7.0f, 0.01f, "from cx - 7");
-                expectWithinAbsoluteError(marks[0].area.getY(), cardCentre.y - 24.0f, 0.01f, "at cy - 24");
+                expectWithinAbsoluteError(marks[0].area.getX(), ownPlace.getCentreX() - 24.0f, 0.01f, "from the box's middle - 24");
+                expectWithinAbsoluteError(marks[0].area.getY(), ownPlace.getY(), 0.01f, "at the box's top");
+                for (const auto& p : pins)
+                    expect(! marks[0].area.intersects(p.area), "the mark off the pin");
             }
         }
         expect(panel.clickForMcp("card.A.P1").startsWith("Clicked"), "P1 in hand");
         panel.frameNow();
         {
+            // WP36: the controller's badge at 12 right and 28 over the middle no longer takes the mark's place, so the
+            // learned mark stays at its own place beside it (was: left out on the card in hand)
             const auto parts = drawnOn(board);
             const auto circles = ofKind(parts, "badge", near);
             const auto marks = ofKind(parts, "tag", near);
-            expectEquals(static_cast<int>(circles.size()), 1, "the controller's circle");
+            expectEquals(static_cast<int>(circles.size()), 1, "the controller's badge");
             for (const auto& m : marks)
                 for (const auto& c : circles)
-                    expect(! m.area.intersects(c.area), "no mark over the circle: " + m.text);
-            expect(marks.empty(), "the learned mark left out");
+                    expect(! m.area.intersects(c.area), "no mark over the badge: " + m.text);
+            expectEquals(static_cast<int>(marks.size()), 1, "the learned mark kept");
+            if (! marks.empty())
+            {
+                expectWithinAbsoluteError(marks[0].area.getX(), ownPlace.getCentreX() - 24.0f, 0.01f, "card in hand: at its own place");
+                expectWithinAbsoluteError(marks[0].area.getY(), ownPlace.getY(), 0.01f, "card in hand: at the box's top");
+            }
             expect(cutoff->controllerMarksShown().size() >= 2, "its description still says it: " + cutoff->controllerMarksShown().joinIntoString(" "));
         }
         model.setHardwareConnected(false);
