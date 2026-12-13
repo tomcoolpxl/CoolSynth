@@ -1608,6 +1608,25 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         asked). The timer tells the host there, on the message thread, which suits the wrapper's one-writer
         queue (juce::AbstractFifo) and CLAP's request_flush (not on the audio thread). It works by accident: if
         the teller thread is ever given to CLAP, two threads write that queue.
+    - Found while building 0.11.1 (WP36), not built:
+      - The Always strip's knobs stay 52 apart: its faders' places are fixed, and 54 would move them.
+      - Three sources in the Sources lane show 2 knobs each at the 54 pitch (3 at 52), with the two combine blocks;
+        the filters' three still show 3.
+      - The words still say "ringed" where knobs now dash their track: the armed and pick answers of the MCP's
+        click, read_screen's "ringed (N)" and the click tool's description.
+      - A connection the engine always makes (Env 1 on a level, the fixed Env 2 on the first filter's Cutoff) counts
+        for the rest dot, so those knobs always show one; the layout draft does not say.
+      - The controller's numbered square sits 3 further out each way than the circle did (12 right, 28 over), so
+        its corner keeps off the larger ring; the draft draws no such square.
+      - The Arp lane's first and last knob names, at up to 52 wide, reach the screen's edge and the card's edge at
+        the 54 pitch; the knobs start at 279 so the seventh ring stays inside the card.
+      - On Fresh the cap's edge is 1.15 to 1 on the card at its lower right (the draft's dark encoder melts into its
+        ground there); on Ice the pink curve is 2.16 to 1 where the screen's glass is lightest.
+      - The README's pictures and the try pictures still show the knob of 0.11.0.
+      - The drag tool's "amount" still says "For a ring or a socket"; it is a span now.
+      - Layout (0.11.0 b3)'s combine Amount group calls expect before beginTest, so it crashes when it runs first
+        (older than WP36).
+      - With nothing free in the Pinned strip, pick mode cannot start; the tests clear macro 4 to reach it.
 
 ## Standing notes
 

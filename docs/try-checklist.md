@@ -1,8 +1,29 @@
 # Trying the app: what to look at
 
-The copy to try is `build\try\CoolSynth-0.11.0.exe`. 0.10.0 brought the new panel with the lid open; its lines are under "The new panel (0.10.0)". 0.10.1 redraws the lid closed: three lanes, Sounds, Arp and Chord, the Macros strip above the keys, and Preferences' Window size; its lines are under "The closed window" and "The window's size (0.10.1)".
+The copy to try is `build\try\CoolSynth-0.11.1.exe`. 0.11.1 draws every knob at the layout draft's size with one ring; its lines are under "The one ring (0.11.1)". 0.10.0 brought the new panel with the lid open; its lines are under "The new panel (0.10.0)". 0.10.1 redraws the lid closed: three lanes, Sounds, Arp and Chord, the Macros strip above the keys, and Preferences' Window size; its lines are under "The closed window" and "The window's size (0.10.1)".
 Nothing in it has been tried by a person. Say what feels wrong; one line each is enough.
 Each line says what to do, then what should happen.
+
+## The one ring (0.11.1)
+
+The knobs:
+- Open the lid in Ice: the knobs are larger, pale caps with a soft shadow at the lower right, 54 apart; nothing is cut off and no name runs into its neighbour.
+- Switch to Fresh in Preferences: dark caps, the pointer light; the cap's edge melts into the card at the lower right.
+- Turn a knob: the arc follows the pointer and lies over the cap's shadow (the track lies under it). Does the arc look pasted on?
+
+Modulation on a knob:
+- A knob with one modulation shows a dot under it in the source's colour; with several, a dark dot (pale on Fresh). Bypass them all in the Matrix: the dot goes.
+- Click the dot: the knob's box opens with every modulation.
+- Point at a modulated knob: its ring shows how far the modulations reach. Tab onto it with the keyboard: the same, with a rounded box round the knob.
+- Hold a note on a sound with an LFO on Cutoff: a white dot moves on the ring.
+- Click a macro: each knob it moves shows the macro's span on its ring. Drag on a span: the amount changes, one Ctrl+Z puts it back. Drag it to 0 and let go: it is removed, with a notice and Undo.
+- Drag a chip toward a knob, click a macro's handle to arm it, or click a free "+": the knobs that can take it have their empty track dashed, and only one of these shows at a time.
+
+Pins, the card in hand and the heads:
+- Pin Cutoff to a knob: its number sits on the Cutoff's cap in a dark circle. Point at the Cutoff or at the strip knob: the circle turns white and the strip's place lights.
+- With a controller set up, the card in hand has a dark outline inside its edge and small numbered squares at its knobs' top right, clear of the rings.
+- A card's on/off dot is now first in its head, above the screen's left edge; click it: the slot goes off and the screen goes pale.
+- The card screens are dark glass with rounded corners; the curve stays inside the corners.
 
 ## Since 0.10.3 (0.10.4, a local build)
 
@@ -13,8 +34,8 @@ Loading a sound never needs Panic now:
 - A key still held through the load is silent until it is pressed again. Is that what you expect?
 
 The pins and the faders:
-- Point at a pinned strip knob: it and the setting's own knob on its card are ringed; point at the card's knob: both again. The hint reads "Knob 1 · A · P1 SVF · Cutoff: …" and says right-click once.
-- Learn a controller on a pinned knob: its mark sits beside the pin's square, not over it.
+- Point at a pinned strip knob: its place lights and the number on the setting's cap turns white (0.11.1: no rings); point at the card's knob: the same. The hint reads "Knob 1 · A · P1 SVF · Cutoff: …" and says right-click once.
+- Learn a controller on a pinned knob: its mark keeps its place at the knob's top left, the pin's number on the cap.
 - Press or drag on a fader's meter, wheel it, double-click it: the fader moves as on its track.
 - In a DAW, reset a pinned knob's lane to its default: the setting goes to its own default, not to its lowest value.
 
