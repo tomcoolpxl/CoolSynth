@@ -1046,6 +1046,7 @@ public:
         const juce::ScopedJuceInitialiser_GUI gui;
         for (int look = 1; look >= 0; --look)
         {
+            readmePictures(look);
             lidOpen(look);
             lidClosed(look);
         }
@@ -1053,6 +1054,18 @@ public:
     }
 
 private:
+    /** The README's pictures at twice the size, each from a panel that has drawn nothing yet: a panel that drew at 1x
+        first keeps its still parts at that size and a 2x picture of it shows them stretched. */
+    void readmePictures(int look)
+    {
+        using namespace picked;
+        beginTest("panel-wp38-open-2x and -closed-on-2x, the README's pictures");
+        if (auto o = open(look, "Supersaw", true, true); o->panel != nullptr)
+            savePicture(*this, whole(*o->panel, 2.0f), "open-2x", look);
+        if (auto o = open(look, "Basic Arp", false, false); o->panel != nullptr)
+            savePicture(*this, whole(*o->panel, 2.0f), "closed-on-2x", look);
+    }
+
     juce::Image whole(PanelEditor& panel, float scale = 1.0f)
     {
         panel.frameNow();
