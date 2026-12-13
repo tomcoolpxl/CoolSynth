@@ -32,6 +32,7 @@
 #include "synth/v3/Part.h"
 #include "ui/controls/Knob.h"
 #include "ui/kit/Draw.h"
+#include "ui/kit/Fonts.h"
 #include "ui/kit/Skin.h"
 
 namespace
@@ -259,6 +260,14 @@ public:
         dots();
         beginTest("A span over the value arc is a 1.8 line in the track's colour; on the empty track its colour, full width");
         spanLine();
+        beginTest("WP36 repair: a span on the empty track inset, the ring's edges the track's colour along it, both looks");
+        spanInset();
+        beginTest("WP36 repair: at 100 % the cut runs through the value arc; a span shown there stays whole");
+        cutAtFull();
+        beginTest("WP36 repair: a pinned knob's pointer reaches the cap's edge less 2, past its number's circle");
+        pinnedPointer();
+        beginTest("WP36 repair: the cut's cost on 23 knobs at the screen's 1.75, against the same knobs uncut");
+        cutCost();
     }
 
 private:
@@ -390,9 +399,170 @@ private:
             const juce::String name = look == 1 ? "Ice" : "Fresh";
             expect(distance(at(geo.middle, 0.5f), skin.colours.track) < 24, name + ": the middle line in the track's colour over the arc: " + at(geo.middle, 0.5f).toDisplayString(false));
             expect(distance(at(geo.middle + 1.8f, 0.5f), skin.colours.valueBand) < 24, name + ": the arc beside it: " + at(geo.middle + 1.8f, 0.5f).toDisplayString(false));
-            expect(distance(at(geo.middle + 1.8f, 0.85f), juce::Colours::magenta) < 24, name + ": the span's colour full width on the empty track");
+            // WP36 repair: inset on the empty track, 1 px of track each side (was: full width, sampled at middle + 1.8)
+            expect(distance(at(geo.middle + 1.2f, 0.85f), juce::Colours::magenta) < 24, name + ": the span's colour on the empty track");
             expect(distance(at(geo.middle, 0.85f), juce::Colours::magenta) < 24, name + ": on its middle too");
         }
+    }
+
+    // ---- WP36 repair ------------------------------------------------------------------------------------------------
+
+    static juce::Image drawn(const coolsynth::kit::Skin& skin, const coolsynth::kit::KnobLook& knob, const coolsynth::kit::KnobMarks& marks, float scale)
+    {
+        juce::Image image(juce::Image::ARGB, juce::roundToInt(64.0f * scale), juce::roundToInt(64.0f * scale), true, juce::SoftwareImageType());
+        {
+            juce::Graphics g(image);
+            g.addTransform(juce::AffineTransform::scale(scale));
+            coolsynth::kit::drawKnobMoving(g, skin, { 32.0f, 32.0f }, knob, marks);
+        }
+        return image;
+    }
+
+    static juce::Colour pixelOn(const juce::Image& image, float scale, float r, float n)
+    {
+        const float a = juce::degreesToRadians(-135.0f + 270.0f * n);
+        return image.getPixelAt(juce::roundToInt((32.0f + r * std::sin(a)) * scale), juce::roundToInt((32.0f - r * std::cos(a)) * scale));
+    }
+
+    void spanInset()
+    {
+        using namespace oneRing;
+        for (int look = 1; look >= 0; --look)
+        {
+            kit::Skin skin;
+            skin.colours = look == 1 ? kit::ice() : kit::fresh();
+            const juce::String name = look == 1 ? "Ice" : "Fresh";
+            const float scale = 4.0f;
+            const kit::KnobLook knob { 44.0f, 0.25f, skin.colours.valueBand, false, 0.0f, 0.0f };
+            const auto geo = kit::knobGeometry(knob);
+            // a selected or armed source's span (its colour) and a hovered knob's reach (pale), each on the empty track
+            const juce::Colour colours[] { juce::Colours::magenta, juce::Colour(0xffeef3f6) };
+            for (const auto colour : colours)
+            {
+                kit::KnobMarks marks;
+                marks.ground = skin.colours.plate;
+                marks.spans.push_back({ colour, 0.4f, 0.9f, 9, true });
+                const auto image = drawn(skin, knob, marks, scale);
+                for (const float n : { 0.45f, 0.65f, 0.85f })
+                {
+                    const auto outerEdge = pixelOn(image, scale, geo.outer - 0.5f, n), innerEdge = pixelOn(image, scale, geo.cap + 0.5f, n);
+                    const auto middle = pixelOn(image, scale, geo.middle, n);
+                    const juce::String at = name + " " + colour.toDisplayString(false) + " at " + juce::String(n, 2);
+                    expect(distance(outerEdge, skin.colours.track) < 24, at + ": the ring's outer edge the track's: " + outerEdge.toDisplayString(false));
+                    expect(distance(innerEdge, skin.colours.track) < 24, at + ": its inner edge the track's: " + innerEdge.toDisplayString(false));
+                    expect(distance(middle, colour) < 24, at + ": the span between: " + middle.toDisplayString(false));
+                }
+            }
+        }
+    }
+
+    void cutAtFull()
+    {
+        using namespace oneRing;
+        for (int look = 1; look >= 0; --look)
+        {
+            kit::Skin skin;
+            skin.colours = look == 1 ? kit::ice() : kit::fresh();
+            const juce::String name = look == 1 ? "Ice" : "Fresh";
+            const float scale = 4.0f;
+            const kit::KnobLook knob { 44.0f, 1.0f, skin.colours.valueBand, false, 0.0f, 0.0f };
+            const auto geo = kit::knobGeometry(knob);
+            const auto ground = skin.colours.plate;
+            // the plate's colour along the value arc's middle, between n from and to
+            const auto gapsIn = [&](const juce::Image& image, float from, float to)
+            {
+                int count = 0;
+                for (float n = from; n <= to; n += 0.0025f)
+                    count += distance(pixelOn(image, scale, geo.middle, n), ground) < 24 ? 1 : 0;
+                return count;
+            };
+            kit::KnobMarks marks;
+            marks.ground = ground;
+            const int plain = gapsIn(drawn(skin, knob, marks, scale), 0.01f, 0.99f);
+            marks.dashed = true;
+            std::vector<kit::DrawnPart> parts;
+            kit::listDrawnParts(&parts);
+            const int cut = gapsIn(drawn(skin, knob, marks, scale), 0.01f, 0.99f);
+            kit::listDrawnParts(nullptr);
+            logMessage(name + " at 100 %: " + juce::String(plain) + " samples in the plate's colour plain, " + juce::String(cut) + " cut");
+            expectEquals(plain, 0, name + ": a full arc without the cut");
+            expect(cut > 60, name + ": gaps through the value arc at 100 %");
+            const auto notes = ofKind(parts, "dashed track");
+            expect(notes.size() == 1 && notes[0].text.getIntValue() > 0, name + ": noted with its gaps through the arc");
+            // a span the held source already has there stays whole
+            marks.spans.push_back({ juce::Colours::magenta, 0.3f, 0.6f, 9, true });
+            const auto image = drawn(skin, knob, marks, scale);
+            expectEquals(gapsIn(image, 0.305f, 0.595f), 0, name + ": no gap along the span");
+            expect(gapsIn(image, 0.62f, 0.99f) > 20, name + ": gaps past it");
+        }
+    }
+
+    void pinnedPointer()
+    {
+        using namespace oneRing;
+        kit::Skin skin;
+        skin.colours = kit::ice();
+        const kit::KnobLook knob { 44.0f, 0.62f, skin.colours.valueBand, false, 0.0f, 0.0f };
+        const auto geo = kit::knobGeometry(knob);
+        const auto tipOf = [&](int pin)
+        {
+            kit::KnobMarks marks;
+            marks.ground = skin.colours.plate;
+            marks.pin = pin;
+            std::vector<kit::DrawnPart> parts;
+            kit::listDrawnParts(&parts);
+            (void) drawn(skin, knob, marks, 2.0f);
+            kit::listDrawnParts(nullptr);
+            const auto pointers = ofKind(parts, "pointer");
+            return pointers.size() == 1 ? pointers[0].text.getFloatValue() : 0.0f;
+        };
+        const float plain = tipOf(0), pinned = tipOf(5);
+        logMessage("the pointer's tip at " + juce::String(plain, 2) + " plain, " + juce::String(pinned, 2) + " pinned; the circle's radius "
+                   + juce::String(geo.pin, 2) + ": " + juce::String(plain - geo.pin, 2) + " beside it before, " + juce::String(pinned - geo.pin, 2) + " now");
+        expectWithinAbsoluteError(plain, geo.pointerTo + geo.pointerWidth * 0.5f, 0.02f, "unpinned: as the draft");
+        expectWithinAbsoluteError(pinned, geo.cap - 2.0f, 0.02f, "pinned: to the cap's edge less 2");
+        expect(pinned - geo.pin >= 3.0f, "pinned: at least 3 px beside the number's circle");
+    }
+
+    void cutCost()
+    {
+        using namespace oneRing;
+        kit::Skin skin;
+        skin.colours = kit::ice();
+        // 23 knobs (the armed board's count), values spread, each with the armed source's span on every fourth
+        juce::Image image(juce::Image::ARGB, 1400, 140, true, juce::SoftwareImageType());
+        const auto paint = [&](bool dashed)
+        {
+            juce::Graphics g(image);
+            g.addTransform(juce::AffineTransform::scale(1.75f));
+            for (int i = 0; i < 23; ++i)
+            {
+                const kit::KnobLook knob { 44.0f, static_cast<float>(i) / 22.0f, skin.colours.valueBand, false, 0.0f, 0.0f };
+                kit::KnobMarks marks;
+                marks.ground = skin.colours.plate;
+                marks.dashed = dashed;
+                if (i % 4 == 0)
+                    marks.spans.push_back({ juce::Colours::magenta, 0.2f, 0.5f, 9, true });
+                kit::drawKnobMoving(g, skin, { 30.0f + 34.0f * static_cast<float>(i % 23), 40.0f }, knob, marks);
+            }
+        };
+        const auto median = [&](bool dashed)
+        {
+            std::vector<double> times;
+            for (int run = 0; run < 15; ++run)
+            {
+                const double start = juce::Time::getMillisecondCounterHiRes();
+                paint(dashed);
+                times.push_back(juce::Time::getMillisecondCounterHiRes() - start);
+            }
+            std::sort(times.begin(), times.end());
+            return times[times.size() / 2];
+        };
+        (void) median(false);
+        const double plain = median(false), cut = median(true);
+        logMessage("23 knobs' moving parts: " + juce::String(plain, 2) + " ms uncut, " + juce::String(cut, 2) + " ms cut, "
+                   + juce::String(cut - plain, 2) + " ms for the cut (medians of 15)");
+        expect(cut > 0.0, "timed");
     }
 };
 
@@ -430,6 +600,193 @@ public:
         spacing();
         beginTest("The cap's shadow drawn again over the value arc: its cost on the whole board's paint, Ice");
         shadowCost();
+        beginTest("WP36 repair: an armed macro on knobs at 100 %: gaps through the arc on one that can take it, none on one that cannot");
+        armedAtFull();
+        beginTest("WP36 repair: the opened card's controller numbers are the card's outlined squares at each knob's top right");
+        openedNumbers();
+        beginTest("WP36 repair: pick mode's and the armed state's words leave the hint line when they end, the pointer on nothing");
+        standingWordsGo();
+    }
+
+    /** The plate's colour along the value arc's middle of a card knob, painted alone at 4x. */
+    int gapsOnArc(coolsynth::controls::Knob& k, juce::Colour ground)
+    {
+        using namespace oneRing;
+        const float scale = 4.0f;
+        juce::Image image(juce::Image::ARGB, juce::jmax(1, k.getWidth()) * 4, juce::jmax(1, k.getHeight()) * 4, true, juce::SoftwareImageType());
+        {
+            juce::Graphics g(image);
+            g.addTransform(juce::AffineTransform::scale(scale));
+            static_cast<juce::Component&>(k).paint(g);
+        }
+        const auto geo = kit::knobGeometry(k.look());
+        const auto c = k.centre();
+        int count = 0;
+        for (float n = 0.01f; n <= 0.99f; n += 0.0025f)
+        {
+            const float a = juce::degreesToRadians(-135.0f + 270.0f * n);
+            const auto pixel = image.getPixelAt(juce::roundToInt((c.x + geo.middle * std::sin(a)) * scale), juce::roundToInt((c.y - geo.middle * std::cos(a)) * scale));
+            count += distance(pixel, ground) < 24 ? 1 : 0;
+        }
+        return count;
+    }
+
+    void armedAtFull()
+    {
+        using namespace oneRing;
+        auto o = open();
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& board = panel.board();
+        auto& model = o->synth->getInterfaceModel();
+        const int macro = firstMacro(model);
+        expect(macro > 0, "a macro");
+        if (macro == 0)
+            return;
+        (void) board.armMacro(macro);
+        panel.frameNow();
+        const auto takers = board.armRingedNames();
+        const int armedSource = macroSourceOf(macro);
+        Knob* taking = nullptr;
+        Knob* refusing = nullptr;
+        juce::String takingName, refusingName;
+        for (const auto& [n, k] : cardKnobs(board))
+        {
+            if (k->parameter() == nullptr || ! shownOn(k, &board))
+                continue;
+            const bool d = (k->dashedFor() & Knob::dashArmed) != 0;
+            if (taking == nullptr && d && takers.contains(n) && k->spansShown().empty())
+            {
+                taking = k;
+                takingName = n;
+            }
+            if (refusing == nullptr && ! d && k->sourceShown() != armedSource)
+            {
+                refusing = k;
+                refusingName = n;
+            }
+        }
+        expect(taking != nullptr, "a knob that can take the armed macro");
+        for (auto* k : { taking, refusing })
+            if (k != nullptr)
+                k->parameter()->setValueNotifyingHost(1.0f);
+        panel.frameNow();
+        const auto ground = board.skin().colours.plate;
+        if (taking != nullptr)
+        {
+            const int gaps = gapsOnArc(*taking, ground);
+            logMessage(takingName + " at " + juce::String(taking->value(), 3) + ": " + juce::String(gaps) + " samples of its arc in the plate's colour");
+            expect(taking->value() > 0.999f, takingName + " at 100 %");
+            expect(gaps > 60, takingName + ": gaps through its value arc");
+        }
+        if (refusing != nullptr)
+        {
+            const int gaps = gapsOnArc(*refusing, ground);
+            logMessage(refusingName + " (cannot take it) at " + juce::String(refusing->value(), 3) + ": " + juce::String(gaps) + " samples in the plate's colour");
+            expectEquals(gaps, 0, refusingName + ": no gaps");
+        }
+        else
+            logMessage("no card knob refuses the macro in this sound; the kit test covers a knob without the cut");
+        (void) board.endArm();
+        panel.frameNow();
+    }
+
+    void openedNumbers()
+    {
+        using namespace oneRing;
+        auto o = open();
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& board = panel.board();
+        auto& model = o->synth->getInterfaceModel();
+        model.setHardwareConnected(true); // a controller: the card in hand's numbers
+        expect(panel.clickForMcp("card.A.G1").startsWith("Clicked"), "VA 1 the card in hand");
+        panel.frameNow();
+        const auto opened = panel.clickForMcp("card.A.G1.arrow");
+        panel.frameNow();
+        auto& unfolded = board.rack().unfolded();
+        expect(unfolded.isVisible(), "the card opened: " + opened.upToFirstOccurrenceOf("\n", false, false));
+        // what the opened card itself draws, in its own pixels
+        std::vector<juce::Point<float>> centres;
+        for (auto* k : unfolded.knobs())
+            if (k != nullptr && k->isVisible())
+                centres.push_back(unfolded.getLocalPoint(k, k->centre()));
+        std::vector<kit::DrawnPart> parts;
+        {
+            juce::Image image(juce::Image::ARGB, juce::jmax(1, unfolded.getWidth()), juce::jmax(1, unfolded.getHeight()), true, juce::SoftwareImageType());
+            juce::Graphics g(image);
+            kit::listDrawnParts(&parts);
+            static_cast<coolsynth::panel::Section&>(unfolded).paintStill(g);
+            kit::listDrawnParts(nullptr);
+        }
+        int badges = 0, placed = 0, numberTags = 0;
+        for (const auto& p : parts)
+        {
+            if (p.kind == "badge")
+            {
+                ++badges;
+                for (const auto& c : centres)
+                    placed += (std::abs(p.area.getX() - (c.x + 12.0f)) < 0.01f && std::abs(p.area.getY() - (c.y - 28.0f)) < 0.01f) ? 1 : 0;
+            }
+            if (p.kind == "tag" && p.text.isNotEmpty() && p.text.containsOnly("0123456789"))
+                ++numberTags;
+        }
+        logMessage("on the opened card: " + juce::String(badges) + " squares, " + juce::String(placed) + " at a knob's top right, "
+                   + juce::String(numberTags) + " filled number tags");
+        expect(badges > 0, "the controller's numbers shown");
+        expectEquals(placed, badges, "each at its knob's top right, 12 right and 28 over its middle");
+        expectEquals(numberTags, 0, "no filled square at the top left");
+        (void) panel.clickForMcp("escape");
+    }
+
+    void standingWordsGo()
+    {
+        using namespace oneRing;
+        auto o = open();
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& board = panel.board();
+        auto& model = o->synth->getInterfaceModel();
+        const int macro = firstMacro(model);
+        int freeKnob = 0;
+        for (int n = 8; n >= 1 && freeKnob == 0; --n)
+            if (model.knobKind(n) == Kind::free)
+                freeKnob = n;
+        if (freeKnob == 0 && macro != 4)
+        {
+            (void) panel.clickForMcp("macro.4.menu");
+            (void) panel.clickForMcp("macro.4.menu.clear");
+            panel.frameNow();
+            freeKnob = model.knobKind(4) == Kind::free ? 4 : 0;
+        }
+        expect(freeKnob > 0, "a free place for pick mode");
+        (void) panel.hoverForMcp("nothing");
+        const juce::String pickWords = "click a setting to pin it";
+        if (freeKnob > 0)
+        {
+            (void) panel.clickForMcp("macro." + juce::String(freeKnob) + ".pick");
+            panel.frameNow();
+            expectEquals(board.pickingKnob(), freeKnob, "pick mode");
+            expect(board.hintLine().says().contains(pickWords), "its words: " + board.hintLine().says());
+            (void) panel.clickForMcp("escape");
+            panel.frameNow();
+            logMessage("after Esc: pick mode " + juce::String(board.pickingKnob()) + ", the hint line \"" + board.hintLine().says() + "\"");
+            expectEquals(board.pickingKnob(), 0, "Esc ends pick mode");
+            expect(! board.hintLine().says().contains(pickWords), "its words gone from the hint line");
+        }
+        if (macro > 0)
+        {
+            (void) board.armMacro(macro);
+            panel.frameNow();
+            const auto armedWords = board.hintLine().says();
+            (void) board.endArm();
+            panel.frameNow();
+            logMessage("armed: \"" + armedWords + "\"; after: \"" + board.hintLine().says() + "\"");
+            expect(board.hintLine().says() != armedWords, "the armed words gone");
+        }
     }
 
     void shadowCost()
@@ -532,7 +889,10 @@ private:
                 if (square.contains(p))
                     continue;
                 ++seen;
-                if (distance(before.getPixelAt(juce::roundToInt(p.x), juce::roundToInt(p.y)), after.getPixelAt(juce::roundToInt(p.x), juce::roundToInt(p.y))) > 8)
+                // the pixel holding the point (WP36 repair: rounding took a pixel up to 1.7 nearer, where the cut's gaps
+                // reach 0.6 past the ring into the cap's shadow)
+                const int x = static_cast<int>(std::floor(p.x)), y = static_cast<int>(std::floor(p.y));
+                if (distance(before.getPixelAt(x, y), after.getPixelAt(x, y)) > 8)
                     ++changed;
             }
         logMessage(juce::String(changed) + " of " + juce::String(seen) + " pixels 1.5 to 3 outside the ring changed");
@@ -1148,16 +1508,84 @@ private:
             o->synth->pinToKnob(id(6), freeKnob - 2);
         }
         o->synth->setLocked("pA.g2.p1", true);
-        model.setHardwareConnected(true); // a controller: the card in hand's outline and its numbered squares
+        // panel-look-knobs (WP36 repair): a row of real knobs, one per state, each cut from the board at 2x
+        std::vector<std::pair<juce::String, juce::Image>> cells;
+        const auto cell = [&](const juce::String& state, const juce::String& knob)
+        {
+            auto* k = knobNamed(board, knob);
+            expect(k != nullptr, state + ": " + knob);
+            if (k == nullptr)
+                return;
+            const auto c = centreOf(board, *k);
+            cells.emplace_back(state, crop(board, { juce::roundToInt(c.x) - 32, juce::roundToInt(c.y) - 34, 64, 78 }, 2.0f));
+        };
+        (void) panel.clickForMcp("card.A.G1");
+        panel.frameNow();
+        cell("plain", "card.A.G1.knob.1");
+        cell("one source", "card.A.G1.knob.2");
+        cell("three sources", "card.A.G1.knob.3");
+        if (auto* k4 = knobNamed(board, "card.A.G1.knob.4"))
+            (void) k4->setLive(0.72f);
+        cell("three, a note playing", "card.A.G1.knob.4");
+        cell("pinned", "card.A.G1.knob.5");
+        // the card shows five knobs beside VA 2, so the pinned knob is modulated after its own picture
+        (void) routings.add(0, lfo1, id(5), 0.2f);
+        panel.frameNow();
+        cell("pinned, modulated", "card.A.G1.knob.5");
+        cell("locked", "card.A.G2.knob.1");
         (void) panel.clickForMcp("card.A.G2.lamp");
         (void) panel.clickForMcp("card.A.G1");
+        panel.frameNow();
+        cell("idle (switched off)", "card.A.G2.knob.3");
+        model.setHardwareConnected(true); // a controller: the card in hand's outline and its numbered squares
+        panel.frameNow();
+        cell("card in hand: number", "card.A.G1.knob.1");
+        if (macro > 0)
+        {
+            // a knob that can take the armed macro, at 100 %: its whole ring cut; set back after
+            (void) board.armMacro(macro);
+            panel.frameNow();
+            const auto takers = board.armRingedNames();
+            juce::String full;
+            for (const auto& [n, k] : cardKnobs(board))
+                if (full.isEmpty() && n.startsWith("card.A.G1.") && takers.contains(n) && k->spansShown().empty() && k->parameter() != nullptr)
+                    full = n;
+            if (auto* k = knobNamed(board, full); k != nullptr)
+            {
+                const float was = k->parameter()->getValue();
+                k->parameter()->setValueNotifyingHost(1.0f);
+                panel.frameNow();
+                cell("armed macro, 100 %", full);
+                k->parameter()->setValueNotifyingHost(was);
+            }
+            (void) board.endArm();
+            panel.frameNow();
+            // a selected source's span
+            (void) panel.clickForMcp("macro." + juce::String(macro));
+            panel.frameNow();
+            cell("selected source's span", "card.A.G1.knob.3");
+            (void) panel.clickForMcp("escape");
+            panel.frameNow();
+        }
+        {
+            const int w = 128, h = 156, caption = 34;
+            juce::Image row(juce::Image::ARGB, w * static_cast<int>(cells.size()), h + caption, true, juce::SoftwareImageType());
+            juce::Graphics g(row);
+            g.fillAll(board.skin().colours.plate);
+            g.setFont(kit::cssFont(kit::Face::labelBold, 13.0f));
+            for (std::size_t i = 0; i < cells.size(); ++i)
+            {
+                const int x = w * static_cast<int>(i);
+                g.drawImageAt(cells[i].second, x, 0);
+                g.setColour(board.skin().colours.ink);
+                g.drawFittedText(cells[i].first, x + 2, h + 2, w - 4, caption - 4, juce::Justification::centredTop, 2);
+            }
+            savePicture(*this, row, "knobs", look);
+        }
         panel.frameNow();
         savePicture(*this, snapshot(panel), "open", look);
         auto sources = areaOf(board, "card.A.G1").getUnion(areaOf(board, "card.A.G2")).expanded(12);
         savePicture(*this, crop(board, sources, 2.0f), "sources", look);
-        if (auto* k4 = knobNamed(board, "card.A.G1.knob.4"))
-            (void) k4->setLive(0.72f);
-        savePicture(*this, crop(board, areaOf(board, "card.A.G1").expanded(8).withTrimmedTop(30), 2.0f), "knobs", look);
         // a selected source: the macro's spans
         if (macro > 0)
         {
@@ -1204,6 +1632,10 @@ private:
             (void) o->synth->undo();
             panel.frameNow();
         }
+        // WP36 repair: pick mode ended by the Esc above, its words gone from the hint line (they stayed, the pointer on nothing)
+        logMessage("before the opened picture: pick mode " + juce::String(board.pickingKnob()) + ", the hint line \"" + board.hintLine().says() + "\"");
+        expectEquals(board.pickingKnob(), 0, "pick mode over");
+        expect(! board.hintLine().says().contains("click a setting to pin it"), "pick mode's words gone");
         (void) panel.clickForMcp("card.A.G1.arrow");
         savePicture(*this, snapshot(panel), "opened", look);
         (void) panel.clickForMcp("escape");

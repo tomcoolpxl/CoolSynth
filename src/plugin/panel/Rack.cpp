@@ -4465,7 +4465,18 @@ namespace coolsynth::panel
                 const auto at = static_cast<std::size_t>(i);
                 pool[at]->ground = Knob::Ground::floating; // WP36: the dashed track's gaps on the menus' ground
                 if (at < marksShown.size() && ! marksShown[at].isEmpty()) // WP36: the pin's number is on the cap
-                    paintKnobMarks(g, skin, pool[at]->box().toFloat(), marksShown[at]);
+                {
+                    // WP36 repair: the controller's knob number as on a card, the outlined square at the knob's top
+                    // right; a learned control's mark at its own place
+                    auto marks = marksShown[at];
+                    if (marks[0].containsOnly("0123456789"))
+                    {
+                        paintKnobBadge(g, skin, pool[at]->centre() + pool[at]->getPosition().toFloat(), marks[0]);
+                        marks.remove(0);
+                    }
+                    if (! marks.isEmpty())
+                        paintKnobMarks(g, skin, pool[at]->box().toFloat(), marks);
+                }
             }
             else if (pickers[static_cast<std::size_t>(i)]->isVisible())
                 RackRow::Card::paintKnobName(g, rack, *pool[static_cast<std::size_t>(i)], {});

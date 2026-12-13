@@ -29,8 +29,9 @@ namespace coolsynth::kit
         proportion at another diameter (the Pinned strip's 48, the small knob's 16.2). */
     struct KnobGeometry { float outer, cap, middle, width, pointerFrom, pointerTo, pointerWidth, dot, liveDot, pin; };
     [[nodiscard]] KnobGeometry knobGeometry(const KnobLook&);
-    /** What a knob shows besides its value (WP36, D535: one ring): ranges on its ring (`spans`: full width on the empty
-        track, a 1.8 line in the track's colour over the value arc), its empty track dashed (it can take what is held),
+    /** What a knob shows besides its value (WP36, D535: one ring): ranges on its ring (`spans`: inset on the empty track,
+        1 px of track each side; a 1.8 line in the track's colour over the value arc), its whole ring cut into segments
+        (`dashed`: it can take what is held; a span shown stays whole),
         the rest dot under its ring (modulated), the live dot (the value in use), the pin number on its cap (lit: the
         pointer on it or its strip knob). `ground`: the plate under it, for the dashed track's gaps. */
     struct KnobMarks
@@ -47,7 +48,7 @@ namespace coolsynth::kit
     /** The cap's pictures made so far (WP36: one per diameter, look and screen scale, kept), for the tests. */
     [[nodiscard]] int knobPicturesMade();
     /** Whether the cap's shadow is drawn again over the value arc (WP36's "say which"): the moving part draws the kept
-        shadow picture clipped to the arc. On by default; the tests time it both ways. */
+        shadow picture clipped to the arc. Off by default (it cost about 12 % of the whole board); the tests time it both ways. */
     void setKnobShadowOverArc(bool);
     [[nodiscard]] bool knobShadowOverArc();
 

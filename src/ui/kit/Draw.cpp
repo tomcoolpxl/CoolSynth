@@ -6,6 +6,8 @@
 #include <cmath>
 #include <functional>
 #include <map>
+#include <utility>
+#include <vector>
 
 namespace coolsynth::kit
 {
@@ -711,41 +713,20 @@ namespace coolsynth::kit
                 return;
             g.strokePath(arcOf(c, radius, a, b), juce::PathStrokeType(width, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
         };
-        // "Can take what you hold" (WP36): the empty track dashed, the track's colour on the plate (Fresh: #8a9aa6)
-        if (marks.dashed && skin.valueMarks)
+        // "Can take what you hold" (WP36, its repair): the whole ring cut into segments, the same gaps through the value
+        // arc as through the empty track (cut below, after the arc); Fresh's empty track in #8a9aa6 between them, Ice's
+        // keeps its own colour
+        const bool cut = marks.dashed && skin.valueMarks;
+        if (cut && ! p.light)
         {
-            const auto dashColour = p.light ? p.track : juce::Colour(0xff8a9aa6);
-            const float inner = geo.cap, outer = geo.outer + 0.6f;
-            g.setColour(marks.ground);
-            const auto empty = [&](float a, float b) { band(a, b, (inner + outer) * 0.5f, outer - inner); };
+            g.setColour(juce::Colour(0xff8a9aa6));
             if (arc)
             {
-                empty(0.0f, lo);
-                empty(hi, 1.0f);
+                band(0.0f, lo, geo.middle, geo.width);
+                band(hi, 1.0f, geo.middle, geo.width);
             }
             else
-                empty(0.0f, 1.0f);
-            // dashes 3 long and 2.6 apart along the middle line (the old dashed rings'), scaled with the ring
-            const float unit = geo.outer / 19.36f;
-            const float dashes[] { 3.0f * unit, 2.6f * unit };
-            const juce::PathStrokeType stroke(geo.width, juce::PathStrokeType::curved, juce::PathStrokeType::butt);
-            g.setColour(dashColour);
-            const auto dashed = [&](float a, float b)
-            {
-                if (b - a < 1.0e-4f)
-                    return;
-                juce::Path out;
-                stroke.createDashedStroke(out, arcOf(c, geo.middle, a, b), dashes, 2);
-                g.fillPath(out);
-            };
-            if (arc)
-            {
-                dashed(0.0f, lo);
-                dashed(hi, 1.0f);
-            }
-            else
-                dashed(0.0f, 1.0f);
-            noteDrawn("dashed track", disc(c, geo.outer));
+                band(0.0f, 1.0f, geo.middle, geo.width);
         }
         // the value arc in the section's colour, from the cap's edge to the ring's (from the middle on a knob with one)
         if (arc)
@@ -765,23 +746,78 @@ namespace coolsynth::kit
                 drawRound(g, capShadowPicture(p.light, geo.cap, scale, half), c, scale);
             }
         }
-        // ranges on demand (WP36): each span in its colour at the track's full width where the track is empty, a 1.8 line
+        // the cut: gaps 2.6 long after every 3 along the middle line (the old dashed rings', scaled with the ring), from
+        // the cap's edge past the ring's, in the plate's colour, through the value arc and the empty track alike; a span
+        // shown stays whole (an armed source's existing span uncut). One path, one stroke.
+        if (cut)
+        {
+            const float unit = geo.outer / 19.36f, dash = 3.0f * unit, gap = 2.6f * unit;
+            const float length = geo.middle * juce::MathConstants<float>::pi * 1.5f; // 270 degrees along the middle line
+            const float inner = geo.cap, outer = geo.outer + 0.6f, radius = (inner + outer) * 0.5f;
+            juce::Path gaps;
+            int throughArc = 0;
+            for (float s = dash; s < length; s += dash + gap)
+            {
+                std::vector<std::pair<float, float>> pieces { { s / length, juce::jmin(1.0f, (s + gap) / length) } };
+                for (const auto& span : marks.spans)
+                {
+                    const float sa = juce::jlimit(0.0f, 1.0f, juce::jmin(span.from, span.to)), sb = juce::jlimit(0.0f, 1.0f, juce::jmax(span.from, span.to));
+                    std::vector<std::pair<float, float>> left;
+                    for (const auto& [x, y] : pieces)
+                    {
+                        if (sb <= x || sa >= y)
+                        {
+                            left.emplace_back(x, y);
+                            continue;
+                        }
+                        if (sa > x)
+                            left.emplace_back(x, sa);
+                        if (sb < y)
+                            left.emplace_back(sb, y);
+                    }
+                    pieces = std::move(left);
+                }
+                for (const auto& [x, y] : pieces)
+                    if (y - x > 1.0e-4f)
+                    {
+                        gaps.addCentredArc(c.x, c.y, radius, radius, 0.0f, angleOf(x), angleOf(y), true);
+                        throughArc += (arc && y > lo && x < hi) ? 1 : 0;
+                    }
+            }
+            g.setColour(marks.ground);
+            g.strokePath(gaps, juce::PathStrokeType(outer - inner, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
+            noteDrawn("dashed track", disc(c, geo.outer), juce::String(throughArc)); // the gaps through the value arc
+        }
+        // ranges on demand (WP36): each span in its colour where the track is empty, inset (its repair): the track's
+        // width less 1 on each side, the track under it, so 1 px of track frames it and the ring stays whole; a 1.8 line
         // in the track's colour along the middle where it lies over the value arc
+        const float spanWidth = juce::jmax(geo.width * 0.4f, geo.width - 2.0f);
         for (const auto& span : marks.spans)
         {
             const float a = juce::jlimit(0.0f, 1.0f, juce::jmin(span.from, span.to)), b = juce::jlimit(0.0f, 1.0f, juce::jmax(span.from, span.to));
             if (b - a < 1.0e-4f)
                 continue;
-            g.setColour(span.colour);
+            const auto onTrack = [&](float x, float y)
+            {
+                if (y - x < 1.0e-4f)
+                    return;
+                if (skin.valueMarks)
+                {
+                    g.setColour(p.track);
+                    band(x, y, geo.middle, geo.width);
+                }
+                g.setColour(span.colour);
+                band(x, y, geo.middle, spanWidth);
+            };
             if (arc)
             {
-                band(a, juce::jmin(b, lo), geo.middle, geo.width);
-                band(juce::jmax(a, hi), b, geo.middle, geo.width);
+                onTrack(a, juce::jmin(b, lo));
+                onTrack(juce::jmax(a, hi), b);
                 g.setColour(p.track);
                 band(juce::jmax(a, lo), juce::jmin(b, hi), geo.middle, 1.8f);
             }
             else
-                band(a, b, geo.middle, geo.width);
+                onTrack(a, b);
             noteDrawn("span", disc(c, geo.middle), juce::String(a, 3) + " to " + juce::String(b, 3));
         }
         // the rest dot: modulated, in the gap under the ring at 6 o'clock on its middle line
@@ -799,11 +835,15 @@ namespace coolsynth::kit
         }
         // the pointer: the draft's dark one on Ice's pale cap, Fresh's light one on its dark cap
         {
+            // a pinned knob's (WP36 repair): its tip at the cap's edge less 2, so it shows past the number's circle (on the
+            // 38.7 knob 4.1 beside the circle, against 3.6)
+            const float to = marks.pin > 0 ? juce::jmax(geo.pointerTo, geo.cap - 2.0f - geo.pointerWidth * 0.5f) : geo.pointerTo;
             juce::Path pointer;
             pointer.startNewSubPath(pointOf(c, geo.pointerFrom, value));
-            pointer.lineTo(pointOf(c, geo.pointerTo, value));
+            pointer.lineTo(pointOf(c, to, value));
             g.setColour(p.light ? juce::Colour(0xff2b363f) : p.pointer);
             g.strokePath(pointer, juce::PathStrokeType(geo.pointerWidth, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            noteDrawn("pointer", disc(pointOf(c, to, value), geo.pointerWidth * 0.5f), juce::String(to + geo.pointerWidth * 0.5f, 2)); // its tip's radius
         }
         // the live dot: the value in use, white with an ink rim on the ring's middle line
         if (marks.live.has_value())
