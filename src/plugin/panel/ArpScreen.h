@@ -63,7 +63,10 @@ namespace coolsynth::panel
         void paint(juce::Graphics&) override;
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
 
-        static constexpr float stepWidth = 14.5f, firstStep = 6.0f; // WP30's SW and X0
+        static constexpr float firstStep = 6.0f; // WP30's X0
+        /** A step's width (WP30's SW): the screen's sixteen steps across its width, 6 in each side; 14.5 on the full
+            Arp's 244, 11 on the narrow Arp's 188 (WP38). */
+        [[nodiscard]] float stepWidth() const noexcept { return (static_cast<float>(getWidth()) - 2.0f * firstStep) / static_cast<float>(arppattern::slotsPerPage); }
 
     private:
         void rebuild();

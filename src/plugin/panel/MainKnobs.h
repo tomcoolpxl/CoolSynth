@@ -21,6 +21,9 @@ namespace coolsynth::panel::mainKnobs
         Kind kind;
         const char* type;                 // the type's name as the engine has it ("VA", "808 Snare & Clap")
         std::array<const char*, 4> knobs; // "" for an empty place
+        /** WP38 (Q4 B): the settings that follow the main four, in this order, before the rest in their own order;
+            none (null) for most lines. VA: Level, Pan, Unison, Detune. */
+        std::array<const char*, 4> then {};
     };
 
     /** Every line of the table, in the order of WP06-main-knobs.md. */
@@ -58,7 +61,7 @@ namespace coolsynth::panel::mainKnobs
     [[nodiscard]] juce::String panelShortName(const juce::String& setting);
 
     /** What a card shows: its four (an empty id leaves a place empty) and the rest, in the order the unfolded card
-        stands them (the type's other settings in the type's own order; for a source then Level when it is not among
+        stands them (first the line's `then`, WP38; the type's other settings in the type's own order; for a source then Level when it is not among
         the four, Pan, Octave, Fine, Semitone, Key Track, Normalize on a Sample or Grain card (D446), and on G2 and G3
         Combine and Amount). */
     struct Settings

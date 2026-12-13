@@ -46,11 +46,11 @@ namespace coolsynth::panel
         // WP29 (coolsynth-redesign-r1.html, M.lane and M.card): a lane 122 high with 4 of padding, from x 16; its label 16
         // wide at 20, 4 before the cards at 40. WP34 (q4 C): Sources and Filters a left lane 906 wide (878 for cards, to
         // 918), the Amp EG and EG cards in a 334 column at 930 (their cards at 954, 306 with the side tab, to 1260).
-        // Effects: one lane 1248 wide, to 1264.
-        constexpr float laneLeft = 16.0f, lanePad = 4.0f, laneLabelX = 20.0f, laneLabelWidth = 16.0f, laneLabelGap = 4.0f, cardsX = 40.0f;
+        // Effects (WP38, Q7 B): the layer's in a left lane as the Sources and Filters, the master's in a lane of their
+        // own at the right column's place (922 to 1264, their cards from 946).
+        constexpr float laneLeft = 16.0f, lanePad = 4.0f, laneLabelX = 20.0f, cardsX = 40.0f;
         // WP37 (the layout draft): a lane's name strip joined to its lane, at its left edge, 22 wide (16 to 38, 2 before
-        // the cards, which keep their places), its left corners the lane's 8; the Master effects tab inside the effects
-        // lane keeps its 16 at its place
+        // the cards, which keep their places), its left corners the lane's 8; the Master effects lane's too (WP38)
         constexpr float stripWidth = 22.0f, laneCorner = 8.0f;
         constexpr float leftLaneWidth = 898.0f, leftCardsRoom = 870.0f, rightLaneX = 922.0f, rightLaneWidth = 342.0f, rightCardX = 946.0f;
         // WP36: the right column 8 wider (342 at 922, its cards from 946), so Amp EG and EG keep their four knobs and
@@ -2483,7 +2483,7 @@ namespace coolsynth::panel
             int before = 0;
             for (int i = 0; i < k && i < 4; ++i)
                 before += view.settings.main[static_cast<std::size_t>(i)].id.isNotEmpty() && ! view.settings.main[static_cast<std::size_t>(i)].chooser ? 1 : 0;
-            return { slimKnobX, slimBodyTop + 2.0f + 20.0f * static_cast<float>(before), smallKnobSize, smallKnobSize };
+            return { juce::jmin(slimKnobX, area.getWidth() - 28.0f), slimBodyTop + 2.0f + 20.0f * static_cast<float>(before), smallKnobSize, smallKnobSize };
         }
 
         /** A very narrow card's power dot (the drawing's: 10 across at 9, 8). */
@@ -3672,7 +3672,6 @@ namespace coolsynth::panel
         auto& view = rack.view();
         const int layer = rack.layer();
         const juce::String l = layer == 1 ? "B" : "A";
-        const float inner = height - 2.0f * lanePad; // the cards' height in the lane: 114, 54 compact
         if (which == 2)
         {
             // WP37: the strip joined to the lane, its whole height, is the label's click spot
@@ -3840,8 +3839,9 @@ namespace coolsynth::panel
         }
         else
         {
-            // The effects lane (WP29 fork 1 A): the layer's effects, their "+", the upright "Master effects", the master's,
-            // their "+", across the width; by the lane's rule (Rack::effectFits)
+            // The effects row (WP38, Q7 B): two lanes. The layer's effects and their "+" in the left lane (40 to 910), as
+            // the Sources and Filters; the master's and their "+" in a lane of their own under Filter env (946 to 1260),
+            // its strip joined at 922; each lane by the lane's rule in its own width (Rack::effectFits)
             std::vector<CardView> views;
             for (auto& card : cards)
                 views.push_back(card->view);
@@ -3852,6 +3852,22 @@ namespace coolsynth::panel
             float x = cardsX;
             const auto placeGroup = [&](std::size_t from, std::size_t to)
             {
+                // WP38: five or six master effects do not fit very narrow (58) in the master's 314: their very narrow
+                // cards share what is left, so none is drawn outside its lane (46 with five and the "+", 45 with six)
+                const float laneRight = from == 0 ? cardsX + leftCardsRoom : effectsRight;
+                int count = 0, slims = 0;
+                float others = 0.0f;
+                for (std::size_t i = from; i < to; ++i)
+                    if (! cards[i]->view.empty)
+                    {
+                        ++count;
+                        if (fits[i].slim)
+                            ++slims;
+                        else
+                            others += effectsRow::widthOf(fits[i]);
+                    }
+                const float room = laneRight - x - (count < 6 ? gap + (count > 0 ? plusWidth : wideAddWidth) : 0.0f) - gap * static_cast<float>(juce::jmax(0, count - 1));
+                const float slimNow = slims > 0 ? juce::jmin(effectsRow::slimWidth, std::floor((room - others) / static_cast<float>(slims))) : effectsRow::slimWidth;
                 int filled = 0;
                 for (std::size_t i = from; i < to; ++i)
                 {
@@ -3861,7 +3877,7 @@ namespace coolsynth::panel
                         card.setVisible(false);
                         continue;
                     }
-                    const float w = effectsRow::widthOf(fits[i]);
+                    const float w = fits[i].slim ? slimNow : effectsRow::widthOf(fits[i]);
                     changed = card.layOut({ x, top, w, cardHeight }, false, fits[i]) || changed;
                     card.setVisible(true);
                     x += w + gap;
@@ -3871,14 +3887,12 @@ namespace coolsynth::panel
             };
             const int inserts = placeGroup(0, 6);
             if (inserts < 6)
-            {
-                const float w = inserts > 0 ? plusWidth : wideAddWidth;
-                placeAdd(0, { x, top, w, cardHeight }, inserts > 0 ? juce::String() : juce::String("+ Add an effect"), "add." + l + ".effects");
-                x += w + gap;
-            }
-            masterLabel.setBounds(whole({ x, top, laneLabelWidth, inner }));
+                placeAdd(0, { x, top, inserts > 0 ? plusWidth : wideAddWidth, cardHeight }, inserts > 0 ? juce::String() : juce::String("+ Add an effect"),
+                         "add." + l + ".effects");
+            // the Master effects lane's strip (WP38): joined at its left edge, the lane's height, its hint's spot
+            masterLabel.setBounds(whole({ rightLaneX, top - lanePad, stripWidth, height }));
             masterLabel.setVisible(true);
-            x += laneLabelWidth + laneLabelGap;
+            x = rightCardX;
             const int masters = placeGroup(6, 12);
             if (masters < 6)
                 placeAdd(1, { x, top, masters > 0 ? plusWidth : wideAddWidth, cardHeight }, masters > 0 ? juce::String() : juce::String("+ Add a master effect"), "add.master");
@@ -4022,7 +4036,8 @@ namespace coolsynth::panel
         }
         const auto hue = which == 0 ? p.source : which == 1 ? p.filter : p.effect;
         const auto tint = which == 0 ? p.laneSources : which == 1 ? p.laneFilters : p.laneEffects;
-        const juce::Rectangle<float> lane { laneLeft, laneTop, which < 2 ? leftLaneWidth : effectsRight + lanePad - laneLeft, rowHeight };
+        // WP38: the layer's effects in the left lane as the Sources and Filters, the master's in the right column
+        const juce::Rectangle<float> lane { laneLeft, laneTop, leftLaneWidth, rowHeight };
         g.setColour(tint);
         g.fillRoundedRectangle(lane, 8.0f);
         kit::noteDrawn("lane", lane);
@@ -4038,16 +4053,15 @@ namespace coolsynth::panel
             laneLabel(g, skin, which == 0 ? "Amp env" : "Filter env", { rightLaneX, laneTop, stripWidth, rowHeight }, p.laneEnvelopeHue,
                       p.laneEnvelopeHue, false, true);
         }
-        else if (masterLabel.isVisible())
+        else
         {
-            // the master group's own label inside the lane (WP29 fork 1 A): on Fresh a hairline at its left, on Ice a tab
-            const auto box = masterLabel.getBounds().toFloat();
-            if (! p.labelTabs)
-            {
-                g.setColour(p.hair);
-                g.fillRect(box.withWidth(1.0f));
-            }
-            laneLabel(g, skin, "Master effects", box, p.effect, p.effect, false, false, ! anyOn(6, 12)); // WP37: grey with none on
+            // WP38 (Q7 B): the Master effects lane under Filter env, at the right column's place, its strip joined as
+            // the others (WP37), grey with no master effect on
+            const juce::Rectangle<float> master { rightLaneX, laneTop, rightLaneWidth, rowHeight };
+            g.setColour(tint);
+            g.fillRoundedRectangle(master, 8.0f);
+            kit::noteDrawn("lane", master);
+            laneLabel(g, skin, "Master effects", { rightLaneX, laneTop, stripWidth, rowHeight }, hue, hue, false, true, ! anyOn(6, 12));
         }
         for (auto& card : cards)
             if (card->isVisible())
@@ -4243,7 +4257,9 @@ namespace coolsynth::panel
             x = at.x + from->area.getWidth() - width;
         else
         {
-            const float edge = from->effect() || from->rowIndex() == 2 ? effectsRight : cardsX + leftCardsRoom;
+            // WP38: a layer's effect ends at the left lane's card edge as the Sources and Filters; a master effect at its
+            // own lane's, 1260
+            const float edge = shown.owner == "M" ? effectsRight : cardsX + leftCardsRoom;
             if (x + width > edge)
                 x = edge - width;
         }
@@ -6948,49 +6964,54 @@ namespace coolsynth::panel
 
     std::vector<effectsRow::Fit> Rack::effectFits(const std::vector<CardView>& views) const
     {
-        // WP29 fork 1 A: the layer's effects, their "+" (40, or 150 with none), the upright "Master effects" (16 and 4),
-        // the master's, their "+", in 40 to 1260; the cards 8 apart
-        int inserts = 0, masters = 0;
-        for (std::size_t i = 0; i < views.size(); ++i)
-            if (! views[i].empty)
-                ++(i < 6 ? inserts : masters);
-        const bool plusI = inserts < 6, plusM = masters < 6;
-        const float wI = inserts > 0 ? plusWidth : wideAddWidth, wM = masters > 0 ? plusWidth : wideAddWidth;
-        const float space = (effectsRight - cardsX) - (laneLabelWidth + laneLabelGap + gap) - (plusI ? wI + gap : 0.0f) - (plusM ? wM : -gap);
-        std::vector<effectsRow::Cell> cells;
-        std::vector<std::size_t> cellOf; // each filled view's cell
-        for (const auto& v : views)
-        {
-            if (v.empty)
-                continue;
-            effectsRow::Cell c;
-            c.card = v.owner + "." + v.code;
-            c.places = placesOf(v);
-            if (const auto found = viewState.cardSizes.find(c.card); found != viewState.cardSizes.end())
-            {
-                c.startSlim = found->second == 2;
-                c.startKnobs = found->second > 100 ? found->second - 100 : 0;
-            }
-            c.kept = viewState.pinnedCards.count(c.card) > 0;
-            cells.push_back(c);
-        }
-        // touched longest ago first (D391): the cards never touched, the last in the lane first, then the touched ones,
-        // the oldest first; held, the lane keeps the order it was placed with
-        const auto& newestFirst = holdsEffects() ? laidOutOrder : viewState.touchedCards;
-        std::vector<int> order;
-        for (int i = static_cast<int>(cells.size()); --i >= 0;)
-            if (! newestFirst.contains(cells[static_cast<std::size_t>(i)].card))
-                order.push_back(i);
-        for (int t = newestFirst.size(); --t >= 0;)
-            for (std::size_t i = 0; i < cells.size(); ++i)
-                if (cells[i].card == newestFirst[t])
-                    order.push_back(static_cast<int>(i));
-        const auto fitted = effectsRow::fit(cells, order, space, true);
+        // WP38 (Q7 B): two lanes, each fitted in its own width by the rule: the layer's six in 40 to 910 (the left lane's
+        // 870), the master's six in 946 to 1260 (the right column's 314); in each the cards 8 apart and its "+" (40, or
+        // 150 with none) 8 after them
         std::vector<effectsRow::Fit> out(views.size());
-        std::size_t next = 0;
-        for (std::size_t i = 0; i < views.size(); ++i)
-            if (! views[i].empty)
-                out[i] = fitted[next++];
+        const auto& newestFirst = holdsEffects() ? laidOutOrder : viewState.touchedCards;
+        for (int group = 0; group < 2; ++group)
+        {
+            const std::size_t from = group == 0 ? 0 : 6, to = std::min(views.size(), group == 0 ? std::size_t { 6 } : std::size_t { 12 });
+            const float room = group == 0 ? leftCardsRoom : effectsRight - rightCardX;
+            int filled = 0;
+            for (std::size_t i = from; i < to; ++i)
+                filled += views[i].empty ? 0 : 1;
+            const float space = room - (filled < 6 ? gap + (filled > 0 ? plusWidth : wideAddWidth) : 0.0f);
+            std::vector<effectsRow::Cell> cells;
+            std::vector<std::size_t> viewOf; // each cell's view
+            for (std::size_t i = from; i < to; ++i)
+            {
+                const auto& v = views[i];
+                if (v.empty)
+                    continue;
+                effectsRow::Cell c;
+                c.card = v.owner + "." + v.code;
+                c.places = placesOf(v);
+                if (const auto found = viewState.cardSizes.find(c.card); found != viewState.cardSizes.end())
+                {
+                    c.startSlim = found->second == 2;
+                    c.startKnobs = found->second > 100 ? found->second - 100 : 0;
+                }
+                c.kept = viewState.pinnedCards.count(c.card) > 0;
+                cells.push_back(c);
+                viewOf.push_back(i);
+            }
+            if (cells.empty())
+                continue;
+            // touched longest ago first (D391): the cards never touched, the last in the lane first, then the touched
+            // ones, the oldest first; held, the lane keeps the order it was placed with
+            std::vector<int> order;
+            for (int i = static_cast<int>(cells.size()); --i >= 0;)
+                if (! newestFirst.contains(cells[static_cast<std::size_t>(i)].card))
+                    order.push_back(i);
+            for (int t = newestFirst.size(); --t >= 0;)
+                for (std::size_t i = 0; i < cells.size(); ++i)
+                    if (cells[i].card == newestFirst[t])
+                        order.push_back(static_cast<int>(i));
+            const auto fitted = effectsRow::fit(cells, order, space, true);
+            for (std::size_t c = 0; c < fitted.size() && c < viewOf.size(); ++c)
+                out[viewOf[c]] = fitted[c];
+        }
         return out;
     }
 

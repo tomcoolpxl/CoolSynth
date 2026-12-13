@@ -459,7 +459,11 @@ public:
                 }
             }
             expectEquals(titleOf(board, card), where, "the card's accessible title");
-            expectEquals(helpOf(board, card), where, "the card's hint");
+            // 0.12.0 (WP38): the master effects have their own lane (314 wide): of two Reverbs one shows a knob and one
+            // is very narrow, and a very narrow card's hint says what its click does
+            const bool slim = lineOf(map, card).startsWith("card, " + name + " (very narrow");
+            expect(! slim || card.startsWith("card.M."), card + ": only a master card very narrow here");
+            expectEquals(helpOf(board, card), slim ? where + dot + "click: expand" : where, "the card's hint");
             const auto line = lineOf(map, card);
             expect(line.startsWith("card, " + name + " ("), "read_screen's card line: " + line);
             expect(helpOf(board, card + ".type").startsWith(where + dot), "its type's hint: " + helpOf(board, card + ".type"));

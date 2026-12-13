@@ -145,23 +145,35 @@ public:
             auto page = model->currentPage();
             expectEquals(page.name, juce::String("Shape"), "named after its first setting");
             expectEquals(page.ids[0], juce::String("pA.g1.p1"));
-            expectEquals(page.ids[1], juce::String("pA.g1.p3"), "Unison");
-            expectEquals(page.ids[2], juce::String("pA.g1.p4"), "Detune");
-            expectEquals(page.ids[3], juce::String("pA.g1.level"));
-            expectEquals(model->knob(4).name, juce::String("Level"));
-            expectEquals(model->knob(4).value, juce::String("80 %"), "a level reads as a percent");
-            const float before = raw("pA.g1.level");
+            // 0.12.0 (WP38, Q4 B): VA's order Shape, Semitone, Fine, Octave, then Level, Pan, Unison, Detune, then the rest
+            expectEquals(page.ids[1], juce::String("pA.g1.semi"), "Semitone");
+            expectEquals(page.ids[2], juce::String("pA.g1.fine"), "Fine");
+            expectEquals(page.ids[3], juce::String("pA.g1.oct"), "Octave");
+            expectEquals(model->knob(4).name, juce::String("Octave"));
+            const auto second = model->currentSlot().pages[1];
+            expectEquals(second.ids[0], juce::String("pA.g1.level"), "Level first on the second page");
+            expectEquals(second.ids[1], juce::String("pA.g1.pan"), "then Pan");
+            expectEquals(second.ids[2], juce::String("pA.g1.p3"), "then Unison");
+            expectEquals(second.ids[3], juce::String("pA.g1.p4"), "then Detune");
+            const float before = raw("pA.g1.oct");
             model->turnKnob(4, -5, false);
-            expect(raw("pA.g1.level") < before, "knob 4 turns the generator down");
-            // the rest: the type's own others, then Pan, Octave, Fine, Semitone, Key Track; G1 has no link
+            expect(raw("pA.g1.oct") < before, "knob 4 turns the octave down");
+            // the rest: the type's own others, then Key Track; G1 has no link
             juce::StringArray names;
             for (const auto& p : model->currentSlot().pages)
                 names.add(p.name);
-            expectEquals(names.joinIntoString(", "), juce::String("Shape, Pulse Width, Sub, Semitone"));
+            expectEquals(names.joinIntoString(", "), juce::String("Shape, Level, Pulse Width, Sub"));
             const auto last = model->currentSlot().pages.back();
-            expectEquals(last.ids[0], juce::String("pA.g1.semi"));
-            expectEquals(last.ids[1], juce::String("pA.g1.key"));
-            expect(last.ids[2].isEmpty(), "and nothing more on G1");
+            expectEquals(last.ids[0], juce::String("pA.g1.p8"));
+            juce::StringArray all;
+            for (const auto& p : model->currentSlot().pages)
+                for (const auto& id : p.ids)
+                    if (id.isNotEmpty())
+                        all.add(id);
+            expect(all.contains("pA.g1.key"), "Key Track on a page");
+            juce::StringArray once(all);
+            once.removeDuplicates(false);
+            expectEquals(once.size(), all.size(), "each setting on one page only");
             model->turnMain(1); // G2: its link last
             expectEquals(model->currentSlot().code, juce::String("G2"));
             const auto link = model->currentSlot().pages.back();
@@ -2419,7 +2431,8 @@ public:
         live({});
         juce::StringArray ids;
         // the first three a source can reach (a setting that does not move, as a voice count, takes none: WP09)
-        for (int k = 1; k <= 4 && ids.size() < 3; ++k)
+        // (0.12.0, WP38: VA's Semitone, Fine and Octave now come second to fourth, so the first three past them)
+        for (int k = 1; k <= 8 && ids.size() < 3; ++k)
             if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(map.find("card.A.G1.knob." + juce::String(k)));
                 knob != nullptr && knob->parameter() != nullptr
                 && routings.reach(0, src(sv3::ModSource::env1), knob->parameter()->getParameterID()) == coolsynth::ui::ModRoutings::Reach::yes)
@@ -2561,8 +2574,11 @@ public:
             panel.frameNow();
             const auto knobNamed = [&](const juce::String& card, const juce::String& nameText) -> juce::String
             {
+                // 0.12.0 (WP38): three master effects in the master's own lane are very narrow; a small knob is known
+                // by its setting's name
                 for (int k = 1; k <= 4; ++k)
-                    if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(map.find(card + ".knob." + juce::String(k))); knob != nullptr && knob->name == nameText)
+                    if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(map.find(card + ".knob." + juce::String(k)));
+                        knob != nullptr && (knob->name == nameText || (knob->parameter() != nullptr && knob->parameter()->getName(128).endsWith(nameText))))
                         return knob->parameter() != nullptr ? knob->parameter()->getParameterID() : juce::String();
                 return {};
             };

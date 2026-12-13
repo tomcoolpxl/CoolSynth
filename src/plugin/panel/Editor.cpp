@@ -46,34 +46,23 @@ namespace coolsynth::panel
         // the next 14 on; the value in Plex 11 in the well's ink, a line 2 high 4 in from its sides at its foot in wellDim
         // from where the setting starts to where it stands (from the middle for Balance)
         constexpr float settingsAfter = 20.0f, settingGap = 14.0f, nameToWell = 6.0f, wellHeight = 22.0f;
-        // WP34 (q5 A): Mode, Voices, Glide and Bend after them, the layer in view's own (48, 28, 50 and 28 wide), a hair
-        // between the two groups; then the Own arp switch; the other layer's box takes the rest (about 98)
-        constexpr float wellWidths[] { 58.0f, 58.0f, 50.0f, 48.0f, 28.0f, 50.0f, 28.0f };
-        constexpr int sharedSettings = 3, settingCount = 7;
+        // WP38 (Q5 C, the layout draft): Mode, Voices, Glide and Bend left the row for the closed lid's Voices lane
+        // (ArpBox), and the hair before them with them; the Own arp switch 14 after Spread; the other layer's box takes
+        // the rest
+        constexpr float wellWidths[] { 58.0f, 58.0f, 50.0f };
+        constexpr int settingCount = 3;
         /** Own arp: the panel's switch as Latch and New patterns are (WP30's capW(label, true)): its dot 9 in, its words
             25 in and 9 or so before its right edge (0.11.0 repair: a fixed 64 left 3 after the words). */
         float ownArpWidth() { return CapButton::switchWidth("Own arp"); }
         juce::Font settingValueFont() { return kit::cssFont(kit::Face::mono, 11.0f); }
         /** A percentage with a space, as the panel writes them (WP11): "40 %", "B 20 %". */
         juce::String spaced(const juce::String& text) { return text.endsWith("%") && ! text.endsWith(" %") ? text.dropLastCharacters(1) + " %" : text; }
-        const char* const settingWords[] { "Balance", "Detune", "Spread", "Mode", "Voices", "Glide", "Bend" };
+        const char* const settingWords[] { "Balance", "Detune", "Spread" };
         const char* const settingIds[] { coolsynth::parameters::v3::layerBalanceParameterId, coolsynth::parameters::v3::layerDetuneParameterId,
                                          coolsynth::parameters::v3::layerSpreadParameterId };
-        const char* const settingNames[] { "tab.balance", "tab.detune", "tab.spread", "tab.mode", "tab.voices", "tab.glide", "tab.bend" };
-        /** A setting's parameter: Balance, Detune and Spread are between the layers; Mode, Voices, Glide and Bend the layer's. */
-        juce::String settingIdOf(int i, int layer)
-        {
-            namespace pv = coolsynth::parameters::v3;
-            const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
-            switch (i)
-            {
-                case 3: return pv::playParameterId(part, "mode");
-                case 4: return pv::playParameterId(part, "voices");
-                case 5: return pv::voiceParameterId(part, "glide");
-                case 6: return pv::playParameterId(part, "bendRange");
-                default: return settingIds[juce::jlimit(0, sharedSettings - 1, i)];
-            }
-        }
+        const char* const settingNames[] { "tab.balance", "tab.detune", "tab.spread" };
+        /** A setting's parameter: Balance, Detune and Spread are between the layers. */
+        juce::String settingIdOf(int i) { return settingIds[juce::jlimit(0, settingCount - 1, i)]; }
         /** The layer whose settings the row shows: the tab's, on the Matrix the layer last open. */
         int layerInView(const coolsynth::ui::ViewState& v) { return (v.tab == 2 ? v.lastLayerTab : v.tab) == 1 ? 1 : 0; }
         const char* const tabNames[] { "tab.layerA", "tab.layerB", "tab.matrix" };
@@ -201,9 +190,8 @@ namespace coolsynth::panel
     class Editor::LayerSetting final : public juce::Component, public Settable, public controls::SettingControl
     {
     public:
-        LayerSetting(Editor& o, int i) : owner(o), index(i), setting(o.state.getParameter(settingIdOf(i, layerInView(o.view))))
+        LayerSetting(Editor& o, int i) : owner(o), index(i), setting(o.state.getParameter(settingIdOf(i)))
         {
-            shownLayer = layerInView(o.view);
             setTitle(settingWords[i]);
             setWantsKeyboardFocus(true); // WP12: a setting's keys
             setMouseClickGrabsKeyboardFocus(false);
@@ -250,20 +238,6 @@ namespace coolsynth::panel
         }
         [[nodiscard]] juce::String settingName() const override { return settingWords[index]; }
 
-        /** Mode, Voices, Glide and Bend follow the layer in view (WP34): its setting again, read afresh. */
-        void follow(int layer)
-        {
-            if (index < sharedSettings || layer == shownLayer)
-                return;
-            shownLayer = layer;
-            closeTyping();
-            setting = owner.state.getParameter(settingIdOf(index, layer));
-            shownValue = -1.0f;
-            (void) refresh();
-        }
-        /** Its idle words (WP34: "Mode Kit", the panel's idle rules), empty while it acts. */
-        [[nodiscard]] const juce::String& idleWords() const noexcept { return shownIdle; }
-
         /** Reads its setting and its lock; repaints when either moved. */
         bool refresh()
         {
@@ -272,21 +246,15 @@ namespace coolsynth::panel
             const float v = setting->getValue();
             const bool lockNow = owner.model.isLocked(*setting);
             const bool learnNow = owner.model.learnTargetId() == setting->getParameterID();
-            // the layer's own read-outs: their idle rules (Voices outside Poly, Glide in Kit), as the knobs read them
-            const auto idleNow = index < sharedSettings ? juce::String() : owner.model.idleReason(setting->getParameterID());
             events.changed(*this, v != shownValue);
-            if (v == shownValue && lockNow == shownLocked && learnNow == shownLearning && idleNow == shownIdle)
+            if (v == shownValue && lockNow == shownLocked && learnNow == shownLearning)
                 return false;
             shownValue = v;
             shownLocked = lockNow;
             shownLearning = learnNow;
-            shownIdle = idleNow;
             shownText = spaced(setting->getCurrentValueAsText());
-            // name and value, then the knob's tail (WP11), its menu since WP15 bundle 6; the layer's own lead with the
-            // layer (WP34: "Layer A · Mode: Poly · drag · ..."), idle words after the value
-            const auto head = index < sharedSettings ? juce::String() : juce::String(shownLayer == 1 ? "Layer B" : "Layer A") + dot;
-            setHelpText(head + juce::String(settingWords[index]) + ": " + shownText + (shownIdle.isNotEmpty() ? dot + "idle: " + shownIdle : juce::String())
-                        + (shownLocked ? dot + "locked" : juce::String()) + dot + "drag" + dot
+            // name and value, then the knob's tail (WP11), its menu since WP15 bundle 6
+            setHelpText(juce::String(settingWords[index]) + ": " + shownText + (shownLocked ? dot + "locked" : juce::String()) + dot + "drag" + dot
                         + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu");
             setDescription(shownLearning ? juce::String("Learning") : shownLocked ? juce::String("Locked") : juce::String());
             owner.repaints().ask(*this);
@@ -415,9 +383,7 @@ namespace coolsynth::panel
                 if (widthOf(font, shownText) > room.getWidth())
                     font = kit::cssFont(kit::Face::mono, 10.0f);
             }
-            // idle (WP34: Voices outside Poly, Glide in Kit), pale as an idle knob
-            letterCaps(g, font, shownIdle.isNotEmpty() ? p.wellInk.withMultipliedAlpha(0.45f) : p.wellInk, shownText, room.getX(), middle, room.getWidth(),
-                       juce::Justification::centred);
+            letterCaps(g, font, p.wellInk, shownText, room.getX(), middle, room.getWidth(), juce::Justification::centred);
         }
 
         void mouseDown(const juce::MouseEvent& e) override
@@ -463,35 +429,6 @@ namespace coolsynth::panel
             menuClick = false;
             if (clicked && e.mods.isCommandDown())
                 openTyping(); // Ctrl-click (Cmd-click on a Mac) types, as on a knob
-            else if (clicked && index == 3)
-                showModeList(); // WP34: Mode's click opens its list of five
-        }
-
-        /** Mode's list (WP34): Poly, Mono, Legato, Unison, Kit, the one in use ticked; one undo step. */
-        void showModeList()
-        {
-            auto* choice = dynamic_cast<juce::AudioParameterChoice*>(setting);
-            if (choice == nullptr)
-                return;
-            Menu::Spec spec;
-            spec.head = juce::String(shownLayer == 1 ? "Layer B" : "Layer A") + " Mode";
-            spec.mapName = "tab.mode.list";
-            spec.columns.push_back({});
-            auto& items = spec.columns.front().items;
-            for (int i = 0; i < choice->choices.size(); ++i)
-            {
-                Menu::Item item;
-                item.text = choice->choices[i];
-                item.id = i + 1;
-                item.ticked = choice->getIndex() == i;
-                items.push_back(item);
-            }
-            juce::Component::SafePointer<LayerSetting> self(this);
-            Menu::showFor(*this, std::move(spec), [self, count = choice->choices.size()](int chosen)
-            {
-                if (self != nullptr && chosen > 0 && count > 1)
-                    self->setTo(static_cast<float>(chosen - 1) / static_cast<float>(count - 1));
-            });
         }
 
         void mouseDoubleClick(const juce::MouseEvent& e) override
@@ -593,9 +530,8 @@ namespace coolsynth::panel
         Editor& owner;
         const int index;
         juce::RangedAudioParameter* setting;
-        int shownLayer = 0;
         float shownValue = -1.0f, dragValue = 0.0f, lastX = 0.0f, wheelSum = 0.0f;
-        juce::String shownText, shownIdle;
+        juce::String shownText;
         bool shownLearning = false, dragging = false, menuClick = false, shownLocked = false;
         controls::ValueEvents events;
         std::unique_ptr<juce::TextEditor> typingBox, retiredBox;
@@ -657,7 +593,6 @@ namespace coolsynth::panel
             map.add(settingNames[i], sv, [&sv, i]
             {
                 return juce::String("setting, ") + settingWords[i] + " = " + sv.valueText()
-                       + (sv.idleWords().isNotEmpty() ? ", idle: " + sv.idleWords() : juce::String())
                        + (sv.locked() ? juce::String(", locked (a padlock beside its value)") : juce::String())
                        + (sv.learning() ? juce::String(", learning (MIDI learn waits for a control: the amber ring and the Learn tag)") : juce::String())
                        + " (drag, or click with a value, or with a choice typed as text; .menu: the knob menu, with Lock and MIDI learn)";
@@ -729,13 +664,8 @@ namespace coolsynth::panel
         for (int i = 0; i < settingCount; ++i)
         {
             auto& setting = settings[static_cast<std::size_t>(i)];
-            if (i == sharedSettings)
-            {
-                hairX = x; // WP34: a hair between the layers' three and the layer's own, the gap on each side
-                x += settingGap;
-            }
             setting->setBounds(juce::Rectangle<float>(x, rowTop, setting->fullWidth(), rowHeight).toNearestInt());
-            x += setting->fullWidth() + settingGap;
+            x += setting->fullWidth() + settingGap; // WP38: Own arp 14 after Spread, where Mode was
         }
         ownArpArea = { x, rowTop, ownArpWidth(), rowHeight };
         ownArp->setBounds(ownArpArea.toNearestInt());
@@ -846,15 +776,8 @@ namespace coolsynth::panel
     juce::String Editor::says() const
     {
         const int tab = juce::jlimit(0, 2, view.tab);
-        // WP34: the layer's own read-outs, "Mode Poly, Voices 16, Glide 0.0 ms, Bend 2, Own arp off"
-        juce::StringArray own;
-        for (int i = sharedSettings; i < settingCount; ++i)
-        {
-            const auto& s = *settings[static_cast<std::size_t>(i)];
-            own.add(juce::String(settingWords[i]) + " " + s.valueText() + (s.idleWords().isNotEmpty() ? " (idle: " + s.idleWords() + ")" : juce::String()));
-        }
-        own.add(juce::String("Own arp ") + (ownArpOn() ? "on" : "off"));
-        return juce::String(tabWords[tab]) + "; Layer " + (layerInView(view) == 1 ? "B" : "A") + ": " + own.joinIntoString(", ")
+        // WP38: the layer's Own arp; its Mode, Voices, Glide and Bend are the closed lid's Voices lane's
+        return juce::String(tabWords[tab]) + "; Layer " + (layerInView(view) == 1 ? "B" : "A") + ": Own arp " + (ownArpOn() ? "on" : "off")
                + (tab < 2 ? "; the other layer's box: " + shownOther.replace("\n", ", ") + ", click to edit (tab.other)" : juce::String());
     }
 
@@ -888,10 +811,7 @@ namespace coolsynth::panel
         // a MIDI learn waiting for Balance, Detune or Spread, or done (0.10.1): not a change of value, so read here
         const int layer = layerInView(view);
         for (auto& setting : settings)
-        {
-            setting->follow(layer); // WP34: the layer's own follow the tab
             (void) setting->refresh();
-        }
         if (ownArp->refresh())
         {
             ownArpWords();
@@ -933,9 +853,7 @@ namespace coolsynth::panel
     {
         const auto& p = skin().colours;
         paintPanel(g);
-        // WP34: the hair between the layers' three settings and the layer's own; the Own arp switch, all of it
-        g.setColour(p.hair);
-        g.fillRect(hairX, rowTop + 4.0f, 1.0f, rowHeight - 8.0f);
+        // the Own arp switch, all of it (WP38: no hair before it, the layer's own settings gone from the row)
         ownArp->paintStill(g, ownArpArea);
         if (view.tab < 2)
         {

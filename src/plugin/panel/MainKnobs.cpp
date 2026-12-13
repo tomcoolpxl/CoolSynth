@@ -20,7 +20,8 @@ namespace coolsynth::panel::mainKnobs
     {
         static const std::vector<Line> lines {
             // Sources
-            { Kind::source, "VA", { "Shape", "Unison", "Detune", "Level" } },
+            // WP38 (Q4 B, the layout draft's order): Shape, Semitone, Fine, Oct, Level, then Pan, Unison and Detune
+            { Kind::source, "VA", { "Shape", "Semitone", "Fine", "Octave" }, { "Level", "Pan", "Unison", "Detune" } },
             { Kind::source, "Noise", { "Type", "Tone", "Resonance", "Level" } },
             { Kind::source, "FM2", { "Ratio", "Index", "Feedback", "Level" } },
             { Kind::source, "FM4", { "Algorithm", "Op 2 Level", "Feedback", "Level" } },
@@ -187,6 +188,26 @@ namespace coolsynth::panel::mainKnobs
                 fixedTaken.add(name);
             }
         }
+        // WP38: what the line says follows the four, in its order, before the rest
+        for (const char* next : line->then)
+        {
+            const juce::String name(juce::CharPointer_UTF8(next != nullptr ? next : ""));
+            if (name.isEmpty())
+                continue;
+            if (const int i = indexIn(d, name); i >= 0)
+            {
+                if (! taken[static_cast<std::size_t>(i)])
+                {
+                    out.rest.push_back({ prefix + ".p" + juce::String(i + 1), name });
+                    taken[static_cast<std::size_t>(i)] = true;
+                }
+            }
+            else if (const auto* f = kind == Kind::source ? fixedNamed(name) : nullptr; f != nullptr && ! fixedTaken.contains(name))
+            {
+                out.rest.push_back({ prefix + "." + f->suffix, name });
+                fixedTaken.add(name);
+            }
+        }
         for (int i = 0; i < d.usedParams; ++i)
             if (! taken[static_cast<std::size_t>(i)])
                 out.rest.push_back({ prefix + ".p" + juce::String(i + 1), juce::String(juce::CharPointer_UTF8(d.params[static_cast<std::size_t>(i)].name)) });
@@ -340,12 +361,23 @@ namespace coolsynth::panel::mainKnobs
                     out.add("no line for " + type);
                     continue;
                 }
-                for (const char* knob : line->knobs)
-                {
-                    const auto name = juce::String(juce::CharPointer_UTF8(knob));
-                    if (name.isNotEmpty() && indexIn(d, name) < 0 && (kind != Kind::source || fixedNamed(name) == nullptr))
-                        out.add(type + " has no setting called " + name);
-                }
+                for (const auto* names : { &line->knobs, &line->then })
+                    for (const char* knob : *names)
+                    {
+                        const auto name = juce::String(juce::CharPointer_UTF8(knob != nullptr ? knob : ""));
+                        if (name.isNotEmpty() && indexIn(d, name) < 0 && (kind != Kind::source || fixedNamed(name) == nullptr))
+                            out.add(type + " has no setting called " + name);
+                    }
+                // WP38: a name named twice, among the four or in what follows them
+                juce::StringArray named;
+                for (const auto* names : { &line->knobs, &line->then })
+                    for (const char* knob : *names)
+                        if (const auto name = juce::String(juce::CharPointer_UTF8(knob != nullptr ? knob : "")); name.isNotEmpty())
+                        {
+                            if (named.contains(name))
+                                out.add(type + " names " + name + " twice");
+                            named.add(name);
+                        }
             }
             for (const auto& line : table())
                 if (line.kind == kind && ! engineTypes.contains(juce::String(juce::CharPointer_UTF8(line.type))))

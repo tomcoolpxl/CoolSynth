@@ -86,7 +86,7 @@ public:
         view.keysFolded = false;
         panel->board().viewChanged();
         panel->frameNow();
-        placed(*panel);
+        placed(*panel, *synth);
         bound(*panel, *synth);
         switches(*panel, *synth);
         learn(*panel, *synth);
@@ -112,41 +112,113 @@ public:
         return p != nullptr ? p->getValue() : -1.0f;
     }
 
-    ARP_TEST_APART void placed(PanelEditor& panel)
+    ARP_TEST_APART void placed(PanelEditor& panel, SynthAudioProcessor& synth)
     {
-        // WP30 "The measures": the Arp lane 652 wide, the lanes at 172, 192 high; the Chord lane under the Macros button
-        // and the lid's, from the Macros button's left to the right line 1264, from 206; the cards 24 in, 4 from the
-        // other edges. The drawing's Macros button stands at 1087; JUCE's text puts the open lid's at m = 1095, and
-        // the lanes follow it (the Chord lane 169 wide, the Arp lane from 435, the Sounds lane 411).
+        namespace ids = coolsynth::parameters::ids;
+        // WP30 "The measures": the lanes at 172, 192 high; the Chord lane under the Macros button and the lid's, from the
+        // Macros button's left to the right line 1264, from 206; the cards 24 in, 4 from the other edges.
+        // 0.12.0 (WP38): the Voices lane 244 wide 8 before the Chord lane, the Arp lane 8 before it: 120 wide with the arp
+        // off (its card only the Off switch), 400 with it on (the narrow screen, six knobs, the side tab); the side tab
+        // opens the whole Arp, 638 wide, its right on the card's (was: one Arp lane 652 wide with all fourteen)
         auto& board = panel.board();
         auto& box = board.arpBox();
         const float m = PlayStrip::macrosButtonArea().getX();
-        const float arpX = m - 8.0f - 652.0f;
+        const float voicesX = m - 8.0f - 244.0f;
         const float chordW = 1264.0f - m;
+        const juce::String soundOn(ids::arpOfLayer(ids::soundArp, ids::arpEnabled));
+        const float onWas = valueOf(synth, soundOn);
         expect(box.isVisible(), "shown with the lid closed");
-        expectEquals(box.getBounds().toString(), juce::Rectangle<float>(arpX, 172.0f, 1264.0f - arpX, 192.0f).toNearestInt().toString(), "from the Arp lane's left to the right line, the lanes' top to their foot");
-        expectEquals(box.arpLane().toString(), juce::Rectangle<float>(0.0f, 0.0f, 652.0f, 192.0f).toString(), "the Arp lane");
-        expectEquals(box.chordLane().toString(), juce::Rectangle<float>(660.0f, 34.0f, chordW, 158.0f).toString(), "the Chord lane, 8 after the Arp's, from 206");
-        expectEquals(box.arpCard().toString(), juce::Rectangle<float>(24.0f, 4.0f, 624.0f, 184.0f).toString(), "the Arp card 624 by 184");
-        expectEquals(box.chordCard().toString(), juce::Rectangle<float>(684.0f, 38.0f, chordW - 28.0f, 150.0f).toString(), "the Chord card 150 high, 24 in");
-        expectEquals(box.screenArea().toString(), juce::Rectangle<float>(33.0f, 39.0f, 244.0f, 141.0f).toString(), "the pattern screen 244 by 141 at the card's (9, 35)");
-        expectEquals(box.keysArea().toString(), juce::Rectangle<float>(693.0f, 70.0f, chordW - 46.0f, 38.0f).toString(), "the Chord's keys 38 high at the card's (9, 32), 9 from its right");
-        // only the lanes take the mouse: not the gap between them, nor the buttons' place over the Chord lane
-        expect(box.hitTest(300, 60) && box.hitTest(700, 100) && ! box.hitTest(655, 60) && ! box.hitTest(700, 10), "the lanes, not the gap or the buttons' place");
-        for (const char* lane : { "lane.sounds", "lane.arp", "lane.chord" })
+        // the box's lanes and cards for the Arp lane's width; its left on the board
+        const auto lanes = [&](float arpW, const juce::String& state)
+        {
+            const float arpX = voicesX - 8.0f - arpW, chordX = m - arpX, voicesIn = voicesX - arpX;
+            expectEquals(box.getBounds().toString(), juce::Rectangle<float>(arpX, 172.0f, 1264.0f - arpX, 192.0f).toNearestInt().toString(), state + ": from the Arp lane's left to the right line, the lanes' top to their foot");
+            expectEquals(box.arpLane().toString(), juce::Rectangle<float>(0.0f, 0.0f, arpW, 192.0f).toString(), state + ": the Arp lane");
+            expectEquals(box.voicesLane().toString(), juce::Rectangle<float>(voicesIn, 0.0f, 244.0f, 192.0f).toString(), state + ": the Voices lane 244 wide, 8 after the Arp's");
+            expectEquals(box.chordLane().toString(), juce::Rectangle<float>(chordX, 34.0f, chordW, 158.0f).toString(), state + ": the Chord lane, 8 after the Voices lane's, from 206");
+            expectEquals(box.arpCard().toString(), juce::Rectangle<float>(24.0f, 4.0f, arpW - 28.0f, 184.0f).toString(), state + ": the Arp card " + juce::String(arpW - 28.0f) + " by 184");
+            expectEquals(box.chordCard().toString(), juce::Rectangle<float>(chordX + 24.0f, 38.0f, chordW - 28.0f, 150.0f).toString(), state + ": the Chord card 150 high, 24 in");
+            expectEquals(box.keysArea().toString(), juce::Rectangle<float>(chordX + 33.0f, 70.0f, chordW - 46.0f, 38.0f).toString(), state + ": the Chord's keys 38 high at the card's (9, 32), 9 from its right");
+            // only the lanes take the mouse: not the gaps between them, nor the buttons' place over the Chord lane
+            const int inArp = juce::roundToInt(arpW * 0.5f), inChord = juce::roundToInt(chordX + 40.0f);
+            expect(box.hitTest(inArp, 60) && box.hitTest(juce::roundToInt(voicesIn + 100.0f), 60) && box.hitTest(inChord, 100)
+                       && ! box.hitTest(juce::roundToInt(arpW + 4.0f), 60) && ! box.hitTest(juce::roundToInt(voicesIn + 248.0f), 60) && ! box.hitTest(inChord, 10),
+                   state + ": the lanes, not the gaps or the buttons' place");
+            return arpX;
+        };
+        for (const char* lane : { "lane.sounds", "lane.arp", "lane.voices", "lane.chord" })
             expect(board.map().find(lane) != nullptr, juce::String(lane) + " in the map");
         expect(board.map().find("arp.more") == nullptr, "arp.more gone: nothing folds (WP30)");
-        // the fourteen in two rows of seven, 54 apart (WP36, the cards' pitch; 52 before), their lines at the card's 58 and 130
         const std::array<const char*, 14> order { "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing", "arp.ratchet", "arp.ratchetChance",
                                                   "arp.chance", "arp.accentEvery", "arp.accent", "arp.rhythm", "arp.pulses", "arp.steps", "arp.rotation" };
-        for (std::size_t i = 0; i < order.size(); ++i)
-            if (auto* k = dynamic_cast<Knob*>(board.map().find(order[i])))
+        const std::array<const char*, 6> six { "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.ratchet", "arp.chance" };
+        const auto knobOf = [&board](const char* what) { return dynamic_cast<Knob*>(board.map().find(what)); };
+        const auto shown = [&board](juce::Component* c)
+        {
+            for (; c != nullptr && c != &board; c = c->getParentComponent())
+                if (! c->isVisible())
+                    return false;
+            return c == &board;
+        };
+
+        // 0.12.0 (WP38): the arp off, the Arp lane narrow (120), its card only the Off switch: every arp knob, Latch, New
+        // patterns, the screen and the side tab hidden
+        set(synth, soundOn, 0.0f);
+        panel.frameNow();
+        expect(! box.arpOnShown(), "the arp off");
+        lanes(120.0f, "the arp off");
+        for (const char* what : order)
+            if (auto* k = knobOf(what))
+                expect(! shown(k), juce::String(what) + " hidden with the arp off");
+        for (const char* what : { "arp.latch", "arp.newPatterns", "arp.screen", "closed.arp.more" })
+            expect(! shown(board.map().find(what)), juce::String(what) + " hidden with the arp off");
+        expect(shown(board.map().find("arp.on")), "the Off switch shown");
+
+        // 0.12.0 (WP38): the arp on, the Arp lane 400 wide: the pattern screen 188 by 141 at the card's (9, 35), six knobs in
+        // two rows of three, 54 apart (WP36, the cards' pitch) from the card's 224, their lines at the card's 58 and 130;
+        // the other eight behind the side tab, 14 wide at the card's right
+        set(synth, soundOn, 1.0f);
+        panel.frameNow();
+        expect(box.arpOnShown(), "the arp on");
+        const float onX = lanes(400.0f, "the arp on");
+        expectEquals(box.screenArea().toString(), juce::Rectangle<float>(33.0f, 39.0f, 188.0f, 141.0f).toString(), "the narrow pattern screen 188 by 141 at the card's (9, 35)");
+        expectEquals(box.moreArea().toString(), juce::Rectangle<float>(24.0f + 372.0f - 14.0f, 4.0f, 14.0f, 184.0f).toString(), "the side tab 14 wide at the card's right");
+        expect(shown(board.map().find("closed.arp.more")) && shown(board.map().find("arp.screen")), "the side tab and the screen shown");
+        for (std::size_t i = 0; i < six.size(); ++i)
+            if (auto* k = knobOf(six[i]))
             {
                 const auto centre = board.getLocalPoint(k, k->centre());
-                const juce::Point<float> want { arpX + 24.0f + 279.0f + 54.0f * static_cast<float>(i % 7), 172.0f + 4.0f + (i < 7 ? 58.0f : 130.0f) };
-                expect(centre.getDistanceFrom(want) < 0.01f, juce::String(order[i]) + " at " + centre.toString() + ", wanted " + want.toString());
-                expect(k->isVisible(), juce::String(order[i]) + " shown");
+                const juce::Point<float> want { onX + 24.0f + 224.0f + 54.0f * static_cast<float>(i % 3), 172.0f + 4.0f + (i < 3 ? 58.0f : 130.0f) };
+                expect(centre.getDistanceFrom(want) < 0.01f, juce::String(six[i]) + " at " + centre.toString() + ", wanted " + want.toString());
+                expect(shown(k), juce::String(six[i]) + " shown");
             }
+        for (const char* what : order)
+            if (auto* k = knobOf(what); k != nullptr && std::find_if(six.begin(), six.end(), [what](const char* s) { return juce::String(s) == what; }) == six.end())
+                expect(! shown(k), juce::String(what) + " behind the side tab");
+
+        // 0.12.0 (WP38): the side tab opens the whole Arp raised over the lanes, 638 wide, its right on the card's right
+        // (818): the screen 244 by 141 at its (9, 35); the fourteen in two rows of seven, 54 apart from its 279, their
+        // lines at its 58 and 130 (as the 624 card before)
+        expect(panel.clickForMcp("closed.arp.more").startsWith("Clicked"), "the side tab clicked");
+        panel.frameNow();
+        expect(box.isOpened(), "the whole Arp open");
+        const auto at = box.getPosition().toFloat();
+        const float plateX = onX + 24.0f + 372.0f - 638.0f;
+        expectEquals((box.openedPlate() + at).toString(), juce::Rectangle<float>(plateX, 176.0f, 638.0f, 184.0f).toString(), "the whole Arp 638 by 184, its right on the card's");
+        expectEquals((box.screenArea() + at).toString(), juce::Rectangle<float>(plateX + 9.0f, 176.0f + 35.0f, 244.0f, 141.0f).toString(), "the pattern screen 244 by 141 at its (9, 35)");
+        for (std::size_t i = 0; i < order.size(); ++i)
+            if (auto* k = knobOf(order[i]))
+            {
+                const auto centre = board.getLocalPoint(k, k->centre());
+                const juce::Point<float> want { plateX + 279.0f + 54.0f * static_cast<float>(i % 7), 176.0f + (i < 7 ? 58.0f : 130.0f) };
+                expect(centre.getDistanceFrom(want) < 0.01f, juce::String(order[i]) + " at " + centre.toString() + ", wanted " + want.toString());
+                expect(shown(k), juce::String(order[i]) + " shown");
+            }
+        expect(panel.clickForMcp("closed.arp.more").startsWith("Clicked"), "the side tab again");
+        panel.frameNow();
+        expect(! box.isOpened(), "closed again");
+        set(synth, soundOn, onWas);
+        panel.frameNow();
         // Chord and Strum 27 each side of the card's middle (WP36: 54 apart, 26 before; whole pixels), their line at the card's 96
         const float mid = m + 24.0f + std::floor((chordW - 28.0f) / 2.0f);
         for (const auto& [what, x] : { std::pair<const char*, float> { "chord.type", mid - 27.0f }, std::pair<const char*, float> { "chord.strum", mid + 27.0f } })
@@ -200,11 +272,18 @@ public:
         set(synth, ids::ownArpA, 0.0f);
         set(synth, ids::ownArpB, 0.0f);
         boundTo(ids::soundArp, "the sound's arp");
-        // the card's ground in its head, between New patterns and whose arp it is
-        const auto plateWords = [&box] { auto* spot = box.getComponentAt(juce::Point<int>(400, 14)); return spot != nullptr ? spot->getHelpText() : juce::String(); };
+        // the card's ground in its head. 0.12.0 (WP38): 18 before the card's right, before the side tab, so on the narrow
+        // card of the arp off (92 wide) and the one of the arp on (372) alike (was: x 400 on the 624 card)
+        const auto plateWords = [&box]
+        {
+            const auto card = box.arpCard();
+            auto* spot = box.getComponentAt(juce::Point<int>(juce::roundToInt(card.getRight() - 18.0f), juce::roundToInt(card.getY() + 10.0f)));
+            return spot != nullptr ? spot->getHelpText() : juce::String();
+        };
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         expectEquals(plateWords(), "Arp" + dot + "sets both layers", "the plate's line (WP11)");
-        expect(box.says().startsWith("Arp (the sound's arp, sets both layers): "), box.says());
+        // 0.12.0 (WP38): the Arp's size after whose arp it is; Supersaw's arp off: narrow, only Off (was "...layers): ")
+        expect(box.says().startsWith("Arp (the sound's arp, sets both layers), narrow (the arp off: its card only the Off switch): Off; Chord: "), box.says());
 
         set(synth, ids::ownArpA, 1.0f);
         boundTo(0, "layer A's Own arp on, layer A's tab last in view");

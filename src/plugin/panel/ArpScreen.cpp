@@ -188,7 +188,7 @@ namespace coolsynth::panel
         // the beat lines, every 4 steps
         g.setColour(p.wellDim.withMultipliedAlpha(0.3f));
         for (int b = 0; b <= 4; ++b)
-            g.fillRect(firstStep + static_cast<float>(b) * stepWidth * 4.0f - 0.5f, 14.0f, 1.0f, h - 8.0f - 14.0f);
+            g.fillRect(firstStep + static_cast<float>(b) * stepWidth() * 4.0f - 0.5f, 14.0f, 1.0f, h - 8.0f - 14.0f);
         if (! on)
         {
             words(g, type::silk(), p.wellDim, "Arp off", { 0.0f, 0.0f, w, h }, juce::Justification::centred);
@@ -204,14 +204,14 @@ namespace coolsynth::panel
         const float barH = span > 24.0f ? 4.0f : 6.0f, top = 18.0f, bottom = h - 14.0f;
         const auto yOf = [&](int note) { return bottom - barH - static_cast<float>(note - made.low) / span * (bottom - top - barH); };
         const float gate = juce::jlimit(0.05f, 0.95f, settings.gate);
-        const float bw = juce::jmax(2.0f, gate * stepWidth - 1.5f);
+        const float bw = juce::jmax(2.0f, gate * stepWidth() - 1.5f);
         for (int i = 0; i < arppattern::slotsPerPage; ++i)
         {
             const int at = shownPage * arppattern::slotsPerPage + i;
             if (at >= static_cast<int>(made.steps.size()))
                 break;
             const auto& step = made.steps[static_cast<std::size_t>(at)];
-            const float x0 = firstStep + static_cast<float>(i) * stepWidth + step.shift * stepWidth;
+            const float x0 = firstStep + static_cast<float>(i) * stepWidth() + step.shift * stepWidth();
             const bool lit = at == playing;
             const auto colour = lit ? p.amberOnWell : hue;
             if (lit) // the mark above the step playing (0.10.2)

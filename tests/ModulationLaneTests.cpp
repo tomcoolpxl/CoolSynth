@@ -409,10 +409,11 @@ public:
 
         beginTest("A drag from a chip still modulates at +25 %, one undo step");
         {
-            auto* knob = dynamic_cast<Knob*>(map.find("card.A.G1.knob.4"));
-            expect(knob != nullptr && knob->parameter() != nullptr, "G1's fourth knob");
+            // 0.12.0 (WP38): the VA's Level is G1's fifth knob now (was the fourth, now Octave, which takes no modulation)
+            auto* knob = dynamic_cast<Knob*>(map.find("card.A.G1.knob.5"));
+            expect(knob != nullptr && knob->parameter() != nullptr, "G1's fifth knob, Level");
             const int rows = static_cast<int>(synth.getModRoutings().rows().size());
-            answer = panel.dragForMcp("source.glfo2", "card.A.G1.knob.4");
+            answer = panel.dragForMcp("source.glfo2", "card.A.G1.knob.5");
             expect(answer.contains("Modulation added: "), answer);
             expectEquals(static_cast<int>(synth.getModRoutings().rows().size()), rows + 1, "one routing more");
             if (knob != nullptr && knob->parameter() != nullptr)

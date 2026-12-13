@@ -598,11 +598,13 @@ public:
         auto& state = synth->getValueTreeState();
         expect(panel->clickForMcp("lid").startsWith("Clicked"));
         {
-            auto* knob = dynamic_cast<Knob*>(map.find("card.A.G1.knob.3"));
-            expect(knob != nullptr && knob->name == "Detune", "G1's third knob is Detune");
+            // 0.12.0 (WP38, Q4 B): the VA's order is Shape, Semitone, Fine, Octave, Level, Pan, Unison, Detune, ...: Detune
+            // is G1's eighth knob (was its third); G1 alone shows 13
+            auto* knob = dynamic_cast<Knob*>(map.find("card.A.G1.knob.8"));
+            expect(knob != nullptr && knob->name == "Detune", "G1's eighth knob is Detune");
             if (knob != nullptr)
             {
-                auto* p = state.getParameter("pA.g1.p4"); // VA: Shape, Pulse Width, Unison, Detune
+                auto* p = state.getParameter("pA.g1.p4");
                 expect(knob->parameter() == p, "bound to G1's Detune");
                 const float before = p->getValue();
                 const juce::Point<float> at = knob->centre();
@@ -964,10 +966,11 @@ public:
             namespace sv3 = coolsynth::synth::v3;
             using Row = coolsynth::ui::RoutingRow;
             const auto src = [](sv3::ModSource s) { return static_cast<int>(s); };
-            const juce::String id = "pA.g1.p4"; // G1 VA's Detune, the card's third knob
+            // 0.12.0 (WP38, Q4 B): Detune is the card's eighth knob, card.A.G1.knob.8 below (was its third, knob.3)
+            const juce::String id = "pA.g1.p4"; // G1 VA's Detune
             for (const auto& r : routings.movers(id))
                 routings.remove(r);
-            auto* detune = dynamic_cast<Knob*>(map.find("card.A.G1.knob.3"));
+            auto* detune = dynamic_cast<Knob*>(map.find("card.A.G1.knob.8"));
             expect(detune != nullptr);
             const auto rowOf = [&](sv3::ModSource s)
             {
@@ -1016,15 +1019,15 @@ public:
                 // the rest dot: several sources, the ink
                 expect(detune->restDot().has_value() && *detune->restDot() == ink, "four sources: the rest dot in ink");
                 // its rest dot is named ".mod" and its click opens the box; the ring and count names are gone
-                auto* dot = map.find("card.A.G1.knob.3.mod");
+                auto* dot = map.find("card.A.G1.knob.8.mod");
                 expect(dot != nullptr && dot->isVisible(), "Detune's rest dot is named");
-                expect(valueOf(map, "card.A.G1.knob.3.mod").startsWith("rest dot, modulated by Velocity") && valueOf(map, "card.A.G1.knob.3.mod").contains("click: the box"),
-                       valueOf(map, "card.A.G1.knob.3.mod"));
-                expect(map.find("card.A.G1.knob.3.count") == nullptr && map.find("card.A.G1.knob.3.ring.1") == nullptr && map.find("card.A.G1.knob.3.ring.2") == nullptr,
+                expect(valueOf(map, "card.A.G1.knob.8.mod").startsWith("rest dot, modulated by Velocity") && valueOf(map, "card.A.G1.knob.8.mod").contains("click: the box"),
+                       valueOf(map, "card.A.G1.knob.8.mod"));
+                expect(map.find("card.A.G1.knob.8.count") == nullptr && map.find("card.A.G1.knob.8.ring.1") == nullptr && map.find("card.A.G1.knob.8.ring.2") == nullptr,
                        "no .count, .ring.1 or .ring.2 (WP36)");
-                expect(valueOf(map, "card.A.G1.knob.3").contains("rest dot (4 sources, ink)") && ! valueOf(map, "card.A.G1.knob.3").contains("count +"),
-                       valueOf(map, "card.A.G1.knob.3"));
-                expect(panel->clickForMcp("card.A.G1.knob.3.mod").startsWith("Clicked"));
+                expect(valueOf(map, "card.A.G1.knob.8").contains("rest dot (4 sources, ink)") && ! valueOf(map, "card.A.G1.knob.8").contains("count +"),
+                       valueOf(map, "card.A.G1.knob.8"));
+                expect(panel->clickForMcp("card.A.G1.knob.8.mod").startsWith("Clicked"));
                 expect(rack.box().isOpen() && rack.box().place().setting.id == id, "the rest dot opens Detune's box");
                 expect(panel->clickForMcp("box.close").startsWith("Clicked"));
             }
@@ -1067,11 +1070,11 @@ public:
                     routings.remove(rowOf(s));
                 panel->frameNow();
                 expect(detune->restDot().has_value() && *detune->restDot() == rack.sourceColour(src(sv3::ModSource::lfo1)), "one source: the rest dot in its colour");
-                expect(valueOf(map, "card.A.G1.knob.3").contains("rest dot (one source, its colour)"), valueOf(map, "card.A.G1.knob.3"));
+                expect(valueOf(map, "card.A.G1.knob.8").contains("rest dot (one source, its colour)"), valueOf(map, "card.A.G1.knob.8"));
                 routings.setBypass(rowOf(sv3::ModSource::lfo1), true);
                 panel->frameNow();
                 expect(! detune->restDot().has_value(), "LFO 1 bypassed: no rest dot");
-                auto* dot = map.find("card.A.G1.knob.3.mod");
+                auto* dot = map.find("card.A.G1.knob.8.mod");
                 expect(dot == nullptr || ! dot->isVisible(), "nor its name");
                 routings.setBypass(rowOf(sv3::ModSource::lfo1), false);
                 routings.setAmount(rowOf(sv3::ModSource::lfo1), 0.0f);
@@ -1084,7 +1087,7 @@ public:
             if (detune != nullptr)
             {
                 expect(detune->rings.empty() && detune->count == 0 && ! detune->restDot().has_value());
-                auto* dot = map.find("card.A.G1.knob.3.mod");
+                auto* dot = map.find("card.A.G1.knob.8.mod");
                 expect(dot == nullptr || ! dot->isVisible(), "no rest dot");
             }
         }
@@ -1154,7 +1157,7 @@ public:
             namespace sv3 = coolsynth::synth::v3;
             using Reach = coolsynth::ui::ModRoutings::Reach;
             const auto src = [](sv3::ModSource s) { return static_cast<int>(s); };
-            const juce::String id = "pA.g1.p4"; // G1 VA's Detune
+            const juce::String id = "pA.g1.p4"; // G1 VA's Detune: card.A.G1.knob.8 (0.12.0, WP38, Q4 B: was knob.3)
             for (const auto& r : routings.movers(id))
                 routings.remove(r);
             panel->frameNow();
@@ -1168,7 +1171,7 @@ public:
                 panel->frameNow();
             }
             auto* chip = map.find("source.env3");
-            auto* detune = dynamic_cast<Knob*>(map.find("card.A.G1.knob.3"));
+            auto* detune = dynamic_cast<Knob*>(map.find("card.A.G1.knob.8"));
             expect(chip != nullptr && detune != nullptr, "Env 3's chip and Detune");
             const int env3 = src(sv3::ModSource::env3);
             const auto env3Name = routings.sourceName(0, env3);
@@ -1220,7 +1223,7 @@ public:
                 chip->mouseDrag(press(*chip, start.translated(0.0f, -6.0f), start, true));
                 expect(rack.dragOn(), "6 px: a drag");
                 const auto lit = rack.litNames();
-                expect(lit.contains("card.A.G1.knob.3"), "Detune lights for Env 3: " + lit.joinIntoString(", "));
+                expect(lit.contains("card.A.G1.knob.8"), "Detune lights for Env 3: " + lit.joinIntoString(", "));
                 expect((detune->dashedFor() & Knob::dashDrag) != 0, "WP36: Detune's empty track dashed, no ring");
                 for (const auto& n : lit)
                 {
@@ -1237,7 +1240,7 @@ public:
                 const auto over = env3Name + juce::String(juce::CharPointer_UTF8(" \xe2\x86\x92 ")) + routings.targetName(0, id)
                                   + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "drop: modulate";
                 expect(rack.dragLine() == over, rack.dragLine() + " / " + over);
-                expect(rack.dragSays().contains("over card.A.G1.knob.3"), rack.dragSays());
+                expect(rack.dragSays().contains("over card.A.G1.knob.8"), rack.dragSays());
                 panel->frameNow(); // a frame keeps the drag's words on the hint line
                 expect(board.hintLine().says() == over, "the hint line: " + board.hintLine().says());
                 const auto rowsBefore = routings.rows().size();
@@ -1269,7 +1272,7 @@ public:
                 rack.startDrag(env3, *chip);
                 rack.moveDrag(onBoard(*detune));
                 expect(rack.dragLine().contains("+40 %") && rack.dragLine().endsWith("drop: modulation"), rack.dragLine());
-                expect(! rack.litNames().contains("card.A.G1.knob.3"), "a knob it modulates already does not light");
+                expect(! rack.litNames().contains("card.A.G1.knob.8"), "a knob it modulates already does not light");
                 const auto said = rack.dropDrag(onBoard(*detune));
                 expect(said.contains("already"), said);
                 expectEquals(static_cast<int>(routings.rows().size()), static_cast<int>(rowsBefore), "no routing more");
@@ -1515,12 +1518,12 @@ public:
         {
             namespace sv3 = coolsynth::synth::v3;
             const auto src = [](sv3::ModSource s) { return static_cast<int>(s); };
-            const juce::String id = "pA.g1.p4"; // G1 VA's Detune
+            const juce::String id = "pA.g1.p4"; // G1 VA's Detune: card.A.G1.knob.8 (0.12.0, WP38, Q4 B: was knob.3)
             for (const auto& r : routings.movers(id))
                 routings.remove(r);
             expect(routings.add(0, src(sv3::ModSource::env2), id, 0.4f) >= 0 && routings.add(0, src(sv3::ModSource::lfo1), id, 0.25f) >= 0);
             panel->frameNow();
-            auto* detune = dynamic_cast<Knob*>(map.find("card.A.G1.knob.3"));
+            auto* detune = dynamic_cast<Knob*>(map.find("card.A.G1.knob.8"));
             // the value at 0.3 (WP15 E12: a press takes a span only on its drawn part): Env 2's span from 0.3 to 0.7, -54 to
             // +54 degrees; LFO 1's, both ways, from 0.05 to 0.55, -121.5 to +13.5
             if (detune != nullptr && detune->parameter() != nullptr)
@@ -1796,21 +1799,22 @@ public:
             expect(panel->clickForMcp("card.A.AMPEG.compact").startsWith("Clicked")); // 0.11.0 (WP34): Amp EG, was card.A.AMP
             heightIs(juce::roundToInt(coolsynth::ui::designHeights::layerOpen - coolsynth::ui::designHeights::compactSources), "the sources compact");
             expect(rack.row(0).getHeight() < 80, "the row is low");
-            // a bar dragged: one undo step
-            if (auto* bar = map.find("card.A.G1.bar.4"))
+            // a bar dragged: one undo step. 0.12.0 (WP38, Q4 B): the VA's four bars are Shape, Semitone, Fine and Octave
+            // now, so the continuous Fine (bar 3) is dragged (was Level, bar 4)
+            if (auto* bar = map.find("card.A.G1.bar.3"))
             {
-                auto* level = state.getParameter("pA.g1.level");
-                const float before = level->getValue();
+                auto* fine = state.getParameter("pA.g1.fine");
+                const float before = fine->getValue();
                 bar->mouseDown(mouseOn(*bar, { 40.0f, 9.0f }, juce::ModifierKeys::leftButtonModifier));
                 for (int i = 1; i <= 10; ++i)
                     bar->mouseDrag(mouseOn(*bar, { 40.0f - 2.0f * static_cast<float>(i), 9.0f }, juce::ModifierKeys::leftButtonModifier, 1, true));
                 bar->mouseUp(mouseOn(*bar, { 20.0f, 9.0f }, {}, 1, true));
-                expectWithinAbsoluteError(level->getValue(), before - 20.0f / static_cast<float>(bar->getWidth() - 2), 0.002f, "the bar's width for the whole travel");
+                expectWithinAbsoluteError(fine->getValue(), before - 20.0f / static_cast<float>(bar->getWidth() - 2), 0.002f, "the bar's width for the whole travel");
                 expect(synth->undo(), "one undo step");
-                expectWithinAbsoluteError(level->getValue(), before, 1.0e-5f);
+                expectWithinAbsoluteError(fine->getValue(), before, 1.0e-5f);
             }
             else
-                expect(false, "G1's fourth bar");
+                expect(false, "G1's third bar");
             expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
             heightIs(juce::roundToInt(coolsynth::ui::designHeights::layerOpen - coolsynth::ui::designHeights::compactSources - coolsynth::ui::designHeights::compactFilters),
                      "both rows compact");
@@ -2427,7 +2431,8 @@ public:
         // WP29: a card says its size and knob count; G1 alone in its lane shows every knob it has, its first values first
         // 0.11.0 (WP34 bundle 3): the cards by their names, "VA (open, ", "Delay (open, ", no codes
         const auto g1Line = screen.fromFirstOccurrenceOf("card, VA (open, ", true, false).upToFirstOccurrenceOf("\n", false, false);
-        expect(g1Line.isNotEmpty() && g1Line.contains("knobs") && g1Line.contains("): Shape Saw, Unison 7, Detune 50 ct"), "G1 with its values: " + g1Line);
+        // 0.12.0 (WP38, Q4 B): the VA's first three are Shape, Semitone and Fine now (were Shape, Unison, Detune)
+        expect(g1Line.isNotEmpty() && g1Line.contains("knobs") && g1Line.contains("): Shape Saw, Semitone 0, Fine 0.0 ct"), "G1 with its values: " + g1Line);
         const auto f1Line = screen.fromFirstOccurrenceOf("card, Delay (", true, false).upToFirstOccurrenceOf("\n", false, false);
         expect(f1Line.startsWith("card, Delay (open, ") && f1Line.contains("): Time 375 ms"), "the master's F1, its size in a word (WP29 effects lane): " + f1Line);
         // 0.11.0 (WP34): the side tab is card.X.Y.arrow (".more" an alias, not listed); the Amp card is Amp EG,
@@ -2439,10 +2444,11 @@ public:
         expect(! screen.contains("  card.A.NOTES"), "no Notes card");
         expect(screen.contains("Amp env: Amp EG (Env 1, ") && screen.contains("Filter env: EG (Env 2, "), "the Amp env and Filter env lines");
 
-        // a knob by a value, one undo puts it back
+        // a knob by a value, one undo puts it back (0.12.0, WP38, Q4 B: Detune is card.A.G1.knob.8, was knob.3; the same
+        // for the drags onto it below)
         auto* detune = state.getParameter("pA.g1.p4");
         const float was = detune->getValue();
-        expect(click(R"({"name":"card.A.G1.knob.3","value":0.8})").startsWith("Clicked card.A.G1.knob.3 to 0.800"));
+        expect(click(R"({"name":"card.A.G1.knob.8","value":0.8})").startsWith("Clicked card.A.G1.knob.8 to 0.800"));
         expectWithinAbsoluteError(detune->getValue(), 0.8f, 1.0e-5f);
         expect(synth->undo(), "undo the knob");
         expectWithinAbsoluteError(detune->getValue(), was, 1.0e-6f);
@@ -2460,9 +2466,10 @@ public:
         expect(click(R"({"name":"box.close"})").startsWith("Clicked"));
         // compact by name: a bar takes a value
         expect(click(R"({"name":"card.A.G1.compact"})").startsWith("Clicked"));
-        auto* level = state.getParameter("pA.g1.level");
-        expect(click(R"({"name":"card.A.G1.bar.4","value":0.25})").startsWith("Clicked card.A.G1.bar.4 to 0.250"));
-        expectWithinAbsoluteError(level->getValue(), 0.25f, 1.0e-5f);
+        // 0.12.0 (WP38, Q4 B): the VA's four bars are Shape, Semitone, Fine and Octave: Fine, bar 3 (was Level, bar 4)
+        auto* fine = state.getParameter("pA.g1.fine");
+        expect(click(R"({"name":"card.A.G1.bar.3","value":0.25})").startsWith("Clicked card.A.G1.bar.3 to 0.250"));
+        expectWithinAbsoluteError(fine->getValue(), 0.25f, 1.0e-5f);
         expect(synth->undo(), "undo the bar");
         expect(click(R"({"name":"card.A.G1.compact"})").startsWith("Clicked"));
         // the effects row folded and shown again
@@ -2498,8 +2505,8 @@ public:
             for (const char* nameText : { "macro.1.name", "macro.8.name", "source.env3", "source.glfo1" })
                 expect(screen.contains("  " + juce::String(nameText) + ": "), juce::String("read_screen lacks ") + nameText);
             expect(! screen.contains("  source.env1: ") && ! screen.contains("  source.env2: "), "no Env 1 or Env 2 chip");
-            auto answer = drag(R"({"from":"source.env3","onto":"card.A.G1.knob.3","drop":false})");
-            expect(firstTextOf(answer).startsWith("In the air: dragging") && firstTextOf(answer).contains("over card.A.G1.knob.3"), firstTextOf(answer));
+            auto answer = drag(R"({"from":"source.env3","onto":"card.A.G1.knob.8","drop":false})");
+            expect(firstTextOf(answer).startsWith("In the air: dragging") && firstTextOf(answer).contains("over card.A.G1.knob.8"), firstTextOf(answer));
             screen = readScreen();
             expect(screen.contains("DRAG: dragging") && screen.contains("lit: "), "read_screen's DRAG line");
             expect(screen.contains("  drag.copy: ") && screen.contains("  drag.line: "), "the copy and the line by name");
@@ -2508,7 +2515,7 @@ public:
             expect(click(R"({"name":"escape"})").contains("the drag put back"), "escape puts it back");
             expect(! readScreen().contains("DRAG: dragging"), "no drag after escape");
             const int rowsBefore = static_cast<int>(synth->getModRoutings().rows().size());
-            answer = drag(R"({"from":"source.env3","onto":"card.A.G1.knob.3"})");
+            answer = drag(R"({"from":"source.env3","onto":"card.A.G1.knob.8"})");
             expect(firstTextOf(answer).contains("Modulation added: "), firstTextOf(answer));
             expectEquals(static_cast<int>(synth->getModRoutings().rows().size()), rowsBefore + 1, "one routing more");
             expect(firstTextOf(answer).contains("the knob's box: A"), "its box open in the answer");
@@ -2519,7 +2526,7 @@ public:
             answer = drag(R"({"from":"macro.2.name","onto":"nothing"})");
             expect(firstTextOf(answer).contains("No modulation added."), firstTextOf(answer));
             expect(click(R"({"name":"macros"})").startsWith("Clicked"));
-            answer = drag(R"({"from":"source.nothing","onto":"card.A.G1.knob.3"})");
+            answer = drag(R"({"from":"source.nothing","onto":"card.A.G1.knob.8"})");
             expect(firstTextOf(answer).startsWith("Nothing called") && static_cast<bool>(answer["result"]["isError"]), firstTextOf(answer));
             expectEquals(static_cast<int>(synth->getModRoutings().rows().size()), rowsBefore, "nothing added");
             // WP36: a selected macro's span dragged to an amount, one undo step; one without an amount, and one with no
@@ -2529,7 +2536,7 @@ public:
                 if (r.source == macroOne)
                     synth->getModRoutings().remove(r);
             expect(click(R"({"name":"macros"})").startsWith("Clicked"));
-            answer = drag(R"({"from":"macro.1.name","onto":"card.A.G1.knob.3"})");
+            answer = drag(R"({"from":"macro.1.name","onto":"card.A.G1.knob.8"})");
             expect(firstTextOf(answer).contains("Modulation added: "), firstTextOf(answer));
             expect(click(R"({"name":"box.close"})").startsWith("Clicked"));
             const auto macroAmount = [&]
@@ -2541,17 +2548,17 @@ public:
             };
             expectWithinAbsoluteError(macroAmount(), 0.25f, 1.0e-5f, "Macro 1 on Detune at +25 %");
             (void) call(R"({"name":"hover","arguments":{"name":"nothing"}})"); // no source under the pointer
-            answer = drag(R"({"from":"card.A.G1.knob.3.span","amount":0.5})");
+            answer = drag(R"({"from":"card.A.G1.knob.8.span","amount":0.5})");
             expect(firstTextOf(answer).startsWith("Not dragged") && firstTextOf(answer).contains("shows no span"), "no source selected: " + firstTextOf(answer));
             expect(click(R"({"name":"macro.1"})").startsWith("Clicked"), "macro 1 selected");
             screen = readScreen();
-            expect(screen.contains("ONE RING: spans: ") && screen.contains("card.A.G1.knob.3 ("), "read_screen's ONE RING line names Detune's span");
-            answer = drag(R"({"from":"card.A.G1.knob.3.span","amount":0.5})");
-            expect(firstTextOf(answer).startsWith("Dragged card.A.G1.knob.3.span to "), firstTextOf(answer));
+            expect(screen.contains("ONE RING: spans: ") && screen.contains("card.A.G1.knob.8 ("), "read_screen's ONE RING line names Detune's span");
+            answer = drag(R"({"from":"card.A.G1.knob.8.span","amount":0.5})");
+            expect(firstTextOf(answer).startsWith("Dragged card.A.G1.knob.8.span to "), firstTextOf(answer));
             expectWithinAbsoluteError(macroAmount(), 0.5f, 1.0e-4f, "the span at +50 %");
             expect(synth->undo(), "the span's drag one undo step");
             expectWithinAbsoluteError(macroAmount(), 0.25f, 1.0e-4f, "back to +25 %");
-            answer = drag(R"({"from":"card.A.G1.knob.3.span"})");
+            answer = drag(R"({"from":"card.A.G1.knob.8.span"})");
             expect(firstTextOf(answer).startsWith("Not dragged") && static_cast<bool>(answer["result"]["isError"]), firstTextOf(answer));
             (void) click(R"({"name":"escape"})");
             expect(synth->undo(), "the drop undone");
@@ -2578,7 +2585,8 @@ public:
 
     /** The page's rows: the slots filled (I1 to I6, F1 to F6), the order of touching, newest first, the kept cards, and
         the cards WP29's rule turns very narrow (worked out by hand from the lane's 1220 and each card's 84 + 54 a knob,
-        WP36, was 52; 0.11.0 (WP34): + 14 for the side tab on a card that hides settings). */
+        WP36, was 52; 0.11.0 (WP34): + 14 for the side tab on a card that hides settings). 0.12.0 (WP38, Q7 B): from each
+        lane's own room, the layer's 870 and the master's 314. */
     struct PageRow
     {
         const char* name;
@@ -2590,22 +2598,25 @@ public:
     static std::vector<PageRow> pageRows()
     {
         const std::vector<const char*> twelveOrder { "F2", "F1", "I5", "F3", "F4", "I3", "I6", "I1", "I2", "I4", "F5", "F6" };
-        // 0.11.0 (WP34): eight very narrow, Room (F4) the eighth (WP36: four at one knob with the tab, 152, and eight of 58
-        // are 1160 of 1200; five at one knob would be 1254)
-        const std::vector<const char*> twelveSlim { "F6", "F5", "I4", "I2", "I1", "I6", "I3", "F4" };
+        // 0.12.0 (WP38, Q7 B): each lane fitted in its own width (was one shared lane of 1220). The layer's six at one knob
+        // with the tab are 6 x 152 + 5 x 8 = 952 in its 870: Flanger (I4), touched longest ago of them, very narrow (858);
+        // the master's six do not fit even very narrow (6 x 58 + 40 = 388 in its 314): all very narrow, sharing it.
+        // Was: eight very narrow, F6, F5, I4, I2, I1, I6, I3 and F4
+        const std::vector<const char*> twelveSlim { "F6", "F5", "F4", "F3", "F2", "F1", "I4" };
+        // 0.12.0 (WP38): the master's room is 314, 266 less the gap and its "+": two at one knob with the tab are 312, so
+        // the one touched longer ago, Delay (F1), is very narrow (218) and Reverb keeps one knob; three are all very
+        // narrow (3 x 152 + 16 = 472, 58 + 2 x 152 + 16 = 378, 2 x 58 + 152 + 16 = 284, 3 x 58 + 16 = 190 in the 266),
+        // kept or not; four too. The layer's cards beside them fit in its 822 (was: none very narrow in the shared lane,
+        // Drive and Compressor in "eight")
         return {
-            { "two", { { "F1", "Delay" }, { "F2", "Reverb" } }, { "F2", "F1" }, {}, {} },
-            { "three", { { "I2", "Chorus" }, { "F1", "Delay" }, { "F2", "Reverb" } }, { "I2", "F2", "F1" }, {}, {} },
+            { "two", { { "F1", "Delay" }, { "F2", "Reverb" } }, { "F2", "F1" }, {}, { "F1" } },
+            { "three", { { "I2", "Chorus" }, { "F1", "Delay" }, { "F2", "Reverb" } }, { "I2", "F2", "F1" }, {}, { "F1" } },
             { "five", { { "I1", "Drive" }, { "I2", "Chorus" }, { "F1", "Delay" }, { "F2", "Reverb" }, { "F3", "EQ" } },
-              { "F2", "I2", "F3", "F1", "I1" }, {}, {} },
+              { "F2", "I2", "F3", "F1", "I1" }, {}, { "F1", "F2", "F3" } },
             { "five-kept", { { "I1", "Drive" }, { "I2", "Chorus" }, { "F1", "Delay" }, { "F2", "Reverb" }, { "F3", "EQ" } },
-              { "F2", "I2", "F3", "F1", "I1" }, { "F1" }, {} },
-            // 0.11.0 (WP34): eight at one knob each with the side tab (WP36: 152) are 1272 in the lane's 1104: the two
-            // touched longest ago, Drive and Compressor, very narrow (1084; was Drive alone, 1144 without the tab)
+              { "F2", "I2", "F3", "F1", "I1" }, { "F1" }, { "F1", "F2", "F3" } },
             { "eight", { { "I1", "Drive" }, { "I2", "Chorus" }, { "I3", "Phaser" }, { "I4", "Compressor" }, { "F1", "Delay" }, { "F2", "Reverb" }, { "F3", "EQ" }, { "F4", "Room" } },
-              { "F2", "F1", "I2", "F3", "F4", "I3", "I4", "I1" }, {}, { "I1", "I4" } },
-            // twelve at one knob with the tab are 1912 in 1200 (WP36; 1888 at 52): the eight touched longest ago very
-            // narrow (0.11.0, WP34; seven before the tab)
+              { "F2", "F1", "I2", "F3", "F4", "I3", "I4", "I1" }, {}, { "F1", "F2", "F3", "F4" } },
             { "twelve", twelve(), twelveOrder, {}, twelveSlim },
             { "twelve-kept", twelve(), twelveOrder, { "F1", "F2", "I5", "F3" }, twelveSlim },
         };
@@ -2648,12 +2659,14 @@ public:
         panel.frameNow();
     }
 
-    /** Where the effects lane's cards and "+" end, farthest right, in the board. */
-    static int rowRight(coolsynth::panel::UiMap& map, juce::Component& board)
+    /** Where an effects lane's cards and "+" end, farthest right, in the board. 0.12.0 (WP38, Q7 B): two lanes, the
+        layer's (lane 0: I1 to I6 and add.A.effects, to 910) and the master's (lane 1: F1 to F6 and add.master, 946 to
+        1260); was one lane of both. */
+    static int rowRight(coolsynth::panel::UiMap& map, juce::Component& board, int lane)
     {
         int right = 0;
-        juce::StringArray parts { "add.A.effects", "add.master" };
-        for (int i = 0; i < 12; ++i)
+        juce::StringArray parts { lane == 0 ? "add.A.effects" : "add.master" };
+        for (int i = lane * 6; i < lane * 6 + 6; ++i)
             parts.add(nameOf((i < 6 ? "I" : "F") + juce::String(i % 6 + 1)));
         for (const auto& p : parts)
             if (auto* c = map.find(p); c != nullptr && shownWithin(c, &board))
@@ -2804,6 +2817,26 @@ public:
     {
         auto& board = panel.board();
         auto& map = board.map();
+        // 0.12.0 (WP38, Q7 B): five or six very narrow master cards do not fit at 58 in the master's 314: they share what
+        // is left after the gaps, the "+" (with five) and any whole card, floored (46 with five, 45 with six)
+        const auto masterSlimWidth = [&]
+        {
+            int count = 0, slims = 0, others = 0;
+            for (int i = 6; i < 12; ++i)
+            {
+                const auto code = "F" + juce::String(i - 5);
+                auto* c = map.find(nameOf(code));
+                if (c == nullptr || ! shownWithin(c, &board))
+                    continue;
+                ++count;
+                if (sizeOf(map, code) == "very narrow")
+                    ++slims;
+                else
+                    others += board.getLocalArea(c, c->getLocalBounds()).getWidth();
+            }
+            const int room = 314 - (count < 6 ? 8 + (count > 0 ? 40 : 150) : 0) - 8 * juce::jmax(0, count - 1);
+            return slims > 0 ? juce::jmin(58, (room - others) / slims) : 58;
+        }();
         juce::Array<juce::Rectangle<int>> placed;
         for (int i = 0; i < 12; ++i)
         {
@@ -2818,10 +2851,11 @@ public:
             const bool hides = valueOf(map, nameOf(code)).upToFirstOccurrenceOf("):", false, false).contains(" hidden");
             const int knobs = knobsOf(map, code);
             if (size == "very narrow")
-                expectEquals(w, 58, what + ": " + code + " very narrow");
+                expectEquals(w, i < 6 ? 58 : masterSlimWidth, what + ": " + code + " very narrow");
             else
                 expectEquals(w, 84 + 54 * knobs + (hides ? 14 : 0), what + ": " + code + " " + size + (hides ? ", hiding settings," : "") + " wide");
-            expect(at.getX() >= 40 && at.getRight() <= 1260, what + ": " + code + " in the lane: " + at.toString());
+            // 0.12.0 (WP38, Q7 B): each in its own lane, the layer's 40 to 910, the master's 946 to 1260 (was 40 to 1260)
+            expect(at.getX() >= (i < 6 ? 40 : 946) && at.getRight() <= (i < 6 ? 910 : 1260), what + ": " + code + " in its lane: " + at.toString());
             for (const auto& other : placed)
                 expect(! other.expanded(7, 0).intersects(at), what + ": " + code + " 8 from the next");
             placed.add(at);
@@ -2836,15 +2870,20 @@ public:
         {
             build(synth, panel, row);
             juce::StringArray said;
-            int most = 0;
+            // 0.12.0 (WP38, Q7 B): the layer's lane (0, to 910) and the master's (1, to 1260) each by the rule: the most
+            // knobs and the lane's end per lane (was one lane to 1260)
+            const auto laneOf = [](const char* code) { return juce::String(code).startsWith("F") ? 1 : 0; };
+            const int laneEnd[2] { 910, 1260 };
+            int most[2] {};
             for (const auto& [code, type] : row.filled)
-                most = juce::jmax(most, knobsOf(map, code));
+                most[laneOf(code)] = juce::jmax(most[laneOf(code)], knobsOf(map, code));
             for (const auto& [code, type] : row.filled)
             {
                 bool slim = false;
                 for (const auto* s : row.slim)
                     slim = slim || juce::String(code) == s;
                 const auto size = sizeOf(map, code);
+                const int lane = laneOf(code);
                 if (slim)
                     expectEquals(size, juce::String("very narrow"), juce::String(row.name) + ": " + code + " " + type);
                 else
@@ -2852,15 +2891,17 @@ public:
                     // or the lane full: 0.10.1 gives the room left past the even share to the cards with most hidden
                     // (D506), so one card can grow past the others until no knob's 54 (WP36; was 52) is left. 0.11.0 (WP34):
                     // read_screen says "N hidden" where it said "N more"
-                    expect(knobsOf(map, code) >= 1 && (knobsOf(map, code) >= most - 1 || ! valueOf(map, nameOf(code)).upToFirstOccurrenceOf("):", false, false).contains(" hidden")
-                                                       || rowRight(map, panel.board()) > 1260 - 54),
-                           juce::String(row.name) + ": " + code + " " + type + " " + size + ", the most " + juce::String(most));
+                    expect(knobsOf(map, code) >= 1 && (knobsOf(map, code) >= most[lane] - 1 || ! valueOf(map, nameOf(code)).upToFirstOccurrenceOf("):", false, false).contains(" hidden")
+                                                       || rowRight(map, panel.board(), lane) > laneEnd[lane] - 54),
+                           juce::String(row.name) + ": " + code + " " + type + " " + size + ", the most " + juce::String(most[lane]));
                 said.add(juce::String(code) + " " + size);
             }
             checkLane(synth, panel, row.name);
-            const int right = rowRight(map, panel.board());
-            expect(right <= 1260, juce::String(row.name) + ": the lane ends at " + juce::String(right));
-            logMessage(juce::String(row.name) + ": " + said.joinIntoString(", ") + "; the lane ends at " + juce::String(right) + " of 1260");
+            const int right = rowRight(map, panel.board(), 0), masterRight = rowRight(map, panel.board(), 1);
+            expect(right <= 910, juce::String(row.name) + ": the layer's lane ends at " + juce::String(right));
+            expect(masterRight <= 1260, juce::String(row.name) + ": the master's lane ends at " + juce::String(masterRight));
+            logMessage(juce::String(row.name) + ": " + said.joinIntoString(", ") + "; the lanes end at " + juce::String(right) + " of 910 and "
+                       + juce::String(masterRight) + " of 1260");
         }
     }
 
@@ -2872,7 +2913,7 @@ public:
         if (choice == nullptr)
             return;
         const int types = choice->choices.size() - 1; // Off first
-        int widest = 0;
+        int widest = 0, widestMaster = 0;
         for (int shift = 0; shift < types; ++shift)
             for (int filled = 0; filled <= 12; ++filled)
             {
@@ -2881,11 +2922,14 @@ public:
                 synth.getViewState().cardSizes.clear();
                 synth.getViewState().pinnedCards.clear();
                 panel.frameNow();
-                const int right = rowRight(panel.board().map(), panel.board());
+                // 0.12.0 (WP38, Q7 B): each lane within its own room: the layer's to 910, the master's to 1260
+                const int right = rowRight(panel.board().map(), panel.board(), 0), masterRight = rowRight(panel.board().map(), panel.board(), 1);
                 widest = juce::jmax(widest, right);
-                expect(right <= 1260, juce::String(filled) + " filled from type " + juce::String(shift + 1) + ": the lane ends at " + juce::String(right));
+                widestMaster = juce::jmax(widestMaster, masterRight);
+                expect(right <= 910, juce::String(filled) + " filled from type " + juce::String(shift + 1) + ": the layer's lane ends at " + juce::String(right));
+                expect(masterRight <= 1260, juce::String(filled) + " filled from type " + juce::String(shift + 1) + ": the master's lane ends at " + juce::String(masterRight));
             }
-        logMessage("every count of every type: the lane's farthest right " + juce::String(widest) + " of 1260");
+        logMessage("every count of every type: the layer's lane's farthest right " + juce::String(widest) + " of 910, the master's " + juce::String(widestMaster) + " of 1260");
     }
 
     void everyType(SynthAudioProcessor& synth, PanelEditor& panel)
@@ -3004,14 +3048,17 @@ public:
         auto& map = panel.board().map();
         auto& view = synth.getViewState();
         auto& model = synth.getInterfaceModel();
-        build(synth, panel, pageRows()[5]); // all twelve: the eight touched longest ago very narrow (seven before WP34)
-        expectEquals(sizeOf(map, "I1"), juce::String("very narrow"), "Drive, touched long ago");
-        expect(knobsOf(map, "F3") >= 1, "EQ open before the turn: " + sizeOf(map, "F3"));
+        // all twelve. 0.12.0 (WP38, Q7 B): in the layer's lane Flanger (I4), touched longest ago of its six, very narrow,
+        // the rest with a knob; the master's six all very narrow in their own lane, whatever is touched, so the turn and
+        // the click below are on the layer's cards (were Drive, I1, and Stutter, F6, of eight very narrow in one lane)
+        build(synth, panel, pageRows()[5]);
+        expectEquals(sizeOf(map, "I4"), juce::String("very narrow"), "Flanger, touched long ago");
+        expect(knobsOf(map, "I2") >= 1, "LoFi open before the turn: " + sizeOf(map, "I2"));
         // a press on a small knob turns its setting, one undo step
-        if (auto* knob = dynamic_cast<Knob*>(map.find("card.A.I1.knob.1")))
+        if (auto* knob = dynamic_cast<Knob*>(map.find("card.A.I4.knob.1")))
         {
             auto* p = knob->parameter();
-            expect(p != nullptr && knob->box().getWidth() == 18, "Drive's first knob, small");
+            expect(p != nullptr && knob->box().getWidth() == 18, "Flanger's first knob, small");
             if (p != nullptr)
             {
                 const float before = p->getValue();
@@ -3022,49 +3069,55 @@ public:
                 knob->mouseUp(mouseOn(*knob, at.translated(0.0f, -30.0f), {}, 1, true));
                 expectWithinAbsoluteError(p->getValue(), juce::jmin(1.0f, before + 30.0f / 180.0f), 0.002f, "30 pixels up, as a large knob");
                 expect(knob->hint().contains(knob->name) && knob->hint().contains(p->getCurrentValueAsText()), "the hint line: " + knob->hint());
-                // the turn touched Drive (read on the frame): it opens, and the open card touched longest ago gives way.
-                // 0.11.0 (WP34): Room is very narrow already (the eighth), so EQ (F3) is the open card that gives way
+                // the turn touched Flanger (read on the frame): it opens, and the open card touched longest ago in its
+                // lane gives way (0.12.0, WP38: LoFi, I2; was Drive opening and EQ, F3, giving way in the shared lane)
                 panel.frameNow();
-                expect(knobsOf(map, "I1") >= 1, "Drive, touched last, open: " + sizeOf(map, "I1"));
-                expectEquals(sizeOf(map, "F3"), juce::String("very narrow"), "EQ gave way");
-                expectEquals(view.touchedCards[0], juce::String("A.I1"));
+                expect(knobsOf(map, "I4") >= 1, "Flanger, touched last, open: " + sizeOf(map, "I4"));
+                expectEquals(sizeOf(map, "I2"), juce::String("very narrow"), "LoFi gave way");
+                expectEquals(view.touchedCards[0], juce::String("A.I4"));
                 expect(synth.undo(), "one undo step");
                 expectWithinAbsoluteError(p->getValue(), before, 1.0e-5f);
                 panel.frameNow();
             }
         }
         else
-            expect(false, "card.A.I1.knob.1");
+            expect(false, "card.A.I4.knob.1");
 
         // the arrow turns a card very narrow by hand (WP29: the knobs-only size is gone)
         expect(panel.clickForMcp("card.A.I1.compact").startsWith("Clicked"));
         panel.frameNow();
         expectEquals(sizeOf(map, "I1"), juce::String("very narrow"), "the arrow: very narrow");
         expectEquals(view.cardSizes["A.I1"], 2, "by hand");
-        // a click on a very narrow card opens it whole and touches it
-        expect(panel.clickForMcp("card.M.F6").startsWith("Clicked"));
+        // a click on a very narrow card opens it whole and touches it. 0.12.0 (WP38): the layer's very narrow Drive (I1),
+        // where a whole card fits (was the master's Stutter, F6, which stays very narrow among the master's six now)
+        expect(panel.clickForMcp("card.A.I1").startsWith("Clicked"));
         panel.frameNow();
-        expect(knobsOf(map, "F6") >= 1, "Stutter opened: " + sizeOf(map, "F6"));
-        expectEquals(view.touchedCards[0], juce::String("M.F6"), "and touched");
-        // Keep this size: Delay kept at its 2 knobs of five; three slots emptied, Reverb grows and Delay stays
-        build(synth, panel, pageRows()[2]);
-        const int delayKnobs = knobsOf(map, "F1");
-        expect(delayKnobs >= 1, "Delay at " + sizeOf(map, "F1"));
-        expect(map.find("card.M.F1.pin") == nullptr, "no pin (WP29)");
-        expect(panel.clickForMcp("card.M.F1.keep").startsWith("Clicked"));
-        expect(view.pinnedCards.count("M.F1") == 1, "kept");
-        expect(valueOf(map, "card.M.F1.keep").contains("on"), valueOf(map, "card.M.F1.keep"));
-        for (const int slot : { 0, 1, 8 }) // I1, I2 and F3 emptied
+        expect(knobsOf(map, "I1") >= 1, "Drive opened: " + sizeOf(map, "I1"));
+        expectEquals(view.touchedCards[0], juce::String("A.I1"), "and touched");
+        expect(view.cardSizes.count("A.I1") == 0, "no longer very narrow by hand");
+        // Keep this size: Delay kept at its knobs; three slots emptied, Reverb grows and Delay stays. 0.12.0 (WP38, Q7 B):
+        // in the layer's lane, five effects at one knob each (5 x 152 + 4 x 8 = 792 of its 822), where a card can grow;
+        // the master's three of "five" are all very narrow in their 314 (was the master's Delay at 2 knobs in the shared lane)
+        const PageRow keepRow { "keep", { { "I1", "Delay" }, { "I2", "Reverb" }, { "I3", "Drive" }, { "I4", "Chorus" }, { "I5", "EQ" } },
+                                { "I2", "I4", "I5", "I1", "I3" }, {}, {} };
+        build(synth, panel, keepRow);
+        const int delayKnobs = knobsOf(map, "I1");
+        expect(delayKnobs >= 1, "Delay at " + sizeOf(map, "I1"));
+        expect(map.find("card.A.I1.pin") == nullptr, "no pin (WP29)");
+        expect(panel.clickForMcp("card.A.I1.keep").startsWith("Clicked"));
+        expect(view.pinnedCards.count("A.I1") == 1, "kept");
+        expect(valueOf(map, "card.A.I1.keep").contains("on"), valueOf(map, "card.A.I1.keep"));
+        for (const int slot : { 2, 3, 4 }) // I3, I4 and I5 emptied
             model.setSlotType(0, 3, slot, 0);
         panel.frameNow();
         panel.board().rack().row(2).lookAgain();
         panel.frameNow();
-        expectEquals(knobsOf(map, "F1"), delayKnobs, "Keep this size holds Delay at its knobs though there is room");
-        expect(knobsOf(map, "F2") > delayKnobs, "Reverb grows: " + sizeOf(map, "F2"));
-        expect(panel.clickForMcp("card.M.F1.keep").startsWith("Clicked"));
+        expectEquals(knobsOf(map, "I1"), delayKnobs, "Keep this size holds Delay at its knobs though there is room");
+        expect(knobsOf(map, "I2") > delayKnobs, "Reverb grows: " + sizeOf(map, "I2"));
+        expect(panel.clickForMcp("card.A.I1.keep").startsWith("Clicked"));
         panel.frameNow();
-        expect(view.pinnedCards.count("M.F1") == 0 && valueOf(map, "card.M.F1.keep").contains("off"), "let go");
-        expect(knobsOf(map, "F1") > delayKnobs, "let go, Delay grows: " + sizeOf(map, "F1"));
+        expect(view.pinnedCards.count("A.I1") == 0 && valueOf(map, "card.A.I1.keep").contains("off"), "let go");
+        expect(knobsOf(map, "I1") > delayKnobs, "let go, Delay grows: " + sizeOf(map, "I1"));
         // read_screen says each effect card's size in words
         const auto screen = panel.describeForMcp();
         expect(screen.contains("card, Delay (open, "), screen.fromFirstOccurrenceOf("Effects:", false, false).substring(0, 400)); // 0.11.0 (WP34 bundle 3)
@@ -3093,21 +3146,24 @@ public:
         auto& view = synth.getViewState();
         auto& state = synth.getValueTreeState();
         auto& board = panel.board();
-        build(synth, panel, pageRows()[5]); // the eight touched longest ago very narrow (seven before WP34), Stutter among them
+        // twelve. 0.12.0 (WP38, Q7 B): the master's six all very narrow in their own lane whatever is touched, so the
+        // setting changed from outside is the layer's Flanger (I4), touched longest ago of the layer's six and very narrow
+        // (was the master's Stutter, F6, of eight very narrow in one shared lane)
+        build(synth, panel, pageRows()[5]);
         board.setShowingForTesting(true);
         double now = 200.0;
         const auto frame = [&] { now += 1.0 / 60.0; board.frame(now); };
         frame();
-        expectEquals(sizeOf(map, "F6"), juce::String("very narrow"), "Stutter, touched longest ago");
-        expect(knobsOf(map, "F3") >= 1, "EQ open before: " + sizeOf(map, "F3"));
+        expectEquals(sizeOf(map, "I4"), juce::String("very narrow"), "Flanger, touched longest ago in its lane");
+        expect(knobsOf(map, "I2") >= 1, "LoFi open before: " + sizeOf(map, "I2"));
         // a setting changed from outside (a controller, the host): its card is touched and opens; the open card touched
-        // longest ago gives way (0.11.0, WP34: EQ, F3; Room is very narrow already, the eighth)
-        auto* stutter = state.getParameter("f6.p1");
-        stutter->setValueNotifyingHost(stutter->getValue() < 0.5f ? 0.8f : 0.2f);
+        // longest ago in its lane gives way (0.12.0, WP38: LoFi, I2; was EQ, F3)
+        auto* flanger = state.getParameter("pA.i4.p1"); // 0.12.0 (WP38): Flanger's first setting (was Stutter's, f6.p1)
+        flanger->setValueNotifyingHost(flanger->getValue() < 0.5f ? 0.8f : 0.2f);
         frame();
-        expectEquals(view.touchedCards[0], juce::String("M.F6"), "touched by a setting changed from outside");
-        expect(knobsOf(map, "F6") >= 1, "Stutter opened: " + sizeOf(map, "F6"));
-        expectEquals(sizeOf(map, "F3"), juce::String("very narrow"), "EQ gave way");
+        expectEquals(view.touchedCards[0], juce::String("A.I4"), "touched by a setting changed from outside");
+        expect(knobsOf(map, "I4") >= 1, "Flanger opened: " + sizeOf(map, "I4"));
+        expectEquals(sizeOf(map, "I2"), juce::String("very narrow"), "LoFi gave way");
         // a routing moves no setting: an effect route from GLFO 1 on Delay's first setting, played, touches nothing
         {
             namespace pv = coolsynth::parameters::v3;
@@ -3138,22 +3194,25 @@ public:
             synth.releaseResources();
             frame();
             expect(view.touchedCards == before, "an effect route playing touches nothing: " + view.touchedCards.joinIntoString(" "));
-            expect(knobsOf(map, "F6") >= 1, "Stutter still open");
+            expect(knobsOf(map, "I4") >= 1, "Flanger still open"); // 0.12.0 (WP38): was Stutter, F6
         }
         // the same card again: the lane is not laid out again (only when the outcome changes)
         auto& repaints = board.repaints();
         repaints.forget();
-        stutter->setValueNotifyingHost(stutter->getValue() < 0.5f ? 0.8f : 0.2f);
+        flanger->setValueNotifyingHost(flanger->getValue() < 0.5f ? 0.8f : 0.2f);
         frame();
         for (auto* c : repaints.since())
             expect(c != static_cast<juce::Component*>(&board.rack().row(2)), "the lane not made anew for a card already touched last");
-        // a sound loaded is no touch: every card starts whole, and the rule fits them
-        view.cardSizes["M.F1"] = 2;
+        // a sound loaded is no touch: every card starts whole, and the rule fits them. 0.12.0 (WP38, Q7 B): two master
+        // effects in the master's 314 are one card with a knob and one very narrow, the one touched longer ago (Delay, F1),
+        // so Reverb (F2) is the one set very narrow by hand before the load: whole again, it shows its knob (was F1 by hand
+        // and both with knobs in the shared lane)
+        view.cardSizes["M.F2"] = 2;
         synth.setCurrentProgram(presetNumber("Supersaw")); // Delay and Reverb in F1 and F2
         frame();
         expect(view.cardSizes.empty(), "every card whole again");
-        expect(knobsOf(map, "F1") >= 1 && knobsOf(map, "F2") >= 1, "Delay " + sizeOf(map, "F1") + ", Reverb " + sizeOf(map, "F2"));
-        expectEquals(view.touchedCards[0], juce::String("M.F6"), "the load touched nothing");
+        expect(knobsOf(map, "F2") >= 1 && sizeOf(map, "F1") == "very narrow", "Delay " + sizeOf(map, "F1") + ", Reverb " + sizeOf(map, "F2"));
+        expectEquals(view.touchedCards[0], juce::String("A.I4"), "the load touched nothing"); // 0.12.0 (WP38): was M.F6
         board.setShowingForTesting(false);
     }
 
@@ -3162,7 +3221,11 @@ public:
         auto& map = panel.board().map();
         auto& rack = panel.board().rack();
         auto& board = panel.board();
-        build(synth, panel, pageRows()[2]); // five: Delay at the lane's share
+        // 0.12.0 (WP38, Q7 B): Delay alone in the master's lane, at its share there (three knobs of six and the side tab,
+        // 260 of its 266); in "five" the master's three are all very narrow in their 314 now (was "five": Delay at the
+        // shared lane's share)
+        const PageRow delayAlone { "Delay alone", { { "F1", "Delay" } }, { "F1" }, {}, {} };
+        build(synth, panel, delayAlone);
         auto* card = map.find("card.M.F1");
         const int n = knobsOf(map, "F1");
         expect(card != nullptr && n >= 1, "Delay open: " + sizeOf(map, "F1"));
@@ -3251,9 +3314,10 @@ public:
             }
         };
         paintTab(); // kept images made at this scale once
-        // two effects automated in turn: Delay's Mix and Drive's Amount (Drive very narrow), each change a touch that
-        // opens its card
-        auto* a = state.getParameter("f1.p3");
+        // two effects automated in turn: Flanger's Rate and Drive's Amount (Flanger very narrow), each change a touch that
+        // opens its card. 0.12.0 (WP38, Q7 B): both in the layer's lane (was Delay's Mix, f1.p3, and Drive's), as the
+        // master's six stay very narrow in their own lane whatever is touched
+        auto* a = state.getParameter("pA.i4.p1");
         auto* b = state.getParameter("pA.i1.p1");
         std::vector<double> frames, paints;
         for (int i = 0; i < 20; ++i)
@@ -3278,9 +3342,11 @@ public:
         // picture and made anew, pixel for pixel, and the two differ. WP29: twelve cards leave some with one knob and the
         // rest very narrow, so two touched in turn both stay open; others kept at one knob leave one open place, which
         // the two take in turn. 0.11.0 (WP34): with the side tab four stay open (150 each) and eight very narrow, so
-        // three kept leave the one open place (four kept left none, and both stayed very narrow)
+        // three kept leave the one open place (four kept left none, and both stayed very narrow). 0.12.0 (WP38, Q7 B): in
+        // the layer's own lane five of one knob and one very narrow fit (858 of 870), so its four others kept at one knob
+        // leave the two one open place (was A.I2, A.I3 and M.F2 kept in the shared lane)
         auto& view = synth.getViewState();
-        for (const char* code : { "A.I2", "A.I3", "M.F2" })
+        for (const char* code : { "A.I2", "A.I3", "A.I5", "A.I6" })
         {
             view.pinnedCards.insert(code);
             view.cardSizes[code] = 101;
@@ -3326,8 +3392,8 @@ public:
             const auto keptA2 = picture(); // made anew above, kept since
             turn(b);
             const auto keptB = picture();
-            expectEquals(differing(keptA, anewA), 0, "Delay's layout: kept and made anew, the pixels that differ");
-            expectEquals(differing(keptA2, anewA), 0, "Delay's layout again, from its kept picture");
+            expectEquals(differing(keptA, anewA), 0, "Flanger's layout: kept and made anew, the pixels that differ");
+            expectEquals(differing(keptA2, anewA), 0, "Flanger's layout again, from its kept picture");
             expectEquals(differing(keptB, anewB), 0, "Drive's layout again, from its kept picture");
             expect(differing(anewA, anewB) > 0, "the two layouts differ");
             expect(effects.keptCount() <= 3, "at most three layouts kept: " + juce::String(effects.keptCount()));

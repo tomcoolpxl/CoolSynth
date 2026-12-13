@@ -655,7 +655,10 @@ namespace coolsynth::panel
         arps = std::make_unique<ArpBox>(context, synth, model, names,
                                         ArpBox::Actions { [this](const juce::String&, const juce::String& head, juce::Component& near)
                                                           { if (host.knobMenu) host.knobMenu(near, head, 0); },
-                                                          changed });
+                                                          changed,
+                                                          // WP38: the Arp lane's width moved; the Sounds lane follows in the same pass
+                                                          [this](bool arpOn) { if (list != nullptr) list->setArpOn(arpOn); } });
+        list->setArpOn(arps->arpOnShown());
         for (auto* section : sections())
             addChildComponent(*section);
         // the regions a screen reader hears (WP12): each section a named group; the rack's rows name themselves
@@ -873,7 +876,9 @@ namespace coolsynth::panel
         show(*list, ! open);
         show(lidRow, true);
         show(macroStrip, macrosShown);
-        arps->setBounds(arps->boundsOnBoard()); // the Arp and Chord lanes (WP30)
+        if (open)
+            arps->setOpened(false); // WP38: the whole Arp closes with the lid opening
+        arps->setBounds(arps->boundsOnBoard()); // the Arp, Voices and Chord lanes (WP30, WP38)
         show(*arps, ! open);
         show(*lidFace, open);
         show(*routings, open && view.tab == 2);
@@ -2665,7 +2670,10 @@ namespace coolsynth::panel
         // pick mode's cover (WP34 bundle 4) took the click as the pick's: nothing under it folds or closes
         // (WP35: nor an armed macro's: a drag there sets an amount, a press on empty ground ends the state only)
         if (dynamic_cast<const Menu*>(e.eventComponent) == nullptr && ! onBox && e.eventComponent != pickCover.get() && e.eventComponent != armCover.get())
+        {
             cards->clickedOn(e.eventComponent);
+            arps->clickedOn(e.eventComponent, e.getEventRelativeTo(this).getPosition()); // WP38: outside the open Arp closes it
+        }
     }
 
     void Board::mouseMove(const juce::MouseEvent& e)
