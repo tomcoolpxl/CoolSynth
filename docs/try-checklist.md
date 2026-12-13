@@ -1,8 +1,16 @@
 # Trying the app: what to look at
 
-The copy to try is `build\try\CoolSynth-0.12.1.exe`. 0.12.1 fixes two sounds' Matrix; its line is under "The Matrix's master routes (0.12.1)". 0.12.0 takes four picked changes and the cards' new edge from the layout draft; its lines are under "The picked changes (0.12.0)" and "The cards' edge and the x (0.12.0)". 0.11.2 took four small rules from the layout draft; its lines are under "The small rules (0.11.2)". 0.11.1 draws every knob at the layout draft's size with one ring; its lines are under "The one ring (0.11.1)". 0.10.0 brought the new panel with the lid open; its lines are under "The new panel (0.10.0)". 0.10.1 redraws the lid closed: three lanes, Sounds, Arp and Chord, the Macros strip above the keys, and Preferences' Window size; its lines are under "The closed window" and "The window's size (0.10.1)".
+The copy to try is `build\try\CoolSynth-0.12.2.exe`. 0.12.2 has five small fixes; their lines are under "The five fixes (0.12.2)". 0.12.1 fixes two sounds' Matrix; its line is under "The Matrix's master routes (0.12.1)". 0.12.0 takes four picked changes and the cards' new edge from the layout draft; its lines are under "The picked changes (0.12.0)" and "The cards' edge and the x (0.12.0)". 0.11.2 took four small rules from the layout draft; its lines are under "The small rules (0.11.2)". 0.11.1 draws every knob at the layout draft's size with one ring; its lines are under "The one ring (0.11.1)". 0.10.0 brought the new panel with the lid open; its lines are under "The new panel (0.10.0)". 0.10.1 redraws the lid closed: three lanes, Sounds, Arp and Chord, the Macros strip above the keys, and Preferences' Window size; its lines are under "The closed window" and "The window's size (0.10.1)".
 Nothing in it has been tried by a person. Say what feels wrong; one line each is enough.
 Each line says what to do, then what should happen.
+
+## The five fixes (0.12.2)
+
+- Push Volume from 0 dB to about +6 dB, end the app from Task Manager and start it again: Volume still reads about +6 dB.
+- Open the Matrix on a sound with an insert effect modulated (OB Strings): it stands under Layer A effects, and Master effects holds only the master effects' modulation.
+- Click the Amp EG card, then EG, with a controller plugged in: each gets the ink frame and the knob numbers. Delete and Backspace leave them.
+- Clear a card, then turn a learned knob on your controller or play automation in the DAW: the Undo button goes at once.
+- Load Juno Pad and pick Copy to layer B, then Double, then an octave: the Matrix lists Swell and Swirl under Master effects once each.
 
 ## The Matrix's master routes (0.12.1)
 
