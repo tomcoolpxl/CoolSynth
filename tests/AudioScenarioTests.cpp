@@ -13,6 +13,8 @@
 #include <juce_core/juce_core.h>
 
 #include "diagnostics/AudioThreadAlarm.h"
+#include "parameters/ParameterIDs.h"
+#include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/EffectRoutes.h"
@@ -246,6 +248,51 @@ public:
             logMessage("worst block with 32 note-ons " + juce::String(rig->worstMs, 2) + " ms");
         }
 
+        beginTest("The host turns a pinned knob, a free knob and a macro knob during blocks: no lock (D534)");
+        {
+            // A knob that is a pin or shows a default hands the host's write to its setting at the next block; JUCE's
+            // listeners are told off the audio thread (tellPinMoves), never inside the block (their list takes a lock)
+            auto rig = std::make_unique<Rig>();
+            int supersaw = 0;
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+                if (coolsynth::presets::getFactoryPreset(i).name == "Supersaw")
+                    supersaw = i;
+            rig->loadPreset(supersaw);
+            auto& synth = *rig->synth;
+            synth.pinToKnob(coolsynth::parameters::ids::brightness, 4); // knob 5 a pin
+            synth.followMacroNames();
+            auto& state = synth.getValueTreeState();
+            auto* pinned = dynamic_cast<coolsynth::parameters::v3::MacroParameter*>(state.getParameter("macro5"));
+            auto* free = dynamic_cast<coolsynth::parameters::v3::MacroParameter*>(state.getParameter("macro8"));
+            auto* macro = state.getParameter("macro1");
+            expect(pinned != nullptr && pinned->target() != nullptr, "knob 5 pinned");
+            expect(free != nullptr && synth.knobIsFree(7) && free->target() != nullptr, "knob 8 free, on Volume");
+            expect(macro != nullptr && ! synth.knobIsFree(0) && synth.pinOf(0).empty(), "knob 1 a macro");
+            rig->play(0.1);
+            rig->chord(57, true);
+            diag::resetAudioAllocations();
+            int landed = 0, turns = 0;
+            for (int b = 0; b < 60 && pinned != nullptr && free != nullptr && macro != nullptr; ++b)
+            {
+                const float v = 0.3f + 0.4f * static_cast<float>(b % 7) / 6.0f;
+                pinned->setValueNotifyingHost(v); // as a host's automation arrives before each block
+                free->setValueNotifyingHost(0.5f + 0.3f * v);
+                macro->setValueNotifyingHost(v);
+                rig->block(preparedBlock);
+                ++turns;
+                if (std::abs(pinned->target()->getValue() - v) < 1.0e-6f && std::abs(free->target()->getValue() - (0.5f + 0.3f * v)) < 1.0e-6f)
+                    ++landed;
+                if (b % 2 == 1)
+                    synth.tellPinMovesForTesting(); // the timer's tick, about every other block
+            }
+            rig->chord(57, false);
+            rig->play(0.1);
+            expectEquals(diag::audioAllocations.count.load(), 0, "allocations, first sizes: " + firstSizes());
+            expectEquals(diag::audioBlockingCalls.count.load(), 0, "blocking calls in audio blocks, first kinds: " + firstBlockingKinds() + juce::String(diag::firstBlockingCallers()));
+            expectEquals(landed, turns, "each turn on its setting in its own block");
+            expectEquals(rig->brokenSamples, 0);
+        }
+
         beginTest("A flood of controller moves in one block still lets the keys go (D170)");
         {
             // 1100 wheel moves fill the block's 1024 event slots; the releases after them must still arrive.
@@ -292,8 +339,11 @@ public:
                     auto rig = std::make_unique<Rig>();
                     rig->loadPreset(i);
                     auto& state = rig->synth->getValueTreeState();
+                    // only the knobs that hold a macro: since the pins (D496, D514) a free knob 5 to 8 is Glide,
+                    // Brightness, Space or Volume, not a macro of the sound's
                     for (int m = 1; m <= coolsynth::synth::v3::macroCount; ++m)
-                        if (auto* p = state.getParameter("macro" + juce::String(m)); p != nullptr && macro >= 0.0f && (only == 0 || only == m))
+                        if (auto* p = state.getParameter("macro" + juce::String(m)); p != nullptr && macro >= 0.0f && (only == 0 || only == m)
+                                                                                     && ! rig->synth->knobIsFree(m - 1) && rig->synth->pinOf(m - 1).empty())
                             p->setValueNotifyingHost(macro);
                     rig->play(0.05);
                     rig->chord(57, true);
@@ -335,6 +385,8 @@ public:
                 hashes.add(title + " " + juce::String::toHexString(static_cast<juce::int64>(restHash)));
                 hashes.add(title + " full " + juce::String::toHexString(static_cast<juce::int64>(fullHash)));
                 const float rise = static_cast<float>(juce::Decibels::gainToDecibels(full, -120.0) - juce::Decibels::gainToDecibels(rest, -120.0));
+                if (title == "Riser" || title == "Glitch Pad" || title == "Ladder Chords" || title == "Fizz Melody")
+                    logMessage(title + ": all its macros full " + juce::String(rise, 1) + " dB"); // the four D534 names
                 if (rise > 4.0f)
                 {
                     // An arpeggio with random patterns plays differently each time (D168): no level to compare.

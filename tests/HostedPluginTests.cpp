@@ -173,8 +173,10 @@ public:
         expectEquals(largestDifference(once, reopened), 0.0f, "the reopened one sounds the same, bit for bit");
 
         // 0.10.3 (WP31): a project with Cutoff pinned on knob 1 (`pin1="pA.p1.p1=Ladder"`): the host's lane 1 is Cutoff,
-        // each side follows the other at the next block, told as a value on the audio thread, never as an edit of the
-        // plugin's own (no gesture, nothing on the message thread), and nothing goes round again.
+        // each side follows the other, told as a value off the message thread, never as an edit of the plugin's own (no
+        // gesture, nothing on the message thread), and nothing goes round again. Since D534 the engine takes the write in
+        // the next block and the plugin tells the host from its own thread (no lock in an audio block): the host hears
+        // it at the block after that thread's tick.
         beginTest("a pinned knob and its setting follow each other; the plugin records no edit of its own (WP31)");
         {
             juce::MemoryBlock pinnedState;
@@ -221,31 +223,38 @@ public:
                 cutoff->addListener(&ears);
                 third->addListener(&ears);
 
+                // a block, the plugin's own thread's tick (10 ms), and the block that carries what it told
+                const auto blockAndTick = [&third]
+                {
+                    playOneBlockOffMain(*third);
+                    juce::Thread::sleep(40);
+                    playOneBlockOffMain(*third);
+                };
                 const float written = cutoff->getValue() < 0.5f ? 0.8f : 0.2f;
                 lane->setValueNotifyingHost(written); // the host's automation on lane 1
                 ears.reset();
-                playOneBlockOffMain(*third);
+                blockAndTick();
                 expectWithinAbsoluteError(cutoff->getValue(), written, 1.0e-3f, "Cutoff followed lane 1");
                 expectEquals(ears.onMain.load(), 0, "nothing on the message thread: no edit");
                 expectEquals(ears.gestures.load(), 0, "no gesture: the plugin records nothing");
                 expectEquals(ears.offMain.load(), 1, "Cutoff told once, as a value");
                 ears.reset();
-                playOneBlockOffMain(*third);
-                playOneBlockOffMain(*third);
+                blockAndTick();
+                blockAndTick();
                 expectEquals(ears.onMain.load() + ears.offMain.load() + ears.gestures.load(), 0, "nothing goes round again");
 
                 const float moved = written < 0.5f ? 0.65f : 0.3f;
                 cutoff->setValueNotifyingHost(moved); // Cutoff's own lane
                 ears.reset();
-                playOneBlockOffMain(*third);
+                blockAndTick();
                 expectWithinAbsoluteError(lane->getValue(), cutoff->getValue(), 1.0e-3f, "lane 1 followed Cutoff");
                 expectWithinAbsoluteError(cutoff->getValue(), moved, 1.0e-3f, "Cutoff where its lane put it");
                 expectEquals(ears.onMain.load(), 0, "nothing on the message thread: no edit");
                 expectEquals(ears.gestures.load(), 0, "no gesture");
                 expectEquals(ears.offMain.load(), 1, "lane 1 told once, as a value");
                 ears.reset();
-                playOneBlockOffMain(*third);
-                playOneBlockOffMain(*third);
+                blockAndTick();
+                blockAndTick();
                 expectEquals(ears.onMain.load() + ears.offMain.load() + ears.gestures.load(), 0, "nothing goes round again");
                 lane->removeListener(&ears);
                 cutoff->removeListener(&ears);

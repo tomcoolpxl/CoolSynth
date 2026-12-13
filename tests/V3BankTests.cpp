@@ -447,7 +447,9 @@ public:
 
         auto processor = std::make_unique<SynthAudioProcessor>();
         processor->prepareToPlay(48000.0, 256);
-        auto& part = processor->getPartForTesting();
+        // read again at each check: since D517 every sound change starts a fresh unit, so a part held from before the
+        // change is the old sound's
+        const auto part = [&processor]() -> coolsynth::synth::v3::Part& { return processor->getPartForTesting(); };
         juce::Random random(20261113);
         juce::AudioBuffer<float> buffer(2, 256);
         int failures = 0;
@@ -531,8 +533,8 @@ public:
 
                 std::vector<int> soundingKeys;
                 for (int v = 0; v < coolsynth::synth::v3::Part::maxVoices; ++v)
-                    if (part.voiceForTesting(v).isActive() && part.voiceKeyDownForTesting(v))
-                        soundingKeys.push_back(part.voiceForTesting(v).currentNote());
+                    if (part().voiceForTesting(v).isActive() && part().voiceKeyDownForTesting(v))
+                        soundingKeys.push_back(part().voiceForTesting(v).currentNote());
 
                 auto describe = [&]
                 {
@@ -599,10 +601,10 @@ public:
             juce::MidiBuffer none;
             for (int b = 0; b < waitBlocks; ++b)
                 render(none);
-            if (part.activeVoiceCountForTesting() != 0)
+            if (part().activeVoiceCountForTesting() != 0)
             {
                 ++failures;
-                expect(false, preset.name + ": " + juce::String(part.activeVoiceCountForTesting()) + " voices still running "
+                expect(false, preset.name + ": " + juce::String(part().activeVoiceCountForTesting()) + " voices still running "
                                   + juce::String(waitMs / 1000.0f, 1) + " s after the last key went up");
             }
         }

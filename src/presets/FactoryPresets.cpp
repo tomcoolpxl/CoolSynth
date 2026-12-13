@@ -204,6 +204,19 @@ namespace coolsynth::presets
                 && ! keptAcrossSounds.contains(parameter->getParameterID()))
                 set(*parameter, coolsynth::parameters::v3::ownDefaultOf(*parameter)); // a knob its own start, not its pin's
 
+        // A knob that is a pin or shows a default keeps a write to it waiting for the next audio block, which hands it
+        // to its setting (WP31). The reset above wrote each knob's own start: that is no turn of the knob, and handed on
+        // it set knob 8's Volume to 0 (D534). What the reset and the sound's own values left waiting is dropped, here
+        // for every caller: the processor's loads (which also mark a load in progress), the renderer, the levelling tool
+        // and the tests.
+        const auto dropKnobWrites = [&apvts]
+        {
+            for (auto* base : apvts.processor.getParameters())
+                if (auto* knob = dynamic_cast<coolsynth::parameters::v3::MacroParameter*>(base))
+                    (void) knob->takePending();
+        };
+        dropKnobWrites();
+
         // The user's own files a preset names (decision D137) are not parameters: they go into the state's own child.
         namespace pv3 = coolsynth::parameters::v3;
         apvts.state.removeChild(apvts.state.getChildWithName(pv3::userFilesTag), nullptr);
@@ -241,6 +254,7 @@ namespace coolsynth::presets
                         set(*generic, generic->currentTypeDefault());
             }
         }
+        dropKnobWrites(); // a knob's own value the sound sets is not a turn either
 
         return problems;
     }

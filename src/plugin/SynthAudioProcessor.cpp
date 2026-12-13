@@ -484,6 +484,11 @@ SynthAudioProcessor::SynthAudioProcessor()
     followMacroNames();
     parameterNamesChanged.store(false, std::memory_order_release);
     programToldToHost = currentProgram; // the host reads the program as it makes the plugin
+    // D534: in a host the pins' moves are told off the message thread, as values (JUCE's VST3 wrapper sends a change
+    // told on the message thread as an edit of the plugin's own, which a host records; WP31 records none); the app and
+    // the tests tell them from the timer
+    if (wrapperType != wrapperType_Undefined && wrapperType != wrapperType_Standalone)
+        pinTeller = std::make_unique<PinTeller>(*this);
 }
 
 int SynthAudioProcessor::startSoundIndex()
@@ -550,6 +555,7 @@ void SynthAudioProcessor::chooseMultiCore(bool on)
 
 SynthAudioProcessor::~SynthAudioProcessor()
 {
+    pinTeller.reset(); // its thread ends before anything it reads goes
     // The last CoolSynth in this program: the controller setup's timers go while JUCE still runs (review of D211).
     if (liveProcessors.fetch_sub(1, std::memory_order_relaxed) == 1)
         coolsynth::midi::ControllerSetup::instance().shutDown();
@@ -1016,8 +1022,8 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     }
     if (std::exchange(bypassStopWanted, false))
         synthEngine.stopWithFade();
-    // The pinned knobs and their settings (WP31): a waiting write handed on, a setting's move told on its knob's lane;
-    // before the settings are read, so the block plays what was written
+    // The pinned knobs and their settings (WP31): a waiting write handed on, before the settings are read, so the block
+    // plays what was written; the host is told off this thread (D534: no listener's lock here, tellPinMoves)
     mirrorPins();
 
     std::array<coolsynth::synth::EngineMidiEvent, coolsynth::synth::maxEngineEventsPerBlock> engineEvents {};
@@ -3327,6 +3333,42 @@ void SynthAudioProcessor::dropPinWrites() noexcept
 
 void SynthAudioProcessor::mirrorPins() noexcept
 {
+    // D534: no listener is told here. JUCE's parameter listeners sit behind a lock, and an audio block takes none (D222):
+    // the write is stored as the value the engine reads, as applyLatePinWrites stores it, and tellPinMoves tells the host
+    for (std::size_t m = 0; m < macroParameters.size(); ++m)
+    {
+        auto* proxy = macroParameters[m];
+        if (proxy == nullptr)
+            continue;
+        auto* target = proxy->target();
+        if (target == nullptr)
+            continue;
+        const float written = proxy->takePending();
+        if (std::isnan(written))
+            continue;
+        // the knob was touched: the setting follows in this block
+        target->setValue(written);
+        const int index = target->getParameterIndex();
+        if (juce::isPositiveAndBelow(index, static_cast<int>(rawValueOf.size())) && rawValueOf[static_cast<std::size_t>(index)] != nullptr)
+            rawValueOf[static_cast<std::size_t>(index)]->store(target->convertFrom0to1(target->getValue()), std::memory_order_relaxed);
+        lastPublished[m].store(target->getValue(), std::memory_order_relaxed); // what it wrote: no echo back on the knob
+        informTarget[m].store(true, std::memory_order_relaxed);               // its own lane hears it from tellPinMoves
+        parameterChanges.fetch_add(1, std::memory_order_relaxed);
+        // "(edited)", as the listener marks a change (D425)
+        if (! applyingPatch.load(std::memory_order_relaxed) && juce::isPositiveAndBelow(index, static_cast<int>(parameterPart.size())))
+            if (const unsigned part = parameterPart[static_cast<std::size_t>(index)]; part != 0u)
+            {
+                editedMarks.fetch_or(part, std::memory_order_relaxed);
+                patchDirty.store(true, std::memory_order_relaxed);
+            }
+    }
+}
+
+void SynthAudioProcessor::tellPinMoves()
+{
+    // The host told off the audio thread (D534): the same parameters and values the audio block's mirror told before,
+    // no write handed on here, and the processor's own listener hands no knob's value on again (MirrorScope). In a host
+    // on PinTeller's thread, so JUCE's VST3 wrapper sends them as values, not as edits (WP31)
     const MirrorScope mirror;
     for (std::size_t m = 0; m < macroParameters.size(); ++m)
     {
@@ -3344,18 +3386,9 @@ void SynthAudioProcessor::mirrorPins() noexcept
             }
             continue;
         }
-        if (const float written = proxy->takePending(); ! std::isnan(written))
-        {
-            // the knob was touched: the setting follows, informed on its own lane, not recorded there (off the
-            // message thread JUCE's VST3 wrapper sends an output change, the CLAP's a value event without a gesture)
-            target->setValueNotifyingHost(written);
-            lastPublished[m].store(target->getValue(), std::memory_order_relaxed); // what it wrote: no echo back
-            informTarget[m].store(false, std::memory_order_relaxed);
-            continue;
-        }
         const float value = target->getValue();
         if (informTarget[m].exchange(false, std::memory_order_relaxed))
-            target->sendValueChangedMessageToListeners(value); // the fallback set it quietly: its lane hears it now
+            target->sendValueChangedMessageToListeners(value); // a block or the fallback set it quietly: its lane hears it now
         if (value != lastPublished[m].load(std::memory_order_relaxed))
         {
             // the setting moved another way (its own knob, its lane, an undo, a load): the knob's lane follows
@@ -3368,7 +3401,7 @@ void SynthAudioProcessor::mirrorPins() noexcept
 void SynthAudioProcessor::applyLatePinWrites()
 {
     // No block took a write for 50 ms (the app with no audio device, a host that stopped processing): the setting set
-    // with setValue alone, which tells no host of an edit; the host hears of it at the next block (WP31's fallback)
+    // with setValue alone, which tells no host of an edit; the host hears of it from tellPinMoves (WP31's fallback)
     const double now = juce::Time::getMillisecondCounterHiRes();
     for (std::size_t m = 0; m < macroParameters.size(); ++m)
     {
