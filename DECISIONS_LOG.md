@@ -11744,3 +11744,10 @@ them and dictated.
 - Released without: the whole test program on the last commit (604 groups ran one commit before it, the 50 touched groups after); the look on a real screen at 100 % and 150 %; a real mouse drag on a span and a click on the rest dot.
 - Next, started: WP37 as 0.11.2, the draft's small rules from TODO item 66: "Oct" and "Res" on the panel, "FX send" if the third fader is a send, the Modulation lane blue and the envelope lanes purple, the name strip joined to its lane and grey when nothing in it is on. Tagged when its tests pass.
 - After it, in this order unless the owner says otherwise: the owner's decisions of the draft, each built as the lead's recommended option with the others logged; the Juno Pad and Deep Field bank fix.
+
+## D542: the draft's seven open changes are the owner's to decide, by pick list (2026-12-13)
+
+- The owner: "for the build after it I want to answer questions in picklists and decide". This replaces D541's last line, where the lead would have built its recommended options.
+- The seven: the EG card with a Target switch; the cross and the hidden count off the cards; Fold against compact cards; the VA card's first five knobs; Voices on the closed lid only; Arp and Chord narrow when off; the master effects in their own column.
+- How: one question per dialog, each with a picture of only its options in the Browser pane, the recommended option first, every option with its consequence and side effect. Nothing of the seven is built before its answer.
+- 0.11.2 (the small rules, WP37) is not part of this: it is built and tagged when its tests pass.
