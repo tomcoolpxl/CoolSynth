@@ -11642,3 +11642,24 @@ them and dictated.
 - The two tests are brought to the decisions they lag behind (D496, D514: free knobs are not macros; D517: a fresh unit per sound change).
 - How this got through: no Sound runs was run for 0.10.3 or 0.10.4 (D514: "No engine change, so no sound run"), and local runs covered only the groups each bundle touched. From now on a release with processor changes gets the Sound runs, engine change or not.
 - The look work for 0.11.1 (D533) is set aside as a patch while the repair is built, so 0.11.0 holds none of it.
+
+## D535: one ring on a knob, the draft's knob size; how modulation shows (2026-12-13)
+
+- The owner, after D533: "We need to get rid of our rings and take his sizes ... we have several rings and they all mean something and it's all very confusing ... Look at what the best synths do and take that and make sure it's only one ring. And then we can take more of his prototype because it looks nicer." And on which way: "I don't care". So the lead chooses from the count and logs it; D533's "at our knob size" is replaced by the draft's size (the ring about 38.7 across, knobs about 54 apart).
+- Our knob today, read from the code: a value arc, two modulation rings and a "+N" count, a live arc and dot, and for modes a drag ring, a source's outline ring, an armed dashed ring, a pick dashed ring, a pin's hover ring, a learn ring and a box ring (the last two on the second modulation ring's radius).
+- Looked up, free pages (the four full manuals are PDF only and were not opened): Serum 2, Phase Plant, Pigments, Hive 2, Twin 3, Bitwig, Live's Wavetable and Meld, the first Massive.
+  - The knob marks that it is modulated: 7 of 8 (not Live's).
+  - Several sources never stack into several rings: 6 of 7 (Massive stacks).
+  - The range shows only for the selected or hovered source: 4 (Serum 2, Hive 2, Bitwig, Pigments); one merged range always on: 1 (Twin 3).
+  - A small mark beside or under the knob: 5. The live value moves on the knob: 4 (Hive refuses it on purpose).
+  - Not found: any ring's thickness; how several sources look in Phase Plant, Hive and Bitwig; whether Serum 2's knob moves live.
+- How modulation shows, options:
+  - Taken: at rest a small dot in the gap under the arc says "modulated" (its source's colour for one source, ink for several); while a note plays a dot runs along the ring at the value in use; the range shows on the ring only for a source that is selected, hovered or armed, or for the knob's own sources while the pointer is on the knob. This is what most of the set does, and the calmest.
+  - Not taken: a thin range line always inside the ring (the lookup's own first choice; only Twin 3 keeps a merged range always on, and it is a second thing in the ring at all times).
+  - Not taken: a dot per source under the knob and no range anywhere on it (tiny at this spacing, and the range leaves the knob).
+- The modes, each without a ring of its own:
+  - "This knob can take what you hold" (a dragged source, an armed macro, pick mode): the empty part of the track is dashed.
+  - A selected, hovered or armed source: its span on the track of every knob it moves.
+  - The learn ring, the box ring, the pin's hover ring and the "+N" count go; the Learn tag, the box itself, the hint line and the Matrix still say it.
+- The pin's number moves onto the cap, as the draft draws it; the controller's knob number takes the rounded square, so the two stay apart.
+- The rings could be dragged to set an amount. That stays on a shown span; otherwise the amount is set in the knob's box, by an armed macro, or in the Matrix.
