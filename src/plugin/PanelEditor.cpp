@@ -1460,7 +1460,7 @@ juce::String PanelEditor::describeForMcp(bool withNames)
         }
         // the faders only where the controller has them (WP26 C19), each with its idle reason
         juce::StringArray faders;
-        static const char* const faderWords[] { "Layer A", "Layer B", "Effects", "Volume" };
+        static const char* const faderWords[] { "Layer A", "Layer B", "FX send", "Volume" }; // WP37
         namespace pids = coolsynth::parameters::ids;
         static const char* const faderIds[] { pids::volumeA, pids::volumeB, pids::volumeFx, pids::volumeMaster };
         for (int f = 0; f < 4; ++f)

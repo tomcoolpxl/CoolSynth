@@ -102,6 +102,11 @@ namespace coolsynth::kit
         // -6 dB (mFill), past it (mAmber), the held peak tick (mTick), the "over 0 dBFS" triangle on the plate (Ice's dark
         // amber on its pale plate)
         juce::Colour meterTrack, meterFill, meterAmber, meterTick, meterOver;
+        // 0.11.2 (WP37, the layout draft): the Modulation lane's colour (its strip, Fresh its words and "+" tile) and the
+        // Amp env and Filter env lanes' (their strips); a lane's strip with nothing in the lane on (Ice: the fill, its
+        // words in laneIdleInk; Fresh: the words); an LFO's and an envelope's colour as words on a pale plate (Ice darker
+        // in the same hue, Fresh their own)
+        juce::Colour laneModulationHue, laneEnvelopeHue, laneIdle, laneIdleInk, lfoOnPlate, envelopeOnPlate;
     };
 
     struct Skin

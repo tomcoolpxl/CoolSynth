@@ -88,7 +88,7 @@ namespace coolsynth::panel
                 case Place::page:      return "Page button";
                 case Place::fader1:    return "Layer A";
                 case Place::fader2:    return "Layer B";
-                case Place::fader3:    return "Effects";
+                case Place::fader3:    return "FX send"; // WP37: the panel's fader's name
                 case Place::fader4:    return "Volume";
                 case Place::shift:     return "Shift";
                 case Place::back:      return "Back";

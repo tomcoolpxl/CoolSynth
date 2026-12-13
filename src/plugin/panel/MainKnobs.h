@@ -50,8 +50,12 @@ namespace coolsynth::panel::mainKnobs
         const char* lettered;
     };
     [[nodiscard]] const std::vector<ShortName>& shortNames();
-    /** A setting's short name on a card of a type, or empty when it keeps its whole name. */
+    /** A setting's short name on a card of a type, or empty when it keeps its whole name: the type's own (shortNames),
+        else the panel's for every type (panelShortName). */
     [[nodiscard]] juce::String shortNameOf(Kind, const juce::String& type, const juce::String& setting);
+    /** WP37 (the layout draft): the short name the panel letters for a setting of any type, on a card, an opened card
+        and the Pinned strip: "Oct" for Octave, "Res" for Resonance; empty for any other. */
+    [[nodiscard]] juce::String panelShortName(const juce::String& setting);
 
     /** What a card shows: its four (an empty id leaves a place empty) and the rest, in the order the unfolded card
         stands them (the type's other settings in the type's own order; for a source then Level when it is not among

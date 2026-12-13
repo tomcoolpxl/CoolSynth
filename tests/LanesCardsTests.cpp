@@ -180,15 +180,17 @@ public:
         beginTest("The typical sound: three lanes of 122, 8 apart, from 206; the labels at x 20, the cards from 40");
         typical(synth);
         panel.frameNow();
-        expectEquals(area("rack.A.sources").getX(), 20, "the Sources label at x 20");
-        expectEquals(area("rack.A.sources").getWidth(), 16, "16 wide");
-        expectEquals(area("rack.A.sources").getY(), 210, "4 under the lane's top");
-        expectEquals(area("rack.A.filters").getX(), 20, "the Filters label at x 20");
-        expectEquals(area("rack.A.filters").getY(), 340, "the next lane 130 lower");
-        expectEquals(area("rack.A.effects").getX(), 20, "the effects label at x 20");
-        // 0.11.0 (WP34, q4 C): the Modulation lane (170) 8 under the Filters, the effects lane 8 under it: 466 + 170 + 8 + 4
+        // 0.11.2 (WP37): the label is the strip joined to the lane, from its left edge (16), 22 wide, the lane's height
+        expectEquals(area("rack.A.sources").getX(), 16, "the Sources strip at the lane's left, x 16");
+        expectEquals(area("rack.A.sources").getWidth(), 22, "22 wide");
+        expectEquals(area("rack.A.sources").getY(), 206, "from the lane's top");
+        expectEquals(area("rack.A.sources").getHeight(), 122, "the lane's height");
+        expectEquals(area("rack.A.filters").getX(), 16, "the Filters strip at x 16");
+        expectEquals(area("rack.A.filters").getY(), 336, "the next lane 130 lower");
+        expectEquals(area("rack.A.effects").getX(), 16, "the effects strip at x 16");
+        // 0.11.0 (WP34, q4 C): the Modulation lane (170) 8 under the Filters, the effects lane 8 under it: 466 + 170 + 8
         expectEquals(area("source.add").getY(), 470, "the Modulation lane's chips 4 under its top, 130 under the Filters'");
-        expectEquals(area("rack.A.effects").getY(), 648, "the effects 8 under the Modulation lane");
+        expectEquals(area("rack.A.effects").getY(), 644, "the effects 8 under the Modulation lane");
         expectEquals(panel.designHeight(), 869, "the lid open: WP29's 869 (bundle 4: the modulation lane 170)");
 
         beginTest("Only loaded modules, packed left: the empty slots are not drawn, the cards 8 apart from x 40");

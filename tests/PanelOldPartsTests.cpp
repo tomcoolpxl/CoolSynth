@@ -69,7 +69,7 @@ public:
         auto& state = synth.getValueTreeState();
         namespace ids = coolsynth::parameters::ids;
         const std::array<std::pair<const char*, const char*>, 7> always { std::pair { "glide", "Glide" }, { "brightness", "Brightness" }, { "space", "Space" },
-                                                                          { "volumeA", "Layer A" }, { "volumeB", "Layer B" }, { "volumeFx", "Effects" },
+                                                                          { "volumeA", "Layer A" }, { "volumeB", "Layer B" }, { "volumeFx", "FX send" }, // WP37
                                                                           { "volume", "Volume" } };
         for (const auto& [nameText, words] : always)
         {

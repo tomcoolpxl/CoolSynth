@@ -17,6 +17,7 @@
 #include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Drag.h"
 #include "plugin/panel/KeysRow.h"
+#include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/Trace.h"
 #include "synth/v3/LiveTap.h"
 #include "synth/v3/Part.h"
@@ -427,7 +428,7 @@ namespace coolsynth::panel
             where a drag goes (WP33): " · drag: Layer A fader". */
         void showHint()
         {
-            static const char* const faderNames[] { "Layer A", "Layer B", "Effects", "Volume" };
+            static const char* const faderNames[] { "Layer A", "Layer B", "FX send", "Volume" }; // WP37: the third a send
             const auto words = nameWords() + ": " + peakWords() + (lampLit && ! volume() ? juce::String(", over 0 dB") : juce::String())
                                + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 drag: ")) + faderNames[fader] + " fader";
             if (words != getHelpText())
@@ -1388,7 +1389,9 @@ namespace coolsynth::panel
         }
         // The four faders (WP29): Layer A, Layer B, Effects, the three volumes a controller's faders 1 to 3 move, and
         // Volume, the Master fader with its boost above 0 dB; each turns as a knob does (Knob::fader), up and down
-        static const char* const faderNames[] { "Layer A", "Layer B", "Effects", "Volume" };
+        // WP37: the third is "FX send" as the layout draft names it: it sets the share of each layer sent into the master
+        // effects (volumeFx scales PartMix::fx, the rest joining after them), not the effects' return level
+        static const char* const faderNames[] { "Layer A", "Layer B", "FX send", "Volume" };
         // the old panel's places their MIDI learn takes: the faders 1 to 3 (10 to 12), the Master fader (9)
         static constexpr int learnPlaces[] { 10, 11, 12, 9 };
         for (int j = 0; j < 4; ++j)
@@ -1473,7 +1476,8 @@ namespace coolsynth::panel
             map.add("macro." + juce::String(i + 1), k, [this, i, &k]
             {
                 const auto& tag = macroTags[static_cast<std::size_t>(i)];
-                return "knob, " + k.name + (k.hasSetting() ? " = " + k.valueText() : juce::String(" (no setting)"))
+                return "knob, " + k.name + (k.lettered.isNotEmpty() ? " (printed " + k.lettered + ")" : juce::String()) // WP37
+                       + (k.hasSetting() ? " = " + k.valueText() : juce::String(" (no setting)"))
                        + (k.locked() ? juce::String(", locked (a padlock on its cap)") : juce::String()) // WP15 bundle 6
                        + (k.idle() ? ", idle: " + k.idleWords() : juce::String())
                        + (tag.isNotEmpty() ? ", its tag " + tag : juce::String())
@@ -2031,6 +2035,11 @@ namespace coolsynth::panel
             k.name = free ? juce::String("Free")
                           : kind != coolsynth::ui::InterfaceModel::KnobKind::macro ? model.knobName(i + 1)
                                                                                   : (label.isNotEmpty() ? label : "Macro " + juce::String(i + 1));
+            // WP37: a pin under its setting's own name letters the panel's short one ("Oct", "Res"); a renamed one as named
+            k.lettered = {};
+            if (kind == coolsynth::ui::InterfaceModel::KnobKind::pin)
+                if (auto* target = model.knobTarget(i + 1); target != nullptr && pinnedSettingName(*target) == k.name)
+                    k.lettered = mainKnobs::panelShortName(k.name);
             freeShown[static_cast<std::size_t>(i)] = free;
             kindsShown[static_cast<std::size_t>(i)] = static_cast<int>(kind);
             k.drawsNothing = free; // the dashed "+" ring in its place (WP31)
@@ -2055,7 +2064,14 @@ namespace coolsynth::panel
                 juce::Colour hue = c.light ? c.macro[static_cast<std::size_t>(i)].interpolatedWith(juce::Colours::white, 0.45f)
                                            : c.macro[static_cast<std::size_t>(i)];
                 if (kind == coolsynth::ui::InterfaceModel::KnobKind::pin)
-                    hue = hueOf(model.pinTagOf(synth.pinOf(i).parameterId).section);
+                {
+                    const juce::String pinned = synth.pinOf(i).parameterId;
+                    hue = hueOf(model.pinTagOf(pinned).section);
+                    // WP37: a modulator's setting in its lane's colour: Env 1 and Env 2 the envelope lanes' purple, the
+                    // Modulation lane's the blue
+                    if (model.pinTagOf(pinned).section == Section::modulation)
+                        hue = pinned.contains(".env1.") || pinned.contains(".env2.") ? c.laneEnvelopeHue : c.laneModulationHue;
+                }
                 else if (kind == coolsynth::ui::InterfaceModel::KnobKind::defaultPin)
                     hue = c.amp;
                 k.band = hue;
@@ -2240,7 +2256,7 @@ namespace coolsynth::panel
         const auto& k = *macros[static_cast<std::size_t>(juce::jlimit(0, 7, macro))];
         const float wx = macroPlaceX(juce::jlimit(0, 7, macro)) + 52.0f;
         const float grip = hasGrip(macro) ? handleSize + handleToName : 0.0f; // WP31: only a macro has its handle
-        const float w = std::min(macroPlace - 54.0f - grip, std::ceil(widthOf(macroNameFont(), k.name)));
+        const float w = std::min(macroPlace - 54.0f - grip, std::ceil(widthOf(macroNameFont(), k.lettered.isNotEmpty() ? k.lettered : k.name)));
         return { wx + grip, macroPlateTop + 10.0f, w, 14.0f };
     }
 
@@ -3062,7 +3078,7 @@ namespace coolsynth::panel
         auto now = pictureNow();
         std::array<juce::String, 8> names;
         for (int i = 0; i < 8; ++i)
-            names[static_cast<std::size_t>(i)] = macros[static_cast<std::size_t>(i)]->name + (macros[static_cast<std::size_t>(i)]->hasSetting() ? "" : "\x01");
+            names[static_cast<std::size_t>(i)] = macros[static_cast<std::size_t>(i)]->name + "\x02" + macros[static_cast<std::size_t>(i)]->lettered + (macros[static_cast<std::size_t>(i)]->hasSetting() ? "" : "\x01");
         showLetterHints(); // another sound in a layer
         const bool glideRenamed = always[0]->name != shownGlideName; // "Glide A" while both layers play (WP27)
         shownGlideName = always[0]->name;
@@ -3712,7 +3728,8 @@ namespace coolsynth::panel
                 paintHandle(g, i);
             const bool dimName = k.hasSetting() && k.idle();
             const float nx = wx + (macro ? handleSize + handleToName : 0.0f);
-            letter(g, macroNameFont(), dimName ? p.dim : p.ink, k.name, nx, y + 10.0f + 7.0f, macroPlace - 58.0f - (nx - wx));
+            letter(g, macroNameFont(), dimName ? p.dim : p.ink, k.lettered.isNotEmpty() ? k.lettered : k.name, nx, y + 10.0f + 7.0f,
+                   macroPlace - 58.0f - (nx - wx)); // WP37: "Oct", "Res" on a pin under its setting's name
             // its tag at y 40, 15 high, at most 94 wide, words 5 in (WP31 "The tags"): a pin's words in its section's
             // colour on the well, Fresh with an edge in it; a macro's in the well's ink, a neutral edge; a default's
             // "Default" in the dim ink on no fill, a dashed edge

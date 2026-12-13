@@ -1346,7 +1346,7 @@ private:
         marks = lineOf("CONTROLLER MARKS: ");
         expect(marks.startsWith("shown"), marks);
         for (const auto* wanted : { "Macro 1 Warmth 1", "Macro 4 Vibrato 4", "Glide A 5", "Brightness 6", "Space 7", "Layer A F1", "Layer B F2",
-                                    "Effects F3", "Volume 8", "Volume F4", "pads: not used" })
+                                    "FX send F3", "Volume 8", "Volume F4", "pads: not used" })
             expect(marks.contains(wanted), juce::String("lacks \"") + wanted + "\": " + marks);
         // WP31: K10's "→ Glide" words are gone; knobs 5 to 8 are their defaults themselves ("Macro 5 Glide A 5")
         expect(! marks.contains(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92 Glide"))) && marks.contains("Macro 5 Glide A 5") && marks.contains("Macro 8 Volume 8"),

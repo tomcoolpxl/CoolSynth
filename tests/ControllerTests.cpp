@@ -913,7 +913,7 @@ public:
             for (auto place : steps)
                 names.add(coolsynth::panel::guidedStepLines(place)[0]);
             expectEquals(names.joinIntoString(", "), juce::String("Knob 1, Knob 2, Knob 3, Knob 4, Knob 5, Knob 6, Knob 7, Knob 8, Browse knob, Browse knob press, "
-                                                                  "Page button, Layer A, Layer B, Effects, Volume, Shift, Back"));
+                                                                  "Page button, Layer A, Layer B, FX send, Volume, Shift, Back")); // WP37: FX send
             expect(coolsynth::panel::guidedStepLines(Place::page)[1].contains("Skip"), "the Page button step says it may be skipped");
         }
     }
