@@ -105,7 +105,7 @@ the current state.
 - `README.md`: the player's guide. `docs/architecture.md`: the architecture as built, with the engine map.
 - `docs/design/`: the V3 engine's specification (`DESIGN_V3.md`, `REQUIREMENTS_V3.md`, `IMPLEMENTATION_PLAN_V3.md`,
   `SOUND_BANK_V3.md`), kept here though the engine moved. `COOLSYNTH_808.md`: the planned standalone 808 app (D264). `COOLSYNTH_303.md`: the planned 303 app, the TB-303 as its circuit (D275). `docs/interface-v3.md`: the panel as built, for the player. `INTERFACE_PLAN.md`, `INTERFACE_ARCHITECTURE.md` and `interface-packages/`: its plan, design and packages (D375, TODO 42). `docs/minilab3-screen.md`: the MiniLab
-  3 protocol as tested on the device.
+  3 protocol as tested on the device. `docs/design/prototyping/`: the prototyping kit, the facts generated from the code, and the designer's prototypes (D557).
 - `TODO.md`: open work only. `DECISIONS_LOG.md`: every decision, with the options and the reason.
 - `docs/releases/<tag>.md`: the release notes of each version.
 - `installer/`: the Inno Setup installer; `installer/macos/`: the Mac's; `installer/linux/`: Linux's. `scripts/ci/` and `.github/workflows/`:
@@ -137,6 +137,13 @@ the current state.
   - The download part matches what the latest release holds, for every system the release workflow builds.
   - Its pictures are 2560 wide (2x), Ice first, shot by the snapshot test from a panel that has drawn nothing yet (`panel-wp38-open-2x`, `-open-2x-fresh`, `-closed-on-2x` in `tests/PickedChangesTests.cpp`); never a 1x picture, never a stretched one. Shoot them again when the panel's look changes.
   - Before a release is tagged, read the README once against these points and against the release.
+- Prototyping (D557, `docs/design/prototyping/README.md`):
+  - When a setting, a module type, a named panel part or a skin colour changes, run the group "Prototyping facts"
+    with `COOLSYNTH_WRITE_FACTS=1`, then `python docs/design/prototyping/kit/make_facts_js.py`, and commit both.
+  - Before merging a prototype pull request, run main's copy of the check on its branch:
+    `git show origin/main:tools/prototype_check.py` into a temporary file, then that file with `--base origin/main`.
+  - View prototypes only from a local server whose root is `docs/design/prototyping`.
+  - A prototype is a proposal: nothing is built from it until the owner names it for a release.
 - Update `docs/design/` when the engine's scope changes, and `docs/architecture.md` when the engine changes: update
   the facts in `tools/site/build_engine_map.py` and the page, run `python tools/site/build_engine_map.py --png`,
   and commit both.
