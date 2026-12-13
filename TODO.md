@@ -1625,10 +1625,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - The README's pictures and the try pictures still show the knob of 0.11.0.
       - The Pinned strip's Brightness knob shows a pale arc from the start at 0 %; older than WP36, seen in its
         repair round's pictures.
-      - panel-look-knobs.png: the one-source, note-playing and two pinned cells show the wrong knob; the test should
-        take each state's setting from the knob shown (its parameter's ID), not pA.g1.pN.
-      - The cut costs 1.09 ms on 23 knobs (about 6 % of the armed board); its gaps as filled ring pieces instead of
-        stroked arcs would skip the stroker.
+      - The one-ring pictures' test expects three sources on Detune, which the sound already gives a fourth: take that
+        routing off for the picture (or let the cell say four); it fails that one check, Ice and Fresh, until then.
       - The drag tool's "amount" still says "For a ring or a socket"; it is a span now.
       - Layout (0.11.0 b3)'s combine Amount group calls expect before beginTest, so it crashes when it runs first
         (older than WP36).
