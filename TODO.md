@@ -1751,6 +1751,9 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       when the engine controls come.
     - Untried: the setup on the designer's computer; his account pushing a branch; the kit in Firefox and
       Safari.
+    - Seen by the lead in 0.13.0's snapshot pictures, not built: the Matrix's route box is a dark plate in Ice
+      and a light plate in Fresh, and its value ("15 %", "10 %") reads very faint on both; look whether that
+      is meant, and at the same box in 0.12.2. Not looked at: Preferences and the save dialog in the new look.
 
 ## Standing notes
 
