@@ -1510,28 +1510,63 @@ private:
         o->synth->setLocked("pA.g2.p1", true);
         // panel-look-knobs (WP36 repair): a row of real knobs, one per state, each cut from the board at 2x
         std::vector<std::pair<juce::String, juce::Image>> cells;
-        const auto cell = [&](const juce::String& state, const juce::String& knob)
+        const auto cutOut = [&](const juce::String& state, Knob* k)
         {
-            auto* k = knobNamed(board, knob);
-            expect(k != nullptr, state + ": " + knob);
+            expect(k != nullptr, state + ": its knob shown");
             if (k == nullptr)
                 return;
             const auto c = centreOf(board, *k);
             cells.emplace_back(state, crop(board, { juce::roundToInt(c.x) - 32, juce::roundToInt(c.y) - 34, 64, 78 }, 2.0f));
         };
+        const auto cell = [&](const juce::String& state, const juce::String& knob) { cutOut(state, knobNamed(board, knob)); };
+        const auto idOf = [](Knob* k) { return k != nullptr && k->parameter() != nullptr ? k->parameter()->getParameterID() : juce::String(); };
         (void) panel.clickForMcp("card.A.G1");
         panel.frameNow();
         cell("plain", "card.A.G1.knob.1");
-        cell("one source", "card.A.G1.knob.2");
-        cell("three sources", "card.A.G1.knob.3");
-        if (auto* k4 = knobNamed(board, "card.A.G1.knob.4"))
-            (void) k4->setLive(0.72f);
-        cell("three, a note playing", "card.A.G1.knob.4");
-        cell("pinned", "card.A.G1.knob.5");
-        // the card shows five knobs beside VA 2, so the pinned knob is modulated after its own picture
-        (void) routings.add(0, lfo1, id(5), 0.2f);
+        // WP36 last round: each state set through the knob shown, by its own setting (pA.g1.pN is not the Nth knob shown)
+        auto* level = knobNamed(board, "card.A.G1.knob.4");
+        auto* detune = knobNamed(board, "card.A.G1.knob.3");
+        if (const auto levelId = idOf(level); levelId.isNotEmpty() && rowsOf(routings, levelId).empty())
+            expect(routings.add(0, env2, levelId, 0.3f) >= 0, "one source on " + levelId);
+        if (const auto detuneId = idOf(detune); detuneId.isNotEmpty())
+            for (const int s : { env2, lfo1, source })
+                if ((s != source || macro > 0) && rowsOf(routings, detuneId, s).empty())
+                    (void) routings.add(0, s, detuneId, s == lfo1 ? -0.2f : 0.25f);
         panel.frameNow();
-        cell("pinned, modulated", "card.A.G1.knob.5");
+        logMessage("the knobs row: " + idOf(level) + " (" + (level != nullptr ? level->name : juce::String()) + ") "
+                   + juce::String(static_cast<int>(rowsOf(routings, idOf(level)).size())) + " routing, " + idOf(detune) + " ("
+                   + (detune != nullptr ? detune->name : juce::String()) + ") " + juce::String(static_cast<int>(rowsOf(routings, idOf(detune)).size())));
+        expectEquals(static_cast<int>(rowsOf(routings, idOf(level)).size()), 1, "one source: exactly one routing");
+        expectEquals(static_cast<int>(rowsOf(routings, idOf(detune)).size()), 3, "three sources");
+        cutOut("one source", level);
+        cutOut("three sources", detune);
+        if (detune != nullptr)
+            (void) detune->setLive(0.72f);
+        cutOut("three, a note playing", detune);
+        if (detune != nullptr)
+            (void) detune->setLive(std::nullopt);
+        // the pinned cells on the opened card, where VA 1's pinned Spread (id 5) and Mix (id 6, LFO 1 on it) are
+        (void) panel.clickForMcp("card.A.G1.arrow");
+        panel.frameNow();
+        Knob* pinnedOnly = nullptr;
+        Knob* pinnedMoved = nullptr;
+        for (auto* k : board.rack().unfolded().knobs())
+        {
+            const auto setting = idOf(k);
+            if (k == nullptr || ! k->isVisible() || setting.isEmpty() || model.pinnedKnobOf(setting) <= 0)
+                continue;
+            const bool moved = ! rowsOf(routings, setting).empty();
+            if (moved && pinnedMoved == nullptr)
+                pinnedMoved = k;
+            if (! moved && pinnedOnly == nullptr)
+                pinnedOnly = k;
+        }
+        logMessage("the opened card's pinned knobs: " + (pinnedOnly != nullptr ? pinnedOnly->name + " pin " + juce::String(pinnedOnly->pinShown()) : juce::String("none"))
+                   + ", modulated " + (pinnedMoved != nullptr ? pinnedMoved->name + " pin " + juce::String(pinnedMoved->pinShown()) : juce::String("none")));
+        cutOut("pinned", pinnedOnly);
+        cutOut("pinned, modulated", pinnedMoved);
+        (void) panel.clickForMcp("escape");
+        panel.frameNow();
         cell("locked", "card.A.G2.knob.1");
         (void) panel.clickForMcp("card.A.G2.lamp");
         (void) panel.clickForMcp("card.A.G1");

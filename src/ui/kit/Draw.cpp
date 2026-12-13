@@ -748,12 +748,13 @@ namespace coolsynth::kit
         }
         // the cut: gaps 2.6 long after every 3 along the middle line (the old dashed rings', scaled with the ring), from
         // the cap's edge past the ring's, in the plate's colour, through the value arc and the empty track alike; a span
-        // shown stays whole (an armed source's existing span uncut). One path, one stroke.
+        // shown stays whole (an armed source's existing span uncut). Each gap a filled ring piece, all in one path filled
+        // once (the last round's stroked arcs cost 1.07 ms on 23 knobs, the stroker's).
         if (cut)
         {
             const float unit = geo.outer / 19.36f, dash = 3.0f * unit, gap = 2.6f * unit;
             const float length = geo.middle * juce::MathConstants<float>::pi * 1.5f; // 270 degrees along the middle line
-            const float inner = geo.cap, outer = geo.outer + 0.6f, radius = (inner + outer) * 0.5f;
+            const float inner = geo.cap, outer = geo.outer + 0.6f;
             juce::Path gaps;
             int throughArc = 0;
             for (float s = dash; s < length; s += dash + gap)
@@ -780,12 +781,15 @@ namespace coolsynth::kit
                 for (const auto& [x, y] : pieces)
                     if (y - x > 1.0e-4f)
                     {
-                        gaps.addCentredArc(c.x, c.y, radius, radius, 0.0f, angleOf(x), angleOf(y), true);
+                        // the outer edge forward, the inner edge back, closed
+                        gaps.addCentredArc(c.x, c.y, outer, outer, 0.0f, angleOf(x), angleOf(y), true);
+                        gaps.addCentredArc(c.x, c.y, inner, inner, 0.0f, angleOf(y), angleOf(x), false);
+                        gaps.closeSubPath();
                         throughArc += (arc && y > lo && x < hi) ? 1 : 0;
                     }
             }
             g.setColour(marks.ground);
-            g.strokePath(gaps, juce::PathStrokeType(outer - inner, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
+            g.fillPath(gaps);
             noteDrawn("dashed track", disc(c, geo.outer), juce::String(throughArc)); // the gaps through the value arc
         }
         // ranges on demand (WP36): each span in its colour where the track is empty, inset (its repair): the track's
@@ -843,7 +847,8 @@ namespace coolsynth::kit
             pointer.lineTo(pointOf(c, to, value));
             g.setColour(p.light ? juce::Colour(0xff2b363f) : p.pointer);
             g.strokePath(pointer, juce::PathStrokeType(geo.pointerWidth, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-            noteDrawn("pointer", disc(pointOf(c, to, value), geo.pointerWidth * 0.5f), juce::String(to + geo.pointerWidth * 0.5f, 2)); // its tip's radius
+            if (drawnList != nullptr) // its tip's radius, written out only for the tests
+                noteDrawn("pointer", disc(pointOf(c, to, value), geo.pointerWidth * 0.5f), juce::String(to + geo.pointerWidth * 0.5f, 2));
         }
         // the live dot: the value in use, white with an ink rim on the ring's middle line
         if (marks.live.has_value())
