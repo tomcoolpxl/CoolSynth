@@ -1,0 +1,494 @@
+#!/usr/bin/env python3
+"""The check of a prototype hand-over (docs/design/prototyping/README.md, D557).
+
+It reads files as text and runs nothing of a prototype. Python 3, standard library only.
+
+    python tools/prototype_check.py --base origin/main     the files changed between that ref and HEAD
+    python tools/prototype_check.py --folder <folder>      one prototype folder as it stands
+    python tools/prototype_check.py --self-check           the kit's own state
+
+The pull request workflow (.github/workflows/prototype-check.yml) runs main's copy of this script, so a pull request
+cannot loosen its own check. The lead runs main's copy as well before a merge.
+
+What it refuses is listed in docs/design/prototyping/README.md under "What a page must not do"; the two lists agree.
+It is a guard, not a sandbox: code written to hide a name (window['fe' + 'tch']) is not found by reading text. The
+lead reads every page and views prototypes only from a server whose root is docs/design/prototyping.
+"""
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.parse
+
+PROTO = 'docs/design/prototyping'
+PROTOTYPES = PROTO + '/prototypes'
+TEMPLATE = '_template'
+
+MB = 1024 * 1024
+MAX_FILE = 3 * MB
+MAX_FOLDER = 15 * MB
+MAX_FILES = 60
+
+ALLOWED_TYPES = {'.html', '.js', '.css', '.md', '.png', '.jpg', '.jpeg', '.svg', '.json', '.txt'}
+# The files a browser reads as code or data: these get the address, path and code checks. .md and .txt are notes for
+# people, never loaded by a page, so an address written in them is plain text and allowed.
+CODE_TYPES = {'.html', '.js', '.css', '.svg', '.json'}
+# The files that can hold script: these get the code checks.
+SCRIPT_TYPES = {'.html', '.js', '.svg'}
+
+HANDOVER_HEADINGS = [
+    'Summary',
+    'Made against',
+    'Boards',
+    'Layout and behaviour',
+    'Look',
+    'New controls',
+    'Settings whose place or role changed',
+    'Not decided yet',
+    'Questions for the owner',
+]
+# These must hold text besides the template's comments.
+HANDOVER_FILLED = ['Summary', 'Made against', 'Boards']
+NEW_MIN = 8
+
+# --- Addresses ---------------------------------------------------------------------------------------------------
+# Any network scheme, anywhere in a code file, comments included: a page draws from its own folder, kit/ and facts/.
+# file: counts only as an address (file:/ or file:\), so the word "file:" in a sentence is not one.
+NETWORK = re.compile(r'(?i)\b(?:https?|wss?|ftp):|\bfile:(?=[/\\])|\bmailto:')
+# A protocol-relative address (//host) right after an attribute's = or a string's quote. A JavaScript comment starts
+# with // too, but after a space or at a line's start, not glued to a quote or an =.
+PROTOCOL_RELATIVE = re.compile(r'''[="'`]//[A-Za-z0-9\[]''')
+# The XML namespace names of SVG, XLink and XHTML are names, never fetched. They are allowed only as a whole quoted
+# string (xmlns="...", createElementNS('...'), const SVGNS = '...') that is not where a file is named (src=, href=,
+# url(), @import): there it would be an address.
+W3_NAMESPACES = {
+    'http://www.w3.org/2000/svg',
+    'http://www.w3.org/1999/xlink',
+    'http://www.w3.org/1999/xhtml',
+    'http://www.w3.org/XML/1998/namespace',
+    'http://www.w3.org/2000/xmlns/',
+}
+REF_PLACE = re.compile(r'''(?i)(?:(?<![\w-])(?:src|href|xlink:href|action|formaction|poster|background|srcset|data|'''
+                       r'''ping|manifest)\s*=\s*|\burl\(\s*|@import\s+)$''')
+# data: is the page's own bytes, loaded from nowhere, so a data: picture or font is allowed. A data: document or
+# script is refused: it runs code the check cannot read (often base64).
+DATA = re.compile(r'(?i)\bdata:\s*([a-z0-9.+-]+/[a-z0-9.+-]+)?')
+DATA_SCRIPT = re.compile(r'(?i)html|xml|svg|javascript|ecmascript|jscript')
+
+# --- Paths -------------------------------------------------------------------------------------------------------
+# The places a page names a file: HTML and SVG attributes (also a script's img.src = "..."), CSS url() and @import,
+# and any quoted string that climbs with ../ (a look's images, a script's paths).
+ATTR_REF = re.compile(r'''(?i)(?<![\w-])(src|href|xlink:href|action|formaction|poster|background|srcset|data|ping|manifest)'''
+                      r'''\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))''')
+CSS_REF = re.compile(r'''(?i)\burl\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)|@import\s+(?:"([^"]*)"|'([^']*)')''')
+QUOTED = re.compile(r'''"([^"\n]*)"|'([^'\n]*)'|`([^`]*)`''')
+DRIVE = re.compile(r'^[A-Za-z]:')
+SCHEME = re.compile(r'^([A-Za-z][A-Za-z0-9+.-]*):')
+
+# --- Code --------------------------------------------------------------------------------------------------------
+# What a page does not need for its own states: the kit's attributes do every click. Matched on text with word
+# boundaries, comments included.
+CODE = [
+    (r'\bfetch\s*\(', 'fetch(: a page loads nothing itself'),
+    (r'\bXMLHttpRequest\b', 'XMLHttpRequest: a page loads nothing itself'),
+    (r'\bWebSocket\b', 'WebSocket: a page opens no connection'),
+    (r'\bEventSource\b', 'EventSource: a page opens no connection'),
+    (r'\bsendBeacon\b', 'sendBeacon: a page sends nothing'),
+    (r'\bimport\s*\(', 'import(: a page loads no module'),
+    (r'''\btype\s*=\s*["']?module\b''', 'type="module": a page loads no module'),
+    (r'\beval\s*\(', 'eval(: no code from text'),
+    (r'\b(?:new\s+)?Function\s*\(', 'new Function: no code from text'),
+    (r'''\bset(?:Timeout|Interval)\s*\(\s*["'`]''', 'setTimeout or setInterval with a string: no code from text'),
+    (r'\blocalStorage\b', 'localStorage: a page keeps nothing in the browser'),
+    (r'\bsessionStorage\b', 'sessionStorage: a page keeps nothing in the browser'),
+    (r'\bindexedDB\b', 'indexedDB: a page keeps nothing in the browser'),
+    (r'\bdocument\s*\.\s*cookie\b', 'document.cookie: a page keeps nothing in the browser'),
+    (r'\bwindow\s*\.\s*open\s*\(', 'window.open: a page opens no window'),
+    (r'\bserviceWorker\b', 'serviceWorker: a page runs no worker'),
+    (r'\b(?:Shared)?Worker\s*\(', 'Worker(: a page runs no worker'),
+    (r'\bpostMessage\b', 'postMessage: a page talks to no other window'),
+    (r'(?i)<\s*iframe\b', '<iframe>: a page holds no other page'),
+    (r'(?i)<\s*object\b', '<object>: a page holds no other document'),
+    (r'(?i)<\s*embed\b', '<embed>: a page holds no other document'),
+    (r'(?i)<\s*form\b[^>]*?(?<![\w-])action\s*=', '<form action>: a page sends nothing'),
+    (r'(?i)<\s*base\b', '<base>: it moves every address of the page'),
+    (r'''(?i)<\s*meta\b[^>]*?http-equiv\s*=\s*["']?\s*refresh''', '<meta refresh>: a page goes nowhere by itself'),
+]
+CODE = [(re.compile(p), m) for p, m in CODE]
+LINK = re.compile(r'(?is)<\s*link\b([^>]*)>')
+LINK_REL = re.compile(r'''(?i)(?<![\w-])rel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))''')
+LINK_RELS_ALLOWED = {'stylesheet', 'icon', 'shortcut'}
+# An SVG is a picture: no script in it at all.
+SVG_SCRIPT = [(re.compile(r'(?i)<\s*script\b'), '<script> in an SVG: a picture runs nothing'),
+              (re.compile(r'''(?i)(?<![\w-])on[a-z]+\s*=\s*["']'''), 'an on...= handler in an SVG: a picture runs nothing'),
+              (re.compile(r'(?i)<\s*foreignObject\b'), '<foreignObject> in an SVG: a picture holds no page')]
+
+# --- Bindings ----------------------------------------------------------------------------------------------------
+def attr_pattern(name):
+    return re.compile(r'''(?<![\w-])''' + name + r'''\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))''')
+
+
+SETTING_ATTR = attr_pattern('setting')
+PART_ATTR = attr_pattern('part')
+NEW_ATTR = attr_pattern('new')
+CS_ELEMENT = re.compile(r'<\s*/?\s*(cs-[A-Za-z0-9-]+)')
+KIT_DEFINE = re.compile(r'''\bdefine\(\s*'(cs-[a-z0-9-]+)'\s*,''')
+
+
+def first(m, start=1):
+    for g in m.groups()[start - 1:]:
+        if g is not None:
+            return g
+    return ''
+
+
+def line_of(text, index):
+    return text.count('\n', 0, index) + 1
+
+
+class Report:
+    def __init__(self, root):
+        self.root = root
+        self.problems = []
+        self.seen = set()
+
+    def fail(self, path, line, message):
+        where = '(the change)'
+        if path:
+            try:
+                where = os.path.relpath(path, self.root).replace('\\', '/')
+            except ValueError:  # another drive
+                where = path.replace('\\', '/')
+        if line:
+            where += f':{line}'
+        key = (where, message)
+        if key not in self.seen:
+            self.seen.add(key)
+            self.problems.append(f'FAIL {where}: {message}')
+
+    def finish(self, what):
+        for p in self.problems:
+            print(p)
+        if self.problems:
+            print(f'{what}: {len(self.problems)} problem(s).')
+            return 1
+        print(f'{what}: OK.')
+        return 0
+
+
+class Facts:
+    """The names a page may use: settings.json's ids, parts.json's names, the elements kit.js registers."""
+
+    def __init__(self, root):
+        import json
+        base = os.path.join(root, PROTO)
+        with open(os.path.join(base, 'facts', 'settings.json'), encoding='utf-8') as f:
+            self.settings = {s['id'] for s in json.load(f)['settings']}
+        with open(os.path.join(base, 'facts', 'parts.json'), encoding='utf-8') as f:
+            self.parts = {p['name'] for p in json.load(f)['parts']}
+        with open(os.path.join(base, 'kit', 'kit.js'), encoding='utf-8') as f:
+            self.elements = set(KIT_DEFINE.findall(f.read()))
+
+
+def read_text(path):
+    with open(path, 'rb') as f:
+        return f.read().decode('utf-8', errors='replace')
+
+
+def inside(path, folder):
+    path, folder = os.path.normcase(os.path.abspath(path)), os.path.normcase(os.path.abspath(folder))
+    return path == folder or path.startswith(folder + os.sep)
+
+
+# --- The checks on one file's text --------------------------------------------------------------------------------
+def check_addresses(path, text, rep):
+    for m in NETWORK.finditer(text):
+        url = re.match(r'[^\s"\'<>)`]*', text[m.start():]).group(0)
+        if url in W3_NAMESPACES:
+            quote, after = text[m.start() - 1:m.start()], text[m.start() + len(url):m.start() + len(url) + 1]
+            if quote in ('"', "'") and after == quote and not REF_PLACE.search(text[max(0, m.start() - 61):m.start() - 1]):
+                continue
+        rep.fail(path, line_of(text, m.start()), f'a network address ({url[:60]}): a page loads nothing from outside')
+    for m in PROTOCOL_RELATIVE.finditer(text):
+        rep.fail(path, line_of(text, m.start()), 'a protocol-relative address (//host): a page loads nothing from outside')
+    for m in DATA.finditer(text):
+        mime = m.group(1) or ''
+        if mime and DATA_SCRIPT.search(mime):
+            rep.fail(path, line_of(text, m.start()), f'a data: address of type {mime}: it can carry script')
+
+
+def check_reference(path, line, ref, folder, facts, rep):
+    """A file a page names stays in its own folder, kit/ or facts/."""
+    ref = ref.strip()
+    if not ref or ref.startswith('#'):
+        return
+    if DRIVE.match(ref):
+        rep.fail(path, line, f'a drive path ({ref[:60]}): a page names files beside it, in kit/ or in facts/')
+        return
+    scheme = SCHEME.match(ref)
+    if scheme:
+        name = scheme.group(1).lower()
+        if name not in ('http', 'https', 'ws', 'wss', 'ftp', 'file', 'mailto', 'data'):  # those have their own lines
+            rep.fail(path, line, f'an address with {name}: ({ref[:60]}): a page names files beside it, in kit/ or in facts/')
+        return
+    if ref.startswith(('//', '\\\\')):
+        rep.fail(path, line, f'an address on another host ({ref[:60]}): a page loads nothing from outside')
+        return
+    if ref.startswith(('/', '\\')):
+        rep.fail(path, line, f'an absolute path ({ref[:60]}): use a path relative to the page')
+        return
+    plain = urllib.parse.unquote(re.split(r'[?#]', ref, maxsplit=1)[0]).replace('\\', '/')
+    target = os.path.normpath(os.path.join(os.path.dirname(path), plain))
+    # kit/ and facts/ as the folder sees them, two levels up: in the repository and in the downloaded kit alike.
+    kit, facts_dir = (os.path.join(folder, '..', '..', name) for name in ('kit', 'facts'))
+    if not (inside(target, folder) or inside(target, kit) or inside(target, facts_dir)):
+        rep.fail(path, line, f'a path that leaves the prototype ({ref[:60]}): only its own folder, ../../kit/ and ../../facts/')
+
+
+def check_paths(path, text, folder, facts, rep):
+    refs = []
+    for m in ATTR_REF.finditer(text):
+        value = first(m, 2)
+        if m.group(1).lower() == 'srcset':
+            refs += [(m.start(), part.strip().split(' ')[0]) for part in value.split(',')]
+        else:
+            refs.append((m.start(), value))
+    for m in CSS_REF.finditer(text):
+        refs.append((m.start(), first(m)))
+    for m in QUOTED.finditer(text):
+        value = first(m)
+        if '../' in value or '..\\' in value or DRIVE.match(value):
+            refs.append((m.start(), value))
+    for start, ref in refs:
+        check_reference(path, line_of(text, start), ref, folder, facts, rep)
+
+
+def check_code(path, text, rep):
+    for pattern, message in CODE:
+        for m in pattern.finditer(text):
+            rep.fail(path, line_of(text, m.start()), message)
+    for m in LINK.finditer(text):
+        rel = LINK_REL.search(m.group(1))
+        words = set((first(rel) if rel else '').lower().split())
+        if not words or not words <= LINK_RELS_ALLOWED:
+            rep.fail(path, line_of(text, m.start()), '<link> with a rel other than stylesheet or icon')
+    if path.lower().endswith('.svg'):
+        for pattern, message in SVG_SCRIPT:
+            for m in pattern.finditer(text):
+                rep.fail(path, line_of(text, m.start()), message)
+
+
+def check_bindings(path, text, facts, rep, new_texts):
+    # The kit reads no element in an HTML comment, so neither does this; the lines keep their numbers.
+    text = re.sub(r'<!--.*?-->', lambda c: '\n' * c.group(0).count('\n'), text, flags=re.S)
+    for m in SETTING_ATTR.finditer(text):
+        if first(m) not in facts.settings:
+            rep.fail(path, line_of(text, m.start()), f'setting="{first(m)}" is not an id in facts/settings.json')
+    for m in PART_ATTR.finditer(text):
+        if first(m) not in facts.parts:
+            rep.fail(path, line_of(text, m.start()), f'part="{first(m)}" is not a name in facts/parts.json')
+    for m in NEW_ATTR.finditer(text):
+        words = first(m).strip()
+        if len(words) < NEW_MIN:
+            rep.fail(path, line_of(text, m.start()), f'new="{words}" says too little: what it does, in at least {NEW_MIN} characters')
+        new_texts.append((path, line_of(text, m.start()), words))
+    for m in CS_ELEMENT.finditer(text):
+        if m.group(1) not in facts.elements:
+            rep.fail(path, line_of(text, m.start()), f'<{m.group(1)}> is not an element of the kit (kit/README.md lists them)')
+
+
+# --- The folder ---------------------------------------------------------------------------------------------------
+def handover_sections(text):
+    sections, current = {}, None
+    for line in text.splitlines():
+        m = re.match(r'^##\s+(.+?)\s*#*\s*$', line)
+        if m:
+            current = m.group(1).strip().lower()
+            sections[current] = []
+        elif current is not None:
+            sections[current].append(line)
+    return {k: '\n'.join(v) for k, v in sections.items()}
+
+
+def without_comments(text):
+    return re.sub(r'<!--.*?-->', '', text, flags=re.S).strip()
+
+
+def normal(words):
+    return ' '.join(words.lower().split())
+
+
+def check_folder(folder, facts, rep, handover_content=True):
+    """Every check of one prototype folder. handover_content=False leaves out what only a filled-in hand-over has
+    (the pages' pictures, the text under the filled headings, the new controls in the note): the template's case."""
+    files, total = [], 0
+    for dirpath, dirnames, filenames in os.walk(folder):
+        for d in dirnames:
+            if os.path.islink(os.path.join(dirpath, d)):
+                rep.fail(os.path.join(dirpath, d), None, 'a link to another folder: only plain files')
+        for name in filenames:
+            path = os.path.join(dirpath, name)
+            if os.path.islink(path):
+                rep.fail(path, None, 'a link to another file: only plain files')
+                continue
+            files.append(path)
+            size = os.path.getsize(path)
+            total += size
+            ext = os.path.splitext(name)[1].lower()
+            if ext not in ALLOWED_TYPES:
+                rep.fail(path, None, f'a file of type "{ext or name}": only {", ".join(sorted(ALLOWED_TYPES))}')
+            if size > MAX_FILE:
+                rep.fail(path, None, f'{size / MB:.1f} MB: a file is at most {MAX_FILE // MB} MB')
+    if total > MAX_FOLDER:
+        rep.fail(folder, None, f'{total / MB:.1f} MB in all: a prototype is at most {MAX_FOLDER // MB} MB')
+    if len(files) > MAX_FILES:
+        rep.fail(folder, None, f'{len(files)} files: a prototype has at most {MAX_FILES}')
+
+    index = os.path.join(folder, 'index.html')
+    if not os.path.isfile(index):
+        rep.fail(folder, None, 'no index.html: the first page is index.html')
+    handover = os.path.join(folder, 'HANDOVER.md')
+    sections = {}
+    if not os.path.isfile(handover):
+        rep.fail(folder, None, 'no HANDOVER.md: copy it from prototypes/_template and fill it in')
+    else:
+        sections = handover_sections(read_text(handover))
+        for heading in HANDOVER_HEADINGS:
+            if heading.lower() not in sections:
+                rep.fail(handover, None, f'the heading "## {heading}" is missing (keep every heading of the template)')
+            elif handover_content and heading in HANDOVER_FILLED and not without_comments(sections[heading.lower()]):
+                rep.fail(handover, None, f'nothing written under "## {heading}"')
+
+    new_texts = []
+    for path in files:
+        ext = os.path.splitext(path)[1].lower()
+        if ext == '.html' and handover_content:
+            picture = os.path.splitext(path)[0] + '.png'
+            if not os.path.isfile(picture):
+                rep.fail(path, None, f'no picture {os.path.basename(picture)} beside it: one PNG per page, at true size')
+        if ext not in CODE_TYPES:
+            continue
+        text = read_text(path)
+        check_addresses(path, text, rep)
+        check_paths(path, text, folder, facts, rep)
+        if ext in SCRIPT_TYPES:
+            check_code(path, text, rep)
+        if ext == '.html':
+            check_bindings(path, text, facts, rep, new_texts)
+
+    if handover_content and new_texts and sections:
+        listed = normal(without_comments(sections.get('new controls', '')))
+        for path, line, words in new_texts:
+            if len(words) >= NEW_MIN and normal(words) not in listed:
+                rep.fail(path, line, f'new="{words}" is not under "## New controls" in HANDOVER.md (copy its text there)')
+
+
+# --- The three ways in --------------------------------------------------------------------------------------------
+def git(root, *args):
+    run = subprocess.run(['git', *args], cwd=root, capture_output=True)
+    if run.returncode != 0:
+        sys.exit(f'git {" ".join(args)} failed: {run.stderr.decode(errors="replace").strip()}')
+    return run.stdout.decode('utf-8', errors='replace')
+
+
+def check_base(root, base, facts, rep):
+    """The files changed between the base and HEAD lie in one new prototype folder, and that folder passes."""
+    raw = git(root, 'diff', '--raw', '--no-renames', '-z', f'{base}...HEAD').split('\0')
+    changes = []
+    i = 0
+    while i + 1 < len(raw):
+        meta, path = raw[i], raw[i + 1]
+        i += 2
+        if not meta.startswith(':'):
+            break
+        old_mode, new_mode, _, _, status = meta[1:].split(' ')[:5]
+        changes.append((status[0], new_mode, path))
+    if not changes:
+        rep.fail(None, None, f'no file changed between {base} and HEAD')
+        return
+    folders = set()
+    prefix = PROTOTYPES + '/'
+    for status, mode, path in changes:
+        if not path.startswith(prefix) or '/' not in path[len(prefix):]:
+            word = 'deletes' if status == 'D' else 'changes'
+            rep.fail(None, None, f'it {word} {path}: a hand-over adds files in one folder under {prefix} and touches nothing else')
+            continue
+        folders.add(path[len(prefix):].split('/')[0])
+        if mode in ('120000', '160000'):
+            rep.fail(None, None, f'{path} is a link or a submodule: only plain files')
+    if len(folders) > 1:
+        rep.fail(None, None, f'it changes {len(folders)} prototype folders ({", ".join(sorted(folders))}): one hand-over, one folder')
+    if TEMPLATE in folders:
+        rep.fail(None, None, f'it changes {prefix}{TEMPLATE}: copy the template to a folder of its own instead')
+    for name in sorted(folders - {TEMPLATE}):
+        folder = os.path.join(root, PROTOTYPES, name)
+        if os.path.isdir(folder):
+            print(f'Checking {PROTOTYPES}/{name}')
+            check_folder(folder, facts, rep)
+        else:
+            rep.fail(None, None, f'{PROTOTYPES}/{name} is deleted: a hand-over adds a folder')
+
+
+def check_self(root, facts, rep):
+    """kit/facts.js is what make_facts_js.py writes from the facts; the template passes the page checks; kit/ loads
+    nothing from outside."""
+    base = os.path.join(root, PROTO)
+    with tempfile.TemporaryDirectory() as tmp:
+        os.makedirs(os.path.join(tmp, 'kit'))
+        shutil.copytree(os.path.join(base, 'facts'), os.path.join(tmp, 'facts'))
+        shutil.copy(os.path.join(base, 'kit', 'make_facts_js.py'), os.path.join(tmp, 'kit'))
+        run = subprocess.run([sys.executable, '-I', os.path.join(tmp, 'kit', 'make_facts_js.py')], capture_output=True)
+        made = os.path.join(tmp, 'kit', 'facts.js')
+        if run.returncode != 0 or not os.path.isfile(made):
+            rep.fail(os.path.join(base, 'kit', 'make_facts_js.py'), None, f'it failed: {run.stderr.decode(errors="replace").strip()}')
+        else:
+            with open(made, 'rb') as a, open(os.path.join(base, 'kit', 'facts.js'), 'rb') as b:
+                if a.read() != b.read():
+                    rep.fail(os.path.join(base, 'kit', 'facts.js'), None,
+                             'stale: run python docs/design/prototyping/kit/make_facts_js.py and commit facts.js')
+    check_folder(os.path.join(base, 'prototypes', TEMPLATE), facts, rep, handover_content=False)
+    for dirpath, _, filenames in os.walk(os.path.join(base, 'kit')):
+        for name in filenames:
+            if os.path.splitext(name)[1].lower() in CODE_TYPES:
+                path = os.path.join(dirpath, name)
+                check_addresses(path, read_text(path), rep)
+
+
+def find_root(given):
+    if given:
+        return os.path.abspath(given)
+    if os.path.isdir(os.path.join(os.getcwd(), PROTO)):
+        return os.getcwd()
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def main():
+    parser = argparse.ArgumentParser(description='Check a prototype hand-over (docs/design/prototyping/README.md).')
+    way = parser.add_mutually_exclusive_group(required=True)
+    way.add_argument('--base', metavar='REF', help='check the files changed between REF and HEAD')
+    way.add_argument('--folder', metavar='FOLDER', help='check one prototype folder as it stands')
+    way.add_argument('--self-check', action='store_true', help="check the kit's own state")
+    parser.add_argument('--root', help='the repository (default: the current folder, else this script\'s repository)')
+    args = parser.parse_args()
+
+    root = find_root(args.root)
+    facts = Facts(root)
+    rep = Report(root)
+    if args.base:
+        check_base(root, args.base, facts, rep)
+        return rep.finish(f'Prototype check against {args.base}')
+    if args.folder:
+        folder = os.path.abspath(args.folder)
+        if not os.path.isdir(folder):
+            sys.exit(f'{args.folder}: no such folder')
+        check_folder(folder, facts, rep)
+        return rep.finish(f'Prototype check of {args.folder}')
+    check_self(root, facts, rep)
+    return rep.finish('Self-check of the prototyping kit')
+
+
+if __name__ == '__main__':
+    sys.exit(main())

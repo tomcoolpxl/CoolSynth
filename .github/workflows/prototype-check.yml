@@ -1,0 +1,42 @@
+name: Prototype check
+
+# A prototype hand-over (docs/design/prototyping/README.md, D557): a pull request that adds one folder under
+# docs/design/prototyping/prototypes/. This run is the designer's quick answer, a minute or two. The lead also runs the
+# script from main on the pull request's branch before a merge (GEMINI.md, "Prototyping").
+# It runs main's copy of tools/prototype_check.py, never the pull request's, so a pull request cannot loosen its own
+# check. The script reads the files as text and runs nothing of the prototype. Read-only token, no secrets, no caches.
+# pull-request.yml ignores docs/** and **.md, so a hand-over starts no build.
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'docs/design/prototyping/prototypes/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prototype-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: prototype check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the hand-over with main's script
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git show "origin/${BASE_REF}:tools/prototype_check.py" > "${RUNNER_TEMP}/prototype_check.py"
+          python3 "${RUNNER_TEMP}/prototype_check.py" --base "origin/${BASE_REF}" --root "${GITHUB_WORKSPACE}"
