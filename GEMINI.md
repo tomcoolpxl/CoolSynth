@@ -156,7 +156,7 @@ the current state.
 - A release: set the version in `CMakeLists.txt` (`project(CoolSynth VERSION ...)`; Preferences shows it), write
   `docs/releases/v<version>.md` (one line per paragraph and per bullet: the release page shows every line break),
   then push the tag `v<version>`. `.github/workflows/release.yml` only builds, packages and publishes; it runs no
-  tests (D457). Windows only while D376 holds.
+  tests (D457). Windows and the Mac since 2026-12-13 (D376's pause is over): a Mac build that fails stops the whole release.
   - A release that changes sound needs a green "Sound runs" on the commit to be tagged: started by hand once the
     tree is final, one run after the last change, `gh workflow run sound-runs.yml --ref main -f ref=main`. About an
     hour; its summary says the whole bank and every group ran.
