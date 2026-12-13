@@ -39,9 +39,11 @@ the current state.
   screens drawn from the sound) and 0.9.8 (a knob that does nothing says why) followed, UI releases. The redesign
   (D496, D498) came in four releases on 2026-12-12: 0.10.0 the new panel with the lid open and the looks Fresh and
   Ice, 0.10.1 the lid closed, 0.10.2 the level bars, the scope, the faders' meters and the arp's timing fix, 0.10.3
-  the pins (D502, D514). 0.10.4 is built locally, not released (D517): a sound change ends the sound before in
-  10 ms, so a load never needs Panic, and the pins', meters' and arp's known faults are fixed. Releases are Windows
-  only; the Mac's current version is 0.9.2 (`docs/design/MACOS.md`).
+  the pins (D502, D514). 0.10.4 was built locally, never released (D517): a sound change ends the sound before in
+  10 ms, so a load never needs Panic, and the pins', meters' and arp's known faults are fixed. 0.11.0 (2026-12-13,
+  D538) carries that and the open lid's new layout: lanes with envelope cards, side tabs, the combine block, plain
+  names, click to arm a macro, Clear in a macro's menu. Releases are Windows only; the Mac's current version is
+  0.9.2 (`docs/design/MACOS.md`).
   The instruments are still the 0.3.0 zips.
 - The engine lives in its own public repository, `tomcoolpxl/coolsynth-engine`, a submodule at
   `external/coolsynth-engine` (D265), shared with the planned CoolSynth 808. Its `src/synth`, `src/diagnostics`,
