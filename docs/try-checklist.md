@@ -1,8 +1,32 @@
 # Trying the app: what to look at
 
-The copy to try is `build\try\CoolSynth-0.11.2.exe`. 0.11.2 takes four small rules from the layout draft; its lines are under "The small rules (0.11.2)". 0.11.1 draws every knob at the layout draft's size with one ring; its lines are under "The one ring (0.11.1)". 0.10.0 brought the new panel with the lid open; its lines are under "The new panel (0.10.0)". 0.10.1 redraws the lid closed: three lanes, Sounds, Arp and Chord, the Macros strip above the keys, and Preferences' Window size; its lines are under "The closed window" and "The window's size (0.10.1)".
+The copy to try is `build\try\CoolSynth-0.12.0.exe`. 0.12.0 takes four picked changes and the cards' new edge from the layout draft; its lines are under "The picked changes (0.12.0)" and "The cards' edge and the x (0.12.0)". 0.11.2 took four small rules from the layout draft; its lines are under "The small rules (0.11.2)". 0.11.1 draws every knob at the layout draft's size with one ring; its lines are under "The one ring (0.11.1)". 0.10.0 brought the new panel with the lid open; its lines are under "The new panel (0.10.0)". 0.10.1 redraws the lid closed: three lanes, Sounds, Arp and Chord, the Macros strip above the keys, and Preferences' Window size; its lines are under "The closed window" and "The window's size (0.10.1)".
 Nothing in it has been tried by a person. Say what feels wrong; one line each is enough.
 Each line says what to do, then what should happen.
+
+## The picked changes (0.12.0)
+
+- Open the lid: a VA card shows Shape, Semitone, Fine and Octave; open all its settings: Level, Pan, Unison and Detune come next.
+- With a controller, step through a VA card's pages: the same order. In a DAW with remote pages (CLAP), the same.
+- The layer's effects have their own lane under Filters; the master effects sit in a lane of their own under Filter env, at the right.
+- Put in five or six master effects: they fold to narrow cards side by side, nothing runs past the right edge.
+- The tab row no longer has Mode, Voices, Glide and Bend; Own arp stays.
+- Close the lid: a Voices lane between the Arp and Chord lanes with Mode, Voices, Glide and Bend; click A | B: the knobs follow that layer.
+- Load a sound with the arp off: the Arp lane is narrow with its Off switch only, the Sounds lane wider. Switch the arp on: six knobs and the pattern screen.
+- Click the Arp's bigger arrow at its right edge: the whole Arp opens over the lanes with all fourteen knobs. The smaller arrow, Esc or a click outside closes it.
+
+## The cards' edge and the x (0.12.0)
+
+- At a card's right edge: two small arrows, the bigger above the smaller, no band, no number.
+- Click the smaller arrow: the card folds to a narrow strip with its name upright and its on/off dot at the top. Click the strip: it unfolds.
+- Click the bigger arrow on a card that hides settings: all its settings open over the lanes. The smaller arrow, Esc or a click outside closes it.
+- On a card that shows every setting the bigger arrow is dimmed and does nothing. On Amp EG and EG the smaller arrow is always dimmed.
+- Click a lane's name strip: every card in it folds; click again: they all come back. The window does not change height.
+- The × on a card's head shows only while the pointer is on the card; the name does not move when it comes and goes.
+- Click a card, then press Delete: the card is cleared, the line at the bottom says so with Undo; Ctrl+Z brings it back. Backspace does the same.
+- Arm a macro and press Delete: no card is cleared.
+- Pin a setting a card hides, then point at its knob in the Pinned strip: the card's bigger arrow is ringed.
+- A layout saved with compact cards (before 0.12.0) opens with those cards folded.
 
 ## The small rules (0.11.2)
 

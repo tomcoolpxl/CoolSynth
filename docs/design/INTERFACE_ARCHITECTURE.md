@@ -37,7 +37,7 @@ The live state, in the processor (`src/plugin/LiveState.h`, new).
 The models, on the message thread, owned by the processor so the MiniLab and the MCP work with no window open.
 - `InterfaceModel` (kept): the sounds, the slots and their pages, the layers, the keyboard line, the MiniLab's screen.
 - `ModRoutings` (new): the routings as rows, with named targets and "what moves this setting".
-- `ViewState` (new): what is open and folded: the lid, the tab, the folded rows, the compact cards, the selected modulator.
+- `ViewState` (new): what is open and folded: the lid, the tab, the folded rows, the cards' sizes (folded, kept), the selected modulator.
 
 The kit (`src/ui/kit/`, new, copied from CoolSynth 303 and 808 and made neutral).
 - Fonts, shaped text, kept images, the skin (colours and measures), and the drawing of every primitive: plate, tag, lamp, little screen, knob, bar.
@@ -149,7 +149,7 @@ One thing to measure on the Mac, when it comes back after this version (D376).
 - `ViewState` gives the height; the window keeps its scale and changes its height, and the fixed shape of the resize corner is set again for the new height.
 - The height asked for is never more than the screen has: if it would be, the scale is lowered first. Live and Cubase break when a plugin grows past the screen.
 - A host may refuse or undo a size the plugin asks for. The board then scales to fit what it was given, centred, and nothing is cut off.
-- Folded rows and compact cards are remembered per computer; the lid and the tab for as long as the plugin is loaded (its window closed and opened again keeps them), not saved.
+- Folded rows and folded cards are remembered per computer (a saved compact card reads as folded since 0.12.0); the lid and the tab for as long as the plugin is loaded (its window closed and opened again keeps them), not saved.
 
 ## The skin
 
