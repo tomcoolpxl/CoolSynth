@@ -36,7 +36,7 @@ What comes first when two things pull
 - Open decisions for the owner
   - None.
 
-## Trial run: the designer's layout rebuilt in the kit (in work, 2026-12-13)
+## Trial run: the designer's layout rebuilt in the kit (merged, 2026-12-13)
 
 - What it is: the designer's layout as it stood on 2026-12-13, rebuilt once with the kit so that he continues from it. It comes in as a pull request, as his own work will, to try the whole path.
 - Status: pull request 2, merged by the lead on 2026-12-13 (be6fa7c). The folder is `prototypes/2026-12-13-simplified-layout/`. The kit changes it needed went onto `main` before it (37fceb7).
@@ -64,6 +64,43 @@ What comes first when two things pull
   - The title stays the redrawn approximation in Archivo ExtraBold. His is set in TT Racing, a commercial font of TypeType that a public repository may not carry.
   - A prototype's pages may carry small scripts of their own, so that his agent can write the clicks the kit lacks (pick-to-pin and the pin dialog, Revert, Cancel, adding a card from the add menus, a chain chip leading to its card, the route count). The lead reads every page script before it opens a pull request's pages. Done in 9f3d634: the check lists every file with page script; the kit's README and the entry file say what a script may do. The check had in fact never refused a page's own script; only the documents said so.
   - Decided by the lead inside that: a page's script still may not reach the network or run text as code; the check keeps refusing those.
+
+## The simplified layout in the app: what is in, what is planned (D560, 2026-12-13)
+
+This list is for the designer as much as for the owner: it says what of the design the app has, and what is planned and not built yet.
+
+- In work now, for release 0.13.0: the look only
+  - Both colour sets: the design's light look replaces Ice, its dark look replaces Fresh.
+  - Inter and JetBrains Mono, the slanted title, the grain texture, the white knob tops, the round fader handles.
+  - Buttons, readouts, switches, tags, shadows, keys and menus in the design's style.
+  - Nothing moves and no control is added: every part stays where it is today.
+- Planned, not built: the layout
+  - The rows and cards in the design's sizes, with the smaller picture and Fold.
+  - The Pinned bar with 8 places under the tab row.
+  - The chain in two rows, the bigger scope and the taller top band.
+  - The wider tile between the sources.
+  - The modulation section as tiles with one settings card; Sync, Retrigger and One shot as switches.
+  - The tab row, the effects rows, the hint line and the keyboard as drawn; the EG card with EG int.
+  - The open panel about 978 pixels high.
+- Planned, not built: new things in the panel
+  - Copy to B and Copy to A, in the tab row and on each card.
+  - Hide pinned, and the empty Pinned places 6 to 8.
+  - Layer LFO 1 under that name, with its tile and its Matrix button.
+  - Chord on or off.
+- Planned, not built: what the engine has to learn first
+  - The envelope's Target switch (Cutoff, Pitch, Pitch 2).
+  - Wheel on Layer LFO 1.
+- Not drawn by the designer yet, so only restyled until he draws them
+  - The closed lid, the Matrix, and the menus in the dark look.
+  - A place for the parts of today's panel that the design leaves out: Save, Undo and Redo, the Arp light, Own arp, the other layer's box, the Pinned menu with Macros and Defaults, the master chain, the pitch and mod wheels, the LFO 1 of each voice, and on the closed lid Ratchet, Chance, New patterns and the Voices switch.
+- The owner's decisions before the layout is built, each a pick list when its time comes
+  - What happens to the parts the design leaves out.
+  - What the Pinned bar holds (macros, defaults, pins).
+  - How a card is sized: today's arrows, the design's Fold, or both.
+  - The window's height with the lid open.
+  - The Matrix and the closed lid: restyled only, or rebuilt.
+  - When the two engine controls come.
+- Nothing of the planned parts has a date; the owner names each release's list.
 
 ## Built before this file existed (D557, D558)
 

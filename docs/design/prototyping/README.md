@@ -127,6 +127,7 @@ It comes in as a pull request to main that adds one new folder and changes nothi
 - The lead (the owner's AI) handles the pull request: it runs the same check, merges a pull request that passes and changes only its own folder, and opens the pages on a local server that serves only this folder.
 - It notes the pull request's status, the evidence and the open decisions in STATUS.md beside this file, and puts the decisions to the owner as pick lists. The answers are noted there too.
 - The owner decides what is built, and when: a prototype is a proposal, not an order. Nothing of it goes into the app until the owner names it for a release.
+- STATUS.md also lists, per design, what the app has, what is planned and not built, and what still has to be drawn. Read it before you start and tell the designer what it says.
 
 ## Keeping up with the facts
 
