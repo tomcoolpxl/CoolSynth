@@ -128,6 +128,15 @@ the current state.
   `DECISIONS_LOG.md`.
 - Research online how others solve a problem before proposing or coding a fix, and name the sources.
 - Text a player sees (the panel, the installer, the README, release notes) uses plain words, no internal jargon.
+- `README.md` (the owner's rules of 2026-12-13, D552). Every session that touches it, or updates docs for a release, keeps to them:
+  - Headings are the plain standard ones: Download, Getting started, Features, Interface, Documentation, License. No conversational heading.
+  - Standard synth and DAW words, short lines. No homemade paraphrase.
+  - Under Features every feature is a bullet with its details in sub-bullets.
+  - It describes the synth as a whole. A feature of the latest release gets no more words than an old one; how-tos go to `docs/interface-v3.md`.
+  - No per-version facts: no line on which versions' saves load, no "new in". Those belong in `docs/releases/`.
+  - The download part matches what the latest release holds, for every system the release workflow builds.
+  - Its pictures are 2560 wide (2x), Ice first, shot by the snapshot test from a panel that has drawn nothing yet (`panel-wp38-open-2x`, `-open-2x-fresh`, `-closed-on-2x` in `tests/PickedChangesTests.cpp`); never a 1x picture, never a stretched one. Shoot them again when the panel's look changes.
+  - Before a release is tagged, read the README once against these points and against the release.
 - Update `docs/design/` when the engine's scope changes, and `docs/architecture.md` when the engine changes: update
   the facts in `tools/site/build_engine_map.py` and the page, run `python tools/site/build_engine_map.py --png`,
   and commit both.
