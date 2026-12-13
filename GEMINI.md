@@ -140,7 +140,11 @@ the current state.
 - Prototyping (D557, `docs/design/prototyping/README.md`):
   - When a setting, a module type, a named panel part or a skin colour changes, run the group "Prototyping facts"
     with `COOLSYNTH_WRITE_FACTS=1`, then `python docs/design/prototyping/kit/make_facts_js.py`, and commit both.
-  - Before merging a prototype pull request, run main's copy of the check on its branch:
+  - The designer's work comes in by pull request (D559). The lead handles it, not the owner: it runs the check,
+    merges a pull request that passes and changes only its own folder, opens the pages, and writes the status,
+    the evidence and the open decisions into `docs/design/prototyping/STATUS.md`. In a session the lead puts
+    those decisions to the owner as pick lists, by the pick list rules, and notes the answers there.
+  - To check a prototype pull request, run main's copy of the check on its branch:
     `git show origin/main:tools/prototype_check.py` into a temporary file, then that file with `--base origin/main`.
   - View prototypes only from a local server whose root is `docs/design/prototyping`.
   - A prototype is a proposal: nothing is built from it until the owner names it for a release.
