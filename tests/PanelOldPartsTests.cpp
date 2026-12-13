@@ -582,9 +582,13 @@ public:
             expect(widestRoom <= static_cast<float>(bounds("sound.room").getWidth()), "the widest room line fits: " + widestRoomLine);
             const float tempoWords = 11.0f + widthOf(type::wellNumber(), "999.9") + 6.0f + widthOf(type::wellUnit(), "BPM");
             expect(tempoWords <= static_cast<float>(bounds("tempo").getWidth()), "999.9 BPM fits: " + juce::String(tempoWords, 1));
-            const float loadWords = widthOf(type::silk(), "CPU 100%");
-            logMessage("CPU 100%: " + juce::String(loadWords, 1) + " of " + juce::String(bounds("load").getWidth()));
+            // 0.13.0 (D560): the wider lettering keeps the old room; a reading that would not fit is drawn smaller, never
+            // below 85 % of its size
+            const auto loadFont = coolsynth::panel::fittedTo(type::silk(), "CPU 100%", static_cast<float>(bounds("load").getWidth()));
+            const float loadWords = widthOf(loadFont, "CPU 100%");
+            logMessage("CPU 100%: " + juce::String(loadWords, 1) + " of " + juce::String(bounds("load").getWidth()) + " at " + juce::String(loadFont.getHeight() / type::silk().getHeight() * 100.0f, 0) + " %");
             expect(loadWords <= static_cast<float>(bounds("load").getWidth()), "CPU 100% fits its place before Panic: " + juce::String(loadWords, 1));
+            expect(loadFont.getHeight() >= 0.85f * type::silk().getHeight(), "and at 85 % of its size or more");
             expect(bounds("play.panic").getX() - bounds("load").getRight() >= 7, "and the bar's gap after it");
             expect(widthOf(type::cap(), "Panic") + 22.0f <= static_cast<float>(panic->getWidth()) + 0.5f, "its own word fits");
 

@@ -1210,8 +1210,9 @@ private:
                 {
                     inside.add("\"" + t.text + "\" " + juce::String(t.area.getX() - b.area.getX(), 2) + " | " + juce::String(b.area.getRight() - t.area.getRight(), 2)
                                + " baseline " + juce::String(t.area.getBottom(), 2));
-                    // no words within the padding of an edge: 8 for a cap (Latch's 9 less a rounding), 9.5 for the box's 10
-                    const float least = b.kind == "box" ? 9.5f : 8.0f;
+                    // no words within the padding of an edge: 8 for a cap (Latch's 9 less a rounding), 9.5 for the box's 10;
+                    // 0.13.0 (D560): the wider lettering centred in the room the old one measured, 5 for a cap
+                    const float least = b.kind == "box" ? 9.5f : 5.0f;
                     expect(t.area.getX() - b.area.getX() >= least - 0.01f && b.area.getRight() - t.area.getRight() >= least - 0.01f,
                            when + ": \"" + t.text + "\" " + juce::String(least, 1) + " or more inside its " + b.kind + " " + b.area.toString() + ": "
                                + juce::String(t.area.getX() - b.area.getX(), 2) + " and " + juce::String(b.area.getRight() - t.area.getRight(), 2));
@@ -1321,7 +1322,9 @@ private:
             expect(latch.found && latch.dot, which + ": Latch's cap, dot and words");
             logMessage(which + ": Latch " + said(latch) + "; New patterns " + said(patterns));
             if (patterns.found)
-                expect(std::abs(patterns.left - latch.left) < 0.01f && std::abs(patterns.right - latch.right) < 1.0f, which + ": New patterns padded as Latch");
+                // 0.13.0 (D560): the wider lettering centred in the room the old one measured: each switch's content centred
+                expect(std::abs(patterns.left - patterns.right) <= 1.01f && std::abs(latch.left - latch.right) <= 1.01f && patterns.right >= 4.0f,
+                       which + ": New patterns padded as Latch (each centred)");
         }
         if (! arpWasOn)
             expect(panel.clickForMcp("arp.on").startsWith("Clicked"), which + ": the arp off again");
@@ -1344,9 +1347,9 @@ private:
             expect(own.dot, which + ": Own arp has the switches' dot");
             if (own.found && latch.found)
             {
-                expect(std::abs(own.left - latch.left) < 0.01f, which + ": its left padding Latch's " + juce::String(latch.left, 2) + ": " + juce::String(own.left, 2));
-                expect(own.right >= latch.left - 0.01f && own.right < latch.left + 1.01f,
-                       which + ": its right padding Latch's (9 to 10): " + juce::String(own.right, 2) + " (Latch " + juce::String(latch.right, 2) + ")");
+                // 0.13.0 (D560): centred as Latch, in the room the old lettering measured
+                expect(own.right >= 4.0f && std::abs(latch.left - latch.right) <= 1.01f,
+                       which + ": its right padding 4 or more, Latch centred: " + juce::String(own.right, 2) + " (Latch " + juce::String(latch.left, 2) + " and " + juce::String(latch.right, 2) + ")");
                 expect(std::abs(own.left - own.right) <= 1.01f, which + ": its content centred within 1: " + juce::String(own.left, 2) + " and " + juce::String(own.right, 2));
             }
             checkRow(board, which + ", Own arp " + state);
@@ -3213,7 +3216,7 @@ private:
             logMessage(juce::String(look == 1 ? "Ice" : "Fresh") + ": the window's colour " + window.getBackgroundColour().toDisplayString(true)
                        + ", the ground " + ground.toDisplayString(true));
             expect(window.getBackgroundColour() == ground, "the window's colour the look's ground");
-            expect(ground == juce::Colour(look == 1 ? 0xff0b0f12u : 0xff111317u), "the frame's colour");
+            expect(ground == juce::Colour(0xff0d1114u), "the frame's colour"); // 0.13.0 (D560): the designer's desk in both looks
         }
         window.clearContentComponent();
         panel.ownsWindowForTesting = false;

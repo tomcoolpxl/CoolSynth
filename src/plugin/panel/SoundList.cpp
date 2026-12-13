@@ -1045,8 +1045,7 @@ namespace coolsynth::panel
         const auto& p = skin().colours;
         paintPanel(g);
         const auto lane = laneArea();
-        g.setColour(p.laneAmp);
-        g.fillRoundedRectangle(lane, 8.0f);
+        paintLane(g, lane, 8.0f, p.laneAmp);
         kit::noteDrawn("lane", lane);
         Rack::paintLaneLabel(g, skin(), "Sounds", closedLid::labelOf(lane), p.amp, p.dim);
         g.setColour(p.well);

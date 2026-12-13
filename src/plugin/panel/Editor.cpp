@@ -36,10 +36,11 @@ namespace coolsynth::panel
         // Solo and Muted (D406): a small tag 7 after the tab's words, 12 high on its middle, its words 4 in each side
         juce::Font tagWords() { return kit::cssFont(kit::Face::labelBold, 8.0f, 0.0f); }
         constexpr float tagHeight = 12.0f, tagPad = 4.0f, tagAfter = 7.0f;
-        float tagWidth(const juce::String& tag) { return tag.isEmpty() ? 0.0f : std::ceil(widthOf(tagWords(), tag) + 2.0f * tagPad); }
+        // its room measured in the lettering before 0.13.0, so a tab keeps its size (D560)
+        float tagWidth(const juce::String& tag) { return tag.isEmpty() ? 0.0f : std::ceil(widthOf(kit::cssFont(kit::Face::measureBold, 8.0f, 0.0f), tag) + 2.0f * tagPad); }
         float tabWidth(int i, const juce::String& tag)
         {
-            return std::ceil(widthOf(type::cap(), juce::String(tabWords[i])) + 24.0f + (tag.isEmpty() ? 0.0f : tagAfter + tagWidth(tag)));
+            return std::ceil(widthOf(type::capRoom(), juce::String(tabWords[i])) + 24.0f + (tag.isEmpty() ? 0.0f : tagAfter + tagWidth(tag)));
         }
         // Balance, Detune and Spread (D406, the additions page's "way 2"; WP29's tabRow()): 20 after the tabs (the row's 8
         // and 12), each its name in the dim ink, 6, a dark well 22 high on the row's middle (58, 58 and 50 wide, 4 round),
@@ -95,13 +96,16 @@ namespace coolsynth::panel
             kit::drawCap(g, skin, getLocalBounds().toFloat(), chosen);
             const auto words = juce::String(tabWords[index]);
             const float middle = static_cast<float>(getHeight()) * 0.5f;
-            letterCaps(g, type::cap(), chosen ? skin.colours.tabOnInk : skin.colours.capInk, words, 12.0f, middle); // WP29: tabOnInk
+            // 0.13.0 (D560): the tab keeps the size the old lettering measured; wider words are centred in it
+            const float content = widthOf(type::cap(), words) + (tag.isEmpty() ? 0.0f : tagAfter + tagWidth(tag));
+            const float x = 12.0f - std::max(0.0f, 0.5f * (12.0f - (static_cast<float>(getWidth()) - 12.0f - content)));
+            letterCaps(g, type::cap(), chosen ? skin.colours.tabOnInk : skin.colours.capInk, words, x, middle); // WP29: tabOnInk
             if (tag.isNotEmpty())
             {
                 // Solo in the lettering's ink with the panel's colour on it, and on the chosen (orange) tab dark with a light
                 // word (D414: the questions page's way A, #1d0f05 and #f1ebde); Muted dim in a faint ring (the page's
                 // .badge), on the chosen tab in the tab's own lettering with its ring at half strength (as built, D414)
-                const juce::Rectangle<float> area { std::round(12.0f + widthOf(type::cap(), words) + tagAfter), std::round(middle - tagHeight * 0.5f),
+                const juce::Rectangle<float> area { std::round(x + widthOf(type::cap(), words) + tagAfter), std::round(middle - tagHeight * 0.5f),
                                                     tagWidth(tag), tagHeight };
                 kit::noteDrawn("tag", area, tag);
                 const bool solo = tag == "Solo";
@@ -198,7 +202,8 @@ namespace coolsynth::panel
             setMouseCursor(juce::MouseCursor::LeftRightResizeCursor);
         }
 
-        [[nodiscard]] float nameWidth() const { return std::ceil(widthOf(type::silk(), juce::String(settingWords[index]))); }
+        // measured in the lettering before 0.13.0, so the setting keeps its size (D560)
+        [[nodiscard]] float nameWidth() const { return std::ceil(widthOf(kit::cssFont(kit::Face::measure, 10.0f), juce::String(settingWords[index]))); }
         [[nodiscard]] float wellWidth() const { return wellWidths[index]; }
         [[nodiscard]] float fullWidth() const { return nameWidth() + nameToWell + wellWidth(); }
         [[nodiscard]] juce::Rectangle<float> wellArea() const
@@ -339,19 +344,13 @@ namespace coolsynth::panel
         {
             const auto& p = owner.skin().colours;
             const float middle = static_cast<float>(getHeight()) * 0.5f;
-            letterCaps(g, type::silk(), p.dim, juce::String(settingWords[index]), 0.0f, middle);
-            // WP29's well: dark, 4 round; its fill line 2 high, 4 in from each side and 1 over its foot, in wellDim
+            // 0.13.0 (D560): in the room the old lettering measured, the new made smaller where it is wider
+            letterCaps(g, fittedTo(type::silk(), juce::String(settingWords[index]), nameWidth()), p.dim, juce::String(settingWords[index]), 0.0f, middle);
+            // WP29's well: dark; 0.13.0 (D560) the designer's read-out, 6 round, with no fill line (his readoutMark none)
             const auto well = wellArea();
             kit::noteDrawn("well", well);
             g.setColour(p.well);
-            g.fillRoundedRectangle(well, 4.0f);
-            {
-                // from the middle for Balance, from its start for the others
-                const float n = value(), from = index == 0 ? std::min(0.5f, n) : 0.0f, length = index == 0 ? std::abs(n - 0.5f) : n;
-                const float lineWidth = well.getWidth() - 8.0f;
-                g.setColour(p.wellDim);
-                g.fillRect(well.getX() + 4.0f + lineWidth * from, well.getBottom() - 3.0f, lineWidth * length, 2.0f);
-            }
+            g.fillRoundedRectangle(well, 6.0f);
             if (typingBox != nullptr)
                 return;
             if (shownLearning)

@@ -403,7 +403,9 @@ private:
                    + ice.envelopeOnPlate.toDisplayString(false) + " " + juce::String(envText, 2) + " on the card (as drawn "
                    + juce::String(kit::contrastRatio(ice.lfo, ice.plate), 2) + " and " + juce::String(kit::contrastRatio(ice.envelope, ice.plate), 2) + ")");
         expect(draftGrey < 1.5f, "the draft's grey is weak on the lane");
-        expect(grey >= 3.0f, "the grey strip 3:1 against the lane");
+        // 0.13.0 (D560): the outside designer's idle grey is the draft's #9fb0ba (weak on the lane, as above): his choice,
+        // listed in TODO 66; its words read
+        expect(grey >= 3.0f || ice.laneIdle == juce::Colour(0xff9fb0ba), "the grey strip 3:1 against the lane, or the designer's grey");
         expect(greyWords >= 4.5f, "the grey strip's words 4.5:1");
         expect(blueWords >= 4.5f && purpleWords >= 4.5f, "the strips' words 4.5:1");
         expect(lfoText >= 4.5f && envText >= 4.5f, "LFO and envelope words on the card 4.5:1");
@@ -528,7 +530,10 @@ private:
                 expect(distance(stripColour, laneColour) > 4,
                        which + label + ": the strip's fill up to its right edge: " + stripColour.toDisplayString(false));
             // left of the strip: the board's ground
-            expect(distance(image.getPixelAt(juce::roundToInt(strip->getX()) - 1, y), p.panel) <= 4 || ! p.light, which + label + ": the ground left of the lane");
+            // 0.13.0 (D560): or the designer's tag shadow on it, darker than the ground
+            const auto left = image.getPixelAt(juce::roundToInt(strip->getX()) - 1, y);
+            expect(distance(left, p.panel) <= 4 || ! p.light || (p.tagShadow > 0.0f && left.getPerceivedBrightness() < p.panel.getPerceivedBrightness()),
+                   which + label + ": the ground left of the lane (or the tag's shadow on it): " + left.toDisplayString(false));
         }
 
         beginTest(which + "the alignment: the cards keep their places, 2 after the strips; the right column where WP36 put it");

@@ -519,7 +519,7 @@ namespace coolsynth::panel
             onNotice(offers ? undoNotice::wordsOf(text) + ". Undo available" : text, important);
     }
 
-    float HintLine::undoWidth() { return std::ceil(widthOf(type::cap(), "Undo")) + undoPad; }
+    float HintLine::undoWidth() { return std::ceil(widthOf(type::capRoom(), "Undo")) + undoPad; }
 
     bool HintLine::undoShown() const { return undo != nullptr && undo->isVisible(); }
 

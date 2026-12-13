@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "CoolSynth builds for Apple Silicon only (D234)")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "The oldest macOS CoolSynth runs on (D234)")
 
-project(CoolSynth VERSION 0.12.2 LANGUAGES C CXX) # C as well: JUCE 9 builds zlib, libpng, libjpeg and libflac as C
+project(CoolSynth VERSION 0.13.0 LANGUAGES C CXX) # C as well: JUCE 9 builds zlib, libpng, libjpeg and libflac as C
 
 # The build settings every CoolSynth program shares come with the engine (D265).
 include(external/coolsynth-engine/cmake/CoolSynthFlags.cmake)
@@ -23,19 +23,24 @@ juce_add_binary_data(CoolSynthImages
     SOURCES
         resources/icon/coolsynth-icon-512.png) # the icon beside the version in Preferences
 
-# The new interface's typefaces (D375, WP01): CoolSynth 303's and 808's seven files, byte for byte. Archivo and
-# IBM Plex Mono, both SIL OFL.
+# The interface's typefaces (D375, WP01; 0.13.0, D560): the outside designer's Inter and JetBrains Mono, made from the
+# prototyping kit's files (Inter's variable font instanced at 400, 500 and 600), and Archivo ExtraBold for the title;
+# Archivo SemiCondensed SemiBold and Bold only measure the widths parts take from their words. All SIL OFL 1.1. With them the
+# designer's two grain pictures (resources/look), the kit's other files.
 juce_add_binary_data(CoolSynthKitFonts
     HEADER_NAME KitFonts.h
     NAMESPACE KitFonts
     SOURCES
-        resources/fonts/ArchivoCondensed-SemiBold.ttf
+        resources/fonts/Inter-Regular.ttf
+        resources/fonts/Inter-Medium.ttf
+        resources/fonts/Inter-SemiBold.ttf
+        resources/fonts/JetBrainsMono-Regular.ttf
+        resources/fonts/JetBrainsMono-Medium.ttf
         resources/fonts/ArchivoSemiCondensed-SemiBold.ttf
         resources/fonts/ArchivoSemiCondensed-Bold.ttf
-        resources/fonts/Archivo-Medium.ttf
         resources/fonts/Archivo-ExtraBold.ttf
-        resources/fonts/IBMPlexMono-Medium.ttf
-        resources/fonts/IBMPlexMono-SemiBold.ttf)
+        resources/look/patternLight.png
+        resources/look/patternDark.png)
 
 # The new interface's kit (D375, WP01): fonts, shaped text, kept images, the skin, the drawing of each primitive.
 # Since WP04 the panel draws with it: it is part of the shared sources below.

@@ -82,115 +82,124 @@ namespace coolsynth::kit
 
     Palette fresh()
     {
-        // WP29 "Fresh, the dark look"; the drawing's PAL.fresh
+        // 0.13.0 (D560): the outside designer's dark look (look-dark.js), which is his light look with his dark
+        // neutrals: the section colours, the top band, the tags, the keys and the screens as in the light look. What
+        // his files do not name is derived from his dark neutrals (the menus, the dialogs, the Matrix's cells).
         Palette p;
         p.light = false;
-        p.desk = C(0xff111317);        // frame
-        p.panel = C(0xff111317);       // face: the frame's own
-        p.plate = C(0xff14161a);       // card
-        p.strip = C(0xff191b20);       // plate: the top strip's and the Macros strip's
-        p.well = C(0xff0e1013);
-        p.floatGround = C(0xff23262c);
-        p.raisedInner = C(0xffd8d5cc); // WP34 q12 A
-        p.raisedOuter = C(0xff0b0c0e);
-        p.sideTabPlate = C(0xff1d2026); // WP34 q7 C: the button's plate, the off ink's edge
-        p.sideTabEdge = C(0xff8b8d92);
-        p.ink = C(0xffe9e6df);
-        p.dim = C(0xffa3a5aa);
-        p.offInk = C(0xff8b8d92);
-        p.wellInk = C(0xffe9e6df);
-        p.wellDim = C(0xffa3a5aa);
-        p.topInk = C(0xffe9e6df);
-        p.topDim = C(0xffa3a5aa);
-        p.topButton = C(0xff1d2026);
-        p.button = C(0xff1d2026);
-        p.buttonInk = C(0xffe9e6df);
-        p.buttonEdge = C(0xff1d2026);  // none drawn on Fresh: the button's own fill
-        p.tabOn = C(0xffe9e6df);
-        p.tabOnInk = C(0xff111317);
-        p.track = C(0xff3a3f48);
-        p.knobCap = C(0xff2a2e35);
-        p.knobEdge = C(0xff2a2e35);    // no edge on Fresh's cap
-        p.pointer = C(0xffe9e6df);
-        p.hair = C(0xff3a3f48);
-        p.source = C(0xfff0883e);
-        p.filter = C(0xffe6c94a);
-        p.amp = C(0xffd8d5cc);
-        p.effect = C(0xff6fb1ff);
-        p.envelope = C(0xffb3a6ee);
-        p.lfo = C(0xff5fd0c0);
-        p.ringEnvelope = p.envelope;
+        p.desk = C(0xff0d1114);        // the dark band round the panel: top bar, hint line, keys
+        p.panel = C(0xff161c21);       // face
+        p.plate = C(0xff2a343b);       // cards and buttons
+        p.strip = C(0xff1e262c);       // the sections, the lanes' ground under the grain
+        p.well = C(0xff0b0f12);        // screens, pills, chips
+        p.floatGround = C(0xff2a343b);
+        p.raisedInner = C(0xff9aabb6); // derived: his dim, a pale line inside what lies over the panel
+        p.raisedOuter = C(0xff0b0f12); // derived: his well
+        p.sideTabPlate = C(0xff2a343b); // derived: his button and his off ink
+        p.sideTabEdge = C(0xff74858f);
+        p.ink = C(0xffe4ebef);
+        p.dim = C(0xff9aabb6);
+        p.offInk = C(0xff74858f);
+        p.wellInk = C(0xffdfe7eb);
+        p.wellDim = C(0xff9fb0ba);
+        p.topInk = C(0xffdfe7eb);
+        p.topDim = C(0xff9fb0ba);
+        p.topButton = C(0xff1a2127);
+        p.button = C(0xff2a343b);
+        p.buttonInk = C(0xffe4ebef);
+        p.buttonEdge = juce::Colours::transparentBlack; // his buttons have no edge, a shadow instead
+        p.tabOn = C(0xffe4ebef);
+        p.tabOnInk = C(0xff161c21);
+        p.track = C(0xff0e1317);
+        p.knobCap = C(0xff525f69);     // derived: the middle of his dark cap's gradient
+        p.knobEdge = C(0xff525f69);
+        p.pointer = C(0xffe4ebef);
+        p.hair = C(0xff3c4953);
+        p.source = C(0xffff3d7a);
+        p.filter = C(0xffff8a1f);
+        p.amp = C(0xfff4f8fa);
+        p.effect = C(0xff19d3a2);
+        p.envelope = C(0xff9d8cff);
+        p.lfo = C(0xff7fd4ff);
+        p.ringEnvelope = p.envelope;   // on his dark card the rings in their own colours
         p.ringLfo = p.lfo;
-        p.laneSources = C(0xff2b2018);
-        p.laneFilters = C(0xff2a2718);
-        p.laneEffects = C(0xff17242f);
-        p.laneAmp = C(0xff22252b);
-        p.laneModulation = C(0xff221d33);
-        p.labelTabs = false;
-        p.labelInk = p.ink;            // Fresh letters its labels in their section's colour, on the lane
-        p.amber = C(0xffffb35c);
-        p.amberInk = C(0xff111317);
+        p.laneSources = p.strip;
+        p.laneFilters = p.strip;
+        p.laneEffects = p.strip;
+        p.laneAmp = p.strip;
+        p.laneModulation = p.strip;
+        p.labelTabs = true;            // his tags filled in their section's colour with dark words, as in the light look
+        p.labelInk = C(0xff0d1114);
+        p.amber = C(0xffffb020);       // his amber (barHot)
+        p.amberInk = C(0xff0d1114);
         p.red = C(0xffff6a58);
-        p.logoSecond = C(0xfff0883e);
-        p.onTag = C(0xff111317);
-        p.keysGround = C(0xff0b0c0e);
-        p.whiteKeyTop = C(0xfff3f1ea);
-        p.whiteKeyBottom = C(0xfff3f1ea);
-        p.blackKey = C(0xff111317);
-        p.keyRange = C(0xfff0883e);
-        p.chosenFill = 0.26f;
-        p.thumb = C(0xffe9e6df);
-        p.amberOnWell = C(0xffffb35c); // WP30: the step playing
-        p.keyOffWell = C(0xff60646a);  // WP30: an unlit key on the Chord's screen
-        p.barTrack = C(0xff262a31);    // WP32: a chip's bar
-        p.barAmber = C(0xffffb35c);
-        p.barTick = C(0xffe9e6df);
-        p.barMark = C(0xffa3a5aa);
-        p.meterTrack = C(0xff3a3f48);  // WP32: the faders' meters
-        p.meterFill = C(0xff5fd0c0);
+        p.logoSecond = C(0xffffffff);  // the title white, whole
+        p.onTag = C(0xff0d1114);
+        p.keysGround = C(0xff0d1114);
+        p.whiteKeyTop = C(0xffe9eff2);
+        p.whiteKeyBottom = C(0xffe9eff2);
+        p.blackKey = C(0xff0d1114);
+        p.keyRange = C(0xffff8a1f);
+        p.chosenFill = 0.30f;
+        p.thumb = p.ink;               // a fader's round handle in the ink (D560: the board's blue taken for an accident)
+        p.amberOnWell = C(0xffffb35c);
+        p.keyOffWell = C(0xff686d73);
+        p.barTrack = C(0xff0e1317);
+        p.barAmber = C(0xffffb020);
+        p.barTick = C(0xffffffff);
+        p.barMark = C(0xff9fb0ba);
+        p.meterTrack = C(0xff0e1317);
+        p.meterFill = C(0xff9fb0ba);
         p.meterAmber = C(0xffffb35c);
-        p.meterTick = C(0xffe9e6df);
+        p.meterTick = C(0xffffffff);
         p.meterOver = C(0xffffb35c);
-        // the sound's 8 macros as picked (D380), Graphite's
+        // the sound's 8 macros as picked (D380), the bright set for a dark card
         p.macro = { C(0xff6db7ff), C(0xff9fd06a), C(0xff7fd3e8), C(0xfff060e8), C(0xffff8496), C(0xffffb890), C(0xfff2ea6a), C(0xff7ef0b4) };
-        p.plateNear = 0.0f;            // Fresh's cards lie flat, no shadow
+        p.plateNear = 0.35f;           // his cards: 0 1px 2px rgba(0,0,0,.35)
+        p.buttonNear = 0.35f;
+        p.shadowInk = juce::Colours::black;
         p.floatNear = 0.45f;
         p.floatFar = 0.2f;
-        p.floatShadow = juce::Colours::black.withAlpha(0.6f); // q12's floatShadow: 0 8px 24px rgba(0,0,0,.6)
-        p.boxEdge = C(0xff3a3f48);
-        p.selection = p.source.withAlpha(0.2f);
+        p.floatShadow = juce::Colours::black.withAlpha(0.6f);
+        p.boxEdge = C(0xff3c4953);     // derived: his hair
+        p.selection = p.source.withAlpha(0.22f);
         p.stripe = juce::Colours::white.withAlpha(0.03f);
-        p.cellNumber = p.source;       // 6.9 to 1 on a card
+        p.cellNumber = p.source;
         p.cellDot = p.dim;
         p.cellDotRim = p.well;
         p.socket = juce::Colours::black.withAlpha(0.3f);
-        // WP37: the draft's blue as it is (9.1 to 9.9 to 1 on the lanes), the envelope's own purple (hue 251 to the
-        // draft's 249; 6.9 to 7.4 to 1); the draft's grey's hue at 4.71 to 5.12 to 1 on every lane (its #9fb0ba, 6.7 and
-        // up, read as lit)
         p.laneModulationHue = C(0xff7fd4ff);
-        p.laneEnvelopeHue = p.envelope;
-        p.laneIdle = C(0xff7c94a1);
-        p.laneIdleInk = p.laneIdle;
+        p.laneEnvelopeHue = C(0xff9d8cff);
+        p.laneIdle = C(0xff9fb0ba);
+        p.laneIdleInk = C(0xff0d1114);
         p.lfoOnPlate = p.lfo;
         p.envelopeOnPlate = p.envelope;
+        p.labelFill = C(0xfff4f8fa);   // his lanePlainStrip: the plain tags light on the dark strip
+        p.levelFill = C(0xff9fb0ba);
+        p.dotRing = C(0xff0b0f12);     // his cardDotEdge
+        p.optionOffInk = C(0xff74858f);
+        p.fadersLine = C(0xff3c4953);
+        p.tagShadow = 0.0f;            // no shadows under the name tags
+        p.patternOpacity = 0.75f;      // patternDark.png at 75 % over #1e262c
         sharedParts(p);
         return p;
     }
 
     Palette ice()
     {
-        // WP29 "Ice, the pale look"; the drawing's PAL.ice
+        // 0.13.0 (D560): the outside designer's light look (look-light.js), his colours over Ice; Ice's own where his
+        // file names none, the pale menus derived from his lightest neutral
         Palette p;
         p.light = true;
-        p.desk = C(0xff0b0f12);        // frame: the dark band of the top bar, the hint line and the keys
+        p.desk = C(0xff0d1114);        // the dark band round the panel: top bar, hint line, keys
         p.panel = C(0xffcdd8de);       // face
-        p.plate = C(0xffdce5ea);       // card
-        p.strip = C(0xffc0ccd3);       // plates and lanes
+        p.plate = C(0xffdce5ea);       // cards and buttons
+        p.strip = C(0xffc0ccd3);       // the sections, the lanes' ground under the grain
         p.well = C(0xff141b20);
-        p.floatGround = C(0xffeef3f6);
-        p.raisedInner = C(0xff1f2a31); // WP34 q12 A
+        p.floatGround = C(0xfff4f8fa); // derived: his lightest neutral (labelFill, tabOnInk)
+        p.raisedInner = C(0xff1f2a31);
         p.raisedOuter = C(0xfff4f8fa);
-        p.sideTabPlate = C(0xffeef3f6); // WP34 q7 C: the menus' ground, the button's edge
+        p.sideTabPlate = C(0xfff4f8fa); // derived as the menus
         p.sideTabEdge = C(0xff5d6d78);
         p.ink = C(0xff1f2a31);
         p.dim = C(0xff3f4d57);
@@ -202,14 +211,14 @@ namespace coolsynth::kit
         p.topButton = C(0xff1a2127);
         p.button = C(0xffdce5ea);
         p.buttonInk = C(0xff1f2a31);
-        p.buttonEdge = C(0xff5d6d78);  // 3.69 to 1 on the face (it was 2.36)
+        p.buttonEdge = juce::Colours::transparentBlack; // his buttons have no edge, a shadow and a light top line instead
         p.tabOn = C(0xff1f2a31);
         p.tabOnInk = C(0xfff4f8fa);
         p.track = C(0xff2b3740);
         p.knobCap = C(0xffe9eff2);
-        p.knobEdge = C(0xff9fb0ba);    // the pale cap's thin edge
-        p.pointer = C(0xff1f2a31);
-        p.hair = C(0xff7d8d97);
+        p.knobEdge = C(0xff9fb0ba);
+        p.pointer = C(0xff2b363f);
+        p.hair = C(0xffb4c0c8);
         p.source = C(0xffff3d7a);
         p.filter = C(0xffff8a1f);
         p.amp = C(0xfff4f8fa);
@@ -218,58 +227,64 @@ namespace coolsynth::kit
         p.lfo = C(0xff7fd4ff);
         p.ringEnvelope = C(0xff5b45c8); // on a pale card the rings are darker (3.21 to 5.25 to 1)
         p.ringLfo = C(0xff0a756d);
-        p.laneSources = C(0xffc0ccd3);
-        p.laneFilters = C(0xffc0ccd3);
-        p.laneEffects = C(0xffc0ccd3);
-        p.laneAmp = C(0xffc0ccd3);
-        p.laneModulation = C(0xffc0ccd3);
+        p.laneSources = p.strip;
+        p.laneFilters = p.strip;
+        p.laneEffects = p.strip;
+        p.laneAmp = p.strip;
+        p.laneModulation = p.strip;
         p.labelTabs = true;
         p.labelInk = C(0xff0d1114);
         p.amber = C(0xff8a4400);       // with white lettering, 7.22 to 1; 5.65 on a card as a ring
         p.amberInk = C(0xffffffff);
-        p.red = C(0xff9a1208);         // 5.20 on a lane, 6.67 on a card (it was 4.20 with #b3180c)
-        p.logoSecond = C(0xffff3d7a);
+        p.red = C(0xff9a1208);
+        p.logoSecond = C(0xffffffff);  // the title white, whole
         p.onTag = C(0xff0d1114);
-        p.keysGround = C(0xff0b0f12);
+        p.keysGround = C(0xff0d1114);
         p.whiteKeyTop = C(0xffe9eff2);
         p.whiteKeyBottom = C(0xffe9eff2);
         p.blackKey = C(0xff0d1114);
         p.keyRange = C(0xffff8a1f);
         p.chosenFill = 0.30f;
-        p.thumb = C(0xffeef3f6);
-        p.amberOnWell = C(0xffffb35c); // WP30: Ice's wells are dark too
+        p.thumb = p.ink;               // a fader's round handle in the ink (D560: the board's blue taken for an accident)
+        p.amberOnWell = C(0xffffb35c);
         p.keyOffWell = C(0xff686d73);
-        p.barTrack = C(0xff2a343d);    // WP32: a chip's bar, on Ice's dark well too
-        p.barAmber = C(0xffffb35c);
-        p.barTick = C(0xffdfe7eb);
+        p.barTrack = C(0xff2b3740);
+        p.barAmber = C(0xffffb020);    // his barHot
+        p.barTick = C(0xffffffff);
         p.barMark = C(0xff9fb0ba);
-        p.meterTrack = C(0xff2b3740);  // WP32: the faders' meters, dark columns, the fills bright on them
-        p.meterFill = C(0xff7fd4ff);
-        p.meterAmber = C(0xffffb35c);  // on the dark column
+        p.meterTrack = C(0xff2b3740);
+        p.meterFill = C(0xff9fb0ba);
+        p.meterAmber = C(0xffffb35c);
         p.meterTick = C(0xffffffff);
-        p.meterOver = C(0xff8a4400);   // the "over" triangle on the pale plate: Ice's amber
+        p.meterOver = C(0xff8a4400);
         // the macros darkened for the pale card
         p.macro = { C(0xff1f6fe0), C(0xff1f8a36), C(0xff0a7fa6), C(0xffc81ac0), C(0xffd8304e), C(0xff96582a), C(0xff7d7d00), C(0xff008f66) };
-        p.plateNear = 0.3f;            // a card's 1 px shadow, in ink (the drawing's 0 1px 2px rgba(31,42,49,.3))
+        p.plateNear = 0.25f;           // his cards: 0 1px 2px rgba(31,42,49,.25) and a light line inside the top
+        p.buttonNear = 0.3f;           // his buttons: 0 1px 2px rgba(31,42,49,.3), the same light line
+        p.shadowInk = C(0xff1f2a31);
         p.floatNear = 0.3f;
         p.floatFar = 0.15f;
-        p.floatShadow = C(0xff0d1114).withAlpha(0.45f); // q12's floatShadow: 0 8px 24px rgba(13,17,20,.45)
+        p.floatShadow = C(0xff0d1114).withAlpha(0.45f);
         p.boxEdge = C(0xff5d6d78);
         p.selection = C(0xffff3d7a).withAlpha(0.22f);
         p.stripe = juce::Colours::black.withAlpha(0.045f);
-        p.cellNumber = C(0xff8a4400);  // the amber, 5.65 to 1 on a card: the sources' pink is 2.9 there
+        p.cellNumber = C(0xff8a4400);
         p.cellDot = p.ink;
         p.cellDotRim = p.plate;
         p.socket = juce::Colours::black.withAlpha(0.12f);
-        // WP37: the layout draft's #7fd4ff and #9d8cff as drawn; its grey #9fb0ba (1.36 to 1 on the lane) darkened in
-        // its hue to 3.12 to 1, its words white at 4.78 (the label ink would be 3.71); the blue and the purple as words on
-        // the card darkened in their hue to 4.54 and 4.55 to 1 (as drawn 1.29 and 2.15)
         p.laneModulationHue = C(0xff7fd4ff);
         p.laneEnvelopeHue = C(0xff9d8cff);
-        p.laneIdle = C(0xff5b717f);
-        p.laneIdleInk = C(0xfff4f8fa);
+        p.laneIdle = C(0xff9fb0ba);    // his grey strip with dark words
+        p.laneIdleInk = C(0xff0d1114);
         p.lfoOnPlate = C(0xff006ba2);
         p.envelopeOnPlate = C(0xff5c3fff);
+        p.labelFill = C(0xfff4f8fa);
+        p.levelFill = C(0xff9fb0ba);
+        p.dotRing = C(0xff1f2a31);
+        p.optionOffInk = C(0xff7d8c96);
+        p.fadersLine = C(0xff9fb0ba);
+        p.tagShadow = 0.76f;           // 3px 0 5.5px -3px rgba(13,17,20,.76): onto the lane, beside the tag
+        p.patternOpacity = 1.0f;
         sharedParts(p);
         return p;
     }

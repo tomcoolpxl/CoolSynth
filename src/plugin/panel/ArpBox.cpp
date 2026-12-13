@@ -871,8 +871,7 @@ namespace coolsynth::panel
                                                        std::tuple<juce::Rectangle<float>, juce::String, juce::Colour, juce::Colour> { voicesLane(), voicesLabel, p.amp, p.dim },
                                                        std::tuple<juce::Rectangle<float>, juce::String, juce::Colour, juce::Colour> { chordLane(), juce::String("Chord"), p.lfo, p.lfo } })
         {
-            g.setColour(p.laneAmp);
-            g.fillRoundedRectangle(lane, 8.0f);
+            paintLane(g, lane, 8.0f, p.laneAmp);
             kit::noteDrawn("lane", lane);
             Rack::paintLaneLabel(g, skin(), label, closedLid::labelOf(lane), tab, words);
         }

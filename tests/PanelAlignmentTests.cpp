@@ -217,7 +217,7 @@ public:
         const auto texts = ofKind(parts, { "text" }, inBar);
         for (const auto& t : texts)
         {
-            if (t.area.getX() > bar[2].area.getRight() && t.area.getX() < bar[2].area.getRight() + 20.0f)
+            if (t.area.getX() > bar[2].area.getRight() && t.area.getX() < bar[2].area.getRight() + 15.0f) // 0.13.0: Save's centred words start 18.5 after
                 same(t.area.getX() - bar[2].area.getRight(), 8.0f, "the room line 8 after next");
             if (t.text.startsWith("CPU"))
             {

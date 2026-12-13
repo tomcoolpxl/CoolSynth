@@ -744,7 +744,7 @@ namespace coolsynth::panel
             const bool arrow = words.endsWith(juce::String(juce::CharPointer_UTF8(" \xe2\x96\xbe")));
             if (arrow)
                 words = words.dropLastCharacters(2);
-            const float w = arrow ? widthOf(type::cap(), words + " ") + 6.0f : widthOf(type::cap(), words);
+            const float w = arrow ? widthOf(type::capRoom(), words + " ") + 6.0f : widthOf(type::capRoom(), words);
             return std::ceil(1.0f + 8.0f + (lens ? 14.0f : 0.0f) + w + 8.0f + 1.0f);
         }
     }
@@ -1954,7 +1954,7 @@ namespace coolsynth::panel
             else
             {
                 const int count = fixedCount(layer);
-                const float w = foldMark + widthOf(type::silk(), foldWords(count));
+                const float w = foldMark + widthOf(kit::cssFont(kit::Face::measure, 10.0f), foldWords(count)); // 0.13.0: the old room
                 const int y = gridGroupY[static_cast<std::size_t>(layer)] - gridScrollY + G::headHeight / 2 - 8;
                 fold.setBounds(juce::roundToInt(rightEdge - w) - 3, y, juce::roundToInt(std::ceil(w)) + 6, 16);
                 fold.setVisible(count > 0 && y + 16 > 0 && y < gridArea->getHeight());

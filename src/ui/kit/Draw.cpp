@@ -3,6 +3,8 @@
 #include "ui/kit/Fonts.h"
 #include "ui/kit/Text.h"
 
+#include "KitFonts.h" // the kit's files: its typefaces and the designer's grain (0.13.0, D560)
+
 #include <cmath>
 #include <functional>
 #include <map>
@@ -339,31 +341,42 @@ namespace coolsynth::kit
             const float t = 0.5f + (x + y) / (4.0f * capRadius);
             if (light) // linear-gradient(315deg, #ffffff 0%, #eeeeee 50%, #d0d0d0 100%): white at the bottom right
                 return alongStops({ { 0.0f, juce::Colour(0xffd0d0d0) }, { 0.5f, juce::Colour(0xffeeeeee) }, { 1.0f, juce::Colour(0xffffffff) } }, t);
-            return alongStops({ { 0.0f, juce::Colour(0xff4a5863) }, { 0.45f, juce::Colour(0xff2b363f) }, { 1.0f, juce::Colour(0xff1c242b) } }, t);
+            // 0.13.0 (D560), the designer's dark cap: linear-gradient(135deg, #313b43 0%, #525f69 50%, #7b8892 100%)
+            return alongStops({ { 0.0f, juce::Colour(0xff313b43) }, { 0.5f, juce::Colour(0xff525f69) }, { 1.0f, juce::Colour(0xff7b8892) } }, t);
         }
 
-        std::vector<RoundShadow> capShadows(bool light, float capRadius)
+        /** The cap's shadows: a card's in ems of the cap's radius (the look files' knobStyle), a raised one's (Always and
+            the Pinned strip, their knobVariants) in CSS pixels. */
+        std::vector<RoundShadow> capShadows(bool light, float capRadius, bool raised)
         {
-            if (light)
+            if (raised)
             {
-                const float u = capRadius / 82.0f;
+                if (light)
+                    return { { 0.5f, 0.5f, 0.5f, juce::Colours::white, true },
+                             { -0.5f, -0.5f, 0.5f, juce::Colour(110, 110, 110).withAlpha(0.16f), true },
+                             { 0.5f, 0.5f, 1.0f, juce::Colour(96, 96, 96).withAlpha(0.14f), false },
+                             { 2.2f, 2.8f, 5.0f, juce::Colour(106, 106, 106).withAlpha(0.34f), false } };
+                return { { 0.5f, 0.5f, 0.5f, juce::Colours::white.withAlpha(0.18f), true },
+                         { 2.2f, 2.8f, 5.0f, juce::Colours::black.withAlpha(0.4f), false } };
+            }
+            const float u = capRadius / 82.0f;
+            if (light)
                 return { { 2.0f * u, 2.0f * u, 1.5f * u, juce::Colour::fromFloatRGBA(1.0f, 1.0f, 1.0f, 1.0f), true },
                          { -2.0f * u, -2.0f * u, 3.0f * u, juce::Colour(110, 110, 110).withAlpha(0.16f), true },
                          { -3.0f * u, -3.0f * u, 10.0f * u, juce::Colour(112, 112, 112).withAlpha(0.07f), false },
                          { 2.0f * u, 3.0f * u, 7.0f * u, juce::Colour(96, 96, 96).withAlpha(0.14f), false },
                          { 16.0f * u, 20.0f * u, 36.0f * u, juce::Colour(106, 106, 106).withAlpha(0.34f), false } };
-            }
-            const float u = capRadius / 37.0f;
-            return { { 2.0f * u, 3.0f * u, 2.0f * u, juce::Colours::white.withAlpha(0.30f), true },
-                     { -2.0f * u, -3.0f * u, 5.0f * u, juce::Colours::black.withAlpha(0.45f), true },
-                     { 0.0f, 1.0f * u, 2.0f * u, juce::Colour(15, 20, 25).withAlpha(0.40f), false } };
+            return { { 2.0f * u, 2.0f * u, 1.5f * u, juce::Colours::white.withAlpha(0.18f), true },
+                     { -2.0f * u, -2.0f * u, 3.0f * u, juce::Colours::black.withAlpha(0.3f), true },
+                     { 2.0f * u, 3.0f * u, 7.0f * u, juce::Colours::black.withAlpha(0.35f), false },
+                     { 16.0f * u, 20.0f * u, 36.0f * u, juce::Colours::black.withAlpha(0.4f), false } };
         }
 
         /** How far the cap's outer shadows reach past its middle: the largest offset and three sigma past its edge. */
-        float shadowHalf(bool light, float capRadius)
+        float shadowHalf(bool light, float capRadius, bool raised)
         {
             float reach = capRadius + 1.0f;
-            for (const auto& s : capShadows(light, capRadius))
+            for (const auto& s : capShadows(light, capRadius, raised))
                 if (! s.inset)
                     reach = juce::jmax(reach, capRadius + juce::jmax(std::abs(s.dx), std::abs(s.dy)) + 1.5f * s.blur + 1.0f);
             return reach;
@@ -372,22 +385,22 @@ namespace coolsynth::kit
         float scaleOf(juce::Graphics& g) { return juce::jlimit(0.5f, 8.0f, g.getInternalContext().getPhysicalPixelScaleFactor()); }
 
         /** The cap's shadow (its outer shadows, the cap cut out) and the cap (its gradient and inset shadows). */
-        juce::Image capShadowPicture(bool light, float capRadius, float scale, float& half)
+        juce::Image capShadowPicture(bool light, float capRadius, float scale, float& half, bool raised)
         {
-            half = shadowHalf(light, capRadius);
+            half = shadowHalf(light, capRadius, raised);
             const float h = half;
-            return keptRound(keyOf({ 1u, light ? 1u : 0u, hundredths(capRadius), hundredths(scale) }),
-                             [&] { return makeRoundPicture(h, capRadius, scale, {}, capShadows(light, capRadius)); });
+            return keptRound(keyOf({ 1u, light ? 1u : 0u, hundredths(capRadius), hundredths(scale), raised ? 1u : 0u }),
+                             [&] { return makeRoundPicture(h, capRadius, scale, {}, capShadows(light, capRadius, raised)); });
         }
 
-        juce::Image capPicture(bool light, float capRadius, float scale, float& half)
+        juce::Image capPicture(bool light, float capRadius, float scale, float& half, bool raised)
         {
             half = capRadius + 4.0f;
             const float h = half;
-            return keptRound(keyOf({ 2u, light ? 1u : 0u, hundredths(capRadius), hundredths(scale) }), [&]
+            return keptRound(keyOf({ 2u, light ? 1u : 0u, hundredths(capRadius), hundredths(scale), raised ? 1u : 0u }), [&]
             {
                 std::vector<RoundShadow> insets;
-                for (const auto& s : capShadows(light, capRadius))
+                for (const auto& s : capShadows(light, capRadius, raised))
                     if (s.inset)
                         insets.push_back(s);
                 return makeRoundPicture(h, capRadius, scale, [light, capRadius](float x, float y) { return capColourAt(light, capRadius, x, y); }, insets);
@@ -454,6 +467,44 @@ namespace coolsynth::kit
         }
     }
 
+    void drawGrain(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, float corner, juce::Point<float> origin)
+    {
+        // the designer's patternLight.png (798 by 338) and patternDark.png (394 by 178), tiled at their own size from the
+        // board's top left (CSS lays it from each lane's; one origin leaves no seam between sections), the dark one at
+        // 75 % over its ground; JUCE's image cache keeps the decoded picture (no static: nothing outlives JUCE's shutdown)
+        const auto picture = skin.colours.light ? juce::ImageCache::getFromMemory(KitFonts::patternLight_png, KitFonts::patternLight_pngSize)
+                                                : juce::ImageCache::getFromMemory(KitFonts::patternDark_png, KitFonts::patternDark_pngSize);
+        if (! picture.isValid() || area.isEmpty() || skin.colours.patternOpacity <= 0.0f)
+            return;
+        juce::Graphics::ScopedSaveState s(g);
+        g.setFillType(juce::FillType(picture, juce::AffineTransform::translation(origin.x, origin.y)));
+        g.setOpacity(skin.colours.patternOpacity);
+        g.fillRoundedRectangle(area, corner);
+    }
+
+    void drawTagShadow(juce::Graphics& g, const Skin& skin, const juce::Path& shape)
+    {
+        if (skin.colours.tagShadow <= 0.0f || shape.isEmpty())
+            return;
+        // the spread of -3: the shape scaled about its middle to 3 less on each side; then 3 to the left
+        const auto box = shape.getBounds();
+        if (box.getWidth() <= 6.0f || box.getHeight() <= 6.0f)
+            return;
+        juce::Path moved(shape);
+        moved.applyTransform(juce::AffineTransform::scale((box.getWidth() - 6.0f) / box.getWidth(), (box.getHeight() - 6.0f) / box.getHeight(),
+                                                          box.getCentreX(), box.getCentreY())
+                                 .translated(-3.0f, 0.0f));
+        // JUCE's blur radius for CSS's 5.5
+        juce::DropShadow(skin.colours.desk.withAlpha(skin.colours.tagShadow), 6, {}).drawForPath(g, moved);
+    }
+
+    void drawLaneGround(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, float corner, juce::Colour colour, juce::Point<float> origin)
+    {
+        g.setColour(colour);
+        g.fillRoundedRectangle(area, corner);
+        drawGrain(g, skin, area, corner, origin);
+    }
+
     void drawTraces(juce::Graphics& g, const Skin& skin, const juce::Path& lines)
     {
         // .traces: 1.4 wide at 55 %; each line and pad its own shape, as the mock-up's path and circles are
@@ -482,9 +533,10 @@ namespace coolsynth::kit
 
     void drawPlateShadow(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> plate, float cornerRadius)
     {
-        // Ice's card: 1 down in its ink at 30 % (the drawing's 0 1px 2px rgba(31,42,49,.3)); Fresh's lie flat
+        // a card: 1 down in the shadow's ink (0.13.0, the designer's 0 1px 2px rgba(31,42,49,.25), the dark look's
+        // rgba(0,0,0,.35))
         if (skin.colours.plateNear > 0.0f)
-            dropBelow(g, plate, cornerRadius, 1.0f, skin.colours.ink.withAlpha(skin.colours.plateNear));
+            dropBelow(g, plate, cornerRadius, 1.0f, skin.colours.shadowInk.withAlpha(skin.colours.plateNear));
     }
 
     void drawFloatShadow(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> plate, float cornerRadius)
@@ -614,19 +666,23 @@ namespace coolsynth::kit
         constexpr float radius = 6.0f, ringWidth = 1.5f;
         const auto& p = skin.colours;
         noteDrawn("power dot", disc(centre, radius));
-        if (p.light && ! ringColour.has_value())
+        if (p.labelTabs && ! ringColour.has_value())
         {
+            // 0.13.0 (D560): both looks the designer's dot, its ring in dotRing; the light look's glow (his dotShadow), the
+            // dark look's 0 1px 3px rgba(0,0,0,.6)
             const auto fill = on ? colour : p.plate;
-            const auto ring = p.ink;
+            const auto ring = p.dotRing;
+            const bool light = p.light;
             const float scale = scaleOf(g);
             constexpr float half = radius + 7.0f;
-            const auto picture = keptRound(keyOf({ 3u, static_cast<juce::uint64>(fill.getARGB()), static_cast<juce::uint64>(ring.getARGB()), hundredths(scale) }), [&]
+            const auto picture = keptRound(keyOf({ 3u, static_cast<juce::uint64>(fill.getARGB()), static_cast<juce::uint64>(ring.getARGB()), hundredths(scale), light ? 1u : 0u }), [&]
             {
-                const std::vector<RoundShadow> glow { { -0.5f, -0.5f, 1.5f, juce::Colour(112, 112, 112).withAlpha(0.10f), false },
-                                                      { 0.5f, 0.75f, 1.5f, juce::Colour(96, 96, 96).withAlpha(0.20f), false },
-                                                      { -1.0f, -1.0f, 1.5f, juce::Colours::white, false },
-                                                      { -1.5f, -1.5f, 3.0f, juce::Colours::white.withAlpha(0.95f), false },
-                                                      { 1.5f, 2.0f, 3.5f, juce::Colour(106, 106, 106).withAlpha(0.40f), false } };
+                const std::vector<RoundShadow> glow = light ? std::vector<RoundShadow> { { -0.5f, -0.5f, 1.5f, juce::Colour(112, 112, 112).withAlpha(0.10f), false },
+                                                                                         { 0.5f, 0.75f, 1.5f, juce::Colour(96, 96, 96).withAlpha(0.20f), false },
+                                                                                         { -1.0f, -1.0f, 1.5f, juce::Colours::white, false },
+                                                                                         { -1.5f, -1.5f, 3.0f, juce::Colours::white.withAlpha(0.95f), false },
+                                                                                         { 1.5f, 2.0f, 3.5f, juce::Colour(106, 106, 106).withAlpha(0.40f), false } }
+                                                            : std::vector<RoundShadow> { { 0.0f, 1.0f, 3.0f, juce::Colours::black.withAlpha(0.6f), false } };
                 return makeRoundPicture(half, radius, scale, [fill, ring](float x, float y)
                 {
                     return std::hypot(x, y) < radius - ringWidth ? fill : ring;
@@ -651,7 +707,8 @@ namespace coolsynth::kit
         // edge (CSS's padding-box and border-box). Fresh's own, darker at its top left than Ice's, on its dark card. A
         // switched-off card's at 0.4 (WP29, 0.10.1).
         noteDrawn("screen", area);
-        const bool light = skin.colours.light;
+        // 0.13.0 (D560): the designer's screens are the light look's in both looks
+        const bool light = skin.colours.light || skin.colours.labelTabs;
         const auto gradient = [&](juce::Rectangle<float> box, std::initializer_list<std::pair<float, juce::Colour>> stops)
         {
             // CSS's 135deg: the line through the middle toward the bottom right, as long as the box's corners need
@@ -696,8 +753,8 @@ namespace coolsynth::kit
         }
         const float scale = scaleOf(g);
         float half = 0.0f;
-        drawRound(g, capShadowPicture(p.light, geo.cap, scale, half), c, scale);
-        drawRound(g, capPicture(p.light, geo.cap, scale, half), c, scale);
+        drawRound(g, capShadowPicture(p.light, geo.cap, scale, half, k.raised), c, scale);
+        drawRound(g, capPicture(p.light, geo.cap, scale, half, k.raised), c, scale);
     }
 
     void drawKnobMoving(juce::Graphics& g, const Skin& skin, juce::Point<float> c, const KnobLook& k, const KnobMarks& marks)
@@ -743,7 +800,7 @@ namespace coolsynth::kit
                 g.reduceClipRegion(held);
                 const float scale = scaleOf(g);
                 float half = 0.0f;
-                drawRound(g, capShadowPicture(p.light, geo.cap, scale, half), c, scale);
+                drawRound(g, capShadowPicture(p.light, geo.cap, scale, half, k.raised), c, scale);
             }
         }
         // the cut: gaps 2.6 long after every 3 along the middle line (the old dashed rings', scaled with the ring), from
@@ -845,7 +902,7 @@ namespace coolsynth::kit
             juce::Path pointer;
             pointer.startNewSubPath(pointOf(c, geo.pointerFrom, value));
             pointer.lineTo(pointOf(c, to, value));
-            g.setColour(p.light ? juce::Colour(0xff2b363f) : p.pointer);
+            g.setColour(p.pointer);
             g.strokePath(pointer, juce::PathStrokeType(geo.pointerWidth, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
             if (drawnList != nullptr) // its tip's radius, written out only for the tests
                 noteDrawn("pointer", disc(pointOf(c, to, value), geo.pointerWidth * 0.5f), juce::String(to + geo.pointerWidth * 0.5f, 2));
@@ -863,17 +920,19 @@ namespace coolsynth::kit
         // the pin number on the cap, over the pointer (its tip shows past it toward the value); lit: inverted
         if (marks.pin > 0)
         {
+            // 0.13.0 (D560): the designer's number badges, the chosen tab's colours (light: dark with a white digit;
+            // dark: light with a dark digit), the digit in JetBrains Mono Medium
             const auto at = disc(c, geo.pin);
-            const juce::Colour ink(0xff1f2a31);
-            g.setColour(marks.pinLit ? juce::Colours::white : ink);
+            const auto ink = p.tabOn, digit = p.tabOnInk;
+            g.setColour(marks.pinLit ? digit : ink);
             g.fillEllipse(at);
             if (marks.pinLit)
             {
                 g.setColour(ink);
                 g.drawEllipse(at.reduced(0.5f), 1.0f);
             }
-            wordInk(g, marks.pinLit ? ink : juce::Colours::white);
-            g.setFont(cssFont(Face::mono, geo.outer * 0.5f));
+            wordInk(g, marks.pinLit ? ink : digit);
+            g.setFont(cssFont(Face::monoBold, geo.outer * 0.5f));
             shapedText(g, juce::String(marks.pin), at, juce::Justification::centred, false);
             noteDrawn(marks.pinLit ? "pin lit" : "pin", at, juce::String(marks.pin));
         }
@@ -891,19 +950,16 @@ namespace coolsynth::kit
 
     juce::Rectangle<float> faderThumb(juce::Rectangle<float> track, float value)
     {
+        // 0.13.0 (D560): the designer's round handle, 15 across, its middle where the old thumb's was
         const float v = juce::jlimit(0.0f, 1.0f, value);
-        return { track.getCentreX() - 10.0f, track.getY() + track.getHeight() * (1.0f - v) - 5.0f, 20.0f, 10.0f };
+        return { track.getCentreX() - 7.5f, track.getY() + track.getHeight() * (1.0f - v) - 7.5f, 15.0f, 15.0f };
     }
 
     void drawFaderStill(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> track, float mark)
     {
-        // the drawing's track: div(cx - 2, ty, 4, th), 2 round, in --track; Volume's 0 dB mark div(cx - 9, ty + th * .2
-        // - .5, 5, 1.5) in ink
+        // 0.13.0 (D560): the designer's fader has no track (faderTrack transparent), its meter beside it shows the
+        // column; Volume's 0 dB mark div(cx - 9, ty + th * .2 - .5, 5, 1.5) in ink
         const auto& p = skin.colours;
-        const auto bar = juce::Rectangle<float>(track.getCentreX() - 2.0f, track.getY(), 4.0f, track.getHeight());
-        noteDrawn("track", bar);
-        g.setColour(p.track);
-        g.fillRoundedRectangle(bar, 2.0f);
         if (mark >= 0.0f)
         {
             const auto at = juce::Rectangle<float>(track.getCentreX() - 9.0f, track.getY() + track.getHeight() * (1.0f - mark) - 0.75f, 5.0f, 1.5f);
@@ -915,24 +971,12 @@ namespace coolsynth::kit
 
     void drawFaderMoving(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> track, float value)
     {
-        // the fill: div(cx - 2, ty + th * (1 - f), 4, th * f), 2 round, ink at 55 %; the thumb div(cx - 10, ty + th *
-        // (1 - f) - 5, 20, 10), 3 round, Fresh's in ink, Ice's #eef3f6 with a 1 px ink edge
+        // 0.13.0 (D560): no fill (faderTrackFill transparent); the round handle in the look's ink, no shadow
         const auto& p = skin.colours;
-        const float v = juce::jlimit(0.0f, 1.0f, value);
-        if (v > 0.0f)
-        {
-            g.setColour(p.ink.withMultipliedAlpha(0.55f));
-            g.fillRoundedRectangle(track.getCentreX() - 2.0f, track.getY() + track.getHeight() * (1.0f - v), 4.0f, track.getHeight() * v, 2.0f);
-        }
-        const auto thumb = faderThumb(track, v);
+        const auto thumb = faderThumb(track, value);
         noteDrawn("thumb", thumb);
-        g.setColour(p.thumb); // Fresh's is its ink
-        g.fillRoundedRectangle(thumb, 3.0f);
-        if (p.light)
-        {
-            g.setColour(p.ink);
-            g.drawRoundedRectangle(thumb.reduced(0.5f), 2.5f, 1.0f);
-        }
+        g.setColour(p.thumb);
+        g.fillEllipse(thumb);
     }
 
     void drawBar(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, float value, std::optional<Ring> ring,
@@ -997,12 +1041,18 @@ namespace coolsynth::kit
     {
         // WP29's button (the drawing's btn and tabRow): flat, 6 round, in the button's colour; on Ice a 1 px edge
         // (3.69 to 1 on the face); `hot`, the chosen tab, filled in ink, no edge
+        // 0.13.0 (D560): the designer's button, no edge; 1 down in the shadow's ink (0 1px 2px) and, on the light look,
+        // a light line inside its top (inset 0 1px 0 #f3f7f9); the chosen tab flat
         const auto& p = skin.colours;
         constexpr float corner = 6.0f;
         noteDrawn("cap", area);
+        if (! hot && p.buttonNear > 0.0f)
+            dropBelow(g, area, corner, 1.0f, p.shadowInk.withAlpha(p.buttonNear));
         g.setColour(hot ? p.tabOn : p.capTop);
         g.fillRoundedRectangle(area, corner);
         if (! hot && p.light)
+            insetTop(g, area, corner, 1.0f, juce::Colour(0xfff3f7f9));
+        if (! hot && ! p.buttonEdge.isTransparent())
         {
             g.setColour(p.buttonEdge);
             g.drawRoundedRectangle(area.reduced(0.5f), corner - 0.5f, 1.0f);

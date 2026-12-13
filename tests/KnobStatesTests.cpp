@@ -571,8 +571,9 @@ public:
                 }
                 const auto w = wells[2].area.toNearestInt();
                 expect(distance(image.getPixelAt(w.getX() + 6, w.getY() + 4), p.well) <= 4, which + ": the well's ground");
-                expect(distance(image.getPixelAt(w.getX() + 8, w.getY() + 20), p.wellDim) <= 8, which + ": the fill line at its foot, left");
-                expect(distance(image.getPixelAt(w.getRight() - 6, w.getY() + 20), p.wellDim) <= 8, which + ": and right, Spread at 100 %");
+                // 0.13.0 (D560): the designer's read-out has no fill line (his readoutMark none): the well's ground there
+                expect(distance(image.getPixelAt(w.getX() + 8, w.getY() + 20), p.well) <= 4, which + ": no fill line at its foot, left");
+                expect(distance(image.getPixelAt(w.getRight() - 6, w.getY() + 20), p.well) <= 4, which + ": nor right, Spread at 100 %");
             }
             board.setSkin(0, true);
             if (spread != nullptr)

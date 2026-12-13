@@ -17,7 +17,8 @@ namespace coolsynth::kit
         10.5 with the arc and dot on it, D422, D444; WP06 effects row). bandFrom: where the value band starts; a setting with a middle
         (Brightness, Space, a pan) starts it there, 0.5 (the window drawing's data-bi, WP04). */
     struct KnobLook { float size; float value; juce::Colour band; bool macro; float bandFrom = 0.0f;
-                      float dial = 0.0f; }; // WP36: the dial's outer diameter, 0 for its size's (knobGeometry)
+                      float dial = 0.0f;    // WP36: the dial's outer diameter, 0 for its size's (knobGeometry)
+                      bool raised = false; }; // 0.13.0 (D560): Always's and the Pinned strip's knob, the designer's raised cap
     /** One modulation's range on a knob, in 0 to 1 of its travel (WP36: a span on its one ring); its source, and whether
         it moves the setting now (not bypassed, not at 0 %). */
     struct Ring { juce::Colour colour; float from; float to; int source = 0; bool active = true; };
@@ -53,6 +54,18 @@ namespace coolsynth::kit
     [[nodiscard]] bool knobShadowOverArc();
 
     void drawPanel(juce::Graphics&, const Skin&, juce::Rectangle<float>);                   // the grained board
+    /** The outside designer's grain (0.13.0, D560): patternLight.png on Ice, patternDark.png on Fresh, tiled at its own
+        size over the ground already filled there, held to `area` rounded by `corner`, at the look's patternOpacity (the
+        lanes and the Pinned strip, as the designer's looks lay it). Its tiles start at `origin`, the board's top left in
+        the caller's pixels, so a lane drawn by two sections shows no seam. Drawn into a section's kept image, so a frame
+        never draws it. */
+    void drawGrain(juce::Graphics&, const Skin&, juce::Rectangle<float> area, float corner, juce::Point<float> origin);
+    /** A name tag's shadow (0.13.0, the designer's stripShadow, 3px 0 5.5px -3px rgba(13,17,20,.76) on a tag turned
+        half round): `shape` 3 smaller, 3 to the left, blurred, in the desk's colour at tagShadow; it shows left of the
+        tag only. Nothing on a look with no tagShadow. Drawn into kept images. */
+    void drawTagShadow(juce::Graphics&, const Skin&, const juce::Path& shape);
+    /** A lane's ground: filled in `colour`, the grain over it. */
+    void drawLaneGround(juce::Graphics&, const Skin&, juce::Rectangle<float> area, float corner, juce::Colour colour, juce::Point<float> origin);
     void drawTraces(juce::Graphics&, const Skin&, const juce::Path& lines);                 // the etched lines with their pads
     /** A card's plate; with `strip`, the macro strip's (8 round, the strip's ground). */
     void drawPlate(juce::Graphics&, const Skin&, juce::Rectangle<float>, bool withTitleLine, bool strip = false);

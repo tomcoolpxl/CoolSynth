@@ -263,8 +263,10 @@ namespace
                         expectWithinAbsoluteError(shapedWidth(font, text), juce::GlyphArrangement::getStringWidth(font, text), 0.01f);
                         expectWithinAbsoluteError(shapedWidth(font, text), juce::GlyphArrangement::getStringWidth(font, text), 0.01f); // kept
                     }
-                expect(fontOf(Face::labelBold, 10.0f).getTypefaceName().startsWith("Archivo"), fontOf(Face::labelBold, 10.0f).getTypefaceName());
-                expect(fontOf(Face::mono, 10.0f).getTypefaceName().startsWith("IBM Plex Mono"), fontOf(Face::mono, 10.0f).getTypefaceName());
+                // 0.13.0 (D560): the designer's Inter and JetBrains Mono; the title stays Archivo
+                expect(fontOf(Face::labelBold, 10.0f).getTypefaceName().startsWith("Inter"), fontOf(Face::labelBold, 10.0f).getTypefaceName());
+                expect(fontOf(Face::mono, 10.0f).getTypefaceName().startsWith("JetBrains Mono"), fontOf(Face::mono, 10.0f).getTypefaceName());
+                expect(fontOf(Face::title, 10.0f).getTypefaceName().startsWith("Archivo"), fontOf(Face::title, 10.0f).getTypefaceName());
                 // beside the browser's widths of the same words (the slice at scale 1), for the report
                 const SliceFonts f;
                 logMessage("widths, the kit's against the mock-up's: WARMTH " + juce::String(cssWidth(f.kn, "WARMTH"), 2) + " / 39.08, RESONANCE "
@@ -296,7 +298,7 @@ namespace
 
             beginTest("every_palette_colour_is_the_one_picked");
             {
-                // WP29's two looks, each colour as its palette gives it (coolsynth-redesign-r1.html's PAL), byte for byte
+                // the two looks, each colour as its palette gives it, byte for byte
                 using C = juce::Colour;
                 struct Picked { const char* name; C fresh, ice; };
                 const auto dark = fresh(), light = ice();
@@ -317,22 +319,24 @@ namespace
                         if (n == "macro" + juce::String(k + 1)) return p.macro[static_cast<std::size_t>(k)];
                     return {};
                 };
+                // 0.13.0 (D560): the outside designer's look files (look-dark.js over look-light.js over Ice), the colours his
+                // files leave out derived from his neutrals (Skin.cpp says which)
                 const Picked picked[] = {
-                    { "frame", C(0xff111317), C(0xff0b0f12) }, { "face", C(0xff111317), C(0xffcdd8de) }, { "plate", C(0xff191b20), C(0xffc0ccd3) },
-                    { "card", C(0xff14161a), C(0xffdce5ea) }, { "well", C(0xff0e1013), C(0xff141b20) }, { "float", C(0xff23262c), C(0xffeef3f6) },
-                    { "ink", C(0xffe9e6df), C(0xff1f2a31) }, { "dim", C(0xffa3a5aa), C(0xff3f4d57) }, { "off", C(0xff8b8d92), C(0xff53626c) },
-                    { "wellInk", C(0xffe9e6df), C(0xffdfe7eb) }, { "wellDim", C(0xffa3a5aa), C(0xff9fb0ba) }, { "topInk", C(0xffe9e6df), C(0xffdfe7eb) },
-                    { "topDim", C(0xffa3a5aa), C(0xff9fb0ba) }, { "topBtn", C(0xff1d2026), C(0xff1a2127) }, { "btn", C(0xff1d2026), C(0xffdce5ea) },
-                    { "btnInk", C(0xffe9e6df), C(0xff1f2a31) }, { "tabOn", C(0xffe9e6df), C(0xff1f2a31) }, { "tabOnInk", C(0xff111317), C(0xfff4f8fa) },
-                    { "track", C(0xff3a3f48), C(0xff2b3740) }, { "cap", C(0xff2a2e35), C(0xffe9eff2) }, { "pointer", C(0xffe9e6df), C(0xff1f2a31) },
-                    { "hair", C(0xff3a3f48), C(0xff7d8d97) }, { "src", C(0xfff0883e), C(0xffff3d7a) }, { "flt", C(0xffe6c94a), C(0xffff8a1f) },
-                    { "amp", C(0xffd8d5cc), C(0xfff4f8fa) }, { "fx", C(0xff6fb1ff), C(0xff19d3a2) }, { "env", C(0xffb3a6ee), C(0xff9d8cff) },
-                    { "lfo", C(0xff5fd0c0), C(0xff7fd4ff) }, { "ringEnv", C(0xffb3a6ee), C(0xff5b45c8) }, { "ringLfo", C(0xff5fd0c0), C(0xff0a756d) },
-                    { "amber", C(0xffffb35c), C(0xff8a4400) }, { "amberInk", C(0xff111317), C(0xffffffff) }, { "red", C(0xffff6a58), C(0xff9a1208) },
-                    { "logo2", C(0xfff0883e), C(0xffff3d7a) }, { "keysGround", C(0xff0b0c0e), C(0xff0b0f12) }, { "keyWhite", C(0xfff3f1ea), C(0xffe9eff2) },
-                    { "keyBlack", C(0xff111317), C(0xff0d1114) }, { "range", C(0xfff0883e), C(0xffff8a1f) }, { "thumb", C(0xffe9e6df), C(0xffeef3f6) },
-                    { "laneSources", C(0xff2b2018), C(0xffc0ccd3) }, { "laneFilters", C(0xff2a2718), C(0xffc0ccd3) }, { "laneEffects", C(0xff17242f), C(0xffc0ccd3) },
-                    { "laneAmp", C(0xff22252b), C(0xffc0ccd3) }, { "laneMod", C(0xff221d33), C(0xffc0ccd3) },
+                    { "frame", C(0xff0d1114), C(0xff0d1114) }, { "face", C(0xff161c21), C(0xffcdd8de) }, { "plate", C(0xff1e262c), C(0xffc0ccd3) },
+                    { "card", C(0xff2a343b), C(0xffdce5ea) }, { "well", C(0xff0b0f12), C(0xff141b20) }, { "float", C(0xff2a343b), C(0xfff4f8fa) },
+                    { "ink", C(0xffe4ebef), C(0xff1f2a31) }, { "dim", C(0xff9aabb6), C(0xff3f4d57) }, { "off", C(0xff74858f), C(0xff53626c) },
+                    { "wellInk", C(0xffdfe7eb), C(0xffdfe7eb) }, { "wellDim", C(0xff9fb0ba), C(0xff9fb0ba) }, { "topInk", C(0xffdfe7eb), C(0xffdfe7eb) },
+                    { "topDim", C(0xff9fb0ba), C(0xff9fb0ba) }, { "topBtn", C(0xff1a2127), C(0xff1a2127) }, { "btn", C(0xff2a343b), C(0xffdce5ea) },
+                    { "btnInk", C(0xffe4ebef), C(0xff1f2a31) }, { "tabOn", C(0xffe4ebef), C(0xff1f2a31) }, { "tabOnInk", C(0xff161c21), C(0xfff4f8fa) },
+                    { "track", C(0xff0e1317), C(0xff2b3740) }, { "cap", C(0xff525f69), C(0xffe9eff2) }, { "pointer", C(0xffe4ebef), C(0xff2b363f) },
+                    { "hair", C(0xff3c4953), C(0xffb4c0c8) }, { "src", C(0xffff3d7a), C(0xffff3d7a) }, { "flt", C(0xffff8a1f), C(0xffff8a1f) },
+                    { "amp", C(0xfff4f8fa), C(0xfff4f8fa) }, { "fx", C(0xff19d3a2), C(0xff19d3a2) }, { "env", C(0xff9d8cff), C(0xff9d8cff) },
+                    { "lfo", C(0xff7fd4ff), C(0xff7fd4ff) }, { "ringEnv", C(0xff9d8cff), C(0xff5b45c8) }, { "ringLfo", C(0xff7fd4ff), C(0xff0a756d) },
+                    { "amber", C(0xffffb020), C(0xff8a4400) }, { "amberInk", C(0xff0d1114), C(0xffffffff) }, { "red", C(0xffff6a58), C(0xff9a1208) },
+                    { "logo2", C(0xffffffff), C(0xffffffff) }, { "keysGround", C(0xff0d1114), C(0xff0d1114) }, { "keyWhite", C(0xffe9eff2), C(0xffe9eff2) },
+                    { "keyBlack", C(0xff0d1114), C(0xff0d1114) }, { "range", C(0xffff8a1f), C(0xffff8a1f) }, { "thumb", C(0xffe4ebef), C(0xff1f2a31) },
+                    { "laneSources", C(0xff1e262c), C(0xffc0ccd3) }, { "laneFilters", C(0xff1e262c), C(0xffc0ccd3) }, { "laneEffects", C(0xff1e262c), C(0xffc0ccd3) },
+                    { "laneAmp", C(0xff1e262c), C(0xffc0ccd3) }, { "laneMod", C(0xff1e262c), C(0xffc0ccd3) },
                     { "macro1", C(0xff6db7ff), C(0xff1f6fe0) }, { "macro2", C(0xff9fd06a), C(0xff1f8a36) }, { "macro3", C(0xff7fd3e8), C(0xff0a7fa6) },
                     { "macro4", C(0xfff060e8), C(0xffc81ac0) }, { "macro5", C(0xffff8496), C(0xffd8304e) }, { "macro6", C(0xffffb890), C(0xff96582a) },
                     { "macro7", C(0xfff2ea6a), C(0xff7d7d00) }, { "macro8", C(0xff7ef0b4), C(0xff008f66) },
@@ -342,10 +346,16 @@ namespace
                     expect(field(dark, p.name) == p.fresh, juce::String("fresh ") + p.name + ": " + field(dark, p.name).toDisplayString(true));
                     expect(field(light, p.name) == p.ice, juce::String("ice ") + p.name + ": " + field(light, p.name).toDisplayString(true));
                 }
-                expect(! dark.labelTabs && light.labelTabs, "Ice's lane labels on tabs");
-                expectWithinAbsoluteError(dark.chosenFill, 0.26f, 0.001f);
+                expect(dark.labelTabs && light.labelTabs, "both looks' lane labels on tabs (the designer's stripMode fill)");
+                expectWithinAbsoluteError(dark.chosenFill, 0.30f, 0.001f);
                 expectWithinAbsoluteError(light.chosenFill, 0.30f, 0.001f);
-                expect(light.buttonEdge == C(0xff5d6d78) && light.labelInk == C(0xff0d1114), "Ice's button edge and label ink");
+                expect(light.buttonEdge.isTransparent() && dark.buttonEdge.isTransparent() && light.labelInk == C(0xff0d1114) && dark.labelInk == C(0xff0d1114),
+                       "no button edge (the designer's buttonEdge transparent), the label ink dark in both");
+                expect(light.labelFill == C(0xfff4f8fa) && dark.labelFill == C(0xfff4f8fa) && light.levelFill == C(0xff9fb0ba)
+                           && dark.dotRing == C(0xff0b0f12) && light.fadersLine == C(0xff9fb0ba) && dark.fadersLine == C(0xff3c4953),
+                       "the designer's plain tags, level fill, dot ring and faders' line");
+                expectWithinAbsoluteError(light.patternOpacity, 1.0f, 0.001f);
+                expectWithinAbsoluteError(dark.patternOpacity, 0.75f, 0.001f);
                 expect(paletteFor(0).ink == dark.ink && paletteFor(1).ink == light.ink && paletteFor(7).ink == dark.ink,
                        "a saved Graphite (0) opens as Fresh, Silver (1) as Ice");
             }
@@ -365,9 +375,10 @@ namespace
                         ratios << pair << " " << juce::String(r, 2) << ", ";
                         expect(r >= need, name + pair + ": " + juce::String(r, 2) + " to 1, needs " + juce::String(need, 1));
                     };
-                    const auto lane = p.light ? p.strip : p.laneSources;
+                    const auto lane = p.laneSources;
                     check("ink on face", p.ink, p.panel, 4.5f); check("ink on card", p.ink, p.plate, 4.5f); check("ink on plate", p.ink, p.strip, 4.5f);
-                    check("dim on card", p.dim, p.plate, 4.5f); check("dim on plate", p.dim, p.strip, 4.5f); check("off on card", p.offInk, p.plate, 4.5f);
+                    // 0.13.0 (D560): the designer's dark off ink reads 3.32 to 1 on his card, a large part's level (TODO 66)
+                    check("dim on card", p.dim, p.plate, 4.5f); check("dim on plate", p.dim, p.strip, 4.5f); check("off on card", p.offInk, p.plate, p.light ? 4.5f : 3.0f);
                     check("well ink on well", p.wellInk, p.well, 4.5f); check("well dim on well", p.wellDim, p.well, 4.5f);
                     check("top ink on frame", p.topInk, p.desk, 4.5f); check("top dim on frame", p.topDim, p.desk, 4.5f);
                     check("top ink on its button", p.topInk, p.topButton, 4.5f); check("button ink on button", p.buttonInk, p.button, 4.5f);
@@ -377,7 +388,6 @@ namespace
                     check("cap on track", p.pointer, p.knobCap, 4.5f);
                     if (p.light)
                     {
-                        check("button edge on face", p.buttonEdge, p.panel, 3.0f);
                         check("label ink on lane", p.labelInk, p.strip, 4.5f);
                         check("env ring on card", p.ringEnvelope, p.plate, 3.0f); check("lfo ring on card", p.ringLfo, p.plate, 3.0f);
                     }

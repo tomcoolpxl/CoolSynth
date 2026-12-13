@@ -539,6 +539,8 @@ private:
             if (area.isEmpty())
                 continue;
             const auto oldHue = coolsynth::kit::paletteFor(*old).*(c.hue);
+            if (oldHue == want) // 0.13.0 (D560): the two looks share the designer's section colours; nothing to tell apart
+                continue;
             const auto picture = board.createComponentSnapshot(area, true, 1.0f);
             const int left = pixelsNear(picture, oldHue, 6);
             expectEquals(left, 0, when + ": " + card + " keeps no pixel of the last look's " + oldHue.toDisplayString(false));
