@@ -39,13 +39,28 @@ What comes first when two things pull
 ## Trial run: the designer's layout rebuilt in the kit (in work, 2026-12-13)
 
 - What it is: the designer's layout as it stood on 2026-12-13, rebuilt once with the kit so that he continues from it. It comes in as a pull request, as his own work will, to try the whole path.
-- Status: being built; no pull request yet.
+- Status: pull request 2, merged by the lead on 2026-12-13 (be6fa7c). The folder is `prototypes/2026-12-13-simplified-layout/`. The kit changes it needed went onto `main` before it (37fceb7).
+- Check: main's copy of the check on the branch, OK; the check on GitHub, its first real run, passed in 7 seconds.
+- Evidence
+  - `index.png` and `index-dark.png` in the folder, made with `kit/shot.py`.
+  - The lead put the light picture beside the designer's: the same sections, cards, knobs and type.
+  - The worker's measures against his pictures at twice the size: parts within about 1 pixel, text widths within half a pixel.
+  - Opened from a server that serves only this folder: 397 controls described, none unbound, no problems, no console errors.
+  - 131 controls are bound to settings; 21 are marked new.
+- What the owner should know
+  - Sources: his note, his two pictures, his two pattern images and an older text export of the light board. Of his canvas only the head of one file was read.
+  - The 21 new controls, which his design has and the engine does not: Copy to B and Copy to A (tab row and per card), Hide pinned, empty Pinned slots 6 to 8, the envelope's Target switch (Cutoff, Pitch, Pitch 2), Layer LFO 1 under that name with its tile and its Matrix button, Wheel on the layer LFO, Chord on or off, and the page's own look switch.
+  - Copied as drawn, though possibly an accident on his board: the faders' blue round handle.
+  - The dark look of states his dark board does not show (lid closed, Matrix, menus) is the worker's guess.
+  - The page is 978 pixels high; his board is 980.
+  - Not tried: Firefox and Safari, and the hover hints against his.
 - Decided by the owner before the build (2026-12-13)
   - The layout in both looks, light and dark; his small studies are not rebuilt.
   - His two fonts, Inter and JetBrains Mono, are added to the kit with their licence texts.
   - One page with two look files, not two pages.
 - Open decisions for the owner
-  - None yet; they are collected here when the pull request is handled.
+  - The title. His is set in TT Racing, a commercial font of TypeType that the kit does not have; the page shows a redrawn approximation in Archivo ExtraBold.
+  - His draft's clicks that are only partly there or missing: pick-to-pin and the pin dialog, Revert, Cancel, adding a card from the add menus, a chain chip leading to its card, the route count. Each needs the kit to grow.
 
 ## Built before this file existed (D557, D558)
 
