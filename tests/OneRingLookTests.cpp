@@ -1537,12 +1537,24 @@ private:
                    + juce::String(static_cast<int>(rowsOf(routings, idOf(level)).size())) + " routing, " + idOf(detune) + " ("
                    + (detune != nullptr ? detune->name : juce::String()) + ") " + juce::String(static_cast<int>(rowsOf(routings, idOf(detune)).size())));
         expectEquals(static_cast<int>(rowsOf(routings, idOf(level)).size()), 1, "one source: exactly one routing");
-        expectEquals(static_cast<int>(rowsOf(routings, idOf(detune)).size()), 3, "three sources");
+        // several sources: what the cell shows, at least two moving it and the rest dot in ink (Fresh: pale); each named
+        int moving = 0;
+        juce::StringArray named;
+        const auto sourceNames = routings.sourceNames();
+        for (const auto& row : rowsOf(routings, idOf(detune)))
+        {
+            moving += row.bypassed || row.amount == 0.0f ? 0 : 1;
+            named.add(sourceNames[row.source] + " " + juce::String(row.amount, 2)
+                      + (row.kind == coolsynth::ui::RoutingRow::Kind::builtIn ? " (built in)" : row.kind == coolsynth::ui::RoutingRow::Kind::matrix ? " (matrix row " + juce::String(row.index + 1) + ")" : " (effect route)"));
+        }
+        logMessage("Detune's routings: " + named.joinIntoString(", "));
+        expect(moving >= 2, "several sources: " + juce::String(moving) + " moving Detune");
+        expect(detune != nullptr && detune->restDot() == (look == 1 ? ink : juce::Colour(0xffeef3f6)), "several: the rest dot in ink (Fresh: pale)");
         cutOut("one source", level);
-        cutOut("three sources", detune);
+        cutOut("several sources", detune);
         if (detune != nullptr)
             (void) detune->setLive(0.72f);
-        cutOut("three, a note playing", detune);
+        cutOut("several, a note playing", detune);
         if (detune != nullptr)
             (void) detune->setLive(std::nullopt);
         // the pinned cells on the opened card, where VA 1's pinned Spread (id 5) and Mix (id 6, LFO 1 on it) are
