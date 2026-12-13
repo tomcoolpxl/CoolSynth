@@ -11794,3 +11794,11 @@ them and dictated.
   - Compact (54 high with four value bars) and the head's small arrow go; the effects' very narrow card is the folded card.
   - Q2 A with it: the x only while the pointer is on the card, Delete clears the card in hand.
 - Open points the lead settles in the brief and reports: what a click on a lane's name strip does (today it compacts the row: it will fold and unfold the row); the lane no longer gets lower, since a folded card keeps the lane's height; cards that hide nothing still have both arrows (fold, and all settings dimmed).
+
+## D546: no number of any kind in the side column (2026-12-13)
+
+- The owner, on q3b's pictures, where the pin's square with its "7" still sat on the column: "do not show a number in the side column!!!"
+- This corrects D545, which kept the pin's numbered square at the card's edge. It goes: the edge carries the two arrows and, when a hidden setting is modulated, the modulation dot; nothing with a digit.
+- A hidden pinned setting is found from the Pinned strip as today: pointing at its knob there marks the way to the card and its arrow.
+- Not taken: the square without its digit (a second mark at the edge with no meaning of its own); the number in the hint line only is kept, as words.
+- Built with WP39 (0.12.1).
