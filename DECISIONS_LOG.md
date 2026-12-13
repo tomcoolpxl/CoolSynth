@@ -11934,3 +11934,20 @@ them and dictated.
 - The README was read against GEMINI.md's rules: no change needed.
 - Not checked, with the way to check: the Boost kept by the app after it ends, the frame on the envelope cards with a real controller, and automation in a real DAW ending the Undo button are lines in docs/try-checklist.md's 0.12.2 part, for build\try\CoolSynth-0.12.2.exe. Whether a controller's move ended the button before the fix was never shown by a run; the fix ends it either way and its test passes.
 - Parked in TODO 66 by the builder: a copy can drop routes without a word when more than 8 would need a row.
+
+## D557: a prototyping workflow for an outside designer, as the owner chose it (2026-12-13)
+
+- The owner: "I need a kind of workflow in the repo to do rapid UI prototyping like my brother does. Idea being he can point his AI to some file in the repo and do UI prototyping with engine knowledge, in such a way that the result is easily readable by you. This will involve PR's I suppose", and: "perhaps using stuff for UI mockups which is already present in the repo".
+- Found first. The designer works in a chat on a design canvas and hands over a Markdown note with pictures; his boards carry display words only, no setting ids, and his engine facts are read from the source by his chat. The repo has no generated list of settings, module types, panel part names or looks; the mock-up kit (questions-2026-12-12/qbase.js) stands at the 0.10 redesign and covers about half the module types; no workflow runs on a docs-only pull request.
+- Looked up: AGENTS.md as the common entry file for coding AIs (agents.md); GitHub's rules for pull request workflows and why pull_request_target with a contributor's files is the pattern to avoid (docs.github.com, "Securely using pull_request_target"); the Design Tokens format, stable since October 2025 (w3.org/community/design-tokens).
+- The owner's four answers, one pick list each:
+  - The way in: write access to this repo, pull requests from branches here. Offered: a pull request from a fork by web upload with the zip as fallback (recommended); zip only; postpone.
+  - The boards' form: pages on the repo's kit, opened here to view. Offered: his canvas with a fixed note, read as text (recommended); note and pictures only; postpone. This lifts the text-only rule for his pages, for pages that pass the check and on a server that serves only the prototyping folder.
+  - The scope: one design, look included. Offered: layout and look kept apart (recommended); layout and behaviour only; postpone.
+  - On arrival: main guarded by a ruleset so that only the owner's account pushes to it, and the lead merges a pull request that changes only its own prototype folder and passes the check, then reads, reports and asks by pick list; nothing is built from a prototype until the owner names it for a release (recommended, taken).
+- Decided by the lead, as the recommended options of smaller points:
+  - Everything lives in one folder, docs/design/prototyping/: the entry file, facts/ (generated from the code by a test, which also fails when they are stale), kit/ (one script without dependencies or network, the app's fonts beside it, the current panel drawn with it) and prototypes/, a folder per hand-over. One folder so that a local server can serve it alone.
+  - A page's controls are elements that name their setting's id or say that the setting is new, so a script and the lead can read a page without running it.
+  - The pull request check reads text only and runs nothing of the page: only its own folder changed, no network address, no file reached outside the prototyping folder, every setting id known, sizes within a limit.
+  - The looks are files in one format: Ice and Fresh generated from the code, a prototype's own look beside its pages.
+- Not built by this: anything in the app. Inviting the designer as a collaborator is the owner's step, after the ruleset stands.
