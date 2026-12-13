@@ -1549,9 +1549,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         step, so only its 8 s end it there (the mouse's press and a key end it at once).
       - The browser's own notice line keeps " · Undo brings it back" as words, with no button.
     - Seen in the running app after the 0.11.0 repair (D525), not built:
-      - Juno Pad (edited, loaded in A and B) lists every master effects routing twice in the Matrix (Swell to
+      - ~~Juno Pad (edited, loaded in A and B) lists every master effects routing twice in the Matrix (Swell to
         Reverb Size 10 % twice, Swirl to Chorus Rate and Depth twice). Check whether the factory sound has them once,
-        whether a load into each layer adds the master's routings again, and whether the depth doubles.
+        whether a load into each layer adds the master's routings again, and whether the depth doubles.~~ Done in
+        0.12.1: the factory sound held them in both layers; layer A holds them now, the amounts added.
       - ~~A macro's menu has no row that frees its place; a place is free only when the sound has fewer than four
         macros. So pick mode and the "+" drag were not driven in the running app, only in the tests.~~ Clear in its
         menu (after 0.11.0, with click to arm).
@@ -1561,13 +1562,14 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - Found around the click-to-arm build (WP35), not built:
       - After the lid closes through the MCP server, the hint line keeps the pointer's words of a card no longer
         shown ("A · Reverb · Shimmer ...").
-      - Juno Pad (08-studio-1982.csbank lines 47 to 52) and Deep Field (05-observatory.csbank lines 99 to 100)
+      - ~~Juno Pad (08-studio-1982.csbank lines 47 to 52) and Deep Field (05-observatory.csbank lines 99 to 100)
         hold their master effect routes once in each layer (fx and b.fx). The engine adds both, as the author
         meant when each layer had its own macros, so the sound is right and the Matrix lists each twice; since
         0.9.0. The fix when the bank is next worked on: delete the b.fx lines and give layer A's routes the summed
         amounts (Juno Pad f2.size 0.2, f1.rate 0.16, f1.depth 0.3; Deep Field f1.size 0.1), with a test that
         refuses identical master routes in both layers of one sound. It moves renders with macros up in the last
-        bits, so it needs the whole-bank sound runs.
+        bits, so it needs the whole-bank sound runs.~~ Done in 0.12.1, those amounts; the group "Factory bank
+        (0.12.1): ..." refuses a master route in both layers.
       - Matrix.cpp near line 1367 lists a layer's own insert routes (I1 to I6) under "Master effects" too (OB
         Strings' macro 2 to i1.depth).
       - On Ice the "Armed" tag's fill is 2.2 to 2.9 to 1 against the macro's place (its letters 4.1 and up, its
@@ -1668,6 +1670,12 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
         both sides agree, the number is stale.
       - docs/design/interface-packages/WP06-rack.md, ALIGNMENT-REVIEW.md and older TODO lines name pictures the
         WP39 tests renamed (compact, lamp-off-very-narrow).
+    - Found while building 0.12.1, not built:
+      - Copy layer copies the layer's master effect routes too (copyLayerValues takes every pA. setting), so after
+        copying a layer of a sound with master routes (Juno Pad's A onto B) both layers hold them: the engine adds
+        both, the depth doubles and the Matrix lists each twice, as 0.12.0's Juno Pad did.
+      - A project or saved sound made with 0.9.0 to 0.12.0's Juno Pad or Deep Field keeps both layers' routes;
+        only a fresh pick from the list has them once.
 
 ## Standing notes
 

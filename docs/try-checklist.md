@@ -1,8 +1,12 @@
 # Trying the app: what to look at
 
-The copy to try is `build\try\CoolSynth-0.12.0.exe`. 0.12.0 takes four picked changes and the cards' new edge from the layout draft; its lines are under "The picked changes (0.12.0)" and "The cards' edge and the x (0.12.0)". 0.11.2 took four small rules from the layout draft; its lines are under "The small rules (0.11.2)". 0.11.1 draws every knob at the layout draft's size with one ring; its lines are under "The one ring (0.11.1)". 0.10.0 brought the new panel with the lid open; its lines are under "The new panel (0.10.0)". 0.10.1 redraws the lid closed: three lanes, Sounds, Arp and Chord, the Macros strip above the keys, and Preferences' Window size; its lines are under "The closed window" and "The window's size (0.10.1)".
+The copy to try is `build\try\CoolSynth-0.12.1.exe`. 0.12.1 fixes two sounds' Matrix; its line is under "The Matrix's master routes (0.12.1)". 0.12.0 takes four picked changes and the cards' new edge from the layout draft; its lines are under "The picked changes (0.12.0)" and "The cards' edge and the x (0.12.0)". 0.11.2 took four small rules from the layout draft; its lines are under "The small rules (0.11.2)". 0.11.1 draws every knob at the layout draft's size with one ring; its lines are under "The one ring (0.11.1)". 0.10.0 brought the new panel with the lid open; its lines are under "The new panel (0.10.0)". 0.10.1 redraws the lid closed: three lanes, Sounds, Arp and Chord, the Macros strip above the keys, and Preferences' Window size; its lines are under "The closed window" and "The window's size (0.10.1)".
 Nothing in it has been tried by a person. Say what feels wrong; one line each is enough.
 Each line says what to do, then what should happen.
+
+## The Matrix's master routes (0.12.1)
+
+- Load Juno Pad and open the Matrix: under Master effects, Swell to the reverb's Size and Swirl to the chorus's Rate and Depth, each once. Deep Field: Swell to Size once.
 
 ## The picked changes (0.12.0)
 

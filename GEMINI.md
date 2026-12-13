@@ -44,7 +44,7 @@ the current state.
   D538) carries that and the open lid's new layout: lanes with envelope cards, side tabs, the combine block, plain
   names, click to arm a macro, Clear in a macro's menu. 0.11.1 (2026-12-13, D535, D541) is the one-ring look: the
   layout draft's bigger knob, one ring, modulation as a dot with the range on demand. 0.11.2 (D543) takes the draft's small rules: Oct and Res, FX send,
-  the lanes' colours and joined name strips. 0.12.0 (D544 to D547) takes the owner's picks from the draft: the VA order, the master effects in their own lane, Voices and a narrow Arp on the closed lid, two arrows at a card's edge with folded, normal and all-settings sizes in place of compact, and the x drawn under the pointer. The workflow's releases are Windows only; the Mac's files are built on the user's Mac and added by hand, its current version is
+  the lanes' colours and joined name strips. 0.12.0 (D544 to D547) takes the owner's picks from the draft: the VA order, the master effects in their own lane, Voices and a narrow Arp on the closed lid, two arrows at a card's edge with folded, normal and all-settings sizes in place of compact, and the x drawn under the pointer. 0.12.1 lists Juno Pad's and Deep Field's master effect routes once, layer A holding each with the two amounts added (TODO 66), and a test refuses a master route in both layers of one factory sound. The workflow's releases are Windows only; the Mac's files are built on the user's Mac and added by hand, its current version is
   0.11.2 (`docs/design/MACOS.md`).
   The instruments are still the 0.3.0 zips.
 - The engine lives in its own public repository, `tomcoolpxl/coolsynth-engine`, a submodule at
