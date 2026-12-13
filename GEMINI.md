@@ -42,7 +42,8 @@ the current state.
   the pins (D502, D514). 0.10.4 was built locally, never released (D517): a sound change ends the sound before in
   10 ms, so a load never needs Panic, and the pins', meters' and arp's known faults are fixed. 0.11.0 (2026-12-13,
   D538) carries that and the open lid's new layout: lanes with envelope cards, side tabs, the combine block, plain
-  names, click to arm a macro, Clear in a macro's menu. Releases are Windows only; the Mac's current version is
+  names, click to arm a macro, Clear in a macro's menu. 0.11.1 (2026-12-13, D535, D541) is the one-ring look: the
+  layout draft's bigger knob, one ring, modulation as a dot with the range on demand. Releases are Windows only; the Mac's current version is
   0.9.2 (`docs/design/MACOS.md`).
   The instruments are still the 0.3.0 zips.
 - The engine lives in its own public repository, `tomcoolpxl/coolsynth-engine`, a submodule at
