@@ -1,6 +1,6 @@
 # CoolSynth
 
-A two-layer hybrid synthesizer for Windows, as a VST3 and CLAP plugin and a standalone app. Free and open source.
+A two-layer hybrid synthesizer for Windows, Mac and Linux (planned), as a VST3 and CLAP plugin and a standalone app. Free and open source.
 
 ![CoolSynth with the lid closed: the chain of both layers with its level bars and the scope, the faders, the sound list, the arp playing its pattern, the chord and the Pinned strip of eight knobs](screenshot.png)
 
