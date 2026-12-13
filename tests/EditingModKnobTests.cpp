@@ -3,6 +3,8 @@
 // a ring's double-click removes it; E14, a chip, the modulator row or a macro's name outlines the knobs it moves. With
 // them two polish points: a drop near the top goes down instead of being cut, and the box's RESET says it resets the
 // value, with REMOVE ALL beside it. Group "Interface". The processors and the editor live on the heap (MSVC Debug frames).
+// After WP36 (0.11.1, D535) a knob has one ring: E12's and E13's ring is the selected source's span (here Macro 1's,
+// selected by a click), E14's outline on a knob is its span.
 
 #include <algorithm>
 #include <cmath>
@@ -13,6 +15,7 @@
 
 #include "interface/InterfaceModel.h"
 #include "interface/ModRoutings.h"
+#include "interface/ViewState.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -115,6 +118,48 @@ namespace
         p.setValueNotifyingHost(v);
         p.endChangeGesture();
     }
+
+    /** WP36 (D535): a modulation's span takes a press only while its source is selected or armed, and a click on a
+        macro selects it. A G1 knob Macro 1 can move, its own modulations cleared (`prefer` first, `skip` never); null when
+        none. */
+    Knob* macroTaker(coolsynth::panel::Board& board, coolsynth::ui::ModRoutings& routings, int prefer, int skip, juce::String& name)
+    {
+        const int macro1 = static_cast<int>(sv3::macroSource(0));
+        std::vector<int> order { prefer };
+        for (int i = 1; i <= 8; ++i)
+            if (i != prefer)
+                order.push_back(i);
+        for (const int i : order)
+            if (i != skip)
+                if (auto* k = dynamic_cast<Knob*>(board.map().find("card.A.G1.knob." + juce::String(i))); k != nullptr && k->parameter() != nullptr)
+                    if (routings.reach(0, macro1, k->parameter()->getParameterID()) == coolsynth::ui::ModRoutings::Reach::yes)
+                    {
+                        clearMovers(routings, k->parameter()->getParameterID());
+                        name = "card.A.G1.knob." + juce::String(i);
+                        return k;
+                    }
+        return nullptr;
+    }
+
+    /** Macro 1 selected (the Pinned strip shown first), as a player's click on it. */
+    bool selectMacro1(SynthAudioProcessor& synth, PanelEditor& panel)
+    {
+        if (! synth.getViewState().macrosShown())
+            (void) panel.clickForMcp("pinned");
+        if (panel.board().selectedMacro() != 1)
+            (void) panel.clickForMcp("macro.1");
+        panel.frameNow();
+        return panel.board().selectedMacro() == 1;
+    }
+
+    /** The index into `rings` of `source`'s span, or -1. */
+    int spanOf(const Knob& k, int source)
+    {
+        for (int i = 0; i < static_cast<int>(k.rings.size()); ++i)
+            if (k.rings[static_cast<std::size_t>(i)].source == source)
+                return i;
+        return -1;
+    }
 }
 
 class EditingModKnobTests final : public juce::UnitTest
@@ -124,7 +169,9 @@ public:
 
     MODKNOB_TEST_APART void pressOffTheArc()
     {
-        beginTest("E12: a press near a modulated knob's rim, off its drawn ring, turns the knob; on the ring it takes the modulation");
+        // WP36 (D535): no ring is drawn for a modulation any more; a selected or armed source's span on the ring takes a
+        // press, the rest of the knob turns it. The span here is the selected Macro 1's.
+        beginTest("E12 (WP36): a press near a modulated knob's rim, off the selected source's span, turns the knob; on the span it takes the modulation");
         const juce::ScopedJuceInitialiser_GUI gui;
         auto o = openOnLayerA();
         expect(o.panel != nullptr);
@@ -132,34 +179,65 @@ public:
             return;
         auto& board = o.panel->board();
         auto& routings = o.synth->getModRoutings();
-        auto* k = dynamic_cast<Knob*>(board.map().find("card.A.G1.knob.3"));
-        expect(k != nullptr && k->parameter() != nullptr, "G1's third knob");
-        if (k == nullptr || k->parameter() == nullptr)
+        const int macro1 = static_cast<int>(sv3::macroSource(0));
+        juce::String knobName;
+        auto* k = macroTaker(board, routings, 3, 0, knobName);
+        expect(k != nullptr, "a G1 knob Macro 1 can move");
+        if (k == nullptr)
             return;
         const auto id = k->parameter()->getParameterID();
-        clearMovers(routings, id);
         setValue(*k->parameter(), 0.2f);
-        expect(routings.add(0, src(sv3::ModSource::env2), id, 0.4f) >= 0, "Env 2 at +40 %");
-        o.panel->frameNow();
-        expectEquals(static_cast<int>(k->rings.size()), 1, "one ring");
-        if (k->rings.size() != 1)
+        expect(routings.add(0, macro1, id, 0.4f) >= 0, "Macro 1 at +40 % on " + knobName);
+        expect(selectMacro1(*o.synth, *o.panel), "Macro 1 selected");
+        expectEquals(k->sourceShown(), macro1, "the knob shows Macro 1's span");
+        const int span = spanOf(*k, macro1);
+        expect(span >= 0 && ! k->spansShown().empty(), "the span drawn");
+        if (span < 0)
             return;
-        // the ring runs one way from the value 0.2 to 0.6: from -81 to +27 degrees
-        logMessage("the ring from " + juce::String(k->rings[0].from, 3) + " to " + juce::String(k->rings[0].to, 3) + " of the travel");
-        const auto off = at(*k, 18.0f, 100.0f); // 18 from the middle, on the side the ring does not cover
-        expectEquals(k->ringAt(off), -1, "E12: off the drawn arc no ring takes the press");
-        expectEquals(k->ringAt(at(*k, 18.0f, degreesOf(0.4f))), 0, "on the arc the ring takes it");
-        expectEquals(k->ringAt(at(*k, 18.0f, degreesOf(0.6f) + 4.0f)), 0, "a few degrees past its end still the ring's");
-        expectEquals(k->ringAt(at(*k, 18.0f, degreesOf(0.6f) + 15.0f)), -1, "15 degrees past its end the knob's");
-        expect(! k->hintAt(off).contains(juce::String(juce::CharPointer_UTF8("Env 2 \xe2\x86\x92 "))), "the hint there is the knob's, not the ring's: " + k->hintAt(off));
+        const auto& ring = k->rings[static_cast<std::size_t>(span)];
+        const float from = juce::jmin(ring.from, ring.to), to = juce::jmax(ring.from, ring.to);
+        // the span runs one way from the value 0.2 to 0.6: from -81 to +27 degrees
+        logMessage(knobName + ": the span from " + juce::String(from, 3) + " to " + juce::String(to, 3) + " of the travel");
+        const auto off = at(*k, 18.0f, 100.0f); // 18 from the middle, on the side the span does not cover
+        expectEquals(k->ringAt(off), -1, "E12: off the span no modulation takes the press");
+        expectEquals(k->ringAt(at(*k, 18.0f, degreesOf((from + to) * 0.5f))), span, "on the span the modulation takes it");
+        expectEquals(k->ringAt(at(*k, 18.0f, degreesOf(to) + 4.0f)), span, "a few degrees past its end still the span's");
+        expectEquals(k->ringAt(at(*k, 18.0f, degreesOf(to) + 15.0f)), -1, "15 degrees past its end the knob's");
+        const auto macroName = routings.sourceName(0, macro1);
+        expect(! k->hintAt(off).contains(macroName + juce::String(juce::CharPointer_UTF8(" \xe2\x86\x92 "))), "the hint there is the knob's, not the span's: " + k->hintAt(off));
         const float before = k->parameter()->getValue();
         k->mouseDown(mouseOn(*k, off, off, false));
         for (int i = 1; i <= 6; ++i)
             k->mouseDrag(mouseOn(*k, off.translated(0.0f, -3.0f * static_cast<float>(i)), off, true));
         k->mouseUp(mouseOn(*k, off.translated(0.0f, -18.0f), off, true));
         expectWithinAbsoluteError(k->parameter()->getValue(), before + 0.1f, 0.003f, "E12: the drag up turned the knob, 18 up is a tenth");
-        const auto row = rowFrom(routings, id, src(sv3::ModSource::env2));
+        auto row = rowFrom(routings, id, macro1);
         expect(row.has_value() && std::abs(row->amount - 0.4f) < 1.0e-4f, "the modulation kept its +40 %");
+        expect(o.synth->undo(), "one undo step");
+        o.panel->frameNow();
+
+        beginTest("E12 (WP36): a drag on the selected source's span sets its amount, one undo step; with Shift in fine steps");
+        const auto on = at(*k, 18.0f, degreesOf((from + to) * 0.5f));
+        const auto dragUp = [&](float pixels, juce::ModifierKeys mods)
+        {
+            k->mouseDown(mouseOn(*k, on, on, false, mods));
+            for (int i = 1; i <= 6; ++i)
+                k->mouseDrag(mouseOn(*k, on.translated(0.0f, -pixels * static_cast<float>(i) / 6.0f), on, true, mods));
+            k->mouseUp(mouseOn(*k, on.translated(0.0f, -pixels), on, true, mods));
+            o.panel->frameNow();
+        };
+        const float valueBefore = k->parameter()->getValue();
+        dragUp(18.0f, {});
+        row = rowFrom(routings, id, macro1);
+        expect(row.has_value() && std::abs(row->amount - 0.5f) < 0.003f, "18 up on the span: +40 % to +50 % (" + juce::String(row.has_value() ? row->amount : -9.0f, 4) + ")");
+        expectWithinAbsoluteError(k->parameter()->getValue(), valueBefore, 1.0e-5f, "the knob's own value untouched");
+        expect(o.synth->undo(), "one undo step");
+        o.panel->frameNow();
+        row = rowFrom(routings, id, macro1);
+        expect(row.has_value() && std::abs(row->amount - 0.4f) < 1.0e-4f, "back to +40 %");
+        dragUp(16.0f, juce::ModifierKeys::shiftModifier);
+        row = rowFrom(routings, id, macro1);
+        expect(row.has_value() && std::abs(row->amount - 0.42f) < 0.003f, "Shift: 16 up is +2 % (" + juce::String(row.has_value() ? row->amount : -9.0f, 4) + ")");
         expect(o.synth->undo(), "one undo step");
         o.panel->frameNow();
         clearMovers(routings, id);
@@ -217,33 +295,51 @@ public:
         o.panel->frameNow();
         expect(rowFrom(routings, id, src(sv3::ModSource::lfo1)).has_value() && rowFrom(routings, id, src(sv3::ModSource::env2)).has_value(), "both back");
 
-        beginTest("E13: a ring's double-click removes its modulation, Shift with a double-click sets it to 0 and keeps it");
+        // WP36 (D535): no ring per modulation; the selected source's span takes the double-click (Macro 1's, selected by
+        // a click, on another G1 knob so this one keeps its two for the box below)
+        beginTest("E13 (WP36): a double-click on the selected source's span removes its modulation, Shift with a double-click sets it to 0 and keeps it");
         o.panel->frameNow();
-        int envRing = -1;
-        for (int i = 0; i < static_cast<int>(k->rings.size()); ++i)
-            if (const auto r = board.rack().ringRow(*k, i); r.has_value() && r->source == src(sv3::ModSource::env2))
-                envRing = i;
-        expect(envRing >= 0, "Env 2 has a ring");
-        if (envRing >= 0)
         {
-            const auto ring = k->rings[static_cast<std::size_t>(envRing)];
-            const float r = k->look().size * 0.5f - 11.0f + 7.5f + 3.0f * static_cast<float>(envRing);
-            const auto p = at(*k, r, degreesOf((ring.from + ring.to) * 0.5f));
-            expectEquals(k->ringAt(p), envRing);
-            expect(k->hintAt(p).contains("double-click: remove"), "the ring's hint says so: " + k->hintAt(p));
-            k->mouseDoubleClick(mouseOn(*k, p, p, false, {}, 2));
-            o.panel->frameNow();
-            expect(! rowFrom(routings, id, src(sv3::ModSource::env2)).has_value(), "E13: a double-click removed the row");
-            expect(board.hintLine().says().contains("Modulation removed: Env 2"), "with the notice: " + board.hintLine().says());
-            expect(o.synth->undo());
-            o.panel->frameNow();
-            const auto again = rowFrom(routings, id, src(sv3::ModSource::env2));
-            expect(again.has_value(), "back");
-            k->mouseDoubleClick(mouseOn(*k, p, p, false, juce::ModifierKeys::shiftModifier, 2));
-            o.panel->frameNow();
-            const auto zeroed = rowFrom(routings, id, src(sv3::ModSource::env2));
-            expect(zeroed.has_value() && std::abs(zeroed->amount) < 1.0e-6f, "Shift with a double-click: 0, the row kept");
-            expect(o.synth->undo());
+            const int macro1 = static_cast<int>(sv3::macroSource(0));
+            juce::String takerName;
+            auto* taker = macroTaker(board, routings, 1, 3, takerName);
+            expect(taker != nullptr, "another G1 knob Macro 1 can move");
+            if (taker != nullptr)
+            {
+                const auto takerId = taker->parameter()->getParameterID();
+                setValue(*taker->parameter(), 0.3f);
+                expect(routings.add(0, macro1, takerId, 0.4f) >= 0, "Macro 1 at +40 % on " + takerName);
+                expect(selectMacro1(*o.synth, *o.panel), "Macro 1 selected");
+                const auto pointOnSpan = [&]
+                {
+                    const int i = spanOf(*taker, macro1);
+                    if (i < 0)
+                        return juce::Point<float>();
+                    const auto& ring = taker->rings[static_cast<std::size_t>(i)];
+                    return at(*taker, 17.0f, degreesOf((ring.from + ring.to) * 0.5f));
+                };
+                auto p = pointOnSpan();
+                expect(taker->ringAt(p) >= 0, "the span takes the press there");
+                expect(taker->hintAt(p).contains("double-click: remove"), "the span's hint says so: " + taker->hintAt(p));
+                taker->mouseDoubleClick(mouseOn(*taker, p, p, false, {}, 2));
+                o.panel->frameNow();
+                const auto macroName = routings.sourceName(0, macro1);
+                expect(! rowFrom(routings, takerId, macro1).has_value(), "E13: a double-click removed the row");
+                expect(board.hintLine().says().contains("Modulation removed: " + macroName), "with the notice: " + board.hintLine().says());
+                expect(o.synth->undo());
+                o.panel->frameNow();
+                expect(rowFrom(routings, takerId, macro1).has_value(), "back");
+                p = pointOnSpan();
+                expect(taker->ringAt(p) >= 0, "its span shown again");
+                taker->mouseDoubleClick(mouseOn(*taker, p, p, false, juce::ModifierKeys::shiftModifier, 2));
+                o.panel->frameNow();
+                const auto zeroed = rowFrom(routings, takerId, macro1);
+                expect(zeroed.has_value() && std::abs(zeroed->amount) < 1.0e-6f, "Shift with a double-click: 0, the row kept");
+                expect(o.synth->undo());
+                o.panel->frameNow();
+                clearMovers(routings, takerId);
+            }
+            (void) o.panel->clickForMcp("escape"); // Macro 1 let go
             o.panel->frameNow();
         }
 
@@ -379,7 +475,12 @@ public:
         logMessage("outlined: " + rack.outlinedNames().joinIntoString(", "));
         expect(rack.outlinedNames().contains("card.A.G1.knob.3"), "E14: the chip hovered outlines the knob it moves");
         expect(! rack.outlinedNames().contains(secondName), "not the macro's");
-        expect(rack.dragLayer().outlineParts().size() == static_cast<std::size_t>(rack.outlinedNames().size()), "a part drawn for each");
+        // WP36 (D535): a knob shows the source's span on its ring in place of an outline; only what is no knob (a compact
+        // bar, a very narrow card) keeps a drawn outline part
+        const auto spanned = rack.knobsShowingSpanOf(src(sv3::ModSource::lfo1));
+        expect(std::find(spanned.begin(), spanned.end(), detune) != spanned.end() && ! detune->spansShown().empty(), "E14 (WP36): the knob shows LFO 1's span");
+        expectEquals(static_cast<int>(rack.dragLayer().outlineParts().size()), rack.outlinedNames().size() - static_cast<int>(spanned.size()),
+                     "an outline part for each outlined thing that is no knob");
         expect(rack.dragLayer().outlineColour() == rack.sourceColour(src(sv3::ModSource::lfo1)), "in the source's colour");
         expect(o.panel->describeForMcp(false).contains("OUTLINE: LFO 1"), "read_screen says it");
 
