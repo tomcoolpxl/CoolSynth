@@ -2906,6 +2906,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("Juno Pad opened, Swirl on knob 4, held in both layers"); // expect() before any beginTest crashes when this group runs first
         clearing();
         for (int look = 1; look >= 0; --look)
             pictures(look);
@@ -2983,6 +2984,9 @@ private:
         if (value == nullptr)
             return;
         value->setValueNotifyingHost(0.6f);
+        // Since 0.12.1 Juno Pad holds Swirl's master routes once, in layer A; a route of its own in layer B so that Clear
+        // still has both layers to empty.
+        expect(synth.getModRoutings().add(1, static_cast<int>(coolsynth::synth::v3::macroSource(knob - 1)), "pB.g1.p2", 0.3f) >= 0, "Swirl to a setting of layer B");
         panel.frameNow();
         const auto before = heldBy(synth, knob);
         logMessage("Swirl holds " + juce::String(before.routings) + " routings (" + juce::String(before.masterRoutes) + " to the master, in "
