@@ -184,7 +184,7 @@ public:
         if (g2Type != nullptr)
             o.synth->getInterfaceModel().setSlotType(0, 0, 1, juce::jmax(0, g2Type->choices.indexOf("VA")));
         o.panel->frameNow();
-        expect(o.panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
+        expect(o.panel->clickForMcp("card.A.G1.grow").startsWith("Clicked")); // WP39: the bigger arrow (.more its alias)
         o.panel->frameNow();
         if (auto* more = dynamic_cast<Knob*>(map.find("card.A.G1.knob.5")))
             expectEquals(more->idleReason(), juce::String("slot off"), "an unfolded knob");
@@ -262,17 +262,19 @@ public:
             return;
         o.panel->frameNow();
         // 0.11.0 (WP34): "N more" is the side tab card.A.G1.arrow, its dot card.A.G1.arrow.dot (".more" only an alias,
-        // so the map's own lines are under the new names)
-        expect(! shownOnBoard(map.find("card.A.G1.arrow.dot"), &board), "no dot with nothing hidden modulated");
+        // so the map's own lines are under the new names). 0.12.0 (WP39): the bigger arrow card.A.G1.grow, its dot
+        // card.A.G1.grow.dot; ".arrow" and ".more" are aliases now, not in the map's own lines
+        expect(! shownOnBoard(map.find("card.A.G1.grow.dot"), &board), "no dot with nothing hidden modulated");
 
         expect(routings.add(0, src(sv3::ModSource::lfo1), modId, 0.3f) >= 0);
         o.panel->frameNow();
-        auto* dot = map.find("card.A.G1.arrow.dot");
+        auto* dot = map.find("card.A.G1.grow.dot");
         expect(shownOnBoard(dot, &board), "the dot shows");
-        expect(lineOf(map, "card.A.G1.arrow.dot").contains("LFO 1") && lineOf(map, "card.A.G1.arrow.dot").contains(modName), lineOf(map, "card.A.G1.arrow.dot"));
-        auto* more = map.find("card.A.G1.arrow");
-        expect(more != nullptr && more->getHelpText().contains("mod: " + modName), more != nullptr ? more->getHelpText() : juce::String("no side tab"));
-        expect(lineOf(map, "card.A.G1.arrow").contains("modulated"), lineOf(map, "card.A.G1.arrow"));
+        expect(map.find("card.A.G1.arrow.dot") == dot, "the old name answers as the dot");
+        expect(lineOf(map, "card.A.G1.grow.dot").contains("LFO 1") && lineOf(map, "card.A.G1.grow.dot").contains(modName), lineOf(map, "card.A.G1.grow.dot"));
+        auto* more = map.find("card.A.G1.grow");
+        expect(more != nullptr && more->getHelpText().contains("mod: " + modName), more != nullptr ? more->getHelpText() : juce::String("no bigger arrow"));
+        expect(lineOf(map, "card.A.G1.grow").contains("modulated"), lineOf(map, "card.A.G1.grow"));
 
         // a hidden setting moved from its type's start: the hint names it
         auto* moved = o.synth->getValueTreeState().getParameter(movedId);
@@ -287,7 +289,7 @@ public:
 
         clearMovers(routings, modId);
         o.panel->frameNow();
-        expect(! shownOnBoard(map.find("card.A.G1.arrow.dot"), &board), "gone with the modulation");
+        expect(! shownOnBoard(map.find("card.A.G1.grow.dot"), &board), "gone with the modulation");
         o.editor.reset();
     }
 

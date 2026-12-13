@@ -482,15 +482,16 @@ public:
             everyNameHasWords(*panel, "layer A");
             expect(click("source.lfo1").startsWith("Clicked"), "a chip: the modulator row");
             everyNameHasWords(*panel, "layer A, LFO 1's settings");
-            expect(click("card.A.P2.more").startsWith("Clicked"), "a card unfolded");
-            everyNameHasWords(*panel, "layer A, a card unfolded");
-            (void) click("card.A.P2.more");
+            expect(click("card.A.P2.grow").startsWith("Clicked"), "a card opened (all settings)");
+            everyNameHasWords(*panel, "layer A, a card opened");
+            (void) click("card.A.P2.opened.shrink"); // WP39: the card's bigger arrow is dimmed while open
             expect(click("card.A.P2.knob.1.name").startsWith("Clicked"), "a knob's box");
             everyNameHasWords(*panel, "layer A, a knob's box");
             (void) click("box.close");
-            expect(click("card.A.G1.compact").startsWith("Clicked"), "a compact card");
-            everyNameHasWords(*panel, "layer A, a compact card");
-            (void) click("card.A.G1.compact");
+            // WP39: compact went; a card folded by its smaller arrow, unfolded by its bigger
+            expect(click("card.A.G1.shrink").startsWith("Clicked"), "a folded card");
+            everyNameHasWords(*panel, "layer A, a folded card");
+            (void) click("card.A.G1.grow");
             expect(click("tab.matrix").startsWith("Clicked"));
             everyNameHasWords(*panel, "the Matrix as a grid, first (WP16)");
             (void) click("matrix.list");
@@ -1291,44 +1292,17 @@ public:
         knob->onMenu();
         expect(rowCalled(menu, "Unlock") != nullptr, "the row reads Unlock while locked");
         menu.close();
-        // the macro and, where the effects row has one, a very narrow card's small knob
+        // the macro
         macro->onMenu();
         pickByMouse(menu, "Lock through sound changes");
-        // a filled effect's card made very narrow by its arrow, as the mouse would (WP29: one click): its knobs the 18
-        // small ones
-        auto& rack = board.rack();
-        std::optional<coolsynth::panel::CardView> narrowed;
-        for (int i = 0; i < 12 && ! narrowed.has_value(); ++i)
-            if (const auto v = rack.viewOf(2, i); ! v.empty && (v.code.startsWith("I") || v.code.startsWith("F")))
-                narrowed = v;
-        if (narrowed.has_value())
-        {
-            rack.stepDown(*narrowed);
-            panel.frameNow();
-        }
-        Knob* small = nullptr;
-        for (const auto& line : juce::StringArray::fromLines(panel.describeForMcp()))
-            if (const auto nameText = line.trim().upToFirstOccurrenceOf(": ", false, false);
-                small == nullptr && nameText.startsWith("card.") && nameText.contains(".knob.") && line.contains("small knob, "))
-                if (auto* k = dynamic_cast<Knob*>(board.map().find(nameText)); k != nullptr && k->parameter() != nullptr)
-                {
-                    small = k;
-                    synth.setLocked(k->parameter()->getParameterID(), true);
-                }
+        // a very narrow card's small knob's padlock:
+        // WP39: compact went; covered by SideColumnTests (WP39: the three sizes on a source, a filter, a layer effect and a master effect)
+        // (a folded card has no small knobs)
         panel.frameNow();
         expect(macro->locked(), "the macro locked");
-        if (small != nullptr)
-        {
-            expect(small->locked(), "a small knob locked");
-            logMessage("a small knob locked: " + board.map().nameOf(*small) + ", its padlock at " + small->padlockArea().toString());
-        }
-        else
-            expect(false, "no very narrow card in view: the small knob's padlock not pictured");
         logMessage("the card knob's padlock at " + knob->padlockArea().toString() + " in a knob " + knob->getLocalBounds().toString());
         shoot(panel, "lock");
         synth.clearLocks();
-        if (narrowed.has_value())
-            rack.openWhole(*narrowed);
         panel.frameNow();
         expect(! knob->locked() && ! macro->locked() && ! knob->getDescription().contains("Locked"), "let go: " + knob->getDescription());
     }

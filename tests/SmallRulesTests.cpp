@@ -288,7 +288,7 @@ private:
         }
 
         beginTest("The opened VA card letters Oct under Octave; read_screen says it");
-        (void) panel.clickForMcp("card.A.G1.arrow");
+        (void) panel.clickForMcp("card.A.G1.grow");
         panel.frameNow();
         Knob* oct = nullptr;
         for (auto* k : board.rack().unfolded().knobs())
@@ -659,7 +659,7 @@ private:
 
         // a card with Oct (the opened VA 1) over the Ladder card with Res, each at 2x
         const auto ladder = crop(board, areaOf(board, "card.A.P1").expanded(6), 2.0f);
-        (void) panel.clickForMcp("card.A.G1.arrow");
+        (void) panel.clickForMcp("card.A.G1.grow");
         panel.frameNow();
         const auto unfolded = crop(board, board.getLocalArea(board.rack().unfolded().getParentComponent(), board.rack().unfolded().getBounds()).expanded(6), 2.0f);
         (void) panel.clickForMcp("escape");

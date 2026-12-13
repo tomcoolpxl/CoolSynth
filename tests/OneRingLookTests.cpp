@@ -704,7 +704,7 @@ public:
         model.setHardwareConnected(true); // a controller: the card in hand's numbers
         expect(panel.clickForMcp("card.A.G1").startsWith("Clicked"), "VA 1 the card in hand");
         panel.frameNow();
-        const auto opened = panel.clickForMcp("card.A.G1.arrow");
+        const auto opened = panel.clickForMcp("card.A.G1.grow");
         panel.frameNow();
         auto& unfolded = board.rack().unfolded();
         expect(unfolded.isVisible(), "the card opened: " + opened.upToFirstOccurrenceOf("\n", false, false));
@@ -1301,8 +1301,7 @@ private:
             auto& board = panel.board();
             const juce::String which = look == 1 ? "Ice: " : "Fresh: ";
             auto* lamp = board.map().find("card.A.G1.lamp");
-            auto* arrow = board.map().find("card.A.G1.compact");
-            auto* type = board.map().find("card.A.G1.type");
+            auto* type = board.map().find("card.A.G1.type"); // WP39: compact's small arrow before the name went
             auto* card = board.map().find("card.A.G1");
             expect(lamp != nullptr && type != nullptr && card != nullptr, which + "the lamp, the name, the card");
             if (lamp == nullptr || type == nullptr || card == nullptr)
@@ -1312,11 +1311,8 @@ private:
             const auto plate = board.getLocalArea(card->getParentComponent(), card->getBounds());
             logMessage(which + "dot spot " + l.toString() + ", name " + t.toString() + ", card " + plate.toString());
             expect(l.getRight() <= t.getX(), which + "the dot left of the name");
-            if (arrow != nullptr)
-            {
-                const auto a = board.getLocalArea(arrow->getParentComponent(), arrow->getBounds());
-                expect(l.getCentreX() < a.getCentreX(), which + "and of the arrow");
-            }
+            // WP39: the name 6 after the dot, at 27 of the card (its spot 2 before it)
+            expectEquals(t.getX() - plate.getX(), 25, which + "the name's spot at 27 - 2");
             bool dot = false;
             for (const auto& d : ofKind(drawnOnBoard(board), "power dot"))
                 if (l.toFloat().contains(d.area.getCentre()))
@@ -1563,7 +1559,7 @@ private:
         if (detune != nullptr)
             (void) detune->setLive(std::nullopt);
         // the pinned cells on the opened card, where VA 1's pinned Spread (id 5) and Mix (id 6, LFO 1 on it) are
-        (void) panel.clickForMcp("card.A.G1.arrow");
+        (void) panel.clickForMcp("card.A.G1.grow");
         panel.frameNow();
         Knob* pinnedOnly = nullptr;
         Knob* pinnedMoved = nullptr;
@@ -1688,7 +1684,7 @@ private:
         logMessage("before the opened picture: pick mode " + juce::String(board.pickingKnob()) + ", the hint line \"" + board.hintLine().says() + "\"");
         expectEquals(board.pickingKnob(), 0, "pick mode over");
         expect(! board.hintLine().says().contains("click a setting to pin it"), "pick mode's words gone");
-        (void) panel.clickForMcp("card.A.G1.arrow");
+        (void) panel.clickForMcp("card.A.G1.grow");
         savePicture(*this, snapshot(panel), "opened", look);
         (void) panel.clickForMcp("escape");
         panel.frameNow();
@@ -1720,8 +1716,10 @@ private:
     using Cell = coolsynth::panel::effectsRow::Cell;
     using Fit = coolsynth::panel::effectsRow::Fit;
 
-    /** The lane rule as it stood before (Rack.cpp's effectsRow::fit, word for word) with `pitch` a knob. */
-    static std::vector<Fit> fitAt(const std::vector<Cell>& cells, const std::vector<int>& order, float space, bool pastEven, float pitch)
+    /** The lane rule as it stood before (Rack.cpp's effectsRow::fit, word for word) with `pitch` a knob. `column`: 0.12.0
+        (WP39, D545), every card not folded keeps its side column's 14, whether it hides settings or not (the rule as it
+        is now); without it the side tab only on a card that hides settings (WP34 to 0.12.0's WP38). */
+    static std::vector<Fit> fitAt(const std::vector<Cell>& cells, const std::vector<int>& order, float space, bool pastEven, float pitch, bool column)
     {
         constexpr float base = 84.0f, gap = 8.0f, slimWidth = 58.0f, tabWidth = 14.0f;
         const int count = static_cast<int>(cells.size());
@@ -1730,13 +1728,16 @@ private:
         const int evenTab = static_cast<int>(std::floor((share - base - tabWidth) / pitch));
         const int evenWhole = static_cast<int>(std::floor((share - base) / pitch));
         const auto placesAt = [&cells](std::size_t i) { return juce::jmax(1, cells[i].places); };
-        const auto evenOf = [&](std::size_t i) { return placesAt(i) <= evenWhole ? placesAt(i) : juce::jlimit(1, placesAt(i), evenTab); };
+        const auto evenOf = [&](std::size_t i)
+        {
+            return ! column && placesAt(i) <= evenWhole ? placesAt(i) : juce::jlimit(1, placesAt(i), evenTab);
+        };
         const auto total = [&]
         {
             float w = 0.0f;
             for (std::size_t i = 0; i < fits.size(); ++i)
             {
-                fits[i].tab = ! fits[i].slim && fits[i].knobs < placesAt(i);
+                fits[i].tab = ! fits[i].slim && (column || fits[i].knobs < placesAt(i));
                 w += (i > 0 ? gap : 0.0f) + (fits[i].slim ? slimWidth : base + pitch * static_cast<float>(fits[i].knobs) + (fits[i].tab ? tabWidth : 0.0f));
             }
             return w;
@@ -1862,8 +1863,8 @@ private:
                         for (int i = 0; i < n; ++i)
                             order.push_back(i);
                     const auto now = effectsRow::fit(cells, order, space, pastEven);
-                    const auto before = fitAt(cells, order, section == 3 ? space : space + 8.0f, pastEven, 52.0f); // 0.11.0: 52 a knob in the 8 wider lane
-                    const auto check = fitAt(cells, order, space, pastEven, 54.0f);
+                    const auto before = fitAt(cells, order, section == 3 ? space : space + 8.0f, pastEven, 52.0f, false); // 0.11.0: 52 a knob in the 8 wider lane
+                    const auto check = fitAt(cells, order, space, pastEven, 54.0f, true); // WP39: the side column on every card not folded
                     for (std::size_t i = 0; i < cells.size(); ++i)
                     {
                         expectEquals(check[i].knobs, now[i].knobs, "the copied rule at 54 agrees with the lane's");

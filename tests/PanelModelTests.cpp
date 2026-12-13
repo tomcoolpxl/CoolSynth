@@ -561,35 +561,23 @@ public:
             expectEquals(view.designHeight(), 869, "the Matrix as a list, nothing folded");
             view.matrixAsGrid = true;
             expectEquals(view.designHeight(), 869, "the Matrix as a grid, nothing folded");
-            // "Both rows of cards compact, the effects row, the modulator row and the keys folded." The drawing's layer A:
-            // G1, P1 and P2 filled, the master's F1 and F2 (WP06: the board tells the view which slots are filled; a row
-            // is compact when its filled cards are, and its empty slots lower with them)
+            // WP39: compact went and the effects row no longer folds to a line; a card folded (cardSizes 2) leaves its
+            // lane's height alone, so only the modulator row and the keys take height off. The drawing's layer A: G1, P1
+            // and P2 filled, the master's F1 and F2, every one folded
             view.showTab(0);
             view.filledCards[0] = { "A.G1", "A.P1", "A.P2", "M.F1", "M.F2" };
             view.filledCards[1] = { "B.G1", "M.F1", "M.F2" };
-            view.effectsFolded = view.modulatorRowFolded = view.keysFolded = true;
-            for (const auto& card : { "A.G1", "A.AMP" })
-                view.compactCards.insert(card);
-            expect(view.rowCompact(0, 0) && ! view.rowCompact(0, 1), "the sources compact, G2 and G3 empty; the filters not yet");
-            for (const auto& card : { "A.P1", "A.P2" })
-                view.compactCards.insert(card);
-            // 0.11.0: the filters' lane ends on the EG card (WP34 bundle 1, D522), no longer the Notes card
-            expect(! view.rowCompact(0, 1), "the EG card is not compact yet");
-            view.compactCards.insert("A.EG");
-            expect(view.rowCompact(0, 1), "P3 is empty: it lowers with the others");
-            expectEquals(view.designHeight(), 505, "compact and folded: both compact lanes 62, the effects folded to 32 and the modulator row's line of 24 (WP29 bundle 4: 869 less 60, 60, 90 and 86)");
-            {
-                coolsynth::ui::ViewState empty;
-                expect(! empty.rowCompact(0, 2), "an effects row with nothing filled is never compact");
-            }
+            view.modulatorRowFolded = view.keysFolded = true;
+            for (const auto& card : { "A.G1", "A.P1", "A.P2", "M.F1", "M.F2" })
+                view.cardSizes[card] = 2;
+            expectEquals(view.designHeight(), 715, "cards folded, the modulator row and keys folded: 869 less 86 and 68; the lanes keep their 122");
             view.showTab(2);
-            expectEquals(view.designHeight(), 505, "the Matrix after layer A, compact and folded: layer A's height");
-            // layer B's rows are not compact: its tab is taller, and the Matrix after it takes that height
+            expectEquals(view.designHeight(), 715, "the Matrix after layer A: layer A's height");
+            // layer B's lanes the same height (WP39: no layer is lower for its cards' sizes), and the Matrix after it
             view.showTab(1);
-            const int layerB = view.designHeight();
-            expect(layerB > 505, "layer B's own height: " + juce::String(layerB));
+            expectEquals(view.designHeight(), 715, "layer B: the same height");
             view.showTab(2);
-            expectEquals(view.designHeight(), layerB, "the Matrix after layer B");
+            expectEquals(view.designHeight(), 715, "the Matrix after layer B");
             expectEquals(view.lastLayerTab, 1);
             view.lidOpen = false;
             expectEquals(view.designHeight(), 471, "closed, the keys folded (WP30)");

@@ -178,7 +178,7 @@ public:
         auto& view = synth->getViewState();
         view.keysFolded = false;
         view.effectsFolded = view.modulatorRowFolded = false;
-        view.compactCards.clear();
+        view.cardSizes.clear(); // WP39: no card folded by hand (compactCards went)
         panel->board().viewChanged();
         panel->frameNow();
         closedLid(*panel, *synth);
@@ -267,7 +267,7 @@ public:
         tops and bottoms with the cards; the Arp head's switches on one middle, 20 high, 6 apart; the Arp's second knob row
         and the Chord's knobs on one name line and one value line; the top bar's Arp cap 8 from the room line's place and
         from the tempo. 0.12.0 (WP38): the Voices lane between the Arp's and the Chord's; the Arp's head and knob rows read
-        with the arp on, its six and then the whole Arp opened by its side tab. */
+        with the arp on, its six and then the whole Arp opened by its bigger arrow (WP39). */
     ALIGN_TEST_APART void arpBoxLines(PanelEditor& panel)
     {
         beginTest("The lanes: one top and foot, 8 apart, the cards' bottoms, the heads, the knob lines, the right line; the Arp cap");
@@ -366,14 +366,14 @@ public:
             lines(second, state + ": the Arp's second row and the Chord's");
             expectEquals(static_cast<int>(second.size()), perRow + 2, state + ": " + juce::String(perRow) + " in the second row and Chord, Strum");
         };
-        // 0.12.0 (WP38): the arp on shows six, three a row; its side tab opens all fourteen, seven a row (was: seven a row
-        // always)
+        // 0.12.0 (WP38): the arp on shows six, three a row; its bigger arrow (WP39) opens all fourteen, seven a row (was:
+        // seven a row always); its smaller arrow closes it (WP39: a second click on the bigger no longer does)
         rows(3, "the six in view");
-        expect(panel.clickForMcp("closed.arp.more").startsWith("Clicked"), "the whole Arp opened");
+        expect(panel.clickForMcp("closed.arp.grow").startsWith("Clicked"), "the whole Arp opened");
         panel.frameNow();
         expect(box.isOpened(), "the whole Arp open");
         rows(7, "the whole Arp open");
-        expect(panel.clickForMcp("closed.arp.more").startsWith("Clicked"), "and closed");
+        expect(panel.clickForMcp("closed.arp.shrink").startsWith("Clicked"), "and closed");
         if (! arpWasOn)
             expect(panel.clickForMcp("arp.on").startsWith("Clicked"), "the arp off again");
         panel.frameNow();
@@ -655,9 +655,10 @@ public:
         the four columns ending on 1263, the rows 8 apart, the head tags on one line, knob names and values on one line
         a row; the strip 8 under the effects and 8 over the modulator row, its chips 6 apart from 71 to 1263.
         0.11.0 (WP34, q4 C): the Sources' and Filters' cards end by 914 (WP36; 918 before); Amp EG and EG at 946 (WP36; 954
-        before), to 1260 with their side tab (a compact one, which has no tab, to 1246); the Modulation lane 8 under the
-        Filters lane, the effects 8 under it. */
-    ALIGN_TEST_APART void rack(coolsynth::panel::Board& board, const juce::String& what, bool compact = false)
+        before), to 1260 with their side column (WP39: always, 946 + 314; compact went); the Modulation lane 8 under the
+        Filters lane, the effects 8 under it. WP39: a folded card is as tall as a normal one, so every card of a row
+        shares one top and one bottom. */
+    ALIGN_TEST_APART void rack(coolsynth::panel::Board& board, const juce::String& what)
     {
         auto& rack = board.rack();
         const auto parts = partsOf(board);
@@ -695,8 +696,9 @@ public:
                 if (! right.empty())
                 {
                     same(right.front().area.getX(), 946.0f, nameText + ": the right-hand card on 946");
-                    // WP34 q4 C: "cards to 1246, tab to 1260"; a compact card has no side tab. WP36: 946 + 84 + 54 x 4 = 1246
-                    same(right.front().area.getRight(), compact ? 1246.0f : 1260.0f, nameText + (compact ? ": compact, no tab: to 1246" : ": with its tab to 1260"));
+                    // WP34 q4 C: "cards to 1246, tab to 1260". WP36: 946 + 84 + 54 x 4 = 1246; WP39: its side column
+                    // always, Amp EG and EG never fold: to 1260
+                    same(right.front().area.getRight(), 1260.0f, nameText + ": with its side column to 1260");
                 }
                 if (! cards.empty())
                     expect(cards.back().area.getRight() <= 914.0f, nameText + ": the left lane's cards end by 914: " + juce::String(cards.back().area.getRight()));
@@ -706,8 +708,7 @@ public:
             for (const auto& c : all)
             {
                 same(c.area.getY(), all.front().area.getY(), nameText + ": a card's top");
-                if (! compact || r == 2)
-                    same(c.area.getBottom(), all.front().area.getBottom(), nameText + ": a card's bottom");
+                same(c.area.getBottom(), all.front().area.getBottom(), nameText + ": a card's bottom");
                 expect(ofKind(parts, { "tag" }, [&c](const Part& p) { return c.area.contains(p.area.getTopLeft()); }).empty(), nameText + ": no slot tag on a card (WP29)");
             }
             if (r < 2)
@@ -920,16 +921,17 @@ public:
         rack(board, "layer B");
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
 
-        // 0.11.0 (WP34, q7 C): the opened card (was "unfolded"), opened by its side tab (card.X.Y.arrow; .more an alias):
+        // 0.11.0 (WP34, q7 C): the opened card (was "unfolded"), opened by its bigger arrow (WP39: card.X.Y.grow; .arrow and
+        // .more aliases):
         // every setting in balanced rows of at most 14 (WP36; 15 before), as many columns as it has across
         beginTest("An unfolded card: its further knobs on the columns of its own; the knob's box");
-        // 0.11.0 repair: a side tab only on a card that hides settings, and Supersaw's VA alone shows all 14; a VA in G2
+        // 0.11.0 repair: Supersaw's VA alone shows all 14 (WP39: its bigger arrow dimmed, nothing hidden); a VA in G2
         // while G1 is opened (as PanelRackTests' "Unfold" does), G2 empty again after
         auto* g2Type = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter("pA.g2.type"));
         if (g2Type != nullptr)
             synth.getInterfaceModel().setSlotType(0, 0, 1, juce::jmax(0, g2Type->choices.indexOf("VA")));
         panel.frameNow();
-        expect(panel.clickForMcp("card.A.G1.arrow").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.G1.grow").startsWith("Clicked"));
         panel.frameNow();
         {
             auto& unfolded = board.rack().unfolded();
@@ -960,19 +962,28 @@ public:
                 same(mark.front().area.getCentreY(), head.front().area.getCentreY(), "the close mark on the head's middle");
         }
         expect(panel.clickForMcp("box.close").startsWith("Clicked"));
-        expect(panel.clickForMcp("card.A.G1.arrow").startsWith("Clicked"));
+        // WP39: the card's bigger arrow is dimmed while its opened card shows; the opened card's smaller arrow closes it
+        if (board.rack().unfolded().source() != nullptr)
+            expect(panel.clickForMcp("card.A.G1.opened.shrink").startsWith("Clicked"), "the opened card closed by its smaller arrow");
+        panel.frameNow();
+        expect(board.rack().unfolded().source() == nullptr, "the opened card closed");
         if (g2Type != nullptr)
             synth.getInterfaceModel().setSlotType(0, 0, 1, 0);
         panel.frameNow();
         modulatedKnob(panel, synth);
 
-        beginTest("Both rows compact: one top, the lanes 8 apart");
+        // WP39: compact went; the lane strips fold every card of their lane (58 wide, as tall as normal), the lanes keep
+        // their height
+        beginTest("Both lanes folded by their strips: one top and bottom, the lanes 8 apart");
         expect(panel.clickForMcp("rack.A.sources").startsWith("Clicked"));
         expect(panel.clickForMcp("rack.A.filters").startsWith("Clicked"));
         panel.frameNow();
-        rack(board, "compact", true);
+        expect(board.rack().laneFolded(0, false) && board.rack().laneFolded(1, false), "the Sources and Filters lanes folded");
+        rack(board, "folded");
         expect(panel.clickForMcp("rack.A.filters").startsWith("Clicked"));
         expect(panel.clickForMcp("rack.A.sources").startsWith("Clicked"));
+        panel.frameNow();
+        expect(! board.rack().laneFolded(0, false) && ! board.rack().laneFolded(1, false), "and unfolded again");
 
         // WP15 E15: a chip no longer puts the modulator row in the effects' place (D397); it unfolds the row
         beginTest("The modulator row folded, a chip clicked: the row unfolds in its own place, the effects stay");

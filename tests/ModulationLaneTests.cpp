@@ -562,13 +562,14 @@ public:
             expect(said.startsWith("Clicked") && synth.getViewState().selectedModulator == "env3", sound + ": Env 3 chosen: " + said);
             for (auto* k : rack.modulatorRow().knobs())
                 fits(k, sound, "Env 3", true);
-            // the Amp EG and EG cards: opened by their side tab when they hide settings, else their own knobs
+            // the Amp EG and EG cards: opened by their side tab when they hide settings, else their own knobs. WP39: the
+            // bigger arrow (.grow) shows on every card, dimmed when nothing hides
             for (const juce::String card : { "card.A.AMPEG", "card.A.EG" })
             {
                 const auto where = card.fromLastOccurrenceOf(".", false, false) == "AMPEG" ? juce::String("Amp EG") : juce::String("EG");
-                if (shownOn(board.map().find(card + ".arrow"), &board))
+                if (auto* grow = board.map().find(card + ".grow"); shownOn(grow, &board) && rack.dimmedArrow(grow).isEmpty())
                 {
-                    expect(panel.clickForMcp(card + ".arrow").startsWith("Clicked"), sound + ": " + where + " opened");
+                    expect(panel.clickForMcp(card + ".grow").startsWith("Clicked"), sound + ": " + where + " opened");
                     panel.frameNow();
                     for (auto* k : rack.unfolded().knobs())
                         if (k->isVisible())

@@ -72,8 +72,11 @@ namespace coolsynth::panel
         constexpr int mostAcross = 14; // WP36: 84 + 54 x 14 + 14 = 854 in the 870 (15 at 52 filled the 878)
         // The side tab (WP34, q7 C): 14 by the card's height at its right side; the count at 6 to 18, the sign's middle on
         // the knob row (58), the pin square at 80, the modulation dot's middle at 101
-        constexpr float sideTabWidth = 14.0f, tabCountTop = 6.0f, tabCountHeight = 12.0f, tabSignY = 58.0f, tabPinY = 80.0f, tabDotY = 101.0f;
-        juce::Font tabCountFont() { return kit::cssFont(kit::Face::monoBold, 9.0f); } // Plex 600 9
+        constexpr float sideTabWidth = 14.0f, tabSignY = 58.0f, tabDotY = 101.0f;
+        // WP39 (D545, D546, q3b B): the side column, 14 wide at the card's right, no band, no border, no digit: the bigger
+        // arrow ("›", one size larger) its middle at 50, the smaller ("‹", one size smaller) at 66, each 3.4 by 7.4, 1.6
+        // wide in the ink, dimmed to 0.28 where it cannot go further; their click spots 14 by 20 from 38 and from 58
+        constexpr float growY = 50.0f, shrinkY = 66.0f, arrowSpotTop = 38.0f, arrowSpotHeight = 20.0f, dimmedArrow = 0.28f;
 
         /** The opened card's shape (WP34): its rows and knobs across for `places`, at least `shown` across. */
         struct OpenedShape
@@ -101,11 +104,11 @@ namespace coolsynth::panel
             s.across = juce::jmax(juce::jmax(1, shown), (places + s.rows - 1) / s.rows);
             return s;
         }
-        // Compact: the name 84 wide, the bars a grid of 2 by 2, 19 high, 4 apart
-        constexpr float barsX = 101.0f, barsY = 6.0f, barHeight = 19.0f, barGap = 4.0f, compactBarsMiddle = barsY + barHeight * 0.5f;
-        // Very narrow (the drawing's .slim), 58 by 114: the dot at the top left; the body 80 high from 26: the name upright
-        // at 9 to 21, the small knobs at 30, 18 each, 20 apart
-        constexpr float slimBodyTop = 26.0f, slimBodyHeight = 80.0f, slimKnobX = 30.0f, smallKnobSize = 18.0f;
+        // Compact's bars (gone in WP39): never shown; their grid kept for the bar parts' places
+        constexpr float barsX = 101.0f, barsY = 6.0f, barHeight = 19.0f, barGap = 4.0f;
+        // Folded (WP39; the drawing's .slim), 58 by 114: the dot at the top left; the body 80 high from 26: the name
+        // upright at 9 to 21; no small knobs (D545); the two arrows at its right edge
+        constexpr float slimBodyTop = 26.0f, slimBodyHeight = 80.0f, smallKnobSize = 18.0f;
 
         juce::Font typeFont() { return kit::cssFont(kit::Face::labelBold, 12.0f, 0.0f); }   // .ty
         juce::Font moreFont() { return kit::cssFont(kit::Face::labelBold, 10.5f, 0.0f); }   // .more
@@ -407,6 +410,13 @@ namespace coolsynth::panel
 
         std::function<void()> onClick;
         std::function<void()> onMenu;                                 // a right click: its card's menu (WP11), or nothing
+        std::function<void(juce::Graphics&)> look;                    // a live look of its own (WP39: the card's x)
+
+        void paint(juce::Graphics& g) override
+        {
+            if (look)
+                look(g);
+        }
         std::function<juce::StringArray()> listChoices;              // a type's name: the types
         std::function<bool(const juce::String&, juce::String&)> pick; // and one chosen by name
 
@@ -1720,24 +1730,24 @@ namespace coolsynth::panel
         bool fixedCard(const CardView& v) { return envelopeCard(v) || v.kind == mainKnobs::Kind::notes; }
 
         /** A card's head as WP29 draws it (coolsynth-redesign-r1.html's drawCard), in the plate's own coordinates (the
-            side tab after it): the compact arrow at 8, the name at 22 cut to its room, the power dot 7 after it (none on
-            Amp EG and EG: no switch), x 9 in from the plate's right (none on a card of one or two knobs, nor on Amp EG
-            and EG). WP34: "N more", "+N", "Off" and "Less" go (the count is on the side tab); Own arp goes to the tab
-            row. Amp EG's "Env 1" in dim after its name ("Env 1 · 1 destination" on the opened card). */
+            side column after it): the power dot at 9 (none on Amp EG and EG: no switch), the name 6 after it (at 9 with
+            no dot) cut to its room, x 9 in from the plate's right. WP39: compact's small arrow before the name goes, the
+            name takes its place; the x (Q2 A, drawn only while the pointer is on the card or it has the focus) on a card
+            of one or two knobs too where its name leaves room; none on Amp EG, EG or Notes. Amp EG's "Env 1" in dim
+            after its name ("Env 1 · 1 destination" on the opened card). */
         struct Head
         {
             juce::String name, detail;                // detail: Amp EG's "Env 1", dim after its name
             float nameWidth = 0.0f;
             std::optional<juce::Point<float>> power;   // the power dot's middle
             std::optional<juce::Rectangle<float>> cross;
-            bool hidden = false;                       // settings hidden: the side tab shows
-            float arrowX = 9.0f, nameX = 22.0f;       // WP36: after the dot where the card has one
+            bool hidden = false;                       // settings hidden: the bigger arrow opens them
+            float nameX = 9.0f;                        // WP39: 6 after the dot where the card has one
         };
 
-        constexpr float headNameX = 22.0f;
         constexpr float headHeight = 26.0f;
         // WP36 (the layout draft's head: the dot first, gap 6): the on/off dot 12 across from the screen's left edge (9),
-        // its middle on the head's; the arrow 6 after it at 27, the name at 40 (the arrow's 13 to the name kept)
+        // its middle on the head's; WP39: the name 6 after it at 27 (compact's arrow there went)
         constexpr float dotHeadX = 9.0f, dotHeadSize = 12.0f, dotHeadGap = 6.0f;
 
         /** `w`: the plate's width; `knobs` the knobs it shows; `detail` the opened card's words after the name. */
@@ -1745,21 +1755,21 @@ namespace coolsynth::panel
         {
             Head h;
             const bool fixed = fixedCard(v);
-            const bool small = knobs <= 2;
             h.hidden = Rack::placesOf(v) - knobs > 0;
             h.name = v.label.isNotEmpty() ? v.label : v.typeName;
             h.detail = detail.isNotEmpty() ? detail : envelopeCard(v) ? v.typeName : juce::String();
-            float rx = w - 9.0f;
-            if (! fixed && ! small)
-            {
-                h.cross = juce::Rectangle<float>(rx - 11.0f, 6.0f, 11.0f, 14.0f);
-                rx -= 18.0f;
-            }
             if (! fixed)
             {
                 h.power = juce::Point<float>(dotHeadX + dotHeadSize * 0.5f, headerMiddle);
-                h.arrowX = dotHeadX + dotHeadSize + dotHeadGap;
-                h.nameX = h.arrowX + (headNameX - arrowX);
+                h.nameX = dotHeadX + dotHeadSize + dotHeadGap;
+            }
+            float rx = w - 9.0f;
+            // the x: on a card of three knobs or more always; of one or two where the whole name still fits before it
+            const bool small = knobs <= 2;
+            if (! fixed && (! small || widthOf(typeFont(), h.name) <= rx - 18.0f - h.nameX - 4.0f))
+            {
+                h.cross = juce::Rectangle<float>(rx - 11.0f, 6.0f, 11.0f, 14.0f);
+                rx -= 18.0f;
             }
             const float detailWidth = h.detail.isNotEmpty() ? widthOf(moreFont(), h.detail) + 6.0f : 0.0f;
             const float room = rx - h.nameX - (fixed ? detailWidth : 4.0f);
@@ -1767,73 +1777,42 @@ namespace coolsynth::panel
             return h;
         }
 
-        /** The side tab's modulation dot (WP34): 5 across, its middle on the tab's middle at 101. `tab`: the tab's area. */
+        /** The side column's modulation dot (WP34): 5 across, its middle on the column's middle at 101. `tab`: the column. */
         juce::Rectangle<float> tabDotArea(juce::Rectangle<float> tab)
         {
             return juce::Rectangle<float>(5.0f, 5.0f).withCentre({ tab.getCentreX(), tab.getY() + tabDotY });
         }
 
-        /** The side tab's pin square (0.11.0, WP34 bundle 4, q2b A): 13 across, its top at 80 (the knob names' top),
-            centred on the tab. */
-        juce::Rectangle<float> tabPinArea(juce::Rectangle<float> tab)
+        /** The bigger arrow's click spot (WP39): 14 by 20 in the column, from 38; the smaller's from 58. */
+        juce::Rectangle<float> growSpotArea(juce::Rectangle<float> tab) { return { tab.getX(), tab.getY() + arrowSpotTop, tab.getWidth(), arrowSpotHeight }; }
+        juce::Rectangle<float> shrinkSpotArea(juce::Rectangle<float> tab) { return growSpotArea(tab).translated(0.0f, arrowSpotHeight); }
+
+        /** One arrow of the side column: 3.4 by 7.4, 1.6 wide in the ink, "›" (`right`) or "‹", its middle at `c`. */
+        void paintArrow(juce::Graphics& g, const kit::Skin& skin, juce::Point<float> c, bool right, bool dimmed)
         {
-            return { tab.getCentreX() - 6.5f, tab.getY() + tabPinY, 13.0f, 13.0f };
+            juce::Path sign;
+            const float l = c.x - 1.7f, r = c.x + 1.7f, t = c.y - 3.7f, b = c.y + 3.7f;
+            sign.startNewSubPath(right ? l : r, t);
+            sign.lineTo(right ? r : l, c.y);
+            sign.lineTo(right ? l : r, b);
+            g.setColour(skin.colours.ink.withMultipliedAlpha(dimmed ? dimmedArrow : 1.0f));
+            g.strokePath(sign, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         }
 
-        /** A card's side tab (WP34, q7 C): 14 wide at the plate's right, the plate's right corners square, its own 6
-            round; its plate and a 1 px edge all round; the count of hidden settings at its top, the chevron's middle on
-            the knob row ("›" shut, "‹" opened), the modulation dot at 101 with a 1 px edge in the plate. */
-        void paintSideTab(juce::Graphics& g, const kit::Skin& skin, juce::Rectangle<float> tab, int hidden, bool opened, std::optional<juce::Colour> dotColour,
-                          int pinKnob = 0)
+        /** A card's side column (WP39, D545, D546, q3b B): no band, no border, no digit; the bigger arrow at 50 and the
+            smaller at 66 on its middle, the one that cannot go further dimmed; the modulation dot at 101 when a hidden
+            setting is modulated. `tab`: the column, 14 wide at the card's right, its height. */
+        void paintSideColumn(juce::Graphics& g, const kit::Skin& skin, juce::Rectangle<float> tab, bool growDimmed, bool shrinkDimmed,
+                             std::optional<juce::Colour> dotColour)
         {
-            const auto& p = skin.colours;
-            kit::noteDrawn("side tab", tab, juce::String(hidden));
-            juce::Path shape;
-            shape.addRoundedRectangle(tab.getX(), tab.getY(), tab.getWidth(), tab.getHeight(), 6.0f, 6.0f, false, true, false, true);
-            g.setColour(p.sideTabPlate);
-            g.fillPath(shape);
-            juce::Path edge;
-            const auto inner = tab.reduced(0.5f);
-            edge.addRoundedRectangle(inner.getX(), inner.getY(), inner.getWidth(), inner.getHeight(), 5.5f, 5.5f, false, true, false, true);
-            g.setColour(p.sideTabEdge);
-            g.strokePath(edge, juce::PathStrokeType(1.0f));
-            if (hidden > 0)
-                letter(g, tabCountFont(), p.dim, juce::String(hidden), tab.getX(), tab.getY() + tabCountTop + tabCountHeight * 0.5f, tab.getWidth(),
-                       juce::Justification::centred);
-            // the chevron, 5 by 9, 1.6 wide in the ink
-            juce::Path sign;
-            const float sx = tab.getCentreX() - 2.5f, sy = tab.getY() + tabSignY - 4.5f;
-            if (opened)
-            {
-                sign.startNewSubPath(sx + 4.2f, sy + 0.8f);
-                sign.lineTo(sx + 0.8f, sy + 4.5f);
-                sign.lineTo(sx + 4.2f, sy + 8.2f);
-            }
-            else
-            {
-                sign.startNewSubPath(sx + 0.8f, sy + 0.8f);
-                sign.lineTo(sx + 4.2f, sy + 4.5f);
-                sign.lineTo(sx + 0.8f, sy + 8.2f);
-            }
-            g.setColour(p.ink);
-            g.strokePath(sign, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-            if (pinKnob > 0)
-            {
-                // the pin square (WP34 bundle 4): the lowest knob number pinned among the hidden settings, the plate's
-                // fill, a 1.5 ink edge, the number in Plex 600 9; under the dot
-                const auto s = tabPinArea(tab);
-                g.setColour(p.sideTabPlate);
-                g.fillRoundedRectangle(s, 2.0f);
-                g.setColour(p.ink);
-                g.drawRoundedRectangle(s.reduced(0.75f), 1.5f, 1.5f);
-                letter(g, tabCountFont(), p.ink, juce::String(pinKnob), s.getX(), s.getCentreY(), s.getWidth(), juce::Justification::centred);
-                kit::noteDrawn("pin badge", s, juce::String(pinKnob));
-            }
+            kit::noteDrawn("side column", tab, juce::String(growDimmed ? "bigger dimmed" : "bigger") + ", " + (shrinkDimmed ? "smaller dimmed" : "smaller"));
+            paintArrow(g, skin, { tab.getCentreX(), tab.getY() + growY }, true, growDimmed);
+            kit::noteDrawn("bigger arrow", growSpotArea(tab), growDimmed ? "dimmed" : "");
+            paintArrow(g, skin, { tab.getCentreX(), tab.getY() + shrinkY }, false, shrinkDimmed);
+            kit::noteDrawn("smaller arrow", shrinkSpotArea(tab), shrinkDimmed ? "dimmed" : "");
             if (dotColour.has_value())
             {
                 const auto d = tabDotArea(tab);
-                g.setColour(p.sideTabPlate);
-                g.fillEllipse(d.expanded(1.0f));
                 g.setColour(*dotColour);
                 g.fillEllipse(d);
                 kit::noteDrawn("dot", d);
@@ -1989,41 +1968,43 @@ namespace coolsynth::panel
             keep->setWantsKeyboardFocus(false);
             keep->setAccessible(false);
             dotPart = std::make_unique<juce::Component>();
-            dotPart->setInterceptsMouseClicks(false, false); // the side tab under it takes the mouse
-            dotPart->setAccessible(false);                   // the side tab says it (WP12)
+            dotPart->setInterceptsMouseClicks(false, false); // the arrows over it take the mouse
+            dotPart->setAccessible(false);                   // the bigger arrow says it (WP12)
             addChildComponent(*dotPart);
-            pinPart = std::make_unique<juce::Component>();   // the side tab's pin square (WP34 bundle 4), as the dot
-            pinPart->setInterceptsMouseClicks(false, false);
-            pinPart->setAccessible(false);
-            addChildComponent(*pinPart);
             own->onClick = [this] { rack.toggleOwnArp(view); };
             lamp->onClick = [this] { rack.toggleLamp(view); };
             clear->onClick = [this] { rack.clearSlot(view); };
+            // the x (WP39, Q2 A): drawn live, only while the pointer is on the card or it has the focus; its room stays
+            clear->look = [this](juce::Graphics& g)
+            {
+                if (crossShown)
+                    letter(g, typeFont(), rack.skin().colours.dim, crossGlyph, 1.0f, headerMiddle - 4.0f, static_cast<float>(clear->getWidth()) - 2.0f,
+                           juce::Justification::centred);
+            };
             keep->onClick = [this] { rack.toggleKeep(view, fitShown); };
-            // an effect's arrow turns its card very narrow (WP29); elsewhere it makes the card compact
-            arrow->onClick = [this] { if (effect()) rack.stepDown(view); else rack.toggleCompact(view); };
+            // the side column (WP39, D545): the smaller arrow folds a normal card (dimmed on a folded one, and on Amp EG
+            // and EG, which never fold); the bigger unfolds a folded card, or opens a normal one hiding settings with all
+            // its settings (dimmed on a normal card that hides nothing)
+            arrow->onClick = [this] { if (canShrink()) rack.stepDown(view); };
             type->onClick = [this] { rack.showTypeList(view, *type); };
             type->listChoices = [this] { return rack.typeChoices(view); };
             type->pick = [this](const juce::String& c, juce::String& said) { return rack.chooseType(view, c, said); };
-            // the side tab (WP34, q7 C): opens the card, or closes it when it is the opened one; a card with no side tab
-            // opens nothing (0.11.0 repair: the MCP reached it by name)
             more->onClick = [this]
             {
-                if (rack.unfolded().source() == this)
-                    rack.fold();
-                else if (shownTabbed)
+                if (size == effectsRow::Size::slim)
+                {
+                    rack.touchCard(view);
+                    rack.openWhole(view);
+                }
+                else if (canGrow())
                     rack.unfold(*this);
             };
-            // to a screen reader (WP12): the switches, the fold, the type's chooser
-            arrow->setTitle("Compact");
-            arrow->kind = RackSpot::Kind::toggle;
-            arrow->on = [this] { return shownCompact || (effect() && size != effectsRow::Size::whole); };
+            // to a screen reader (WP12): two buttons, the type's chooser
+            arrow->setTitle("Fold");
             type->setTitle("Type");
             type->kind = RackSpot::Kind::chooser;
             type->value = [this] { return coolsynth::ui::names::shownType(view.section, view.typeName); };
-            more->setTitle("More settings");
-            more->kind = RackSpot::Kind::fold;
-            more->on = [this] { return rack.unfolded().source() == this; };
+            more->setTitle("Unfold");
             own->setTitle("Own arp");
             own->kind = RackSpot::Kind::toggle;
             own->on = [this] { return view.ownArp > 0; };
@@ -2039,7 +2020,6 @@ namespace coolsynth::panel
         ~Card() override { forget(); }
 
         CardView view;
-        bool shownCompact = false;
         juce::Rectangle<float> area; // in its row
         effectsRow::Size size = effectsRow::Size::whole; // an effect's card: whole or very narrow
         effectsRow::Fit fitShown;    // its knobs, or very narrow, as the lane's rule gave it (WP29)
@@ -2060,14 +2040,52 @@ namespace coolsynth::panel
         std::optional<juce::Colour> shownDot;
         juce::String dotWords;
         juce::StringArray hiddenModulated, hiddenChanged;
-        juce::StringArray hiddenPinned; // the hidden settings pinned, "Fine on knob 3" (0.11.0, WP34 bundle 4)
-        int shownPin = 0;               // the side tab's pin square: the lowest knob number among them, 0 none
-        bool shownTabbed = false; // the side tab shows (WP34): an open card hiding settings
+        juce::StringArray hiddenPinned; // the hidden settings pinned, "Fine on knob 3" (0.11.0, WP34 bundle 4): words only
+        bool shownTabbed = false; // a normal card hiding settings (WP34; WP39: its bigger arrow opens them)
+        bool crossShown = false;  // the x drawn (WP39, Q2 A): the pointer on the card or the focus in it
 
-        /** The side tab's area in the row (WP34): 14 wide at the card's right, its height. */
+        /** The side column's area in the row (WP39): 14 wide at the card's right, its height; on every filled card. */
         [[nodiscard]] juce::Rectangle<float> tabArea() const { return { area.getRight() - sideTabWidth, area.getY(), sideTabWidth, area.getHeight() }; }
-        /** The plate's area in the row: the card less its side tab. */
-        [[nodiscard]] juce::Rectangle<float> plateArea() const { return shownTabbed ? area.withTrimmedRight(sideTabWidth) : area; }
+        /** The head's and the knobs' room in the row: the card less its side column (the plate is drawn under both). */
+        [[nodiscard]] juce::Rectangle<float> plateArea() const { return size == effectsRow::Size::slim ? area : area.withTrimmedRight(sideTabWidth); }
+
+        /** The card's size in words (WP39): "folded", "folded by the lane", "normal" or "all settings". */
+        [[nodiscard]] juce::String sizeWords() const
+        {
+            if (rack.unfolded().source() == this)
+                return "all settings";
+            if (size == effectsRow::Size::slim)
+                return rack.foldedByPlayer(view) ? "folded" : "folded by the lane";
+            return "normal";
+        }
+        /** The bigger arrow works (WP39): on a folded card, and on a normal one hiding settings. */
+        [[nodiscard]] bool canGrow() const
+        {
+            if (view.empty || rack.unfolded().source() == this)
+                return false;
+            return size == effectsRow::Size::slim || shownTabbed;
+        }
+        /** The smaller arrow works (WP39): on a normal card, not Amp EG or EG (they never fold), nor Notes. */
+        [[nodiscard]] bool canShrink() const { return ! view.empty && ! fixedCard(view) && size != effectsRow::Size::slim; }
+
+        /** Why its arrow `spot` does nothing now (WP39), empty when it works or `spot` is not one of its two. */
+        [[nodiscard]] juce::String dimmedWhy(const juce::Component* spot) const
+        {
+            if (spot == more.get() && ! canGrow())
+                return rack.unfolded().source() == this ? juce::String("all settings shown") : juce::String("nothing hidden");
+            if (spot == arrow.get() && ! canShrink())
+                return envelopeCard(view) ? juce::String("Amp EG and EG do not fold") : juce::String("folded already");
+            return {};
+        }
+
+        /** The x drawn or not (WP39): repaints its spot when it changes. */
+        void setCrossShown(bool shown)
+        {
+            if (shown == crossShown)
+                return;
+            crossShown = shown;
+            rack.repaints().ask(*clear);
+        }
 
         [[nodiscard]] int rowIndex() const noexcept { return row.which; }
 
@@ -2124,44 +2142,47 @@ namespace coolsynth::panel
             juce::StringArray pinnedWords;
             for (const auto& [n, name] : pinned)
                 pinnedWords.add(name + " on knob " + juce::String(n));
-            const int pinNumber = pinned.empty() ? 0 : pinned.front().first;
             hiddenModulated = modulated;
             hiddenChanged = changed;
             hiddenPinned = pinnedWords;
             dotWords = words;
-            // the side tab's hint (WP34): "A · VA 2 · 11 more · mod: Pan · changed: Detune · pinned: Fine on knob 3 · click: open"
-            const auto hint = view.where() + dot + juce::String(juce::jmax(0, places - knobsShown)) + " more"
-                              + (modulated.isEmpty() ? juce::String() : dot + "mod: " + modulated.joinIntoString(", "))
-                              + (changed.isEmpty() ? juce::String() : dot + "changed: " + changed.joinIntoString(", "))
-                              + (pinnedWords.isEmpty() ? juce::String() : dot + "pinned: " + pinnedWords.joinIntoString(", "))
-                              + dot + "click: open";
-            if (more->getHelpText() != hint)
-                more->setHelpText(hint);
-            const bool moved = colour != shownDot || pinNumber != shownPin;
+            arrowHints();
+            const bool moved = colour != shownDot;
             shownDot = colour;
-            shownPin = pinNumber;
             dotPart->setVisible(shownDot.has_value() && more->isVisible());
-            pinPart->setVisible(shownPin > 0 && more->isVisible());
             return moved;
         }
 
-        /** q2b A (WP34): its side tab, or on a compact card its arrow, when it holds `id` hidden; null when it shows it or
-            does not hold it. `compactNow` true for the arrow. */
-        [[nodiscard]] juce::Component* hiding(const juce::String& id, bool& compactNow) const
+        /** The two arrows' hints (WP39): the bigger "Unfold" on a folded card, "All settings · N more" on a normal one,
+            then the hidden settings modulated, changed and pinned in words (no digit at the edge: D546); the smaller
+            "Fold". "A · VA 2 · All settings · 11 more · mod: Pan · changed: Detune · pinned: Fine on knob 3" */
+        void arrowHints()
+        {
+            const int hiddenCount = juce::jmax(0, Rack::placesOf(view) - knobsShown);
+            const bool slim = size == effectsRow::Size::slim;
+            auto grow = view.where() + dot + (slim ? juce::String("Unfold") : "All settings" + dot + (hiddenCount > 0 ? juce::String(hiddenCount) + " more" : juce::String("nothing hidden")))
+                        + (hiddenModulated.isEmpty() ? juce::String() : dot + "mod: " + hiddenModulated.joinIntoString(", "))
+                        + (hiddenChanged.isEmpty() ? juce::String() : dot + "changed: " + hiddenChanged.joinIntoString(", "))
+                        + (hiddenPinned.isEmpty() ? juce::String() : dot + "pinned: " + hiddenPinned.joinIntoString(", "));
+            const auto shrink = view.where() + dot + "Fold"
+                                + (envelopeCard(view) ? juce::String(" (Amp EG and EG do not fold)") : slim ? juce::String(" (folded)") : juce::String());
+            if (more->getHelpText() != grow)
+                more->setHelpText(grow);
+            if (arrow->getHelpText() != shrink)
+                arrow->setHelpText(shrink);
+            more->setTitle(slim ? "Unfold" : "All settings");
+        }
+
+        /** q2b A (WP34; WP39: the bigger arrow): the bigger arrow when the card holds `id` hidden (folded: every setting
+            hidden); null when it shows it or does not hold it. */
+        [[nodiscard]] juce::Component* hiding(const juce::String& id) const
         {
             if (! isVisible() || view.empty || id.isEmpty())
                 return nullptr;
             const int places = Rack::placesOf(view);
-            for (int k = shownCompact ? 4 : knobsShown; k < places; ++k)
+            for (int k = knobsShown; k < places; ++k)
                 if (settingAt(static_cast<std::size_t>(k)).id == id)
-                {
-                    if (shownCompact && arrow->isVisible())
-                    {
-                        compactNow = true;
-                        return arrow.get();
-                    }
                     return more->isVisible() ? more.get() : nullptr;
-                }
             return nullptr;
         }
 
@@ -2184,7 +2205,7 @@ namespace coolsynth::panel
             lamp->setHelpText(lampWords(view, shownOff));
             screen->setDim(shownOff); // its picture pale with it (WP15 E11)
             if (! area.isEmpty())
-                (void) layOut(area, shownCompact, fitShown); // "Off" in the head moves "N more"
+                (void) layOut(area, fitShown); // "Off" in the head
             return true;
         }
 
@@ -2248,7 +2269,7 @@ namespace coolsynth::panel
             }
             // a learned control's mark shows on any card (K11), the numbers only on the framed one: the controller's knob
             // as WP29's badge at the knob's top right, a learned control's mark at its top left as before
-            if (shownCompact || size == effectsRow::Size::slim)
+            if (size == effectsRow::Size::slim)
                 return;
             const auto o = getPosition().toFloat();
             for (std::size_t k = 0; k < shownMarks.size() && k < knobs.size(); ++k)
@@ -2294,7 +2315,7 @@ namespace coolsynth::panel
                 barNames[k]->setHelpText(view.where() + dot + s.name + dot + "click: modulation");
             }
             screen->setUp(view);
-            arrow->setHelpText(arrowWords());
+            arrowHints();
             type->setHelpText(view.where() + dot + "click: change type");
             own->setHelpText(view.where() + dot + (view.ownArp == 1 ? "Own arp: on" + dot + "click: off" : "Own arp: off (uses the sound's arp)" + dot + "click: on"));
             clear->setHelpText(view.where() + dot + "click: clear (the slot emptied, one undo step)");
@@ -2360,17 +2381,16 @@ namespace coolsynth::panel
 
         /** Lays its parts out for its place in the lane (WP29): `fit` its knobs, or very narrow (an effect's); true when
             what is printed moved. Its knobs at x 105 + 54k and y 58 of the card, its screen kept on every size. */
-        bool layOut(juce::Rectangle<float> where, bool compact, effectsRow::Fit fit)
+        bool layOut(juce::Rectangle<float> where, effectsRow::Fit fit)
         {
             using effectsRow::Size;
             const bool keptNow = effect() && rack.kept(view);
-            const bool slimNow = effect() && fit.slim;
+            // WP39: any card of the Sources, Filters and both effects lanes folds (58 wide); Amp EG, EG and Notes never
+            const bool slimNow = fit.slim && ! fixedCard(view);
             const int n = view.empty || slimNow ? 0 : juce::jlimit(1, juce::jmax(1, Rack::placesOf(view)), fit.knobs);
-            const bool compactNow = compact && ! view.empty && ! effect();
-            const bool changed = where != area || compactNow != shownCompact || fit != fitShown || keptNow != shownKept || n != knobsShown;
+            const bool changed = where != area || fit != fitShown || keptNow != shownKept || n != knobsShown;
             const bool renamed = slimNow != (size == Size::slim) || n != knobsShown;
             area = where;
-            shownCompact = compactNow;
             fitShown = fit;
             size = slimNow ? Size::slim : Size::whole;
             knobsShown = n;
@@ -2379,7 +2399,7 @@ namespace coolsynth::panel
             bindUpTo(n);
             setBounds(whole(area));
             const auto o = area.getPosition() - getPosition().toFloat();
-            const bool slim = slimNow, open = ! view.empty && ! shownCompact && ! slim, folded = shownCompact;
+            const bool slim = slimNow, open = ! view.empty && ! slim;
             const float w = area.getWidth();
             for (std::size_t k = 0; k < knobs.size(); ++k)
             {
@@ -2395,51 +2415,35 @@ namespace coolsynth::panel
             }
             for (std::size_t k = 0; k < 4; ++k)
             {
-                const auto& s = view.settings.main[k];
-                const bool has = s.id.isNotEmpty();
-                const float barWidth = juce::jmax(10.0f, (w - 114.0f) * 0.5f);
-                const auto barArea = juce::Rectangle<float>(barsX + static_cast<float>(k % 2) * (barWidth + barGap), barsY + static_cast<float>(k / 2) * (barHeight + barGap),
-                                                            barWidth, barHeight) + o;
-                bars[k]->setBounds(whole(barArea));
-                bars[k]->setVisible(folded && has);
-                // the name's click spot: 5 before it (after a number, D431) and 5 after it
-                barNames[k]->setBounds(whole(juce::Rectangle<float>(barArea.getX() + bars[k]->nameLeft() - 5.0f, barArea.getY() + 1.0f,
-                                                                    juce::jmin(barArea.getWidth() * 0.5f, widthOf(barFont(), s.name) + 10.0f), barHeight - 2.0f)));
-                barNames[k]->setVisible(folded && has);
-                // a very narrow card's small knobs, one under the other (the drawing's: 30 in, from 28, 20 apart)
-                smallKnobs[k]->place(whole(smallKnobArea(static_cast<int>(k)) + o));
-                smallKnobs[k]->setVisible(slim && has && ! s.chooser);
+                // compact's bars and the very narrow card's small knobs are gone (WP39): never shown
+                bars[k]->setVisible(false);
+                barNames[k]->setVisible(false);
+                smallKnobs[k]->setVisible(false);
             }
             placeCounts();
             screen->setBounds(whole(screenArea + o));
             screen->setVisible(open);
-            // the side tab (WP34, q7 C): on an open card that hides settings, the plate 14 narrower
+            // the side column (WP39): on every filled card, 14 wide at its right; the head and knobs in the plate before it
             shownTabbed = open && n < Rack::placesOf(view);
-            const bool tabbed = shownTabbed;
-            const float plateW = tabbed ? w - sideTabWidth : w;
+            const float plateW = open ? w - sideTabWidth : w;
             const auto h = headOf(view, plateW, n);
+            const auto column = tabArea().translated(-area.getX(), -area.getY()) + o;
             grip->setVisible(! view.empty);
             if (open)
             {
                 grip->setBounds(whole(juce::Rectangle<float>(0.0f, 0.0f, plateW, headHeight) + o));
-                arrow->setBounds(whole(juce::Rectangle<float>(h.arrowX - 3.0f, 4.0f, arrowWidth + 6.0f, 19.0f) + o));
                 type->setBounds(whole(juce::Rectangle<float>(h.nameX - 2.0f, 4.0f, h.nameWidth + 4.0f, 19.0f) + o));
-                more->setBounds(whole(tabArea().translated(-area.getX(), -area.getY()) + o));
                 if (h.cross.has_value())
                     clear->setBounds(whole(juce::Rectangle<float>(h.cross->getX() - 1.0f, 4.0f, h.cross->getWidth() + 2.0f, 19.0f) + o));
             }
-            else if (folded)
-            {
-                grip->setBounds(whole(juce::Rectangle<float>(0.0f, 0.0f, w, 28.0f) + o));
-                arrow->setBounds(whole(juce::Rectangle<float>(arrowX - 3.0f, 9.0f - 3.0f, arrowWidth + 6.0f, 19.0f) + o));
-                type->setBounds(whole(juce::Rectangle<float>(headNameX - 2.0f, compactBarsMiddle - 9.5f, barsX - 8.0f - headNameX + 2.0f, 19.0f) + o));
-            }
             else if (slim)
                 grip->setBounds(whole(juce::Rectangle<float>(0.0f, 0.0f, w, 24.0f) + o));
+            more->setBounds(whole(growSpotArea(column)));
+            arrow->setBounds(whole(shrinkSpotArea(column)));
             keep->setBounds(whole(juce::Rectangle<float>(0.0f, 0.0f, w, headHeight) + o));
             keep->setVisible(effect());
-            // the power dot's click spot (WP10): its lens and 3 more each side, the head's 19 high; on a very narrow card
-            // 13 across at its top left
+            // the power dot's click spot (WP10): its lens and 3 more each side, the head's 19 high; on a folded card 13
+            // across at its top left
             std::optional<juce::Point<float>> lampAt;
             if (open)
                 lampAt = h.power;
@@ -2448,45 +2452,26 @@ namespace coolsynth::panel
             if (lampAt.has_value())
                 lamp->setBounds(whole((slim ? juce::Rectangle<float>(15.0f, 15.0f) : juce::Rectangle<float>(18.0f, 19.0f)).withCentre(*lampAt) + o)); // WP36: the 12 dot and 3 each side
             lamp->setVisible(lampParameter != nullptr && lampAt.has_value());
-            arrow->setVisible(! view.empty && ! slim);
-            type->setVisible(! view.empty && ! slim && view.typeId.isNotEmpty());
-            more->setVisible(tabbed);
+            // both arrows on every filled card (D545), the one that cannot go further dimmed and doing nothing
+            arrow->setVisible(! view.empty);
+            more->setVisible(! view.empty);
+            type->setVisible(open && view.typeId.isNotEmpty());
             clear->setVisible(open && h.cross.has_value());
-            dotPart->setBounds(whole(tabDotArea(tabArea()).translated(-area.getX(), -area.getY()) + o));
+            if (! clear->isVisible())
+                crossShown = false;
+            dotPart->setBounds(whole(tabDotArea(column)));
             dotPart->setVisible(shownDot.has_value() && more->isVisible());
-            pinPart->setBounds(whole(tabPinArea(tabArea()).translated(-area.getX(), -area.getY()) + o));
-            pinPart->setVisible(shownPin > 0 && more->isVisible());
             own->setVisible(false); // WP34 (q5 A): Own arp is on the tab row
-            // chosen again here, where the compact state is set: show() chose them before it, and does not run while the
-            // card's view is unchanged
-            arrow->setHelpText(arrowWords());
+            arrowHints();
             if (effect())
-            {
                 keep->setHelpText(view.where() + dot + (keptNow ? "Keep this size: on" : "Keep this size: off"));
-                setHelpText(slim ? view.where() + dot + "click: expand" : view.where());
-            }
+            setHelpText(slim ? view.where() + dot + "click: unfold" : view.where());
             if (renamed && named && ! view.empty && rack.unfolded().source() != this)
-                registerKnobNames(); // a very narrow card's knobs are its small ones, under the same names
+                registerKnobNames(); // a folded card has no knobs (WP39)
             return changed;
         }
 
-        /** The arrow's words (WP11): an effect's card turns very narrow, any other collapses or expands. */
-        [[nodiscard]] juce::String arrowWords() const
-        {
-            return view.where() + dot + (effect() ? "click: shrink" : shownCompact ? "click: expand" : "click: collapse");
-        }
-
-        /** A small knob's place on a very narrow card (the drawing's: 30 in, 18 each, from 28 down, 20 apart), in the
-            order of those it shows. */
-        [[nodiscard]] juce::Rectangle<float> smallKnobArea(int k) const
-        {
-            int before = 0;
-            for (int i = 0; i < k && i < 4; ++i)
-                before += view.settings.main[static_cast<std::size_t>(i)].id.isNotEmpty() && ! view.settings.main[static_cast<std::size_t>(i)].chooser ? 1 : 0;
-            return { juce::jmin(slimKnobX, area.getWidth() - 28.0f), slimBodyTop + 2.0f + 20.0f * static_cast<float>(before), smallKnobSize, smallKnobSize };
-        }
-
-        /** A very narrow card's power dot (the drawing's: 10 across at 9, 8). */
+        /** A folded card's power dot (the drawing's: 10 across at 9, 8). */
         [[nodiscard]] static juce::Point<float> slimDotCentre() { return { 14.0f, 13.0f }; }
 
         /** The Notes card's switch (D380): its state in words, for read_screen. */
@@ -2504,30 +2489,16 @@ namespace coolsynth::panel
             if (view.empty)
                 return; // not drawn (WP29: loaded modules only)
             const auto& skin = rack.skin();
-            const auto& p = skin.colours;
-            const auto x = area.getX(), y = area.getY();
-            if (shownCompact)
-            {
-                kit::drawPlate(g, skin, area, false);
-                // the arrow and the name on the first row of bars' middle (WP29: no slot tag); no power dot on a compact
-                // card (the drawing's .cmp has none); its slot off, its name pale (WP10)
-                triangle(g, p.dim, { x + arrowX + arrowWidth * 0.5f, y + compactBarsMiddle }, 10.0f, false);
-                juce::Graphics::ScopedSaveState s(g);
-                g.reduceClipRegion(whole({ x + headNameX, y, barsX - 8.0f - headNameX, 28.0f }));
-                letter(g, typeFont(), nameInk(rack, view, shownOff), view.label.isNotEmpty() ? view.label : view.typeName, x + headNameX, y + compactBarsMiddle);
-                return;
-            }
             if (size == effectsRow::Size::slim)
             {
                 paintSlim(g);
                 return;
             }
             juce::Graphics::ScopedSaveState s(g);
-            kit::drawPlate(g, skin, area, true); // under the side tab too: the tab's plate covers the card's right corners
-            if (shownTabbed)
-                paintSideTab(g, skin, tabArea(), Rack::placesOf(view) - knobsShown, false, shownDot, shownPin);
+            kit::drawPlate(g, skin, area, true); // under the side column too: no band, no border (WP39)
+            paintSideColumn(g, skin, tabArea(), ! canGrow(), ! canShrink(), shownDot);
             g.reduceClipRegion(whole(plateArea().withHeight(area.getHeight() + 6.0f)));
-            paintHeader(g, rack, view, plateArea(), knobsShown, shownOff);
+            paintHeader(g, rack, view, plateArea(), knobsShown, shownOff, {}, false); // the x live (WP39, Q2 A)
             kit::drawScreen(g, skin, screenArea + area.getPosition(), shownOff ? offScreenOpacity : 1.0f);
             const auto o = getPosition().toFloat();
             for (std::size_t k = 0; k < knobs.size(); ++k)
@@ -2563,8 +2534,8 @@ namespace coolsynth::panel
         /** The name a card letters under a knob: its short name where it has one (D383, WP29's SHORT). */
         static juce::String letteredOf(const Knob& k) { return k.lettered.isNotEmpty() ? k.lettered : k.name; }
 
-        /** A very narrow card (WP29, the drawing's): its plate; the power dot at its top left; its name upright from the
-            bottom of the box 9 to 21 across, 26 to 106 down; its small knobs one under the other. No slot tag, no pin. */
+        /** A folded card (WP29's very narrow, WP39's folded): its plate; the power dot at its top left; its name upright
+            from the bottom of the box 9 to 21 across, 26 to 106 down; the side column's arrows. No slot tag, no pin. */
         void paintSlim(juce::Graphics& g) const
         {
             const auto& skin = rack.skin();
@@ -2577,28 +2548,19 @@ namespace coolsynth::panel
                 g.addTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, c.x, c.y));
                 letter(g, slimNameFont(), shownOff ? skin.colours.offInk : skin.colours.ink, view.label.isNotEmpty() ? view.label : view.typeName, c.x, c.y);
             }
-            const auto o = getPosition().toFloat();
-            for (std::size_t k = 0; k < 4; ++k)
-                if (smallKnobs[k]->isVisible())
-                {
-                    if (smallKnobs[k]->idle()) // D404: pale
-                        g.beginTransparencyLayer(Knob::idleOpacity);
-                    kit::drawKnobStill(g, skin, smallKnobs[k]->getBounds().toFloat().getPosition() + o + smallKnobs[k]->centre(), smallKnobs[k]->look());
-                    if (smallKnobs[k]->idle())
-                        g.endTransparencyLayer();
-                }
+            // WP39 (D545): no small knobs; the two arrows at its right edge, the smaller dimmed, the dot under them
+            paintSideColumn(g, skin, tabArea(), false, true, shownDot);
         }
 
-        /** A card's head (WP29, headOf): the compact arrow, the name in its section's colour (Fresh) or ink (Ice), the
+        /** A card's head (WP29, headOf; WP39 without compact's arrow): the name in its section's colour (Fresh) or ink (Ice), the
             power dot, x; Amp EG's "Env 1" dim after its name (WP34: the count is on the side tab). `area`: the plate. */
         static void paintHeader(juce::Graphics& g, Rack& rack, const CardView& view, juce::Rectangle<float> area, int knobs, bool off,
-                                const juce::String& detail = {})
+                                const juce::String& detail = {}, bool withCross = true)
         {
             const auto& skin = rack.skin();
             const auto& p = skin.colours;
             const float x = area.getX(), y = area.getY();
             const auto h = headOf(view, area.getWidth(), knobs, detail);
-            triangle(g, p.dim, { x + h.arrowX + arrowWidth * 0.5f, y + headerMiddle }, 10.0f, true);
             {
                 juce::Graphics::ScopedSaveState s(g);
                 g.reduceClipRegion(whole({ x + h.nameX, y, h.nameWidth + 1.0f, headHeight }));
@@ -2608,7 +2570,8 @@ namespace coolsynth::panel
                 letter(g, moreFont(), p.dim, h.detail, x + h.nameX + h.nameWidth + 6.0f, y + headerMiddle);
             if (h.power.has_value())
                 kit::drawPowerDot(g, skin, *h.power + area.getPosition(), ! off, rack.sectionColour(view.kind));
-            if (h.cross.has_value())
+            // the x: always on the opened card; a card's own is drawn live, under the pointer or with the focus (WP39)
+            if (withCross && h.cross.has_value())
                 letter(g, typeFont(), p.dim, crossGlyph, x + h.cross->getX(), y + headerMiddle, h.cross->getWidth(), juce::Justification::centred);
         }
 
@@ -2779,18 +2742,25 @@ namespace coolsynth::panel
                 return view.named + " empty"; // 0.11.0 (WP34 bundle 3): "Source 2 empty"
             const bool slim = size == effectsRow::Size::slim;
             juce::StringArray values;
-            const std::size_t count = slim || shownCompact ? 4 : static_cast<std::size_t>(knobsShown);
-            for (std::size_t k = 0; k < count && k < knobs.size(); ++k)
+            // a folded card shows no knob (WP39): its first four settings' values in words, read from the settings
+            const std::size_t count = slim ? 4 : static_cast<std::size_t>(knobsShown);
+            for (std::size_t k = 0; k < count && (slim || k < knobs.size()); ++k)
                 if (const auto& s = settingAt(k); s.id.isNotEmpty())
-                    values.add(s.name + " "
-                               + (shownCompact ? bars[k]->valueText() : s.chooser ? choosers[k]->valueText()
-                                  : slim ? smallKnobs[k]->valueText() : knobs[k]->valueText()));
-            const bool unfolded = rack.unfolded().source() == this;
+                {
+                    if (slim)
+                    {
+                        if (auto* p = rack.parameter(s.id))
+                            values.add(s.name + " " + p->getCurrentValueAsText());
+                    }
+                    else
+                        values.add(s.name + " " + (s.chooser ? choosers[k]->valueText() : knobs[k]->valueText()));
+                }
             const int hidden = Rack::placesOf(view) - knobsShown;
-            const bool open = ! slim && ! shownCompact;
-            // "Amp EG Env 1", "EG Env 2" (WP34); a slot by its card's name, "VA 2", "Saturator" (0.11.0, WP34 bundle 3)
+            const bool open = ! slim;
+            // "Amp EG Env 1", "EG Env 2" (WP34); a slot by its card's name, "VA 2", "Saturator" (0.11.0, WP34 bundle 3);
+            // WP39: its size first, "folded", "folded by the lane", "normal" or "all settings"
             const auto name = envelopeCard(view) ? view.label + " " + view.typeName : view.label;
-            return name + " (" + (unfolded ? "opened" : shownCompact ? "compact" : slim ? "very narrow" : "open")
+            return name + " (" + sizeWords()
                    + (open ? ", " + juce::String(knobsShown) + (knobsShown == 1 ? " knob" : " knobs") : juce::String())
                    + (open && hidden > 0 ? ", " + juce::String(hidden) + " hidden" : juce::String())
                    + (shownKept ? ", size kept" : "")
@@ -2820,37 +2790,36 @@ namespace coolsynth::panel
                 map.add(base + ".type", *this, [this] { return "empty slot " + view.named + " (not drawn; a choice by name: " + rack.typeChoices(view).joinIntoString(", ") + ")"; });
                 return;
             }
-            map.add(base + ".compact", *arrow, [this]
+            // the side column (WP39, D545): the smaller arrow; ".compact" went with compact (0.12.0)
+            map.add(base + ".shrink", *arrow, [this]
             {
-                if (effect())
-                    return juce::String("button, ") + (size == effectsRow::Size::slim ? "very narrow (a click on the card opens it whole)" : "a click turns the card very narrow");
-                return juce::String("button, ") + (shownCompact ? "compact (a click opens it)" : "open (a click makes it compact)");
+                if (envelopeCard(view))
+                    return juce::String("button, the smaller arrow, dimmed: Amp EG and EG do not fold");
+                if (! canShrink())
+                    return juce::String("button, the smaller arrow, dimmed: ") + sizeWords() + " (folded already)";
+                return juce::String("button, the smaller arrow: ") + sizeWords() + " (a click folds the card, 58 wide)";
             });
             if (view.typeId.isNotEmpty())
                 map.add(base + ".type", *type, [this] { return "button, the type " + coolsynth::ui::names::shownType(view.section, view.typeName) + " (a click opens the list; or a choice by name)"; });
-            // the side tab (WP34, q7 C): what it hides, the settings modulated, with the dot, and those moved from the
-            // type's start; ".more" answers as it for one release
-            map.add(base + ".arrow", *more, [this]
+            // the bigger arrow (WP39, D545, D546): what it hides, the settings modulated, with the dot, and those moved
+            // from the type's start; ".arrow" and ".more" answer as it (the side tab's names)
+            map.add(base + ".grow", *more, [this]
             {
                 const int hidden = Rack::placesOf(view) - knobsShown;
-                if (hidden <= 0 || ! shownTabbed)
-                    return juce::String("no side tab (every setting on the card)");
-                return "side tab, " + juce::String(hidden) + " hidden (a click opens the card)"
-                       + (hiddenPinned.isEmpty() ? juce::String() : ", pinned: " + hiddenPinned.joinIntoString(", ")) // WP34 bundle 4
+                const auto words = juce::String("button, the bigger arrow")
+                                   + (size == effectsRow::Size::slim ? ": " + sizeWords() + " (a click unfolds the card)"
+                                      : ! canGrow() ? ", dimmed: " + sizeWords() + (rack.unfolded().source() == this ? juce::String(" (opened)") : juce::String(" (every setting on the card)"))
+                                                    : ": normal, " + juce::String(hidden) + " hidden (a click opens all settings)");
+                return words + (hiddenPinned.isEmpty() ? juce::String() : ", pinned: " + hiddenPinned.joinIntoString(", ")) // WP34 bundle 4
                        + (hiddenModulated.isEmpty() ? juce::String() : ", modulated: " + hiddenModulated.joinIntoString(", ") + " (" + dotWords + ")")
                        + (hiddenChanged.isEmpty() ? juce::String() : ", changed from the start: " + hiddenChanged.joinIntoString(", "));
             });
-            map.addAlias(base + ".more", base + ".arrow");
-            map.add(base + ".arrow.dot", *dotPart, [this]
+            map.addAlias(base + ".arrow", base + ".grow");
+            map.addAlias(base + ".more", base + ".grow");
+            map.add(base + ".grow.dot", *dotPart, [this]
             {
                 return shownDot.has_value() ? "dot, in the ring colour of " + dotWords + " (a hidden setting modulated; read only)"
                                             : juce::String("no dot (no hidden setting modulated)");
-            });
-            // the pin square (0.11.0, WP34 bundle 4, q2b A): the lowest knob number pinned among the hidden settings
-            map.add(base + ".arrow.pin", *pinPart, [this]
-            {
-                return shownPin > 0 ? "pin square, knob " + juce::String(shownPin) + " (" + hiddenPinned.joinIntoString(", ") + "; read only)"
-                                    : juce::String("no pin square (no hidden setting pinned)");
             });
             if (view.kind == mainKnobs::Kind::amp) // the Amp card's name answers as Amp EG's for one release (WP34)
                 map.addAlias("card." + view.owner + ".AMP", base);
@@ -2861,10 +2830,12 @@ namespace coolsynth::panel
                 });
             if (! fixedCard(view))
             {
+                // the x (WP39, Q2 A): drawn while the pointer is on the card or the card has the focus; its room kept
                 map.add(base + ".clear", *clear, [this]
                 {
-                    return juce::String("button, x: Clear (the slot emptied, one undo step)")
-                           + (clear->isVisible() ? juce::String() : juce::String(" (not drawn on a card of one or two knobs; Clear in the head's menu)"));
+                    return juce::String("button, x: Clear (the slot emptied, one undo step; drawn while the pointer is on the card)")
+                           + (! clear->isVisible() ? juce::String(" (no room on this card: Clear in the head's menu, or Delete with the card in hand)")
+                              : crossShown ? juce::String(", drawn now") : juce::String(", not drawn now"));
                 });
                 map.add(base + ".drag", *grip, [this]
                 {
@@ -2887,8 +2858,8 @@ namespace coolsynth::panel
             auto& map = rack.map();
             forgetKnobNames();
             const auto base = view.nameBase();
-            const bool slim = size == effectsRow::Size::slim;
-            const std::size_t count = slim ? 4 : static_cast<std::size_t>(juce::jmax(knobsShown, shownCompact ? 4 : 0));
+            // a folded card has no knobs (WP39); compact's bars are gone
+            const std::size_t count = size == effectsRow::Size::slim ? 0 : static_cast<std::size_t>(knobsShown);
             for (std::size_t k = 0; k < count && k < knobs.size(); ++k)
             {
                 const auto& s = settingAt(k);
@@ -2901,23 +2872,9 @@ namespace coolsynth::panel
                     auto& ch = *choosers[k];
                     map.add(n, ch, [&ch] { return ch.says(); });
                 }
-                else if (slim) // its rings and count named too (WP09, D443); a small knob has no count
-                    rack.nameMarks(n, *smallKnobs[k], placeOf(k), nullptr);
                 else
                     rack.nameMarks(n, kn, placeOf(k), countSpots[k].get());
                 map.add(n + ".name", *knobNames[k], [&kn] { return "the name of " + kn.name + " (a click opens its box)"; });
-                if (k >= 4)
-                    continue;
-                const auto b = base + ".bar." + juce::String(static_cast<int>(k) + 1);
-                auto& br = *bars[k];
-                map.add(b, br, [&br]
-                {
-                    const auto shown = br.lettered(), shownValue = br.valueLettered();
-                    return "bar, " + br.place.setting.name + " = " + br.valueText()
-                           + (shown == br.place.setting.name ? juce::String() : " (lettered \"" + shown + "\")")
-                           + (shownValue == br.valueText() ? juce::String() : " (value lettered \"" + shownValue + "\")");
-                });
-                map.add(b + ".name", *barNames[k], [&br] { return "the name of " + br.place.setting.name + " (a click opens its box)"; });
             }
         }
 
@@ -2949,7 +2906,6 @@ namespace coolsynth::panel
                 map.remove(*s);
             map.remove(*grip);
             map.remove(*dotPart);
-            map.remove(*pinPart);
         }
 
         [[nodiscard]] RackSpot& typeSpot() { return *type; }
@@ -3042,31 +2998,27 @@ namespace coolsynth::panel
         std::unique_ptr<GripSpot> grip;
         std::unique_ptr<RackSpot> arrow, type, more, own, lamp, clear, keep;
         std::unique_ptr<juce::Component> dotPart; // "N more"'s dot, for the map (WP15 E15): drawn in the kept image, no mouse
-        std::unique_ptr<juce::Component> pinPart; // the side tab's pin square, for the map (WP34 bundle 4): as the dot
         bool named = false;
         int skinShown = -1; // the skin's revision its knobs were bound and its screen set up under
     };
 
-    /** A lane's label (WP29's lane()), or the effects lane folded to its line: a click compacts the row's cards or opens
-        them, or folds the effects or opens them (the two-faces mock-up). */
+    /** A lane's name strip (WP29's lane()): a click folds every card of its lane, or unfolds them all when all are
+        folded (WP39; before it compacted the row, or folded the effects row to a line). `master`: the Master effects
+        lane's strip (WP38) in the effects row. */
     class RackRow::Label final : public juce::Component, public Clickable
     {
     public:
-        explicit Label(RackRow& r) : row(r)
+        explicit Label(RackRow& r, bool m = false) : master(m), row(r)
         {
             setMouseClickGrabsKeyboardFocus(false);
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
             setWantsKeyboardFocus(true); // WP12: Return and Space as a click
-            setTitle(row.which == 2 ? "Effects row" : "Compact all");
+            setTitle("Fold all");
         }
 
-        void click() override
-        {
-            if (row.which == 2)
-                row.rack.toggleEffects();
-            else
-                row.rack.toggleRowCompact(row.which);
-        }
+        const bool master;
+
+        void click() override { row.rack.foldLane(row.which, master); }
 
         bool keyPressed(const juce::KeyPress& key) override { return focus::isPressKey(key) && (click(), true); }
 
@@ -3093,6 +3045,12 @@ namespace coolsynth::panel
                 return;
             const auto& skin = row.rack.skin();
             const auto o = getPosition().toFloat();
+            if (master)
+            {
+                laneLabel(g, skin, "Master effects", getLocalBounds().toFloat(), row.rack.sectionColour(mainKnobs::Kind::effect), skin.colours.ink, true, true,
+                          ! row.anyOn(6, 12));
+                return;
+            }
             if (row.which == 2 && row.shownFolded)
             {
                 // the folded effects' line, as RackRow::paintStill letters it
@@ -3109,9 +3067,8 @@ namespace coolsynth::panel
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
         {
             const auto press = [this] { click(); };
-            if (row.which == 2)
-                return focus::foldHandler(*this, [this] { return ! row.shownFolded; }, press);
-            return focus::switchHandler(*this, [this] { return row.shownCompact; }, press);
+            // WP39: a switch, on while every card of its lane is folded
+            return focus::switchHandler(*this, [this] { return row.rack.laneFolded(row.which, master); }, press);
         }
 
     private:
@@ -3643,10 +3600,9 @@ namespace coolsynth::panel
         nameRegion(rowNames[juce::jlimit(0, 2, row)]); // a region to a screen reader (WP12)
         if (row == 2)
         {
-            masterLabel.setHelpText("Master effects: shared by both layers");
-            masterLabel.setMouseClickGrabsKeyboardFocus(false);
-            masterLabel.setAccessible(false); // its cards say "Master" in their names (WP12)
-            addChildComponent(masterLabel);
+            masterLabel = std::make_unique<Label>(*this, true);
+            masterLabel->setHelpText("Master effects: shared by both layers");
+            addChildComponent(*masterLabel);
         }
     }
 
@@ -3661,41 +3617,51 @@ namespace coolsynth::panel
         cards.clear();
     }
 
-    void RackRow::place(float top, float height, bool compact, bool folded)
+    void RackRow::place(float top, float height, bool folded)
     {
-        // WP29: the lane from the row's top, `height` high; its cards (`top`) 4 under it; its label 16 wide at x 20
+        // WP29: the lane from the row's top, `height` high; its cards (`top`) 4 under it; its label 16 wide at x 20.
+        // WP39: compact went; a lane keeps its height whatever its cards' sizes
         rowTop = top;
         rowHeight = height;
-        bool changed = compact != shownCompact || folded != shownFolded;
-        shownCompact = compact;
+        bool changed = folded != shownFolded;
         shownFolded = folded;
         auto& view = rack.view();
         const int layer = rack.layer();
         const juce::String l = layer == 1 ? "B" : "A";
+        const auto laneHint = [this](bool master)
+        {
+            // WP39: the strip folds every card of its lane, or unfolds them all when all are folded
+            return juce::String(rack.laneFolded(which, master) ? "click: unfold all" : "click: fold all");
+        };
         if (which == 2)
         {
             // WP37: the strip joined to the lane, its whole height, is the label's click spot
             label->setBounds(folded ? whole({ laneLabelX, top, effectsRight - laneLabelX, 24.0f }) : whole({ laneLeft, top - lanePad, stripWidth, height }));
-            label->setHelpText("Layer " + l + " effects" + dot + "click: collapse"); // folded: below, with the line's words
+            label->setHelpText("Layer " + l + " effects" + dot + laneHint(false));
+            masterLabel->setHelpText("Master effects: shared by both layers" + dot + laneHint(true));
         }
         else
         {
             label->setBounds(whole({ laneLeft, top - lanePad, stripWidth, height }));
-            label->setHelpText(juce::String(which == 0 ? "Sources" : "Filters") + dot + (compact ? "click: expand all" : "click: collapse all"));
+            label->setHelpText(juce::String(which == 0 ? "Sources" : "Filters") + dot + laneHint(false));
         }
         const auto names = juce::StringArray { "sources", "filters", "effects" };
         rack.map().remove(*label); // the other layer's name goes
-        rack.map().add("rack." + l + "." + names[which], *label, [this]
+        const auto stripWords = [this](Label& strip)
         {
-            // a button (WP15 E15): lit while the pointer or the keys' focus is on it
-            auto litWords = label->isLit() ? juce::String(", lit (the pointer on it)") : juce::String();
-            // WP37: the strip's colour, the lane's or grey with nothing in the lane on
-            if (! (which == 2 && shownFolded))
-                litWords << (stripIdle() ? ", its strip grey (nothing in the lane on)" : ", its strip in the lane's colour");
-            if (which == 2)
-                return juce::String("fold, a button: the effects ") + (shownFolded ? "folded to a line: " + shownFold + " (a click shows them)" : "shown (a click folds them)") + litWords;
-            return juce::String("row label, a button: ") + (shownCompact ? "compact (a click opens the cards)" : "open (a click makes the cards compact)") + litWords;
-        });
+            // a button (WP15 E15): lit while the pointer or the keys' focus is on it; WP37: the strip's colour, the
+            // lane's or grey with nothing in the lane on; WP39: what a click does
+            const bool idle = strip.master ? ! anyOn(6, 12) : stripIdle();
+            return juce::String("lane strip, a button: ") + (rack.laneFolded(which, strip.master) ? "every card folded (a click unfolds them all)" : "a click folds every card of the lane")
+                   + (strip.isLit() ? juce::String(", lit (the pointer on it)") : juce::String())
+                   + (idle ? ", its strip grey (nothing in the lane on)" : ", its strip in the lane's colour");
+        };
+        rack.map().add("rack." + l + "." + names[which], *label, [this, stripWords] { return stripWords(*label); });
+        if (which == 2)
+        {
+            rack.map().remove(*masterLabel);
+            rack.map().add("rack.M.effects", *masterLabel, [this, stripWords] { return stripWords(*masterLabel); });
+        }
 
         // the "+" tiles: placed where the row has one, else hidden and their names gone
         std::array<bool, 2> addShown {};
@@ -3737,7 +3703,7 @@ namespace coolsynth::panel
         {
             for (auto& card : cards)
                 card->setVisible(false);
-            masterLabel.setVisible(false);
+            masterLabel->setVisible(false);
             hideAdds();
             juce::StringArray effects;
             for (auto& card : cards)
@@ -3773,6 +3739,7 @@ namespace coolsynth::panel
                 effectsRow::Cell cell;
                 cell.card = card->view.owner + "." + card->view.code;
                 cell.places = Rack::placesOf(card->view);
+                cell.startSlim = rack.foldedByPlayer(card->view); // WP39: folded by the player
                 order.push_back(static_cast<int>(cells.size()));
                 cells.push_back(cell);
             }
@@ -3795,18 +3762,16 @@ namespace coolsynth::panel
             for (std::size_t i = 0; i < filled.size(); ++i)
             {
                 auto& card = *filled[i];
-                const bool isCompact = view.compactCards.count(card.view.owner + "." + card.view.code) > 0;
                 if (auto* b = blockBefore[i])
                 {
                     const float bx = x - gap + combineBefore;
                     changed = b->show(card.view, filled[i - 1]->view.label.isNotEmpty() ? filled[i - 1]->view.label : filled[i - 1]->view.typeName) || changed;
-                    changed = b->layOut({ bx, top, combineWidth, isCompact ? compactHeight : cardHeight }, isCompact) || changed;
+                    changed = b->layOut({ bx, top, combineWidth, cardHeight }, false) || changed;
                     x = bx + combineWidth + combineAfter;
                 }
-                auto fit = fits[i];
-                fit.tab = fit.tab && ! isCompact; // a compact card has no side tab (WP34, as the right-hand column's)
+                const auto fit = fits[i];
                 const float w = effectsRow::widthOf(fit);
-                changed = card.layOut({ x, top, w, isCompact ? compactHeight : cardHeight }, isCompact, fit) || changed;
+                changed = card.layOut({ x, top, w, cardHeight }, fit) || changed;
                 card.setVisible(true);
                 x += w + gap;
             }
@@ -3816,7 +3781,7 @@ namespace coolsynth::panel
                     changed = changed || b->isVisible();
                     b->hide();
                 }
-            const float tileHeight = compact ? compactHeight : cardHeight;
+            const float tileHeight = cardHeight;
             if (filled.empty())
             {
                 bool layerEmpty = true;
@@ -3830,11 +3795,10 @@ namespace coolsynth::panel
             else if (plus)
                 placeAdd(0, { x, top, plusWidth, tileHeight }, {}, "add." + l + (which == 0 ? ".sources" : ".filters"));
             hideAdds();
-            // Amp EG or EG in the right-hand lane at 954 (WP34): four knobs and the side tab, to 1260
+            // Amp EG or EG in the right-hand lane at 946 (WP34, WP36): four knobs and the side column, to 1260; never folded
             auto& fixed = *cards[3];
-            const bool isCompact = view.compactCards.count(fixed.view.owner + "." + fixed.view.code) > 0;
-            const effectsRow::Fit fixedFit { 4, false, ! isCompact && Rack::placesOf(fixed.view) > 4 };
-            changed = fixed.layOut({ rightCardX, top, effectsRow::widthOf(fixedFit), isCompact ? compactHeight : cardHeight }, isCompact, fixedFit) || changed;
+            const effectsRow::Fit fixedFit { 4, false, true };
+            changed = fixed.layOut({ rightCardX, top, effectsRow::widthOf(fixedFit), cardHeight }, fixedFit) || changed;
             fixed.setVisible(true);
         }
         else
@@ -3878,7 +3842,7 @@ namespace coolsynth::panel
                         continue;
                     }
                     const float w = fits[i].slim ? slimNow : effectsRow::widthOf(fits[i]);
-                    changed = card.layOut({ x, top, w, cardHeight }, false, fits[i]) || changed;
+                    changed = card.layOut({ x, top, w, cardHeight }, fits[i]) || changed;
                     card.setVisible(true);
                     x += w + gap;
                     ++filled;
@@ -3890,8 +3854,8 @@ namespace coolsynth::panel
                 placeAdd(0, { x, top, inserts > 0 ? plusWidth : wideAddWidth, cardHeight }, inserts > 0 ? juce::String() : juce::String("+ Add an effect"),
                          "add." + l + ".effects");
             // the Master effects lane's strip (WP38): joined at its left edge, the lane's height, its hint's spot
-            masterLabel.setBounds(whole({ rightLaneX, top - lanePad, stripWidth, height }));
-            masterLabel.setVisible(true);
+            masterLabel->setBounds(whole({ rightLaneX, top - lanePad, stripWidth, height }));
+            masterLabel->setVisible(true);
             x = rightCardX;
             const int masters = placeGroup(6, 12);
             if (masters < 6)
@@ -3911,7 +3875,7 @@ namespace coolsynth::panel
         // The effects lane's cards change size by themselves while automation plays (D384): the picture of each of its
         // last layouts is kept, so two or three effects automated in turn draw the row once per layout, not at every
         // change. A card's look (its slot, its type) changing still makes them all anew (lookAgain).
-        juce::StringArray layout { juce::String(rowTop, 3), juce::String(rowHeight, 3), shownLabel, shownCompact ? "c" : "o" };
+        juce::StringArray layout { juce::String(rowTop, 3), juce::String(rowHeight, 3), shownLabel };
         for (const auto& card : cards)
         {
             juce::StringArray marks;
@@ -3921,7 +3885,7 @@ namespace coolsynth::panel
             for (const int n : card->shownNumbers)
                 numbers.add(juce::String(n));
             layout.add(card->area.toString() + "/" + (card->fitShown.slim ? juce::String("s") : juce::String(card->fitShown.knobs)) + (card->shownKept ? "p" : "")
-                       + (card->shownCompact ? "c" : "") + (card->isVisible() ? "" : "h") + (card->shownOff ? "o" : "")
+                       + (card->isVisible() ? "" : "h") + (card->shownOff ? "o" : "") + (card->shownDot.has_value() ? "d" : "")
                        + (card->shownOnKnobs ? "k" + numbers.joinIntoString("") : juce::String()) + "m" + marks.joinIntoString("|"));
         }
         for (const auto& a : adds)
@@ -3939,11 +3903,10 @@ namespace coolsynth::panel
             changed = card->readKnobs() || changed; // a controller's knobs moved to another card (D406)
         const auto m = rack.measures();
         const auto& view = rack.view();
-        const int layer = rack.layer();
         if (which == 2)
-            place(lanePad, m.effectsHeight, view.rowCompact(layer, 2), view.effectsFolded);
+            place(lanePad, m.effectsHeight, view.effectsFolded);
         else
-            place(lanePad, which == 0 ? m.sourcesHeight : m.filtersHeight, view.rowCompact(layer, which), false);
+            place(lanePad, which == 0 ? m.sourcesHeight : m.filtersHeight, false);
         if (changed)
             remake();
         readValues();
@@ -4111,7 +4074,7 @@ namespace coolsynth::panel
         for (const auto& a : adds)
             if (a != nullptr && a->isVisible())
                 parts.add(a->name + " " + (a->words.isNotEmpty() ? a->words : juce::String("+")));
-        return juce::String(rowNames[which]) + (shownCompact ? " (compact)" : "") + ": " + parts.joinIntoString("; ");
+        return juce::String(rowNames[which]) + ": " + parts.joinIntoString("; ");
     }
 
     // ---- The opened card (WP34, q7 C; the unfolded card before it) -------------------------------------------------------
@@ -4129,18 +4092,17 @@ namespace coolsynth::panel
             addAndMakeVisible(*spot);
             h = std::move(spot);
         }
-        auto& arrowSpot = static_cast<RackSpot&>(*header[0]);
+        auto& shrinkSpot = static_cast<RackSpot&>(*header[0]);
         auto& typeSpot = static_cast<RackSpot&>(*header[1]);
-        auto& lessSpot = static_cast<RackSpot&>(*header[2]);
-        arrowSpot.onClick = [this] { if (from != nullptr) rack.toggleCompact(shown); };
+        auto& growSpot = static_cast<RackSpot&>(*header[2]);
         typeSpot.onClick = [this, &typeSpot] { if (from != nullptr) rack.showTypeList(shown, typeSpot); };
         typeSpot.listChoices = [this] { return rack.typeChoices(shown); };
         typeSpot.pick = [this](const juce::String& c, juce::String& said) { return rack.chooseType(shown, c, said); };
-        // its side tab, pointing back ("‹"): closes it (WP34); a fold, expanded, to a screen reader
-        lessSpot.onClick = [this] { rack.fold(); };
-        lessSpot.setTitle("More settings");
-        lessSpot.kind = RackSpot::Kind::fold;
-        lessSpot.on = [] { return true; };
+        // its side column (WP39, D545): the smaller arrow back to the normal card ("Fewer settings"); the bigger dimmed,
+        // all settings shown
+        shrinkSpot.onClick = [this] { rack.fold(); };
+        shrinkSpot.setTitle("Fewer settings");
+        growSpot.setTitle("All settings");
         // × (WP29): Clear, as the card's
         static_cast<RackSpot&>(*header[3]).onClick = [this] { if (from != nullptr && hasClear) rack.clearSlot(shown); };
         // the power dot (WP10): the slot's switch, as the card's
@@ -4337,9 +4299,11 @@ namespace coolsynth::panel
         lampParameter = rack.lampOf(shown);
         lampOff = RackRow::Card::switchedOff(lampParameter);
         const auto h = headOf(shown, plateWidth, knobsAcross, detailWords);
-        header[0]->setBounds(whole({ h.arrowX - 3.0f, 4.0f, arrowWidth + 6.0f, 19.0f }));
+        // the side column inside its outline (WP39): the bigger arrow's spot, then the smaller's
+        const juce::Rectangle<float> column { plateWidth, 0.0f, sideTabWidth, height };
+        header[0]->setBounds(whole(shrinkSpotArea(column)));
         header[1]->setBounds(whole({ h.nameX - 2.0f, 4.0f, h.nameWidth + 4.0f, 19.0f }));
-        header[2]->setBounds(whole({ plateWidth, 0.0f, sideTabWidth, height })); // its side tab, "‹"
+        header[2]->setBounds(whole(growSpotArea(column)));
         header[1]->setVisible(shown.typeId.isNotEmpty());
         hasClear = h.cross.has_value();
         if (hasClear)
@@ -4347,9 +4311,9 @@ namespace coolsynth::panel
         header[3]->setVisible(hasClear);
         // its head's spots as a card's
         setHelpText(shown.where());
-        header[0]->setHelpText(shown.where() + dot + "click: collapse");
+        header[0]->setHelpText(shown.where() + dot + "Fewer settings");
         header[1]->setHelpText(shown.where() + dot + "click: change type");
-        header[2]->setHelpText(shown.where() + dot + "click: close");
+        header[2]->setHelpText(shown.where() + dot + "All settings (shown)");
         header[3]->setHelpText(shown.where() + dot + "click: clear (the slot emptied, one undo step)");
         const auto opened = base + ".opened";
         rack.map().add(opened, *this, [this]
@@ -4358,12 +4322,13 @@ namespace coolsynth::panel
             return "opened card, " + shown.where() + ", " + juce::String(juce::roundToInt(width)) + " by " + juce::String(juce::roundToInt(height)) + " at "
                    + juce::String(b.getX()) + ", " + juce::String(b.getY()) + ", " + juce::String(knobsAcross) + " across, " + juce::String(rows)
                    + (rows == 1 ? " row" : " rows") + (detailWords.isNotEmpty() ? ", " + detailWords : juce::String())
-                   + " (its tab, Escape or a click outside closes it)";
+                   + " (its smaller arrow, Escape or a click outside closes it)";
         });
-        rack.map().add(opened + ".compact", *header[0], [] { return juce::String("button, open (a click makes it compact)"); });
+        rack.map().add(opened + ".shrink", *header[0], [] { return juce::String("button, the smaller arrow: all settings (a click goes back to the normal card)"); });
         if (shown.typeId.isNotEmpty())
             rack.map().add(opened + ".type", *header[1], [this] { return "button, the type " + coolsynth::ui::names::shownType(shown.section, shown.typeName) + " (a click opens the list; or a choice by name)"; });
-        rack.map().add(opened + ".arrow", *header[2], [] { return juce::String("side tab, opened (a click closes the card)"); });
+        rack.map().add(opened + ".grow", *header[2], [] { return juce::String("button, the bigger arrow, dimmed: all settings shown"); });
+        rack.map().addAlias(opened + ".arrow", opened + ".grow");
         if (hasClear)
             rack.map().add(opened + ".clear", *header[3], [] { return juce::String("button, x: Clear (the slot emptied, one undo step)"); });
         // the power dot (WP10): the slot's switch, where the card's head has it; the same words and name
@@ -4497,12 +4462,12 @@ namespace coolsynth::panel
         const auto& p = skin.colours;
         const juce::Rectangle<float> all { 0.0f, 0.0f, width, height };
         const juce::Rectangle<float> plate { 0.0f, 0.0f, plateWidth, height };
-        // raised (WP34, q12 A): the menus' ground, its side tab "‹" at its right, a 1 px line inside and one outside round
+        // raised (WP34, q12 A): the menus' ground, its side column's arrows at its right (WP39), a 1 px line inside and one outside round
         // all of it; its soft shadow drawn behind it on the board (the 0.11.0 repair's FloatShadow)
         kit::noteDrawn("plate", all);
         g.setColour(p.floatGround);
         g.fillRoundedRectangle(all, 6.0f);
-        paintSideTab(g, skin, { plateWidth, 0.0f, sideTabWidth, height }, 0, true, std::nullopt);
+        paintSideColumn(g, skin, { plateWidth, 0.0f, sideTabWidth, height }, true, false, std::nullopt);
         g.setColour(p.line);
         g.fillRect(2.0f, 26.0f, plateWidth - 2.0f, 1.0f);
         RackRow::Card::paintHeader(g, rack, shown, plate, knobsAcross, lampOff, detailWords);
@@ -5344,16 +5309,15 @@ namespace coolsynth::panel
     Rack::Measures Rack::measures() const
     {
         namespace h = coolsynth::ui::designHeights;
-        const int l = layer();
         Measures m {};
         // 0.10.0 (WP29): the lanes 8 under the tab row, at 206 on the board; the Macros strip open, 72 lower
-        // A lane (WP29): 122 high, its cards 4 in; compact 62 (its cards 54), the effects folded 32. The tops are the
-        // lanes' tops; the cards are 4 under them.
+        // A lane (WP29): 122 high, its cards 4 in, whatever its cards' sizes (WP39: compact's 62 went). The tops are
+        // the lanes' tops; the cards are 4 under them.
         constexpr float lane = cardHeight + 2.0f * lanePad;
         m.sourcesTop = 42.0f + (viewState.macrosOpen ? static_cast<float>(h::macroStrip) : 0.0f);
-        m.sourcesHeight = viewState.rowCompact(l, 0) ? lane - static_cast<float>(h::compactSources) : lane;
+        m.sourcesHeight = lane;
         m.filtersTop = m.sourcesTop + m.sourcesHeight + gap;
-        m.filtersHeight = viewState.rowCompact(l, 1) ? lane - static_cast<float>(h::compactFilters) : lane;
+        m.filtersHeight = lane;
         // WP34 (q4 C): the modulation lane 8 under the Filters, the effects last, 8 under it; the window's height is the
         // same sum as before (the lanes only change order)
         // the modulation lane (WP29, M.mod): its chips 4 in, 48 high, a second line 54 lower past 11 sources; the
@@ -5478,7 +5442,11 @@ namespace coolsynth::panel
     void Rack::pointAt(const juce::Component* c)
     {
         for (auto& r : rows)
+        {
             r->label->setLit(c != nullptr && c == r->label.get());
+            if (r->masterLabel != nullptr)
+                r->masterLabel->setLit(c != nullptr && c == r->masterLabel.get());
+        }
     }
 
     bool Rack::screenDimmedOf(int row, int place)
@@ -5614,7 +5582,7 @@ namespace coolsynth::panel
             const auto values = line.fromFirstOccurrenceOf("): ", false, false);
             const int hidden = Rack::placesOf(card.view) - card.knobsShown;
             out.add(juce::String(r == 0 ? "  Amp env: " : "  Filter env: ") + card.view.label + " (" + card.view.typeName + ", " + used + "): " + values
-                    + (hidden > 0 && ! card.shownCompact ? ", " + juce::String(hidden) + " hidden" : juce::String()));
+                    + (hidden > 0 ? ", " + juce::String(hidden) + " hidden" : juce::String()));
         }
         if (auto* card = floating->source())
         {
@@ -6657,50 +6625,73 @@ namespace coolsynth::panel
             });
     }
 
-    void Rack::toggleCompact(const CardView& v)
+    bool Rack::foldedByPlayer(const CardView& v) const
     {
+        // WP39: folded by the player (the smaller arrow, the lane's strip; a saved compact card read once as folded)
         if (v.empty)
-            return;
-        const auto key = v.owner + "." + v.code;
-        if (viewState.compactCards.count(key) > 0)
-            viewState.compactCards.erase(key);
-        else
-            viewState.compactCards.insert(key);
-        if (auto* card = floating->source(); card != nullptr && card->view.nameBase() == v.nameBase())
-            fold();
-        synth.rememberViewState();
-        if (actions.viewChanged)
-            actions.viewChanged();
+            return false;
+        const auto at = viewState.cardSizes.find(v.owner + "." + v.code);
+        return at != viewState.cardSizes.end() && at->second == 2;
     }
 
-    void Rack::toggleRowCompact(int which)
+    namespace
     {
-        // as the two-faces mock-up: every filled card of the row compact, or all open again when they all are
-        const int l = layer();
-        const auto cards = coolsynth::ui::ViewState::rowCards(l, which);
-        bool all = true;
-        for (const auto& card : cards)
-            if (viewState.filled(l, card) && viewState.compactCards.count(card) == 0)
-                all = false;
-        for (const auto& card : cards)
-            if (viewState.filled(l, card))
+        /** WP39: the cards a lane's strip folds: the Sources' or Filters' three, the layer's effects (0 to 5) or the
+            master's (6 to 11); never Amp EG or EG. */
+        std::pair<std::size_t, std::size_t> laneSlots(int which, bool master)
+        {
+            if (which == 2)
+                return master ? std::pair<std::size_t, std::size_t> { 6, 12 } : std::pair<std::size_t, std::size_t> { 0, 6 };
+            return { 0, 3 };
+        }
+    }
+
+    bool Rack::laneFolded(int which, bool master) const
+    {
+        if (which < 0 || which >= static_cast<int>(rows.size()) || rows[static_cast<std::size_t>(which)] == nullptr)
+            return false;
+        const auto& row = *rows[static_cast<std::size_t>(which)];
+        const auto [from, to] = laneSlots(which, master);
+        bool any = false;
+        for (std::size_t i = from; i < to && i < row.cards.size(); ++i)
+            if (const auto& card = *row.cards[i]; ! card.view.empty)
             {
-                if (all)
-                    viewState.compactCards.erase(card);
+                if (card.size != effectsRow::Size::slim)
+                    return false;
+                any = true;
+            }
+        return any;
+    }
+
+    void Rack::foldLane(int which, bool master)
+    {
+        // WP39 (D545, D547): a click on a lane's name strip folds every card of the lane, or unfolds them all when all
+        // are folded; the lane keeps its height
+        if (which < 0 || which >= static_cast<int>(rows.size()) || rows[static_cast<std::size_t>(which)] == nullptr)
+            return;
+        const bool unfoldAll = laneFolded(which, master);
+        const auto& row = *rows[static_cast<std::size_t>(which)];
+        const auto [from, to] = laneSlots(which, master);
+        for (std::size_t i = from; i < to && i < row.cards.size(); ++i)
+            if (const auto& card = *row.cards[i]; ! card.view.empty && ! fixedCard(card.view))
+            {
+                const auto key = card.view.owner + "." + card.view.code;
+                if (unfoldAll)
+                {
+                    viewState.cardSizes.erase(key);
+                    viewState.pinnedCards.erase(key);
+                }
                 else
-                    viewState.compactCards.insert(card);
+                    viewState.cardSizes[key] = 2;
             }
         fold();
-        synth.rememberViewState();
-        if (actions.viewChanged)
-            actions.viewChanged();
-    }
-
-    void Rack::toggleEffects()
-    {
-        viewState.effectsFolded = ! viewState.effectsFolded;
-        fold();
         knobBox->close();
+        if (which == 2)
+        {
+            ownPress = true; // the player's own click: laid out now
+            fitEffects(true);
+            return;
+        }
         synth.rememberViewState();
         if (actions.viewChanged)
             actions.viewChanged();
@@ -6841,18 +6832,16 @@ namespace coolsynth::panel
             std::vector<Fit> fits(cells.size());
             if (count == 0)
                 return fits;
-            // WP34: the even share with the side tab's 14, and without it for a card whose places all fit in it
+            // WP39 (D545): every card not folded has its side column's 14, whether it hides settings or not
             const float share = (space - gap * static_cast<float>(count - 1)) / static_cast<float>(count);
             const int evenTab = static_cast<int>(std::floor((share - base - tabWidth) / pitch));
-            const int evenWhole = static_cast<int>(std::floor((share - base) / pitch));
             const auto placesAt = [&cells](std::size_t i) { return juce::jmax(1, cells[i].places); };
-            // the knobs a card gets at the even share: all of them with no tab when they fit, else as many as fit with it
-            const auto evenOf = [&](std::size_t i) { return placesAt(i) <= evenWhole ? placesAt(i) : juce::jlimit(1, placesAt(i), evenTab); };
-            // the tabs follow the knobs: a card hiding settings has one, a very narrow card none
+            // the knobs a card gets at the even share, with its column
+            const auto evenOf = [&](std::size_t i) { return juce::jlimit(1, placesAt(i), evenTab); };
             const auto total = [&]
             {
-                for (std::size_t i = 0; i < fits.size(); ++i)
-                    fits[i].tab = ! fits[i].slim && fits[i].knobs < placesAt(i);
+                for (auto& f : fits)
+                    f.tab = ! f.slim;
                 return widthOf(fits);
             };
             for (std::size_t i = 0; i < cells.size(); ++i)
@@ -6943,7 +6932,7 @@ namespace coolsynth::panel
 
         juce::String word(const Fit& f)
         {
-            return f.slim ? juce::String("very narrow") : juce::String(f.knobs) + (f.knobs == 1 ? " knob" : " knobs");
+            return f.slim ? juce::String("folded") : juce::String(f.knobs) + (f.knobs == 1 ? " knob" : " knobs");
         }
     }
 
@@ -7037,7 +7026,7 @@ namespace coolsynth::panel
         for (int i = 0; i < effects.cardCount(); ++i)
             views.push_back(effects.card(i).view);
         if (effectFits(views) != effects.shownFits) // the cards as they are, placed again
-            effects.place(lanePad, measures().effectsHeight, false, viewState.effectsFolded);
+            effects.place(lanePad, measures().effectsHeight, viewState.effectsFolded);
         if (! button)
             ownPress = false; // the let-go laid out: later touches from outside wait again while the pointer rests
         // an opened effect card whose card turned very narrow closes (WP34: it holds every setting, whatever the card
@@ -7056,6 +7045,16 @@ namespace coolsynth::panel
         pointerOnEffects = c != nullptr && effects.isVisible() && (c == &effects || effects.isParentOf(c));
         if (! pointerOnEffects)
             ownPress = false; // the pointer gone, a touch waiting is laid out at once (noteTouches)
+        // WP39 (Q2 A): a card's x drawn only while the pointer is on the card or the card has the keys' focus; its room
+        // kept, so the name never moves
+        const auto* focused = focus::current();
+        for (const auto& row : rows)
+            if (row != nullptr)
+                for (const auto& card : row->cards)
+                {
+                    const auto in = [&card](const juce::Component* x) { return x != nullptr && (x == card.get() || card->isParentOf(x)); };
+                    card->setCrossShown(card->isVisible() && (in(c) || in(focused)));
+                }
     }
 
     bool Rack::holdsEffects() const
@@ -7085,24 +7084,40 @@ namespace coolsynth::panel
 
     void Rack::stepDown(const CardView& v)
     {
-        // WP29: the effect's arrow turns its card very narrow (the knobs-only size is gone)
-        if (v.kind != mainKnobs::Kind::effect || v.empty)
+        // WP29: the effect's arrow turns its card very narrow; WP39: the smaller arrow folds any card of the Sources,
+        // Filters and both effects lanes (58 wide), never Amp EG, EG or Notes
+        if (v.empty || fixedCard(v))
             return;
         const auto key = v.owner + "." + v.code;
-        ownPress = true; // the player's own click: laid out now
         viewState.cardSizes[key] = 2;
         if (auto* card = floating->source(); card != nullptr && card->view.nameBase() == v.nameBase())
             fold();
-        fitEffects(true);
+        if (v.kind == mainKnobs::Kind::effect)
+        {
+            ownPress = true; // the player's own click: laid out now
+            fitEffects(true);
+            return;
+        }
+        synth.rememberViewState();
+        if (actions.viewChanged)
+            actions.viewChanged();
     }
 
     void Rack::openWhole(const CardView& v)
     {
-        if (v.kind != mainKnobs::Kind::effect || v.empty)
+        // WP39: the bigger arrow on a folded card, or a click on its body: normal again
+        if (v.empty || fixedCard(v))
             return;
         const auto key = v.owner + "." + v.code;
-        ownPress = true; // the player's own click: laid out now
         viewState.cardSizes.erase(key);
+        if (v.kind != mainKnobs::Kind::effect)
+        {
+            synth.rememberViewState();
+            if (actions.viewChanged)
+                actions.viewChanged();
+            return;
+        }
+        ownPress = true; // the player's own click: laid out now
         viewState.pinnedCards.erase(key); // opened whole by hand: no longer kept very narrow
         viewState.touch(key);
         fitEffects(true);
@@ -7190,6 +7205,26 @@ namespace coolsynth::panel
             actions.notice(undoNotice::of("Cleared " + v.where().trimEnd() + (also.isNotEmpty() ? ": " + also : juce::String())));
         if (actions.changed)
             actions.changed();
+    }
+
+    bool Rack::clearCardInHand()
+    {
+        // WP39 (Q2 A): Delete or Backspace clears the card in hand (the card a click last took), as its x: one undo step,
+        // the same notice and Undo. Only a filled slot's card of the layer in view; never Amp EG, EG or Voices
+        if (! shownNow)
+            return false;
+        const auto inHand = interfaceModel.knobsCard();
+        if (inHand.none() || inHand.amp || inHand.notes || inHand.voices || inHand.layer != layer())
+            return false;
+        for (const auto& row : rows)
+            if (row != nullptr)
+                for (const auto& card : row->cards)
+                    if (const auto& v = card->view; ! v.empty && card->isVisible() && v.section == inHand.section && v.slot == inHand.slot)
+                    {
+                        clearSlot(v);
+                        return true;
+                    }
+        return false;
     }
 
     int Rack::firstEmptySlot(int row, bool master) const
@@ -7970,17 +8005,29 @@ namespace coolsynth::panel
         return nullptr;
     }
 
-    juce::Component* Rack::hiddenOn(const juce::String& parameterId, bool& compact) const
+    juce::String Rack::dimmedArrow(const juce::Component* spot) const
     {
-        compact = false;
+        if (spot == nullptr)
+            return {};
+        if (floating != nullptr && floating->source() != nullptr && floating->isParentOf(spot))
+            return floating->dimmedWhy(spot);
+        for (const auto& row : rows)
+            if (row != nullptr)
+                for (const auto& card : row->cards)
+                    if (card->isParentOf(spot))
+                        return card->dimmedWhy(spot);
+        return {};
+    }
+
+    juce::Component* Rack::hiddenOn(const juce::String& parameterId) const
+    {
         if (parameterId.isEmpty() || ! shownNow)
             return nullptr;
         for (const auto& row : rows)
             if (row != nullptr && row->isVisible())
                 for (const auto& card : row->cards)
-                    if (auto* part = card->hiding(parameterId, compact))
+                    if (auto* part = card->hiding(parameterId))
                         return part;
-        compact = false;
         return nullptr;
     }
 

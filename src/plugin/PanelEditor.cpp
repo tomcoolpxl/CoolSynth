@@ -650,6 +650,23 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
         if (key != juce::KeyPress('z', juce::ModifierKeys::commandModifier, 0) && key != juce::KeyPress('y', juce::ModifierKeys::commandModifier, 0))
             return false; // never the closed list's keys under it
     }
+    // WP39 (Q2 A): Delete or Backspace clears the card in hand, as its x (one undo step, the notice and Undo); not while
+    // a macro is armed (it takes them first), a menu or a text box is open, or a dialog shows; a focused knob keeps its
+    // own Delete (back to its start, SettingValue)
+    if ((code == juce::KeyPress::deleteKey || code == juce::KeyPress::backspaceKey) && ! mods.isAnyModifierKeyDown())
+    {
+        const auto& view = synth.getViewState();
+        auto* f = focus::current();
+        const bool typing = dynamic_cast<juce::TextEditor*>(f) != nullptr;
+        if (view.lidOpen && view.tab < 2 && panelBoard->armedMacro() == 0 && ! panelBoard->menu().showing() && ! typing && ! panelBoard->modalShowing()
+            && ! synth.gestureHeld() && panelBoard->rack().clearCardInHand())
+        {
+            panelBoard->catchUp();
+            return true;
+        }
+        if (view.lidOpen)
+            return false;
+    }
     // Ctrl+S (K12, 0.9.5): Save sound, in the app; a host keeps it for saving its project
     if (key == juce::KeyPress('s', juce::ModifierKeys::commandModifier, 0))
     {
@@ -1444,7 +1461,7 @@ juce::String PanelEditor::describeForMcp(bool withNames)
             "middle, none, and a grid knob's matrix.cell.* name; matrix.row.N.source, .via and .curve, and the knob's box's matrix.box.via and "
             ".curve, take a choice by its name; a row, a grid knob (it opens its box), an empty socket (it adds the routing at +25 %), a "
             "tab, a fold (matrix.fixed.A), a button or keys.fold is clicked; on a layer's tab a card's .knob.N and .bar.N and the box's "
-            "box.row.N.amount take a value, a card's .type a type by name, and a card, its .compact, .more, .knob.N.name, a row's "
+            "box.row.N.amount take a value, a card's .type a type by name, and a card, its .grow (.arrow, .more), .shrink, .clear, .knob.N.name, a row's "
             "rack.A.sources, .filters, .effects and box.close, box.matrix, box.reset are clicked; a knob's .ring.1 and .ring.2 (its two "
             "largest modulations) are read and pictured, its .count (\"+2\", the rest) is clicked and opens its box as its name does; with the lid closed the Arp and Chord "
             "lanes' arp.rate and the other arp.* knobs, chord.type and chord.strum take a value, and play.arp, arp.on, arp.latch, "
@@ -2056,10 +2073,10 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
             return clicked(" (its menu open: " + panelBoard->menu().spec().mapName + ".<row>)");
     if (c == nullptr)
         return "Nothing called '" + name + "' to click; read_screen lists the names.";
-    // a card's side tab (and its old name .more) where the card has none: every setting on the card, nothing to open
-    // (0.11.0 repair: the click opened the card anyway)
-    if (name.startsWith("card.") && ! name.contains(".opened") && (name.endsWith(".arrow") || name.endsWith(".more")) && ! c->isVisible())
-        return "Not clicked: nothing hidden (" + name.upToLastOccurrenceOf(".", false, false) + " has no side tab).";
+    // a card's arrow that cannot go further (WP39: dimmed, it does nothing; its old names .arrow and .more as .grow)
+    if (name.startsWith("card."))
+        if (const auto why = panelBoard->rack().dimmedArrow(c); why.isNotEmpty())
+            return "Not clicked: " + why + " (" + name.upToLastOccurrenceOf(".", false, false) + "'s " + (name.endsWith(".shrink") ? "smaller" : "bigger") + " arrow is dimmed).";
     if (auto* button = dynamic_cast<juce::Button*>(c)) // a card's button, as its click does
     {
         if (button->onClick)
@@ -2122,7 +2139,7 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
         // WP38: an Arp knob not in view: behind the side tab while six show, or the arp off (its lane narrow)
         if (name.startsWith("arp.") && ! knob->isVisible())
             return panelBoard->arpBox().arpOnShown()
-                       ? "Not set: " + name + " is behind the Arp's side tab; click closed.arp.more to open all 14 settings."
+                       ? "Not set: " + name + " is hidden: click closed.arp.grow (the Arp's bigger arrow) to open all 14 settings."
                        : "Not set: " + name + " is not in view: the arp is off (arp.on switches it on).";
         if (! value.has_value() && knob->drawsNothing && knob->onClick) // the Pinned strip's free "+" (WP31): its click
         {

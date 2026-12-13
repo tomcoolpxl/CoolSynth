@@ -414,13 +414,14 @@ public:
         env->setValueNotifyingHost(env->getDefaultValue());
         panel.frameNow();
 
-        beginTest("Env counts as a place: the Ladder alone shows all of its places and Env, no tab");
+        beginTest("Env counts as a place: the Ladder alone shows all of its places and Env, its bigger arrow dimmed");
         const int places = placesOf(ladder) + 1;
-        expectEquals(area("card.A.P1").getWidth(), 84 + 54 * places, "the Ladder's places and Env (54 a knob, WP36)");
-        expect(area("card.A.P1.arrow").isEmpty(), "no tab: it hides nothing");
+        // WP39: every normal card has its 14 side column, also when it shows every setting
+        expectEquals(area("card.A.P1").getWidth(), 84 + 54 * places + 14, "the Ladder's places and Env (54 a knob, WP36) and its side column");
+        expect(lineOf(map, "card.A.P1.grow").contains("dimmed"), "the bigger arrow dimmed: it hides nothing: " + lineOf(map, "card.A.P1.grow"));
         expect(lineOf(map, "card.A.P1").contains(juce::String(places) + " knobs"), lineOf(map, "card.A.P1"));
 
-        beginTest("The worst case: P1 shows Cutoff, Env, Resonance; Mode behind the tab; the count and the opened card with Env");
+        beginTest("The worst case: P1 shows Cutoff, Env, Resonance; Mode behind the bigger arrow; the count and the opened card with Env");
         worst(synth);
         env->setValueNotifyingHost(env->getDefaultValue());
         panel.frameNow();
@@ -428,13 +429,13 @@ public:
         expectEquals(parameterOf(board, "card.A.P1.knob.1"), ladder.main[0].id, "Cutoff");
         expectEquals(parameterOf(board, "card.A.P1.knob.2"), envA, "Env");
         expectEquals(parameterOf(board, "card.A.P1.knob.3"), ladder.main[1].id, "Resonance");
-        expect(area("card.A.P1.knob.4").isEmpty(), "Mode behind the tab");
-        expect(lineOf(map, "card.A.P1.arrow").startsWith("side tab, " + juce::String(places - 3) + " hidden"), lineOf(map, "card.A.P1.arrow"));
-        expect(panel.clickForMcp("card.A.P1.arrow").startsWith("Clicked"), "P1's tab");
+        expect(area("card.A.P1.knob.4").isEmpty(), "Mode behind the bigger arrow");
+        expect(lineOf(map, "card.A.P1.grow").startsWith("button, the bigger arrow: normal, " + juce::String(places - 3) + " hidden"), lineOf(map, "card.A.P1.grow"));
+        expect(panel.clickForMcp("card.A.P1.grow").startsWith("Clicked"), "P1's bigger arrow");
         panel.frameNow();
         expectEquals(parameterOf(board, "card.A.P1.opened.knob.2"), envA, "the opened card: Env second");
         expectEquals(parameterOf(board, "card.A.P1.opened.knob.3"), ladder.main[1].id, "then Resonance");
-        expectEquals(area("card.A.P1.opened").getWidth(), 84 + 54 * places + 14, "every place and Env in one row, its tab (54 a knob, WP36)");
+        expectEquals(area("card.A.P1.opened").getWidth(), 84 + 54 * places + 14, "every place and Env in one row, its side column (54 a knob, WP36)");
         expect(lineOf(map, "card.A.P1.opened").contains(juce::String(places) + " across, 1 row"), lineOf(map, "card.A.P1.opened"));
         rack.closeAll();
         panel.frameNow();
@@ -478,9 +479,9 @@ public:
             const auto carriers = carriersOf(board, envA);
             expect(carriers.isEmpty(), "no card carries Env: " + carriers.joinIntoString(", "));
             expect(parameterOf(board, "card.A.P2.knob.2") != envA, "not P2's second knob");
-            if (! area("card.A.P2.arrow").isEmpty())
+            if (! lineOf(map, "card.A.P2.grow").contains("dimmed")) // WP39: the bigger arrow opens it only when it hides settings
             {
-                (void) panel.clickForMcp("card.A.P2.arrow");
+                (void) panel.clickForMcp("card.A.P2.grow");
                 panel.frameNow();
                 expect(carriersOf(board, envA).isEmpty(), "nor P2's opened card");
                 rack.closeAll();

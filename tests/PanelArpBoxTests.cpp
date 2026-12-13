@@ -118,8 +118,9 @@ public:
         // WP30 "The measures": the lanes at 172, 192 high; the Chord lane under the Macros button and the lid's, from the
         // Macros button's left to the right line 1264, from 206; the cards 24 in, 4 from the other edges.
         // 0.12.0 (WP38): the Voices lane 244 wide 8 before the Chord lane, the Arp lane 8 before it: 120 wide with the arp
-        // off (its card only the Off switch), 400 with it on (the narrow screen, six knobs, the side tab); the side tab
-        // opens the whole Arp, 638 wide, its right on the card's (was: one Arp lane 652 wide with all fourteen)
+        // off (its card only the Off switch), 400 with it on (the narrow screen, six knobs, the side column); the side
+        // column's bigger arrow (WP39) opens the whole Arp, 638 wide, its right on the card's, its smaller arrow closes it
+        // (was: one Arp lane 652 wide with all fourteen)
         auto& board = panel.board();
         auto& box = board.arpBox();
         const float m = PlayStrip::macrosButtonArea().getX();
@@ -162,7 +163,7 @@ public:
         };
 
         // 0.12.0 (WP38): the arp off, the Arp lane narrow (120), its card only the Off switch: every arp knob, Latch, New
-        // patterns, the screen and the side tab hidden
+        // patterns, the screen and the side column's arrows (WP39) hidden
         set(synth, soundOn, 0.0f);
         panel.frameNow();
         expect(! box.arpOnShown(), "the arp off");
@@ -170,20 +171,27 @@ public:
         for (const char* what : order)
             if (auto* k = knobOf(what))
                 expect(! shown(k), juce::String(what) + " hidden with the arp off");
-        for (const char* what : { "arp.latch", "arp.newPatterns", "arp.screen", "closed.arp.more" })
+        for (const char* what : { "arp.latch", "arp.newPatterns", "arp.screen", "closed.arp.grow", "closed.arp.shrink" })
             expect(! shown(board.map().find(what)), juce::String(what) + " hidden with the arp off");
         expect(shown(board.map().find("arp.on")), "the Off switch shown");
 
         // 0.12.0 (WP38): the arp on, the Arp lane 400 wide: the pattern screen 188 by 141 at the card's (9, 35), six knobs in
         // two rows of three, 54 apart (WP36, the cards' pitch) from the card's 224, their lines at the card's 58 and 130;
-        // the other eight behind the side tab, 14 wide at the card's right
+        // the other eight behind the side column, 14 wide at the card's right; WP39: its bigger arrow's spot 14 by 20 at
+        // the card's y 38, the smaller's under it at 58
         set(synth, soundOn, 1.0f);
         panel.frameNow();
         expect(box.arpOnShown(), "the arp on");
         const float onX = lanes(400.0f, "the arp on");
         expectEquals(box.screenArea().toString(), juce::Rectangle<float>(33.0f, 39.0f, 188.0f, 141.0f).toString(), "the narrow pattern screen 188 by 141 at the card's (9, 35)");
-        expectEquals(box.moreArea().toString(), juce::Rectangle<float>(24.0f + 372.0f - 14.0f, 4.0f, 14.0f, 184.0f).toString(), "the side tab 14 wide at the card's right");
-        expect(shown(board.map().find("closed.arp.more")) && shown(board.map().find("arp.screen")), "the side tab and the screen shown");
+        expectEquals(box.moreArea().toString(), juce::Rectangle<float>(24.0f + 372.0f - 14.0f, 4.0f, 14.0f, 184.0f).toString(), "the side column 14 wide at the card's right");
+        expect(shown(board.map().find("closed.arp.grow")) && shown(board.map().find("closed.arp.shrink")) && shown(board.map().find("arp.screen")),
+               "the side column's two arrows and the screen shown");
+        for (const auto& [what, y] : { std::pair<const char*, float> { "closed.arp.grow", 38.0f }, std::pair<const char*, float> { "closed.arp.shrink", 58.0f } })
+            if (auto* spot = board.map().find(what))
+                expectEquals(board.getLocalArea(spot, spot->getLocalBounds()).toFloat().toString(),
+                             juce::Rectangle<float>(onX + 24.0f + 372.0f - 14.0f, 172.0f + 4.0f + y, 14.0f, 20.0f).toString(), juce::String(what) + "'s spot 14 by 20");
+        expect(board.map().find("closed.arp.more") == board.map().find("closed.arp.grow"), "closed.arp.more answers as the bigger arrow");
         for (std::size_t i = 0; i < six.size(); ++i)
             if (auto* k = knobOf(six[i]))
             {
@@ -194,12 +202,16 @@ public:
             }
         for (const char* what : order)
             if (auto* k = knobOf(what); k != nullptr && std::find_if(six.begin(), six.end(), [what](const char* s) { return juce::String(s) == what; }) == six.end())
-                expect(! shown(k), juce::String(what) + " behind the side tab");
+                expect(! shown(k), juce::String(what) + " behind the side column");
+        // WP39: the smaller arrow does nothing while six show
+        (void) panel.clickForMcp("closed.arp.shrink");
+        panel.frameNow();
+        expect(! box.isOpened(), "the smaller arrow with six in view: nothing");
 
-        // 0.12.0 (WP38): the side tab opens the whole Arp raised over the lanes, 638 wide, its right on the card's right
-        // (818): the screen 244 by 141 at its (9, 35); the fourteen in two rows of seven, 54 apart from its 279, their
-        // lines at its 58 and 130 (as the 624 card before)
-        expect(panel.clickForMcp("closed.arp.more").startsWith("Clicked"), "the side tab clicked");
+        // 0.12.0 (WP38): the bigger arrow (WP39; the side tab before) opens the whole Arp raised over the lanes, 638 wide,
+        // its right on the card's right (818): the screen 244 by 141 at its (9, 35); the fourteen in two rows of seven, 54
+        // apart from its 279, their lines at its 58 and 130 (as the 624 card before)
+        expect(panel.clickForMcp("closed.arp.grow").startsWith("Clicked"), "the bigger arrow clicked");
         panel.frameNow();
         expect(box.isOpened(), "the whole Arp open");
         const auto at = box.getPosition().toFloat();
@@ -214,7 +226,11 @@ public:
                 expect(centre.getDistanceFrom(want) < 0.01f, juce::String(order[i]) + " at " + centre.toString() + ", wanted " + want.toString());
                 expect(shown(k), juce::String(order[i]) + " shown");
             }
-        expect(panel.clickForMcp("closed.arp.more").startsWith("Clicked"), "the side tab again");
+        // WP39: a second click on the bigger arrow (dimmed while open) no longer closes it; the smaller arrow does
+        (void) panel.clickForMcp("closed.arp.more");
+        panel.frameNow();
+        expect(box.isOpened(), "the bigger arrow again (closed.arp.more): still open");
+        expect(panel.clickForMcp("closed.arp.shrink").startsWith("Clicked"), "the smaller arrow clicked");
         panel.frameNow();
         expect(! box.isOpened(), "closed again");
         set(synth, soundOn, onWas);
@@ -272,7 +288,7 @@ public:
         set(synth, ids::ownArpA, 0.0f);
         set(synth, ids::ownArpB, 0.0f);
         boundTo(ids::soundArp, "the sound's arp");
-        // the card's ground in its head. 0.12.0 (WP38): 18 before the card's right, before the side tab, so on the narrow
+        // the card's ground in its head. 0.12.0 (WP38): 18 before the card's right, before the side column, so on the narrow
         // card of the arp off (92 wide) and the one of the arp on (372) alike (was: x 400 on the 624 card)
         const auto plateWords = [&box]
         {

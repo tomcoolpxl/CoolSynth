@@ -509,8 +509,8 @@ public:
                 panel->frameNow();
                 if (synth->getViewState().lidOpen)
                     (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
-                // 0.12.0 (WP38, Q6 B): the Arp off is narrow, its knobs and switches out of view; on, six knobs; its side
-                // tab (closed.arp.more) opens all fourteen. Switched on for the names here, off again at the end
+                // 0.12.0 (WP38, Q6 B): the Arp off is narrow, its knobs and switches out of view; on, six knobs; its bigger
+                // arrow (closed.arp.grow, WP39) opens all fourteen, its smaller arrow (closed.arp.shrink) closes them. Switched on for the names here, off again at the end
                 screenNow = readScreen();
                 expect(lineOf(screenNow, "  arpBox: ").contains("the Arp off, narrow"), lineOf(screenNow, "  arpBox: "));
                 auto* arpOn = synth->getValueTreeState().getParameter("arpEnabled");
@@ -533,7 +533,7 @@ public:
                     panel->frameNow();
                     expectEquals(lineOf(readScreen(), "  " + nameText + ": "), before, nameText + " undone");
                 }
-                expect(firstText(call(R"({"name":"click","arguments":{"name":"closed.arp.more"}})")).startsWith("Clicked closed.arp.more"), "the whole Arp opened");
+                expect(firstText(call(R"({"name":"click","arguments":{"name":"closed.arp.grow"}})")).startsWith("Clicked closed.arp.grow"), "the whole Arp opened");
                 panel->frameNow();
                 for (const char* knobName : { "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing", "arp.chance", "arp.ratchet",
                                               "arp.ratchetChance", "arp.accentEvery", "arp.accent", "arp.rhythm", "arp.pulses", "arp.steps",
@@ -561,7 +561,7 @@ public:
                                               "arp.newPatterns", "arp.chance", "arp.ratchet", "arp.ratchetChance", "arp.accentEvery", "arp.accent",
                                               "arp.rhythm", "arp.pulses", "arp.steps", "arp.rotation", "chord.type", "chord.strum" })
                     (void) isPicture(nameText);
-                (void) call(R"({"name":"click","arguments":{"name":"closed.arp.more"}})"); // the whole Arp closed again
+                (void) call(R"({"name":"click","arguments":{"name":"closed.arp.shrink"}})"); // the whole Arp closed again by the smaller arrow (WP39: the bigger no longer closes it)
                 panel->frameNow();
                 const auto pictureText = [&](const juce::String& area)
                 { return call(R"({"name":"screenshot","arguments":{"area":")" + area + R"(","zoom":1}})")["result"]["content"][1]["text"].toString(); };
@@ -858,7 +858,7 @@ public:
             controllerByMcp(*synth, *panel, panelServer);
             // WP12: the keys tool, read_screen's FOCUS line, the focus mark pictured (keysByMcp)
             keysByMcp(*synth, *panel, panelServer);
-            // WP15 bundle 5: an off slot's idle knobs, "N more"'s dot, a macro's Rename box, a Free macro (seeingByMcp)
+            // WP15 bundle 5: an off slot's idle knobs, the bigger arrow's dot (WP39; "N more"'s before), a macro's Rename box, a Free macro (seeingByMcp)
             seeingByMcp(*synth, *panel, panelServer);
             // WP15 bundle 6: a refused typed value on the hint line, a locked knob's value, the lid's settings' menu (knobPolishByMcp)
             knobPolishByMcp(*synth, *panel, panelServer);
@@ -1291,7 +1291,7 @@ private:
         if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.g1.type")))
             type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(type->choices.indexOf("Sample"))));
         panel.frameNow();
-        (void) clickNamed("card.A.G1.arrow"); // 0.11.0 (WP34): the side tab opens the card (was "N more")
+        (void) clickNamed("card.A.G1.grow"); // WP39: the bigger arrow opens all settings (0.11.0: the side tab; was "N more")
         auto line = lineWith(readScreen(), "Normalize");
         expect(line.contains("idle: built-in instrument"), "a built-in instrument: " + line);
         synth.setUserFile(0, 1, "McpLastPolish/Mine.wav");
@@ -1466,7 +1466,7 @@ private:
     }
 
     /** WP15 bundle 5 (D443): what the panel holds, read and worked by name. An off slot's knobs say "idle: slot off" in
-        read_screen; a folded card's `.more.dot` is read and pictured; a macro's Rename… by `macro.1.menu`, its field filled
+        read_screen; a card's `.grow.dot` (the modulation dot under its arrows) is read and pictured; a macro's Rename… by `macro.1.menu`, its field filled
         through the click tool's choice; a Free macro turned by the click tool, idle "not assigned"; a row label lit by the
         hover tool. */
     MCP_TEST_APART void seeingByMcp(SynthAudioProcessor& synth, PanelEditor& panel, coolsynth::mcp::Server& server)
@@ -1521,7 +1521,7 @@ private:
         (void) clickNamed("card.A.G1.lamp");
         expect(! lineOf(readScreen(), "card.A.G1.knob.1").contains("idle:"), "on again");
 
-        // E15: a hidden setting of G1 modulated: the side tab's dot read and pictured (WP29: G2 and G3 filled, so G1 is a card
+        // E15: a hidden setting of G1 modulated: the side column's dot read and pictured (WP29: G2 and G3 filled, so G1 is a card
         // of four knobs with the rest hidden; alone in its lane it would show them all)
         for (int i = 1; i < 3; ++i)
             if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(synth.getInterfaceModel().slotsOf(0, 0)[static_cast<std::size_t>(i)].typeId)))
@@ -1536,11 +1536,11 @@ private:
         expect(hidden.isNotEmpty() && routings.add(0, static_cast<int>(sv3::ModSource::lfo1), hidden, 0.25f) >= 0, "a hidden setting modulated");
         panel.frameNow();
         screen = readScreen();
-        // 0.11.0 (WP34): "N more" is the side tab, read_screen's card.A.G1.arrow and its dot card.A.G1.arrow.dot
-        expect(lineOf(screen, "card.A.G1.arrow.dot").startsWith("dot, in the ring colour of ") && lineOf(screen, "card.A.G1.arrow.dot").contains("LFO 1"),
-               lineOf(screen, "card.A.G1.arrow.dot"));
-        expect(lineOf(screen, "card.A.G1.arrow").contains("modulated: "), lineOf(screen, "card.A.G1.arrow"));
-        (void) isPicture("card.A.G1.arrow.dot");
+        // WP39: the bigger arrow (card.A.G1.grow; 0.11.0 the side tab .arrow, before it "N more") and its dot card.A.G1.grow.dot
+        expect(lineOf(screen, "card.A.G1.grow.dot").startsWith("dot, in the ring colour of ") && lineOf(screen, "card.A.G1.grow.dot").contains("LFO 1"),
+               lineOf(screen, "card.A.G1.grow.dot"));
+        expect(lineOf(screen, "card.A.G1.grow").contains("modulated: "), lineOf(screen, "card.A.G1.grow"));
+        (void) isPicture("card.A.G1.grow.dot");
         for (const auto& r : routings.movers(hidden))
             if (r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
                 routings.remove(r);
@@ -2498,8 +2498,8 @@ private:
             panel.frameNow();
             screen = readScreen();
             expect(lineOf(screen, "  card.A.G1.knob.1: ").contains("Sample = Mcp Loud"), "the file's name: " + lineOf(screen, "  card.A.G1.knob.1: "));
-            // 0.11.0 (WP34): the side tab (card.X.Y.arrow) opens the card; the opened card's knobs are card.A.G1.opened.knob.N
-            (void) clickNamed("card.A.G1.arrow");
+            // WP39: the bigger arrow (card.X.Y.grow; 0.11.0 the side tab .arrow) opens the card; the opened card's knobs are card.A.G1.opened.knob.N
+            (void) clickNamed("card.A.G1.grow");
             screen = readScreen();
             juce::String normalize;
             for (int k = 1; k <= 24 && normalize.isEmpty(); ++k)

@@ -410,23 +410,8 @@ public:
                 juce::FileOutputStream out(file);
                 juce::PNGImageFormat().writeImageToStream(image, out);
             }
-            // D431: G1 compact, outlined still, its bars numbered 1 to 4
-            view.compactCards.insert("A.G1");
-            board.viewChanged();
-            for (int t = 0; t < 2; ++t)
-            {
-                board.setSkin(t, true);
-                panel->frameNow();
-                expectEquals(outlined(), juce::String("A.G1 1 2 3 4"), "G1 compact: outlined, its bars 1 to 4");
-                auto image = board.createComponentSnapshot({ 0, 360, 1280, 260 }, true, 1.0f);
-                const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
-                                      .getChildFile(juce::String("panel-knobs-card-compact") + (t == 0 ? "" : "-ice") + ".png");
-                file.deleteFile();
-                juce::FileOutputStream out(file);
-                juce::PNGImageFormat().writeImageToStream(image, out);
-            }
-            view.compactCards.erase("A.G1");
-            board.viewChanged();
+            // D431's compact G1 with its bars numbered 1 to 4:
+            // WP39: compact went; covered by SideColumnTests (WP39: the three sizes on a source, a filter, a layer effect and a master effect)
             board.setSkin(0, true);
             // WP11 bundle 4: pages of 8. Unfolded, the card's knobs carry the controller's numbers 1 to 8; on its second page
             // the main four carry none and the rest's knobs from 9 on carry 1 and on.
@@ -453,13 +438,13 @@ public:
                     }
                     board.setSkin(0, true);
                 };
-                // 0.11.0 repair: a side tab only on a card that hides settings, and Supersaw's VA alone shows all 14; a VA
+                // 0.11.0 repair: Supersaw's VA alone shows all 14 (WP39: its bigger arrow dimmed, nothing hidden); a VA
                 // in G2 while G1 is opened (G1's settings and pages as before), G2 empty again after
                 auto* g2Type = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter("pA.g2.type"));
                 if (g2Type != nullptr)
                     model.setSlotType(0, 0, 1, juce::jmax(0, g2Type->choices.indexOf("VA")));
                 panel->frameNow();
-                expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"), "G1 unfolded");
+                expect(panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"), "G1 opened (all settings)");
                 panel->frameNow();
                 const auto pages = model.controllerPageCount();
                 logMessage("G1 unfolded: " + juce::String(pages) + " pages; its knobs' numbers " + numbersOf());
@@ -475,7 +460,10 @@ public:
                     shootRows("panel-knobs-card-page2");
                     model.stepControllerPage(-1, false);
                 }
-                expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"), "folded again");
+                // WP39: the card's bigger arrow is dimmed while open; the opened card's smaller arrow closes it
+                expect(panel->clickForMcp("card.A.G1.opened.shrink").startsWith("Clicked"), "back to normal");
+                panel->frameNow();
+                expect(rack.unfolded().source() == nullptr, "the opened card closed");
                 if (g2Type != nullptr)
                     model.setSlotType(0, 0, 1, 0);
                 panel->frameNow();

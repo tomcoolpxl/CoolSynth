@@ -505,14 +505,17 @@ namespace repairPins
             if (hidden.isNotEmpty())
                 break;
             const auto at = "card.B." + juce::String(code);
-            if (! shownOn(map.find(at + ".arrow"), &board))
+            // WP39: every filled card has its bigger arrow; it opens all settings on a normal card hiding some (not
+            // dimmed), and only unfolds a folded one (no knob shown)
+            if (! shownOn(map.find(at + ".grow"), &board) || board.rack().dimmedArrow(map.find(at + ".grow")).isNotEmpty()
+                || ! shownOn(map.find(at + ".knob.1"), &board))
                 continue;
             ++tabs;
             juce::StringArray shut;
             for (int k = 1; k <= 20; ++k)
                 if (shownOn(map.find(at + ".knob." + juce::String(k)), &board))
                     shut.add(parameterOf(board, at + ".knob." + juce::String(k)));
-            t.expect(panel.clickForMcp(at + ".arrow").startsWith("Clicked"), at + "'s side tab");
+            t.expect(panel.clickForMcp(at + ".grow").startsWith("Clicked"), at + "'s bigger arrow");
             panel.frameNow();
             t.expect(board.rack().unfolded().source() != nullptr && board.pickingKnob() == 4, at + " opened, still picking");
             for (int k = 1; k <= 30 && hidden.isEmpty(); ++k)
@@ -528,16 +531,16 @@ namespace repairPins
             }
             if (hidden.isEmpty())
             {
-                t.logMessage(at + "'s side tab hides nothing that can be pinned");
+                t.logMessage(at + "'s bigger arrow hides nothing that can be pinned");
                 board.rack().closeAll();
                 panel.frameNow();
             }
         }
-        if (! shownOn(map.find("card.B.G1.arrow"), &board) || card != "card.B.G1")
+        if (! shownOn(map.find("card.B.G1.grow"), &board) || card != "card.B.G1")
             t.logMessage("Layer B's VA hides no pinnable setting. The nearest real case: " + (card.isEmpty() ? juce::String("none") : card));
-        t.expect(tabs > 0, "a card of Layer B with a side tab");
+        t.expect(tabs > 0, "a card of Layer B hiding settings behind its bigger arrow");
         t.logMessage("the hidden setting: " + hidden + " (" + id + ")");
-        t.expect(hidden.isNotEmpty(), "a pinnable setting that hides behind a side tab of Layer B");
+        t.expect(hidden.isNotEmpty(), "a pinnable setting that hides behind a bigger arrow of Layer B");
         if (hidden.isEmpty())
             return;
         if (shoot)
@@ -599,14 +602,14 @@ namespace repairPins
         }
         (void) panel.hoverForMcp("nothing");
 
-        // Layer B in view: the card's side tab
+        // Layer B in view: the card's bigger arrow (WP39: the way mark's place, named .grow)
         (void) panel.clickForMcp("tab.layerB");
         panel.frameNow();
         (void) panel.hoverForMcp(knob);
         {
             const auto rings = board.hoverRingsShown();
             t.logMessage("lid open, Layer B: " + rings);
-            t.expect(rings.contains(card + ".arrow"), card + "'s side tab ringed: " + rings);
+            t.expect(rings.contains(card + ".grow"), card + "'s bigger arrow ringed: " + rings);
         }
         (void) panel.hoverForMcp("nothing");
     }
@@ -650,10 +653,10 @@ private:
             board.setSkin(look, true);
             const juce::String which = look == 1 ? "Ice" : "Fresh";
             // opened and closed once first: what the click leaves chosen stays in the picture without the box
-            (void) panel.clickForMcp("card.A.G1.arrow");
+            (void) panel.clickForMcp("card.A.G1.grow");
             board.rack().closeAll();
             const auto before = snapshot(panel);
-            expect(panel.clickForMcp("card.A.G1.arrow").startsWith("Clicked"), "VA 1's side tab");
+            expect(panel.clickForMcp("card.A.G1.grow").startsWith("Clicked"), "VA 1's bigger arrow");
             const auto after = snapshot(panel);
             const auto plate = plateOf(board, &board.rack().unfolded());
             expect(! plate.isEmpty(), which + ": the opened card's plate");
@@ -772,7 +775,7 @@ public:
         auto& panel = *o->panel;
         auto& board = panel.board();
         typical(*o->synth);
-        expect(panel.clickForMcp("card.A.G1.arrow").startsWith("Clicked"), "VA 1's side tab");
+        expect(panel.clickForMcp("card.A.G1.grow").startsWith("Clicked"), "VA 1's bigger arrow");
         panel.frameNow();
         // the card and the CSS shadow's reach round it: 24 to the sides, 16 above, 32 below
         const auto card = board.getLocalArea(&board.rack().unfolded(), board.rack().unfolded().getLocalBounds());
@@ -1054,7 +1057,7 @@ private:
             auto& panel = *o->panel;
             panel.board().setSkin(look, true);
             typical(*o->synth);
-            (void) panel.clickForMcp("card.A.G1.arrow");
+            (void) panel.clickForMcp("card.A.G1.grow");
             savePicture(*this, panel, "shadow-opened", look);
             panel.board().setSkin(o->synth->panelTheme(), o->synth->panelValueMarks());
         }
@@ -2650,7 +2653,7 @@ private:
             expectEquals(board.armedMacro(), knob, "armed");
         };
 
-        beginTest("Kept armed: the layer tabs, a side tab, a chain chip, the lid's button, the keys");
+        beginTest("Kept armed: the layer tabs, a card's bigger arrow, a chain chip, the lid's button, the keys");
         arm();
         for (const char* name : { "tab.layerB", "tab.layerA", "lid", "lid" })
         {
@@ -2661,7 +2664,8 @@ private:
         juce::String arrow, chip;
         for (const auto& e : board.map().all())
         {
-            if (arrow.isEmpty() && e.name.endsWith(".arrow") && shownOn(board.map().find(e.name), &board))
+            // WP39: the side tab's .arrow is an alias of the bigger arrow, .grow
+            if (arrow.isEmpty() && e.name.startsWith("card.") && e.name.endsWith(".grow") && shownOn(board.map().find(e.name), &board))
                 arrow = e.name;
             if (chip.isEmpty() && e.name.startsWith("chain.A.") && shownOn(board.map().find(e.name), &board))
                 chip = e.name;
@@ -2852,15 +2856,17 @@ private:
         panel.frameNow();
         shoot(panel, "arm-armed-layer-b", look);
         (void) panel.clickForMcp("tab.layerA");
+        // WP39: a card's bigger arrow that works (.grow; the side tab's .arrow is its alias)
         juce::String arrow;
         for (const auto& e : board.map().all())
-            if (arrow.isEmpty() && e.name.endsWith(".arrow") && shownOn(board.map().find(e.name), &board))
+            if (arrow.isEmpty() && e.name.startsWith("card.") && e.name.endsWith(".grow") && shownOn(board.map().find(e.name), &board)
+                && board.rack().dimmedArrow(board.map().find(e.name)).isEmpty())
                 arrow = e.name;
         if (arrow.isNotEmpty())
             (void) panel.clickForMcp(arrow);
         panel.frameNow();
         shoot(panel, "arm-armed-side-tab", look);
-        (void) panel.clickForMcp("escape"); // the side tab's card closed; still armed
+        (void) panel.clickForMcp("escape"); // the opened card closed; still armed
         if (board.armedMacro() != knob)
             (void) panel.clickForMcp(handle);
         panel.frameNow();

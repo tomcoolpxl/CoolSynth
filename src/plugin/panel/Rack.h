@@ -139,7 +139,7 @@ namespace coolsynth::panel
         [[nodiscard]] int row() const noexcept { return which; }
 
         /** Places the cards for the row's state; `top` is the row's top in the section (its fraction of a pixel). */
-        void place(float top, float height, bool compact, bool folded);
+        void place(float top, float height, bool folded);
         /** The live pass (WP08): its cards' knobs' live dots. */
         void showLive(const coolsynth::synth::v3::LiveFrame&);
         /** No record for a while: its compressors' dots fall (0.10.2). */
@@ -157,14 +157,14 @@ namespace coolsynth::panel
         std::unique_ptr<Label> label, foldLine;
         std::array<std::unique_ptr<Add>, 2> adds; // the "+" tiles (WP29): the row's, or the layer's effects' and the master's
         std::array<std::unique_ptr<Combine>, 2> combines; // the Sources row's combine blocks, before G2 and before G3 (WP34)
-        juce::Component masterLabel; // the Master effects lane's strip (WP38): its words on the hint line (WP11)
+        std::unique_ptr<Label> masterLabel; // the Master effects lane's strip (WP38); WP39: a click folds the lane's cards
         /** WP37: whether a card from `from` to before `to` is filled and switched on (its lane's strip in its colour; grey
             when none). */
         [[nodiscard]] bool anyOn(std::size_t from, std::size_t to) const;
         /** WP37: the row's lane strip grey (nothing in its lane on): the Sources' or Filters' slots, the layer's effects. */
         [[nodiscard]] bool stripIdle() const;
         float rowTop = 0.0f, rowHeight = 122.0f; // the cards' top in the row (the lane's 4 of padding) and the lane's height
-        bool shownCompact = false, shownFolded = false;
+        bool shownFolded = false;
         juce::String shownLabel, shownFold;
         std::vector<effectsRow::Fit> shownFits; // the effects lane's, as laid out
         // the effects row keeps the pictures of its last three layouts (WP08): 2.5 MB each at 200 %
@@ -203,6 +203,11 @@ namespace coolsynth::panel
         [[nodiscard]] int rowsNow() const noexcept { return rows; }
         /** read_screen's line (WP34): "card.A.G2, 14 across, 1 row, 826 by 114 at 40, 210". */
         [[nodiscard]] juce::String says() const;
+        /** WP39: why its arrow `spot` does nothing ("all settings shown" for the bigger), empty when it works. */
+        [[nodiscard]] juce::String dimmedWhy(const juce::Component* spot) const
+        {
+            return spot != nullptr && spot == header[2].get() ? juce::String("all settings shown") : juce::String();
+        }
 
         class Header;
 
@@ -220,7 +225,7 @@ namespace coolsynth::panel
         /** Where each knob's count is lettered; true when that changed. */
         bool placeCounts();
         std::unique_ptr<juce::Component> screen;
-        std::array<std::unique_ptr<juce::Component>, 5> header; // the arrow, the type, "Less", × (Clear, WP29), the power dot (WP10)
+        std::array<std::unique_ptr<juce::Component>, 5> header; // the smaller arrow, the type, the bigger arrow (WP39), × (Clear, WP29), the power dot (WP10)
         int used = 0;
         int knobsAcross = 4; // its knobs across (WP34: rows of at most 14, balanced)
         int rows = 1;
@@ -414,7 +419,8 @@ namespace coolsynth::panel
         bool chooseType(const CardView&, const juce::String& type, juce::String& said);
         /** The notice of what a change of type did beside the type (WP15 E3, E4), if anything. */
         void sayTypeChange(const CardView&);
-        void toggleCompact(const CardView&);
+        /** WP39: folded by the player (the card's size 2), not by its lane's rule. */
+        [[nodiscard]] bool foldedByPlayer(const CardView&) const;
         /** The Notes card's Own arp switch (D380), one undo step. */
         void toggleOwnArp(const CardView&);
         /** A card's slot switch, its lamp's (WP10): "pA.g1.on" … "pB.i6.on", "f1.on" … "f6.on"; none for an empty slot,
@@ -422,8 +428,11 @@ namespace coolsynth::panel
         [[nodiscard]] juce::RangedAudioParameter* lampOf(const CardView&) const;
         /** A lamp's click: the slot off when it plays, on when it is off; one undo step. */
         void toggleLamp(const CardView&);
-        void toggleRowCompact(int row);
-        void toggleEffects();
+        /** WP39: a lane's strip clicked: every card of row `row` (the effects row: the layer's, or the master's)
+            folded, or all unfolded when all are folded. */
+        void foldLane(int row, bool master);
+        /** WP39: every filled card of the lane folded (and it has one). */
+        [[nodiscard]] bool laneFolded(int row, bool master) const;
 
         // The effects lane's cards (WP06 effects row, D382, D384; WP29's shrink rule)
         /** The sizes of the effects lane of the layer in view, by the rule, for its twelve cards' views in place order
@@ -445,6 +454,9 @@ namespace coolsynth::panel
         [[nodiscard]] bool kept(const CardView& v) const;
         /** × on a card's head (WP29): Clear, one undo step, its notice on the hint line. */
         void clearSlot(const CardView&);
+        /** WP39: Delete or Backspace with the lid open: the card in hand cleared as its x does (one undo step); false
+            when there is none (an empty slot, Amp EG, EG, Voices, another layer's). */
+        bool clearCardInHand();
         /** A "+" tile (WP29 fork 2 A): today's type menu at the "+", no Off in it; a pick fills the group's first empty
             slot, one undo step. `row` 0 sources, 1 filters, 2 effects; `master` the master's effects. Named
             `<tile>.menu`. */
@@ -616,9 +628,13 @@ namespace coolsynth::panel
         /** q2b A (WP34): the combine block of the layer in view that shows `parameterId` (its Combine or its Amount),
             shown; null for none. */
         [[nodiscard]] juce::Component* combineShowing(const juce::String& parameterId) const;
-        /** q2b A (WP34): where a card of the layer in view hides `parameterId`: its side tab, or on a compact card its
-            arrow (`compact` true); null when no card shown holds it hidden. */
-        [[nodiscard]] juce::Component* hiddenOn(const juce::String& parameterId, bool& compact) const;
+        /** q2b A (WP34; WP39): where a card of the layer in view hides `parameterId`: its bigger arrow (folded or
+            normal); null when no card shown holds it hidden. */
+        [[nodiscard]] juce::Component* hiddenOn(const juce::String& parameterId) const;
+        /** WP39: why a card's arrow `spot` (bigger or smaller, a card's or the opened card's) does nothing now, "nothing
+            hidden", "folded already", "Amp EG and EG do not fold", "all settings shown"; empty when it works or `spot`
+            is no arrow. */
+        [[nodiscard]] juce::String dimmedArrow(const juce::Component* spot) const;
 
         // A card dragged by its head onto another (WP29, WP28): the two slots swap, one undo step
         /** A press on a card's head (`part`, the card or a part of it) moved 5: the held card dims, the card under the

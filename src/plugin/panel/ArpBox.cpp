@@ -45,7 +45,10 @@ namespace coolsynth::panel
         // 6.6 before the side tab; the open Arp the full card (624) and its tab; the Voices card's four from 27
         constexpr float narrowScreenW = 188.0f, narrowKnobX0 = 224.0f;
         constexpr int narrowPerRow = 3;
-        constexpr float tabWidth = 14.0f, fullCardWidth = 624.0f, openedWidth = fullCardWidth + tabWidth, tabChevronY = 58.0f;
+        constexpr float tabWidth = 14.0f, fullCardWidth = 624.0f, openedWidth = fullCardWidth + tabWidth;
+        // WP39: the side column's two arrows as the rack's cards' (the bigger at 50, the smaller at 66, their click
+        // spots 20 high from 38), the one that cannot go further dimmed to 0.28
+        constexpr float growY = 50.0f, shrinkY = 66.0f, arrowSpotTop = 38.0f, arrowSpotHeight = 20.0f, dimmedArrow = 0.28f;
         constexpr float voicesKnobX0 = 27.0f;
         const char* const voicesNames[] { "Mode", "Voices", "Glide", "Bend" };
         const char* const voicesMcp[] { "mode", "voices", "glide", "bend" };
@@ -148,37 +151,29 @@ namespace coolsynth::panel
             }
         }
 
-        /** The Arp card's side tab (WP38): the rack's side tab's look (its plate, its edge, the chevron 5 by 9, 1.6 wide
-            in the ink, 58 down), no number; "›" closed, "‹" open. Drawn here: the rack's own is not touched. */
+        /** The bigger arrow's click spot in the side column `tab` (WP39), and the smaller's under it. */
+        juce::Rectangle<float> growSpotOf(juce::Rectangle<float> tab) { return { tab.getX(), tab.getY() + arrowSpotTop, tab.getWidth(), arrowSpotHeight }; }
+        juce::Rectangle<float> shrinkSpotOf(juce::Rectangle<float> tab) { return growSpotOf(tab).translated(0.0f, arrowSpotHeight); }
+
+        /** The Arp card's side column (WP39, as the rack's cards', D545): no band, no border, no number; the bigger
+            arrow "›" over the smaller "‹", the one that cannot go further dimmed (open: the bigger; six: the smaller). */
         void paintArpTab(juce::Graphics& g, const kit::Skin& skin, juce::Rectangle<float> tab, bool open)
         {
-            const auto& p = skin.colours;
-            kit::noteDrawn("side tab", tab, "arp");
-            juce::Path shape;
-            shape.addRoundedRectangle(tab.getX(), tab.getY(), tab.getWidth(), tab.getHeight(), 6.0f, 6.0f, false, true, false, true);
-            g.setColour(p.sideTabPlate);
-            g.fillPath(shape);
-            juce::Path edge;
-            const auto inner = tab.reduced(0.5f);
-            edge.addRoundedRectangle(inner.getX(), inner.getY(), inner.getWidth(), inner.getHeight(), 5.5f, 5.5f, false, true, false, true);
-            g.setColour(p.sideTabEdge);
-            g.strokePath(edge, juce::PathStrokeType(1.0f));
-            juce::Path sign;
-            const float sx = tab.getCentreX() - 2.5f, sy = tab.getY() + tabChevronY - 4.5f;
-            if (open)
+            kit::noteDrawn("side column", tab, juce::String("arp, ") + (open ? "bigger dimmed, smaller" : "bigger, smaller dimmed"));
+            const auto arrow = [&g, &skin](juce::Point<float> c, bool right, bool dimmed)
             {
-                sign.startNewSubPath(sx + 4.2f, sy + 0.8f);
-                sign.lineTo(sx + 0.8f, sy + 4.5f);
-                sign.lineTo(sx + 4.2f, sy + 8.2f);
-            }
-            else
-            {
-                sign.startNewSubPath(sx + 0.8f, sy + 0.8f);
-                sign.lineTo(sx + 4.2f, sy + 4.5f);
-                sign.lineTo(sx + 0.8f, sy + 8.2f);
-            }
-            g.setColour(p.ink);
-            g.strokePath(sign, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+                juce::Path sign;
+                const float l = c.x - 1.7f, r = c.x + 1.7f, t = c.y - 3.7f, b = c.y + 3.7f;
+                sign.startNewSubPath(right ? l : r, t);
+                sign.lineTo(right ? r : l, c.y);
+                sign.lineTo(right ? l : r, b);
+                g.setColour(skin.colours.ink.withMultipliedAlpha(dimmed ? dimmedArrow : 1.0f));
+                g.strokePath(sign, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            };
+            arrow({ tab.getCentreX(), tab.getY() + growY }, true, open);
+            kit::noteDrawn("bigger arrow", growSpotOf(tab), open ? "arp, dimmed" : "arp");
+            arrow({ tab.getCentreX(), tab.getY() + shrinkY }, false, ! open);
+            kit::noteDrawn("smaller arrow", shrinkSpotOf(tab), open ? "arp" : "arp, dimmed");
         }
     }
 
@@ -235,19 +230,26 @@ namespace coolsynth::panel
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override { return createIgnoredAccessibilityHandler(*this); }
     };
 
-    /** The Arp card's side tab (WP38): a click opens the whole Arp, or closes it; drawn in the section's kept image. */
+    /** The Arp card's side column's arrows (WP39; WP38's side tab): the bigger opens the whole Arp, the smaller closes
+        it; the one that cannot go further does nothing. Drawn in the section's kept image. */
     class ArpBox::MoreTab final : public juce::Component, public Clickable
     {
     public:
-        explicit MoreTab(ArpBox& o) : owner(o)
+        MoreTab(ArpBox& o, bool g) : owner(o), grow(g)
         {
             setMouseClickGrabsKeyboardFocus(false);
             setWantsKeyboardFocus(false);
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
-            setTitle("All Arp settings");
+            setTitle(grow ? "All Arp settings" : "Fewer Arp settings");
         }
 
-        void click() override { owner.setOpened(! owner.isOpened()); }
+        const bool grow;
+
+        void click() override
+        {
+            if (grow != owner.isOpened())
+                owner.setOpened(grow);
+        }
         void mouseUp(const juce::MouseEvent& e) override
         {
             if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
@@ -284,8 +286,10 @@ namespace coolsynth::panel
         addAndMakeVisible(*voicesLaneSpot);
         addAndMakeVisible(*arpSpot); // under the knobs and caps
         addAndMakeVisible(*voicesSpot);
-        moreTab = std::make_unique<MoreTab>(*this);
+        moreTab = std::make_unique<MoreTab>(*this, true);
+        lessTab = std::make_unique<MoreTab>(*this, false);
         addChildComponent(*moreTab);
+        addChildComponent(*lessTab);
         screen = std::make_unique<ArpScreen>(skin());
         screen->useRepaints(context.repaints);
         addAndMakeVisible(*screen);
@@ -413,18 +417,24 @@ namespace coolsynth::panel
         map.add("arpBox", *this, [this]
         {
             return juce::String("the Arp, Voices and Chord lanes; the Arp ")
-                   + (! shownOn ? "off, narrow" : opened ? "open, all fourteen settings raised over the lanes" : "on, six settings in view, the side tab opens all fourteen");
+                   + (! shownOn ? "off, narrow" : opened ? "open, all fourteen settings raised over the lanes" : "on, six settings in view, the bigger arrow opens all fourteen");
         });
         map.add("lane.arp", *arpLaneSpot, [this]
         {
             return "lane, " + letteredHead(arpHeadOf(shownArp)) + " (" + whoseArp(shownArp) + ")"
                    + (! shownOn ? juce::String(", narrow (120): the arp is off, its card only the Off switch")
                       : opened ? juce::String(": open, raised over the lanes: its switches, the pattern screen and all fourteen knobs in two rows of seven")
-                               : juce::String(": its switches, the pattern screen and six knobs in two rows of three; the side tab (closed.arp.more) opens all fourteen"));
+                               : juce::String(": its switches, the pattern screen and six knobs in two rows of three; the bigger arrow (closed.arp.grow) opens all fourteen"));
         });
-        map.add("closed.arp.more", *moreTab, [this]
+        // WP39: the side column's arrows; "closed.arp.more" answers as the bigger (WP38's side tab)
+        map.add("closed.arp.grow", *moreTab, [this]
         {
-            return juce::String("side tab, the Arp's ") + (opened ? "open (a click, Escape or a click outside closes it)" : "closed (a click opens all fourteen settings)");
+            return juce::String("button, the Arp's bigger arrow") + (opened ? ", dimmed: all fourteen settings shown" : ": six of fourteen (a click opens all fourteen settings)");
+        });
+        map.addAlias("closed.arp.more", "closed.arp.grow");
+        map.add("closed.arp.shrink", *lessTab, [this]
+        {
+            return juce::String("button, the Arp's smaller arrow") + (opened ? ": all fourteen (a click, Escape or a click outside closes it)" : ", dimmed: six of fourteen shown");
         });
         map.add("lane.voices", *voicesLaneSpot, [this]
         {
@@ -492,6 +502,7 @@ namespace coolsynth::panel
             map.remove(*k);
         map.remove(*voicesLaneSpot);
         map.remove(*moreTab);
+        map.remove(*lessTab);
         for (auto* b : { &onSwitch, &latch, &newPatterns, &learn, &layerA, &layerB })
             map.remove(*b);
         map.remove(*this);
@@ -578,8 +589,11 @@ namespace coolsynth::panel
         screen->setBounds(whole(screenArea()));
         chordKeys->setBounds(whole(keysArea()));
         moreTab->setVisible(shownOn);
-        moreTab->setBounds(whole(moreArea()));
-        moreTab->setHelpText(juce::String("Arp") + dot + (opened ? "all 14 settings" + dot + "click: fewer (Esc)" : "6 of 14 settings" + dot + "click: all 14"));
+        moreTab->setBounds(whole(growSpotOf(moreArea())));
+        moreTab->setHelpText(juce::String("Arp") + dot + (opened ? juce::String("All settings (shown)") : juce::String("All settings") + dot + "8 more"));
+        lessTab->setVisible(shownOn);
+        lessTab->setBounds(whole(shrinkSpotOf(moreArea())));
+        lessTab->setHelpText(juce::String("Arp") + dot + (opened ? juce::String("Fewer settings (Esc)") : juce::String("six settings (fewest)")));
         const auto card = arpCard(), plate = openedPlate();
         const auto boxAt = [](juce::Point<float> centre) { return whole(Knob::boxOf(centre - juce::Point<float>(knobSize, knobSize) * 0.5f, knobSize)); };
         for (int i = 0; i < arpKnobCount; ++i)
@@ -955,8 +969,8 @@ namespace coolsynth::panel
         chord.add(knobWords(*pool[static_cast<std::size_t>(arpKnobCount + 1)]));
         chord.add(juce::String("Learn ") + (learn.isLit() ? "lit, listening for a chord" : "off"));
         const auto size = ! shownOn ? juce::String("narrow (the arp off: its card only the Off switch)")
-                          : opened  ? juce::String("open (all 14 settings raised over the lanes; the side tab, Escape or a click outside closes it)")
-                                    : juce::String("in view with six (the side tab, closed.arp.more, opens all 14)");
+                          : opened  ? juce::String("open (all 14 settings raised over the lanes; the smaller arrow, Escape or a click outside closes it)")
+                                    : juce::String("in view with six (the bigger arrow, closed.arp.grow, opens all 14)");
         return arpHeadOf(shownArp) + (shownArp == ids::soundArp ? " (the sound's arp, sets both layers), " : " (the layer's own arp), ") + size + ": "
                + arp.joinIntoString(", ") + (shownOn ? "; the " + screen->says() : juce::String()) + "; " + chordHeadOf(shownArp) + ": " + chord.joinIntoString(", ");
     }
