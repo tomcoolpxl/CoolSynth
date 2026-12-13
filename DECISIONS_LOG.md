@@ -11890,3 +11890,23 @@ them and dictated.
   - The line in TODO 66 that calls it a fault is to be reworded as decided.
 - The lead's fault: after the check the lead started a builder for 0.12.2 on those five faults before the owner had said what the release holds. The owner: "WAIT UNTIL I TOLD YOU WHAT IS IN THE FUCKING RELEASE". The builder was stopped. Its unfinished edits lie uncommitted in 13 files of the checkout (the processor, the model, the Matrix, the rack, the keys row, the app, two tests); nothing of it is committed or pushed.
 - From here: a release's list is the owner's. The lead reports, in text, and builds nothing of a new release until the owner has named its contents.
+
+## D554: 0.12.1 released; the twelve faults discussed one by one; 0.12.2 holds the four the owner chose (2026-12-13)
+
+- 0.12.1 is out: Release run 49123371332 green for Windows and the Mac, ten files.
+- The owner: "I WANT TO DISCUSS ALL THE FUCKING FAULTS FIRST", and of the first question: "WHERE THE FUCK IS THE POSTPONE OPTION". Each fault went to them as one pick list; from the second on with "Postpone" as an option. Every pick list from here on has one.
+- Their answers:
+  - Fault 1, a layer copy doubling the master effects: postponed. Offered: a copy never touches routes to master effects (recommended); master routes stored with the sound; copies at half the amount; not a fault.
+  - Fault 2, the Boost alone not saved by the app: save it like the volumes (recommended). Not taken: the app always opening at 0 dB Boost; not a fault.
+  - Fault 3, a layer's insert effect routes under "Master effects" in the Matrix: a heading of their own (recommended). Not taken: one heading "Effects"; not a fault.
+  - Fault 4, a click on the Amp EG or EG card doing nothing: select it like any card, Delete still leaves it (recommended). Not taken: never selectable and the Amp chip no longer selecting it; not a fault.
+  - Fault 5, the notice's Undo button outliving the DAW's automation: any setting move by the DAW or a controller ends it (recommended); the controller's case gets its test first. Not taken: only a move of the cleared thing; not a fault.
+  - Fault 6, saves from before 0.12.1 keeping the double master routes: left as they are (recommended). Not taken: merging them when loading.
+  - Fault 7, Succession 808 differing after a reset: postponed.
+  - Fault 8, a load into layer B cutting layer A's held notes: postponed.
+  - Fault 9, a project saved within 10 ms of automation: postponed.
+  - Fault 10, an instrument that does not fit the memory plan bouncing silent: postponed.
+  - Fault 11, the library's mono loss in 55 styles and 389 abrupt one-shot ends: postponed.
+  - Fault 12, the click backlog: postponed.
+- The release, in the owner's words: "next release: the old fixes + these newly discussed ones". Read by the lead as the faults they chose to fix: 2, 3, 4 and 5. Fault 1 was among the five the stopped builder had started, but the owner postponed it in the discussion, so its started edits come out again. The older asks were not discussed and are not in it.
+- 0.12.2 gets the whole-bank sound runs on GitHub before its tag: fault 5 changes the processor (D534).
