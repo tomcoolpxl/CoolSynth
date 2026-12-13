@@ -1,5 +1,5 @@
 {
-  "version": "0.12.2",
+  "version": "0.13.0",
   "count": 1264,
   "idScheme": [
     "pA. / pB.: layer A / layer B (layer \"A\" or \"B\"); an id without either belongs to the whole sound (layer null)",
