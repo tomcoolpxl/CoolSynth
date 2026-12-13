@@ -928,6 +928,10 @@ public:
                     shows = shows.getIntersection(board.getLocalArea(&matrix, juce::Rectangle<int>(0, G::top, matrix.getWidth(),
                                                                                                    matrix.getHeight() - G::top - G::bottomGap)));
                 }
+                // the list's rows are clipped to their own area (matrix.rows) as well: since 0.12.2 its two effects
+                // headings put Reverb 2's row past that area's foot
+                else if (auto* rows = board.map().find("matrix.rows"))
+                    shows = shows.getIntersection(board.getLocalArea(rows, rows->getLocalBounds()));
                 if (! shows.contains(d.area.toNearestInt()))
                 {
                     logMessage(view + ": " + d.text + " at " + d.area.toString() + " cut by its holder (" + shows.toString() + "), not sampled");

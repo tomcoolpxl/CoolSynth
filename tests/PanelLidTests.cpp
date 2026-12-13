@@ -175,14 +175,16 @@ public:
                 const auto& lines = matrix.lines();
                 expectEquals(static_cast<int>(lines.size()), static_cast<int>(rows.size()), sound);
                 int routes = 0;
-                std::array<int, 3> counts {};
+                std::array<int, Matrix::groupTotal> counts {};
                 for (const auto& r : rows)
                 {
                     routes += r.kind == RoutingRow::Kind::effectRoute ? 1 : 0;
+                    // 0.12.2: an insert route under its layer's effects (2, 3), a master one under the master effects (4)
                     if (r.kind != RoutingRow::Kind::builtIn)
-                        ++counts[r.kind == RoutingRow::Kind::effectRoute ? 2u : static_cast<std::size_t>(r.layer)];
+                        ++counts[r.kind == RoutingRow::Kind::effectRoute ? (r.targetTag.startsWith("F") ? 4u : 2u + static_cast<std::size_t>(r.layer))
+                                                                         : static_cast<std::size_t>(r.layer)];
                 }
-                for (int g = 0; g < 3; ++g)
+                for (int g = 0; g < Matrix::groupTotal; ++g)
                     expectEquals(matrix.groupCount(g), counts[static_cast<std::size_t>(g)], juce::String(sound) + ", group " + juce::String(g + 1));
                 for (std::size_t i = 0; i < rows.size() && i < lines.size(); ++i)
                 {
@@ -807,7 +809,7 @@ public:
         expect(screen.contains("MATRIX: "), "the routings as text");
         // 0.11.0 (WP34 bundle 3): the target by its name, "A · Ladder · Cutoff"
         expect(screen.contains(juce::String(juce::CharPointer_UTF8("Warmth \xe2\x86\x92 A \xc2\xb7 Ladder \xc2\xb7 Cutoff   -35 %"))), "Warmth's row: the setting's own text");
-        expect(screen.contains("01 Layer A, 5 of 24:") && screen.contains("03 Master effects, 3:"), "the groups");
+        expect(screen.contains("01 Layer A, 5 of 24:") && screen.contains("03 Layer A effects, 0:") && screen.contains("05 Master effects, 3:"), "the groups (0.12.2: a layer's effects their own)");
         for (const char* nameText : { "tab.layerA", "tab.layerB", "tab.matrix", "matrix", "matrix.list", "matrix.grid", "matrix.row.1", "matrix.row.1.amount",
                                   "matrix.row.1.remove", "matrix.row.1.via", "matrix.row.1.curve", "matrix.cell.Warmth.A.P2.Ladder.Cutoff" })
             expect(screen.contains("  " + juce::String(nameText) + ": "), juce::String("read_screen lacks ") + nameText);

@@ -112,10 +112,9 @@ public:
         if (synth == nullptr)
             return;
         followMidiInputs();
-        std::array<float, 4> now {};
+        std::array<float, coolsynth::parameters::ids::savedOnMove.size()> now {};
         std::size_t i = 0;
-        for (const char* id : { coolsynth::parameters::ids::volumeA, coolsynth::parameters::ids::volumeB,
-                                coolsynth::parameters::ids::volumeFx, coolsynth::parameters::ids::volumeMaster })
+        for (const char* id : coolsynth::parameters::ids::savedOnMove) // the four faders and the Boost (0.12.2)
             if (auto* p = synth->getValueTreeState().getParameter(id))
                 now[i++] = p->getValue();
         if (now == savedVolumes)
@@ -214,7 +213,7 @@ private:
     std::unique_ptr<coolsynth::mcp::Server> mcp; // stopped before the holder and the panel go
     juce::String mcpStatus = "Off";
     std::unique_ptr<coolsynth::ui::MiniLab3Driver> miniLab; // destroyed before the holder
-    std::array<float, 4> savedVolumes { -1.0f, -1.0f, -1.0f, -1.0f }; // the faders as last saved (D187)
+    std::array<float, coolsynth::parameters::ids::savedOnMove.size()> savedVolumes { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f }; // the faders and the Boost as last saved (D187)
     juce::Array<juce::MidiDeviceInfo> seenMidiInputs; // the inputs as last looked at (U1)
 };
 

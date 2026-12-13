@@ -1306,6 +1306,13 @@ namespace coolsynth::panel
         rebuild(); // the grid's fixed rings come and go with the fold too
     }
 
+    juce::String Matrix::groupName(int group)
+    {
+        // a layer's effects in the rack's words for their row ("Layer A effects"; 0.12.2)
+        static const char* const names[groupTotal] { "Layer A", "Layer B", "Layer A effects", "Layer B effects", "Master effects" };
+        return names[juce::jlimit(0, groupTotal - 1, group)];
+    }
+
     int Matrix::groupCount(int group) const
     {
         int n = 0;
@@ -1365,7 +1372,8 @@ namespace coolsynth::panel
         {
             Line l;
             l.row = r;
-            l.group = r.kind == Kind::effectRoute ? 2 : (r.layer == 1 ? 1 : 0);
+            // an effect route under its layer's effects, or under the master effects when it moves one (0.12.2)
+            l.group = r.kind == Kind::effectRoute ? (r.targetTag.startsWith("F") ? 4 : (r.layer == 1 ? 3 : 2)) : (r.layer == 1 ? 1 : 0);
             l.source = routings.sourceName(r.layer, r.source);
             l.via = r.via > 0 ? routings.sourceName(r.layer, r.via) : juce::String();
             l.curve = curves[juce::jlimit(0, curves.size() - 1, r.curve)];
@@ -1426,7 +1434,7 @@ namespace coolsynth::panel
         lineY.clear();
         foldY = { -1, -1 };
         int y = groupGap;
-        for (int g = 0; g < 3; ++g)
+        for (int g = 0; g < groupTotal; ++g)
         {
             groupY[static_cast<std::size_t>(g)] = y;
             y += headHeight + headGap;
@@ -1454,7 +1462,7 @@ namespace coolsynth::panel
                         }
                 }
             }
-            if (g < 2)
+            if (g < groupTotal - 1)
                 y += groupGap;
         }
         contentHeight = y;
@@ -1643,7 +1651,7 @@ namespace coolsynth::panel
         // a destination has a row for each routing of one source on it (a second routing of the same pair, which only a
         // file or a host makes, gets a second row of the same destination)
         int y = 0;
-        for (int g = 0; g < 3; ++g)
+        for (int g = 0; g < groupTotal; ++g)
         {
             y += G::groupGap;
             gridGroupY[static_cast<std::size_t>(g)] = y;
@@ -1683,9 +1691,9 @@ namespace coolsynth::panel
             const auto row = gridRowList[r];
             const auto& dest = shown[static_cast<std::size_t>(row.line)];
             const auto key = destinationKey(dest);
-            // a layer with every row of its group's kind in use (24 of 24 matrix rows; its effect routes in the master
-            // effects' group): all its sockets fade and take nothing
-            const bool full = routings.freeRows(dest.row.layer, row.group == 2 ? Kind::effectRoute : Kind::matrix) == 0;
+            // a layer with every row of its group's kind in use (24 of 24 matrix rows; its 8 effect routes, in its
+            // effects' group and the master effects'): all its sockets fade and take nothing
+            const bool full = routings.freeRows(dest.row.layer, effectGroup(row.group) ? Kind::effectRoute : Kind::matrix) == 0;
             for (int col = 0; col < gridColumnList.size(); ++col)
             {
                 int seen = 0, line = -1;
@@ -2210,7 +2218,6 @@ namespace coolsynth::panel
         const auto count = routingCount == 0 ? juce::String("No routings") : routingCount == 1 ? juce::String("1 routing") : juce::String(routingCount) + " routings";
         retitle(*listArea, count);
         retitle(*gridArea, count);
-        static const char* const groupWords[] { "Layer A", "Layer B", "Master effects" };
         const int rows = static_cast<int>(listed.size());
         for (std::size_t n = 0; n < rowPool.size(); ++n)
         {
@@ -2220,7 +2227,7 @@ namespace coolsynth::panel
                 continue;
             // where the row is, as a screen reader says it after the name: "Layer A, 5 of 24", ", fixed" on a fixed one
             const auto& l = shown[static_cast<std::size_t>(listed[n])];
-            row.setDescription(juce::String(groupWords[juce::jlimit(0, 2, l.group)]) + ", " + juce::String(static_cast<int>(n) + 1) + " of " + juce::String(rows)
+            row.setDescription(groupName(l.group) + ", " + juce::String(static_cast<int>(n) + 1) + " of " + juce::String(rows)
                                + (l.fixed ? ", fixed" : ""));
         }
         // The grid (WP12, the APG's grid): one Tab stop, the keys' cell; the selected knob's, else the first knob's
@@ -2250,7 +2257,7 @@ namespace coolsynth::panel
                         if (static_cast<int>(r) <= c.row)
                             ++rowInGroup;
                     }
-                part->setDescription(juce::String(groupWords[juce::jlimit(0, 2, group)]) + ", row " + juce::String(rowInGroup) + " of " + juce::String(groupRows)
+                part->setDescription(groupName(group) + ", row " + juce::String(rowInGroup) + " of " + juce::String(groupRows)
                                      + ", column " + juce::String(c.column + 1) + " of " + juce::String(gridColumnList.size()));
             }
     }
@@ -2582,7 +2589,7 @@ namespace coolsynth::panel
     {
         const auto& to = shown[static_cast<std::size_t>(gridRowList[static_cast<std::size_t>(row)].line)];
         return "Layer " + juce::String(to.row.layer == 1 ? "B" : "A") + ": all "
-               + (gridRowList[static_cast<std::size_t>(row)].group == 2 ? juce::String("effect mod slots") : juce::String("24 mod slots")) + " in use.";
+               + (effectGroup(gridRowList[static_cast<std::size_t>(row)].group) ? juce::String("effect mod slots") : juce::String("24 mod slots")) + " in use.";
     }
 
     juce::String Matrix::socketHowWords()
@@ -2718,10 +2725,9 @@ namespace coolsynth::panel
         juce::StringArray out;
         out.add(juce::String("the Matrix as a ") + (shownGrid ? "grid" : "list") + "; new modulation: drag a source onto a knob (the drag tool)"
                 + (shownGrid ? juce::String(", or double-click an empty socket (+25 %), or drag up or down from it (adds and turns)") : juce::String()));
-        static const char* const groupNames[] { "Layer A", "Layer B", "Master effects" };
-        for (int g = 0; g < 3; ++g)
+        for (int g = 0; g < groupTotal; ++g)
         {
-            out.add("  0" + juce::String(g + 1) + " " + groupNames[g] + ", " + juce::String(groupCount(g)) + (g < 2 ? " of 24" : "") + ":");
+            out.add("  0" + juce::String(g + 1) + " " + groupName(g) + ", " + juce::String(groupCount(g)) + (g < 2 ? " of 24" : "") + ":");
             bool foldSaid = false;
             for (std::size_t n = 0; n < listed.size(); ++n)
             {
@@ -2844,8 +2850,7 @@ namespace coolsynth::panel
         const auto area = listArea->getBounds();
         g.reduceClipRegion(area);
         const auto top = static_cast<float>(area.getY() - scroll);
-        static const char* const groupNames[] { "Layer A", "Layer B", "Master effects" };
-        for (int group = 0; group < 3; ++group)
+        for (int group = 0; group < groupTotal; ++group)
         {
             // .mh: its number in --gen, its name, its count, a line to the end
             const float y = top + static_cast<float>(groupY[static_cast<std::size_t>(group)]);
@@ -2854,7 +2859,7 @@ namespace coolsynth::panel
             const float middle = y + headHeight * 0.5f;
             // its number on the rows' lamp line, its name on their names' line (D406)
             letter(g, numberFont(), p.source, "0" + juce::String(group + 1), static_cast<float>(rowX) + dotX, middle);
-            const auto name = juce::String(groupNames[group]);
+            const auto name = groupName(group);
             const auto count = juce::String(groupCount(group)) + (group < 2 ? " of 24" : "");
             float x = static_cast<float>(rowX) + sourceX;
             letter(g, silk, p.ink, name, x, middle);
@@ -3140,8 +3145,7 @@ namespace coolsynth::panel
         const auto area = gridArea->getBounds();
         g.reduceClipRegion(area);
         const float top = static_cast<float>(area.getY() - gridScrollY);
-        static const char* const groupNames[] { "Layer A", "Layer B", "Master effects" };
-        for (int group = 0; group < 3; ++group)
+        for (int group = 0; group < groupTotal; ++group)
         {
             // the group's head as the list's (.mh), its fixed connections folded into its right end ("▸ 6 fixed")
             const float y = top + static_cast<float>(gridGroupY[static_cast<std::size_t>(group)]);
@@ -3149,7 +3153,7 @@ namespace coolsynth::panel
                 continue;
             const float middle = y + G::headHeight * 0.5f;
             letter(g, numberFont(), gridGroupNumberColour(), "0" + juce::String(group + 1), static_cast<float>(rowX) + dotX, middle);
-            const auto name = juce::String(groupNames[group]);
+            const auto name = groupName(group);
             const auto count = juce::String(groupCount(group)) + (group < 2 ? " of 24" : "");
             float x = static_cast<float>(rowX) + sourceX;
             letter(g, silk, p.ink, name, x, middle);

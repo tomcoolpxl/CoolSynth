@@ -16,7 +16,8 @@ namespace coolsynth::controls { class Knob; }
 /*
     The Matrix tab (D375, WP05; the grid WP16 "The pick", D464/D465): every routing of the sound, as a grid of knobs and
     as a list. The rows are ModRoutings::rows(): each layer's matrix rows in use and its built-in rows, then the effect
-    routes of both layers as the master effects' group. A layer's connections the engine always makes fold to one line,
+    routes of each layer under its effects' group (Layer A effects, Layer B effects) and the routes to a master effect
+    under Master effects (0.12.2). A layer's connections the engine always makes fold to one line,
     folded at first (D378). The grid, shown first (docs/design/mockups/coolsynth-etched-matrix-proposals.html,
     "Picked"): the sources in use across the top, the settings down the side in the list's groups, a card knob of the
     panel's own in each routing's cell bound to its amount, a sunk socket in each empty one (a double-click makes a
@@ -54,7 +55,8 @@ namespace coolsynth::panel
         struct Line
         {
             coolsynth::ui::RoutingRow row;
-            int group = 0;          // 0 layer A, 1 layer B, 2 the master effects (every effect route)
+            int group = 0;          // 0 layer A, 1 layer B, 2 and 3 layer A's and B's effects (their insert routes),
+                                    // 4 the master effects (the routes to a master effect; 0.12.2)
             juce::String source;    // "Warmth", "LFO 1"
             juce::String via;       // what scales it, or empty
             juce::String curve;     // "Linear"
@@ -64,6 +66,11 @@ namespace coolsynth::panel
             [[nodiscard]] bool sameStill(const Line&) const;
         };
         [[nodiscard]] const std::vector<Line>& lines() const noexcept { return shown; }
+        /** The groups, in their order: "Layer A", "Layer B", "Layer A effects", "Layer B effects", "Master effects". */
+        static constexpr int groupTotal = 5;
+        [[nodiscard]] static juce::String groupName(int group);
+        /** A group of effect routes (a layer's effects or the master effects), not of matrix rows. */
+        [[nodiscard]] static constexpr bool effectGroup(int group) noexcept { return group >= 2; }
         /** The number in a group's head: a layer's matrix rows in use, or the effect routes. */
         [[nodiscard]] int groupCount(int group) const;
         /** The routings as text under their groups, for the MCP's read_screen. */
@@ -289,7 +296,7 @@ namespace coolsynth::panel
         std::vector<Line> shown;
         std::vector<int> listed;                  // the list's rows: the line each shows
         std::vector<int> lineY;                   // each listed row's top in the list's content
-        std::array<int, 3> groupY {};
+        std::array<int, groupTotal> groupY {};
         std::array<int, 2> foldY { -1, -1 };      // each layer's fold line's top, or -1 with none
         std::array<std::unique_ptr<Fold>, 2> folds;
         int contentHeight = 0;
@@ -304,7 +311,7 @@ namespace coolsynth::panel
         std::vector<int> columnLine;              // the first line of each column's source, for its colour and number
         std::vector<GridRow> gridRowList;
         std::vector<GridCell> gridCellList;
-        std::array<int, 3> gridGroupY {};         // each group head's top in the rows' window
+        std::array<int, groupTotal> gridGroupY {};         // each group head's top in the rows' window
         int gridHeight = 0;                       // the rows' content, 8 under the last
         int cursorCell = -1;
         bool taken = false;

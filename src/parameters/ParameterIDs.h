@@ -125,6 +125,8 @@ namespace coolsynth::parameters::ids
     inline constexpr char volumeMaster[] = "volumeMaster";
     // Above the Master fader's top, 0 to +12 dB (D225): louder than the sound as designed, only when asked for.
     inline constexpr char masterBoost[] = "masterBoost";
+    // The standalone app saves its state when one of these moves (D187): the four faders, and the Boost (0.12.2)
+    inline constexpr std::array<const char*, 5> savedOnMove { volumeA, volumeB, volumeFx, volumeMaster, masterBoost };
 
 }
 

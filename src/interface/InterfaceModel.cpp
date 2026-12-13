@@ -2652,6 +2652,23 @@ namespace coolsynth::ui
         touched();
     }
 
+    void InterfaceModel::takeEnvelopeCard(int layer, bool ampEg)
+    {
+        layer = clampInt(layer, 0, 1);
+        const int page = ampEg ? ampPage : voicePage;
+        // the page already there is not opened again (as the chain's Amp chip, Board::openCard)
+        if (! (currentView == View::home && currentPart == layer && currentLivePage == page))
+        {
+            openHomeFor(layer);
+            clickPage(page);
+        }
+        if (egHeld != ! ampEg)
+        {
+            egHeld = ! ampEg; // EG shares Home's Voice page with Voices (D522)
+            touched();
+        }
+    }
+
     void InterfaceModel::back()
     {
         // One level up, for a mouse or a computer keyboard (D181): the type list closes, a sound list goes back to

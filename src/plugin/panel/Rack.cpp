@@ -6240,15 +6240,18 @@ namespace coolsynth::panel
 
     void Rack::selectSlot(const CardView& v)
     {
-        // Amp EG and EG are no slot (WP34): a click on them selects nothing; the click that opened Home's Amp page goes
-        // (the side tab opens the card)
+        // Amp EG and EG are no slot (WP34), but each can be the card in hand (0.12.2, WP34 release 6's lay-out): a click
+        // makes it so, as the chain's Amp chip does (Board::openCard), the outline and a controller's knobs on it
         if (envelopeCard(v))
+        {
+            interfaceModel.takeEnvelopeCard(v.layer, v.kind == mainKnobs::Kind::amp);
             return;
+        }
         // The Notes card (no longer on the panel) opened Home's Voice page, which holds its four (D379)
-        if (v.kind == mainKnobs::Kind::notes || v.kind == mainKnobs::Kind::amp)
+        if (v.kind == mainKnobs::Kind::notes)
         {
             using Model = coolsynth::ui::InterfaceModel;
-            const int page = v.kind == mainKnobs::Kind::amp ? Model::ampPage : Model::voicePage;
+            const int page = Model::voicePage;
             const bool there = interfaceModel.view() == Model::View::home && interfaceModel.part() == v.layer && interfaceModel.livePage() == page;
             if (! there)
             {

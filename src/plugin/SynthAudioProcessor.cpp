@@ -32,6 +32,7 @@
 #include "presets/PatchState.h"
 #include "presets/SampleKeys.h"
 #include "synth/v3/AudioWorkers.h"
+#include "synth/v3/EffectRoutes.h"
 #include "synth/v3/InstrumentCatalogue.h"
 #include "synth/v3/SampleLibrary.h"
 #include "synth/v3/UserLibrary.h"
@@ -2534,6 +2535,98 @@ bool SynthAudioProcessor::loadMySoundIntoLayer(const juce::File& file, int layer
     return loadIntoLayer(layer, [&] { return applyParameterStateXml(*state, older); }, { -1, file, name }, macros);
 }
 
+void SynthAudioProcessor::keepMasterRoutes(int from, int to, const std::vector<float>& now, std::vector<float>& target) const
+{
+    // 0.12.2 (D554): a copy leaves the master effects as they were. The engine adds each layer's routes to a master
+    // effect, so a copied one moved it twice and the Matrix listed it twice. The source layer's routes to a master
+    // effect are not copied, and the target layer's own stay in their rows. Every other route of the source is copied
+    // as before, to its own row, or to the first free row when a kept master route holds that one (with every row
+    // taken, it is left out: 8 rows, so only a target with master routes and a source with 8 others).
+    namespace pv3 = coolsynth::parameters::v3;
+    namespace ed = coolsynth::synth::v3::effectDestination;
+    constexpr int count = coolsynth::synth::v3::effectRouteCount;
+    const auto& all = getParameters();
+    const auto fromPart = from == 1 ? pv3::Part::b : pv3::Part::a;
+    const auto toPart = to == 1 ? pv3::Part::b : pv3::Part::a;
+    const auto plain = [&](pv3::Part part, int route, const char* field) -> float
+    {
+        const auto it = indexOfId.find(pv3::effectRouteParameterId(part, route, field));
+        if (it == indexOfId.end() || static_cast<std::size_t>(it->second) >= now.size())
+            return 0.0f;
+        auto* p = dynamic_cast<juce::RangedAudioParameter*>(all[it->second]);
+        return p != nullptr ? p->convertFrom0to1(now[static_cast<std::size_t>(it->second)]) : 0.0f;
+    };
+    const auto toMaster = [&](pv3::Part part, int route) { return ed::isMaster(juce::roundToInt(plain(part, route, "dst"))); };
+    // as ModRoutings counts a row free: no source, no destination, no amount
+    const auto inUse = [&](pv3::Part part, int route)
+    {
+        return juce::roundToInt(plain(part, route, "src")) != 0 || juce::roundToInt(plain(part, route, "dst")) != 0
+               || plain(part, route, "amount") != 0.0f;
+    };
+    std::array<bool, count> sourceMaster {}, targetMaster {};
+    bool any = false;
+    for (int r = 0; r < count; ++r)
+    {
+        sourceMaster[static_cast<std::size_t>(r)] = toMaster(fromPart, r + 1);
+        targetMaster[static_cast<std::size_t>(r)] = toMaster(toPart, r + 1);
+        any = any || sourceMaster[static_cast<std::size_t>(r)] || targetMaster[static_cast<std::size_t>(r)];
+    }
+    if (! any)
+        return; // no master route in either layer: the copy as it was
+    // each target row: -1 kept as its layer held it, 0 emptied, else the source's route (1 to 8) copied there
+    std::array<int, count> plan {};
+    std::vector<int> waiting;
+    for (int r = 0; r < count; ++r)
+    {
+        const auto k = static_cast<std::size_t>(r);
+        if (targetMaster[k])
+            plan[k] = -1;
+        if (sourceMaster[k] || ! inUse(fromPart, r + 1))
+            continue;
+        if (targetMaster[k])
+            waiting.push_back(r + 1);
+        else
+            plan[k] = r + 1;
+    }
+    for (const int route : waiting)
+        for (auto& row : plan)
+            if (row == 0)
+            {
+                row = route;
+                break;
+            }
+    // a row's settings by their field ("src", "amount"), each layer's
+    const auto fieldsOf = [&](pv3::Part part, int route)
+    {
+        std::map<juce::String, int> out;
+        const auto prefix = pv3::effectRouteParameterId(part, route, "");
+        for (auto it = indexOfId.lower_bound(prefix); it != indexOfId.end() && it->first.startsWith(prefix); ++it)
+            out.emplace(it->first.substring(prefix.length()), it->second);
+        return out;
+    };
+    for (int r = 0; r < count; ++r)
+    {
+        const auto rowFields = fieldsOf(toPart, r + 1);
+        const int what = plan[static_cast<std::size_t>(r)];
+        const auto copied = what > 0 ? fieldsOf(fromPart, what) : std::map<juce::String, int> {};
+        for (const auto& [field, index] : rowFields)
+        {
+            const auto i = static_cast<std::size_t>(index);
+            if (i >= target.size())
+                continue;
+            if (what < 0)
+                target[i] = now[i];
+            else if (what > 0)
+            {
+                if (const auto twin = copied.find(field); twin != copied.end())
+                    target[i] = now[static_cast<std::size_t>(twin->second)];
+            }
+            else
+                target[i] = all[index]->getDefaultValue();
+        }
+    }
+}
+
 void SynthAudioProcessor::copyLayerValues(int from, int to)
 {
     // a slot's type before its own settings, or a first setting written under the type still there snaps (WP14 F9)
@@ -2543,6 +2636,7 @@ void SynthAudioProcessor::copyLayerValues(int from, int to)
     for (std::size_t i = 0; i < now.size(); ++i)
         if (const int twin = otherLayerIndex[i]; twin >= 0 && parameterPart[i] == source)
             target[static_cast<std::size_t>(twin)] = now[i];
+    keepMasterRoutes(from, to, now, target);
     writeValues(target);
     // and its own files (WP14 F2)
     restoreUserFiles(filesMoved(userFilesText(), userFilesText(), from == 1 ? "pB_" : "pA_", to == 1 ? "pB_" : "pA_"));
@@ -3361,6 +3455,8 @@ void SynthAudioProcessor::mirrorPins() noexcept
                 editedMarks.fetch_or(part, std::memory_order_relaxed);
                 patchDirty.store(true, std::memory_order_relaxed);
             }
+        if (! applyingPatch.load(std::memory_order_relaxed))
+            settingMoveCount.fetch_add(1, std::memory_order_relaxed); // a knob's move handed on a block later (0.12.2)
     }
 }
 
@@ -3422,6 +3518,7 @@ void SynthAudioProcessor::applyLatePinWrites()
         if (juce::isPositiveAndBelow(index, static_cast<int>(parameterPart.size())))
             if (const unsigned part = parameterPart[static_cast<std::size_t>(index)]; part != 0u)
                 setEditedParts(editedParts() | part);
+        settingMoveCount.fetch_add(1, std::memory_order_relaxed); // as mirrorPins (0.12.2)
     }
 }
 
@@ -4240,6 +4337,11 @@ void SynthAudioProcessor::parameterValueChanged(int parameterIndex, float newVal
             editedMarks.fetch_or(part, std::memory_order_relaxed);
             patchDirty.store(true, std::memory_order_relaxed);
         }
+    // A setting moved, the faders and the Boost too, by the panel, a controller or the host's automation: the notice's
+    // Undo button ends (0.12.2). Not the values a patch writes, nor a knob's lane told of a move already counted. Any
+    // thread.
+    if (! applyingPatch.load(std::memory_order_relaxed) && ! mirroringPins)
+        settingMoveCount.fetch_add(1, std::memory_order_relaxed);
 }
 
 void SynthAudioProcessor::followSlotType(int typeIndex)
