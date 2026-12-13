@@ -180,7 +180,9 @@ The keys:
   - Drop on nothing: "No modulation added." Escape during a drag cancels it.
   - A knob LFO 1 already moves does not light; a drop on it opens its box. Would you drop on it to reach its box?
 - Drag a macro by the small square before its name (the handle, a four-way arrow) onto a knob: the same, with the macro's colour. Its name drags too. With the lid closed, does a drag from the handle open the lid?
-- Click a macro's knob, name or handle: are the knobs it moves outlined and its place marked, and does the hint line say what it moves? A click elsewhere or Escape lets it go.
+- Click a macro's knob or name: are the knobs it moves outlined and its place marked, and does the hint line say what it moves? A click elsewhere or Escape lets it go.
+- Click a macro's handle: is it armed, with dashed rings on the knobs it can move? Drag up and down on a few of them: does each get its amount without turning, and is each drag one Undo? Switch to layer B and back, open a side tab: still armed? Escape ends it.
+- Right-click a macro on Juno Pad > Clear: is the place Free with its "+", and does the hint line count the modulations removed? Does Undo bring it all back?
 - Drop on the Amp's LEVEL: the knob stays where it is and the loudness moves.
 - The Always knobs, the macros' own knobs, BALANCE, DETUNE and SPREAD take no drop.
 - Does a drag stutter or lag?

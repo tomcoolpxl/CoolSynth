@@ -1550,10 +1550,26 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - Juno Pad (edited, loaded in A and B) lists every master effects routing twice in the Matrix (Swell to
         Reverb Size 10 % twice, Swirl to Chorus Rate and Depth twice). Check whether the factory sound has them once,
         whether a load into each layer adds the master's routings again, and whether the depth doubles.
-      - A macro's menu has no row that frees its place; a place is free only when the sound has fewer than four
-        macros. So pick mode and the "+" drag were not driven in the running app, only in the tests.
+      - ~~A macro's menu has no row that frees its place; a place is free only when the sound has fewer than four
+        macros. So pick mode and the "+" drag were not driven in the running app, only in the tests.~~ Clear in its
+        menu (after 0.11.0, with click to arm).
       - With the Pinned strip closed, a macro's menu opened through the MCP server appears in the middle of the panel.
       - This computer's Boost is stored at +12 dB (the MiniLab's fader 4 at its top), so Volume reads +12.0 dB.
+
+    - Found around the click-to-arm build (WP35), not built:
+      - After the lid closes through the MCP server, the hint line keeps the pointer's words of a card no longer
+        shown ("A · Reverb · Shimmer ...").
+      - Juno Pad (08-studio-1982.csbank lines 47 to 52) and Deep Field (05-observatory.csbank lines 99 to 100)
+        hold their master effect routes once in each layer (fx and b.fx). The engine adds both, as the author
+        meant when each layer had its own macros, so the sound is right and the Matrix lists each twice; since
+        0.9.0. The fix when the bank is next worked on: delete the b.fx lines and give layer A's routes the summed
+        amounts (Juno Pad f2.size 0.2, f1.rate 0.16, f1.depth 0.3; Deep Field f1.size 0.1), with a test that
+        refuses identical master routes in both layers of one sound. It moves renders with macros up in the last
+        bits, so it needs the whole-bank sound runs.
+      - Matrix.cpp near line 1367 lists a layer's own insert routes (I1 to I6) under "Master effects" too (OB
+        Strings' macro 2 to i1.depth).
+      - On Ice the "Armed" tag's fill is 2.2 to 2.9 to 1 against the macro's place (its letters 4.1 and up, its
+        ink edge carries it); look again if the tag reads weak on the screen.
 
 ## Standing notes
 
