@@ -69,8 +69,9 @@ CoolSynth is a two-layer software synth (a standalone app, a VST3 and a CLAP plu
   - setting="pA.lfo1.rate" for one of the engine's settings, an id from facts/settings.json
   - new="Drift: a slow random pitch wander per voice" for a control the engine does not have, at least 8 characters saying what it does
   - part="tab.matrix" for something of the current panel that is not a setting, a name from facts/parts.json
-- The look is a look.js beside the pages (the template's is a copy of Ice); a light and a dark look are two files of one design.
-- Images, fonts and patterns go beside the pages, at their native size: one image pixel is one panel pixel.
+- The look is a look file beside the pages (the template's look.js is a copy of Ice); a light and a dark look are two files of one design, for example look-light.js and look-dark.js.
+- Images and patterns go beside the pages, at their native size: one image pixel is one panel pixel.
+- Fonts: the kit carries the app's fonts and also Inter and JetBrains Mono; a look names the ones it uses. Another font goes beside the pages with its licence text.
 - Draw at true size, 1280 wide, and view at 100 % browser zoom. The kit never scales.
 - States and clicks are attributes (when=, toggles=, sets=, shows=): a page needs no script of its own besides its look.
 - Before handing over, open each page with ?describe=1 added to its address, or run CS.describe() in the browser's console.
@@ -94,7 +95,7 @@ The check (tools/prototype_check.py) refuses these. It reads text only, comments
 
 ## Screenshots
 
-- python docs/design/prototyping/kit/shot.py <page.html or prototype folder> writes a PNG per page next to the page; --look NAME, --state NAME, --scale 2 and --out DIR change what it shoots and where.
+- python docs/design/prototyping/kit/shot.py <page.html or prototype folder> writes a PNG per page next to the page; --look NAME, --state lid=open (any state of the page, repeatable), --scale 2 and --out DIR change what it shoots and where.
 - It is how an agent looks at its own pages, with no clicking.
 - Pictures may be committed with the folder, but need not be.
 - The details are in kit/README.md, under "Screenshots".
@@ -104,7 +105,7 @@ The check (tools/prototype_check.py) refuses these. It reads text only, comments
 The folder holds:
 
 - index.html, the first board, and any further pages
-- look.js, and any further look files
+- its look file or files
 - the images and fonts the look uses
 
 It comes in as a pull request to main that adds one new folder and changes nothing else:

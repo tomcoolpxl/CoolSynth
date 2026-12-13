@@ -51,7 +51,7 @@ cs-panel {
   --cs-button-radius: 6px;
   --cs-idle-opacity: 0.4;
 
-  display: block;
+  display: flow-root; /* holds its last child's margin: the band under the keys (keysBelow) is the panel's */
   position: relative;
   width: var(--cs-panel-width);
   min-width: var(--cs-panel-width);
@@ -63,6 +63,7 @@ cs-panel {
   user-select: none;
   box-sizing: border-box;
   zoom: 1;
+  border-radius: var(--cs-panel-radius, 0);
 }
 html.cs-loading cs-panel { visibility: hidden; }
 cs-panel *, cs-panel *::before, cs-panel *::after { box-sizing: border-box; }
@@ -77,7 +78,8 @@ html.cs-clean .cs-unbound { outline: none !important; }
 pre.cs-describe { margin: 16px; padding: 12px; max-width: 1248px; font: 11px/1.35 monospace; white-space: pre-wrap; background: #f4f4f4; color: #111; border: 1px solid #ccc; }
 
 /* ---------------------------------------------------------------------------------------------- the face and plates */
-cs-face { display: block; margin: 0 var(--cs-face-inset); padding: 5px calc(var(--cs-margin) - var(--cs-face-inset)) 4px;
+cs-face { display: block; margin: 0 var(--cs-face-inset);
+  padding: var(--cs-face-pad-top, 5px) var(--cs-face-pad, calc(var(--cs-margin) - var(--cs-face-inset))) var(--cs-face-pad-bottom, 4px);
   background: var(--cs-img-panel, none), var(--cs-panel); border-radius: var(--cs-face-radius); }
 cs-plate { display: block; position: relative; border-radius: var(--cs-lane-radius); background: var(--cs-img-strip, none), var(--cs-strip); }
 cs-box { display: block; position: relative; border-radius: var(--cs-card-radius); background: var(--cs-img-plate, none), var(--cs-plate); box-shadow: var(--cs-card-shadow); }
@@ -85,40 +87,45 @@ cs-row { display: flex; gap: var(--cs-gap); align-items: flex-start; }
 cs-column { display: flex; flex-direction: column; gap: var(--cs-gap); }
 
 /* ---------------------------------------------------------------------------------------------- the top bar */
-cs-topbar { display: flex; align-items: center; gap: 8px; height: var(--cs-topbar-height); padding: 0 var(--cs-margin); white-space: nowrap;
-  background: var(--cs-desk); color: var(--cs-top-ink); font: var(--cs-weight-label) 11px/1 var(--cs-font-label); }
-cs-topbar .cs-logo { font: var(--cs-weight-title) 16px/1 var(--cs-font-title); letter-spacing: .16em; color: var(--cs-top-ink); margin: 0 -2px 0 1px; }
+cs-topbar { display: flex; align-items: center; gap: var(--cs-top-gap, 8px); height: var(--cs-topbar-height); padding: 0 var(--cs-margin); white-space: nowrap;
+  background: var(--cs-desk); color: var(--cs-top-ink); font: var(--cs-weight-label) 11px/1 var(--cs-font-label); border-radius: var(--cs-topbar-radius, 0); }
+/* the logo's words: a look's title styles draw them (titleFont, titleSize, titleSpacing, titleInk, titleFill, titleShadow, titleTransform, titleMargin) */
+cs-topbar .cs-logo { font: var(--cs-title-weight, var(--cs-weight-title)) var(--cs-title-size, 16px)/1 var(--cs-title-font, var(--cs-font-title)); letter-spacing: var(--cs-title-spacing, .16em);
+  color: var(--cs-title-ink, var(--cs-top-ink)); margin: var(--cs-title-margin, 0 -2px 0 1px); transform: var(--cs-title-transform, none); text-shadow: var(--cs-title-shadow, none); filter: var(--cs-title-filter, none); }
 cs-topbar .cs-logo b { font-weight: inherit; color: var(--cs-logo-second); }
+cs-topbar .cs-logo, cs-topbar .cs-logo b { background: var(--cs-title-fill, none); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: var(--cs-title-fill-ink, currentColor); }
 cs-topbar .cs-logo-img { display: block; align-self: center; width: var(--cs-title-width, 120px); height: var(--cs-title-height, 24px);
   background: var(--cs-img-title) left center no-repeat; }
-cs-topbar .cs-well { display: flex; align-items: center; height: 26px; padding: 0 12px; border-radius: var(--cs-button-radius); background: var(--cs-top-button);
+cs-topbar .cs-well { display: flex; align-items: center; height: var(--cs-top-control-height, 26px); padding: 0 var(--cs-top-well-pad, 12px); border-radius: var(--cs-button-radius); background: var(--cs-top-button);
   color: var(--cs-top-ink); font: var(--cs-weight-mono) 12px/1 var(--cs-font-mono); }
-cs-topbar .cs-well i { font-style: normal; font: var(--cs-weight-mono) 10px/1 var(--cs-font-mono); color: var(--cs-top-dim); margin-left: 8px; }
-cs-topbar .cs-sound { width: 230px; }
-cs-topbar .cs-sound i { margin-left: 10px; font-size: 8px; }
-cs-topbar .cs-tempo { width: 84px; }
-cs-topbar .cs-room { color: var(--cs-top-dim); }
-cs-topbar .cs-read { color: var(--cs-top-ink); }
-cs-topbar .cs-voices { margin-left: 22px; }
+cs-topbar .cs-well i { font-style: normal; font: var(--cs-weight-mono) var(--cs-top-unit-size, 10px)/1 var(--cs-font-mono); color: var(--cs-top-unit-ink, var(--cs-top-dim)); margin-left: var(--cs-top-unit-gap, 8px); }
+cs-topbar .cs-sound { width: var(--cs-sound-width, 230px); }
+cs-topbar .cs-sound i { margin-left: 10px; font-size: 8px; display: var(--cs-sound-arrow, inline); }
+cs-topbar .cs-tempo { width: var(--cs-tempo-width, 84px); }
+cs-topbar .cs-room { color: var(--cs-top-dim); font: var(--cs-top-read-weight, var(--cs-weight-label)) var(--cs-top-read-size, 11px)/1 var(--cs-top-read-font, var(--cs-font-label)); }
+cs-topbar .cs-read { color: var(--cs-top-read-ink, var(--cs-top-ink)); font: var(--cs-top-read-weight, var(--cs-weight-label)) var(--cs-top-read-size, 11px)/1 var(--cs-top-read-font, var(--cs-font-label)); }
+cs-topbar .cs-voices { margin-left: var(--cs-voices-gap, 22px); }
 cs-topbar .cs-spring { flex: 1; }
-cs-topbar cs-button, cs-topbar cs-switch:not([variant]) { height: 26px; background: var(--cs-top-button); color: var(--cs-top-ink); box-shadow: none; font-size: 11px; }
-cs-topbar cs-button.cs-square { width: 22px; padding: 0; }
-cs-topbar cs-button.cs-wide { width: 61px; }
-cs-topbar cs-button[part="prefs"] { width: 59px; }
+cs-topbar cs-button, cs-topbar cs-switch:not([variant]) { height: var(--cs-top-control-height, 26px); background: var(--cs-top-button); color: var(--cs-top-ink); box-shadow: none; font-size: 11px; }
+cs-topbar cs-button.cs-square { width: var(--cs-top-square-width, 22px); padding: 0 var(--cs-top-square-pad, 0); }
+cs-topbar cs-button.cs-wide { width: var(--cs-top-wide-width, 61px); }
+cs-topbar cs-button[part="prefs"] { width: var(--cs-top-prefs-width, 59px); }
 cs-topbar cs-switch .cs-lamp { border-color: var(--cs-top-ink); }
 
 /* ---------------------------------------------------------------------------------------------- buttons, switches, tabs */
 cs-button, cs-tab, cs-switch:not([variant]) {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
-  height: 26px; padding: 0 12px; border-radius: var(--cs-button-radius);
+  height: var(--cs-button-height, 26px); padding: 0 12px; border-radius: var(--cs-button-radius);
   background: var(--cs-img-button, none), var(--cs-button); color: var(--cs-button-ink); box-shadow: inset 0 0 0 1px var(--cs-button-edge), var(--cs-button-shadow, 0 0 0 transparent);
-  font: var(--cs-weight-label) 11px/1 var(--cs-font-label); white-space: nowrap; cursor: pointer;
+  font: var(--cs-weight-button, var(--cs-weight-label)) 11px/1 var(--cs-font-button, var(--cs-font-label)); white-space: nowrap; cursor: pointer;
 }
 cs-button[variant="ink"], cs-button[chosen], cs-tab[chosen] { background: var(--cs-tab-on); color: var(--cs-tab-on-ink); box-shadow: none; }
 cs-button[variant="dashed"] { background: transparent; box-shadow: none; border: 1px dashed var(--cs-hue, var(--cs-ink)); }
 cs-button[variant="dark"] { background: var(--cs-well); color: var(--cs-well-ink); box-shadow: none; }
 cs-button[dim] { opacity: .45; }
-cs-button[small] { height: 16px; padding: 0 6px; border-radius: 4px; font: var(--cs-weight-label-bold) 10px/1 var(--cs-font-label); }
+cs-button[small] { height: var(--cs-small-height, 16px); padding: 0 6px; border-radius: 4px; font: var(--cs-small-weight, var(--cs-weight-label-bold)) var(--cs-small-size, 10px)/1 var(--cs-small-font, var(--cs-font-label)); }
+cs-button[small]:not([chosen]):not([variant]) { background: var(--cs-small-fill, var(--cs-img-button, none), var(--cs-button));
+  box-shadow: var(--cs-small-shadow, inset 0 0 0 1px var(--cs-button-edge), var(--cs-button-shadow, 0 0 0 transparent)); }
 cs-tab .cs-tag { font-size: 9px; padding: 2px 4px; border-radius: 3px; box-shadow: inset 0 0 0 1px currentColor; }
 cs-switch:not([variant]) .cs-lamp { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid currentColor; flex: none; box-shadow: var(--cs-dot-shadow, none); }
 /* a lit switch on the face is a filled tab with a lit lamp; in the top bar only its lamp lights */
@@ -134,13 +141,14 @@ cs-switch[variant="pair"] span.cs-on { background: var(--cs-tab-on); color: var(
 /* the upright pill: two or three positions, its name and value under it as a knob's */
 cs-switch[variant="pill"] { display: inline-block; position: relative; width: 52px; height: 70px; flex: none; cursor: pointer; }
 cs-switch[variant="pill"] .cs-pill-box { position: absolute; left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; justify-content: center; gap: 4px; }
-cs-switch[variant="pill"] .cs-pill { position: relative; width: 14px; border-radius: 7px; background: var(--cs-track); flex: none; }
+cs-switch[variant="pill"] .cs-pill { position: relative; width: 14px; border-radius: 7px; background: var(--cs-pill-fill, var(--cs-track)); box-shadow: var(--cs-pill-shadow, none); flex: none; }
 cs-switch[variant="pill"] .cs-pill i { position: absolute; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--cs-hue); }
-cs-switch[variant="pill"] .cs-opts { display: flex; flex-direction: column; justify-content: space-between; font: var(--cs-weight-label-bold) 9px/12px var(--cs-font-label); color: var(--cs-dim); opacity: .7; }
-cs-switch[variant="pill"] .cs-opts .cs-on { color: var(--cs-ink); opacity: 1; }
-cs-switch[variant="pill"] .cs-name, cs-amount .cs-name { position: absolute; left: -6px; right: -6px; top: 44px; height: 12px; text-align: center; white-space: nowrap;
-  font: var(--cs-weight-label) 10px/12px var(--cs-font-label); color: var(--cs-ink); }
-cs-switch[variant="pill"] .cs-value, cs-amount .cs-value { position: absolute; left: -6px; right: -6px; top: 57px; height: 12px; text-align: center; white-space: nowrap;
+cs-switch[variant="pill"] .cs-opts { display: flex; flex-direction: column; justify-content: space-between; font: var(--cs-pill-weight, var(--cs-weight-label-bold)) 9px/var(--cs-pill-line, 12px) var(--cs-pill-font, var(--cs-font-label));
+  color: var(--cs-pill-off-ink, var(--cs-dim)); opacity: var(--cs-pill-off-opacity, .7); }
+cs-switch[variant="pill"] .cs-opts .cs-on { color: var(--cs-pill-on-ink, var(--cs-ink)); opacity: 1; }
+cs-switch[variant="pill"] .cs-name, cs-amount .cs-name { position: absolute; left: -6px; right: -6px; top: var(--cs-knob-name-y, 44px); height: 12px; text-align: center; white-space: nowrap;
+  font: var(--cs-weight-knob-name, var(--cs-weight-label)) 10px/12px var(--cs-font-knob-name, var(--cs-font-label)); color: var(--cs-ink); }
+cs-switch[variant="pill"] .cs-value, cs-amount .cs-value { position: absolute; left: -6px; right: -6px; top: var(--cs-knob-value-y, 57px); height: 12px; text-align: center; white-space: nowrap;
   font: var(--cs-weight-mono) 10px/12px var(--cs-font-mono); color: var(--cs-ink); }
 
 /* ---------------------------------------------------------------------------------------------- the top strip */
@@ -150,8 +158,14 @@ cs-top-strip > cs-plate:first-child { width: var(--cs-strip-left-width); }
 cs-top-strip > cs-plate:last-child { flex: 1; display: flex; }
 
 cs-chain { display: block; position: absolute; left: 0; top: 0; width: 600px; height: 100%; }
-cs-chain .cs-layer { position: absolute; left: 10px; width: 16px; text-align: center; font: var(--cs-weight-label-bold) 12px/14px var(--cs-font-label); color: var(--cs-dim); }
-cs-chain .cs-join { position: absolute; text-align: center; font: var(--cs-weight-label-bold) 12px/14px var(--cs-font-label); color: var(--cs-ink); white-space: nowrap; }
+cs-chain .cs-layer { position: absolute; left: 10px; width: 16px; text-align: center; font: var(--cs-chain-layer-weight, var(--cs-weight-label-bold)) 12px/14px var(--cs-chain-font, var(--cs-font-label)); color: var(--cs-chain-layer-ink, var(--cs-dim)); }
+cs-chain .cs-join { position: absolute; text-align: center; font: var(--cs-chain-join-weight, var(--cs-weight-label-bold)) 12px/14px var(--cs-chain-font, var(--cs-font-label)); color: var(--cs-ink); white-space: nowrap; }
+/* chain fill=: each row a flex line of entries, a join and its chip, sharing the row's width */
+cs-chain .cs-row { position: absolute; display: flex; gap: var(--cs-chain-entry-gap, 4px); }
+cs-chain .cs-entry { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: var(--cs-chain-join-gap, 4px); }
+cs-chain .cs-entry > .cs-join, cs-chain .cs-entry > .cs-layer { position: static; flex: none; min-width: 12px; width: auto; color: var(--cs-ink); }
+cs-chain .cs-entry > .cs-join.cs-word { font-size: var(--cs-chain-word-size, 9px); }
+cs-chain .cs-entry > cs-chip { position: relative; flex: 1 1 0; min-width: 0; }
 cs-chain .cs-bracket { position: absolute; width: 6px; border: 1.5px solid var(--cs-ink); border-left: none; }
 cs-chain .cs-bracket::after { content: ""; position: absolute; left: 4.5px; top: calc(50% - .75px); width: 6px; border-top: 1.5px solid var(--cs-ink); }
 cs-chain .cs-out { position: absolute; font: var(--cs-weight-label-bold) 11px/12px var(--cs-font-label); color: var(--cs-dim); cursor: pointer; }
@@ -159,46 +173,66 @@ cs-chain .cs-add { position: absolute; display: flex; align-items: center; justi
   font: var(--cs-weight-label-bold) 11px/1 var(--cs-font-label); color: var(--cs-ink); cursor: pointer; }
 cs-chip { display: block; position: absolute; height: var(--cs-chip-height); border-radius: var(--cs-button-radius); cursor: pointer;
   background: var(--cs-chip-fill, var(--cs-well)); box-shadow: var(--cs-chip-shadow, none); }
-cs-chip .cs-name { position: absolute; left: 8px; top: 7px; font: var(--cs-weight-label-bold) 11px/12px var(--cs-font-label); color: var(--cs-hue, var(--cs-well-ink)); white-space: nowrap; }
+cs-chip .cs-name { position: absolute; left: var(--cs-chip-name-x, 8px); top: var(--cs-chip-name-y, 7px); font: var(--cs-chip-name-weight, var(--cs-weight-label-bold)) var(--cs-chip-name-size, 11px)/12px var(--cs-chip-name-font, var(--cs-font-label));
+  color: var(--cs-hue, var(--cs-well-ink)); white-space: nowrap; }
 cs-chip .cs-detail { position: absolute; left: 8px; top: 20px; font: var(--cs-weight-mono) 10px/12px var(--cs-font-mono); color: var(--cs-well-dim); white-space: nowrap; }
-cs-chip .cs-bar { position: absolute; left: 6px; right: 6px; bottom: 5px; height: 3px; background: var(--cs-bar-track); }
-cs-chip .cs-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--cs-bar-fill, transparent); }
-cs-chip .cs-bar b { position: absolute; top: -2px; width: 1.5px; height: 7px; background: var(--cs-bar-tick); }
+cs-chip .cs-bar { position: absolute; left: var(--cs-chip-bar-x, 6px); right: var(--cs-chip-bar-x, 6px); bottom: var(--cs-chip-bar-bottom, 5px); height: var(--cs-chip-bar-h, 3px);
+  border-radius: var(--cs-chip-bar-radius, 0); background: var(--cs-bar-track); }
+cs-chip .cs-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: var(--cs-bar-fill, transparent); }
+cs-chip[hot] .cs-bar i { background: var(--cs-bar-hot, var(--cs-bar-amber)); }
+cs-chip .cs-bar b { position: absolute; top: var(--cs-chip-tick-y, -2px); width: var(--cs-chip-tick-w, 1.5px); height: var(--cs-chip-tick-h, 7px); margin-left: var(--cs-chip-tick-shift, 0); background: var(--cs-bar-tick); }
 cs-chip[chosen] { box-shadow: 0 0 0 2px var(--cs-ink); }
+cs-panel[chip-ring="hue"] cs-chip[chosen]:not([kind="mod"]):not([kind="add"]) { box-shadow: inset 0 0 0 2px var(--cs-hue); }
 /* modulator tiles, in the flow of the modulation lane */
-cs-chip[kind="mod"], cs-chip[kind="add"] { position: relative; display: inline-block; width: 120px; height: 48px; flex: none; }
-cs-chip[kind="mod"] { background: var(--cs-tile-fill, var(--cs-well)); }
-cs-chip[kind="mod"] .cs-pic-box { position: absolute; left: 4px; top: 4px; right: 4px; height: 22px; }
-cs-chip[kind="mod"] .cs-name { top: auto; bottom: 5px; font-size: 12px; color: var(--cs-well-ink); }
-cs-chip[kind="mod"][chosen] { background: var(--cs-tile-chosen-fill, color-mix(in srgb, var(--cs-hue) 28%, var(--cs-well))); box-shadow: 0 0 0 2px var(--cs-hue); }
+cs-chip[kind="mod"], cs-chip[kind="add"] { position: relative; display: inline-block; width: var(--cs-tile-width, 120px); height: var(--cs-tile-height, 48px); flex: none; }
+cs-chip[kind="mod"] { background: var(--cs-tile-fill, var(--cs-well)); border-radius: var(--cs-tile-radius, var(--cs-button-radius)); border: var(--cs-tile-border, 0); }
+cs-chip[kind="mod"] .cs-pic-box { position: absolute; left: var(--cs-tile-pic-x, 4px); top: var(--cs-tile-pic-y, 4px); right: var(--cs-tile-pic-x, 4px); height: var(--cs-tile-pic-h, 22px); }
+cs-chip[kind="mod"] .cs-name { left: var(--cs-tile-name-x, 8px); top: auto; bottom: var(--cs-tile-name-bottom, 5px); font-size: var(--cs-tile-name-size, 12px); color: var(--cs-tile-ink, var(--cs-well-ink)); }
+cs-chip[kind="mod"][chosen] { background: var(--cs-tile-chosen-fill, color-mix(in srgb, var(--cs-hue) 28%, var(--cs-well))); box-shadow: var(--cs-tile-chosen-ring, 0 0 0 2px var(--cs-hue));
+  border-color: var(--cs-hue); }
 cs-chip[kind="mod"][off] { filter: grayscale(1); opacity: .55; }
-cs-chip[kind="add"] { background: transparent; border: 1px dashed var(--cs-ink); width: 140px; }
-cs-chip[kind="add"] .cs-name { position: static; display: flex; height: 100%; align-items: center; justify-content: center; color: var(--cs-ink); font-size: 12px; }
+cs-chip[kind="add"] { background: var(--cs-add-fill, transparent); border: 1px dashed var(--cs-add-edge, var(--cs-ink)); border-radius: var(--cs-tile-radius, var(--cs-button-radius)); width: var(--cs-tile-add-width, 140px); }
+/* addEdge "hair": the dashed outlines of the add slots half a pixel thin, their dashes half as long (a browser draws no
+   border thinner than a pixel, so the line is drawn twice as large and scaled by half) */
+cs-panel[add-edge="hair"] cs-add, cs-panel[add-edge="hair"] cs-chip[kind="add"] { position: relative; border-color: transparent; }
+cs-panel[add-edge="hair"] cs-add::before, cs-panel[add-edge="hair"] cs-chip[kind="add"]::before {
+  content: ""; position: absolute; left: -1px; top: -1px; width: calc((100% + 2px) * 2); height: calc((100% + 2px) * 2);
+  box-sizing: border-box; border: 1px dashed var(--cs-add-edge, var(--cs-ink)); transform: scale(.5); transform-origin: 0 0; pointer-events: none; }
+cs-panel[add-edge="hair"] cs-add::before { border-radius: calc(var(--cs-card-radius) * 2); }
+cs-panel[add-edge="hair"] cs-chip[kind="add"]::before { border-radius: calc(var(--cs-tile-radius, var(--cs-button-radius)) * 2); }
+cs-chip[kind="add"] .cs-name { position: static; display: flex; height: 100%; align-items: center; justify-content: center; color: var(--cs-add-ink, var(--cs-ink));
+  font: var(--cs-add-weight, var(--cs-weight-label-bold)) var(--cs-tile-add-size, 12px)/12px var(--cs-add-font, var(--cs-font-label)); }
 
 cs-scope { display: block; position: absolute; width: 200px; }
-cs-scope .cs-head { display: flex; justify-content: space-between; height: 16px; font: var(--cs-weight-label-bold) 10px/16px var(--cs-font-label); color: var(--cs-ink); }
-cs-scope .cs-box { position: relative; border-radius: var(--cs-button-radius); background: var(--cs-scope-fill, var(--cs-well)); color: var(--cs-well-ink);
+cs-scope .cs-head { display: flex; justify-content: space-between; height: var(--cs-scope-head-h, 16px); font: var(--cs-weight-label-bold) 10px/var(--cs-scope-head-line, 16px) var(--cs-font-label); color: var(--cs-ink); }
+cs-scope .cs-head > span + span { color: var(--cs-scope-who-ink, var(--cs-ink)); font-weight: var(--cs-scope-who-weight, inherit); font-family: var(--cs-scope-who-font, inherit); }
+cs-scope .cs-box { position: relative; border-radius: var(--cs-button-radius); margin-top: var(--cs-scope-box-gap, 0); background: var(--cs-scope-fill, var(--cs-well)); color: var(--cs-well-ink);
   font: var(--cs-weight-label-bold) 10px/1 var(--cs-font-label); overflow: hidden; }
 cs-scope .cs-box > span { position: absolute; left: 0; right: 0; top: 18px; text-align: center; }
 cs-scope .cs-box > i { position: absolute; left: 4px; right: 4px; top: 35px; border-top: 1px solid var(--cs-well-ink); }
 cs-scope .cs-note { height: 14px; padding-left: 2px; font: var(--cs-weight-mono) 10px/14px var(--cs-font-mono); color: var(--cs-dim); }
 
 cs-always { display: flex; position: relative; height: 100%; padding: 0 0 0 24px; flex: none; }
+/* the upright name tags of Always and Pinned (and the lid closed's lanes): labelInset, labelRadius and laneLabel draw them as the lanes' tags */
 cs-always > .cs-label, cs-pinned > .cs-label, cs-lane > .cs-label {
-  position: absolute; left: 4px; top: 4px; bottom: 4px; width: var(--cs-lane-label);
+  position: absolute; left: var(--cs-label-inset, 4px); top: var(--cs-label-inset, 4px); bottom: var(--cs-label-inset, 4px); width: var(--cs-lane-label);
   display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; transform: rotate(180deg);
-  border-radius: 4px; background: var(--cs-label-fill, var(--cs-lane-plain-strip)); box-shadow: var(--cs-strip-shadow, none);
+  border-radius: var(--cs-label-radius, 4px); background: var(--cs-label-fill, var(--cs-lane-plain-strip)); box-shadow: var(--cs-strip-shadow, none);
   color: var(--cs-label-ink); font: var(--cs-weight-label-bold) 10px/1 var(--cs-font-label); white-space: nowrap;
 }
 cs-always > cs-knob { margin-top: 16px; }
 cs-faders { display: flex; position: relative; flex: none; margin: 4px 0 0 8px; padding-left: 12px; height: 98px; }
-cs-faders::before { content: ""; position: absolute; left: 0; top: 8px; height: 88px; border-left: 1px solid var(--cs-hair); }
+cs-faders::before { content: ""; position: absolute; left: 0; top: var(--cs-faders-line-top, 8px); height: var(--cs-faders-line-h, 88px); border-left: 1px solid var(--cs-faders-line, var(--cs-hair)); }
 
-cs-fader { display: block; position: relative; width: 52px; height: 98px; flex: none; cursor: ns-resize; }
-cs-fader .cs-track { position: absolute; left: 24px; width: 4px; border-radius: 2px; background: var(--cs-track); overflow: hidden; }
-cs-fader .cs-track i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--cs-hue, var(--cs-meter-fill)); }
+cs-fader { display: block; position: relative; width: var(--cs-fader-width, 52px); height: 98px; flex: none; cursor: ns-resize; }
+cs-fader .cs-track { position: absolute; left: var(--cs-fader-track-x, 24px); width: 4px; border-radius: 2px; background: var(--cs-fader-track, var(--cs-track)); overflow: hidden; }
+cs-fader .cs-track i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--cs-fader-track-fill, var(--cs-hue, var(--cs-meter-fill))); }
 cs-fader .cs-thumb { position: absolute; left: 16px; width: 20px; height: 10px; border-radius: 3px; background: var(--cs-thumb); box-shadow: inset 0 0 0 1.5px var(--cs-ink); }
-cs-fader .cs-dot-thumb { position: absolute; left: 6px; width: 14px; height: 14px; border-radius: 50%; background: var(--cs-fader-thumb, var(--cs-ink)); box-shadow: var(--cs-dot-shadow, none); }
+cs-fader[idle] { opacity: var(--cs-idle-opacity); }
+cs-fader .cs-dot-thumb { position: absolute; left: var(--cs-fader-thumb-x, 6px); width: var(--cs-fader-thumb-size, 14px); height: var(--cs-fader-thumb-size, 14px); border-radius: 50%;
+  background: var(--cs-fader-thumb, var(--cs-ink)); box-shadow: var(--cs-fader-thumb-shadow, var(--cs-dot-shadow, none)); }
+cs-fader .cs-meter.cs-one { left: var(--cs-fader-meter-x, 31px); width: var(--cs-fader-meter-w, 4px); }
+cs-fader .cs-meter.cs-one i { border-radius: var(--cs-fader-meter-radius, 0); }
 cs-fader .cs-meter { position: absolute; left: 31px; width: 7px; display: flex; gap: 1px; }
 cs-fader .cs-meter i { flex: 1; background: linear-gradient(to top, var(--cs-meter-fill) var(--cs-level, 0%), var(--cs-meter-track) var(--cs-level, 0%)); }
 cs-fader .cs-name { position: absolute; left: -6px; right: -6px; text-align: center; font: var(--cs-weight-label) 10px/12px var(--cs-font-label); color: var(--cs-ink); white-space: nowrap; }
@@ -212,9 +246,11 @@ cs-knob .cs-dial { position: absolute; left: 50%; top: 0; }
 cs-knob .cs-dial svg { position: absolute; left: 0; top: 0; }
 cs-knob .cs-cap { position: absolute; border-radius: 50%; background: var(--cs-cap-fill); box-shadow: var(--cs-cap-shadow); }
 cs-knob .cs-cap.cs-image { background: var(--cs-img-cap) center no-repeat; box-shadow: none; }
-cs-knob .cs-pin-no { position: absolute; border-radius: 50%; background: var(--cs-pin-circle, #1f2a31); color: #ffffff; text-align: center; font-family: var(--cs-font-label-bold); font-weight: var(--cs-weight-label-bold); }
-cs-knob .cs-name { position: absolute; left: -4px; right: -4px; top: 44px; height: 12px; text-align: center; white-space: nowrap; font: var(--cs-weight-label) 10px/12px var(--cs-font-label); color: var(--cs-ink); }
-cs-knob .cs-value { position: absolute; left: -6px; right: -6px; top: 57px; height: 12px; text-align: center; white-space: nowrap; font: var(--cs-weight-mono) 10px/12px var(--cs-font-mono); color: var(--cs-ink); }
+cs-knob .cs-pin-no { position: absolute; border-radius: 50%; background: var(--cs-pin-circle, #1f2a31); color: var(--cs-pin-no-ink, #ffffff); text-align: center;
+  font-family: var(--cs-pin-no-font, var(--cs-font-label-bold)); font-weight: var(--cs-pin-no-weight, var(--cs-weight-label-bold)); }
+cs-knob .cs-name { position: absolute; left: -4px; right: -4px; top: var(--cs-knob-name-y, 44px); height: 12px; text-align: center; white-space: nowrap;
+  font: var(--cs-weight-knob-name, var(--cs-weight-label)) 10px/12px var(--cs-font-knob-name, var(--cs-font-label)); color: var(--cs-ink); }
+cs-knob .cs-value { position: absolute; left: -6px; right: -6px; top: var(--cs-knob-value-y, 57px); height: 12px; text-align: center; white-space: nowrap; font: var(--cs-weight-mono) 10px/12px var(--cs-font-mono); color: var(--cs-ink); }
 cs-knob[size="small"] { width: 22px; height: 22px; }
 cs-knob[size="small"] .cs-dial { top: 2px; }
 cs-knob .cs-badge { position: absolute; left: 38px; top: -3px; min-width: 13px; height: 13px; padding: 0 3px; border-radius: 4px; background: var(--cs-ink); color: var(--cs-plate);
@@ -222,27 +258,34 @@ cs-knob .cs-badge { position: absolute; left: 38px; top: -3px; min-width: 13px; 
 cs-knob .cs-moddot { position: absolute; left: 24px; top: 39px; width: 4px; height: 4px; border-radius: 50%; }
 cs-knob[idle] .cs-dial, cs-card[idle] cs-knob .cs-dial, cs-switch[idle], cs-amount[idle], cs-readout[idle] { opacity: var(--cs-idle-opacity); }
 cs-knob[idle] .cs-name, cs-knob[idle] .cs-value, cs-card[idle] cs-knob .cs-name, cs-card[idle] cs-knob .cs-value { color: var(--cs-dim); }
+/* idleWhole: a look that dims an idle knob whole, its words included (the words keep their colour) */
+cs-panel[idle-whole] cs-knob[idle] { opacity: var(--cs-idle-opacity); }
+cs-panel[idle-whole] cs-knob[idle] .cs-dial { opacity: 1; }
+cs-panel[idle-whole] cs-knob[idle] .cs-name, cs-panel[idle-whole] cs-knob[idle] .cs-value { color: var(--cs-ink); }
 
 /* the amount bar: fills left or right from its middle */
 cs-amount { display: inline-block; position: relative; height: 70px; flex: none; cursor: ew-resize; }
-cs-amount .cs-bar { position: absolute; left: 4px; right: 4px; top: 18px; height: 6px; border-radius: 3px; background: var(--cs-track); }
+cs-amount .cs-bar { position: absolute; left: 4px; right: 4px; top: var(--cs-amount-bar-y, 18px); height: 6px; border-radius: 3px; background: var(--cs-track); }
 cs-amount .cs-bar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: var(--cs-hue, var(--cs-arc-modulation)); }
-cs-amount .cs-bar b { position: absolute; left: calc(50% - 1px); top: -3px; width: 2px; height: 12px; border-radius: 1px; background: var(--cs-ink); }
+cs-amount .cs-bar b { position: absolute; left: calc(50% - var(--cs-amount-tick-w, 2px) / 2); top: calc((6px - var(--cs-amount-tick-h, 12px)) / 2); width: var(--cs-amount-tick-w, 2px); height: var(--cs-amount-tick-h, 12px);
+  border-radius: 1px; background: var(--cs-amount-tick, var(--cs-ink)); }
 cs-sep { display: block; height: 70px; width: 16px; }
-cs-sep::after { content: ""; position: absolute; left: 50%; top: 4px; height: 56px; border-left: 1px solid var(--cs-hair); }
+cs-sep::after { content: ""; position: absolute; left: var(--cs-sep-line, 50%); top: var(--cs-sep-top, 4px); height: var(--cs-sep-h, 56px); border-left: 1px solid var(--cs-hair); }
 
 /* ---------------------------------------------------------------------------------------------- the read-outs */
 cs-readout { display: inline-flex; align-items: center; gap: 8px; height: 26px; flex: none; cursor: ew-resize; }
 cs-readout .cs-name { font: var(--cs-weight-label) 10px/1 var(--cs-font-label); color: var(--cs-dim); white-space: nowrap; }
-cs-readout .cs-well { position: relative; display: flex; align-items: center; justify-content: center; height: 26px; border-radius: 4px; background: var(--cs-well);
-  color: var(--cs-well-ink); font: var(--cs-weight-mono) 12px/1 var(--cs-font-mono); white-space: pre; }
-cs-readout .cs-well i { position: absolute; bottom: 3px; height: 1.5px; background: var(--cs-well-dim); }
+cs-readout .cs-well { position: relative; display: flex; align-items: center; justify-content: center; height: var(--cs-readout-h, 26px); padding: 0 var(--cs-readout-pad, 0);
+  border-radius: var(--cs-readout-radius, 4px); background: var(--cs-well);
+  color: var(--cs-well-ink); font: var(--cs-weight-mono) var(--cs-readout-size, 12px)/1 var(--cs-font-mono); white-space: pre; }
+cs-readout .cs-well i { position: absolute; bottom: 3px; height: 1.5px; background: var(--cs-well-dim); display: var(--cs-readout-mark, block); }
 cs-card cs-readout, cs-readout[bare] { height: 20px; }
 cs-readout[bare] .cs-well { height: 20px; font-size: 11px; }
 
 /* ---------------------------------------------------------------------------------------------- the tab row */
 cs-tabrow { display: flex; align-items: center; gap: 8px; height: var(--cs-tabrow-height); margin-top: var(--cs-gap); }
-cs-tabrow cs-tab { padding: 0 11px; }
+cs-tabrow cs-tab { padding: 0 var(--cs-tab-pad, 11px); }
+cs-button svg.cs-icon { flex: none; overflow: visible; }
 cs-tabrow .cs-hair { width: 1px; height: 20px; background: var(--cs-hair); flex: none; }
 cs-tabrow .cs-other { flex: 1; display: flex; align-items: center; gap: 12px; height: 26px; padding: 0 10px; border-radius: var(--cs-button-radius);
   box-shadow: inset 0 0 0 1px var(--cs-hair); font: var(--cs-weight-label) 11px/1 var(--cs-font-label); color: var(--cs-ink); cursor: pointer; white-space: nowrap; overflow: hidden; }
@@ -254,31 +297,34 @@ cs-tabrow .cs-spring { flex: 1; }
 cs-pinned { display: flex; gap: 2px; position: relative; height: var(--cs-pinned-height); padding: 0 0 0 28px; border-radius: var(--cs-lane-radius);
   background: var(--cs-pinned-ground, var(--cs-strip)); margin-top: var(--cs-gap); }
 cs-pinned[variant="slots"] { gap: 10px; padding: 7px 8px 7px 34px; height: 82px; }
+cs-pinned > cs-box { display: flex; flex: 1; min-width: 0; align-items: center; }
 cs-pin { display: block; position: relative; width: 150px; height: 64px; flex: none; cursor: ns-resize; }
-cs-pinned[variant="slots"] cs-pin { flex: 1; height: 68px; border-radius: var(--cs-card-radius); background: var(--cs-pin-fill, var(--cs-plate)); }
-cs-pin > cs-knob { position: absolute; left: 0; top: 11px; width: 44px; height: 44px; }
+cs-pinned[variant="slots"] cs-pin { flex: 1; height: var(--cs-pin-height, 68px); border-radius: var(--cs-card-radius); background: var(--cs-pin-fill, var(--cs-plate)); }
+cs-pin > cs-knob { position: absolute; left: var(--cs-pin-knob-x, 0); top: var(--cs-pin-knob-y, 11px); width: var(--cs-pin-knob-size, 44px); height: var(--cs-pin-knob-size, 44px); }
 cs-pin .cs-n { position: absolute; left: 3px; top: 6px; font: var(--cs-weight-mono) 9px/1 var(--cs-font-mono); color: var(--cs-ink); }
 cs-pin .cs-handle { position: absolute; left: 52px; top: 9px; width: 15px; height: 15px; border-radius: 3px; background: var(--cs-hue); }
 cs-pin .cs-handle::after { content: "\2725"; position: absolute; inset: 0; color: #ffffff; font: 700 10px/15px sans-serif; text-align: center; }
-cs-pin .cs-pname { position: absolute; left: 52px; top: 9px; font: var(--cs-weight-label-bold) 12px/15px var(--cs-font-label); color: var(--cs-ink); white-space: nowrap; }
+cs-pin .cs-pname { position: absolute; left: var(--cs-pin-text-x, 52px); top: 9px; font: var(--cs-weight-label-bold) 12px/15px var(--cs-font-label); color: var(--cs-ink); white-space: nowrap; }
 cs-pin .cs-handle + .cs-pname { left: 72px; }
-cs-pin .cs-pvalue { position: absolute; left: 52px; top: 25px; font: var(--cs-weight-mono) 10px/12px var(--cs-font-mono); color: var(--cs-ink); white-space: nowrap; }
-cs-pin .cs-tag { position: absolute; left: 52px; top: 40px; height: 14px; padding: 0 5px; border-radius: 3px; background: var(--cs-tag-hue); color: var(--cs-label-ink);
+cs-pin .cs-pvalue { position: absolute; left: var(--cs-pin-text-x, 52px); top: 25px; font: var(--cs-weight-mono) 10px/12px var(--cs-font-mono); color: var(--cs-ink); white-space: nowrap; }
+cs-pin .cs-tag { position: absolute; left: var(--cs-pin-text-x, 52px); top: 40px; height: 14px; padding: 0 5px; border-radius: 3px; background: var(--cs-pin-tag-fill, var(--cs-tag-hue)); color: var(--cs-pin-tag-ink, var(--cs-label-ink));
   font: var(--cs-weight-label-bold) 9px/15px var(--cs-font-label); white-space: nowrap; }
+cs-panel[pin-tag="hue"] cs-pin .cs-tag { color: var(--cs-tag-hue); }
 cs-pin .cs-tag.cs-dark { background: var(--cs-tab-on); color: var(--cs-tab-on-ink); }
 cs-pin .cs-tag.cs-dashed { background: none; color: var(--cs-ink); border: 1px dashed var(--cs-ink); line-height: 13px; }
-cs-pin .cs-tag.cs-tag-top { top: 9px; }
-cs-pin .cs-tag-top ~ .cs-pname { top: 27px; }
-cs-pin .cs-tag-top ~ .cs-pvalue { top: 43px; }
-cs-pin .cs-x { position: absolute; right: 6px; bottom: 4px; font: 14px/14px var(--cs-font-label); color: var(--cs-dim); cursor: pointer; }
-cs-pin .cs-plus { position: absolute; left: 8px; top: 9px; width: 46px; height: 46px; border-radius: 50%; border: 1.5px dashed var(--cs-dim);
+cs-pin .cs-tag.cs-tag-top { top: var(--cs-pin-tag-y, 9px); }
+cs-pin .cs-tag-top ~ .cs-pname { top: var(--cs-pin-name-y, 27px); }
+cs-pin .cs-tag-top ~ .cs-pvalue { top: var(--cs-pin-value-y, 43px); }
+cs-pin .cs-x { position: absolute; right: var(--cs-pin-close-right, 6px); bottom: var(--cs-pin-close-bottom, 4px); font: 14px/14px var(--cs-font-label); color: var(--cs-dim); cursor: pointer; }
+cs-pin .cs-plus { position: absolute; left: var(--cs-pin-plus-x, 8px); top: var(--cs-pin-plus-y, 9px); width: var(--cs-pin-plus-size, 46px); height: var(--cs-pin-plus-size, 46px); border-radius: 50%;
+  border: var(--cs-pin-plus-edge, 1.5px dashed var(--cs-dim));
   display: flex; align-items: center; justify-content: center; font: 600 18px/1 var(--cs-font-label); color: var(--cs-dim); cursor: pointer; }
-cs-pin .cs-plus b { width: 18px; height: 18px; border-radius: 50%; background: var(--cs-pin-circle, #1f2a31); color: #fff; font: var(--cs-weight-label-bold) 11px/18px var(--cs-font-label); text-align: center; }
+cs-pin .cs-plus b { width: 18px; height: 18px; border-radius: 50%; background: var(--cs-pin-circle, #1f2a31); color: var(--cs-pin-no-ink, #fff); font: var(--cs-weight-label-bold) 11px/18px var(--cs-font-label); text-align: center; }
 
 /* ---------------------------------------------------------------------------------------------- lanes */
 cs-lanes { display: flex; flex-wrap: wrap; gap: var(--cs-gap); margin-top: var(--cs-gap); }
 cs-lane { display: block; position: relative; flex: none; height: var(--cs-lane-height);
-  padding: var(--cs-lane-pad) var(--cs-lane-pad) var(--cs-lane-pad) calc(var(--cs-lane-strip) + 2px);
+  padding: var(--cs-lane-pad) var(--cs-lane-pad) var(--cs-lane-pad) calc(var(--cs-lane-strip) + var(--cs-lane-strip-gap, 2px));
   border-radius: var(--cs-lane-radius); background: var(--cs-lane-ground); }
 /* a look's pattern over a section's ground: tiled at its own size, at the look's patternOpacity and patternBlend */
 cs-lane::before, cs-pinned::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
@@ -295,14 +341,17 @@ cs-panel[strip-mode="words"] cs-lane > .cs-strip { background: transparent; colo
 cs-panel[strip-mode="fill"] cs-lane[data-idle] > .cs-strip { background: var(--cs-lane-idle); color: var(--cs-lane-idle-ink); }
 cs-panel[strip-mode="words"] cs-lane[data-idle] > .cs-strip { color: var(--cs-lane-idle-ink); }
 cs-lane > .cs-strip:hover { filter: brightness(1.06); }
-cs-lane > .cs-cards { display: flex; gap: var(--cs-gap); align-items: flex-start; height: 100%; }
+cs-lane > .cs-cards { display: flex; gap: var(--cs-card-gap, var(--cs-gap)); align-items: flex-start; height: 100%; }
 cs-lane[kind="sources"], cs-lane[kind="filters"], cs-lane[kind="effects"] { width: var(--cs-lane-left-width); }
 cs-lane[kind="ampenv"], cs-lane[kind="filterenv"], cs-lane[kind="master"] { width: var(--cs-lane-right-width); }
-cs-lane[kind="modulation"] { width: 100%; height: var(--cs-lane-modulation-height); display: flex; flex-direction: column; gap: 4px; }
+cs-lane[kind="modulation"] { width: 100%; height: var(--cs-lane-modulation-height); display: flex; flex-direction: column; gap: var(--cs-modulation-gap, 4px); }
 /* the lid closed's lanes: an upright label 16 wide inside, the card 24 in (ClosedLid.h) */
 cs-lane[closed] { height: var(--cs-closed-lane-height); padding: var(--cs-lane-pad) var(--cs-lane-pad) var(--cs-lane-pad) 24px; }
 cs-panel[strip-mode="fill"] cs-lane[closed]:not([data-plain]) > .cs-label { background: var(--cs-tag-hue); color: var(--cs-label-ink); }
 cs-panel[strip-mode="words"] cs-lane[closed]:not([data-plain]) > .cs-label { background: transparent; color: var(--cs-tag-hue); }
+/* an idle lane of the lid closed (idle=, idle-when=) greys its tag, as the open lid's lanes do */
+cs-panel[strip-mode="fill"] cs-lane[closed][data-idle]:not([data-plain]) > .cs-label { background: var(--cs-lane-idle); color: var(--cs-lane-idle-ink); }
+cs-panel[strip-mode="words"] cs-lane[closed][data-idle]:not([data-plain]) > .cs-label { color: var(--cs-lane-idle-ink); }
 cs-lane[kind="sounds"] { flex: 1 1 0; min-width: 0; }
 cs-lane[kind="arp"] { width: var(--cs-arp-width); }
 cs-panel[arp="off"] cs-lane[kind="arp"] { width: var(--cs-arp-off-width); }
@@ -311,9 +360,9 @@ cs-lane[kind="chord"] { width: 100%; height: 158px; }
 cs-lane[closed] > cs-box, cs-lane[closed] > cs-card { height: 100%; }
 
 cs-add { display: flex; align-items: center; justify-content: center; flex: none; width: var(--cs-plus-width); height: var(--cs-card-height); margin-top: 0;
-  border: 1px dashed var(--cs-tag-hue, var(--cs-hue, var(--cs-ink))); border-radius: var(--cs-card-radius); background: var(--cs-add-fill, transparent); cursor: pointer;
-  font: var(--cs-weight-label-bold) 18px/1 var(--cs-font-label); color: var(--cs-ink); }
-cs-add[words] { width: 150px; font-size: 11px; }
+  border: 1px dashed var(--cs-add-edge, var(--cs-tag-hue, var(--cs-hue, var(--cs-ink)))); border-radius: var(--cs-card-radius); background: var(--cs-add-fill, transparent); cursor: pointer;
+  font: var(--cs-add-weight, var(--cs-weight-label-bold)) var(--cs-add-size, 18px)/1 var(--cs-add-font, var(--cs-font-label)); color: var(--cs-add-ink, var(--cs-ink)); }
+cs-add[words] { width: 150px; font-size: var(--cs-add-words-size, 11px); }
 
 /* ---------------------------------------------------------------------------------------------- cards */
 cs-card { display: block; position: relative; flex: none; height: var(--cs-card-height); color: var(--cs-ink); }
@@ -321,34 +370,49 @@ cs-lane > .cs-cards > cs-card { margin-top: 0; }
 cs-card > .cs-in { position: absolute; left: 0; top: 0; height: 100%; border-radius: var(--cs-card-radius);
   background: var(--cs-img-card, none), var(--cs-plate); box-shadow: var(--cs-card-shadow); }
 cs-card[chosen] > .cs-in::after { content: ""; position: absolute; inset: 0; border-radius: var(--cs-card-radius); box-shadow: inset 0 0 0 2px var(--cs-ink); pointer-events: none; z-index: 3; }
-cs-card .cs-dot { position: absolute; left: 9px; top: 7.5px; width: 12px; height: 12px; border-radius: 50%; cursor: pointer;
+cs-card .cs-dot { position: absolute; left: var(--cs-card-dot-x, 9px); top: var(--cs-card-dot-y, 7.5px); width: 12px; height: 12px; border-radius: 50%; cursor: pointer;
   border: 1.5px solid var(--cs-dot-edge); background: var(--cs-hue); box-shadow: var(--cs-dot-shadow, none); }
 cs-card[off] .cs-dot { background: var(--cs-dot-off); }
-cs-card .cs-title { position: absolute; left: 27px; top: 6px; height: 15px; font: var(--cs-weight-label-bold) 12px/15px var(--cs-font-label); color: var(--cs-card-name); white-space: nowrap; cursor: pointer; }
+cs-card .cs-title { position: absolute; left: var(--cs-card-name-x, 27px); top: var(--cs-card-name-y, 6px); height: 15px; min-width: var(--cs-card-name-min, 0); text-align: var(--cs-card-name-align, left);
+  font: var(--cs-weight-card-name, var(--cs-weight-label-bold)) 12px/15px var(--cs-font-card-name, var(--cs-font-label)); color: var(--cs-card-name); white-space: nowrap; cursor: pointer; }
 cs-card .cs-title i { font-style: normal; margin-left: 6px; font-size: 11px; color: var(--cs-dim); font-weight: var(--cs-weight-label); }
-cs-card[nodot] .cs-title { left: 14px; }
+cs-card[nodot] .cs-title { left: var(--cs-card-name-nodot-x, 14px); min-width: 0; }
 cs-card[off] .cs-title { color: var(--cs-off-ink); }
 cs-card .cs-x { position: absolute; right: 24px; top: 5px; font: var(--cs-weight-label) 14px/15px var(--cs-font-label); color: var(--cs-dim); visibility: hidden; cursor: pointer; }
 cs-card:hover .cs-x { visibility: visible; }
 cs-card .cs-head-slot { position: absolute; left: 8px; right: 22px; top: 4px; height: 20px; display: flex; align-items: center; gap: 8px; }
 cs-card .cs-head-slot > cs-switch, cs-card .cs-head-slot > cs-button { height: 20px; font-size: 11px; padding: 0 9px; }
-cs-card .cs-screen { position: absolute; overflow: hidden; border-radius: var(--cs-screen-radius, 6px); background: var(--cs-screen-fill, var(--cs-well)); box-shadow: var(--cs-screen-edge, none); }
+cs-card .cs-screen { position: absolute; overflow: hidden; border-radius: var(--cs-screen-radius, 6px); background: var(--cs-screen-fill, var(--cs-well)); box-shadow: var(--cs-screen-edge, none);
+  border: var(--cs-screen-border, 0); }
+/* a look whose screens have a border: screenDrawShift moves the drawing back onto the box ("-1px -1px" for a 1 px border) */
+cs-card .cs-screen > svg { translate: var(--cs-screen-draw-shift, none); }
+/* a look's offArc: an off card's arcs and picture in that colour instead of its own */
+cs-card[off] > .cs-in { --cs-hue: var(--cs-off-arc, var(--cs-hue-on)); --cs-hue-well: var(--cs-off-arc, var(--cs-hue-well-on)); }
 cs-card[off] .cs-screen { opacity: var(--cs-off-opacity); }
 cs-card[off] cs-knob .cs-dial, cs-card[off] cs-switch[variant="pill"] .cs-pill-box, cs-card[off] cs-amount .cs-bar { opacity: var(--cs-off-opacity); }
 cs-card[off] cs-knob .cs-name, cs-card[off] cs-knob .cs-value, cs-card[off] cs-switch .cs-name, cs-card[off] cs-switch .cs-value,
 cs-card[off] cs-amount .cs-name, cs-card[off] cs-amount .cs-value { color: var(--cs-off-label, var(--cs-dim)); }
+cs-card[off] cs-knob .cs-name, cs-card[off] cs-switch .cs-name, cs-card[off] cs-amount .cs-name { color: var(--cs-off-name, var(--cs-off-label, var(--cs-dim))); }
 cs-card .cs-under { position: absolute; display: flex; flex-direction: column; gap: 4px; }
 cs-card .cs-under > cs-button { width: 100%; }
 cs-card .cs-arrow { position: absolute; right: 0; width: 14px; height: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 4; }
+cs-card .cs-arrow.cs-glyph { font: var(--cs-arrow-weight, 400) var(--cs-arrow-size, 14px)/1 var(--cs-arrow-font, var(--cs-font-body)); color: var(--cs-ink); }
 cs-card .cs-arrow[dim] { opacity: .28; cursor: default; }
 cs-card .cs-side-line { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--cs-hair); }
 cs-card[arrows="one"] .cs-arrow { height: 24px; }
 cs-card .cs-hidden-mod { position: absolute; right: 5px; top: 99px; width: 4px; height: 4px; border-radius: 50%; background: var(--cs-arc-modulation); }
 cs-card .cs-sep-row { position: absolute; left: 9px; right: 20px; height: 1px; background: var(--cs-hair); }
 /* folded: 58 wide, the dot at the top, the name upright, no controls */
-cs-card[size="folded"] .cs-title { left: 22px; top: 26px; width: 14px; height: 80px; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; line-height: 14px; display: flex; align-items: center; }
-cs-card[size="folded"] .cs-title i, cs-card[size="folded"] .cs-x, cs-card[size="folded"] .cs-head-slot, cs-card[size="folded"] .cs-under { display: none; }
-cs-card[size="folded"][off] .cs-title { opacity: .55; }
+cs-card[size="folded"]:not([fold="picture"]) .cs-title { left: 22px; top: 26px; width: 14px; height: 80px; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; line-height: 14px; display: flex; align-items: center; }
+cs-card[size="folded"] .cs-title i, cs-card[size="folded"] .cs-x, cs-card[size="folded"] .cs-head-slot, cs-card[size="folded"]:not([fold="picture"]) .cs-under { display: none; }
+cs-card[size="folded"]:not([fold="picture"])[off] .cs-title { opacity: .55; }
+/* more="side": all settings in a panel beside the card, the card itself unchanged */
+cs-card .cs-more { position: absolute; top: 0; bottom: 0; left: 100%; z-index: 30; margin: 0 4px; border-radius: var(--cs-card-radius);
+  background: var(--cs-more-ground, var(--cs-plate)); box-shadow: var(--cs-more-shadow, var(--cs-float-shadow)); }
+cs-card.cs-left .cs-more { left: auto; right: 100%; }
+cs-card .cs-more .cs-more-note { position: absolute; font: var(--cs-weight-label) 10px/12px var(--cs-font-label); color: var(--cs-dim); white-space: nowrap; transform: translateY(-50%); }
+cs-card[size="all"][more="side"] { z-index: 30; }
+cs-card[size="all"][more="side"] > .cs-in { background: var(--cs-img-card, none), var(--cs-plate); box-shadow: var(--cs-card-shadow); }
 /* all settings: raised over the lanes below, in the menus' ground with the float shadow */
 cs-card[size="all"] { z-index: 30; }
 cs-card[size="all"] > .cs-in { background: var(--cs-float-ground); box-shadow: var(--cs-float-shadow), inset 0 0 0 1px var(--cs-box-edge); }
@@ -356,21 +420,30 @@ cs-card[size="all"] > .cs-in { background: var(--cs-float-ground); box-shadow: v
 /* the combine block between two sources */
 cs-combine { display: block; position: relative; flex: none; width: var(--cs-combine-width); height: var(--cs-card-height); margin: 0 -5px 0 -3px;
   border-radius: var(--cs-card-radius); background: var(--cs-plate); box-shadow: var(--cs-card-shadow); }
-cs-combine .cs-dot { position: absolute; left: 3px; top: 8px; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--cs-ink); background: var(--cs-plate); cursor: pointer; box-shadow: var(--cs-dot-shadow, none); }
+cs-combine .cs-dot { position: absolute; left: 3px; top: 8px; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--cs-dot-ring, var(--cs-ink)); background: var(--cs-combine-dot-off, var(--cs-plate)); cursor: pointer; box-shadow: var(--cs-dot-shadow, none); }
 cs-combine[on] .cs-dot { background: var(--cs-hue); }
 cs-combine .cs-mode { position: absolute; left: 17px; top: 5px; height: 18px; padding: 0 4px; border-radius: 3px; background: var(--cs-well); color: var(--cs-well-ink);
   font: var(--cs-weight-label-bold) 11px/18px var(--cs-font-label); cursor: pointer; white-space: nowrap; }
 cs-combine > cs-knob { position: absolute; left: 50%; top: 36px; transform: translateX(-50%); }
-cs-combine[variant="strip"] { background: var(--cs-combine-fill, color-mix(in srgb, var(--cs-hue) 26%, var(--cs-plate))); margin: 0; overflow: visible; }
-cs-combine[variant="strip"] .cs-dot { left: 50%; margin-left: -6px; top: 8px; }
-cs-combine[variant="strip"] .cs-mode { left: 0; right: 0; top: auto; bottom: -6px; height: 24px; border-radius: 0 0 var(--cs-card-radius) var(--cs-card-radius);
-  background: var(--cs-combine-strip, var(--cs-well)); font-size: 11px; line-height: 24px; text-align: center; }
-cs-combine[variant="strip"] > cs-knob { top: 24px; }
+cs-combine[variant="strip"] { background: var(--cs-combine-fill, color-mix(in srgb, var(--cs-hue) 26%, var(--cs-plate))); margin: 0; overflow: var(--cs-combine-overflow, visible); }
+cs-combine[variant="strip"]:not([on]) { background: var(--cs-combine-off-fill, var(--cs-combine-fill, color-mix(in srgb, var(--cs-hue) 26%, var(--cs-plate)))); }
+cs-combine[variant="strip"]:not([on]) > cs-knob { --cs-hue: var(--cs-off-arc, var(--cs-arc-source)); }
+cs-combine[variant="strip"]:not([on]) > cs-knob .cs-value { color: var(--cs-off-label, var(--cs-ink)); }
+cs-combine[variant="strip"] .cs-dot { left: var(--cs-combine-dot-x, 50%); margin-left: var(--cs-combine-dot-shift, -6px); top: var(--cs-combine-dot-y, 8px); }
+cs-combine[variant="strip"] .cs-mode .cs-arrow { font-family: var(--cs-combine-arrow-font, inherit); font-weight: var(--cs-combine-arrow-weight, inherit); }
+cs-combine[variant="strip"] .cs-mode { left: 0; right: 0; top: auto; bottom: var(--cs-combine-foot-bottom, -6px); height: var(--cs-combine-foot-h, 24px); border-radius: 0 0 var(--cs-card-radius) var(--cs-card-radius);
+  background: var(--cs-combine-strip, var(--cs-well)); font-size: var(--cs-combine-foot-size, 11px); line-height: var(--cs-combine-foot-h, 24px); text-align: center; color: var(--cs-combine-foot-ink, var(--cs-well-ink)); }
+cs-combine[variant="strip"] > cs-knob { top: var(--cs-combine-knob-y, 24px); }
 cs-combine[variant="strip"] > cs-knob .cs-name { display: none; }
-cs-combine[variant="strip"] > cs-knob .cs-value { top: 46px; }
+cs-combine[variant="strip"] > cs-knob .cs-value { top: var(--cs-combine-value-y, 46px); }
+/* mode="+": the plain sum, a narrow column with a + */
+cs-combine[mode="+"] { width: var(--cs-combine-sum-width, 22px) !important; background: transparent; box-shadow: none; }
+cs-combine[mode="+"] > .cs-dot, cs-combine[mode="+"] > cs-knob { display: none; }
+cs-combine[variant="strip"][mode="+"] .cs-mode { top: 0; bottom: 0; height: auto; display: flex; align-items: center; justify-content: center; border-radius: var(--cs-card-radius);
+  background: var(--cs-combine-sum-fill, var(--cs-plate)); color: var(--cs-ink); font-size: 16px; }
 
 /* ---------------------------------------------------------------------------------------------- the modulation lane */
-cs-modchips { display: flex; gap: 6px; height: 48px; flex: none; }
+cs-modchips { display: flex; gap: 6px; height: var(--cs-tile-height, 48px); flex: none; }
 cs-modpanel { display: block; position: relative; height: 110px; flex: none; border-radius: var(--cs-card-radius); background: var(--cs-plate); box-shadow: var(--cs-card-shadow); }
 cs-modpanel .cs-mname { position: absolute; left: 10px; top: 29px; font: var(--cs-weight-label-bold) 12px/14px var(--cs-font-label); color: var(--cs-lfo-on-plate, var(--cs-hue)); white-space: nowrap; }
 cs-modpanel .cs-mmoves { position: absolute; left: 10px; top: 52px; font: var(--cs-weight-label) 10px/12px var(--cs-font-label); color: var(--cs-ink); white-space: nowrap; }
@@ -389,7 +462,8 @@ cs-list cs-item + cs-item::before { content: ""; position: absolute; left: 6px; 
 cs-list cs-item[chosen] { background: color-mix(in srgb, var(--cs-well-ink) 13%, var(--cs-well)); }
 cs-list cs-item[chosen]::after { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px; background: var(--cs-well-ink); }
 cs-list cs-item .cs-mark { position: absolute; left: 9px; font-size: 10px; }
-cs-list cs-item .cs-pill-tag { position: absolute; right: 6px; top: 6px; height: 15px; padding: 0 4px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--cs-well-dim);
+cs-list cs-item .cs-tags { position: absolute; right: 6px; top: 6px; display: flex; gap: 4px; }
+cs-list cs-item .cs-pill-tag { height: 15px; padding: 0 4px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--cs-well-dim);
   font: var(--cs-weight-label-bold) 9px/15px var(--cs-font-label); color: var(--cs-well-dim); }
 cs-list .cs-scroll { position: absolute; right: 5px; top: 8px; width: 3px; height: 44px; border-radius: 2px; background: var(--cs-well-dim); }
 
@@ -409,16 +483,17 @@ cs-menu cs-item i { margin-left: auto; font-style: normal; color: var(--cs-dim);
 cs-menu hr { border: none; border-top: 1px solid var(--cs-hair); margin: 4px 2px; }
 
 /* ---------------------------------------------------------------------------------------------- the hint line and the keys */
-cs-hint { display: flex; align-items: center; height: var(--cs-hint-height); padding: 0 var(--cs-margin); background: var(--cs-desk);
-  color: var(--cs-top-ink); font: var(--cs-weight-body) 12px/1 var(--cs-font-body); white-space: nowrap; }
+cs-hint { display: flex; align-items: center; height: var(--cs-hint-height); padding: var(--cs-hint-pad, 0 var(--cs-margin)); background: var(--cs-desk);
+  color: var(--cs-hint-ink, var(--cs-top-ink)); font: var(--cs-hint-weight, var(--cs-weight-body)) var(--cs-hint-size, 12px)/1 var(--cs-font-body); white-space: nowrap; }
 cs-hint .cs-text { flex: 1; overflow: hidden; }
-cs-hint .cs-right { font: var(--cs-weight-label-bold) 10px/1 var(--cs-font-label); cursor: pointer; }
-cs-keys { display: block; position: relative; height: var(--cs-keys-height); margin-top: 4px; background: var(--cs-keys-ground); }
+cs-hint .cs-right { font: var(--cs-hint-right-weight, var(--cs-weight-label-bold)) 10px/1 var(--cs-hint-right-font, var(--cs-font-label)); cursor: pointer; }
+cs-keys { display: block; position: relative; height: var(--cs-keys-height); margin-top: var(--cs-keys-gap, 4px); margin-bottom: var(--cs-keys-below, 0); background: var(--cs-keys-ground);
+  border-radius: var(--cs-keys-radius, 0); overflow: var(--cs-keys-overflow, visible); }
 cs-panel[keys="hidden"] cs-keys { display: none; }
 cs-keys .cs-wheel { position: absolute; top: 0; width: 22px; height: 56px; border-radius: 4px; background: var(--cs-wheel, #1a2127); }
 cs-keys .cs-wheel b { position: absolute; left: 2px; right: 2px; height: 6px; border-radius: 2px; background: #3a454e; }
 cs-keys .cs-wheel-name { position: absolute; top: 18px; width: 12px; writing-mode: vertical-rl; transform: rotate(180deg); font: var(--cs-weight-label) 9px/12px var(--cs-font-label); color: #4a5863; }
-cs-keys .cs-white { position: absolute; top: 3px; height: 50px; border-radius: 0 0 3px 3px; background: var(--cs-white-key-top); }
-cs-keys .cs-black { position: absolute; top: 3px; height: 32px; border-radius: 0 0 3px 3px; background: var(--cs-black-key); }
+cs-keys .cs-white { position: absolute; top: var(--cs-keys-top, 3px); height: var(--cs-white-key-h, 50px); border-radius: var(--cs-key-radius, 0 0 3px 3px); background: var(--cs-white-key-top); }
+cs-keys .cs-black { position: absolute; top: var(--cs-keys-top, 3px); height: var(--cs-black-key-h, 32px); border-radius: var(--cs-key-radius, 0 0 3px 3px); background: var(--cs-black-key); }
 cs-keys [lit] { background: var(--cs-key-range) !important; }
 cs-card .cs-head-slot .cs-note { font: var(--cs-weight-label) 10px/1 var(--cs-font-label); color: var(--cs-ink); white-space: nowrap; }
