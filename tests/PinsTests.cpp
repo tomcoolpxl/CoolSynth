@@ -701,6 +701,145 @@ public:
     }
 };
 
+class PinsSoundAppliedTests final : public juce::UnitTest
+{
+public:
+    PinsSoundAppliedTests() : juce::UnitTest("Pins: a sound applied outside the app's load keeps its values (D534)", "Pins") {}
+
+    void runTest() override
+    {
+        // applyFactoryPreset as the renderer, the levelling tool and the bank tests call it, with no load marked: its
+        // reset of each knob to its own start was handed to the knob's pin or default at the next block (knob 8's Volume
+        // to 0: every factory sound silent, 0.11.0's Sound runs). Knobs 5 to 8 free (Glide A, Brightness, Space,
+        // Volume), pinned (the same four, crosswise), and holding a sound's macros.
+        const juce::String four[] { pv3::voiceParameterId(pv3::Part::a, "glide"), ids::brightness, ids::space, ids::volumeMaster };
+        int macroSound = -1; // a sound whose knobs 5 to 8 all hold its macros
+        {
+            auto probe = std::make_unique<SynthAudioProcessor>();
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && macroSound < 0; ++i)
+            {
+                probe->setCurrentProgram(i);
+                probe->followMacroNames();
+                bool all = true;
+                for (int k = 4; k < 8; ++k)
+                    all = all && ! probe->knobIsFree(k);
+                if (all)
+                    macroSound = i;
+            }
+        }
+        expect(macroSound >= 0, "a sound with knobs 5 to 8 all macros");
+
+        const auto check = [&](const juce::String& what, int sound, bool pinCrosswise)
+        {
+            beginTest(what);
+            auto synth = std::make_unique<SynthAudioProcessor>();
+            auto& s = *synth;
+            s.prepareToPlay(48000.0, 256);
+            s.setCurrentProgram(sound);
+            s.followMacroNames();
+            if (pinCrosswise)
+            {
+                s.pinToKnob(four[2], 4); // 5 Space, 6 Volume, 7 Glide A, 8 Brightness
+                s.pinToKnob(four[3], 5);
+                s.pinToKnob(four[0], 6);
+                s.pinToKnob(four[1], 7);
+                s.followMacroNames();
+                for (int k = 4; k < 8; ++k)
+                    expect(knob(s, k + 1)->target() != nullptr, "knob " + juce::String(k + 1) + " pinned");
+            }
+            else if (sound != macroSound)
+                for (int k = 4; k < 8; ++k)
+                    expect(s.knobIsFree(k) && knob(s, k + 1)->target() != nullptr, "knob " + juce::String(k + 1) + " free, on its default");
+            // the four away from where the sound puts them, so a write of the knobs' starts would show
+            param(s, ids::volumeMaster)->setValueNotifyingHost(0.7f);
+            s.mirrorPinsForTesting();
+            const auto& preset = coolsynth::presets::getFactoryPreset(sound);
+            coolsynth::presets::applyFactoryPreset(s.getValueTreeState(), preset);
+            float before[4] {};
+            for (int i = 0; i < 4; ++i)
+                before[i] = param(s, four[i])->getValue();
+            juce::AudioBuffer<float> buffer(2, 256);
+            juce::MidiBuffer midi;
+            buffer.clear();
+            s.processBlock(buffer, midi);
+            s.tellPinMovesForTesting();
+            for (int i = 0; i < 4; ++i)
+            {
+                expectWithinAbsoluteError(param(s, four[i])->getValue(), before[i], 1.0e-6f, four[i] + " as the sound set it, after a block");
+                expectWithinAbsoluteError(s.getValueTreeState().getRawParameterValue(four[i])->load(),
+                                          param(s, four[i])->convertFrom0to1(before[i]), 1.0e-4f, four[i] + ": what the engine reads");
+            }
+            expect(param(s, ids::volumeMaster)->getValue() > 0.5f, "Volume kept across sounds (D184), not 0");
+        };
+        check("Knobs 5 to 8 free: Glide A, Brightness, Space and Volume hold the sound's values", presetNamed("Supersaw"), false);
+        check("Knobs 5 to 8 pinned to the same four: they hold the sound's values", presetNamed("Supersaw"), true);
+        if (macroSound >= 0)
+            check("Knobs 5 to 8 holding the sound's macros: the four hold the sound's values", macroSound, false);
+    }
+};
+
+class PinsHostTurnTests final : public juce::UnitTest
+{
+public:
+    PinsHostTurnTests() : juce::UnitTest("Pins: a host's turn lands in the block, the host told from the timer (D534)", "Pins") {}
+
+    void runTest() override
+    {
+        auto synth = makeLadderSound();
+        auto& s = *synth;
+        s.prepareToPlay(48000.0, 256);
+        const juce::String cutoff = "pA.p1.p1";
+        s.pinToKnob(cutoff, 0);
+        s.followMacroNames();
+        auto* proxy = knob(s, 1);
+        auto* target = param(s, cutoff);
+        s.mirrorPinsForTesting(); // settled
+        Counter onKnob, onSetting;
+        proxy->addListener(&onKnob);
+        target->addListener(&onSetting);
+        juce::AudioBuffer<float> buffer(2, 256);
+        juce::MidiBuffer midi;
+
+        beginTest("The host's write on the pinned knob's lane: the setting moves in the next block, no listener told there");
+        const float written = target->getValue() < 0.5f ? 0.8f : 0.2f;
+        proxy->setValueNotifyingHost(written); // as a host's automation arrives before the block
+        buffer.clear();
+        s.processBlock(buffer, midi);
+        expectWithinAbsoluteError(target->getValue(), written, 1.0e-6f, "the setting in this block");
+        expectWithinAbsoluteError(s.getValueTreeState().getRawParameterValue(cutoff)->load(), target->convertFrom0to1(written), 1.0e-3f,
+                                  "the value the engine read in this block");
+        expectEquals(onSetting.changes, 0, "no listener told inside the block");
+
+        beginTest("The timer's next tick tells the host on the setting's lane, once, and not the knob again");
+        s.tellPinMovesForTesting();
+        expectEquals(onSetting.changes, 1, "the setting's lane told");
+        expectWithinAbsoluteError(onSetting.last, written, 1.0e-6f, "with the value written");
+        expectEquals(onKnob.changes, 1, "the knob only its own write: no echo");
+        s.tellPinMovesForTesting();
+        buffer.clear();
+        s.processBlock(buffer, midi);
+        s.tellPinMovesForTesting();
+        expectEquals(onSetting.changes + onKnob.changes, 2, "nothing more: no loop");
+
+        beginTest("The setting moved on the panel: the knob's lane told at the tick, nothing handed back");
+        target->setValueNotifyingHost(written < 0.5f ? 0.6f : 0.35f);
+        buffer.clear();
+        s.processBlock(buffer, midi);
+        expectEquals(onKnob.changes, 1, "not inside the block");
+        s.tellPinMovesForTesting();
+        expectEquals(onKnob.changes, 2, "the knob's lane at the tick");
+        expectWithinAbsoluteError(onKnob.last, target->getValue(), 1.0e-6f);
+        buffer.clear();
+        s.processBlock(buffer, midi);
+        s.tellPinMovesForTesting();
+        expectEquals(onSetting.changes, 2, "the setting not again");
+        proxy->removeListener(&onKnob);
+        target->removeListener(&onSetting);
+    }
+};
+
+static PinsSoundAppliedTests pinsSoundAppliedTests;
+static PinsHostTurnTests pinsHostTurnTests;
 static PinsStorageTests pinsStorageTests;
 static PinsOldVersionTests pinsOldVersionTests;
 static PinsLoadRulesTests pinsLoadRulesTests;

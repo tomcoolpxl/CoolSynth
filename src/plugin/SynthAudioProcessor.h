@@ -502,8 +502,11 @@ public:
     /** The knobs' targets worked out again (after a routing, a name, a layer's sound or a pin changed); the host's names
         with them. Called by followMacroNames. */
     void followPins();
-    /** Tests: what the next audio block's start does with the knobs' waiting writes and their settings' moves. */
-    void mirrorPinsForTesting() noexcept { mirrorPins(); }
+    /** Tests: the next audio block's start (the knobs' waiting writes handed on) and the timer's next tick after it (the
+        host told of both ways). */
+    void mirrorPinsForTesting() { mirrorPins(); tellPinMoves(); }
+    /** Tests: the timer's part alone (D534). */
+    void tellPinMovesForTesting() { tellPinMoves(); }
     /** Tests: the 100 Hz timer's fallback for a write no block took. */
     void applyLatePinWritesForTesting() { applyLatePinWrites(); }
     /** Once: why the last project or app state was refused (D375: saves from before WP07 do not load), for the hint
@@ -656,6 +659,8 @@ private:
                 owner.startMiniLabDriver();
             owner.followRemoteControls(); // CLAP: the pages follow the panel (D216)
             owner.applyLatePinWrites();   // a pinned knob's write with no audio block to take it (WP31)
+            if (owner.pinTeller == nullptr)
+                owner.tellPinMoves();     // the app and the tests: what was set quietly, told (D534); a host's plugin: PinTeller
             owner.followMacroNames();     // the macros' host names follow the sounds (D248), the pins' targets too (WP31)
             owner.followUserFileForms();  // a slot's file levelled again when its slot changes between Sample and Grain
             owner.followMissingFiles();   // a file gone or put back: the card and the glass say so (K15)
@@ -973,7 +978,7 @@ private:
     // the mirror's audio side: what each knob's host lane was last told, NaN for nothing (no target)
     std::array<std::atomic<float>, coolsynth::synth::v3::macroCount> lastPublished;
     std::array<std::atomic<double>, coolsynth::synth::v3::macroCount> pendingSince; // when a write began waiting, ms
-    std::array<std::atomic<bool>, coolsynth::synth::v3::macroCount> informTarget;   // the fallback set it quietly: tell the host at the next block
+    std::array<std::atomic<bool>, coolsynth::synth::v3::macroCount> informTarget;   // a block or the fallback set it quietly: tellPinMoves tells the host
     /** The table replaced (an edit, a load, an undo): the targets and the host's names follow. */
     void setPins(const Pins& table);
     /** The pins as attributes pin1 to pin8 ("pA.p1.p1=Ladder"), none for a knob without one. */
@@ -987,9 +992,14 @@ private:
     void dropStalePins();
     /** The pins into a layer that was emptied or loaded over go. */
     void dropLayerPins(int layer);
-    /** Audio thread, at a block's start: each knob's waiting write handed to its setting, or its setting's own move
-        told to the host on the knob's lane (no edit: JUCE's wrappers inform only off the message thread). */
+    /** Audio thread, at a block's start: each knob's waiting write handed to its setting as a stored value, no listener
+        told (D534: JUCE's listener list takes a lock; an audio block takes none, D222). The host hears of it from the
+        PinTeller or the timer (tellPinMoves). */
     void mirrorPins() noexcept;
+    /** Off the audio thread, every 10 ms (a host's plugin: PinTeller's thread; the app and the tests: the 100 Hz timer):
+        a setting a knob's write moved told to the host on its own lane, a setting's own move told on its knob's lane, a
+        knob no longer a pin told its own value again; never a write handed on. One thread only calls it. */
+    void tellPinMoves();
     /** Message thread (the 100 Hz timer): a write that waited over 50 ms with no block to take it set quietly. */
     void applyLatePinWrites();
     /** Every waiting write let go: a state, a sound or an undo step sets the settings itself. */
@@ -1002,6 +1012,27 @@ private:
     // Per part: a learned chord packed by the audio thread, applied on the message thread.
     std::array<std::atomic<std::uint32_t>, coolsynth::synth::v3::partCount> pendingLearnedChord {};
     PluginMappedActionAsyncBridge mappedActionBridge;
+    /** D534: in a host, tellPinMoves every 10 ms on a thread of its own, neither the audio thread (no lock in a block,
+        D222) nor the message thread (JUCE's VST3 wrapper would send the move as an edit of the plugin's own, which a
+        host records; WP31 sends it as a value). */
+    class PinTeller final : private juce::Thread
+    {
+    public:
+        explicit PinTeller(SynthAudioProcessor& o) : juce::Thread("CoolSynth pins"), owner(o) { startThread(juce::Thread::Priority::low); }
+        ~PinTeller() override { stopThread(2000); }
+    private:
+        void run() override
+        {
+            while (! threadShouldExit())
+            {
+                wait(10);
+                if (! threadShouldExit())
+                    owner.tellPinMoves();
+            }
+        }
+        SynthAudioProcessor& owner;
+    };
+    std::unique_ptr<PinTeller> pinTeller; // a host's plugin only
 
     coolsynth::plugin::ParameterUndoHistory undoHistory;
     int activeGestureCount = 0;
