@@ -421,6 +421,16 @@ void PanelEditor::everyFrame()
         typing.releaseAll();
         return;
     }
+   #if JUCE_MAC
+    // The Mac (0.11.2): the app's window opens, and comes back to the front, with the keyboard's focus on no control
+    // or on the window itself. Its keys then never reach the panel: the computer keys played nothing until a click on
+    // a knob or in the search field. The panel takes the focus whenever its own window has the keyboard and nothing
+    // inside any window holds it; a control, a box or a dialog that holds it keeps it.
+    if (auto* peer = getPeer(); peer != nullptr && peer->isFocused() && isShowing()
+                                && juce::Component::getCurrentlyModalComponent() == nullptr)
+        if (auto* held = juce::Component::getCurrentlyFocusedComponent(); held == nullptr || held == getTopLevelComponent())
+            grabKeyboardFocus();
+   #endif
     bool active = true;
     if (windowActiveForTesting.has_value())
         active = *windowActiveForTesting;
