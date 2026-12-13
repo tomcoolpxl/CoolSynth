@@ -11676,3 +11676,17 @@ them and dictated.
 - Not checked, with its plan: a real DAW with a pinned knob's lane in write mode (nothing may be recorded on the setting's own lane); the CLAP wrapper with a parameter change from a third thread (the builder reads its code before the Sound runs; in 0.10.3 the same call came from the audio thread).
 - The hosted VST3 test's leak lines at exit are 9 with three instances (6 before): one small thread record per instance alive, not growing.
 - Before the Sound runs: the pushed state is compiled once more, because comments and an unused test helper were changed after its last compile.
+
+## D537: the second Sound runs for 0.11.0, red on one timing check of the engine; that job run again (2026-12-13)
+
+- Sound runs 49068074901 on 3ef0130 (the repair a32dbea plus notes): 15 of 17 jobs passed, among them every levelling and app job that was red in D534. Red: "engine 1 of 1", and with it the summary.
+- The one failing check, in the engine's "V3 live meters and scope": "the record keeps its old fields where they were and a reader still never sees half a record" wants more than 10 reads in 300 ms beside a writer thread that never rests. It got 6, with 0 torn records. The check on the records themselves ("never half a record") passed.
+- Why it is taken as the machine and not a fault:
+  - The engine is the same commit (2a4f53f) as in the run before, where this job passed with 73 reads; the repair touched no engine file.
+  - What failed is how often the reader got a turn in a fixed time on a shared machine, not what it read.
+- Options:
+  - Taken: run the failed job again on the same commit. Green: all 17 jobs have passed on 3ef0130 and the tag goes on it. Red again: no release, and the test is read as a fault.
+  - Not taken: a full new run (50 minutes for jobs that passed on this very commit).
+  - Not taken: changing the test first (an engine change and a new engine pin before a release that does not need one).
+  - Not taken: releasing on the red run.
+- Parked in TODO item 66: the test should wait for a number of reads with a long limit, not count them in a fixed time.
