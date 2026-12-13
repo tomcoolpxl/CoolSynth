@@ -73,20 +73,23 @@ CoolSynth is a two-layer software synth (a standalone app, a VST3 and a CLAP plu
 - Images and patterns go beside the pages, at their native size: one image pixel is one panel pixel.
 - Fonts: the kit carries the app's fonts and also Inter and JetBrains Mono; a look names the ones it uses. Another font goes beside the pages with its licence text.
 - Draw at true size, 1280 wide, and view at 100 % browser zoom. The kit never scales.
-- States and clicks are attributes (when=, toggles=, sets=, shows=): a page needs no script of its own besides its look.
+- States and clicks are attributes first (when=, toggles=, sets=, shows=).
+- Where the kit lacks a behaviour, a page may carry a small script of its own, inline or as a .js file in its folder; kit/README.md names the kit's functions it may call.
+  - A script may not reach the network or run text as code (see "What a page must not do"); the owner's AI reads every script.
 - Before handing over, open each page with ?describe=1 added to its address, or run CS.describe() in the browser's console.
   - It must list no unbound control and no problem, and the page must show no box of problems under the panel.
 
 ## What a page must not do
 
-The check (tools/prototype_check.py) refuses these. It reads text only, comments included.
+The check (tools/prototype_check.py) refuses these, in pages and in script files alike. It reads text only, comments included.
+For a folder that passes, it lists each file with script of its own and its number of script lines, for the lead to read.
 
 - Load anything from outside: no http:, https:, ws:, wss:, ftp:, mailto: or file: address and no //host address in any .html, .js, .css, .svg or .json.
   - The SVG namespace names (xmlns="http://www.w3.org/2000/svg" and the like) are allowed as names.
   - Notes in .md and .txt files may hold addresses.
 - Use a data: address that can carry script (HTML, XML, SVG, JavaScript). A data: PNG or font is fine.
-- Name a file outside its own folder, ../../kit/ and ../../facts/: no other ../ path, no path starting with /, no drive letter, no javascript: or other scheme.
-- Run code beyond its states: no fetch(, XMLHttpRequest, WebSocket, EventSource, sendBeacon, import( or type="module", eval(, new Function, setTimeout or setInterval with a string.
+- Name a file outside its own folder, ../../kit/ and ../../facts/: no other ../ path, no path starting with /, no drive letter, no javascript: or other scheme. A script file loads by a relative path, as look.js does.
+- Reach the network or run text as code: no fetch(, XMLHttpRequest, WebSocket, EventSource, sendBeacon, import( or type="module", eval(, new Function, setTimeout or setInterval with a string.
 - Keep or send anything: no localStorage, sessionStorage, indexedDB, document.cookie, window.open, serviceWorker, Worker(, postMessage.
 - Use the elements iframe, object, embed, a form with an action, base, a meta refresh, or a link whose rel is not stylesheet or icon.
 - Put script in an SVG: no script element, no on...= handler, no foreignObject.

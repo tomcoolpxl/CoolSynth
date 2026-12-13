@@ -150,6 +150,7 @@ the current state.
     those decisions to the owner as pick lists, by the pick list rules, and notes the answers there.
   - To check a prototype pull request, run main's copy of the check on its branch:
     `git show origin/main:tools/prototype_check.py` into a temporary file, then that file with `--base origin/main`.
+  - Before opening a pull request's pages, read every page script the check lists ("Page script:" lines).
   - View prototypes only from a local server whose root is `docs/design/prototyping`.
   - A prototype is a proposal: nothing is built from it until the owner names it for a release.
 - Update `docs/design/` when the engine's scope changes, and `docs/architecture.md` when the engine changes: update

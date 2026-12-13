@@ -1,5 +1,5 @@
-"""A short test of tools/prototype_check.py: the template passes, with or without notes and pictures; a few bad pages
-are refused.
+"""A short test of tools/prototype_check.py: the template passes, with or without notes and pictures; a page with
+scripts of its own passes and its script files are listed; a few bad pages and scripts are refused.
 python -m unittest tools/test_prototype_check.py   (standard library only)"""
 import os
 import shutil
@@ -48,6 +48,36 @@ class PrototypeCheck(unittest.TestCase):
                 _, run = self.make(snippet)
                 self.assertEqual(run.returncode, 1, run.stdout)
                 self.assertIn('index.html:17: ', run.stdout)
+                self.assertIn(words, run.stdout)
+
+    def test_page_script_passes_and_is_listed(self):
+        snippet = ('<script src="mine.js"></script>\n'
+                   '<script>\nCS.ready.then(() => CS.set("lid", "closed"));\n</script>\n'
+                   '<cs-button part="lid" onclick="CS.set(\'lid\', \'open\')">Open</cs-button>')
+        mine = b'// a pick-to-pin mode\nCS.ready.then(() => {\n\n  console.log(CS.state());\n});\n'
+        _, run = self.make(snippet, extras=[('mine.js', mine)])
+        self.assertEqual(run.returncode, 0, run.stdout)
+        self.assertRegex(run.stdout, r'Page script: \S*/2026-12-13-test/index\.html: 2 lines\n')
+        self.assertRegex(run.stdout, r'Page script: \S*/2026-12-13-test/mine\.js: 4 lines\n')
+        self.assertRegex(run.stdout, r'Page script: \S*/2026-12-13-test/look\.js: \d+ lines\n')
+        self.assertTrue(run.stdout.rstrip().endswith(': OK.'), run.stdout)
+
+    def test_script_refusals(self):
+        for code, words in [('fetch("a.json");', 'fetch('),
+                            ('eval("1 + 1");', 'eval('),
+                            ('img.src = "https://example.com/a.png";', 'network address'),
+                            ('const s = new WebSocket(where);', 'WebSocket'),
+                            ('import("./more.js");', 'import(')]:
+            with self.subTest(inline=code):
+                _, run = self.make('<script>' + code + '</script>')
+                self.assertEqual(run.returncode, 1, run.stdout)
+                self.assertIn('index.html:17: ', run.stdout)
+                self.assertIn(words, run.stdout)
+                self.assertNotIn('Page script:', run.stdout)
+            with self.subTest(file=code):
+                _, run = self.make('<script src="mine.js"></script>', extras=[('mine.js', code.encode() + b'\n')])
+                self.assertEqual(run.returncode, 1, run.stdout)
+                self.assertIn('mine.js:1: ', run.stdout)
                 self.assertIn(words, run.stdout)
 
     def test_self_check(self):
