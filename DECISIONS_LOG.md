@@ -11910,3 +11910,16 @@ them and dictated.
   - Fault 12, the click backlog: postponed.
 - The release, in the owner's words: "next release: the old fixes + these newly discussed ones". Read by the lead as the faults they chose to fix: 2, 3, 4 and 5. Fault 1 was among the five the stopped builder had started, but the owner postponed it in the discussion, so its started edits come out again. The older asks were not discussed and are not in it.
 - 0.12.2 gets the whole-bank sound runs on GitHub before its tag: fault 5 changes the processor (D534).
+
+## D555: 0.12.2 is the six small faults plus the pick lists' answers; the copy fix is in (2026-12-13)
+
+- The lead read the owner's "next release: the old fixes + these newly discussed ones" as four fixes and told the builder to take the started copy fix out. The owner: "WHAT ABOUT THE STUFF YOU WERE WORKING ON?", then: "'The six small faults' + WYHAT WE DISCUSSED THROUGH PICKLISTS". The builder was stopped before it had taken anything out, and resumed with the right list. D554's reading of the release is replaced by this entry.
+- 0.12.2 holds five fixes:
+  - Copy layer, Double and the octave copies never touch routes to master effects: the source layer's are not copied and the target layer's own stay. The owner postponed that question's pick list; the lead took its recommended option, which is also what the first builder had started. Offered and not taken: master routes stored with the sound (a format change, middle to large), copies at half the amount, not a fault.
+  - The app saves the Boost like the volumes.
+  - A layer's insert effect routes stand under their own heading in the Matrix.
+  - A click selects the Amp EG and EG cards.
+  - Any setting move by the DAW or a controller ends the notice's Undo button.
+- The sixth of the six, knob 8 and the Boost, stays as D553 decided it at the owner's word ("you decide what is best"): a controller's knob 8 and the DAW's lane move Volume only; no code change.
+- No sound runs for 0.12.2. The owner: "no sound rerurs needed correct?" Correct: none of the five touches rendering code (the copy fix runs on a copy only, the Undo change only reports a move to the panel, the rest is panel and app), so no sound can change. This narrows D534: a processor change that cannot alter a render needs no Sound runs. Known cost: the whole test suite runs only there, so 0.12.2 is tagged on the groups its fixes touch, run locally.
+- The lead's fault, twice in one afternoon: building before the owner had finished deciding, then building a narrower list than the one they named.
