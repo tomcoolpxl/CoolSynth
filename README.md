@@ -6,9 +6,9 @@ A two-layer hybrid synthesizer for Windows, Mac and Linux (planned), as a VST3 a
 
 Two layers play at once, stacked, split or by velocity.
 
-Each layer is a chain of three sound sources, three filters or shapers and six effects, and any slot takes any module of its kind; six master effects follow both.
+Each layer has three sound sources, three filters or shapers and six effects, and each slot can hold any module of its type. Six master effects process both layers.
 
-It comes with 209 sounds, an arpeggiator and chords. It works with any MIDI keyboard, and drives the Arturia MiniLab 3's screen and knobs.
+It comes with 209 sounds, an arpeggiator and a chord mode. It works with any MIDI keyboard and supports the Arturia MiniLab 3's display and knobs.
 
 ## Download
 
@@ -17,20 +17,20 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
 - Windows
   - It needs 64-bit Windows 10 or 11.
   - Windows may warn that the publisher is unknown, because the installer isn't code-signed: click More info, then Run anyway.
-  - It puts the VST3 in `C:\Program Files\Common Files\VST3`, the CLAP in `C:\Program Files\Common Files\CLAP` and the app in the Start menu.
-  - It can also download the sampled instruments of the [instrument library](https://huggingface.co/datasets/tomccargo/coolsynth-instruments), 2.6 GB for all of them.
+  - It installs the VST3 to `C:\Program Files\Common Files\VST3`, the CLAP to `C:\Program Files\Common Files\CLAP` and adds the app to the Start menu.
+  - It can also download the sampled instruments from the [instrument library](https://huggingface.co/datasets/tomccargo/coolsynth-instruments), 2.6 GB in total.
 - Mac
   - It needs Apple silicon and macOS 13 or later.
   - macOS blocks it at first, because the installer isn't signed: try to open it, then click Open Anyway in System Settings > Privacy & Security.
-- The release also has the VST3, the CLAP and the app each as a zip for both systems, and their checksums.
+- The release also has the VST3, the CLAP and the app as zip files for both systems, with checksums.
 
 ## Getting started
 
 - Open the CoolSynth app, or put CoolSynth on an instrument track in your DAW.
-- Play your MIDI keyboard, the keys on screen, or in the app your computer keyboard: A S D F G H J K L are the white keys from C4.
-- Click a sound in the Sounds list, or step through them with ‹ and › at the top.
+- Play your MIDI keyboard, the on-screen keyboard, or in the app your computer keyboard: A S D F G H J K L are the white keys from C4.
+- Click a sound in the Sounds list, or step through the sounds with ‹ and › at the top.
 - Switch the Arp on, or click Learn in the Chord lane and play a chord.
-- Turn the eight knobs of the Pinned strip, then click Open the lid to edit the whole sound.
+- Turn the eight knobs of the Pinned strip. Click Open the lid to edit the whole sound.
 
 ## Features
 
@@ -41,41 +41,42 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
   - circuit models of the TR-808's drums and the TB-303 bass line, and a modern kick
 - Filters and shapers: ladder, state-variable (with the Oberheim SEM's morph and the SID's 6581 and 8580), bit crusher, wavefolder, saturator, formant, comb
 - Modulation: envelopes, LFOs, a 16-step sequencer, a 24-slot matrix per layer
-- Arpeggiator and chords: Euclidean rhythms, ratchets, chance, latched lines of up to 64 steps, chord memory; one for the sound, or one per layer
+- Arpeggiator and chords: Euclidean rhythms, ratchets, chance, latched sequences of up to 64 steps, chord memory; one arpeggiator for the sound, or one per layer
 - Effects: distortion, lo-fi, phaser, flanger, chorus, tape and ping-pong delay, plate reverb with shimmer, room reverb, compressor, EQ, tempo-synced ducking, granular, pitch shifter, stutter
-- Sounds: 209, in 15 rooms, from plain starting points to synthwave, techno, ambient, lo-fi, classic synths rebuilt in the Museum, an 808 kit and 40 sampled acoustic instruments; every one levelled to the same loudness
-- Controllers: MIDI learn, a guided setup, and ready setups for the Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3 and MiniLab 3, NI Komplete Kontrol M32 and A series, and the Novation Circuit and Circuit Tracks
-- In the app, an optional MCP server lets Claude Code read and set the sound and play notes
+- Sounds: 209 in 15 rooms, from init sounds to synthwave, techno, ambient, lo-fi, recreations of classic synths, an 808 kit and 40 sampled acoustic instruments; all loudness-matched
+- Controllers: MIDI learn, a setup wizard, and mappings for the Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3 and MiniLab 3, NI Komplete Kontrol M32 and A series, and the Novation Circuit and Circuit Tracks
+- MCP server (optional, in the app): Claude Code can read and set the sound and play notes
 
 ## Interface
 
 The window has a lid.
-- Closed, it shows what you need to play: the sound list, the arp, the voices, the chord and the Pinned strip.
-- Open, it shows the whole sound to edit, a layer at a time, in lanes of cards, with the modulation and the Matrix.
-- A card has three sizes, set by the two arrows at its right edge: folded, normal and all its settings.
+- Closed, it shows what you play with: the sound list, the arpeggiator, the voice settings, the chord mode and the Pinned strip.
+- Open, it shows the whole sound for editing, one layer at a time, as lanes of cards that fold and expand, with the modulation and the Matrix.
 
-Along the top runs the chain of both layers: each module has a level bar that turns amber where it drives the next one hard, and a click on one shows it on the scope, synced to the note's pitch.
+The signal chain of both layers runs along the top.
+- Each module has a level bar that turns amber when it drives the next module hard.
+- Click a module to see its output on the scope, synced to the note's pitch.
 
-Beside it are Glide, Brightness and Space, and faders for Layer A, Layer B, the FX send and the volume, each with a meter.
+Next to it are Glide, Brightness and Space, and faders with meters for Layer A, Layer B, the FX send and the volume.
 
-The Pinned strip's eight knobs belong to the sound: each is a macro, or any setting you pin to it: click a free "+" and then the setting, drag the "+" onto it, or right-click it and choose Pin to knob. Drag a macro by the handle before its name onto a knob to have it move that setting, or click the handle to arm it and drag on any knob to set how much it moves; a click on a macro shows what it moves, and Clear in its menu frees its place.
+The Pinned strip has eight knobs, saved with the sound: each is a macro, or any setting you pin to it.
 
-Every knob has one ring. A small dot under a knob says something modulates it, in the source's colour, or dark for several; a click on the dot lists them. Pointing at the knob shows how far they reach, and a selected source shows its span on each knob it moves, where a drag sets how much.
+A dot under a knob shows that it is modulated; hover over the knob or select the source to see the range.
 
-![CoolSynth with the lid open on layer A: the source and filter cards with the Amp EG and EG cards beside them, the modulation lane, the layer's effects and the master effects in their own lane](screenshot-lid.png)
+![CoolSynth with the lid open on layer A: the source and filter cards with the Amp EG and EG cards beside them, the modulation lane and the effects](screenshot-lid.png)
 
-Two looks, Ice (light, the default) and Fresh (dark), are in Preferences.
+Two themes are in Preferences: Ice (light, the default) and Fresh (dark).
 
-![The Fresh look with the lid open: the source and filter cards with the Amp EG and EG cards beside them, the modulation lane, the layer's effects and the master effects](screenshot-fresh.png)
+![The Fresh theme with the lid open: the source and filter cards with the Amp EG and EG cards beside them, the modulation lane and the effects](screenshot-fresh.png)
 
 ## Documentation
 
-- [The panel](docs/interface-v3.md), part by part, with the computer keys, the controllers, the DAW and the MCP server
+- [Interface guide](docs/interface-v3.md): every part, the computer keyboard, controllers, DAWs and the MCP server
 - [The MiniLab 3 in a DAW](docs/minilab.md)
-- [Every sound by its kind](docs/sound-kinds.md)
-- [How it is built](docs/architecture.md)
+- [All sounds by type](docs/sound-kinds.md)
+- [Architecture](docs/architecture.md)
 - [Release notes](docs/releases) and [all releases](https://github.com/tomcoolpxl/CoolSynth/releases)
-- Its siblings on the same engine: [CoolSynth 303](https://github.com/tomcoolpxl/CoolSynth303), a bass line synthesizer modelled on the TB-303's circuit, and [CoolSynth 808](https://github.com/tomcoolpxl/CoolSynth808), a drum machine modelled on the TR-808's
+- Related synths on the same engine: [CoolSynth 303](https://github.com/tomcoolpxl/CoolSynth303), a bass line synthesizer modelled on the TB-303's circuit, and [CoolSynth 808](https://github.com/tomcoolpxl/CoolSynth808), a drum machine modelled on the TR-808's
 
 To report a bug, build from source or propose a change, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
