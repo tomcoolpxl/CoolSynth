@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Q5 · Mode, Voices, Glide and Bend</title>
+<style>
+@font-face { font-family: "ASC"; font-weight: 600; src: url("../../../../resources/fonts/ArchivoSemiCondensed-SemiBold.ttf"); }
+@font-face { font-family: "ASC"; font-weight: 700; src: url("../../../../resources/fonts/ArchivoSemiCondensed-Bold.ttf"); }
+@font-face { font-family: "Arc"; font-weight: 500; src: url("../../../../resources/fonts/Archivo-Medium.ttf"); }
+@font-face { font-family: "Plex"; font-weight: 500; src: url("../../../../resources/fonts/IBMPlexMono-Medium.ttf"); }
+html, body { margin: 0; background: #08090b; color: #d9d6cf; font: 14px/1.45 "Arc", system-ui, sans-serif; }
+#doc { padding: 16px 10px 60px; width: 1300px; box-sizing: border-box; }
+h1 { margin: 0 0 6px; font: 600 24px/1.25 "ASC", sans-serif; color: #f0ece2; }
+section.opt { margin: 26px 0 0; padding-top: 12px; border-top: 3px double #3a362f; }
+section.opt h2 { margin: 0 0 10px; font: 700 20px/1.25 "ASC", sans-serif; color: #f0ece2; }
+p.line { margin: 3px 0 0; max-width: 1270px; font: 500 15px/1.4 "Arc", sans-serif; color: #e2dccf; }
+img.real { display: block; margin: 0 0 10px; border-radius: 4px; }
+.pic { position: relative; overflow: hidden; border-radius: 4px; background: #cdd8de; margin: 0 0 10px; width: 1280px; }
+.pic * { box-sizing: border-box; }
+.pic img { position: absolute; display: block; }
+.pic img.st { image-rendering: pixelated; }
+.a { position: absolute; }
+.lane { position: absolute; background: #c0ccd3; border-radius: 8px; }
+.card { position: absolute; background: #dce5ea; border-radius: 6px; box-shadow: inset 0 1px 0 #f3f7f9, 0 1px 0 #909ca3; }
+.strip { position: absolute; border-radius: 4px; display: flex; align-items: center; justify-content: center; }
+.strip span { writing-mode: vertical-rl; transform: rotate(180deg); font: 700 10px/12px "ASC"; color: #0d1114; white-space: nowrap; }
+svg.a { overflow: visible; }
+.kn { font: 600 10px "ASC"; fill: #1f2a31; }
+.kv { font: 500 10px "Plex"; fill: #1f2a31; white-space: pre; }
+</style>
+<!--
+  One question, its options only. Ice, true size: 1 CSS px = 1 panel px. Every picture is 1280 wide, x as on the panel.
+  Real crops (q5-*.png, cut with crop.ps1 at scale 1): q5-tabrow.png from panel-rules-open.png (y 164..205),
+  q5-closed.png from panel-look-closed.png (0.11.1, y 164..371). The drawn closed lid (B, C) is that crop with x 414..1081
+  covered and redrawn: the Arp lane 422..821 (400) from its own real parts (strip, switches, pattern screen, the first two
+  knob columns, "Sets both layers"), the Voices lane 830..1073 (244) drawn: card 216 = four knobs 54 apart, centres 27 in,
+  on the Arp's knob line (board y 234), names on y 266, values on y 278 (as the Arp's Rate), ring 38.7, cap 27.85,
+  arc 5.43, pointer 4.2 to 10.3 out (WP36). C's tab row: the real row with Mode to Bend taken out; Own arp 331 to the left
+  (888 to 557), the Layer B box from 645 to its old right end 1071 (one real column stretched).
+-->
+<style>html{zoom:.72}</style>
+</head>
+<body>
+<div id="doc">
+<h1>Q5 · Mode, Voices, Glide and Bend</h1>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="capGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d4d4d4"/><stop offset=".5" stop-color="#ebebeb"/><stop offset="1" stop-color="#f9f9f9"/>
+    </linearGradient>
+    <filter id="capShadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feDropShadow dx="0.8" dy="2.6" stdDeviation="2.2" flood-color="#1f2a31" flood-opacity="0.3"/>
+    </filter>
+    <!-- a 44 knob about (0,0): the track 270 degrees from 7:30, the cap with its shadow, then the value arc, then the pointer -->
+    <g id="track"><path d="M -11.770 11.770 A 16.645 16.645 0 1 1 11.770 11.770" fill="none" stroke="#2b3740" stroke-width="5.43"/>
+      <circle r="13.925" fill="url(#capGrad)" filter="url(#capShadow)"/></g>
+  </defs>
+</svg>
+
+<section class="opt">
+<h2>A · In the open lid's tab row, as today (recommended)</h2>
+<img class="real" src="q5-tabrow.png" width="1280" height="42" alt="The open lid's tab row today: Mode Poly, Voices 16, Glide 0.0 ms, Bend 2, Own arp">
+<img class="real" src="q5-closed.png" width="1280" height="208" alt="The closed lid today: Sounds, Arp with its pattern screen and 14 knobs, Chord">
+<p class="line">Mode, Voices, Glide and Bend stay four small wells in the tab row, for the layer in view.</p>
+<p class="line">Costs nothing. The closed lid does not show them.</p>
+</section>
+
+<section class="opt">
+<h2>B · In both places</h2>
+<img class="real" src="q5-tabrow.png" width="1280" height="42" alt="The open lid's tab row, unchanged">
+<div class="pic" id="closedVoices" role="img" aria-label="The closed lid with Sounds, an Arp 400 wide, a Voices lane for Layer A and Chord" style="height:208px">
+  <img src="q5-closed.png" width="1280" height="208" style="left:0;top:0" alt="">
+  <div class="a" style="left:414px;top:0;width:668px;height:208px;background:#cdd8de"></div>
+  <!-- the Arp lane, 400 wide (422..821): its card 372 (446..817) -->
+  <div class="lane" style="left:422px;top:8px;width:400px;height:192px"></div>
+  <img src="q5-arp-label.png" width="24" height="192" style="left:422px;top:8px" alt="">
+  <div class="card" style="left:446px;top:12px;width:372px;height:184px"></div>
+  <img src="q5-arp-head.png" width="221" height="25" style="left:452px;top:13px" alt="">
+  <img src="q5-arp-screen.png" width="244" height="141" style="left:455px;top:47px" alt="">
+  <img src="q5-arp-knobs.png" width="108" height="153" style="left:699px;top:41px" alt="">
+  <img src="q5-arp-sets.png" width="70" height="15" style="left:741px;top:18px" alt="">
+  <!-- the Voices lane, 244 wide (830..1073): strip 834..849, card 216 (854..1069) -->
+  <div class="lane" style="left:830px;top:8px;width:244px;height:192px"></div>
+  <div class="strip" style="left:834px;top:12px;width:16px;height:184px;background:#f4f8fa"><span>Voices · Layer A</span></div>
+  <div class="card" style="left:854px;top:12px;width:216px;height:184px"></div>
+  <svg class="a" style="left:854px;top:12px" width="216" height="184" viewBox="0 0 216 184">
+    <g transform="translate(27 58)"><use href="#track"/>
+      <line x1="-2.970" y1="2.970" x2="-7.283" y2="7.283" stroke="#2b363f" stroke-width="2.42" stroke-linecap="round"/></g>
+    <text class="kn" x="27" y="90" text-anchor="middle">Mode</text><text class="kv" x="27" y="102" text-anchor="middle">Poly</text>
+    <g transform="translate(81 58)"><use href="#track"/>
+      <path d="M -11.770 11.770 A 16.645 16.645 0 1 1 11.770 11.770" fill="none" stroke="#f4f8fa" stroke-width="5.43"/>
+      <line x1="2.970" y1="2.970" x2="7.283" y2="7.283" stroke="#2b363f" stroke-width="2.42" stroke-linecap="round"/></g>
+    <text class="kn" x="81" y="90" text-anchor="middle">Voices</text><text class="kv" x="81" y="102" text-anchor="middle">16</text>
+    <g transform="translate(135 58)"><use href="#track"/>
+      <line x1="-2.970" y1="2.970" x2="-7.283" y2="7.283" stroke="#2b363f" stroke-width="2.42" stroke-linecap="round"/></g>
+    <text class="kn" x="135" y="90" text-anchor="middle">Glide</text><text class="kv" x="135" y="102" text-anchor="middle">0.0 ms</text>
+    <g transform="translate(189 58)"><use href="#track"/>
+      <path d="M -11.770 11.770 A 16.645 16.645 0 0 1 -15.378 6.370" fill="none" stroke="#f4f8fa" stroke-width="5.43"/>
+      <line x1="-3.880" y1="1.607" x2="-9.516" y2="3.942" stroke="#2b363f" stroke-width="2.42" stroke-linecap="round"/></g>
+    <text class="kn" x="189" y="90" text-anchor="middle">Bend</text><text class="kv" x="189" y="102" text-anchor="middle">2</text>
+  </svg>
+</div>
+<p class="line">The closed lid gets a Voices lane for the layer last in view; the tab row keeps its wells.</p>
+<p class="line">The lane is 244 wide (four knobs 54 apart and its strip), so the Arp goes from 652 to 400 wide.</p>
+<p class="line">The Arp keeps its pattern screen but only 4 of its 14 knobs (Rate, Pattern, Chance, Acc Every); 10 do not fit.</p>
+</section>
+
+<section class="opt">
+<h2>C · Closed lid only, as the layout draft</h2>
+<div class="pic" role="img" aria-label="The open lid's tab row without Mode, Voices, Glide and Bend: Own arp after Spread, the Layer B box wider" style="height:42px">
+  <img src="q5-tab-left.png" width="550" height="42" style="left:0;top:0" alt="">
+  <img src="q5-tab-ownarp.png" width="76" height="42" style="left:555px;top:0" alt="">
+  <img src="q5-tab-boxl.png" width="56" height="42" style="left:643px;top:0" alt="">
+  <img class="st" src="q5-tab-boxm.png" width="332" height="42" style="left:699px;top:0" alt="">
+  <img src="q5-tab-boxr.png" width="249" height="42" style="left:1031px;top:0" alt="">
+</div>
+<div class="pic" id="closedVoicesC" role="img" aria-label="The closed lid as in B: Sounds, an Arp 400 wide, a Voices lane for Layer A and Chord" style="height:208px"></div>
+<p class="line">The same Voices lane as B; the tab row loses the four wells, freeing 331 px (Own arp moves left, the Layer B box grows).</p>
+<p class="line">Changing a layer's Mode, Voices, Glide or Bend needs the lid closed, away from the cards you are editing.</p>
+<p class="line">The Arp shrinks as in B: its screen and 4 of its 14 knobs.</p>
+</section>
+</div>
+<script>
+// C's closed lid is the very same drawing as B's: copied here so the two cannot drift apart
+document.getElementById('closedVoicesC').innerHTML = document.getElementById('closedVoices').innerHTML;
+</script>
+</body>
+</html>
