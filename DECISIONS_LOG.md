@@ -11556,3 +11556,14 @@ them and dictated.
 - The owner: "I made a mistake: i meant C", and asked which question: "Macros: C, both". This replaces D526's pick of A for question 14. The cross stays A, the Undo button.
 - The handle is in the build of D526 as briefed. Click to arm (click the macro, then drag on any knob to set how much it moves, Escape when done) is its own bundle right after, from a short specification, still 0.11.0 unless the owner says otherwise.
 - Open, for that specification: how the armed state and the click that shows what a macro moves share one click. Told to the owner with the options: the name's click arms and the knob's click shows the targets.
+
+## D528: the try's fixes are built; click to arm settled for its bundle (2026-12-13)
+
+- Built and pushed (7a4ef3f, e59d920): Own arp as a switch, the Layer B box under Solo, a macro's click selecting what it moves, the Matrix socket's words, the Undo button on the hint line, the macros' handles. About 199 interface groups pass, Hosted VST3 included. Also fixed on the way: in Ice the hint band's words and the keys group were dark on dark.
+- Seen in the running app (started once, through its MCP server, closed after): a click on the SVF card's cross gave "Cleared A · SVF" with the Undo button; a click on the button brought the card back.
+- Kept, the builder's calls: the browser's own notice line keeps the words without a button; a handle's drag with the lid closed opens the lid first.
+- Parked: a controller's knob or automation after a remove does not end the Undo button (it goes after its 8 seconds); six small leak lines at the hosted test's exit, not compared with the build before.
+- Click to arm (question 14, C), settled by the lead for its bundle:
+  - A click on the macro's handle arms it; a click on its name or knob only shows what it moves, as built. Why: of the three that arm by a click, two arm from a button of the source (Phase Plant's "+", Bitwig's arrow) and one from the source itself (Pigments); and a player who only looks should not change a knob's meaning. Not taken: the name's click arms (told to the owner first, replaced by this); any click on the macro arms.
+  - Armed: the lid opens, every knob that can take the macro gets a thin dashed ring, what it moves keeps its outline, the hint line stands; a drag on a ringed knob sets that macro's amount on it, one undo step a drag; let go at 0 removes the routing; Escape, the handle again or a click on empty ground ends it; tabs, side tabs and the chain pass and keep it.
+  - Never together with pick mode or MIDI learn. Through the MCP server with tests.
