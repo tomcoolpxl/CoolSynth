@@ -390,6 +390,9 @@ namespace coolsynth::ui
         /** A layer's sound name on the layer screen clicked (D226): Home, on that layer, its list on the sound the
             layer plays, to choose another for it. */
         void openHomeFor(int layer);
+        /** The Amp EG or EG card clicked (0.12.2): the card in hand, as the browse knob makes it; Amp EG is Home's Amp
+            page, EG Home's Voice page held on EG (D522). */
+        void takeEnvelopeCard(int layer, bool ampEg);
         /** The new panel's buttons before and after the sound's name (D375, WP04): the sound before or after the one
             the layer in view plays, in its room (or kind, or what a search found), loaded as a click on its row is. */
         void stepSound(int direction);

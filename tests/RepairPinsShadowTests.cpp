@@ -1593,18 +1593,18 @@ private:
             return;
         const auto how = "Drag up or down to add a modulation" + dot + "double-click: add at +25 %";
         expectEquals(coolsynth::panel::Matrix::socketHowWords(), how);
-        const int before = matrix.groupCount(0) + matrix.groupCount(1) + matrix.groupCount(2);
+        const int before = matrix.groupCount(0) + matrix.groupCount(1) + matrix.groupCount(2) + matrix.groupCount(3) + matrix.groupCount(4);
         const auto answer = panel.clickForMcp(cell);
         logMessage(cell + ": " + answer.upToFirstOccurrenceOf("\n", false, false));
         expect(answer.startsWith("Clicked " + cell + " (nothing added: " + how + ")"), answer);
         panel.frameNow();
-        expectEquals(matrix.groupCount(0) + matrix.groupCount(1) + matrix.groupCount(2), before, "nothing added");
+        expectEquals(matrix.groupCount(0) + matrix.groupCount(1) + matrix.groupCount(2) + matrix.groupCount(3) + matrix.groupCount(4), before, "nothing added");
         expectEquals(board.hintLine().says(), how, "the hint line says how");
         expectEquals(lastSaid(board), how, "SAID");
         expect(panel.describeForMcp(true).contains("  " + cell + ": socket, empty: "), "the socket's map line");
         expect(panel.clickForMcp(cell, std::nullopt, "double-click").startsWith("Clicked " + cell + " (double-click: a routing added"), "double-clicked");
         panel.frameNow();
-        expectEquals(matrix.groupCount(0) + matrix.groupCount(1) + matrix.groupCount(2), before + 1, "one routing added");
+        expectEquals(matrix.groupCount(0) + matrix.groupCount(1) + matrix.groupCount(2) + matrix.groupCount(3) + matrix.groupCount(4), before + 1, "one routing added");
         expect(o->synth->undo(), "one undo step");
     }
 

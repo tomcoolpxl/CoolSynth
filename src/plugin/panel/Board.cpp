@@ -620,6 +620,7 @@ namespace coolsynth::panel
         // q13 A (after 0.11.0): the notice's Undo button is the top bar's Undo; a new undo step ends it
         hint->onUndo = [this] { undoStep(false); };
         hint->undoRevision = [this] { return synth.undoRevision(); };
+        hint->settingMoves = [this] { return synth.settingMoves(); };
         // U2: the app with no sound output says it where the eye rests, and where it is put right
         hint->resting = [this]() -> juce::String
         {

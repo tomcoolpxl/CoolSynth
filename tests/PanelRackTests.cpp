@@ -804,8 +804,8 @@ public:
                 expect(! model.typeListOpen(), "and again: no type list");
             }
             // 0.11.0 (WP34): the Amp EG card (card.X.AMPEG) shows Env 1's Attack, Decay, Sustain and Release, the EG card
-            // (card.X.EG) Env 2's; neither is a slot, and a click on either selects nothing and opens no Home page (the
-            // Amp card's click opened Home's Amp page, the Notes card's the Voice page; the Notes card is gone)
+            // (card.X.EG) Env 2's; neither is a slot. 0.12.2 (D554): a click makes either the card in hand, as the chain's
+            // Amp chip does (Home's Amp page; EG Home's Voice page held on EG), in the layer clicked; no slot opens
             namespace pv = coolsynth::parameters::v3;
             const auto envelopeCard = [&](const juce::String& nameText, pv::Part part, int envelope, const juce::String& what)
             {
@@ -825,17 +825,16 @@ public:
                 expect(card != nullptr, what + " is a card");
                 if (card == nullptr)
                     return;
+                const int layer = part == pv::Part::b ? 1 : 0;
                 for (int press = 0; press < 2; ++press)
                 {
-                    const auto viewBefore = model.view();
-                    const int partBefore = model.part();
-                    const auto pageBefore = model.currentPage().name;
-                    const int sourcesBefore = model.openSlotOf(partBefore, 0), filtersBefore = model.openSlotOf(partBefore, 1);
+                    const int sourcesBefore = model.openSlotOf(layer, 0), filtersBefore = model.openSlotOf(layer, 1);
                     card->click();
                     panel->frameNow();
-                    expect(model.view() == viewBefore && model.part() == partBefore, what + ": the click selects nothing (the view and layer kept)");
-                    expectEquals(model.currentPage().name, pageBefore, what + ": no Home page opened");
-                    expect(model.openSlotOf(partBefore, 0) == sourcesBefore && model.openSlotOf(partBefore, 1) == filtersBefore, what + ": no slot opened");
+                    const auto inHand = model.knobsCard();
+                    expectEquals(inHand.layer, layer, what + ": the card in hand in its layer");
+                    expect(envelope == 1 ? inHand.amp : inHand.notes, what + ": the card in hand (press " + juce::String(press + 1) + ")");
+                    expect(model.openSlotOf(layer, 0) == sourcesBefore && model.openSlotOf(layer, 1) == filtersBefore, what + ": no slot opened");
                     expect(! model.typeListOpen(), what + ": no type list");
                 }
             };

@@ -604,6 +604,10 @@ public:
 
     /** Rises whenever any parameter's value changes, from any thread. The panel compares it per frame. */
     [[nodiscard]] std::uint32_t parameterEpoch() const noexcept { return parameterChanges.load(std::memory_order_relaxed); }
+    /** Rises with each move of a setting, the faders and the Boost too, from any thread: the panel's, a controller's (a
+        pinned knob's a block later), the host's automation. Not the values a patch writes (a load's other writes do
+        count; a load is an undo step anyway). The notice's Undo button ends on it (0.12.2). */
+    [[nodiscard]] std::uint32_t settingMoves() const noexcept { return settingMoveCount.load(std::memory_order_relaxed); }
     /** Rises when what is on screen has to be built again: a slot's type changed, a sound loaded, a layer copied or emptied. */
     [[nodiscard]] std::uint32_t structureEpoch() const noexcept { return structureChanges.load(std::memory_order_relaxed); }
     /** Rises when a sound loads into the processor or a layer (D158, D194): a preset, a saved sound, a state. */
@@ -794,6 +798,7 @@ private:
     coolsynth::parameters::v3::ChordPointers soundChordValues {};         // and its chord
     std::atomic<bool> parameterNamesChanged { false }; // set on any thread, told to the host on the message thread
     std::atomic<std::uint32_t> parameterChanges { 0 };  // the parameter epoch (D375)
+    std::atomic<std::uint32_t> settingMoveCount { 0 };  // settingMoves(): each setting's move (0.12.2)
     std::atomic<std::uint32_t> structureChanges { 0 };  // the structure epoch (D375)
     int missingFileTicks = 0;                             // K15: the timer's ticks to the next look for the slots' files
     int missingFilesSeen = 0;                             // K15: a bit per slot (A G1 to B G3) whose file was not there
@@ -812,6 +817,9 @@ private:
     std::atomic<float>* layerSpreadValue = nullptr;
     std::atomic<int> soloLayerValue { -1 };          // D196: the layer heard alone, or -1
     void copyLayerValues(int from, int to);
+    /** A layer copy's effect routes (0.12.2): in `target`, the copy of `now`, the routes to a master effect stay as the
+        layer copied onto held them, and every other route of the source is copied. */
+    void keepMasterRoutes(int from, int to, const std::vector<float>& now, std::vector<float>& target) const;
     coolsynth::parameters::v3::MasterEffectPointers masterEffectValues;
 
     // The user's own sounds: one name and one UserLibrary handle per generator slot (part A's three, then B's).

@@ -505,6 +505,7 @@ namespace coolsynth::panel
         {
             milliseconds = undoMilliseconds;
             undoMark = undoRevision ? undoRevision() : 0;
+            movesMark = settingMoves ? settingMoves() : 0;
         }
         notice = text;
         noticeRefusal = important;
@@ -690,10 +691,11 @@ namespace coolsynth::panel
         if (undoShown())
         {
             // the pointer on the button keeps it a second past where it leaves; a new undo step (a knob turned, a load,
-            // an undo) is the player's next action and ends it
+            // an undo) is the player's next action and ends it, and so does any setting moved, by the host's automation
+            // or a controller too, which makes no undo step (0.12.2)
             if (undo->isMouseOver(true))
                 noticeUntil = juce::jmax(noticeUntil, now() + 1000u);
-            else if (undoRevision && undoRevision() != undoMark)
+            else if ((undoRevision && undoRevision() != undoMark) || (settingMoves && settingMoves() != movesMark))
                 (void) endUndo();
         }
         if (noticeUntil != 0 && static_cast<juce::int32>(now() - noticeUntil) >= 0)

@@ -101,6 +101,9 @@ namespace coolsynth::panel
         /** The undo history's revision (SynthAudioProcessor::undoRevision): a new step, an undo or a redo after the notice
             ends it. */
         std::function<std::uint32_t()> undoRevision;
+        /** The settings' moves (SynthAudioProcessor::settingMoves): a setting moved after the notice, by the host's
+            automation or a controller too, ends it (0.12.2). */
+        std::function<std::uint32_t()> settingMoves;
         /** The clock its notices are timed by, in ms (juce::Time::getMillisecondCounter); the tests set their own. */
         std::function<juce::uint32()> clock;
         /** The button, for the tests and the board (null never). */
@@ -114,7 +117,7 @@ namespace coolsynth::panel
         [[nodiscard]] juce::uint32 now() const { return clock ? clock() : juce::Time::getMillisecondCounter(); }
         void placeUndo();
         std::unique_ptr<UndoButton> undo;
-        std::uint32_t undoMark = 0;
+        std::uint32_t undoMark = 0, movesMark = 0;
         void placeLine();
         coolsynth::ui::ViewState& view;
         UiMap& map;
