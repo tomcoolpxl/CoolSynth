@@ -619,11 +619,11 @@ A picture is drawn at its pixel size, one picture pixel to one panel pixel. A pa
 
 A font of your own: put the file in your folder, add a @font-face rule in the page's style, and name its family in styles.
 
-The kit's own faces can be named one at a time as well: "CS Archivo Medium", "CS Archivo ExtraBold", "CS IBM Plex Mono Medium", "CS Archivo SemiCondensed SemiBold". Asked for a heavier weight than the face has, the browser thickens it.
+The kit's own faces can be named one at a time as well: "CS Inter Medium", "CS Archivo ExtraBold", "CS JetBrains Mono Regular", "CS Inter SemiBold". Asked for a heavier weight than the face has, the browser thickens it.
 
 ## The fonts
 
-The kit loads the app's fonts from kit/fonts: Archivo, Archivo Semi Condensed, Archivo Condensed and IBM Plex Mono, under the SIL Open Font License.
+The kit loads the app's fonts from kit/fonts, as the facts list them: since 0.13.0 Inter, JetBrains Mono and Archivo ExtraBold for the title, under the SIL Open Font License. The fonts of the looks before it (Archivo Medium, Semi Condensed and Condensed, IBM Plex Mono) stay there for older pages.
 
 kit/fonts also holds Inter and JetBrains Mono, under the same licence. A look names them as "CS Inter" (one variable file, every weight from 100 to 900) and "CS JetBrains Mono" (400, 500, 600 and 700): fontLabel: '"CS Inter", sans-serif'. They load only on a page whose look names them.
 

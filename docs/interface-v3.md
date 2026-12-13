@@ -170,7 +170,7 @@ A right click on a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Ot
 ## The lanes
 
 A layer's tab has lanes of cards, each with its name upright in a strip 22 wide at its left, joined to the lane.
-- The strip is in the lane's colour; in Ice a filled strip, in Fresh the words alone. It turns grey when nothing in the lane is on: no source or filter on, or none of the layer's effects on. Master effects' own tab goes grey when none of them is on.
+- The strip is in the lane's colour, a filled strip with a small shadow to its left. It turns grey when nothing in the lane is on: no source or filter on, or none of the layer's effects on. Master effects' own tab goes grey when none of them is on.
 - Modulation's strip is light blue, Amp env's and Filter env's purple; these three never go grey.
 - Sources: the layer's loaded sources; beside them at the right, the Amp env lane with the Amp EG card.
 - Filters: the loaded filters and shapers; beside them, the Filter env lane with the EG card.
@@ -191,7 +191,7 @@ A card is one slot.
 - A VA card shows Shape, Semitone, Fine and Octave first, then Level, Pan, Unison and Detune; a controller's pages and the DAW's remote pages follow the same order.
 - A card dragged by its head onto another card of its group swaps the two slots, one undo step; the DAW's lanes and learned controls stay with the place, and the hint line says so.
 - While a note plays, a source's screen draws the shape, frame or cycle in use, modulation included; a filter or shaper keeps its set curve and adds a thin one for the response in use.
-- The on/off dot switches the slot on or off: on Ice a 12 dot with a dark ring, filled in the lane's colour when on and the card's when off; on Fresh its ring in the lane's colour, filled when on. The Amp EG and EG cards have none. A folded card has it at its top left; its name goes pale while the slot is off.
+- The on/off dot switches the slot on or off: a 12 dot with a dark ring, filled in the lane's colour when on and the card's when off. The Amp EG and EG cards have none. A folded card has it at its top left; its name goes pale while the slot is off.
 - An off slot's knobs and screen go pale, the hint says "slot off", and the knobs still turn.
 - A click on the type's name opens the list of types for that kind of slot.
   - Sources: VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip, Kick, TB-303, 808 Drums, 808 Metal, 808 Snare & Clap, Off.
@@ -272,7 +272,7 @@ A knob that does nothing at the moment is drawn at 40 %, its name and value in t
 - Its hint says why and what wakes it, right after the value, as `Arp · Rate: 1/16 · idle: arp off, turn on Arp`.
 - Where one action wakes it, its menu's first row does that, as `Turn on Arp`, `Set Mode to Poly` or `Unsolo B`.
 
-A knob is a pale cap (Fresh: a dark one) in a ring: a dark track round it, 270 degrees, and the value as an arc along the track up to its pointer, from the start, or from the middle for a setting with a middle (pan, pitch, Brightness, Space). A card's knob ring is 38.7 across; knobs stand 54 apart on cards, in the modulator row and the Arp lane.
+A knob is a pale cap (Fresh: a dark one) in a ring; the Always and Pinned knobs stand raised, with soft shadows: a dark track round it, 270 degrees, and the value as an arc along the track up to its pointer, from the start, or from the middle for a setting with a middle (pan, pitch, Brightness, Space). A card's knob ring is 38.7 across; knobs stand 54 apart on cards, in the modulator row and the Arp lane.
 - The arc is in the lane's colour on a card and in the macro's colour on a macro. Knob value arcs in Preferences switches the arcs off.
 
 While MIDI learn waits for a control, the knob shows an amber Learn tag in its value line; Balance, Detune and Spread ring their well and show the tag in it.
@@ -459,9 +459,10 @@ Prefs or a click on the CPU reading opens Preferences, two columns with CoolSynt
 
 ## Looks
 
-Ice, light, and Fresh, dark. Ice is the default where no look was ever chosen; a look once chosen is kept. A project or computer that chose Graphite opens in Fresh, one that chose Silver in Ice.
-- Both are drawn flat: plates and wells with no grain or bevels, buttons 6 round, the top bar on a dark band.
-- Colour is kept for meaning: each lane's colour (sources orange, filters yellow, effects blue, the Modulation lane light blue, the envelope lanes purple; an LFO's or envelope's name over the modulator's knobs in its colour, darker on Ice's pale card), the modulation rings and chips, the amber of MIDI learn, the red of a clip, and what moves.
+Ice, light, and Fresh, dark, both by an outside designer (0.13.0). Ice is the default where no look was ever chosen; a look once chosen is kept. A project or computer that chose Graphite opens in Fresh, one that chose Silver in Ice.
+- Both are cool greys: plates and wells with no bevels, a fine grain on the lanes and the Pinned strip, buttons 6 round, the top bar on a dark band.
+- Labels and text are in Inter, values and numbers in JetBrains Mono; the title is Archivo ExtraBold, slanted, with speed lines.
+- Colour is kept for meaning: each lane's colour (sources pink, filters orange, effects green, the Amp white, the Modulation lane light blue, the envelope lanes purple; an LFO's or envelope's name over the modulator's knobs in its colour, darker on Ice's pale card), the modulation rings and chips, the amber of MIDI learn, the red of a clip, and what moves.
 
 ## Controllers
 

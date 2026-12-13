@@ -107,4 +107,6 @@ It's built with [JUCE](https://juce.com) 9 under the free [Starter licence](http
 
 The sampled instruments come from Versilian Studios' VSCO 2 Community Edition and the Versilian Community Sample Library, both CC0.
 
+The interface's fonts are Inter, JetBrains Mono and Archivo, under the SIL Open Font License 1.1.
+
 The TB-303 source is rewritten from [Open303](https://github.com/RobinSchmidt/Open303) by Robin Schmidt, MIT licensed; its notice is in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt), which the installer ships beside `LICENSE`.
