@@ -11765,3 +11765,19 @@ them and dictated.
   - Q6, Arp and Chord when off: B, the Arp narrows to its head when off, with the owner's addition: "there are too many knobs in the ARP. make a good selection of 5-6 knobs that are actually used and hide the rest behind the more arrow". Not taken: A (fixed widths; recommended), C (the draft whole). The selection is the lead's, from what the factory sounds set.
 - Open: Q1 (the EG card), Q2 (the cross and the hidden count), Q3 (Fold). Nothing of the seven is built before all are answered.
 - A correction to the paper work: it said three layer effects would drop from 4 knobs to 3 beside a master column; by the rule they show 2 each today beside two master effects and 3 each with the column.
+
+## D544: the owner's last three answers; 0.12.0 (WP38) as specified; the side column drawn first (2026-12-13)
+
+- Q1, the EG card: A, it stays as it is (Attack, Decay, Sustain, Release; Env second on the first filter). Not taken: B (the draft's EG int and Target switch through the Matrix), C (the same with new engine settings).
+- Q2, remove and hidden settings: A, no number on the side tab, the x drawn only while the pointer is on the card, Delete clears the card in hand. Not taken: B (the draft: no x, a strip on every card), C (today's).
+- Q3, Fold: none of the three as asked. The owner: "I want a side things for arrows like now, but the border is ugly now. no numbers on the arrow column. but 3 modes: normal, folded and fully expanded. not sure what it would look like", and "also check online for inspiration ... about the side column".
+  - So: the side column stays, without today's hard border and without a number, and gives a card three sizes. How it looks is not decided: an agent looks online (Bitwig's three device views, Live, Phase Plant, FabFilter and others) and draws three variants as q3b.html; the owner picks from that page.
+  - Q2's answer waits for that pick, since both change the same column and head; they are built together after it.
+- 0.12.0 (WP38), started now, from the four answers of D543. Open points the pictures left, settled by the lead:
+  - The VA order after the first five: Pan, Unison, Detune, then the rest as now. The panel's word stays "Semitone" (the draft says "Pitch").
+  - The master effects' column is a lane of its own at the right column's place (922..1264) with a joined name strip; the old upright tab inside the shared lane goes.
+  - The Voices lane on the closed lid sits between the Arp and the Chord, 244 wide; its head has a small A | B switch for which layer it shows. Not taken: only "the layer last in view" (layer B's Mode would need open, tab B, close).
+  - The Arp when on: six knobs in two rows of three, a narrower pattern screen, and a side tab that opens the whole Arp (14 knobs, the full screen) raised over the lanes. The six are the most used across the factory bank, counted by the builder, Rate first. Not taken: five knobs in one row without the screen (the draft's).
+  - The Arp when off: 120 wide; the sound list takes the room. The Chord stays.
+- Not in 0.12.0: the cards' x, side column, compact and very narrow; the EG card; the engine and the processor.
+- By D541's rule the lead tags 0.12.0 when its tests pass, without waiting; no Sound runs if the diff shows panel files only.
