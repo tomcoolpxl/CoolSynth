@@ -231,11 +231,11 @@ private:
         expectEquals(element("sound.next").name, juce::String("Next sound"));
     }
 
-    /** WP12 nearestAfterLoss: a focused card knob whose card goes compact hands the focus to the control now in its
-        place in its row, not to nothing. */
+    /** WP12 nearestAfterLoss: a focused card knob whose card folds (WP39: its smaller arrow; compact went) hands the focus
+        to the control now in its place in its row, not to nothing. */
     ACCESS_TEST_APART void afterLoss(SynthAudioProcessor&, PanelEditor& panel)
     {
-        beginTest("A focused card knob whose card goes compact hands the focus to its row's next control");
+        beginTest("A focused card knob whose card folds hands the focus to its row's next control");
         auto& board = panel.board();
         board.toggleLid();
         board.showTab(0);
@@ -255,14 +255,14 @@ private:
         focus::moveTo(*knob, focus::How::keys);
         panel.frameNow();
         const juce::Component::SafePointer<juce::Component> was(knob);
-        (void) panel.clickForMcp("card.A.P1.compact");
+        (void) panel.clickForMcp("card.A.P1.shrink"); // WP39: folded, its knobs gone
         panel.frameNow();
         auto* now = focus::current();
         const bool shown = now != nullptr && focus::shownWithin(now, &board) && now->getWantsKeyboardFocus();
         expect(shown && now != was.getComponent(), "the focus on a shown control after the knob went: " + (now != nullptr ? board.map().nameOf(*now) : juce::String("none")));
         expect(row.isNotEmpty(), "the knob's row is a region");
         expectEquals(regionOf(now), row, "in the knob's row");
-        (void) panel.clickForMcp("card.A.P1.compact"); // back to whole
+        (void) panel.clickForMcp("card.A.P1.grow"); // back to normal (a folded card's bigger arrow unfolds it)
         board.toggleLid();
         panel.frameNow();
     }

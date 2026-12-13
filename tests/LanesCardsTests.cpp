@@ -9,6 +9,9 @@
 // effects lane last (cards at 648); a card that hides settings is 14 wider for its side tab; "N more" became "N hidden".
 // 0.11.1 (WP36): cards 84 + 54 per knob; the Sources and Filters cards end by 914 (room 870); Amp EG and EG at 946, 314
 // wide with their side tab, to 1260.
+// 0.12.0 (WP39): every filled card not folded has its 14-wide side column, whether it hides settings or not; "very
+// narrow" is "folded" ("folded by the lane" when the effects' rule did it), with no small knobs; a card's line starts
+// with its size, "normal" where it said "open".
 
 #include <cmath>
 #include <functional>
@@ -207,8 +210,8 @@ public:
         expectEquals(g2.getWidth(), g1.getWidth(), "every card of a row the same knobs");
         expectEquals(p1.getX(), 40, "P1 at 40");
         expectEquals(p1.getY(), 340, "on the Filters lane");
-        // 0.11.0 (WP34 bundle 2): the Env knob is a place on P1's card
-        expectEquals(p1.getWidth(), 84 + 54 * 9, "the Ladder alone: all its eight settings and Env");
+        // 0.11.0 (WP34 bundle 2): the Env knob is a place on P1's card; WP39: its side column's 14 also when it hides nothing
+        expectEquals(p1.getWidth(), 84 + 54 * 9 + 14, "the Ladder alone: all its eight settings and Env, and its side column");
 
         beginTest("The \"+\" at each row's end: 40 wide, dashed, 8 after the last card");
         const auto addSources = area("add.A.sources"), addFilters = area("add.A.filters");
@@ -224,11 +227,11 @@ public:
         beginTest("Amp EG and EG in the right-hand column at x 946, four knobs and the tab, their knob lines the Sources' and Filters'");
         const auto amp = area("card.A.AMPEG"), eg = area("card.A.EG");
         expectEquals(amp.getX(), 946, "the Amp EG card at 922 + 4 + 16 + 4");
-        expectEquals(amp.getWidth(), 314, "four knobs and the side tab");
+        expectEquals(amp.getWidth(), 314, "four knobs and the side column");
         expectEquals(amp.getRight(), 1260, "to 1260");
         expectEquals(amp.getY(), g1.getY(), "on the Sources' top");
         expectEquals(eg.getX(), 946, "the EG card under it");
-        expectEquals(eg.getWidth(), 314, "four knobs and the side tab");
+        expectEquals(eg.getWidth(), 314, "four knobs and the side column");
         expectEquals(eg.getY(), p1.getY(), "on the Filters' top");
         expect(map.find("card.A.NOTES") == nullptr, "no Notes card");
         const auto knobAt = [&](const juce::String& part)
@@ -243,10 +246,10 @@ public:
         const auto i1 = area("card.A.I1"), i2 = area("card.A.I2"), f1 = area("card.M.F1"), f2 = area("card.M.F2");
         const auto addEffects = area("add.A.effects"), addMaster = area("add.master");
         // 0.11.0 (WP34): a card hiding settings is 14 wider for its side tab; its knobs are the width less 84 and the tab
-        // (WP36: 54 a knob)
+        // (WP36: 54 a knob). WP39: every normal card has its side column's 14
         const auto knobsOf = [&](const juce::String& part)
         {
-            const int w = area(part).getWidth() - 84 - (area(part + ".arrow").isEmpty() ? 0 : 14);
+            const int w = area(part).getWidth() - 84 - 14;
             return w % 54 == 0 ? w / 54 : -1;
         };
         expectEquals(i1.getX(), 40, "I1 at 40");
@@ -257,7 +260,7 @@ public:
         expectEquals(addEffects.getX(), i2.getRight() + 8, "the layer's \"+\" after I2");
         expectEquals(addEffects.getWidth(), 40, "40 wide");
         // 0.12.0 (WP38, Q7 B): the master's effects in a lane of their own under Filter env, from 946; each lane fitted
-        // in its own width (two master effects: one card with a knob and one very narrow, PickedChangesTests)
+        // in its own width (two master effects: one card with a knob and one folded by the lane, PickedChangesTests)
         expectEquals(f1.getX(), 946, "F1 at the master lane's 946");
         expect(addEffects.getRight() <= 910, "the layer's \"+\" inside the layer's lane");
 
@@ -271,8 +274,8 @@ public:
             const auto card = area(part);
             if (card.isEmpty())
                 continue;
-            // 0.12.0 (WP38, Q7 B): the master's two effects in their own lane (314) are one card with a knob and one very
-            // narrow (58), whose small knobs stand in a column: the whole cards' knobs here
+            // 0.12.0 (WP38, Q7 B): the master's two effects in their own lane (314) are one card with a knob and one folded
+            // by the lane (58, WP39: no knob on it): the normal cards' knobs here
             if (card.getWidth() == 58)
                 continue;
             for (int k = 1; k <= 4; ++k)
@@ -499,7 +502,7 @@ public:
         const juce::StringArray effectCards { "card.A.I1", "card.A.I2", "card.A.I3", "card.A.I4", "card.A.I5", "card.A.I6",
                                               "card.M.F1", "card.M.F2", "card.M.F3", "card.M.F4", "card.M.F5", "card.M.F6" };
 
-        beginTest("Twelve effects fit: cards lose knobs first, then the least recently touched turn very narrow");
+        beginTest("Twelve effects fit: cards lose knobs first, then the least recently touched are folded by the lane");
         layerOf(synth, 0, { "VA", "", "" }, { "Ladder", "", "" }, { "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Compressor" });
         masterOf(synth, { "Delay", "Reverb", "EQ", "Room", "Pitch", "Stutter" });
         panel.frameNow(); // the types set are touches; the order below replaces them
@@ -527,10 +530,11 @@ public:
                 masterSlim += a.getWidth() == slimWidth ? 1 : 0;
             else
                 slim += a.getWidth() == slimWidth ? 1 : 0;
-            // 0.11.0 (WP34): and 14 for the side tab on a card that hides settings
-            const int tab = area(part + ".arrow").isEmpty() ? 0 : 14;
+            // 0.11.0 (WP34): and 14 for the side tab on a card that hides settings; WP39: the side column's 14 on every
+            // card not folded
+            const int tab = 14;
             if (a.getWidth() != slimWidth)
-                expect((a.getWidth() - 84 - tab) % 54 == 0, part + ": 84 + 54 per knob (+ 14 with its tab), " + juce::String(a.getWidth()));
+                expect((a.getWidth() - 84 - tab) % 54 == 0, part + ": 84 + 54 per knob + 14 for its side column, " + juce::String(a.getWidth()));
         }
         // 0.12.0 (WP38, Q7 B): each lane by the rule in its own width. The layer's six at one knob with the tab are
         // 6 x 152 + 5 x 8 = 952 in its 870: the one touched longest ago in it, Flanger (I4), very narrow,
@@ -543,7 +547,7 @@ public:
         expect(area("add.A.effects").isEmpty() && area("add.master").isEmpty(), "both groups full: no \"+\"");
 
         // 0.12.0 (WP38): in the layer's lane, where a card opened whole can fit (the master's six stay very narrow)
-        beginTest("A click on a very narrow card opens it whole; loading a sound makes every card whole");
+        beginTest("A click on a folded card unfolds it; loading a sound makes every card normal");
         expect(panel.clickForMcp("card.A.I4").startsWith("Clicked"));
         panel.frameNow();
         expect(area("card.A.I4").getWidth() > 58, "I4 whole now: " + area("card.A.I4").toString());
@@ -601,7 +605,7 @@ public:
             return shownOn(c, &board) ? board.getLocalArea(c, c->getLocalBounds()) : juce::Rectangle<int>();
         };
 
-        beginTest("Each sound's lanes on layers A and B: nothing overlaps, no name cut; the very narrow cards listed");
+        beginTest("Each sound's lanes on layers A and B: nothing overlaps, no name cut; the folded cards listed");
         juce::StringArray narrow;
         int overlaps = 0, cut = 0, misplaced = 0;
         const auto nameFont = Knob::nameFont();
@@ -670,9 +674,9 @@ public:
                 }
             }
         }
-        logMessage("Factory sounds with a very narrow card (sound, layer, slot, card): " + juce::String(narrow.size()));
+        logMessage("Factory sounds with a folded card (sound, layer, slot, card): " + juce::String(narrow.size()));
         for (const auto& n : narrow)
-            logMessage("  very narrow: " + n);
+            logMessage("  folded: " + n);
         logMessage("overlaps " + juce::String(overlaps) + ", names cut " + juce::String(cut) + ", misplaced " + juce::String(misplaced));
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
     }
@@ -705,13 +709,13 @@ public:
             auto* c = map.find(part);
             return shownOn(c, &board) ? board.getLocalArea(c, c->getLocalBounds()) : juce::Rectangle<int>();
         };
-        // "(open, 2 knobs, 3 hidden, ...)": the settings a card hides; a kept or very narrow card is left as it is.
+        // "(normal, 2 knobs, 3 hidden, ...)": the settings a card hides; a kept or folded card is left as it is.
         // 0.11.0 (WP34): the card's line says "N hidden" where it said "N more"; its width has the side tab's 14, which the
-        // knob count below drops by its whole division by 54 (WP36)
+        // knob count below drops by its whole division by 54 (WP36). WP39: "normal" where it said "open"
         const auto hiddenOf = [](const juce::String& words)
         {
             const auto inside = words.fromFirstOccurrenceOf("(", false, false).upToFirstOccurrenceOf(")", false, false);
-            if (! inside.startsWith("open") || inside.contains("size kept"))
+            if (! inside.startsWith("normal") || inside.contains("size kept"))
                 return 0;
             for (const auto& bit : juce::StringArray::fromTokens(inside, ",", {}))
                 if (bit.trim().endsWith(" hidden"))

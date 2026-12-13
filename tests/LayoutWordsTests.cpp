@@ -443,7 +443,8 @@ public:
             const juce::String card(c.card), where(juce::CharPointer_UTF8(c.where)), name(c.name);
             beginTest(card + ": " + where);
             auto* knob = dynamic_cast<Knob*>(map.find(card + ".knob.1"));
-            expect(knob != nullptr, card + ".knob.1 shows");
+            // WP39: a card folded by the lane has no knob
+            expect(knob != nullptr || lineOf(map, card).startsWith("card, " + name + " (folded"), card + ".knob.1 shows");
             if (knob != nullptr)
             {
                 const auto place = rack.placeOf(*knob);
@@ -460,10 +461,10 @@ public:
             }
             expectEquals(titleOf(board, card), where, "the card's accessible title");
             // 0.12.0 (WP38): the master effects have their own lane (314 wide): of two Reverbs one shows a knob and one
-            // is very narrow, and a very narrow card's hint says what its click does
-            const bool slim = lineOf(map, card).startsWith("card, " + name + " (very narrow");
-            expect(! slim || card.startsWith("card.M."), card + ": only a master card very narrow here");
-            expectEquals(helpOf(board, card), slim ? where + dot + "click: expand" : where, "the card's hint");
+            // is folded by the lane (WP39: was "very narrow"), and a folded card's hint says what its click does
+            const bool slim = lineOf(map, card).startsWith("card, " + name + " (folded");
+            expect(! slim || card.startsWith("card.M."), card + ": only a master card folded here");
+            expectEquals(helpOf(board, card), slim ? where + dot + "click: unfold" : where, "the card's hint");
             const auto line = lineOf(map, card);
             expect(line.startsWith("card, " + name + " ("), "read_screen's card line: " + line);
             expect(helpOf(board, card + ".type").startsWith(where + dot), "its type's hint: " + helpOf(board, card + ".type"));
@@ -540,14 +541,14 @@ public:
             expectEquals(headOf(1, 2, "card.A.P3"), "Filter 3" + dot + "Type", "an empty filter slot's");
         }
 
-        beginTest("The opened card and its side tab name the card");
-        expect(panel.clickForMcp("card.A.G2.arrow").startsWith("Clicked"), "VA 2's side tab");
+        beginTest("The opened card and its bigger arrow name the card");
+        expect(panel.clickForMcp("card.A.G2.grow").startsWith("Clicked"), "VA 2's bigger arrow");
         panel.frameNow();
         expect(lineOf(map, "card.A.G2.opened").startsWith("opened card, A" + dot + "VA 2, "), lineOf(map, "card.A.G2.opened"));
         expectEquals(rack.unfoldedTitle(), "A" + dot + "VA 2", "the opened card's title");
         rack.closeAll();
         panel.frameNow();
-        expect(helpOf(board, "card.A.G2.arrow").startsWith("A" + dot + "VA 2" + dot), "the side tab's hint: " + helpOf(board, "card.A.G2.arrow"));
+        expect(helpOf(board, "card.A.G2.grow").startsWith("A" + dot + "VA 2" + dot), "the bigger arrow's hint: " + helpOf(board, "card.A.G2.grow"));
 
         beginTest("A ring's hint names the target by its card's name");
         {
@@ -602,6 +603,10 @@ public:
             logMessage("the knob menu's head: " + head);
             expect(head.startsWith("A" + dot + "VA 2" + dot) && ! hasSlotCode(head), head);
             menu.close();
+            panel.frameNow();
+            // WP39: two master effects: the lane folds one; Reverb 2 unfolded by its bigger arrow
+            if (auto* reverb = map.find("card.M.F2"); reverb != nullptr && reverb->getWidth() <= 58)
+                (void) panel.clickForMcp("card.M.F2.grow");
             panel.frameNow();
             expect(panel.clickForMcp("card.M.F2.knob.1.menu").startsWith("Clicked"), "Reverb 2's first knob's menu");
             panel.frameNow();
@@ -1647,11 +1652,12 @@ public:
             }
         }
 
-        beginTest("The effects folded to a line: \"Effects: Distortion\"");
-        rack.toggleEffects();
+        // WP39: the effects row no longer folds to a line; its strip folds its cards, each still named by its shown type
+        beginTest("The layer's effects folded by their strip: \"Distortion (folded)\"");
+        rack.foldLane(2, false);
         panel.frameNow();
-        expect(rack.row(2).says().contains("Effects: Distortion"), rack.row(2).says());
-        rack.toggleEffects();
+        expect(rack.row(2).says().contains("Distortion (folded"), rack.row(2).says());
+        rack.foldLane(2, false);
         panel.frameNow();
 
         beginTest("The tab row's Layer B box: its chain says Saturator");
@@ -1933,6 +1939,10 @@ public:
             hovered("card.A.G2.knob.1", "names-hint-source");
             hovered("card.A.P2.knob.1", "names-hint-filter");
             hovered("card.A.I2.knob.1", "names-hint-effect");
+            // WP39: two master effects: the lane folds one; Reverb 2 unfolded by its bigger arrow
+            if (auto* reverb = board.map().find("card.M.F2"); reverb != nullptr && reverb->getWidth() <= 58)
+                (void) panel.clickForMcp("card.M.F2.grow");
+            panel.frameNow();
             hovered("card.M.F2.knob.1", "names-hint-master");
 
             // the knob's box on VA 2

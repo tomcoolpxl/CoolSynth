@@ -271,7 +271,8 @@ public:
             { "The tab MATRIX", click("tab.matrix"), "MATRIX: ", [&rig] { (void) rig.click("tab.layerA"); } },
             { "The Matrix as a grid", clicks({ "tab.matrix", "matrix.grid" }), "as a grid", [&rig] { (void) rig.click("matrix.list"); (void) rig.click("tab.layerA"); } },
             { "Keys folded", click("keys.fold"), "the keys folded", [&rig] { (void) rig.click("keys.fold"); } },
-            { "Effects row folded", click("rack.A.effects"), "folded", [&rig] { (void) rig.click("rack.A.effects"); } },
+            // 0.12.0 (WP39): the effects row no longer folds to a line; a lane's strip folds every card of its lane
+            { "A lane folded", click("rack.A.sources"), "every card folded", [&rig] { (void) rig.click("rack.A.sources"); } },
             { "Value arcs off", clicks({ "prefs", "prefs.valueArcs.off" }), "no value marks on knobs", [&rig] { (void) rig.click("prefs.valueArcs.on"); (void) rig.click("escape"); } },
             { "Theme Ice", clicks({ "prefs", "prefs.theme.silver" }), ", ice.", [&rig] { (void) rig.click("prefs.theme.graphite"); (void) rig.click("escape"); } },
             // a sound
@@ -285,9 +286,10 @@ public:
             // shaping a layer
             // 0.11.0 (WP34): "unfolded" is the opened card, opened by its side tab (card.X.Y.arrow); read_screen says
             // "opened: card.A.AMPEG, ..."; Escape closes it. 0.11.0 repair: only a card that hides settings has a side tab
-            // and the MCP refuses one that has none; Amp EG always hides some
-            { "A card opened", click("card.A.AMPEG.arrow"), "opened: card.A.AMPEG", [&rig] { (void) rig.click("escape"); } },
-            { "A card compact", click("card.A.P1.compact"), "compact", [&rig] { (void) rig.click("card.A.P1.compact"); } },
+            // and the MCP refuses one that has none; Amp EG always hides some. 0.12.0 (WP39): the side tab is the bigger
+            // arrow (card.X.Y.grow, .arrow its alias); compact went, a card folds by its smaller arrow (.shrink)
+            { "A card opened", click("card.A.AMPEG.grow"), "opened: card.A.AMPEG", [&rig] { (void) rig.click("escape"); } },
+            { "A card folded", click("card.A.P1.shrink"), "(folded)", [&rig] { (void) rig.click("card.A.P1.grow"); } },
             { "A knob's typing box, a refused value", [&rig] { return rig.panel->clickForMcp("card.A.P1.knob.1", {}, "abc").isNotEmpty(); }, "is not a value", [&rig] { (void) rig.click("escape"); } },
             { "A menu open", click("card.A.P1.knob.1.menu"), "menu", [&rig] { (void) rig.click("escape"); } },
             // modulation

@@ -182,7 +182,7 @@ public:
         beginTest("The marks from a made-up record: where each kind's is, none for a source not used");
         marks(*synth, *panel);
 
-        beginTest("The live dot from a made-up record: a filter under Brightness, a Mix under Space, none where they agree; on a compact bar and a small knob too (D431)");
+        beginTest("The live dot from a made-up record: a filter under Brightness, a Mix under Space, none where they agree; (D431)");
         liveDots(*synth, *panel);
 
         beginTest("The meter's cells from a made-up record: up at once, down at its rate, red only with the clip's flag");
@@ -200,23 +200,27 @@ public:
         beginTest("A saved sound of another version clicked in the list: its words on the hint line, the sound in work untouched");
         refusedSound(*synth, *panel);
 
-        beginTest("A card's arrow says what a click does now: compact, then open");
+        // WP39: compact went; the smaller arrow folds, the bigger unfolds (the " · click: ..." ending is gone)
+        beginTest("A card's arrows say what a click does now: fold, then unfold");
         {
             auto& map = panel->board().map();
-            auto* arrow = map.find("card.A.G1.compact");
-            expect(arrow != nullptr);
-            if (arrow != nullptr)
+            auto* shrink = map.find("card.A.G1.shrink");
+            auto* grow = map.find("card.A.G1.grow");
+            expect(shrink != nullptr && grow != nullptr);
+            if (shrink != nullptr && grow != nullptr)
             {
                 const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
                 // 0.11.0 (WP34 bundle 3): the card by its name, no "G1"
-                expect(arrow->getHelpText().startsWith("A" + dot) && ! arrow->getHelpText().contains(dot + "G1 ") && arrow->getHelpText().endsWith(dot + "click: collapse"),
-                       arrow->getHelpText());
-                expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
+                expect(shrink->getHelpText().startsWith("A" + dot) && ! shrink->getHelpText().contains(dot + "G1 ") && shrink->getHelpText().endsWith(dot + "Fold"),
+                       shrink->getHelpText());
+                expect(grow->getHelpText().contains(dot + "All settings" + dot), grow->getHelpText());
+                expect(panel->clickForMcp("card.A.G1.shrink").startsWith("Clicked"));
                 panel->frameNow();
-                expect(map.find("card.A.G1.compact")->getHelpText().endsWith(dot + "click: expand"), "compact: its arrow expands it");
-                expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
+                expect(shrink->getHelpText().endsWith(dot + "Fold (folded)"), "folded: its smaller arrow folds no further: " + shrink->getHelpText());
+                expect(grow->getHelpText().contains(dot + "Unfold"), "folded: its bigger arrow unfolds it: " + grow->getHelpText());
+                expect(panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"));
                 panel->frameNow();
-                expect(map.find("card.A.G1.compact")->getHelpText().endsWith(dot + "click: collapse"), "open again");
+                expect(shrink->getHelpText().endsWith(dot + "Fold") && grow->getHelpText().contains(dot + "All settings" + dot), "normal again: " + shrink->getHelpText());
             }
         }
 
@@ -576,14 +580,25 @@ public:
         expect(! strip.used(chipIndex("env3")) && ! markOf("env3").has_value(), "Env 3 not used: no mark");
     }
 
-    void liveDots(SynthAudioProcessor& synth, PanelEditor& panel)
+    void liveDots(SynthAudioProcessor&, PanelEditor& panel)
     {
         auto& board = panel.board();
         auto& map = board.map();
         panel.frameNow();
         // P1, Supersaw's SVF: its Cutoff as the record has it, after Brightness, in its own units
         auto* cutoff = dynamic_cast<Knob*>(map.find("card.A.P1.knob.1"));
-        auto* mix = dynamic_cast<Knob*>(map.find("card.M.F1.knob.3")); // Delay's Mix
+        // WP39: in the master lane (314) of Supersaw's two effects one is folded by the lane, the other shows one knob:
+        // Delay's bigger arrow unfolds it, then opens it with all its settings, until its Mix shows
+        Knob* mix = nullptr; // Delay's Mix
+        for (int step = 0; step < 3 && mix == nullptr; ++step)
+        {
+            mix = dynamic_cast<Knob*>(map.find("card.M.F1.knob.3"));
+            if (mix == nullptr)
+                mix = dynamic_cast<Knob*>(map.find("card.M.F1.opened.knob.3"));
+            if (mix == nullptr)
+                (void) panel.clickForMcp("card.M.F1.grow");
+            panel.frameNow();
+        }
         expect(cutoff != nullptr && mix != nullptr, "P1's Cutoff and F1's Mix");
         if (cutoff == nullptr || mix == nullptr)
             return;
@@ -613,68 +628,10 @@ public:
         f.master[0][2] = mix->value() + 0.005f;
         board.showLive(f, 20.2);
         expect(! mix->liveShown().has_value(), "half a pixel apart: no dot");
+        (void) panel.clickForMcp("escape"); // Delay's opened card closed
 
-        // D431: a compact bar and a very narrow card's small knob show the dot as a knob does. P1 compact, F1 very narrow
-        auto& view = synth.getViewState();
-        view.compactCards.insert("A.P1");
-        view.cardSizes["M.F1"] = 2;
-        board.viewChanged();
-        board.rack().row(2).lookAgain();
-        panel.frameNow();
-        auto* bar = map.find("card.A.P1.bar.1"); // the Cutoff's bar
-        auto* small = dynamic_cast<Knob*>(map.find("card.M.F1.knob.3")); // Delay's Mix, small
-        expect(bar != nullptr && shownWithin(bar, &board), "P1's Cutoff as a compact bar");
-        expect(small != nullptr && shownWithin(small, &board) && small->box().getWidth() == 18, "F1's Mix as a small knob");
-        if (bar == nullptr || small == nullptr)
-            return;
-        // the bar's dot: 4.4 across at its place along the inside (0.8, or 0.2 where the Cutoff is past the middle), its
-        // foot on the inside's foot, in the live ink; read off its picture
-        const float at = cutoff->value() < 0.5f ? 0.8f : 0.2f;
-        const auto liveInk = board.rack().skin().colours.live;
-        const auto dotPixel = [bar](float along)
-        {
-            const auto image = bar->createComponentSnapshot(bar->getLocalBounds(), true, 1.0f);
-            const float x = 1.0f + (static_cast<float>(bar->getWidth()) - 2.0f) * along;
-            return image.getPixelAt(static_cast<int>(std::floor(x)), bar->getHeight() - 4);
-        };
-        const auto inkLike = [](juce::Colour a, juce::Colour b)
-        {
-            return std::abs(a.getRed() - b.getRed()) <= 8 && std::abs(a.getGreen() - b.getGreen()) <= 8 && std::abs(a.getBlue() - b.getBlue()) <= 8;
-        };
-        f = madeUpRecord();
-        f.layers[0].slots[3].value[0] = sv3::descriptorToUnits(d, at);
-        f.master[0][2] = juce::jlimit(0.0f, 1.0f, small->value() + 0.3f);
-        board.showLive(f, 20.3);
-        expect(inkLike(dotPixel(at), liveInk), "a dot on the Cutoff's bar at " + juce::String(at) + ": " + dotPixel(at).toDisplayString(true));
-        expect(small->liveShown().has_value(), "a dot on the small Mix");
-        if (small->liveShown())
-            expectWithinAbsoluteError(*small->liveShown(), juce::jlimit(0.0f, 1.0f, small->value() + 0.3f), 0.001f, "where Space puts it");
-        // a picture of both, beside the test program, both themes
-        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
-        for (int t = 0; t < 2; ++t)
-        {
-            board.setSkin(t, true);
-            panel.frameNow();
-            board.showLive(f, 20.4 + 0.1 * t);
-            auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
-            const auto file = folder.getChildFile(juce::String("panel-live-compact") + (t == 0 ? "" : "-ice") + ".png");
-            file.deleteFile();
-            juce::FileOutputStream out(file);
-            juce::PNGImageFormat().writeImageToStream(image, out);
-        }
-        board.setSkin(0, true);
-        panel.frameNow();
-        // no note: no dot on the bar; the small Mix where its knob is: none
-        f.layers[0].voices = 0;
-        f.master[0][2] = small->value();
-        board.showLive(f, 20.7);
-        expect(! inkLike(dotPixel(at), liveInk), "no note: no dot on the Cutoff's bar");
-        expect(! small->liveShown().has_value(), "the small Mix where its knob is: no dot");
-        view.compactCards.erase("A.P1");
-        view.cardSizes.erase("M.F1");
-        board.viewChanged();
-        board.rack().row(2).lookAgain();
-        panel.frameNow();
+        // WP39: compact went; covered by SideColumnTests (WP39: the three sizes on a source, a filter, a layer effect and a master effect)
+        // (D431's compact bar and a very narrow card's small knob are gone: a folded card shows no knobs)
     }
 
     void meter(SynthAudioProcessor&, PanelEditor& panel)
@@ -755,15 +712,19 @@ public:
         expect(! view.modulatorRowFolded && boundTo("modrow.attack") == "pA.env3.attack", "Env 3 in the row");
         expect(map.find("modrow.close") == nullptr, "no ×");
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
-        // with the effects row folded too, a click unfolds the modulator row
+        // with the effects lane's cards folded too (WP39: its strip folds its cards, the lane keeps its height; the row
+        // no longer folds to a line), a click unfolds the modulator row
+        const int folded = board.getHeight();
         expect(panel.clickForMcp("rack.A.effects").startsWith("Clicked"));
-        expect(view.effectsFolded);
-        const int both = board.getHeight();
+        panel.frameNow();
+        expect(! view.effectsFolded, "the effects row not folded to a line (WP39)");
+        expectEquals(board.getHeight(), folded, "the effects lane keeps its height");
         expect(chooseSource(panel, "lfo2").startsWith("Clicked"));
         expect(! view.modulatorRowFolded, "the row unfolds");
-        expectEquals(board.getHeight(), both + 86, "the window grows by the row");
-        expect(panel.clickForMcp("rack.A.effects").startsWith("Clicked"));
-        expect(! view.effectsFolded && ! view.modulatorRowFolded);
+        expectEquals(board.getHeight(), folded + 86, "the window grows by the row");
+        expect(panel.clickForMcp("rack.A.effects").startsWith("Clicked")); // the lane's cards unfolded again
+        panel.frameNow();
+        expect(! rack.laneFolded(2, false) && ! view.modulatorRowFolded);
         expect(panel.clickForMcp("source.lfo1").startsWith("Clicked")); // 0.11.0 (WP34): a chip Supersaw shows; Env 1 has none
     }
 
@@ -819,12 +780,9 @@ public:
         // neighbours' values, on the card's row
         panel.frameNow();
         auto* knob = dynamic_cast<Knob*>(board.map().find("card.M.F1.knob.1"));
-        expect(knob != nullptr);
-        if (knob == nullptr)
-            return;
-        // 0.12.0 (WP38): the master effects have their own lane (314 wide): of Supersaw's two, Delay starts very
-        // narrow there, its knobs small (no number to type); a click on its card expands it, as a player's would
-        if (! knob->canType())
+        // 0.12.0 (WP38, WP39): the master effects have their own lane (314 wide): of Supersaw's two, Delay may start
+        // folded by the lane there, with no knob; a click on its card unfolds it, as a player's would
+        if (knob == nullptr || ! knob->canType())
         {
             (void) panel.clickForMcp("card.M.F1");
             panel.frameNow();
@@ -1599,7 +1557,7 @@ public:
         auto& view = synth.getViewState();
         synth.setCurrentProgram(presetIndex("Supersaw"));
         view.effectsFolded = false;
-        view.compactCards.clear();
+        view.cardSizes.clear(); // WP39: no card folded by hand (compactCards went)
         board.viewChanged();
         if (view.lidOpen)
             expect(panel.clickForMcp("lid").startsWith("Clicked"));
@@ -1626,7 +1584,7 @@ public:
             expectEquals(strip.chosenStage(), juce::String(c.card).fromFirstOccurrenceOf("card.", false, false), juce::String(c.chip) + ": chosen for the scope");
             const auto card = valueOf(board, cardName);
             expect(card.isNotEmpty(), cardName + " in view");
-            expect(! card.contains("(unfolded") && ! card.contains("(opened"), cardName + " not opened: " + card);
+            expect(! card.contains("(all settings"), cardName + " not opened (WP39: \"all settings\", was \"opened\"): " + card);
             logMessage(juce::String(c.chip) + " clicked: " + cardName + " " + card + "; " + strip.scopeSays());
         }
         // a second click on the same chip keeps it chosen and its card in view, nothing unfolds or folds
@@ -1635,7 +1593,7 @@ public:
         expect(panel.clickForMcp("chain.A.G1").startsWith("Clicked"));
         panel.frameNow();
         expectEquals(strip.chosenStage(), juce::String("A.G1"), "clicked twice: still chosen");
-        expect(! valueOf(board, "card.A.G1").contains("(unfolded"), "clicked twice: not unfolded");
+        expect(! valueOf(board, "card.A.G1").contains("(all settings"), "clicked twice: not opened");
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
         expect(! view.lidOpen);

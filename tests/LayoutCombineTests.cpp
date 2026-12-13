@@ -1,5 +1,5 @@
 // The combine block of 0.11.0, bundle 2 (WP34 "The combine block", D520: 44 wide): a block 44 by 114 between two source
-// cards, 5 after the left card's tab and 3 before the next card, with the on/off dot, the mode in a well and Amount as a
+// cards, 5 after the left card's side column and 3 before the next card, with the on/off dot, the mode in a well and Amount as a
 // 44 knob; Combine and Amount leave G2's and G3's cards and the Sources lane's rule takes the blocks' widths. Read
 // through the map and the MCP's calls, as an agent reads the panel, so these fail at run time before the block exists.
 // Groups "Layout (0.11.0 b2): the combine block ...", and the pictures "PanelSnapshot (0.11.0 b2): the combine block".
@@ -252,10 +252,10 @@ public:
         setAmount(synth, 2, 0.5f);
         panel.frameNow();
 
-        beginTest("A block 44 by 114 between VA 1 and VA 2: 5 after VA 1's tab, 3 before VA 2, on the cards' top");
+        beginTest("A block 44 by 114 between VA 1 and VA 2: 5 after VA 1's side column, 3 before VA 2, on the cards' top");
         const auto g1 = area("card.A.G1"), g2 = area("card.A.G2"), block = area("card.A.G2.combine");
         expect(! block.isEmpty(), "the block shows: card.A.G2.combine");
-        expectEquals(block.getX(), g1.getRight() + 5, "5 after the card before (its tab included)");
+        expectEquals(block.getX(), g1.getRight() + 5, "5 after the card before (its side column included)");
         expectEquals(block.getWidth(), 44, "44 wide (D520)");
         expectEquals(block.getHeight(), 114, "the card's height");
         expectEquals(block.getY(), g1.getY(), "on the cards' top");
@@ -280,11 +280,11 @@ public:
         expectEquals(amount.getHeight(), cardKnob.getHeight(), "its words at 80 and 92 as the cards' (the same knob box)");
         expectEquals(parameterOf(board, "card.A.G2.combine.amount"), amountId(2), "Amount is G2's Combine Amount");
 
-        beginTest("The lane's rule with the block: two sources 5 and 5 (870 less the + 48, the tabs 14, the block 44 + 5 + 3)");
+        beginTest("The lane's rule with the block: two sources 5 and 5 (870 less the + 48, the side columns 14, the block 44 + 5 + 3)");
         // WP36 (54 a knob, the room 870): 2 x (84 + 54 x 5 + 14) + 52 + 48 = 836 of 870; 6 knobs would be 2 x 422 + 52 + 48 = 944
         expectEquals(g1.getX(), 40, "G1 at 40");
-        expectEquals(g1.getWidth(), 84 + 54 * 5 + 14, "VA 1: five knobs and its tab");
-        expectEquals(g2.getWidth(), 84 + 54 * 5 + 14, "VA 2: five knobs and its tab");
+        expectEquals(g1.getWidth(), 84 + 54 * 5 + 14, "VA 1: five knobs and its side column");
+        expectEquals(g2.getWidth(), 84 + 54 * 5 + 14, "VA 2: five knobs and its side column");
         expect(lineOf(map, "card.A.G1").contains("5 knobs"), lineOf(map, "card.A.G1"));
         expect(lineOf(map, "card.A.G2").contains("5 knobs"), lineOf(map, "card.A.G2"));
         const auto plus = area("add.A.sources");
@@ -292,15 +292,15 @@ public:
         expect(plus.getRight() <= 914, "the + inside 914: " + plus.toString());
         logMessage("two sources: G1 " + g1.toString() + ", block " + block.toString() + ", G2 " + g2.toString() + ", + " + plus.toString());
 
-        beginTest("Combine and Amount left VA 2's card: its places as VA 1's, its tab's count, the opened card in one row");
+        beginTest("Combine and Amount left VA 2's card: its places as VA 1's, its hidden count, the opened card in one row");
         for (int k = 1; k <= 16; ++k)
         {
             const auto id = parameterOf(board, "card.A.G2.knob." + juce::String(k));
             expect(id != combineId(2) && id != amountId(2), "VA 2's knob " + juce::String(k) + " is not Combine or Amount: " + id);
         }
-        expect(lineOf(map, "card.A.G2.arrow").contains("9 hidden"), "VA 2 hides 14 - 5: " + lineOf(map, "card.A.G2.arrow"));
-        expect(lineOf(map, "card.A.G1.arrow").contains("9 hidden"), "VA 1 the same: " + lineOf(map, "card.A.G1.arrow"));
-        expect(panel.clickForMcp("card.A.G2.arrow").startsWith("Clicked"), "VA 2's tab");
+        expect(lineOf(map, "card.A.G2.grow").contains("9 hidden"), "VA 2 hides 14 - 5: " + lineOf(map, "card.A.G2.grow"));
+        expect(lineOf(map, "card.A.G1.grow").contains("9 hidden"), "VA 1 the same: " + lineOf(map, "card.A.G1.grow"));
+        expect(panel.clickForMcp("card.A.G2.grow").startsWith("Clicked"), "VA 2's bigger arrow");
         panel.frameNow();
         expect(lineOf(map, "card.A.G2.opened").contains("14 across, 1 row"), "14 places, one row: " + lineOf(map, "card.A.G2.opened"));
         expectEquals(area("card.A.G2.opened").getWidth(), 84 + 54 * 14 + 14, "854 wide, as VA 1's (WP36: 54 a knob)");
@@ -321,7 +321,7 @@ public:
         expect(lineOf(map, "card.A.G2.combine").startsWith("combine block, Off"), lineOf(map, "card.A.G2.combine"));
 
         // WP36: 2 at the 54 pitch (3 at 52): 3 x (84 + 54 x 3 + 14) + 2 x 52 = 884 is past the 870, so each card shows two
-        // and the rest behind its side tab; 3 x 206 + 2 x 52 = 722 of 870
+        // and the rest behind its bigger arrow; 3 x 206 + 2 x 52 = 722 of 870
         beginTest("The worst case with two blocks: 2, 2, 2 (3 x 206 + 2 x 52 = 722 of 870)");
         worst(synth);
         setMode(synth, 2, "Sync");
@@ -333,7 +333,7 @@ public:
         {
             const auto name = "card.A." + juce::String(code);
             expect(lineOf(map, name).contains("2 knobs"), name + ": " + lineOf(map, name));
-            expect(! area(name + ".arrow").isEmpty(), name + " has its tab");
+            expect(! area(name + ".grow").isEmpty(), name + " has its bigger arrow");
         }
         expectEquals(w1.getX(), 40, "G1 at 40");
         expectEquals(w1.getWidth(), 206, "84 + 54 x 2 + 14");
@@ -343,7 +343,7 @@ public:
         expectEquals(w3.getX(), 556, "G3 3 after its block");
         expectEquals(w3.getRight(), 762, "the lane ends at 762, inside 914");
         expect(area("add.A.sources").isEmpty(), "no + with three sources");
-        expect(panel.clickForMcp("card.A.G3.arrow").startsWith("Clicked"), "the Sample's tab");
+        expect(panel.clickForMcp("card.A.G3.grow").startsWith("Clicked"), "the Sample's bigger arrow");
         panel.frameNow();
         for (int k = 1; k <= 24; ++k)
         {

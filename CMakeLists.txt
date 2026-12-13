@@ -294,6 +294,7 @@ if(BUILD_TESTING)
             tests/OneRingLookTests.cpp
             tests/SmallRulesTests.cpp
             tests/PickedChangesTests.cpp
+            tests/SideColumnTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests

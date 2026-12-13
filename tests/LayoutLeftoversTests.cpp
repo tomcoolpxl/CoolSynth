@@ -687,7 +687,7 @@ public:
             const int cy = juce::roundToInt(middle.y);
             auto* card1 = map.find("card.A.G1");
             auto* card2 = map.find("card.A.G2");
-            auto* tab1 = map.find("card.A.G1.arrow");
+            auto* tab1 = map.find("card.A.G1.grow"); // WP39: the bigger arrow in the side column (.arrow its alias)
             auto* blockPart = map.find("card.A.G2.combine");
             const auto onCard = [&](juce::Point<int> p, const juce::Component* card, const juce::Component* tab, juce::Rectangle<int> area)
             {
@@ -699,9 +699,9 @@ public:
                 // a part of the card that is the row's child (a knob, a spot): its area inside the card's
                 return area.contains(board.getLocalArea(hit, hit->getLocalBounds()).getCentre());
             };
-            const auto tabArea = lo::areaOf(board, "card.A.G1.arrow");
+            const auto tabArea = lo::areaOf(board, "card.A.G1.grow");
             if (! tabArea.isEmpty())
-                expect(lo::reaches(board, tabArea.getCentre(), tab1), "VA 1's tab: " + lo::nameOfHit(board, tabArea.getCentre()));
+                expect(lo::reaches(board, tabArea.getCentre(), tab1), "VA 1's bigger arrow: " + lo::nameOfHit(board, tabArea.getCentre()));
             for (const int dy : { -20, 0, 12 })
             {
                 const juce::Point<int> left { g1.getRight() - 1, cy + dy }, right { g2.getX(), cy + dy };
@@ -885,7 +885,7 @@ public:
         {
             theme = t == 0 ? juce::String("-fresh") : juce::String(); // Ice first, the plain name (D521)
             board.setSkin(t, true);
-            // a typical sound, lid open: the lanes, Amp EG and EG, the side tabs, the combine block and the chain's word,
+            // a typical sound, lid open: the lanes, Amp EG and EG, the side columns, the combine block and the chain's word,
             // the Env knob, Voices, LFO 1 in the modulator row
             synth.setCurrentProgram(juce::jmax(0, lo::soundNamed("Supersaw")));
             lo::typical(synth);

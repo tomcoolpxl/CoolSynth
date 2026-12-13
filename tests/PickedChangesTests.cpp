@@ -299,7 +299,7 @@ private:
         expect(lineOf(panel.describeForMcp(true), "card.A.G1.knob.4").contains("Oct"), "the fourth reads Oct: " + lineOf(panel.describeForMcp(true), "card.A.G1.knob.4"));
 
         beginTest("The opened card: all fourteen in that order");
-        expect(panel.clickForMcp("card.A.G1.arrow").startsWith("Clicked"), "the side tab opens it");
+        expect(panel.clickForMcp("card.A.G1.grow").startsWith("Clicked"), "the bigger arrow opens it");
         panel.frameNow();
         for (int k = 1; k <= names.size(); ++k)
         {
@@ -427,14 +427,15 @@ public:
     }
 
 private:
-    /** A card's knobs from its width (84 + 54 a knob, 14 more with its side tab), 0 very narrow (58), -1 otherwise. */
+    /** A card's knobs from its width (84 + 54 a knob + 14 for its side column, WP39: on every card not folded), 0 folded
+        (58), -1 otherwise. */
     static int knobsOf(coolsynth::panel::Board& board, const juce::String& part)
     {
         using namespace picked;
         const auto a = areaOf(board, part);
         if (a.getWidth() == 58)
             return 0;
-        const int w = a.getWidth() - 84 - (areaOf(board, part + ".arrow").isEmpty() ? 0 : 14);
+        const int w = a.getWidth() - 84 - 14;
         return w % 54 == 0 ? w / 54 : -1;
     }
 
@@ -499,7 +500,8 @@ private:
         }
         logMessage(lane + ", " + juce::String(count) + ": widths " + widths.joinIntoString(", "));
         // the four fixed cases (the brief's): two layer effects 6 and 5, three 3 each; two master effects one with a
-        // knob and one very narrow, three all very narrow
+        // knob and one very narrow, three all very narrow (WP39: "folded by the lane"; the counts hold with the side
+        // column on every card: 422 + 8 + 368 = 798 of 822, 3 x 260 + 16 = 796 of 822)
         auto sorted = knobs;
         sorted.sort();
         juce::StringArray said;
@@ -510,9 +512,9 @@ private:
         if (! master && count == 3)
             expect(sorted == juce::Array<int> { 3, 3, 3 }, "three layer effects: 3 each: " + said.joinIntoString(", "));
         if (master && count == 2)
-            expect(sorted == juce::Array<int> { 0, 1 }, "two master effects: one with 1 knob, one very narrow: " + said.joinIntoString(", "));
+            expect(sorted == juce::Array<int> { 0, 1 }, "two master effects: one with 1 knob, one folded by the lane: " + said.joinIntoString(", "));
         if (master && count == 3)
-            expect(sorted == juce::Array<int> { 0, 0, 0 }, "three master effects: all very narrow: " + said.joinIntoString(", "));
+            expect(sorted == juce::Array<int> { 0, 0, 0 }, "three master effects: all folded by the lane: " + said.joinIntoString(", "));
     }
 
     void strip(picked::Opened& o)
@@ -790,7 +792,9 @@ private:
             expect(shownOn(board.map().find("arp." + juce::String(n)), &board) == (on && six), when + ": arp." + n + (on && six ? " in view" : " hidden"));
         }
         expect(shownOn(board.map().find("arp.latch"), &board) == on, when + ": Latch");
-        expect(shownOn(board.map().find("closed.arp.more"), &board) == on, when + ": the side tab");
+        // WP39: the side tab is two arrows, the bigger (closed.arp.grow, alias closed.arp.more) and the smaller
+        expect(shownOn(board.map().find("closed.arp.grow"), &board) == on, when + ": the bigger arrow");
+        expect(shownOn(board.map().find("closed.arp.shrink"), &board) == on, when + ": the smaller arrow");
     }
 
     void onAndOff(picked::Opened& o)
@@ -811,9 +815,13 @@ private:
         const auto screenArea = areaOf(board, "arp.screen");
         expectEquals(screenArea.getWidth(), 188, "the narrower screen");
         expect(screenArea.getRight() < rate.x - 19.0f, "the screen before the first ring");
-        const auto tab = areaOf(board, "closed.arp.more"), card = areaOf(board, "lane.arp");
-        expectEquals(tab.getRight(), card.getRight() - 4, "the side tab at the card's right");
+        // WP39: the side column's two arrows, their spots 14 by 20, the smaller under the bigger, at the card's right
+        const auto tab = areaOf(board, "closed.arp.grow"), less = areaOf(board, "closed.arp.shrink"), card = areaOf(board, "lane.arp");
+        expectEquals(tab.getRight(), card.getRight() - 4, "the bigger arrow at the card's right");
         expectEquals(tab.getWidth(), 14, "14 wide");
+        expectEquals(tab.getHeight(), 20, "20 high");
+        expect(less.getX() == tab.getX() && less.getWidth() == 14 && less.getHeight() == 20 && less.getY() == tab.getBottom(),
+               "the smaller's spot under it: " + less.toString() + " under " + tab.toString());
 
         beginTest("Switched off (a click): the lane 120, Off alone; Sounds wider; the list keeps its selection and scroll place");
         const auto before = model.browserList();
@@ -867,7 +875,9 @@ private:
         auto& panel = *o.panel;
         auto& board = panel.board();
         auto& arps = board.arpBox();
-        beginTest("The side tab opens all fourteen raised over the lanes, 638 by 184, its right on the card's; the tab closes it");
+        // WP39: the bigger arrow opens it (closed.arp.more its alias); a second click on it, dimmed, does nothing; the
+        // smaller arrow closes it
+        beginTest("The bigger arrow opens all fourteen raised over the lanes, 638 by 184, its right on the card's; the smaller closes it");
         expect(panel.clickForMcp("closed.arp.more").startsWith("Clicked"));
         panel.frameNow();
         expect(arps.isOpened(), "open");
@@ -875,14 +885,17 @@ private:
         expect(plate == juce::Rectangle<float>(180.0f, 176.0f, 638.0f, 184.0f), "the raised card: " + plate.toString());
         allFourteen(board, "open");
         expect(panel.describeForMcp(true).contains("open (all 14 settings"), "read_screen says it is open");
-        expect(panel.clickForMcp("arp.swing", 0.3).startsWith("Clicked"), "a knob behind the tab works while open");
-        expect(panel.clickForMcp("closed.arp.more").startsWith("Clicked"));
+        expect(panel.clickForMcp("arp.swing", 0.3).startsWith("Clicked"), "a knob behind the arrows works while open");
+        (void) panel.clickForMcp("closed.arp.more");
         panel.frameNow();
-        expect(! arps.isOpened(), "the tab closes it");
+        expect(arps.isOpened(), "the dimmed bigger arrow leaves it open");
+        expect(panel.clickForMcp("closed.arp.shrink").startsWith("Clicked"));
+        panel.frameNow();
+        expect(! arps.isOpened(), "the smaller arrow closes it");
         sixInView(board, true, "closed again");
 
         beginTest("Escape closes it");
-        (void) panel.clickForMcp("closed.arp.more");
+        (void) panel.clickForMcp("closed.arp.grow");
         expect(arps.isOpened());
         (void) panel.clickForMcp("escape");
         panel.frameNow();

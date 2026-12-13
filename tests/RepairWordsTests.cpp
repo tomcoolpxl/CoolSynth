@@ -2,7 +2,7 @@
 // Cut"): one type reads alike on a crowded chain line (six Compressors read "Com" twice and "Comp" four times); the
 // Ladder's G3 To Cutoff lettered "Src 3 > Cut" on the panel, its hint in full words, the DAW's name kept; the sample undo
 // names by the shared names rule, no slot code; the widest Matrix tag measured inside its column; a card's side tab by
-// the MCP refuses where nothing is hidden. Read through the MCP's calls, the hint line, the undo history, the chain's
+// the MCP refuses where nothing is hidden (0.12.0, WP39: the bigger arrow, dimmed there). Read through the MCP's calls, the hint line, the undo history, the chain's
 // layout and the kit's list of drawn parts. Groups "Repair (0.11.0): ...", the pictures "PanelSnapshot (0.11.0 repair):
 // ...". The processors and editors live on the heap (MSVC Debug frames).
 
@@ -377,7 +377,7 @@ namespace
             panel.frameNow();
             if (auto onCard = knobTurning(map, "card.A.P1", false, id); onCard.knob != nullptr && onCard.knob->isVisible())
                 return onCard;
-            (void) panel.clickForMcp("card.A.P1.arrow");
+            (void) panel.clickForMcp("card.A.P1.grow"); // WP39: the bigger arrow (.arrow its alias)
             panel.frameNow();
             return knobTurning(map, "card.A.P1", true, id);
         }
@@ -860,16 +860,18 @@ public:
     }
 
 private:
-    /** The open cards (not compact) that show every setting, by their read_screen lines. */
+    /** The normal cards that show every setting, by their read_screen lines (WP39: their bigger arrow, .grow, dimmed;
+        .arrow and .more are its aliases, not listed in the map). */
     static juce::StringArray cardsShowingAll(coolsynth::panel::UiMap& map)
     {
         juce::StringArray out;
         for (const auto& e : map.all())
-            if (e.name.startsWith("card.") && e.name.endsWith(".arrow") && ! e.name.contains(".opened") && e.valueText)
+            if (e.name.startsWith("card.") && e.name.endsWith(".grow") && ! e.name.contains(".opened") && e.valueText)
             {
-                const auto card = e.name.dropLastCharacters(6);
+                const auto card = e.name.dropLastCharacters(5);
                 const auto line = lineOf(map, card);
-                if (e.valueText().startsWith("no side tab") && line.startsWith("card, ") && line.contains("(open, ") && ! line.contains(" hidden"))
+                if (e.valueText().startsWith("button, the bigger arrow, dimmed: normal") && line.startsWith("card, ") && line.contains("(normal, ")
+                    && ! line.contains(" hidden"))
                     out.add(card);
             }
         return out;
@@ -877,7 +879,7 @@ private:
 
     void nothingHidden(PanelEditor& panel, SynthAudioProcessor& synth)
     {
-        beginTest("Factory Supersaw: an open card showing every setting; its arrow (and .more) answer \"Not clicked: nothing hidden\", nothing opens");
+        beginTest("Factory Supersaw: a normal card showing every setting; its bigger arrow (and .arrow, .more) answer \"Not clicked: nothing hidden\", nothing opens");
         auto& board = panel.board();
         auto& rack = board.rack();
         // 0.12.0 (WP38): Supersaw's cards that showed every setting were its master Delay and Reverb in the shared
@@ -889,7 +891,7 @@ private:
         logMessage("cards showing every setting: " + cards.joinIntoString(", ") + " (card.A.G1: " + lineOf(board.map(), "card.A.G1") + ")");
         expect(! cards.isEmpty(), "Supersaw has a card with nothing hidden");
         for (const auto& card : cards)
-            for (const auto* part : { ".arrow", ".more" })
+            for (const auto* part : { ".grow", ".arrow", ".more" })
             {
                 rack.closeAll();
                 panel.frameNow();
@@ -909,21 +911,22 @@ private:
         auto& rack = board.rack();
         typical(synth);
         panel.frameNow();
+        // WP39: a normal card hiding settings, its bigger arrow not dimmed ("button, the bigger arrow: normal, N hidden ...")
         juce::String card;
         for (const auto& e : board.map().all())
-            if (card.isEmpty() && e.name.startsWith("card.") && e.name.endsWith(".arrow") && ! e.name.contains(".opened") && e.valueText
-                && e.valueText().startsWith("side tab, "))
-                card = e.name.dropLastCharacters(6);
+            if (card.isEmpty() && e.name.startsWith("card.") && e.name.endsWith(".grow") && ! e.name.contains(".opened") && e.valueText
+                && e.valueText().startsWith("button, the bigger arrow: normal, "))
+                card = e.name.dropLastCharacters(5);
         if (card.isEmpty())
         {
-            logMessage("no card with a side tab on the typical sound: not checked");
+            logMessage("no normal card hiding settings on the typical sound: not checked");
             return;
         }
         rack.closeAll();
         panel.frameNow();
         const auto said = panel.clickForMcp(card + ".arrow");
         panel.frameNow();
-        expect(said.startsWith("Clicked"), card + ".arrow: " + said);
+        expect(said.startsWith("Clicked"), card + ".arrow (the bigger arrow's alias): " + said);
         expect(rack.unfolded().source() != nullptr, card + ": opened");
         rack.closeAll();
         panel.frameNow();

@@ -52,12 +52,8 @@ namespace coolsynth::ui
         inline constexpr double effectsFolded = 90.0;
         // Taken off, layer tabs only: the modulator row's panel folded to its line (110 becomes 24).
         inline constexpr double modulatorRowFolded = 86.0;
-        // Taken off per rack row whose cards are all compact, layer tabs only. A row 114 high becomes 54; the Sources
-        // row too (D406: the drawing kept it 60.75 for its label, which left 15 under it where every other row leaves
-        // 8; the upright "SOURCES" is 47 long and fits). The effects row has no compact cards: its arrow steps a card
-        // down a size instead (WP06 effects row).
-        inline constexpr double compactSources = 60.0;
-        inline constexpr double compactFilters = 60.0;
+        // WP39 (0.12.0): compact cards went, and with them the lower Sources and Filters lanes; a lane keeps its
+        // height whatever its cards' sizes (folded, normal).
     }
 
     struct ViewState
@@ -65,8 +61,9 @@ namespace coolsynth::ui
         bool lidOpen = false;
         int tab = 0;                              // 0 layer A, 1 layer B, 2 Matrix
         int lastLayerTab = 0;                     // the layer tab last in view: the Matrix takes its height (D377)
+        // effectsFolded: the effects row folded to its line, gone with WP39 (the lane's strip folds its cards); a
+        // saved one reads as open
         bool effectsFolded = false, modulatorRowFolded = false, keysFolded = false;
-        std::set<juce::String> compactCards;      // by slot code: "A.G1", "B.P2", "M.F1"
         juce::String selectedModulator { "env1" };
         bool matrixAsGrid = true;                 // WP16: the knob grid first, the list a click away
         bool macrosOpen = false;                  // 0.10.0: the Macros strip open under the tab row (the lid open)
@@ -85,8 +82,9 @@ namespace coolsynth::ui
             The Amp and Notes cards are always there and count as filled without being listed. */
         std::array<std::set<juce::String>, 2> filledCards;
 
-        /** The effects lane's cards (D382, D384, WP06 effects row, WP29), by code as compactCards: a card's size set by
-            hand or kept (2 very narrow, 100 + n kept at n knobs; a card the rule sizes is not listed), the kept cards
+        /** The cards' sizes by slot code ("A.G1", "B.P2", "M.F1"; D382, D384, WP06 effects row, WP29): a card's size
+            set by hand or kept (2 folded, any lane's (WP39); 100 + n an effect kept at n knobs; a card the rule sizes is
+            not listed), the kept cards
             (Keep this size, the pin's heir: `pinnedCards`, its key kept), and the order of touching, the newest first.
             Kept per computer with the folds. */
         std::map<juce::String, int> cardSizes;
@@ -138,24 +136,6 @@ namespace coolsynth::ui
             return card.endsWith(".AMP") || card.endsWith(".EG") || filledCards[layer == 1 ? 1u : 0u].count(card) > 0;
         }
 
-        /** True when every filled card of the row (0 Sources, 1 Filters) of the layer is compact, and it has one: its
-            empty slots lower with them, as the drawing has it (WP06). Never the effects row (2), whose cards are not
-            made compact (WP06 effects row). */
-        [[nodiscard]] bool rowCompact(int layer, int row) const
-        {
-            if (row >= 2)
-                return false;
-            bool any = false;
-            for (const auto& card : rowCards(layer, row))
-                if (filled(layer, card))
-                {
-                    if (compactCards.count(card) == 0)
-                        return false;
-                    any = true;
-                }
-            return any;
-        }
-
         /** The board's height in design pixels for this state, a whole number: the drawing's sum, rounded. The
             numbers come from the mock-up. */
         [[nodiscard]] int designHeight() const { return juce::roundToInt(exactDesignHeight()); }
@@ -172,32 +152,26 @@ namespace coolsynth::ui
             double height = h::layerOpen - keys + (macrosOpen ? h::macroStrip : 0.0);
             if (modulatorLines >= 2)
                 height += h::modulatorLine;
+            juce::ignoreUnused(layer);
             if (effectsFolded)
                 height -= h::effectsFolded;
             if (modulatorRowFolded)
                 height -= h::modulatorRowFolded;
-            if (rowCompact(layer, 0))
-                height -= h::compactSources;
-            if (rowCompact(layer, 1))
-                height -= h::compactFilters;
             return height;
         }
     };
 
-    /** The folded rows and compact cards, into this computer's options and back (the lid and the tab stay out). */
+    /** The folded rows and the cards' sizes, into this computer's options and back (the lid and the tab stay out). */
     inline void storeViewState(const ViewState& view, juce::PropertiesFile& options)
     {
-        options.setValue("view.effectsFolded", view.effectsFolded);
+        options.setValue("view.effectsFolded", false); // WP39: the effects row no longer folds to a line
         options.setValue("view.modulatorRowFolded", view.modulatorRowFolded);
         options.setValue("view.keysFolded", view.keysFolded);
         options.setValue("view.macrosOpen", view.macrosOpen);
         options.setValue("view.closedMacrosShown", view.closedMacrosShown);
         options.setValue("view.fixedRowsOpenA", view.fixedRowsOpen[0]);
         options.setValue("view.fixedRowsOpenB", view.fixedRowsOpen[1]);
-        juce::StringArray cards;
-        for (const auto& card : view.compactCards)
-            cards.add(card);
-        options.setValue("view.compactCards", cards.joinIntoString(" "));
+        options.setValue("view.compactCards", juce::String()); // WP39: read once as folded (restoreViewState), then empty
         juce::StringArray sizes, pins;
         for (const auto& [card, size] : view.cardSizes)
             sizes.add(card + ":" + juce::String(size));
@@ -211,20 +185,20 @@ namespace coolsynth::ui
 
     inline void restoreViewState(ViewState& view, const juce::PropertiesFile& options)
     {
-        view.effectsFolded = options.getBoolValue("view.effectsFolded", false);
+        view.effectsFolded = false; // WP39: a saved effects row folded to its line reads as open
         view.modulatorRowFolded = options.getBoolValue("view.modulatorRowFolded", false);
         view.keysFolded = options.getBoolValue("view.keysFolded", false);
         view.macrosOpen = options.getBoolValue("view.macrosOpen", false);
         view.closedMacrosShown = options.getBoolValue("view.closedMacrosShown", true);
         view.fixedRowsOpen = { options.getBoolValue("view.fixedRowsOpenA", false), options.getBoolValue("view.fixedRowsOpenB", false) };
-        view.compactCards.clear();
-        for (const auto& card : juce::StringArray::fromTokens(options.getValue("view.compactCards"), " ", ""))
-            if (card.isNotEmpty())
-                view.compactCards.insert(card);
         view.cardSizes.clear();
         for (const auto& entry : juce::StringArray::fromTokens(options.getValue("view.effectSizes"), " ", ""))
             if (const int size = entry.fromLastOccurrenceOf(":", false, false).getIntValue(); size == 2 || (size > 100 && size <= 140)) // 0.9.8's 1 (narrow) is gone
                 view.cardSizes[entry.upToLastOccurrenceOf(":", false, false)] = size;
+        // WP39: a card saved compact (before 0.12.0) is read once as folded; Amp EG and EG never fold
+        for (const auto& card : juce::StringArray::fromTokens(options.getValue("view.compactCards"), " ", ""))
+            if (card.isNotEmpty() && ! card.endsWith(".AMP") && ! card.endsWith(".EG"))
+                view.cardSizes[card] = 2;
         view.pinnedCards.clear();
         for (const auto& card : juce::StringArray::fromTokens(options.getValue("view.effectPins"), " ", ""))
             if (card.isNotEmpty())

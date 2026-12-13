@@ -3,8 +3,8 @@
 // click on a free "+" of the Pinned strip starts pick mode (the place lit, the lid open, every pinnable setting on
 // screen ringed, a knob by its own dashed empty track since WP36, the next click on one pins it), a free "+" dragged
 // onto a setting pins it (WP36: the knob under the pointer dashed, no ring), the way to a pinned setting
-// that does not show (its chip, the other layer's tab and the card's side tab ringed while the pinned knob is pointed
-// at, the side tab wearing the pin's square), the combine block's Pin to knob row and ring, and WP33's fader square.
+// that does not show (its chip, the other layer's tab and the card's bigger arrow ringed while the pinned knob is pointed
+// at; WP39: the side tab's pin square went), the combine block's Pin to knob row and ring, and WP33's fader square.
 // The drawings: docs/design/mockups/questions-2026-12-12/q1.html and q2b.html. Read through the map, the MCP's calls,
 // the drawn parts (kit::listDrawnParts) and pixels, so these fail at run time before the parts exist. WP33's meters
 // passing their presses were built in 0.10.4 and are tested in TopStripTests. Groups "Layout (0.11.0 b3): ..." and the
@@ -162,7 +162,7 @@ namespace pins
         masterOf(synth, { "Delay", "Reverb", "", "", "", "" });
     }
 
-    /** q2b's hardest case: the typical sound with a second VA in layer B, whose Detune hides behind its side tab (0.12.0,
+    /** q2b's hardest case: the typical sound with a second VA in layer B, whose Detune hides behind its bigger arrow (0.12.0,
         WP38: was Fine, now in view). */
     void twoVasInB(SynthAudioProcessor& synth)
     {
@@ -438,7 +438,7 @@ public:
             }
         }
 
-        beginTest("Layer tabs, the lid button and side tabs work during the mode and keep it");
+        beginTest("Layer tabs, the lid button and bigger arrows work during the mode and keep it");
         expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
         panel.frameNow();
         expectEquals(view.tab, 1, "layer B in view");
@@ -450,12 +450,12 @@ public:
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
         expect(view.lidOpen && pickLine(panel).isNotEmpty(), "the lid open again, still picking");
-        expect(panel.clickForMcp("card.A.G2.arrow").startsWith("Clicked"), "VA 2's side tab");
+        expect(panel.clickForMcp("card.A.G2.grow").startsWith("Clicked"), "VA 2's bigger arrow");
         panel.frameNow();
         expect(board.rack().unfolded().source() != nullptr, "VA 2 opened");
         expect(pickLine(panel).isNotEmpty(), "still picking with the card opened");
 
-        beginTest("A hidden setting reached through its side tab and pinned: one undo step, the notice, the mode over");
+        beginTest("A hidden setting reached through its bigger arrow and pinned: one undo step, the notice, the mode over");
         const auto fineName = knobHolding(board, "card.A.G2.opened", "pA.g2.fine");
         expect(fineName.isNotEmpty(), "Fine on the opened card");
         if (fineName.isNotEmpty())
@@ -520,7 +520,7 @@ public:
 
         beginTest("Escape closes pick mode first: an opened card stays");
         expect(panel.clickForMcp("macro.3.pick").startsWith("Clicked"));
-        expect(panel.clickForMcp("card.A.G1.arrow").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.G1.grow").startsWith("Clicked"));
         panel.frameNow();
         expect(board.rack().unfolded().source() != nullptr && pickLine(panel).isNotEmpty(), "a card opened while picking");
         expect(o.editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)), "Escape taken");
@@ -845,7 +845,7 @@ static LayoutPinsDragTests layoutPinsDragTests;
 class LayoutPinsWayTests final : public juce::UnitTest
 {
 public:
-    LayoutPinsWayTests() : juce::UnitTest("Layout (0.11.0 b3): the way to a pinned setting, the side tab's square (q2b A)", "Interface") {}
+    LayoutPinsWayTests() : juce::UnitTest("Layout (0.11.0 b3): the way to a pinned setting, the card's bigger arrow (q2b A)", "Interface") {}
 
     void runTest() override
     {
@@ -900,7 +900,7 @@ public:
         board.pointAtForTesting(nullptr);
         expect(ringsNamed("chip").empty() && board.hoverRingsShown().isEmpty(), "the pointer off: no ring");
 
-        beginTest("The lid open, layer A in view: the chip and the Layer B tab ringed; no side tab (B not in view)");
+        beginTest("The lid open, layer A in view: the chip and the Layer B tab ringed; no ring on the bigger arrow (B not in view)");
         (void) panel.clickForMcp("lid");
         (void) panel.clickForMcp("tab.layerA");
         showPinned(panel, synth);
@@ -912,7 +912,7 @@ public:
             expectEquals(static_cast<int>(tabs.size()), 1, "the tab");
             if (! tabs.empty())
                 expect(sameArea(tabs[0].area, areaOf(board, "tab.layerB").toFloat()), "Layer B's tab: " + tabs[0].area.toString());
-            expect(ringsNamed("side tab").empty(), "no side tab ring: layer B is not in view");
+            expect(ringsNamed("arrow").empty(), "no ring on the bigger arrow (WP39; was the side tab): layer B is not in view");
             expect(board.hoverRingsShown().contains("chain.B.G2") && board.hoverRingsShown().contains("tab.layerB"),
                    "read_screen: " + board.hoverRingsShown());
             const auto screen = screenLine(panel.describeForMcp(true), "hover ring:");
@@ -921,70 +921,65 @@ public:
         }
         board.pointAtForTesting(nullptr);
 
-        beginTest("Layer B in view, no pointer: VA 2's side tab wears knob 3's square at the names' line");
+        beginTest("Layer B in view, no pointer: VA 2's bigger arrow says the pinned hidden setting; no pin square (WP39)");
         expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"));
         panel.frameNow();
-        expect(knobHolding(board, "card.B.G2", hiddenSetting).isEmpty(), "Detune hides behind VA 2's side tab"); // 0.12.0 (WP38): was Fine
-        const auto tab = areaOf(board, "card.B.G2.arrow");
-        const auto card = areaOf(board, "card.B.G2");
-        expect(! tab.isEmpty(), "VA 2 has its side tab");
-        expect(shownOn(map.find("card.B.G2.arrow.pin"), &board), "card.B.G2.arrow.pin shows");
+        expect(knobHolding(board, "card.B.G2", hiddenSetting).isEmpty(), "Detune hides behind VA 2's bigger arrow"); // 0.12.0 (WP38): was Fine
+        const auto tab = areaOf(board, "card.B.G2.grow");
+        expect(! tab.isEmpty(), "VA 2 has its bigger arrow");
+        // WP39: the pin square on the side tab went (no digit at the edge); covered by SideColumnTests (WP39: no band and no
+        // digit at the edge, a card hiding 9 settings with a pinned hidden one)
+        expect(map.find("card.B.G2.arrow.pin") == nullptr, "no card.B.G2.arrow.pin");
         {
-            const auto square = areaOf(board, "card.B.G2.arrow.pin").toFloat();
-            const auto drawn = ofKind(drawnOn(board), "pin badge", [&](const Drawn& d) { return d.text == "3" && tab.toFloat().expanded(1.0f).contains(d.area); });
-            expectEquals(static_cast<int>(drawn.size()), 1, "the square drawn on the tab");
-            if (! drawn.empty())
-            {
-                expectWithinAbsoluteError(drawn[0].area.getWidth(), 13.0f, 0.01f, "13 across");
-                expectWithinAbsoluteError(drawn[0].area.getY() - static_cast<float>(card.getY()), 80.0f, 0.6f, "at y 80, the knob names' top");
-                expectWithinAbsoluteError(drawn[0].area.getCentreX(), tab.toFloat().getCentreX(), 0.6f, "centred on the tab");
-                expect(sameArea(square, drawn[0].area), "its map part where it is drawn: " + square.toString());
-            }
-            // 0.12.0 (WP38): Detune, was Fine
-            expect(mapLine(map, "card.B.G2.arrow.pin").contains("knob 3") && mapLine(map, "card.B.G2.arrow.pin").contains("Detune"),
-                   "read_screen: " + mapLine(map, "card.B.G2.arrow.pin"));
-            expect(mapLine(map, "card.B.G2.arrow").contains("pinned: Detune on knob 3"), "the tab's line: " + mapLine(map, "card.B.G2.arrow"));
-            if (auto* t = map.find("card.B.G2.arrow"))
-                expect(t->getHelpText().contains(dot + "pinned: Detune on knob 3" + dot) && t->getHelpText().endsWith("click: open"), "its hint: " + t->getHelpText());
-            expect(! shownOn(map.find("card.B.G1.arrow.pin"), &board), "VA 1's tab wears none");
+            expect(mapLine(map, "card.B.G2.grow").contains("pinned: Detune on knob 3"), "the bigger arrow's line: " + mapLine(map, "card.B.G2.grow"));
+            if (auto* t = map.find("card.B.G2.grow"))
+                expect(t->getHelpText().contains(dot + "pinned: Detune on knob 3"), "its hint: " + t->getHelpText());
+            expect(! mapLine(map, "card.B.G1.grow").contains("pinned:"), "VA 1's says none: " + mapLine(map, "card.B.G1.grow"));
         }
 
-        beginTest("Two hidden settings pinned: the lowest knob number on the square");
+        beginTest("Two hidden settings pinned: both named, the lowest knob number first");
         synth.pinToKnob("pB.g2.pan", 1);
         panel.frameNow();
-        expect(mapLine(map, "card.B.G2.arrow.pin").contains("knob 2"), "knob 2 now: " + mapLine(map, "card.B.G2.arrow.pin"));
+        {
+            const auto line = mapLine(map, "card.B.G2.grow");
+            expect(line.contains("on knob 2") && line.contains("Detune on knob 3") && line.indexOf("on knob 2") < line.indexOf("on knob 3"),
+                   "knob 2 first now: " + line);
+        }
         synth.unpinKnob(1);
         panel.frameNow();
-        expect(mapLine(map, "card.B.G2.arrow.pin").contains("knob 3"), "knob 3 again");
+        expect(mapLine(map, "card.B.G2.grow").contains("pinned: Detune on knob 3") && ! mapLine(map, "card.B.G2.grow").contains("on knob 2"),
+               "knob 3 alone again: " + mapLine(map, "card.B.G2.grow"));
 
-        beginTest("Layer B in view, pointing at knob 3: the chip and the side tab ringed; no tab (B is the one in view)");
+        beginTest("Layer B in view, pointing at knob 3: the chip and VA 2's bigger arrow ringed; no tab (B is the one in view)");
         knob3 = knobNamed(board, "macro.3");
         board.pointAtForTesting(knob3);
         {
-            const auto sides = ringsNamed("side tab");
+            const auto arrows = ringsNamed("arrow");
             expectEquals(static_cast<int>(ringsNamed("chip").size()), 1, "the chip");
-            expectEquals(static_cast<int>(sides.size()), 1, "the side tab");
-            if (! sides.empty())
-                expect(sameArea(sides[0].area, tab.toFloat()), "inside the tab's edge: " + sides[0].area.toString() + " against " + tab.toString());
+            expectEquals(static_cast<int>(arrows.size()), 1, "the bigger arrow (" + board.hoverRingsShown() + ")");
+            if (! arrows.empty())
+                expect(sameArea(arrows[0].area, tab.toFloat()), "on the bigger arrow's spot: " + arrows[0].area.toString() + " against " + tab.toString());
+            expect(ringsNamed("side tab").empty(), "no side tab ring (WP39: the band went)");
             expect(ringsNamed("tab").empty(), "no layer tab ring");
-            expect(board.hoverRingsShown().contains("card.B.G2.arrow"), "read_screen: " + board.hoverRingsShown());
+            expect(board.hoverRingsShown().contains("card.B.G2.grow"), "read_screen: " + board.hoverRingsShown());
             nothingMoved(1, true, "layer B");
         }
         board.pointAtForTesting(nullptr);
 
-        beginTest("A compact Sources lane: the ring on VA 2's arrow");
-        board.rack().toggleRowCompact(0);
+        // WP39: compact went; the folded card (its smaller arrow) hides every setting, the ring on its bigger arrow
+        beginTest("VA 2 folded: the ring on its bigger arrow");
+        expect(panel.clickForMcp("card.B.G2.shrink").startsWith("Clicked"), "VA 2 folded");
         panel.frameNow();
         knob3 = knobNamed(board, "macro.3");
         board.pointAtForTesting(knob3);
         {
             const auto arrows = ringsNamed("arrow");
-            expectEquals(static_cast<int>(arrows.size()), 1, "the compact card's arrow (" + board.hoverRingsShown() + ")");
+            expectEquals(static_cast<int>(arrows.size()), 1, "the folded card's bigger arrow (" + board.hoverRingsShown() + ")");
             if (! arrows.empty())
-                expect(arrows[0].area.intersects(areaOf(board, "card.B.G2.compact").toFloat()), "on card.B.G2.compact: " + arrows[0].area.toString());
+                expect(arrows[0].area.intersects(areaOf(board, "card.B.G2.grow").toFloat()), "on card.B.G2.grow: " + arrows[0].area.toString());
         }
         board.pointAtForTesting(nullptr);
-        board.rack().toggleRowCompact(0);
+        expect(panel.clickForMcp("card.B.G2.grow").startsWith("Clicked"), "VA 2 unfolded");
         panel.frameNow();
 
         beginTest("The MCP's hover: read_screen's hover ring line names the way");
@@ -1167,7 +1162,7 @@ public:
             shoot("pin-drag");
             (void) panel.clickForMcp("escape");
 
-            // q2b A: knob 3 pinned to B's VA 2 Detune, hidden behind its side tab (0.12.0, WP38: was Fine, in view now)
+            // q2b A: knob 3 pinned to B's VA 2 Detune, hidden behind its bigger arrow (0.12.0, WP38: was Fine, in view now)
             twoVasInB(synth);
             synth.pinToKnob("pB.g2.p4", 2);
             (void) panel.clickForMcp("lid");

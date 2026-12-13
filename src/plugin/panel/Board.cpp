@@ -1850,7 +1850,7 @@ namespace coolsynth::panel
                           + PlayStrip::pinnedSettingName(*setting));
         }
         // q2b A (0.11.0, WP34 bundle 4): the way to the setting while nothing on screen shows it, its chip on the chain,
-        // the other layer's tab with the lid open, the card's side tab (a compact card's arrow); and the combine block
+        // the other layer's tab with the lid open, the card's bigger arrow (WP39); and the combine block
         // that holds it
         std::vector<PinBadges::Way> ways;
         juce::StringArray wayNames;
@@ -1865,7 +1865,7 @@ namespace coolsynth::panel
             wayNames.add(name);
         };
         // the way to a setting nothing on screen shows: its chip on the chain, the other layer's tab with the lid open,
-        // the card's side tab (a compact card's arrow)
+        // the card's bigger arrow (WP39)
         const auto wayTo = [&](const juce::String& id)
         {
             const auto chip = chipNameOf(id);
@@ -1875,9 +1875,9 @@ namespace coolsynth::panel
             const int layer = id.startsWith("pA.") ? 0 : id.startsWith("pB.") ? 1 : -1;
             if (view.lidOpen && layer >= 0 && view.tab != layer)
                 add(names.find(layer == 1 ? "tab.layerB" : "tab.layerA"), "tab", 4.0f);
-            bool compact = false;
-            if (auto* hiding = cards->hiddenOn(id, compact))
-                add(hiding, compact ? "arrow" : "side tab", compact ? 4.0f : 6.0f);
+            // WP39: the way mark rings the card's bigger arrow (its click spot, 14 by 20)
+            if (auto* hiding = cards->hiddenOn(id))
+                add(hiding, "arrow", 4.0f);
         };
         if (setting != nullptr)
         {
@@ -2084,7 +2084,7 @@ namespace coolsynth::panel
                 return true;
             // the layer tabs, the lid's button, the side tabs (an opened card's "‹" too) and the free places
             const auto name = names.nameOf(*at);
-            if (name == "tab.layerA" || name == "tab.layerB" || name == "lid" || name.endsWith(".arrow")
+            if (name == "tab.layerA" || name == "tab.layerB" || name == "lid" || name.endsWith(".grow") || name.endsWith(".shrink")
                 || (name.startsWith("macro.") && name.endsWith(".pick")))
                 return true;
         }
@@ -2321,7 +2321,7 @@ namespace coolsynth::panel
             // the layer tabs and the Matrix's (which ends it), the lid's button, the side tabs and arrows, the chain's
             // chips, the macros' handles (the armed one's click ends it, another's arms that one)
             const auto name = names.nameOf(*at);
-            if (name == "tab.layerA" || name == "tab.layerB" || name == "tab.matrix" || name == "lid" || name.endsWith(".arrow")
+            if (name == "tab.layerA" || name == "tab.layerB" || name == "tab.matrix" || name == "lid" || name.endsWith(".grow") || name.endsWith(".shrink")
                 || name.startsWith("chain.") || (name.startsWith("macro.") && name.endsWith(".handle")))
                 return true;
         }

@@ -238,12 +238,13 @@ private:
         rig.panel->frameNow();
         // a card's spot and the knob's box's links, the lid open on layer A
         rig.openLid(0);
-        const auto compactWords = [&] { return rig.valueOf("card.A.P1.compact"); };
-        const auto before = compactWords();
-        rig.focusOn("card.A.P1.compact");
-        expect(rig.press("Return") && compactWords() != before, "a card's compact arrow: " + compactWords());
-        rig.focusOn("card.A.P1.compact");
-        expect(rig.press("Space") && compactWords() == before, "and back");
+        // WP39 (compact went): the smaller arrow folds the card, the bigger arrow unfolds it
+        const auto cardWords = [&] { return rig.valueOf("card.A.P1"); };
+        const auto before = cardWords();
+        rig.focusOn("card.A.P1.shrink");
+        expect(rig.press("Return") && cardWords() != before && cardWords().contains("(folded"), "a card's smaller arrow folds it: " + cardWords());
+        rig.focusOn("card.A.P1.grow");
+        expect(rig.press("Space") && cardWords() == before, "and its bigger arrow unfolds it: " + cardWords());
         if (auto* nameText = dynamic_cast<coolsynth::panel::Clickable*>(rig.named("card.A.P1.knob.1.name")))
             nameText->click();
         rig.panel->frameNow();
@@ -281,7 +282,7 @@ private:
 
     KEYS_TEST_APART void markPictures(Rig& rig)
     {
-        beginTest("Pictures: the mark on a cap, a macro knob, a card knob, a small knob, a glass block, in both looks");
+        beginTest("Pictures: the mark on a cap, a macro knob, a card knob, a glass block, in both looks");
         const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
         const auto shoot = [&](const juce::String& nameText, const juce::String& file, bool lid, int theme)
         {
@@ -309,26 +310,8 @@ private:
             shoot("chain.A.G1", "chain", false, t);
             shoot("card.A.P1.knob.1", "card-knob", true, t);
         }
-        // a small knob: a master effect's card made very narrow (two steps down, as the rack's pictures do)
-        rig.openLid(0);
-        juce::String slim;
-        for (int f = 1; f <= 6 && slim.isEmpty(); ++f)
-            if (const auto card = "card.M.F" + juce::String(f); rig.named(card + ".compact") != nullptr && rig.named(card + ".knob.1") != nullptr)
-                slim = card;
-        expect(slim.isNotEmpty(), "Supersaw has a master effect");
-        if (slim.isNotEmpty())
-        {
-            (void) rig.panel->clickForMcp(slim + ".compact");
-            (void) rig.panel->clickForMcp(slim + ".compact");
-            rig.panel->frameNow();
-            for (int t = 0; t < 2; ++t)
-            {
-                rig.board().setSkin(t, true);
-                shoot(slim + ".knob.1", "small-knob", true, t);
-            }
-            (void) rig.panel->clickForMcp(slim + ".compact"); // back to whole
-            rig.panel->frameNow();
-        }
+        // WP39: compact went; covered by SideColumnTests (WP39: the three sizes on a source, a filter, a layer effect and a master effect)
+        // (a folded card has no small knobs, so no small knob's mark to picture)
         rig.board().setSkin(0, true);
         rig.closeLid();
     }
@@ -471,7 +454,7 @@ private:
 
     KEYS_TEST_APART void otherSettings(Rig& rig)
     {
-        beginTest("A compact bar, Balance, a step bar, Pitch and Mod take the keys and give their value as a knob does");
+        beginTest("Balance, a step bar, Pitch and Mod take the keys and give their value as a knob does");
         auto& state = rig.synth->getValueTreeState();
         const auto keyed = [&](const juce::String& nameText, juce::RangedAudioParameter* p, float step)
         {
@@ -494,15 +477,8 @@ private:
                 (void) rig.press("Delete");
             }
         };
-        // a compact bar: P1 compact
-        (void) rig.panel->clickForMcp("card.A.P1.compact");
-        rig.panel->frameNow();
-        if (auto* knob = dynamic_cast<Knob*>(rig.named("card.A.P1.knob.1")); knob != nullptr && rig.named("card.A.P1.bar.1") != nullptr)
-            keyed("card.A.P1.bar.1", knob->parameter(), knob->steps >= 2 ? 1.0f / static_cast<float>(knob->steps - 1) : 0.02f);
-        else
-            expect(rig.named("card.A.P1.bar.1") != nullptr, "P1's first bar");
-        (void) rig.panel->clickForMcp("card.A.P1.compact");
-        rig.panel->frameNow();
+        // WP39: compact went; covered by SideColumnTests (WP39: the three sizes on a source, a filter, a layer effect and a master effect)
+        // (no compact bars any more: the card's knobs take the keys as every knob does)
         // Balance
         keyed("tab.balance", dynamic_cast<juce::RangedAudioParameter*>(state.getParameter(coolsynth::parameters::v3::layerBalanceParameterId)), 0.02f);
         // a step bar
@@ -1628,7 +1604,7 @@ private:
 
     KEYS_TEST_APART void folds(Rig& rig)
     {
-        beginTest("A fold opened or closed by the player is said: the keys, the effects row, a card's More settings; nothing said for a fold the player did not touch");
+        beginTest("A fold opened or closed by the player is said: the keys, a card's all settings; nothing said for a fold the player did not touch");
         auto& board = rig.board();
         rig.closeLid();
         focus::noteKeys();
@@ -1640,17 +1616,10 @@ private:
         rig.panel->frameNow();
         expectEquals(lastSaid(rig), juce::String("Keys shown"));
         rig.openLid(0);
+        // WP39: the effects row no longer folds to a line (Rack::toggleEffects went; its lane strip folds its cards);
+        // covered by SideColumnTests (WP39: a lane's name strip folds and unfolds its cards; compact read as folded)
         focus::noteKeys();
-        board.rack().toggleEffects();
-        rig.panel->frameNow();
-        const auto effects = lastSaid(rig);
-        expect(effects == "Effects row closed" || effects == "Effects row open", effects);
-        focus::noteKeys();
-        board.rack().toggleEffects();
-        rig.panel->frameNow();
-        expect(lastSaid(rig) != effects && lastSaid(rig).startsWith("Effects row "), lastSaid(rig));
-        focus::noteKeys();
-        expect(rig.panel->clickForMcp("card.A.P2.more").startsWith("Clicked"), "card.A.P2.more");
+        expect(rig.panel->clickForMcp("card.A.P2.grow").startsWith("Clicked"), "card.A.P2.grow (the bigger arrow: all settings)");
         rig.panel->frameNow();
         expect(lastSaid(rig).endsWith(juce::String(juce::CharPointer_UTF8("A \xc2\xb7 Ladder more settings open"))), lastSaid(rig)); // by its name (0.11.0, WP34 bundle 3)
         rig.closeLid();

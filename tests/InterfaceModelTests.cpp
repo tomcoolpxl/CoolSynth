@@ -1267,8 +1267,8 @@ public:
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
             shoot("open-a");
             // WP06: the rack. Layer A and B as they open; G1 unfolded; with it the box of P2's Cutoff, as the drawing's
-            // "A card unfolded, a knob's box"; both rows compact and the effects row folded (with the modulator row and
-            // the keys folded too, as the drawing's "Compact and folded", 554 high (D406))
+            // "A card unfolded, a knob's box"; the lanes' cards folded by their strips (with the modulator row and the keys
+            // folded too; WP39: compact went, the lanes keep their height)
             shoot("layer-a");
             // D431: Own arp on, its lens lit; off again. 0.11.0 (WP34): the Notes card is gone, Own arp is the tab row's
             // switch (tab.ownArp)
@@ -1278,7 +1278,7 @@ public:
             expect(panel->clickForMcp("tab.layerB").startsWith("Clicked"));
             shoot("layer-b");
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
-            // 0.11.0 repair: a side tab only on a card that hides settings, and Supersaw's VA alone shows all 14; a VA in
+            // 0.11.0 repair: the bigger arrow opens only a card that hides settings (WP39; then a side tab), and Supersaw's VA alone shows all 14; a VA in
             // G2 while G1 is opened (as PanelRackTests' "Unfold" does), G2 empty again after
             const auto secondVa = [&](bool on)
             {
@@ -1287,12 +1287,13 @@ public:
                 panel->frameNow();
             };
             secondVa(true);
-            expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
+            expect(panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"));
             shoot("card-unfolded");
             expect(panel->clickForMcp("card.A.P2.knob.1.name").startsWith("Clicked"));
             shoot("knob-box");
             expect(panel->clickForMcp("box.close").startsWith("Clicked"));
-            expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
+            if (panel->board().rack().unfolded().source() != nullptr) // WP39: the opened card closed by its smaller arrow
+                expect(panel->clickForMcp("card.A.G1.opened.shrink").startsWith("Clicked"));
             secondVa(false);
             // WP09: modulated knobs, in their own block (modulationStates); each a card, twice its size
             modulationStates(*synth, *panel, [&](const juce::String& nameText, juce::Component* part)
@@ -1333,8 +1334,10 @@ public:
                 expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
                 view.modulatorRowFolded = true;
                 panel->board().toggleKeys();
-                shoot("compact");
-                expectEquals(panel->designHeight(), 505, "compact and folded: both compact lanes 62, the folded effects 32 and the modulator row's line of 24 (WP29 bundle 4: 869 less 60, 60, 90 and 86)");
+                // WP39: each strip folds its lane's cards (was compact rows and the effects row to its line); the lanes
+                // keep their 122, so only the modulator row's 86 and the keys' 68 come off
+                shoot("lanes-folded");
+                expectEquals(panel->designHeight(), 715, "lanes folded, the modulator row and keys folded: 869 less 86 and 68 (WP39: the lanes keep their height)");
                 panel->board().toggleKeys();
                 view.modulatorRowFolded = false;
                 expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
@@ -1446,19 +1449,24 @@ public:
                 // D391, WP29: an effect's card kept at its size (Keep this size), unfolded; Reverb beside it
                 panel->frameNow();
                 expect(panel->clickForMcp("card.M.F1.keep").startsWith("Clicked"));
-                if (panel->board().map().find("card.M.F1.more") != nullptr && panel->board().map().find("card.M.F1.more")->isVisible())
+                // WP39: the bigger arrow (".more" its alias) opens all settings when the card hides some; the opened card
+                // closes by its own smaller arrow
+                const auto f1Grow = panel->describeForMcp().fromFirstOccurrenceOf("  card.M.F1.grow: ", false, false).upToFirstOccurrenceOf("\n", false, false);
+                if (f1Grow.contains("(a click opens all settings)"))
                 {
-                    expect(panel->clickForMcp("card.M.F1.more").startsWith("Clicked"));
+                    expect(panel->clickForMcp("card.M.F1.grow").startsWith("Clicked"));
                     shoot("card-unfolded-effect");
-                    expect(panel->clickForMcp("card.M.F1.more").startsWith("Clicked"));
+                    expect(panel->clickForMcp("card.M.F1.opened.shrink").startsWith("Clicked"));
                 }
+                else
+                    logMessage("card-unfolded-effect: not shot, F1's bigger arrow: " + f1Grow);
                 expect(panel->clickForMcp("card.M.F1.keep").startsWith("Clicked"));
                 view.pinnedCards.clear();
                 view.cardSizes.clear();
             }
             {
                 // WP10: a card's lamp off, look B of coolsynth-etched-states.html (the lamp unlit, the name pale): G1, P2
-                // and F1 whole; F1 very narrow (WP29: no narrow size); G1 compact (no lamp there, the name pale) and unfolded.
+                // and F1 whole; F1 folded (WP39; was very narrow); G1 folded (WP39; was compact) and unfolded.
                 // Then the envelope marks from a made-up record: Env 1 chosen, held at the middle of its sustain and
                 // mid-attack (its chip, the modulator row's picture, the Amp card's screen); the Global Env chosen, held.
                 // 0.11.0 (WP34): Env 1 has no chip (its picture and mark are the Amp EG card's screen), so Env 3 is held
@@ -1474,23 +1482,24 @@ public:
                 for (const char* id : { "pA.g1.on", "pA.p2.on", "f1.on" })
                     switchSlot(id, false);
                 shoot("lamp-off");
-                view.cardSizes["M.F1"] = 2;
+                view.cardSizes["M.F1"] = 2; // WP39: folded (was very narrow)
                 rack.row(2).lookAgain();
-                shoot("lamp-off-very-narrow");
+                shoot("lamp-off-folded");
                 view.cardSizes.clear();
                 rack.row(2).lookAgain();
-                expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
-                shoot("lamp-off-compact");
-                expect(panel->clickForMcp("card.A.G1.compact").startsWith("Clicked"));
-                // 0.11.0 repair: a side tab only on a card that hides settings, and Supersaw's VA alone shows all 14; a
+                // WP39: G1 folded by its smaller arrow and unfolded by its bigger one (was compact)
+                expect(panel->clickForMcp("card.A.G1.shrink").startsWith("Clicked"));
+                shoot("lamp-off-folded-g1");
+                expect(panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"));
+                // 0.11.0 repair: the bigger arrow opens only a card that hides settings (WP39; then a side tab), and Supersaw's VA alone shows all 14; a
                 // VA in G2 while G1 is opened, G2 empty again after
                 auto* g2Type = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter("pA.g2.type"));
                 if (g2Type != nullptr)
                     synth->getInterfaceModel().setSlotType(0, 0, 1, juce::jmax(0, g2Type->choices.indexOf("VA")));
                 panel->frameNow();
-                expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
+                expect(panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"));
                 shoot("lamp-off-unfolded");
-                expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
+                expect(panel->clickForMcp("card.A.G1.opened.shrink").startsWith("Clicked"));
                 if (g2Type != nullptr)
                     synth->getInterfaceModel().setSlotType(0, 0, 1, 0);
                 panel->frameNow();
@@ -2224,10 +2233,8 @@ public:
     /** WP09: what a modulated knob shows (D420, D422, D425, D427, D444), each card shot twice its size:
           mod-ladder        P2 Ladder: LFO 1 on Cutoff both ways at 0.6 by 15 %, the macro 4 on Resonance at 0.3 by +30 %,
                             playing (the arc and dot), as modulation-explained.html?q=6's left card
-          mod-reverb-slim   a very narrow Reverb card: Global LFO 1 on Damping at 0.6 by 15 %, playing, as ?q=6's right card
           mod-count         G1 with one, two and four modulations on its first three knobs, the last "+2" (questions-2.html?q=4)
           mod-two-rings     the same playing: the arc on the first track (questions-6.html?q=3 way A)
-          mod-compact-bar   G1 compact, its bars' strips the largest modulation each
         The lid open on layer A; the sound is the caller's to load again. */
     void modulationStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&, juce::Component*)>& shootPart)
     {
@@ -2401,7 +2408,6 @@ public:
 
         clear();
         put(0, 1, 1, "Ladder");
-        put(0, 3, 7, "Reverb");
         panel.frameNow();
         // P2 Ladder: Cutoff at 0.6, LFO 1 by 15 % both ways; Resonance at 0.3, the macro 4 by +30 %
         const auto cutoff = knobOn("card.A.P2", "Cutoff"), resonance = knobOn("card.A.P2", "Resonance");
@@ -2409,22 +2415,14 @@ public:
         set(resonance, 0.3f);
         adds(src(sv3::ModSource::lfo1), cutoff, 0.15f);
         adds(src(sv3::ModSource::macro4), resonance, 0.3f);
-        // the very narrow Reverb card (two steps down): Damping at 0.6, Global LFO 1 by 15 %
-        (void) panel.clickForMcp("card.M.F2.compact");
-        (void) panel.clickForMcp("card.M.F2.compact");
-        panel.frameNow();
-        const auto damping = knobOn("card.M.F2", "Damping");
-        set(damping, 0.6f);
-        adds(src(sv3::ModSource::glfo1), damping, 0.15f);
+        // WP39: compact went; covered by SideColumnTests (WP39: the three sizes on a source, a filter, a layer effect and a master effect)
+        // (mod-reverb-slim: a folded card has no small knobs to ring)
         auto f = asSet();
         f.layers[0].slots[4].value[0] = units(cutoff, 0.72f);   // P2's cutoff in use: 0.72 of its travel
         f.layers[0].slots[4].value[1] = units(resonance, 0.39f); // its resonance: 0.39
-        f.master[1][static_cast<std::size_t>(damping.fromLastOccurrenceOf(".p", false, false).getIntValue() - 1)] = 0.69f;
         live(f);
         shootPart("mod-ladder", map.find("card.A.P2"));
         marks("mod-ladder", "card.A.P2");
-        shootPart("mod-reverb-slim", map.find("card.M.F2"));
-        marks("mod-reverb-slim", "card.M.F2");
 
         // G1 with one, two and four modulations on its first three knobs
         clear();
@@ -2475,11 +2473,8 @@ public:
         shootPart("mod-two-rings", map.find("card.A.G1"));
         marks("mod-two-rings", "card.A.G1");
         live({});
-        (void) panel.clickForMcp("card.A.G1.compact");
-        panel.frameNow();
-        shootPart("mod-compact-bar", map.find("card.A.G1"));
-        (void) panel.clickForMcp("card.A.G1.compact");
-        (void) panel.clickForMcp("card.M.F2"); // whole again
+        // WP39: compact went; covered by SideColumnTests (WP39: the three sizes on a source, a filter, a layer effect and a master effect)
+        // (mod-compact-bar: the compact card's bars went with it)
         clear();
         panel.frameNow();
     }
@@ -2488,13 +2483,13 @@ public:
           drag-env2        Env 2 in the air, lid open, the pointer 0.3 of the way from the chip to P2's Cutoff across and 0.55
                            down (questions-2.html?q=1 way A, questions-6.html?q=1 way A), the whole board; 0.11.0 (WP34):
                            Env 3's chip, Env 2 having none
-          drag-step-seq    Step Seq over the filters compact, Chorus in I2, the master's Delay very narrow and Reverb whole
+          drag-step-seq    Step Seq over the filters folded, Chorus in I2, the master's Delay folded and Reverb normal
                            with two rings on Damping, the pointer at the top of the empty F3 (questions-6.html?q=2), the whole board
           drag-macro       macro 4's name in the air, the pointer at the top of G2 (questions-6.html?q=4 way A), the whole board
           play-grips       the Macros plate with each name's grip, twice its size (questions-2.html?q=2 way B)
           drop-box         LFO 1 dropped on P2's Cutoff: its box beside it, twice its size (questions-2.html?q=7 way A)
           drop-amp-level   LFO 1 dropped on the Amp's Level: its box at its left (questions-6.html?q=5 way A), twice its size;
-                           0.11.0 (WP34): Level is behind Amp EG's side tab, so on the opened Amp EG card
+                           0.11.0 (WP34): Level is behind Amp EG's bigger arrow (WP39), so on the opened Amp EG card
         The lid open on layer A; the sound is the caller's to load again. */
     void dragStates(SynthAudioProcessor& synth, PanelEditor& panel, const std::function<void(const juce::String&)>& shoot,
                     const std::function<void(const juce::String&, juce::Rectangle<int>)>& shootArea)
@@ -2565,24 +2560,38 @@ public:
             const juce::Point<float> tip { std::round(chip.getCentreX() + 0.3f * (target.x - chip.getCentreX())), std::round(chip.getY() + 0.55f * (target.y - chip.getY())) };
             inAir(src(sv3::ModSource::env3), "source.env3", tip, "drag-env2");
         }
-        // Step Seq over compact filters and the drawing's effects row
+        // Step Seq over folded filters and the drawing's effects row. WP39: the filters' lane strip folds its cards (was
+        // compact). The master lane holds the drawing's two, Delay folded by its smaller arrow (was very narrow) and
+        // Reverb a normal card: with five or six master effects in (the drawn sound's), the lane folded Reverb by itself
+        // (the caller loads the sound again)
         {
             put(0, 3, 1, "Chorus");
-            (void) panel.clickForMcp("rack.A.filters");
-            (void) panel.clickForMcp("card.M.F1.compact");
-            (void) panel.clickForMcp("card.M.F1.compact");
+            for (int i = 0; i < 6; ++i)
+                put(0, 3, 6 + i, i == 0 ? juce::String("Delay") : i == 1 ? juce::String("Reverb") : juce::String());
             panel.frameNow();
-            const auto knobNamed = [&](const juce::String& card, const juce::String& nameText) -> juce::String
+            (void) panel.clickForMcp("rack.A.filters");
+            (void) panel.clickForMcp("card.M.F1.shrink");
+            panel.frameNow();
+            const auto reverbLine = [&]
             {
-                // 0.12.0 (WP38): three master effects in the master's own lane are very narrow; a small knob is known
-                // by its setting's name
-                for (int k = 1; k <= 4; ++k)
-                    if (auto* knob = dynamic_cast<coolsynth::controls::Knob*>(map.find(card + ".knob." + juce::String(k)));
-                        knob != nullptr && (knob->name == nameText || (knob->parameter() != nullptr && knob->parameter()->getName(128).endsWith(nameText))))
-                        return knob->parameter() != nullptr ? knob->parameter()->getParameterID() : juce::String();
+                return panel.describeForMcp().fromFirstOccurrenceOf("  card.M.F2: ", false, false).upToFirstOccurrenceOf("\n", false, false);
+            };
+            if (reverbLine().contains("(folded"))
+            {
+                (void) panel.clickForMcp("card.M.F2.grow"); // WP39: the bigger arrow unfolds a folded card
+                panel.frameNow();
+            }
+            expect(reverbLine().contains("(normal"), "drag-step-seq: Reverb a normal card: " + reverbLine());
+            // Reverb's settings by name from its slot (f2), shown as knobs or behind its bigger arrow: beside the folded
+            // Delay in the master's 266 (its "+" in), Reverb shows one knob (WP39's 14 column)
+            const auto settingOf = [&](const juce::String& nameText) -> juce::String
+            {
+                for (int n = 1; n <= 12; ++n)
+                    if (auto* p = state.getParameter("f2.p" + juce::String(n)); p != nullptr && p->getName(128).endsWith(nameText))
+                        return "f2.p" + juce::String(n);
                 return {};
             };
-            const auto damping = knobNamed("card.M.F2", "Damping"), size = knobNamed("card.M.F2", "Size");
+            const auto damping = settingOf("Damping"), size = settingOf("Size");
             expect(damping.isNotEmpty() && size.isNotEmpty(), "Reverb's Damping and Size");
             // the drawing's three rings on Reverb (macros 1 and 2 on Damping, 3 on Size), each unless it is there already
             juce::StringArray reaches;
@@ -2600,7 +2609,9 @@ public:
             logMessage("drag-step-seq: Reverb's rings, reach " + reaches.joinIntoString(", ") + " (0 yes, 1 already)");
             panel.frameNow();
             showChip("step");
-            auto f3 = onBoard("card.M.F3");
+            juce::Rectangle<float> f3; // the empty F3: laid out or not, else just past Reverb
+            if (auto* c = map.find("card.M.F3"); c != nullptr && c->isVisible() && c->getParentComponent() != nullptr)
+                f3 = board.getLocalArea(c->getParentComponent(), c->getBounds()).toFloat();
             if (f3.isEmpty())
                 f3 = onBoard("card.M.F2").translated(onBoard("card.M.F2").getWidth() + 8.0f, 0.0f);
             inAir(src(sv3::ModSource::step), "source.step", { std::round(f3.getX() + 10.0f), std::round(f3.getY() + 4.0f) }, "drag-step-seq");
@@ -2608,7 +2619,7 @@ public:
                 for (const auto& r : routings.movers(id))
                     if (r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
                         routings.remove(r);
-            (void) panel.clickForMcp("card.M.F1"); // whole again
+            (void) panel.clickForMcp("card.M.F1.grow"); // Delay normal again (WP39: its bigger arrow unfolds it)
             (void) panel.clickForMcp("rack.A.filters");
             put(0, 3, 1, {}); // empty again
             panel.frameNow();
@@ -2633,7 +2644,7 @@ public:
         panel.frameNow();
         // LFO 1 dropped on P2's Cutoff, and on the Amp's Level
         // 0.11.0 (WP34): the Amp card is Amp EG (card.A.AMPEG); its four knobs are Env 1's A D S R and Level is a hidden
-        // place, so the card is opened by its side tab and LFO 1 dropped on the opened card's Level
+        // place, so the card is opened by its bigger arrow (WP39; 0.11.0 its side tab) and LFO 1 dropped on the opened card's Level
         for (const auto& [target, card, picture] : { std::tuple<juce::String, juce::String, juce::String> { "card.A.P2.knob.1", "card.A.P2", "drop-box" },
                                                      std::tuple<juce::String, juce::String, juce::String> { "", "card.A.AMPEG", "drop-amp-level" } })
         {
@@ -2641,7 +2652,7 @@ public:
             auto shown = card; // the card in the picture: the opened Amp EG card for its Level (0.11.0 (WP34))
             if (nameText.isEmpty())
             {
-                expect(panel.clickForMcp(card + ".arrow").startsWith("Clicked"), picture + ": Amp EG opened by its side tab");
+                expect(panel.clickForMcp(card + ".grow").startsWith("Clicked"), picture + ": Amp EG opened by its bigger arrow");
                 panel.frameNow();
                 shown = card + ".opened";
                 for (int n = 1; n <= 17; ++n)
@@ -2664,7 +2675,7 @@ public:
             expect(synth.undo(), picture + ": one undo step");
             (void) panel.clickForMcp("box.close");
             if (shown != card && rack.unfolded().source() != nullptr) // 0.11.0 (WP34): the opened Amp EG card closed again
-                expect(panel.clickForMcp(card + ".opened.arrow").startsWith("Clicked"), picture + ": Amp EG closed again");
+                expect(panel.clickForMcp(card + ".opened.shrink").startsWith("Clicked"), picture + ": Amp EG closed again by its smaller arrow (WP39)");
             panel.frameNow();
         }
     }
@@ -3530,9 +3541,9 @@ public:
         panel.frameNow();
         shoot("lanes-typical");
         // a card unfolded: VA 2's further settings in rows of its own knob count
-        expect(panel.clickForMcp("card.A.G2.more").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.G2.grow").startsWith("Clicked"));
         shoot("lanes-unfolded");
-        expect(panel.clickForMcp("card.A.G2.more").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.G2.opened.shrink").startsWith("Clicked"));
         // a drag in flight: VA 2 held by its head over VA 1, the Swap state
         {
             const auto said = panel.dragForMcp("card.A.G2.drag", "card.A.G1", false);

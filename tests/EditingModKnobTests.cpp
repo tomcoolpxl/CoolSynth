@@ -480,8 +480,8 @@ public:
         logMessage("outlined: " + rack.outlinedNames().joinIntoString(", "));
         expect(rack.outlinedNames().contains("card.A.G1.knob.8"), "E14: the chip hovered outlines the knob it moves");
         expect(! rack.outlinedNames().contains(secondName), "not the macro's");
-        // WP36 (D535): a knob shows the source's span on its ring in place of an outline; only what is no knob (a compact
-        // bar, a very narrow card) keeps a drawn outline part
+        // WP36 (D535): a knob shows the source's span on its ring in place of an outline; only what is no knob (WP39: a
+        // folded card; compact's bars went) keeps a drawn outline part
         const auto spanned = rack.knobsShowingSpanOf(src(sv3::ModSource::lfo1));
         expect(std::find(spanned.begin(), spanned.end(), detune) != spanned.end() && ! detune->spansShown().empty(), "E14 (WP36): the knob shows LFO 1's span");
         expectEquals(static_cast<int>(rack.dragLayer().outlineParts().size()), rack.outlinedNames().size() - static_cast<int>(spanned.size()),

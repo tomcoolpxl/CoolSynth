@@ -164,7 +164,7 @@ public:
         o.panel->frameNow();
         expectEquals(model.idleReason("pA.g1.norm"), juce::String("built-in instrument"), "a built-in instrument: Normalize does nothing");
         expectEquals(model.idleReason("pA.g1.p2"), juce::String(), "the card's other settings stay lit");
-        expect(o.panel->clickForMcp("card.A.G1.arrow").startsWith("Clicked"), "opened by its side tab"); // 0.11.0 (WP34): was "N more"
+        expect(o.panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"), "opened by its bigger arrow"); // 0.11.0 (WP34): was "N more"; WP39: .grow (.arrow its alias)
         o.panel->frameNow();
         auto [nameText, k] = knobOf(map, "pA.g1.norm");
         expect(k != nullptr, "Normalize's knob on the opened card");
@@ -294,16 +294,17 @@ public:
         const auto sizeOf = [&](const juce::String& card)
         {
             const auto said = lineOf(map, card);
-            // WP29: an effect card is open (with its screen and its knobs) or very narrow
-            for (const auto* word : { "very narrow", "open" })
+            // WP29: an effect card is open (with its screen and its knobs) or very narrow; 0.12.0 (WP39): "normal" or
+            // "folded by the lane" (the effects' rule folds it)
+            for (const auto* word : { "folded by the lane", "normal" })
                 if (said.contains(juce::String("(") + word))
                     return juce::String(word);
             return "none: " + said;
         };
         // 0.12.0 (WP38): the cards in the layer's lane (card.A.I2, I3, I6; were card.M.F2, F3, F6)
-        expectEquals(sizeOf("card.A.I2"), juce::String("open"), "Reverb open");
-        expectEquals(sizeOf("card.A.I3"), juce::String("open"), "EQ open, fourth touched last");
-        expectEquals(sizeOf("card.A.I6"), juce::String("very narrow"), "Stutter very narrow");
+        expectEquals(sizeOf("card.A.I2"), juce::String("normal"), "Reverb normal");
+        expectEquals(sizeOf("card.A.I3"), juce::String("normal"), "EQ normal, fourth touched last");
+        expectEquals(sizeOf("card.A.I6"), juce::String("folded by the lane"), "Stutter folded by the lane");
 
         // the pointer rests on Reverb; the host moves Stutter's setting: touched, but nothing moves until the pointer leaves
         board.pointAtForTesting(reverb);
@@ -316,12 +317,12 @@ public:
         expectEquals(view.touchedCards[0], juce::String("A.I6"), "Stutter touched");
         expect(reverb->getBounds() == reverbAt && stutter->getBounds() == stutterAt,
                "nothing moved under the pointer: Reverb " + reverb->getBounds().toString() + " was " + reverbAt.toString());
-        expectEquals(sizeOf("card.A.I2"), juce::String("open"), "Reverb still open under the pointer");
-        expectEquals(sizeOf("card.A.I6"), juce::String("very narrow"), "Stutter, touched, still very narrow under the pointer");
+        expectEquals(sizeOf("card.A.I2"), juce::String("normal"), "Reverb still normal under the pointer");
+        expectEquals(sizeOf("card.A.I6"), juce::String("folded by the lane"), "Stutter, touched, still folded under the pointer");
         // a structure change while the pointer rests (a type changed by the host on another card): still held
         model.setSlotType(0, 3, 3, typeIndexOf(synth, model.slotsOf(3, 0)[3].typeId, "Phaser"));
         frame();
-        expectEquals(sizeOf("card.A.I2"), juce::String("open"), "Reverb still open after a type changed elsewhere");
+        expectEquals(sizeOf("card.A.I2"), juce::String("normal"), "Reverb still normal after a type changed elsewhere");
         expect(reverb->getBounds() == reverbAt, "Reverb in its place");
         // a pointer on the sources row is off the effects row: it fits itself again, the cards touched last open (the type
         // changed touched I4, the host Stutter), EQ, touched longest ago now, gives way (0.12.0, WP38: the layer's lane
@@ -329,16 +330,16 @@ public:
         board.pointAtForTesting(map.find("card.A.G1"));
         frame();
         const auto newest = "card." + view.touchedCards[0];
-        expectEquals(sizeOf(newest), juce::String("open"), "the pointer gone: " + newest + ", touched last, opens");
-        expectEquals(sizeOf("card.A.I6"), juce::String("open"), "and Stutter");
-        expectEquals(sizeOf("card.A.I3"), juce::String("very narrow"), "and EQ gives way");
+        expectEquals(sizeOf(newest), juce::String("normal"), "the pointer gone: " + newest + ", touched last, unfolds");
+        expectEquals(sizeOf("card.A.I6"), juce::String("normal"), "and Stutter");
+        expectEquals(sizeOf("card.A.I3"), juce::String("folded by the lane"), "and EQ gives way");
 
         // the player's own press on a card (D391): laid out once it is let go, the pointer still on the row
         board.pointAtForTesting(map.find("card.A.I3"));
         frame();
         board.rack().touchCard(board.rack().viewOf(2, 2)); // I3 EQ pressed, the button already up in a test (0.12.0, WP38: was F3, 8)
         frame();
-        expectEquals(sizeOf("card.A.I3"), juce::String("open"), "EQ, pressed, opens at the let-go");
+        expectEquals(sizeOf("card.A.I3"), juce::String("normal"), "EQ, pressed, unfolds at the let-go");
         board.pointAtForTesting(nullptr);
         frame();
         view.touchedCards.clear();
