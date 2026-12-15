@@ -16,7 +16,7 @@ the current state.
 - Linux (TODO J4, `docs/design/LINUX.md`): the user works on Manjaro since 2026-12-03. `cmake --preset linux` (Clang,
   Ninja Multi-Config in `build`) and `cmake --build --preset linux-debug`; the Windows commands below work too. GCC
   builds as well (D408). `scripts/ci/BuildAndTestLinux.sh` is the CI build, `installer/linux/` the downloads; the
-  workflow runs by hand only and the release's Linux job is off (D410).
+  workflow runs by hand only; a version tag builds Linux with Windows and the Mac since 0.13.1 (D564).
 - Version 0.3.0 was released on 2026-11-19 (D208, D209, D213): installer, VST3 and app zips on GitHub Releases;
   the recorded instruments as zips on the Hugging Face dataset `tomccargo/coolsynth-instruments`. Version 0.4.0
   followed on 2026-11-20 (J3, the CLAP, the stutter, D221 to D228), and 0.5.0 on 2026-11-21 (the Chip, Kick and
@@ -44,7 +44,7 @@ the current state.
   D538) carries that and the open lid's new layout: lanes with envelope cards, side tabs, the combine block, plain
   names, click to arm a macro, Clear in a macro's menu. 0.11.1 (2026-12-13, D535, D541) is the one-ring look: the
   layout draft's bigger knob, one ring, modulation as a dot with the range on demand. 0.11.2 (D543) takes the draft's small rules: Oct and Res, FX send,
-  the lanes' colours and joined name strips. 0.12.0 (D544 to D547) takes the owner's picks from the draft: the VA order, the master effects in their own lane, Voices and a narrow Arp on the closed lid, two arrows at a card's edge with folded, normal and all-settings sizes in place of compact, and the x drawn under the pointer. 0.12.1 lists Juno Pad's and Deep Field's master effect routes once, layer A holding each with the two amounts added (TODO 66), and a test refuses a master route in both layers of one factory sound. 0.12.2 (D554, D555) saves the Boost in the app as the faders, lists a layer's insert routes under its effects in the Matrix, makes Amp EG and EG the card in hand on a click, ends the Undo button on any setting moved by automation or a controller, and keeps layer copies off the master effects' routes. 0.13.0 (D560) takes the outside designer's look without moving a part: his light look replaces Ice and his dark one Fresh, Inter and JetBrains Mono replace Archivo and IBM Plex Mono, the title is slanted with speed lines, and the lanes and the Pinned strip carry his grain. Since 0.12.0 a version tag builds and publishes Windows and the Mac together (D549); the Mac's files of 0.11.1 and 0.11.2 were built on the user's Mac and added by hand. The Mac's first release from the workflow again is
+  the lanes' colours and joined name strips. 0.12.0 (D544 to D547) takes the owner's picks from the draft: the VA order, the master effects in their own lane, Voices and a narrow Arp on the closed lid, two arrows at a card's edge with folded, normal and all-settings sizes in place of compact, and the x drawn under the pointer. 0.12.1 lists Juno Pad's and Deep Field's master effect routes once, layer A holding each with the two amounts added (TODO 66), and a test refuses a master route in both layers of one factory sound. 0.12.2 (D554, D555) saves the Boost in the app as the faders, lists a layer's insert routes under its effects in the Matrix, makes Amp EG and EG the card in hand on a click, ends the Undo button on any setting moved by automation or a controller, and keeps layer copies off the master effects' routes. 0.13.0 (D560) takes the outside designer's look without moving a part: his light look replaces Ice and his dark one Fresh, Inter and JetBrains Mono replace Archivo and IBM Plex Mono, the title is slanted with speed lines, and the lanes and the Pinned strip carry his grain. 0.13.1 (D564) is the first release with Linux downloads (D562), and the scope follows a delay's or reverb's tail (D563). Since 0.12.0 a version tag builds and publishes Windows and the Mac together (D549); the Mac's files of 0.11.1 and 0.11.2 were built on the user's Mac and added by hand. The Mac's first release from the workflow again is
   0.12.0 (`docs/design/MACOS.md`).
   The instruments are still the 0.3.0 zips.
 - The engine lives in its own public repository, `tomcoolpxl/coolsynth-engine`, a submodule at
@@ -181,7 +181,7 @@ the current state.
 - A release: set the version in `CMakeLists.txt` (`project(CoolSynth VERSION ...)`; Preferences shows it), write
   `docs/releases/v<version>.md` (one line per paragraph and per bullet: the release page shows every line break),
   then push the tag `v<version>`. `.github/workflows/release.yml` only builds, packages and publishes; it runs no
-  tests (D457). Windows and the Mac since 2026-12-13 (D376's pause is over): a Mac build that fails stops the whole release.
+  tests (D457). Windows and the Mac since 2026-12-13 (D376's pause is over), Linux since 0.13.1 (D564): a build that fails on any of them stops the whole release.
   - A release that changes sound needs a green "Sound runs" on the commit to be tagged: started by hand once the
     tree is final, one run after the last change, `gh workflow run sound-runs.yml --ref main -f ref=main`. About an
     hour; its summary says the whole bank and every group ran.
