@@ -65,6 +65,7 @@ The chain, on the left plate: layer A on one line, layer B under it, each a row 
 
 The scope, at the plate's right: two cycles of the chosen stage, synced to the note's pitch, as `Scope · A · Ladder`.
 - On a source, filter or the Amp it shows the newest voice (`Newest voice`); on an effect or the output, all voices framed on the newest note (`All voices`).
+- With nothing chosen, once the newest voice has ended while its delay or reverb is still heard, it shows the main output until the tail is silent (`Tail`).
 - With none chosen it shows the newest voice after the Amp of the layer in view.
 - Under it the note and its frequency, as `E4 · 329.6 Hz`, and `synced to its pitch`; a noise or drum source reads `no pitch` and `free-running`. Nothing playing: `Play a note`.
 
