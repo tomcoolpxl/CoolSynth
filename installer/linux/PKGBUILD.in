@@ -10,7 +10,9 @@ url="https://github.com/tomcoolpxl/CoolSynth"
 license=('MIT')
 groups=('pro-audio' 'vst3-plugins' 'clap-plugins')
 depends=('alsa-lib' 'freetype2' 'fontconfig' 'libx11' 'libxext' 'libxrandr' 'libxinerama' 'libxcursor' 'libxi' 'gcc-libs' 'glibc')
-optdepends=('vst3-host: to use the VST3 plugin' 'clap-host: to use the CLAP plugin')
+optdepends=('vst3-host: to use the VST3 plugin' 'clap-host: to use the CLAP plugin'
+            'curl: coolsynth-instruments downloads the recorded instruments'
+            'unzip: coolsynth-instruments unpacks them (or bsdtar, which pacman has)')
 provides=('coolsynth')
 conflicts=('coolsynth')
 options=('!strip' '!debug')
@@ -20,6 +22,7 @@ sha256sums=('@SHA256@')
 package() {
     cd "CoolSynth-@TAG@"
     install -Dm755 CoolSynth "$pkgdir/usr/bin/coolsynth"
+    install -Dm755 coolsynth-instruments "$pkgdir/usr/bin/coolsynth-instruments"
     install -d "$pkgdir/usr/lib/vst3"
     cp -R CoolSynth.vst3 "$pkgdir/usr/lib/vst3/"
     install -Dm755 CoolSynth.clap "$pkgdir/usr/lib/clap/CoolSynth.clap"

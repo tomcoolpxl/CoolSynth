@@ -39,7 +39,11 @@ cp "$artefacts/CLAP/CoolSynth.clap" "$stage/"
 cp "$here/install.sh" "$here/coolsynth.desktop" "$stage/"
 cp "$root/resources/icon/coolsynth-icon-512.png" "$stage/coolsynth.png"
 cp "$root/LICENSE" "$root/THIRD_PARTY_NOTICES.txt" "$stage/"
-chmod 755 "$stage/CoolSynth" "$stage/CoolSynth.clap" "$stage/install.sh"
+# The instruments' downloader (D565), with the families of installer/Instruments.iss written into it.
+python3 -I "$here/instruments_list.py" > "$work/instruments.list"
+sed -e "/^# @INSTRUMENTS@\$/{r $work/instruments.list" -e 'd}' "$here/coolsynth-instruments" > "$stage/coolsynth-instruments"
+grep -q "^    'keys|" "$stage/coolsynth-instruments" || { echo "coolsynth-instruments got no instrument list" >&2; exit 1; }
+chmod 755 "$stage/CoolSynth" "$stage/CoolSynth.clap" "$stage/install.sh" "$stage/coolsynth-instruments"
 strip --strip-unneeded "$stage/CoolSynth" "$stage/CoolSynth.clap" "$stage"/CoolSynth.vst3/Contents/x86_64-linux/*.so
 
 archive="CoolSynth-linux-x64-$name.tar.gz"

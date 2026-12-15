@@ -458,8 +458,11 @@ library in `~/Music/CoolSynth/Library`. `installer/macos/package.py` signs the b
 unsigned installer, one package per choice, installed for the current user only.
 
 On Linux (D408, `docs/design/LINUX.md`): x86_64, the `linux` preset (Clang, Ninja Multi-Config in `build`); GCC builds
-too. VST3, CLAP and the app; not released yet. The settings and `library.path` live in `~/.config/CoolSynth`, the
-logs in `~/.local/state/CoolSynth/logs`, the library in `~/.local/share/CoolSynth/Library`.
+too. VST3, CLAP and the app, released since 0.13.1 (D564). The settings and `library.path` live in
+`~/.config/CoolSynth`, the logs in `~/.local/state/CoolSynth/logs`, the library in `~/.local/share/CoolSynth/Library`.
+`installer/linux/coolsynth-instruments` downloads the recorded instruments into it (D565): every package installs the
+command, which the user runs; `package.sh` writes the families of `installer/Instruments.iss` into it, the list the
+Windows and Mac installers use.
 
 GitHub Actions: `release.yml` builds, packages and publishes a release when a version tag (`v*.*.*`) is pushed, with no
 tests (D457; Windows only while D376 holds); `sound-runs.yml` ("Sound runs", by hand) runs the full sound runs before
