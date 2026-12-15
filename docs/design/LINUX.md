@@ -68,6 +68,15 @@ Fixed on 2026-12-03 (D408):
 - The per-computer settings (`controller.json`, `plugin.options`, `library.path`) land in `~/.config/CoolSynth`,
   and saved sounds in `~/Documents/CoolSynth/My Sounds`: right as they were.
 
+Fixed on 2026-12-15, after 0.13.0 (D561, D562), when the user first played it on COSMIC through PipeWire:
+- The panel said "No audio output" while the sound played. JUCE's ALSA device keeps an error after one late buffer
+  and reports "not playing" until it opens again; the app now trusts the audio blocks it is still asked for.
+- No icon on the window: a Wayland desktop takes it from a menu entry matching the window's class, `CoolSynth`.
+  `installer/linux/coolsynth.desktop` now says `StartupWMClass=CoolSynth`. For a local build, a copy of it with
+  `Exec` pointing at the build goes in `~/.local/share/applications`, and the icon in `~/.local/share/icons`.
+- The engine's live-tap test wanted ten records read in a second with none waiting between them; a busy computer
+  or GitHub's runner reads fewer. Only the run with a wait now counts them.
+
 Left, in `TODO.md` under J4:
 - `CpuLayout::detect` and the flight log's memory reading are Windows-only; Linux has `/sys/devices/system/cpu`
   and `/proc/self/statm`.
@@ -130,10 +139,14 @@ release's `build-linux-assets` job is `if: false` (release.yml says what to add 
   refused a tampered archive; the source archive configured with no git. Found and fixed on the way: `libxi-dev`
   (JUCE 9's XInput), a `| head` that ended the script under `pipefail`, `install.sh` calling itself, the source
   archive's submodules outside its folder (`git submodule foreach` owns `$prefix`), the .deb without its licence.
+- First run on GitHub, by hand on 2026-12-15 (Release, with tests): the first failed only the live-tap count (D561);
+  the second built, passed both suites (the main one in 18 minutes) and uploaded the packages, 216 MB. About 40
+  minutes in all.
 
 ## The order from here
 
-- Play the app through PipeWire and the plugins in Bitwig or Reaper; play every room against Windows renders.
+- The app plays through PipeWire, with the MiniLab (the user, 2026-12-15). Next: the plugins in Bitwig or Reaper,
+  and every room against Windows renders.
 - The sampled instruments on Linux: download them into `~/.local/share/CoolSynth`, run the tests that need them.
 - The CPU layout and the flight log's memory reading.
 - When Linux joins the releases (after the new interface, D408): switch on the CI and the release job (D410), a
