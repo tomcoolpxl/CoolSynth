@@ -131,7 +131,24 @@ release's `build-linux-assets` job builds with Windows and the Mac on every vers
     AUR account: `makepkg --printsrcinfo > .SRCINFO`, then commit both to `aur@aur.archlinux.org/coolsynth-bin.git`.
 - `installer/linux/source-archive.sh` makes `CoolSynth-source-<tag>.tar.gz` with every submodule (JUCE, the CLAP
   extensions, the engine), which GitHub's own "Source code" downloads leave out.
-- The recorded instruments stay a separate download, as on the other systems; no Linux downloader for them yet.
+- The recorded instruments (D565): `coolsynth-instruments`, in every package, downloads them as the user runs it.
+  - The packages install it and download nothing: the library is each user's own, and Debian's and Ubuntu's
+    developers call downloads while a package installs a main cause of failed installs.
+  - `package.sh` writes the families of `installer/Instruments.iss` into it (`instruments_list.py`), the same zips
+    and SHA-256 sums as the Windows and Mac installers.
+  - With no word it shows the families with their sizes and asks which to get; `list`, `install <names|all>`,
+    `remove <names|all>` and `where` do it without asking. A family already there is skipped (`--force` gets it
+    again); each keeps a mark with its zip's SHA-256, so a newer library shows as available.
+  - It unpacks where the app reads the library: `COOLSYNTH_LIBRARY`, the folder in `~/.config/CoolSynth/library.path`,
+    else `~/.local/share/CoolSynth/Library`. The zip waits beside the library, on the same disk, and needs twice the
+    family's size free. Your own sounds (`Library/User`) are never touched.
+  - It takes curl or wget, and unzip, bsdtar or python3; the .deb and .rpm recommend curl and unzip, the AUR package
+    lists them as optional.
+  - The one-line installer and the archive's `install.sh` ask at the end when there is a terminal, else name the
+    command. On Linux the app's hint for a greyed sound names it.
+  - Tried on 2026-12-15 with real downloads: the .deb on Ubuntu 22.04, the .rpm on Fedora, the AUR package on Arch
+    (no unzip there: bsdtar), the archive's `install.sh` with and without a terminal; a changed checksum refused with
+    nothing left behind.
 - Tried on 2026-12-03 without GitHub, the job's steps in the same `ubuntu:22.04` container under Docker: built,
   both suites passed under Xvfb (the main one in 9 minutes). The builds need at most glibc 2.35 and GLIBCXX 3.4.30.
   The .deb installed on Ubuntu 22.04 and 24.04 and the .rpm on Fedora, the app and both plugins finding every

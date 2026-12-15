@@ -17,6 +17,7 @@ the current state.
   Ninja Multi-Config in `build`) and `cmake --build --preset linux-debug`; the Windows commands below work too. GCC
   builds as well (D408). `scripts/ci/BuildAndTestLinux.sh` is the CI build, `installer/linux/` the downloads; the
   workflow runs by hand only; a version tag builds Linux with Windows and the Mac since 0.13.1 (D564).
+  `installer/linux/coolsynth-instruments` downloads the recorded instruments, filled from `installer/Instruments.iss` (D565).
 - Version 0.3.0 was released on 2026-11-19 (D208, D209, D213): installer, VST3 and app zips on GitHub Releases;
   the recorded instruments as zips on the Hugging Face dataset `tomccargo/coolsynth-instruments`. Version 0.4.0
   followed on 2026-11-20 (J3, the CLAP, the stutter, D221 to D228), and 0.5.0 on 2026-11-21 (the Chip, Kick and

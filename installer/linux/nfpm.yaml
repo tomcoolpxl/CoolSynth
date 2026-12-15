@@ -14,11 +14,17 @@ homepage: https://github.com/tomcoolpxl/CoolSynth
 license: MIT
 description: |-
   Software synthesizer: standalone app, VST3 and CLAP plugins.
-  The recorded instruments are a separate download from the CoolSynth instrument library.
+  The recorded instruments are a separate download: run coolsynth-instruments as
+  yourself to pick and download them into your own library.
 
 contents:
   - src: ./CoolSynth
     dst: /usr/bin/coolsynth
+    file_info:
+      mode: 0755
+  # The instruments' downloader (D565): run by each user, into their own library; the package downloads nothing.
+  - src: ./coolsynth-instruments
+    dst: /usr/bin/coolsynth-instruments
     file_info:
       mode: 0755
   - src: ./CoolSynth.vst3/
@@ -62,6 +68,10 @@ overrides:
       - libxinerama1
       - libxcursor1
       - libxi6
+    # coolsynth-instruments: a downloader and an unzipper (it also takes wget, bsdtar or python3)
+    recommends:
+      - curl | wget
+      - unzip
   rpm:
     depends:
       - alsa-lib
@@ -73,3 +83,6 @@ overrides:
       - libXinerama
       - libXcursor
       - libXi
+    recommends:
+      - curl
+      - unzip

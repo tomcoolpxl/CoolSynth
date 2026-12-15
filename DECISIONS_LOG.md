@@ -12054,3 +12054,33 @@ whole release, as the Mac's does. The release adds the .tar.gz, the .deb, the .r
 `install-linux.sh` and the AUR's `PKGBUILD`. The README's Download part has a Linux section with the one-line
 installer. The notes say the plugins have not been tried in a Linux DAW yet, and the recorded instruments have no
 Linux downloader. The AUR package is not published: that needs the user's AUR account.
+
+## D565. Linux: coolsynth-instruments downloads the recorded instruments (2026-12-15)
+
+The user: a Linux downloader that fits the project and the systems' own ways. Asked (pick list): a command in every
+package (recommended, chosen); only in the one-line installer (no downloader for .deb, .rpm and Arch); a download
+page in the app on every system (against D234). And whether the one-line installer asks at the end: yes, in the
+terminal (chosen), or only name the command.
+
+Why a command the user runs: the library is each user's (~/.local/share/CoolSynth/Library, D408), and the .deb and
+.rpm install for every user; Debian's and Ubuntu's developers call downloads while a package installs a main cause
+of failed installs. Surge XT ships its content inside its packages; ours is 2.6 GB, a separate download on every system.
+
+`installer/linux/coolsynth-instruments`: with no word, the families with their sizes and which are installed, then
+which to get; `list`, `install <names|all> [--force]`, `remove <names|all>`, `where`. The same zips, URLs and
+SHA-256 sums as the Windows and Mac installers: `package.sh` writes the families of `installer/Instruments.iss` into it
+(`instruments_list.py`, the parse `installer/macos/package.py` uses). It unpacks where the app reads
+(`COOLSYNTH_LIBRARY`, `library.path`, the XDG folder), marks each family with its zip's SHA-256 so a later library
+shows as available, skips what is there, refuses a download whose sum differs and leaves nothing behind, needs twice a
+family's size free, never touches Library/User, refuses to run as root. It takes curl or wget, and unzip, bsdtar or
+python3: the .deb and .rpm recommend curl and unzip, the AUR's PKGBUILD lists them as optional.
+
+The archive's install.sh (and so the one-liner) installs it to ~/.local/bin and asks at the end through /dev/tty, or
+names it when there is no terminal; --uninstall removes it and keeps the instruments. On Linux the greyed sound's hint
+says "run coolsynth-instruments to download it" instead of "run the installer again and select it".
+
+Tried with real downloads: the .deb on Ubuntu 22.04, the .rpm on Fedora, the AUR package on Arch, the archive's
+install.sh in a terminal (answer "3": Plucked) and without one. The Arch run found two faults, fixed: bsdtar needs the
+folder made first, and the clean-up's folder was a local gone by the time the trap ran.
+
+Not in 0.13.1: the README's Linux line ("no Linux downloader yet") changes with the release that carries it.

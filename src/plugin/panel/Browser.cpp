@@ -48,6 +48,17 @@ namespace coolsynth::panel
     namespace
     {
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+
+        /** What a greyed sound's hint tells the player to do (WP14): the installer's tick list on Windows and the Mac,
+            the downloader command on Linux (D565). */
+        juce::String installHowWords()
+        {
+           #if JUCE_LINUX
+            return "run coolsynth-instruments to download it";
+           #else
+            return "run the installer again and select it";
+           #endif
+        }
         const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
 
         // the dialog
@@ -2143,7 +2154,7 @@ namespace coolsynth::panel
         if (sound->sample)
             setHelpText(n + dot + "click: choose" + dot + "double-click: choose and close");
         else if (missing.isNotEmpty()) // greyed (WP14): why it would play nothing, and what to do
-            setHelpText(n + ": " + missing + " is not installed" + dot + "run the installer again and select it");
+            setHelpText(n + ": " + missing + " is not installed" + dot + installHowWords());
         else
             setHelpText(n + dot + "click: load" + dot + "double-click: load and close" + dot + "right-click: menu");
         play.setHelpText("Preview: " + n + dot + (lit || auditioned ? "click: stop" : "click: play"));

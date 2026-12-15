@@ -1348,7 +1348,12 @@ private:
         expect(valueOfName(board, row).contains("(greyed: Steinway Grand is not installed)"), valueOfName(board, row));
         if (auto* r = board.map().find(row))
         {
-            expect(r->getHelpText().contains("Steinway Grand is not installed" + dot + "run the installer again and select it"), r->getHelpText());
+           #if JUCE_LINUX
+            const juce::String how("run coolsynth-instruments to download it"); // D565
+           #else
+            const juce::String how("run the installer again and select it");
+           #endif
+            expect(r->getHelpText().contains("Steinway Grand is not installed" + dot + how), r->getHelpText());
             expect(r->getDescription().contains("Not installed: Steinway Grand"), "a screen reader hears it: " + r->getDescription());
         }
         browser.typeSearch({});

@@ -1,0 +1,220 @@
+#!/usr/bin/env bash
+# coolsynth-instruments: downloads CoolSynth's recorded instruments on Linux (D565), the same zips and SHA-256 sums
+# the Windows and Mac installers use (installer/Instruments.iss). Run as yourself: they go into your own library,
+# where CoolSynth reads it (SampleLibrary::defaultRoot): $COOLSYNTH_LIBRARY, else the folder named in
+# ~/.config/CoolSynth/library.path, else $XDG_DATA_HOME/CoolSynth/Library (~/.local/share/CoolSynth/Library).
+# The packages install this command and download nothing themselves. Your own sounds (Library/User) are never touched.
+set -euo pipefail
+
+# The families, filled in by installer/linux/package.sh from installer/Instruments.iss:
+# key|folder|title|what is inside|zip name|URL|unpacked bytes|SHA-256
+families=(
+# @INSTRUMENTS@
+)
+
+usage() {
+    printf '%s\n' \
+        "Usage: coolsynth-instruments [command]" \
+        "" \
+        "  (nothing)          show the instruments and ask which to download (in a terminal)" \
+        "  list               show the instruments, their sizes and which are installed" \
+        "  install <names>    download and install these families, or 'all'" \
+        "  remove <names>     remove these families, or 'all' (your own sounds stay)" \
+        "  where              print the library folder" \
+        "" \
+        "Names: keys, strings, plucked, brass, winds, organs, mallets (or their numbers in the list)." \
+        "Add --force to install to download a family again even if it is there."
+}
+
+die() { echo "coolsynth-instruments: $*" >&2; exit 1; }
+
+[[ ${#families[@]} -gt 0 ]] || die "this copy has no instrument list (it is filled in when CoolSynth is packaged)"
+[[ "$(id -u)" -ne 0 ]] || die "run it as yourself, not as root: the instruments go into your own library"
+
+library_root() {
+    if [[ -n "${COOLSYNTH_LIBRARY:-}" ]]; then
+        printf '%s\n' "$COOLSYNTH_LIBRARY"
+        return
+    fi
+    local config="${XDG_CONFIG_HOME:-$HOME/.config}"
+    [[ "$config" == /* ]] || config="$HOME/.config"
+    local named
+    if [[ -f "$config/CoolSynth/library.path" ]]; then
+        named="$(head -n 1 "$config/CoolSynth/library.path" | tr -d '\r')"
+        if [[ "$named" == /* ]]; then
+            printf '%s\n' "$named"
+            return
+        fi
+    fi
+    local data="${XDG_DATA_HOME:-}"
+    [[ "$data" == /* ]] || data="$HOME/.local/share"
+    printf '%s\n' "$data/CoolSynth/Library"
+}
+root="$(library_root)"
+
+field() { local IFS='|'; local parts; read -r -a parts <<< "${families[$1]}"; printf '%s' "${parts[$2]}"; }
+megabytes() { printf '%d MB' $(( ($1 + 524288) / 1048576 )); }
+
+# The state of family i: installed (this release's), older (another release's), by hand (no mark), missing.
+state() {
+    local folder; folder="$(field "$1" 1)"
+    if [[ ! -d "$root/$folder" ]]; then echo missing; return; fi
+    local mark="$root/$folder/.coolsynth-instruments"
+    if [[ ! -f "$mark" ]]; then echo "by hand"; return; fi
+    if [[ "$(cat "$mark")" == "$(field "$1" 7)" ]]; then echo installed; else echo older; fi
+}
+
+show() {
+    echo "CoolSynth's recorded instruments, in $root"
+    local i
+    for i in "${!families[@]}"; do
+        local s; s="$(state "$i")"
+        local words=""
+        case "$s" in
+            installed) words="installed" ;;
+            older) words="installed, a newer version is available" ;;
+            "by hand") words="installed (unpacked by hand)" ;;
+        esac
+        printf '  %d  %-18s %8s  %s\n' $((i + 1)) "$(field "$i" 2)" "$(megabytes "$(field "$i" 6)")" "$words"
+        printf '     %s\n' "$(field "$i" 3)"
+    done
+}
+
+# The index of a name: a number in the list, the key, the folder or the title (any case); -1 when unknown.
+index_of() {
+    local wanted="${1,,}" i
+    if [[ "$wanted" =~ ^[0-9]+$ ]] && (( wanted >= 1 && wanted <= ${#families[@]} )); then
+        echo $((wanted - 1)); return
+    fi
+    for i in "${!families[@]}"; do
+        local key folder title
+        key="$(field "$i" 0)"; folder="$(field "$i" 1)"; title="$(field "$i" 2)"
+        if [[ "$wanted" == "$key" || "$wanted" == "$folder" || "$wanted" == "${title,,}" || "$folder" == "$wanted"-* ]]; then
+            echo "$i"; return
+        fi
+    done
+    echo -1
+}
+
+work=""
+chosen=()
+choose() {
+    chosen=()
+    local name
+    if [[ $# -eq 1 && "${1,,}" == all ]]; then
+        chosen=("${!families[@]}"); return
+    fi
+    for name in "$@"; do
+        local i; i="$(index_of "$name")"
+        [[ "$i" -ge 0 ]] || die "no instrument family called '$name' (see: coolsynth-instruments list)"
+        chosen+=("$i")
+    done
+}
+
+fetch() {
+    if command -v curl > /dev/null; then
+        curl --fail --location --retry 3 --retry-delay 5 --progress-bar --output "$2" "$1"
+    elif command -v wget > /dev/null; then
+        wget -q --show-progress --tries=3 -O "$2" "$1"
+    else
+        die "needs curl or wget"
+    fi
+}
+
+unpack() {
+    mkdir -p "$2"
+    if command -v unzip > /dev/null; then
+        unzip -q "$1" -d "$2"
+    elif command -v bsdtar > /dev/null; then
+        bsdtar -xf "$1" -C "$2"
+    elif command -v python3 > /dev/null; then
+        python3 -I -m zipfile -e "$1" "$2"
+    else
+        die "needs unzip (or bsdtar, or python3) to unpack the instruments"
+    fi
+}
+
+install_family() {
+    local i="$1" force="$2"
+    local title folder name url bytes sha s
+    title="$(field "$i" 2)"; folder="$(field "$i" 1)"; name="$(field "$i" 4)"; url="$(field "$i" 5)"
+    bytes="$(field "$i" 6)"; sha="$(field "$i" 7)"; s="$(state "$i")"
+    if [[ "$force" != yes && ( "$s" == installed || "$s" == "by hand" ) ]]; then
+        echo "$title: already installed."
+        return
+    fi
+    mkdir -p "$root"
+    # The zip and its unpacked files sit beside the library, on the same disk, so the move into it is instant.
+    local free; free="$(df -Pk "$root" | awk 'NR == 2 { print $4 }')"
+    if (( free * 1024 < bytes * 2 + 104857600 )); then
+        die "$title needs about $(megabytes $((bytes * 2))) free while it installs; $(megabytes $((free * 1024))) are free in $root"
+    fi
+    # a global, so the clean-up still finds it when a step fails after this function has returned
+    work="$(mktemp -d "$root/../.coolsynth-download.XXXXXX")"
+    trap 'rm -rf "$work"' EXIT
+    trap 'exit 130' INT TERM
+    echo "$title: downloading $(megabytes "$bytes")..."
+    fetch "$url" "$work/$name"
+    echo "$sha  $work/$name" | sha256sum --check --status || die "$title: the download does not match its SHA-256; nothing installed"
+    unpack "$work/$name" "$work/unpacked"
+    rm -f "$work/$name"
+    [[ -d "$work/unpacked/Library/$folder" ]] || die "$title: the zip does not hold Library/$folder"
+    rm -rf "${root:?}/$folder"
+    mv "$work/unpacked/Library/$folder" "$root/$folder"
+    [[ -f "$work/unpacked/Library/library.index" ]] && mv -f "$work/unpacked/Library/library.index" "$root/library.index"
+    printf '%s\n' "$sha" > "$root/$folder/.coolsynth-instruments"
+    rm -rf "$work"
+    trap - EXIT INT TERM
+    work=""
+    echo "$title: installed."
+}
+
+remove_family() {
+    local i="$1" title folder
+    title="$(field "$i" 2)"; folder="$(field "$i" 1)"
+    if [[ -d "$root/$folder" ]]; then
+        rm -rf "${root:?}/$folder"
+        echo "$title: removed."
+    else
+        echo "$title: not installed."
+    fi
+    # The index goes with the last family; the User folder, your own sounds, stays.
+    local j any=no
+    for j in "${!families[@]}"; do [[ -d "$root/$(field "$j" 1)" ]] && any=yes; done
+    [[ "$any" == yes ]] || rm -f "$root/library.index"
+}
+
+ask() {
+    show
+    echo
+    local answer
+    read -r -p "Which to download? Numbers or names, 'all', or Enter for none: " answer < /dev/tty || answer=""
+    [[ -n "${answer// /}" ]] || { echo "Nothing downloaded. Run coolsynth-instruments again any time."; return; }
+    # shellcheck disable=SC2086
+    choose $answer
+    local i
+    for i in "${chosen[@]}"; do install_family "$i" no; done
+    echo "Done. Restart CoolSynth, or load the sound again, to hear them."
+}
+
+command="${1:-}"
+[[ $# -gt 0 ]] && shift
+case "$command" in
+    "")
+        if [[ -r /dev/tty ]] && { : < /dev/tty; } 2> /dev/null; then ask; else show; fi ;;
+    list) show ;;
+    where) printf '%s\n' "$root" ;;
+    install)
+        force=no
+        names=()
+        for a in "$@"; do if [[ "$a" == --force ]]; then force=yes; else names+=("$a"); fi; done
+        [[ ${#names[@]} -gt 0 ]] || die "install what? Names, numbers or 'all' (see: coolsynth-instruments list)"
+        choose "${names[@]}"
+        for i in "${chosen[@]}"; do install_family "$i" "$force"; done ;;
+    remove)
+        [[ $# -gt 0 ]] || die "remove what? Names, numbers or 'all'"
+        choose "$@"
+        for i in "${chosen[@]}"; do remove_family "$i"; done ;;
+    -h | --help | help) usage ;;
+    *) usage >&2; exit 2 ;;
+esac
