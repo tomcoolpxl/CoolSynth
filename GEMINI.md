@@ -131,6 +131,7 @@ the current state.
 - Text a player sees (the panel, the installer, the README, release notes) uses plain words, no internal jargon.
 - `README.md` (the owner's rules of 2026-12-13, D552). Every session that touches it, or updates docs for a release, keeps to them:
   - Headings are the plain standard ones: Download, Getting started, Features, Interface, Documentation, License. No conversational heading.
+  - What it is, in the standard words (the user, 2026-12-15): "a bi-timbral, multi-engine synthesizer", never "hybrid". The README's first line and the GitHub About text name the engines; release notes open with "a bi-timbral, multi-engine synthesizer".
   - Standard synth and DAW words, short lines. No homemade paraphrase.
   - Under Features every feature is a bullet with its details in sub-bullets.
   - It describes the synth as a whole. A feature of the latest release gets no more words than an old one; how-tos go to `docs/interface-v3.md`.
