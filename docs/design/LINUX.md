@@ -109,8 +109,8 @@ Python tools (the listening pass, the engine map) and the MCP server have no Win
 
 ## CI and the downloads (D410)
 
-Set up on 2026-12-03 and off until Linux joins the releases: `.github/workflows/linux.yml` runs by hand only, the
-release's `build-linux-assets` job is `if: false` (release.yml says what to add when it comes in).
+Set up on 2026-12-03; in the releases since 0.13.1 (D564). `.github/workflows/linux.yml` runs by hand only, the
+release's `build-linux-assets` job builds with Windows and the Mac on every version tag.
 - Built in an Ubuntu 22.04 container on GitHub's 24.04 runner, so the builds need glibc 2.35 or newer (Ubuntu 22.04,
   Debian 12, Mint 21, Fedora 36 and newer, Arch, Manjaro). GitHub is retiring its own 22.04 runner.
 - `scripts/ci/SetUpLinuxContainer.sh` readies the container: JUCE's packages, Clang 23 from apt.llvm.org (22.04's
@@ -149,8 +149,7 @@ release's `build-linux-assets` job is `if: false` (release.yml says what to add 
   and every room against Windows renders.
 - The sampled instruments on Linux: download them into `~/.local/share/CoolSynth`, run the tests that need them.
 - The CPU layout and the flight log's memory reading.
-- When Linux joins the releases (after the new interface, D408): switch on the CI and the release job (D410), a
-  Linux section in the release text, and the AUR package published.
+- Linux is in the releases since 0.13.1 (D564); left: the AUR package published from the user's account.
 
 ## Sources
 

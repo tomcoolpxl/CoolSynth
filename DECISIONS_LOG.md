@@ -12039,3 +12039,18 @@ Now, with nothing chosen, once the newest voice has ended the engine feeds the s
 until the picture's peak falls below -80 dB (-60 dB cut the reverb's last second); a new note takes it back. The head
 then says "Scope · Output", "Tail", in the output's colour. Folded Dusk's default view now shows until 10.1 s.
 Test: LiveStateTests, the scope against the sound heard for every view of Folded Dusk's layer A.
+
+## D564. 0.13.1: Linux joins the releases (2026-12-15)
+
+Asked (pick list) after the first green Linux CI run: 0.13.1 without Linux (recommended), 0.13.1 with the Linux
+downloads (chosen), or no release yet. The user's earlier word (D408) put Linux in the releases after the new
+interface; the new look is in 0.13.0.
+
+0.13.1 holds D562 (no false "No audio output" on Linux, the menu entry's icon) and D563 (the scope follows the tail).
+No sound changes, so no Sound runs (D473).
+
+The release's `build-linux-assets` job is on and `publish-release` needs it, so a Linux build that fails stops the
+whole release, as the Mac's does. The release adds the .tar.gz, the .deb, the .rpm, their checksums, the full source,
+`install-linux.sh` and the AUR's `PKGBUILD`. The README's Download part has a Linux section with the one-line
+installer. The notes say the plugins have not been tried in a Linux DAW yet, and the recorded instruments have no
+Linux downloader. The AUR package is not published: that needs the user's AUR account.

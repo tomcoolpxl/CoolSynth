@@ -1,6 +1,6 @@
 # CoolSynth
 
-A two-layer hybrid synthesizer for Windows, Mac and Linux (planned), as a VST3 and CLAP plugin and a standalone app. Free and open source.
+A two-layer hybrid synthesizer for Windows, Mac and Linux, as a VST3 and CLAP plugin and a standalone app. Free and open source.
 
 ![CoolSynth with the lid closed: the chain of both layers with its level bars and the scope, the faders, the sound list, the arp playing its pattern, the Voices lane, the chord and the Pinned strip of eight knobs](screenshot.png)
 
@@ -12,7 +12,7 @@ It comes with 209 sounds, an arpeggiator and a chord mode. It works with any MID
 
 ## Download
 
-Get the `CoolSynth-Setup` installer from the [latest release](https://github.com/tomcoolpxl/CoolSynth/releases/latest) and run it: the `.exe` for Windows, the `.pkg` for the Mac.
+Get the `CoolSynth-Setup` installer from the [latest release](https://github.com/tomcoolpxl/CoolSynth/releases/latest) and run it: the `.exe` for Windows, the `.pkg` for the Mac. On Linux, use the one-line installer or the `.deb` or `.rpm`.
 
 - Windows
   - It needs 64-bit Windows 10 or 11.
@@ -22,7 +22,17 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
 - Mac
   - It needs Apple silicon and macOS 13 or later.
   - macOS blocks it at first, because the installer isn't signed: try to open it, then click Open Anyway in System Settings > Privacy & Security.
-- The release also has the VST3, the CLAP and the app as zip files for both systems, with checksums.
+- Linux
+  - It needs a 64-bit PC with glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 36, Arch or newer.
+  - The one-line installer installs for your user only, with no administrator password: the app in `~/.local/bin`, the VST3 in `~/.vst3`, the CLAP in `~/.clap` and a menu entry. It checks the download's checksum first.
+    ```bash
+    curl -fsSL https://github.com/tomcoolpxl/CoolSynth/releases/latest/download/install-linux.sh | sh
+    ```
+  - Or download `install-linux.sh`, read it and run it.
+  - Without it: unpack the `.tar.gz` and run its `install.sh`; `./install.sh --uninstall` removes it again and keeps your sounds and settings.
+  - The `.deb` and `.rpm` install for every user of the computer: the app in `/usr/bin`, the plugins in `/usr/lib/vst3` and `/usr/lib/clap`.
+  - The sampled instruments have no Linux downloader yet.
+- The release also has the VST3, the CLAP and the app as zip files for Windows and the Mac, a Linux archive, the full source with everything it needs to build, and checksums.
 
 ## Getting started
 
