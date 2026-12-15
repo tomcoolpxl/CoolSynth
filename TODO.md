@@ -103,7 +103,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     server's SIGPIPE, the library in `~/.local/share/CoolSynth`, the logs in `~/.local/state/CoolSynth`, the
     audio-thread watch, the helper threads (SCHED_RR 20) and the locked sample memory. In the releases since 0.13.1
     (D564): the app played through PipeWire with the MiniLab; the AUR package waits for the user's account. Left:
-    the plugins in Bitwig or Reaper and every room against Windows renders; `coolsynth-instruments` (D565) is built,
+    the plugins in Bitwig or Reaper and every room against Windows renders; `coolsynth-instruments` (D565) is in 0.13.1;
     in the next release, the README's Linux line updated then; the
     instruments downloaded here and their tests; `CpuLayout::detect` and the flight log's memory reading
     (`/sys/devices/system/cpu`, `/proc/self/statm`); the wheel step; the 158 JUCE debug assertions and the leaked `ThreadPool` at the end of the main suite, against a Windows run.

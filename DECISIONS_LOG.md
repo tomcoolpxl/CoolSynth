@@ -12083,4 +12083,4 @@ Tried with real downloads: the .deb on Ubuntu 22.04, the .rpm on Fedora, the AUR
 install.sh in a terminal (answer "3": Plucked) and without one. The Arch run found two faults, fixed: bsdtar needs the
 folder made first, and the clean-up's folder was a local gone by the time the trap ran.
 
-Not in 0.13.1: the README's Linux line ("no Linux downloader yet") changes with the release that carries it.
+Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with this new fixed build"): the Linux workflow's new package_name input built the Linux files as v0.13.1 from main, and they replaced the release's seven Linux files; Windows and the Mac unchanged. The release text and the README's Linux line name the command. The live one-liner then installed both commands and asked.
