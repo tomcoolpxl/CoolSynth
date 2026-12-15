@@ -66,11 +66,12 @@ namespace coolsynth::standalone
 
     /** Why the app cannot be heard (U2): "No audio output: no device is open" when no device is open, "... the device
         stopped" when one is open and not playing, "... no output channels are on" when none is active;
-        empty while a device plays on an output. */
-    juce::String noSoundOutputWords(juce::AudioDeviceManager& deviceManager);
+        empty while a device plays on an output. blocksArriving: the app's sound blocks are still asked for, so the device
+        plays whatever its own flag says (D562: JUCE's ALSA device says "not playing" for good after one late buffer). */
+    juce::String noSoundOutputWords(juce::AudioDeviceManager& deviceManager, bool blocksArriving = false);
     /** The device in use as Preferences names it (U2): "48.0 kHz · 128 samples · Windows Audio · Speakers", or
         noSoundOutputWords. */
-    juce::String soundOutputWords(juce::AudioDeviceManager& deviceManager);
+    juce::String soundOutputWords(juce::AudioDeviceManager& deviceManager, bool blocksArriving = false);
 
     juce::String formatSampleRateHz(double sampleRateHz);
     juce::String formatBufferSizeSamples(int bufferSizeSamples);

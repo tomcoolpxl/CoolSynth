@@ -67,15 +67,17 @@ public:
                         h->showAudioSettingsDialog();
                 };
                 // U2: no device found, or one that failed or stopped, said on the panel; the device in use in Preferences
-                synth->soundOutputProblem = [this]
+                synth->soundOutputProblem = [this, synth]
                 {
                     auto* h = getPluginHolder();
-                    return h != nullptr ? coolsynth::standalone::noSoundOutputWords(h->deviceManager) : juce::String();
+                    return h != nullptr ? coolsynth::standalone::noSoundOutputWords(h->deviceManager, blocksArriving(*synth))
+                                        : juce::String();
                 };
-                synth->soundOutputWords = [this]
+                synth->soundOutputWords = [this, synth]
                 {
                     auto* h = getPluginHolder();
-                    return h != nullptr ? coolsynth::standalone::soundOutputWords(h->deviceManager) : juce::String();
+                    return h != nullptr ? coolsynth::standalone::soundOutputWords(h->deviceManager, blocksArriving(*synth))
+                                        : juce::String();
                 };
                 miniLab = std::make_unique<coolsynth::ui::MiniLab3Driver>(synth->getInterfaceModel(), *synth,
                                                                           &host->deviceManager);
@@ -209,6 +211,22 @@ private:
         }
     }
 
+    // D562: the sound plays while its blocks keep coming, whatever the device's own flag says (Linux's ALSA device
+    // says "not playing" for good after one late buffer). A block within the last 1.5 s counts.
+    bool blocksArriving(const SynthAudioProcessor& synth)
+    {
+        const auto now = juce::Time::getMillisecondCounter();
+        if (const auto count = synth.audioBlocksPlayed(); count != lastBlockCount)
+        {
+            lastBlockCount = count;
+            lastBlockMs = now;
+            return true;
+        }
+        return lastBlockMs != 0 && now - lastBlockMs < 1500;
+    }
+
+    std::uint32_t lastBlockCount = 0;
+    std::uint32_t lastBlockMs = 0;
     std::shared_ptr<std::atomic<bool>> alive = std::make_shared<std::atomic<bool>>(true);
     std::unique_ptr<coolsynth::mcp::Server> mcp; // stopped before the holder and the panel go
     juce::String mcpStatus = "Off";

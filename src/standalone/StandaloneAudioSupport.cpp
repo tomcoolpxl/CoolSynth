@@ -187,22 +187,23 @@ namespace coolsynth::standalone
         return result;
     }
 
-    juce::String noSoundOutputWords(juce::AudioDeviceManager& deviceManager)
+    juce::String noSoundOutputWords(juce::AudioDeviceManager& deviceManager, bool blocksArriving)
     {
         // U2: none found, none opened, one that stopped (unplugged, taken by another program) or one with no output on
         auto* device = deviceManager.getCurrentAudioDevice();
         if (device == nullptr || ! device->isOpen())
             return "No audio output: no device is open";
-        if (! device->isPlaying())
+        // D562: blocks still asked for are the proof it plays; JUCE's ALSA device keeps "not playing" after one late buffer
+        if (! device->isPlaying() && ! blocksArriving)
             return "No audio output: the device stopped";
         if (device->getActiveOutputChannels().isZero())
             return "No audio output: no output channels are on";
         return {};
     }
 
-    juce::String soundOutputWords(juce::AudioDeviceManager& deviceManager)
+    juce::String soundOutputWords(juce::AudioDeviceManager& deviceManager, bool blocksArriving)
     {
-        if (const auto problem = noSoundOutputWords(deviceManager); problem.isNotEmpty())
+        if (const auto problem = noSoundOutputWords(deviceManager, blocksArriving); problem.isNotEmpty())
             return problem;
         auto* device = deviceManager.getCurrentAudioDevice();
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));

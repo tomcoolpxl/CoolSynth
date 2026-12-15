@@ -134,6 +134,17 @@ public:
             const auto named = cs::soundOutputWords(playing);
             logMessage("Preferences says: " + named);
             expect(named.contains("Speakers") && named.contains("48.0 kHz") && named.contains("128 samples"), "Preferences names the device: " + named);
+            // D562: Linux's ALSA device says "not playing" after one late buffer and plays on; blocks still coming win
+            auto* stub = dynamic_cast<PlayingDevice*>(playing.getCurrentAudioDevice());
+            expect(stub != nullptr, "the stand-in device is ours");
+            if (stub != nullptr)
+            {
+                stub->playing = false;
+                expect(cs::noSoundOutputWords(playing).startsWith("No audio output"), "its flag says stopped, no blocks: said");
+                expect(cs::noSoundOutputWords(playing, true).isEmpty(), "its flag says stopped, blocks still come: nothing to say");
+                expect(cs::soundOutputWords(playing, true).contains("Speakers"), "Preferences names the device then");
+                stub->playing = true;
+            }
             playing.removeAudioCallback(&silence);
             playing.closeAudioDevice();
             expect(cs::noSoundOutputWords(playing).startsWith("No audio output"), "the device gone: said again");

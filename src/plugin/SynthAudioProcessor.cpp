@@ -1004,6 +1004,7 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
         ~BlockTripwires() { owner.checkBlockTripwires(audio, startMs); }
     } tripwires { *this, buffer, blockStartMs };
     buffer.clear();
+    blocksPlayed.fetch_add(1, std::memory_order_relaxed); // the app's proof its sound plays (D562)
 
     // Stop (requestPanic): the keys of this block are dropped, the engine's output fades out over its kill fade (10 ms,
     // at every block size), and then every voice, the arps and the effects' tails end (the click fixes' "Kill fades",
