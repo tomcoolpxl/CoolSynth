@@ -5,6 +5,7 @@ GenericName=Synthesizer
 Comment=Software synthesizer
 Exec=coolsynth
 Icon=coolsynth
+StartupWMClass=CoolSynth
 Terminal=false
 Categories=AudioVideo;Audio;Midi;Music;
 Keywords=synth;synthesizer;music;midi;

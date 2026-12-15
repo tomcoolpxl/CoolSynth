@@ -608,6 +608,9 @@ public:
         pinned knob's a block later), the host's automation. Not the values a patch writes (a load's other writes do
         count; a load is an undo step anyway). The notice's Undo button ends on it (0.12.2). */
     [[nodiscard]] std::uint32_t settingMoves() const noexcept { return settingMoveCount.load(std::memory_order_relaxed); }
+    /** Rises with each audio block the host or the app's device asks for: the app's proof that its sound is playing
+        (D562: Linux's ALSA device says "not playing" after one late buffer and keeps saying it while it plays). */
+    [[nodiscard]] std::uint32_t audioBlocksPlayed() const noexcept { return blocksPlayed.load(std::memory_order_relaxed); }
     /** Rises when what is on screen has to be built again: a slot's type changed, a sound loaded, a layer copied or emptied. */
     [[nodiscard]] std::uint32_t structureEpoch() const noexcept { return structureChanges.load(std::memory_order_relaxed); }
     /** Rises when a sound loads into the processor or a layer (D158, D194): a preset, a saved sound, a state. */
@@ -799,6 +802,7 @@ private:
     std::atomic<bool> parameterNamesChanged { false }; // set on any thread, told to the host on the message thread
     std::atomic<std::uint32_t> parameterChanges { 0 };  // the parameter epoch (D375)
     std::atomic<std::uint32_t> settingMoveCount { 0 };  // settingMoves(): each setting's move (0.12.2)
+    std::atomic<std::uint32_t> blocksPlayed { 0 };      // audioBlocksPlayed() (D562)
     std::atomic<std::uint32_t> structureChanges { 0 };  // the structure epoch (D375)
     int missingFileTicks = 0;                             // K15: the timer's ticks to the next look for the slots' files
     int missingFilesSeen = 0;                             // K15: a bit per slot (A G1 to B G3) whose file was not there

@@ -12006,4 +12006,21 @@ passed; the engine's failed one check. In "a reader never sees a record half wri
 back, the reader got 5 whole records in a second where the test wanted 10; run alone it gets 42 to 52. That count is
 the machine's load and scheduler, not the tap's: the test's own comment says most reads give up there. Now only the
 runs with a wait between records must deliver ten; all three still must read nothing torn and nothing out of order,
-which held in every run (0 torn). A test fix, not put to the user.
+which held in every run (0 torn). GitHub's Linux runner, the first real CI run, got 3 back to back and 2 with the short wait, so only the run with the long wait (276,457 there) still demands ten. A test fix, not put to the user.
+
+## D562. Linux: "No audio output" while the sound plays; no window icon (2026-12-15)
+
+The user, on Linux (COSMIC, PipeWire through ALSA's default device): the sound plays, and the top bar says "No audio
+output". JUCE's ALSA device stores an error text on any failed call in its play loop, such as one late buffer, and
+clears it only when the device opens again; its isPlaying() reads that text, so it says "not playing" for good while
+the loop goes on playing. The app's check (U2) trusted isPlaying(). Now the processor counts the blocks it is asked
+for, and a device whose blocks came within the last 1.5 s plays, whatever its flag says. A device that really stops
+(no blocks) is still said, on every system. Test: FirstMinutesTests, the stand-in device's flag off with and without
+blocks.
+
+No icon: on Wayland desktops the window's icon comes from an installed menu entry matched by the window's class
+("CoolSynth"), not from the window. The local build had no entry, and the installers' entry (coolsynth.desktop) had no
+StartupWMClass, so a lower-case file name was left to match. The entry now says StartupWMClass=CoolSynth (install.sh,
+the .deb and .rpm, the AUR package all copy it). On the user's machine a local entry, ~/.local/share/applications/
+coolsynth.desktop, starts the Debug build, with the icon in ~/.local/share/icons. Sources: bugs.kde.org 498533 and
+discourse.gnome.org's "missing desktop task bar icons" thread (the class matched against StartupWMClass or the file name).
