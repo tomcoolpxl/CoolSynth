@@ -23,6 +23,11 @@ on:
         type: boolean
         required: true
         default: true
+      package_name:
+        description: The files' name, e.g. v0.13.1 to rebuild a release's Linux files (empty is the branch and run)
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -39,7 +44,7 @@ jobs:
     env:
       CONFIGURATION: ${{ inputs.configuration || 'Release' }}
       TEST_FLAG: ${{ (github.event_name == 'workflow_dispatch' && !inputs.run_tests) && '--no-tests' || '' }}
-      PACKAGE_NAME: ${{ format('{0}-{1}', github.ref_name, github.run_number) }}
+      PACKAGE_NAME: ${{ inputs.package_name || format('{0}-{1}', github.ref_name, github.run_number) }}
     steps:
       # A bare container: git first, so the checkout brings the submodules.
       - name: Install git
