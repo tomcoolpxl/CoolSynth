@@ -31,7 +31,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
   - Or download `install-linux.sh`, read it and run it.
   - Without it: unpack the `.tar.gz` and run its `install.sh`; `./install.sh --uninstall` removes it again and keeps your sounds and settings.
   - The `.deb` and `.rpm` install for every user of the computer: the app in `/usr/bin`, the plugins in `/usr/lib/vst3` and `/usr/lib/clap`.
-  - The sampled instruments have no Linux downloader yet.
+  - The one-line installer asks which sampled instruments to download; run `coolsynth-instruments` any time to get or remove them.
 - The release also has the VST3, the CLAP and the app as zip files for Windows and the Mac, a Linux archive, the full source with everything it needs to build, and checksums.
 
 ## Getting started
