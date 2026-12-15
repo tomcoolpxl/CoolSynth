@@ -304,6 +304,7 @@ The live pass runs 30 times a second (`Board::frame`), within WP10's 3 ms.
 ## Settled details, with the reasons
 
 The scope's default, with nothing chosen, is the newest voice after its Amp, in the layer in view: "the output" of a synth in the sense the user hears one note; head "Scope · A · Amp", "Newest voice".
+- Once that voice has ended while a delay or reverb is still heard, the default shows the main output until the tail is silent (below -80 dB); head "Scope · Output", "Tail". A new note takes it back (D563, after Folded Dusk's reverb outlasted the picture by 3 s).
 - The main output itself is one click away on "→ Out" (fork 2 A).
 
 The bar replaces nothing: the chip keeps its second line (Ladder's mode, VA's shape, "Missing") and the bar goes under it.

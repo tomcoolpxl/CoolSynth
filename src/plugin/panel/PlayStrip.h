@@ -384,6 +384,8 @@ namespace coolsynth::panel
             default; and the head's words and colour for it. */
         [[nodiscard]] int scopeCodeNow() const;
         [[nodiscard]] juce::String scopeWhoWords() const;
+        /** Nothing chosen and the engine showing the tail on the main output (D563): the head says "Output", "Tail". */
+        [[nodiscard]] bool defaultOnTail() const;
         [[nodiscard]] juce::Colour scopeHue() const;
         /** The ask sent to the engine when it changed (a chip chosen, "→ Out", the layer in view). */
         void followScopeAsk();
@@ -457,6 +459,7 @@ namespace coolsynth::panel
         std::vector<std::unique_ptr<ChipView>> chipViews;
         class Scope;
         std::unique_ptr<Scope> scope;
+        bool headOnTail = false; // the head last drawn for the default's tail (D563)
         class LetterSpot;
         std::array<std::unique_ptr<LetterSpot>, 2> letters; // the layer letters' hints (WP11)
         std::vector<std::atomic<float>*> switches;          // pA.g1.on … pB.i6.on, f1.on … f6.on

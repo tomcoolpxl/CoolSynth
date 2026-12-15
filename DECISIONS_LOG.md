@@ -12024,3 +12024,18 @@ StartupWMClass, so a lower-case file name was left to match. The entry now says 
 the .deb and .rpm, the AUR package all copy it). On the user's machine a local entry, ~/.local/share/applications/
 coolsynth.desktop, starts the Debug build, with the icon in ~/.local/share/icons. Sources: bugs.kde.org 498533 and
 discourse.gnome.org's "missing desktop task bar icons" thread (the class matched against StartupWMClass or the file name).
+
+## D563. The scope's default follows the tail after the voice (2026-12-15)
+
+The user, on Folded Dusk: the scope (A) stops seconds before the sound does. Measured with one note held a second: the
+sound is heard until 7.2 s, the default view (the newest voice after its Amp) stopped at 4.2 s, when the voice's own
+envelope ended; the reverb (I3) went on. The Phaser and Chorus views (I1, I2) stop there too, as those effects have no
+tail of their own; the Reverb's view and "→ Out" went on to the end.
+
+Asked (pick list): voice, then what you hear (recommended, chosen); voice, then the layer's own sound after its inserts
+(a master effect's tail would still stop early); always the main output (no clean one-note picture while playing).
+
+Now, with nothing chosen, once the newest voice has ended the engine feeds the scope the main output, free-running,
+until the picture's peak falls below -80 dB (-60 dB cut the reverb's last second); a new note takes it back. The head
+then says "Scope · Output", "Tail", in the output's colour. Folded Dusk's default view now shows until 10.1 s.
+Test: LiveStateTests, the scope against the sound heard for every view of Folded Dusk's layer A.

@@ -1727,6 +1727,12 @@ namespace coolsynth::panel
         if (code >= 0 && code < coolsynth::synth::v3::liveScopeMaster)
             heard = frame.layers[static_cast<std::size_t>((code / 16) & 1)].ampLevelDb > coolsynth::synth::v3::SoundUnit::silentLevelDb;
         scope->show(frame.scope, heard);
+        // D563: the head's words change when the default moves to the tail and back
+        if (const bool tail = defaultOnTail(); tail != headOnTail)
+        {
+            headOnTail = tail;
+            repaint();
+        }
         followBars(&frame, secondsNow);
     }
 
@@ -2983,11 +2989,19 @@ namespace coolsynth::panel
         synth.getLiveState().askScope(code, layer);
     }
 
+    bool PlayStrip::defaultOnTail() const
+    {
+        // the engine moved the default to the main output: the voice ended, its delay or reverb still heard (D563)
+        return scopeCodeNow() < 0 && scope != nullptr && scope->stage == coolsynth::synth::v3::liveScopeOutput && scope->who != 0;
+    }
+
     juce::String PlayStrip::scopeWhoWords() const
     {
         // a voice stage (G1 to the Amp) the newest voice; a bus (an insert, a master effect, the output) all voices: what
         // the engine scopes for the code (its LiveScope::who, 1 or 2), so the head can stand in the kept image
         const int code = scopeCodeNow();
+        if (defaultOnTail())
+            return "Tail"; // D563: the default, its voice ended, follows what is heard
         const bool voice = code < 0 || (code < coolsynth::synth::v3::liveScopeMaster && code % 16 <= coolsynth::synth::v3::liveTraceAmp);
         return voice ? juce::String("Newest voice") : juce::String("All voices");
     }
@@ -2997,7 +3011,7 @@ namespace coolsynth::panel
         // the stage's section colour (WP32's hueOnWell): the chosen chip's; the default the Amp's; the main output the
         // meters' (the OUT meter's fill, WP32's mFill: the LFO colour in both looks, bright on the dark well)
         const auto& p = skin().colours;
-        if (chosen == outputCard)
+        if (chosen == outputCard || defaultOnTail())
             return p.lfo;
         if (const auto* c = chosenChip())
             return hueOf(p, c->block.colour);
@@ -3013,6 +3027,8 @@ namespace coolsynth::panel
         if (const auto* c = chosenChip())
             return "Scope" + dot + (c->row == 2 ? juce::String("Master") : c->row == 1 ? juce::String("B") : juce::String("A")) + dot
                    + (c->block.code.isEmpty() ? juce::String("Amp") : c->block.word.isNotEmpty() ? c->block.word : c->block.name);
+        if (defaultOnTail())
+            return "Scope" + dot + "Output";
         return "Scope" + dot + (layerInView() == 1 ? juce::String("B") : juce::String("A")) + dot + "Amp";
     }
 
