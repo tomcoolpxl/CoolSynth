@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.13.2.
+Version 0.14.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -72,11 +72,11 @@ Units:
 - filter slots (p1, p2, p3): 8 types, Off included.
 - effect slots (i1, i2, i3, i4, i5, i6): 15 types, Off included.
 - masterEffect slots (f1, f2, f3, f4, f5, f6): 15 types, Off included.
-- Parts: 301 names in all.
-  - closed: 90
-  - layerA: 197
-  - matrix: 108
-- Panel: 1280 wide, 539 high with the lid closed, 869 open.
+- Parts: 306 names in all.
+  - closed: 94
+  - layerA: 223
+  - matrix: 123
+- Panel: 1280 wide, 539 high with the lid closed, 942 open.
 
 ## Module types and their knobs
 
@@ -479,7 +479,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - lid: lid
 - list: list.byKind, list.byRoom, list.row.1, list.row.2, list.row.2.menu, list.row.3, list.row.3.menu, list.row.4, list.row.4.menu, list.row.5, list.row.5.menu, list.scroll
 - load: load
-- macro: macro.1, macro.1.handle, macro.1.name, macro.2, macro.2.handle, macro.2.name, macro.3, macro.3.handle, macro.3.name, macro.4, macro.4.handle, macro.4.name, macro.5, macro.6, macro.7, macro.8
+- macro: macro.1, macro.1.handle, macro.1.name, macro.2, macro.2.handle, macro.2.name, macro.3, macro.3.handle, macro.3.name, macro.4, macro.4.handle, macro.4.name, macro.5, macro.5.pick, macro.6, macro.6.pick, macro.7, macro.7.pick, macro.8, macro.8.pick
 - meter: meter.out
 - picture: picture.A, picture.B
 - pinned: pinned
@@ -500,7 +500,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 
 - add: add.A.effects, add.A.filters, add.A.sources, add.master
 - brightness: brightness
-- card: card.A.AMPEG, card.A.AMPEG.grow, card.A.AMPEG.knob.1, card.A.AMPEG.knob.1.name, card.A.AMPEG.knob.2, card.A.AMPEG.knob.2.name, card.A.AMPEG.knob.3, card.A.AMPEG.knob.3.name, card.A.AMPEG.knob.4, card.A.AMPEG.knob.4.name, card.A.AMPEG.shrink, card.A.EG, card.A.EG.grow, card.A.EG.knob.1, card.A.EG.knob.1.name, card.A.EG.knob.2, card.A.EG.knob.2.name, card.A.EG.knob.3, card.A.EG.knob.3.name, card.A.EG.knob.4, card.A.EG.knob.4.name, card.A.EG.shrink, card.A.G1, card.A.G1.clear, card.A.G1.drag, card.A.G1.grow, card.A.G1.knob.1, card.A.G1.knob.1.name, card.A.G1.knob.2, card.A.G1.knob.2.name, card.A.G1.knob.3, card.A.G1.knob.3.name, card.A.G1.knob.4, card.A.G1.knob.4.name, card.A.G1.knob.5, card.A.G1.knob.5.name, card.A.G1.knob.6, card.A.G1.knob.6.name, card.A.G1.knob.7, card.A.G1.knob.7.name, card.A.G1.knob.8, card.A.G1.knob.8.mod, card.A.G1.knob.8.name, card.A.G1.knob.9, card.A.G1.knob.9.name, card.A.G1.knob.10, card.A.G1.knob.10.name, card.A.G1.knob.11, card.A.G1.knob.11.name, card.A.G1.knob.12, card.A.G1.knob.12.name, card.A.G1.knob.13, card.A.G1.knob.13.name, card.A.G1.lamp, card.A.G1.shrink, card.A.G1.type, card.A.P1, card.A.P1.clear, card.A.P1.drag, card.A.P1.grow, card.A.P1.knob.1, card.A.P1.knob.1.name, card.A.P1.knob.2, card.A.P1.knob.2.name, card.A.P1.knob.3, card.A.P1.knob.3.name, card.A.P1.knob.4, card.A.P1.knob.4.name, card.A.P1.knob.5, card.A.P1.knob.5.name, card.A.P1.lamp, card.A.P1.shrink, card.A.P1.type, card.A.P2, card.A.P2.clear, card.A.P2.drag, card.A.P2.grow, card.A.P2.knob.1, card.A.P2.knob.1.mod, card.A.P2.knob.1.name, card.A.P2.knob.2, card.A.P2.knob.2.name, card.A.P2.knob.3, card.A.P2.knob.3.name, card.A.P2.knob.4, card.A.P2.knob.4.name, card.A.P2.knob.5, card.A.P2.knob.5.name, card.A.P2.lamp, card.A.P2.shrink, card.A.P2.type, card.M.F1, card.M.F1.clear, card.M.F1.drag, card.M.F1.grow, card.M.F1.grow.dot, card.M.F1.keep, card.M.F1.knob.1, card.M.F1.knob.1.name, card.M.F1.lamp, card.M.F1.shrink, card.M.F1.type, card.M.F2, card.M.F2.drag, card.M.F2.grow, card.M.F2.grow.dot, card.M.F2.keep, card.M.F2.lamp, card.M.F2.shrink
+- card: card.A.AMPEG, card.A.AMPEG.grow, card.A.AMPEG.knob.1, card.A.AMPEG.knob.1.name, card.A.AMPEG.knob.2, card.A.AMPEG.knob.2.name, card.A.AMPEG.knob.3, card.A.AMPEG.knob.3.name, card.A.AMPEG.knob.4, card.A.AMPEG.knob.4.name, card.A.AMPEG.shrink, card.A.EG, card.A.EG.grow, card.A.EG.knob.1, card.A.EG.knob.1.name, card.A.EG.knob.2, card.A.EG.knob.2.name, card.A.EG.knob.3, card.A.EG.knob.3.name, card.A.EG.knob.4, card.A.EG.knob.4.name, card.A.EG.shrink, card.A.G1, card.A.G1.clear, card.A.G1.drag, card.A.G1.fold, card.A.G1.grow, card.A.G1.knob.1, card.A.G1.knob.1.name, card.A.G1.knob.2, card.A.G1.knob.2.name, card.A.G1.knob.3, card.A.G1.knob.3.name, card.A.G1.knob.4, card.A.G1.knob.4.name, card.A.G1.knob.5, card.A.G1.knob.5.name, card.A.G1.knob.6, card.A.G1.knob.6.name, card.A.G1.knob.7, card.A.G1.knob.7.name, card.A.G1.knob.8, card.A.G1.knob.8.mod, card.A.G1.knob.8.name, card.A.G1.knob.9, card.A.G1.knob.9.name, card.A.G1.knob.10, card.A.G1.knob.10.name, card.A.G1.knob.11, card.A.G1.knob.11.name, card.A.G1.knob.12, card.A.G1.knob.12.name, card.A.G1.knob.13, card.A.G1.knob.13.name, card.A.G1.lamp, card.A.G1.shrink, card.A.G1.type, card.A.P1, card.A.P1.clear, card.A.P1.drag, card.A.P1.fold, card.A.P1.grow, card.A.P1.knob.1, card.A.P1.knob.1.name, card.A.P1.knob.2, card.A.P1.knob.2.name, card.A.P1.knob.3, card.A.P1.knob.3.name, card.A.P1.knob.4, card.A.P1.knob.4.name, card.A.P1.knob.5, card.A.P1.knob.5.name, card.A.P1.lamp, card.A.P1.shrink, card.A.P1.type, card.A.P2, card.A.P2.clear, card.A.P2.drag, card.A.P2.fold, card.A.P2.grow, card.A.P2.knob.1, card.A.P2.knob.1.mod, card.A.P2.knob.1.name, card.A.P2.knob.2, card.A.P2.knob.2.name, card.A.P2.knob.3, card.A.P2.knob.3.name, card.A.P2.knob.4, card.A.P2.knob.4.name, card.A.P2.knob.5, card.A.P2.knob.5.name, card.A.P2.lamp, card.A.P2.shrink, card.A.P2.type, card.M.F1, card.M.F1.clear, card.M.F1.drag, card.M.F1.fold, card.M.F1.grow, card.M.F1.keep, card.M.F1.knob.1, card.M.F1.knob.1.name, card.M.F1.knob.2, card.M.F1.knob.2.mod, card.M.F1.knob.2.name, card.M.F1.lamp, card.M.F1.shrink, card.M.F1.type, card.M.F2, card.M.F2.drag, card.M.F2.grow, card.M.F2.grow.dot, card.M.F2.keep, card.M.F2.lamp, card.M.F2.shrink
 - chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2, chain.out
 - editor: editor
 - fader: fader.effects, fader.layerA, fader.layerB, fader.volume
@@ -512,6 +512,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - keysRow: keysRow
 - lid: lid
 - load: load
+- macro: macro.1, macro.1.handle, macro.1.name, macro.2, macro.2.handle, macro.2.name, macro.3, macro.3.handle, macro.3.name, macro.4, macro.4.handle, macro.4.name, macro.5, macro.5.pick, macro.6, macro.6.pick, macro.7, macro.7.pick, macro.8, macro.8.pick
 - meter: meter.out
 - modrow: modrow, modrow.delay, modrow.delay.name, modrow.division, modrow.division.name, modrow.fade, modrow.fade.name, modrow.fold, modrow.oneShot, modrow.oneShot.name, modrow.phase, modrow.phase.name, modrow.rate, modrow.rate.mod, modrow.rate.name, modrow.retrigger, modrow.retrigger.name, modrow.shape, modrow.shape.name, modrow.sync, modrow.sync.name, modrow.wheelToLfo1, modrow.wheelToLfo1.name
 - picture: picture.A, picture.B
@@ -544,7 +545,8 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - keysRow: keysRow
 - lid: lid
 - load: load
-- matrix: matrix, matrix.cell.LFO1.A.AMP.Pitch, matrix.cell.LFO1.A.ENV.Env1.Times, matrix.cell.LFO1.A.G1.VA.Detune, matrix.cell.LFO1.A.LFO.LFO1.Rate, matrix.cell.LFO1.A.P2.Ladder.Cutoff, matrix.cell.LFO1.B.ENV.Env1.Times, matrix.cell.LFO1.B.G1.VA.Shape, matrix.cell.LFO1.M.F1.Delay.Feedback, matrix.cell.LFO1.M.F2.Reverb.Damping, matrix.cell.LFO1.M.F2.Reverb.Size, matrix.cell.Tail.A.AMP.Pitch, matrix.cell.Tail.A.ENV.Env1.Times, matrix.cell.Tail.A.G1.VA.Detune, matrix.cell.Tail.A.LFO.LFO1.Rate, matrix.cell.Tail.A.P2.Ladder.Cutoff, matrix.cell.Tail.B.ENV.Env1.Times, matrix.cell.Tail.B.G1.VA.Shape, matrix.cell.Tail.M.F1.Delay.Feedback, matrix.cell.Tail.M.F2.Reverb.Damping, matrix.cell.Tail.M.F2.Reverb.Size, matrix.cell.Thickness.A.AMP.Pitch, matrix.cell.Thickness.A.ENV.Env1.Times, matrix.cell.Thickness.A.G1.VA.Detune, matrix.cell.Thickness.A.LFO.LFO1.Rate, matrix.cell.Thickness.A.P2.Ladder.Cutoff, matrix.cell.Thickness.B.ENV.Env1.Times, matrix.cell.Thickness.B.G1.VA.Shape, matrix.cell.Thickness.M.F1.Delay.Feedback, matrix.cell.Thickness.M.F2.Reverb.Damping, matrix.cell.Thickness.M.F2.Reverb.Size, matrix.cell.Vibrato.A.AMP.Pitch, matrix.cell.Vibrato.A.ENV.Env1.Times, matrix.cell.Vibrato.A.G1.VA.Detune, matrix.cell.Vibrato.A.LFO.LFO1.Rate, matrix.cell.Vibrato.A.P2.Ladder.Cutoff, matrix.cell.Vibrato.B.ENV.Env1.Times, matrix.cell.Vibrato.B.G1.VA.Shape, matrix.cell.Vibrato.M.F1.Delay.Feedback, matrix.cell.Vibrato.M.F2.Reverb.Damping, matrix.cell.Vibrato.M.F2.Reverb.Size, matrix.cell.Warmth.A.AMP.Pitch, matrix.cell.Warmth.A.ENV.Env1.Times, matrix.cell.Warmth.A.G1.VA.Detune, matrix.cell.Warmth.A.LFO.LFO1.Rate, matrix.cell.Warmth.A.P2.Ladder.Cutoff, matrix.cell.Warmth.B.ENV.Env1.Times, matrix.cell.Warmth.B.G1.VA.Shape, matrix.cell.Warmth.M.F1.Delay.Feedback, matrix.cell.Warmth.M.F2.Reverb.Damping, matrix.cell.Warmth.M.F2.Reverb.Size, matrix.cells, matrix.fixed.A, matrix.fixed.B, matrix.grid, matrix.list, matrix.rows
+- macro: macro.1, macro.1.handle, macro.1.name, macro.2, macro.2.handle, macro.2.name, macro.3, macro.3.handle, macro.3.name, macro.4, macro.4.handle, macro.4.name, macro.5, macro.5.pick, macro.6, macro.6.pick, macro.7, macro.7.pick, macro.8, macro.8.pick
+- matrix: matrix, matrix.cell.LFO1.A.AMP.Pitch, matrix.cell.LFO1.A.ENV.Env1.Times, matrix.cell.LFO1.A.G1.VA.Detune, matrix.cell.LFO1.A.LFO.LFO1.Rate, matrix.cell.LFO1.A.P2.Ladder.Cutoff, matrix.cell.LFO1.B.ENV.Env1.Times, matrix.cell.LFO1.B.G1.VA.Shape, matrix.cell.LFO1.M.F2.Reverb.Damping, matrix.cell.LFO1.M.F2.Reverb.Size, matrix.cell.Tail.A.AMP.Pitch, matrix.cell.Tail.A.ENV.Env1.Times, matrix.cell.Tail.A.G1.VA.Detune, matrix.cell.Tail.A.LFO.LFO1.Rate, matrix.cell.Tail.A.P2.Ladder.Cutoff, matrix.cell.Tail.B.ENV.Env1.Times, matrix.cell.Tail.B.G1.VA.Shape, matrix.cell.Tail.M.F2.Reverb.Damping, matrix.cell.Tail.M.F2.Reverb.Size, matrix.cell.Thickness.A.AMP.Pitch, matrix.cell.Thickness.A.ENV.Env1.Times, matrix.cell.Thickness.A.G1.VA.Detune, matrix.cell.Thickness.A.LFO.LFO1.Rate, matrix.cell.Thickness.A.P2.Ladder.Cutoff, matrix.cell.Thickness.B.ENV.Env1.Times, matrix.cell.Thickness.B.G1.VA.Shape, matrix.cell.Thickness.M.F2.Reverb.Damping, matrix.cell.Thickness.M.F2.Reverb.Size, matrix.cell.Vibrato.A.AMP.Pitch, matrix.cell.Vibrato.A.ENV.Env1.Times, matrix.cell.Vibrato.A.G1.VA.Detune, matrix.cell.Vibrato.A.LFO.LFO1.Rate, matrix.cell.Vibrato.A.P2.Ladder.Cutoff, matrix.cell.Vibrato.B.ENV.Env1.Times, matrix.cell.Vibrato.B.G1.VA.Shape, matrix.cell.Vibrato.M.F2.Reverb.Damping, matrix.cell.Vibrato.M.F2.Reverb.Size, matrix.cell.Warmth.A.AMP.Pitch, matrix.cell.Warmth.A.ENV.Env1.Times, matrix.cell.Warmth.A.G1.VA.Detune, matrix.cell.Warmth.A.LFO.LFO1.Rate, matrix.cell.Warmth.A.P2.Ladder.Cutoff, matrix.cell.Warmth.B.ENV.Env1.Times, matrix.cell.Warmth.B.G1.VA.Shape, matrix.cell.Warmth.M.F2.Reverb.Damping, matrix.cell.Warmth.M.F2.Reverb.Size, matrix.cells, matrix.fixed.A, matrix.fixed.B, matrix.grid, matrix.list, matrix.rows
 - meter: meter.out
 - picture: picture.A, picture.B
 - pinned: pinned
