@@ -2,6 +2,7 @@
 // Parts 2 and 3; U7's interface part, TODO 25, D235; TODO 63). Each test was run before its piece was built and seen
 // failing. Group "Interface"; one UnitTest class each, the processors and editors on the heap (MSVC Debug frames).
 
+#include <cmath>
 #include <memory>
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -14,6 +15,7 @@
 #include "plugin/panel/Board.h"
 #include "plugin/panel/ComputerKeys.h"
 #include "plugin/panel/KeysRow.h"
+#include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
@@ -116,8 +118,8 @@ public:
             return;
         logMessage("TAP at " + tap->getBounds().toString() + ", the tempo at " + tempo->getBounds().toString());
         expect(tap->getX() > 640 && tap->getX() < 900, "TAP in the top bar's right half (WP29's type moved it from the old drawing's 799): " + juce::String(tap->getX()));
-        expectEquals(tap->getWidth(), 45, "45 wide");
-        expectEquals(tempo->getX() - tap->getRight(), 8, "8 before the tempo");
+        expectEquals(tap->getWidth(), static_cast<int>(std::ceil(coolsynth::panel::widthOf(coolsynth::panel::type::cap(), "TAP") + 24.0f)), "Inter's TAP and 12 each side (0.15.0)");
+        expectEquals(tempo->getX() - tap->getRight(), 10, "10 before the tempo (0.15.0)");
         if (auto* room = map.find("sound.room"))
             logMessage("the room line " + juce::String(room->getWidth()));
         expect(tempo->getHelpText().contains("drag") && tempo->getHelpText().contains("double-click"), tempo->getHelpText());

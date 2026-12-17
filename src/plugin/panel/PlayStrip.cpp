@@ -40,93 +40,111 @@ namespace coolsynth::panel
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         const juce::String editedWords(" (edited)"); // after an edited sound's name (D421)
 
-        // The top bar (.tb): y 1 to 47, its rule at 46. Every cap and well on whole pixels, 10 to 36 (the drawing's 10.5 to
-        // 36.5, which smeared each 1 px edge over two rows), and every text's capitals on their middle, 23 (D406).
-        constexpr float barTop = 10.0f, barHeight = 26.0f, barMiddle = barTop + barHeight * 0.5f, inBar = barMiddle - barTop;
-        const juce::Rectangle<float> previousArea { 151.0f, barTop, 22.0f, barHeight };
-        const juce::Rectangle<float> nameArea { 181.0f, barTop, 230.0f, barHeight };
-        const juce::Rectangle<float> nextArea { 419.0f, barTop, 22.0f, barHeight };
-        // Save (0.9.5, K12): the bar's cap 8 after "›", always shown; Revert and the room line after it (roomX)
+        // The top bar (0.15.0, WP40, the designer's board): y 0 to 48, its rule at 47; its caps and wells 28 high at 10,
+        // 10 apart, every text's capitals on their middle, 24. Each cap as wide as its words in Inter 600 11 and 24 more
+        // (TODO 66: sized from the lettering drawn, no longer the old lettering's measure); the title 16 to 177.
+        constexpr float barTop = 10.0f, barHeight = 28.0f, barMiddle = barTop + barHeight * 0.5f, inBar = barMiddle - barTop;
+        constexpr float titleX = 16.0f, titleRoom = 161.0f;
+        const juce::Rectangle<float> previousArea { 201.0f, barTop, 28.0f, barHeight };
+        const juce::Rectangle<float> nameArea { 239.0f, barTop, 210.0f, barHeight };
+        const juce::Rectangle<float> nextArea { 459.0f, barTop, 28.0f, barHeight };
+        constexpr float nameRoom = 180.0f; // the name's room in its well: 11 in, its arrow after it
+        // Save (0.9.5, K12): the bar's cap 10 after "›", always shown; Revert and the room line after it (roomX)
         float saveRight();
         float roomStart();
-        // the drawing's Arp cap, 60 wide, 8 before the tempo (WP10 chunk 7): it switches the arp the Arp and Chord box edits
-        constexpr float arpWidth = 60.0f, tempoWidth = 85.0f;
-        const juce::Rectangle<float> prefsArea { 1204.0f, barTop, 59.0f, barHeight };
-        constexpr float barGap = 8.0f; // the top bar's gap between its parts (.tb), between every two of them
+        constexpr float tempoWidth = 85.0f, barGap = 10.0f;
+        float capWidth(const juce::String& words, bool lens = false) { return std::ceil(widthOf(type::cap(), words) + 24.0f + (lens ? 14.0f : 0.0f)); }
+        // the Arp cap, its lens in it (WP10 chunk 7): it switches the arp the Arp and Chord box edits
+        float arpWidth()
+        {
+            static const float w = capWidth("Arp", true);
+            return w;
+        }
+        juce::Rectangle<float> prefsArea()
+        {
+            static const float w = capWidth("Prefs");
+            return { 1264.0f - w, barTop, w, barHeight };
+        }
 
         // Panic (D404): the kit's cap as Prefs is, the bar's gap before Prefs. As the drawing's flex row would place it,
         // the parts before it (the load, the tempo, the Arp cap) move left, and the room line has as
         // much less room. The load's room is as wide as "CPU 100%", its widest, and its reading stands at the room's
-        // right, so the gap before Panic stays 8 at every reading (D406). Measured at first use, when the fonts are there.
+        // right, so the gap before Panic stays 10 at every reading (D406). Measured at first use, when the fonts are there.
         float panicWidth()
         {
-            static const float w = std::round(prefsArea.getWidth() - widthOf(type::capRoom(), "Prefs") + widthOf(type::capRoom(), "Panic"));
+            static const float w = capWidth("Panic");
             return w;
         }
-        juce::Rectangle<float> panicArea() { return { prefsArea.getX() - barGap - panicWidth(), barTop, panicWidth(), barHeight }; }
-        // Undo and Redo (WP15, TODO 53): square caps as "‹" and "›", 22 wide, the bar's gap between them and before Panic;
+        juce::Rectangle<float> panicArea() { return { prefsArea().getX() - barGap - panicWidth(), barTop, panicWidth(), barHeight }; }
+        // Undo and Redo (WP15, TODO 53): square caps as "‹" and "›", 28 wide, the bar's gap between them and before Panic;
         // the parts before them move left by their room, as for Panic (D406)
         juce::Rectangle<float> redoArea() { return { panicArea().getX() - barGap - previousArea.getWidth(), barTop, previousArea.getWidth(), barHeight }; }
         juce::Rectangle<float> undoArea() { return redoArea().translated(-(previousArea.getWidth() + barGap), 0.0f); }
         juce::Rectangle<float> loadArea()
         {
-            static const float w = std::max(44.0f, std::ceil(widthOf(kit::cssFont(kit::Face::measure, 10.0f), "CPU 100%"))); // 0.13.0: the old lettering's room
+            static const float w = std::ceil(widthOf(type::silk(), "CPU 100%")); // its lettering, Inter 500 10
             return { undoArea().getX() - barGap - w, barTop, w, barHeight };
         }
-        // the voices sounding of the most allowed (D404, D406): its room as wide as "88/88 voices"; it stands 8 before the
-        // CPU reading, the room it does not need between it and the tempo
+        // the voices sounding of the most allowed (D404, D406): its room as wide as "88/88 voices"; it stands 10 before
+        // the CPU reading, the room it does not need between it and the tempo
         float voicesWidth()
         {
-            static const float w = std::ceil(widthOf(kit::cssFont(kit::Face::measure, 10.0f), "88/88 voices")); // 0.13.0: the old lettering's room
+            static const float w = std::ceil(widthOf(type::silk(), "88/88 voices"));
             return w;
         }
         juce::Rectangle<float> tempoArea() { return { loadArea().getX() - barGap - voicesWidth() - barGap - tempoWidth, barTop, tempoWidth, barHeight }; }
-        // TAP (0.9.5, D474 A, WP19 Part 2): 45 wide, the bar's gap before the tempo, in the app only; the Arp cap and the
+        // TAP (0.9.5, D474 A, WP19 Part 2): its cap the bar's gap before the tempo, in the app only; the Arp cap and the
         // room line then stand its room and gap further left
-        constexpr float tapWidth = 45.0f;
-        juce::Rectangle<float> tapArea() { return { tempoArea().getX() - barGap - tapWidth, barTop, tapWidth, barHeight }; }
+        float tapWidth()
+        {
+            static const float w = capWidth("TAP");
+            return w;
+        }
+        juce::Rectangle<float> tapArea() { return { tempoArea().getX() - barGap - tapWidth(), barTop, tapWidth(), barHeight }; }
         float beforeArp(bool tap) { return (tap ? tapArea() : tempoArea()).getX(); }
-        juce::Rectangle<float> roomArea(bool tap) { return { roomStart(), barTop, beforeArp(tap) - barGap - arpWidth - barGap - roomStart(), barHeight }; }
-        juce::Rectangle<float> arpArea(bool tap) { return { beforeArp(tap) - barGap - arpWidth, barTop, arpWidth, barHeight }; }
-        // Revert (WP10 chunk 6, D430): the bar's cap 8 after "›", .cap2's 1 px edges and 11 inside them; the room line
-        // after it then, the bar's gap on
-        // Save (K12, 0.9.5) as Revert is, 8 after "›" and always there, so it does not move when Revert comes
+        juce::Rectangle<float> roomArea(bool tap) { return { roomStart(), barTop, beforeArp(tap) - barGap - arpWidth() - barGap - roomStart(), barHeight }; }
+        juce::Rectangle<float> arpArea(bool tap) { return { beforeArp(tap) - barGap - arpWidth(), barTop, arpWidth(), barHeight }; }
+        // Revert (WP10 chunk 6, D430): the bar's cap 10 after Save; the room line after it then, the bar's gap on
+        // Save (K12, 0.9.5) 10 after "›" and always there, so it does not move when Revert comes
         juce::Rectangle<float> saveArea()
         {
-            static const float w = std::ceil(2.0f + 22.0f + widthOf(type::capRoom(), "Save"));
+            static const float w = capWidth("Save");
             return { nextArea.getRight() + barGap, barTop, w, barHeight };
         }
         float saveRight() { return saveArea().getRight(); }
         float roomStart() { return saveRight() + barGap; }
         juce::Rectangle<float> revertArea()
         {
-            static const float w = std::ceil(2.0f + 22.0f + widthOf(type::capRoom(), "Revert"));
+            static const float w = capWidth("Revert");
             return { saveRight() + barGap, barTop, w, barHeight };
         }
-        // The strip (WP29's M.strip and topStrip, docs/design/mockups/coolsynth-redesign-r1.html): its two plates from 52
-        // to 164, 10 round; the chain on the first, its rows of 40 at 64 and 112 and the master's at 88, the layer
-        // letters at 26; the scope at its right, its head at 64 and its box from 80, 72 high
-        constexpr float stripY = 52.0f, stripH = 112.0f, plate1X = 16.0f, plate1W = 820.0f, plate2X = 844.0f, plate2W = 420.0f;
-        constexpr float chainX = 44.0f, chainW = 568.0f, rowA = 64.0f, rowB = 112.0f, rowH = 40.0f, masterY = 88.0f;
+        // The strip (0.15.0, WP40, the designer's board): its two plates from 58 to 184 (126 high, one short of his 127: PlayStrip::height), 10 round, 10 apart, the second
+        // 440 wide as his; the chain on the first, layer A's and B's rows of 42 at 75 and 127 and the master's between
+        // them at 101, the layer letters' middle at 32; the scope at the first plate's right, 12 in, its head at 66 and its
+        // box from 84
+        constexpr float stripY = 58.0f, stripH = 126.0f, plate1X = 16.0f, plate1W = 798.0f, plate2X = 824.0f, plate2W = 440.0f;
+        constexpr float scopeX = plate1X + plate1W - 12.0f - 200.0f, scopeW = 200.0f, scopeHeadY = 66.0f, scopeBoxY = 84.0f, scopeBoxH = 80.0f;
+        constexpr float chainX = 44.0f, chainW = scopeX - 12.0f - chainX, rowA = 75.0f, rowB = 127.0f, rowH = 42.0f, masterY = 101.0f;
         constexpr float letterX = 26.0f, letterW = 12.0f;
-        constexpr float joinW = 14.0f, crowdJoinW = 10.0f, crowdH = 26.0f, emptyBoxW = 300.0f;
-        constexpr std::array<float, 3> crowdYs { 60.0f, 92.0f, 124.0f };
-        constexpr float scopeX = 624.0f, scopeW = 200.0f, scopeHeadY = 64.0f, scopeBoxY = 80.0f, scopeBoxH = 72.0f;
+        constexpr float joinW = 20.0f, crowdJoinW = 10.0f, crowdH = 28.0f, emptyBoxW = 300.0f;
+        constexpr std::array<float, 3> crowdYs { 70.0f, 106.0f, 142.0f };
         const juce::Rectangle<float> scopeBox { scopeX, scopeBoxY, scopeW, scopeBoxH };
-        // WP32's scope (coolsynth-redesign-r3.html, scope()): the head at 64, 14 high, the stage in 128 and who at the right
-        // in 72; the line under the box at 153, 11 high, the note in 104 from 2 in and the sync in 96 at the right; the
-        // trace 1.3 wide, swinging 28 either side of the box's middle; "Play a note" in 80 by 12 from (60, middle - 16)
+        // WP32's scope (coolsynth-redesign-r3.html, scope()): the head 14 high, the stage in 128 and who at the right in 72;
+        // the line under the box, 11 high, the note in 104 from 2 in and the sync in 96 at the right; the trace 1.3 wide,
+        // swinging 34 either side of the box's middle; "Play a note" in 80 by 12 from (60, middle - 16). 200 wide, not the
+        // designer's 180: the engine's 192 columns, one pixel each
         constexpr float scopeHeadW = 128.0f, scopeWhoW = 72.0f, scopeLineY = scopeBoxY + scopeBoxH + 1.0f, scopeLineH = 11.0f;
         constexpr float scopeNoteW = 104.0f, scopeSyncW = 96.0f, scopeTraceWidth = 1.3f;
         const juce::Rectangle<float> scopeLine { scopeX, scopeLineY, scopeW, scopeLineH };
-        // Always (the second plate): its upright label at ax + 4, the knobs' centres at ax + 50 + 52 i on 92, 44 across,
-        // their words from 114; a hairline at ax + 188; the faders at ax + 226 + 52 i, their tracks from 62, 64 high,
-        // their names 4 under the track and their values 16 under it
-        constexpr float alwaysX = plate2X, alwaysKnobSize = 44.0f, alwaysKnobY = 92.0f;
-        float alwaysCentreX(int i) { return alwaysX + 50.0f + 52.0f * static_cast<float>(i); }
-        constexpr float hairX = alwaysX + 188.0f;
-        float faderX(int i) { return alwaysX + 226.0f + 52.0f * static_cast<float>(i); }
-        constexpr float faderTop = 62.0f, faderTravel = 64.0f, faderBoxTop = 56.0f, faderBoxW = 52.0f, faderBoxH = 98.0f;
+        // Always (the second plate, the designer's sizes): its upright label the plate's left 22, joined; the knobs 52 by 76
+        // at ax + 31 + 55.3 i, their dials 41 across from 84 (middle 104.5), the names from 126 and the values from 142; a
+        // hairline at ax + 203; the faders 52 wide, their tracks' middles at ax + 239.7 + 55.4 i, from 68, 76 high, the
+        // names from 147 and the values from 162
+        constexpr float alwaysX = plate2X, alwaysKnobSize = 44.0f, alwaysDial = 41.0f, alwaysKnobY = 104.5f, alwaysLabelW = 22.0f;
+        float alwaysCentreX(int i) { return std::round(alwaysX + 57.0f + 55.3f * static_cast<float>(i)); } // on whole pixels
+        constexpr float hairX = alwaysX + 203.0f;
+        float faderX(int i) { return std::round(alwaysX + 239.7f + 55.4f * static_cast<float>(i)); } // on whole pixels
+        constexpr float faderTop = 68.0f, faderTravel = 76.0f, faderBoxTop = 62.0f, faderBoxW = 52.0f, faderBoxH = 114.0f;
         // The Macros strip (WP29's macroStrip), in its own section: the plate 8 under the section's top, 64 high, from 16
         // to 1264, 8 round; its upright label at 20; eight places of 152 from 44
         constexpr float macroPlateTop = 8.0f, macroPlateH = 64.0f, macroX0 = 44.0f, macroPlace = 152.0f, macroKnobSize = 44.0f;
@@ -181,7 +199,7 @@ namespace coolsynth::panel
         }
 
         juce::Font chipFont() { return type::cap(); }
-        juce::Font chipRoom() { return type::capRoom(); } // the chain's chips keep their sizes under the new lettering (0.13.0)
+        juce::Font chipRoom() { return type::cap(); } // 0.15.0 (TODO 66): the chips sized from the lettering drawn in them
         juce::Font chipLineFont() { return kit::cssFont(kit::Face::mono, 10.0f); }
         juce::Font labelFont() { return kit::cssFont(kit::Face::labelBold, 10.0f); }
         juce::Font macroNameFont() { return type::capBig(); }
@@ -237,13 +255,12 @@ namespace coolsynth::panel
         /** The title (0.13.0, D560), as the designer's look draws it in place of his TT Racing word mark: COOLSYNTH in
             Archivo ExtraBold, white, 0.04 em apart, narrowed to 0.89 and slanted 12 degrees, cut by three speed lines
             (the look's titleFill: clear at 61 to 63, 72 to 75 and 83 to 88 % of its line), a pink fringe 0.6 to its
-            left and a cyan one 0.6 to its right (its two drop shadows). It keeps the old title's place: from `x`, its
-            capitals' middle on `middle`, as wide as the old COOL SYNTH at 16 with 0.16 em; its size the largest to that
+            left and a cyan one 0.6 to its right (its two drop shadows). From `x` (0.15.0: the designer's board), its
+            capitals' middle on `middle`, at most titleRoom wide (16 to 177); its size the largest to that
             width, at most the look's 25. */
         void paintTitle(juce::Graphics& g, const kit::Palette& p, float x, float middle)
         {
-            const auto old = type::logo();
-            const float room = widthOf(old, "COOL") + widthOf(old, "SYNTH");
+            const float room = titleRoom;
             constexpr float squeeze = 0.89f, slant = 0.21256f; // tan 12 degrees
             const auto at = [](float px) { return kit::cssFont(kit::Face::title, px, 0.04f); };
             const juce::String word("COOLSYNTH");
@@ -302,16 +319,16 @@ namespace coolsynth::panel
         // pixel about one dB); the top cell 7 by 4 at ty; the -6 dB mark 3 by 1 at cx + 15 in the ink; the peak tick 3 by
         // 1.5. They rise at once and fall 20 dB in 1.7 s (the IEC 60268-10 Type I return, LevelBar's), the tick held 1 s.
         constexpr float meterDx = 7.0f, meterColumnW = 3.0f, meterColumnStep = 4.0f, meterCellW = 7.0f, meterCellH = 4.0f;
-        constexpr float meterColumnTop = 6.0f, meterColumnH = 58.0f, meterMarkDx = 15.0f, meterMarkW = 3.0f, meterTickH = 1.5f;
+        constexpr float meterColumnTop = 6.0f, meterColumnH = 70.0f, meterMarkDx = 15.0f, meterMarkW = 3.0f, meterTickH = 1.5f;
         /** A level's height up a meter, in the meter's own rows (0 its top cell's top): whole pixels. */
         int meterRowOf(float db) { return juce::roundToInt(meterColumnTop + meterColumnH * (1.0f - levels::meterFraction(db))); }
 
-        // WP32's chip with its bar (coolsynth-redesign-r3.html's M.chip and M.short): the name at 5, 14 high; the second
-        // line at 19, 12 high; the bar at 33, 4 high, 6 in from each side, round 1; the notch 2 by 8 from 31; the -6 dB
-        // mark 1 by 6 from 32; the tick 2 wide. The crowded chain's short chip (26 high): the name at 3, 14 high; the bar
-        // at 19, 3 high, 4 in; the notch 2 by 6 from 18; no mark. Each lettering's box centred on its middle (letter()).
-        constexpr float chipNameMiddle = 5.0f + 7.0f, chipLineMiddle = 19.0f + 6.0f, shortNameMiddle = 3.0f + 7.0f;
-        constexpr float chipBarInset = 6.0f, chipBarTop = 33.0f, chipBarHeight = 4.0f, notchTop = 31.0f, notchHeight = 8.0f, markTop = 32.0f, markHeight = 6.0f;
+        // WP32's chip with its bar (coolsynth-redesign-r3.html's M.chip and M.short): 0.15.0: 42 high, all 1 lower than in 40: the name at 6, 14 high; the second
+        // line at 20, 12 high; the bar at 34, 4 high, 6 in from each side, round 1; the notch 2 by 8 from 32; the -6 dB
+        // mark 1 by 6 from 33; the tick 2 wide. The crowded chain's short chip (28 high): the name at 4, 14 high; the bar
+        // at 20, 3 high, 4 in; the notch 2 by 6 from 19; no mark. Each lettering's box centred on its middle (letter()).
+        constexpr float chipNameMiddle = 6.0f + 7.0f, chipLineMiddle = 20.0f + 6.0f, shortNameMiddle = 4.0f + 7.0f;
+        constexpr float chipBarInset = 6.0f, chipBarTop = 34.0f, chipBarHeight = 4.0f, notchTop = 32.0f, notchHeight = 8.0f, markTop = 33.0f, markHeight = 6.0f;
         constexpr float shortBarInset = 4.0f, shortBarTop = 19.0f, shortBarHeight = 3.0f, shortNotchTop = 18.0f, shortNotchHeight = 6.0f;
         constexpr float notchWidth = 2.0f, tickWidth = 2.0f;
         constexpr float barTintShare = 0.22f; // the track from -6 dB on: 22 % amber over the well
@@ -1143,7 +1160,7 @@ namespace coolsynth::panel
             return { 1264.0f - w, openTabRowTop, w, openTabRowHeight };
         }
         const float w = CapButton::roomyWidth(juce::String(juce::CharPointer_UTF8("Close the lid \xe2\x96\xb4")));
-        return { 1264.0f - w, 172.0f, w, 26.0f };
+        return { 1264.0f - w, static_cast<float>(height) + 8.0f, w, 26.0f };
     }
 
     juce::Rectangle<float> PlayStrip::macrosButtonArea(bool open)
@@ -1159,7 +1176,7 @@ namespace coolsynth::panel
         // jumps (the figures are one width: N's 8 stands for any)
         const float w = std::max(CapButton::roomyWidth(juce::String(juce::CharPointer_UTF8("Pinned (8) \xe2\x96\xbe"))),
                                  CapButton::roomyWidth(juce::String(juce::CharPointer_UTF8("Pinned (8) \xe2\x96\xb4"))));
-        return { lidButtonArea(false).getX() - 8.0f - w, 172.0f, w, 26.0f };
+        return { lidButtonArea(false).getX() - 8.0f - w, static_cast<float>(height) + 8.0f, w, 26.0f };
     }
 
     PlayStrip::PlayStrip(Context c, SynthAudioProcessor& s, coolsynth::ui::InterfaceModel& m, UiMap& names, Actions a)
@@ -1185,7 +1202,7 @@ namespace coolsynth::panel
                    const auto font = type::wellName();
                    const bool edited = text.endsWith(editedWords);
                    const auto plain = edited ? text.dropLastCharacters(editedWords.length()) : text;
-                   const float room = 200.0f - (edited ? widthOf(font, editedWords) : 0.0f);
+                   const float room = nameRoom - (edited ? widthOf(font, editedWords) : 0.0f);
                    letterCaps(g, font, skin().colours.wellName, plain, 11.0f, inBar, room);
                    float w = std::min(room, widthOf(font, plain));
                    if (edited && widthOf(font, plain) > room)
@@ -1335,7 +1352,7 @@ namespace coolsynth::panel
             addAndMakeVisible(*r);
         previous.setBounds(whole(previousArea));
         next.setBounds(whole(nextArea));
-        prefs.setBounds(whole(prefsArea));
+        prefs.setBounds(whole(prefsArea()));
         showLid(synth.getViewState().lidOpen);
         showMacrosButton();
         name.setBounds(whole(nameArea));
@@ -1466,12 +1483,14 @@ namespace coolsynth::panel
             knob->name = alwaysNames[j];
             knob->bandFrom = j == 0 ? 0.0f : 0.5f; // Brightness and Space have a middle (the drawing's bip)
             const float cx = alwaysCentreX(j);
-            knob->setBounds(whole({ cx - 26.0f, alwaysKnobY - 24.0f, 52.0f, 72.0f }));
+            // 0.15.0: the designer's 52 by 70 box from 84, its dial 41 across, the name from 126 and the value from 142
+            knob->dial = alwaysDial;
+            knob->setBounds(whole({ cx - 26.0f, alwaysKnobY - 24.5f, 52.0f, 76.0f }));
             Knob::Placement at;
-            at.centre = { 26.0f, 24.0f };
-            at.name = { 1.0f, 46.0f, 50.0f, 12.0f };
-            at.number = { 1.0f, 58.0f, 50.0f, 12.0f };
-            at.hit = { 2.0f, 0.0f, 48.0f, 72.0f };
+            at.centre = { 26.0f, 24.5f };
+            at.name = { 1.0f, 126.0f - (alwaysKnobY - 24.5f), 50.0f, 12.0f };
+            at.number = { 1.0f, 142.0f - (alwaysKnobY - 24.5f), 50.0f, 12.0f };
+            at.hit = { 2.0f, 0.0f, 48.0f, 76.0f };
             knob->placement = at;
             // the knob menu (WP11): Glide, Brightness and Space learn their setting, as knobs 6 to 8 follow the card (D448)
             knob->onMenu = [this, j]
@@ -1501,8 +1520,8 @@ namespace coolsynth::panel
             Knob::Placement at;
             at.track = { faderBoxW * 0.5f - 2.0f, faderTop - faderBoxTop, 4.0f, faderTravel };
             at.centre = at.track.getCentre();
-            at.name = { 0.0f, faderTop + faderTravel + 4.0f - faderBoxTop, faderBoxW, 12.0f };
-            at.number = { 0.0f, faderTop + faderTravel + 16.0f - faderBoxTop, faderBoxW, 12.0f };
+            at.name = { 0.0f, faderTop + faderTravel + 3.0f - faderBoxTop, faderBoxW, 12.0f };
+            at.number = { 0.0f, faderTop + faderTravel + 18.0f - faderBoxTop, faderBoxW, 12.0f };
             at.hit = { 0.0f, 0.0f, faderBoxW, faderBoxH };
             knob->placement = at;
             knob->onMenu = [this, j]
@@ -2113,7 +2132,7 @@ namespace coolsynth::panel
 
     juce::Point<float> PlayStrip::marksOrigin(int knob) const
     {
-        // a macro's after its value, in the Macros strip; an Always knob's and a fader's on one line over them (55); the
+        // a macro's after its value, in the Macros strip; an Always knob's and a fader's on one line over them (3 under the plate's top); the
         // lid open (WP40), on the value's line 46 in from the text
         if (knob < 8)
         {
@@ -2122,8 +2141,8 @@ namespace coolsynth::panel
                                 : juce::Point<float> { macroPlaceX(knob) + 116.0f, macroPlateTop + 26.0f };
         }
         if (knob < 11)
-            return { alwaysCentreX(knob - 8) - 26.0f, 55.0f };
-        return { faderX(knob - 11) - 26.0f, 55.0f };
+            return { alwaysCentreX(knob - 8) - 26.0f, stripY + 3.0f };
+        return { faderX(knob - 11) - 26.0f, stripY + 3.0f };
     }
 
     juce::String PlayStrip::controllerMarksSay() const
@@ -2633,7 +2652,7 @@ namespace coolsynth::panel
     {
         if (word.isEmpty() || word == "+")
             return crowded ? crowdJoinW : joinW;
-        return 3.0f + std::ceil(widthOf(kit::cssFont(kit::Face::measure, crowded ? 10.0f : 11.0f), word)) + 3.0f; // the old lettering's width (0.13.0)
+        return 3.0f + std::ceil(widthOf(kit::cssFont(kit::Face::label, crowded ? 10.0f : 11.0f), word)) + 3.0f; // the lettering drawn (0.15.0)
     }
 
     juce::String PlayStrip::sourceNameOf(int layer, const juce::String& code) const
@@ -2664,7 +2683,7 @@ namespace coolsynth::panel
             return std::max(36.0f, std::ceil(widest) + 16.0f);
         };
         const auto shortWidth = [&](const Block& b) { return std::max(30.0f, std::ceil(widthOf(chipRoom(), shortNameOf(nameOf(b)))) + 10.0f); };
-        const float outWidth = arrowLength + std::ceil(widthOf(kit::cssFont(kit::Face::measure, 10.0f), " Out"));
+        const float outWidth = arrowLength + std::ceil(widthOf(type::silk(), " Out"));
 
         Chain out;
         out.empty = { drawn.layers[0].empty(), drawn.layers[1].empty() };
@@ -2780,6 +2799,22 @@ namespace coolsynth::panel
                         shown[i] = threeOf(i);
                         widths[i] = w;
                     }
+            }
+            // 0.15.0: with Inter's wider letters and the chain's 546 the fullest lines (thirteen chips, two combine words)
+            // still pass the scope after every cut: their chips narrower alike, by whole pixels, each word fitted to its
+            // chip as it is drawn (fittedTo), so the line never reaches the scope
+            if (sum > chainX + chainW)
+            {
+                float chipsSum = 0.0f;
+                for (const auto w : widths)
+                    chipsSum += w;
+                const float scale = chipsSum > 0.0f ? std::max(0.0f, chipsSum - (sum - (chainX + chainW))) / chipsSum : 1.0f;
+                for (auto& w : widths)
+                {
+                    const float narrower = std::floor(w * scale);
+                    sum -= w - narrower;
+                    w = narrower;
+                }
             }
             for (std::size_t i = 0; i < list.size(); ++i)
             {
@@ -3653,10 +3688,10 @@ namespace coolsynth::panel
         const auto& p = skin().colours;
         paintPanel(g);
         // the top bar: the logo, the buttons, the displays' glass
-        paintTitle(g, p, 17.0f, barMiddle);
+        paintTitle(g, p, titleX, barMiddle);
         previous.paintStill(g, previousArea);
         next.paintStill(g, nextArea);
-        prefs.paintStill(g, prefsArea);
+        prefs.paintStill(g, prefsArea());
         panic.paintStill(g, panicArea());
         undoCap.paintStill(g, undoArea());
         redoCap.paintStill(g, redoArea());
@@ -3668,7 +3703,7 @@ namespace coolsynth::panel
             revert.paintStill(g, revertArea());
         kit::drawWell(g, skin(), nameArea);
         kit::drawWell(g, skin(), tempoArea());
-        paintRule(g, 46.0f);
+        paintRule(g, 47.0f); // 0.15.0: the face from 48 (the designer's board)
 
         // the strip's two plates, 10 round (WP29's M.strip)
         for (const auto plate : { juce::Rectangle<float> { plate1X, stripY, plate1W, stripH }, juce::Rectangle<float> { plate2X, stripY, plate2W, stripH } })
@@ -3695,20 +3730,21 @@ namespace coolsynth::panel
 
         // Always: its upright label (on Ice a card-coloured tab), Glide, Brightness and Space, the hairline, the faders
         {
-            // 0.13.0 (D560): the designer's plain tag in both looks, his labelFill with the label ink, its shadow
-            const juce::Rectangle<float> label { alwaysX + 4.0f, stripY + 4.0f, 16.0f, stripH - 8.0f };
+            // 0.15.0 (the designer's board): the plate's left 22, its whole height, joined as a lane's label strip (its
+            // left corners the plate's 10, its right edge square on the plate), his labelFill with the label ink
+            const juce::Rectangle<float> label { alwaysX, stripY, alwaysLabelW, stripH };
             juce::Path tag;
-            tag.addRoundedRectangle(label, 4.0f);
-            kit::drawTagShadow(g, skin(), tag);
+            tag.addRoundedRectangle(label.getX(), label.getY(), label.getWidth(), label.getHeight(), 10.0f, 10.0f, true, false, true, false);
             g.setColour(p.labelFill);
             g.fillPath(tag);
-            letterUpright(g, labelFont(), p.labelInk, "Always", label.withTrimmedLeft(2.0f).withWidth(12.0f));
+            kit::noteDrawn("label", label, "Always");
+            letterUpright(g, labelFont(), p.labelInk, "Always", label);
         }
         for (const auto& k : always)
             paintKnobStill(g, *k, k->getPosition().toFloat(), false, k->hasSetting() && k->idle(), true);
         g.setColour(p.fadersLine);
-        g.fillRect(hairX, stripY + 12.0f, 1.0f, stripH - 24.0f);
-        kit::noteDrawn("rule", { hairX, stripY + 12.0f, 1.0f, stripH - 24.0f });
+        g.fillRect(hairX, stripY + 10.0f, 1.0f, stripH - 20.0f); // the designer's 68, 10 in from the plate's ends
+        kit::noteDrawn("rule", { hairX, stripY + 10.0f, 1.0f, stripH - 20.0f });
         // each fader's meter (WP32): its two columns beside the track, unlit, and the -6 dB mark beside the right one in
         // the ink, so amber's start is shown by place (the fills, the ticks and the top cell are the Meter's)
         for (int j = 0; j < 4; ++j)

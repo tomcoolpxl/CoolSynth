@@ -169,8 +169,8 @@ public:
             expectEquals(undoButton->getHeight(), panic->getHeight(), "the bar's height");
             expectEquals(redoButton->getY(), panic->getY());
             expectEquals(undoButton->getWidth(), redoButton->getWidth());
-            expectEquals(redoButton->getX() - undoButton->getRight(), 8, "the bar's gap between them");
-            expectEquals(panic->getX() - redoButton->getRight(), 8, "and before Panic");
+            expectEquals(redoButton->getX() - undoButton->getRight(), 10, "the bar's gap between them (0.15.0: 10)");
+            expectEquals(panic->getX() - redoButton->getRight(), 10, "and before Panic");
             expect(undoButton->getX() - load->getRight() >= 8, "after the CPU reading, the bar's gap on");
             logMessage("Undo " + undoButton->getBounds().toString() + ", Redo " + redoButton->getBounds().toString() + ", Panic "
                        + panic->getBounds().toString() + ", CPU " + load->getBounds().toString());

@@ -7,6 +7,8 @@
 // ...". The processors and editors live on the heap (MSVC Debug frames).
 // 0.11.0 (WP34, q4 C and q6 A): the lane 8 under the Filters lane (its top 466), the effects lane 8 under it; no Env 1
 // or Env 2 chip (they are the Amp EG and EG cards); the chosen chip by default the first one shown.
+// 0.15.0 (WP40, the designer's board): the lane 158, tiles 104 by 44 from x 44, one settings card 96 high for the chosen
+// tile, Sync, Retrigger and One shot as upright switches.
 
 #include <cmath>
 #include <memory>
@@ -214,20 +216,21 @@ public:
 
         // 0.11.0 (WP34, q4 C): the lane 8 under the Filters lane, the effects lane 8 under it, the hint line under those
         // 0.14.0 (WP40, D566): the designer's gaps, 9 over the lane and 10 under it; the Pinned bar hidden here
-        beginTest("The lane: 9 under the Filters lane, 170 high, its label upright at x 16; the window 844 high");
+        // 0.15.0 (WP40, the designer's board): the top band 184, the lane 158
+        beginTest("The lane: 9 under the Filters lane, 158 high, its label upright at x 16; the window 852 high");
         // 0.11.2 (WP37): a lane's label is its strip, joined to the lane: from its top to its foot
         const auto filtersLabel = area("rack.A.filters");
         const int laneTop = filtersLabel.getBottom() + 9;
-        expectEquals(laneTop, 447, "the Filters lane ends at 438, the modulation lane 9 under it");
+        expectEquals(laneTop, 467, "the Filters lane ends at 458 (184 + 38 + 10 + 109 + 8 + 109), the modulation lane 9 under it");
         const auto effectsLabel = area("rack.A.effects");
-        expectEquals(effectsLabel.getY(), laneTop + 170 + 10, "the effects lane 10 under the modulation lane");
+        expectEquals(effectsLabel.getY(), laneTop + 158 + 10, "the effects lane 10 under the modulation lane");
         const auto strip = drawnBy(board.rack().strip());
         if (const auto label = firstOf(strip, "label", "Modulation"))
         {
             expectWithinAbsoluteError(label->getX(), 16.0f, 0.01f, "the strip at the lane's left, x 16, as every lane's");
             expectWithinAbsoluteError(label->getWidth(), 22.0f, 0.01f, "22 wide");
             expectWithinAbsoluteError(label->getY(), static_cast<float>(laneTop), 0.01f, "from the lane's top");
-            expectWithinAbsoluteError(label->getHeight(), 170.0f, 0.01f, "the lane's 170");
+            expectWithinAbsoluteError(label->getHeight(), 158.0f, 0.01f, "the lane's 158");
         }
         else
             expect(false, "the lane's label \"Modulation\" drawn");
@@ -238,62 +241,73 @@ public:
                 laneDrawn = true;
                 expectWithinAbsoluteError(p.area.getX(), 16.0f, 0.01f, "the lane from x 16");
                 expectWithinAbsoluteError(p.area.getWidth(), 1248.0f, 0.01f, "across the width");
-                expectWithinAbsoluteError(p.area.getHeight(), 170.0f, 0.01f, "170 high");
+                expectWithinAbsoluteError(p.area.getHeight(), 158.0f, 0.01f, "158 high");
             }
         expect(laneDrawn, "the lane drawn");
         bool oldLabel = false;
         for (const auto& p : strip)
             oldLabel = oldLabel || p.text.containsIgnoreCase("Drag onto a knob");
         expect(! oldLabel, "the strip's old label is gone");
-        expectEquals(panel.designHeight(), 844, "the lid open: WP40's 844, the Pinned bar hidden");
+        expectEquals(panel.designHeight(), 852, "the lid open: 852, the Pinned bar hidden (0.15.0)");
         expectEquals(board.hintLine().getY(), effectsLabel.getBottom() + 13, "the hint line 13 under the effects lane, the last (WP40)");
 
-        beginTest("The chips 120 by 48 from x 40, 6 apart; \"+ Add modulator\" 140 wide after them");
+        beginTest("The tiles 104 by 44 from x 44, 6 apart; \"+ Add modulator\" 150 wide after them (0.15.0)");
         const auto chips = shownChips(board);
-        int x = 40;
+        int x = 44;
         juce::Rectangle<int> last;
         for (const auto& key : chips)
         {
             const auto a = area("source." + key);
             expectEquals(a.getX(), x, key + " x");
-            expectEquals(a.getY(), laneTop + 4, key + " 4 under the lane's top");
-            expectEquals(a.getWidth(), 120, key + " 120 wide");
-            expectEquals(a.getHeight(), 48, key + " 48 high");
+            expectEquals(a.getY(), laneTop + 6, key + " 6 under the lane's top");
+            expectEquals(a.getWidth(), 104, key + " 104 wide");
+            expectEquals(a.getHeight(), 44, key + " 44 high");
             x = a.getRight() + 6;
             last = a;
         }
         const auto add = area("source.add");
-        expectEquals(add.getX(), last.getRight() + 6, "the tile 6 after the last chip");
-        expectEquals(add.getY(), last.getY(), "on the chips' line");
-        expectEquals(add.getWidth(), 140, "140 wide");
-        expectEquals(add.getHeight(), 48, "48 high");
+        expectEquals(add.getX(), last.getRight() + 6, "the tile 6 after the last tile");
+        expectEquals(add.getY(), last.getY(), "on the tiles' line");
+        expectEquals(add.getWidth(), 150, "150 wide");
+        expectEquals(add.getHeight(), 44, "44 high");
 
-        beginTest("The panel under the chips: 110 high from x 40, its picture at x 160, 340 by 92, its knobs from x 512");
+        beginTest("The settings card under the tiles: 96 high from x 44, its picture 104 by 44 at 9, 26, its knobs' boxes from 127 (0.15.0)");
         const auto row = drawnBy(board.rack().modulatorRow());
+        const auto rowKnobs = board.rack().modulatorRow().knobs();
         if (const auto plate = firstOf(row, "plate"))
         {
-            expectWithinAbsoluteError(plate->getX(), 40.0f, 0.01f, "the panel at the cards' x");
-            expectWithinAbsoluteError(plate->getWidth(), 1220.0f, 0.01f, "to 4 before the lane's end");
-            expectWithinAbsoluteError(plate->getY(), static_cast<float>(laneTop + 4 + 48 + 4), 0.01f, "4 under the chips");
-            expectWithinAbsoluteError(plate->getHeight(), 110.0f, 0.01f, "110 high");
-            expectWithinAbsoluteError(plate->getBottom() + 4.0f, static_cast<float>(laneTop + 170), 0.01f, "4 above the lane's foot");
+            expectWithinAbsoluteError(plate->getX(), 44.0f, 0.01f, "the card at the tiles' x");
+            expectWithinAbsoluteError(plate->getY(), static_cast<float>(laneTop + 6 + 44 + 6), 0.01f, "6 under the tiles");
+            expectWithinAbsoluteError(plate->getHeight(), 96.0f, 0.01f, "96 high");
+            expectWithinAbsoluteError(plate->getBottom() + 6.0f, static_cast<float>(laneTop + 158), 0.01f, "6 above the lane's foot");
+            // LFO 1's ten settings, the hair line after the first four: the last box's right 127 + 54 * 9 + 15 + 52 = 680;
+            // what it moves and the sentence 15 after it, in two lines; the card 9 past the longer
+            expectEquals(static_cast<int>(rowKnobs.size()), 10, "LFO 1's ten settings");
+            const float wordsWide = std::max(coolsynth::panel::widthOf(coolsynth::panel::type::silk(), "1 destination in Layer A"),
+                                             coolsynth::panel::widthOf(coolsynth::panel::type::silk(), "Per voice."));
+            expectWithinAbsoluteError(plate->getWidth(), std::ceil(680.0f + 15.0f + wordsWide + 9.0f), 0.01f, "as wide as what it holds, its words after the knobs");
+            if (const auto picture = firstOf(row, "screen"))
+            {
+                expectWithinAbsoluteError(picture->getX(), plate->getX() + 9.0f, 0.01f, "the picture 9 in");
+                expectWithinAbsoluteError(picture->getY(), plate->getY() + 26.0f, 0.01f, "26 down");
+                expectWithinAbsoluteError(picture->getWidth(), 104.0f, 0.01f, "104 wide");
+                expectWithinAbsoluteError(picture->getHeight(), 44.0f, 0.01f, "44 high");
+            }
+            else
+                expect(false, "the picture drawn");
+            // 0.11.0 (WP34): the card is on the first chip shown (Supersaw's LFO 1), not Env 1: its first knob's dial 44
+            // across in its box of 52 from 127, 10 down
+            if (auto* first = rowKnobs.empty() ? nullptr : rowKnobs.front(); shownOn(first, &board))
+            {
+                const auto c = board.getLocalPoint(first, first->centre());
+                expectWithinAbsoluteError(c.x, plate->getX() + 127.0f + 26.0f, 0.51f, "the first knob's middle 26 into its box at 127 (" + first->name + ")");
+                expectWithinAbsoluteError(c.y, plate->getY() + 10.0f + 22.0f, 0.51f, "its dial from 10 down");
+            }
+            else
+                expect(false, "the card's first knob in view");
         }
         else
-            expect(false, "the panel drawn");
-        if (const auto picture = firstOf(row, "screen"))
-        {
-            expectWithinAbsoluteError(picture->getX(), 160.0f, 0.01f, "the picture at x 160");
-            expectWithinAbsoluteError(picture->getWidth(), 340.0f, 0.01f, "340 wide");
-            expectWithinAbsoluteError(picture->getHeight(), 92.0f, 0.01f, "92 high");
-        }
-        else
-            expect(false, "the picture drawn");
-        // 0.11.0 (WP34): the panel is on the first chip shown (Supersaw's LFO 1), not Env 1: its first knob
-        const auto rowKnobs = board.rack().modulatorRow().knobs();
-        if (auto* first = rowKnobs.empty() ? nullptr : rowKnobs.front(); shownOn(first, &board))
-            expectWithinAbsoluteError(board.getLocalPoint(first, first->centre()).x, 534.0f, 0.51f, "the first knob's 44 from x 512 (" + first->name + ")");
-        else
-            expect(false, "the modulator row's first knob in view");
+            expect(false, "the card drawn");
 
         beginTest("The chosen chip filled in its colour with a 2 px edge; a click on a chip chooses it");
         // 0.11.0 (WP34): a chip that is still in the lane (Velocity's, Supersaw uses it); Env 1's use by the amp is said on
@@ -307,14 +321,92 @@ public:
         }
         expect(panel.clickForMcp("source." + expected[0]).startsWith("Clicked"), "the first chip chosen again");
 
-        beginTest("The row folded: the lane 86 lower, the chips kept");
+        beginTest("The card folded: the lane 72 lower, the tiles kept");
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(panel.designHeight(), 844 - 86, "folded: 110 becomes 24");
+        expectEquals(panel.designHeight(), 852 - 72, "folded: 96 becomes 24");
         expectEquals(shownChips(board).joinIntoString(","), expected.joinIntoString(","), "the chips as before");
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(panel.designHeight(), 844, "shown again");
+        expectEquals(panel.designHeight(), 852, "shown again");
+
+        // 0.15.0 (WP40, the designer's board): one settings card, the chosen tile's; Sync, Retrigger and One shot switches
+        beginTest("One settings card follows the chosen tile: its source's settings, at the same place");
+        {
+            const auto cardOf = [&] { return firstOf(drawnBy(board.rack().modulatorRow()), "plate").value_or(juce::Rectangle<float>()); };
+            const auto lfoCard = cardOf();
+            expect(panel.clickForMcp("source.velocity").startsWith("Clicked"));
+            panel.frameNow();
+            const auto velocityCard = cardOf();
+            expect(board.rack().modulatorRow().says().contains("Velocity"), board.rack().modulatorRow().says());
+            expect(board.rack().modulatorRow().knobs().empty(), "Velocity has no settings: no knob on its card");
+            expect(velocityCard.getPosition() == lfoCard.getPosition(), "the card where it was: " + velocityCard.toString());
+            expect(velocityCard.getWidth() < lfoCard.getWidth(), "narrower for what it holds");
+            expect(map.find("modrow.sync") == nullptr || ! shownOn(map.find("modrow.sync"), &board), "LFO 1's Sync gone with it");
+            expect(panel.clickForMcp("source.lfo1").startsWith("Clicked"));
+            panel.frameNow();
+            expect(cardOf() == lfoCard, "LFO 1's card again: " + cardOf().toString());
+            expect(board.rack().modulatorRow().says().contains("LFO 1"), board.rack().modulatorRow().says());
+        }
+
+        beginTest("Sync, Retrigger and One shot: upright switches with today's settings; a click, Space and the MCP flip them, one undo step each");
+        for (const char* field : { "sync", "retrigger", "oneShot" })
+        {
+            auto* k = dynamic_cast<Knob*>(map.find(juce::String("modrow.") + field));
+            expect(k != nullptr && shownOn(k, &board), juce::String("modrow.") + field + " in view");
+            if (k == nullptr || k->parameter() == nullptr)
+                continue;
+            expect(k->pill, juce::String(field) + " drawn as a switch");
+            expect(k->steps == 2, "its two stops");
+            expect(k->placement.has_value() && k->placement->track.getWidth() == 14.0f && k->placement->track.getHeight() == 38.0f, "the pill 14 by 38");
+            auto& p = *k->parameter();
+            const float before = p.getValue();
+            const auto answer = panel.clickForMcp(juce::String("modrow.") + field);
+            expect(answer.startsWith("Clicked") && answer.contains("flipped"), answer);
+            expect((p.getValue() >= 0.5f) != (before >= 0.5f), "the MCP's click flipped it");
+            expect(synth.undo(), "one undo step");
+            expectWithinAbsoluteError(p.getValue(), before, 1.0e-4f, "undone");
+            expect(k->keyPressed(juce::KeyPress(juce::KeyPress::spaceKey)), "Space takes it");
+            expect((p.getValue() >= 0.5f) != (before >= 0.5f), "Space flipped it");
+            expect(synth.undo(), "one undo step");
+            expectWithinAbsoluteError(p.getValue(), before, 1.0e-4f, "undone");
+            const auto says = lineOfScreen(panel.describeForMcp(true), juce::String("  modrow.") + field + ": ");
+            expect(says.contains("switch"), "read_screen says it is a switch: " + says);
+            expect(k->getTitle().isNotEmpty(), "its name to a screen reader: " + k->getTitle());
+            panel.frameNow();
+        }
+        if (auto* rate = dynamic_cast<Knob*>(map.find("modrow.rate")))
+            expect(! rate->pill, "Rate stays a knob");
+
+        beginTest("Every source's card: its words inside the card and clear of every dial and switch (0.15.0: the dials reach into the head line)");
+        {
+            auto& modRow = board.rack().modulatorRow();
+            for (const auto& s : coolsynth::panel::sources::all())
+            {
+                if (s.key == "env1" || s.key == "env2") // no tile (WP34): the Amp EG and EG cards
+                    continue;
+                expect((map.find("source." + s.key) != nullptr ? panel.clickForMcp("source." + s.key) : panel.clickForMcp("source.add", std::nullopt, s.name)).startsWith("Clicked"), s.name + " chosen");
+                panel.frameNow();
+                if (modRow.source() == nullptr || modRow.source()->key != s.key)
+                {
+                    expect(false, s.name + " on the card");
+                    continue;
+                }
+                const auto words = modRow.wordsArea(), plate = modRow.plateArea();
+                expect(plate.reduced(1.0f).contains(words), s.name + ": its words " + words.toString() + " inside the card " + plate.toString());
+                for (auto* k : modRow.knobs())
+                {
+                    if (! k->isVisible())
+                        continue;
+                    const auto c = k->getBounds().toFloat().getPosition() + k->centre();
+                    const auto dial = k->pill && k->placement.has_value() ? k->placement->track.translated(k->getX(), k->getY()).getUnion(k->pillWordsArea().translated(k->getX(), k->getY()))
+                                                                          : juce::Rectangle<float>(44.0f, 44.0f).withCentre(c).expanded(2.0f);
+                    expect(! dial.intersects(words), s.name + ": its words clear of " + k->name + " (" + dial.toString() + ")");
+                }
+            }
+            expect(panel.clickForMcp("source." + expected[0]).startsWith("Clicked"), "the first chip chosen again");
+            panel.frameNow();
+        }
         (void) panel.clickForMcp("lid");
     }
 
@@ -460,37 +552,37 @@ public:
             expect(! shownChips(board).contains("glfo2") && ! shownChips(board).contains("chaos"), "and the added ones");
         }
 
-        beginTest("13 sources in use: chips 88 wide, eleven on the first line, the rest 54 lower; the window 54 taller");
+        beginTest("13 sources in use: tiles 88 wide, eleven on the first line, the rest 50 lower; the window 50 taller (0.15.0)");
         {
             useUntil(synth, panel, 13);
             const auto chips = shownChips(board);
             logMessage("chips: " + chips.joinIntoString(", "));
             expectEquals(chips.size(), 13, "thirteen chips");
             const int top = area("source." + chips[0]).getY(); // the first line's (0.11.0, WP34: Env 1 has no chip)
-            expectEquals(top, 451, "the first line 4 under the lane's top (447, WP40)");
+            expectEquals(top, 473, "the first line 6 under the lane's top (467, 0.15.0)");
             for (int i = 0; i < chips.size(); ++i)
             {
                 const auto a = area("source." + chips[i]);
                 expectEquals(a.getWidth(), 88, chips[i] + " 88 wide");
-                expectEquals(a.getY(), i < 11 ? top : top + 54, chips[i] + (i < 11 ? " on the first line" : " on the second"));
-                expectEquals(a.getX(), 40 + 94 * (i < 11 ? i : i - 11), chips[i] + " x");
+                expectEquals(a.getY(), i < 11 ? top : top + 50, chips[i] + (i < 11 ? " on the first line" : " on the second"));
+                expectEquals(a.getX(), 44 + 94 * (i < 11 ? i : i - 11), chips[i] + " x");
             }
             const auto add = area("source.add");
-            expectEquals(add.getY(), top + 54, "the tile on the second line");
-            expectEquals(add.getX(), 40 + 94 * 2, "after the second line's chips");
-            expectEquals(panel.designHeight(), 898, "WP40: 844 and 54");
-            expectEquals(board.getHeight(), 898, "the board follows");
+            expectEquals(add.getY(), top + 50, "the tile on the second line");
+            expectEquals(add.getX(), 44 + 94 * 2, "after the second line's chips");
+            expectEquals(panel.designHeight(), 902, "0.15.0: 852 and 50");
+            expectEquals(board.getHeight(), 902, "the board follows");
             expect(panel.clickForMcp("macros").startsWith("Clicked"));
             panel.frameNow();
-            expectEquals(panel.designHeight(), 996, "with the Pinned bar: 996");
+            expectEquals(panel.designHeight(), 1000, "with the Pinned bar: 1000");
             expect(panel.clickForMcp("macros").startsWith("Clicked"));
             panel.frameNow();
             const auto row = drawnBy(board.rack().modulatorRow());
             if (const auto plate = firstOf(row, "plate"))
-                expectWithinAbsoluteError(plate->getY(), static_cast<float>(top + 54 + 48 + 4), 0.01f, "the panel under the second line");
+                expectWithinAbsoluteError(plate->getY(), static_cast<float>(top + 50 + 44 + 6), 0.01f, "the card under the second line");
             synth.setCurrentProgram(juce::jmax(0, factorySound("Supersaw")));
             panel.frameNow();
-            expectEquals(panel.designHeight(), 844, "a load: one line again");
+            expectEquals(panel.designHeight(), 852, "a load: one line again");
         }
         (void) panel.clickForMcp("lid");
     }

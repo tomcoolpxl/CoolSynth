@@ -112,7 +112,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("SAVE 8 after the sound's arrow, Revert 8 after it when shown; a click opens the box");
+        beginTest("SAVE 10 after the sound's arrow, Revert 10 after it when shown (0.15.0); a click opens the box");
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->actAsAppForTesting(true);
         synth->loadSound(soundNamed("Quill Tines"));
@@ -129,7 +129,7 @@ public:
         if (save == nullptr || next == nullptr)
             return;
         logMessage("SAVE at " + save->getBounds().toString());
-        expectEquals(save->getX() - next->getRight(), 8, "8 after the arrow");
+        expectEquals(save->getX() - next->getRight(), 10, "10 after the arrow (0.15.0)");
         expect(save->getHelpText().contains("Ctrl+S"), save->getHelpText());
         expect(panel->clickForMcp("play.save").startsWith("Clicked") && board.saveSound().showing(), "a click opens Save sound");
         board.saveSound().hide();
@@ -142,7 +142,7 @@ public:
             }
         panel->frameNow();
         if (auto* revert = board.map().find("play.revert"); revert != nullptr && revert->isVisible())
-            expectEquals(revert->getX() - save->getRight(), 8, "Revert 8 after SAVE");
+            expectEquals(revert->getX() - save->getRight(), 10, "Revert 10 after SAVE");
         else
             expect(false, "Revert shown after an edit");
         // the top bar with SAVE and Revert, both looks, as panel-save.png and panel-save-ice.png beside the program

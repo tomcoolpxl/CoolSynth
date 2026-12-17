@@ -133,10 +133,10 @@ public:
         const auto lanes = [&](float arpW, const juce::String& state)
         {
             const float arpX = voicesX - 8.0f - arpW, chordX = m - arpX, voicesIn = voicesX - arpX;
-            expectEquals(box.getBounds().toString(), juce::Rectangle<float>(arpX, 172.0f, 1264.0f - arpX, 192.0f).toNearestInt().toString(), state + ": from the Arp lane's left to the right line, the lanes' top to their foot");
+            expectEquals(box.getBounds().toString(), juce::Rectangle<float>(arpX, 192.0f, 1264.0f - arpX, 192.0f).toNearestInt().toString(), state + ": from the Arp lane's left to the right line, the lanes' top to their foot");
             expectEquals(box.arpLane().toString(), juce::Rectangle<float>(0.0f, 0.0f, arpW, 192.0f).toString(), state + ": the Arp lane");
             expectEquals(box.voicesLane().toString(), juce::Rectangle<float>(voicesIn, 0.0f, 244.0f, 192.0f).toString(), state + ": the Voices lane 244 wide, 8 after the Arp's");
-            expectEquals(box.chordLane().toString(), juce::Rectangle<float>(chordX, 34.0f, chordW, 158.0f).toString(), state + ": the Chord lane, 8 after the Voices lane's, from 206");
+            expectEquals(box.chordLane().toString(), juce::Rectangle<float>(chordX, 34.0f, chordW, 158.0f).toString(), state + ": the Chord lane, 8 after the Voices lane's, from 226 (0.15.0)");
             expectEquals(box.arpCard().toString(), juce::Rectangle<float>(24.0f, 4.0f, arpW - 28.0f, 184.0f).toString(), state + ": the Arp card " + juce::String(arpW - 28.0f) + " by 184");
             expectEquals(box.chordCard().toString(), juce::Rectangle<float>(chordX + 24.0f, 38.0f, chordW - 28.0f, 150.0f).toString(), state + ": the Chord card 150 high, 24 in");
             expectEquals(box.keysArea().toString(), juce::Rectangle<float>(chordX + 33.0f, 70.0f, chordW - 46.0f, 38.0f).toString(), state + ": the Chord's keys 38 high at the card's (9, 32), 9 from its right");
@@ -190,13 +190,13 @@ public:
         for (const auto& [what, y] : { std::pair<const char*, float> { "closed.arp.grow", 38.0f }, std::pair<const char*, float> { "closed.arp.shrink", 58.0f } })
             if (auto* spot = board.map().find(what))
                 expectEquals(board.getLocalArea(spot, spot->getLocalBounds()).toFloat().toString(),
-                             juce::Rectangle<float>(onX + 24.0f + 372.0f - 14.0f, 172.0f + 4.0f + y, 14.0f, 20.0f).toString(), juce::String(what) + "'s spot 14 by 20");
+                             juce::Rectangle<float>(onX + 24.0f + 372.0f - 14.0f, 192.0f + 4.0f + y, 14.0f, 20.0f).toString(), juce::String(what) + "'s spot 14 by 20");
         expect(board.map().find("closed.arp.more") == board.map().find("closed.arp.grow"), "closed.arp.more answers as the bigger arrow");
         for (std::size_t i = 0; i < six.size(); ++i)
             if (auto* k = knobOf(six[i]))
             {
                 const auto centre = board.getLocalPoint(k, k->centre());
-                const juce::Point<float> want { onX + 24.0f + 224.0f + 54.0f * static_cast<float>(i % 3), 172.0f + 4.0f + (i < 3 ? 58.0f : 130.0f) };
+                const juce::Point<float> want { onX + 24.0f + 224.0f + 54.0f * static_cast<float>(i % 3), 192.0f + 4.0f + (i < 3 ? 58.0f : 130.0f) };
                 expect(centre.getDistanceFrom(want) < 0.01f, juce::String(six[i]) + " at " + centre.toString() + ", wanted " + want.toString());
                 expect(shown(k), juce::String(six[i]) + " shown");
             }
@@ -216,13 +216,13 @@ public:
         expect(box.isOpened(), "the whole Arp open");
         const auto at = box.getPosition().toFloat();
         const float plateX = onX + 24.0f + 372.0f - 638.0f;
-        expectEquals((box.openedPlate() + at).toString(), juce::Rectangle<float>(plateX, 176.0f, 638.0f, 184.0f).toString(), "the whole Arp 638 by 184, its right on the card's");
-        expectEquals((box.screenArea() + at).toString(), juce::Rectangle<float>(plateX + 9.0f, 176.0f + 35.0f, 244.0f, 141.0f).toString(), "the pattern screen 244 by 141 at its (9, 35)");
+        expectEquals((box.openedPlate() + at).toString(), juce::Rectangle<float>(plateX, 196.0f, 638.0f, 184.0f).toString(), "the whole Arp 638 by 184, its right on the card's");
+        expectEquals((box.screenArea() + at).toString(), juce::Rectangle<float>(plateX + 9.0f, 196.0f + 35.0f, 244.0f, 141.0f).toString(), "the pattern screen 244 by 141 at its (9, 35)");
         for (std::size_t i = 0; i < order.size(); ++i)
             if (auto* k = knobOf(order[i]))
             {
                 const auto centre = board.getLocalPoint(k, k->centre());
-                const juce::Point<float> want { plateX + 279.0f + 54.0f * static_cast<float>(i % 7), 176.0f + (i < 7 ? 58.0f : 130.0f) };
+                const juce::Point<float> want { plateX + 279.0f + 54.0f * static_cast<float>(i % 7), 196.0f + (i < 7 ? 58.0f : 130.0f) };
                 expect(centre.getDistanceFrom(want) < 0.01f, juce::String(order[i]) + " at " + centre.toString() + ", wanted " + want.toString());
                 expect(shown(k), juce::String(order[i]) + " shown");
             }
@@ -241,7 +241,7 @@ public:
             if (auto* k = dynamic_cast<Knob*>(board.map().find(what)))
             {
                 const auto centre = board.getLocalPoint(k, k->centre());
-                expect(centre.getDistanceFrom({ x, 210.0f + 96.0f }) < 0.01f, juce::String(what) + " at " + centre.toString() + ", wanted " + juce::String(x));
+                expect(centre.getDistanceFrom({ x, 230.0f + 96.0f }) < 0.01f, juce::String(what) + " at " + centre.toString() + ", wanted " + juce::String(x));
             }
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
@@ -510,7 +510,7 @@ public:
 
     ARP_TEST_APART void frame(PanelEditor& panel, SynthAudioProcessor& synth)
     {
-        beginTest("The lid closed (WP30): 539 high, 467 with the Macros strip hidden, 471 with the keys hidden, 399 with both; the buttons at their open-lid places");
+        beginTest("The lid closed (WP30): 559 high, 487 with the Macros strip hidden, 491 with the keys hidden, 419 with both (0.15.0); the buttons at their open-lid places");
         auto& board = panel.board();
         auto& view = synth.getViewState();
         auto& map = board.map();
@@ -529,15 +529,15 @@ public:
         };
         // the open lid's places, the same in both faces: the lid's button ending on the right line, the Macros button 8
         // before it (WP30 draws them at 1169, 95 wide, and 1087, 74 wide; JUCE's text makes them 91 and 70)
-        // 0.14.0 (WP40, D566): the open lid's two in the designer's tab row, 174, 28 high; the closed lid's stay at 172,
+        // 0.14.0 (WP40, D566): the open lid's two in the designer's tab row, 194 (0.15.0), 28 high; the closed lid's at 192 (0.15.0),
         // 26 high, as before (its layout does not move). Each face: the lid's button on the right line, Pinned 8 before it
         const auto lidPlace = PlayStrip::lidButtonArea(false).toNearestInt();
         const auto macrosPlace = PlayStrip::macrosButtonArea(false).toNearestInt();
         const auto openLidPlace = PlayStrip::lidButtonArea(true).toNearestInt();
         const auto openMacrosPlace = PlayStrip::macrosButtonArea(true).toNearestInt();
-        expect(lidPlace.getRight() == 1264 && lidPlace.getY() == 172 && lidPlace.getHeight() == 26, "the lid's button on the right line: " + lidPlace.toString());
+        expect(lidPlace.getRight() == 1264 && lidPlace.getY() == 192 && lidPlace.getHeight() == 26, "the lid's button on the right line: " + lidPlace.toString());
         expectEquals(lidPlace.getX() - macrosPlace.getRight(), 8, "the Macros button 8 before it");
-        expect(openLidPlace.getRight() == 1264 && openLidPlace.getY() == 174 && openLidPlace.getHeight() == 28, "open: the lid's button on the right line: " + openLidPlace.toString());
+        expect(openLidPlace.getRight() == 1264 && openLidPlace.getY() == 194 && openLidPlace.getHeight() == 28, "open: the lid's button on the right line: " + openLidPlace.toString());
         expectEquals(openLidPlace.getX() - openMacrosPlace.getRight(), 8, "open: Pinned 8 before it");
         const auto buttons = [&](const juce::String& state)
         {
@@ -546,24 +546,24 @@ public:
             expectEquals(onBoard(map.find("macros")).toString(), (open ? openMacrosPlace : macrosPlace).toString(), state + ": the Macros button at its place");
             expect(shownOnBoard(map.find("macros")), state + ": the Macros button shown");
         };
-        expectEquals(board.getHeight(), 539, "the lid closed, the keys and the Macros strip shown");
+        expectEquals(board.getHeight(), 559, "the lid closed, the keys and the Macros strip shown");
         buttons("closed");
         auto& strip = board.playStrip().macroStrip();
-        expect(strip.isVisible() && strip.getY() == 364 && strip.getHeight() == 72, "the Macros strip under the lanes: " + strip.getBounds().toString());
-        expectEquals(board.hintLine().getY(), 444, "the hint line 8 under the strip's plate");
+        expect(strip.isVisible() && strip.getY() == 384 && strip.getHeight() == 72, "the Macros strip under the lanes: " + strip.getBounds().toString());
+        expectEquals(board.hintLine().getY(), 464, "the hint line 8 under the strip's plate");
         insideSections(panel, "closed");
 
         // the Macros button hides the strip with the lid closed, kept apart from the open lid's (shown by default)
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         panel.frameNow();
         expect(! view.closedMacrosShown && ! view.macrosOpen, "the closed lid's own: hidden; the open lid's untouched");
-        expectEquals(board.getHeight(), 467, "the Macros strip hidden");
+        expectEquals(board.getHeight(), 487, "the Macros strip hidden");
         expect(! strip.isVisible(), "the strip gone");
-        expectEquals(board.hintLine().getY(), 372, "the hint line 8 under the lanes");
+        expectEquals(board.hintLine().getY(), 392, "the hint line 8 under the lanes");
         buttons("closed, Macros hidden");
         board.toggleKeys();
         panel.frameNow();
-        expectEquals(board.getHeight(), 399, "and the keys hidden");
+        expectEquals(board.getHeight(), 419, "and the keys hidden");
         board.toggleKeys();
         panel.frameNow();
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
@@ -571,24 +571,24 @@ public:
         expect(view.closedMacrosShown, "shown again");
         board.toggleKeys();
         panel.frameNow();
-        expectEquals(board.getHeight(), 471, "the keys hidden, the Macros strip shown");
+        expectEquals(board.getHeight(), 491, "the keys hidden, the Macros strip shown");
         board.toggleKeys();
         panel.frameNow();
 
-        // the open lid keeps its own (set hidden above): 844 hidden, 942 with the Pinned bar (WP40)
+        // the open lid keeps its own (set hidden above): 852 hidden, 950 with the Pinned bar (0.15.0)
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
         expect(view.lidOpen && ! view.macrosOpen, "the lid open, its Pinned bar hidden");
-        expectEquals(board.getHeight(), 844, "the open lid's 844 (WP40)");
+        expectEquals(board.getHeight(), 852, "the open lid's 852 (0.15.0)");
         buttons("open");
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(board.getHeight(), 942, "the open lid's 942 with the Pinned bar (WP40)");
+        expectEquals(board.getHeight(), 950, "the open lid's 950 with the Pinned bar (0.15.0)");
         expect(view.closedMacrosShown, "the closed lid's own untouched");
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(board.getHeight(), 539, "closed again at 539");
+        expectEquals(board.getHeight(), 559, "closed again at 559");
 
         // kept per computer, apart
         {

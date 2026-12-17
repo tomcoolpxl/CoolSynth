@@ -1497,9 +1497,9 @@ public:
             if (peak > 0.0f) // a block the engine played this loud: what the processor holds from it
                 synth->getLiveState().holdOutput(peak, peak, peak > coolsynth::plugin::LiveState::clipKnee);
         };
-        // twelve blocks between two frames (32 ms at 128 samples), the fourth a clip at -0.5 dBFS, the newest silent
+        // twelve blocks between two frames (32 ms at 128 samples), the fourth a clip at -0.18 dBFS (0.15.0: -0.5 dBFS is 6.6 rows down on 70), the newest silent
         for (int i = 0; i < 12; ++i)
-            block(i == 3 ? 0.944f : 0.0f);
+            block(i == 3 ? 0.98f : 0.0f);
         board.frame(100.04);
         logMessage("one clipped block in twelve: " + play.meterSays());
         expectEquals(play.meterOf(3).fillTop[0], 6, "the short peak to the top");

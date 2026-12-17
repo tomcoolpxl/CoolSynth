@@ -36,8 +36,8 @@ namespace
     namespace pv = coolsynth::parameters::v3;
     using coolsynth::panel::PlayStrip;
 
-    // The chain's room (PlayStrip.cpp: chainX 44 + chainW 568) and its joins' widths today
-    constexpr float chainEnd = 612.0f, plusWidth = 14.0f, crowdedPlusWidth = 10.0f;
+    // The chain's room (PlayStrip.cpp: chainX 44 + chainW 546, 0.15.0: 12 before the scope at 602) and its joins' widths (the designer's 20)
+    constexpr float chainEnd = 590.0f, plusWidth = 20.0f, crowdedPlusWidth = 10.0f;
 
     int fixesSoundNamed(const juce::String& wanted)
     {
@@ -344,7 +344,7 @@ public:
         panel.frameNow();
         expect(! strip.chainShown().crowded, "the short chain at full size");
 
-        beginTest("Off reads \"+\", 14 wide; its MCP name says so");
+        beginTest("Off reads \"+\", 20 wide (0.15.0); its MCP name says so");
         float offX = 0.0f;
         {
             const auto& chain = strip.chainShown();
@@ -353,7 +353,7 @@ public:
             if (join != nullptr)
             {
                 expectEquals(join->text, juce::String("+"), "Off: \"+\"");
-                expectWithinAbsoluteError(join->area.getWidth(), plusWidth, 0.5f, "the \"+\" 14 wide");
+                expectWithinAbsoluteError(join->area.getWidth(), plusWidth, 0.5f, "the \"+\" 20 wide");
             }
             if (const auto* g2 = fixesChipOf(chain, "A.G2"))
                 offX = g2->area.getX();
@@ -362,7 +362,8 @@ public:
             expect(strip.pictureSays().contains(" + "), "read_screen's chain: \" + \" while Off: " + strip.pictureSays());
         }
 
-        beginTest("Sync: the word in the \"+\"'s place, no arrow, 3 + word + 3 = 29 at full size; the chips after it move on");
+        beginTest("Sync: the word in the \"+\"'s place, no arrow, 3 + word + 3 at full size, the word in Inter 500 11 (0.15.0); the chips after it move on");
+        const float syncWidth = 3.0f + std::ceil(juce::GlyphArrangement::getStringWidth(coolsynth::kit::cssFont(coolsynth::kit::Face::label, 11.0f), "Sync")) + 3.0f;
         fixesChoose(synth, "pA.g2.combine", "Sync");
         panel.frameNow();
         {
@@ -373,12 +374,12 @@ public:
             if (join != nullptr)
             {
                 expectEquals(join->text, juce::String("Sync"), "the mode's word, no arrow");
-                expectWithinAbsoluteError(join->area.getWidth(), 29.0f, 1.0f, "\"Sync\" 29 wide (3 + 23 + 3)");
+                expectWithinAbsoluteError(join->area.getWidth(), syncWidth, 1.0f, "\"Sync\" 3 + its word + 3");
                 logMessage("full size, \"Sync\": " + juce::String(join->area.getWidth(), 1) + " wide");
             }
             if (const auto* g2 = fixesChipOf(chain, "A.G2"))
-                expectWithinAbsoluteError(g2->area.getX() - offX, 29.0f - plusWidth, 1.0f, "G2 moved on by the word's extra width");
-            expect(chain.ends[0] <= chainEnd, "line A inside 612: " + juce::String(chain.ends[0], 1));
+                expectWithinAbsoluteError(g2->area.getX() - offX, syncWidth - plusWidth, 1.0f, "G2 moved on by the word's extra width");
+            expect(chain.ends[0] <= chainEnd, "line A inside 590: " + juce::String(chain.ends[0], 1));
             const auto area = fixesAreaOf(board, "chain.A.G2.join");
             expect(! area.isEmpty(), "chain.A.G2.join shown");
             if (join != nullptr && ! area.isEmpty())
@@ -543,7 +544,7 @@ public:
                 std::sort(line.begin(), line.end(), [](const auto& a, const auto& b) { return a.getX() < b.getX(); });
                 for (std::size_t i = 1; i < line.size(); ++i)
                     expect(line[i].getX() >= line[i - 1].getRight() - 0.5f, "no overlap on line A at " + juce::String(line[i].getX(), 1));
-                expect(chain.ends[0] <= chainEnd, type + " " + mode + ": line A ends at " + juce::String(chain.ends[0], 1) + ", over 612");
+                expect(chain.ends[0] <= chainEnd, type + " " + mode + ": line A ends at " + juce::String(chain.ends[0], 1) + ", over 590");
                 int codes = 0;
                 juce::StringArray widths;
                 for (const auto& c : chain.chips)
@@ -557,7 +558,7 @@ public:
                 for (const auto* card : { "A.G2", "A.G3" })
                     if (const auto* join = fixesJoinBefore(chain, card))
                         widths.add("[" + join->text + " " + juce::String(join->area.getWidth(), 0) + "]");
-                logMessage(type + " " + mode + ": line A ends at " + juce::String(chain.ends[0], 1) + " of 612, " + juce::String(codes)
+                logMessage(type + " " + mode + ": line A ends at " + juce::String(chain.ends[0], 1) + " of 590, " + juce::String(codes)
                            + " chips by their codes; " + widths.joinIntoString(", "));
                 if (chain.ends[0] > widestLine)
                 {
@@ -566,7 +567,7 @@ public:
                 }
             }
         }
-        logMessage("the fullest crowded line A: " + juce::String(widestLine, 1) + " of 612 (" + widestCase + ")");
+        logMessage("the fullest crowded line A: " + juce::String(widestLine, 1) + " of 590 (" + widestCase + ")");
 
         beginTest("Crowded, Off: \"+\", 10 wide");
         fixesPut(synth, 0, 0, 1, "VA");

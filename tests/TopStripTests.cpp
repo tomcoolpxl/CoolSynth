@@ -139,7 +139,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("The typical sound: a chip per stage on rows A and B at 64 and 112, the master's at 88, no glass");
+        beginTest("The typical sound: a chip per stage on rows A and B at 75 and 127, the master's at 101, no glass (0.15.0)");
         auto o = openOnSupersaw();
         expect(o.panel != nullptr);
         if (o.panel == nullptr)
@@ -159,9 +159,9 @@ public:
             if (chip == nullptr)
                 continue;
             const auto at = board.getLocalArea(chip, chip->getLocalBounds());
-            const int row = juce::String(name).startsWith("chain.A") ? 64 : juce::String(name).startsWith("chain.B") ? 112 : 88;
+            const int row = juce::String(name).startsWith("chain.A") ? 75 : juce::String(name).startsWith("chain.B") ? 127 : 101;
             expectEquals(at.getY(), row, juce::String(name) + " on its row");
-            expectEquals(at.getHeight(), 40, juce::String(name) + ": 40 high");
+            expectEquals(at.getHeight(), 42, juce::String(name) + ": 42 high");
             expect(at.getWidth() >= 36, juce::String(name) + ": 36 wide or more");
         }
         expect(map.find("glass.A.G1") == nullptr, "no glass");
@@ -212,17 +212,17 @@ public:
         (void) panel.clickForMcp("lid");
         panel.frameNow();
 
-        beginTest("The crowded chain: three lines of 26 with short names, the master after A + B");
+        beginTest("The crowded chain: three lines of 28 with short names, the master after A + B (0.15.0)");
         crowded(synth);
         panel.frameNow();
         expect(board.playStrip().pictureSays().contains("crowded"), board.playStrip().pictureSays());
-        for (const auto& [name, row] : { std::pair<const char*, int> { "chain.A.G1", 60 }, { "chain.B.G1", 92 }, { "chain.master.F1", 124 } })
+        for (const auto& [name, row] : { std::pair<const char*, int> { "chain.A.G1", 70 }, { "chain.B.G1", 106 }, { "chain.master.F1", 142 } })
             if (auto* chip = map.find(name))
             {
                 const auto at = board.getLocalArea(chip, chip->getLocalBounds());
                 expectEquals(at.getY(), row, juce::String(name) + " on its line");
-                expectEquals(at.getHeight(), 26, juce::String(name) + ": 26 high");
-                expect(at.getRight() <= 612, juce::String(name) + " inside the chain's 568: " + at.toString());
+                expectEquals(at.getHeight(), 28, juce::String(name) + ": 28 high");
+                expect(at.getRight() <= 590, juce::String(name) + " inside the chain's 546, 12 before the scope: " + at.toString());
             }
             else
                 expect(false, juce::String(name) + " shown");
@@ -277,13 +277,13 @@ public:
             if (fader == nullptr)
                 continue;
             const auto c = board.getLocalPoint(fader, fader->centre());
-            expectWithinAbsoluteError(c.x, 844.0f + 226.0f + 52.0f * static_cast<float>(i), 0.51f, juce::String(faders[i]) + "'s track");
+            expectWithinAbsoluteError(c.x, std::round(824.0f + 238.7f + 55.4f * static_cast<float>(i)), 0.51f, juce::String(faders[i]) + "'s track, the designer's pitch of 55.4");
             const auto nameBox = board.getLocalArea(fader, fader->nameArea());
-            expectWithinAbsoluteError(nameBox.getY(), 62.0f + 64.0f + 4.0f, 0.51f, juce::String(faders[i]) + "'s name line");
+            expectWithinAbsoluteError(nameBox.getY(), 147.0f, 0.51f, juce::String(faders[i]) + "'s name line, the designer's 147");
         }
         for (const auto* name : { "glide", "brightness", "space" })
             if (auto* k = dynamic_cast<Knob*>(map.find(name)))
-                expectWithinAbsoluteError(board.getLocalPoint(k, k->centre()).y, 92.0f, 0.51f, juce::String(name) + " on the knobs' line");
+                expectWithinAbsoluteError(board.getLocalPoint(k, k->centre()).y, 104.5f, 0.51f, juce::String(name) + " on the knobs' line, the designer's dial from 84");
             else
                 expect(false, juce::String(name) + " a knob");
 
@@ -385,8 +385,8 @@ public:
         const auto vc = board.getLocalPoint(volume, volume->centre());
         const auto meterAt = board.getLocalArea(meter, meter->getLocalBounds());
         expectWithinAbsoluteError(static_cast<float>(meterAt.getX()), vc.x + 7.0f, 1.0f, "the meter's first column 7 after Volume's track");
-        expectEquals(meterAt.getY(), 62, "from the track's top");
-        expectEquals(meterAt.getHeight(), 64, "as high as the track");
+        expectEquals(meterAt.getY(), 68, "from the track's top, the designer's 68 (0.15.0)");
+        expectEquals(meterAt.getHeight(), 76, "as high as the track, 76");
         sv3::LiveFrame f {};
         f.outputPeakLeft = f.outputPeakRight = 1.1f;
         f.outputClipped = 1;
@@ -434,9 +434,9 @@ public:
         };
 
         logMessage("the lid closed: " + juce::String(panel.designHeight()) + " high");
-        expectEquals(panel.designHeight(), 539, "the lid closed: 164 + the lanes 8 and 192 + the Macros strip 72 + 8 + the hint line and the keys 95");
+        expectEquals(panel.designHeight(), 559, "the lid closed: 184 + the lanes 8 and 192 + the Macros strip 72 + 8 + the hint line and the keys 95 (0.15.0)");
         auto lid = areaOf("lid");
-        expectEquals(lid.getY(), 172, "the lid's button at 172");
+        expectEquals(lid.getY(), 192, "the lid's button at 192, 8 under the band");
         expectEquals(lid.getHeight(), 26, "26 high");
         expectEquals(lid.getRight(), 1264, "16 from the right");
         expect(map.find("macro.1") != nullptr && shownOn(map.find("macro.1"), &board), "the Macros strip shows with the lid closed");
@@ -446,22 +446,22 @@ public:
         {
             const auto c = board.getLocalPoint(m1, m1->centre());
             expectWithinAbsoluteError(c.x, 44.0f + 24.0f, 0.51f, "macro 1's knob 24 into its place");
-            expectWithinAbsoluteError(c.y, 372.0f + 32.0f, 0.51f, "on the strip's middle, the plate at 372 (WP30)");
+            expectWithinAbsoluteError(c.y, 392.0f + 32.0f, 0.51f, "on the strip's middle, the plate at 392 (WP30, 20 lower in 0.15.0)");
         }
 
-        beginTest("The lid open (WP40): the tab row at 174, Hide pinned and the lid's button at its right end, the Pinned bar under it");
+        beginTest("The lid open (WP40): the tab row at 194, Hide pinned and the lid's button at its right end, the Pinned bar under it");
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
         panel.frameNow();
         logMessage("the lid open: " + juce::String(panel.designHeight()) + " high");
-        expectEquals(panel.designHeight(), 942, "the lid open, nothing folded: WP40's 942 with the Pinned bar");
-        expectEquals(areaOf("tab.layerA").getY(), 174, "the tabs at 174 (WP40)");
+        expectEquals(panel.designHeight(), 950, "the lid open, nothing folded: the designer's 950 with the Pinned bar (0.15.0)");
+        expectEquals(areaOf("tab.layerA").getY(), 194, "the tabs at 194, 10 under the band");
         lid = areaOf("lid");
         const auto macros = areaOf("macros");
-        expectEquals(lid.getY(), 174, "the lid's button in the tab row");
+        expectEquals(lid.getY(), 194, "the lid's button in the tab row");
         expectEquals(lid.getRight(), 1264, "16 from the right");
         expectEquals(macros.getRight(), lid.getX() - 8, "Macros 8 before it");
-        expectEquals(macros.getY(), 174, "in the row");
+        expectEquals(macros.getY(), 194, "in the row");
         expect(areaOf("tab.other").getRight() <= macros.getX() - 10, "the other layer's box ends 10 before Macros");
         expect(shownOn(map.find("macro.1"), &board), "the Pinned bar shown (WP40: by default)");
         const int rowTop = board.rack().row(0).getY();
@@ -472,12 +472,12 @@ public:
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         panel.frameNow();
         expect(! shownOn(map.find("macro.1"), &board), "macro.1 hidden");
-        expectEquals(panel.designHeight(), 942 - 98, "98 lower");
+        expectEquals(panel.designHeight(), 950 - 98, "98 lower");
         expectEquals(board.rack().row(0).getY(), rowTop - 98, "the lanes 98 up");
         expect(lineOf(map, "pinned").contains("Pinned bar hidden"), lineOf(map, "pinned"));
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         panel.frameNow();
-        expect(panel.designHeight() == 942 && shownOn(map.find("macro.1"), &board), "shown again");
+        expect(panel.designHeight() == 950 && shownOn(map.find("macro.1"), &board), "shown again");
 
         beginTest("Every new name read, clicked and pictured; the old ones still there");
         const auto screen = panel.describeForMcp();

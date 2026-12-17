@@ -1337,14 +1337,14 @@ public:
                 // WP39: each strip folds its lane's cards (was compact rows and the effects row to its line); the lanes
                 // keep their 122, so only the modulator row's 86 and the keys' 68 come off
                 shoot("lanes-folded");
-                expectEquals(panel->designHeight(), 690 + (view.macrosOpen ? 98 : 0), "lanes folded, the modulator row and keys folded: 844 less 86 and 68 (WP39: the lanes keep their height; WP40: 844 open, the Pinned bar 98)");
+                expectEquals(panel->designHeight(), 712 + (view.macrosOpen ? 98 : 0), "lanes folded, the settings card and keys folded: 852 less 72 and 68 (WP39: the lanes keep their height; 0.15.0: 852 open, the Pinned bar 98)");
                 panel->board().toggleKeys();
                 view.modulatorRowFolded = false;
                 expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
                 expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
                 expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
                 panel->board().viewChanged();
-                expectEquals(panel->designHeight(), 844 + (view.macrosOpen ? 98 : 0), "open again (WP40: 844, the Pinned bar 98)");
+                expectEquals(panel->designHeight(), 852 + (view.macrosOpen ? 98 : 0), "open again (0.15.0: 852, the Pinned bar 98)");
             }
             {
                 // D381: the other 31 little screens at their types' starting settings, three sources, three filters and
@@ -1737,7 +1737,7 @@ public:
                 return;
             expectEquals(nameText->getTitle(), "Sound: " + shown.upToLastOccurrenceOf(" (edited)", false, false) + ", edited", state + ": the name (WP12)");
             const int gap = roomLine->getX() - revert->getRight();
-            expect(std::abs(gap - 8) <= 1, state + ": the room line 8 after Revert, " + juce::String(gap));
+            expect(std::abs(gap - 10) <= 1, state + ": the room line 10 after Revert (0.15.0), " + juce::String(gap));
             if (log)
                 logMessage(state + ": \"" + nameText->getTitle() + "\", Revert at " + revert->getBounds().toString() + ", the room line at "
                            + roomLine->getBounds().toString() + ", " + juce::String(gap) + " after it; "
@@ -2720,7 +2720,7 @@ public:
         {
             shoot(nameText);
             // the chain's plate twice its size, beside the whole board's picture
-            auto image = board.createComponentSnapshot({ 0, 48, 844, 120 }, true, 2.0f);
+            auto image = board.createComponentSnapshot({ 0, 58, 824, 126 }, true, 2.0f);
             const auto file = folder.getChildFile("panel-" + nameText + "-chain" + (ice ? "-ice" : "") + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
@@ -2833,7 +2833,7 @@ public:
         const auto shootBoth = [&](const juce::String& nameText)
         {
             shoot(nameText);
-            auto image = board.createComponentSnapshot({ 844, 48, 424, 120 }, true, 2.0f);
+            auto image = board.createComponentSnapshot({ 824, 58, 440, 126 }, true, 2.0f);
             const auto file = folder.getChildFile("panel-" + nameText + "-plate" + (ice ? "-ice" : "") + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
@@ -3094,7 +3094,7 @@ public:
         const auto shootBoth = [&](const juce::String& nameText)
         {
             shoot(nameText);
-            auto image = board.createComponentSnapshot({ 0, 48, 844, 120 }, true, 2.0f);
+            auto image = board.createComponentSnapshot({ 0, 58, 824, 126 }, true, 2.0f);
             const auto file = folder.getChildFile("panel-" + nameText + "-chain" + (ice ? "-ice" : "") + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
@@ -3687,7 +3687,7 @@ public:
         expectEquals(chips(), 12, "twelve chips");
         (void) panel.clickForMcp("source.env3");
         shoot("mods-13");
-        expectEquals(panel.designHeight(), 844 + 54 + (synth.getViewState().macrosOpen ? 98 : 0), "the second line: 54 taller (WP40: 844 open, the Pinned bar 98)");
+        expectEquals(panel.designHeight(), 852 + 50 + (synth.getViewState().macrosOpen ? 98 : 0), "the second line: 50 taller (0.15.0: 852 open, the Pinned bar 98)");
         // 0.11.0 (WP34): the chosen chip back to the default, the first shown (was source.env1's click)
         synth.getViewState().selectedModulator = {};
         board.viewChanged();

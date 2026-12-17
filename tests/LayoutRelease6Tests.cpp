@@ -190,11 +190,11 @@ public:
         panel.frameNow();
         // 0.11.2 (WP37): the strips joined to their lanes, from the lanes' tops
         // 0.14.0 (WP40, D566): the designer's rows, here with the Pinned bar hidden: the tab row 38 and 10, lanes of 109
-        expectEquals(area("rack.A.sources").getY(), 212, "Sources at 212");
-        expectEquals(area("rack.A.filters").getY(), 329, "Filters 117 lower");
-        expectEquals(area("source.add").getY(), 451, "the Modulation lane 9 under the Filters, its chips 4 in");
-        expectEquals(area("rack.A.effects").getY(), 627, "the effects lane 10 under the Modulation lane's 170");
-        expectEquals(panel.designHeight(), 844, "the lid open, the Pinned bar hidden: 844");
+        expectEquals(area("rack.A.sources").getY(), 232, "Sources at 232 (0.15.0)");
+        expectEquals(area("rack.A.filters").getY(), 349, "Filters 117 lower (0.15.0: 232 + 117)");
+        expectEquals(area("source.add").getY(), 473, "the Modulation lane 9 under the Filters (467), its tiles 6 in (0.15.0)");
+        expectEquals(area("rack.A.effects").getY(), 635, "the effects lane 10 under the Modulation lane's 158 (0.15.0: 467 + 158 + 10)");
+        expectEquals(panel.designHeight(), 852, "the lid open, the Pinned bar hidden: 852 (0.15.0)");
         expect(area("card.A.I1").getBottom() <= hintTop(panel) - 8, "the effects' cards above the hint line");
 
         // WP36: the column 8 wider (was 334 at 930, its cards at 954, 306), so the cards keep four knobs at 54
@@ -202,9 +202,9 @@ public:
         const auto ampEg = area("card.A.AMPEG"), eg = area("card.A.EG");
         expectEquals(ampEg.getX(), 934, "Amp EG at 934");
         expectEquals(ampEg.getWidth(), 316, "the designer's 316");
-        expectEquals(ampEg.getY(), 218, "on the Sources' top");
+        expectEquals(ampEg.getY(), 238, "on the Sources' top");
         expectEquals(eg.getX(), 934, "EG at 934");
-        expectEquals(eg.getY(), 335, "on the Filters' top");
+        expectEquals(eg.getY(), 355, "on the Filters' top");
         expectEquals(eg.getWidth(), 316, "the designer's 316");
         expect(map.find("card.A.NOTES") == nullptr, "the Notes card has gone from the open lid");
         expect(map.find("card.A.AMP") != nullptr && map.find("card.A.AMP") == map.find("card.A.AMPEG"), "card.A.AMP answers as Amp EG");
@@ -341,17 +341,17 @@ public:
         const auto area = [&](const juce::String& part) { return areaOf(board, part); };
 
         // WP36: 84 + 54 x 14 + 14 = 854 (was 826 at 52), to 894
-        beginTest("The bigger arrow opens VA 1 in one row of 14: 857 by 97 at 44, 218, raised over the lanes (WP40)");
+        beginTest("The bigger arrow opens VA 1 in one row of 14: 857 by 97 at 44, 238, raised over the lanes (WP40; 0.15.0: 20 lower)");
         expect(panel.clickForMcp("card.A.G1.grow").startsWith("Clicked"), "the bigger arrow clicked");
         panel.frameNow();
         expect(rack.unfolded().source() != nullptr, "a card opened");
         const auto opened = area("card.A.G1.opened");
         expectEquals(opened.getX(), 44, "at the card's x");
-        expectEquals(opened.getY(), 218, "on the card's top");
+        expectEquals(opened.getY(), 238, "on the card's top");
         expectEquals(opened.getWidth(), 857, "80 + 54 x 14 + 21");
         expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 97, "one row (its component 12 more, for the shadow)");
         expect(lineOf(map, "card.A.G1.opened").contains("14 across, 1 row"), lineOf(map, "card.A.G1.opened"));
-        expect(panel.describeForMcp(true).contains("opened: card.A.G1, 14 across, 1 row, 857 by 97 at 44, 218"), "read_screen's opened line");
+        expect(panel.describeForMcp(true).contains("opened: card.A.G1, 14 across, 1 row, 857 by 97 at 44, 238"), "read_screen's opened line");
         const auto k14 = area("card.A.G1.opened.knob.14");
         expect(! k14.isEmpty(), "its fourteenth knob");
         expectEquals(k14.getCentreX(), 44 + 104 + 54 * 13, "on the columns of 54 from 104.75");
@@ -417,7 +417,7 @@ public:
         if (! synth.getViewState().macrosOpen)
             (void) panel.clickForMcp("pinned");
         panel.frameNow();
-        expectEquals(panel.designHeight(), 942, "942 with the Pinned bar (WP40)");
+        expectEquals(panel.designHeight(), 950, "950 with the Pinned bar (0.15.0)");
         // the master's lane (266 for cards beside its "+") holds Delay and Reverb at one knob only with one of them folded
         // by the lane: Reverb unfolded first by its bigger arrow (Delay folds), then opened by it
         if (lineOf(map, "card.M.F2").contains("(folded"))
@@ -470,12 +470,12 @@ public:
 
         // WP36: 84 + 54 x 9 + 14 = 584 (was 566), from 1260 - 584 = 676
         // WP40: 80 + 54 x 9 + 21 = 587, from the card's right, 1250 - 587 = 663
-        beginTest("Amp EG opened: 17 in two rows of 9 and 8, 587 by 181 at 663, 218");
+        beginTest("Amp EG opened: 17 in two rows of 9 and 8, 587 by 181 at 663, 238");
         expect(panel.clickForMcp("card.A.AMPEG.grow").startsWith("Clicked"));
         panel.frameNow();
         const auto amp = area("card.A.AMPEG.opened");
         expectEquals(amp.getX(), 663, "grown left, ending at 1250");
-        expectEquals(amp.getY(), 218, "on the card's top");
+        expectEquals(amp.getY(), 238, "on the card's top");
         expectEquals(amp.getWidth(), 587, "80 + 54 x 9 + 21");
         expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 181, "two rows (its component 12 more, for the shadow)");
         const juce::StringArray ampIds {
@@ -495,12 +495,12 @@ public:
 
         // WP36: 84 + 54 x 14 + 14 = 854 (was 826), from 1260 - 854 = 406
         // WP40: 80 + 54 x 14 + 21 = 857, from 1250 - 857 = 393
-        beginTest("EG opened: 14 in one row, 857 by 97 at 393, 335, Env 2's");
+        beginTest("EG opened: 14 in one row, 857 by 97 at 392, 355, Env 2's");
         expect(panel.clickForMcp("card.A.EG.grow").startsWith("Clicked"));
         panel.frameNow();
         const auto eg = area("card.A.EG.opened");
         expectEquals(eg.getX(), 393, "grown left, ending at 1250");
-        expectEquals(eg.getY(), 335, "on the card's top");
+        expectEquals(eg.getY(), 355, "on the card's top");
         expectEquals(eg.getWidth(), 857, "80 + 54 x 14 + 21");
         expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 97, "one row (its component 12 more, for the shadow)");
         const juce::StringArray egFields { "attack", "decay", "sustain", "release", "velocity", "times", "delay", "hold", "attackCurve", "decayCurve", "releaseCurve",

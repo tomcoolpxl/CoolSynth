@@ -662,7 +662,7 @@ private:
         auto& board = o.panel->board();
         beginTest("The lane 830 to 1074 between the Arp and the Chord, its four 54 apart from the card's 27 on the Arp's upper knob line");
         const auto lane = areaOf(board, "lane.voices");
-        expect(lane == juce::Rectangle<int>(830, 172, 244, 192), "the lane: " + lane.toString());
+        expect(lane == juce::Rectangle<int>(830, 192, 244, 192), "the lane: " + lane.toString());
         expectEquals(lane.getRight() + 8, areaOf(board, "lane.chord").getX(), "8 before the Chord");
         expectEquals(areaOf(board, "lane.arp").getRight() + 8, lane.getX(), "8 after the Arp");
         const char* four[] { "mode", "voices", "glide", "bend" };
@@ -670,7 +670,7 @@ private:
         {
             const auto c = centreOf(board, "closed.voices." + juce::String(four[i]));
             expectWithinAbsoluteError(c.x, 854.0f + 27.0f + 54.0f * static_cast<float>(i), 0.51f, juce::String(four[i]) + "'s x");
-            expectWithinAbsoluteError(c.y, 176.0f + 58.0f, 0.51f, juce::String(four[i]) + "'s y");
+            expectWithinAbsoluteError(c.y, 196.0f + 58.0f, 0.51f, juce::String(four[i]) + "'s y");
         }
         beginTest("Their values printed as the parameters say them; Mode stepped over its choices, Voices and Bend whole numbers, Glide smooth");
         auto& state = o.synth->getValueTreeState();
@@ -885,7 +885,7 @@ private:
         panel.frameNow();
         expect(arps.isOpened(), "open");
         const auto plate = arps.openedPlate() + arps.getPosition().toFloat();
-        expect(plate == juce::Rectangle<float>(180.0f, 176.0f, 638.0f, 184.0f), "the raised card: " + plate.toString());
+        expect(plate == juce::Rectangle<float>(180.0f, 196.0f, 638.0f, 184.0f), "the raised card: " + plate.toString());
         allFourteen(board, "open");
         expect(panel.describeForMcp(true).contains("open (all 14 settings"), "read_screen says it is open");
         expect(panel.clickForMcp("arp.swing", 0.3).startsWith("Clicked"), "a knob behind the arrows works while open");
@@ -979,9 +979,9 @@ private:
         std::vector<juce::Rectangle<float>> labels, lanes;
         for (const auto& p : parts)
         {
-            if (p.kind == "label" && p.area.getY() >= 170.0f && p.area.getBottom() <= 366.0f)
+            if (p.kind == "label" && p.area.getY() >= 190.0f && p.area.getBottom() <= 386.0f)
                 labels.push_back(p.area);
-            if (p.kind == "lane" && p.area.getY() >= 170.0f && p.area.getBottom() <= 366.0f)
+            if (p.kind == "lane" && p.area.getY() >= 190.0f && p.area.getBottom() <= 386.0f)
                 lanes.push_back(p.area);
         }
         juce::StringArray said;
