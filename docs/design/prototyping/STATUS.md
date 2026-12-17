@@ -105,6 +105,11 @@ This list is for the designer as much as for the owner: it says what of the desi
   - The Matrix and the closed lid are only restyled until the designer draws them.
   - Next comes a small release, 0.13.2: the rest of the look, small faults, and Chord on or off. The layout follows as its own release.
   - A card's remove cross already shows only while the pointer is on the card; nothing to build.
+- How the layout comes (the owner, 2026-12-17): in three releases, one per builder run
+  - 0.14.0: the rows and cards with Fold, the tab row, the Pinned bar with empty places and Hide pinned, the taller open lid.
+  - 0.15.0: the top band with the chain in two rows and the bigger scope; the modulation section as tiles with one settings card.
+  - 0.16.0: Copy to B and Copy to A, Layer LFO 1 with its Matrix button.
+  - Until 0.16.0 the kit's page of the current panel (`kit/panel.html`), the README and the panel's guide lag behind the app; they are brought up to date in 0.16.0. The facts files follow each release.
 - Nothing of the planned parts has a date; the owner names each release's list.
 
 ## Built before this file existed (D557, D558)
