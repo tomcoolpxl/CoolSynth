@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.14.0.
+Version 0.15.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -76,7 +76,7 @@ Units:
   - closed: 94
   - layerA: 223
   - matrix: 123
-- Panel: 1280 wide, 539 high with the lid closed, 942 open.
+- Panel: 1280 wide, 559 high with the lid closed, 950 open.
 
 ## Module types and their knobs
 
