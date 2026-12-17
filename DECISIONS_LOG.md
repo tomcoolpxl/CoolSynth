@@ -12100,3 +12100,13 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - The Matrix and the closed lid are restyled only until the designer draws them; the window is 978 high with the lid open and Pinned shown, as his board.
   - The two engine controls (the envelope's Target switch, Wheel on Layer LFO 1) wait with the sound work.
 - Sources for the lid question: Pigments has two fixed views, Play and Synth (edmprod.com/pigments-synth, Arturia's support page on Pigments Play); no source found for one view with parts switched on and off (the Phase Plant docs did not answer it).
+
+## D567. 0.13.2: the calls made while building it (2026-12-17)
+
+- The owner on the running build: "Do not ask me any more questions about this thing you're building. Just do it". So the choices inside 0.13.2 were taken by the lead and the builder and are listed here; each can be overruled once seen.
+- The Chord's On switch sits at the left of the Chord box's head, as the Arp's does; Learn keeps its place. The head's "Layer A" words for a layer's own arp had no room left and went into the lane label, "Chord · Layer A", as the Arp lane reads. Other ways: a narrower switch without its word; the words dropped.
+- On with no earlier chord type brings back Octave, the first type after Off. Other way: Major.
+- The EG card's arcs are in the envelope purple as well as the Amp EG's; the designer's boards draw both so. Other way: the Amp EG only, as the brief said.
+- The engine pills stay as they were: in the designer's files the pill with the inset shadow is his upright two or three position switch, which the app does not have; the chain's chips already had his fill.
+- The Matrix's route box: the faint amount was a stored picture kept across a change of look, in 0.12.2 too; a look change now redraws the boxes. The plate is untouched.
+- Tagged on the builder's tests: the named interface groups, then the two repaired groups and Hosted VST3 alone; not one more full pass after the repairs. No sound runs: a UI release (D473).
