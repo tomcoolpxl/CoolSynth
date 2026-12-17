@@ -114,6 +114,10 @@ namespace coolsynth::kit
         float buttonNear = 0.0f;     // a button's 1 px shadow under it, in shadowInk (light .3, dark .35)
         float tagShadow = 0.0f;      // a lane's name tag's shadow on the lane, in the desk's colour (light .76, dark none)
         float patternOpacity = 1.0f; // the grain on the lanes and the Pinned strip (light 1, dark .75 over the strip)
+        // 0.13.2 (D566, the rest of the designer's look files): a button on a card or a box (his smallFill, no shadow);
+        // the combine block's fill with its mode on and Off; a switched-off card's arcs (his offArc); the Amp EG and EG
+        // cards' arcs (his envelope arc)
+        juce::Colour smallFill, combineFill, combineOffFill, offArc, envelopeArc;
     };
 
     struct Skin

@@ -1504,6 +1504,11 @@ namespace coolsynth::panel
                 s->lookAgain();
         for (auto* s : sections())
             s->remake();
+        // 0.13.2 (D566): the Matrix's knob box is a section of its own inside the Matrix; it kept the look it was first
+        // drawn in (the other look's plate under this look's amount) until its routing's words changed
+        for (auto* c : routings->getChildren())
+            if (auto* s = dynamic_cast<Section*>(c))
+                s->remake();
         preferences->remake();
         controllerSetup->remake();
         sounds->remake();

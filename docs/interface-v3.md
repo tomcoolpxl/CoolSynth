@@ -150,6 +150,8 @@ Voices: the layer's Mode, Voices, Glide and Bend, with A | B in its head choosin
 
 Chord: Learn at its head, which takes the next chord played, the knobs Chord and Strum, and a small keyboard with the chord on C lit, its root marked with a dot; Off lights none.
 - Strum's value is in whole ms from 100 ms, as `-200 ms`.
+- On, at the head's left as the Arp's: Off sets Chord to Off; On brings back the chord set before, or Octave. Turning Chord to or from Off moves the switch with it.
+- With a layer's Own arp on, the lane's label reads `Chord · Layer A`.
 
 ## The tab row
 

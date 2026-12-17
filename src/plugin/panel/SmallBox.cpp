@@ -115,6 +115,7 @@ namespace coolsynth::panel
         main->onClick = [this] { takeMainAction(); };
         cancelCap->onClick = [this] { cancel(); };
         cancelCap->setHelpText("Cancel" + dot + "click" + dot + "Esc");
+        main->small = cancelCap->small = true; // 0.13.2: on the box, the designer's small button
         addChildComponent(*main);
         addChildComponent(*cancelCap);
 

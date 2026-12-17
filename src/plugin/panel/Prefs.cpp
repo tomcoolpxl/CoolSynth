@@ -171,7 +171,10 @@ namespace coolsynth::panel
             sizeMore = says(1, [this] { return owner.words.windowSize ? owner.words.windowSize() : juce::String(); });
 
             for (auto* b : allCaps())
+            {
+                b->small = true; // 0.13.2: on the box, the designer's small button
                 addChildComponent(*b);
+            }
             for (auto* r : allSays())
                 addChildComponent(*r);
             addAndMakeVisible(cpuLoad);

@@ -22,7 +22,7 @@ namespace coolsynth::synth::v3 { struct LiveFrame; }
     settings the factory sounds use most in two rows of three, and a side tab at its right that opens the whole Arp (all
     fourteen settings and the screen at its full width) raised over the lanes; the tab, Escape or a click outside closes
     it. The Voices lane: one layer's Mode, Voices, Glide and Bend, the layer tab last in view's, or the one its head's
-    A | B switch chose. The Chord lane in a column under the Macros and the lid's buttons, its card with Learn, the
+    A | B switch chose. The Chord lane in a column under the Macros and the lid's buttons, its card with On, Learn, the
     chord's keys and Chord and Strum. While the layer tab last in view has its Own arp on, the Arp and Chord edit that
     layer's own arp and chord ("Arp · Layer A", "Layer A's own arp"). The top bar's Arp cap (PlayStrip) switches the
     same arp, through the helpers below.
@@ -153,6 +153,14 @@ namespace coolsynth::panel
         Actions actions;
 
         CapButton onSwitch, latch, newPatterns, learn;
+        /** 0.13.2 (D566): the Chord card's On switch, over the chord's type: Off sets it to Off, On brings back the type
+            last seen on this arp in this session (Octave, the first after Off, when none was). "chord.on". */
+        CapButton chordOn;
+        std::array<int, 3> chordTypeSeen {}; // per arp (0 A, 1 B, 2 the sound's): the last type other than Off seen
+        /** The chord type's index in its choices (0 Off). */
+        [[nodiscard]] int chordTypeNow() const;
+        /** The Chord switch's click: Off, or the type seen last; one undo step. */
+        void switchChord();
         CapButton layerA, layerB; // WP38: the Voices card's A | B
         std::unique_ptr<Spot> arpSpot, arpLaneSpot, chordLaneSpot, voicesLaneSpot, voicesSpot;
         std::unique_ptr<MoreTab> moreTab, lessTab; // the side column's bigger arrow "closed.arp.grow" (alias "closed.arp.more") and smaller "closed.arp.shrink" (WP39)
@@ -165,7 +173,7 @@ namespace coolsynth::panel
         void showPattern();
         std::array<std::unique_ptr<coolsynth::controls::Knob>, arpKnobCount + chordKnobCount> pool;
         // the heads laid out, on whole pixels (D406)
-        juce::Rectangle<float> onArea, latchArea, newPatternsArea, learnArea, layerAArea, layerBArea;
+        juce::Rectangle<float> onArea, latchArea, newPatternsArea, learnArea, chordOnArea, layerAArea, layerBArea;
         float whoRight = 0.0f;
         bool shownOn = false;
         int shownArp = -1;

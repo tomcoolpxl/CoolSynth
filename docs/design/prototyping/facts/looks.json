@@ -1,5 +1,5 @@
 {
-  "version": "0.13.0",
+  "version": "0.13.2",
   "looks": {
     "ice": {
       "colours": {
@@ -138,6 +138,11 @@
         "dotRing": "#1f2a31",
         "optionOffInk": "#7d8c96",
         "fadersLine": "#9fb0ba",
+        "smallFill": "#c3cfd6",
+        "combineFill": "#e6b9c8",
+        "combineOffFill": "#d3dde3",
+        "offArc": "#7f909b",
+        "envelopeArc": "#b9a8ff",
         "macro1": "#1f6fe0",
         "macro2": "#1f8a36",
         "macro3": "#0a7fa6",
@@ -309,6 +314,11 @@
         "dotRing": "#0b0f12",
         "optionOffInk": "#74858f",
         "fadersLine": "#3c4953",
+        "smallFill": "#36424b",
+        "combineFill": "#4d2637",
+        "combineOffFill": "#313b43",
+        "offArc": "#5d6d78",
+        "envelopeArc": "#b9a8ff",
         "macro1": "#6db7ff",
         "macro2": "#9fd06a",
         "macro3": "#7fd3e8",

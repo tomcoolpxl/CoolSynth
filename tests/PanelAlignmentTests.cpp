@@ -335,13 +335,19 @@ public:
         if (! caps.empty())
             for (const auto& t : ofKind(parts, { "text" }, arpHead))
                 same(t.area.getCentreY(), caps.front().area.getCentreY(), "\"" + t.text + "\" on the Arp head's middle");
-        // Learn at the Chord card's head, 9 in from its right
-        const auto learn = ofKind(parts, { "cap" }, [](const Part& p) { return p.area.getX() > 1100.0f && p.area.getY() > 206.0f && p.area.getY() < 220.0f; });
-        expectEquals(static_cast<int>(learn.size()), 1, "Learn");
-        if (learn.size() == 1 && cards.size() == 3) // 0.12.0 (WP38): the Chord card the third (was the second)
+        // Learn at the Chord card's head, 9 in from its right; since 0.13.2 (D566) the On switch at its left, 9 in, as
+        // the Arp's (the caps left to right: On, Learn)
+        const auto chordCaps = ofKind(parts, { "cap" }, [](const Part& p) { return p.area.getX() > 1100.0f && p.area.getY() > 206.0f && p.area.getY() < 220.0f; });
+        expectEquals(static_cast<int>(chordCaps.size()), 2, "On and Learn");
+        if (chordCaps.size() == 2 && cards.size() == 3) // 0.12.0 (WP38): the Chord card the third (was the second)
         {
-            same(learn.front().area.getY(), cards[2].area.getY() + 3.0f, "Learn at the Chord card's y 3");
-            same(learn.front().area.getRight(), cards[2].area.getRight() - 9.0f, "Learn 9 in from the card's right");
+            const auto& on = chordCaps.front().area.getX() < chordCaps.back().area.getX() ? chordCaps.front() : chordCaps.back();
+            const auto& learn = &on == &chordCaps.front() ? chordCaps.back() : chordCaps.front();
+            same(learn.area.getY(), cards[2].area.getY() + 3.0f, "Learn at the Chord card's y 3");
+            same(learn.area.getRight(), cards[2].area.getRight() - 9.0f, "Learn 9 in from the card's right");
+            same(on.area.getY(), cards[2].area.getY() + 3.0f, "On at the Chord card's y 3");
+            same(on.area.getX(), cards[2].area.getX() + 9.0f, "On 9 in from the card's left");
+            same(on.area.getHeight(), 20.0f, "On 20 high");
         }
         // the knobs' lines: the Arp's first row; its second with the Chord's two
         const auto lines = [&](const std::vector<Knob*>& row, const juce::String& what)

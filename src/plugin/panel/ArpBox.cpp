@@ -22,7 +22,8 @@
     the card's right (180 to 818): the head, the screen 244 wide at (9, 35), the fourteen knobs from x 279, seven a row,
     the side tab at its right. The Voices lane 244 wide (830 to 1074), its card 216 wide: "Voices" and the A | B switch
     in its head, Mode, Voices, Glide and Bend 54 apart from the card's x 27 on the Arp's upper knob line (58). The Chord
-    lane under the two buttons, from y 34 (the board's 206), its card: Learn at the right of its head, the keys at (9,
+    lane under the two buttons, from y 34 (the board's 206), its card: On at the left of its head as the Arp's (0.13.2),
+    Learn at the right of its head, the keys at (9,
     32), Chord and Strum 54 apart about the card's middle on the line y 96.
 */
 namespace coolsynth::panel
@@ -271,6 +272,7 @@ namespace coolsynth::panel
           latch(skin(), repaints(), "Latch", false),
           newPatterns(skin(), repaints(), "New patterns", false),
           learn(skin(), repaints(), "Learn", false),
+          chordOn(skin(), repaints(), "Off", false),
           layerA(skin(), repaints(), "A", false),
           layerB(skin(), repaints(), "B", false)
     {
@@ -311,15 +313,21 @@ namespace coolsynth::panel
         // Learn: lit only while it listens; the chord played sets Chord to "Learned" and Learn off (D392, D395)
         learn.lit = [this] { return isOn(chordSetting("learn")); };
         learn.onClick = [this, clicked] { flip(synth, chordSetting("learn")); clicked(); };
-        // WP12: switches for the screen reader, the On/Off cap spoken as "Arp"
-        for (auto* b : { &onSwitch, &latch, &newPatterns, &learn })
+        // 0.13.2 (D566): the Chord's On switch, lit while the chord's type is not Off, so it and the Chord knob agree
+        chordOn.lit = [this] { return chordTypeNow() != 0; };
+        chordOn.onClick = [this, clicked] { switchChord(); clicked(); };
+        // WP12: switches for the screen reader, the On/Off cap spoken as "Arp" (the Chord's as "Chord")
+        for (auto* b : { &onSwitch, &latch, &newPatterns, &learn, &chordOn })
         {
             b->kind = CapButton::Kind::toggle;
             b->switchDot = true; // WP30's switch: filled with a dot on, a hollow ring off
+            b->small = true;     // 0.13.2: on a card, the designer's small button
             b->refresh();
             addAndMakeVisible(*b);
         }
+        chordOn.setText(chordOn.isLit() ? "On" : "Off");
         onSwitch.speakAs("Arp");
+        chordOn.speakAs("Chord");
         newPatterns.speakAs("New Patterns");
         learn.speakAs("Chord learn");
         // WP38: the Voices card's A | B, which layer's four the lane shows; the open lid's tab stays as it is
@@ -328,6 +336,7 @@ namespace coolsynth::panel
             const int layer = b == &layerA ? 0 : 1;
             b->kind = CapButton::Kind::radio;
             b->fillWhenLit = true; // the chosen one filled in the tab's ink, as By room and By kind
+            b->small = true;       // 0.13.2: on a card, the designer's small button
             b->lit = [this, layer] { return voicesShown == layer; };
             b->onClick = [this, layer, clicked]
             {
@@ -460,7 +469,7 @@ namespace coolsynth::panel
             return screen->says() + (screen->pages() > 1 ? juce::String() : juce::String(" (one page)"));
         });
         map.add("chord.keys", *chordKeys, [this] { return "display, " + chordKeys->says(); });
-        map.add("lane.chord", *chordLaneSpot, [] { return juce::String("lane, Chord: Learn, the chord's keys, Chord and Strum"); });
+        map.add("lane.chord", *chordLaneSpot, [] { return juce::String("lane, Chord: On or Off, Learn, the chord's keys, Chord and Strum"); });
         map.add("arp.on", onSwitch, [this]
         {
             return "switch, " + arpHeadOf(shownArp) + " " + (shownOn ? "On, filled (a click switches the arp off)" : "Off, a hollow ring (a click switches the arp on)");
@@ -485,6 +494,13 @@ namespace coolsynth::panel
         {
             return juce::String("switch, Learn ") + (learn.isLit() ? "filled: listening, play a chord (a click cancels)" : "off (a click listens for a chord)");
         });
+        map.add("chord.on", chordOn, [this]
+        {
+            const int seen = chordTypeSeen[static_cast<std::size_t>(juce::jlimit(0, 2, shownArp))];
+            return "switch, " + chordHeadOf(shownArp) + " "
+                   + (chordOn.isLit() ? juce::String("On, filled (a click sets Chord to Off)")
+                                      : "Off, a hollow ring (a click brings back " + coolsynth::parameters::v3::chordTypeNames()[seen > 0 ? seen : 1] + ")");
+        });
 
         readValues();
         poll();
@@ -503,7 +519,7 @@ namespace coolsynth::panel
         map.remove(*voicesLaneSpot);
         map.remove(*moreTab);
         map.remove(*lessTab);
-        for (auto* b : { &onSwitch, &latch, &newPatterns, &learn, &layerA, &layerB })
+        for (auto* b : { &onSwitch, &latch, &newPatterns, &learn, &chordOn, &layerA, &layerB })
             map.remove(*b);
         map.remove(*this);
     }
@@ -677,6 +693,33 @@ namespace coolsynth::panel
         return synth.getValueTreeState().getParameter(id);
     }
 
+    int ArpBox::chordTypeNow() const
+    {
+        auto* p = chordSetting("type");
+        return p != nullptr ? juce::roundToInt(p->convertFrom0to1(p->getValue())) : 0;
+    }
+
+    void ArpBox::switchChord()
+    {
+        // 0.13.2 (D566): panel behaviour over the chord's type, no setting of its own: Off sets it to Off; On brings back
+        // the type last seen on this arp in this session, else the first after Off. One undo step, named as the host
+        // names the setting
+        auto* p = chordSetting("type");
+        if (p == nullptr)
+            return;
+        auto& seen = chordTypeSeen[static_cast<std::size_t>(juce::jlimit(0, 2, shownArp))];
+        const int now = chordTypeNow();
+        if (now != 0)
+            seen = now;
+        const int to = now != 0 ? 0 : seen > 0 ? seen : 1;
+        synth.performUndoableEdit(p->getName(64), [p, value = p->convertTo0to1(static_cast<float>(to))]
+        {
+            p->beginChangeGesture();
+            p->setValueNotifyingHost(value);
+            p->endChangeGesture();
+        });
+    }
+
     juce::String ArpBox::knobPlace(int index) const
     {
         // the place as printed, then the setting by its whole name; the place alone where it is the setting's own name
@@ -730,6 +773,9 @@ namespace coolsynth::panel
         const float learnWidth = capWidth(learn.text());
         learnArea = { chord.getRight() - headLeft - learnWidth, chord.getY() + headTop, learnWidth, headHeight };
         learn.setBounds(whole(learnArea));
+        // 0.13.2 (D566): the Chord's On switch as the Arp's, at the head's left, 9 in, "Off" wide so it never moves
+        chordOnArea = { chord.getX() + headLeft, chord.getY() + headTop, capWidth("Off"), headHeight };
+        chordOn.setBounds(whole(chordOnArea));
         arpSpot->setBounds(whole(card));
         // the Voices card's A | B at its head's right, 9 in, the two caps side by side as one switch
         const auto vc = voicesCard();
@@ -755,6 +801,7 @@ namespace coolsynth::panel
         set(newPatterns, head + dot + "New Patterns: " + switchTail(isOn(arpParameter(synth, shownArp, ids::arpNewPatterns))));
         set(*arpSpot, shownArp == ids::soundArp ? head + dot + "sets both layers" : head);
         set(learn, chordHeadOf(shownArp) + dot + "Learn: " + (isOn(chordSetting("learn")) ? "play a chord" + dot + "click: cancel" : "off" + dot + "click: on"));
+        set(chordOn, chordHeadOf(shownArp) + ": " + switchTail(chordTypeNow() != 0));
     }
 
     void ArpBox::lookAgain()
@@ -835,8 +882,13 @@ namespace coolsynth::panel
             }
         }
         bool moved = false;
-        for (auto* b : { &onSwitch, &latch, &newPatterns, &learn, &layerA, &layerB })
+        for (auto* b : { &onSwitch, &latch, &newPatterns, &learn, &chordOn, &layerA, &layerB })
             moved = b->refresh() || moved;
+        // the Chord's switch: its word follows its state; the type other than Off seen last on this arp is what On
+        // brings back (a turn of the Chord knob to Off keeps it too)
+        chordOn.setText(chordOn.isLit() ? "On" : "Off");
+        if (const int type = chordTypeNow(); type != 0)
+            chordTypeSeen[static_cast<std::size_t>(juce::jlimit(0, 2, shownArp))] = type;
         if (moved)
             remake(); // a switch's fill and dot are in the kept image
         showSwitchWords();
@@ -869,7 +921,7 @@ namespace coolsynth::panel
         const auto voicesLabel = juce::String("Voices") + dot + "Layer " + (voicesShown == 1 ? "B" : "A");
         for (const auto& [lane, label, tab, words] : { std::tuple<juce::Rectangle<float>, juce::String, juce::Colour, juce::Colour> { arpLane(), letteredHead(arpHeadOf(shownArp)), p.lfo, p.lfo },
                                                        std::tuple<juce::Rectangle<float>, juce::String, juce::Colour, juce::Colour> { voicesLane(), voicesLabel, p.amp, p.dim },
-                                                       std::tuple<juce::Rectangle<float>, juce::String, juce::Colour, juce::Colour> { chordLane(), juce::String("Chord"), p.lfo, p.lfo } })
+                                                       std::tuple<juce::Rectangle<float>, juce::String, juce::Colour, juce::Colour> { chordLane(), letteredHead(chordHeadOf(shownArp)), p.lfo, p.lfo } })
         {
             paintLane(g, lane, 8.0f, p.laneAmp);
             kit::noteDrawn("lane", lane);
@@ -915,10 +967,10 @@ namespace coolsynth::panel
         for (const auto& k : voices)
             paintKnob(g, *k);
 
-        // the Chord card: Learn, whose chord it is on a layer's own arp, the keys' well, Chord and Strum
+        // the Chord card: On (0.13.2), Learn, the keys' well, Chord and Strum; whose chord it is on a layer's own arp in
+        // its lane's label, "Chord · Layer A", as the Arp's (the head's left is the switch's since 0.13.2)
+        chordOn.paintStill(g, chordOnArea);
         learn.paintStill(g, learnArea);
-        if (shownArp != ids::soundArp)
-            letterCaps(g, small, p.dim, juce::String("Layer ") + (shownArp == 1 ? "B" : "A"), chordCard().getX() + headLeft, learnArea.getCentreY());
         kit::noteDrawn("screen", keysArea());
         g.setColour(p.well);
         g.fillRoundedRectangle(keysArea(), 4.0f);

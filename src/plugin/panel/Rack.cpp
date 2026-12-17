@@ -1729,6 +1729,14 @@ namespace coolsynth::panel
         bool envelopeCard(const CardView& v) { return v.kind == mainKnobs::Kind::amp || v.kind == mainKnobs::Kind::eg; }
         bool fixedCard(const CardView& v) { return envelopeCard(v) || v.kind == mainKnobs::Kind::notes; }
 
+        /** A card's arcs (0.13.2, D566, the designer's look files): a switched-off card's in his offArc, Amp EG's and EG's
+            in his envelope arc, any other in its section's colour. */
+        juce::Colour arcColourOf(const Rack& rack, const CardView& v, bool off)
+        {
+            const auto& p = rack.skin().colours;
+            return off ? p.offArc : envelopeCard(v) ? p.envelopeArc : rack.sectionColour(v.kind);
+        }
+
         /** A card's head as WP29 draws it (coolsynth-redesign-r1.html's drawCard), in the plate's own coordinates (the
             side column after it): the power dot at 9 (none on Amp EG and EG: no switch), the name 6 after it (at 9 with
             no dot) cut to its room, x 9 in from the plate's right. WP39: compact's small arrow before the name goes, the
@@ -2205,6 +2213,19 @@ namespace coolsynth::panel
             shownOff = off;
             lamp->setHelpText(lampWords(view, shownOff));
             screen->setDim(shownOff); // its picture pale with it (WP15 E11)
+            // 0.13.2 (D566): its arcs in the designer's offArc while off, its own colour again when on
+            const auto band = arcColourOf(rack, view, shownOff);
+            for (int k = 0; k < boundKnobs; ++k)
+            {
+                knobs[static_cast<std::size_t>(k)]->band = band;
+                rack.repaints().ask(*knobs[static_cast<std::size_t>(k)]);
+            }
+            if (row.which == 2)
+                for (auto& k : smallKnobs)
+                {
+                    k->band = band;
+                    rack.repaints().ask(*k);
+                }
             if (! area.isEmpty())
                 (void) layOut(area, fitShown); // "Off" in the head
             return true;
@@ -2305,13 +2326,15 @@ namespace coolsynth::panel
             const bool newNames = ! named || v.nameBase() != view.nameBase() || v.empty != view.empty || v.settings != view.settings;
             skinShown = rack.skin().revision;
             view = v;
+            lampParameter = rack.lampOf(view);
+            shownOff = switchedOff(lampParameter); // before the knobs bind: an off card's arcs in the off colour (0.13.2)
             boundKnobs = 0;
             bindUpTo(static_cast<int>(knobs.size()));
             for (std::size_t k = 0; k < 4; ++k)
             {
                 const auto& s = view.settings.main[k];
                 if (row.which == 2)
-                    rack.bindKnob(*smallKnobs[k], placeOf(k), rack.sectionColour(view.kind)); // its largest ring alone (D422, D444)
+                    rack.bindKnob(*smallKnobs[k], placeOf(k), arcColourOf(rack, view, shownOff)); // its largest ring alone (D422, D444)
                 bars[k]->bind(placeOf(k));
                 barNames[k]->setHelpText(view.where() + dot + s.name + dot + "click: modulation");
             }
@@ -2321,8 +2344,6 @@ namespace coolsynth::panel
             own->setHelpText(view.where() + dot + (view.ownArp == 1 ? "Own arp: on" + dot + "click: off" : "Own arp: off (uses the sound's arp)" + dot + "click: on"));
             clear->setHelpText(view.where() + dot + "click: clear (the slot emptied, one undo step)");
             grip->setHelpText(view.where() + dot + "drag onto another card of the lane: swap the two slots");
-            lampParameter = rack.lampOf(view);
-            shownOff = switchedOff(lampParameter);
             lamp->setHelpText(lampWords(view, shownOff));
             screen->setDim(shownOff);
             // 0.11.0 (WP34 bundle 3): an empty slot by its words, "Source 2: empty", "Master · Effect 2, empty"
@@ -2975,7 +2996,7 @@ namespace coolsynth::panel
             {
                 const auto i = static_cast<std::size_t>(k);
                 const auto& s = settingAt(i);
-                rack.bindKnob(*knobs[i], placeOf(i), rack.sectionColour(view.kind));
+                rack.bindKnob(*knobs[i], placeOf(i), arcColourOf(rack, view, shownOff));
                 choosers[i]->bind(placeOf(i));
                 knobNames[i]->setHelpText(view.where() + dot + s.name + dot + "click: modulation");
             }
@@ -3272,7 +3293,8 @@ namespace coolsynth::panel
         {
             const auto& skin = rack.skin();
             const auto& p = skin.colours;
-            kit::drawPlate(g, skin, area, false);
+            // 0.13.2 (D566): the designer's combineFill with a mode on, combineOffFill at Off
+            kit::drawPlate(g, skin, area, false, false, shownMode != "Off" ? p.combineFill : p.combineOffFill);
             kit::drawPowerDot(g, skin, area.getPosition() + dotCentre, shownMode != "Off", rack.sectionColour(mainKnobs::Kind::source));
             const auto well = wellArea + area.getPosition();
             kit::noteDrawn("well", well);
@@ -4276,7 +4298,7 @@ namespace coolsynth::panel
             k.place(whole(cardKnobBox(topLeft)));
             picker.setBounds(k.box().withHeight(juce::roundToInt(knobSize)));
             spot.setBounds(whole(k.nameArea().translated(k.nameShift, 0.0f) + k.getPosition().toFloat())); // where the name is lettered
-            rack.bindKnob(k, places[i], rack.sectionColour(shown.kind));
+            rack.bindKnob(k, places[i], arcColourOf(rack, shown, from->shownOff));
             picker.bind(places[i]);
             const auto place = places[i];
             spot.onClick = [this, &k, place] { rack.openBox(place, k); };

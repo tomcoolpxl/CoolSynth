@@ -767,6 +767,8 @@ namespace coolsynth::panel
             for (auto* cap : { &via, &curve, &remove })
                 cap->square = true;
             bypass.square = true;
+            for (auto* cap : { &via, &curve, &bypass, &remove })
+                cap->small = true; // 0.13.2: on the box, the designer's small button
             bypass.kind = CapButton::Kind::toggle;
             bypass.lit = [this] { return owner.isLine(line) && owner.shown[static_cast<std::size_t>(line)].row.bypassed; };
             via.onClick = [this] { owner.showMenu(line, Matrix::Menu::via, via); };

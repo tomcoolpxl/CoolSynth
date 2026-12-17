@@ -190,6 +190,8 @@ namespace coolsynth::panel
             field->onTextChange = [this] { nameChanged(); };
             warnSpot.setInterceptsMouseClicks(true, false); // its hint line on the pointer
             warnSpot.setMouseClickGrabsKeyboardFocus(false);
+            for (auto* b : { &close, &save, &cancel, &replace })
+                b->small = true; // 0.13.2: on the box, the designer's small button
             for (auto* b : { &close, &save, &cancel })
                 addAndMakeVisible(*b);
             addChildComponent(replace);

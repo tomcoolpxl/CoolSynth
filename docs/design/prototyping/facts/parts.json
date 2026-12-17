@@ -1,5 +1,5 @@
 {
-  "version": "0.13.0",
+  "version": "0.13.2",
   "panel": { "width": 1280, "heightClosed": 539, "heightOpen": 869 },
   "sound": "Supersaw",
   "look": "ice",
@@ -132,6 +132,7 @@
     { "name": "chain.out", "kind": "button", "states": [ "closed", "layerA", "matrix" ], "bounds": [ 434, 88, 25, 40 ] },
     { "name": "chord.keys", "kind": "display", "states": [ "closed" ], "bounds": [ 1115, 242, 136, 38 ] },
     { "name": "chord.learn", "kind": "switch", "states": [ "closed" ], "bounds": [ 1190, 213, 61, 20 ] },
+    { "name": "chord.on", "kind": "switch", "states": [ "closed" ], "bounds": [ 1115, 213, 48, 20 ] },
     { "name": "chord.strum", "kind": "knob", "states": [ "closed" ], "setting": "chord.strum", "bounds": [ 1186, 284, 48, 68 ] },
     { "name": "chord.type", "kind": "knob", "states": [ "closed" ], "setting": "chord.type", "bounds": [ 1132, 284, 48, 68 ] },
     { "name": "closed.voices.bend", "kind": "knob", "states": [ "closed" ], "setting": "pA.play.bendRange", "bounds": [ 1019, 212, 48, 68 ] },
