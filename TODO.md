@@ -1725,10 +1725,12 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       - Knob names are Inter at 9.5 px and -0.02 em, not the designer's 10 px, to stay within the 54 pitch.
       - The designer's idle lane grey #9fb0ba reads 1.4 to 1 on the Ice lane (the old rule was 3 to 1); his dark off
         ink #74858f reads 3.3 to 1 on his dark card.
-      - Not taken from the look files yet: the engine pills' dark fill and inset shadow, the small buttons, the
-        combine block's fill, the off-card arcs and the idle opacity of .38.
-      - The Amp EG card's arcs are in the Amp's white; the designer's boards draw them in the envelope purple (the
-        card anatomy, planned under 67).
+      - ~~Not taken from the look files yet: the engine pills' dark fill and inset shadow, the small buttons, the
+        combine block's fill, the off-card arcs and the idle opacity of .38.~~ Built in 0.13.2 (D566), the engine
+        pills apart: the chain's chips already had his chip fill, and his inset shadow is the upright pill switch's,
+        a part the app does not have yet (item 68).
+      - ~~The Amp EG card's arcs are in the Amp's white; the designer's boards draw them in the envelope purple (the
+        card anatomy, planned under 67).~~ Built in 0.13.2 (D566), Amp EG and EG both, in his envelope arc #b9a8ff.
 
 67. The designer's simplified layout, planned and not built (D560, 2026-12-13; the owner: "put all the rest in
     future to-do plans, so he knows that it's planned, not yet implemented"). 0.13.0 takes the look only. The
@@ -1740,7 +1742,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       switches; tab row, effects rows, hint line and keyboard as drawn; the EG card with EG int; the open
       panel about 978 high. About 300 position checks in 15 test files are redone with it.
     - New in the panel, no engine change: Copy to B and Copy to A; Hide pinned; the empty Pinned places 6 to
-      8; Layer LFO 1 (the engine's global LFO 1) with its tile and Matrix button; Chord on or off.
+      8; Layer LFO 1 (the engine's global LFO 1) with its tile and Matrix button; ~~Chord on or off~~ (built in 0.13.2, D566).
     - Needs the engine, so a sound release: the envelope's Target switch (Cutoff, Pitch, Pitch 2; look first
       whether a mod route can do it); Wheel on Layer LFO 1.
     - For the designer to draw: the closed lid, the Matrix, the dark menus, and a place for the parts his
@@ -1752,9 +1754,11 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       when the engine controls come.
     - Untried: the setup on the designer's computer; his account pushing a branch; the kit in Firefox and
       Safari.
-    - Seen by the lead in 0.13.0's snapshot pictures, not built: the Matrix's route box is a dark plate in Ice
+    - ~~Seen by the lead in 0.13.0's snapshot pictures, not built: the Matrix's route box is a dark plate in Ice
       and a light plate in Fresh, and its value ("15 %", "10 %") reads very faint on both; look whether that
-      is meant, and at the same box in 0.12.2. Not looked at: Preferences and the save dialog in the new look.
+      is meant, and at the same box in 0.12.2. Not looked at: Preferences and the save dialog in the new look.~~
+      Repaired in 0.13.2 (D566): after a change of look the box kept the look it was first drawn in (0.12.2 the
+      same); Preferences' and Save sound's buttons were the dialog's own colour in Fresh.
 
 68. The owner's notes of 2026-12-17, after 0.13.1; parked, not decided, not built. More notes follow in the same
     session; add them here.
@@ -1778,7 +1782,14 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       the lead: the Matrix and the closed lid restyled only; 978 high with the lid open and Pinned shown.
     - To check when the layout is built: 978 high on a 1080 screen at 100, 125 and 150 % scaling; where the
       four defaults are reachable on the open lid once they leave the Pinned bar.
-    - The kit's `panel.html` still says "CoolSynth 0.12.2" in its title.
+    - ~~The kit's `panel.html` still says "CoolSynth 0.12.2" in its title.~~ No version in it since 0.13.2.
+    - Found while building 0.13.2, not built: the designer's "engine pill" (pillFill, an inset 0 1px 2px shadow) is
+      his upright 2-3 position switch (the Target switch, the LFO's Sync and Retrigger); the app has no such part
+      yet. It comes with the modulation tiles of item 67; the chain's chips already wear his chip fill.
+    - Found while building 0.13.2: the Chord head's "Layer A" words for an own arp moved into the lane's label
+      ("Chord · Layer A") to make room for the On switch; look again when the closed lid is restyled.
+    - Found while building 0.13.2: Preferences' Theme row shows Fresh chosen in the Ice snapshot; a test that sets
+      the look without the setting, not the app. Make the snapshot set both.
 
 ## Standing notes
 
