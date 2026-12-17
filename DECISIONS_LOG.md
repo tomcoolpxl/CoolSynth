@@ -12110,3 +12110,20 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - The engine pills stay as they were: in the designer's files the pill with the inset shadow is his upright two or three position switch, which the app does not have; the chain's chips already had his fill.
 - The Matrix's route box: the faint amount was a stored picture kept across a change of look, in 0.12.2 too; a look change now redraws the boxes. The plate is untouched.
 - Tagged on the builder's tests: the named interface groups, then the two repaired groups and Hosted VST3 alone; not one more full pass after the repairs. No sound runs: a UI release (D473).
+
+## D568. The layout in three releases, 0.14.0 to 0.16.0; 0.14.0's calls (2026-12-17)
+
+- The owner, with the first layout run under way: "Isn't it easier to do a release after each run?" So each of the three builder runs is a release: 0.14.0 the open lid's rows, cards, tab row and Pinned bar; 0.15.0 the top band and the modulation section; 0.16.0 Copy to B, Layer LFO 1 and the rest.
+- The owner on the paperwork: "for the release 14 and 15, mention that this will be adapted in release 0.16. So then you do not spend time on this". 0.14.0 and 0.15.0 get the version and a short note only; the README, its pictures, the panel's guide, the history line and the kit's page of the panel are done in 0.16.0. The facts files follow each release, because a test compares them.
+- The owner: "Make sure you commit often." Builders commit and push each part as it builds and its tests pass.
+- The owner wants no questions about these builds, so 0.14.0's calls were taken by the builder and the lead; each can be overruled once seen. The spec is `docs/design/interface-packages/WP40-simplified-layout.md`.
+  - The open lid is 942 high with Pinned shown and 844 hidden, from his sizes with whole-pixel gaps; his board is 978 with his top band, which comes in 0.15.0.
+  - Content edges at 16 and 1264 (his 20 and 1260); lane corners 8 (his 10); a Pinned place 145 wide (his 144).
+  - An empty Pinned place is his dotted ring with its number, no plus glyph; a click starts pick mode. His × on a place is not built; the knob's menu unpins.
+  - Hide pinned is today's Pinned button with a changing word, not a second button; the state is kept on the computer (`view.pinnedOpen`).
+  - The defaults are removed in the processor, not only in the panel: a controller's knobs 5 to 8 and the DAW's macro lanes 5 to 8 move nothing until something is pinned. A project that used them for Glide, Brightness, Space or Volume needs those pinned; the release note says so. Other way: empty in the panel only, the lanes still moving the defaults unseen.
+  - The Pinned bar also shows above the Matrix tab.
+  - In the open bar a macro's handle sits at the place's right end so that its name has the full width; a tag that does not fit reads "Macro · 2".
+  - "Filter env" keeps its name (his "Envelope"). EG int is not built: it needs more than a second view of a setting.
+  - A panel taller than the screen is scaled down by the existing rule (`PanelEditor::fitToDesign`); nothing new.
+- Tagged with three failing checks on this computer (the sound list's rooms and cursor in Loading, U5 and the Workshop check): the owner's My Sounds folder holds a sound saved on 2026-12-15, which puts a My Sounds room first, and those tests read the real folder. Parked in TODO.md item 68: the tests should start from an empty folder.
