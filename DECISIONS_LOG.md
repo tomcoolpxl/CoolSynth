@@ -12084,3 +12084,19 @@ install.sh in a terminal (answer "3": Plucked) and without one. The Arch run fou
 folder made first, and the clean-up's folder was a local gone by the time the trap ran.
 
 Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with this new fixed build"): the Linux workflow's new package_name input built the Linux files as v0.13.1 from main, and they replaced the release's seven Linux files; Windows and the Mac unchanged. The release text and the README's Linux line name the command. The live one-liner then installed both commands and asked.
+
+## D566. The simplified layout: the owner's five answers; 0.13.2 takes the low-hanging fruit first (2026-12-17)
+
+- The owner asked whether the designer's board drops the lid or keeps two views. Found: his page has "Close the lid", "Open the lid" and "Hide pinned"; he keeps a lid and drew only the open view (978 high; today 869 open, 539 closed).
+- The owner's notes of the day are in TODO.md item 68: three on/off buttons (Pinned, the lid, Arp and Chord) and one view; the remove cross under the mouse (already in the app: a card's × shows only while the pointer is on the card or the card has the keys); sound work held back.
+- The answers, each by pick list with the board or today's panel open beside it
+  - The lid: "Two fixed views, plus Hide pinned". Not taken: one view with three on/off buttons (about 1300 high with all three on, eight window heights); asking the designer first.
+  - The parts his board leaves out (Save, Undo, Redo, the Arp light, Own arp, the other layer's box, the Pinned menu, the master chain in the strip, the wheels, each voice's LFO 1): "Keep all, in his style". Not taken: he places them first; drop them.
+  - The Pinned bar's eight places: "Empty places stay empty", with the plus sign, as on his board; the defaults no longer fill them. Not taken: macros and defaults as today (the lead's recommendation); both with a switch.
+  - A card's size: "Today's arrows plus his Fold". Not taken: his fixed first knobs per card type; no Fold.
+  - The next release: "Low-hanging fruit first, then the layout". Not taken: everything in one release; the low-hanging fruit only.
+- Decided by the lead inside that
+  - 0.13.2 holds: the rest of his look (engine pills, small buttons, the combine block's fill, the arcs of switched-off cards, the idle opacity), the faint value in the Matrix's route box, Preferences and the save dialog checked in the new look, and Chord on or off as a switch in the Chord box. One builder, no helpers, a UI release.
+  - The Matrix and the closed lid are restyled only until the designer draws them; the window is 978 high with the lid open and Pinned shown, as his board.
+  - The two engine controls (the envelope's Target switch, Wheel on Layer LFO 1) wait with the sound work.
+- Sources for the lid question: Pigments has two fixed views, Play and Synth (edmprod.com/pigments-synth, Arturia's support page on Pigments Play); no source found for one view with parts switched on and off (the Phase Plant docs did not answer it).
