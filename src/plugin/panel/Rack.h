@@ -73,7 +73,8 @@ namespace coolsynth::panel
             bool operator==(const Fit&) const = default;
         };
 
-        inline constexpr float base = 84.0f, pitch = 54.0f, gap = 8.0f, slimWidth = 58.0f, tabWidth = 14.0f; // WP36: 54 a knob
+        // WP40 (the designer's board): 80 + 54 a knob + the side column's 21 (a hair line and 20), the cards 6 apart
+        inline constexpr float base = 80.0f, pitch = 54.0f, gap = 6.0f, slimWidth = 58.0f, tabWidth = 21.0f; // WP36: 54 a knob
         [[nodiscard]] inline float widthOf(const Fit& f)
         {
             return f.slim ? slimWidth : base + pitch * static_cast<float>(f.knobs) + (f.tab ? tabWidth : 0.0f);

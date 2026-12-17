@@ -449,38 +449,37 @@ public:
             expectWithinAbsoluteError(c.y, 372.0f + 32.0f, 0.51f, "on the strip's middle, the plate at 372 (WP30)");
         }
 
-        beginTest("The lid open: the tab row at 172, Macros and the lid's button at its right end, the lanes at 206");
+        beginTest("The lid open (WP40): the tab row at 174, Hide pinned and the lid's button at its right end, the Pinned bar under it");
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
         panel.frameNow();
         logMessage("the lid open: " + juce::String(panel.designHeight()) + " high");
-        expectEquals(panel.designHeight(), 869, "the lid open, nothing folded: WP29's 869 (bundle 4: the modulation lane 170)");
-        expectEquals(areaOf("tab.layerA").getY(), 172, "the tabs at 172");
+        expectEquals(panel.designHeight(), 942, "the lid open, nothing folded: WP40's 942 with the Pinned bar");
+        expectEquals(areaOf("tab.layerA").getY(), 174, "the tabs at 174 (WP40)");
         lid = areaOf("lid");
         const auto macros = areaOf("macros");
-        expectEquals(lid.getY(), 172, "the lid's button in the tab row");
+        expectEquals(lid.getY(), 174, "the lid's button in the tab row");
         expectEquals(lid.getRight(), 1264, "16 from the right");
         expectEquals(macros.getRight(), lid.getX() - 8, "Macros 8 before it");
-        expectEquals(macros.getY(), 172, "in the row");
+        expectEquals(macros.getY(), 174, "in the row");
         expect(areaOf("tab.other").getRight() <= macros.getX() - 10, "the other layer's box ends 10 before Macros");
-        expect(! shownOn(map.find("macro.1"), &board), "the Macros strip closed");
+        expect(shownOn(map.find("macro.1"), &board), "the Pinned bar shown (WP40: by default)");
         const int rowTop = board.rack().row(0).getY();
         logMessage("the sources row's component at " + juce::String(rowTop));
 
-        beginTest("Macros opens the strip under the tab row, the lanes 72 down; again closes it");
+        beginTest("Hide pinned hides the bar, the lanes 98 up; again shows it (WP40)");
+        expect(lineOf(map, "pinned").contains("Pinned bar shown"), lineOf(map, "pinned")); // WP31: macros its second name
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         panel.frameNow();
-        expect(shownOn(map.find("macro.1"), &board), "macro.1 shown");
-        expectEquals(panel.designHeight(), 869 + 72, "72 higher");
-        expectEquals(board.rack().row(0).getY(), rowTop + 72, "the lanes 72 down");
-        expect(lineOf(map, "pinned").contains("open"), lineOf(map, "pinned")); // WP31: macros its second name
+        expect(! shownOn(map.find("macro.1"), &board), "macro.1 hidden");
+        expectEquals(panel.designHeight(), 942 - 98, "98 lower");
+        expectEquals(board.rack().row(0).getY(), rowTop - 98, "the lanes 98 up");
+        expect(lineOf(map, "pinned").contains("Pinned bar hidden"), lineOf(map, "pinned"));
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         panel.frameNow();
-        expect(panel.designHeight() == 869 && ! shownOn(map.find("macro.1"), &board), "closed again");
+        expect(panel.designHeight() == 942 && shownOn(map.find("macro.1"), &board), "shown again");
 
         beginTest("Every new name read, clicked and pictured; the old ones still there");
-        expect(panel.clickForMcp("macros").startsWith("Clicked"));
-        panel.frameNow();
         const auto screen = panel.describeForMcp();
         for (const auto* name : { "scope", "fader.layerA", "fader.layerB", "fader.effects", "fader.volume", "pinned", "lid", "meter.out",
                                   "macro.1", "macro.8", "macro.1.name", "glide", "brightness", "space", "chain.A.G1", "chain.A.amp" })
@@ -493,7 +492,6 @@ public:
         expect(panel.clickForMcp("fader.volume", 0.5).startsWith("Clicked"), "a fader takes a value");
         expect(panel.clickForMcp("volume", 0.6).startsWith("Clicked"), "by its old name too");
         expect(panel.clickForMcp("scope").startsWith("Not clicked"), "the scope is read only");
-        expect(panel.clickForMcp("macros").startsWith("Clicked"));
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
 

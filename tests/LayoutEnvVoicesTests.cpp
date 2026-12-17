@@ -417,7 +417,7 @@ public:
         beginTest("Env counts as a place: the Ladder alone shows all of its places and Env, its bigger arrow dimmed");
         const int places = placesOf(ladder) + 1;
         // WP39: every normal card has its 14 side column, also when it shows every setting
-        expectEquals(area("card.A.P1").getWidth(), 84 + 54 * places + 14, "the Ladder's places and Env (54 a knob, WP36) and its side column");
+        expectEquals(area("card.A.P1").getWidth(), 80 + 54 * places + 21, "the Ladder's places and Env (WP40: 80 + 54 a knob + 21) and its side column");
         expect(lineOf(map, "card.A.P1.grow").contains("dimmed"), "the bigger arrow dimmed: it hides nothing: " + lineOf(map, "card.A.P1.grow"));
         expect(lineOf(map, "card.A.P1").contains(juce::String(places) + " knobs"), lineOf(map, "card.A.P1"));
 
@@ -435,7 +435,7 @@ public:
         panel.frameNow();
         expectEquals(parameterOf(board, "card.A.P1.opened.knob.2"), envA, "the opened card: Env second");
         expectEquals(parameterOf(board, "card.A.P1.opened.knob.3"), ladder.main[1].id, "then Resonance");
-        expectEquals(area("card.A.P1.opened").getWidth(), 84 + 54 * places + 14, "every place and Env in one row, its side column (54 a knob, WP36)");
+        expectEquals(area("card.A.P1.opened").getWidth(), 80 + 54 * places + 21, "every place and Env in one row, its side column (WP40)");
         expect(lineOf(map, "card.A.P1.opened").contains(juce::String(places) + " across, 1 row"), lineOf(map, "card.A.P1.opened"));
         rack.closeAll();
         panel.frameNow();

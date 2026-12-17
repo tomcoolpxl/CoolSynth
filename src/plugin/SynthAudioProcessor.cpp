@@ -3235,24 +3235,14 @@ const SynthAudioProcessor::KnobState& SynthAudioProcessor::knobState() const
     const auto key = juce::String(structureEpoch()) + "|" + juce::String(pinRevision) + "|" + joinNames(soundMacroNames);
     if (key == knobStateCache.key)
         return knobStateCache;
-    namespace ids = coolsynth::parameters::ids;
     knobStateCache.key = key;
     for (int knob = 0; knob < coolsynth::synth::v3::macroCount; ++knob)
     {
         const auto k = static_cast<std::size_t>(knob);
         knobStateCache.free[k] = pinTable[k].empty() && soundMacroNames[k].isEmpty() && ! layerReadsMacro(0, knob) && ! layerReadsMacro(1, knob);
-        juce::String id;
-        if (knob >= 4 && knobStateCache.free[k])
-        {
-            if (knob == 4) // the sound's layer's Glide: A, or B when only B plays (Fork 3 A), whatever layer is in view
-                id = coolsynth::parameters::v3::voiceParameterId(! layerHasSound(0) && layerHasSound(1) ? coolsynth::parameters::v3::Part::b
-                                                                                                         : coolsynth::parameters::v3::Part::a, "glide");
-            else
-                id = knob == 5 ? ids::brightness : knob == 6 ? ids::space : ids::volumeMaster;
-            if (pinnedKnobOf(id) >= 0)
-                id.clear(); // one setting, one knob: the default steps back
-        }
-        knobStateCache.fallback[k] = id;
+        // WP40 (D566): a free knob stays empty; the four defaults (Glide, Brightness, Space, Volume) that filled knobs
+        // 5 to 8 went, on the panel, the controller and the host's lanes alike
+        knobStateCache.fallback[k] = {};
     }
     return knobStateCache;
 }

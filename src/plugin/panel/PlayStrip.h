@@ -72,10 +72,15 @@ namespace coolsynth::panel
         /** The lid's row under the strip with the lid closed (8 and its button's 26), and the Macros strip (8 and its
             plate's 64); with the lid open the Macros strip lies under the tab row. */
         static constexpr int lidRowHeight = 34, macroStripHeight = 72;
-        /** The lid's button and the Macros button on the board (the tab row's right end, 16 from the right, 8 apart; the
-            drawing's tw + 28 wide): the lid's in the tab row and, with the lid closed, in the lid's row at the same place. */
+        /** WP40 (D566, the designer's board): with the lid open the tab row stands 10 under the strip, 28 high, and the
+            Pinned bar 10 under it, 88 high (its section 98, the gap included). */
+        static constexpr float openTabRowTop = 174.0f, openTabRowHeight = 28.0f;
+        static constexpr int openLidRowHeight = 38, pinnedBarHeight = 98;
+        /** The lid's button and the Pinned button on the board, 8 apart at the row's right end (to 1264). The lid closed:
+            the drawing's tw + 28 wide at 172, 26 high. The lid open (WP40): the designer's Close the lid and Hide pinned,
+            their words in Inter and 12 each side, in the tab row at 174, 28 high. */
         [[nodiscard]] static juce::Rectangle<float> lidButtonArea(bool open);
-        [[nodiscard]] static juce::Rectangle<float> macrosButtonArea();
+        [[nodiscard]] static juce::Rectangle<float> macrosButtonArea(bool open = false);
         /** The two sections the board lays out (Board::layOut). */
         [[nodiscard]] Section& lidRow() noexcept;
         [[nodiscard]] Section& macroStrip() noexcept;
@@ -187,7 +192,7 @@ namespace coolsynth::panel
         [[nodiscard]] juce::String controllerMarksSay() const;
         /** K11: where knob n's first mark is drawn, in its section: a macro's (0-7) after its tag in the Macros strip, an
             Always knob's (8-10) at its box's top left, a fader's (11-14) at its column's top left, a second one under it. */
-        [[nodiscard]] static juce::Point<float> marksOrigin(int knob);
+        [[nodiscard]] juce::Point<float> marksOrigin(int knob) const;
         /** The chain as text: each layer's chips with the name and second line each shows, the master's, the slots
             switched off and left out; "crowded" when it takes the three short lines. */
         [[nodiscard]] juce::String pictureSays() const;

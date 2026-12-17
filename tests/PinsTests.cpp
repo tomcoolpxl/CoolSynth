@@ -409,19 +409,19 @@ public:
         s.setCurrentProgram(presetNamed("Supersaw"));
         s.followMacroNames();
 
-        beginTest("A free 5 to 8: Glide A, Brightness, Space, Volume, on the host's lanes too");
-        const juce::String defaults[] { pv3::voiceParameterId(pv3::Part::a, "glide"), ids::brightness, ids::space, ids::volumeMaster };
-        const char* names[] { "5 Glide A", "6 Brightness", "7 Space", "8 Volume" };
+        // 0.14.0 (WP40, D566): the four defaults (Glide, Brightness, Space, Volume) no longer fill knobs 5 to 8: a free
+        // knob moves nothing, on the host's lanes too, and is named by its number (was: "5 Glide A" and so on)
+        beginTest("A free 5 to 8 has no default (WP40): it moves nothing, on the host's lanes too");
         expect(s.knobIsFree(7), "knob 8 free on Supersaw");
         for (int k = 4; k < 8; ++k)
             if (s.knobIsFree(k))
             {
-                expectEquals(s.defaultPinOf(k), defaults[k - 4]);
-                expect(knob(s, k + 1)->target() == param(s, defaults[k - 4]));
-                expectEquals(knob(s, k + 1)->getName(64), juce::String(names[k - 4]));
+                expect(s.defaultPinOf(k).isEmpty(), "knob " + juce::String(k + 1) + ": no default");
+                expect(knob(s, k + 1)->target() == nullptr, "knob " + juce::String(k + 1) + ": its lane moves nothing");
+                expectEquals(knob(s, k + 1)->getName(64), "Macro " + juce::String(k + 1));
             }
 
-        beginTest("Glide B when only layer B plays (Fork 3 A); a default is not saved");
+        beginTest("Only layer B playing: a freed knob 5 stays empty (was Glide B); nothing saved for a free knob");
         {
             auto& model = s.getInterfaceModel();
             s.loadSoundIntoLayer(presetNamed("Supersaw"), 1);
@@ -431,31 +431,31 @@ public:
             s.unpinKnob(4);
             s.followMacroNames();
             expect(s.knobIsFree(4), "knob 5 free");
-            expectEquals(s.defaultPinOf(4), pv3::voiceParameterId(pv3::Part::b, "glide"));
-            expectEquals(knob(s, 5)->getName(64), juce::String("5 Glide B"));
+            expect(s.defaultPinOf(4).isEmpty(), "no default");
+            expectEquals(knob(s, 5)->getName(64), juce::String("Macro 5"));
             const auto xml = stateXml(s);
             for (int k = 1; k <= 8; ++k)
-                expect(xml != nullptr && ! xml->hasAttribute("pin" + juce::String(k)), "no pin attribute for a default");
+                expect(xml != nullptr && ! xml->hasAttribute("pin" + juce::String(k)), "no pin attribute for a free knob");
         }
 
-        beginTest("A default steps back while its setting is pinned on another knob");
+        beginTest("A setting pinned on knob 7 and let go: knob 8 stays free, nothing comes back on it");
         {
             auto p = std::make_unique<SynthAudioProcessor>();
             p->setCurrentProgram(presetNamed("Supersaw"));
-            expect(p->knobIsFree(7) && p->defaultPinOf(7) == ids::volumeMaster, "knob 8 Volume on Supersaw");
+            expect(p->knobIsFree(7) && p->defaultPinOf(7).isEmpty(), "knob 8 free and empty on Supersaw");
             p->pinToKnob(ids::volumeMaster, 6);
             expect(p->knobIsFree(7), "knob 8 still free");
-            expect(p->defaultPinOf(7).isEmpty(), "knob 8 shows Free");
             expect(p->knobTarget(7) == nullptr, "and moves nothing");
             expect(knob(*p, 8)->target() == nullptr);
             p->unpinKnob(6);
-            expectEquals(p->defaultPinOf(7), juce::String(ids::volumeMaster), "Volume back on knob 8");
+            expect(p->defaultPinOf(7).isEmpty() && p->knobTarget(7) == nullptr, "knob 8 still empty");
         }
 
         beginTest("A host's reset on a default or pinned lane puts the setting at its own start (0.10.4)");
         {
             auto p = std::make_unique<SynthAudioProcessor>();
             p->setCurrentProgram(presetNamed("Supersaw"));
+            p->pinToKnob(ids::volumeMaster, 7); // WP40: pinned (no default)
             p->followMacroNames();
             auto* volume = param(*p, ids::volumeMaster);
             auto* lane = knob(*p, 8);
@@ -749,7 +749,7 @@ public:
             }
             else if (sound != macroSound)
                 for (int k = 4; k < 8; ++k)
-                    expect(s.knobIsFree(k) && knob(s, k + 1)->target() != nullptr, "knob " + juce::String(k + 1) + " free, on its default");
+                    expect(s.knobIsFree(k) && knob(s, k + 1)->target() == nullptr, "knob " + juce::String(k + 1) + " free, moving nothing (WP40: no default)");
             // the four away from where the sound puts them, so a write of the knobs' starts would show
             param(s, ids::volumeMaster)->setValueNotifyingHost(0.7f);
             s.mirrorPinsForTesting();
@@ -771,7 +771,7 @@ public:
             }
             expect(param(s, ids::volumeMaster)->getValue() > 0.5f, "Volume kept across sounds (D184), not 0");
         };
-        check("Knobs 5 to 8 free: Glide A, Brightness, Space and Volume hold the sound's values", presetNamed("Supersaw"), false);
+        check("Knobs 5 to 8 free (WP40: empty): Glide A, Brightness, Space and Volume hold the sound's values", presetNamed("Supersaw"), false);
         check("Knobs 5 to 8 pinned to the same four: they hold the sound's values", presetNamed("Supersaw"), true);
         if (macroSound >= 0)
             check("Knobs 5 to 8 holding the sound's macros: the four hold the sound's values", macroSound, false);

@@ -555,12 +555,12 @@ public:
             coolsynth::ui::ViewState view;
             expectEquals(view.designHeight(), 539, "lid closed (WP30)");
             view.lidOpen = true;
-            expectEquals(view.designHeight(), 869, "lid open on layer A");
+            expectEquals(view.designHeight(), 942, "lid open on layer A (WP40: the Pinned bar shown by default)");
             // the Matrix is as tall as the layer tab last in view (D377); the drawing's 1028 and 974 are its example's
             view.showTab(2);
-            expectEquals(view.designHeight(), 869, "the Matrix as a list, nothing folded");
+            expectEquals(view.designHeight(), 942, "the Matrix as a list, nothing folded");
             view.matrixAsGrid = true;
-            expectEquals(view.designHeight(), 869, "the Matrix as a grid, nothing folded");
+            expectEquals(view.designHeight(), 942, "the Matrix as a grid, nothing folded");
             // WP39: compact went and the effects row no longer folds to a line; a card folded (cardSizes 2) leaves its
             // lane's height alone, so only the modulator row and the keys take height off. The drawing's layer A: G1, P1
             // and P2 filled, the master's F1 and F2, every one folded
@@ -570,14 +570,14 @@ public:
             view.modulatorRowFolded = view.keysFolded = true;
             for (const auto& card : { "A.G1", "A.P1", "A.P2", "M.F1", "M.F2" })
                 view.cardSizes[card] = 2;
-            expectEquals(view.designHeight(), 715, "cards folded, the modulator row and keys folded: 869 less 86 and 68; the lanes keep their 122");
+            expectEquals(view.designHeight(), 788, "cards folded, the modulator row and keys folded: 942 less 86 and 68; the lanes keep their 109 (WP40)");
             view.showTab(2);
-            expectEquals(view.designHeight(), 715, "the Matrix after layer A: layer A's height");
+            expectEquals(view.designHeight(), 788, "the Matrix after layer A: layer A's height");
             // layer B's lanes the same height (WP39: no layer is lower for its cards' sizes), and the Matrix after it
             view.showTab(1);
-            expectEquals(view.designHeight(), 715, "layer B: the same height");
+            expectEquals(view.designHeight(), 788, "layer B: the same height");
             view.showTab(2);
-            expectEquals(view.designHeight(), 715, "the Matrix after layer B");
+            expectEquals(view.designHeight(), 788, "the Matrix after layer B");
             expectEquals(view.lastLayerTab, 1);
             view.lidOpen = false;
             expectEquals(view.designHeight(), 471, "closed, the keys folded (WP30)");

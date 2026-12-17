@@ -435,7 +435,7 @@ private:
         const auto a = areaOf(board, part);
         if (a.getWidth() == 58)
             return 0;
-        const int w = a.getWidth() - 84 - 14;
+        const int w = a.getWidth() - 80 - 21; // WP40: 80 + 54 a knob + 21
         return w % 54 == 0 ? w / 54 : -1;
     }
 
@@ -443,12 +443,13 @@ private:
     {
         using namespace picked;
         auto& board = o.panel->board();
-        beginTest("The layer's effects from 40, the master's from 946 under Filter env, the strips at 16 and 922");
+        // 0.14.0 (WP40, D566): the cards 6 after the strips, the right lane at 906
+        beginTest("The layer's effects from 44, the master's from 934 under Filter env, the strips at 16 and 906");
         effects(*o.synth, false, 2);
         effects(*o.synth, true, 2);
         o.panel->frameNow();
-        expectEquals(areaOf(board, "card.A.I1").getX(), 40, "I1 at 40");
-        expectEquals(areaOf(board, "card.M.F1").getX(), 946, "F1 at 946");
+        expectEquals(areaOf(board, "card.A.I1").getX(), 44, "I1 at 44");
+        expectEquals(areaOf(board, "card.M.F1").getX(), 934, "F1 at 934");
         expectEquals(areaOf(board, "card.M.F1").getY(), areaOf(board, "card.A.I1").getY(), "on the layer's cards' top");
         const auto eg = areaOf(board, "card.A.EG");
         expectEquals(areaOf(board, "card.M.F1").getX(), eg.getX(), "under the EG card's x");
@@ -457,9 +458,9 @@ private:
         expect(master.has_value(), "the Master effects strip drawn");
         if (master.has_value())
         {
-            expectEquals(master->getX(), 922.0f, "the strip at 922");
+            expectEquals(master->getX(), 906.0f, "the strip at 906");
             expectEquals(master->getWidth(), 22.0f, "22 wide, joined");
-            expectEquals(master->getY(), static_cast<float>(areaOf(board, "card.A.I1").getY() - 4), "the lane's top");
+            expectEquals(master->getY(), static_cast<float>(areaOf(board, "card.A.I1").getY() - 6), "the lane's top, 6 over the cards");
         }
         expect(! drawn(parts, "label idle", "Master effects").has_value(), "two master effects on: not grey");
     }
@@ -472,8 +473,8 @@ private:
         o.panel->frameNow();
         o.panel->frameNow();
         const juce::String lane = master ? "the master's lane" : "the layer's lane";
-        beginTest(lane + " with " + juce::String(count) + " effects: inside the lane, 8 apart, the \"+\" after them");
-        const float left = master ? 946.0f : 40.0f, right = master ? 1260.0f : 910.0f;
+        beginTest(lane + " with " + juce::String(count) + " effects: inside the lane, 6 apart, the \"+\" after them");
+        const float left = master ? 934.0f : 44.0f, right = master ? 1258.0f : 892.0f; // WP40
         juce::Array<int> knobs;
         juce::StringArray widths;
         int lastRight = -1;
@@ -484,7 +485,7 @@ private:
             expect(! a.isEmpty(), part + " shown");
             expect(a.getX() >= left && a.getRight() <= right, part + " inside " + juce::String(left) + " to " + juce::String(right) + ": " + a.toString());
             if (lastRight >= 0)
-                expectEquals(a.getX(), lastRight + 8, part + " 8 after the one before");
+                expectEquals(a.getX(), lastRight + 6, part + " 6 after the one before");
             lastRight = a.getRight();
             knobs.add(knobsOf(board, part));
             widths.add(juce::String(a.getWidth()));
@@ -494,9 +495,9 @@ private:
         {
             expect(! plus.isEmpty(), "its \"+\"");
             expect(plus.getX() >= left && plus.getRight() <= right, "the \"+\" inside the lane: " + plus.toString());
-            expectEquals(plus.getWidth(), count == 0 ? 150 : 40, "the \"+\" 150 alone, 40 after cards");
+            expectEquals(plus.getWidth(), count == 0 ? 176 : 22, "the \"+\" 176 alone, 22 after cards (WP40)");
             if (count > 0)
-                expectEquals(plus.getX(), lastRight + 8, "8 after the last card");
+                expectEquals(plus.getX(), lastRight + 6, "6 after the last card");
         }
         logMessage(lane + ", " + juce::String(count) + ": widths " + widths.joinIntoString(", "));
         // the four fixed cases (the brief's): two layer effects 6 and 5, three 3 each; two master effects one with a
@@ -511,10 +512,12 @@ private:
             expect(sorted == juce::Array<int> { 5, 6 }, "two layer effects: 6 and 5 knobs: " + said.joinIntoString(", "));
         if (! master && count == 3)
             expect(sorted == juce::Array<int> { 3, 3, 3 }, "three layer effects: 3 each: " + said.joinIntoString(", "));
+        // WP40: the master's 324 less its "+" and gaps: two are one folded and one of 2 knobs (58 + 6 + 209 of 296), three
+        // two folded and one of a knob (2 x 58 + 155 + 12 = 283 of 296)
         if (master && count == 2)
-            expect(sorted == juce::Array<int> { 0, 1 }, "two master effects: one with 1 knob, one folded by the lane: " + said.joinIntoString(", "));
+            expect(sorted == juce::Array<int> { 0, 2 }, "two master effects: one with 2 knobs, one folded by the lane: " + said.joinIntoString(", "));
         if (master && count == 3)
-            expect(sorted == juce::Array<int> { 0, 0, 0 }, "three master effects: all folded by the lane: " + said.joinIntoString(", "));
+            expect(sorted == juce::Array<int> { 0, 0, 1 }, "three master effects: two folded by the lane, one with a knob: " + said.joinIntoString(", "));
     }
 
     void strip(picked::Opened& o)
@@ -527,7 +530,7 @@ private:
         auto parts = drawnOnBoard(board);
         expect(drawn(parts, "label idle", "Master effects").has_value(), "grey with none");
         const auto plus = areaOf(board, "add.master");
-        expectEquals(plus.getX(), 946, "\"+ Add a master effect\" at the lane's card place");
+        expectEquals(plus.getX(), 934, "\"+ Add a master effect\" at the lane's card place");
         effects(*o.synth, true, 1);
         o.panel->frameNow();
         parts = drawnOnBoard(board);
@@ -592,8 +595,8 @@ public:
         logMessage("Spread " + spread.toString() + ", Own arp " + own.toString() + ", Layer B box " + other.toString());
         expect(std::abs(own.getX() - (spread.getRight() + 14)) <= 1, "Own arp 14 after Spread");
         expect(other.getX() > own.getRight(), "the box after Own arp");
-        expect(std::abs(other.getRight() - (juce::roundToInt(coolsynth::panel::PlayStrip::macrosButtonArea().getX()) - 10)) <= 1, "the box to 10 before the Macros button");
-        expect(other.getWidth() > 400, "the box grew by the wells' room: " + juce::String(other.getWidth()));
+        expect(std::abs(other.getRight() - (juce::roundToInt(coolsynth::panel::PlayStrip::macrosButtonArea(true).getX()) - 10)) <= 1, "the box to 10 before the Pinned button");
+        expect(other.getWidth() > 280, "the box grew by the wells' room (WP40: Copy to B's room kept): " + juce::String(other.getWidth()));
         rowClear(board, "the row");
 
         beginTest("Solo on layer A and a long sound name in layer B: nothing overlaps, the name inside its box");
@@ -1016,7 +1019,7 @@ private:
         const auto master = drawn(parts, "label", "Master effects");
         std::optional<juce::Rectangle<float>> layerStrip;
         for (const auto& p : parts)
-            if (p.kind == "label" && p.area.getX() == 16.0f && std::abs(p.area.getY() - static_cast<float>(i1.getY() - 4)) < 0.6f)
+            if (p.kind == "label" && p.area.getX() == 16.0f && std::abs(p.area.getY() - static_cast<float>(i1.getY() - 6)) < 0.6f) // WP40: the cards 6 in
                 layerStrip = p.area;
         expect(master.has_value() && layerStrip.has_value(), which + ": both strips drawn");
         if (master.has_value() && layerStrip.has_value())

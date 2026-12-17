@@ -888,7 +888,7 @@ private:
             for (int i = 0; i < 72; ++i)
             {
                 const float a = juce::MathConstants<float>::twoPi * static_cast<float>(i) / 72.0f;
-                const int px = juce::roundToInt(centre.x + 14.25f * std::cos(a)), py = juce::roundToInt(centre.y + 14.25f * std::sin(a));
+                const int px = juce::roundToInt(centre.x + 23.0f * std::cos(a)), py = juce::roundToInt(centre.y + 23.0f * std::sin(a)); // WP40: the open bar's ring, 48 less 1 a side
                 int best = 1000;
                 juce::Colour bestColour;
                 for (int dy = -1; dy <= 1; ++dy)

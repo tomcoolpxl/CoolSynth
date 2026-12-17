@@ -303,9 +303,9 @@ public:
         panel.frameNow();
         const int editorTop = board.rack().editorTop();
         // a chip's mark at the strip's left, a knob's dot at the effects row's far right end, the "Out" meter's cells
-        // 0.11.0 (WP34): the modulation lane's chips at 302 + 4, the effects lane at 480 (rack.measures())
-        const juce::Rectangle<int> chip { 73, editorTop + 302 + 4, 114, 40 };
-        const juce::Rectangle<int> knob { 1205, editorTop + 480 + 26, 50, 50 };
+        // 0.14.0 (WP40): the modulation lane's chips at 381 + 4, the effects lane at 561 (rack.measures(), the Pinned bar shown)
+        const juce::Rectangle<int> chip { 73, editorTop + 381 + 4, 114, 40 };
+        const juce::Rectangle<int> knob { 1205, editorTop + 561 + 16, 50, 50 };
         const juce::Rectangle<int> meterCells { 1074, 57 + 20, 45, 86 };
         juce::RectangleList<int> three;
         three.add(chip);
@@ -340,12 +340,13 @@ public:
         auto& rack = board.rack();
         const int editorTop = rack.editorTop();
         const auto m = rack.measures();
-        // 0.11.0 (WP34, q4 C): the modulation lane 8 under the Filters lane (two lanes of 122 from 42), the effects 8 under it
-        expectWithinAbsoluteError(m.stripTop, 302.0f, 0.01f, "the modulation lane 8 under the Filters lane (two lanes of 122 from 42), as the lanes (D406)");
-        expectWithinAbsoluteError(m.modulatorTop, 358.0f, 0.01f, "the modulator row's panel 4 under the chips' 48, 4 in the lane (WP29 bundle 4)");
-        expectWithinAbsoluteError(m.effectsTop, 480.0f, 0.01f, "the effects lane 8 under the modulation lane's 170");
+        // 0.14.0 (WP40, D566): the tab row 38 and 10, the Pinned bar 98, two lanes of 109 8 apart, the modulation lane 9
+        // under the Filters lane, the effects 10 under it
+        expectWithinAbsoluteError(m.stripTop, 381.0f, 0.01f, "the modulation lane 9 under the Filters lane (two lanes of 109 from 146), as the lanes (D406)");
+        expectWithinAbsoluteError(m.modulatorTop, 437.0f, 0.01f, "the modulator row's panel 4 under the chips' 48, 4 in the lane (WP29 bundle 4)");
+        expectWithinAbsoluteError(m.effectsTop, 561.0f, 0.01f, "the effects lane 10 under the modulation lane's 170");
         expectWithinAbsoluteError(m.laneHeight, 170.0f, 0.01f, "the lane 170 high");
-        expectEquals(board.getHeight(), 869, "the open lid");
+        expectEquals(board.getHeight(), 942, "the open lid");
         auto& strip = rack.strip();
         expectEquals(strip.chipCount(), 19, "nineteen chips, those shown in the lane");
         int column = 0;
@@ -356,7 +357,7 @@ public:
             auto& chip = strip.chip(i);
             const auto inBoard = board.getLocalArea(&chip, chip.getLocalBounds());
             expectEquals(inBoard.getX(), 40 + 126 * column, "chip " + juce::String(i) + "'s place across (WP29: 120 wide, 6 apart, from 40)");
-            expectEquals(inBoard.getY(), editorTop + 302 + 4, "chip " + juce::String(i) + "'s line");
+            expectEquals(inBoard.getY(), editorTop + 381 + 4, "chip " + juce::String(i) + "'s line");
             expect(strip.getBounds().contains(inBoard), "inside the strip: " + inBoard.toString());
             ++column;
         }
@@ -371,10 +372,10 @@ public:
         auto& view = synth.getViewState();
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
         expect(view.modulatorRowFolded, "folded");
-        expectEquals(board.getHeight(), 869 - 86, "folded, 86 lower");
+        expectEquals(board.getHeight(), 942 - 86, "folded, 86 lower");
         expectEquals(rack.modulatorRow().getHeight(), 4 + 24 + 4, "the panel's line of 24, 4 over and under it");
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
-        expect(! view.modulatorRowFolded && board.getHeight() == 869, "shown again");
+        expect(! view.modulatorRowFolded && board.getHeight() == 942, "shown again");
     }
 
     void usedAndOff(SynthAudioProcessor& synth, PanelEditor& panel)
@@ -3139,7 +3140,8 @@ public:
         expect(! rack.screenMarkOf(2, place).has_value(), "at rest: no dot");
         expect(rack.compressorSaysOf(2, place).contains("its screen: the curve, no input (no dot)"), rack.compressorSaysOf(2, place));
         const auto glass = rack.screenAreaOf(2, place).toFloat();
-        expect(glass.getWidth() > 60.0f && glass.getHeight() > 60.0f, "the card's screen in view: " + glass.toString());
+        // 0.14.0 (WP40): the designer's screen, 52 by 44 (was 96 by 70)
+        expect(glass.getWidth() >= 52.0f && glass.getHeight() >= 44.0f, "the card's screen in view: " + glass.toString());
         const auto curve = rack.screenOf(2, place).line; // in the screen's 96 by 70 box
         const float sx = glass.getWidth() / screens::boxWidth, sy = glass.getHeight() / screens::boxHeight;
         float worst = 0.0f, worstX = 0.0f;

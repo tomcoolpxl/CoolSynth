@@ -252,44 +252,47 @@ public:
         setAmount(synth, 2, 0.5f);
         panel.frameNow();
 
-        beginTest("A block 44 by 114 between VA 1 and VA 2: 5 after VA 1's side column, 3 before VA 2, on the cards' top");
+        // 0.14.0 (WP40, D566): the designer's tile, 60 wide, 6 from each card
+        beginTest("A block 60 by 97 between VA 1 and VA 2: 6 after VA 1's side column, 6 before VA 2, on the cards' top");
         const auto g1 = area("card.A.G1"), g2 = area("card.A.G2"), block = area("card.A.G2.combine");
         expect(! block.isEmpty(), "the block shows: card.A.G2.combine");
-        expectEquals(block.getX(), g1.getRight() + 5, "5 after the card before (its side column included)");
-        expectEquals(block.getWidth(), 44, "44 wide (D520)");
-        expectEquals(block.getHeight(), 114, "the card's height");
+        expectEquals(block.getX(), g1.getRight() + 6, "6 after the card before (its side column included)");
+        expectEquals(block.getWidth(), 60, "60 wide (WP40)");
+        expectEquals(block.getHeight(), 97, "the card's height");
         expectEquals(block.getY(), g1.getY(), "on the cards' top");
-        expectEquals(g2.getX(), block.getRight() + 3, "the next card 3 after it");
+        expectEquals(g2.getX(), block.getRight() + 6, "the next card 6 after it");
         expect(area("card.A.G1.combine").isEmpty(), "G1 has no block");
         expect(lineOf(map, "card.A.G2.combine").startsWith("combine block, "), lineOf(map, "card.A.G2.combine"));
 
-        beginTest("Its parts: the dot at (4, 9), the mode's well 25 by 16 at (16, 6), Amount on the cards' knob row");
+        // 0.14.0 (WP40): the designer's tile: the dot on the head's middle at (14, 13), the mode's word beside it in a well
+        // 29 by 16 at (25, 5), Amount under them, its dial at 26 (the cards' at 14.3)
+        beginTest("Its parts: the dot at (14, 13), the mode's well 29 by 16 at (25, 5), Amount under them");
         const auto power = area("card.A.G2.combine.power"), mode = area("card.A.G2.combine.mode"), amount = area("card.A.G2.combine.amount");
         expect(! power.isEmpty() && ! mode.isEmpty() && ! amount.isEmpty(), "the dot, the mode and Amount named and shown");
-        // the power dot is 10 across at (4, 9): its middle at (9, 14) of the block, whatever its spot's size
-        expect(std::abs(power.getCentreX() - (block.getX() + 9)) <= 1 && std::abs(power.getCentreY() - (block.getY() + 14)) <= 1,
-               "the dot's middle at (9, 14) of the block: " + power.toString() + " in " + block.toString());
-        expectEquals(mode.getX() - block.getX(), 16, "the well at x 16");
-        expectEquals(mode.getY() - block.getY(), 6, "the well at y 6");
-        expectEquals(mode.getWidth(), 25, "the well 25 wide");
+        expect(std::abs(power.getCentreX() - (block.getX() + 14)) <= 1 && std::abs(power.getCentreY() - (block.getY() + 13)) <= 1,
+               "the dot's middle at (14, 13) of the block: " + power.toString() + " in " + block.toString());
+        expectEquals(mode.getX() - block.getX(), 25, "the well at x 25");
+        expectEquals(mode.getY() - block.getY(), 5, "the well at y 5");
+        expectEquals(mode.getWidth(), 29, "the well 29 wide");
         expectEquals(mode.getHeight(), 16, "the well 16 high");
-        expect(std::abs(amount.getCentreX() - (block.getX() + 22)) <= 1, "Amount centred on the block: " + amount.toString());
+        expect(std::abs(amount.getCentreX() - (block.getX() + 30)) <= 1, "Amount centred on the block: " + amount.toString());
         const auto cardKnob = area("card.A.G2.knob.1");
         expect(! cardKnob.isEmpty(), "VA 2's first knob");
-        expectEquals(amount.getCentreY(), cardKnob.getCentreY(), "Amount's middle on the cards' knob row (offset 0)");
-        expectEquals(amount.getHeight(), cardKnob.getHeight(), "its words at 80 and 92 as the cards' (the same knob box)");
+        expect(std::abs(amount.getCentreY() - cardKnob.getCentreY() - 12) <= 1, "Amount's middle 11.7 under the cards' knob row: "
+               + amount.toString() + " against " + cardKnob.toString());
+        expect(std::abs(amount.getHeight() - cardKnob.getHeight()) <= 1, "the same knob box as the cards' (a pixel's rounding)");
         expectEquals(parameterOf(board, "card.A.G2.combine.amount"), amountId(2), "Amount is G2's Combine Amount");
 
-        beginTest("The lane's rule with the block: two sources 5 and 5 (870 less the + 48, the side columns 14, the block 44 + 5 + 3)");
-        // WP36 (54 a knob, the room 870): 2 x (84 + 54 x 5 + 14) + 52 + 48 = 836 of 870; 6 knobs would be 2 x 422 + 52 + 48 = 944
-        expectEquals(g1.getX(), 40, "G1 at 40");
-        expectEquals(g1.getWidth(), 84 + 54 * 5 + 14, "VA 1: five knobs and its side column");
-        expectEquals(g2.getWidth(), 84 + 54 * 5 + 14, "VA 2: five knobs and its side column");
+        beginTest("The lane's rule with the block: two sources 5 and 5 (848 less the + 28, the side columns 21, the block 60 + 6 + 6)");
+        // WP40 (the room 848): 2 x (80 + 54 x 5 + 21) + 72 + 28 = 842 of 848; 6 knobs would be 2 x 425 + 72 + 28 = 950
+        expectEquals(g1.getX(), 44, "G1 at 44");
+        expectEquals(g1.getWidth(), 80 + 54 * 5 + 21, "VA 1: five knobs and its side column");
+        expectEquals(g2.getWidth(), 80 + 54 * 5 + 21, "VA 2: five knobs and its side column");
         expect(lineOf(map, "card.A.G1").contains("5 knobs"), lineOf(map, "card.A.G1"));
         expect(lineOf(map, "card.A.G2").contains("5 knobs"), lineOf(map, "card.A.G2"));
         const auto plus = area("add.A.sources");
-        expectEquals(plus.getX(), g2.getRight() + 8, "the + 8 after VA 2");
-        expect(plus.getRight() <= 914, "the + inside 914: " + plus.toString());
+        expectEquals(plus.getX(), g2.getRight() + 6, "the + 6 after VA 2");
+        expect(plus.getRight() <= 892, "the + inside 892: " + plus.toString());
         logMessage("two sources: G1 " + g1.toString() + ", block " + block.toString() + ", G2 " + g2.toString() + ", + " + plus.toString());
 
         beginTest("Combine and Amount left VA 2's card: its places as VA 1's, its hidden count, the opened card in one row");
@@ -303,7 +306,7 @@ public:
         expect(panel.clickForMcp("card.A.G2.grow").startsWith("Clicked"), "VA 2's bigger arrow");
         panel.frameNow();
         expect(lineOf(map, "card.A.G2.opened").contains("14 across, 1 row"), "14 places, one row: " + lineOf(map, "card.A.G2.opened"));
-        expectEquals(area("card.A.G2.opened").getWidth(), 84 + 54 * 14 + 14, "854 wide, as VA 1's (WP36: 54 a knob)");
+        expectEquals(area("card.A.G2.opened").getWidth(), 80 + 54 * 14 + 21, "857 wide, as VA 1's (WP40)");
         for (int k = 1; k <= 16; ++k)
         {
             const auto id = parameterOf(board, "card.A.G2.opened.knob." + juce::String(k));
@@ -322,7 +325,8 @@ public:
 
         // WP36: 2 at the 54 pitch (3 at 52): 3 x (84 + 54 x 3 + 14) + 2 x 52 = 884 is past the 870, so each card shows two
         // and the rest behind its bigger arrow; 3 x 206 + 2 x 52 = 722 of 870
-        beginTest("The worst case with two blocks: 2, 2, 2 (3 x 206 + 2 x 52 = 722 of 870)");
+        // WP40: 3 x (80 + 54 x 3 + 21) + 2 x 72 = 933 is past the 848: two each, 3 x 209 + 2 x 72 = 771
+        beginTest("The worst case with two blocks: 2, 2, 2 (3 x 209 + 2 x 72 = 771 of 848)");
         worst(synth);
         setMode(synth, 2, "Sync");
         setMode(synth, 3, "Ring");
@@ -335,13 +339,13 @@ public:
             expect(lineOf(map, name).contains("2 knobs"), name + ": " + lineOf(map, name));
             expect(! area(name + ".grow").isEmpty(), name + " has its bigger arrow");
         }
-        expectEquals(w1.getX(), 40, "G1 at 40");
-        expectEquals(w1.getWidth(), 206, "84 + 54 x 2 + 14");
-        expectEquals(b2.getX(), 251, "G2's block 5 after G1");
-        expectEquals(w2.getX(), 298, "G2 3 after its block");
-        expectEquals(b3.getX(), 509, "G3's block 5 after G2");
-        expectEquals(w3.getX(), 556, "G3 3 after its block");
-        expectEquals(w3.getRight(), 762, "the lane ends at 762, inside 914");
+        expectEquals(w1.getX(), 44, "G1 at 44");
+        expectEquals(w1.getWidth(), 209, "80 + 54 x 2 + 21");
+        expectEquals(b2.getX(), 259, "G2's block 6 after G1");
+        expectEquals(w2.getX(), 325, "G2 6 after its block");
+        expectEquals(b3.getX(), 540, "G3's block 6 after G2");
+        expectEquals(w3.getX(), 606, "G3 6 after its block");
+        expectEquals(w3.getRight(), 815, "the lane ends at 815, inside 892");
         expect(area("add.A.sources").isEmpty(), "no + with three sources");
         expect(panel.clickForMcp("card.A.G3.grow").startsWith("Clicked"), "the Sample's bigger arrow");
         panel.frameNow();
@@ -358,7 +362,7 @@ public:
         panel.frameNow();
         expect(area("card.A.G2.combine").isEmpty(), "no G2 block: G2 is empty");
         expect(area("card.A.G3.combine").isEmpty(), "no G3 block: no source right before it");
-        expectEquals(area("card.A.G3").getX(), area("card.A.G1").getRight() + 8, "G3 8 after G1, as two cards without a block");
+        expectEquals(area("card.A.G3").getX(), area("card.A.G1").getRight() + 6, "G3 6 after G1, as two cards without a block");
         expectEquals(modeOf(synth, 3), juce::String("Ring"), "G3's Combine stays Ring");
     }
 };

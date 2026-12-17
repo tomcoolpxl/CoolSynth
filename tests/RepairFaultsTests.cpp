@@ -319,7 +319,7 @@ private:
     {
         logMessage(when + ": fader " + r.fader + ", knob 8 " + r.knob8 + ", get_sound knob 8 " + r.knob8ByMcp + ", Master Volume " + r.master
                    + ", Boost " + r.boost + "; marks " + r.marks);
-        expect(r.knob8IsVolume, when + ": knob 8 is Volume (its default pin)");
+        expect(r.knob8IsVolume, when + ": knob 8 is Volume (pinned there: WP40 has no defaults)");
         expect(r.fader.isNotEmpty() && r.knob8.isNotEmpty(), when + ": both read");
         expectEquals(r.knob8, r.fader, when + ": knob 8 reads as the Volume fader");
         expect(r.knob8Hint.contains(r.fader), when + ": knob 8's hint line says the fader's value " + r.fader + ": " + r.knob8Hint);
@@ -342,6 +342,7 @@ private:
         miniLabFader(synth, 3, 127);
         // the condition as seen: the Master at 0 dB and +12 dB of Boost over it (D228), what plays
         expectWithinAbsoluteError(model.masterBoostDb(), 12.0f, 0.01f, "the MiniLab's top: +12 dB of Boost");
+        synth.pinToKnob(coolsynth::parameters::ids::volumeMaster, 7); // 0.14.0 (WP40, D566): knob 8 has no default; pinned
         const auto r = readVolume(*o.panel, synth);
         expect(r.marks.contains("F4"), "the MiniLab's F4 on Volume: " + r.marks);
         expectEquals(r.master, juce::String("0.0 dB"), "the Master Volume at its top");
@@ -363,6 +364,7 @@ private:
         model.setHardwareConnected(true);
         miniLabFader(synth, 3, 64);
         expectEquals(model.masterBoostDb(), 0.0f, "no Boost below the top");
+        synth.pinToKnob(coolsynth::parameters::ids::volumeMaster, 7); // WP40: pinned, no default
         const auto r = readVolume(*o.panel, synth);
         expectEquals(r.fader, r.master, "the fader reads the Master Volume");
         expectOneVolume(r, "at half");
@@ -391,11 +393,13 @@ private:
             return;
         auto& synth = *o.synth;
         expectWithinAbsoluteError(synth.getInterfaceModel().masterBoostDb(), 12.0f, 0.01f, "the Boost restored with the state");
+        synth.pinToKnob(coolsynth::parameters::ids::volumeMaster, 7); // WP40: pinned, no default
         const auto r = readVolume(*o.panel, synth);
         expectEquals(r.fader, juce::String("+12.0 dB"), "the restored fader reads what plays");
         expectOneVolume(r, "restored");
         // and after a sound is loaded (the faders and the Boost stay, D184, D225)
         synth.setCurrentProgram(juce::jmax(0, soundNamed("Supersaw")));
+        synth.pinToKnob(coolsynth::parameters::ids::volumeMaster, 7); // WP40: a sound's pins are its own: pinned again
         expectOneVolume(readVolume(*o.panel, synth), "restored, then Supersaw loaded");
         synth.getInterfaceModel().setHardwareConnected(false);
     }

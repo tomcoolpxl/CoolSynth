@@ -374,7 +374,11 @@ public:
             after("CC 30 on " + plain, revision, moves);
         }
         {
+            // 0.14.0 (WP40, D566): no default on knob 8; Volume pinned there first, its own step before the clear
+            synth.pinToKnob(coolsynth::parameters::ids::volumeMaster, 7);
+            fixes0122::block(synth);
             clearCard();
+            fixes0122::block(synth);
             const auto revision = synth.undoRevision();
             const auto moves = synth.settingMoves();
             const auto before = volume->getValue();

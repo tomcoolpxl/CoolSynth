@@ -36,8 +36,16 @@ namespace coolsynth::ui
         // 170 (its chips 48 with 4 over them, the modulator row's panel 110 with 4 over and under it) 8 under the
         // effects, the hint line 8 under it, 26, and the keys 69: 869. An unfolded card grows over the lanes below it
         // and changes nothing here.
-        inline constexpr double tabRow = 34.0, laneGap = 8.0, lane = 122.0, modulationLane = 170.0;
-        inline constexpr double layerOpen = topStrip + tabRow + laneGap + 3.0 * (lane + laneGap) + modulationLane + laneGap + 26.0 + 69.0;
+        // WP40 (D566, the designer's board, docs/design/interface-packages/WP40-simplified-layout.md): under today's top
+        // 164, the tab row 10 under it and 28 high (38), the lanes 10 under that; the Pinned bar (10 and 88) between when
+        // it shows; Sources and Filters 109 each, 8 apart; the modulation lane 9 under Filters, 170 as before (its inside
+        // is the next release's); the effects 10 under it, 109; the hint line 13 under the effects, 26; the keys 69: 844,
+        // 942 with the Pinned bar.
+        inline constexpr double tabRow = 38.0, underTabs = 10.0, lane = 109.0, sourcesToFilters = 8.0, filtersToModulation = 9.0,
+                                modulationLane = 170.0, modulationToEffects = 10.0, effectsToHint = 13.0, pinnedBar = 98.0;
+        inline constexpr double laneGap = 8.0; // the closed lid's and the Matrix's notes keep it
+        inline constexpr double layerOpen = topStrip + tabRow + underTabs + lane + sourcesToFilters + lane + filtersToModulation + modulationLane
+                                            + modulationToEffects + lane + effectsToHint + 26.0 + 69.0;
         // Added, layer tabs only: more than 11 sources shown (WP29), a second line of chips 54 lower (48 and 6).
         inline constexpr double modulatorLine = 54.0;
         // Lid open on the Matrix, as a list and as a grid, with the drawing's 13 routings; a row of the list is 32.
@@ -66,7 +74,7 @@ namespace coolsynth::ui
         bool effectsFolded = false, modulatorRowFolded = false, keysFolded = false;
         juce::String selectedModulator { "env1" };
         bool matrixAsGrid = true;                 // WP16: the knob grid first, the list a click away
-        bool macrosOpen = false;                  // 0.10.0: the Macros strip open under the tab row (the lid open)
+        bool macrosOpen = true;                   // the Pinned bar under the tab row (the lid open); WP40: shown unless Hide pinned
         bool closedMacrosShown = true;            // 0.10.1 (WP30): the Macros strip above the hint line with the lid closed,
                                                   // shown unless its button hid it; kept apart from macrosOpen
         /** Whether the Macros strip shows in the face in view: the lid open's or the lid closed's own setting. */
@@ -149,7 +157,7 @@ namespace coolsynth::ui
                 return h::lidClosed - keys - (closedMacrosShown ? 0.0 : h::macroStrip);
             // the Matrix is as tall as the layer tab last in view, so a change of tab never resizes the window (D377)
             const int layer = (tab == 2 ? lastLayerTab : tab) == 1 ? 1 : 0;
-            double height = h::layerOpen - keys + (macrosOpen ? h::macroStrip : 0.0);
+            double height = h::layerOpen - keys + (macrosOpen ? h::pinnedBar : 0.0);
             if (modulatorLines >= 2)
                 height += h::modulatorLine;
             juce::ignoreUnused(layer);
@@ -167,7 +175,7 @@ namespace coolsynth::ui
         options.setValue("view.effectsFolded", false); // WP39: the effects row no longer folds to a line
         options.setValue("view.modulatorRowFolded", view.modulatorRowFolded);
         options.setValue("view.keysFolded", view.keysFolded);
-        options.setValue("view.macrosOpen", view.macrosOpen);
+        options.setValue("view.pinnedOpen", view.macrosOpen); // WP40: a key of its own, so every computer starts with the bar shown once
         options.setValue("view.closedMacrosShown", view.closedMacrosShown);
         options.setValue("view.fixedRowsOpenA", view.fixedRowsOpen[0]);
         options.setValue("view.fixedRowsOpenB", view.fixedRowsOpen[1]);
@@ -188,7 +196,7 @@ namespace coolsynth::ui
         view.effectsFolded = false; // WP39: a saved effects row folded to its line reads as open
         view.modulatorRowFolded = options.getBoolValue("view.modulatorRowFolded", false);
         view.keysFolded = options.getBoolValue("view.keysFolded", false);
-        view.macrosOpen = options.getBoolValue("view.macrosOpen", false);
+        view.macrosOpen = options.getBoolValue("view.pinnedOpen", true);
         view.closedMacrosShown = options.getBoolValue("view.closedMacrosShown", true);
         view.fixedRowsOpen = { options.getBoolValue("view.fixedRowsOpenA", false), options.getBoolValue("view.fixedRowsOpenB", false) };
         view.cardSizes.clear();

@@ -1311,8 +1311,8 @@ private:
             const auto plate = board.getLocalArea(card->getParentComponent(), card->getBounds());
             logMessage(which + "dot spot " + l.toString() + ", name " + t.toString() + ", card " + plate.toString());
             expect(l.getRight() <= t.getX(), which + "the dot left of the name");
-            // WP39: the name 6 after the dot, at 27 of the card (its spot 2 before it)
-            expectEquals(t.getX() - plate.getX(), 25, which + "the name's spot at 27 - 2");
+            // WP40: the dot at 8, 12 across, the name 6 after it, at 26 of the card (its spot 2 before it)
+            expectEquals(t.getX() - plate.getX(), 24, which + "the name's spot at 26 - 2");
             bool dot = false;
             for (const auto& d : ofKind(drawnOnBoard(board), "power dot"))
                 if (l.toFloat().contains(d.area.getCentre()))

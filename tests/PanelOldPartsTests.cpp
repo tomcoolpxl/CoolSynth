@@ -253,7 +253,7 @@ public:
                 expect(c != nullptr && settable != nullptr && p != nullptr, juce::String(nameText) + " in the map");
                 if (c == nullptr || settable == nullptr || p == nullptr)
                     continue;
-                expectEquals(c->getHeight(), 26, juce::String(nameText) + ": the row's 26");
+                expectEquals(c->getHeight(), 28, juce::String(nameText) + ": the row's 28 (WP40)");
                 juce::String said;
                 expect(settable->setFromOutside(0.75f, said) && std::abs(p->getValue() - 0.75f) < 1.0e-4f, juce::String(nameText) + " set from outside: " + said);
                 panel->frameNow();
