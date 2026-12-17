@@ -1765,11 +1765,20 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       and lid open. Touches item 67: Hide pinned, the window's height, Arp and Chord narrow when off (item 66,
       Draft1), and what the closed lid is.
     - "the hidden crosses that appear to remove components panels ... when the panel is focused under the mouse
-      cursor": a card's × shows only while the mouse is over that card. Was not planned in this form: item 66
-      (Draft1) only holds the undecided "the cross and the hidden count off the cards (Remove needs another
-      home first)". Look first at when today's × shows, and keep Delete and Backspace on the card in hand.
+      cursor": ~~to build~~ already in the app: a card's × shows only while the pointer is on the card or the card
+      has the keys (docs/interface-v3.md, the card's head). Nothing to do. Still undecided from item 66 (Draft1):
+      the designer's board draws no cross at all.
     - "there's sound work, but I want to keep that back for now": no sound work is started; the two engine
       controls of item 67 wait with it.
+    - The owner's five answers of the same day (D566), which settle item 67's open decisions: the lid stays
+      with two fixed views plus Hide pinned (one view with three buttons not taken); every part his board
+      leaves out is kept, in his style, where today's panel has it; the Pinned bar's empty places stay empty
+      with the plus sign (the defaults no longer fill them: the defaults logic and its tests change); today's
+      arrows plus his Fold; the low-hanging fruit first as 0.13.2, then the layout as its own release. By
+      the lead: the Matrix and the closed lid restyled only; 978 high with the lid open and Pinned shown.
+    - To check when the layout is built: 978 high on a 1080 screen at 100, 125 and 150 % scaling; where the
+      four defaults are reachable on the open lid once they leave the Pinned bar.
+    - The kit's `panel.html` still says "CoolSynth 0.12.2" in its title.
 
 ## Standing notes
 
