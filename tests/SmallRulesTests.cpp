@@ -536,18 +536,19 @@ private:
                    which + label + ": the ground left of the lane (or the tag's shadow on it): " + left.toDisplayString(false));
         }
 
-        beginTest(which + "the alignment: the cards keep their places, 2 after the strips; the right column where WP36 put it");
+        // 0.14.0 (WP40, D566): the designer's lanes, 109 high, the cards 6 after the strips; the right lane at 906
+        beginTest(which + "the alignment: the cards 6 after the strips; the right lane where WP40 puts it");
         const auto sourcesStrip = areaOf(board, "rack.A.sources");
-        expect(sourcesStrip.getX() == 16 && sourcesStrip.getWidth() == 22 && sourcesStrip.getHeight() == 122, which + "the Sources strip 16 to 38, 122 high: " + sourcesStrip.toString());
-        expectEquals(areaOf(board, "card.A.G1").getX(), 40, which + "the first source card at 40");
-        expectEquals(areaOf(board, "card.A.P1").getX(), 40, which + "the first filter card at 40");
-        expectEquals(areaOf(board, "card.A.I1").getX(), 40, which + "the first effect card at 40");
-        expectEquals(areaOf(board, "card.A.AMPEG").getX(), 946, which + "Amp EG at 946, 2 after the strip at 922 to 944");
+        expect(sourcesStrip.getX() == 16 && sourcesStrip.getWidth() == 22 && sourcesStrip.getHeight() == 109, which + "the Sources strip 16 to 38, 109 high: " + sourcesStrip.toString());
+        expectEquals(areaOf(board, "card.A.G1").getX(), 44, which + "the first source card at 44");
+        expectEquals(areaOf(board, "card.A.P1").getX(), 44, which + "the first filter card at 44");
+        expectEquals(areaOf(board, "card.A.I1").getX(), 44, which + "the first effect card at 44");
+        expectEquals(areaOf(board, "card.A.AMPEG").getX(), 934, which + "Amp EG at 934, 6 after the strip at 906 to 928");
         expect(areaOf(board, "source.add").getX() >= 40, which + "the chips from 40");
         auto& modRow = board.rack().modulatorRow();
         expectEquals(board.getLocalArea(modRow.getParentComponent(), modRow.getBounds()).getX(), 38, which + "the modulator row from the strip's right, 38");
         if (const auto amp = drawn(parts, "label", "Amp env"))
-            expectWithinAbsoluteError(amp->getX(), 922.0f, 0.01f, which + "the Amp env strip at the right column's 922");
+            expectWithinAbsoluteError(amp->getX(), 906.0f, 0.01f, which + "the Amp env strip at the right lane's 906");
         if (const auto chip = drawn(drawnOnBoard(board), "chip", "LFO 1"))
             expect(chip->getX() >= 40.0f, which + "the first chip from 40");
     }

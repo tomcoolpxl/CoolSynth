@@ -826,16 +826,21 @@ namespace coolsynth::panel
         {
             // the tab row's right end, from 5 before the Macros button, in both faces (WP30 fork 1 A: the buttons at
             // their open-lid places with the lid closed too)
-            const int left = static_cast<int>(std::floor(PlayStrip::macrosButtonArea().getX())) - 5;
-            lidRow.setBounds(left, y, designWidth - left, PlayStrip::lidRowHeight);
+            // WP40: the lid open, the designer's tab row 38 (10 and 28), Hide pinned and Close the lid at its right end
+            const int left = static_cast<int>(std::floor(PlayStrip::macrosButtonArea(open).getX())) - 5;
+            lidRow.setBounds(left, y, designWidth - left, open ? PlayStrip::openLidRowHeight : PlayStrip::lidRowHeight);
         }
-        // the Macros strip: with the lid open under the tab row; closed, under the lanes and above the hint line (WP30)
-        macroStrip.setBounds(0, open ? y + PlayStrip::lidRowHeight : static_cast<int>(closedLid::macrosTop), designWidth, PlayStrip::macroStripHeight);
+        // the Pinned strip: with the lid open the designer's Pinned bar under the tab row (WP40: its 10 and 88); closed,
+        // under the lanes and above the hint line (WP30)
+        if (open)
+            macroStrip.setBounds(0, y + PlayStrip::openLidRowHeight, designWidth, PlayStrip::pinnedBarHeight);
+        else
+            macroStrip.setBounds(0, static_cast<int>(closedLid::macrosTop), designWidth, PlayStrip::macroStripHeight);
         // the lid closed: the list's section is the lanes' ground from the strip to the hint line, the Sounds lane drawn
         // in it; the Arp and Chord lanes (ArpBox) and the Macros strip lie over it (WP30)
         list->setBounds(0, y, designWidth, body);
         lidFace->setBounds(0, y, designWidth, body);
-        const int matrixTop = Editor::tabRowHeight + (open && view.macrosOpen ? PlayStrip::macroStripHeight : 0);
+        const int matrixTop = Editor::tabRowHeight + (open && view.macrosOpen ? PlayStrip::pinnedBarHeight : 0);
         routings->setBounds(0, y + matrixTop, designWidth, body - matrixTop);
         cards->setEditorBottom(y + body);
         cards->layOut(y, open && view.tab < 2);

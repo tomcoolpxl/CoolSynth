@@ -583,15 +583,17 @@ public:
         lines({ "glide", "brightness", "space" }, "Always");
         lines({ "fader.layerA", "fader.layerB", "fader.effects", "fader.volume" }, "the faders");
 
-        // the lid's button on the right line, at 172, 26 high
+        // the lid's button on the right line, at 172, 26 high; WP40 (D566), the lid open: the designer's tab row, at 174,
+        // 28 high
+        const bool open = what.startsWith("lid open");
         {
             const auto lidParts = partsOf(board, &strip.lidRow());
             const auto caps = ofKind(lidParts, { "cap" }, [](const Part& p) { return std::abs(p.area.getRight() - 1264.0f) < 0.5f; });
             expectEquals(static_cast<int>(caps.size()), 1, what + ": the lid's button on the right line");
             if (caps.size() == 1)
             {
-                same(caps[0].area.getY(), 172.0f, what + ": the lid's button at 172");
-                same(caps[0].area.getHeight(), 26.0f, what + ": 26 high");
+                same(caps[0].area.getY(), open ? 174.0f : 172.0f, what + ": the lid's button at 172 (open 174)");
+                same(caps[0].area.getHeight(), open ? 28.0f : 26.0f, what + ": 26 high (open 28)");
             }
         }
         // the Macros strip, when shown: its plate, eight grips each 3 before its name and on its middle
@@ -601,12 +603,15 @@ public:
         const auto macroParts = partsOf(board, &macros);
         const auto plate = ofKind(macroParts, { "strip" });
         expectEquals(static_cast<int>(plate.size()), 1, what + ": the Macros strip's plate");
-        if (plate.size() == 1)
-        {
-            same(plate[0].area.getX(), 16.0f, what + ": the Macros plate from 16");
-            same(plate[0].area.getRight(), 1264.0f, what + ": to 1264");
-            same(plate[0].area.getHeight(), 64.0f, what + ": 64 high");
-        }
+        if (plate.size() != 1)
+            return;
+        same(plate[0].area.getX(), 16.0f, what + ": the Macros plate from 16");
+        same(plate[0].area.getRight(), 1264.0f, what + ": to 1264");
+        same(plate[0].area.getHeight(), open ? 88.0f : 64.0f, what + ": 64 high (WP40, the open lid's bar 88)");
+        // WP40: the open bar's places 145 wide, 151 apart from 50, 12 under the bar's top; the closed strip's 152 from 44,
+        // the plate's top; the words 69 in (52 closed)
+        const float placeX0 = open ? 50.0f : 44.0f, placePitch = open ? 151.0f : 152.0f, placeTop = open ? 12.0f : 0.0f,
+                    wordsX = open ? 69.0f : 52.0f, knobMiddle = open ? 36.0f : 24.0f;
         // only a macro has a handle (WP31: a pin, a default and a free knob have nothing to drag; q14 A: the handle in the
         // grip's place, 15 square, 9 down the plate, the name 5 after it)
         const auto grips = ofKind(macroParts, { "handle" });
@@ -619,28 +624,37 @@ public:
         {
             same(h.area.getWidth(), 15.0f, what + ": a handle 15 wide");
             same(h.area.getHeight(), 15.0f, what + ": a handle 15 high");
-            same(h.area.getY() - plate[0].area.getY(), 9.0f, what + ": a handle 9 down the plate");
+            same(h.area.getY() - plate[0].area.getY(), open ? placeTop + 41.0f : 9.0f, what + ": a handle 9 down the plate (WP40, open: 41 into its place, under a long name)");
+            if (open) // WP40: at its place's right end, 4 in
+            {
+                const int place = static_cast<int>(std::floor((h.area.getX() - placeX0) / placePitch));
+                same(h.area.getRight(), placeX0 + placePitch * static_cast<float>(place) + 145.0f - 4.0f, what + ": a handle 4 in from its place's right end");
+            }
         }
         // the Pinned strip's places (WP31): place N's number at 44 + 152 (N - 1) + 2, its tag at the words' x 52 in, y 40,
-        // 15 high, at most 94 wide
+        // 15 high, at most 94 wide; WP40, the open bar: the tag over the name, 10 into the place, 14 high, at most 72 wide
         for (const auto& tag : ofKind(macroParts, { "tag" }))
         {
-            const float rel = tag.area.getX() - 44.0f - 52.0f;
-            const int place = juce::roundToInt(rel / 152.0f);
-            same(rel - 152.0f * static_cast<float>(place), 0.0f, what + ": tag " + tag.text + " at its place's words");
-            same(tag.area.getY() - plate[0].area.getY(), 40.0f, what + ": tag " + tag.text + " at y 40");
-            same(tag.area.getHeight(), 15.0f, what + ": tag " + tag.text + " 15 high");
-            expect(tag.area.getWidth() <= 94.0f, what + ": tag " + tag.text + " at most 94 wide");
+            const float rel = tag.area.getX() - placeX0 - wordsX;
+            const int place = juce::roundToInt(rel / placePitch);
+            same(rel - placePitch * static_cast<float>(place), 0.0f, what + ": tag " + tag.text + " at its place's words");
+            same(tag.area.getY() - plate[0].area.getY(), open ? placeTop + 10.0f : 40.0f, what + ": tag " + tag.text + " at y 40 (open 22)");
+            same(tag.area.getHeight(), open ? 14.0f : 15.0f, what + ": tag " + tag.text + " 15 high (open 14)");
+            expect(tag.area.getWidth() <= (open ? 72.0f : 94.0f), what + ": tag " + tag.text + " at most 94 wide (open 72)");
         }
         for (const auto& ring : ofKind(macroParts, { "free ring" }))
         {
-            const int place = juce::roundToInt((ring.area.getCentreX() - 44.0f - 24.0f) / 152.0f);
-            same(ring.area.getCentreX(), 44.0f + 152.0f * static_cast<float>(place) + 24.0f, what + ": a free ring on its knob's middle");
-            same(ring.area.getCentreY() - plate[0].area.getY(), 32.0f, what + ": a free ring on the strip's middle");
+            const int place = juce::roundToInt((ring.area.getCentreX() - placeX0 - knobMiddle) / placePitch);
+            same(ring.area.getCentreX(), placeX0 + placePitch * static_cast<float>(place) + knobMiddle, what + ": a free ring on its knob's middle");
+            same(ring.area.getCentreY() - plate[0].area.getY(), placeTop + 32.0f, what + ": a free ring on the strip's middle");
+            if (open)
+                same(ring.area.getWidth(), 46.0f, what + ": the designer's dotted ring, 48 less its 2 wide line");
         }
         juce::StringArray offsets;
         for (const auto& grip : grips)
         {
+            if (open) // WP40: the open bar's handle is on the value's line; the name at the place's words, checked by its tag
+                break;
             std::optional<Part> nameText;
             for (const auto& t : ofKind(macroParts, { "text" }, [&](const Part& q) { return std::abs(q.area.getCentreY() - grip.area.getCentreY()) < 4.0f && q.area.getX() > grip.area.getRight() - 1.0f; }))
                 if (! nameText.has_value() || t.area.getX() < nameText->area.getX())
@@ -685,7 +699,7 @@ public:
             const auto all = ofKind(parts, { "plate" }, [&bounds](const Part& p) { return bounds.contains(p.area.getTopLeft()) && p.area.getHeight() >= 50.0f; });
             std::vector<Part> cards, right;
             for (const auto& c : all)
-                (r < 2 && c.area.getX() >= 922.0f ? right : cards).push_back(c);
+                (r < 2 && c.area.getX() >= 906.0f ? right : cards).push_back(c); // WP40: the right lane from 906
             rows.push_back(all);
             const auto nameText = what + ", row " + juce::String(r + 1);
             expect(! all.empty(), nameText + ": cards");
@@ -695,22 +709,22 @@ public:
                 // on 40; in the effects row of a layer with none of its own, the master effects' first card. 0.12.0 (WP38):
                 // the master effects in their own lane from 922, its cards from 946 (was: after the layer's wide "+", 8
                 // and the upright Master effects label, on 218)
-                same(cards.front().area.getX(), r == 2 && cards.front().area.getX() > 100.0f ? 946.0f : 40.0f, nameText + " starts on 40 (946 in the master effects' lane)");
+                same(cards.front().area.getX(), r == 2 && cards.front().area.getX() > 100.0f ? 934.0f : 44.0f, nameText + " starts on 44 (934 in the master effects' lane; WP40)");
             if (r < 2)
             {
                 expectEquals(static_cast<int>(right.size()), 1, nameText + ": the Amp EG or EG card in the right-hand column");
                 if (! right.empty())
                 {
-                    same(right.front().area.getX(), 946.0f, nameText + ": the right-hand card on 946");
+                    same(right.front().area.getX(), 934.0f, nameText + ": the right-hand card on 934 (WP40)");
                     // WP34 q4 C: "cards to 1246, tab to 1260". WP36: 946 + 84 + 54 x 4 = 1246; WP39: its side column
                     // always, Amp EG and EG never fold: to 1260
-                    same(right.front().area.getRight(), 1260.0f, nameText + ": with its side column to 1260");
+                    same(right.front().area.getRight(), 1250.0f, nameText + ": 316 wide, to 1250 (WP40)");
                 }
                 if (! cards.empty())
-                    expect(cards.back().area.getRight() <= 914.0f, nameText + ": the left lane's cards end by 914: " + juce::String(cards.back().area.getRight()));
+                    expect(cards.back().area.getRight() <= 892.0f, nameText + ": the left lane's cards end by 892 (WP40): " + juce::String(cards.back().area.getRight()));
             }
             else if (! cards.empty())
-                expect(cards.back().area.getRight() <= 1260.0f, nameText + ": the effects end by 1260: " + juce::String(cards.back().area.getRight()));
+                expect(cards.back().area.getRight() <= 1258.0f, nameText + ": the effects end by 1258 (WP40): " + juce::String(cards.back().area.getRight()));
             for (const auto& c : all)
             {
                 same(c.area.getY(), all.front().area.getY(), nameText + ": a card's top");
@@ -718,7 +732,7 @@ public:
                 expect(ofKind(parts, { "tag" }, [&c](const Part& p) { return c.area.contains(p.area.getTopLeft()); }).empty(), nameText + ": no slot tag on a card (WP29)");
             }
             if (r < 2)
-                gaps(cards, 8.0f, nameText);
+                gaps(cards, 6.0f, nameText); // WP40: 6 apart
             knobLines(board, row, nameText);
         }
         // the lanes 8 apart: a card's top 16 under the cards above (8 between the lanes, 4 of padding in each)
@@ -731,7 +745,7 @@ public:
         };
         // 0.11.0 (WP34, q4 C): the Sources and Filters lanes so; the effects lane follows the Modulation lane (below)
         if (! rows[0].empty() && ! rows[1].empty())
-            same(rows[1].front().area.getY() - bottomOf(rows[0]), 16.0f, what + ": lanes 1 and 2 apart");
+            same(rows[1].front().area.getY() - bottomOf(rows[0]), 20.0f, what + ": lanes 1 and 2 apart (WP40: 8 between, 6 of padding in each)");
         // the modulation lane (WP29 bundle 4): the chips in use on one line from 40, 6 apart; the panel 4 under them from
         // 40 to 1260 (0.11.0, WP34: no Env 1 chip)
         // (the chain's chips in the top strip are chips too: only those under the tab row, 0.10.0)
@@ -747,12 +761,13 @@ public:
             // 0.11.0 (WP34, q4 C): the Modulation lane 8 under the Filters lane, the effects lane 8 under the Modulation
             // lane's foot (its cards 4 in)
             if (! rows[1].empty())
-                same(chips.front().area.getY() - bottomOf(rows[1]), 16.0f, what + ": the modulation lane 8 under the Filters lane (the cards and chips 4 in)");
+                same(chips.front().area.getY() - bottomOf(rows[1]), 19.0f, // WP40: 6, 9 and the chips' 4
+                      what + ": the modulation lane 8 under the Filters lane (the cards and chips 4 in)");
             const auto& effects = rack.row(2).isVisible() ? rows[2] : std::vector<Part> {};
             const auto modLane = ofKind(parts, { "lane" }, [&chips](const Part& p) { return p.area.contains(chips.front().area.getTopLeft()); });
             expectEquals(static_cast<int>(modLane.size()), 1, what + ": the modulation lane drawn round its chips");
             if (! effects.empty() && ! modLane.empty())
-                same(effects.front().area.getY() - modLane.front().area.getBottom(), 12.0f, what + ": the effects lane 8 under the modulation lane (its cards 4 in)");
+                same(effects.front().area.getY() - modLane.front().area.getBottom(), 16.0f, what + ": the effects lane 10 under the modulation lane (its cards 6 in; WP40)");
             const auto plates = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getX() == 40.0f && p.area.getWidth() == 1220.0f; });
             expect(! plates.empty() || rack.view().modulatorRowFolded, what + ": the modulator row's panel");
             for (const auto& p : plates)
@@ -1017,7 +1032,10 @@ public:
         {
             const auto parts = partsOf(board);
             wholePixels(parts, "the Matrix as a list");
-            const auto tools = ofKind(parts, { "cap" }, [](const Part& p) { return p.area.getY() > 196.0f && p.area.getY() < 216.0f; }); // 0.10.0: under the tab row at 198, where it was 360
+            // 0.10.0: under the tab row at 198, where it was 360. 0.14.0 (WP40): the Matrix's own layout from its top, under
+            // the tab row and the Pinned bar
+            const float matrixTop = static_cast<float>(board.getLocalArea(&board.matrix(), board.matrix().getLocalBounds()).getY());
+            const auto tools = ofKind(parts, { "cap" }, [matrixTop](const Part& p) { return p.area.getY() > matrixTop - 2.0f && p.area.getY() < matrixTop + 18.0f; });
             expectEquals(static_cast<int>(tools.size()), 2, "List and Grid");
             gaps(tools, 8.0f, "List and Grid");
             for (const auto& t : ofKind(parts, { "text" }, [](const Part& p) { return p.text.length() == 2 && p.text[0] == '0' && juce::CharacterFunctions::isDigit(p.text[1]); }))

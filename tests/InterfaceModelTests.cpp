@@ -1337,14 +1337,14 @@ public:
                 // WP39: each strip folds its lane's cards (was compact rows and the effects row to its line); the lanes
                 // keep their 122, so only the modulator row's 86 and the keys' 68 come off
                 shoot("lanes-folded");
-                expectEquals(panel->designHeight(), 715, "lanes folded, the modulator row and keys folded: 869 less 86 and 68 (WP39: the lanes keep their height)");
+                expectEquals(panel->designHeight(), 690 + (view.macrosOpen ? 98 : 0), "lanes folded, the modulator row and keys folded: 844 less 86 and 68 (WP39: the lanes keep their height; WP40: 844 open, the Pinned bar 98)");
                 panel->board().toggleKeys();
                 view.modulatorRowFolded = false;
                 expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
                 expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
                 expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
                 panel->board().viewChanged();
-                expectEquals(panel->designHeight(), 869, "open again");
+                expectEquals(panel->designHeight(), 844 + (view.macrosOpen ? 98 : 0), "open again (WP40: 844, the Pinned bar 98)");
             }
             {
                 // D381: the other 31 little screens at their types' starting settings, three sources, three filters and
@@ -3687,7 +3687,7 @@ public:
         expectEquals(chips(), 12, "twelve chips");
         (void) panel.clickForMcp("source.env3");
         shoot("mods-13");
-        expectEquals(panel.designHeight(), 923, "the second line: 54 taller");
+        expectEquals(panel.designHeight(), 844 + 54 + (synth.getViewState().macrosOpen ? 98 : 0), "the second line: 54 taller (WP40: 844 open, the Pinned bar 98)");
         // 0.11.0 (WP34): the chosen chip back to the default, the first shown (was source.env1's click)
         synth.getViewState().selectedModulator = {};
         board.viewChanged();

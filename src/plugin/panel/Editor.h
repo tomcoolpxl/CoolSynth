@@ -38,7 +38,7 @@ namespace coolsynth::panel
 
         /** The tab row: 8 over it and the row's 26 (0.10.0, WP29: the tabs at 172 on the board). The Matrix lies under
             it, and under the Macros strip when that is open. */
-        static constexpr int tabRowHeight = 34;
+        static constexpr int tabRowHeight = 38; // WP40: the designer's row, 10 under the strip and 28 high
 
         /** "Layer A", "Layer B" or "Matrix", and on a layer's tab the other layer's box as text. */
         [[nodiscard]] juce::String says() const;

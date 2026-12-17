@@ -131,6 +131,40 @@ namespace coolsynth::panel
         // to 1264, 8 round; its upright label at 20; eight places of 152 from 44
         constexpr float macroPlateTop = 8.0f, macroPlateH = 64.0f, macroX0 = 44.0f, macroPlace = 152.0f, macroKnobSize = 44.0f;
         float macroPlaceX(int i) { return macroX0 + macroPlace * static_cast<float>(i); }
+        // A place's measures in its section, per face. The lid closed (WP29, WP31): the places 64 high 8 down, 152 apart
+        // from 44, the knob's middle 24 in, its words from 52: the name at 10, the value at 25, the tag at 40. The lid
+        // open (WP40, D566, the designer's Pinned bar): the bar 88 high 10 down, its box from 44 to 1258, 16 to 92; the
+        // places 145 by 64 at 22, 151 apart from 50, each its own plate; the knob's middle 36 in, its dial 54.55; the
+        // words from 69: the tag at 10 (14 high; his 9.5 on whole pixels), the name at 27 (14), the value at 39 (12); a
+        // free place's dotted ring 48 round the knob's middle with its number. His x on a place is not built (the
+        // knob's menu unpins, as before).
+        struct PinPlaces
+        {
+            float top, height, x0, pitch, width, centreX, dial, textX, nameTop, nameHeight, valueTop, valueHeight, tagTop, tagHeight, handleTop, pickSize;
+            [[nodiscard]] float x(int i) const { return x0 + pitch * static_cast<float>(i); }
+            [[nodiscard]] float text(int i) const { return x(i) + textX; }
+            [[nodiscard]] float room() const { return width - textX - 4.0f; } // a name's or a tag's most width
+        };
+        constexpr PinPlaces closedPlaces { macroPlateTop, macroPlateH, macroX0, macroPlace, macroPlace - 2.0f, 24.0f, 48.0f, 52.0f, 10.0f, 14.0f, 25.0f, 13.0f, 40.0f, 15.0f, 9.0f, 32.0f };
+        constexpr PinPlaces openPlaces { 22.0f, 64.0f, 50.0f, 151.0f, 145.0f, 36.0f, 54.55f, 69.0f, 27.0f, 14.0f, 39.0f, 12.0f, 10.0f, 14.0f, 27.0f, 48.0f };
+        constexpr float pinnedBarTop = 10.0f, barPlateHeight = 88.0f, pinnedBoxX = 44.0f, pinnedBoxRight = 1258.0f;
+        const PinPlaces& placesOf(bool open) { return open ? openPlaces : closedPlaces; }
+
+        /** A Pinned knob in its place for the face: its box the place, its dial, its name and value lines. */
+        void placePinKnob(coolsynth::controls::Knob& knob, int i, bool open)
+        {
+            const auto& P = placesOf(open);
+            knob.dial = P.dial;
+            knob.setBounds(juce::Rectangle<float> { P.x(i), 0.0f, P.width, P.top + P.height }.getSmallestIntegerContainer());
+            coolsynth::controls::Knob::Placement at;
+            at.centre = { P.centreX, P.top + P.height * 0.5f };
+            at.name = { P.textX + (open ? 0.0f : 8.0f), P.top + P.nameTop, P.width - P.textX - (open ? 4.0f : 8.0f), P.nameHeight };
+            at.number = { P.textX, P.top + P.valueTop, 60.0f + (open ? 10.0f : 0.0f), P.valueHeight };
+            at.numberJustification = juce::Justification::centredLeft;
+            at.hit = open ? juce::Rectangle<float> { 0.0f, P.top, P.width, P.height } // the whole place
+                          : juce::Rectangle<float> { 0.0f, P.top + 4.0f, 112.0f, P.height - 4.0f }; // the dial, the value and the tag
+            knob.placement = at;
+        }
         constexpr int chainChips = 2 * coolsynth::synth::v3::liveLayerTraces + 6; // 13 a layer, 6 master effects
 
         // The strip's lettering (WP29's F): a chip's name F.chip, its second line F.chipD, the small words F.small, the
@@ -1054,7 +1088,7 @@ namespace coolsynth::panel
             paintPanel(g);
             const auto o = getPosition().toFloat();
             strip.lid.paintStill(g, PlayStrip::lidButtonArea(strip.lidShownOpen) - o);
-            strip.macrosButton.paintStill(g, PlayStrip::macrosButtonArea() - o);
+            strip.macrosButton.paintStill(g, PlayStrip::macrosButtonArea(strip.lidShownOpen) - o);
         }
 
         /** Its buttons where they stand on the board, whatever its own place: both faces show both (WP30 fork 1 A). */
@@ -1062,7 +1096,7 @@ namespace coolsynth::panel
         {
             const auto o = getPosition().toFloat();
             strip.lid.setBounds(whole(PlayStrip::lidButtonArea(strip.lidShownOpen) - o));
-            strip.macrosButton.setBounds(whole(PlayStrip::macrosButtonArea() - o));
+            strip.macrosButton.setBounds(whole(PlayStrip::macrosButtonArea(strip.lidShownOpen) - o));
             strip.macrosButton.setVisible(true);
             remake();
         }
@@ -1102,18 +1136,30 @@ namespace coolsynth::panel
         // WP29's tabRow: lidW = tw('Close the lid ▴') + 28, its right end 16 from the board's; with the lid closed its
         // button stands at the very same place and width (WP30 fork 1 A), so it never moves. The drawing's 1169, 95 wide
         // is 1173, 91 wide by JUCE's text; the Macros button and the Chord lane under it follow.
-        juce::ignoreUnused(open);
+        if (open)
+        {
+            // WP40: the designer's "Close the lid", its words in Inter and 12 each side, ending the tab row at 1264
+            const float w = std::ceil(widthOf(type::cap(), "Close the lid") + 24.0f);
+            return { 1264.0f - w, openTabRowTop, w, openTabRowHeight };
+        }
         const float w = CapButton::roomyWidth(juce::String(juce::CharPointer_UTF8("Close the lid \xe2\x96\xb4")));
         return { 1264.0f - w, 172.0f, w, 26.0f };
     }
 
-    juce::Rectangle<float> PlayStrip::macrosButtonArea()
+    juce::Rectangle<float> PlayStrip::macrosButtonArea(bool open)
     {
+        if (open)
+        {
+            // WP40: the designer's Hide pinned, "Pinned (N)" while the bar is hidden, the wider of the two (N's 8 for any),
+            // 8 before Close the lid
+            const float w = std::ceil(std::max(widthOf(type::cap(), "Hide pinned"), widthOf(type::cap(), "Pinned (8)")) + 24.0f);
+            return { lidButtonArea(true).getX() - 8.0f - w, openTabRowTop, w, openTabRowHeight };
+        }
         // WP31's pinnedButton(): right-aligned 8 left of the lid's, the wider of "Pinned (N) ▾" and "▴" + 28, so it never
         // jumps (the figures are one width: N's 8 stands for any)
         const float w = std::max(CapButton::roomyWidth(juce::String(juce::CharPointer_UTF8("Pinned (8) \xe2\x96\xbe"))),
                                  CapButton::roomyWidth(juce::String(juce::CharPointer_UTF8("Pinned (8) \xe2\x96\xb4"))));
-        return { lidButtonArea(true).getX() - 8.0f - w, 172.0f, w, 26.0f };
+        return { lidButtonArea(false).getX() - 8.0f - w, 172.0f, w, 26.0f };
     }
 
     PlayStrip::PlayStrip(Context c, SynthAudioProcessor& s, coolsynth::ui::InterfaceModel& m, UiMap& names, Actions a)
@@ -1342,17 +1388,9 @@ namespace coolsynth::panel
             knob->showsIdle = true; // D404
             knob->band = skin().colours.macro[static_cast<std::size_t>(i)];
             knob->valueWordsInLine = false; // K10's "→ Glide" on its tag
-            knob->dial = 48.0f;              // WP36: the Pinned strip's larger knob, the cards' proportions (the layout draft's 48 slot)
             knob->ground = Knob::Ground::strip;
-            const float px = macroPlaceX(i);
-            knob->setBounds(whole({ px, 0.0f, macroPlace - 2.0f, macroPlateTop + macroPlateH }));
-            Knob::Placement at;
-            at.centre = { 24.0f, macroPlateTop + macroPlateH * 0.5f };
-            at.name = { 60.0f, macroPlateTop + 10.0f, macroPlace - 62.0f, 14.0f };
-            at.number = { 52.0f, macroPlateTop + 25.0f, 60.0f, 13.0f };
-            at.numberJustification = juce::Justification::centredLeft;
-            at.hit = { 0.0f, macroPlateTop + 4.0f, 112.0f, macroPlateH - 4.0f }; // the dial, the value and the tag
-            knob->placement = at;
+            // WP36: the closed lid's larger knob, 48 (the layout draft's slot); WP40: the open lid's 54.55, the designer's
+            placePinKnob(*knob, i, lidShownOpen);
             // the knob menu (WP11): its one learn row learns the macro itself (D448), its head the place, "Macro 3 · Warmth"
             knob->onClick = [this, i]
             {
@@ -1596,6 +1634,11 @@ namespace coolsynth::panel
             // the hint line). 0.10.3 (WP31): "Pinned (N)", WP29's `macros` kept as its second name for one release
             const bool open = synth.getViewState().macrosShown();
             const juce::String where = lidShownOpen ? "under the tab row" : "above the hint line";
+            if (lidShownOpen) // WP40: the designer's Hide pinned in the tab row; the bar's shown state kept per computer
+                return juce::String("button, \"") + macrosButton.text() + "\", "
+                       + (open ? "the Pinned bar shown under the tab row (a click hides it; the panel 98 shorter)"
+                               : "the Pinned bar hidden (a click shows it under the tab row)")
+                       + ", " + juce::String(model.pinnedCount()) + " pins and macros";
             return juce::String("button, \"") + macrosButton.text() + "\", "
                    + (open ? "the Pinned strip open " + where + ", filled (a click closes it)"
                            : "the Pinned strip closed (a click opens it " + where + ")")
@@ -1954,22 +1997,37 @@ namespace coolsynth::panel
     void PlayStrip::showLid(bool open)
     {
         lidShownOpen = open;
-        lid.setText(juce::String(juce::CharPointer_UTF8(open ? "Close the lid \xe2\x96\xb4" : "Open the lid \xe2\x96\xbe")));
+        // WP40: the designer's "Close the lid" in the tab row; "Open the lid ▾" where it was with the lid closed
+        lid.setText(juce::String(juce::CharPointer_UTF8(open ? "Close the lid" : "Open the lid \xe2\x96\xbe")));
         lid.setHelpText((open ? juce::String("Close lid: back to the sound list") : juce::String("Open lid: edit layers and modulation"))
                         + dot + "click");
         lidRowSection->place();
         lid.refresh();
+        // WP40: the Pinned knobs in the face's places (the open lid's bar, the closed lid's strip)
+        if (macros[7] != nullptr && macroNames[7] != nullptr && macroHandles[7] != nullptr && macroPlate != nullptr) // built
+        {
+            for (int i = 0; i < 8; ++i)
+                placePinKnob(*macros[static_cast<std::size_t>(i)], i, open);
+            placeMacroNames();
+            macroPlate->remake();
+        }
+        showMacrosButton(); // its words follow the face (WP40)
     }
 
     void PlayStrip::showMacrosButton()
     {
-        // WP31: "Pinned (N) ▾" while the strip is hidden, filled and "▴" while it shows; N counts pins and macros
+        // WP31: "Pinned (N) ▾" while the strip is hidden, filled and "▴" while it shows; N counts pins and macros. WP40,
+        // the lid open: the designer's plain "Hide pinned" while the bar shows, "Pinned (N)" while it is hidden
         macrosShownOpen = synth.getViewState().macrosShown();
         pinnedShownCount = model.pinnedCount();
-        macrosButton.filled = macrosShownOpen;
-        macrosButton.setText("Pinned (" + juce::String(pinnedShownCount) + ") "
-                             + juce::String(juce::CharPointer_UTF8(macrosShownOpen ? "\xe2\x96\xb4" : "\xe2\x96\xbe")));
-        macrosButton.setHelpText((macrosShownOpen ? juce::String("Pinned: hide the Pinned strip") : juce::String("Pinned: show the Pinned strip"))
+        macrosButton.filled = macrosShownOpen && ! lidShownOpen;
+        if (lidShownOpen)
+            macrosButton.setText(macrosShownOpen ? juce::String("Hide pinned") : "Pinned (" + juce::String(pinnedShownCount) + ")");
+        else
+            macrosButton.setText("Pinned (" + juce::String(pinnedShownCount) + ") "
+                                 + juce::String(juce::CharPointer_UTF8(macrosShownOpen ? "\xe2\x96\xb4" : "\xe2\x96\xbe")));
+        macrosButton.setHelpText((macrosShownOpen ? juce::String(lidShownOpen ? "Hide pinned: hide the Pinned bar" : "Pinned: hide the Pinned strip")
+                                                  : juce::String(lidShownOpen ? "Pinned: show the Pinned bar" : "Pinned: show the Pinned strip"))
                                  + dot + "click");
         macrosButton.refresh();
         lidRowSection->remake();
@@ -2053,11 +2111,16 @@ namespace coolsynth::panel
         return model.knobTag(macro + 1);
     }
 
-    juce::Point<float> PlayStrip::marksOrigin(int knob)
+    juce::Point<float> PlayStrip::marksOrigin(int knob) const
     {
-        // a macro's after its value, in the Macros strip; an Always knob's and a fader's on one line over them (55)
+        // a macro's after its value, in the Macros strip; an Always knob's and a fader's on one line over them (55); the
+        // lid open (WP40), on the value's line 46 in from the text
         if (knob < 8)
-            return { macroPlaceX(knob) + 116.0f, macroPlateTop + 26.0f };
+        {
+            const auto& P = placesOf(lidShownOpen);
+            return lidShownOpen ? juce::Point<float> { P.text(knob) + 40.0f, P.top + P.valueTop } // clear of a macro's handle (WP40)
+                                : juce::Point<float> { macroPlaceX(knob) + 116.0f, macroPlateTop + 26.0f };
+        }
         if (knob < 11)
             return { alwaysCentreX(knob - 8) - 26.0f, 55.0f };
         return { faderX(knob - 11) - 26.0f, 55.0f };
@@ -2226,8 +2289,11 @@ namespace coolsynth::panel
     juce::Rectangle<float> PlayStrip::gripArea(int macro) const
     {
         // q14 A's handle: 15 square at (wx, y + 9), where the drawing's grip was
-        const float wx = macroPlaceX(juce::jlimit(0, 7, macro)) + 52.0f;
-        return { wx, macroPlateTop + handleTop, handleSize, handleSize };
+        const auto& P = placesOf(lidShownOpen);
+        // the lid open (WP40): at the place's right end, 2 under the value's line top (clear of a long name), 4 in, so the name keeps the place's 72
+        if (lidShownOpen)
+            return { P.x(juce::jlimit(0, 7, macro)) + P.width - 4.0f - handleSize, P.top + P.valueTop + 2.0f, handleSize, handleSize };
+        return { P.text(juce::jlimit(0, 7, macro)), P.top + P.handleTop, handleSize, handleSize };
     }
 
     void PlayStrip::paintHandle(juce::Graphics& g, int macro) const
@@ -2284,7 +2350,8 @@ namespace coolsynth::panel
         // the name's line (y + 10, 14 high) with the font's box centred in it, as CSS sets a line: its capitals' middle
         juce::ignoreUnused(macro);
         const auto font = macroNameFont();
-        const float lineMiddle = macroPlateTop + 10.0f + 7.0f;
+        const auto& P = placesOf(lidShownOpen);
+        const float lineMiddle = P.top + P.nameTop + P.nameHeight * 0.5f;
         return lineMiddle - font.getHeight() * 0.5f + font.getAscent() - capHeightOf(font) * 0.5f;
     }
 
@@ -2318,10 +2385,12 @@ namespace coolsynth::panel
     {
         // the name, from after the handle to its end (in its 90), the name's line high
         const auto& k = *macros[static_cast<std::size_t>(juce::jlimit(0, 7, macro))];
-        const float wx = macroPlaceX(juce::jlimit(0, 7, macro)) + 52.0f;
-        const float grip = hasGrip(macro) ? handleSize + handleToName : 0.0f; // WP31: only a macro has its handle
-        const float w = std::min(macroPlace - 54.0f - grip, std::ceil(widthOf(macroNameFont(), k.lettered.isNotEmpty() ? k.lettered : k.name)));
-        return { wx + grip, macroPlateTop + 10.0f, w, 14.0f };
+        const auto& P = placesOf(lidShownOpen);
+        const float wx = P.text(juce::jlimit(0, 7, macro));
+        // WP31: only a macro has its handle; the lid open (WP40) it sits on the value's line, not before the name
+        const float grip = hasGrip(macro) && ! lidShownOpen ? handleSize + handleToName : 0.0f;
+        const float w = std::min(P.width - P.textX - grip, std::ceil(widthOf(macroNameFont(), k.lettered.isNotEmpty() ? k.lettered : k.name)));
+        return { wx + grip, P.top + P.nameTop, w, P.nameHeight };
     }
 
     void PlayStrip::placeMacroNames()
@@ -2343,7 +2412,8 @@ namespace coolsynth::panel
             if (pickSpots[static_cast<std::size_t>(i)] == nullptr)
                 continue;
             auto& pick = *pickSpots[static_cast<std::size_t>(i)];
-            pick.setBounds(whole(juce::Rectangle<float>(32.0f, 32.0f).withCentre({ macroPlaceX(i) + 24.0f, macroPlateTop + macroPlateH * 0.5f })));
+            const auto& P = placesOf(lidShownOpen); // WP40: the open bar's dotted ring, 48
+            pick.setBounds(whole(juce::Rectangle<float>(P.pickSize, P.pickSize).withCentre({ P.x(i) + P.centreX, P.top + P.height * 0.5f })));
             pick.setVisible(kindsShown[static_cast<std::size_t>(i)] == static_cast<int>(coolsynth::ui::InterfaceModel::KnobKind::free));
         }
     }
@@ -3669,7 +3739,10 @@ namespace coolsynth::panel
         // q1's lit place: the knob's x - 4, the plate's top + 3, 148 by 58, in the Macros strip
         if (knob < 1 || knob > 8 || macros[static_cast<std::size_t>(knob - 1)] == nullptr)
             return {};
-        return juce::Rectangle<float>(-4.0f, 11.0f, 148.0f, 58.0f) + macros[static_cast<std::size_t>(knob - 1)]->getPosition().toFloat();
+        const auto at = macros[static_cast<std::size_t>(knob - 1)]->getPosition().toFloat();
+        if (lidShownOpen) // WP40: the open bar's place, its own plate
+            return juce::Rectangle<float>(0.0f, openPlaces.top, openPlaces.width, openPlaces.height) + at;
+        return juce::Rectangle<float>(-4.0f, 11.0f, 148.0f, 58.0f) + at;
     }
 
     void PlayStrip::lightPlace(int knob)
@@ -3724,13 +3797,32 @@ namespace coolsynth::panel
 
     void PlayStrip::paintMacroStrip(juce::Graphics& g, const Section& section) const
     {
-        // WP29's macroStrip(): the plate, 8 round, its upright label, then the eight places
+        // WP29's macroStrip(): the plate, 8 round, its upright label, then the eight places. WP40 (D566), the lid open:
+        // the designer's Pinned bar, 88 high 10 down, its label strip 22 wide joined at its left as a lane's, a box from
+        // 44 to 1258 (6 in), each place its own plate
         const auto& p = skin().colours;
-        const float y = macroPlateTop;
-        const juce::Rectangle<float> plate { 16.0f, y, 1248.0f, macroPlateH };
-        kit::noteDrawn("strip", plate);
+        const bool bar = lidShownOpen;
+        const auto& P = placesOf(bar);
+        const float y = P.top;
+        const juce::Rectangle<float> plate = bar ? juce::Rectangle<float> { 16.0f, pinnedBarTop, 1248.0f, barPlateHeight }
+                                                 : juce::Rectangle<float> { 16.0f, y, 1248.0f, macroPlateH };
+        kit::noteDrawn("strip", plate); // the open bar's too (WP40)
         // 0.13.0 (D560): the designer's grain on the Pinned strip, and its plain tag as Always's
         kit::drawLaneGround(g, skin(), plate, 8.0f, p.strip, section.boardOrigin());
+        if (bar)
+        {
+            // the lanes' name strip (WP37's laneLabel): 22 wide, joined at the bar's left, its left corners the bar's
+            const juce::Rectangle<float> label { 16.0f, pinnedBarTop, 22.0f, barPlateHeight };
+            juce::Path tag;
+            tag.addRoundedRectangle(label.getX(), label.getY(), label.getWidth(), label.getHeight(), 8.0f, 8.0f, true, false, true, false);
+            g.setColour(p.labelFill);
+            g.fillPath(tag);
+            letterUpright(g, labelFont(), p.labelInk, "Pinned", label.withTrimmedLeft(5.0f).withWidth(12.0f));
+            kit::noteDrawn("label", label, "Pinned");
+            const juce::Rectangle<float> box { pinnedBoxX, pinnedBarTop + 6.0f, pinnedBoxRight - pinnedBoxX, barPlateHeight - 12.0f };
+            kit::noteDrawn("pinned box", box);
+        }
+        else
         {
             const juce::Rectangle<float> label { 20.0f, y + 4.0f, 16.0f, macroPlateH - 8.0f };
             juce::Path tag;
@@ -3747,7 +3839,14 @@ namespace coolsynth::panel
             const auto kind = static_cast<coolsynth::ui::InterfaceModel::KnobKind>(kindsShown[static_cast<std::size_t>(i)]);
             const bool free = kind == coolsynth::ui::InterfaceModel::KnobKind::free;
             const bool macro = kind == coolsynth::ui::InterfaceModel::KnobKind::macro;
-            const float px = macroPlaceX(i), wx = px + 52.0f;
+            const float px = P.x(i), wx = P.text(i);
+            if (bar) // WP40: each place its own plate, the small buttons' fill, 6 round
+            {
+                const juce::Rectangle<float> place { px, y, P.width, P.height };
+                g.setColour(p.smallFill);
+                g.fillRoundedRectangle(place, 6.0f);
+                kit::noteDrawn("place", place, juce::String(i + 1));
+            }
             // q1's lit place (0.11.0 repair): pick mode's knob, or a free "+" the pointer rests on; the ink at 10 % (Fresh),
             // 14 % (Ice), its edge 1.5 in the ink, radius 6, under the place's parts
             const bool lit = litPlace == i + 1;
@@ -3771,7 +3870,41 @@ namespace coolsynth::panel
                 g.drawRoundedRectangle(place.reduced(0.75f), 5.25f, 1.5f);
                 kit::noteDrawn("pick place", place, juce::String(i + 1));
             }
-            letter(g, macroNumberFont(), lit ? p.ink : p.dim, juce::String(i + 1), px + 2.0f, y + 6.0f + 6.0f, 10.0f);
+            // the place's number: the lid closed at its top left; open (WP40), the designer's badge on the knob's middle,
+            // 18 across in the chosen tab's colours, the digit in JetBrains Mono Medium 10
+            const auto badge = [&]
+            {
+                const auto centre = k.getPosition().toFloat() + k.centre();
+                const auto disc = juce::Rectangle<float>(18.0f, 18.0f).withCentre(centre);
+                g.setColour(lit ? p.tabOnInk : p.tabOn);
+                g.fillEllipse(disc);
+                letter(g, kit::cssFont(kit::Face::monoBold, 10.0f), lit ? p.tabOn : p.tabOnInk, juce::String(i + 1), disc.getX(), disc.getCentreY(),
+                       disc.getWidth(), juce::Justification::centred);
+                kit::noteDrawn("number", disc, juce::String(i + 1));
+            };
+            if (! bar)
+                letter(g, macroNumberFont(), lit ? p.ink : p.dim, juce::String(i + 1), px + 2.0f, y + 6.0f + 6.0f, 10.0f);
+            if (free && bar)
+            {
+                // WP40 (D566): an empty place, the designer's dotted ring 48 round the knob's middle, 2 wide in the dim
+                // ink, and its number; lit, the ring whole in the ink. No name, no "Free".
+                const auto centre = k.getPosition().toFloat() + k.centre();
+                const auto ring = juce::Rectangle<float>(48.0f, 48.0f).withCentre(centre).reduced(1.0f);
+                kit::noteDrawn("free ring", ring);
+                g.setColour(lit ? p.ink : p.dim);
+                if (lit)
+                    g.drawEllipse(ring, 2.0f);
+                else
+                {
+                    juce::Path edge, dotted;
+                    edge.addEllipse(ring);
+                    const float dashes[] { 0.01f, 4.0f };
+                    juce::PathStrokeType(2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded).createDashedStroke(dotted, edge, dashes, 2);
+                    g.fillPath(dotted);
+                }
+                badge();
+                continue;
+            }
             if (free)
             {
                 // a free 1 to 4: a dashed ring of 30 with "+", and "Free", both dim; lit, the ring whole and all in the ink
@@ -3797,22 +3930,28 @@ namespace coolsynth::panel
                 continue;
             }
             paintKnobStill(g, k, k.getPosition().toFloat(), false, false, false);
+            if (bar)
+                badge();
             if (macro) // the handle (q14 A, was D420's grip of dots), a macro's only
                 paintHandle(g, i);
             const bool dimName = k.hasSetting() && k.idle();
-            const float nx = wx + (macro ? handleSize + handleToName : 0.0f);
-            letter(g, macroNameFont(), dimName ? p.dim : p.ink, k.lettered.isNotEmpty() ? k.lettered : k.name, nx, y + 10.0f + 7.0f,
-                   macroPlace - 58.0f - (nx - wx)); // WP37: "Oct", "Res" on a pin under its setting's name
+            const float nx = wx + (macro && ! bar ? handleSize + handleToName : 0.0f); // WP40: the open bar's handle is on the value's line
+            letter(g, macroNameFont(), dimName ? p.dim : p.ink, k.lettered.isNotEmpty() ? k.lettered : k.name, nx, y + P.nameTop + P.nameHeight * 0.5f,
+                   P.room() - (nx - wx)); // WP37: "Oct", "Res" on a pin under its setting's name
             // its tag at y 40, 15 high, at most 94 wide, words 5 in (WP31 "The tags"): a pin's words in its section's
             // colour on the well, Fresh with an edge in it; a macro's in the well's ink, a neutral edge; a default's
             // "Default" in the dim ink on no fill, a dashed edge
             // armed (WP35): "Armed" in its place, on the macro's colour, lettered as the handle's arrows, Ice's edge the ink
             const bool armed = macro && armedPlace == i + 1;
-            if (const auto tag = armed ? juce::String("Armed") : macroTags[static_cast<std::size_t>(i)]; tag.isNotEmpty())
+            auto tagWords = armed ? juce::String("Armed") : macroTags[static_cast<std::size_t>(i)];
+            // WP40: the open bar's place has 72 for the words; a macro's "Macro · 3 settings" is "Macro · 3" there
+            if (bar && macro && ! armed && std::ceil(widthOf(macroTagFont(), tagWords)) + 12.0f > P.room())
+                tagWords = tagWords.upToLastOccurrenceOf(" setting", false, false);
+            if (const auto tag = tagWords; tag.isNotEmpty())
             {
                 const auto font = macroTagFont();
-                const float room = macroPlace - 58.0f;
-                const juce::Rectangle<float> box { wx, y + 40.0f, std::min(room, std::ceil(widthOf(font, tag)) + 12.0f), 15.0f };
+                const float room = P.room(); // WP40: the open bar's tag over the name, 14 high (the designer's)
+                const juce::Rectangle<float> box { wx, y + P.tagTop, std::min(room, std::ceil(widthOf(font, tag)) + 12.0f), P.tagHeight };
                 kit::noteDrawn(armed ? "tag armed" : "tag", box, tag);
                 const auto inner = box.reduced(0.5f);
                 if (armed)

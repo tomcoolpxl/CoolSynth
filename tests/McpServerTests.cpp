@@ -156,11 +156,11 @@ public:
             // the sound's 8 macros and the two Own arp switches (D380)
             const auto turned = firstText(server.handleMessage(request(14, "tools/call",
                 json(R"({"name":"set_values","arguments":{"values":{"macro7":"30 %","pB.ownArp":"On"}}})"))));
-            expect(turned.contains("macro7 = +30 %") && turned.contains("pB.ownArp = On"), turned);
+            expect(turned.contains("macro7 = 30 %") && turned.contains("pB.ownArp = On"), turned); // WP40: no default on knob 7
             const auto again = json(firstText(server.handleMessage(request(15, "tools/call", json(R"({"name":"get_sound","arguments":{}})")))));
             expectEquals(again["macros"].size(), 8, "8 macros");
             expectEquals(again["macros"][6]["id"].toString(), juce::String("macro7"));
-            expectEquals(again["macros"][6]["value"].toString(), juce::String("+30 %"), "a free knob 7 is Space (WP31): its value in Space's words");
+            expectEquals(again["macros"][6]["value"].toString(), juce::String("30 %"), "a free knob 7 has no default (WP40): its own value");
             expectEquals(again["macros"][0]["name"].toString(), synth->macroNames()[0]);
             expectEquals(again["layers"][0]["ownArp"].toString(), juce::String("Off"));
 
@@ -1359,31 +1359,31 @@ private:
         model.setHardwareConnected(true); // the MiniLab on its driver
         marks = lineOf("CONTROLLER MARKS: ");
         expect(marks.startsWith("shown"), marks);
-        for (const auto* wanted : { "Macro 1 Warmth 1", "Macro 4 Vibrato 4", "Glide A 5", "Brightness 6", "Space 7", "Layer A F1", "Layer B F2",
-                                    "FX send F3", "Volume 8", "Volume F4", "pads: not used" })
+        for (const auto* wanted : { "Macro 1 Warmth 1", "Macro 4 Vibrato 4", "Macro 5 Free 5", "Macro 8 Free 8", "Layer A F1", "Layer B F2",
+                                    "FX send F3", "Volume F4", "pads: not used" })
             expect(marks.contains(wanted), juce::String("lacks \"") + wanted + "\": " + marks);
-        // WP31: K10's "→ Glide" words are gone; knobs 5 to 8 are their defaults themselves ("Macro 5 Glide A 5")
-        expect(! marks.contains(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92 Glide"))) && marks.contains("Macro 5 Glide A 5") && marks.contains("Macro 8 Volume 8"),
-               "the free knobs as their defaults: " + marks);
+        // WP31: K10's "→ Glide" words are gone. 0.14.0 (WP40, D566): knobs 5 to 8 free have no default ("Macro 5 Free 5")
+        expect(! marks.contains(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92 Glide"))) && ! marks.contains("Glide A 5") && ! marks.contains("Volume 8"),
+               "the free knobs without defaults: " + marks);
         const auto controller = lineOf("CONTROLLER: ");
-        expect(controller.contains("knob 5 Glide A = ") && controller.contains("knob 8 Volume = "), controller);
+        expect(controller.contains("knob 5 Free = ") && controller.contains("knob 8 Free = "), controller);
 
         // a learned single setting: its mark, CC 74, beside knob 7's on Space
         cm::ControllerMap map;
         map.link(juce::String(coolsynth::parameters::ids::space), { cm::ControlId::Kind::cc, 1, 74 }, cm::Encoding::absolute);
         setup.useForTesting(map);
         marks = lineOf("CONTROLLER MARKS: ");
-        expect(marks.contains("Space 7") && marks.contains("Space CC74") && marks.contains("learned settings: CC74 " + juce::String(coolsynth::parameters::ids::space)), marks);
+        expect(marks.contains("Space CC74") && marks.contains("learned settings: CC74 " + juce::String(coolsynth::parameters::ids::space)), marks);
 
         // the lid open and no card open: the hand-off stays (0.9.6, K10 follows the card, not the lid)
         (void) panel.clickForMcp("lid");
         model.openHomeFor(0);
         marks = lineOf("CONTROLLER MARKS: ");
-        expect(marks.contains("Glide A 5") && marks.contains("Macro 5 Glide A 5"), "the lid open, no card: " + marks);
+        expect(marks.contains("Macro 5 Free 5"), "the lid open, no card: " + marks);
         // a card open: the knobs on the card, the faders' four keep F1 to F4, no free macro's words
         model.openSlot(0, 1, 1);
         marks = lineOf("CONTROLLER MARKS: ");
-        expect(marks.contains("Volume F4") && ! marks.contains("Glide A 5") && ! marks.contains(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92"))), "a card open: " + marks);
+        expect(marks.contains("Volume F4") && ! marks.contains("Macro 5 Free 5") && ! marks.contains(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92"))), "a card open: " + marks);
         model.openHomeFor(0);
         (void) panel.clickForMcp("lid");
 
@@ -3449,7 +3449,13 @@ public:
         expect(synth->getViewState().macrosOpen, "the Pinned strip open");
         const auto button = lineOf("pinned:");
         logMessage(button);
-        expect(button.contains("\"Pinned (" + juce::String(model.pinnedCount()) + ")"), "the button's words with N: " + button);
+        // 0.14.0 (WP40): with the lid open and the bar shown the button reads Hide pinned; hidden, Pinned (N)
+        expect(button.contains("\"Hide pinned\""), "the button's words with the bar shown: " + button);
+        expect(click("pinned").startsWith("Clicked"), "Hide pinned");
+        panel->frameNow();
+        expect(lineOf("pinned:").contains("\"Pinned (" + juce::String(model.pinnedCount()) + ")"), "the button's words with N: " + lineOf("pinned:"));
+        expect(click("pinned").startsWith("Clicked"), "Pinned shown again");
+        panel->frameNow();
         expect(panel->board().map().find("macros") != nullptr, "macros kept as its second name");
         // knob 5, free on this sound or not, is a default or a macro; a default reads its Glide
         logMessage(lineOf("PINNED:"));

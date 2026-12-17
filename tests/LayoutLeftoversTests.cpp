@@ -630,9 +630,9 @@ public:
         expect(! g1.isEmpty() && ! g2.isEmpty() && ! block.isEmpty() && amount != nullptr, "VA 1, the block, Amount and VA 2 shown");
         if (g1.isEmpty() || g2.isEmpty() || block.isEmpty() || amount == nullptr)
             return;
-        expectEquals(block.getWidth(), 44, "the block stays 44 wide (D520)");
-        expectEquals(block.getX(), g1.getRight() + 5, "5 after VA 1");
-        expectEquals(g2.getX(), block.getRight() + 3, "VA 2 3 after it");
+        expectEquals(block.getWidth(), 60, "the block 60 wide (WP40, the designer's tile)");
+        expectEquals(block.getX(), g1.getRight() + 6, "6 after VA 1");
+        expectEquals(g2.getX(), block.getRight() + 6, "VA 2 6 after it");
         const auto middle = board.getLocalPoint(amount, amount->centre());
         logMessage("VA 1 " + g1.toString() + ", the block " + block.toString() + ", VA 2 " + g2.toString() + ", Amount's middle " + middle.toString()
                    + ", Amount's component " + board.getLocalArea(amount, amount->getLocalBounds()).toString());

@@ -754,7 +754,7 @@ public:
             fixesSetNormalised(synth, id("oneShot"), 0.0f);
             const auto plain = fixesShot(panel);
             const auto cardArea = fixesAreaOf(board, card);
-            const auto screen = juce::Rectangle<int>(cardArea.getX() + 9, cardArea.getY() + 35, 68, 70); // the card's 68 by 70 screen
+            const auto screen = juce::Rectangle<int>(cardArea.getX() + 8, cardArea.getY() + 26, 52, 44); // the card's 52 by 44 screen (WP40)
             auto* cardPart = map.find(card);
             expect(cardPart != nullptr, card + " named");
             if (cardPart == nullptr)

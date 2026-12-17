@@ -42,41 +42,45 @@ namespace coolsynth::panel
         using coolsynth::ui::RoutingRow;
 
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        const juce::String foldWords(juce::CharPointer_UTF8("\xe2\x80\xb9 Fold")); // WP40: the designer's "‹ Fold"
 
         // WP29 (coolsynth-redesign-r1.html, M.lane and M.card): a lane 122 high with 4 of padding, from x 16; its label 16
         // wide at 20, 4 before the cards at 40. WP34 (q4 C): Sources and Filters a left lane 906 wide (878 for cards, to
         // 918), the Amp EG and EG cards in a 334 column at 930 (their cards at 954, 306 with the side tab, to 1260).
         // Effects (WP38, Q7 B): the layer's in a left lane as the Sources and Filters, the master's in a lane of their
         // own at the right column's place (922 to 1264, their cards from 946).
-        constexpr float laneLeft = 16.0f, lanePad = 4.0f, laneLabelX = 20.0f, cardsX = 40.0f;
-        // WP37 (the layout draft): a lane's name strip joined to its lane, at its left edge, 22 wide (16 to 38, 2 before
-        // the cards, which keep their places), its left corners the lane's 8; the Master effects lane's too (WP38)
+        // WP40 (D566, the designer's board in the app's 16 to 1264): a lane 109 high with 6 of padding, from x 16; its
+        // strip 22 wide joined at its left, the cards 6 after it at 44. Sources, Filters and the layer's effects a left
+        // lane 882 wide (to 898, the cards' room to 892); Amp EG, EG and the master's effects a right lane 358 wide at 906
+        // (to 1264), their cards from 934, the room to 1258.
+        constexpr float laneLeft = 16.0f, lanePad = 6.0f, laneLabelX = 20.0f, cardsX = 44.0f;
+        // WP37 (the layout draft): a lane's name strip joined to its lane, at its left edge, 22 wide, its left corners
+        // the lane's 8; the Master effects lane's too (WP38)
         constexpr float stripWidth = 22.0f, laneCorner = 8.0f;
-        constexpr float leftLaneWidth = 898.0f, leftCardsRoom = 870.0f, rightLaneX = 922.0f, rightLaneWidth = 342.0f, rightCardX = 946.0f;
-        // WP36: the right column 8 wider (342 at 922, its cards from 946), so Amp EG and EG keep their four knobs and
-        // the tab at the 54 pitch (84 + 4 x 54 + 14 = 314, to 1260); the left lane 8 narrower (898, 870 for cards, to 914)
-        constexpr float rowLeft = laneLeft, rowRight = 1264.0f, effectsRight = 1260.0f, gap = 8.0f;
-        // WP34 bundle 2 (D520): a combine block 44 wide, 5 after the source card before it, 3 before its own
-        constexpr float combineWidth = 44.0f, combineBefore = 5.0f, combineAfter = 3.0f;
-        // A card 114 high, compact 54; the Amp and Notes cards 292 wide (4 knobs). A "+" 40 wide; an empty group of
-        // effects' wide "+" 150.
-        constexpr float cardWidth = 292.0f, cardHeight = 114.0f, compactHeight = 54.0f, plusWidth = 40.0f, wideAddWidth = 150.0f;
-        // Inside a card: the header 26 under its 1 px edge, the little screen 68 by 70, the knobs' middles at 105 + 54k (WP36),
-        // 58 down (their boxes' top left 22 before and above)
-        constexpr float headerMiddle = 13.5f, arrowX = 9.0f, arrowWidth = 8.36f;
-        const juce::Rectangle<float> screenArea { 9.0f, 35.0f, 68.0f, 70.0f };
-        constexpr float knobX = 83.0f, knobStep = 54.0f, knobY = 36.08f, knobSize = 44.0f; // WP36: 54 apart, the layout draft's
+        constexpr float leftLaneWidth = 882.0f, leftCardsRoom = 848.0f, rightLaneX = 906.0f, rightLaneWidth = 358.0f, rightCardX = 934.0f;
+        constexpr float rowLeft = laneLeft, rowRight = 1264.0f, effectsRight = 1258.0f, gap = 6.0f; // WP40: the cards 6 apart
+        // WP40: the tile between two sources 60 wide, 6 from each card
+        constexpr float combineWidth = 60.0f, combineBefore = 6.0f, combineAfter = 6.0f;
+        // WP40: a card 97 high; Amp EG and EG 316 wide (4 knobs). A "+" 22 wide; an empty group of effects' wide "+" 176.
+        constexpr float cardWidth = 316.0f, cardHeight = 97.0f, compactHeight = 54.0f, plusWidth = 22.0f, wideAddWidth = 176.0f;
+        // Inside a card (WP40): the head's middle at 13, the picture 52 by 44 at 8, 26 (his 25.5), Fold 52 by 14 under it at 74; the
+        // knobs' middles at 104.75 + 54k and 36.3 down (their boxes' top left 22 before and above); Amp EG's and EG's 10
+        // further left (94.75)
+        constexpr float headerMiddle = 13.0f, arrowX = 9.0f, arrowWidth = 8.36f;
+        const juce::Rectangle<float> screenArea { 8.0f, 26.0f, 52.0f, 44.0f }; // his 25.5 on whole pixels
+        const juce::Rectangle<float> foldArea { 8.0f, 74.0f, 52.0f, 14.0f };
+        constexpr float knobX = 82.75f, knobStep = 54.0f, knobY = 14.3f, knobSize = 44.0f, fixedKnobShift = -10.0f; // WP36: 54 apart
         // The opened card (WP34, q7 C): every setting in rows of at most 14 (WP36; 15 at 52), the rows balanced; a row's knobs 76 under the
-        // one before, the second 8 lower again, a hair line at 113 between
-        constexpr float sepY = 113.0f, moreRowStep = 76.0f, secondRowExtra = 8.0f;
-        constexpr int mostAcross = 14; // WP36: 84 + 54 x 14 + 14 = 854 in the 870 (15 at 52 filled the 878)
-        // The side tab (WP34, q7 C): 14 by the card's height at its right side; the count at 6 to 18, the sign's middle on
-        // the knob row (58), the pin square at 80, the modulation dot's middle at 101
-        constexpr float sideTabWidth = 14.0f, tabSignY = 58.0f, tabDotY = 101.0f;
-        // WP39 (D545, D546, q3b B): the side column, 14 wide at the card's right, no band, no border, no digit: the bigger
-        // arrow ("›", one size larger) its middle at 50, the smaller ("‹", one size smaller) at 66, each 3.4 by 7.4, 1.6
-        // wide in the ink, dimmed to 0.28 where it cannot go further; their click spots 14 by 20 from 38 and from 58
-        constexpr float growY = 50.0f, shrinkY = 66.0f, arrowSpotTop = 38.0f, arrowSpotHeight = 20.0f, dimmedArrow = 0.28f;
+        // one before, the second 8 lower again, a hair line at the card's foot between
+        constexpr float sepY = cardHeight - 1.0f, moreRowStep = 76.0f, secondRowExtra = 8.0f;
+        constexpr int mostAcross = 14; // 80 + 54 x 14 + 21 = 857 from 44: to 901, raised over the gap before the right lane
+        // WP40: the side column 21 wide (a hair line and 20) by the card's height at its right; the modulation dot's
+        // middle at 84
+        constexpr float sideTabWidth = 21.0f, tabSignY = 36.3f, tabDotY = 84.0f;
+        // WP39 (D545, D546, q3b B), WP40: the bigger arrow ("›") its middle at 40.5, the smaller ("‹") at 56.5, round the
+        // card's middle, each 3.4 by 7.4, 1.6 wide in the ink, dimmed to 0.28 where it cannot go further; their click
+        // spots the column's 20 by 20 from 28.5 and from 48.5
+        constexpr float growY = 40.5f, shrinkY = 56.5f, arrowSpotTop = 28.0f, arrowSpotHeight = 20.0f, dimmedArrow = 0.28f;
 
         /** The opened card's shape (WP34): its rows and knobs across for `places`, at least `shown` across. */
         struct OpenedShape
@@ -86,7 +90,7 @@ namespace coolsynth::panel
             [[nodiscard]] float width() const { return plateWidth() + sideTabWidth; }
             [[nodiscard]] float height() const
             {
-                return 114.0f + moreRowStep * static_cast<float>(rows - 1) + (rows > 1 ? secondRowExtra : 0.0f);
+                return cardHeight + moreRowStep * static_cast<float>(rows - 1) + (rows > 1 ? secondRowExtra : 0.0f);
             }
             /** A knob's box's top left for place `i` (0 on). */
             [[nodiscard]] juce::Point<float> knobAt(int i) const
@@ -106,9 +110,9 @@ namespace coolsynth::panel
         }
         // Compact's bars (gone in WP39): never shown; their grid kept for the bar parts' places
         constexpr float barsX = 101.0f, barsY = 6.0f, barHeight = 19.0f, barGap = 4.0f;
-        // Folded (WP39; the drawing's .slim), 58 by 114: the dot at the top left; the body 80 high from 26: the name
-        // upright at 9 to 21; no small knobs (D545); the two arrows at its right edge
-        constexpr float slimBodyTop = 26.0f, slimBodyHeight = 80.0f, smallKnobSize = 18.0f;
+        // Folded (WP39; the drawing's .slim), 58 by the card's 97 (WP40): the dot at the top left; the body 63 high from 26:
+        // the name upright at 9 to 21; no small knobs (D545); the two arrows at its right edge
+        constexpr float slimBodyTop = 26.0f, slimBodyHeight = 63.0f, smallKnobSize = 18.0f;
 
         juce::Font typeFont() { return kit::cssFont(kit::Face::labelBold, 12.0f, 0.0f); }   // .ty
         juce::Font moreFont() { return kit::cssFont(kit::Face::labelBold, 10.5f, 0.0f); }   // .more
@@ -1750,13 +1754,13 @@ namespace coolsynth::panel
             std::optional<juce::Point<float>> power;   // the power dot's middle
             std::optional<juce::Rectangle<float>> cross;
             bool hidden = false;                       // settings hidden: the bigger arrow opens them
-            float nameX = 9.0f;                        // WP39: 6 after the dot where the card has one
+            float nameX = 8.0f;                        // WP39: 6 after the dot where the card has one
         };
 
         constexpr float headHeight = 26.0f;
         // WP36 (the layout draft's head: the dot first, gap 6): the on/off dot 12 across from the screen's left edge (9),
         // its middle on the head's; WP39: the name 6 after it at 27 (compact's arrow there went)
-        constexpr float dotHeadX = 9.0f, dotHeadSize = 12.0f, dotHeadGap = 6.0f;
+        constexpr float dotHeadX = 8.0f, dotHeadSize = 12.0f, dotHeadGap = 6.0f;
 
         /** `w`: the plate's width; `knobs` the knobs it shows; `detail` the opened card's words after the name. */
         Head headOf(const CardView& v, float w, int knobs, const juce::String& detail = {})
@@ -1814,9 +1818,13 @@ namespace coolsynth::panel
                              std::optional<juce::Colour> dotColour)
         {
             kit::noteDrawn("side column", tab, juce::String(growDimmed ? "bigger dimmed" : "bigger") + ", " + (shrinkDimmed ? "smaller dimmed" : "smaller"));
-            paintArrow(g, skin, { tab.getCentreX(), tab.getY() + growY }, true, growDimmed);
+            // WP40: the designer's hair line at the column's left, the card's height; the arrows in the 20 after it
+            g.setColour(skin.colours.hair);
+            g.fillRect(juce::Rectangle<float>(tab.getX(), tab.getY(), 1.0f, tab.getHeight()));
+            const float middle = tab.getX() + 1.0f + (tab.getWidth() - 1.0f) * 0.5f;
+            paintArrow(g, skin, { middle, tab.getY() + growY }, true, growDimmed);
             kit::noteDrawn("bigger arrow", growSpotArea(tab), growDimmed ? "dimmed" : "");
-            paintArrow(g, skin, { tab.getCentreX(), tab.getY() + shrinkY }, false, shrinkDimmed);
+            paintArrow(g, skin, { middle, tab.getY() + shrinkY }, false, shrinkDimmed);
             kit::noteDrawn("smaller arrow", shrinkSpotArea(tab), shrinkDimmed ? "dimmed" : "");
             if (dotColour.has_value())
             {
@@ -1966,12 +1974,24 @@ namespace coolsynth::panel
             grip->press.move = [this](const juce::MouseEvent& e) { rack.moveDrag(e); };
             grip->press.drop = [this](const juce::MouseEvent& e) { (void) rack.dropDrag(e); };
             ensureKnobs(4);
-            for (auto* s : { &arrow, &type, &more, &own, &lamp, &clear, &keep })
+            for (auto* s : { &arrow, &type, &more, &own, &lamp, &clear, &keep, &fold })
             {
                 *s = std::make_unique<RackSpot>();
                 addChildComponent(**s);
                 (*s)->addMouseListener(&watch, false);
             }
+            // Fold (WP40, D566): the designer's small button under the picture; it does what the smaller arrow does on a
+            // normal card (folds it, 58 wide); drawn live, the small buttons' fill, "‹ Fold" in Inter 9 semibold
+            fold->onClick = [this] { if (canShrink()) rack.stepDown(view); };
+            fold->setTitle("Fold");
+            fold->look = [this](juce::Graphics& g)
+            {
+                const auto& skin = rack.skin();
+                const auto box = fold->getLocalBounds().toFloat();
+                kit::drawCap(g, skin, box, false, true);
+                letter(g, kit::cssFont(kit::Face::labelBold, 9.0f, 0.0f), skin.colours.buttonInk, foldWords, 0.0f, box.getCentreY(), box.getWidth(),
+                       juce::Justification::centred);
+            };
             // Keep this size (WP29): the head's menu's row; its spot only names it for the MCP, the head under it
             keep->setInterceptsMouseClicks(false, false);
             keep->setWantsKeyboardFocus(false);
@@ -2022,7 +2042,7 @@ namespace coolsynth::panel
             lamp->on = [this] { return ! shownOff; };
             clear->setTitle("Clear");
             // a right click on the head's words and marks: the slot menu, as on the plate (WP11)
-            for (auto* s : { &arrow, &type, &more, &own, &lamp, &clear })
+            for (auto* s : { &arrow, &type, &more, &own, &lamp, &clear, &fold })
                 (*s)->onMenu = [this] { rack.showSlotMenu(view, *this); };
         }
 
@@ -2428,7 +2448,7 @@ namespace coolsynth::panel
                 const auto& s = settingAt(k);
                 const bool has = static_cast<int>(k) < n && s.id.isNotEmpty();
                 const bool picked = s.chooser;
-                knobs[k]->place(whole(cardKnobBox({ knobX + knobStep * static_cast<float>(k), knobY }) + o));
+                knobs[k]->place(whole(cardKnobBox({ knobX + (fixedCard(view) ? fixedKnobShift : 0.0f) + knobStep * static_cast<float>(k), knobY }) + o));
                 knobs[k]->setVisible(open && has && ! picked);
                 choosers[k]->setBounds(knobs[k]->box().withHeight(juce::roundToInt(knobSize)));
                 choosers[k]->setVisible(open && has && picked);
@@ -2464,6 +2484,10 @@ namespace coolsynth::panel
             arrow->setBounds(whole(shrinkSpotArea(column)));
             keep->setBounds(whole(juce::Rectangle<float>(0.0f, 0.0f, w, headHeight) + o));
             keep->setVisible(effect());
+            // Fold (WP40): under the picture on a normal card that can fold; none on Amp EG and EG, nor on a folded card
+            fold->setBounds(whole(foldArea + o));
+            fold->setVisible(open && ! fixedCard(view));
+            fold->setHelpText(view.where() + dot + "Fold" + dot + "click");
             // the power dot's click spot (WP10): its lens and 3 more each side, the head's 19 high; on a folded card 13
             // across at its top left
             std::optional<juce::Point<float>> lampAt;
@@ -2852,6 +2876,11 @@ namespace coolsynth::panel
                 });
             if (! fixedCard(view))
             {
+                // Fold under the picture (WP40, D566): as the smaller arrow
+                map.add(base + ".fold", *fold, [this]
+                {
+                    return juce::String("button, Fold: ") + sizeWords() + " (a click folds the card, 58 wide; the same as the smaller arrow)";
+                });
                 // the x (WP39, Q2 A): drawn while the pointer is on the card or the card has the focus; its room kept
                 map.add(base + ".clear", *clear, [this]
                 {
@@ -2924,7 +2953,7 @@ namespace coolsynth::panel
             auto& map = rack.map();
             map.remove(*this);
             forgetKnobNames();
-            for (auto* s : { arrow.get(), type.get(), more.get(), own.get(), lamp.get(), clear.get(), keep.get() })
+            for (auto* s : { arrow.get(), type.get(), more.get(), own.get(), lamp.get(), clear.get(), keep.get(), fold.get() })
                 map.remove(*s);
             map.remove(*grip);
             map.remove(*dotPart);
@@ -3019,6 +3048,7 @@ namespace coolsynth::panel
         std::unique_ptr<RackScreen> screen;
         std::unique_ptr<GripSpot> grip;
         std::unique_ptr<RackSpot> arrow, type, more, own, lamp, clear, keep;
+        std::unique_ptr<RackSpot> fold; // WP40 (D566): the designer's Fold under the picture, as the smaller arrow
         std::unique_ptr<juce::Component> dotPart; // "N more"'s dot, for the map (WP15 E15): drawn in the kept image, no mouse
         bool named = false;
         int skinShown = -1; // the skin's revision its knobs were bound and its screen set up under
@@ -3242,7 +3272,7 @@ namespace coolsynth::panel
             const auto o = area.getPosition() - getPosition().toFloat();
             power->setBounds(whole(juce::Rectangle<float>(12.0f, 18.0f).withCentre(dotCentre) + o));
             mode->setBounds(whole(wellArea + o));
-            amount->place(whole(cardKnobBox({ (combineWidth - knobSize) * 0.5f, knobY }) + o)); // WP36: its rest dot's .mod placed by the knob
+            amount->place(whole(cardKnobBox({ (combineWidth - knobSize) * 0.5f, amountY }) + o)); // WP36: its rest dot's .mod placed by the knob
             amount->setVisible(! compact);
             if (compact)
             {
@@ -3337,8 +3367,9 @@ namespace coolsynth::panel
         }
 
     private:
-        static inline const juce::Point<float> dotCentre { 9.0f, 14.0f };          // the power dot, 10 across at (4, 9)
-        static inline const juce::Rectangle<float> wellArea { 16.0f, 6.0f, 25.0f, 16.0f };
+        static inline const juce::Point<float> dotCentre { 14.0f, 13.0f };         // WP40: the power dot on the head's middle, at 8
+        static inline const juce::Rectangle<float> wellArea { 25.0f, 5.0f, 29.0f, 16.0f }; // WP40: the mode word beside it
+        static constexpr float amountY = 26.0f;                                     // WP40: the Amount knob under them, in the 97
         static juce::Font wordFont() { return kit::cssFont(kit::Face::label, 10.0f, 0.0f); } // Archivo Semi Condensed 600 10
         enum MenuRow { pinRow = 50, unpinRow = 51, pinFirst = 100 };
 
@@ -3818,10 +3849,10 @@ namespace coolsynth::panel
             else if (plus)
                 placeAdd(0, { x, top, plusWidth, tileHeight }, {}, "add." + l + (which == 0 ? ".sources" : ".filters"));
             hideAdds();
-            // Amp EG or EG in the right-hand lane at 946 (WP34, WP36): four knobs and the side column, to 1260; never folded
+            // Amp EG or EG in the right-hand lane at 934 (WP34, WP40): four knobs and the side column, 316 wide; never folded
             auto& fixed = *cards[3];
             const effectsRow::Fit fixedFit { 4, false, true };
-            changed = fixed.layOut({ rightCardX, top, effectsRow::widthOf(fixedFit), cardHeight }, fixedFit) || changed;
+            changed = fixed.layOut({ rightCardX, top, cardWidth, cardHeight }, fixedFit) || changed;
             fixed.setVisible(true);
         }
         else
@@ -5329,24 +5360,23 @@ namespace coolsynth::panel
     {
         namespace h = coolsynth::ui::designHeights;
         Measures m {};
-        // 0.10.0 (WP29): the lanes 8 under the tab row, at 206 on the board; the Macros strip open, 72 lower
-        // A lane (WP29): 122 high, its cards 4 in, whatever its cards' sizes (WP39: compact's 62 went). The tops are
-        // the lanes' tops; the cards are 4 under them.
+        // WP40 (D566, the designer's board): the lanes 10 under the tab row, at 212 on the board; the Pinned bar shown,
+        // 98 lower (its 10 and 88). A lane 109 high, its cards 6 in. Filters 8 under Sources, the modulation lane 9 under
+        // Filters, the effects 10 under it (his 7.5, 9.5 and 10, on whole pixels). The tops are the lanes' tops.
         constexpr float lane = cardHeight + 2.0f * lanePad;
-        m.sourcesTop = 42.0f + (viewState.macrosOpen ? static_cast<float>(h::macroStrip) : 0.0f);
+        m.sourcesTop = static_cast<float>(h::tabRow + h::underTabs) + (viewState.macrosOpen ? static_cast<float>(h::pinnedBar) : 0.0f);
         m.sourcesHeight = lane;
-        m.filtersTop = m.sourcesTop + m.sourcesHeight + gap;
+        m.filtersTop = m.sourcesTop + m.sourcesHeight + static_cast<float>(h::sourcesToFilters);
         m.filtersHeight = lane;
-        // WP34 (q4 C): the modulation lane 8 under the Filters, the effects last, 8 under it; the window's height is the
-        // same sum as before (the lanes only change order)
-        // the modulation lane (WP29, M.mod): its chips 4 in, 48 high, a second line 54 lower past 11 sources; the
-        // modulator row's panel 4 under them, 110 high or its line of 24, and 4 under it
-        m.stripTop = m.filtersTop + m.filtersHeight + gap;
+        // the modulation lane (WP29, M.mod; its inside as before WP40, builder 2's): its chips 4 in, 48 high, a second
+        // line 54 lower past 11 sources; the modulator row's panel 4 under them, 110 high or its line of 24, and 4 under it
+        constexpr float modPad = 4.0f;
+        m.stripTop = m.filtersTop + m.filtersHeight + static_cast<float>(h::filtersToModulation);
         const float lines = viewState.modulatorLines >= 2 ? 2.0f : 1.0f;
-        m.modulatorTop = m.stripTop + lanePad + SourceStrip::chipHeight + (lines - 1.0f) * SourceStrip::lineStep + lanePad;
+        m.modulatorTop = m.stripTop + modPad + SourceStrip::chipHeight + (lines - 1.0f) * SourceStrip::lineStep + modPad;
         m.modulatorHeight = viewState.modulatorRowFolded ? ModulatorRow::foldHeight : ModulatorRow::plateHeight;
-        m.laneHeight = m.modulatorTop - m.stripTop + m.modulatorHeight + lanePad;
-        m.effectsTop = m.stripTop + m.laneHeight + gap;
+        m.laneHeight = m.modulatorTop - m.stripTop + m.modulatorHeight + modPad;
+        m.effectsTop = m.stripTop + m.laneHeight + static_cast<float>(h::modulationToEffects);
         m.effectsHeight = viewState.effectsFolded ? lane - static_cast<float>(h::effectsFolded) : lane;
         return m;
     }

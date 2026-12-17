@@ -530,15 +530,15 @@ public:
         expect(o.editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)), "Escape again");
         expect(board.rack().unfolded().source() == nullptr, "then the card");
 
-        beginTest("Knobs 5 to 8 showing their default have no \"+\"; a free 5 to 8 with no default acts as 1 to 4");
+        // 0.14.0 (WP40, D566): no defaults on 5 to 8: a free 5 to 8 is empty and acts as 1 to 4, its ring starts pick mode
+        beginTest("Knobs 5 to 8 free have no default; each acts as 1 to 4 (WP40)");
         freeKnob(synth, 5);
         freeKnob(synth, 8);
         panel.frameNow();
-        expect(model.knobKind(5) == Kind::defaultPin, "knob 5 shows its default");
-        expect(! shownOn(map.find("macro.5.pick"), &board), "no \"+\" on a default");
+        expect(model.knobKind(5) == Kind::free && synth.knobTarget(4) == nullptr, "knob 5 free, moving nothing");
+        expect(shownOn(map.find("macro.5.pick"), &board), "knob 5's ring");
         expect(panel.clickForMcp("macro.5.menu").startsWith("Clicked") && board.menu().showing(), "its menu stays");
         board.menu().close(0);
-        synth.pinToKnob(ids::volumeMaster, 6); // knob 8's default pinned on knob 7: knob 8 free with none
         panel.frameNow();
         expect(model.knobKind(8) == Kind::free && synth.knobTarget(7) == nullptr, "knob 8 free, moving nothing");
         expect(shownOn(map.find("macro.8.pick"), &board), "knob 8's \"+\"");

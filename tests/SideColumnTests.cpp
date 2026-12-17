@@ -290,12 +290,12 @@ private:
     {
         using namespace column;
         auto& board = panel.board();
-        beginTest(card + " normal: 84 + 54 a knob + its column's 14; both arrows, the bigger dimmed only when nothing hides");
+        beginTest(card + " normal: 80 + 54 a knob + its column's 21 (WP40); both arrows, the bigger dimmed only when nothing hides");
         panel.frameNow();
         expectEquals(sizeOf(panel, card), juce::String("normal"));
         const int n = knobsOf(panel, card), hidden = hiddenOf(panel, card);
         const auto area = areaOf(board, card).toFloat();
-        expectEquals(juce::roundToInt(area.getWidth()), 84 + 54 * n + 14, card + " at " + juce::String(n) + " knobs");
+        expectEquals(juce::roundToInt(area.getWidth()), 80 + 54 * n + 21, card + " at " + juce::String(n) + " knobs");
         const auto parts = within(drawnOnBoard(board), area);
         const auto grow = first(parts, "bigger arrow"), shrink = first(parts, "smaller arrow");
         expect(grow.has_value() && shrink.has_value(), "both arrows drawn");
@@ -324,7 +324,7 @@ private:
         expectEquals(sizeOf(panel, card), juce::String("folded"));
         const auto area = areaOf(board, card).toFloat();
         expectEquals(juce::roundToInt(area.getWidth()), 58, "58 wide");
-        expectEquals(juce::roundToInt(area.getHeight()), 114, "at the lane's card height");
+        expectEquals(juce::roundToInt(area.getHeight()), 97, "at the lane's card height (WP40)");
         expect(areaOf(board, card + ".knob.1").isEmpty(), "no knob");
         const auto parts = within(drawnOnBoard(board), area);
         expect(first(parts, "knob").has_value() == false, "no small knob drawn");
@@ -468,7 +468,7 @@ private:
         synth.pinToKnob("pA.g1.p4", 2);
         panel.frameNow();
         const auto card = areaOf(board, "card.A.G1").toFloat();
-        const juce::Rectangle<float> edgeColumn { card.getRight() - 14.0f, card.getY(), 14.0f, card.getHeight() };
+        const juce::Rectangle<float> edgeColumn { card.getRight() - 21.0f, card.getY(), 21.0f, card.getHeight() }; // WP40: 21
         const auto parts = within(drawnOnBoard(board), edgeColumn);
         for (const auto& p : parts)
         {
@@ -486,13 +486,14 @@ private:
         panel.frameNow();
         const auto shot = board.createComponentSnapshot(card.toNearestInt().expanded(4), true, 2.0f);
         savePicture(*this, shot, "edge", look);
-        // the column's ground away from the arrows (y 8 to 30 and 80 to 96 of the card), against the plate 10 to its left
+        // WP40: the column's ground away from its hair line, the arrows (28 to 68) and the dot (84), against the plate at
+        // the card's left edge (4 in, left of the screen and Fold), on the same line
         int differing = 0, checked = 0;
-        for (const int y : { 8, 14, 20, 26, 30, 82, 88, 94 })
-            for (const int x : { 3, 7, 11 })
+        for (const int y : { 8, 14, 20, 24, 72, 76, 92 })
+            for (const int x : { 4, 10, 16 })
             {
                 const int px = (juce::roundToInt(edgeColumn.getX() - card.getX()) + x + 4) * 2, py = (y + 4) * 2;
-                const int refX = (juce::roundToInt(edgeColumn.getX() - card.getX()) - 10 + 4) * 2;
+                const int refX = (4 + 4) * 2;
                 const auto a = shot.getPixelAt(px, py), b = shot.getPixelAt(refX, py);
                 ++checked;
                 if (std::abs(a.getRed() - b.getRed()) + std::abs(a.getGreen() - b.getGreen()) + std::abs(a.getBlue() - b.getBlue()) > 6)

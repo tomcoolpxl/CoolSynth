@@ -30,23 +30,27 @@ namespace coolsynth::panel
         // 0.10.0 (WP29's tab row): the row at 172 on the board, 8 under the top strip; the other layer's box ends 10
         // before the Macros button, which the Play strip lays at the row's right end with the lid's button
         // (WP29's tabRow(): the tabs from the margin, 16)
-        constexpr float rowTop = 8.0f, rowHeight = 26.0f, tabsX = 16.0f, tabGap = 8.0f, boxGap = 16.0f;
-        float rowEnd() { return PlayStrip::macrosButtonArea().getX() - 10.0f; }
+        // WP40 (D566, the designer's tab row): 10 under the strip, 28 high; the box ends 10 before Hide pinned
+        constexpr float rowTop = 10.0f, rowHeight = 28.0f, tabsX = 16.0f, tabGap = 8.0f, boxGap = 16.0f;
+        float rowEnd() { return PlayStrip::macrosButtonArea(true).getX() - 10.0f; }
         const char* const tabWords[] { "Layer A", "Layer B", "Matrix" };
         // Solo and Muted (D406): a small tag 7 after the tab's words, 12 high on its middle, its words 4 in each side
         juce::Font tagWords() { return kit::cssFont(kit::Face::labelBold, 8.0f, 0.0f); }
         constexpr float tagHeight = 12.0f, tagPad = 4.0f, tagAfter = 7.0f;
-        // its room measured in the lettering before 0.13.0, so a tab keeps its size (D560)
-        float tagWidth(const juce::String& tag) { return tag.isEmpty() ? 0.0f : std::ceil(widthOf(kit::cssFont(kit::Face::measureBold, 8.0f, 0.0f), tag) + 2.0f * tagPad); }
+        // WP40: measured in the lettering it is drawn in, Inter (the designer's tab: its words and 12 each side)
+        float tagWidth(const juce::String& tag) { return tag.isEmpty() ? 0.0f : std::ceil(widthOf(tagWords(), tag) + 2.0f * tagPad); }
         float tabWidth(int i, const juce::String& tag)
         {
-            return std::ceil(widthOf(type::capRoom(), juce::String(tabWords[i])) + 24.0f + (tag.isEmpty() ? 0.0f : tagAfter + tagWidth(tag)));
+            return std::ceil(widthOf(type::cap(), juce::String(tabWords[i])) + 24.0f + (tag.isEmpty() ? 0.0f : tagAfter + tagWidth(tag)));
         }
         // Balance, Detune and Spread (D406, the additions page's "way 2"; WP29's tabRow()): 20 after the tabs (the row's 8
         // and 12), each its name in the dim ink, 6, a dark well 22 high on the row's middle (58, 58 and 50 wide, 4 round),
         // the next 14 on; the value in Plex 11 in the well's ink, a line 2 high 4 in from its sides at its foot in wellDim
         // from where the setting starts to where it stands (from the middle for Balance)
-        constexpr float settingsAfter = 20.0f, settingGap = 14.0f, nameToWell = 6.0f, wellHeight = 22.0f;
+        // WP40 (the designer's tab row): the room his Copy to B takes left free after the tabs (8, 93 and 18 to Balance),
+        // the name 8 before its well, the well 24 high
+        constexpr float copyToBRoom = 8.0f + 93.0f;
+        constexpr float settingsAfter = copyToBRoom + 18.0f, settingGap = 14.0f, nameToWell = 8.0f, wellHeight = 24.0f;
         // WP38 (Q5 C, the layout draft): Mode, Voices, Glide and Bend left the row for the closed lid's Voices lane
         // (ArpBox), and the hair before them with them; the Own arp switch 14 after Spread; the other layer's box takes
         // the rest
@@ -54,7 +58,7 @@ namespace coolsynth::panel
         constexpr int settingCount = 3;
         /** Own arp: the panel's switch as Latch and New patterns are (WP30's capW(label, true)): its dot 9 in, its words
             25 in and 9 or so before its right edge (0.11.0 repair: a fixed 64 left 3 after the words). */
-        float ownArpWidth() { return CapButton::switchWidth("Own arp"); }
+        float ownArpWidth() { return std::ceil(widthOf(type::cap(), "Own arp") + 34.0f); } // WP40: measured in Inter
         juce::Font settingValueFont() { return kit::cssFont(kit::Face::mono, 11.0f); }
         /** A percentage with a space, as the panel writes them (WP11): "40 %", "B 20 %". */
         juce::String spaced(const juce::String& text) { return text.endsWith("%") && ! text.endsWith(" %") ? text.dropLastCharacters(1) + " %" : text; }

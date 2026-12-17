@@ -529,14 +529,21 @@ public:
         };
         // the open lid's places, the same in both faces: the lid's button ending on the right line, the Macros button 8
         // before it (WP30 draws them at 1169, 95 wide, and 1087, 74 wide; JUCE's text makes them 91 and 70)
-        const auto lidPlace = PlayStrip::lidButtonArea(true).toNearestInt();
-        const auto macrosPlace = PlayStrip::macrosButtonArea().toNearestInt();
+        // 0.14.0 (WP40, D566): the open lid's two in the designer's tab row, 174, 28 high; the closed lid's stay at 172,
+        // 26 high, as before (its layout does not move). Each face: the lid's button on the right line, Pinned 8 before it
+        const auto lidPlace = PlayStrip::lidButtonArea(false).toNearestInt();
+        const auto macrosPlace = PlayStrip::macrosButtonArea(false).toNearestInt();
+        const auto openLidPlace = PlayStrip::lidButtonArea(true).toNearestInt();
+        const auto openMacrosPlace = PlayStrip::macrosButtonArea(true).toNearestInt();
         expect(lidPlace.getRight() == 1264 && lidPlace.getY() == 172 && lidPlace.getHeight() == 26, "the lid's button on the right line: " + lidPlace.toString());
         expectEquals(lidPlace.getX() - macrosPlace.getRight(), 8, "the Macros button 8 before it");
+        expect(openLidPlace.getRight() == 1264 && openLidPlace.getY() == 174 && openLidPlace.getHeight() == 28, "open: the lid's button on the right line: " + openLidPlace.toString());
+        expectEquals(openLidPlace.getX() - openMacrosPlace.getRight(), 8, "open: Pinned 8 before it");
         const auto buttons = [&](const juce::String& state)
         {
-            expectEquals(onBoard(map.find("lid")).toString(), lidPlace.toString(), state + ": the lid's button at its open-lid place");
-            expectEquals(onBoard(map.find("macros")).toString(), macrosPlace.toString(), state + ": the Macros button at its open-lid place");
+            const bool open = state == "open";
+            expectEquals(onBoard(map.find("lid")).toString(), (open ? openLidPlace : lidPlace).toString(), state + ": the lid's button at its place");
+            expectEquals(onBoard(map.find("macros")).toString(), (open ? openMacrosPlace : macrosPlace).toString(), state + ": the Macros button at its place");
             expect(shownOnBoard(map.find("macros")), state + ": the Macros button shown");
         };
         expectEquals(board.getHeight(), 539, "the lid closed, the keys and the Macros strip shown");
@@ -568,15 +575,15 @@ public:
         board.toggleKeys();
         panel.frameNow();
 
-        // the open lid keeps its own: closed by default there; its heights do not move (869, 941)
+        // the open lid keeps its own (set hidden above): 844 hidden, 942 with the Pinned bar (WP40)
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
-        expect(view.lidOpen && ! view.macrosOpen, "the lid open, its Macros strip closed");
-        expectEquals(board.getHeight(), 869, "the open lid's 869");
+        expect(view.lidOpen && ! view.macrosOpen, "the lid open, its Pinned bar hidden");
+        expectEquals(board.getHeight(), 844, "the open lid's 844 (WP40)");
         buttons("open");
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(board.getHeight(), 941, "the open lid's 941 with the Macros strip");
+        expectEquals(board.getHeight(), 942, "the open lid's 942 with the Pinned bar (WP40)");
         expect(view.closedMacrosShown, "the closed lid's own untouched");
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
