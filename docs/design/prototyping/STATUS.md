@@ -96,16 +96,15 @@ This list is for the designer as much as for the owner: it says what of the desi
 - Not drawn by the designer yet, so only restyled until he draws them
   - The closed lid, the Matrix, and the menus in the dark look.
   - A place for the parts of today's panel that the design leaves out: Save, Undo and Redo, the Arp light, Own arp, the other layer's box, the Pinned menu with Macros and Defaults, the master chain, the pitch and mod wheels, the LFO 1 of each voice, and on the closed lid Ratchet, Chance, New patterns and the Voices switch.
-- The owner's decisions before the layout is built, each a pick list when its time comes
-  - What happens to the parts the design leaves out.
-  - What the Pinned bar holds (macros, defaults, pins).
-  - How a card is sized: today's arrows, the design's Fold, or both.
-  - The window's height with the lid open.
-  - The Matrix and the closed lid: restyled only, or rebuilt.
-  - When the two engine controls come.
-- Noted by the owner on 2026-12-17, not decided and not built (TODO.md item 68)
-  - Three show-and-hide buttons, for the Pinned bar, for the cards under the lid, and for Arp and Chord, and with them one view whose parts are switched on and off in place of the closed and the open lid.
-  - A card's remove cross that shows only while the mouse is over the card.
+- Still open: when the two engine controls come; they wait with the sound work.
+- Decided by the owner on 2026-12-17 (D566); planned, not built
+  - The lid stays, with two fixed views, closed and open; the open view gets the Pinned bar and Hide pinned, as on the board. One view with three on/off buttons was considered and not taken.
+  - Every part of today's panel that the board leaves out stays, drawn in the design's style and placed where today's panel has it. The designer can move or drop one with a prototype.
+  - The Pinned bar's empty places stay empty, with the plus sign, as on the board.
+  - Cards keep today's two arrows and show as many knobs as fit; the board's Fold button is added.
+  - The Matrix and the closed lid are only restyled until the designer draws them.
+  - Next comes a small release, 0.13.2: the rest of the look, small faults, and Chord on or off. The layout follows as its own release.
+  - A card's remove cross already shows only while the pointer is on the card; nothing to build.
 - Nothing of the planned parts has a date; the owner names each release's list.
 
 ## Built before this file existed (D557, D558)
