@@ -1753,7 +1753,7 @@ public:
                 expectEquals(view.designHeight(), wanted, state);
                 expectEquals(board.getHeight(), view.designHeight(), state + ": the board");
             };
-            heightIs(942, "normal");
+            heightIs(950, "normal");
             // WP29: G1 alone in its lane shows every knob it has; with G2 and G3 filled it is a card of four with the
             // rest to unfold
             {
@@ -1784,7 +1784,7 @@ public:
             expect(map.find(firstOfRest) != nullptr && map.find(firstOfRest) == map.find("card.A.G1.opened.knob." + juce::String(shown + 1)),
                    "the first of the rest: " + firstOfRest);
             expectEquals(rack.unfolded().knobsAcrossNow(), 14, "VA's 14 in one row (rows of at most 15)");
-            heightIs(942, "opened: over the lanes, the window's height kept");
+            heightIs(950, "opened: over the lanes, the window's height kept");
             // 0.11.0 (WP34): one row of 14 is a card's height, on its card's top, so it stays over its own lane (the
             // unfolded card grew down over the filters)
             expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 97, "one row: 97 high (WP40)");
@@ -1811,7 +1811,7 @@ public:
             const int sourcesHeight = rack.row(0).getHeight(), filtersHeight = rack.row(1).getHeight();
             expect(panel->clickForMcp("card.A.G1.shrink").startsWith("Clicked"));
             panel->frameNow();
-            heightIs(942, "G1 folded: the window's height kept");
+            heightIs(950, "G1 folded: the window's height kept");
             expectEquals(rack.row(0).getHeight(), sourcesHeight, "G1 folded: the lane's height kept");
             expect(valueOf(map, "card.A.G1").contains("(folded"), valueOf(map, "card.A.G1"));
             if (auto* g1 = map.find("card.A.G1"))
@@ -1830,13 +1830,13 @@ public:
             panel->frameNow();
             expect(rack.laneFolded(1, false), "the filters' strip folds every card of the lane");
             expect(valueOf(map, "rack.A.filters").startsWith("lane strip, a button: every card folded (a click unfolds them all)"), valueOf(map, "rack.A.filters"));
-            heightIs(942, "both lanes folded: the window's height kept");
+            heightIs(950, "both lanes folded: the window's height kept");
             expectEquals(rack.row(1).getHeight(), filtersHeight, "the filters' lane keeps its height");
             // the effects row no longer folds to a line (WP39): the Master effects strip folds its lane's cards
             expect(panel->clickForMcp("rack.M.effects").startsWith("Clicked"));
             panel->frameNow();
             expect(rack.laneFolded(2, true), "the master's Delay and Reverb folded");
-            heightIs(942, "and the master's effects folded");
+            heightIs(950, "and the master's effects folded");
             // a type chosen into an empty slot of a folded lane: its new card normal, the lane no longer all folded, the
             // window's height kept (it grew while the row was compact)
             if (auto* g2 = dynamic_cast<coolsynth::panel::Choosable*>(map.find("card.A.G2.type")))
@@ -1844,7 +1844,7 @@ public:
                 juce::String said;
                 expect(g2->choose("Noise", said), said);
                 panel->frameNow();
-                heightIs(942, "G2 filled: the window's height kept");
+                heightIs(950, "G2 filled: the window's height kept");
                 expect(valueOf(map, "card.A.G2").contains("(normal, "), valueOf(map, "card.A.G2"));
                 expect(! rack.laneFolded(0, false), "G2 normal: the sources not all folded");
                 expect(synth->undo());
@@ -1855,7 +1855,7 @@ public:
             expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
             expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"), "the sources' strip, every card folded, unfolds them");
             panel->frameNow();
-            heightIs(942, "normal again");
+            heightIs(950, "normal again");
             expect(valueOf(map, "card.A.G1").contains("(normal, "), valueOf(map, "card.A.G1"));
             expect(! rack.laneFolded(0, false) && ! rack.laneFolded(1, false), "the sources and filters unfolded");
             for (const char* key : { "A.G1", "A.P1", "A.P2", "A.P3", "M.F1", "M.F2" })

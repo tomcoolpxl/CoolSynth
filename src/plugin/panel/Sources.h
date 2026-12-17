@@ -164,14 +164,14 @@ namespace coolsynth::panel
         /** "+ Add modulator"'s menu at its tile: the four groups, the sources without a chip (`source.add.menu`). */
         void showAddMenu();
 
-        // WP29's M.mod: the lane 170 from x 16, 1248 wide, its label 16 wide at 20; the chips from 40, 4 under the
-        // lane's top, 48 high, 120 wide and 6 apart, narrowing to 88 where they and the 140 wide "+ Add modulator"
-        // would pass the lane's 1220 of room; past that a second line 54 lower. In the drawing a chip's picture is 18
-        // high 6 under its top, its name 14 high 28 under it, 8 in.
+        // 0.15.0 (WP40, the designer's board): the lane 158 from x 16, 1248 wide; the tiles from 44 (28 in), 6 under the
+        // lane's top, 44 high, 104 wide and 6 apart, narrowing to 88 where they and the 150 wide "+ Add modulator" would
+        // pass the lane's 1216 of room; past that a second line 50 lower. A tile's picture 16 high 5 under its top, 7 in;
+        // its name 12 high 27 under it.
         static constexpr float laneX = 16.0f, laneWidth = 1248.0f, labelX = 20.0f, labelWidth = 16.0f;
         static constexpr float stripWidth = 22.0f; // WP37: the name strip joined to the lane, 16 to 38, the lane's height
-        static constexpr float chipsX = 40.0f, room = 1220.0f, chipWidth = 120.0f, chipMin = 88.0f, chipGap = 6.0f, chipHeight = 48.0f;
-        static constexpr float addWidth = 140.0f, lineStep = 54.0f;
+        static constexpr float chipsX = 44.0f, room = 1216.0f, chipWidth = 104.0f, chipMin = 88.0f, chipGap = 6.0f, chipHeight = 44.0f;
+        static constexpr float addWidth = 150.0f, lineStep = 50.0f, chipPad = 6.0f;
         /** The chips' width and how many go on a line, for `count` chips (WP29's modLane()). */
         [[nodiscard]] static float chipWidthFor(int count);
         [[nodiscard]] static int perLineFor(int count);
@@ -229,22 +229,29 @@ namespace coolsynth::panel
         /** The name column's lines as lettered (its name, what it moves, the sentence) and the plate, in the section:
             for tests. */
         [[nodiscard]] juce::Rectangle<float> whoArea() const;
-        [[nodiscard]] juce::Rectangle<float> plateArea() const { return { plateX, top, plateWidth, plateHeight }; }
+        /** What it moves and the sentence where they are lettered: on the head line after the name for a card without
+            knobs, else in a column after the last knob, clear of the dials (0.15.0); in the section, for tests. */
+        [[nodiscard]] juce::Rectangle<float> wordsArea() const;
+        [[nodiscard]] juce::Rectangle<float> plateArea() const { return { plateX, top, cardWidth, plateHeight }; }
         [[nodiscard]] int whoLines() const { return 1 + movesWords.size() + sayWords.size(); }
 
         class Picture;
         class Steps;
         class Spot;
 
-        // WP29's M.mod (0.10.0): the section lies over the modulation lane from the label's right edge (36 on the board)
-        // to the lane's; the panel at the cards' x 40, 1220 wide, 110 high, the name 10 in (50 on the board), the
-        // picture 340 by 92 at 160, the knobs' .kb from 512, 52 apart (the modulator row's page, build/wp08-measure/: a
-        // knob's .kb 48, the thin line between the drawn settings and the rest 1 wide with 4 each side, so the knobs
-        // after it are 13 further on; the step sequencer's bars 22 wide, 3 apart, in the picture's place).
+        // 0.15.0 (WP40, the designer's board): the section lies over the modulation lane from the label's right edge (38
+        // on the board) to the lane's; one settings card for the chosen tile at the tiles' x 44, 96 high, as wide as
+        // what it holds (at most the lane's 1216 of room), 8 round. In the card: the fold's triangle 9 in, the name (and
+        // what it moves, without knobs; else after them) on the head line, its middle 14 down; the picture 104 by 44 at
+        // 9, 26; the knobs' boxes 52 wide from 127, 54 apart, their dials 44 across 10 down; between the drawn settings and the rest a hair line in 17
+        // (the knobs after it 15 further on); the step sequencer's 16 bars 22 wide, 3 apart, from 9, 24 down, 70 high
+        // with their numbers. A switch (Sync, Retrigger, One shot) a pill 14 by 38 in a knob's place.
         static constexpr float boardX = 38.0f; // the section's left on the board (WP37: from the joined strip's right, 38)
-        static constexpr float plateHeight = 110.0f, foldHeight = 24.0f, plateX = 40.0f - boardX, plateWidth = 1220.0f;
-        static constexpr float contentX = 50.0f - boardX, whoWidth = 104.0f, pictureX = 160.0f - 50.0f, pictureWidth = 340.0f, pictureHeight = 92.0f;
-        static constexpr float knobsX = 510.0f - 50.0f, knobStep = 54.0f, sepShift = 13.0f; // WP36: the cards' 54 pitch
+        static constexpr float plateHeight = 96.0f, foldHeight = 24.0f, plateX = 44.0f - boardX, plateWidth = 1216.0f;
+        static constexpr float contentX = plateX + 9.0f, headMiddle = 14.0f, whoWidth = 104.0f;
+        static constexpr float pictureX = 0.0f, pictureTop = 26.0f, pictureWidth = 104.0f, pictureHeight = 44.0f;
+        static constexpr float knobsX = 127.0f - 9.0f, knobStep = 54.0f, sepShift = 15.0f, knobTop = 10.0f, rightPad = 9.0f;
+        static constexpr float stepsTop = 24.0f, stepsHeight = 70.0f, stepsWidth = 397.0f, stepKnobsX = stepsWidth + 17.0f;
 
     private:
         bool refresh(bool force);
@@ -256,8 +263,19 @@ namespace coolsynth::panel
         int shownLayer = -1;
         int skinShown = -1; // the skin's revision its knobs were bound under (0.11.0 repair: bound again on another look)
         float top = 0.0f;
+        float cardWidth = plateWidth; // 0.15.0: as wide as what the card holds (layOutParts)
         bool folded = false;
         coolsynth::synth::v3::LiveLayer lastLive {};
+        /** The head line's words after the name: what it moves and the sentence, one line. */
+        [[nodiscard]] juce::String headWords() const;
+        /** With knobs on the card the words go after the last knob's box, 15 on, in two lines (what it moves, the
+            sentence) centred down the picture's 44: the dials reach up into the head line. */
+        [[nodiscard]] bool wordsAfterKnobs() const;
+        [[nodiscard]] float wordsColumnX() const;
+        /** A source without settings: what it modulates, in the knobs' place. */
+        [[nodiscard]] juce::String levelWords() const;
+        /** The card's width for what it holds now (cardWidth). */
+        void fitCard();
         std::vector<mainKnobs::Setting> settings; // in the row's order
         int drawnCount = 0;                       // the ones the window drawing shows first, before the thin line
         juce::StringArray movesWords, sayWords;   // the lines under the name, as lettered

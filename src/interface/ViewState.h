@@ -22,12 +22,14 @@ namespace coolsynth::ui
         taken that way). The fractions are the drawing's line heights; designHeight() rounds the sum. */
     namespace designHeights
     {
-        // 0.10.0 (WP29 bundle 2, docs/design/mockups/coolsynth-redesign-r1.html): the top bar and the strip are 164
-        // (the strip's plates from 52 to 164), where the top bar, the picture's strip and the knobs' strip were 324.34.
-        inline constexpr double topStrip = 164.0, oldTop = 324.34;
+        // 0.10.0 (WP29 bundle 2, docs/design/mockups/coolsynth-redesign-r1.html): the top bar and the strip were 164,
+        // where the top bar, the picture's strip and the knobs' strip were 324.34. 0.15.0 (WP40, the designer's board):
+        // 184, the top bar 48 and the strip's plates from 58 to 184 (his 185 less one: a multiple of 4 keeps every part under it
+        // on whole pixels at 125, 150 and 175 %, as 164 did); every part below 20 lower (the lid closed 559).
+        inline constexpr double topStrip = 184.0, oldTop = 324.34;
         // Lid closed, keys shown (0.10.1, WP30 "The measures"): the top 164, the lanes 8 under it and 192 high (the lid's
         // and the Macros button at their open-lid places over the Chord lane), the Macros strip 72 (8 and its plate 64),
-        // 8 of ground, the hint line 26, the keys 56, their margin 12 and the frame's edge 1: 539. 467 with the Macros
+        // 8 of ground, the hint line 26, the keys 56, their margin 12 and the frame's edge 1: 539 (559 from 0.15.0). 467 with the Macros
         // strip hidden by its button, 471 with the keys folded, 399 with both.
         inline constexpr double macroStrip = 72.0, lanesClosed = 8.0 + 192.0, groundClosed = 8.0;
         inline constexpr double lidClosed = topStrip + lanesClosed + macroStrip + groundClosed + 26.0 + 69.0;
@@ -38,16 +40,16 @@ namespace coolsynth::ui
         // and changes nothing here.
         // WP40 (D566, the designer's board, docs/design/interface-packages/WP40-simplified-layout.md): under today's top
         // 164, the tab row 10 under it and 28 high (38), the lanes 10 under that; the Pinned bar (10 and 88) between when
-        // it shows; Sources and Filters 109 each, 8 apart; the modulation lane 9 under Filters, 170 as before (its inside
-        // is the next release's); the effects 10 under it, 109; the hint line 13 under the effects, 26; the keys 69: 844,
-        // 942 with the Pinned bar.
+        // it shows; Sources and Filters 109 each, 8 apart; the modulation lane 9 under Filters; the effects 10 under it,
+        // 109; the hint line 13 under the effects, 26; the keys 69. 0.15.0: the top 184 and the modulation lane 158
+        // (its tiles 44 and the settings card 96, 6 round each): 852, 950 with the Pinned bar.
         inline constexpr double tabRow = 38.0, underTabs = 10.0, lane = 109.0, sourcesToFilters = 8.0, filtersToModulation = 9.0,
-                                modulationLane = 170.0, modulationToEffects = 10.0, effectsToHint = 13.0, pinnedBar = 98.0;
+                                modulationLane = 158.0, modulationToEffects = 10.0, effectsToHint = 13.0, pinnedBar = 98.0;
         inline constexpr double laneGap = 8.0; // the closed lid's and the Matrix's notes keep it
         inline constexpr double layerOpen = topStrip + tabRow + underTabs + lane + sourcesToFilters + lane + filtersToModulation + modulationLane
                                             + modulationToEffects + lane + effectsToHint + 26.0 + 69.0;
-        // Added, layer tabs only: more than 11 sources shown (WP29), a second line of chips 54 lower (48 and 6).
-        inline constexpr double modulatorLine = 54.0;
+        // Added, layer tabs only: more than 11 sources shown (WP29), a second line of tiles 50 lower (44 and 6, 0.15.0).
+        inline constexpr double modulatorLine = 50.0;
         // Lid open on the Matrix, as a list and as a grid, with the drawing's 13 routings; a row of the list is 32.
         // A note of what the drawing measures only: the Matrix is as tall as the layer tab last in view (D377), and
         // nothing computes with these.
@@ -58,8 +60,8 @@ namespace coolsynth::ui
         // Taken off, layer tabs only: the effects row folded to its line (its lane of 122 becomes 32: the line 24 and
         // the padding).
         inline constexpr double effectsFolded = 90.0;
-        // Taken off, layer tabs only: the modulator row's panel folded to its line (110 becomes 24).
-        inline constexpr double modulatorRowFolded = 86.0;
+        // Taken off, layer tabs only: the settings card folded to its line (96 becomes 24, 0.15.0).
+        inline constexpr double modulatorRowFolded = 72.0;
         // WP39 (0.12.0): compact cards went, and with them the lower Sources and Filters lanes; a lane keeps its
         // height whatever its cards' sizes (folded, normal).
     }

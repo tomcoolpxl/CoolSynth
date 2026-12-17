@@ -323,8 +323,8 @@ public:
             expect(firstText(call(R"({"name":"click","arguments":{"name":"keys.fold"}})")).startsWith("Clicked keys.fold"));
             expect(synth->getViewState().keysFolded);
             expectEquals(panel->board().getHeight(), synth->getViewState().designHeight());
-            expectEquals(panel->board().getHeight(), 471, "539 less the keys' 68 (0.10.1)");
-            expectEquals(editor->getHeight(), juce::roundToInt(static_cast<double>(tall) * 471 / 539), "the window keeps its scale");
+            expectEquals(panel->board().getHeight(), 491, "559 less the keys' 68 (0.15.0)");
+            expectEquals(editor->getHeight(), juce::roundToInt(static_cast<double>(tall) * 491 / 559), "the window keeps its scale");
             (void) call(R"({"name":"click","arguments":{"name":"keys.fold"}})");
             expect(! synth->getViewState().keysFolded);
             expectEquals(editor->getHeight(), tall);

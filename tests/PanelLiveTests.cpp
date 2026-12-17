@@ -303,10 +303,10 @@ public:
         panel.frameNow();
         const int editorTop = board.rack().editorTop();
         // a chip's mark at the strip's left, a knob's dot at the effects row's far right end, the "Out" meter's cells
-        // 0.14.0 (WP40): the modulation lane's chips at 381 + 4, the effects lane at 561 (rack.measures(), the Pinned bar shown)
-        const juce::Rectangle<int> chip { 73, editorTop + 381 + 4, 114, 40 };
-        const juce::Rectangle<int> knob { 1205, editorTop + 561 + 16, 50, 50 };
-        const juce::Rectangle<int> meterCells { 1074, 57 + 20, 45, 86 };
+        // 0.15.0: the modulation lane's tiles at 381 + 6, the effects lane at 549 (158 and 10 under it; the Pinned bar shown)
+        const juce::Rectangle<int> chip { 44, editorTop + 381 + 6, 104, 44 };
+        const juce::Rectangle<int> knob { 1205, editorTop + 549 + 16, 50, 50 };
+        const juce::Rectangle<int> meterCells { 1064, 68, 45, 76 };
         juce::RectangleList<int> three;
         three.add(chip);
         three.add(knob);
@@ -340,13 +340,13 @@ public:
         auto& rack = board.rack();
         const int editorTop = rack.editorTop();
         const auto m = rack.measures();
-        // 0.14.0 (WP40, D566): the tab row 38 and 10, the Pinned bar 98, two lanes of 109 8 apart, the modulation lane 9
+        // 0.15.0 (the designer's): the tab row 38 and 10, the Pinned bar 98, two lanes of 109 8 apart, the modulation lane 9
         // under the Filters lane, the effects 10 under it
         expectWithinAbsoluteError(m.stripTop, 381.0f, 0.01f, "the modulation lane 9 under the Filters lane (two lanes of 109 from 146), as the lanes (D406)");
-        expectWithinAbsoluteError(m.modulatorTop, 437.0f, 0.01f, "the modulator row's panel 4 under the chips' 48, 4 in the lane (WP29 bundle 4)");
-        expectWithinAbsoluteError(m.effectsTop, 561.0f, 0.01f, "the effects lane 10 under the modulation lane's 170");
-        expectWithinAbsoluteError(m.laneHeight, 170.0f, 0.01f, "the lane 170 high");
-        expectEquals(board.getHeight(), 942, "the open lid");
+        expectWithinAbsoluteError(m.modulatorTop, 437.0f, 0.01f, "the settings card 6 under the tiles' 44, 6 in the lane (0.15.0)");
+        expectWithinAbsoluteError(m.effectsTop, 549.0f, 0.01f, "the effects lane 10 under the modulation lane's 158");
+        expectWithinAbsoluteError(m.laneHeight, 158.0f, 0.01f, "the lane 158 high: 6, the tiles' 44, 6, the card's 96 and 6");
+        expectEquals(board.getHeight(), 950, "the open lid (0.15.0)");
         auto& strip = rack.strip();
         expectEquals(strip.chipCount(), 19, "nineteen chips, those shown in the lane");
         int column = 0;
@@ -356,8 +356,8 @@ public:
                 continue;
             auto& chip = strip.chip(i);
             const auto inBoard = board.getLocalArea(&chip, chip.getLocalBounds());
-            expectEquals(inBoard.getX(), 40 + 126 * column, "chip " + juce::String(i) + "'s place across (WP29: 120 wide, 6 apart, from 40)");
-            expectEquals(inBoard.getY(), editorTop + 381 + 4, "chip " + juce::String(i) + "'s line");
+            expectEquals(inBoard.getX(), 44 + 110 * column, "tile " + juce::String(i) + "'s place across (0.15.0: 104 wide, 6 apart, from 44)");
+            expectEquals(inBoard.getY(), editorTop + 381 + 6, "chip " + juce::String(i) + "'s line");
             expect(strip.getBounds().contains(inBoard), "inside the strip: " + inBoard.toString());
             ++column;
         }
@@ -368,14 +368,14 @@ public:
             const float w = coolsynth::panel::widthOf(coolsynth::panel::type::cap(), nameText);
             expect(w <= coolsynth::panel::SourceStrip::chipMin - 16.0f, nameText + " fits the narrowest chip: " + juce::String(w, 1));
         }
-        // the row folded: its line of 24, the window 86 lower, and back
+        // the row folded: its line of 24, the window 72 lower (0.15.0), and back
         auto& view = synth.getViewState();
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
         expect(view.modulatorRowFolded, "folded");
-        expectEquals(board.getHeight(), 942 - 86, "folded, 86 lower");
-        expectEquals(rack.modulatorRow().getHeight(), 4 + 24 + 4, "the panel's line of 24, 4 over and under it");
+        expectEquals(board.getHeight(), 950 - 72, "folded, 72 lower");
+        expectEquals(rack.modulatorRow().getHeight(), 4 + 24 + 6, "the card's line of 24, 4 over it and the lane's 6 under it");
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
-        expect(! view.modulatorRowFolded && board.getHeight() == 942, "shown again");
+        expect(! view.modulatorRowFolded && board.getHeight() == 950, "shown again");
     }
 
     void usedAndOff(SynthAudioProcessor& synth, PanelEditor& panel)
@@ -551,19 +551,19 @@ public:
         {
             const auto c = chipOf("lfo1");
             // WP29's chip: the shape's box 8 less than the chip, from 4 in; half its 40 high from 5 under the chip's top
-            const float x = static_cast<float>(c.getX()) + 4.0f + 4.0f + (static_cast<float>(c.getWidth()) - 8.0f - 8.0f) * 0.3f;
+            const float x = static_cast<float>(c.getX()) + 7.0f + 4.0f + (static_cast<float>(c.getWidth()) - 14.0f - 8.0f) * 0.3f; // 0.15.0: the tile's picture 7 in
             expectWithinAbsoluteError(static_cast<float>(m->getCentreX()), x, 1.5f, "LFO 1's mark at its phase");
-            expectWithinAbsoluteError(static_cast<float>(m->getCentreY()), static_cast<float>(c.getY()) + 5.0f + 0.5f * (20.0f - 14.0f * 0.951f), 1.5f, "on its wave");
+            expectWithinAbsoluteError(static_cast<float>(m->getCentreY()), static_cast<float>(c.getY()) + 5.0f + 0.4f * (20.0f - 14.0f * 0.951f), 1.5f, "on its wave");
         }
         else
             expect(false, "LFO 1's mark");
         // a line at the value now: Velocity 0.8 from the foot, Pitch Bend -0.6 about the middle
         if (const auto m = markOf("velocity"))
-            expectWithinAbsoluteError(static_cast<float>(m->getCentreY()), static_cast<float>(chipOf("velocity").getY()) + 5.0f + 0.5f * (34.0f - 28.0f * 0.8f), 1.5f, "Velocity's line");
+            expectWithinAbsoluteError(static_cast<float>(m->getCentreY()), static_cast<float>(chipOf("velocity").getY()) + 5.0f + 0.4f * (34.0f - 28.0f * 0.8f), 1.5f, "Velocity's line");
         else
             expect(false, "Velocity's line");
         if (const auto m = markOf("bend"))
-            expectWithinAbsoluteError(static_cast<float>(m->getCentreY()), static_cast<float>(chipOf("bend").getY()) + 5.0f + 0.5f * (20.0f + 14.0f * 0.6f), 1.5f, "Pitch Bend's line");
+            expectWithinAbsoluteError(static_cast<float>(m->getCentreY()), static_cast<float>(chipOf("bend").getY()) + 5.0f + 0.4f * (20.0f + 14.0f * 0.6f), 1.5f, "Pitch Bend's line");
         else
             expect(false, "Pitch Bend's line");
         expect(markOf("step").has_value(), "the playing step lit");
@@ -640,13 +640,13 @@ public:
         auto& board = panel.board();
         auto& play = board.playStrip();
         sv3::LiveFrame f {};
-        // 0.10.2 (WP32): the straight scale, -60 to 0 dB over the 58 rows from 6 to 64, amber from -6 dB (row 12)
-        f.outputPeakLeft = 0.52f; // -5.7 dB: just past -6 dB, amber from row 12 up to 11
-        f.outputPeakRight = 0.1f; // -20 dB: row 6 + 58 x 20 / 60 = 25.3, so 25
+        // 0.10.2 (WP32): the straight scale, -60 to 0 dB, amber from -6 dB; 0.15.0: over the 70 rows from 6 to 76 (the fader's 76), amber from row 13
+        f.outputPeakLeft = 0.52f; // -5.7 dB: just past -6 dB, row 6 + 70 x 5.7 / 60 = 12.65, so 13, amber from row 13
+        f.outputPeakRight = 0.1f; // -20 dB: row 6 + 70 x 20 / 60 = 29.3, so 29
         board.showLive(f, 30.0);
-        expectEquals(play.meterOf(3).fillTop[0], 11, "left at -5.7 dB: filled to row 11, amber above 12");
-        expectEquals(play.meterOf(3).fillTop[1], 25, "right at -20 dB: filled to row 25");
-        expectEquals(play.meterOf(3).amberFrom, 12, "amber from -6 dB, row 12");
+        expectEquals(play.meterOf(3).fillTop[0], 13, "left at -5.7 dB: filled to row 13, in the amber");
+        expectEquals(play.meterOf(3).fillTop[1], 29, "right at -20 dB: filled to row 29");
+        expectEquals(play.meterOf(3).amberFrom, 13, "amber from -6 dB, row 13");
         expect(! play.meterClipLit(), "no clip: the clip cell dark");
         f.outputClipped = 1;
         board.showLive(f, 30.05);
@@ -658,9 +658,9 @@ public:
         expect(play.meterClipLit(), "a clip's red held 1.5 s (0.9.7): still red 0.85 s on");
         expect(play.meterSays().contains("Out (on Volume's fader):"), play.meterSays());
         expect(panel.describeForMcp().contains("meter, Out (on Volume's fader):"), "read_screen says the meter");
-        f.outputPeakLeft = 0.95f; // -0.45 dB: to the top
+        f.outputPeakLeft = 0.98f; // -0.18 dB: row 6 + 70 x 0.18 / 60 = 6.2, the top (0.15.0: -0.45 dB is 6.5 on 70 rows)
         board.showLive(f, 31.0);
-        expectEquals(play.meterOf(3).fillTop[0], 6, "at -0.45 dB: to the top row");
+        expectEquals(play.meterOf(3).fillTop[0], 6, "at -0.18 dB: to the top row");
         f = {};
         board.showLive(f, 41.0);
         expectEquals(play.meterOf(3).fillTop[0], -1, "fallen to nothing");
@@ -702,7 +702,7 @@ public:
         expect(panel.clickForMcp("source.lfo1").startsWith("Clicked"));
         expect(! view.modulatorRowFolded, "the row unfolds");
         expect(effects.isVisible(), "the effects keep their place");
-        expectEquals(board.getHeight(), height + 86, "the window grows by the row");
+        expectEquals(board.getHeight(), height + 72, "the window grows by the row");
         expectEquals(boundTo("modrow.shape"), juce::String("pA.lfo1.shape"), "its knobs");
         expect(! panel.describeForMcp().contains("in the effects' place"), "nothing in the effects' place");
         // its fold folds it again; another chip unfolds it with that source
@@ -722,7 +722,7 @@ public:
         expectEquals(board.getHeight(), folded, "the effects lane keeps its height");
         expect(chooseSource(panel, "lfo2").startsWith("Clicked"));
         expect(! view.modulatorRowFolded, "the row unfolds");
-        expectEquals(board.getHeight(), folded + 86, "the window grows by the row");
+        expectEquals(board.getHeight(), folded + 72, "the window grows by the row");
         expect(panel.clickForMcp("rack.A.effects").startsWith("Clicked")); // the lane's cards unfolded again
         panel.frameNow();
         expect(! rack.laneFolded(2, false) && ! view.modulatorRowFolded);
@@ -1403,7 +1403,7 @@ public:
         for (const auto& t : { "VA", "Noise", "SVF", "Comb", "Drive", "LoFi", "EQ", "Pump", "Grain", "Room", "Pitch", "Amp" })
             expectEquals(PlayStrip::shortNameOf(t), juce::String(t), juce::String(t) + " stays whole");
 
-        // the fullest case: 13 chips a layer and 6 master effects, on the three short lines; the chain's room ends at 612,
+        // the fullest case: 13 chips a layer and 6 master effects, on the three short lines; the chain's room ends at 590 (0.15.0),
         // the scope starts at 624
         const auto font = coolsynth::panel::type::cap();
         float widest = 0.0f;
@@ -1416,7 +1416,7 @@ public:
             {
                 expect(coolsynth::panel::widthOf(font, c.shown) <= c.area.getWidth() - 6.0f + 0.01f,
                        what + ": " + c.card + " " + c.shown + " inside its chip, " + juce::String(coolsynth::panel::widthOf(font, c.shown), 1) + " in " + juce::String(c.area.getWidth(), 1));
-                expect(c.area.getRight() <= 612.0f + 0.01f, what + ": " + c.card + " inside the chain's room, to " + juce::String(c.area.getRight(), 1));
+                expect(c.area.getRight() <= 590.0f + 0.01f, what + ": " + c.card + " inside the chain's room, to " + juce::String(c.area.getRight(), 1));
                 // 0.11.0 (WP34 bundle 3): by its short name, or where that still does not fit its first three letters;
                 // never its slot's code
                 const auto full = c.block.code.isEmpty() ? juce::String("Amp") : c.block.word.isNotEmpty() ? c.block.word : c.block.name;
@@ -1426,7 +1426,7 @@ public:
                     codesOnly.addIfNotAlreadyThere(c.card + " " + full);
                 widest = std::max(widest, c.area.getRight());
             }
-            expect(chain.right <= 612.0f + 0.01f, what + ": the chain's end " + juce::String(chain.right, 1) + " before the scope");
+            expect(chain.right <= 590.0f + 0.01f, what + ": the chain's end " + juce::String(chain.right, 1) + " before the scope");
             expect(chain.bracketX < 0.0f, what + ": no bracket on the crowded lines");
         };
         for (const auto& t : sources)
@@ -1443,7 +1443,7 @@ public:
         typical.layers[1] = { { "G1", "Wavetable", 0, 0 }, { "P1", "SVF", 1, 3 }, { {}, "Amp", 3, sv3::liveTraceAmp } };
         typical.effects = { { "F1", "Delay", 2, 0 }, { "F2", "Reverb", 2, 1 } };
         const auto two = PlayStrip::layOutChain(typical);
-        expect(! two.crowded && two.bracketX > 0.0f && two.right <= 612.0f, "the typical sound on two rows, to " + juce::String(two.right, 1));
+        expect(! two.crowded && two.bracketX > 0.0f && two.right <= 590.0f, "the typical sound on two rows, to " + juce::String(two.right, 1));
         for (const auto& c : two.chips)
             expect(c.shown == (c.block.code.isEmpty() ? juce::String("Amp") : c.block.name), c.card + " by its whole name: " + c.shown);
     }
@@ -1528,7 +1528,7 @@ public:
             if (p.kind == "box" && p.text == "empty")
             {
                 ++boxes;
-                expectWithinAbsoluteError(p.area.getY(), 112.0f, 0.01f, "the box on B's row");
+                expectWithinAbsoluteError(p.area.getY(), 127.0f, 0.01f, "the box on B's row (127, 0.15.0)");
                 expectWithinAbsoluteError(p.area.getX(), 44.0f, 0.01f, "from the chain's start");
             }
         }
@@ -2168,7 +2168,7 @@ public:
                 expect(r->state == State::rest, "rest with no record");
         }
 
-        beginTest("A chip is at least as wide as \"Silent\" and 16 (WP32: 52), the word inside it; the bar 6 in, at 33, 4 high");
+        beginTest("A chip is at least as wide as \"Silent\" and 16 (WP32: 52), the word inside it; the bar 6 in, at 34, 4 high (0.15.0: the designer's 42 high chip)");
         {
             const auto lineFont = coolsynth::kit::cssFont(coolsynth::kit::Face::mono, 10.0f);
             const float silentWidth = coolsynth::panel::widthOf(lineFont, "Silent");
@@ -2177,7 +2177,7 @@ public:
             {
                 expect(c.area.getWidth() >= std::ceil(silentWidth) + 16.0f - 0.01f, c.card + ": " + juce::String(c.area.getWidth(), 1) + " wide");
                 const auto bar = PlayStrip::barTrackArea(c.area, false);
-                expectWithinAbsoluteError(bar.getY() - c.area.getY(), 33.0f, 0.01f, c.card + "'s bar at 33");
+                expectWithinAbsoluteError(bar.getY() - c.area.getY(), 34.0f, 0.01f, c.card + "'s bar at 34");
                 expectWithinAbsoluteError(bar.getHeight(), 4.0f, 0.01f, "4 high");
                 expectWithinAbsoluteError(bar.getX() - c.area.getX(), 6.0f, 0.01f, "6 in");
                 expectWithinAbsoluteError(c.area.getRight() - bar.getRight(), 6.0f, 0.01f, "and 6 from its right");
@@ -2470,8 +2470,8 @@ public:
         beginTest("192 columns, a pixel each from the box's left + 4 (centred in its 200), each the record's min and max over the swing of 28");
         {
             expectEquals(static_cast<int>(PlayStrip::scopeColumnsFrom + 192.0f + PlayStrip::scopeColumnsFrom), 200, "4 + 192 + 4");
-            expect(PlayStrip::scopeBoxArea() == juce::Rectangle<float>(624.0f, 80.0f, 200.0f, 72.0f), PlayStrip::scopeBoxArea().toString());
-            expect(PlayStrip::scopeLineArea() == juce::Rectangle<float>(624.0f, 153.0f, 200.0f, 11.0f), PlayStrip::scopeLineArea().toString());
+            expect(PlayStrip::scopeBoxArea() == juce::Rectangle<float>(602.0f, 84.0f, 200.0f, 80.0f), PlayStrip::scopeBoxArea().toString());
+            expect(PlayStrip::scopeLineArea() == juce::Rectangle<float>(602.0f, 165.0f, 200.0f, 11.0f), PlayStrip::scopeLineArea().toString());
             sv3::LiveFrame f {};
             f.scope = scopeOf(3, 1, 64, 329.63f, 127);
             board.showLive(f, 400.0);
@@ -2485,7 +2485,7 @@ public:
             if (scope != nullptr)
             {
                 const auto at = board.getLocalArea(scope, scope->getLocalBounds());
-                expect(at.getY() == 64 && at.getBottom() == 164 && at.getX() == 624 && at.getWidth() == 200, "the scope's head to the line under its box: " + at.toString());
+                expect(at.getY() == 66 && at.getBottom() == 176 && at.getX() == 602 && at.getWidth() == 200, "the scope's head to the line under its box: " + at.toString());
             }
         }
 
@@ -2514,7 +2514,7 @@ public:
             auto areas = scopeAreas();
             expectEquals(areas.size(), 1, "the trace moved: one repaint");
             if (scope != nullptr && areas.size() == 1)
-                expect(board.getLocalArea(scope, areas[0]) == juce::Rectangle<int>(624, 80, 200, 72), "the box only: " + board.getLocalArea(scope, areas[0]).toString());
+                expect(board.getLocalArea(scope, areas[0]) == juce::Rectangle<int>(602, 84, 200, 80), "the box only: " + board.getLocalArea(scope, areas[0]).toString());
             repaints.forget();
             f.scope.note = 67;
             f.scope.hz = 392.0f;
@@ -2522,7 +2522,7 @@ public:
             areas = scopeAreas();
             expectEquals(areas.size(), 1, "the note changed, the trace not: one repaint");
             if (scope != nullptr && areas.size() == 1)
-                expect(board.getLocalArea(scope, areas[0]) == juce::Rectangle<int>(624, 153, 200, 11), "the line under the box only: " + board.getLocalArea(scope, areas[0]).toString());
+                expect(board.getLocalArea(scope, areas[0]) == juce::Rectangle<int>(602, 165, 200, 11), "the line under the box only: " + board.getLocalArea(scope, areas[0]).toString());
             for (const auto* c : repaints.since())
                 expect(c != &strip, "the strip's kept image not made again");
         }
@@ -2860,11 +2860,11 @@ public:
             const auto m = strip.meterOf(j);
             const auto area = board.getLocalArea(&strip, m.area);
             expectWithinAbsoluteError(static_cast<float>(area.getX()), cx + 7.0f, 1.0f, k->name + "'s meter 7 after its track's centre");
-            expectEquals(area.getY(), 62, k->name + "'s top cell at the track's top");
+            expectEquals(area.getY(), 68, k->name + "'s top cell at the track's top");
             expectEquals(area.getWidth(), 7, "7 wide: two columns of 3, 1 apart");
-            expectEquals(area.getHeight(), 64, "as high as the track");
-            expectEquals(m.foot, 64, "the columns to the track's foot");
-            expectEquals(m.amberFrom, 12, "-6 dB at row 12 (ty + 6 + 58 x 6 / 60)");
+            expectEquals(area.getHeight(), 76, "as high as the track (76, 0.15.0)");
+            expectEquals(m.foot, 76, "the columns to the track's foot");
+            expectEquals(m.amberFrom, 13, "-6 dB at row 13 (ty + 6 + 70 x 6 / 60)");
         }
 
         beginTest("The sources: Layer A and B after their faders, Effects the effects' bus, Volume the output after the soft clip; -60 to 0 dB straight");
@@ -2882,7 +2882,7 @@ public:
             {
                 const auto m = strip.meterOf(j);
                 expectWithinAbsoluteError(m.levelDb[c], wanted[static_cast<std::size_t>(j)][c], 0.01f, "meter " + juce::String(j) + " column " + juce::String(static_cast<int>(c)));
-                expectEquals(m.fillTop[c], juce::roundToInt(6.0f + 58.0f * -wanted[static_cast<std::size_t>(j)][c] / 60.0f), "its fill's top row, straight in dB");
+                expectEquals(m.fillTop[c], juce::roundToInt(6.0f + 70.0f * -wanted[static_cast<std::size_t>(j)][c] / 60.0f), "its fill's top row, straight in dB");
                 expect(! m.lamp, "nothing over, nothing clipped");
             }
 
@@ -2922,7 +2922,7 @@ public:
             expect(! strip.meterOf(1).lamp, "Layer B not over: hollow");
             expect(! strip.meterClipLit(), "Volume's clip cell dark");
             expectEquals(strip.meterOf(0).fillTop[0], 6, "over 0 dB: the fill to the top row");
-            const auto shot = board.createComponentSnapshot({ 844, 52, 420, 112 }, true, 1.0f);
+            const auto shot = board.createComponentSnapshot({ 824, 58, 440, 126 }, true, 1.0f);
             int reds = 0;
             for (int y = 0; y < shot.getHeight(); ++y)
                 for (int x = 0; x < shot.getWidth(); ++x)
@@ -2932,7 +2932,7 @@ public:
                 }
             expectEquals(reds, 0, "no red pixel on the Always plate");
             const auto cell = board.getLocalArea(&strip, strip.meterOf(0).area);
-            const auto inTriangle = shot.getPixelAt(cell.getX() + 3 - 844, cell.getY() + 3 - 52);
+            const auto inTriangle = shot.getPixelAt(cell.getX() + 3 - 824, cell.getY() + 3 - 58);
             expect(inTriangle == p.meterOver, "the triangle in the over colour: " + inTriangle.toDisplayString(false));
             const auto map0 = panel->describeForMcp();
             expect(map0.fromFirstOccurrenceOf("  fader.layerA: ", false, false).upToFirstOccurrenceOf("\n", false, false).contains("over 0 dBFS: its triangle amber"),

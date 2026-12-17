@@ -860,8 +860,8 @@ namespace coolsynth::panel
             lidFace->covered.add(cards->modulatorRow().getBounds().translated(0, -y));
         }
         y += body;
-        // WP29: Ice's pale face from under the top bar to 4 above the hint line, 6 in from each side
-        if (const juce::Rectangle<float> face { 6.0f, 47.0f, static_cast<float>(designWidth) - 12.0f, static_cast<float>(y) - 4.0f - 47.0f }; face != look.face)
+        // WP29: Ice's pale face from under the top bar (48, 0.15.0) to 4 above the hint line, 6 in from each side
+        if (const juce::Rectangle<float> face { 6.0f, 48.0f, static_cast<float>(designWidth) - 12.0f, static_cast<float>(y) - 4.0f - 48.0f }; face != look.face)
         {
             look.face = face;
             for (auto* s : sections())

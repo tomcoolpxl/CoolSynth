@@ -50,7 +50,7 @@ namespace
         using coolsynth::panel::PlayStrip;
 
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        constexpr float chainEnd = 612.0f; // PlayStrip.cpp: chainX 44 + chainW 568
+        constexpr float chainEnd = 590.0f; // PlayStrip.cpp: chainX 44 + chainW 546 (0.15.0)
 
         int soundNamed(const juce::String& wanted)
         {
@@ -270,7 +270,7 @@ namespace
             return { "Ring", "AM" };
         }
 
-        /** What a laid chain breaks of the rule: a type read two ways on one line, a line past 612, a chip by its code or
+        /** What a laid chain breaks of the rule: a type read two ways on one line, a line past 590 (0.15.0), a chip by its code or
             by a word that is neither its short word nor its first three letters. Empty when it keeps the rule. */
         struct LineFaults
         {
@@ -307,7 +307,7 @@ namespace
                     if (std::abs(j.area.getY() - rowY) < 0.5f)
                         right = std::max(right, j.area.getRight());
                 if (right > chainEnd + 0.5f)
-                    out.faults.add("line " + juce::String(row) + " ends at " + juce::String(right, 1) + ", past 612");
+                    out.faults.add("line " + juce::String(row) + " ends at " + juce::String(right, 1) + ", past 590");
                 for (const auto& [word, shown] : shownBy)
                     if (shown.size() > 1)
                         out.faults.add("line " + juce::String(row) + ": " + word + " reads " + shown.joinIntoString(" and "));

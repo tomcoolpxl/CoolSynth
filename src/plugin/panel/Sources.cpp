@@ -55,27 +55,6 @@ namespace coolsynth::panel
             return f == sources::Family::envelope ? p.envelopeOnPlate : f == sources::Family::lfo ? p.lfoOnPlate : p.ink;
         }
 
-        /** Words broken into lines no wider than `width`, as the browser wraps a block. */
-        juce::StringArray wrap(const juce::Font& font, const juce::String& text, float width)
-        {
-            juce::StringArray lines;
-            juce::String line;
-            for (const auto& word : juce::StringArray::fromTokens(text, " ", ""))
-            {
-                const auto tried = line.isEmpty() ? word : line + " " + word;
-                if (line.isNotEmpty() && widthOf(font, tried) > width)
-                {
-                    lines.add(line);
-                    line = word;
-                }
-                else
-                    line = tried;
-            }
-            if (line.isNotEmpty())
-                lines.add(line);
-            return lines;
-        }
-
         float valueOf(juce::AudioProcessorValueTreeState& state, const juce::String& id)
         {
             auto* p = state.getParameter(id);
@@ -641,7 +620,7 @@ namespace coolsynth::panel
             dim lettering. */
         constexpr float unusedAlpha = 0.45f;
 
-        juce::Font chipNameFont() { return type::cap(); } // WP29's F.chip, 11
+        juce::Font chipNameFont() { return kit::cssFont(kit::Face::labelBold, 10.0f); } // 0.15.0: the designer's tile name, Inter 600 10
     }
 
     /** A chip: its well and name are in the strip's kept image; it paints its shape, and its mark moves over it. A click
@@ -674,13 +653,13 @@ namespace coolsynth::panel
         bool used = false;
         Marker marker;
 
-        /** The shape's box: 8 in from the chip's sides less the 4 the shape keeps itself. */
-        [[nodiscard]] float pictureWidth() const { return area.getWidth() - 8.0f; }
-        /** The shape's box (`pictureWidth` by 40) into this component: half its height, its line from 8 to 23 under the
-            chip's top, as the drawing's picture 18 high 6 under it. */
+        /** The shape's box: 7 in from the tile's sides (0.15.0, the designer's 90 of 104). */
+        [[nodiscard]] float pictureWidth() const { return area.getWidth() - 14.0f; }
+        /** The shape's box (`pictureWidth` by 40) into this component: 0.4 of its height (16), 5 under the tile's top, 7
+            in (0.15.0, the designer's tile). */
         [[nodiscard]] juce::AffineTransform toHere() const
         {
-            return juce::AffineTransform::scale(1.0f, 0.5f).translated(area.getX() + 4.0f - static_cast<float>(getX()), area.getY() + 5.0f - static_cast<float>(getY()));
+            return juce::AffineTransform::scale(1.0f, 0.4f).translated(area.getX() + 7.0f - static_cast<float>(getX()), area.getY() + 5.0f - static_cast<float>(getY()));
         }
 
         /** In use, or chosen: drawn at full strength. */
@@ -942,7 +921,7 @@ namespace coolsynth::panel
         const int n = shownNow.size();
         const float w = chipWidthFor(n);
         const int fit = perLineFor(n);
-        float x = chipsX, y = top + 4.0f;
+        float x = chipsX, y = top + chipPad;
         int i = 0;
         for (auto& chip : chips)
         {
@@ -1158,8 +1137,8 @@ namespace coolsynth::panel
             }
             const auto name = sources::lettered(chip->source);
             kit::noteDrawn("chip", a, name);
-            // its name 8 in, 14 high 28 under its top, in the well's lettering; dim on a kept chip that moves nothing
-            const juce::Rectangle<float> nameBox { a.getX() + 8.0f, a.getY() + 28.0f, a.getWidth() - 16.0f, 14.0f };
+            // its name 7 in, 12 high 27 under its top (0.15.0), in the well's lettering; dim on a kept chip that moves nothing
+            const juce::Rectangle<float> nameBox { a.getX() + 7.0f, a.getY() + 27.0f, a.getWidth() - 14.0f, 12.0f };
             letter(g, chipNameFont(), chip->lit() ? p.wellInk : p.wellDim, name, nameBox.getX(), nameBox.getCentreY(), nameBox.getWidth(), juce::Justification::centredLeft);
         }
         if (adder->isVisible())
@@ -1316,6 +1295,7 @@ namespace coolsynth::panel
             float shownValue = -2.0f;
             bool shownSlide = false;
             bool shownPlayed = true; // within the sequencer's Length (0.9.7, WP23): past it the step is drawn pale
+            static constexpr float numberRoom = 14.0f; // under the bar: 5, its number 8 high, 1
 
             bool refresh()
             {
@@ -1419,18 +1399,20 @@ namespace coolsynth::panel
             void paint(juce::Graphics& g) override
             {
                 const auto& p = steps.row.skin().colours;
-                const auto area = getLocalBounds().toFloat().withHeight(92.0f);
-                // .mst: 22 by 92, the screen's ground, a 1 px edge in --track, 3 round; the middle line; the fill from the
+                // 0.15.0: the bar the component's height less its number's 14 (56 in the card's 70)
+                const auto area = getLocalBounds().toFloat().withTrimmedBottom(numberRoom);
+                const float mid = std::floor(area.getHeight() * 0.5f);
+                // .mst: 22 wide, the screen's ground, a 1 px edge in --track, 3 round; the middle line; the fill from the
                 // middle, 2 in from the edge, 46 % of the inside for a whole step; a step that slides has a line across
                 // its top; its number under it
                 g.setColour(p.screen);
                 g.fillRoundedRectangle(area, 3.0f);
                 g.setColour(p.line);
                 g.drawRoundedRectangle(area.reduced(0.5f), 2.5f, 1.0f);
-                g.fillRect(1.0f, 46.0f, area.getWidth() - 2.0f, 1.0f);
-                const float v = juce::jlimit(-1.0f, 1.0f, shownValue), h = std::abs(v) * 0.46f * 90.0f;
+                g.fillRect(1.0f, mid, area.getWidth() - 2.0f, 1.0f);
+                const float v = juce::jlimit(-1.0f, 1.0f, shownValue), h = std::abs(v) * 0.46f * (area.getHeight() - 2.0f);
                 g.setColour(shownPlayed ? p.lfo : p.lfo.withMultipliedAlpha(pastLengthAlpha)); // past Length: not played, pale
-                g.fillRoundedRectangle(3.0f, v >= 0.0f ? 46.0f - h : 46.0f, area.getWidth() - 6.0f, h, 2.0f);
+                g.fillRoundedRectangle(3.0f, v >= 0.0f ? mid - h : mid, area.getWidth() - 6.0f, h, 2.0f);
                 if (shownSlide)
                 {
                     kit::wordInk(g, p.ink);
@@ -1438,7 +1420,7 @@ namespace coolsynth::panel
                 }
                 kit::wordInk(g, p.dim);
                 g.setFont(kit::cssFont(kit::Face::mono, 8.0f));
-                kit::shapedText(g, juce::String(index + 1), juce::Rectangle<float>(1.0f, 97.0f, area.getWidth() - 2.0f, 8.0f), juce::Justification::centred, false);
+                kit::shapedText(g, juce::String(index + 1), juce::Rectangle<float>(1.0f, area.getBottom() + 5.0f, area.getWidth() - 2.0f, 8.0f), juce::Justification::centred, false);
             }
 
             void mouseDown(const juce::MouseEvent& e) override
@@ -1460,7 +1442,7 @@ namespace coolsynth::panel
                     dragged = true;
                 }
                 // the bar's inside for the whole travel, from -1 at its foot to 1 at its top
-                steps.row.rack.model().dragTo(*value, juce::jlimit(0.0f, 1.0f, startValue - (e.position.y - startY) / 90.0f));
+                steps.row.rack.model().dragTo(*value, juce::jlimit(0.0f, 1.0f, startValue - (e.position.y - startY) / (static_cast<float>(getHeight()) - numberRoom - 2.0f)));
                 events.byPlayer();
                 (void) refresh();
             }
@@ -1526,7 +1508,7 @@ namespace coolsynth::panel
             {
                 bars.push_back(std::make_unique<Bar>(*this, i));
                 addAndMakeVisible(*bars.back());
-                bars.back()->setBounds(25 * i, 0, 22, 106);
+                bars.back()->setBounds(25 * i, 0, 22, static_cast<int>(stepsHeight));
             }
         }
 
@@ -1613,8 +1595,8 @@ namespace coolsynth::panel
 
     float ModulatorRow::knobX(int i) const
     {
-        // the step sequencer's after its bars: 397 wide, then 14, the thin line with 4 each side, 14
-        const float start = shown != nullptr && shown->kind == sources::Kind::step ? pictureX + 397.0f + 14.0f + 9.0f + 14.0f : knobsX;
+        // a knob's .kb (48) 2 in its box of 52 (0.15.0); the step sequencer's after its bars and the hair line's 17
+        const float start = (shown != nullptr && shown->kind == sources::Kind::step ? stepKnobsX : knobsX) + 2.0f;
         const float x = contentX + start + knobStep * static_cast<float>(i);
         return x + (drawnCount > 0 && i >= drawnCount ? sepShift : 0.0f);
     }
@@ -1679,7 +1661,7 @@ namespace coolsynth::panel
         shownLayer = layer;
         nameRegion(shown != nullptr ? shown->name : juce::String("Modulator row")); // the region by its source (WP12): "LFO 1"
         movesText = movesNow;
-        movesWords = wrap(type::silk(), moves.replace(" in layer ", " in Layer "), whoWidth); // lettered "in Layer A" (WP29)
+        movesWords = juce::StringArray(moves.replace(" in layer ", " in Layer ")); // lettered "in Layer A" (WP29); 0.15.0: one line, on the head line
         // what it moves by name on the hint line, outlined while the pointer rests on the row (WP15 E14)
         getProperties().set(modSourceKey(), shown != nullptr ? shown->id : 0);
         setHelpText(shown == nullptr ? juce::String()
@@ -1702,7 +1684,7 @@ namespace coolsynth::panel
                     break;
             }
         }
-        sayWords = wrap(type::silk(), say, whoWidth);
+        sayWords = say.isEmpty() ? juce::StringArray() : juce::StringArray(say);
         if (sourceChanged)
         {
             // its settings, in the page's order: the drawn ones, then the rest
@@ -1758,6 +1740,8 @@ namespace coolsynth::panel
             }
             layOutParts();
         }
+        fitCard(); // its words may be longer now (0.15.0)
+        (void) placeCounts();
         remake();
         return true;
     }
@@ -1776,13 +1760,12 @@ namespace coolsynth::panel
             rack.map().remove(*c);
         for (auto& b : steps->bars)
             rack.map().remove(*b);
-        const float contentTop = top + 1.0f + 8.0f;
         const bool open = ! folded;
         arrow->setVisible(open);
         foldLine->setVisible(folded);
-        foldLine->setBounds(whole(plateArea().withHeight(foldHeight)));
+        foldLine->setBounds(whole({ plateX, top, plateWidth, foldHeight }));
         if (shown != nullptr)
-            arrow->setBounds(whole({ contentX - 2.0f, contentTop + 1.0f, widthOf(whoFont(), " " + shown->name) + 12.0f, 17.0f }));
+            arrow->setBounds(whole({ contentX - 2.0f, top + headMiddle - 8.5f, widthOf(whoFont(), " " + shown->name) + 12.0f, 17.0f }));
         while (pool.size() < settings.size())
         {
             pool.push_back(std::make_unique<Knob>(rack.skin(), rack.model(), rack.repaints(), 44.0f, false));
@@ -1812,13 +1795,31 @@ namespace coolsynth::panel
             n.setVisible(on);
             if (i >= settings.size())
                 continue;
-            // a knob's .kb 48 wide, centred down the 92 (its knob 2 in, at 12.08 from the content's top), widened to 56 as
-            // a card's so a long number is not cut off
-            const auto box = Knob::boxOf({ knobX(static_cast<int>(i)) + 2.0f, contentTop + 12.08f }, 44.0f);
+            // a knob's .kb 48 wide (its knob 2 in, 10 under the card's top: 0.15.0), widened to 56 as a card's so a long
+            // number is not cut off
+            const auto box = Knob::boxOf({ knobX(static_cast<int>(i)) + 2.0f, top + knobTop }, 44.0f);
+            k.pill = false;
+            k.placement.reset();
             k.place(whole(box.withSizeKeepingCentre(56.0f, box.getHeight())));
             const Place place { settings[i], where };
             // WP37: the knobs' arcs in the source's own colour, as the layout draft draws its display (was the cards' pink)
             rack.bindKnob(k, place, shown != nullptr ? std::optional<juce::Colour>(familyColour(rack.skin(), shown->family)) : std::nullopt);
+            // 0.15.0 (the designer's board): Sync, Retrigger and One shot, two stops each, are upright switches in the
+            // knob's place: the pill 14 by 38, 10 into the knob's box of 52 and 3 under its dial's top; the name and the
+            // value on the knob's lines
+            if (k.steps == 2 && (settings[i].name == juce::String("Sync") || settings[i].name == juce::String("Retrigger") || settings[i].name == juce::String("One Shot")))
+            {
+                const auto o = k.getPosition().toFloat();
+                const float boxLeft = knobX(static_cast<int>(i)) - 2.0f;
+                Knob::Placement at;
+                at.track = juce::Rectangle<float> { boxLeft + 10.0f, top + knobTop + 3.0f, 14.0f, 38.0f } - o;
+                at.centre = at.track.getCentre();
+                at.name = juce::Rectangle<float> { box.getCentreX() - 28.0f, top + knobTop + 45.0f, 56.0f, 10.35f } - o;
+                at.number = juce::Rectangle<float> { box.getCentreX() - 28.0f, top + knobTop + 56.35f, 56.0f, 11.5f } - o;
+                at.hit = juce::Rectangle<float> { boxLeft, top + knobTop, 52.0f, 67.85f } - o;
+                k.placement = at;
+                k.pill = true;
+            }
             n.setBounds(whole(k.nameArea().translated(k.nameShift, 0.0f) + k.getPosition().toFloat())); // where the name is lettered
             n.onClick = [this, &k, place] { rack.openBox(place, k); };
             n.setHelpText(place.where + dot + place.setting.name + dot + "click: modulation");
@@ -1833,15 +1834,16 @@ namespace coolsynth::panel
         const bool isStep = shown != nullptr && shown->kind == sources::Kind::step;
         picture->source = isStep ? nullptr : shown;
         picture->setVisible(open && shown != nullptr && ! isStep);
-        picture->setBounds(whole({ contentX + pictureX, contentTop, pictureWidth, pictureHeight }));
+        picture->setBounds(whole({ contentX + pictureX, top + pictureTop, pictureWidth, pictureHeight }));
         picture->settings = {};
         picture->shape = {};
         (void) picture->refresh(rack.processor().getValueTreeState(), shownLayer);
         picture->marker.mark = {};
         picture->showLive(lastLive);
         steps->setVisible(open && isStep);
-        // the bars and their numbers (106) centred down the plate's 92, as the page's row centres them
-        steps->setBounds(whole({ contentX + pictureX, contentTop - 7.0f, 397.0f, 106.0f }));
+        // the bars and their numbers (70) under the head line, in the picture's place
+        steps->setBounds(whole({ contentX, top + stepsTop, stepsWidth, stepsHeight }));
+        fitCard();
         if (isStep && open)
         {
             steps->bind(shownLayer);
@@ -1937,9 +1939,65 @@ namespace coolsynth::panel
 
     juce::Rectangle<float> ModulatorRow::whoArea() const
     {
-        // as paintStill letters it: the name's line of 18.85 and 6, then lines of 13.3, 4 between the two blocks
-        const float height = 24.85f + 13.3f * static_cast<float>(movesWords.size()) + (sayWords.isEmpty() ? 0.0f : 4.0f + 13.3f * static_cast<float>(sayWords.size()));
-        return { contentX, top + 9.0f + (pictureHeight - height) * 0.5f, whoWidth, height };
+        // 0.15.0: the head line as paintStill letters it, the triangle, the name and its words, 16 high on its middle
+        if (shown == nullptr)
+            return {};
+        const float w = 0.66f * 12.0f + widthOf(whoFont(), " " + shown->name) + (wordsAfterKnobs() ? 0.0f : 10.0f + widthOf(type::silk(), headWords()));
+        return { contentX, top + headMiddle - 8.0f, std::min(w, cardWidth - 18.0f), 16.0f };
+    }
+
+    bool ModulatorRow::wordsAfterKnobs() const { return shown != nullptr && used > 0; }
+
+    float ModulatorRow::wordsColumnX() const { return used > 0 ? knobX(used - 1) - 2.0f + 52.0f + sepShift : contentX + knobsX + 2.0f; }
+
+    juce::Rectangle<float> ModulatorRow::wordsArea() const
+    {
+        if (shown == nullptr)
+            return {};
+        if (! wordsAfterKnobs())
+        {
+            const float x = contentX + 0.66f * 12.0f + widthOf(whoFont(), " " + shown->name) + 10.0f;
+            return { x, top + headMiddle - 8.0f, widthOf(type::silk(), headWords()), 16.0f };
+        }
+        const auto moves = movesWords.joinIntoString(" "), say = sayWords.joinIntoString(" ");
+        const float w = std::max(widthOf(type::silk(), moves), widthOf(type::silk(), say));
+        const int lines = (moves.isEmpty() ? 0 : 1) + (say.isEmpty() ? 0 : 1);
+        const float middleY = top + pictureTop + pictureHeight * 0.5f, high = 13.3f * static_cast<float>(lines);
+        return { wordsColumnX(), middleY - high * 0.5f, w, high };
+    }
+
+    juce::String ModulatorRow::headWords() const
+    {
+        // what it moves and the sentence, one line after the name on a card without knobs ("1 destination in Layer A · Per voice.")
+        auto words = movesWords.joinIntoString(" ");
+        if (! sayWords.isEmpty())
+            words << dot << sayWords.joinIntoString(" ");
+        return words;
+    }
+
+    juce::String ModulatorRow::levelWords() const
+    {
+        const auto moves = movesText.fromFirstOccurrenceOf("|", false, false);
+        return moves.isEmpty() ? juce::String("Not used.") : "Modulates: " + moves;
+    }
+
+    void ModulatorRow::fitCard()
+    {
+        // 0.15.0: the card as wide as what it holds, 9 past its last knob's box; at least its head line, its picture or
+        // its words; at most the lane's room
+        const bool isStep = shown != nullptr && shown->kind == sources::Kind::step;
+        float right = shown == nullptr ? 0.0f : isStep ? stepsWidth : pictureX + pictureWidth;
+        for (int i = 0; i < used; ++i)
+            right = std::max(right, knobX(i) - 2.0f + 52.0f - contentX);
+        if (shown != nullptr)
+        {
+            right = std::max(right, 0.66f * 12.0f + widthOf(whoFont(), " " + shown->name));
+            const auto words = wordsArea();
+            right = std::max(right, words.getRight() - contentX);
+            if (shown->kind == sources::Kind::level)
+                right = std::max(right, knobsX + 2.0f + std::max(widthOf(type::silk(), "No settings."), widthOf(type::silk(), levelWords())));
+        }
+        cardWidth = std::min(plateWidth, std::ceil(9.0f + right + rightPad));
     }
 
     void ModulatorRow::paintStill(juce::Graphics& g)
@@ -1954,7 +2012,7 @@ namespace coolsynth::panel
         {
             // .fold: 24 high, a dashed edge, 4 round; the drawing's words
             juce::Path edge, dashed;
-            edge.addRoundedRectangle(plateArea().withHeight(foldHeight).reduced(0.5f), 3.5f);
+            edge.addRoundedRectangle(juce::Rectangle<float> { plateX, top, plateWidth, foldHeight }.reduced(0.5f), 3.5f);
             const float dashes[] { 3.0f, 3.0f };
             juce::PathStrokeType(1.0f).createDashedStroke(dashed, edge, dashes, 2);
             g.setColour(p.dash);
@@ -1964,45 +2022,48 @@ namespace coolsynth::panel
             letter(g, type::silk(), p.dim, text, contentX + 0.66f * 9.5f, top + 12.0f);
             return;
         }
-        // .plate: 6 round, --card, a 1 px edge in --line, the crisp shadow
+        // 0.15.0 (the designer's board): the settings card, 8 round, --card, a 1 px edge in --line, the crisp shadow
         const auto plate = plateArea();
         kit::noteDrawn("plate", plate);
-        kit::drawPlateShadow(g, skin, plate, 6.0f);
+        kit::drawPlateShadow(g, skin, plate, 8.0f);
         g.setColour(p.plate);
-        g.fillRoundedRectangle(plate, 6.0f);
+        g.fillRoundedRectangle(plate, 8.0f);
         g.setColour(p.line);
-        g.drawRoundedRectangle(plate.reduced(0.5f), 5.5f, 1.0f);
-        const float contentTop = top + 9.0f;
+        g.drawRoundedRectangle(plate.reduced(0.5f), 7.5f, 1.0f);
         if (shown == nullptr)
             return;
         juce::Graphics::ScopedSaveState s(g);
         g.reduceClipRegion(whole(plate.reduced(1.0f)));
-        // the name column (.mwho), centred down the 92: its name in its family's colour, what it moves, the page's sentence
-        const float whoHeight = 24.85f + 13.3f * static_cast<float>(movesWords.size()) + (sayWords.isEmpty() ? 0.0f : 4.0f + 13.3f * static_cast<float>(sayWords.size()));
-        const float whoTop = contentTop + (pictureHeight - whoHeight) * 0.5f;
+        // the head line, its middle 14 down: the fold's triangle 9 in, the name in its family's colour (Inter 600 12), then
+        // 10 after it what it moves and the page's sentence in the small words, dim, on a card without knobs
+        const float head = top + headMiddle;
         const auto colour = familyWordsColour(skin, shown->family); // WP37: on Ice the hue darkened to read on the plate
-        triangle(g, colour, { contentX + 0.66f * 12.0f * 0.5f, whoTop + 9.43f }, 12.0f, true);
-        letter(g, whoFont(), colour, " " + shown->name, contentX + 0.66f * 12.0f, whoTop + 9.43f);
-        float y = whoTop + 24.85f;
-        for (const auto& line : movesWords)
+        triangle(g, colour, { contentX + 0.66f * 12.0f * 0.5f, head }, 12.0f, true);
+        letter(g, whoFont(), colour, " " + shown->name, contentX + 0.66f * 12.0f, head);
+        const auto words = wordsArea();
+        if (! wordsAfterKnobs())
+            letter(g, type::silk(), p.dim, headWords(), words.getX(), head, std::max(0.0f, plate.getRight() - rightPad - words.getX()));
+        else
         {
-            letter(g, type::silk(), p.dim, line, contentX, y + 6.65f);
-            y += 13.3f;
-        }
-        y += 4.0f;
-        for (const auto& line : sayWords)
-        {
-            letter(g, type::silk(), p.dim.withMultipliedAlpha(0.8f), line, contentX, y + 6.65f);
-            y += 13.3f;
+            // the dials reach up into the head line: what it moves and the sentence after the last knob, on the 13.3
+            // line pitch, centred down the picture's 44 as a source without settings letters its words
+            float y = words.getY() + 6.65f;
+            for (const auto& line : { movesWords.joinIntoString(" "), sayWords.joinIntoString(" ") })
+                if (line.isNotEmpty())
+                {
+                    letter(g, type::silk(), p.dim, line, words.getX(), y);
+                    y += 13.3f;
+                }
         }
         if (shown->kind != sources::Kind::step)
-            kit::drawScreen(g, skin, { contentX + pictureX, contentTop, pictureWidth, pictureHeight });
-        // the knobs' still parts and names, as a card's
+            kit::drawScreen(g, skin, { contentX + pictureX, top + pictureTop, pictureWidth, pictureHeight });
+        // the knobs' still parts and names, as a card's; a switch draws its pill itself
         for (int i = 0; i < used; ++i)
         {
             const auto& k = *pool[static_cast<std::size_t>(i)];
             const auto at = k.getBounds().toFloat();
-            kit::drawKnobStill(g, skin, at.getPosition() + k.centre(), k.look());
+            if (! k.pill)
+                kit::drawKnobStill(g, skin, at.getPosition() + k.centre(), k.look());
             kit::wordInk(g, p.ink);
             g.setFont(Knob::nameFont());
             kit::shapedText(g, k.lettered.isNotEmpty() ? k.lettered : k.name, (k.nameArea() + at.getPosition()).translated(k.nameShift, 0.0f).expanded(20.0f, 0.0f),
@@ -2014,21 +2075,26 @@ namespace coolsynth::panel
                 kit::shapedText(g, Rack::countText(k.count), count->expanded(4.0f, 0.0f).withX(count->getX()), juce::Justification::centredLeft, false);
             }
         }
-        // the thin line between the drawn settings and the rest (.msep): 1 wide, 6 down from the knobs' top, 55.84 long;
-        // the step sequencer's between its bars and its settings
-        const auto sepAt = [&](float x) { g.setColour(p.line); g.fillRect(x, contentTop + 12.08f + 6.0f, 1.0f, 55.84f); };
+        // the hair line between the drawn settings and the rest: 1 wide in the middle of its 17, from 4 under the dials'
+        // top, 60 long; the step sequencer's between its bars and its settings
+        const auto sepAt = [&](float x)
+        {
+            const juce::Rectangle<float> line { x, top + knobTop + 4.0f, 1.0f, 60.0f };
+            kit::noteDrawn("rule", line);
+            g.setColour(p.line);
+            g.fillRect(line);
+        };
         if (drawnCount > 0 && used > drawnCount)
-            sepAt(knobX(drawnCount) - 9.0f);
+            sepAt(knobX(drawnCount) - 2.0f - 9.0f);
         if (shown->kind == sources::Kind::step)
-            sepAt(contentX + pictureX + 397.0f + 18.0f);
+            sepAt(contentX + stepsWidth + 8.0f);
         if (shown->kind == sources::Kind::level)
         {
-            // "No settings." and what it modulates, in the knobs' place: in the name column's small type and dim ink, on
-            // its 13.3 line pitch, the two lines centred down the 92 (0.10.1: the second was in the hint line's larger type)
-            const float x = contentX + knobsX, middleY = contentTop + pictureHeight * 0.5f;
+            // "No settings." and what it modulates, in the knobs' place: in the small type and dim ink, on its 13.3 line
+            // pitch, the two lines centred down the picture's 44
+            const float x = contentX + knobsX + 2.0f, middleY = top + pictureTop + pictureHeight * 0.5f;
             letter(g, type::silk(), p.dim, "No settings.", x, middleY - 6.65f);
-            const auto moves = movesText.fromFirstOccurrenceOf("|", false, false);
-            letter(g, type::silk(), p.dim, moves.isEmpty() ? juce::String("Not used.") : "Modulates: " + moves, x, middleY + 6.65f);
+            letter(g, type::silk(), p.dim, levelWords(), x, middleY + 6.65f);
         }
     }
 

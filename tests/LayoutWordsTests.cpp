@@ -64,7 +64,7 @@ namespace
         using coolsynth::panel::PlayStrip;
 
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        constexpr float chainEnd = 612.0f; // PlayStrip.cpp: chainX 44 + chainW 568
+        constexpr float chainEnd = 590.0f; // PlayStrip.cpp: chainX 44 + chainW 546 (0.15.0)
 
         int soundNamed(const juce::String& wanted)
         {
@@ -1366,7 +1366,7 @@ public:
         float widestLine = 0.0f;
         juce::String widestCase;
         int dropsSeen = 0;
-        // one layout's checks: every line inside 612, nothing over another, no chip by its code, every chip by its whole
+        // one layout's checks: every line inside 590, nothing over another, no chip by its code, every chip by its whole
         // word, its crowded word or its first three letters, and the three-letter ones the widest
         const auto check = [&](const juce::String& when, bool mustCrowd)
         {
@@ -1396,7 +1396,7 @@ public:
                 for (std::size_t i = 1; i < parts.size(); ++i)
                     expect(parts[i].getX() >= parts[i - 1].getRight() - 0.5f, when + ": line " + juce::String(row) + " overlaps at " + juce::String(parts[i].getX(), 1));
                 const float right = parts.back().getRight();
-                expect(right <= chainEnd + 0.5f, when + ": line " + juce::String(row) + " ends at " + juce::String(right, 1) + ", over 612");
+                expect(right <= chainEnd + 0.5f, when + ": line " + juce::String(row) + " ends at " + juce::String(right, 1) + ", over 590");
                 if (row == 0 && right > widestLine)
                 {
                     widestLine = right;
@@ -1496,7 +1496,7 @@ public:
                     check(juce::String(g.name) + " all " + type, false);
                 }
         }
-        logMessage("the fullest crowded line A: " + juce::String(widestLine, 1) + " of 612 (" + widestCase + "); chips at three letters seen: "
+        logMessage("the fullest crowded line A: " + juce::String(widestLine, 1) + " of 590 (" + widestCase + "); chips at three letters seen: "
                    + juce::String(dropsSeen));
     }
 };

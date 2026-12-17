@@ -691,7 +691,7 @@ public:
         auto& prefs = board.prefs();
         const juce::StringArray hostLeft { "Sound", "MIDI controller", "Keyboard size", "Reset" };
         const juce::StringArray hostRight { "Multicore", "Velocity curve", "Theme", "Knob value arcs", "Window size" };
-        // 0.10.1: in the app the Window size row makes two columns too tall for the closed lid's 539: three, Window size
+        // 0.10.1: in the app the Window size row makes two columns too tall for the closed lid's 559 (0.15.0): three, Window size
         // under Knob value arcs (WP22 pick 1 A), the foot's lines in the head
         const std::vector<juce::StringArray> three { { "Sound", "Audio and MIDI", "MIDI controller", "Keyboard size" },
                                                      { "Reset", "Multicore", "Velocity curve" },
@@ -739,15 +739,15 @@ public:
             expect(prefs.confirmingReset(), "Reset asks");
             checkLayout(panel, "in the app, the longest lines, Reset asking", three);
             shoot(panel, "longest");
-            // 0.10.1: the lid closed with the keys hidden (471) and the Macros strip too (399): three columns as well
+            // 0.10.1: the lid closed with the keys hidden (491) and the Macros strip too (419): three columns as well
             board.toggleKeys();
-            expectEquals(board.getHeight(), 471, "the keys hidden");
+            expectEquals(board.getHeight(), 491, "the keys hidden");
             checkLayout(panel, "the same, the keys hidden", three);
             shoot(panel, "longest-keys-hidden");
             board.toggleMacros();
-            expectEquals(board.getHeight(), 399, "and the Macros strip hidden");
+            expectEquals(board.getHeight(), 419, "and the Macros strip hidden");
             checkLayout(panel, "the same, the keys and the Macros strip hidden", three);
-            shoot(panel, "longest-399");
+            shoot(panel, "longest-419");
             board.toggleMacros();
             board.toggleKeys();
             checkLayout(panel, "the keys and the Macros strip back", three);
@@ -992,17 +992,17 @@ public:
         expectEquals(menu.heads().joinIntoString(" | "), "Macro 1" + dot + macro->name, "the place as its head (D448)");
         expectEquals(menu.spec().mapName, juce::String("macro.1.menu"), "its name for the MCP");
         expect(menu.opener() == macro, "it remembers what opened it (WP12)");
-        inside(panel, "learn, the window 539");
+        inside(panel, "learn, the window 559");
         shoot(panel, "learn");
         expect(menu.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && ! menu.showing(), "Escape closes it");
         board.toggleKeys();
-        expectEquals(board.getHeight(), 471);
+        expectEquals(board.getHeight(), 491);
         glide->onMenu();
         // WP31: a setting's knob adds Pin to knob › after Enter value…
         expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), rows.replace("Enter value" + ellipsis, "Enter value" + ellipsis + " | Pin to knob"),
                      "every other knob the same menu, without Rename");
         expectEquals(menu.heads().joinIntoString(""), juce::String("Glide A")); // both layers play: GLIDE names its layer (WP27)
-        inside(panel, "learn, the window 471");
+        inside(panel, "learn, the window 491");
         menu.mouseDown(mouseAt(menu, { 2.0f, 2.0f }, juce::ModifierKeys::leftButtonModifier));
         expect(! menu.showing(), "a click outside closes it");
         board.toggleKeys();

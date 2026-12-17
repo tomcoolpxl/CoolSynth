@@ -436,7 +436,7 @@ public:
         const juce::ScopedJuceInitialiser_GUI gui;
         // 0.14.0 (WP40, D566): the designer's tab row: 174, 28 high; Copy to B's room (101) and 18 before the wells; each
         // label 8 before its well, 24 high at 176
-        beginTest("The tabs at 174, 28 high, from x 16, 8 apart; the wells 58, 58 and 50 wide at 176; the box 10 before Pinned");
+        beginTest("The tabs at 194, 28 high, from x 16, 8 apart; the wells 58, 58 and 50 wide at 196; the box 10 before Pinned (0.15.0)");
         auto rig = openOnLayerA();
         expect(rig.panel != nullptr);
         if (rig.panel == nullptr)
@@ -453,7 +453,7 @@ public:
             expectEquals(a.getX(), 16.0f, when + ": Layer A at x 16");
             for (const auto& t : { a, b, m })
             {
-                expectEquals(t.getY(), 174.0f, when + ": a tab at 174");
+                expectEquals(t.getY(), 194.0f, when + ": a tab at 194");
                 expectEquals(t.getHeight(), 28.0f, when + ": 28 high");
             }
             expectEquals(b.getX(), a.getRight() + 8.0f, when + ": Layer B 8 after");
@@ -472,11 +472,11 @@ public:
                 logMessage(when + ": " + names[i] + " " + c.toString() + ", its well " + w.toString());
                 expectWithinAbsoluteError(w.getWidth(), widths[i], 0.01f, names[i] + ": the well's width");
                 expectWithinAbsoluteError(w.getHeight(), 24.0f, 0.01f, names[i] + ": 24 high");
-                expectWithinAbsoluteError(w.getY(), 176.0f, 0.01f, names[i] + ": at y 176");
+                expectWithinAbsoluteError(w.getY(), 196.0f, 0.01f, names[i] + ": at y 196");
                 expectWithinAbsoluteError(c.getX(), lastRight + 14.0f, 0.51f, names[i] + ": 14 after the one before (119 after the tabs)");
                 expectWithinAbsoluteError(w.getRight(), c.getRight(), 0.51f, names[i] + ": its well ends it");
-                expectEquals(c.getY(), 174.0f, names[i] + " in the row");
-                const auto labels = ofKind(parts, "text", [&](const Drawn& d) { return d.area.getRight() <= w.getX() && d.area.getX() >= c.getX() - 0.5f && d.area.getCentreY() > 174.0f && d.area.getCentreY() < 202.0f; });
+                expectEquals(c.getY(), 194.0f, names[i] + " in the row");
+                const auto labels = ofKind(parts, "text", [&](const Drawn& d) { return d.area.getRight() <= w.getX() && d.area.getX() >= c.getX() - 0.5f && d.area.getCentreY() > 194.0f && d.area.getCentreY() < 222.0f; });
                 expect(! labels.empty() && std::abs(w.getX() - labels.back().area.getRight() - 8.0f) <= 1.5f, names[i] + ": its label 8 before its well");
                 lastRight = c.getRight();
             }
@@ -489,7 +489,7 @@ public:
                 wellsEnd = juce::jmax(wellsEnd, w.area.getRight());
             expect(other.getX() >= wellsEnd + 16.0f - 0.51f, when + ": the box after the last well and Own arp");
             expectWithinAbsoluteError(other.getRight(), macros.getX() - 10.0f, 0.51f, when + ": 10 before Macros");
-            expectEquals(other.getY(), 174.0f, when + ": the box in the row");
+            expectEquals(other.getY(), 194.0f, when + ": the box in the row");
             expectEquals(other.getHeight(), 28.0f, when + ": 28 high");
         };
         measure("as it opens");
@@ -516,7 +516,7 @@ public:
                 int off = 0, worst = 0;
                 for (int x = juce::roundToInt(other.getX()) + 10; x < juce::roundToInt(other.getRight()) - 10; x += 3)
                 {
-                    const int d = distance(image.getPixelAt(x, 174), p.hair); // WP40: the row at 174
+                    const int d = distance(image.getPixelAt(x, 194), p.hair); // WP40: the row at 174; 0.15.0: at 194
                     worst = juce::jmax(worst, d);
                     off += d > 24 ? 1 : 0;
                 }

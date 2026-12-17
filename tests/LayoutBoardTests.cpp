@@ -121,34 +121,34 @@ public:
 private:
     void heights()
     {
-        beginTest("the open lid 942 with the Pinned bar, 844 without; the closed lid 539");
+        beginTest("the open lid 950 with the Pinned bar, 852 without; the closed lid 559 (0.15.0)");
         auto o = board40::open(1, true);
         if (o->panel == nullptr)
             return;
         auto& board = o->panel->board();
-        expect(board.designHeight() == 942, "open, Pinned shown: " + juce::String(board.designHeight()));
+        expect(board.designHeight() == 950, "open, Pinned shown: " + juce::String(board.designHeight()));
         (void) o->panel->clickForMcp("pinned");
         o->panel->frameNow();
-        expect(board.designHeight() == 844, "open, Pinned hidden: " + juce::String(board.designHeight()));
+        expect(board.designHeight() == 852, "open, Pinned hidden: " + juce::String(board.designHeight()));
         (void) o->panel->clickForMcp("lid");
         o->panel->frameNow();
-        expect(board.designHeight() == 539, "closed: " + juce::String(board.designHeight()));
+        expect(board.designHeight() == 559, "closed: " + juce::String(board.designHeight()));
     }
 
     void tabRow()
     {
-        beginTest("the tab row at 174, 28 high; Close the lid to 1264, Hide pinned 8 before it; Balance after Copy to B's room");
+        beginTest("the tab row at 194, 28 high (0.15.0); Close the lid to 1264, Hide pinned 8 before it; Balance after Copy to B's room");
         auto o = board40::open(1, true);
         if (o->panel == nullptr)
             return;
         auto& board = o->panel->board();
         const auto lid = board40::areaOf(board, "lid"), pinned = board40::areaOf(board, "pinned");
-        expect(lid.getY() == 174 && lid.getHeight() == 28 && lid.getRight() == 1264, "Close the lid: " + board40::said(lid));
+        expect(lid.getY() == 194 && lid.getHeight() == 28 && lid.getRight() == 1264, "Close the lid: " + board40::said(lid));
         expect(lid.getWidth() >= 88 && lid.getWidth() <= 92, "Close the lid about the designer's 89.5 wide: " + board40::said(lid));
-        expect(pinned.getY() == 174 && pinned.getHeight() == 28 && pinned.getRight() == lid.getX() - 8, "Hide pinned 8 before it: " + board40::said(pinned));
+        expect(pinned.getY() == 194 && pinned.getHeight() == 28 && pinned.getRight() == lid.getX() - 8, "Hide pinned 8 before it: " + board40::said(pinned));
         expect(pinned.getWidth() >= 86 && pinned.getWidth() <= 92, "Hide pinned about the designer's 88 wide: " + board40::said(pinned));
         const auto a = board40::areaOf(board, "tab.layerA"), b = board40::areaOf(board, "tab.layerB"), m = board40::areaOf(board, "tab.matrix");
-        expect(a.getX() == 16 && a.getY() == 174 && a.getHeight() == 28, "Layer A at 16, 174: " + board40::said(a));
+        expect(a.getX() == 16 && a.getY() == 194 && a.getHeight() == 28, "Layer A at 16, 194: " + board40::said(a));
         expect(b.getX() == a.getRight() + 8 && m.getX() == b.getRight() + 8, "the tabs 8 apart");
         expect(std::abs(a.getWidth() - 64) <= 1 && std::abs(m.getWidth() - 58) <= 1, "Layer A 64 and Matrix 57.5 wide as the designer's: " + board40::said(a) + ", " + board40::said(m));
         const auto balance = board40::areaOf(board, "tab.balance");
@@ -158,14 +158,14 @@ private:
 
     void lanes()
     {
-        beginTest("the bar at 212, the lanes from 310 (212 hidden), the cards 97 high from 44, Amp EG 316 wide at 934");
+        beginTest("the bar at 232, the lanes from 330 (232 hidden, 0.15.0), the cards 97 high from 44, Amp EG 316 wide at 934");
         for (const bool pinnedShown : { true, false })
         {
             auto o = board40::open(1, pinnedShown);
             if (o->panel == nullptr)
                 return;
             auto& board = o->panel->board();
-            const int lanesTop = pinnedShown ? 310 : 212;
+            const int lanesTop = pinnedShown ? 330 : 232;
             const auto g1 = board40::areaOf(board, "card.A.G1");
             expect(g1.getX() == 44 && g1.getY() == lanesTop + 6 && g1.getHeight() == 97, "Src 1 at 44, 6 into its lane, 97 high: " + board40::said(g1));
             const auto amp = board40::areaOf(board, "card.A.AMPEG");
@@ -178,7 +178,7 @@ private:
             {
                 const auto one = board40::areaOf(board, "macro.1");
                 // the knob's part runs from the section's top (its tag's room) to the place's foot: 22 in, 64 high
-                expect(one.getX() == 50 && one.getY() == 202 && one.getBottom() == 202 + 22 + 64, "place 1 at 50, 22 into the bar's section, 64 high: " + board40::said(one));
+                expect(one.getX() == 50 && one.getY() == 222 && one.getBottom() == 222 + 22 + 64, "place 1 at 50, 22 into the bar's section, 64 high: " + board40::said(one));
                 const auto two = board40::areaOf(board, "macro.2");
                 expect(two.getX() - one.getX() == 151, "the places 151 apart: " + board40::said(two));
             }

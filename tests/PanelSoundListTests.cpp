@@ -596,7 +596,7 @@ private:
             expect(false, "the Delete button's name");
         box.cancel();
 
-        beginTest("Lines: Revert on the bar's caps' line, 8 after the next sound's cap, the room line 8 after it");
+        beginTest("Lines: Revert on the bar's caps' line, 10 after the next sound's cap, the room line 10 after it (0.15.0)");
         synth.setCurrentProgram(presetIndex("Supersaw"));
         gestured(synth, "pA.g1.p1", otherThan(valueOf(synth, "pA.g1.p1")));
         panel.frameNow();
@@ -610,12 +610,12 @@ private:
                        + room->getBounds().toString());
             expectEquals(revert->getY(), next->getY(), "the caps' top line");
             expectEquals(revert->getHeight(), next->getHeight(), "and height");
-            // SAVE between them since 0.9.5 (K12): Revert 8 after it
+            // SAVE between them since 0.9.5 (K12): Revert 10 after it (0.15.0: the designer's gaps of 10)
             auto* save = map.find("play.save");
-            expect(save != nullptr && std::abs(save->getX() - next->getRight() - 8) <= 1, "SAVE 8 after the next sound's cap");
+            expect(save != nullptr && std::abs(save->getX() - next->getRight() - 10) <= 1, "SAVE 10 after the next sound's cap");
             if (save != nullptr)
-                expect(std::abs(revert->getX() - save->getRight() - 8) <= 1, "Revert 8 after SAVE: " + juce::String(revert->getX() - save->getRight()));
-            expect(std::abs(room->getX() - revert->getRight() - 8) <= 1, "the room line 8 after Revert");
+                expect(std::abs(revert->getX() - save->getRight() - 10) <= 1, "Revert 10 after SAVE: " + juce::String(revert->getX() - save->getRight()));
+            expect(std::abs(room->getX() - revert->getRight() - 10) <= 1, "the room line 10 after Revert");
         }
         synth.setCurrentProgram(presetIndex("Supersaw"));
         panel.frameNow();

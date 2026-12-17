@@ -5368,9 +5368,9 @@ namespace coolsynth::panel
         m.sourcesHeight = lane;
         m.filtersTop = m.sourcesTop + m.sourcesHeight + static_cast<float>(h::sourcesToFilters);
         m.filtersHeight = lane;
-        // the modulation lane (WP29, M.mod; its inside as before WP40, builder 2's): its chips 4 in, 48 high, a second
-        // line 54 lower past 11 sources; the modulator row's panel 4 under them, 110 high or its line of 24, and 4 under it
-        constexpr float modPad = 4.0f;
+        // the modulation lane (0.15.0, WP40, the designer's board): its tiles 6 in, 44 high, a second line 50 lower past
+        // 11 sources; the settings card 6 under them, 96 high or its line of 24, and 6 under it: 158
+        constexpr float modPad = SourceStrip::chipPad;
         m.stripTop = m.filtersTop + m.filtersHeight + static_cast<float>(h::filtersToModulation);
         const float lines = viewState.modulatorLines >= 2 ? 2.0f : 1.0f;
         m.modulatorTop = m.stripTop + modPad + SourceStrip::chipHeight + (lines - 1.0f) * SourceStrip::lineStep + modPad;
@@ -6117,7 +6117,8 @@ namespace coolsynth::panel
     {
         // each modulation with its amount, which have rings, the count, and the value in use the arc ends on (D443)
         // WP37: the name as the card letters it where it is short ("Octave (printed Oct)"), as the Arp lane's knobs say it
-        juce::String text = (k.look().size < 30.0f ? "small knob, " : "knob, ") + k.name
+        // 0.15.0: the modulation card's Sync, Retrigger and One shot are upright switches; a click flips one
+        juce::String text = (k.pill ? "switch (a click flips it), " : k.look().size < 30.0f ? "small knob, " : "knob, ") + k.name
                             + (k.look().size >= 30.0f && k.lettered.isNotEmpty() && k.lettered != k.name ? " (printed " + k.lettered + ")" : juce::String()) + " = " + k.valueText();
         for (int envLayer = 0; envLayer < 2; ++envLayer)
             if (place.setting.id == envKnobId(envLayer)) // WP34 bundle 2: "knob, Env = 20 % (pA.voice.env2ToP1, how far Env 2 moves Cutoff)"

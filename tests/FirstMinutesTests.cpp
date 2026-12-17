@@ -249,7 +249,7 @@ public:
             auto& board = panel->board();
             panel->screenForTesting = 700;
             panel->frameForTesting = 0;
-            editor->setSize(1280, 539);
+            editor->setSize(1280, 559);
             expectWithinAbsoluteError(synth->keptEditorScale(), 1.0, 0.001, "the player's size: 1");
             board.toggleLid();
             logMessage("open on a screen 700 high: " + juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()));
@@ -257,16 +257,16 @@ public:
             expectWithinAbsoluteError(synth->keptEditorScale(), 1.0, 0.001, "the size the screen forced is not kept as the player's");
             board.toggleLid();
             logMessage("closed again: " + juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()));
-            expectEquals(editor->getHeight(), 539, "the closed lid back at the player's size");
+            expectEquals(editor->getHeight(), 559, "the closed lid back at the player's size");
 
-            editor->setSize(1024, juce::roundToInt(539 * 0.8)); // the player's own smaller size
+            editor->setSize(1024, juce::roundToInt(559 * 0.8)); // the player's own smaller size
             expectWithinAbsoluteError(synth->keptEditorScale(), 0.8, 0.01, "the player's choice kept");
             board.toggleLid();
             board.toggleLid();
-            expectWithinAbsoluteError(editor->getHeight(), juce::roundToInt(539 * 0.8), 1, "and come back to after the lid");
+            expectWithinAbsoluteError(editor->getHeight(), juce::roundToInt(559 * 0.8), 1, "and come back to after the lid");
             expectWithinAbsoluteError(synth->keptEditorScale(), 0.8, 0.01, "still the player's");
 
-            editor->setSize(1280, 539);
+            editor->setSize(1280, 559);
             board.toggleLid();
             juce::MemoryBlock state;
             synth->getStateInformation(state);
@@ -284,7 +284,7 @@ public:
                 return;
             panel->screenForTesting = 700;
             panel->frameForTesting = 26;
-            editor->setSize(1280, 539);
+            editor->setSize(1280, 559);
             panel->board().toggleLid();
             logMessage("open, a frame of 26 on a screen 700 high: " + juce::String(editor->getHeight()));
             expect(editor->getHeight() + 26 <= 700, "the window with its frame fits the work area");
@@ -442,7 +442,7 @@ private:
         auto& board = panel->board();
         const auto size = [&editor] { return juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()); };
         logMessage(juce::String(room) + " of room, opened: " + size());
-        expectEquals(size(), juce::String("1280 x 539"), "opens closed at full size");
+        expectEquals(size(), juce::String("1280 x 559"), "opens closed at full size");
         board.toggleLid();
         const int open = synth->getViewState().designHeight();
         logMessage("the lid opened (" + juce::String(open) + " at 100 %): " + size());
@@ -455,7 +455,7 @@ private:
             expectEquals(editor->getHeight(), open, "the open lid at 100 %");
         expectWithinAbsoluteError(synth->keptEditorScale(), 1.0, 0.001, "the size chosen kept, not the screen's");
         board.toggleLid();
-        expectEquals(size(), juce::String("1280 x 539"), "closed again: the chosen size back");
+        expectEquals(size(), juce::String("1280 x 559"), "closed again: the chosen size back");
 
         panel->showPreferences();
         panel->frameNow();
@@ -474,7 +474,7 @@ private:
         panel->frameNow();
         logMessage("at 125: " + size());
         expectWithinAbsoluteError(synth->keptEditorScale(), 1.25, 0.001, "125 kept");
-        expectEquals(editor->getHeight(), juce::jmin(room, juce::roundToInt(539 * 1.25)), "the window at 125 %");
+        expectEquals(editor->getHeight(), juce::jmin(room, juce::roundToInt(559 * 1.25)), "the window at 125 %");
         expect(read(*panel, "prefs.windowSize.125").contains("(chosen)"), read(*panel, "prefs.windowSize.125"));
         expect(! read(*panel, "prefs.windowSize.100").contains("(chosen)"), "100 no longer lit");
 
@@ -485,7 +485,7 @@ private:
         expectWithinAbsoluteError(synth->keptEditorScale(), 2.0, 0.001, "200 kept as the size chosen, though fitted");
         expect(read(*panel, "prefs.windowSize.200").contains("(chosen)"), "200 lit while fitted");
 
-        editor->setSize(1100, juce::roundToInt(1100 * 539.0 / 1280.0)); // the corner dragged
+        editor->setSize(1100, juce::roundToInt(1100 * 559.0 / 1280.0)); // the corner dragged
         panel->frameNow();
         bool anyLit = false;
         for (const int percent : { 75, 100, 125, 150, 200 })
@@ -494,7 +494,7 @@ private:
 
         expect(panel->clickForMcp("prefs.windowSize.100").startsWith("Clicked"), "100 clicked");
         panel->frameNow();
-        expectEquals(size(), juce::String("1280 x 539"), "back at 100 %");
+        expectEquals(size(), juce::String("1280 x 559"), "back at 100 %");
         panel->board().prefs().hide();
     }
 };

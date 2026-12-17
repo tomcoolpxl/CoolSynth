@@ -211,26 +211,26 @@ public:
         // (a unit stands on its number's baseline: "BPM")
         for (const auto& t : ofKind(parts, { "text" }, [](const Part& p) { return p.area.getCentreY() < 47.0f && p.area.getCentreY() > 1.0f && p.text != "BPM"; }))
             same(t.area.getCentreY(), middle, "the top bar: \"" + t.text + "\" on the bar's middle");
-        // previous, the name, next: 8 apart; the room line 8 after next; the CPU reading 8 before Undo; Undo, Redo, Panic and
-        // Prefs 8 apart
-        gaps({ bar[0], bar[1], bar[2] }, 8.0f, "the top bar's left");
+        // previous, the name, next: 10 apart (0.15.0, the designer's gaps); the room line 10 after next; the CPU reading 10 before Undo; Undo, Redo, Panic and
+        // Prefs 10 apart
+        gaps({ bar[0], bar[1], bar[2] }, 10.0f, "the top bar's left");
         const auto texts = ofKind(parts, { "text" }, inBar);
         for (const auto& t : texts)
         {
             if (t.area.getX() > bar[2].area.getRight() && t.area.getX() < bar[2].area.getRight() + 15.0f) // 0.13.0: Save's centred words start 18.5 after
-                same(t.area.getX() - bar[2].area.getRight(), 8.0f, "the room line 8 after next");
+                same(t.area.getX() - bar[2].area.getRight(), 10.0f, "the room line 10 after next");
             if (t.text.startsWith("CPU"))
             {
-                same(bar[bar.size() - 4].area.getX() - t.area.getRight(), 8.0f, "the CPU reading 8 before Undo (WP15, TODO 53)");
+                same(bar[bar.size() - 4].area.getX() - t.area.getRight(), 10.0f, "the CPU reading 10 before Undo (WP15, TODO 53; 0.15.0)");
                 for (const auto& v : texts)
                     if (v.text.endsWith("voices"))
-                        same(t.area.getX() - v.area.getRight(), 8.0f, "the voices 8 before the CPU reading");
+                        same(t.area.getX() - v.area.getRight(), 10.0f, "the voices 10 before the CPU reading");
             }
         }
-        gaps({ bar[bar.size() - 4], bar[bar.size() - 3], bar[bar.size() - 2], bar.back() }, 8.0f, "Undo, Redo, Panic and Prefs");
+        gaps({ bar[bar.size() - 4], bar[bar.size() - 3], bar[bar.size() - 2], bar.back() }, 10.0f, "Undo, Redo, Panic and Prefs");
 
-        // the right line: Prefs (the top bar's, as before 0.10.0)
-        same(bar.back().area.getRight(), 1263.0f, "Prefs on the right line");
+        // the right line: Prefs, to the designer's 1264 (0.15.0)
+        same(bar.back().area.getRight(), 1264.0f, "Prefs on the right line");
 
         topStrip(board, "lid closed");
 
@@ -238,31 +238,31 @@ public:
         // By kind ending with the display. 0.12.0 (WP38): the Sounds lane's width follows the Arp (to 414 with the arp on,
         // to 694 off): the parts within it (was: x under 420)
         const float soundsRight = coolsynth::panel::closedLid::soundsLane(board.arpBox().arpOnShown()).getRight();
-        const auto head = ofKind(parts, { "cap", "well" }, [soundsRight](const Part& p) { return p.area.getY() > 170.0f && p.area.getY() < 180.0f && p.area.getX() < soundsRight; });
+        const auto head = ofKind(parts, { "cap", "well" }, [soundsRight](const Part& p) { return p.area.getY() > 190.0f && p.area.getY() < 200.0f && p.area.getX() < soundsRight; });
         expect(head.size() >= 3, "the search and its caps");
         for (const auto& p : head)
         {
-            same(p.area.getY(), 176.0f, "the list's head: top at the lane's y 4");
+            same(p.area.getY(), 196.0f, "the list's head: top at the lane's y 4");
             same(p.area.getBottom(), head.front().area.getBottom(), "the list's head: bottom");
         }
         expectEquals(static_cast<int>(head.size()), 3, "the search, By room, By kind (no Into since WP14)");
         if (head.size() == 3)
             gaps({ head[0], head[1], head[2] }, 8.0f, "the list's head");
         expect(ofKind(parts, { "text" }, [](const Part& p) { return p.text == "Into"; }).empty(), "no Into over the list");
-        const auto display = ofKind(parts, { "screen" }, [soundsRight](const Part& p) { return p.area.getY() > 200.0f && p.area.getX() < soundsRight; });
+        const auto display = ofKind(parts, { "screen" }, [soundsRight](const Part& p) { return p.area.getY() > 220.0f && p.area.getX() < soundsRight; });
         expectEquals(static_cast<int>(display.size()), 1, "the display");
         if (! display.empty() && ! head.empty())
         {
             same(head.back().area.getRight(), display.front().area.getRight(), "By kind ends with the display");
             same(head.front().area.getX(), display.front().area.getX(), "the search starts with the display");
-            same(display.front().area.getY(), 208.0f, "the display at the lane's y 36");
+            same(display.front().area.getY(), 228.0f, "the display at the lane's y 36");
         }
         for (const auto& t : ofKind(parts, { "text" }, [&head, soundsRight](const Part& p) { return ! head.empty() && p.area.getX() < soundsRight
                                                                                      && p.area.getCentreY() > head.front().area.getY() && p.area.getCentreY() < head.front().area.getBottom(); }))
             same(t.area.getCentreY(), head.front().area.getCentreY(), "the list's head: \"" + t.text + "\" on its middle");
     }
 
-    /** The lid closed's lanes (0.10.1, WP30, D406): Sounds, Arp and Chord at 172 to 364, 8 apart, the Chord lane under the
+    /** The lid closed's lanes (0.10.1, WP30, D406): Sounds, Arp and Chord at 172 to 364 (0.15.0: 192 to 384), 8 apart, the Chord lane under the
         Macros button and the lid's from 206 to the right line; the Sounds head, the Arp card and the display share their
         tops and bottoms with the cards; the Arp head's switches on one middle, 20 high, 6 apart; the Arp's second knob row
         and the Chord's knobs on one name line and one value line; the top bar's Arp cap 8 from the room line's place and
@@ -284,16 +284,16 @@ public:
         const auto parts = partsOf(board);
         wholePixels(parts, "the lanes");
         // 0.12.0 (WP38): the Voices lane between the Arp's and the Chord's (was: Sounds, Arp and Chord)
-        const auto lanes = ofKind(parts, { "lane" }, [](const Part& p) { return p.area.getY() >= 171.0f && p.area.getBottom() <= 365.0f; });
+        const auto lanes = ofKind(parts, { "lane" }, [](const Part& p) { return p.area.getY() >= 192.0f && p.area.getBottom() <= 385.0f; });
         expectEquals(static_cast<int>(lanes.size()), 4, "Sounds, Arp, Voices and Chord");
         if (lanes.size() == 4)
         {
             for (const auto& l : lanes)
-                same(l.area.getBottom(), 364.0f, "a lane's foot at 364");
-            same(lanes[0].area.getY(), 172.0f, "the Sounds lane at 172");
-            same(lanes[1].area.getY(), 172.0f, "the Arp lane at 172");
-            same(lanes[2].area.getY(), 172.0f, "the Voices lane at 172");
-            same(lanes[3].area.getY(), 206.0f, "the Chord lane at 206, under the buttons");
+                same(l.area.getBottom(), 384.0f, "a lane's foot at 384");
+            same(lanes[0].area.getY(), 192.0f, "the Sounds lane at 192");
+            same(lanes[1].area.getY(), 192.0f, "the Arp lane at 192");
+            same(lanes[2].area.getY(), 192.0f, "the Voices lane at 192");
+            same(lanes[3].area.getY(), 226.0f, "the Chord lane at 226, under the buttons");
             same(lanes[0].area.getX(), 16.0f, "the Sounds lane on the left line");
             same(lanes[3].area.getRight(), 1264.0f, "the Chord lane on the right line");
             gaps(lanes, 8.0f, "the lanes");
@@ -306,11 +306,11 @@ public:
         const auto inBox = [&box](const Part& p) { return box.getBounds().toFloat().contains(p.area.getCentre()); };
         const auto cards = ofKind(parts, { "plate" }, inBox);
         expectEquals(static_cast<int>(cards.size()), 3, "the Arp, Voices and Chord cards");
-        const auto display = ofKind(parts, { "screen" }, [](const Part& p) { return p.area.getY() > 200.0f && p.area.getX() < 420.0f; });
+        const auto display = ofKind(parts, { "screen" }, [](const Part& p) { return p.area.getY() > 220.0f && p.area.getX() < 420.0f; });
         if (cards.size() == 3)
         {
-            same(cards[0].area.getY(), 176.0f, "the Arp card's top with the Sounds head's");
-            same(cards[1].area.getY(), 176.0f, "the Voices card's top with the Arp card's");
+            same(cards[0].area.getY(), 196.0f, "the Arp card's top with the Sounds head's");
+            same(cards[1].area.getY(), 196.0f, "the Voices card's top with the Arp card's");
             same(cards[0].area.getBottom(), cards[1].area.getBottom(), "the cards' bottoms: the Voices card's");
             same(cards[0].area.getBottom(), cards[2].area.getBottom(), "the cards' bottoms: the Chord card's");
             if (! display.empty())
@@ -322,13 +322,13 @@ public:
         const auto arpCardOnBoard = box.arpCard() + box.getPosition().toFloat();
         const auto arpHead = [arpCardOnBoard](const Part& p)
         {
-            return p.area.getX() > arpCardOnBoard.getX() && p.area.getRight() < arpCardOnBoard.getRight() && p.area.getY() > 176.0f && p.area.getBottom() < 202.0f;
+            return p.area.getX() > arpCardOnBoard.getX() && p.area.getRight() < arpCardOnBoard.getRight() && p.area.getY() > 196.0f && p.area.getBottom() < 222.0f;
         };
         const auto caps = ofKind(parts, { "cap" }, arpHead);
         expectEquals(static_cast<int>(caps.size()), 3, "On or Off, Latch, New patterns");
         for (const auto& c : caps)
         {
-            same(c.area.getY(), 179.0f, "a switch at the card's y 3");
+            same(c.area.getY(), 199.0f, "a switch at the card's y 3");
             same(c.area.getHeight(), 20.0f, "a switch 20 high");
         }
         gaps(caps, 6.0f, "the Arp head's switches");
@@ -337,7 +337,7 @@ public:
                 same(t.area.getCentreY(), caps.front().area.getCentreY(), "\"" + t.text + "\" on the Arp head's middle");
         // Learn at the Chord card's head, 9 in from its right; since 0.13.2 (D566) the On switch at its left, 9 in, as
         // the Arp's (the caps left to right: On, Learn)
-        const auto chordCaps = ofKind(parts, { "cap" }, [](const Part& p) { return p.area.getX() > 1100.0f && p.area.getY() > 206.0f && p.area.getY() < 220.0f; });
+        const auto chordCaps = ofKind(parts, { "cap" }, [](const Part& p) { return p.area.getX() > 1100.0f && p.area.getY() > 226.0f && p.area.getY() < 240.0f; });
         expectEquals(static_cast<int>(chordCaps.size()), 2, "On and Learn");
         if (chordCaps.size() == 2 && cards.size() == 3) // 0.12.0 (WP38): the Chord card the third (was the second)
         {
@@ -366,7 +366,7 @@ public:
             std::vector<Knob*> first, second;
             for (auto* k : box.knobs())
                 if (k->isVisible())
-                    (k->getY() + box.getY() > 240 ? second : first).push_back(k);
+                    (k->getY() + box.getY() > 260 ? second : first).push_back(k);
             lines(first, state + ": the Arp's first row");
             expectEquals(static_cast<int>(first.size()), perRow, state + ": " + juce::String(perRow) + " in the first row");
             lines(second, state + ": the Arp's second row and the Chord's");
@@ -385,17 +385,17 @@ public:
         panel.frameNow();
         expect(! box.isOpened() && box.arpOnShown() == arpWasOn, "as it was");
 
-        // the top bar's Arp cap: 8 after the room line's place, 8 before the tempo (D406)
+        // the top bar's Arp cap: 10 after the room line's place, 10 before the tempo (0.15.0: the designer's gaps); its width from Inter's "Arp", 12 each side and the lens's 14
         auto* cap = board.map().find("play.arp");
         auto* room = board.map().find("sound.room");
         auto* tempo = board.map().find("tempo");
         expect(cap != nullptr && room != nullptr && tempo != nullptr);
         if (cap != nullptr && room != nullptr && tempo != nullptr)
         {
-            same(static_cast<float>(cap->getX() - room->getRight()), 8.0f, "the Arp cap 8 after the room line's place");
-            same(static_cast<float>(tempo->getX() - cap->getRight()), 8.0f, "the Arp cap 8 before the tempo");
-            same(static_cast<float>(cap->getBounds().getCentreY()), 23.0f, "the Arp cap on the bar's middle");
-            expectEquals(cap->getWidth(), 60, "the drawing's 60");
+            same(static_cast<float>(cap->getX() - room->getRight()), 10.0f, "the Arp cap 10 after the room line's place");
+            same(static_cast<float>(tempo->getX() - cap->getRight()), 10.0f, "the Arp cap 10 before the tempo");
+            same(static_cast<float>(cap->getBounds().getCentreY()), 24.0f, "the Arp cap on the bar's middle, 10 + 14");
+            expectEquals(cap->getWidth(), static_cast<int>(std::ceil(coolsynth::panel::widthOf(coolsynth::panel::type::cap(), "Arp") + 24.0f + 14.0f)), "Inter's Arp, 24 and the lens");
         }
     }
 
@@ -459,8 +459,8 @@ public:
             return std::optional<Part>();
         };
 
-        // the rows: A at 64, B at 112, the master's at 88, each 40 high; names on one baseline a row, lines on another
-        const std::array<float, 3> rowTops { 64.0f, 112.0f, 88.0f };
+        // the rows (0.15.0, the designer's): A at 75, B at 127, the master's at 101, each 42 high; names on one baseline a row, lines on another
+        const std::array<float, 3> rowTops { 75.0f, 127.0f, 101.0f };
         for (int row = 0; row < 3; ++row)
         {
             std::optional<float> names, lines;
@@ -469,7 +469,7 @@ public:
                 if (c.row != row)
                     continue;
                 same(c.area.getY(), rowTops[static_cast<std::size_t>(row)], "row " + juce::String(row) + ": " + c.card + "'s top");
-                same(c.area.getHeight(), 40.0f, "row " + juce::String(row) + ": " + c.card + "'s height");
+                same(c.area.getHeight(), 42.0f, "row " + juce::String(row) + ": " + c.card + "'s height");
                 const auto chipArea = c.area + at;
                 if (const auto n = printed(c.shown, chipArea))
                 {
@@ -497,29 +497,29 @@ public:
             const float middle = j.area.getCentreY();
             bool onRow = false;
             for (const auto top : rowTops)
-                onRow = onRow || std::abs(middle - (top + 20.0f)) < 0.01f;
+                onRow = onRow || std::abs(middle - (top + 21.0f)) < 0.01f;
             expect(onRow, "the join " + j.text + " at " + j.area.toString() + " on a row's middle");
         }
         // the letters on their row's middle
         for (int r = 0; r < 2; ++r)
         {
-            const auto letter = printed(r == 0 ? "A" : "B", juce::Rectangle<float>(16.0f, rowTops[static_cast<std::size_t>(r)], 28.0f, 40.0f) + at);
+            const auto letter = printed(r == 0 ? "A" : "B", juce::Rectangle<float>(16.0f, rowTops[static_cast<std::size_t>(r)], 28.0f, 42.0f) + at);
             expect(letter.has_value(), juce::String(r == 0 ? "A" : "B") + " printed");
             if (letter.has_value())
             {
-                same(letter->area.getCentreY() - at.y, rowTops[static_cast<std::size_t>(r)] + 20.0f, juce::String(r == 0 ? "A" : "B") + " on its row's middle");
-                note(juce::String(r == 0 ? "A" : "B") + "'s middle less its row's", letter->area.getCentreY() - at.y - rowTops[static_cast<std::size_t>(r)] - 20.0f);
+                same(letter->area.getCentreY() - at.y, rowTops[static_cast<std::size_t>(r)] + 21.0f, juce::String(r == 0 ? "A" : "B") + " on its row's middle");
+                note(juce::String(r == 0 ? "A" : "B") + "'s middle less its row's", letter->area.getCentreY() - at.y - rowTops[static_cast<std::size_t>(r)] - 21.0f);
             }
         }
         // the chain's end before the scope; the scope 12 inside plate 1's right end
-        expect(laid.right <= 612.0f, "the chain ends at " + juce::String(laid.right, 1) + ", within its 568 from 44");
+        expect(laid.right <= 590.0f, "the chain ends at " + juce::String(laid.right, 1) + ", within its 546 from 44");
         const auto scope = ofKind(parts, { "screen" }, [](const Part& p) { return p.text == "scope"; });
-        const auto plates = ofKind(parts, { "strip" }, [](const Part& p) { return std::abs(p.area.getY() - 52.0f) < 0.5f; });
+        const auto plates = ofKind(parts, { "strip" }, [](const Part& p) { return std::abs(p.area.getY() - 58.0f) < 0.5f; });
         expect(scope.size() == 1 && plates.size() == 2, "the scope and the two plates");
         if (scope.size() == 1 && plates.size() == 2)
         {
             same(plates[0].area.getRight() - scope[0].area.getRight(), 12.0f, "the scope 12 inside plate 1");
-            same(scope[0].area.getX() - at.x, 624.0f, "the scope 12 after the chain's room, at 624");
+            same(scope[0].area.getX() - at.x, 602.0f, "the scope 12 after the chain's room, at 602");
             note("the scope's room after the chain's end", scope[0].area.getX() - laid.right - at.x);
         }
 
@@ -531,9 +531,9 @@ public:
         expectEquals(static_cast<int>(box.size()), 1, "an empty layer B: its dashed box");
         if (box.size() == 1)
         {
-            same(box[0].area.getY() - at.y, 112.0f, "the box on B's row");
+            same(box[0].area.getY() - at.y, 127.0f, "the box on B's row");
             same(box[0].area.getX() - at.x, 44.0f, "the box from the chain's start");
-            if (const auto letterB = printed("B", juce::Rectangle<float>(16.0f, 112.0f, 28.0f, 40.0f) + at))
+            if (const auto letterB = printed("B", juce::Rectangle<float>(16.0f, 127.0f, 28.0f, 42.0f) + at))
                 same(letterB->area.getCentreY(), box[0].area.getCentreY(), "B on its box's middle");
         }
         logMessage("the chain's offsets: " + offsets.joinIntoString("; "));
@@ -548,17 +548,17 @@ public:
     {
         auto& strip = board.playStrip();
         const auto parts = partsOf(board, &strip);
-        const auto plates = ofKind(parts, { "strip" }, [](const Part& p) { return p.area.getBottom() <= 165.0f; });
+        const auto plates = ofKind(parts, { "strip" }, [](const Part& p) { return p.area.getBottom() <= 185.0f; });
         expectEquals(static_cast<int>(plates.size()), 2, what + ": the strip's two plates");
         if (plates.size() == 2)
         {
-            same(plates[0].area.getY(), 52.0f, what + ": the plates at 52");
+            same(plates[0].area.getY(), 58.0f, what + ": the plates at 58 (0.15.0)");
             same(plates[0].area.getY(), plates[1].area.getY(), what + ": the plates' tops");
             same(plates[0].area.getBottom(), plates[1].area.getBottom(), what + ": the plates' bottoms");
-            same(plates[0].area.getBottom(), 164.0f, what + ": to 164");
+            same(plates[0].area.getBottom(), 184.0f, what + ": to 184");
             same(plates[0].area.getX(), 16.0f, what + ": from 16");
             same(plates[1].area.getRight(), 1264.0f, what + ": to 1264");
-            gaps(plates, 8.0f, what + ": the plates");
+            gaps(plates, 10.0f, what + ": the plates, the designer's 10 apart");
         }
         expectEquals(static_cast<int>(ofKind(parts, { "text" }, [](const Part& p) { return p.text == "Always"; }).size()), 1, what + ": the Always label");
         const auto lines = [&](std::initializer_list<const char*> names, const juce::String& group)
@@ -583,7 +583,7 @@ public:
         lines({ "glide", "brightness", "space" }, "Always");
         lines({ "fader.layerA", "fader.layerB", "fader.effects", "fader.volume" }, "the faders");
 
-        // the lid's button on the right line, at 172, 26 high; WP40 (D566), the lid open: the designer's tab row, at 174,
+        // the lid's button on the right line, at 192 (0.15.0), 26 high; WP40 (D566), the lid open: the designer's tab row, at 194,
         // 28 high
         const bool open = what.startsWith("lid open");
         {
@@ -592,7 +592,7 @@ public:
             expectEquals(static_cast<int>(caps.size()), 1, what + ": the lid's button on the right line");
             if (caps.size() == 1)
             {
-                same(caps[0].area.getY(), open ? 174.0f : 172.0f, what + ": the lid's button at 172 (open 174)");
+                same(caps[0].area.getY(), open ? 194.0f : 192.0f, what + ": the lid's button at 192 (open 194)");
                 same(caps[0].area.getHeight(), open ? 28.0f : 26.0f, what + ": 26 high (open 28)");
             }
         }
@@ -746,8 +746,8 @@ public:
         // 0.11.0 (WP34, q4 C): the Sources and Filters lanes so; the effects lane follows the Modulation lane (below)
         if (! rows[0].empty() && ! rows[1].empty())
             same(rows[1].front().area.getY() - bottomOf(rows[0]), 20.0f, what + ": lanes 1 and 2 apart (WP40: 8 between, 6 of padding in each)");
-        // the modulation lane (WP29 bundle 4): the chips in use on one line from 40, 6 apart; the panel 4 under them from
-        // 40 to 1260 (0.11.0, WP34: no Env 1 chip)
+        // the modulation lane (0.15.0, the designer's): the tiles in use on one line from 44, 6 apart; the settings card 6 under them from
+        // 44, as wide as its parts (0.11.0, WP34: no Env 1 chip)
         // (the chain's chips in the top strip are chips too: only those under the tab row, 0.10.0)
         const auto chips = ofKind(parts, { "chip" }, [](const Part& p) { return p.area.getY() > 200.0f; });
         expectEquals(static_cast<int>(chips.size()), rack.strip().shownKeys().size(), what + ": the modulation lane's chips");
@@ -755,25 +755,25 @@ public:
         if (! chips.empty())
         {
             gaps(chips, 6.0f, what + ": the chips' line");
-            same(chips.front().area.getX(), 40.0f, what + ": the chips start on 40, the cards' line");
+            same(chips.front().area.getX(), 44.0f, what + ": the tiles start on 44, the cards' line");
             for (const auto& c : chips)
                 same(c.area.getY(), chips.front().area.getY(), what + ": a chip's top");
             // 0.11.0 (WP34, q4 C): the Modulation lane 8 under the Filters lane, the effects lane 8 under the Modulation
             // lane's foot (its cards 4 in)
             if (! rows[1].empty())
-                same(chips.front().area.getY() - bottomOf(rows[1]), 19.0f, // WP40: 6, 9 and the chips' 4
-                      what + ": the modulation lane 8 under the Filters lane (the cards and chips 4 in)");
+                same(chips.front().area.getY() - bottomOf(rows[1]), 21.0f, // 0.15.0: 6, 9 and the tiles' 6
+                      what + ": the modulation lane 8 under the Filters lane (the cards and tiles 6 in)");
             const auto& effects = rack.row(2).isVisible() ? rows[2] : std::vector<Part> {};
             const auto modLane = ofKind(parts, { "lane" }, [&chips](const Part& p) { return p.area.contains(chips.front().area.getTopLeft()); });
             expectEquals(static_cast<int>(modLane.size()), 1, what + ": the modulation lane drawn round its chips");
             if (! effects.empty() && ! modLane.empty())
                 same(effects.front().area.getY() - modLane.front().area.getBottom(), 16.0f, what + ": the effects lane 10 under the modulation lane (its cards 6 in; WP40)");
-            const auto plates = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getX() == 40.0f && p.area.getWidth() == 1220.0f; });
+            const auto plates = ofKind(parts, { "plate" }, [](const Part& p) { return p.area.getX() == 44.0f && p.area.getWidth() <= 1216.0f && p.area.getHeight() == 96.0f; });
             expect(! plates.empty() || rack.view().modulatorRowFolded, what + ": the modulator row's panel");
             for (const auto& p : plates)
             {
-                same(p.area.getY() - chips.front().area.getBottom(), 4.0f, what + ": the modulator row's panel 4 under the chips");
-                same(p.area.getRight(), 1260.0f, what + ": the panel on the effects' right line");
+                same(p.area.getY() - chips.front().area.getBottom(), 6.0f, what + ": the settings card 6 under the tiles");
+                expect(p.area.getRight() <= 1260.0f, what + ": the settings card inside the effects' right line");
             }
         }
     }
@@ -891,7 +891,7 @@ public:
                 auto* own = board.map().find("tab.ownArp");
                 return own != nullptr ? board.getLocalArea(own, own->getLocalBounds()).toFloat() : juce::Rectangle<float>();
             }();
-            const auto inRow = [](const Part& p) { return p.area.getY() > 164.0f && p.area.getY() < 190.0f; };
+            const auto inRow = [](const Part& p) { return p.area.getY() > 184.0f && p.area.getY() < 210.0f; };
             const auto isOwnArp = [&ownArpArea](const Part& p) { return ! ownArpArea.isEmpty() && ownArpArea.contains(p.area.getCentre()); };
             const auto tabs = ofKind(parts, { "cap" }, [&](const Part& p) { return inRow(p) && p.area.getX() < 600.0f && ! isOwnArp(p); });
             const auto ends = ofKind(parts, { "cap" }, [&](const Part& p) { return inRow(p) && p.area.getX() >= 600.0f && ! isOwnArp(p); });
