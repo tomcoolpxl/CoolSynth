@@ -4,6 +4,7 @@
 
 #include "plugin/PanelEditor.h"
 #include "plugin/panel/Focus.h"
+#include "presets/MySounds.h"
 #include "ui/controls/SettingValue.h"
 
 /*
@@ -24,5 +25,10 @@ namespace coolsynth::testing
         // a screen of its own, the same on every machine: a work area 1400 high, room for the open lid's 1082 at scale 1
         // (the runner's small display shrank the windows of "Loading (0.9.2)": three quarters read 1, 960 wide read 861)
         PanelEditor::screenForEveryEditorForTesting = 1400;
+        // My Sounds in an empty folder of the tests' own (0.15.0): a group never reads the sounds of the computer's user
+        // (the sound list's rows moved with them); a group that sets its own folder sets it again
+        const auto mySounds = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth tests empty My Sounds");
+        (void) mySounds.deleteRecursively();
+        coolsynth::presets::MySounds::setFolderForTesting(mySounds);
     }
 }
