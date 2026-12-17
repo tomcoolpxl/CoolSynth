@@ -1737,10 +1737,11 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     full list, also for the designer, is in `docs/design/prototyping/STATUS.md` under "The simplified layout in
     the app"; keep the two in step.
     - The layout: ~~rows and cards in his sizes with the smaller picture and Fold; the Pinned bar with 8 places
-      under the tab row~~ (built in 0.14.0, D566); the chain in two rows, the bigger scope, the taller top band;
-      ~~the wider tile between the sources~~ (0.14.0); the modulation section as tiles with one settings card and
-      Sync, Retrigger and One shot as switches; ~~tab row, effects rows, hint line and keyboard as drawn~~
-      (0.14.0); the EG card with EG int; the open panel about 978 high (942 in 0.14.0, under today's top band).
+      under the tab row~~ (built in 0.14.0, D566); ~~the chain in two rows, the bigger scope, the taller top band~~
+      (0.15.0); ~~the wider tile between the sources~~ (0.14.0); ~~the modulation section as tiles with one settings
+      card and Sync, Retrigger and One shot as switches~~ (0.15.0); ~~tab row, effects rows, hint line and keyboard
+      as drawn~~ (0.14.0); the EG card with EG int; ~~the open panel about 978 high~~ (950, 852 with Pinned hidden,
+      in 0.15.0).
       ~~About 300 position checks in 15 test files are redone with it.~~ (0.14.0)
     - New in the panel, no engine change: Copy to B and Copy to A; ~~Hide pinned; the empty Pinned places 6 to
       8~~ (built in 0.14.0, D566); Layer LFO 1 (the engine's global LFO 1) with its tile and Matrix button; ~~Chord on or off~~ (built in 0.13.2, D566).
@@ -1799,9 +1800,17 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - Found while building 0.14.0: the folded effects row height (90) is unused since WP39; look whether it can go.
     - Found while building 0.14.0: with the defaults gone, Glide, Brightness, Space and Volume on the open lid are
       reached on their own parts only (the top band, the Amp EG card); a controller's knobs 5 to 8 say "Free".
-    - Found while building 0.14.0: "InterfaceModel: the Workshop second" and the closed list's "one row down" fail
+    - ~~Found while building 0.14.0: "InterfaceModel: the Workshop second" and the closed list's "one row down" fail
       on this computer: My Sounds holds sounds here and comes first (D180); the tests assume it empty. Make them
-      use an empty My Sounds.
+      use an empty My Sounds.~~ Done in 0.15.0: every test group starts on an empty My Sounds of its own.
+    - Found while building 0.15.0: the settings card's amount bar (his 68 wide at 126) is not built; a source has no amount of its own.
+    - Found while building 0.15.0: the scope keeps 200 wide and an 80 high box with its note line under it (the engine's 192 columns); his is 180 by 90.5.
+    - Found while building 0.15.0: the voices and CPU readings stay two parts; his top bar letters them as one line with a dot.
+    - Found while building 0.15.0: the settings card's knobs keep their names and values 1 px apart (55 and 66 under the card's top); his are at 54 and 69.
+    - Found while building 0.15.0: the chain's chips keep their names and second lines in two lines, sized to their words; his are one line each, the same width.
+    - Found while building 0.15.0: Loop and Trigger, also two-stop settings on the envelope cards, stay knobs; his board draws switches for Sync, Retrigger and One shot only.
+    - Found while building 0.15.0: his band ends at 185, between pixels at 125, 150 and 175 %, so every section under it was drawn off whole pixels in the draw tests, six times slower (16 to 20 ms a frame, 2.4 to 2.8 at 184); it ends at 184.
+    - Found while building 0.15.0: the fullest crowded chains (thirteen chips, two combine words) no longer fit the chain's 546 with Inter's letters; their chips now narrow alike, the words fitted smaller. A look at them is open.
 
 ## Standing notes
 

@@ -12,6 +12,14 @@ Three builders, one after another; each run is a release of its own.
 - Builder 1, 0.14.0: the open lid from the tab row down, without the modulation section's inside: the tab row, the Pinned bar and Hide pinned, the rows and cards with Fold, the tile between the sources, the envelope cards, the effects rows, the empty Pinned places on both lids.
 - Builder 2, 0.15.0: the top band (top bar, chain, scope, Always and the faders) and the modulation section's inside.
 - Builder 3, 0.16.0: Copy to B and Copy to A, the Layer LFO name, the kit's facts and its picture of the panel, the documents and the version. Everything skipped in 0.14.0 and 0.15.0 is done there: the README and its pictures, `docs/interface-v3.md`, the history line in GEMINI.md and the kit's `panel.html`.
+  - Left by 0.15.0: the settings card's Matrix button, 104 by 14 under its picture at 9, 74.5; that place is empty.
+  - Left by 0.15.0: "Layer LFO 1" on the tile and the card; both still read "LFO 1".
+  - Left by 0.15.0: the card's amount bar (68 wide at 126) is not built, as a source has no amount of its own; the card's knobs start at 127, as his Pitch bend card.
+  - Left by 0.15.0: the card's dot is today's fold triangle, in the dot's place; what the source moves and its sentence follow the name on the head line on a card without knobs, and stand in two lines 15 after the last knob on one with knobs (his board has neither; the dials reach into the head line).
+  - Left by 0.15.0: `panel.html` still draws the 0.13 top band and modulation lane; the README pictures and `docs/interface-v3.md` show the old ones too.
+  - Left by 0.15.0: the scope stays 200 wide (the engine's 192 columns, one pixel each) with its box 80 high and the note line under it, not his 180 by 90.5.
+  - Left by 0.15.0: the voices and the CPU reading stay two parts 10 apart, not his one line with a dot.
+  - Left by 0.15.0: the band ends at 184, one short of his 185 (plates 126 high, not 127): a multiple of 4 keeps every part under it on whole pixels at 125, 150 and 175 %, as 164 did; the open panel is 950 and 852, the closed 559.
 
 ## How it was measured
 
