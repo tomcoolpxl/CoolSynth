@@ -103,6 +103,9 @@ This list is for the designer as much as for the owner: it says what of the desi
   - The window's height with the lid open.
   - The Matrix and the closed lid: restyled only, or rebuilt.
   - When the two engine controls come.
+- Noted by the owner on 2026-12-17, not decided and not built (TODO.md item 68)
+  - Three show-and-hide buttons, for the Pinned bar, for the cards under the lid, and for Arp and Chord, and with them one view whose parts are switched on and off in place of the closed and the open lid.
+  - A card's remove cross that shows only while the mouse is over the card.
 - Nothing of the planned parts has a date; the owner names each release's list.
 
 ## Built before this file existed (D557, D558)
