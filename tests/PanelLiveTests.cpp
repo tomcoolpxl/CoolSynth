@@ -306,7 +306,7 @@ public:
         // 0.15.0: the modulation lane's tiles at 381 + 6, the effects lane at 549 (158 and 10 under it; the Pinned bar shown)
         const juce::Rectangle<int> chip { 44, editorTop + 381 + 6, 104, 44 };
         const juce::Rectangle<int> knob { 1205, editorTop + 549 + 16, 50, 50 };
-        const juce::Rectangle<int> meterCells { 1064, 68, 45, 76 };
+        const juce::Rectangle<int> meterCells { 1063, 68, 45, 76 };
         juce::RectangleList<int> three;
         three.add(chip);
         three.add(knob);
