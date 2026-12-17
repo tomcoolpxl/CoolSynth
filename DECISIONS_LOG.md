@@ -12127,3 +12127,16 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - "Filter env" keeps its name (his "Envelope"). EG int is not built: it needs more than a second view of a setting.
   - A panel taller than the screen is scaled down by the existing rule (`PanelEditor::fitToDesign`); nothing new.
 - Tagged with three failing checks on this computer (the sound list's rooms and cursor in Loading, U5 and the Workshop check): the owner's My Sounds folder holds a sound saved on 2026-12-15, which puts a My Sounds room first, and those tests read the real folder. Parked in TODO.md item 68: the tests should start from an empty folder.
+
+## D569. 0.15.0: the top band and the modulation section; the calls made while building it (2026-12-17)
+
+- The second of the layout's three releases (D568). No questions to the owner, so the builder's calls are listed; each can be overruled once seen.
+- The band under the top bar ends at 184, not the designer's 185: at 185 the parts under it fell between pixels at 125, 150 and 175 %, drew blurred and took 16 to 20 ms instead of under 3.
+- Heights: the closed lid 559; the open lid 950 with the Pinned bar and 852 without; a second line of modulator tiles adds 50.
+- The scope keeps its box of 200 by 80 with the note line under it (his 180 by 90.5) and gets his head line.
+- The chain: layers A and B as two rows of the same height with the master effects between them; chips are sized to their words in two lines (his: one width, one line), and in a very full chain they narrow evenly so they never reach the scope.
+- The top bar keeps Voices and CPU as two readings (his: one line), Undo and Redo before Panic, Save after the next-sound arrow, and the Arp's lamp.
+- The modulation section: a row of tiles and one settings card for the chosen tile. Sync, Retrigger and One shot draw as upright switches; they are the same settings with the same automation, and a click or Space flips one as one undo step. Rate, Loop and Trigger stay knobs.
+- What a source moves, and its sentence, stand after the card's last knob in two lines; his board shows neither. His amount bar is not built: a source has no amount of its own.
+- Every test group now starts on an empty My Sounds folder of its own; the three checks that read the owner's folder (D568) pass again.
+- Tagged on the builder's tests: the 234 interface groups with one group failing on a fader one pixel off, repaired, then the twelve groups that read the top band and Hosted VST3 alone. Not one more full pass after the repair.
