@@ -99,7 +99,7 @@ namespace coolsynth::controls
     {
         // WP36: only a shown span of a selected or armed source takes a press, on its ring from the cap's edge to 2 past
         // the ring, a few degrees past each end (WP15 E12); the rest of the ring is the knob's, which turns
-        if (shownSource <= 0 || ! sourceDraggable || ! ringHandler.amountOf || binding.parameter == nullptr)
+        if (pill || shownSource <= 0 || ! sourceDraggable || ! ringHandler.amountOf || binding.parameter == nullptr)
             return -1;
         int i = -1;
         for (std::size_t r = 0; r < rings.size() && i < 0; ++r)
@@ -296,6 +296,8 @@ namespace coolsynth::controls
     {
         if (fader && placement.has_value()) // round its track and thumb's travel
             return { placement->track.withSizeKeepingCentre(24.0f, placement->track.getHeight() + 12.0f), 4.0f, false };
+        if (pill && placement.has_value()) // 0.15.0: round the switch, its On and Off, its name and value
+            return { pillWordsArea().getUnion(placement->track).expanded(3.0f).getUnion(nameArea().getUnion(numberArea())), 6.0f, false };
         const auto geo = coolsynth::kit::knobGeometry(look());
         const auto dialArea = juce::Rectangle<float>(2.0f * geo.outer, 2.0f * geo.outer).withCentre(centre());
         if (isSmall(size))
@@ -733,6 +735,8 @@ namespace coolsynth::controls
         // pin number; locked, the padlock on its cap, its value lettered as unlocked (WP15 bundle 6)
         if (fader && placement.has_value())
             coolsynth::kit::drawFaderMoving(g, skin, placement->track, value());
+        else if (pill && placement.has_value())
+            paintPill(g);
         else
             coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), marks());
         if (lockedNow)
@@ -918,8 +922,67 @@ namespace coolsynth::controls
             onRestDot();
             return;
         }
+        if (clicked && pill)
+        {
+            flip(); // 0.15.0: a click flips the switch
+            return;
+        }
         if (clicked && onClick)
             onClick();
+    }
+
+    void Knob::flip()
+    {
+        if (binding.parameter == nullptr)
+            return;
+        events.byPlayer();
+        // from the setting's own value, not the one drawn: an undo since the last frame is not drawn yet
+        setFromOutside(binding.parameter->getValue() >= 0.5f ? 0.0f : 1.0f);
+    }
+
+    juce::Rectangle<float> Knob::pillWordsArea() const
+    {
+        // the designer's: "On" and "Off" 4 right of the pill, 13 high, at its top and 25 lower
+        if (! placement.has_value())
+            return {};
+        const auto& t = placement->track;
+        return { t.getRight() + 4.0f, t.getY(), juce::jmax(14.0f, std::ceil(juce::GlyphArrangement::getStringWidth(pillFont(), "Off"))), t.getHeight() };
+    }
+
+    juce::Font Knob::pillFont() { return coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 9.0f); }
+
+    void Knob::paintPill(juce::Graphics& g) const
+    {
+        // the designer's .cs-pill: 14 wide, 7 round, in the well's colour with a shade along its inside top (inset 0 1
+        // 2 at 50 %); its dot 10 across, 2 in, at the top while on and at the foot while off, in the knob's colour, the
+        // off ink while off; "On" and "Off" in Inter 600 9, the one in use in the ink
+        const auto& p = skin.colours;
+        const auto& t = placement->track;
+        const bool on = value() >= 0.5f;
+        coolsynth::kit::noteDrawn("switch", t, on ? "on" : "off");
+        g.setColour(p.well);
+        g.fillRoundedRectangle(t, t.getWidth() * 0.5f);
+        {
+            juce::Graphics::ScopedSaveState s(g);
+            juce::Path inside;
+            inside.addRoundedRectangle(t, t.getWidth() * 0.5f);
+            g.reduceClipRegion(inside);
+            juce::Path ring;
+            ring.addRoundedRectangle(t.expanded(4.0f), t.getWidth() * 0.5f + 4.0f);
+            ring.addRoundedRectangle(t.translated(0.0f, 1.0f), t.getWidth() * 0.5f);
+            ring.setUsingNonZeroWinding(false);
+            juce::DropShadow(juce::Colours::black.withAlpha(0.5f), 2, {}).drawForPath(g, ring);
+        }
+        const auto dot = juce::Rectangle<float>(t.getX() + 2.0f, on ? t.getY() + 2.0f : t.getBottom() - 12.0f, 10.0f, 10.0f);
+        coolsynth::kit::noteDrawn("dot", dot, on ? "on" : "off");
+        g.setColour(on ? band : p.optionOffInk);
+        g.fillEllipse(dot);
+        const auto words = pillWordsArea();
+        g.setFont(pillFont());
+        coolsynth::kit::wordInk(g, on ? p.ink : p.optionOffInk);
+        coolsynth::kit::shapedText(g, "On", words.withHeight(13.0f), juce::Justification::centredLeft, false);
+        coolsynth::kit::wordInk(g, on ? p.optionOffInk : p.ink);
+        coolsynth::kit::shapedText(g, "Off", words.withTrimmedTop(25.0f).withHeight(13.0f), juce::Justification::centredLeft, false);
     }
 
     void Knob::mouseDoubleClick(const juce::MouseEvent& e)
@@ -978,6 +1041,11 @@ namespace coolsynth::controls
         }
         if (keysFirst && keysFirst(key))
             return true;
+        if (pill && key == juce::KeyPress::spaceKey && ! key.getModifiers().isAnyModifierKeyDown() && binding.parameter != nullptr)
+        {
+            flip(); // 0.15.0: Space flips a switch, as a click
+            return true;
+        }
         if (key == juce::KeyPress::returnKey && binding.parameter != nullptr && ! isSmall(size)) // a small knob has no number to type in
         {
             openTyping();
