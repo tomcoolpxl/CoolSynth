@@ -1756,6 +1756,21 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       and a light plate in Fresh, and its value ("15 %", "10 %") reads very faint on both; look whether that
       is meant, and at the same box in 0.12.2. Not looked at: Preferences and the save dialog in the new look.
 
+68. The owner's notes of 2026-12-17, after 0.13.1; parked, not decided, not built. More notes follow in the same
+    session; add them here.
+    - "the three buttons: on off pinned, on off lid, on off ARP chords, etc. ... and then we move to one view
+      for these things". The lead's reading, to confirm with a picture before anything is built: three
+      show-and-hide buttons (the Pinned bar; the lid's part, the cards; Arp and Chord, and possibly more parts),
+      and with them one view whose parts are switched on and off, in place of today's two views, lid closed
+      and lid open. Touches item 67: Hide pinned, the window's height, Arp and Chord narrow when off (item 66,
+      Draft1), and what the closed lid is.
+    - "the hidden crosses that appear to remove components panels ... when the panel is focused under the mouse
+      cursor": a card's × shows only while the mouse is over that card. Was not planned in this form: item 66
+      (Draft1) only holds the undecided "the cross and the hidden count off the cards (Remove needs another
+      home first)". Look first at when today's × shows, and keep Delete and Backspace on the card in hand.
+    - "there's sound work, but I want to keep that back for now": no sound work is started; the two engine
+      controls of item 67 wait with it.
+
 ## Standing notes
 
 - Adding a bank file used to make the link fail (LNK1236 on the embedded bank library) because of stale
