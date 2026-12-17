@@ -138,12 +138,12 @@ namespace coolsynth::panel
         const juce::Rectangle<float> scopeLine { scopeX, scopeLineY, scopeW, scopeLineH };
         // Always (the second plate, the designer's sizes): its upright label the plate's left 22, joined; the knobs 52 by 76
         // at ax + 31 + 55.3 i, their dials 41 across from 84 (middle 104.5), the names from 126 and the values from 142; a
-        // hairline at ax + 203; the faders 52 wide, their tracks' middles at ax + 239.7 + 55.4 i, from 68, 76 high, the
-        // names from 147 and the values from 162
+        // hairline at ax + 203; the faders 52 wide, their tracks' middles at ax + 238.7 + 55.4 i (the middles of his
+        // names, his meter columns 10.5 right of them), from 68, 76 high, the names from 147 and the values from 162
         constexpr float alwaysX = plate2X, alwaysKnobSize = 44.0f, alwaysDial = 41.0f, alwaysKnobY = 104.5f, alwaysLabelW = 22.0f;
         float alwaysCentreX(int i) { return std::round(alwaysX + 57.0f + 55.3f * static_cast<float>(i)); } // on whole pixels
         constexpr float hairX = alwaysX + 203.0f;
-        float faderX(int i) { return std::round(alwaysX + 239.7f + 55.4f * static_cast<float>(i)); } // on whole pixels
+        float faderX(int i) { return std::round(alwaysX + 238.7f + 55.4f * static_cast<float>(i)); } // on whole pixels
         constexpr float faderTop = 68.0f, faderTravel = 76.0f, faderBoxTop = 62.0f, faderBoxW = 52.0f, faderBoxH = 114.0f;
         // The Macros strip (WP29's macroStrip), in its own section: the plate 8 under the section's top, 64 high, from 16
         // to 1264, 8 round; its upright label at 20; eight places of 152 from 44
