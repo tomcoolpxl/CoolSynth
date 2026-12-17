@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.13.0.
+Version 0.13.2.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -72,8 +72,8 @@ Units:
 - filter slots (p1, p2, p3): 8 types, Off included.
 - effect slots (i1, i2, i3, i4, i5, i6): 15 types, Off included.
 - masterEffect slots (f1, f2, f3, f4, f5, f6): 15 types, Off included.
-- Parts: 300 names in all.
-  - closed: 89
+- Parts: 301 names in all.
+  - closed: 90
   - layerA: 197
   - matrix: 108
 - Panel: 1280 wide, 539 high with the lid closed, 869 open.
@@ -466,7 +466,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - arpBox: arpBox
 - brightness: brightness
 - chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2, chain.out
-- chord: chord.keys, chord.learn, chord.strum, chord.type
+- chord: chord.keys, chord.learn, chord.on, chord.strum, chord.type
 - closed: closed.voices.bend, closed.voices.glide, closed.voices.layerA, closed.voices.layerB, closed.voices.mode, closed.voices.voices
 - fader: fader.effects, fader.layerA, fader.layerB, fader.volume
 - glide: glide

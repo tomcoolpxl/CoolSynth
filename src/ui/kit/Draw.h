@@ -67,8 +67,10 @@ namespace coolsynth::kit
     /** A lane's ground: filled in `colour`, the grain over it. */
     void drawLaneGround(juce::Graphics&, const Skin&, juce::Rectangle<float> area, float corner, juce::Colour colour, juce::Point<float> origin);
     void drawTraces(juce::Graphics&, const Skin&, const juce::Path& lines);                 // the etched lines with their pads
-    /** A card's plate; with `strip`, the macro strip's (8 round, the strip's ground). */
-    void drawPlate(juce::Graphics&, const Skin&, juce::Rectangle<float>, bool withTitleLine, bool strip = false);
+    /** A card's plate; with `strip`, the macro strip's (8 round, the strip's ground). `ground`: its fill where it is not
+        the card's (0.13.2: the combine block's). */
+    void drawPlate(juce::Graphics&, const Skin&, juce::Rectangle<float>, bool withTitleLine, bool strip = false,
+                   std::optional<juce::Colour> ground = {});
     /** `ink`: the lettering's colour where it is not --ontag (a tag in --text is lettered in --bg). */
     void drawTag(juce::Graphics&, const Skin&, juce::Rectangle<float>, const juce::String& code, juce::Colour,
                  std::optional<juce::Colour> ink = {});
@@ -135,8 +137,9 @@ namespace coolsynth::kit
     // The whole window's own parts (WP04), as coolsynth-etched-window.html draws them; the lettering is the caller's.
     /** A button (.cap2) in the low bevel (D407): 2 round, a 1 px edge, a hairline of light on top and of shade at its
         foot, the 1 px drop under it; 26 high, 40 big. `hot`:
-        the chosen tab (.cap2.hot, WP05), orange, its own edge. */
-    void drawCap(juce::Graphics&, const Skin&, juce::Rectangle<float>, bool hot = false);
+        the chosen tab (.cap2.hot, WP05), orange, its own edge. `small` (0.13.2, the designer's small button): a button on
+        a card or a box, in smallFill, no shadow, no light line, no edge. */
+    void drawCap(juce::Graphics&, const Skin&, juce::Rectangle<float>, bool hot = false, bool small = false);
     /** A display set into the panel (.well): the little screen's dark glass, 3 round, its edge and the crisp glass edge. */
     void drawWell(juce::Graphics&, const Skin&, juce::Rectangle<float>);
     /** A lens (.lens): 7 across; lit, amber with a ring; unlit, the off lamp. */

@@ -249,7 +249,10 @@ namespace coolsynth::panel
             drop.setTitle("Controller presets");
             drop.setHelpText("Controller presets: choose a controller");
             for (auto* b : allCaps())
+            {
+                b->small = true; // 0.13.2: on the box, the designer's small button
                 addChildComponent(*b);
+            }
             addChildComponent(drop);
             for (auto& line : stepLines)
                 addChildComponent(line);

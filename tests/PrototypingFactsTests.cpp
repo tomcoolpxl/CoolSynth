@@ -794,7 +794,7 @@ namespace prototypingFacts
     X(laneAmp) X(laneModulation) X(labelInk) X(keyRange) X(thumb) X(amberOnWell) X(keyOffWell) X(barTrack) X(barAmber)    \
     X(barTick) X(barMark) X(meterTrack) X(meterFill) X(meterAmber) X(meterTick) X(meterOver) X(laneModulationHue)         \
     X(laneEnvelopeHue) X(laneIdle) X(laneIdleInk) X(lfoOnPlate) X(envelopeOnPlate) X(labelFill) X(levelFill) X(shadowInk)  \
-    X(dotRing) X(optionOffInk) X(fadersLine)
+    X(dotRing) X(optionOffInk) X(fadersLine) X(smallFill) X(combineFill) X(combineOffFill) X(offArc) X(envelopeArc)
 
 #define COOLSYNTH_FACT_FLOATS(X) X(brush) X(plateLit) X(plateNear) X(plateFar) X(floatNear) X(floatFar) X(glassLine) X(chosenFill) \
     X(buttonNear) X(tagShadow) X(patternOpacity)

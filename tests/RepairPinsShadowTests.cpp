@@ -3224,3 +3224,62 @@ private:
 };
 
 static LidFlashTests lidFlashTests;
+
+// ---- 0.13.2 (D566): the Matrix's knob box after a look change ---------------------------------------------------------
+
+class MatrixBoxLookTests final : public juce::UnitTest
+{
+public:
+    MatrixBoxLookTests() : juce::UnitTest("After 0.13.0: the Matrix's knob box follows a look change (D566)", "Interface") {}
+
+    void runTest() override
+    {
+        using namespace repairPins;
+        const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The box opened in Fresh, the look changed to Ice: its plate in Ice's, its amount in Ice's ink, open or opened again");
+        auto o = openSupersaw();
+        expect(o->panel != nullptr);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& board = panel.board();
+        const juce::String cell("matrix.cell.Warmth.A.P2.Ladder.Cutoff");
+        board.setSkin(0, true);
+        (void) panel.clickForMcp("tab.matrix");
+        (void) panel.clickForMcp("matrix.grid");
+        (void) panel.clickForMcp(cell);
+        panel.frameNow();
+        auto* box = board.map().find("matrix.box");
+        expect(box != nullptr && box->isVisible(), "the box open");
+        if (box == nullptr)
+            return;
+        const auto plateAt = [&]
+        {
+            const auto image = snapshot(panel);
+            const auto at = board.getLocalPoint(box, juce::Point<int>(6, 40));
+            return image.getPixelAt(at.x, at.y);
+        };
+        expect(distance(plateAt(), coolsynth::kit::fresh().floatGround) <= 6, "Fresh: the box's plate in Fresh's");
+        const auto checkIce = [&](const juce::String& how)
+        {
+            const auto pixel = plateAt();
+            expect(distance(pixel, coolsynth::kit::ice().floatGround) <= 6, how + ": the plate in Ice's, not Fresh's: " + pixel.toDisplayString(false));
+        };
+        board.setSkin(1, true);
+        checkIce("open while the look changed");
+        board.setSkin(0, true);
+        panel.frameNow(); // drawn in Fresh, closed, the look changed, opened again on the same routing
+        (void) panel.clickForMcp("matrix.box.close");
+        panel.frameNow();
+        board.setSkin(1, true);
+        (void) panel.clickForMcp(cell);
+        panel.frameNow();
+        expect(box->isVisible(), "open again");
+        checkIce("opened again");
+        expect(coolsynth::kit::contrastRatio(coolsynth::kit::ice().number, coolsynth::kit::ice().floatGround) >= 4.5f && coolsynth::kit::contrastRatio(coolsynth::kit::fresh().number, coolsynth::kit::fresh().floatGround) >= 4.5f,
+               "the amount's ink on the box's plate: 4.5 to 1 or more in both looks");
+        board.setSkin(o->synth->panelTheme(), o->synth->panelValueMarks());
+    }
+};
+
+static MatrixBoxLookTests matrixBoxLookTests;

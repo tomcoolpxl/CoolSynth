@@ -181,6 +181,11 @@ namespace coolsynth::kit
         p.fadersLine = C(0xff3c4953);
         p.tagShadow = 0.0f;            // no shadows under the name tags
         p.patternOpacity = 0.75f;      // patternDark.png at 75 % over #1e262c
+        p.smallFill = C(0xff36424b);   // 0.13.2: his smallFill, combineFill, combineOffFill, offArc, envelope arc
+        p.combineFill = C(0xff4d2637);
+        p.combineOffFill = C(0xff313b43);
+        p.offArc = C(0xff5d6d78);
+        p.envelopeArc = C(0xffb9a8ff);
         sharedParts(p);
         return p;
     }
@@ -285,6 +290,11 @@ namespace coolsynth::kit
         p.fadersLine = C(0xff9fb0ba);
         p.tagShadow = 0.76f;           // 3px 0 5.5px -3px rgba(13,17,20,.76): onto the lane, beside the tag
         p.patternOpacity = 1.0f;
+        p.smallFill = C(0xffc3cfd6);   // 0.13.2: his smallFill, combineFill, combineOffFill, offArc, envelope arc
+        p.combineFill = C(0xffe6b9c8);
+        p.combineOffFill = C(0xffd3dde3);
+        p.offArc = C(0xff7f909b);
+        p.envelopeArc = C(0xffb9a8ff);
         sharedParts(p);
         return p;
     }

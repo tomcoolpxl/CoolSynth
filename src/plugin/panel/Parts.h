@@ -308,6 +308,8 @@ namespace coolsynth::panel
         bool switchDot = false;
         /** 0.10.1 (WP30's By room and By kind): filled in the chosen tab's ink while lit, its words centred; no lens. */
         bool fillWhenLit = false;
+        /** 0.13.2 (D566): on a card or a box, the designer's small button's fill (kit::drawCap's `small`). */
+        bool small = false;
         /** A switch cap's width for `words` (WP30's capW(label, true)): the words, 34 more. */
         [[nodiscard]] static float switchWidth(const juce::String& words) { return std::ceil(widthOf(measureCap(), words) + 34.0f); }
         /** A plain cap's width for `words` (WP30's capW(label)): the words, 24 more. */
@@ -371,7 +373,7 @@ namespace coolsynth::panel
             if (onTop)
                 kit::drawTopCap(g, skin, area);
             else
-                kit::drawCap(g, skin, area, fill);
+                kit::drawCap(g, skin, area, fill, small);
             const auto ink = onTop ? skin.colours.topInk : fill ? skin.colours.tabOnInk : skin.colours.capInk;
             // 0.13.0 (D560): the cap keeps the size the old lettering measured; words wider than that room are centred in
             // it, so both sides keep the same padding

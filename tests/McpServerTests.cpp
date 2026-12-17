@@ -519,7 +519,7 @@ public:
                 screenNow = readScreen();
                 expect(screenNow.contains("ARP AND CHORD: Arp"), lineOf(screenNow, "ARP AND CHORD: "));
                 expect(lineOf(screenNow, "  arpBox: ").contains("on, six settings in view"), lineOf(screenNow, "  arpBox: "));
-                for (const char* switchName : { "play.arp", "arp.on", "arp.latch", "arp.newPatterns", "chord.learn" })
+                for (const char* switchName : { "play.arp", "arp.on", "arp.latch", "arp.newPatterns", "chord.learn", "chord.on" })
                 {
                     const juce::String nameText(switchName);
                     const auto before = lineOf(readScreen(), "  " + nameText + ": ");

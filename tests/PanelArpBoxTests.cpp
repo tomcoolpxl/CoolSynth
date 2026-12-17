@@ -852,6 +852,7 @@ public:
         synth->getViewState().keysFolded = false;
         panel->board().viewChanged();
         panel->frameNow();
+        chordSwitch(*panel, *synth); // first: nothing seen on the sound's chord yet in this editor
         keys(*panel, *synth);
         strum(*panel, *synth);
         zones(*panel, *synth);
@@ -891,6 +892,77 @@ private:
         for (const int n : lit)
             s.add(juce::String(n));
         return s.joinIntoString(" ");
+    }
+
+    /** 0.13.2 (D566): the Chord's On switch, panel behaviour over the chord's type. */
+    ARP_TEST_APART void chordSwitch(PanelEditor& panel, SynthAudioProcessor& synth)
+    {
+        namespace pv = coolsynth::parameters::v3;
+        auto& board = panel.board();
+        auto& box = board.arpBox();
+        auto* on = dynamic_cast<coolsynth::panel::CapButton*>(board.map().find("chord.on"));
+        auto* learn = board.map().find("chord.learn");
+        expect(on != nullptr && learn != nullptr, "chord.on is a switch cap in the map, chord.learn beside it");
+        if (on == nullptr || learn == nullptr)
+            return;
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        const auto type = pv::soundChordParameterId("type");
+        auto* p = synth.getValueTreeState().getParameter(type);
+        const auto typeNow = [p] { return juce::roundToInt(p->convertFrom0to1(p->getValue())); };
+        const auto click = [&]
+        {
+            expect(panel.clickForMcp("chord.on").startsWith("Clicked"), "chord.on clicked");
+            panel.frameNow();
+        };
+
+        beginTest("The Chord's On switch (0.13.2): drawn and placed as the Arp's, Learn kept at the head's right");
+        const auto card = box.chordCard().getSmallestIntegerContainer() + box.getPosition();
+        const auto onArea = on->getBounds() + box.getPosition(), learnArea = learn->getBounds() + box.getPosition();
+        auto* arpOn = board.map().find("arp.on");
+        expect(arpOn != nullptr);
+        if (arpOn != nullptr)
+            expectEquals(onArea.getWidth(), arpOn->getWidth(), "as wide as the Arp's (its \"Off\")");
+        expectEquals(onArea.getX(), card.getX() + 9, "9 in from the card's left, as the Arp's");
+        expectEquals(onArea.getY(), learnArea.getY(), "on Learn's line");
+        expectEquals(learnArea.getRight(), card.getRight() - 9, "Learn still ends 9 in from the card's right");
+        expect(onArea.getRight() + 6 <= learnArea.getX(), "the two side by side, apart: " + onArea.toString() + " " + learnArea.toString());
+        expect(on->getWantsKeyboardFocus(), "the keys reach it");
+        expectEquals(on->getTitle(), juce::String("Chord"), "a screen reader names it Chord, as the Arp's is Arp");
+
+        beginTest("The Chord's On switch: Off sets Chord to Off, On brings back the chord it had, the knob and the switch agree");
+        setPlain(synth, type, 0.0f);
+        panel.frameNow();
+        expect(! on->isLit() && on->text() == "Off", "Chord Off: the switch off");
+        expectEquals(on->getHelpText(), "Chord: off" + dot + "click: on");
+        click();
+        expectEquals(typeNow(), 1, "nothing seen before: On gives the first type after Off, Octave");
+        expect(on->isLit() && on->text() == "On", "lit");
+        expectEquals(on->getHelpText(), "Chord: on" + dot + "click: off");
+        expect(synth.undo(), "one undo step");
+        panel.frameNow();
+        expectEquals(typeNow(), 0, "undone: Off again");
+        expect(! on->isLit(), "and the switch off");
+        setPlain(synth, type, 8.0f); // Minor 7, on the knob
+        panel.frameNow();
+        expect(on->isLit(), "the knob away from Off turns the switch on");
+        click();
+        expectEquals(typeNow(), 0, "a click sets Chord to Off");
+        expect(! on->isLit(), "off");
+        expect(board.map().find("chord.on") == on);
+        click();
+        expectEquals(typeNow(), 8, "On brings back Minor 7");
+        expect(synth.undo(), "one undo step");
+        panel.frameNow();
+        expectEquals(typeNow(), 0, "undone: Off");
+        setPlain(synth, type, 3.0f); // Major
+        panel.frameNow();
+        setPlain(synth, type, 0.0f); // the knob to Off
+        panel.frameNow();
+        expect(! on->isLit(), "the knob to Off turns the switch off");
+        click();
+        expectEquals(typeNow(), 3, "On brings back Major, the type before the knob went to Off");
+        setPlain(synth, type, 0.0f);
+        panel.frameNow();
     }
 
     ARP_TEST_APART void keys(PanelEditor& panel, SynthAudioProcessor& synth)

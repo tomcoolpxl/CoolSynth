@@ -620,7 +620,7 @@ namespace coolsynth::kit
         // WP29: a well lies flat; no set-in edge
     }
 
-    void drawPlate(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, bool, bool strip)
+    void drawPlate(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, bool, bool strip, std::optional<juce::Colour> ground)
     {
         // WP29: a card (6 round, its ground) or a strip's plate (8 round); flat, no border, no title line; Ice's card a
         // hairline of light inside its top (the drawing's inset 0 1px 0 #f3f7f9) and its 1 px shadow
@@ -628,7 +628,7 @@ namespace coolsynth::kit
         const float corner = strip ? 8.0f : 6.0f;
         noteDrawn(strip ? "strip" : "plate", area);
         drawPlateShadow(g, skin, area, corner);
-        g.setColour(strip ? p.strip : p.plate);
+        g.setColour(ground.value_or(strip ? p.strip : p.plate));
         g.fillRoundedRectangle(area, corner);
         if (p.light && ! strip)
             insetTop(g, area, corner, 1.0f, juce::Colour(0xfff3f7f9));
@@ -1037,8 +1037,17 @@ namespace coolsynth::kit
         g.drawRoundedRectangle(area.reduced(1.0f), corner - 1.0f, 2.0f);
     }
 
-    void drawCap(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, bool hot)
+    void drawCap(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, bool hot, bool small)
     {
+        // 0.13.2 (D566): the designer's small button (smallFill, smallShadow none) for a button on a card or a box, where
+        // his button's colour is the ground's own
+        if (small && ! hot)
+        {
+            noteDrawn("cap", area);
+            g.setColour(skin.colours.smallFill);
+            g.fillRoundedRectangle(area, 6.0f);
+            return;
+        }
         // WP29's button (the drawing's btn and tabRow): flat, 6 round, in the button's colour; on Ice a 1 px edge
         // (3.69 to 1 on the face); `hot`, the chosen tab, filled in ink, no edge
         // 0.13.0 (D560): the designer's button, no edge; 1 down in the shadow's ink (0 1px 2px) and, on the light look,

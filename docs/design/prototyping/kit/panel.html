@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>CoolSynth 0.12.2, the current panel (kit)</title>
+<title>CoolSynth, the current panel (kit)</title>
 <!-- The current panel drawn with the kit and nothing else: lid closed and lid open on layer A, the sound Supersaw.
      Ice by default; ?look=fresh for Fresh. Opened straight from disk or from a server. -->
 <script src="facts.js"></script>
@@ -176,6 +176,7 @@
         </cs-row>
         <cs-lane kind="chord" part="lane.chord">
           <cs-card kind="chord" nodot noclose nochoose picture="keys" picture-w="136" picture-h="38" picture-y="32" knob-x="50" knob-y="96" arrows="none" width="154" height="150">
+            <cs-switch slot="head" part="chord.on">On</cs-switch>
             <cs-switch slot="head" setting="chord.learn" part="chord.learn" style="margin-left:auto; margin-right:-13px">Learn</cs-switch>
             <cs-knob setting="chord.type" part="chord.type"></cs-knob>
             <cs-knob setting="chord.strum" name="Strum" part="chord.strum" idle="no chord"></cs-knob>

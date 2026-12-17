@@ -322,8 +322,9 @@ namespace coolsynth::controls
         static constexpr float markRingWidth = 2.0f;
         /** True once after the reason came, went or changed: its section makes its kept image (the still part) again. */
         bool takeIdleChange() noexcept { return std::exchange(idleChanged, false); }
-        /** How pale: the unused macro knob's opacity (PlayStrip, the drawing's free knob). */
-        static constexpr float idleOpacity = 0.4f;
+        /** How pale: the unused macro knob's opacity (PlayStrip, the drawing's free knob); 0.38 since 0.13.2, the
+            designer's idleOpacity (D566). */
+        static constexpr float idleOpacity = 0.38f;
 
         void paint(juce::Graphics&) override;
         void mouseDown(const juce::MouseEvent&) override;
