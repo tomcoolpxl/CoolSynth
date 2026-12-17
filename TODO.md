@@ -1736,13 +1736,14 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     future to-do plans, so he knows that it's planned, not yet implemented"). 0.13.0 takes the look only. The
     full list, also for the designer, is in `docs/design/prototyping/STATUS.md` under "The simplified layout in
     the app"; keep the two in step.
-    - The layout: rows and cards in his sizes with the smaller picture and Fold; the Pinned bar with 8 places
-      under the tab row; the chain in two rows, the bigger scope, the taller top band; the wider tile between
-      the sources; the modulation section as tiles with one settings card and Sync, Retrigger and One shot as
-      switches; tab row, effects rows, hint line and keyboard as drawn; the EG card with EG int; the open
-      panel about 978 high. About 300 position checks in 15 test files are redone with it.
-    - New in the panel, no engine change: Copy to B and Copy to A; Hide pinned; the empty Pinned places 6 to
-      8; Layer LFO 1 (the engine's global LFO 1) with its tile and Matrix button; ~~Chord on or off~~ (built in 0.13.2, D566).
+    - The layout: ~~rows and cards in his sizes with the smaller picture and Fold; the Pinned bar with 8 places
+      under the tab row~~ (built in 0.14.0, D566); the chain in two rows, the bigger scope, the taller top band;
+      ~~the wider tile between the sources~~ (0.14.0); the modulation section as tiles with one settings card and
+      Sync, Retrigger and One shot as switches; ~~tab row, effects rows, hint line and keyboard as drawn~~
+      (0.14.0); the EG card with EG int; the open panel about 978 high (942 in 0.14.0, under today's top band).
+      ~~About 300 position checks in 15 test files are redone with it.~~ (0.14.0)
+    - New in the panel, no engine change: Copy to B and Copy to A; ~~Hide pinned; the empty Pinned places 6 to
+      8~~ (built in 0.14.0, D566); Layer LFO 1 (the engine's global LFO 1) with its tile and Matrix button; ~~Chord on or off~~ (built in 0.13.2, D566).
     - Needs the engine, so a sound release: the envelope's Target switch (Cutoff, Pitch, Pitch 2; look first
       whether a mod route can do it); Wheel on Layer LFO 1.
     - For the designer to draw: the closed lid, the Matrix, the dark menus, and a place for the parts his
@@ -1790,6 +1791,17 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       ("Chord · Layer A") to make room for the On switch; look again when the closed lid is restyled.
     - Found while building 0.13.2: Preferences' Theme row shows Fresh chosen in the Ice snapshot; a test that sets
       the look without the setting, not the app. Make the snapshot set both.
+    - Found while building 0.14.0: his × on a Pinned place is not built; the knob's menu unpins as before.
+    - Found while building 0.14.0: the tab row's wells keep 58, 58 and 50 wide; his are fitted to their words.
+    - Found while building 0.14.0: the lanes keep their 8 corners (his 10) and the content edges 16 to 1264 (his 20 to 1260).
+    - Found while building 0.14.0: the right lane's label stays "Filter env" where his board says "Envelope".
+    - Found while building 0.14.0: EG int is not built; it waits for the EG card's engine work.
+    - Found while building 0.14.0: the folded effects row height (90) is unused since WP39; look whether it can go.
+    - Found while building 0.14.0: with the defaults gone, Glide, Brightness, Space and Volume on the open lid are
+      reached on their own parts only (the top band, the Amp EG card); a controller's knobs 5 to 8 say "Free".
+    - Found while building 0.14.0: "InterfaceModel: the Workshop second" and the closed list's "one row down" fail
+      on this computer: My Sounds holds sounds here and comes first (D180); the tests assume it empty. Make them
+      use an empty My Sounds.
 
 ## Standing notes
 
