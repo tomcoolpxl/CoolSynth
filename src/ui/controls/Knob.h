@@ -236,6 +236,11 @@ namespace coolsynth::controls
         /** A fader (0.10.0, WP29: Layer A, Layer B, Effects, Volume on the top strip): drawn as a track with its fill
             and thumb (kit::drawFaderMoving) on its placement's track; it turns as a knob does, up and down. */
         bool fader = false;
+        /** An upright switch (0.15.0, the designer's board: the modulation card's Sync, Retrigger and One shot): a pill
+            on its placement's track, 14 by 38, its dot 10 across at its top while on and at its foot while off, "On"
+            and "Off" beside it; a click, or Space, flips it as one undo step; a drag, the wheel, the arrows and a
+            value from outside as the knob's two stops. It has no ring. */
+        bool pill = false;
         /** False where the value line keeps its value and the section shows the words elsewhere (the Macros strip's
             tag): K10's words then only in its description. */
         bool valueWordsInLine = true;
@@ -345,7 +350,15 @@ namespace coolsynth::controls
         static constexpr float dragPixels = 180.0f, fineDragPixels = 800.0f;
         static constexpr float wheelStep = 1.0f / 50.0f;
 
+        /** A switch's flip (0.15.0): to its other stop, one undo step, as the player's change. */
+        void flip();
+        /** Where a switch letters "On" and "Off", in its own coordinates. */
+        [[nodiscard]] juce::Rectangle<float> pillWordsArea() const;
+        /** Their lettering: Inter 600 9. */
+        [[nodiscard]] static juce::Font pillFont();
+
     private:
+        void paintPill(juce::Graphics&) const;
         void changed();
         /** Reads its value: the setting's, or its travel's; true when it moved. */
         bool readValue();

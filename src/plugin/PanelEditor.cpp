@@ -2147,6 +2147,11 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
             return clicked(panelBoard->pickingKnob() > 0 ? juce::String(" (a free knob: pick mode on, the next click on a setting pins it; Esc ends it)")
                                                          : juce::String(" (a free knob: pick mode ended)"));
         }
+        if (! value.has_value() && knob->pill) // 0.15.0: a switch's click flips it, as the mouse's
+        {
+            knob->flip();
+            return clicked(" (flipped: " + knob->valueText() + ")");
+        }
         if (! value.has_value())
             return "Not set: " + name + " is a knob; give it a value from 0 to 1.";
         knob->setFromOutside(static_cast<float>(juce::jlimit(0.0, 1.0, *value)));
