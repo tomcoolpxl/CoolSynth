@@ -12307,3 +12307,5 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - Not in it: the recorded instruments, distortion, amp and cabinets, the compressor's dot, the scope on low notes, the five levelling readings. They stay in TODO.
 - The other way for each control (through the Matrix, no engine change) was explained and not taken: a Target switch that cannot be automated and takes a Matrix row, a Wheel that is only on or off.
 - It starts when 0.18.4 is tagged; one builder at a time in the checkout.
+
+- Added to D582 the same hour, the owner on existing sounds: "It's okay if there's light variations." So the sound release need not keep every saved sound exact to the sample; a light variation is accepted, a change a player would call a different sound is not. The builder still says which sounds vary and by how much.
