@@ -133,10 +133,13 @@ Every control is its own component, a child of its section, and paints only what
 
 Rules for all paint code.
 - No `juce::DropShadow` and no blur while running. Shadows are stacked solid shapes, drawn into kept images only (D306: a shadow per key cost close to a millisecond).
+  - Where a blurred shadow is still drawn by a control (a lane label lit, the On/Off switch's inner shade), `kit::drawPathShadow` keeps its blurred picture and blurs again only for a new path or clip (D577).
 - No `setBufferedToImage` on anything that animates; on Direct2D it forces a copy from the graphics card every frame.
 - Paths, gradients and images are members, made when the size changes, never inside `paint`.
 - Text goes through the kit's shaped-text cache (5 µs kept against 40 to 140 µs shaped anew, measured on the 303).
-- Kept images are never written to after they are made.
+- Kept images are written to again only to redraw a part that alone changed, cleared first, so its pixels are those of a picture made anew (the Matrix list's scroll, D577).
+- On Windows kept images live on the graphics card without JUCE's copy in main memory (D577). A picture whose card copy was lost (`kit::contentLost`: a remote session ended, the adapter changed) is drawn anew where it is next drawn.
+- A section whose still picture follows a few known states (the editor's ground: the layer in view, the other layer's box) keys its kept images by them with `showLayout`, so a tab seen before is shown without drawing it again; anything else still remakes them all.
 - JUCE's own renderers stay: Direct2D on Windows, CoreGraphics on the Mac. No OpenGL.
 
 One thing to measure on the Mac, when it comes back after this version (D376).
@@ -182,6 +185,7 @@ No published budget for a plugin's interface was found; these are set from what 
 - Kept images: under 25 MB per open window at 200 %.
 
 A test measures the first four on every build of the interface's tests and fails when one is passed by half.
+Those paint timings draw in software. The app draws with Direct2D on Windows, where costs differ in kind (a full paint about seven times cheaper, a blur or a clip of many rectangles dearer): for Windows the group "Panel: Direct2D costs" (`tests/PanelD2DTimingTests.cpp`) is the one to trust. It paints into Direct2D images beside software ones, waits for the graphics card, and only prints.
 Measured so far (WP01, one slice): a moving knob with two rings 0.13 ms; a frame of kept still parts with the moving parts over them 3.74 ms.
 
 ## Taken from CoolSynth 303 and 808
