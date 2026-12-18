@@ -12152,3 +12152,14 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - The panel's guide, the README with its three pictures, the history line and the facts are up to date for 0.14.0 to 0.16.0.
 - Tagged on the builder's tests: a full pass of the 190 chosen interface groups after the last change, no failures, and Hosted VST3.
 - Not built from the board, by the owner's earlier word or as too much for a view: the envelope's Target switch, Wheel on Layer LFO 1, EG int, the amount bar, the × on a pinned place.
+
+## D571. The visual work after 0.16.0: three phases, A, B, C; builders on medium effort (2026-12-18)
+
+- The owner: "lets plan the next phases. visual work first." and, to the three phases put to him: "options A,B,C in that order. try to bundle work where possible". Also: "subagents have now \"open 5.5\" Medium, not high" (Opus 5.5, medium effort).
+- Phase A, release 0.16.1: a finishing pass on the new layout, one builder run. The parked small things of TODO.md item 68 and what the owner finds when he tries 0.16.0.
+- Phase B, release 0.17.0: the screens around the panel (the sound browser, Preferences, Save sound, the menus, the controller card) in the designer's sizes and spacing, derived from his panel since he has no board for them.
+- Phase C, after that: the parts he has not drawn, the closed lid and the Matrix. Written into the prototyping status file as a drawing task for the designer's agent now; a prototype that comes in before phase C is what gets built, otherwise they are drawn here in his style, with pictures for the owner first.
+- Bundled, by the lead: each phase is one builder run with one build and test pass at its end where it can; the panel's guide, the README's pictures and the kit's page of the panel are brought up to date once, at the end of phase B, not in 0.16.1.
+- Decided by the lead for phase A, each overrulable once seen
+  - Taken: the lanes' corners at the designer's 10; the tab row's wells fitted to their words; Voices and CPU as one line; "Envelope" for the "Filter env" lane and "Layer env" for "Global Env" in the panel (the DAW's names stay); his cross on a pinned place, shown under the pointer; Loop and Trigger as switches like Sync; Copy to the other layer in a card's own menu; a look at the fullest chains; the snapshot's Theme row; dead code out.
+  - Left: the content edges at 16 and 1264 (his 20 and 1260 would move every part again for 4 pixels); the chain's chips in two lines, since the second line says what the card is set to; a word of their own for each voice's "LFO 1" beside "Layer LFO 1", which waits for the owner's look.
