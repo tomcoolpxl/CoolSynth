@@ -12511,3 +12511,21 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - Taken without asking, each the recommended way, told to the owner before he left and his to change: "Voice LFO 1" for a note's own LFO beside "Layer LFO 1"; the simplest gesture for a step's accent that fits the card as it is; the shape of the pitch curve; the designer's small departures by the owner's rule (a good reason keeps it, not done gets fixed).
 - Not guessed: if keeping held notes across a layer's load costs much memory, that item is left out for the owner; the instruments' upload.
 - The app was asked to keep the computer awake for the run.
+
+## D598. 0.20.0 released; 0.21.0 as built, and the calls made in it (2026-12-19, in the night's run of D597)
+
+- 0.20.0: the second sound run on GitHub was green on all 17 jobs (the window checks now say so and run nothing on the runner's 1024 x 768 screen, D595). Tagged and published with 17 files. The release build's Windows job took 12 minutes (0.18.4: 35), the Mac 7, Linux 6.
+- 0.21.0 as built (CoolSynth cb254c12, engine 0b9ebbc, the tag `machines-last` on engine fa2147e): the TB-303, Kick and three 808 sources are out of the synth and its engine, with the 909 file, the circuit helpers, their tests, data and tools. Types 11 to 15 keep their numbers as silent stand-ins. The factory bank holds 207 sounds. No parameter was added: state format 25 and saved sound format 24 stay, the host's list is unchanged.
+- How old saves load, each with a notice in the bottom line: a TB-303 sound plays on a VA saw, and takes the Diode filter, Accent and Slide where the layer left those free; a Kick sound plays on a VA sine with the pitch drop on the envelope's Target; a kit sound loads silent and names CoolSynth 808. Host programs 14 and 121 load nothing and say why.
+- The app no longer saves at every start; `COOLSYNTH_SETTINGS_FILE` gives a test instance its own settings file.
+- Tested here on the final build: the whole app test program (two whole runs; the first crashed in a table still sized for the removed sources, the second showed 19 stale expectations, all repaired and their seven groups rerun at 0 failures), Hosted VST3 at 0 failures, eight sounds the same sample for sample before and after. The engine's test program fails only the read-count check that TODO already holds (D537: it counts reads in a fixed time).
+- Calls the builder made, each with the way not taken:
+  - The two removed kits keep their host program numbers as entries that load nothing. Renumbering would move every later program.
+  - The Kit play mode stays in the engine as a plain mode, hidden from the menus. Removing it would change how a player's own sound saved in Kit plays.
+  - A TB-303 sound gets the whole Diode mapping only when the TB-303 was the layer's only source, the first filter place is empty, Env 2 is free, and Accent and Slide are 0. A looser rule overwrites what the player set.
+  - A Kick's amp decay is carried over only when Env 1's sustain is full; the Kick's own Matrix rows are bypassed, not mapped.
+  - The step sequencer file that only the 808 app used left with the machines; the apps copy from the tag.
+  - The settings switch takes a full path, not a name suffix.
+- Taken by the lead while the owner sleeps, his to change: the five retired type numbers read "Off" on a source slot's Type lane in a host, so a host shows "Off" six times. The other way: "Kick (removed)" and so on, which tells them apart and changes the lane's text. Kept "Off": nothing new for a player to read, and a host's list file stays as it is.
+- Found and not built, in TODO: Succession 808 on the VA sine still clicks at each note start (9 clicks, about -59 dBFS; the old Kick's were about -45), which goes to 0.23.0's click repairs; its two duplicated Matrix row pairs; Acid's first 20 ms sitting 13 % off centre.
+- The builder's rule slips: one `python -c`, one script with a pointless stdin read, a test program left open during a link (a third build), an earlier stdin run. Three full builds.
