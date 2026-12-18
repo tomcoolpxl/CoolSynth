@@ -36,7 +36,12 @@ ldd --version | sed -n 1p
 clang++ --version | sed -n 1p
 
 cmake --preset linux-ci 2>&1 | tee "$logs/configure.log"
-cmake --build "$build" --config "$configuration" 2>&1 | tee "$logs/build.log"
+# Without tests (the release, D584) only what installer/linux/package.sh ships: the app, the VST3 and the CLAP.
+targets=()
+if [[ $runTests -eq 0 ]]; then
+    targets=(--target CoolSynth_Standalone CoolSynth_VST3 CoolSynth_CLAP)
+fi
+cmake --build "$build" --config "$configuration" ${targets[@]+"${targets[@]}"} 2>&1 | tee "$logs/build.log"
 
 if [[ $runTests -eq 1 ]]; then
     mkdir -p "$build/Testing"
