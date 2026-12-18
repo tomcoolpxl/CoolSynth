@@ -12224,3 +12224,20 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - A read-only investigation ran at once. Its main finding: every paint-timing test draws with the software renderer, while the app on Windows draws with Direct2D, so what is dear on Direct2D was never timed.
   - Its suspects, unmeasured: blurred shadows drawn live (lane labels, On and Off switches); whole section pictures remade for a click, a fold or a Matrix scroll and copied back from the graphics card; work on every screen refresh (pin badges, hover, every section's values during a drag); cut-outs and transparency layers.
   - Next: a test group that times these on Direct2D, in Debug and in Release; the fixes are ranked from its numbers, and the look may not change.
+
+## D576. 0.18.1: EG int and the amount bar; the calls made while building it (2026-12-18)
+
+- D575's build, one builder on Opus 5.5 at medium effort, three builds.
+- The EG card shows Attack, Decay, EG int, Sustain; Release is first behind its arrow. EG int is the first filter's Env and idle without a first filter. The card's controller and CLAP pages follow the new order: page 1 Attack, Decay, EG int, Sustain, Release, Velocity, Times, Delay; Hold moves to page 2.
+- The amount bar is on every modulator's card, the knobs starting at 230; the Matrix button opens the Matrix on the modulation the bar shows.
+- Overlapping text, the owner's point: three found and repaired
+  - An opened envelope card's head said "Env 1 · 1 destination" over the first dials' rings; the count moved under the picture.
+  - Layer env's Trigger values were wider than their line: the card says "1st note" and "Each note"; the DAW and the hint keep the full words.
+  - The closed lid's search field kept room for its cross while empty; the old test passed while the words were cut and now counts that room.
+- The builder's calls, each overrulable once seen
+  - The bar's name and value stand under the bar, as his page draws them.
+  - A source with only fixed connections shows "None", since those have no slider in the Matrix.
+  - The bar is on Pitch bend's card too, though his has none there.
+  - In Ice a source colour under 4.5 to 1 on its well takes Fresh's bright colour, in the Matrix list only.
+  - The sign that a target's name is a menu is a very small triangle. To look at.
+- Tagged on: 201 chosen interface groups with failures, repaired; then 127 and 115 groups and Hosted VST3 without a failure.
