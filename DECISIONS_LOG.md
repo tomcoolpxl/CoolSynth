@@ -12241,3 +12241,18 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - In Ice a source colour under 4.5 to 1 on its well takes Fresh's bright colour, in the Matrix list only.
   - The sign that a target's name is a menu is a very small triangle. To look at.
 - Tagged on: 201 chosen interface groups with failures, repaired; then 127 and 115 groups and Hosted VST3 without a failure.
+
+## D577. The interface's speed, measured on Direct2D; the fixes as 0.18.2 (2026-12-18)
+
+- D575's investigation, second step: a test group "Panel: Direct2D costs" (`tests/PanelD2DTimingTests.cpp`) that paints into Direct2D images, beside the software renderer, in Debug and in Release. Figures below: Release, Direct2D, scale 1.75, median, until the graphics card is done.
+- What is fine: a frame while a sound plays about 2.6 ms; a knob-drag step about 3.3 ms; a hover about 3.3 ms. A screen refresh has 16.7 ms at 60 per second and 6.9 at 144.
+- What is slow: a tab switch about 42 ms (67 in Debug), with 82 repaints and five pictures made again; opening or closing the lid about 26 ms; fold or unfold about 24 ms; one wheel notch in the Matrix list about 10.5 ms, the whole picture made again each notch.
+- The causes, measured
+  - A kept picture made with JUCE's main-memory backup costs 6.0 ms, without it 2.2: the copy back from the graphics card nearly triples every remake.
+  - During a drag every tick reads every section's values: 0.8 ms, 3 ms in Debug.
+  - An On/Off switch's own paint is six times dearer on Direct2D than in software (1.0 against 0.17 ms).
+  - Cleared: the blurred lane-label shadow costs the same on both (0.8 ms); the work of a quiet refresh is 31 microseconds.
+- The Debug build the owner tries from `build\try` makes the work three to four and a half times slower and the drawing about 1.7 times; the released installers are Release builds.
+- The old paint-timing tests draw in software and overstate the real drawing about seven times at 1.75; the Direct2D group is the one to trust on Windows.
+- The fixes, built as 0.18.2 by the same worker, with the rule that no pixel changes (every snapshot picture compared before and after): pictures without the backup where a lost graphics device is handled for certain, else the backup stays; each tab's pictures kept across switches; no remake per scroll notch; a drag reads only its own setting; the fold's layout work; the switch's and the label's shadows as stored pictures.
+- Left for later: tiles, a new frame model, the real window's frame times.
