@@ -12256,3 +12256,16 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - The old paint-timing tests draw in software and overstate the real drawing about seven times at 1.75; the Direct2D group is the one to trust on Windows.
 - The fixes, built as 0.18.2 by the same worker, with the rule that no pixel changes (every snapshot picture compared before and after): pictures without the backup where a lost graphics device is handled for certain, else the backup stays; each tab's pictures kept across switches; no remake per scroll notch; a drag reads only its own setting; the fold's layout work; the switch's and the label's shadows as stored pictures.
 - Left for later: tiles, a new frame model, the real window's frame times.
+
+## D578. 0.18.2: the faster panel; what was measured after, and the calls made (2026-12-18)
+
+- D577's fixes, by the worker that measured, four Debug builds and one Release. Figures: Release, Direct2D, scale 1.75, median, before to after.
+  - A tab switch's paint 34.5 to 11 ms; one wheel notch in the Matrix list 9.5 to 2.5 ms; fold or unfold, work 12.3 to 6.5 and paint 6.4 to 5.2 ms; the lid, work 19.4 to 7.9 ms; every picture made again 44 to 15 ms; an On/Off switch's click 1.15 to 0.5 ms. A knob drag is unchanged at about 0.7 ms.
+- The look: 1064 snapshot pictures compared pixel by pixel, 1024 identical; the 40 others are the version in Preferences, timed notices, live scopes, and two live pictures one or two levels off in a row, as two runs of unchanged code also differ. Each fix is also checked against the same picture drawn afresh: no differing pixel.
+- The calls, each overrulable
+  - Kept pictures have no copy in main memory. Before each use the panel asks JUCE's own state whether a picture was lost on the card and draws it again. Checked by a hook that marks every picture lost; a real loss (a remote session ending, a graphics card switched) was not driven. To try by hand.
+  - The editor's ground is kept per tab, three pictures. The kept pictures now take 53 MB on the graphics card at 1.75, about 20 MB more, over the architecture's own budget of 25 MB. Parked in TODO; the owner is told.
+  - Shadows are stored at the logical scale, since the screen's scale would have changed pixels.
+  - Not built: a drag reading only its own setting (the processor would have to say which one changed); cutting the fold's layout pass; cutting the tab switch's 82 repaint requests, which merge into one region.
+  - The lid's "warm first paint" check now paints into the window's own kind of image; in Debug it reads 22.8 ms against a limit of 30, a margin a slower machine could use up.
+- Tagged on: a full interface pass whose only failure was that lid check, rewritten and then passing in Release and in Debug; the snapshot groups and Hosted VST3 passing on the last build. The hosted test's leak report (9 blocks of 24 bytes) is still there and still parked.
