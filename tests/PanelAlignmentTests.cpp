@@ -222,9 +222,21 @@ public:
             if (t.text.startsWith("CPU"))
             {
                 same(bar[bar.size() - 4].area.getX() - t.area.getRight(), 10.0f, "the CPU reading 10 before Undo (WP15, TODO 53; 0.15.0)");
+                // 0.16.1 (the designer's top bar): one line, "14/16 voices · CPU 18%": the dot centred between them
                 for (const auto& v : texts)
                     if (v.text.endsWith("voices"))
-                        same(t.area.getX() - v.area.getRight(), 10.0f, "the voices 10 before the CPU reading");
+                    {
+                        bool dotBetween = false;
+                        for (const auto& d : texts)
+                            if (d.text == juce::String(juce::CharPointer_UTF8("\xc2\xb7")))
+                            {
+                                dotBetween = true;
+                                same(d.area.getCentreX(), 0.5f * (v.area.getRight() + t.area.getX()), "the dot centred between the voices and the CPU reading");
+                                same(d.area.getCentreY(), t.area.getCentreY(), "the dot on their line");
+                            }
+                        expect(dotBetween, "a dot between the voices and the CPU reading");
+                        expect(t.area.getX() - v.area.getRight() > 4.0f && t.area.getX() - v.area.getRight() < 14.0f, "a space and the dot between them");
+                    }
             }
         }
         gaps({ bar[bar.size() - 4], bar[bar.size() - 3], bar[bar.size() - 2], bar.back() }, 10.0f, "Undo, Redo, Panic and Prefs");

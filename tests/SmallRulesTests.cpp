@@ -509,7 +509,7 @@ private:
                     return std::optional<juce::Rectangle<float>>(part.area);
             return std::optional<juce::Rectangle<float>>();
         };
-        for (const auto* label : { "Sources", "Filters", "Amp env", "Filter env", "Modulation", "Layer A effects" })
+        for (const auto* label : { "Sources", "Filters", "Amp env", "Envelope", "Modulation", "Layer A effects" })
         {
             const auto strip = drawn(parts, "label", label);
             expect(strip.has_value(), which + label + " drawn");

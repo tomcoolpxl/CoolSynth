@@ -357,7 +357,7 @@ namespace coolsynth::ui::clip
             case Kind::insert:         return "I" + juce::String(index);
             case Kind::master:         return "F" + juce::String(index);
             case Kind::envelope:       return "Env " + juce::String(index);
-            case Kind::globalEnvelope: return "Global Env";
+            case Kind::globalEnvelope: return "Layer Env"; // 0.16.1: the designer's name
             case Kind::lfo:            return "LFO " + juce::String(index);
             case Kind::globalLfo:      return "Layer LFO " + juce::String(index);
             case Kind::step:           return "Step Seq";
@@ -379,7 +379,7 @@ namespace coolsynth::ui::clip
             case Kind::insert:
             case Kind::master:         return "effect";
             case Kind::envelope:       return "envelope";
-            case Kind::globalEnvelope: return "global envelope";
+            case Kind::globalEnvelope: return "layer envelope";
             case Kind::lfo:
             case Kind::globalLfo:      return "LFO";
             case Kind::step:           return "step sequencer";

@@ -104,7 +104,7 @@ namespace coolsynth::panel
                 { "env1", "Env 1", static_cast<int>(S::env1), Kind::envelope, Family::envelope, false, 1 },
                 { "env2", "Env 2", static_cast<int>(S::env2), Kind::envelope, Family::envelope, false, 2 },
                 { "env3", "Env 3", static_cast<int>(S::env3), Kind::envelope, Family::envelope, false, 3 },
-                { "genv", "Global Env", static_cast<int>(S::genv), Kind::globalEnvelope, Family::envelope, false, 0 },
+                { "genv", "Layer Env", static_cast<int>(S::genv), Kind::globalEnvelope, Family::envelope, false, 0 },
                 { "lfo1", "LFO 1", static_cast<int>(S::lfo1), Kind::lfo, Family::lfo, true, 0 },
                 { "lfo2", "LFO 2", static_cast<int>(S::lfo2), Kind::lfo, Family::lfo, true, 1 },
                 { "glfo1", "Layer LFO 1", static_cast<int>(S::glfo1), Kind::globalLfo, Family::lfo, true, 0 },
@@ -1116,7 +1116,7 @@ namespace coolsynth::panel
         paintPanel(g);
         // WP29's lane(): 8 round in its tint, its label upright at 20 (Fresh: the envelope's colour; Ice: on a tab of it)
         const juce::Rectangle<float> lane { laneX, top, laneWidth, laneHeight };
-        paintLane(g, lane, 8.0f, p.laneModulation);
+        paintLane(g, lane, 10.0f, p.laneModulation); // 0.16.1: the designer's 10
         kit::noteDrawn("lane", lane);
         // WP37: the layout draft's blue, the strip joined to the lane's left edge, 22 wide, the lane's full height
         Rack::paintLaneLabel(g, skin, "Modulation", { laneX, top, stripWidth, laneHeight }, p.laneModulationHue, p.laneModulationHue, true);
@@ -1851,7 +1851,8 @@ namespace coolsynth::panel
             // 0.15.0 (the designer's board): Sync, Retrigger and One shot, two stops each, are upright switches in the
             // knob's place: the pill 14 by 38, 10 into the knob's box of 52 and 3 under its dial's top; the name and the
             // value on the knob's lines
-            if (k.steps == 2 && (settings[i].name == juce::String("Sync") || settings[i].name == juce::String("Retrigger") || settings[i].name == juce::String("One Shot")))
+            if (k.steps == 2 && (settings[i].name == juce::String("Sync") || settings[i].name == juce::String("Retrigger") || settings[i].name == juce::String("One Shot")
+                                 || settings[i].name == juce::String("Loop") || settings[i].name == juce::String("Trigger"))) // 0.16.1: Loop and Trigger too
             {
                 const auto o = k.getPosition().toFloat();
                 const float boxLeft = knobX(static_cast<int>(i)) - 2.0f;
@@ -2060,7 +2061,7 @@ namespace coolsynth::panel
         paintPanel(g);
         // WP29: it lies over the modulation lane, from the label's right edge to the lane's: the lane's tint, its foot's
         // round corners at the section's foot (its top lies over the section's, under the chips)
-        paintLane(g, { SourceStrip::laneX - boardX, -100.0f, SourceStrip::laneWidth, static_cast<float>(getHeight()) + 100.0f }, 8.0f, p.laneModulation);
+        paintLane(g, { SourceStrip::laneX - boardX, -100.0f, SourceStrip::laneWidth, static_cast<float>(getHeight()) + 100.0f }, 10.0f, p.laneModulation);
         if (folded || shown == nullptr) // WP34: no chip chosen (none shown) shows the folded line too
         {
             // .fold: 24 high, a dashed edge, 4 round; the drawing's words

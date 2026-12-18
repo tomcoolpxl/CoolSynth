@@ -514,7 +514,7 @@ public:
         beginTest("read_screen: the Amp env and Filter env lines");
         const auto screen = panel.describeForMcp(true);
         expect(screen.contains("Amp env: Amp EG (Env 1"), "the Amp env line");
-        expect(screen.contains("Filter env: EG (Env 2"), "the Filter env line");
+        expect(screen.contains("Envelope: EG (Env 2"), "the Envelope line (0.16.1: was Filter env)");
     }
 };
 
@@ -566,7 +566,7 @@ public:
             env1 = env1 || r.text == "Env 1";
             env2 = env2 || r.text == "Env 2";
             env3 = env3 || r.text == "Env 3";
-            genv = genv || r.text == "Global env";
+            genv = genv || r.text == "Layer env"; // 0.16.1: the designer's name
         }
         expect(! env1 && ! env2, "no Env 1 or Env 2");
         expect(env3 || shownOn(map.find("source.env3"), &board), "Env 3 listed (or shown)");

@@ -144,6 +144,9 @@ public:
     [[nodiscard]] juce::Colour windowGround() const;
     /** Tests: the editor's window is taken as the app's own, as the standalone's is. */
     bool ownsWindowForTesting = false;
+    /** Tests (0.16.1): how many fits asked for the app's window to be placed on the screen again (keepOnScreen); a fit
+        that changes neither the size nor the design height asks nothing. */
+    int placeAsksForTesting = 0;
     void parentHierarchyChanged() override;
     /** A macro's menu's Clear (after 0.11.0): knob `knob` (1 to 8), a real macro, emptied in one undo step; its notice
         ("Cleared Swirl: 6 modulations removed"), empty when it is no macro. */
@@ -183,6 +186,8 @@ private:
     int learnToken = 0;          // and which learning it is (review of D211)
     int shownHeight = 0;         // the design height the window was last fitted to
     bool fitting = false;
+    bool fittedOnce = false;     // 0.16.1: fitToDesign ran once (the window placed on the screen then)
+    int fittedHeight = 0;        // 0.16.1: the design height of the last fit
     bool menuKeyHeld = false;    // the Menu key down: one menu a press
     int lettersRead = 0;         // frames since the computer keys' letters were read again
     std::vector<std::function<void()>> hostActions; // the open knob menu's host rows

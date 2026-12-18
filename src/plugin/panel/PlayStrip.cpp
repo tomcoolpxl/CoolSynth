@@ -92,6 +92,12 @@ namespace coolsynth::panel
             static const float w = std::ceil(widthOf(type::silk(), "88/88 voices"));
             return w;
         }
+        // 0.16.1: the dot between the voices and the CPU reading, a space each side, in their lettering
+        float voicesDotRoom()
+        {
+            static const float w = std::ceil(widthOf(type::silk(), juce::String(juce::CharPointer_UTF8(" \xc2\xb7 "))));
+            return w;
+        }
         juce::Rectangle<float> tempoArea() { return { loadArea().getX() - barGap - voicesWidth() - barGap - tempoWidth, barTop, tempoWidth, barHeight }; }
         // TAP (0.9.5, D474 A, WP19 Part 2): its cap the bar's gap before the tempo, in the app only; the Arp cap and the
         // room line then stand its room and gap further left
@@ -144,7 +150,10 @@ namespace coolsynth::panel
         float alwaysCentreX(int i) { return std::round(alwaysX + 57.0f + 55.3f * static_cast<float>(i)); } // on whole pixels
         constexpr float hairX = alwaysX + 203.0f;
         float faderX(int i) { return std::round(alwaysX + 238.7f + 55.4f * static_cast<float>(i)); } // on whole pixels
-        constexpr float faderTop = 68.0f, faderTravel = 76.0f, faderBoxTop = 62.0f, faderBoxW = 52.0f, faderBoxH = 114.0f;
+        // 0.16.1 (the owner's finding: the handle's top cut off at the top of its travel): the box from 60, so the handle,
+        // 15 across round the travel's ends, lies whole inside it (60.5 at the top, 151.5 at the foot); the track and the
+        // words stay where they were
+        constexpr float faderTop = 68.0f, faderTravel = 76.0f, faderBoxTop = 60.0f, faderBoxW = 52.0f, faderBoxH = 116.0f;
         // The Macros strip (WP29's macroStrip), in its own section: the plate 8 under the section's top, 64 high, from 16
         // to 1264, 8 round; its upright label at 20; eight places of 152 from 44
         constexpr float macroPlateTop = 8.0f, macroPlateH = 64.0f, macroX0 = 44.0f, macroPlace = 152.0f, macroKnobSize = 44.0f;
@@ -154,7 +163,7 @@ namespace coolsynth::panel
         // open (WP40, D566, the designer's Pinned bar): the bar 88 high 10 down, its box from 44 to 1258, 16 to 92; the
         // places 145 by 64 at 22, 151 apart from 50, each its own plate; the knob's middle 36 in, its dial 54.55; the
         // words from 69: the tag at 10 (14 high; his 9.5 on whole pixels), the name at 27 (14), the value at 39 (12); a
-        // free place's dotted ring 48 round the knob's middle with its number. His x on a place is not built (the
+        // free place's dotted ring 48 round the knob's middle with its number. His x on a pinned place since 0.16.1 (the
         // knob's menu unpins, as before).
         struct PinPlaces
         {
@@ -1078,6 +1087,54 @@ namespace coolsynth::panel
         }
     };
 
+    /** A pinned place's x in the open Pinned bar (0.16.1, the designer's board: 7 from the place's right, 4 from its
+        foot, Inter 14 in the dim ink): a click, Return or Space unpins its knob, one undo step. Drawn live only while
+        `shown` (the pointer on the place, or the keys' focus on it), as a card's x (WP39); its room is always there. */
+    class PlayStrip::UnpinCross final : public juce::Component, public Clickable, public coolsynth::controls::HasFocusOutline
+    {
+    public:
+        UnpinCross()
+        {
+            setMouseClickGrabsKeyboardFocus(false);
+            setWantsKeyboardFocus(true);
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+        }
+        std::function<void()> onClick;
+        std::function<void(juce::Graphics&)> look;
+        bool shown = false;
+        void click() override
+        {
+            if (onClick)
+                onClick();
+        }
+        void paint(juce::Graphics& g) override
+        {
+            if (shown && look)
+                look(g);
+        }
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            if (! focus::isPressKey(key))
+                return false;
+            click();
+            return true;
+        }
+        [[nodiscard]] coolsynth::controls::FocusOutline focusOutline() const override
+        {
+            return { getLocalBounds().toFloat().expanded(1.0f), 3.0f, false };
+        }
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+        }
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+    };
+
     /** A layer's letter on the chain: its words on the hint line (WP11), nothing drawn (the letter is in the image). */
     class PlayStrip::LetterSpot final : public juce::Component
     {
@@ -1237,8 +1294,11 @@ namespace coolsynth::panel
           voices(repaints(), [this] { return juce::String(synth.voicesPlaying()) + "/" + juce::String(synth.voiceLimit()) + " voices"; },
                  [this](juce::Graphics& g, const juce::String& text)
                  {
-                     const float w = static_cast<float>(voices.getWidth());
+                     // 0.16.1 (the designer's top bar): one line with the CPU reading, "14/16 voices · CPU 18%": the
+                     // count, then the dot centred in the room before the reading's first letter
+                     const float w = static_cast<float>(voices.getWidth()) - voicesDotRoom();
                      letterCaps(g, fittedTo(type::silk(), text, w), skin().colours.topDim, text, 0.0f, inBar, w, juce::Justification::centredRight);
+                     letterCaps(g, type::silk(), skin().colours.topDim, dot.trim(), w, inBar, voicesDotRoom(), juce::Justification::centred);
                  }),
           load(repaints(), [this]
                {
@@ -1473,6 +1533,20 @@ namespace coolsynth::panel
             macroPlate->addChildComponent(*spot);
             pickSpots[static_cast<std::size_t>(i)] = std::move(spot);
         }
+        for (int i = 0; i < 8; ++i) // 0.16.1: a pinned place's x in the open bar, over its knob
+        {
+            auto cross = std::make_unique<UnpinCross>();
+            cross->onClick = [this, i] { if (onUnpin) onUnpin(i + 1); };
+            cross->look = [this](juce::Graphics& g)
+            {
+                kit::wordInk(g, skin().colours.dim);
+                g.setFont(kit::cssFont(kit::Face::label, 14.0f));
+                kit::shapedText(g, juce::String(juce::CharPointer_UTF8("\xc3\x97")), juce::Rectangle<float> { 0.0f, 0.0f, 14.0f, 14.0f },
+                                juce::Justification::centred, false);
+            };
+            macroPlate->addChildComponent(*cross);
+            unpinCrosses[static_cast<std::size_t>(i)] = std::move(cross);
+        }
         // Always (WP29): Glide, Brightness and Space, 44 across on 92, their words from 114, the value band in ink
         static const char* const alwaysNames[] { "Glide", "Brightness", "Space" };
         for (int j = 0; j < 3; ++j)
@@ -1615,6 +1689,14 @@ namespace coolsynth::panel
                              "drag macro." + juce::String(i + 1) + " onto a setting with the drag tool to pin it"
                              + (litPlace == i + 1 ? juce::String("; its place lit (pointed at, or pick mode's)") : juce::String())
                            : juce::String("no free place (knob ") + juce::String(i + 1) + " is not free)";
+            });
+            // 0.16.1: a pinned place's x in the open bar; its click unpins, as the knob menu's Unpin
+            map.add("macro." + juce::String(i + 1) + ".unpin", *unpinCrosses[static_cast<std::size_t>(i)], [this, i]
+            {
+                const auto& x = *unpinCrosses[static_cast<std::size_t>(i)];
+                return x.isVisible() ? "button, x: Unpin " + model.knobName(i + 1) + " (knob " + juce::String(i + 1)
+                                           + " turns free, one undo step)" + (x.shown ? ", drawn now" : ", not drawn now (the pointer on the place or the keys on it draw it)")
+                                     : juce::String("no x (knob ") + juce::String(i + 1) + " is not pinned, or the Pinned bar of the open lid is not shown)";
             });
         }
         static const char* const alwaysIds[] { "glide", "brightness", "space" };
@@ -1761,6 +1843,9 @@ namespace coolsynth::panel
             if (n != nullptr)
                 map.remove(*n);
         for (auto& n : pickSpots)
+            if (n != nullptr)
+                map.remove(*n);
+        for (auto& n : unpinCrosses)
             if (n != nullptr)
                 map.remove(*n);
     }
@@ -2434,7 +2519,47 @@ namespace coolsynth::panel
             const auto& P = placesOf(lidShownOpen); // WP40: the open bar's dotted ring, 48
             pick.setBounds(whole(juce::Rectangle<float>(P.pickSize, P.pickSize).withCentre({ P.x(i) + P.centreX, P.top + P.height * 0.5f })));
             pick.setVisible(kindsShown[static_cast<std::size_t>(i)] == static_cast<int>(coolsynth::ui::InterfaceModel::KnobKind::free));
+            // 0.16.1: a pinned place's x in the open bar, 14 square, the designer's x 7 from the place's right and 4
+            // from its foot (its glyph 9.3 wide centred in it)
+            if (auto& cross = unpinCrosses[static_cast<std::size_t>(i)]; cross != nullptr)
+            {
+                const bool pinned = kindsShown[static_cast<std::size_t>(i)] == static_cast<int>(coolsynth::ui::InterfaceModel::KnobKind::pin);
+                cross->setBounds(whole({ std::round(P.x(i) + P.width - 7.0f - 9.3f - 2.35f), P.top + P.height - 4.0f - 14.0f, 14.0f, 14.0f }));
+                cross->setVisible(lidShownOpen && pinned);
+                cross->setTitle("Unpin " + model.knobName(i + 1));
+                cross->setHelpText("Unpin " + model.knobName(i + 1) + " from knob " + juce::String(i + 1) + dot + "click");
+                if (! cross->isVisible() && cross->shown)
+                    cross->shown = false;
+            }
         }
+    }
+
+    void PlayStrip::pointerOn(const juce::Component* c)
+    {
+        // 0.16.1: as a card's x (WP39): drawn only while the pointer is on its place (the place's knob, which covers the
+        // whole place in the open bar, or the x) or the keys' focus is on one of them
+        const auto* focused = focus::current();
+        for (int i = 0; i < 8; ++i)
+        {
+            auto& cross = unpinCrosses[static_cast<std::size_t>(i)];
+            if (cross == nullptr)
+                continue;
+            const auto* knob = macros[static_cast<std::size_t>(i)].get();
+            const auto on = [&](const juce::Component* x)
+            { return x != nullptr && (x == cross.get() || x == knob || (knob != nullptr && knob->isParentOf(x))); };
+            const bool shown = cross->isVisible() && (on(c) || on(focused));
+            if (shown != cross->shown)
+            {
+                cross->shown = shown;
+                repaints().ask(*cross);
+            }
+        }
+    }
+
+    bool PlayStrip::unpinCrossDrawn(int knob) const
+    {
+        const auto* cross = juce::isPositiveAndBelow(knob - 1, 8) ? unpinCrosses[static_cast<std::size_t>(knob - 1)].get() : nullptr;
+        return cross != nullptr && cross->isVisible() && cross->shown;
     }
 
     Knob::Travel PlayStrip::volumeTravel()
@@ -3176,10 +3301,12 @@ namespace coolsynth::panel
 
     void PlayStrip::placeVoices()
     {
-        // 8 before the CPU reading's first letter, whatever its width (D406: the bar's gaps stay 8)
+        // 0.16.1 (the designer's top bar): one line, "14/16 voices · CPU 18%": its room ends at the CPU reading's first
+        // letter, the dot and its spaces the last of it, whatever the reading's width
         const auto text = load.text();
-        const float right = static_cast<float>(load.getRight()) - std::ceil(widthOf(fittedTo(type::silk(), text, static_cast<float>(load.getWidth())), text)) - barGap;
-        voices.setBounds(whole({ right - voicesWidth(), barTop, voicesWidth(), barHeight }));
+        const float right = static_cast<float>(load.getRight()) - std::ceil(widthOf(fittedTo(type::silk(), text, static_cast<float>(load.getWidth())), text));
+        const float w = voicesWidth() + voicesDotRoom();
+        voices.setBounds(whole({ right - w, barTop, w, barHeight }));
     }
 
     juce::String PlayStrip::says() const
@@ -3844,13 +3971,13 @@ namespace coolsynth::panel
                                                  : juce::Rectangle<float> { 16.0f, y, 1248.0f, macroPlateH };
         kit::noteDrawn("strip", plate); // the open bar's too (WP40)
         // 0.13.0 (D560): the designer's grain on the Pinned strip, and its plain tag as Always's
-        kit::drawLaneGround(g, skin(), plate, 8.0f, p.strip, section.boardOrigin());
+        kit::drawLaneGround(g, skin(), plate, bar ? 10.0f : 8.0f, p.strip, section.boardOrigin());
         if (bar)
         {
             // the lanes' name strip (WP37's laneLabel): 22 wide, joined at the bar's left, its left corners the bar's
             const juce::Rectangle<float> label { 16.0f, pinnedBarTop, 22.0f, barPlateHeight };
             juce::Path tag;
-            tag.addRoundedRectangle(label.getX(), label.getY(), label.getWidth(), label.getHeight(), 8.0f, 8.0f, true, false, true, false);
+            tag.addRoundedRectangle(label.getX(), label.getY(), label.getWidth(), label.getHeight(), 10.0f, 10.0f, true, false, true, false);
             g.setColour(p.labelFill);
             g.fillPath(tag);
             letterUpright(g, labelFont(), p.labelInk, "Pinned", label.withTrimmedLeft(5.0f).withWidth(12.0f));

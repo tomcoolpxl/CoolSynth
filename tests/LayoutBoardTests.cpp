@@ -27,6 +27,9 @@
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/Sources.h"
 #include "plugin/panel/UiMap.h"
+#include "parameters/ParameterIDs.h"
+#include "ui/controls/Knob.h"
+#include "ui/kit/Draw.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/Modulation.h"
 
@@ -665,3 +668,405 @@ private:
 };
 
 static BoardModulatorTests boardModulatorTests;
+
+// ---- 0.16.1: the finishing pass (D571) ------------------------------------------------------------------------------------
+// The pinned place's x, Loop and Trigger as switches, a card's own Copy to layer B, the faders' handles whole at both
+// ends of their travel, a card folded and unfolded again moving nothing else, and the pictures of the open lid on a
+// small screen and of Volume at its top.
+
+namespace
+{
+namespace board40
+{
+    /** A pinned place's x drawn: its spot shown and its x painted. */
+    bool crossDrawn(PanelEditor& panel, int knob)
+    {
+        panel.frameNow();
+        return panel.board().playStrip().unpinCrossDrawn(knob);
+    }
+
+    juce::String readOf(PanelEditor& panel, const juce::String& name)
+    {
+        for (const auto& e : panel.board().map().all())
+            if (e.name == name)
+                return e.valueText ? e.valueText() : juce::String();
+        return "(not in the map)";
+    }
+} // namespace board40
+} // namespace
+
+class FinishingPassTests final : public juce::UnitTest
+{
+public:
+    FinishingPassTests() : juce::UnitTest("WP40 (0.16.1): the pinned place's x, Loop and Trigger, a card's Copy to layer B, the faders' handles, a fold's round trip", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        unpinCross();
+        envelopeSwitches();
+        cardCopy();
+        faderHandles();
+        for (const int room : { 0, 785 })
+            foldRoundTrip(room);
+        names();
+    }
+
+private:
+    void unpinCross()
+    {
+        beginTest("A pinned place's x: drawn only under the pointer or with the keys; a click unpins, one undo step, the knob menu's notice");
+        auto o = board40::open(1, true);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& synth = *o->synth;
+        auto& board = panel.board();
+        auto& model = synth.getInterfaceModel();
+        synth.pinToKnob("pA.p1.p1", 3); // knob 4
+        panel.frameNow();
+        expect(model.knobKind(4) == board40::Kind::pin, "knob 4 pinned");
+        auto* x = board.map().find("macro.4.unpin");
+        expect(x != nullptr && board40::shownOn(x, &board), "its x's spot on the place");
+        const auto place = board40::areaOf(board, "macro.4");
+        const auto at = board40::areaOf(board, "macro.4.unpin");
+        logMessage("place " + board40::said(place) + ", its x " + board40::said(at));
+        expect(at.getWidth() == 14 && at.getHeight() == 14, "14 square: " + board40::said(at));
+        expect(place.contains(at), "inside the place");
+        expect(! board40::crossDrawn(panel, 4), "at rest: no x");
+        board.pointAtForTesting(board.map().find("macro.4"));
+        expect(board40::crossDrawn(panel, 4), "the pointer on the place: its x");
+        expect(! board40::crossDrawn(panel, 1) || model.knobKind(1) != board40::Kind::pin, "not on another place");
+        expect(board40::readOf(panel, "macro.4.unpin").contains("drawn now"), board40::readOf(panel, "macro.4.unpin"));
+        board.pointAtForTesting(nullptr);
+        expect(! board40::crossDrawn(panel, 4), "the pointer gone: none");
+        if (x != nullptr)
+        {
+            coolsynth::panel::focus::moveTo(*x, coolsynth::panel::focus::How::keys);
+            expect(board40::crossDrawn(panel, 4), "the keys on it: its x");
+            expect(x->getWantsKeyboardFocus(), "the keys reach it");
+            expect(x->getTitle().startsWith("Unpin "), "a screen reader hears " + x->getTitle());
+            expect(x->getHelpText().startsWith("Unpin ") && x->getHelpText().contains("knob 4"), "its hint: " + x->getHelpText());
+            coolsynth::panel::focus::forgetForTesting();
+        }
+        for (int n = 1; n <= 8; ++n)
+            if (model.knobKind(n) == board40::Kind::free)
+                expect(board40::areaOf(board, "macro." + juce::String(n) + ".unpin").isEmpty(), "no x on free place " + juce::String(n));
+        const auto name = model.knobName(4);
+        const auto answer = panel.clickForMcp("macro.4.unpin");
+        expect(answer.startsWith("Clicked"), answer);
+        panel.frameNow();
+        expect(model.knobKind(4) == board40::Kind::free, "unpinned: knob 4 free");
+        const auto said = board.hintLine().says();
+        expect(said.contains(name + " unpinned from knob 4"), "the knob menu's notice: " + said);
+        expect(board.hintLine().noticeOffersUndo(), "with Undo");
+        expect(board40::areaOf(board, "macro.4.unpin").isEmpty(), "no x on the free place");
+        expect(synth.undo(), "one undo step");
+        panel.frameNow();
+        expect(model.knobKind(4) == board40::Kind::pin, "undone: pinned again");
+        if (x != nullptr)
+            expect(x->keyPressed(juce::KeyPress(juce::KeyPress::returnKey)), "Return on it");
+        panel.frameNow();
+        expect(model.knobKind(4) == board40::Kind::free, "Return unpins too");
+        (void) synth.undo();
+        panel.frameNow();
+        (void) panel.clickForMcp("lid");
+        panel.frameNow();
+        expect(board40::areaOf(board, "macro.4.unpin").isEmpty(), "the lid closed: no x on the strip");
+    }
+
+    void envelopeSwitches()
+    {
+        beginTest("Loop and Trigger on the envelope cards: upright switches as Sync, a click and Space flip them, one undo step each");
+        auto o = board40::open(1, false);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& synth = *o->synth;
+        auto& board = panel.board();
+        synth.getViewState().modulatorRowFolded = false;
+        board.viewChanged();
+        const auto chosen = panel.clickForMcp("source.add", std::nullopt, "Layer Env");
+        expect(chosen.startsWith("Clicked"), "Layer env chosen: " + chosen);
+        panel.frameNow();
+        for (const char* field : { "loop", "trigger" })
+        {
+            auto* k = dynamic_cast<coolsynth::controls::Knob*>(board.map().find(juce::String("modrow.") + field));
+            expect(k != nullptr && board40::shownOn(k, &board), juce::String("modrow.") + field + " in view");
+            if (k == nullptr || k->parameter() == nullptr)
+                continue;
+            expect(k->pill, juce::String(field) + " drawn as a switch");
+            expect(k->placement.has_value() && k->placement->track.getWidth() == 14.0f && k->placement->track.getHeight() == 38.0f, "the pill 14 by 38");
+            auto& p = *k->parameter();
+            const float before = p.getValue();
+            const auto answer = panel.clickForMcp(juce::String("modrow.") + field);
+            expect(answer.startsWith("Clicked") && answer.contains("flipped"), answer);
+            expect((p.getValue() >= 0.5f) != (before >= 0.5f), "flipped");
+            expect(synth.undo(), "one undo step");
+            expectWithinAbsoluteError(p.getValue(), before, 1.0e-4f, "undone");
+            expect(k->keyPressed(juce::KeyPress(juce::KeyPress::spaceKey)), "Space takes it");
+            expect((p.getValue() >= 0.5f) != (before >= 0.5f), "Space flipped it");
+            expect(synth.undo(), "one undo step");
+            panel.frameNow();
+        }
+        if (auto* a = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("modrow.attack")))
+            expect(! a->pill, "Attack stays a knob");
+    }
+
+    void cardCopy()
+    {
+        beginTest("A card's own menu: Copy to layer B, the Copy menu's step for that card; Copy to layer A on Layer B; none on a master effect");
+        auto o = board40::open(1, true);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& synth = *o->synth;
+        auto& board = panel.board();
+        auto* typeA = board40::typeAt(synth, "pA.g1");
+        if (typeA == nullptr || typeA->getIndex() == 0)
+            return;
+        board40::setType(synth, "pB.g1", 0);
+        panel.frameNow();
+        expect(panel.clickForMcp("card.A.G1.menu").startsWith("Clicked") && board.menu().showing(), "the card's menu");
+        const auto rows = board.menu().rows();
+        const auto* row = board40::rowOf(rows, "Copy to layer B");
+        expect(row != nullptr, "Copy to layer B in it");
+        const auto answer = panel.clickForMcp("card.A.G1.menu.Copy to layer B");
+        expect(answer.startsWith("Clicked"), answer);
+        panel.frameNow();
+        expect(board40::typeIndex(synth, "pB.g1") == typeA->getIndex(), "B's place takes A's type");
+        const auto said = board.hintLine().says();
+        expect(said.contains("Copied A") && said.contains("into B"), "the Copy menu's notice: " + said);
+        expect(! board.hintLine().noticeOffersUndo(), "nothing replaced: no Undo");
+        expect(synth.undo(), "one undo step");
+        expect(board40::typeIndex(synth, "pB.g1") == 0, "undone");
+        // an occupied place: replaced, the notice offers Undo
+        const int other = typeA->getIndex() == 1 ? 2 : 1;
+        board40::setType(synth, "pB.g1", other);
+        panel.frameNow();
+        (void) panel.clickForMcp("card.A.G1.menu");
+        (void) panel.clickForMcp("card.A.G1.menu.Copy to layer B");
+        panel.frameNow();
+        expect(board40::typeIndex(synth, "pB.g1") == typeA->getIndex(), "replaced");
+        expect(board.hintLine().noticeOffersUndo(), "replaced: the notice offers Undo, " + board.hintLine().says());
+        (void) synth.undo();
+        (void) panel.clickForMcp("tab.layerB");
+        panel.frameNow();
+        if (panel.clickForMcp("card.B.G1.menu").startsWith("Clicked"))
+        {
+            const auto bRows = board.menu().rows();
+            expect(board40::rowOf(bRows, "Copy to layer A") != nullptr, "on Layer B: Copy to layer A");
+            board.menu().close();
+        }
+        (void) panel.clickForMcp("tab.layerA");
+        panel.frameNow();
+        if (board.map().find("card.M.F1") != nullptr && panel.clickForMcp("card.M.F1.menu").startsWith("Clicked"))
+        {
+            const auto mRows = board.menu().rows();
+            expect(board40::rowOf(mRows, "Copy to layer B") == nullptr, "a master effect: none");
+            board.menu().close();
+        }
+    }
+
+    void faderHandles()
+    {
+        beginTest("The faders' handles whole inside what is painted at the top and the foot of their travel (the owner's finding)");
+        auto o = board40::open(1, true);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& board = panel.board();
+        for (const auto* name : { "fader.layerA", "fader.layerB", "fader.effects", "fader.volume" })
+        {
+            auto* k = dynamic_cast<coolsynth::controls::Knob*>(board.map().find(name));
+            expect(k != nullptr && k->placement.has_value(), juce::String(name) + " a fader");
+            if (k == nullptr || ! k->placement.has_value())
+                continue;
+            const auto painted = k->getLocalBounds().toFloat();
+            for (const float v : { 0.0f, 1.0f })
+            {
+                const auto thumb = coolsynth::kit::faderThumb(k->placement->track, v);
+                expect(painted.contains(thumb), juce::String(name) + " at " + juce::String(v, 0) + ": the handle " + thumb.toString() + " inside " + painted.toString());
+            }
+            // its place on the strip as before: the travel from 68, 76 long, the name from 147
+            const auto trackOnStrip = k->placement->track.translated(static_cast<float>(k->getX()), static_cast<float>(k->getY()));
+            expect(trackOnStrip.getY() == 68.0f && trackOnStrip.getHeight() == 76.0f, juce::String(name) + ": the travel " + trackOnStrip.toString());
+            expect(k->placement->name.getY() + static_cast<float>(k->getY()) == 147.0f, juce::String(name) + ": the name from 147");
+        }
+        // Volume at its very top (the boost at +12 dB) and at 0 dB
+        auto& state = o->synth->getValueTreeState();
+        auto* volume = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("fader.volume"));
+        if (auto* master = state.getParameter(coolsynth::parameters::ids::volumeMaster); master != nullptr && volume != nullptr)
+            if (auto* boost = state.getParameter(coolsynth::parameters::ids::masterBoost))
+            {
+                master->setValueNotifyingHost(1.0f);
+                boost->setValueNotifyingHost(1.0f);
+                panel.frameNow();
+                const auto thumb = coolsynth::kit::faderThumb(volume->placement->track, volume->value());
+                expect(volume->getLocalBounds().toFloat().contains(thumb), "Volume at +12 dB: " + thumb.toString());
+                boost->setValueNotifyingHost(0.0f);
+                panel.frameNow();
+                const auto at0 = coolsynth::kit::faderThumb(volume->placement->track, volume->value());
+                expect(volume->getLocalBounds().toFloat().contains(at0), "Volume at 0 dB: " + at0.toString());
+            }
+    }
+
+    /** The owner's finding: a card folded, unfolded and folded again moved the whole window a little. Nothing but the
+        card and those after it in its lane may move, and the window is not placed again, at 100 % and fitted. */
+    void foldRoundTrip(int room)
+    {
+        beginTest(juce::String("A card unfolded and folded again: the window and every other part where they were (") + (room > 0 ? "fitted to 785" : "100 %") + ")");
+        const auto screenWas = PanelEditor::screenForEveryEditorForTesting;
+        if (room > 0)
+            PanelEditor::screenForEveryEditorForTesting = room;
+        auto o = board40::open(1, true);
+        PanelEditor::screenForEveryEditorForTesting = screenWas;
+        if (o->panel == nullptr)
+            return;
+        if (room > 0)
+            o->panel->screenForTesting = room; // every later fit on the same screen
+        logMessage("the editor " + o->panel->getBounds().toString() + ", design height " + juce::String(o->panel->board().designHeight()));
+        auto& panel = *o->panel;
+        auto& board = panel.board();
+        const auto fixed = juce::StringArray { "tab.layerA", "pinned", "fader.volume", "macro.1", "card.A.AMPEG", "card.A.EG" };
+        // an effect in A's first insert and the master's first place, so all four kinds of card are folded
+        for (const auto* slot : { "pA.i1.type", "f1.type" })
+            if (auto* t = dynamic_cast<juce::AudioParameterChoice*>(o->synth->getValueTreeState().getParameter(slot)); t != nullptr && t->getIndex() == 0)
+                t->setValueNotifyingHost(t->convertTo0to1(static_cast<float>(juce::jmax(1, t->choices.indexOf("Chorus")))));
+        panel.frameNow();
+        for (const auto* card : { "card.A.G1", "card.A.P1", "card.A.I1", "card.M.F1" })
+        {
+            if (board.map().find(card) == nullptr || board40::areaOf(board, card).isEmpty())
+            {
+                logMessage(juce::String(card) + ": not in this sound, left out");
+                continue;
+            }
+            (void) panel.clickForMcp(juce::String(card) + ".shrink"); // a narrow card first
+            panel.frameNow();
+            const auto editorBefore = panel.getBounds();
+            const auto transformBefore = board.getTransform();
+            const int asksBefore = panel.placeAsksForTesting;
+            juce::Array<juce::Rectangle<int>> before;
+            for (const auto& f : fixed)
+                before.add(board40::areaOf(board, f));
+            const auto shrunk = board40::areaOf(board, card);
+            (void) panel.clickForMcp(juce::String(card) + ".grow");
+            panel.frameNow();
+            expect(board40::areaOf(board, card).getWidth() > shrunk.getWidth(), juce::String(card) + " unfolded");
+            for (int i = 0; i < fixed.size(); ++i)
+                expect(board40::areaOf(board, fixed[i]) == before[i], juce::String(card) + " unfolded: " + fixed[i] + " where it was, " + board40::said(board40::areaOf(board, fixed[i])));
+            expect(board40::areaOf(board, card).getPosition() == shrunk.getPosition(), juce::String(card) + " keeps its left and top");
+            (void) panel.clickForMcp(juce::String(card) + ".shrink");
+            panel.frameNow();
+            expect(panel.getBounds() == editorBefore, juce::String(card) + ": the editor's bounds the same, " + panel.getBounds().toString());
+            expect(board.getTransform().mat00 == transformBefore.mat00 && board.getTransform().mat02 == transformBefore.mat02
+                       && board.getTransform().mat12 == transformBefore.mat12, juce::String(card) + ": the board's scale and place the same");
+            expect(panel.placeAsksForTesting == asksBefore, juce::String(card) + ": the window not placed again (" + juce::String(panel.placeAsksForTesting - asksBefore) + " asks)");
+            expect(board40::areaOf(board, card) == shrunk, juce::String(card) + " back as it was");
+            for (int i = 0; i < fixed.size(); ++i)
+                expect(board40::areaOf(board, fixed[i]) == before[i], juce::String(card) + " folded again: " + fixed[i] + " where it was");
+            (void) panel.clickForMcp(juce::String(card) + ".grow");
+            panel.frameNow();
+        }
+    }
+
+    void names()
+    {
+        beginTest("The names: the right lane Envelope, the global envelope Layer env in the panel; the DAW's names unchanged");
+        auto o = board40::open(1, false);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& synth = *o->synth;
+        const auto screen = panel.describeForMcp(true);
+        expect(screen.contains("  Envelope: EG") && ! screen.contains("Filter env:"), "read_screen's lane line");
+        const auto* genv = coolsynth::panel::sources::find("genv");
+        expect(genv != nullptr && genv->name == "Layer Env" && coolsynth::panel::sources::lettered(*genv) == "Layer env", "the tile's and the menu's name");
+        expect(synth.getModRoutings().sourceName(0, static_cast<int>(coolsynth::synth::v3::ModSource::genv)) == "Layer Env", "the Matrix's source");
+        if (auto* p = synth.getValueTreeState().getParameter("pA.genv.attack"))
+            expect(p->getName(100).contains("GEnv"), "the DAW's lane keeps its name: " + p->getName(100));
+        // the voices and the CPU reading on one line: the voices' room ends at the reading's first letter
+        auto& board = panel.board();
+        const auto voices = board40::areaOf(board, "voices"), load = board40::areaOf(board, "load");
+        expect(! voices.isEmpty() && ! load.isEmpty() && voices.getRight() <= load.getRight() && voices.getY() == load.getY(), "one line: " + board40::said(voices) + ", " + board40::said(load));
+        bool dot = false;
+        for (const auto& line : juce::StringArray::fromLines(screen))
+            dot = dot || line.contains("voices");
+        expect(dot, "read_screen still names the voices");
+    }
+};
+
+static FinishingPassTests finishingPassTests;
+
+class FinishingPassSnapshotTests final : public juce::UnitTest
+{
+public:
+    FinishingPassSnapshotTests() : juce::UnitTest("PanelSnapshot (0.16.1): the open lid on a 1080 screen at 125 and 150 %, Volume at its top", "CoolSynth") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        for (int look = 1; look >= 0; --look)
+        {
+            smallScreen(look);
+            volumeTop(look);
+        }
+    }
+
+private:
+    /** A 1920 by 1080 screen leaves the app's window 785 at 125 % and 641 at 150 % (a 48 taskbar and a 31 title bar,
+        WindowSizeRowTests); the window fitted to it as PanelEditor::fitToDesign fits it, the picture in device pixels. */
+    void smallScreen(int look)
+    {
+        for (const auto& [percent, room] : { std::pair<int, int> { 125, 785 }, std::pair<int, int> { 150, 641 } })
+        {
+            beginTest("panel-wp40-open-" + juce::String(percent) + ": the open lid with the Pinned bar, fitted to " + juce::String(room));
+            const auto screenWas = PanelEditor::screenForEveryEditorForTesting;
+            PanelEditor::screenForEveryEditorForTesting = room;
+            auto o = std::make_unique<board40::Opened>();
+            o->synth = std::make_unique<SynthAudioProcessor>();
+            o->synth->setCurrentProgram(juce::jmax(0, board40::soundNamed("Supersaw")));
+            o->synth->getViewState().macrosOpen = true;
+            o->synth->getViewState().lidOpen = true;
+            o->synth->getViewState().tab = 0;
+            o->synth->pinToKnob("pA.p1.p1", 0);
+            o->editor.reset(o->synth->createEditorAndMakeActive());
+            o->panel = dynamic_cast<PanelEditor*>(o->editor.get());
+            PanelEditor::screenForEveryEditorForTesting = screenWas;
+            if (o->panel == nullptr)
+                continue;
+            o->panel->board().setSkin(look, true);
+            const int design = o->panel->board().designHeight();
+            expect(o->editor->getHeight() == juce::jmin(room, design), "fitted: " + juce::String(o->editor->getHeight()) + " of " + juce::String(design));
+            const float scale = static_cast<float>(o->editor->getHeight()) / static_cast<float>(design) * static_cast<float>(percent) / 100.0f;
+            logMessage(juce::String(percent) + " %: the board at " + juce::String(static_cast<float>(o->editor->getHeight()) / static_cast<float>(design), 4)
+                       + ", " + juce::String(scale, 4) + " device pixels a design pixel");
+            auto& board = o->panel->board();
+            const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, scale);
+            const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+            const auto file = folder.getChildFile("panel-wp40-open-" + juce::String(percent) + (look == 0 ? juce::String("-fresh") : juce::String()) + ".png");
+            file.deleteFile();
+            juce::FileOutputStream out(file);
+            juce::PNGImageFormat().writeImageToStream(image, out);
+            expect(image.isValid());
+        }
+    }
+
+    void volumeTop(int look)
+    {
+        beginTest("panel-wp40-volume-top: Volume at +12 dB, its handle whole");
+        auto o = board40::open(look, true);
+        if (o->panel == nullptr)
+            return;
+        auto& state = o->synth->getValueTreeState();
+        if (auto* master = state.getParameter(coolsynth::parameters::ids::volumeMaster))
+            master->setValueNotifyingHost(1.0f);
+        if (auto* boost = state.getParameter(coolsynth::parameters::ids::masterBoost))
+            boost->setValueNotifyingHost(1.0f);
+        if (auto* a = state.getParameter(coolsynth::parameters::ids::volumeA))
+            a->setValueNotifyingHost(1.0f);
+        board40::savePicture(*this, *o->panel, "volume-top", look);
+    }
+};
+
+static FinishingPassSnapshotTests finishingPassSnapshotTests;

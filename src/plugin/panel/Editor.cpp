@@ -44,7 +44,8 @@ namespace coolsynth::panel
             return std::ceil(widthOf(type::cap(), juce::String(tabWords[i])) + 24.0f + (tag.isEmpty() ? 0.0f : tagAfter + tagWidth(tag)));
         }
         // Balance, Detune and Spread (D406, the additions page's "way 2"; WP29's tabRow()): 20 after the tabs (the row's 8
-        // and 12), each its name in the dim ink, 6, a dark well 22 high on the row's middle (58, 58 and 50 wide, 4 round),
+        // and 12), each its name in the dim ink, 6, a dark well 22 high on the row's middle (58, 58 and 50 wide, 4 round;
+        // 0.16.1: fitted to the widest value, the designer's 10 each side),
         // the next 14 on; the value in Plex 11 in the well's ink, a line 2 high 4 in from its sides at its foot in wellDim
         // from where the setting starts to where it stands (from the middle for Balance)
         // WP40 (the designer's tab row): the room his Copy to B takes left free after the tabs (8, 93 and 18 to Balance),
@@ -223,7 +224,20 @@ namespace coolsynth::panel
 
         // measured in the lettering before 0.13.0, so the setting keeps its size (D560)
         [[nodiscard]] float nameWidth() const { return std::ceil(widthOf(kit::cssFont(kit::Face::measure, 10.0f), juce::String(settingWords[index]))); }
-        [[nodiscard]] float wellWidth() const { return wellWidths[index]; }
+        /** 0.16.1 (the designer's tab row): the well fitted to its words, 10 each side of the value in JetBrains Mono 11,
+            as wide as its widest value ("B 100 %", "50.0 ct", "100 %"), so it never moves while it is dragged. */
+        [[nodiscard]] float wellWidth() const
+        {
+            if (fittedWell <= 0.0f)
+            {
+                float widest = 0.0f;
+                if (setting != nullptr)
+                    for (int i = 0; i <= 200; ++i)
+                        widest = std::max(widest, widthOf(settingValueFont(), spaced(setting->getText(static_cast<float>(i) / 200.0f, 0))));
+                fittedWell = widest > 0.0f ? std::ceil(widest + 20.0f) : wellWidths[index];
+            }
+            return fittedWell;
+        }
         [[nodiscard]] float fullWidth() const { return nameWidth() + nameToWell + wellWidth(); }
         [[nodiscard]] juce::Rectangle<float> wellArea() const
         {
@@ -550,6 +564,7 @@ namespace coolsynth::panel
         juce::RangedAudioParameter* setting;
         float shownValue = -1.0f, dragValue = 0.0f, lastX = 0.0f, wheelSum = 0.0f;
         juce::String shownText;
+        mutable float fittedWell = 0.0f; // 0.16.1: the well's width, measured at its first use (wellWidth)
         bool shownLearning = false, dragging = false, menuClick = false, shownLocked = false;
         controls::ValueEvents events;
         std::unique_ptr<juce::TextEditor> typingBox, retiredBox;

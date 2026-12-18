@@ -176,6 +176,14 @@ namespace coolsynth::panel
             free "+" the pointer rests on; 0 none. Each lit state's still picture is kept: pointing redraws nothing. */
         void lightPlace(int knob);
         [[nodiscard]] int placeLit() const noexcept { return litPlace; }
+        /** The x on a pinned place of the open Pinned bar (0.16.1, the designer's board) clicked: the board unpins knob
+            `knob` (1 to 8), one undo step, as the knob menu's Unpin. */
+        std::function<void(int knob)> onUnpin;
+        /** Where the pointer rests (the board's hover, or null): a pinned place's x is drawn only while the pointer is on
+            the place or the place's knob or x has the keys' focus, as a card's x (WP39). */
+        void pointerOn(const juce::Component*);
+        /** Whether place `knob`'s (1 to 8) x is drawn now. */
+        [[nodiscard]] bool unpinCrossDrawn(int knob) const;
         /** A click (a press let go without a move) on a macro's knob or name (after 0.11.0): the board selects it. */
         std::function<void(int knob)> onSelectMacro;
         /** Knob `knob`'s place (1 to 8) marked as the selected macro: a wash of the macro's own colour, 14 % (Ice) or
@@ -441,6 +449,8 @@ namespace coolsynth::panel
         std::array<std::unique_ptr<MacroHandle>, 8> macroHandles; // a macro's handle (q14 A): dragged onto a knob, a press selects
         class PickSpot;
         std::array<std::unique_ptr<PickSpot>, 8> pickSpots; // a free knob's "+" (WP34 bundle 4): a click picks, a drag pins
+        class UnpinCross;
+        std::array<std::unique_ptr<UnpinCross>, 8> unpinCrosses; // 0.16.1: a pinned place's x in the open Pinned bar
         int litPlace = 0; // the place drawn lit (0.11.0 repair): pick mode's knob or a pointed free "+", 1 to 8; 0 none
         int markedMacro = 0; // the selected macro's place, 1 to 8; 0 none
         int armedPlace = 0;  // the armed macro's place (WP35), 1 to 8; 0 none
