@@ -124,6 +124,8 @@ namespace coolsynth::panel
         };
         void layOut(juce::Rectangle<float> near);
         void paintMain(juce::Graphics&);
+        /** A row or a separator in `r` (in the plate being painted): washed when lit, a choice's tick (WP41). */
+        void paintRow(juce::Graphics&, const Item&, juce::Rectangle<float> r, bool washed, bool choice) const;
         /** show() and showAt()'s shared work, with the place worked out by layOut. */
         void open(Spec spec, std::function<void(int)> picked, const std::function<void()>& place);
         /** The plate's and each row's components (WP12: the screen reader's popup menu and its menu items, and the MCP's

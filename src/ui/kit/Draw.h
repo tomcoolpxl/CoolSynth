@@ -70,7 +70,7 @@ namespace coolsynth::kit
     /** A card's plate; with `strip`, the macro strip's (8 round, the strip's ground). `ground`: its fill where it is not
         the card's (0.13.2: the combine block's). */
     void drawPlate(juce::Graphics&, const Skin&, juce::Rectangle<float>, bool withTitleLine, bool strip = false,
-                   std::optional<juce::Colour> ground = {});
+                   std::optional<juce::Colour> ground = {}, std::optional<float> corner = {});
     /** `ink`: the lettering's colour where it is not --ontag (a tag in --text is lettered in --bg). */
     void drawTag(juce::Graphics&, const Skin&, juce::Rectangle<float>, const juce::String& code, juce::Colour,
                  std::optional<juce::Colour> ink = {});
@@ -129,7 +129,13 @@ namespace coolsynth::kit
         top, as the buttons have (D421: way C of coolsynth-etched-questions-5.html). Noted as a "plate". `ground`: its
         fill where it is not --card (the sound browser's, --bg: coolsynth-etched-questions-8.html ?q=1 way B). */
     void drawFloatingBox(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, std::optional<juce::Colour> ground = {},
-                         BoxShadow shadow = BoxShadow::bands);
+                         BoxShadow shadow = BoxShadow::bands, float corner = 6.0f);
+    /** 0.17.0 (WP41): a dialog's plate, the designer's plates' 10 corners (Preferences, Save sound, the browser, the
+        controller card). */
+    inline constexpr float dialogCorner = 10.0f;
+    /** 0.17.0 (WP41): a menu's plate in his look (kit.css cs-menu): 6 round, the float ground, one 1 px edge in boxEdge
+        inside it, the soft shadow. */
+    void drawMenuPlate(juce::Graphics&, const Skin&, juce::Rectangle<float> plate);
     /** What lies over the panel (WP34, q12 A): a 1 px line in raisedOuter at the box's edge and one in raisedInner
         inside it, both within `plate`. The floating box's, and the opened card's. */
     void drawRaisedEdge(juce::Graphics&, const Skin&, juce::Rectangle<float> plate, float corner = 6.0f);
@@ -141,7 +147,7 @@ namespace coolsynth::kit
         a card or a box, in smallFill, no shadow, no light line, no edge. */
     void drawCap(juce::Graphics&, const Skin&, juce::Rectangle<float>, bool hot = false, bool small = false);
     /** A display set into the panel (.well): the little screen's dark glass, 3 round, its edge and the crisp glass edge. */
-    void drawWell(juce::Graphics&, const Skin&, juce::Rectangle<float>);
+    void drawWell(juce::Graphics&, const Skin&, juce::Rectangle<float>, float corner = 4.0f); // 6: the designer's top bar wells (WP41)
     /** A lens (.lens): 7 across; lit, amber with a ring; unlit, the off lamp. */
     void drawLens(juce::Graphics&, const Skin&, juce::Point<float> centre, bool on, std::optional<juce::Colour> ring = {});
     /** An effect card's pin (coolsynth-etched-effects-row.html, WP06 effects row): 13 across, 11 on a very narrow

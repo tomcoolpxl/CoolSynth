@@ -1418,7 +1418,7 @@ public:
         {
             const auto rows = menu.rows();
             expectEquals(rows.front().text, juce::String("None"), "None first");
-            expect(rows.front().area.getWidth() >= menu.plateArea().getWidth() - 3.0f, "across the whole menu");
+            expect(rows.front().area.getWidth() >= menu.plateArea().getWidth() - 9.0f, "across the whole menu, inside its padding of 4 (WP41)");
             std::array<int, 4> viaCounts {};
             for (std::size_t n = 1; n < rows.size(); ++n)
             {

@@ -587,12 +587,12 @@ namespace coolsynth::kit
         g.drawImageTransformed(picture, juce::AffineTransform::scale(1.0f / scale).translated(plate.getX() - back, plate.getY() - back));
     }
 
-    void drawFloatingBox(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> plate, std::optional<juce::Colour> ground, BoxShadow shadow)
+    void drawFloatingBox(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> plate, std::optional<juce::Colour> ground, BoxShadow shadow,
+                         float corner)
     {
         // .eC .rbox: border 1px var(--edge2); box-shadow inset 0 1px 0 var(--caplit) and the shadow of what floats
-        // WP29's floating plate (the drawing's floatPlate): 6 round, its ground, the float shadow; a hairline edge so a
-        // menu over a plate of the same tone keeps its outline
-        constexpr float corner = 6.0f;
+        // WP29's floating plate (the drawing's floatPlate): 6 round (a dialog 10, WP41), its ground, the float shadow; a
+        // hairline edge so a menu over a plate of the same tone keeps its outline
         const auto& p = skin.colours;
         noteDrawn("plate", plate);
         if (shadow == BoxShadow::bands)
@@ -602,6 +602,20 @@ namespace coolsynth::kit
         g.setColour(ground.value_or(p.floatGround));
         g.fillRoundedRectangle(plate, corner);
         drawRaisedEdge(g, skin, plate, corner);
+    }
+
+    void drawMenuPlate(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> plate)
+    {
+        // kit.css cs-menu: border-radius 6, background the float ground, box-shadow the float shadow (0 8px 24px) and
+        // inset 0 0 0 1px the box's edge
+        constexpr float corner = 6.0f;
+        const auto& p = skin.colours;
+        noteDrawn("plate", plate);
+        drawSoftShadow(g, skin, plate, corner);
+        g.setColour(p.floatGround);
+        g.fillRoundedRectangle(plate, corner);
+        g.setColour(p.boxEdge);
+        g.drawRoundedRectangle(plate.reduced(0.5f), corner - 0.5f, 1.0f);
     }
 
     void drawRaisedEdge(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> plate, float corner)
@@ -620,12 +634,13 @@ namespace coolsynth::kit
         // WP29: a well lies flat; no set-in edge
     }
 
-    void drawPlate(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, bool, bool strip, std::optional<juce::Colour> ground)
+    void drawPlate(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, bool, bool strip, std::optional<juce::Colour> ground,
+                   std::optional<float> cornerGiven)
     {
         // WP29: a card (6 round, its ground) or a strip's plate (8 round); flat, no border, no title line; Ice's card a
         // hairline of light inside its top (the drawing's inset 0 1px 0 #f3f7f9) and its 1 px shadow
         const auto& p = skin.colours;
-        const float corner = strip ? 8.0f : 6.0f;
+        const float corner = cornerGiven.value_or(strip ? 8.0f : 6.0f);
         noteDrawn(strip ? "strip" : "plate", area);
         drawPlateShadow(g, skin, area, corner);
         g.setColour(ground.value_or(strip ? p.strip : p.plate));
@@ -1076,11 +1091,11 @@ namespace coolsynth::kit
         g.fillRoundedRectangle(area, 6.0f);
     }
 
-    void drawWell(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area)
+    void drawWell(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, float corner)
     {
-        // WP29: a dark well, 4 round, flat (the tab row's wells, the top bar's tempo and name)
+        // WP29: a dark well, 4 round, flat (the tab row's wells, the top bar's tempo and name); 6 in the screens around
+        // the panel (WP41, the designer's top bar wells)
         const auto& p = skin.colours;
-        constexpr float corner = 4.0f;
         noteDrawn("well", area);
         g.setColour(p.screen);
         g.fillRoundedRectangle(area, corner);
