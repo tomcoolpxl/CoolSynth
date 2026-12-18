@@ -5,6 +5,7 @@
 #include "parameters/v3/PartParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "synth/v3/EffectRoutes.h"
+#include "synth/v3/Voice.h"
 
 namespace coolsynth::ui
 {
@@ -122,6 +123,8 @@ namespace coolsynth::ui
         }
 
         Target lfoDepthTarget(int layer) { return { {}, layerLetter(layer) + dot() + "LFO 1" + dot() + "Depth", false, "LFO", "LFO 1", "Depth" }; }
+        /** 0.19.0 (D582): Layer LFO 1's depth, which the wheel opens (the engine's Global LFO 1). */
+        Target layerLfoDepthTarget(int layer) { return { {}, layerLetter(layer) + dot() + "Layer LFO 1" + dot() + "Depth", false, "LFO", "Layer LFO 1", "Depth" }; }
 
         Target matrixTarget(const State& state, int layer, int d)
         {
@@ -324,10 +327,18 @@ namespace coolsynth::ui
             };
             // Envelope 1 and bend hold no amount: a fixed row shows none (D425); 1 stands for "fully".
             row(sv3::ModSource::env1, 1.0f, loudness);
-            row(sv3::ModSource::env2, plainOf(state, pv::voiceParameterId(part, "env2ToP1")), p1);
+            // Env 2 by EG int to what the EG card's Target names (D582): P1's first value, every source's pitch, source 2's
+            const int target = choiceOf(state, pv::voiceParameterId(part, "env2Target"));
+            row(sv3::ModSource::env2, plainOf(state, pv::voiceParameterId(part, "env2ToP1")),
+                target == sv3::env2Target::pitch    ? pitch
+                : target == sv3::env2Target::pitch2 ? generatorFieldTarget(state, { part, pv::SlotKind::generator, 2 }, md::generatorField::pitch)
+                                                    : p1);
             row(sv3::ModSource::velocity, plainOf(state, pv::envelopeParameterId(part, 1, "velocity")), loudness);
             row(sv3::ModSource::velocity, plainOf(state, pv::voiceParameterId(part, "velToP1")), p1);
             row(sv3::ModSource::wheel, plainOf(state, pv::voiceParameterId(part, "wheelToLfo1")), depth);
+            // the wheel on Layer LFO 1 (D582): listed only while set, so the Matrix of a sound without it is as before
+            if (const float glfo = plainOf(state, pv::voiceParameterId(part, "wheelToGlfo1")); glfo != 0.0f)
+                row(sv3::ModSource::wheel, glfo, layerLfoDepthTarget(layer));
             row(sv3::ModSource::bend, 1.0f, pitch);
         };
         for (int layer = 0; layer < 2; ++layer)
@@ -544,7 +555,7 @@ namespace coolsynth::ui
         if (row.source == sourceIndex(sv3::ModSource::velocity))
             return row.targetId.isNotEmpty() ? pv::voiceParameterId(part, "velToP1") : pv::envelopeParameterId(part, 1, "velocity");
         if (row.source == sourceIndex(sv3::ModSource::wheel))
-            return pv::voiceParameterId(part, "wheelToLfo1");
+            return pv::voiceParameterId(part, row.targetType == "Layer LFO 1" ? "wheelToGlfo1" : "wheelToLfo1"); // D582
         return {}; // envelope 1 to loudness, bend to pitch: no parameter holds an amount
     }
 

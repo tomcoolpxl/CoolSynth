@@ -88,11 +88,15 @@ namespace coolsynth::panel::mainKnobs
     /** The Amp EG card (WP34, q6 A): Env 1's Attack, Decay, Sustain and Release, then Level, Pan, Pitch, Velocity, Times,
         Delay, Hold, the three curves, Key Time, Loop and One Shot (17). */
     [[nodiscard]] Settings ampEgSettings(int layer);
-    /** The EG card (WP34; 0.18.1, the designer's four): Env 2's Attack, Decay, EG int (the first filter's Env,
-        egIntId), Sustain, then Release, Velocity, Times, Delay, Hold, the curves, Key Time, Loop and One Shot (15). */
+    /** The EG card (WP34; 0.18.1, the designer's four; 0.19.0, D582, his Target): Env 2's Attack, Decay, EG int (the
+        first filter's Env, egIntId), Target (egTargetId, an upright switch), then Sustain, Release, Velocity, Times,
+        Delay, Hold, the curves, Key Time, Loop and One Shot (16). */
     [[nodiscard]] Settings egSettings(int layer);
-    /** EG int's setting, the first filter's Env: how far Env 2 moves P1's first setting (`pX.voice.env2ToP1`). */
+    /** EG int's setting, the first filter's Env: how far Env 2 moves P1's first setting (`pX.voice.env2ToP1`), or the
+        pitch, by Target. */
     [[nodiscard]] juce::String egIntId(int layer);
+    /** EG int's Target (D582): what it moves, Cutoff, Pitch or Pitch 2 (`pX.voice.env2Target`). */
+    [[nodiscard]] juce::String egTargetId(int layer);
     /** WP34 bundle 2 (q8 A, D520): a first filter slot's settings with the layer's Env 2 amount to P1
         (`pX.voice.env2ToP1`, "Env") second, whatever type P1 holds, the other places one on; a place the type leaves
         empty among its four gives Env its room. The card and the controller's and the DAW's pages of P1 use it. */

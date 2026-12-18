@@ -2247,6 +2247,8 @@ namespace coolsynth::panel
                         add(id("sync"), "Sync"); add(id("division"), "Division"); add(id("phase"), "Phase"); add(id("retrigger"), "Retrigger"); add(id("oneShot"), "One Shot");
                         if (name == "lfo1")
                             add(pv::voiceParameterId(part, "wheelToLfo1"), "Wheel");
+                        else if (name == "glfo1")
+                            add(pv::voiceParameterId(part, "wheelToGlfo1"), "Wheel"); // 0.19.0 (D582): last, as the designer's card
                         break;
                     }
                     case sources::Kind::step:

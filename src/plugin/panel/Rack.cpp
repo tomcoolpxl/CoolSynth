@@ -25,6 +25,7 @@
 #include "synth/v3/ModMatrix.h"
 #include "synth/v3/Modulation.h"
 #include "synth/v3/Samples.h"
+#include "synth/v3/Voice.h"
 
 /*
     Layout, in design pixels, read off coolsynth-etched-window.html at width 1280 with one CSS pixel on one device
@@ -209,6 +210,17 @@ namespace coolsynth::panel
         {
             const auto box = coolsynth::controls::Knob::boxOf(knobTopLeft, 44.0f);
             return box.withSizeKeepingCentre(58.0f, box.getHeight()); // WP36: 58 at the 54 pitch, 2 over each neighbour
+        }
+
+        /** 0.19.0 (D582): the EG card's Target is an upright switch of its three stops in the designer's place (his pill
+            5 right of the knob's middle); every other setting a knob. After the knob is placed and bound. */
+        void shapeCardKnob(coolsynth::controls::Knob& k, const juce::String& id)
+        {
+            k.pill = false;
+            k.placement.reset();
+            k.pillOptions.clear();
+            if (id.endsWith(".voice.env2Target"))
+                k.makeUpright(5.0f);
         }
 
         /** The small arrow the drawing sets before a label ("▾ Sources"): its advance, as the browser's fallback glyph. */
@@ -2448,7 +2460,10 @@ namespace coolsynth::panel
                 const auto& s = settingAt(k);
                 const bool has = static_cast<int>(k) < n && s.id.isNotEmpty();
                 const bool picked = s.chooser;
+                knobs[k]->pill = false;
+                knobs[k]->placement.reset();
                 knobs[k]->place(whole(cardKnobBox({ knobX + (fixedCard(view) ? fixedKnobShift : 0.0f) + knobStep * static_cast<float>(k), knobY }) + o));
+                shapeCardKnob(*knobs[k], has ? s.id : juce::String());
                 knobs[k]->setVisible(open && has && ! picked);
                 choosers[k]->setBounds(knobs[k]->box().withHeight(juce::roundToInt(knobSize)));
                 choosers[k]->setVisible(open && has && picked);
@@ -2639,7 +2654,8 @@ namespace coolsynth::panel
             const auto at = k.getBounds().toFloat() + o;
             if (k.idle()) // D404: pale, as the unused macro knob; the knob draws its moving part pale too
                 g.beginTransparencyLayer(Knob::idleOpacity);
-            kit::drawKnobStill(g, rack.skin(), at.getPosition() + k.centre(), k.look());
+            if (! k.pill) // 0.19.0: the EG card's Target is an upright switch, no dial under it
+                kit::drawKnobStill(g, rack.skin(), at.getPosition() + k.centre(), k.look());
             if (k.idle())
                 g.endTransparencyLayer();
             // the name at full strength: an idle knob's in the dim ink (D483), the sound's arp and chord on a layer's
@@ -4340,10 +4356,13 @@ namespace coolsynth::panel
             if (! on)
                 continue;
             const auto topLeft = shape.knobAt(static_cast<int>(i));
+            k.pill = false;
+            k.placement.reset();
             k.place(whole(cardKnobBox(topLeft)));
             picker.setBounds(k.box().withHeight(juce::roundToInt(knobSize)));
             spot.setBounds(whole(k.nameArea().translated(k.nameShift, 0.0f) + k.getPosition().toFloat())); // where the name is lettered
             rack.bindKnob(k, places[i], arcColourOf(rack, shown, from->shownOff));
+            shapeCardKnob(k, places[i].setting.id); // 0.19.0: Target upright
             picker.bind(places[i]);
             const auto place = places[i];
             spot.onClick = [this, &k, place] { rack.openBox(place, k); };
@@ -5572,7 +5591,16 @@ namespace coolsynth::panel
 
     juce::String Rack::envMoves(int layer) const
     {
-        // what Env 2 moves through the knob: P1's first setting, as the Matrix's fixed row names it
+        // what Env 2 moves through the knob: the EG card's Target (D582), else P1's first setting, as the Matrix's fixed row
+        // names it
+        if (auto* target = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(
+                pv::voiceParameterId(layer == 1 ? pv::Part::b : pv::Part::a, "env2Target"))))
+        {
+            if (target->getIndex() == sv3::env2Target::pitch)
+                return "Pitch";
+            if (target->getIndex() == sv3::env2Target::pitch2)
+                return "Source 2 Pitch";
+        }
         for (const auto& r : const_cast<coolsynth::ui::ModRoutings&>(modRoutings).rows())
             if (r.kind == RoutingRow::Kind::builtIn && r.layer == layer && r.source == static_cast<int>(sv3::ModSource::env2) && r.targetSetting.isNotEmpty())
                 return r.targetSetting;
@@ -6154,7 +6182,10 @@ namespace coolsynth::panel
         // each modulation with its amount, which have rings, the count, and the value in use the arc ends on (D443)
         // WP37: the name as the card letters it where it is short ("Octave (printed Oct)"), as the Arp lane's knobs say it
         // 0.15.0: the modulation card's Sync, Retrigger and One shot are upright switches; a click flips one
-        juce::String text = (k.pill ? "switch (a click flips it), " : k.look().size < 30.0f ? "small knob, " : "knob, ") + k.name
+        // 0.19.0: the EG card's Target, a switch of three stops: a click on a word takes it, elsewhere the next
+        juce::String text = (k.pill ? (k.pillOptions.size() > 2 ? "switch of " + k.pillOptions.joinIntoString(", ") + " (a click on a word takes it, elsewhere the next), "
+                                                                : juce::String("switch (a click flips it), "))
+                             : k.look().size < 30.0f ? "small knob, " : "knob, ") + k.name
                             + (k.look().size >= 30.0f && k.lettered.isNotEmpty() && k.lettered != k.name ? " (printed " + k.lettered + ")" : juce::String()) + " = " + k.valueText();
         for (int envLayer = 0; envLayer < 2; ++envLayer)
             if (place.setting.id == envKnobId(envLayer)) // WP34 bundle 2: "knob, Env = 20 % (pA.voice.env2ToP1, how far Env 2 moves Cutoff)"
@@ -6264,6 +6295,11 @@ namespace coolsynth::panel
                 if (place.setting.name == "EG int") // 0.18.1: "A · EG · EG int: +20 % · how far Env 2 moves Cutoff · the first filter's Env (Ladder)"
                     text << dot << egIntWords(envLayer);
             }
+        // 0.19.0 (D582): the designer's two words for his two new parts
+        if (place.setting.id.endsWith(".voice.env2Target"))
+            text << dot << "what the envelope moves: the filter's cutoff, the layer's pitch or source 2's pitch";
+        else if (place.setting.id.endsWith(".voice.wheelToGlfo1"))
+            text << dot << "how far the mod wheel raises Layer LFO 1's depth";
         juce::StringArray by;
         for (const auto& row : const_cast<coolsynth::ui::ModRoutings&>(modRoutings).movers(place.setting.id))
             by.add(modRoutings.sourceName(row.layer, row.source) + (row.kind == RoutingRow::Kind::builtIn ? juce::String() : " " + percent(row.amount)));

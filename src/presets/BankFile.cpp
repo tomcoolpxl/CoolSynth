@@ -58,7 +58,8 @@ namespace coolsynth::presets
 
         const juce::StringArray& voiceKeys()
         {
-            static const juce::StringArray keys { "env2ToP1", "velToP1", "glide", "drift", "wheelToLfo1", "glideMode", "glideDown" };
+            static const juce::StringArray keys { "env2ToP1", "velToP1", "glide", "drift", "wheelToLfo1", "glideMode", "glideDown",
+                                                  "env2Target", "wheelToGlfo1" }; // D582
             return keys;
         }
 

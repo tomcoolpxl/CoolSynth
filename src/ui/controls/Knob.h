@@ -241,6 +241,13 @@ namespace coolsynth::controls
             and "Off" beside it; a click, or Space, flips it as one undo step; a drag, the wheel, the arrows and a
             value from outside as the knob's two stops. It has no ring. */
         bool pill = false;
+        /** 0.19.0 (D582, the designer's Target): the stops' words of a pill of three or more, top to bottom, the dot at
+            the one in use, a click on a word takes it, elsewhere the next; empty: "On" over "Off" as above. */
+        juce::StringArray pillOptions;
+        /** Makes it, just placed and bound, an upright switch of its choice's stops in the designer's place (his
+            cs-switch variant="pill"): the pill 14 by 38, 3 under its dial's top, its words 4 right of it, the two centred
+            on the dial's middle `shift` to the right; its name and value on its own lines. */
+        void makeUpright(float shift);
         /** False where the value line keeps its value and the section shows the words elsewhere (the Macros strip's
             tag): K10's words then only in its description. */
         bool valueWordsInLine = true;

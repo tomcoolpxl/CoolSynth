@@ -447,8 +447,11 @@ namespace coolsynth::ui::clip
         if (filters.contains(typeNameOf(synth, s)))
             return {};
         juce::StringArray went;
+        // EG int on Pitch or Pitch 2 (D582) does not move the filter: it stays
+        auto* target = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(pv::voiceParameterId(partOf(s.layer), "env2Target")));
         for (const auto& [field, name] : { std::pair<const char*, const char*> { "env2ToP1", "Env 2" }, { "velToP1", "Velocity" } })
-            if (auto* p = synth.getValueTreeState().getParameter(pv::voiceParameterId(partOf(s.layer), field)))
+            if (auto* p = synth.getValueTreeState().getParameter(pv::voiceParameterId(partOf(s.layer), field));
+                p != nullptr && ! (juce::String(field) == "env2ToP1" && target != nullptr && target->getIndex() != 0))
                 if (std::abs(p->convertFrom0to1(p->getValue())) > 1.0e-6f)
                 {
                     setPlain(*p, 0.0f);

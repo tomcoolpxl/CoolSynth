@@ -200,9 +200,9 @@
 <text x="968" y="543" font-size="11.5" font-weight="600" fill="#E8EDF2">Over 20 sources, over 90 destinations</text>
 <text x="1214" y="413" font-size="10.5" font-weight="700" letter-spacing="0.7" fill="#B4C0CB">ALWAYS CONNECTED</text>
 <text x="1214" y="434" font-size="11.5" fill="#B4C0CB">ENV1 → amp</text>
-<text x="1214" y="449" font-size="11.5" fill="#B4C0CB">ENV2 → P1 cutoff</text>
+<text x="1214" y="449" font-size="11.5" fill="#B4C0CB">ENV2 → P1 cutoff or pitch</text>
 <text x="1214" y="464" font-size="11.5" fill="#B4C0CB">velocity → amp and P1 cutoff</text>
-<text x="1214" y="479" font-size="11.5" fill="#B4C0CB">wheel → LFO1 depth</text>
+<text x="1214" y="479" font-size="11.5" fill="#B4C0CB">wheel → LFO1, Layer LFO1 depth</text>
 <text x="1214" y="494" font-size="11.5" fill="#B4C0CB">bend → pitch</text>
 <text x="1214" y="509" font-size="11.5" fill="#B4C0CB">key tracking per slot</text>
 <rect x="172" y="582" width="1246" height="70" rx="10" fill="#151C24" stroke="#3B4753" stroke-width="1.2"/>

@@ -108,6 +108,8 @@ namespace coolsynth::ui
                             moved = Source::lfo1;
                         else if (r.targetId == prefix + "lfo2.rate" || (r.targetTag == "LFO" && r.targetType == "LFO 2"))
                             moved = Source::lfo2;
+                        else if (r.targetTag == "LFO" && r.targetType == "Layer LFO 1") // the wheel on its depth (D582)
+                            moved = Source::glfo1;
                         else if (r.targetTag == "ENV")
                             moved = r.targetType == "Env 2" ? Source::env2 : r.targetType == "Env 3" ? Source::env3 : Source::env1;
                         if (moved != Source::none && (read & bit(moved)) == 0)
@@ -413,7 +415,11 @@ namespace coolsynth::ui
                     return make("Key Track off", "turn on Key Track", "Turn on Key Track", turnOn);
             }
             // Env 2 and Velocity to P1: nothing without a P1 playing; the slot by its name (0.11.0, WP34 bundle 3)
-            if (local == "voice.env2ToP1" || local == "voice.velToP1")
+            // 0.19.0 (D582): EG int on Pitch 2 moves source 2: nothing while it is empty; on Pitch, every source
+            const int egTarget = choiceOf(prefix + "voice.env2Target");
+            if (local == "voice.env2ToP1" && egTarget == 2 && choiceOf(prefix + "g2.type") == 0)
+                return make(names::nameOf(state, prefix + "g2") + " empty", "add a source");
+            if ((local == "voice.env2ToP1" && egTarget == 0) || local == "voice.velToP1")
             {
                 const auto p1 = names::nameOf(state, prefix + "p1");
                 if (choiceOf(prefix + "p1.type") == 0)
@@ -431,7 +437,7 @@ namespace coolsynth::ui
             else if (local.startsWith("env3.")) source = Source::env3;
             else if (local.startsWith("lfo1.") || local == "voice.wheelToLfo1") source = Source::lfo1;
             else if (local.startsWith("lfo2.")) source = Source::lfo2;
-            else if (local.startsWith("glfo1.")) source = Source::glfo1;
+            else if (local.startsWith("glfo1.") || local == "voice.wheelToGlfo1") source = Source::glfo1; // D582
             else if (local.startsWith("glfo2.")) source = Source::glfo2;
             else if (local.startsWith("genv.")) source = Source::genv;
             else if (local.startsWith("step.")) source = Source::step;

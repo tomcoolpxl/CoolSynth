@@ -2295,6 +2295,15 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
             return clicked(panelBoard->pickingKnob() > 0 ? juce::String(" (a free knob: pick mode on, the next click on a setting pins it; Esc ends it)")
                                                          : juce::String(" (a free knob: pick mode ended)"));
         }
+        // 0.19.0 (D582): a switch of three stops, the EG card's Target, takes a stop by its word, as the mouse's click on it
+        if (! value.has_value() && knob->pill && choice.isNotEmpty() && knob->pillOptions.size() > 2)
+        {
+            const int stop = knob->pillOptions.indexOf(choice.trim(), true);
+            if (stop < 0)
+                return "Not set: " + name + " takes one of: " + knob->pillOptions.joinIntoString(", ") + ".";
+            knob->setFromOutside(static_cast<float>(stop) / static_cast<float>(knob->pillOptions.size() - 1));
+            return clicked(" to " + knob->valueText());
+        }
         if (! value.has_value() && knob->pill) // 0.15.0: a switch's click flips it, as the mouse's
         {
             knob->flip();

@@ -164,6 +164,8 @@ semitones. Destinations are pitch, level and pan, every slot's values, each gene
 combine amount, the LFO rates and the envelope times. Some connections are always made without a routing:
 envelope 1 to the amplifier, envelope 2 to P1's cutoff, velocity to both, the wheel to LFO 1's depth, bend to
 pitch, and key tracking per slot.
+Since 0.19.0 envelope 2's Target sends it to every generator's pitch or to the second's in place of the cutoff, and
+the wheel can open the layer's Global LFO 1 too (in the part, for its voices and effect routes alike).
 
 MPE, each note with its own bend, pressure and slide, is planned and not built.
 
