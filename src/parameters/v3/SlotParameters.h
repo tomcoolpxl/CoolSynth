@@ -44,6 +44,17 @@ namespace coolsynth::parameters::v3
     inline constexpr int semitoneMin = -12, semitoneMax = 12;
     inline constexpr float fineCentsMin = -50.0f, fineCentsMax = 50.0f;
 
+    /** The source types that left CoolSynth in 0.21.0 (D590): the Kick (11), the TB-303 (12) and the three 808 kit
+        sources (13 to 15). A type number is fixed for good: these stay in the host's Type list at their places and are
+        never given to another type; new types still come only at the end. They are in no menu, a layer reads them as
+        Off, and a saved sound or project on one loads as its stand-in (SynthAudioProcessor, retired sources). */
+    [[nodiscard]] constexpr bool isRetiredSourceType(int type) noexcept { return type >= 11 && type <= 15; }
+    /** A slot's type the menus offer: every one but a source slot's retired ones (D590). Its ID tells the kind. */
+    [[nodiscard]] bool offersType(const juce::AudioParameterChoice& typeParameter, int type);
+    /** A choice a setting's list offers: every one but the play mode's Kit, which only the 808 kit sources used (D590);
+        a sound saved in Kit still loads in it. */
+    [[nodiscard]] bool offersChoice(const juce::RangedAudioParameter& parameter, int choice);
+
     /** A pan as a card shows it, two decimals (WP06): "0.00", "-0.25", never "-0.00". */
     [[nodiscard]] juce::String panText(float pan);
     /** A fine tune in cents with one decimal (WP06): "0.0 ct", "-12.5 ct", never "-0.0 ct". */

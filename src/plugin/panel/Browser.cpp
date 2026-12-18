@@ -192,7 +192,7 @@ namespace coolsynth::panel
             "Filter" for a sound that is a filter ringing on its own (Siren), which the page's list predates. */
         const juce::StringArray& madeWithNames()
         {
-            static const juce::StringArray names { "VA", "FM", "WT", "Sample", "Grain", "Physical", "Chip", "TB-303", "808", "Kick", "Noise", "Filter" };
+            static const juce::StringArray names { "VA", "FM", "WT", "Sample", "Grain", "Physical", "Chip", "Noise", "Filter" };
             return names;
         }
 

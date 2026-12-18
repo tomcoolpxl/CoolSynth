@@ -1559,6 +1559,14 @@ void SynthAudioProcessor::setCurrentProgram(int index)
         programToldToHost = -1;
         return;
     }
+    // A place kept for a sound that left (D590): nothing loads, the sound playing stays, and the player is told
+    if (coolsynth::presets::getFactoryPreset(index).retired)
+    {
+        stateNotice = coolsynth::presets::getFactoryPreset(index).name
+                      + " left CoolSynth in 0.21.0 with the drum-kit sources it played; drums are in CoolSynth 808.";
+        programToldToHost = -1;
+        return;
+    }
     // A host's program change is one undo step, as every other load (WP14). JUCE's VST3 wrapper calls this from the
     // edit controller (ProgramChangeParameter::setNormalized), which a VST3 host calls on its UI thread; anywhere else
     // it loads with no step, as the undo history is the message thread's.
@@ -1572,7 +1580,7 @@ void SynthAudioProcessor::setCurrentProgram(int index)
 
 void SynthAudioProcessor::applyProgram(int index)
 {
-    if (index < 0 || index >= coolsynth::presets::getFactoryPresetCount())
+    if (index < 0 || index >= coolsynth::presets::getFactoryPresetCount() || coolsynth::presets::getFactoryPreset(index).retired)
         return;
     dropRefusedState(); // a sound chosen: a refused project is no longer kept (K1)
     setSoloLayer(-1);   // a whole sound is heard whole: solo ends with it (U6, as a mixer's solo is not a sound's)
@@ -1723,7 +1731,7 @@ int SynthAudioProcessor::programNamed(const juce::String& name, const juce::Stri
     for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
     {
         const auto& preset = coolsynth::presets::getFactoryPreset(i);
-        if (preset.name != name)
+        if (preset.name != name || preset.retired) // a place kept for a sound that left (D590) is no sound
             continue;
         if (room.isNotEmpty())
         {
@@ -1763,7 +1771,7 @@ int SynthAudioProcessor::programNamed(const juce::String& name, const juce::Stri
 
 void SynthAudioProcessor::loadSound(int program)
 {
-    if (program < 0 || program >= coolsynth::presets::getFactoryPresetCount())
+    if (program < 0 || program >= coolsynth::presets::getFactoryPresetCount() || coolsynth::presets::getFactoryPreset(program).retired)
         return;
     if (replayingLoads)
     {
@@ -2043,7 +2051,7 @@ std::vector<SynthAudioProcessor::LoadStep> SynthAudioProcessor::readLoadedSteps(
         const auto path = line.fromLastOccurrenceOf("|", false, false);
         if (path.isNotEmpty() && coolsynth::isFullPathHere(path))
             step.file = juce::File(path);
-        if (step.program >= coolsynth::presets::getFactoryPresetCount())
+        if (step.program >= coolsynth::presets::getFactoryPresetCount() || (step.program >= 0 && coolsynth::presets::getFactoryPreset(step.program).retired))
             step.program = -1;
         steps.push_back(step);
     }
@@ -2322,7 +2330,8 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
     }
 
     // Each slot's type before its own settings: written in the order of their ids, a kept layer's first setting came
-    // before its type, and under a Kick the load had put there it snapped (WP14 F9: Glockenspiel played Timpani).
+    // before its type, and under a Kick the load had put there it snapped (WP14 F9: Glockenspiel played Timpani; the Kick
+    // left in 0.21.0, the order stays).
     writeValues(target);
     // Each layer's own files (WP14 F2): the other layer keeps its own, and the sound's own (its layer A's) go to this layer.
     restoreUserFiles(filesMoved(filesBefore, userFilesText(), "pA_", layer == 1 ? "pB_" : "pA_"));
@@ -2374,7 +2383,7 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
 
 void SynthAudioProcessor::loadSoundIntoLayer(int program, int layer)
 {
-    if (program < 0 || program >= coolsynth::presets::getFactoryPresetCount())
+    if (program < 0 || program >= coolsynth::presets::getFactoryPresetCount() || coolsynth::presets::getFactoryPreset(program).retired)
         return;
     if (isCombination(program))
     {
@@ -2536,7 +2545,10 @@ bool SynthAudioProcessor::loadMySoundIntoLayer(const juce::File& file, int layer
     const auto macros = splitNames(root != nullptr ? root->getStringAttribute(mySoundMacrosProperty) : juce::String());
     auto state = std::move(result.parameterStateXml);
     const bool older = result.olderVersion; // an older version's sound: what it does not name at its default (K1)
-    return loadIntoLayer(layer, [&] { return applyParameterStateXml(*state, older); }, { -1, file, name }, macros);
+    const bool loaded = loadIntoLayer(layer, [&] { return applyParameterStateXml(*state, older); }, { -1, file, name }, macros);
+    if (loaded)
+        sayRetiredSources(name);
+    return loaded;
 }
 
 void SynthAudioProcessor::keepMasterRoutes(int from, int to, const std::vector<float>& now, std::vector<float>& target) const
@@ -2931,6 +2943,14 @@ bool SynthAudioProcessor::layerReadsMacro(int layer, int macro) const
             && macroOfSource(juce::roundToInt(p->convertFrom0to1(p->getValue()))) == macro)
             return true;
     return false;
+}
+
+void SynthAudioProcessor::sayRetiredSources(const juce::String& soundName)
+{
+    // D590: one plain line in the notice line; the file stays as it is
+    if (const auto said = coolsynth::plugin::retiredSourcesNotice(retiredFound, soundName); said.isNotEmpty())
+        stateNotice = said;
+    retiredFound = {};
 }
 
 juce::String SynthAudioProcessor::takeStateNotice()
@@ -3711,6 +3731,7 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
         if (applied)
         {
             dropRefusedState();
+            sayRetiredSources(xml->getStringAttribute(processorStatePatchNameProperty, {})); // D590
             // A state's own learned controls (before D211) are not read: the controller setup is the computer's now.
             setPatchIdentity(xml->getStringAttribute(processorStatePatchNameProperty, "Init"),
                              xml->getBoolAttribute(processorStatePatchDirtyProperty, false));
@@ -3980,6 +4001,7 @@ bool SynthAudioProcessor::loadMySoundWhole(const juce::File& file)
     layerSounds[0] = { -1, file, name, both };
     layerSounds[1] = layerHasSound(1) ? LayerSound { -1, file, name, both } : LayerSound {};
     coolsynth::diag::record(coolsynth::diag::Event::presetLoaded, -1, 0, 0.0f, 0.0f, ("my sound: " + name).toRawUTF8());
+    sayRetiredSources(name); // D590
     setPatchIdentity(name, false);
     // a layer's own held macros (D390), when the file has them; an older file has none
     readHeldMacros(0, root != nullptr ? root->getStringAttribute("heldMacrosA") : juce::String());
@@ -4139,8 +4161,8 @@ bool SynthAudioProcessor::applyParameterStateXml(const juce::XmlElement& stateXm
 
     // Written here first, each slot's type before its settings (WP14 F9): JUCE writes a state's values in the order of its
     // children, which is the order of their ids, so a slot's first setting came before its type and snapped under the
-    // type still there (a Kick's): the end of a preview, the list's Undo row and a project could give back Timpani for a
-    // Glockenspiel. The state then finds every value in place.
+    // type still there (the Kick's, until it left in 0.21.0): the end of a preview, the list's Undo row and a project could
+    // give back Timpani for a Glockenspiel. The state then finds every value in place.
     auto target = captureNormalisedValues();
     for (const auto& child : sanitizedTree)
         if (const auto at = indexOfId.find(child.getProperty(apvtsParameterIdProperty).toString()); at != indexOfId.end())
@@ -4238,13 +4260,27 @@ bool SynthAudioProcessor::buildSanitizedParameterStateTree(const juce::ValueTree
             if (type == sanitizedChildById.end() || first == sanitizedChildById.end() || seenParameterIds.count(s.prefix + ".p1") == 0
                 || ! s.isSample(juce::roundToInt(static_cast<double>(type->second.getProperty(apvtsParameterValueProperty)))))
                 continue;
-            // the first setting's range is 0 to 1 as it is (its snap follows the type of now, a Kick's: not used here)
+            // the first setting's range is 0 to 1 as it is
             const float saved = juce::jlimit(0.0f, 1.0f, static_cast<float>(first->second.getProperty(apvtsParameterValueProperty)));
             const auto name = names.isValid() ? names.getProperty(keys::keyOf(s.layerB, s.slot)).toString() : juce::String();
             if (const float now = keys::fractionFor(saved, name); now != saved)
                 first->second.setProperty(apvtsParameterValueProperty, now, nullptr);
         }
     }
+
+    // A source that left CoolSynth in 0.21.0 (D590, D593): its slot plays on its stand-in, in memory only; the loads
+    // that have the sound's name say so (sayRetiredSources).
+    retiredFound = coolsynth::plugin::convertRetiredSources(
+        [&](const juce::String& id)
+        {
+            const auto child = sanitizedChildById.find(id);
+            return child != sanitizedChildById.end() ? static_cast<float>(child->second.getProperty(apvtsParameterValueProperty)) : 0.0f;
+        },
+        [&](const juce::String& id, float value)
+        {
+            if (auto child = sanitizedChildById.find(id); child != sanitizedChildById.end())
+                child->second.setProperty(apvtsParameterValueProperty, value, nullptr);
+        });
 
     // The user's own files the state names come with it (a state without them names none).
     namespace pv3 = coolsynth::parameters::v3;
@@ -4340,7 +4376,7 @@ void SynthAudioProcessor::parameterValueChanged(int parameterIndex, float newVal
 
 void SynthAudioProcessor::followSlotType(int typeIndex)
 {
-    // A slot's setting whose range depends on its type (the Kick's Model snaps to 808 or Modern, D365) keeps the value it
+    // A slot's setting whose range depends on its type (the Kick's Model snapped to 808 or Modern, D365, until 0.21.0) keeps the value it
     // had under the type before; the knob reads it through the new type, the engine read the stored number: Succession
     // 808 showed 808 and played the 909 (WP15 E2). Written again as the new type reads it, the two agree.
     if (typeIndex < 0 || static_cast<std::size_t>(typeIndex) >= slotSettingsOf.size())

@@ -13,6 +13,7 @@
 #include "midi/ControllerSetup.h"
 #include "midi/DuplicateNoteFilter.h"
 #include "plugin/RemoteControlPages.h"
+#include "plugin/RetiredSources.h"
 #include "plugin/LiveState.h"
 #include "plugin/ParameterUndoHistory.h"
 #include "plugin/PreviewPhrases.h"
@@ -1018,6 +1019,10 @@ private:
     void dropPinWrites() noexcept;
     juce::String currentSoundKind; // the sound's kind (D415), empty when not known
     juce::String stateNotice; // a refused state, told once (takeStateNotice)
+    // What the last state built had of the sources that left in 0.21.0 (D590), for its load to say (retiredNoticeFor)
+    coolsynth::plugin::RetiredSourcesFound retiredFound;
+    /** The notice for the state just applied, by its sound name, into stateNotice; what it found is then forgotten. */
+    void sayRetiredSources(const juce::String& soundName);
     std::array<coolsynth::midi::ControllerEvent, 256> controllerEventSlots {};
     juce::AbstractFifo controllerEvents { static_cast<int> (controllerEventSlots.size()) };
     std::atomic<uint64_t> droppedControllerEventCount { 0 };

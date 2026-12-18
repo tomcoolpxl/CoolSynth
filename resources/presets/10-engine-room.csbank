@@ -144,24 +144,29 @@ mod = src=macro4 dst=lfo1.rate amount=0.36
 [Succession 808]
 room = Engine Room
 kind = Drums & Hits
-# The TR-808 under the Succession theme, as a sound-alike: no source gives its settings (D232).
-# The Kick generator's 808, its circuit (D236): the attack jumps up for 6 ms and then sighs down
-# almost three semitones onto the note. Played at C4 it rings on C2, the theme's C minor root;
-# Ab, F and G play its other roots. Mono, so each hit strikes the drum still ringing; harder
-# hits punch and sigh more. A boom of 1.3 s, about three beats at 140 BPM, darkened and driven.
-# Drafted 2026-11-20 for the user's ears. Tone 0.17 since D251, where the refitted taper leaves VR5 as 0.35 did.
-# Accent 0.78 since D258 (the trigger 4.7 to 11.5 V): its top at full velocity stays the 10 V it was passed at.
-g1 = Kick model=808 decay=1300 punch=12 ptime=6 sigh=2.7 click=0.2 noise=0 shape=0.2 accent=0.78 drive=6 tone=0.17 trig=oneshot oct=-2 level=0.9
-p1 = Off
-env1 = attack=0.5 decay=1 sustain=1 release=40 velocity=0
-voice = env2ToP1=0
+# Since 0.21.0 (D590) on CoolSynth's own parts, as the sound test's "Succession 808 (own parts, VA sine)": the Kick source left.
+# A sine two octaves down. Env 2 on the pitch (EG Target Pitch, EG int 0.25 = 12 semitones, 8 ms): the
+# punch. Env 3 through the Matrix (4.1 semitones over 520 ms): the slow sag onto the note. A one-shot amp
+# envelope, mono; a gentle low-pass ladder for Tone and its drive for Grit.
+g1 = VA shape=sine oct=-2 rand=0 level=0.9
+p1 = Ladder cutoff=600 res=0 drive=6 key=0 mode=LP12 bass=1
+env1 = attack=0.5 decay=1450 sustain=0 release=1450 velocity=0.4 decayCurve=-1 oneShot=on
+env2 = attack=0 decay=8 sustain=0 release=8 oneShot=on
+env3 = attack=0 decay=520 sustain=0 release=520 decayCurve=-1 oneShot=on
+voice = env2Target=pitch env2ToP1=0.25
 play = mode=mono
 i1 = Drive amount=0.25 mix=0.4
-mix = level=-8
+mix = level=-7.6
 master = 2.5
-# Macros (drafted 2026-11-20 for the user's review, in the bank's order: tone, character, time, movement): Tone, Punch, Boom, Grit
 macros = names=Tone,Punch,Boom,Grit
-mod = src=macro1 dst=g1.tone amount=0.4
-mod = src=macro2 dst=g1.punch amount=0.25
-mod = src=macro3 dst=g1.decay amount=0.2
-mod = src=macro4 dst=g1.drive amount=0.5
+mod = src=env3 dst=pitch amount=0.085
+mod = src=velocity dst=pitch amount=0.06 via=env2
+mod = src=macro1 dst=p1.cutoff amount=0.2
+mod = src=env2 dst=pitch amount=0.25 via=macro2
+mod = src=macro3 dst=env1.time amount=0.38
+mod = src=macro4 dst=p1.drive amount=0.5
+mod = src=key dst=g1.level amount=1.0
+mod = src=key dst=g1.level amount=1.0
+mod = src=key dst=env3.time amount=0.67
+mod = src=key dst=env3.time amount=0.67
+mod = src=key dst=env1.time amount=0.2

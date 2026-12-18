@@ -91,7 +91,7 @@ namespace
             if (choice != nullptr)
                 model.setSlotType(0, section, slot, choice->choices.indexOf(type));
         };
-        const juce::StringArray sources { "Noise", "Modal", "Kick" }, shapers { "Crusher", "Comb", "Drive" };
+        const juce::StringArray sources { "Noise", "Modal", "Chip" }, shapers { "Crusher", "Comb", "Drive" };
         const juce::StringArray effects { "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Compressor", "Pump", "Grain", "Room", "Pitch", "Stutter", "Delay" };
         for (int i = 0; i < 3; ++i)
         {
@@ -1292,13 +1292,14 @@ public:
         editor.reset();
     }
 
-    /** The types a slot of the kind can take, the empty one left out. */
+    /** The types a slot of the kind can take, the empty one left out, and the retired ones (D590), kept as Off. */
     static juce::StringArray typesOf(SynthAudioProcessor& synth, const juce::String& typeId)
     {
         juce::StringArray all;
         if (auto* c = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(typeId)))
             for (int i = 1; i < c->choices.size(); ++i)
-                all.add(c->choices[i]);
+                if (coolsynth::parameters::v3::offersType(*c, i))
+                    all.add(c->choices[i]);
         return all;
     }
 
@@ -1387,12 +1388,11 @@ public:
     void everyType(SynthAudioProcessor& synth)
     {
         const auto sources = typesOf(synth, "pA.g1.type"), shapers = typesOf(synth, "pA.p1.type"), effects = typesOf(synth, "pA.i1.type");
-        expect(sources.size() >= 15 && shapers.size() >= 7 && effects.size() >= 14,
+        expect(sources.size() >= 10 && shapers.size() >= 7 && effects.size() >= 14,
                "the types: " + juce::String(sources.size()) + " sources, " + juce::String(shapers.size()) + " filters and shapers, " + juce::String(effects.size()) + " effects");
         // the approved short names (WP10 chunk 2), each a type the engine has
         const std::pair<const char*, const char*> approved[] {
-            { "Wavetable", "WT" }, { "String", "Str" }, { "Sample", "Smp" }, { "TB-303", "303" }, { "808 Drums", "808" }, { "808 Metal", "808" },
-            { "808 Snare & Clap", "808" }, { "Ladder", "Ldr" }, { "Formant", "Form" }, { "Crusher", "Crush" }, { "Folder", "Fold" }, { "Phaser", "Pha" },
+            { "Wavetable", "WT" }, { "String", "Str" }, { "Sample", "Smp" }, { "Ladder", "Ldr" }, { "Formant", "Form" }, { "Crusher", "Crush" }, { "Folder", "Fold" }, { "Phaser", "Pha" },
             { "Flanger", "Flng" }, { "Chorus", "Cho" }, { "Delay", "Dly" }, { "Reverb", "Rev" }, { "Compressor", "Comp" }, { "Stutter", "Stut" }
         };
         for (const auto& [type, brief] : approved)
@@ -2187,7 +2187,7 @@ public:
         beginTest("The crowded chain's short chips: the bar at 19, 3 high, 4 in; their states read the same");
         {
             setLayer(*synth, 0, { "Wavetable", "FM4", "Noise" }, { "Ladder", "Formant", "Folder" }, { "Compressor", "Flanger", "Phaser", "Chorus", "Delay", "Reverb" });
-            setLayer(*synth, 1, { "Sample", "Grain", "808 Snare & Clap" }, { "SVF", "Comb", "Crusher" }, { "Drive", "LoFi", "Stutter", "Pitch", "Room", "Compressor" });
+            setLayer(*synth, 1, { "Sample", "Grain", "Chip" }, { "SVF", "Comb", "Crusher" }, { "Drive", "LoFi", "Stutter", "Pitch", "Room", "Compressor" });
             setMaster(*synth, { "EQ", "Compressor", "Flanger", "Stutter", "Delay", "Drive" });
             panel->frameNow();
             expect(strip.chainShown().crowded, "every slot filled: crowded");

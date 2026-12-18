@@ -321,7 +321,7 @@ public:
         beginTest("Every preset with all its macros full up stays sound, and not much louder (D177)");
         {
             // A chord, then all 8 of the sound's macros to full (D380); the level against the same chord with them where
-            // the preset starts them: at 0 in every preset but the 808 Kit, whose macros start halfway (D260).
+            // the preset starts them: at 0 in every preset (the 808 Kit's started halfway, D260; it left in 0.21.0).
             // COOLSYNTH_RENDER_HASHES=file writes a hash of each preset's render at rest and with all macros up, to
             // compare two builds.
             const auto hashFile = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_RENDER_HASHES", {});
@@ -330,10 +330,9 @@ public:
             juce::String worstName;
             juce::StringArray tooLoud;
             // Louder by the user's choice: Ladder Chords' Drive, the ladder's full 24 dB of grit at the level the
-            // user approved, about 7 dB up (2026-11-21); the 808 Kit's four macros, each a knob's whole range from
-            // 12 o'clock, each within 4 dB alone and some 6 dB up all together (D260); three Atelier sounds whose macros
-            // all up add 5 to 8 dB, macro 1 the one the user heard (D436).
-            const juce::StringArray louderByChoice { "Ladder Chords", "808 Kit", "SID Squelch", "Vowel Whistle", "Hollow Bloom" };
+            // user approved, about 7 dB up (2026-11-21); three Atelier sounds whose macros all up add 5 to 8 dB, macro 1
+            // the one the user heard (D436).
+            const juce::StringArray louderByChoice { "Ladder Chords", "SID Squelch", "Vowel Whistle", "Hollow Bloom" };
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
             {
                 const auto play = [&](float macro, std::uint64_t* hash, int only = 0) // macro < 0: as the preset sets them

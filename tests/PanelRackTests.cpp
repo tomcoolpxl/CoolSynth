@@ -316,7 +316,7 @@ public:
             expectEquals(sc::dashes(20).getBounds().getBottom(), sc::dashes(16).getBounds().getBottom(), "past 16 voices, the first 16");
         }
 
-        beginTest("The other 31 little screens (D381): at the type's starting settings the approved page's picture within a pixel; "
+        beginTest("The other 26 little screens (D381): at the type's starting settings the approved page's picture within a pixel; "
                   "the setting it is about moves it; Sample and Grain show their recording");
         {
             namespace sc = coolsynth::panel::screens;
@@ -324,11 +324,10 @@ public:
             auto& state = synth->getValueTreeState();
             // the setting each picture is about, and a place on its knob far from its start
             struct About { int kind; const char* type; const char* setting; float place; };
-            const std::array<About, 31> about { {
+            const std::array<About, 26> about { {
                 { 0, "FM4", "Op 2 Level", 1.0f }, { 0, "Wavetable", "Position", 1.0f }, { 1, "Folder", "Drive", 1.0f }, { 2, "EQ", "Low", 1.0f },
                 { 0, "Noise", "Tone", 0.1f }, { 0, "FM2", "Index", 0.0f }, { 0, "String", "Pick Position", 0.9f }, { 0, "Modal", "Decay", 1.0f },
-                { 0, "Kick", "Decay", 0.0f }, { 0, "TB-303", "Resonance", 1.0f }, { 0, "Chip", "Duty", 0.2f }, { 0, "808 Drums", "BD Level", 0.2f },
-                { 0, "808 Metal", "CY Level", 0.2f }, { 0, "808 Snare & Clap", "SD Level", 0.2f }, { 1, "Crusher", "Bits", 0.0f },
+                { 0, "Chip", "Duty", 0.2f }, { 1, "Crusher", "Bits", 0.0f },
                 { 1, "Drive", "Drive", 0.0f }, { 1, "Formant", "Size", 1.0f }, { 1, "Comb", "Feedback", 0.1f }, { 2, "Drive", "Amount", 1.0f },
                 { 2, "LoFi", "Wow", 1.0f }, { 2, "Phaser", "Depth", 0.0f }, { 2, "Flanger", "Mix", 0.0f }, { 2, "Chorus", "Depth", 1.0f },
                 { 2, "Compressor", "Amount", 1.0f }, { 2, "Pump", "Depth", 1.0f }, { 2, "Grain", "Spray", 1.0f }, { 2, "Room", "Size", 1.0f },
@@ -377,7 +376,7 @@ public:
                     const float d = apart(picture.line, juce::Drawable::parseSVGPath(page));
                     // the four whose page was no true picture are drawn from their settings instead (D381), and since 0.9.7
                     // (WP23) the transfer curves and the rest WP23 found untrue ("Screens (0.9.7)" holds them to the engine)
-                    const bool own = juce::StringArray { "FM4", "Wavetable", "Folder", "EQ", "Crusher", "Drive", "Compressor", "Pump", "Formant", "Comb", "Room", "FM2", "Chip", "TB-303" }.contains(type);
+                    const bool own = juce::StringArray { "FM4", "Wavetable", "Folder", "EQ", "Crusher", "Drive", "Compressor", "Pump", "Formant", "Comb", "Room", "FM2", "Chip" }.contains(type);
                     expect(picture.drawn && (own ? ! picture.still : d <= 1.0f), type + " at its start: " + juce::String(d, 2) + " pixels from the page's");
                     checked.add(type + " " + juce::String(d, 2));
                     if (picture.still)
@@ -539,6 +538,8 @@ public:
                 auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(slot.typeId));
                 for (int t = 1; type != nullptr && t < type->choices.size(); ++t)
                 {
+                    if (! coolsynth::parameters::v3::offersType(*type, t))
+                        continue; // a source that left (D590), kept as Off
                     model.setSlotType(0, section, 1, t);
                     look(type->choices[t], mk::settingsOf(state, kind, slot.typeId.upToLastOccurrenceOf(".", false, false), type->choices[t]));
                 }
@@ -561,10 +562,10 @@ public:
                     panelShorts.add(shortened[i]);
                     shortened.remove(i);
                 }
-            expect(panelShorts.size() >= 15 + 5, "Octave on every source type (15) and Resonance on Noise, TB-303, Ladder, SVF, Formant: "
+            expect(panelShorts.size() >= 10 + 4, "Octave on every source type (10) and Resonance on Noise, Ladder, SVF, Formant: "
                                                      + panelShorts.joinIntoString(", "));
             expectEquals(shortened.joinIntoString(", "), table.joinIntoString(", "), "the user's short names, on their cards");
-            expectEquals(table.size(), 13, "D383's three and D385's ten");
+            expectEquals(table.size(), 4, "D383's three and D385's ten, less the nine of the 808 sources that left (0.21.0, D590)");
             logMessage(juce::String(names) + " knob names; too long for their room (D383, D385): " + (tooLong.isEmpty() ? juce::String("none") : tooLong.joinIntoString("; ")));
             expect(meeting.isEmpty(), "a main knob's name meets its neighbour: " + meeting.joinIntoString("; "));
             synth->setCurrentProgram(presetNumber("Supersaw"));
@@ -651,7 +652,8 @@ public:
                 const auto choices = empty->choices();
                 expectEquals(choices[choices.size() - 1], juce::String("Off"), "Off last");
                 expectEquals(choices[0], juce::String("VA"), "in the engine's order");
-                expect(choices.contains("808 Metal") && choices.contains("808 Snare & Clap"), "the two 808 types too");
+                expect(choices.contains("Chip") && choices.indexOf("Off") == choices.size() - 1,
+                       "every source to Chip, and Off once: the five that left in 0.21.0 are not offered (D590)");
                 juce::String said;
                 expect(empty->choose("Wavetable", said), said);
                 panel->frameNow();
@@ -687,9 +689,9 @@ public:
             }
         }
 
-        beginTest("A slot's type changed under a knob: its value reads in the new type's words (Noise's \"White\" to Kick's \"808\")");
+        beginTest("A slot's type changed under a knob: its value reads in the new type's words (Noise's \"White\" to Chip's \"NES\")");
         {
-            // the same parameter (pA.g1.p1) at the same place (0) is Noise's Type and Kick's Model: a knob kept on it
+            // the same parameter (pA.g1.p1) at the same place (0) is Noise's Type and Chip's Chip: a knob kept on it
             // once read the old type's word
             const auto choose = [&map](const juce::String& choice, juce::String& said)
             {
@@ -705,12 +707,12 @@ public:
             expect(choose("Noise", said), said);
             panel->frameNow();
             expectEquals(first(), juce::String("Type White"), "Noise's first knob");
-            expect(choose("Kick", said), said);
+            expect(choose("Chip", said), said);
             panel->frameNow();
-            expectEquals(first(), juce::String("Model 808"), "Kick's first knob, the Noise's word gone");
+            expectEquals(first(), juce::String("Chip NES"), "Chip's first knob, the Noise's word gone");
             expect(choose("Wavetable", said), said);
             panel->frameNow();
-            expect(first().startsWith("Table ") && ! first().contains("White") && ! first().contains("808"), "Wavetable's first knob: " + first());
+            expect(first().startsWith("Table ") && ! first().contains("White") && ! first().contains("NES"), "Wavetable's first knob: " + first());
             for (int i = 0; i < 3; ++i)
                 expect(synth->undo(), "the types undone");
             panel->frameNow();
@@ -2028,7 +2030,7 @@ public:
                 if (choice != nullptr)
                     model.setSlotType(0, section, slot, choice->choices.indexOf(type));
             };
-            const juce::StringArray sources { "Noise", "Modal", "Kick" }, shapers { "Crusher", "Comb", "Drive" };
+            const juce::StringArray sources { "Noise", "Modal", "Chip" }, shapers { "Crusher", "Comb", "Drive" };
             const juce::StringArray effects { "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Compressor", "Pump", "Grain", "Room", "Pitch", "Stutter", "Delay" };
             for (int i = 0; i < 3; ++i)
             {

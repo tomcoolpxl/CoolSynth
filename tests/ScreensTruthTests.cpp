@@ -44,7 +44,6 @@
 #include "synth/v3/Modulation.h"
 #include "synth/v3/ShaperProcessors.h"
 #include "synth/v3/SvfProcessor.h"
-#include "synth/v3/Tb303Generator.h"
 #include "synth/v3/VaGenerator.h"
 
 namespace
@@ -944,7 +943,7 @@ public:
         logMessage("097-resonators: P1 Formant I, Resonance 100 %; P2 Comb +7 st, Feedback 90 %, Negative; I1 Room Size 100 %");
         shootBothLooks(*panel, "097-resonators");
         // the sources: the VA between saw and pulse (Shape 2.8, Pulse Width 25 %), FM2 at Ratio 3 and Index 4, Chip's
-        // triangle; then the TB-303 at its square
+        // triangle
         const auto g1 = setType(0, 0, "VA"), g2 = setType(0, 1, "FM2"), g3 = setType(0, 2, "Chip");
         if (auto* p = state.getParameter(g1 + ".p1"))
             p->setValueNotifyingHost(2.8f / 3.0f);
@@ -959,11 +958,6 @@ public:
         panel->frameNow();
         logMessage("097-sources: G1 " + g1 + " VA, G2 " + g2 + " FM2, G3 " + g3 + " Chip (the cards show the values)");
         shootBothLooks(*panel, "097-sources");
-        (void) setType(0, 2, "TB-303");
-        if (auto* p = state.getParameter(g3 + ".p1"))
-            p->setValueNotifyingHost(1.0f);
-        panel->frameNow();
-        shootBothLooks(*panel, "097-sources-303");
         // the lead's look (2026-12-12): the master Delay's Mode at Ping-Pong, its value on the card's line
         for (int i = 1; i <= sv3::maxSlotParameters; ++i)
             if (auto* p = dynamic_cast<pv::GenericSlotParameter*>(state.getParameter("f1.p" + juce::String(i))))
@@ -1157,7 +1151,7 @@ namespace
 }
 
 /*
-    The sources (WP23, WP24): the VA's wave against the real VaGenerator played; FM2, Chip and the TB-303 drawn from their
+    The sources (WP23, WP24): the VA's wave against the real VaGenerator played; FM2 and Chip drawn from their
     generators, every setting that changes their sound moving their picture.
 */
 class ScreensSourceTests final : public juce::UnitTest
@@ -1225,7 +1219,7 @@ public:
             expect(worst < 0.5f, "the VA's screen is its wave: " + juce::String(worst, 2) + " px");
         }
 
-        beginTest("FM2, Chip and the TB-303: each setting that changes the sound moves the picture");
+        beginTest("FM2 and Chip: each setting that changes the sound moves the picture");
         {
             const auto moves = [this](const char* type, const std::map<juce::String, float>& a, const std::map<juce::String, float>& b, const juce::String& what)
             {
@@ -1243,10 +1237,6 @@ public:
             for (const float wave : { 1.0f, 2.0f, 9.0f })
                 moves("Chip", startsOf<Chip>(), startsOf<Chip>({ { "Wave", wave } }), "Wave Pulse to " + juce::String(wave));
             moves("Chip", startsOf<Chip>(), startsOf<Chip>({ { "Duty", 0.125f } }), "Duty 50 to 12.5 %");
-            using Tb = sv3::Tb303Generator;
-            moves("TB-303", startsOf<Tb>(), startsOf<Tb>({ { "Waveform", 1.0f } }), "Waveform saw to square");
-            moves("TB-303", startsOf<Tb>(), startsOf<Tb>({ { "Resonance", 1.0f } }), "Resonance 50 to 100 %");
-            moves("TB-303", startsOf<Tb>(), startsOf<Tb>({ { "Cutoff", 2394.0f } }), "Cutoff 870 Hz to 2.4 kHz");
         }
     }
 };

@@ -1404,7 +1404,7 @@ private:
         };
         beginTest("MCP: list_presets and read_screen's rooms put the Atelier first, the Workshop second; the numbers are 0.9.0's (WP15 bundle 8)");
         const auto lines = juce::StringArray::fromLines(firstText(tool("list_presets", new juce::DynamicObject())));
-        expect(lines.size() >= 209, "every sound listed: " + juce::String(lines.size()));
+        expect(lines.size() >= 207, "every sound listed (209 less the two kits that left in 0.21.0, D590): " + juce::String(lines.size()));
         expect(lines[0].startsWith("15 | Atelier |") && lines[0].endsWith("| Chip Bounce"), "the first line: " + lines[0]);
         int firstWorkshop = -1, lastAtelier = -1;
         for (int i = 0; i < lines.size(); ++i)
@@ -1417,7 +1417,8 @@ private:
         expectEquals(lastAtelier, 61, "the Atelier's 62 lines first");
         expectEquals(firstWorkshop, 62, "the Workshop's next");
         expect(lines[62].startsWith("0 | Workshop |") && lines[62].endsWith("| Basic Saw"), "Basic Saw keeps number 0: " + lines[62]);
-        expect(lines[77].startsWith("77 | Bedroom |"), "the Bedroom keeps 77 on, after the Workshop: " + lines[77]);
+        // 0.21.0 (D590): the Workshop's 14 lines, Basic Kit's place (14) kept but not listed
+        expect(lines[76].startsWith("77 | Bedroom |"), "the Bedroom keeps 77 on, after the Workshop: " + lines[76]);
         {
             auto* arguments = new juce::DynamicObject();
             arguments->setProperty("index", 15);
@@ -1998,7 +1999,7 @@ private:
             (void) isPicture(chosen);
             (void) clickNamed(all);
             expect(lineOf(readScreen(), "  " + all + ": ").contains("(chosen)"), all);
-            expectEquals(browser.listSize(), coolsynth::presets::getFactoryPresetCount(), all + ": every sound");
+            expectEquals(browser.listSize(), coolsynth::presets::getFactorySoundCount(), all + ": every sound");
         }
 
         // a row of one layer besides the loaded sound: clicked, its play button, its stars, its menu

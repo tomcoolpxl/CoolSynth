@@ -251,7 +251,8 @@ public:
             expectEquals(model->list().rows[0], juce::String("Clear layer A"));
             expectEquals(model->list().rows[1], juce::String("Show by kind"), "the switch, above the rooms");
             expect(model->list().rows.contains("Workshop") && ! model->list().rows.contains("Bass"));
-            expectEquals(factoryListed(), count);
+            const int listedCount = coolsynth::presets::getFactorySoundCount(); // 0.21.0 (D590): the two kits left the lists
+            expectEquals(factoryListed(), listedCount);
 
             // The switch: the same sounds by what they are, each in one kind.
             model->turnMain(-1000);
@@ -264,7 +265,7 @@ public:
             expectEquals(model->list().cursor, 1, "still on the switch");
             expect(model->list().rows.contains("Bass") && model->list().rows.contains("Texture & FX")
                    && ! model->list().rows.contains("Workshop"));
-            expectEquals(factoryListed(), count, "every sound in one kind");
+            expectEquals(factoryListed(), listedCount, "every sound in one kind");
             press("Bass"); // a kind opens its sounds, as a room does
             expectEquals(model->list().title, juce::String("BASS"));
             expect(model->list().firstRowIsBack && model->list().rows.contains("Pure Sub") && model->list().rows.contains("Moog Bass"));
@@ -1348,12 +1349,11 @@ public:
                 expectEquals(panel->designHeight(), 852 + (view.macrosOpen ? 98 : 0), "open again (0.15.0: 852, the Pinned bar 98)");
             }
             {
-                // D381: the other 31 little screens at their types' starting settings, three sources, three filters and
+                // D381: the other 26 little screens (31 until the Kick, the TB-303 and the 808s left, D590) at their types' starting settings, three sources, three filters and
                 // two master effects a picture (two effects keep their whole width), six pictures; the engine prepared,
                 // so Sample and Grain show their recording
                 synth->setRateAndBufferSizeDetails(48000.0, 512); // as a host does: the engine made its samples then
-                const juce::StringArray sources { "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Kick", "TB-303",
-                                                  "808 Drums", "808 Metal", "808 Snare & Clap" };
+                const juce::StringArray sources { "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip" };
                 const juce::StringArray shapers { "Crusher", "Folder", "Drive", "Formant", "Comb" };
                 const juce::StringArray effects { "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" };
                 const auto typeIndex = [&](int section, int slot, const juce::String& type)
@@ -3436,7 +3436,7 @@ public:
         shootLive("top-middle", record());
         logMessage("the middle case: " + panel.board().playStrip().pictureSays());
         layer(0, { "Wavetable", "FM4", "Noise" }, { "Ladder", "Formant", "Folder" }, { "Compressor", "Flanger", "Phaser", "Chorus", "Delay", "Reverb" });
-        layer(1, { "Sample", "Grain", "808 Snare & Clap" }, { "SVF", "Comb", "Crusher" }, { "Drive", "LoFi", "Stutter", "Pitch", "Room", "Compressor" });
+        layer(1, { "Sample", "Grain", "Chip" }, { "SVF", "Comb", "Crusher" }, { "Drive", "LoFi", "Stutter", "Pitch", "Room", "Compressor" });
         master({ "EQ", "Compressor", "Flanger", "Stutter", "Delay", "Reverb" });
         shootLive("top-crowded", record());
         logMessage("the crowded chain: " + panel.board().playStrip().pictureSays());

@@ -2970,8 +2970,7 @@ namespace coolsynth::panel
         // The approved list (WP10 chunk 2, D412, D413; coolsynth-etched-live-picture.html's SHORT, ?q=6), in this one
         // place: every type not in it stays whole
         static const std::pair<const char*, const char*> list[] {
-            { "Wavetable", "WT" }, { "String", "Str" }, { "Sample", "Smp" }, { "TB-303", "303" },
-            { "808 Drums", "808" }, { "808 Metal", "808" }, { "808 Snare & Clap", "808" },
+            { "Wavetable", "WT" }, { "String", "Str" }, { "Sample", "Smp" },
             { "Ladder", "Ldr" }, { "Formant", "Form" }, { "Crusher", "Crush" }, { "Folder", "Fold" },
             { "Phaser", "Pha" }, { "Flanger", "Flng" }, { "Chorus", "Cho" }, { "Delay", "Dly" }, { "Reverb", "Rev" },
             { "Compressor", "Comp" }, { "Stutter", "Stut" },

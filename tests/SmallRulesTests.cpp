@@ -253,7 +253,7 @@ private:
         expectEquals(mk::panelShortName("Resonance"), juce::String("Res"));
         expect(mk::panelShortName("Octaves").isEmpty(), "the Arp's Octaves keeps its word");
         expect(mk::panelShortName("Cutoff").isEmpty() && mk::panelShortName("Res").isEmpty());
-        expectEquals(mk::shortNameOf(mk::Kind::source, "TB-303", "Resonance"), juce::String("Res"));
+        expectEquals(mk::shortNameOf(mk::Kind::filter, "Diode", "Resonance"), juce::String("Res"));
         expectEquals(mk::shortNameOf(mk::Kind::source, "Noise", "Resonance"), juce::String("Res"));
         expectEquals(mk::shortNameOf(mk::Kind::filter, "SVF", "Resonance"), juce::String("Res"));
         expectEquals(mk::shortNameOf(mk::Kind::source, "Wavetable", "Octave"), juce::String("Oct"));

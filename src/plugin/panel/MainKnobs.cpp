@@ -31,11 +31,6 @@ namespace coolsynth::panel::mainKnobs
             { Kind::source, "Sample", { "Sample", "Start", "Loop", "Level" } },
             { Kind::source, "Grain", { "Sample", "Position", "Size", "Level" } },
             { Kind::source, "Chip", { "Chip", "Wave", "Duty", "Level" } },
-            { Kind::source, "Kick", { "Model", "Decay", "Punch", "Level" } },
-            { Kind::source, "TB-303", { "Cutoff", "Resonance", "Env Mod", "Decay" } },
-            { Kind::source, "808 Drums", { "BD Level", "BD Decay", "Accent", "Level" } },
-            { Kind::source, "808 Metal", { "CH Level", "OH Level", "OH Decay", "Level" } },
-            { Kind::source, "808 Snare & Clap", { "SD Level", "SD Snappy", "CP/MA Level", "Level" } },
             // Filters and shapers
             { Kind::filter, "Ladder", { "Cutoff", "Resonance", "Mode", "Drive" } },
             { Kind::filter, "SVF", { "Cutoff", "Resonance", "Mode", "Drive" } },
@@ -75,18 +70,9 @@ namespace coolsynth::panel::mainKnobs
         static const std::vector<ShortName> names {
             { Kind::source, "String", "Pick Position", "Pick Pos" },
             { Kind::source, "FM4", "Op 2 Level", "Op 2 Lvl" },
-            { Kind::source, "808 Snare & Clap", "CP/MA Level", "CP/MA Lvl" },
             // D385: the unfolded card's further names
             { Kind::source, "String", "Release Damp", "Rel Damp" },
             { Kind::source, "Modal", "Release Damp", "Rel Damp" },
-            { Kind::source, "808 Snare & Clap", "Snappy Decay", "Snap Decay" },
-            { Kind::source, "808 Drums", "LT/LC Level", "LT/LC Lvl" },
-            { Kind::source, "808 Drums", "LT/LC Tuning", "LT/LC Tune" },
-            { Kind::source, "808 Drums", "MT/MC Level", "MT/MC Lvl" },
-            { Kind::source, "808 Drums", "MT/MC Tuning", "MT/MC Tune" },
-            { Kind::source, "808 Drums", "HT/HC Level", "HT/HC Lvl" },
-            { Kind::source, "808 Drums", "HT/HC Tuning", "HT/HC Tune" },
-            { Kind::source, "808 Drums", "RS/CL Level", "RS/CL Lvl" },
         };
         return names;
     }
@@ -362,6 +348,8 @@ namespace coolsynth::panel::mainKnobs
             juce::StringArray engineTypes;
             for (int t = 1; t < types.count; ++t) // 0 is Off
             {
+                if (kind == Kind::source && coolsynth::parameters::v3::isRetiredSourceType(t))
+                    continue; // 0.21.0 (D590): the sources that left, silent Off types with no card
                 const auto& d = types.descriptor(t);
                 const juce::String type(juce::CharPointer_UTF8(d.name));
                 engineTypes.add(type);

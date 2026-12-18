@@ -1,5 +1,5 @@
 {
-  "version": "0.20.0",
+  "version": "0.21.0",
   "count": 1274,
   "idScheme": [
     "pA. / pB.: layer A / layer B (layer \"A\" or \"B\"); an id without either belongs to the whole sound (layer null)",
@@ -194,10 +194,7 @@
       "max": 15,
       "default": 1,
       "unit": "",
-      "choices": [
-        "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Kick", "TB-303", "808 Drums", "808 Metal",
-        "808 Snare & Clap"
-      ]
+      "choices": [ "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Off", "Off", "Off", "Off", "Off" ]
     },
     { "id": "pA.g1.p1", "name": "A G1 P1", "group": "source", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pA.g1.p2", "name": "A G1 P2", "group": "source", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -273,10 +270,7 @@
       "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [
-        "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Kick", "TB-303", "808 Drums", "808 Metal",
-        "808 Snare & Clap"
-      ]
+      "choices": [ "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Off", "Off", "Off", "Off", "Off" ]
     },
     { "id": "pA.g2.p1", "name": "A G2 P1", "group": "source", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pA.g2.p2", "name": "A G2 P2", "group": "source", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -352,10 +346,7 @@
       "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [
-        "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Kick", "TB-303", "808 Drums", "808 Metal",
-        "808 Snare & Clap"
-      ]
+      "choices": [ "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Off", "Off", "Off", "Off", "Off" ]
     },
     { "id": "pA.g3.p1", "name": "A G3 P1", "group": "source", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pA.g3.p2", "name": "A G3 P2", "group": "source", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -4925,10 +4916,7 @@
       "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [
-        "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Kick", "TB-303", "808 Drums", "808 Metal",
-        "808 Snare & Clap"
-      ]
+      "choices": [ "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Off", "Off", "Off", "Off", "Off" ]
     },
     { "id": "pB.g1.p1", "name": "B G1 P1", "group": "source", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pB.g1.p2", "name": "B G1 P2", "group": "source", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -5004,10 +4992,7 @@
       "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [
-        "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Kick", "TB-303", "808 Drums", "808 Metal",
-        "808 Snare & Clap"
-      ]
+      "choices": [ "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Off", "Off", "Off", "Off", "Off" ]
     },
     { "id": "pB.g2.p1", "name": "B G2 P1", "group": "source", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pB.g2.p2", "name": "B G2 P2", "group": "source", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -5083,10 +5068,7 @@
       "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [
-        "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Kick", "TB-303", "808 Drums", "808 Metal",
-        "808 Snare & Clap"
-      ]
+      "choices": [ "Off", "VA", "Noise", "FM2", "FM4", "Wavetable", "String", "Modal", "Sample", "Grain", "Chip", "Off", "Off", "Off", "Off", "Off" ]
     },
     { "id": "pB.g3.p1", "name": "B G3 P1", "group": "source", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pB.g3.p2", "name": "B G3 P2", "group": "source", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },

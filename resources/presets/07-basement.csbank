@@ -4,26 +4,27 @@
 [Acid]
 room = Basement
 kind = Bass
-# The squelch: the TB-303 generator (D242), the 303's voice from its own envelope and filter, an octave
-# down. Notes at velocity 100 or more are accented (louder, the filter swept higher); overlapping notes
-# slide, at the 303's 22 ms. As on the 303, an accented note's filter falls in 200 ms whatever Decay says:
-# Decay is heard on notes played under velocity 100 (at 80, Decay full up keeps a note brighter for longer).
-g1 = TB-303 cutoff=520 res=0.85 envmod=0.6 decay=380 accent=0.8 oct=-1 level=0.9
-p1 = Off
-env1 = attack=0 decay=200 sustain=1 release=8
-voice = glide=0
+# Since 0.21.0 (D590) on CoolSynth's own parts, as the sound test's "Acid (own parts, 0.20.0)": the TB-303 source left.
+# A saw an octave down through the Diode filter, resonant; Env 2 on the cutoff through EG int. Accent at
+# velocity 100 and up: louder, more Env 2, a shorter Env 2, building over close accents. Slide: a fixed
+# glide into an overlapping note, whatever the interval. One Matrix row: velocity on the saw's level, for
+# an accent as loud over a plain note as today's (Accent itself adds the rest).
+g1 = VA shape=saw oct=-1 rand=0 level=0
+p1 = Diode cutoff=450 res=1.0 drive=0 key=0
+env1 = attack=0.5 decay=1500 sustain=0.4 release=20 velocity=0
+env2 = attack=0 decay=400 sustain=0 release=380 decayCurve=0
+voice = env2ToP1=0.25 velToP1=0 glide=0 accent=0.25 accentThreshold=100 slide=60
 play = mode=legato
 i1 = Drive amount=0.3 mix=0.7
-mix = level=-10.5
+mix = level=-9.6
 master = 2.5
-# Macros: Cutoff, Squelch (resonance and env mod), Decay (unaccented notes, under velocity 100), Wobble (an LFO
-# on the cutoff)
 macros = names=Cutoff,Squelch,Decay,Wobble
-mod = src=macro1 dst=g1.cutoff amount=0.3
-mod = src=macro2 dst=g1.res amount=0.15
-mod = src=macro2 dst=g1.envmod amount=0.3
-mod = src=macro3 dst=g1.decay amount=0.4
-mod = src=lfo1 dst=g1.cutoff amount=0.15 via=macro4
+mod = src=velocity dst=g1.level amount=1 curve=exponential via=velocity
+mod = src=macro1 dst=p1.cutoff amount=0.088
+mod = src=macro2 dst=p1.res amount=0.1
+mod = src=env2 dst=p1.cutoff amount=0.1 via=macro2
+mod = src=macro3 dst=env2.time amount=0.33
+mod = src=lfo1 dst=p1.cutoff amount=0.044 via=macro4
 mod = src=macro4 dst=lfo1.rate amount=0.25
 
 [Rust Bass]

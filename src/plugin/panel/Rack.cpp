@@ -876,7 +876,7 @@ namespace coolsynth::panel
 
     /** A card's little screen: its glass is in the section's kept image; this draws on it, for the seven types a
         mock-up draws (VA, SVF, Ladder, Delay, Reverb, the Amp, Notes), the approved drawing's shape moved by the
-        settings (Screens.h, the user's pick); the other 31 types the approved page's picture moved by the one or two
+        settings (Screens.h, the user's pick); the other 26 types the approved page's picture moved by the one or two
         settings it is about (D381, screens::pictureOf), or held still where no true picture can be made. At rest
         nothing moves; with a note the Amp card's envelope has its mark (WP10, Mark below), a source draws the values its
         module is given and a filter row's card a thin second curve from them (0.9.7, WP24 2A and 1A). */
@@ -1070,7 +1070,7 @@ namespace coolsynth::panel
             }
             else if (screens::pagePath(kind, type) != nullptr)
             {
-                // the other 31 (D381): every setting of the slot, by its name, for its type's picture
+                // the other 26 (D381): every setting of the slot, by its name, for its type's picture
                 drawing = Drawing::type;
                 std::vector<mainKnobs::Setting> all(v.settings.main.begin(), v.settings.main.end());
                 all.insert(all.end(), v.settings.rest.begin(), v.settings.rest.end());
@@ -3715,7 +3715,6 @@ namespace coolsynth::panel
         rowHeight = height;
         bool changed = folded != shownFolded;
         shownFolded = folded;
-        auto& view = rack.view();
         const int layer = rack.layer();
         const juce::String l = layer == 1 ? "B" : "A";
         const auto laneHint = [this](bool master)
@@ -6408,7 +6407,8 @@ namespace coolsynth::panel
         if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(parameter(v.typeId)))
         {
             for (int i = 1; i < type->choices.size(); ++i)
-                out.add(coolsynth::ui::names::shownType(v.section, type->choices[i])); // "Saturator" (0.11.0, WP34 bundle 3)
+                if (pv::offersType(*type, i)) // not the sources that left (D590)
+                    out.add(coolsynth::ui::names::shownType(v.section, type->choices[i])); // "Saturator" (0.11.0, WP34 bundle 3)
             if (! type->choices.isEmpty())
                 out.add(type->choices[0]);
         }
@@ -6430,7 +6430,8 @@ namespace coolsynth::panel
         spec.columns.push_back({});
         const int current = type->getIndex();
         for (int i = 1; i < type->choices.size(); ++i)
-            spec.columns.front().items.push_back({ Menu::Item::Kind::row, coolsynth::ui::names::shownType(v.section, type->choices[i]), {}, i + 1, true, i == current });
+            if (pv::offersType(*type, i)) // not the sources that left (D590)
+                spec.columns.front().items.push_back({ Menu::Item::Kind::row, coolsynth::ui::names::shownType(v.section, type->choices[i]), {}, i + 1, true, i == current });
         spec.columns.front().items.push_back({ Menu::Item::Kind::row, type->choices[0], {}, 1, true, current == 0 });
         const auto slot = v;
         Menu::showFor(near, std::move(spec), [this, slot, alive = juce::Component::SafePointer<juce::Component>(rows[0].get())](int chosen)
@@ -6535,6 +6536,8 @@ namespace coolsynth::panel
         const int current = type->getIndex();
         for (int i = 1; i < type->choices.size(); ++i)
         {
+            if (! pv::offersType(*type, i)) // not the sources that left (D590)
+                continue;
             auto t = menuRow(slotTypeFirst + i, coolsynth::ui::names::shownType(v.section, type->choices[i])); // "Saturator" (0.11.0, WP34 bundle 3)
             t.ticked = i == current;
             change.children.push_back(t);
@@ -6904,7 +6907,8 @@ namespace coolsynth::panel
         {
             const int stops = stopsOf(*p);
             for (int i = 0; i < stops; ++i)
-                out.add(p->getText(stops > 1 ? static_cast<float>(i) / static_cast<float>(stops - 1) : 0.0f, 128));
+                if (pv::offersChoice(*p, i)) // not the play mode's Kit (D590)
+                    out.add(p->getText(stops > 1 ? static_cast<float>(i) / static_cast<float>(stops - 1) : 0.0f, 128));
         }
         return out;
     }
@@ -6913,16 +6917,24 @@ namespace coolsynth::panel
     {
         auto* p = parameter(place.setting.id);
         const auto choices = chooserChoices(place);
-        const int index = choices.indexOf(choice.trim(), true);
-        if (p == nullptr || index < 0)
+        if (p == nullptr || ! choices.contains(choice.trim(), true))
         {
             said = "choose one of: " + choices.joinIntoString(", ");
             return false;
         }
+        // its stop among all the setting's stops, offered or not
+        const int stops = stopsOf(*p);
+        int index = 0;
+        for (int i = 0; i < stops; ++i)
+            if (p->getText(stops > 1 ? static_cast<float>(i) / static_cast<float>(stops - 1) : 0.0f, 128).equalsIgnoreCase(choice.trim()))
+            {
+                index = i;
+                break;
+            }
         interfaceModel.beginDrag(*p); // one undo step; the slot reads the file or sample in once
-        interfaceModel.dragTo(*p, choices.size() > 1 ? static_cast<float>(index) / static_cast<float>(choices.size() - 1) : 0.0f);
+        interfaceModel.dragTo(*p, stops > 1 ? static_cast<float>(index) / static_cast<float>(stops - 1) : 0.0f);
         interfaceModel.endDrag(*p);
-        said = choices[index];
+        said = choices[choices.indexOf(choice.trim(), true)];
         return true;
     }
 
@@ -7454,14 +7466,18 @@ namespace coolsynth::panel
         }
         else
         {
-            // two columns past 8 rows (the drawing's)
-            const int count = type->choices.size() - 1;
+            // two columns past 8 rows (the drawing's); not the sources that left (D590)
+            std::vector<int> offered;
+            for (int i = 1; i < type->choices.size(); ++i)
+                if (pv::offersType(*type, i))
+                    offered.push_back(i);
+            const int count = static_cast<int>(offered.size());
             const int perColumn = count > 8 ? (count + 1) / 2 : juce::jmax(1, count);
             for (int i = 0; i < count; i += perColumn)
             {
                 Menu::Column column;
                 for (int k = i; k < juce::jmin(count, i + perColumn); ++k)
-                    column.items.push_back(itemOf(k + 1));
+                    column.items.push_back(itemOf(offered[static_cast<std::size_t>(k)]));
                 spec.columns.push_back(std::move(column));
             }
         }

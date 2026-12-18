@@ -140,16 +140,12 @@ public:
                 watched->getLiveState().windowShown();
                 if (! sameBits(a, render(*watched, preset)))
                     tapDiffer.add(nameText);
-                // Known, set aside by the user for 0.7.0 (TODO): the Kick's 808 circuit after a reset differs from a
-                // fresh one from sample 18, by 0.0047. Its fresh renders are still checked.
-                const bool resetKnown = nameText == "Succession 808";
-                if (resetKnown)
-                    logMessage("set aside (known, TODO): Succession 808 after a reset");
-                if (! sameBits(c, d) && ! resetKnown)
+                // (Succession 808 was set aside here while it played the Kick's 808 circuit, which left in 0.21.0, D590.)
+                if (! sameBits(c, d))
                     resetsDiffer.add(nameText);
                 if (! sameBits(a, b))
                     freshDiffer.add(nameText);
-                if (! sameBits(a, c) && ! resetKnown)
+                if (! sameBits(a, c))
                 {
                     // Where the two first part, and how far: a clue to what the reset left behind.
                     std::size_t firstApart = 0;

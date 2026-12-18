@@ -19,7 +19,7 @@ namespace coolsynth::panel::mainKnobs
     struct Line
     {
         Kind kind;
-        const char* type;                 // the type's name as the engine has it ("VA", "808 Snare & Clap")
+        const char* type;                 // the type's name as the engine has it ("VA", "FM4")
         std::array<const char*, 4> knobs; // "" for an empty place
         /** WP38 (Q4 B): the settings that follow the main four, in this order, before the rest in their own order;
             none (null) for most lines. VA: Level, Pan, Unison, Detune. */

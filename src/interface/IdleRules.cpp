@@ -612,13 +612,11 @@ namespace coolsynth::ui
                 // a live Grain plays the slot before it: its own sample and its Key Track do nothing
                 if (grainLive && (setting == "Sample" || field == "key"))
                     return make("Combine Live", "set Combine to Off", "Set Combine to Off", { { slotPrefix + ".combine", 0.0f } });
-                // a source with no pitch of its own: Noise but Band and Chip, the 808s (E5, E12)
+                // a source with no pitch of its own: Noise but Band and Chip (E5)
                 if (field == "oct" || field == "semi" || field == "fine" || field == "key")
                 {
                     if (type == "Noise" && option("Type") != 2 && option("Type") != 3)
                         return make("Type " + optionWord("Type"), "set Type to Band or Chip");
-                    if (type.startsWith("808"))
-                        return make("808 drums ignore pitch", "use the card's own knobs");
                 }
                 if (type == "VA")
                 {
@@ -667,13 +665,6 @@ namespace coolsynth::ui
                         return make("Sequence Off", "choose a Sequence");
                     if (setting == "Output" && chip == 6)
                         return make("Chip SCC", "choose another Chip");
-                }
-                if (type == "Kick" && value(idOf("Model")) >= 0.75f)
-                {
-                    if (setting == "Shape")
-                        return make("Model Modern", "set Model to 808", "Set Model to 808", { { idOf("Model"), 0.0f } });
-                    if (setting == "Punch Time" && units("Punch") <= 0.0f && ! moved("Punch"))
-                        return make("Punch 0 st", "raise Punch");
                 }
             }
             if (kind == 'p' && layer >= 0)
