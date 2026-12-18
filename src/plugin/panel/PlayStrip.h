@@ -70,18 +70,18 @@ namespace coolsynth::panel
         /** The top bar and the strip (0.15.0, the designer's board: the strip's plates from 58, 126 high to 184, one short of his
             127 so that every part under it stays on whole pixels at 125, 150 and 175 % (a multiple of 4, as 164 was)). */
         static constexpr int height = 184;
-        /** The lid's row under the strip with the lid closed (8 and its button's 26), and the Macros strip (8 and its
-            plate's 64); with the lid open the Macros strip lies under the tab row. */
-        static constexpr int lidRowHeight = 34, macroStripHeight = 72;
         /** WP40 (D566, the designer's board): with the lid open the tab row stands 10 under the strip, 28 high, and the
             Pinned bar 10 under it, 88 high (its section 98, the gap included). */
         static constexpr float openTabRowTop = 194.0f, openTabRowHeight = 28.0f;
         static constexpr int openLidRowHeight = 38, pinnedBarHeight = 98;
-        /** The lid's button and the Pinned button on the board, 8 apart at the row's right end (to 1264). The lid closed:
-            the drawing's tw + 28 wide 8 under the strip (192), 26 high. The lid open (WP40): the designer's Close the lid and Hide pinned,
-            their words in Inter and 12 each side, in the tab row at 174, 28 high. */
-        [[nodiscard]] static juce::Rectangle<float> lidButtonArea(bool open);
-        [[nodiscard]] static juce::Rectangle<float> macrosButtonArea(bool open = false);
+        /** WP42: the closed lid's two buttons, the designer's 130 by 40. */
+        static constexpr float closedButtonHeight = 40.0f;
+        /** The lid's button and the Pinned button on the board. The lid open (WP40): the designer's Close the lid and Hide
+            pinned, their words in Inter and 12 each side, 8 apart at the tab row's right end (to 1264), 28 high. The lid
+            closed (WP42): his column of 130 at the lanes' right, Open the lid 40 high at the lanes' top and the Pinned
+            button 10 under it; `pinned`: the Pinned bar shows (the lanes' top follows it). */
+        [[nodiscard]] static juce::Rectangle<float> lidButtonArea(bool open, bool pinned = true);
+        [[nodiscard]] static juce::Rectangle<float> macrosButtonArea(bool open = false, bool pinned = true);
         /** The two sections the board lays out (Board::layOut). */
         [[nodiscard]] Section& lidRow() noexcept;
         [[nodiscard]] Section& macroStrip() noexcept;

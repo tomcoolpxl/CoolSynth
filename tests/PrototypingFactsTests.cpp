@@ -937,8 +937,6 @@ namespace prototypingFacts
         put("designHeights::keysFolded", h::keysFolded);
         put("designHeights::modulatorRowFolded", h::modulatorRowFolded);
         put("PlayStrip::height", coolsynth::panel::PlayStrip::height);
-        put("PlayStrip::lidRowHeight", coolsynth::panel::PlayStrip::lidRowHeight);
-        put("PlayStrip::macroStripHeight", coolsynth::panel::PlayStrip::macroStripHeight);
         put("Editor::tabRowHeight", coolsynth::panel::Editor::tabRowHeight);
         put("HintLine::height", coolsynth::panel::HintLine::height);
         put("KeysRow::height", coolsynth::panel::KeysRow::height);
@@ -954,11 +952,11 @@ namespace prototypingFacts
         put("closedLid::labelGap", lid::labelGap);
         put("closedLid::cardInset", lid::cardInset);
         put("closedLid::cardHeight", lid::cardHeight);
-        put("closedLid::chordTop", lid::chordTop);
+        put("closedLid::chordWidth", lid::chordWidth);
         put("closedLid::arpWidth", lid::arpWidth);
         put("closedLid::arpOffWidth", lid::arpOffWidth);
         put("closedLid::voicesWidth", lid::voicesWidth);
-        put("closedLid::macrosTop", lid::macrosTop);
+        put("closedLid::buttonsWidth", lid::buttonsWidth);
         put("effectsRow::base (a card's width without knobs)", row::base);
         put("effectsRow::pitch (a card's width per knob)", row::pitch);
         put("effectsRow::gap", row::gap);

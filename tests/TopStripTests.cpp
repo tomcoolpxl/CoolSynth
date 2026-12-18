@@ -434,19 +434,22 @@ public:
         };
 
         logMessage("the lid closed: " + juce::String(panel.designHeight()) + " high");
-        expectEquals(panel.designHeight(), 559, "the lid closed: 184 + the lanes 8 and 192 + the Macros strip 72 + 8 + the hint line and the keys 95 (0.15.0)");
+        expectEquals(panel.designHeight(), 592, "the lid closed: 184 + the Pinned bar 98 + the lanes 10 and 192 + 13 + the hint line and the keys 95 (0.18.0)");
         auto lid = areaOf("lid");
-        expectEquals(lid.getY(), 192, "the lid's button at 192, 8 under the band");
-        expectEquals(lid.getHeight(), 26, "26 high");
+        // 0.18.0 (WP42): the designer's column of 130 at the right, from the lanes' top 292: the lid's button 40 high, the
+        // Pinned button 10 under it; the open lid's Pinned bar under the band (its plate at 194)
+        expectEquals(lid.getY(), 292, "the lid's button at the lanes' top, 292");
+        expectEquals(lid.getHeight(), 40, "40 high");
         expectEquals(lid.getRight(), 1264, "16 from the right");
         expect(map.find("macro.1") != nullptr && shownOn(map.find("macro.1"), &board), "the Macros strip shows with the lid closed");
         expect(shownOn(map.find("macros"), &board), "the Macros button with the lid closed too (WP30)");
-        expectEquals(areaOf("macros").getRight(), lid.getX() - 8, "Macros 8 before the lid's button");
+        expectEquals(areaOf("macros").getY(), lid.getBottom() + 10, "the Pinned button 10 under the lid's button");
+        expectEquals(areaOf("macros").getRight(), 1264, "on the right line too");
         if (auto* m1 = dynamic_cast<Knob*>(map.find("macro.1")))
         {
             const auto c = board.getLocalPoint(m1, m1->centre());
-            expectWithinAbsoluteError(c.x, 44.0f + 24.0f, 0.51f, "macro 1's knob 24 into its place");
-            expectWithinAbsoluteError(c.y, 392.0f + 32.0f, 0.51f, "on the strip's middle, the plate at 392 (WP30, 20 lower in 0.15.0)");
+            expectWithinAbsoluteError(c.x, 50.0f + 36.0f, 0.51f, "macro 1's knob 36 into its place at 50, as the open bar's");
+            expectWithinAbsoluteError(c.y, 194.0f + 12.0f + 32.0f, 0.51f, "the open bar's line: the plate at 194, the place 12 down, the knob 32");
         }
 
         beginTest("The lid open (WP40): the tab row at 194, Hide pinned and the lid's button at its right end, the Pinned bar under it");

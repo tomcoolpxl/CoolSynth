@@ -835,15 +835,21 @@ namespace coolsynth::panel
             // the tab row's right end, from 5 before the Macros button, in both faces (WP30 fork 1 A: the buttons at
             // their open-lid places with the lid closed too)
             // WP40: the lid open, the designer's tab row 38 (10 and 28), Hide pinned and Close the lid at its right end
-            const int left = static_cast<int>(std::floor(PlayStrip::macrosButtonArea(open).getX())) - 5;
-            lidRow.setBounds(left, y, designWidth - left, open ? PlayStrip::openLidRowHeight : PlayStrip::lidRowHeight);
+            // WP42: the lid closed, the designer's column of two buttons at the lanes' right, 5 of ground round it
+            if (open)
+            {
+                const int left = static_cast<int>(std::floor(PlayStrip::macrosButtonArea(open).getX())) - 5;
+                lidRow.setBounds(left, y, designWidth - left, PlayStrip::openLidRowHeight);
+            }
+            else
+                lidRow.setBounds(closedLid::buttonsColumn(macrosShown).getSmallestIntegerContainer().expanded(5, 0).withHeight(
+                    juce::roundToInt(2.0f * PlayStrip::closedButtonHeight + closedLid::gap)));
         }
-        // the Pinned strip: with the lid open the designer's Pinned bar under the tab row (WP40: its 10 and 88); closed,
-        // under the lanes and above the hint line (WP30)
+        // the Pinned bar (WP40: its 10 and 88): with the lid open under the tab row; closed, under the strip (WP42)
         if (open)
             macroStrip.setBounds(0, y + PlayStrip::openLidRowHeight, designWidth, PlayStrip::pinnedBarHeight);
         else
-            macroStrip.setBounds(0, static_cast<int>(closedLid::macrosTop), designWidth, PlayStrip::macroStripHeight);
+            macroStrip.setBounds(0, y, designWidth, PlayStrip::pinnedBarHeight);
         // the lid closed: the list's section is the lanes' ground from the strip to the hint line, the Sounds lane drawn
         // in it; the Arp and Chord lanes (ArpBox) and the Macros strip lie over it (WP30)
         list->setBounds(0, y, designWidth, body);
@@ -892,6 +898,8 @@ namespace coolsynth::panel
         show(macroStrip, macrosShown);
         if (open)
             arps->setOpened(false); // WP38: the whole Arp closes with the lid opening
+        arps->setPinnedShown(macrosShown); // WP42: the lanes 10 under the Pinned bar, or under the strip
+        list->setPinnedShown(macrosShown);
         arps->setBounds(arps->boundsOnBoard()); // the Arp, Voices and Chord lanes (WP30, WP38)
         show(*arps, ! open);
         show(*lidFace, open);

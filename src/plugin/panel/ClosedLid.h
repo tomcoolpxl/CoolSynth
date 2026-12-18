@@ -3,54 +3,63 @@
 #include "plugin/panel/PlayStrip.h"
 
 /*
-    The lid closed's lanes (0.10.1, WP30 "The measures"; WP38, the layout draft's Q5 C and Q6 B): under the strip, at y
-    PlayStrip::height + 8 (192) and 192 high, Sounds from x 16, the Arp 8 after it, the Voices lane 244 wide 8 after the Arp, the Chord in a
-    column under the Macros and the lid's buttons, from the Macros button's x to the right line, at y 226 (0.15.0). The Arp is
-    400 wide while it plays (its six knobs) and 120 while it is off (its Off switch); the Sounds lane takes the rest, 398
-    or 678. A lane: radius 8, 4 of padding, its upright label 16 wide, 4 to its card, which is 184 high (WP29's lane).
-    In the board's pixels.
+    The lid closed's lanes (0.10.1, WP30 "The measures"; WP38; 0.18.0, WP42: the designer's closed lid). Under the strip
+    the Pinned bar (the open lid's, 98 with its 10) while it shows; the lanes 10 under it (or under the strip), 192 high
+    and 10 apart, in his order: Sounds from x 16, the Arp, the Chord, the Voices lane, and a column of 130 at the right
+    with Open the lid and the Pinned button. The Arp is 400 wide while it plays (his 390 would lay its side tab on the
+    third knob) and 120 while it is off; the Chord 190 (his while on: Learn and the keys stay in reach while off); Voices
+    244; Sounds the rest. A lane: radius 10, its strip 22 wide joined at its left, its card 24 in and 6 from its other
+    edges (180 high). In the board's pixels; `pinned`: the Pinned bar shows.
 */
 namespace coolsynth::panel::closedLid
 {
-    inline constexpr float lanesTop = static_cast<float>(PlayStrip::height) + 8.0f, laneHeight = 192.0f, lanesFoot = lanesTop + laneHeight;
-    inline constexpr float left = 16.0f, right = 1264.0f, gap = 8.0f;
-    inline constexpr float pad = 4.0f, labelWidth = 16.0f, labelGap = 4.0f, cardInset = pad + labelWidth + labelGap; // 24
-    inline constexpr float cardHeight = laneHeight - 2.0f * pad;                                                    // 184
-    inline constexpr float chordTop = lanesTop + 34.0f;
-    /** WP38: the Arp lane 400 wide on (Q6 B, "about 400"), 120 off; the Voices lane 244 (Q5 C). */
-    inline constexpr float arpWidth = 400.0f, arpOffWidth = 120.0f, voicesWidth = 244.0f;
-    /** The Macros strip's section (8 and its plate's 64) under the lanes, its plate 372 to 436 (WP29's strip unchanged). */
-    inline constexpr float macrosTop = lanesFoot;
+    inline constexpr float laneHeight = 192.0f, left = 16.0f, right = 1264.0f, gap = 10.0f;
+    inline constexpr float pad = 6.0f, labelWidth = 22.0f, labelGap = 2.0f, cardInset = labelWidth + labelGap; // 24
+    inline constexpr float cardHeight = laneHeight - 2.0f * pad;                                                // 180
+    inline constexpr float corner = 10.0f;
+    /** WP38: the Arp lane 400 wide on, 120 off; WP42: the Chord 190, the Voices lane 244, the buttons' column 130. */
+    inline constexpr float arpWidth = 400.0f, arpOffWidth = 120.0f, chordWidth = 190.0f, voicesWidth = 244.0f, buttonsWidth = 130.0f;
+    /** The Pinned bar's room over the lanes while it shows: the open lid's 10 and 88. */
+    inline constexpr float pinnedRoom = static_cast<float>(PlayStrip::pinnedBarHeight);
 
-    /** The Chord lane: under the Macros button and the lid's, from the Macros button's x (1082) to the right line. */
-    [[nodiscard]] inline juce::Rectangle<float> chordLane()
+    /** The lanes' top: 10 under the Pinned bar, or under the strip while it is hidden (292 or 194). */
+    [[nodiscard]] inline constexpr float lanesTopOf(bool pinned) { return static_cast<float>(PlayStrip::height) + (pinned ? pinnedRoom : 0.0f) + gap; }
+    inline constexpr float lanesTop = lanesTopOf(true);
+
+    /** The buttons' column (Open the lid, the Pinned button): 1134 to 1264, the lanes' height. */
+    [[nodiscard]] inline juce::Rectangle<float> buttonsColumn(bool pinned) { return { right - buttonsWidth, lanesTopOf(pinned), buttonsWidth, laneHeight }; }
+
+    /** The Voices lane, 10 before the buttons: 880 to 1124. */
+    [[nodiscard]] inline juce::Rectangle<float> voicesLane(bool pinned)
     {
-        const float x = PlayStrip::macrosButtonArea().getX();
-        return { x, chordTop, right - x, lanesFoot - chordTop };
+        return { buttonsColumn(pinned).getX() - gap - voicesWidth, lanesTopOf(pinned), voicesWidth, laneHeight };
     }
 
-    /** The Voices lane (WP38), 8 before the Chord's: 830 to 1074. */
-    [[nodiscard]] inline juce::Rectangle<float> voicesLane() { return { chordLane().getX() - gap - voicesWidth, lanesTop, voicesWidth, laneHeight }; }
+    /** The Chord lane, 10 before the Voices lane: 680 to 870. */
+    [[nodiscard]] inline juce::Rectangle<float> chordLane(bool pinned)
+    {
+        return { voicesLane(pinned).getX() - gap - chordWidth, lanesTopOf(pinned), chordWidth, laneHeight };
+    }
 
-    /** The Arp lane, 8 before the Voices lane: 422 to 822 while the arp plays, 702 to 822 while it is off. */
-    [[nodiscard]] inline juce::Rectangle<float> arpLane(bool on)
+    /** The Arp lane, 10 before the Chord's: 270 to 670 while the arp plays, 550 to 670 while it is off. */
+    [[nodiscard]] inline juce::Rectangle<float> arpLane(bool on, bool pinned)
     {
         const float width = on ? arpWidth : arpOffWidth;
-        return { voicesLane().getX() - gap - width, lanesTop, width, laneHeight };
+        return { chordLane(pinned).getX() - gap - width, lanesTopOf(pinned), width, laneHeight };
     }
 
-    /** The Sounds lane, from the left line to 8 before the Arp's: 398 wide with the arp on, 678 with it off. */
-    [[nodiscard]] inline juce::Rectangle<float> soundsLane(bool arpOn) { return { left, lanesTop, arpLane(arpOn).getX() - gap - left, laneHeight }; }
+    /** The Sounds lane, from the left line to 10 before the Arp's: 244 wide with the arp on, 524 with it off. */
+    [[nodiscard]] inline juce::Rectangle<float> soundsLane(bool arpOn, bool pinned)
+    {
+        return { left, lanesTopOf(pinned), arpLane(arpOn, pinned).getX() - gap - left, laneHeight };
+    }
 
-    /** A lane's card: 24 in from its left, 4 from the other edges. */
+    /** A lane's card: 24 in from its left, 6 from the other edges. */
     [[nodiscard]] inline juce::Rectangle<float> cardOf(juce::Rectangle<float> lane)
     {
         return { lane.getX() + cardInset, lane.getY() + pad, lane.getWidth() - cardInset - pad, lane.getHeight() - 2.0f * pad };
     }
 
-    /** A lane's upright label strip: 4 in, 16 wide, as high as its card. */
-    [[nodiscard]] inline juce::Rectangle<float> labelOf(juce::Rectangle<float> lane)
-    {
-        return { lane.getX() + pad, lane.getY() + pad, labelWidth, lane.getHeight() - 2.0f * pad };
-    }
+    /** A lane's strip: 22 wide, joined at its left, the lane's whole height. */
+    [[nodiscard]] inline juce::Rectangle<float> labelOf(juce::Rectangle<float> lane) { return lane.withWidth(labelWidth); }
 }

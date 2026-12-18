@@ -95,6 +95,8 @@ namespace coolsynth::panel
         bool clickedOn(const juce::Component* clicked, juce::Point<int> onBoard);
         /** The arp in view plays: the Arp lane 400 wide with its six, else 120 with its Off switch (WP38). */
         [[nodiscard]] bool arpOnShown() const noexcept { return shownOn; }
+        /** WP42: the Pinned bar shown or hidden moves the lanes' top; every part follows. */
+        void setPinnedShown(bool shown);
         /** The Voices lane's layer: 0 A, 1 B (WP38). */
         [[nodiscard]] int voicesLayer() const noexcept { return voicesShown; }
         /** Its four knobs: Mode, Voices, Glide, Bend of that layer. */
@@ -176,6 +178,7 @@ namespace coolsynth::panel
         juce::Rectangle<float> onArea, latchArea, newPatternsArea, learnArea, chordOnArea, layerAArea, layerBArea;
         float whoRight = 0.0f;
         bool shownOn = false;
+        bool pinnedShown = true; // WP42: the Pinned bar over the lanes
         int shownArp = -1;
         int followed = 0;
         bool fedLive = false; // the screen follows the records now

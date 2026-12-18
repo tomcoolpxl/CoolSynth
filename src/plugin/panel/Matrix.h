@@ -91,7 +91,9 @@ namespace coolsynth::panel
             number 36 down it. */
         struct Grid
         {
-            static constexpr int headsTop = 42, headsHeight = 39, cellsX = 213, columnWidth = 70, top = 82, bottomGap = 10;
+            // WP42: in the designer's box: the heads 8 under its top, the cells from 254 (196 after the content's left) to the
+            // content's right, the rows' window to 6 over the foot line
+            static constexpr int headsTop = 24, headsHeight = 39, cellsX = 254, columnWidth = 70, top = 64, bottomGap = 59;
             static constexpr int groupGap = 8, headHeight = 10, headGap = 4, rowHeight = 40, knobMiddle = 20, knob = 44;
             static constexpr float numberTop = 36.0f, numberHeight = 11.5f;
             static constexpr float socketRadius = 11.0f, printedRadius = 13.7f, dotRadius = 2.2f, ringRadius = 20.0f;
@@ -285,6 +287,7 @@ namespace coolsynth::panel
         std::function<void()> changed;
 
         CapButton gridButton, listButton;
+        juce::Rectangle<float> gridCap, listCap; // WP42: their places on the foot line (resized)
         std::unique_ptr<juce::Component> listArea, gridArea; // they clip what scrolls
         std::unique_ptr<juce::Component> cellsArea;          // inside the grid's: the cells' window, cut at the tab's right edge
         std::unique_ptr<NumberLayer> numbers;                // over every cell: the knobs' dots and numbers
@@ -347,8 +350,11 @@ namespace coolsynth::panel
         void focusGained(FocusChangeType) override;
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
 
-        /** Its place in its row: the bar's ground is 238 wide, 2 in, 3 down; the number ends at 292. */
-        static constexpr float groundX = 2.0f, groundY = 3.0f, groundWidth = 238.0f, groundHeight = 14.0f, numberRight = 292.0f;
+        /** Its place in its row (WP42): the track 220 wide, 12 down; the value well after it, the number in it. */
+        // WP42: the designer's track 220 by 6, 12 down; his value well 68 by 20, 5 down, 12 after the track
+        static constexpr float groundX = 0.0f, groundY = 12.0f, groundWidth = 220.0f, groundHeight = 6.0f;
+        static constexpr float wellX = 232.0f, wellY = 5.0f, wellWidth = 68.0f, wellHeight = 20.0f;
+        static constexpr float numberRight = wellX + wellWidth;
         static constexpr float fineDivisor = 4.0f, wheelStep = 1.0f / 50.0f;
 
     private:

@@ -94,9 +94,9 @@ public:
         auto& matrix = board.matrix();
         auto& map = board.map();
 
-        beginTest("The lid: a click opens it, 950 high (0.15.0), the window keeps its scale; a second closes it; with the keys folded 882 and 491");
+        beginTest("The lid: a click opens it, 950 high (0.15.0), the window keeps its scale; a second closes it; with the keys folded 882 and 524");
         {
-            editor->setSize(640, 280); // half the design size, 559 / 2
+            editor->setSize(640, 296); // half the design size, 592 / 2
             const double halfScale = 0.5;
             auto* lid = dynamic_cast<coolsynth::panel::CapButton*>(map.find("lid"));
             expect(lid != nullptr, "the lid's button is in the map");
@@ -112,25 +112,25 @@ public:
                 expect(map.find("lid") != nullptr && board.editor().isVisible() && ! board.soundList().isVisible(), "the editor in the list's place");
                 lid->click();
                 expect(! view.lidOpen);
-                expectEquals(board.getHeight(), 559);
-                expectEquals(editor->getHeight(), 280);
+                expectEquals(board.getHeight(), 592);
+                expectEquals(editor->getHeight(), 296);
                 board.toggleKeys();
-                expectEquals(board.getHeight(), 491);
+                expectEquals(board.getHeight(), 524);
                 lid->click();
                 expectEquals(board.getHeight(), 882, "open with the keys folded");
                 expectEquals(editor->getHeight(), juce::roundToInt(halfScale * 882)); // the player's scale kept: a fitted size's whole pixels do not change it (0.10.0)
                 lid->click();
-                expectEquals(board.getHeight(), 491);
+                expectEquals(board.getHeight(), 524);
                 board.toggleKeys();
-                expectEquals(board.getHeight(), 559);
+                expectEquals(board.getHeight(), 592);
             }
         }
 
         beginTest("The window asked to open taller than the screen lowers its scale and is no taller than the screen");
         {
             const int screen = panel->screenHeight();
-            const double scale = 0.95 * screen / 559.0; // closed, it fits; open, at that scale it would not
-            editor->setSize(juce::roundToInt(1280.0 * scale), juce::roundToInt(559.0 * scale));
+            const double scale = 0.95 * screen / 592.0; // closed, it fits; open, at that scale it would not
+            editor->setSize(juce::roundToInt(1280.0 * scale), juce::roundToInt(592.0 * scale));
             expect(scale * 950.0 > screen, "the test's scale is large enough: " + juce::String(scale, 3));
             (void) clickOn(*panel, "lid");
             logMessage("open at a scale of " + juce::String(scale, 3) + ": the window " + juce::String(editor->getWidth()) + " x "
@@ -138,7 +138,7 @@ public:
             expect(editor->getHeight() <= screen, "no taller than the screen");
             expectWithinAbsoluteError(static_cast<double>(editor->getWidth()) / editor->getHeight(), 1280.0 / 950.0, 0.01, "the shape kept");
             (void) clickOn(*panel, "lid");
-            editor->setSize(1280, 559);
+            editor->setSize(1280, 592);
         }
 
         beginTest("Layer A, Layer B and the Matrix have the same height; switching between them asks for no new window size");
@@ -229,10 +229,10 @@ public:
                 const float before = plain();
                 const juce::Point<float> at { Matrix::AmountBar::groundX + 40.0f, 10.0f };
                 bar->mouseDown(mouseAt(*bar, at, juce::ModifierKeys::leftButtonModifier));
-                for (int i = 1; i <= 30; ++i) // 60 design pixels right: 60 / 238 of the travel, which is 2 wide
+                for (int i = 1; i <= 30; ++i) // 60 design pixels right: 60 / 220 of the travel (0.18.0: his 220 track, was 238), which is 2 wide
                     bar->mouseDrag(mouseAt(*bar, at.translated(2.0f * static_cast<float>(i), 0.0f), juce::ModifierKeys::leftButtonModifier, 1, true));
                 bar->mouseUp(mouseAt(*bar, at.translated(60.0f, 0.0f), {}, 1, true));
-                expectWithinAbsoluteError(plain(), before + 60.0f * 2.0f / 238.0f, 0.002f, "the bar's width for the whole travel");
+                expectWithinAbsoluteError(plain(), before + 60.0f * 2.0f / 220.0f, 0.002f, "the bar's width for the whole travel");
                 expectWithinAbsoluteError(bar->amount(), plain(), 1.0e-5f, "the bar shows it at once");
                 expect(editor->keyPressed(juce::KeyPress('z', juce::ModifierKeys::commandModifier, 0)), "Ctrl+Z");
                 expectWithinAbsoluteError(plain(), before, 1.0e-4f, "the whole drag undone at once");
@@ -243,12 +243,12 @@ public:
                 bar->mouseDown(mouseAt(*bar, at, juce::ModifierKeys::leftButtonModifier));
                 bar->mouseDrag(mouseAt(*bar, at.translated(40.0f, 0.0f), juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier | juce::ModifierKeys::shiftModifier), 1, true));
                 bar->mouseUp(mouseAt(*bar, at.translated(40.0f, 0.0f), {}, 1, true));
-                expectWithinAbsoluteError(plain(), fine + 40.0f * 2.0f / 238.0f / 4.0f, 0.002f, "with Shift a quarter");
+                expectWithinAbsoluteError(plain(), fine + 40.0f * 2.0f / 220.0f / 4.0f, 0.002f, "with Shift a quarter");
 
                 bar->mouseDoubleClick(mouseAt(*bar, { Matrix::AmountBar::groundX + 119.0f, 10.0f }, juce::ModifierKeys::leftButtonModifier, 2));
                 expectWithinAbsoluteError(plain(), 0.0f, 1.0e-6f, "a double-click: none");
                 expect(synth->undo(), "one undo step");
-                expectWithinAbsoluteError(plain(), fine + 40.0f * 2.0f / 238.0f / 4.0f, 0.002f, "puts it back");
+                expectWithinAbsoluteError(plain(), fine + 40.0f * 2.0f / 220.0f / 4.0f, 0.002f, "puts it back");
 
                 expect(bar->setTypedText("-20"), "a typed value");
                 expectWithinAbsoluteError(plain(), -0.2f, 1.0e-4f, "-20 is -20 %");
@@ -1020,7 +1020,7 @@ public:
 
     void runTest() override
     {
-        beginTest("852 lid open, 950 with the Pinned bar, 902 and 1000 with a second line of tiles, 559 lid closed (0.15.0)");
+        beginTest("852 lid open, 950 with the Pinned bar, 902 and 1000 with a second line of tiles, 592 lid closed (0.15.0)");
         const juce::ScopedJuceInitialiser_GUI gui;
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetIndex("Supersaw"));
@@ -1039,7 +1039,7 @@ public:
         };
         if (synth->getViewState().lidOpen)
             (void) clickOn(*panel, "lid");
-        height(559, "the lid closed");
+        height(592, "the lid closed");
         expect(clickOn(*panel, "lid").startsWith("Clicked"));
         expect(clickOn(*panel, "tab.layerA").startsWith("Clicked"));
         height(852, "the lid open");
@@ -1078,7 +1078,7 @@ public:
         height(1000, "and the Pinned bar");
         expect(clickOn(*panel, "macros").startsWith("Clicked"));
         expect(clickOn(*panel, "lid").startsWith("Clicked"));
-        height(559, "the lid closed again");
+        height(592, "the lid closed again");
         editor.reset();
     }
 };

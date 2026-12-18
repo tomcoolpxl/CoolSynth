@@ -39,6 +39,8 @@ namespace coolsynth::panel
         [[nodiscard]] juce::Rectangle<float> listArea() const;
         /** WP38: the Arp in view on or off; the lane narrows or widens, everything in it placed again at once. */
         void setArpOn(bool on);
+        /** WP42: the Pinned bar shown or hidden moves the lanes' top; the lane and its parts follow. */
+        void setPinnedShown(bool shown);
         [[nodiscard]] bool arpOnShown() const noexcept { return arpOn; }
 
         /** As if typed into the search field, at once. */
@@ -97,7 +99,8 @@ namespace coolsynth::panel
         void layOutHead();
         /** The head, the display and what lies on it, placed in the lane as wide as it is now (WP38). */
         void placeLane();
-        bool arpOn = false; // WP38: the Arp in view on, the lane 398 wide; off, 678
+        bool arpOn = false; // WP38: the Arp in view on, the lane 244 wide; off, 524 (WP42)
+        bool pinnedShown = true; // WP42: the Pinned bar over the lanes
         juce::Rectangle<float> searchArea, byRoomArea, byKindArea;
         std::vector<std::unique_ptr<Row>> rows;
         std::unique_ptr<RowsBox> box; // the rows' parent, a list to a screen reader (WP12)

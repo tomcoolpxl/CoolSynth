@@ -104,7 +104,7 @@ namespace coolsynth::panel
                 { "env1", "Env 1", static_cast<int>(S::env1), Kind::envelope, Family::envelope, false, 1 },
                 { "env2", "Env 2", static_cast<int>(S::env2), Kind::envelope, Family::envelope, false, 2 },
                 { "env3", "Env 3", static_cast<int>(S::env3), Kind::envelope, Family::envelope, false, 3 },
-                { "genv", "Layer Env", static_cast<int>(S::genv), Kind::globalEnvelope, Family::envelope, false, 0 },
+                { "genv", "Layer env", static_cast<int>(S::genv), Kind::globalEnvelope, Family::envelope, false, 0 },
                 { "lfo1", "LFO 1", static_cast<int>(S::lfo1), Kind::lfo, Family::lfo, true, 0 },
                 { "lfo2", "LFO 2", static_cast<int>(S::lfo2), Kind::lfo, Family::lfo, true, 1 },
                 { "glfo1", "Layer LFO 1", static_cast<int>(S::glfo1), Kind::globalLfo, Family::lfo, true, 0 },

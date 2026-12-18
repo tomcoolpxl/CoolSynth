@@ -991,10 +991,31 @@ public:
             }
         }
 
-        beginTest("The list: the tags the same");
+        // 0.18.0 (WP42): the list prints the target as the designer's words, "→ VA 2 · Detune", in the ink (no tag)
+        beginTest("The list: the slots' names the same, in the target's words");
         expect(panel.clickForMcp("matrix.list").startsWith("Clicked"));
         panel.frameNow();
-        checkDrawnTags("the list");
+        {
+            juce::StringArray targets;
+            for (const auto& d : drawnUnder(board, matrix))
+                if (d.kind == "text" && d.text.startsWith(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92 "))))
+                {
+                    targets.add(d.text);
+                    expect(! hasSlotCode(d.text.fromFirstOccurrenceOf(" ", false, false).upToFirstOccurrenceOf(dot, false, false)), "the list: a name, not a code: " + d.text);
+                }
+            logMessage("the list's targets: " + targets.joinIntoString(" | "));
+            const auto named = [&targets](const juce::String& name)
+            {
+                for (const auto& t : targets)
+                    if (t.contains(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92 ")) + name + dot))
+                        return true;
+                return false;
+            };
+            expect(named("VA 2"), "the list: VA 2 named");
+            expect(named("Ladder 1"), "the list: Ladder 1 named");
+            if (masterRoute)
+                expect(named("Reverb 2"), "the list: Reverb 2 named");
+        }
     }
 };
 

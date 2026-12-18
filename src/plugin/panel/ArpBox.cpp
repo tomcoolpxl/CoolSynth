@@ -37,11 +37,11 @@ namespace coolsynth::panel
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
 
         constexpr float knobSize = 44.0f;
-        constexpr float headTop = 3.0f, headHeight = 20.0f, headGap = 6.0f, headLeft = 9.0f;
+        constexpr float headTop = 4.0f, headHeight = 20.0f, headGap = 6.0f, headLeft = 8.0f; // WP42: the designer's 4 down, 8 in
         constexpr float screenX = 9.0f, screenY = 35.0f, screenW = 244.0f, screenH = 141.0f;
         constexpr float knobX0 = 279.0f, pitch = 54.0f, row1 = 58.0f, row2 = 130.0f; // WP36: the cards' 54 pitch, from 279 so the seventh ring (19.4) ends inside the 624 card
         constexpr int perRow = 7;
-        constexpr float keysX = 9.0f, keysY = 32.0f, keysH = 38.0f, chordKnobY = 96.0f;
+        constexpr float keysX = 9.0f, keysY = 32.0f, keysH = 38.0f, chordKnobY = row2; // WP42: the Chord card on the Arp's top, its knobs on the Arp's second row (was 96, 34 lower)
         // WP38: the narrow Arp's screen (16 steps of 11) and its six knobs, three a row from 224 so the third ring ends
         // 6.6 before the side tab; the open Arp the full card (624) and its tab; the Voices card's four from 27
         constexpr float narrowScreenW = 188.0f, narrowKnobX0 = 224.0f;
@@ -527,30 +527,30 @@ namespace coolsynth::panel
     namespace
     {
         /** The whole Arp raised (WP38), in the board's pixels: 638 by 184, its right on the playing Arp card's. */
-        juce::Rectangle<float> openedOnBoard()
+        juce::Rectangle<float> openedOnBoard(bool pinned)
         {
-            const auto card = closedLid::cardOf(closedLid::arpLane(true));
+            const auto card = closedLid::cardOf(closedLid::arpLane(true, pinned));
             return { card.getRight() - openedWidth, card.getY(), openedWidth, card.getHeight() };
         }
     }
 
     juce::Rectangle<int> ArpBox::boundsOnBoard() const
     {
-        const auto arp = closedLid::arpLane(shownOn);
-        juce::Rectangle<float> all { arp.getX(), arp.getY(), closedLid::right - arp.getX(), arp.getHeight() };
+        const auto arp = closedLid::arpLane(shownOn, pinnedShown);
+        juce::Rectangle<float> all { arp.getX(), arp.getY(), closedLid::voicesLane(pinnedShown).getRight() - arp.getX(), arp.getHeight() };
         if (opened) // the raised Arp and its soft shadow lie over the Sounds lane and the strips beside the lanes
-            all = all.getUnion(kit::softShadowArea(openedOnBoard()));
+            all = all.getUnion(kit::softShadowArea(openedOnBoard(pinnedShown)));
         return whole(all);
     }
 
     juce::Point<float> ArpBox::origin() const { return boundsOnBoard().getPosition().toFloat(); }
-    juce::Rectangle<float> ArpBox::arpLane() const { return closedLid::arpLane(shownOn) - origin(); }
-    juce::Rectangle<float> ArpBox::voicesLane() const { return closedLid::voicesLane() - origin(); }
-    juce::Rectangle<float> ArpBox::chordLane() const { return closedLid::chordLane() - origin(); }
+    juce::Rectangle<float> ArpBox::arpLane() const { return closedLid::arpLane(shownOn, pinnedShown) - origin(); }
+    juce::Rectangle<float> ArpBox::voicesLane() const { return closedLid::voicesLane(pinnedShown) - origin(); }
+    juce::Rectangle<float> ArpBox::chordLane() const { return closedLid::chordLane(pinnedShown) - origin(); }
     juce::Rectangle<float> ArpBox::arpCard() const { return closedLid::cardOf(arpLane()); }
     juce::Rectangle<float> ArpBox::voicesCard() const { return closedLid::cardOf(voicesLane()); }
     juce::Rectangle<float> ArpBox::chordCard() const { return closedLid::cardOf(chordLane()); }
-    juce::Rectangle<float> ArpBox::openedPlate() const { return opened ? openedOnBoard() - origin() : juce::Rectangle<float>(); }
+    juce::Rectangle<float> ArpBox::openedPlate() const { return opened ? openedOnBoard(pinnedShown) - origin() : juce::Rectangle<float>(); }
 
     juce::Rectangle<float> ArpBox::moreArea() const
     {
@@ -568,6 +568,14 @@ namespace coolsynth::panel
             return { plate.getX() + screenX, plate.getY() + screenY, screenW, screenH };
         }
         return { arpCard().getX() + screenX, arpCard().getY() + screenY, narrowScreenW, screenH };
+    }
+
+    void ArpBox::setPinnedShown(bool shown)
+    {
+        if (shown == pinnedShown)
+            return;
+        pinnedShown = shown;
+        placeAll();
     }
 
     void ArpBox::setOpened(bool open)
@@ -923,9 +931,9 @@ namespace coolsynth::panel
                                                        std::tuple<juce::Rectangle<float>, juce::String, juce::Colour, juce::Colour> { voicesLane(), voicesLabel, p.amp, p.dim },
                                                        std::tuple<juce::Rectangle<float>, juce::String, juce::Colour, juce::Colour> { chordLane(), letteredHead(chordHeadOf(shownArp)), p.lfo, p.lfo } })
         {
-            paintLane(g, lane, 8.0f, p.laneAmp);
+            paintLane(g, lane, closedLid::corner, p.laneAmp); // WP42: the designer's 10
             kit::noteDrawn("lane", lane);
-            Rack::paintLaneLabel(g, skin(), label, closedLid::labelOf(lane), tab, words);
+            Rack::paintLaneLabel(g, skin(), label, closedLid::labelOf(lane), tab, words, true); // WP42: his strip, joined
         }
         kit::drawPlate(g, skin(), arpCard(), false);
         kit::drawPlate(g, skin(), voicesCard(), false);

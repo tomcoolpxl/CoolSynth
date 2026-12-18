@@ -14,6 +14,7 @@
 #include "plugin/panel/FloatShadow.h"
 #include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/Menu.h"
+#include "plugin/panel/Rack.h"
 #include "synth/v3/ModMatrix.h"
 #include "synth/v3/Modulation.h"
 #include "ui/controls/Knob.h"
@@ -41,20 +42,29 @@ namespace coolsynth::panel
         juce::String idleWords(const coolsynth::ui::RoutingRow& row) { return row.slotEmpty ? dot + "idle: slot empty" : juce::String(); }
         const juce::String times(juce::CharPointer_UTF8("\xc3\x97"));
 
-        // The tools: Grid and List (.cap2 with a lens; WP16: the grid first), the words at the row's right end
-        // on whole pixels, 8 apart (D406)
-        const juce::Rectangle<float> gridButtonArea { 17.0f, 10.0f, 65.0f, 26.0f };
-        const juce::Rectangle<float> listButtonArea { 90.0f, 10.0f, 62.0f, 26.0f };
-        constexpr float toolsMiddle = 23.0f, headsMiddle = 52.0f, rightEdge = 1263.0f;
+        // WP42 (0.18.0), the designer's Matrix lane: 10 under the tab row (or the Pinned bar), to 13 over the hint line as
+        // the layer tab's lanes; its strip 22 wide joined at its left; his box 28 in from the lane's left and 6 from its
+        // other edges, a card's plate 8 round; inside it 14 each side (the content 58 to 1244) and 12 down his head line
+        constexpr float laneX = 16.0f, laneTop = 10.0f, laneWidth = 1248.0f, laneFoot = 13.0f, stripWidth = 22.0f;
+        constexpr float boxX = 44.0f, boxTop = 16.0f, boxRight = 1258.0f, boxFoot = laneFoot + 6.0f;
+        constexpr float contentX = 58.0f, rightEdge = 1244.0f, headsMiddle = boxTop + 12.0f + 8.0f;
         constexpr float matrixDial = 30.8f; // WP36: the grid knob's ring as before (its track's outer edge), the new look
-        // The list: the column heads end at 62; under the last row 6, the section's padding 10 and its line
-        constexpr int listTop = 62, listBottomGap = 17;
-        constexpr int rowX = 17, rowWidth = 1246, rowHeight = 32, groupGap = 12, headHeight = 10, headGap = 4;
-        // In a row: where each column starts
-        constexpr float dotX = 10.0f, sourceX = 27.0f, amountX = 182.0f, numberEnd = 472.0f, arrowX = 484.0f, targetX = 516.0f,
-                        viaX = 936.0f, curveX = 1118.0f, curveWordX = 1146.0f, removeX = 1206.0f;
-        const std::array<float, 5> headX { 27.0f, 199.0f, 533.0f, 953.0f, 1135.0f };
-        const char* const headWords[] { "Source", "Amount", "Moves", "Scaled by", "Curve" };
+        // The foot line, 6 over the box's foot: his note at the left, Grid and List (WP41's buttons, 28 high) at the right
+        constexpr float footControl = 28.0f, footInset = 6.0f;
+        // The list: his rows from 34 under the box's top; over the foot line 6
+        constexpr int listTop = static_cast<int>(boxTop) + 34, listBottomGap = static_cast<int>(boxFoot + footInset + footControl) + 6;
+        // a row: his 30 high, 36 apart; its component 6 wider than the content each side (the selection's wash)
+        constexpr int rowX = static_cast<int>(contentX) - 6, rowWidth = static_cast<int>(rightEdge - contentX) + 12, rowHeight = 30, rowPitch = 36;
+        constexpr int groupGap = 12, headHeight = 10, headGap = 4;
+        // In a row (its own pixels, from rowX): his source well 150 by 28, the amount's track 220 at his 162 and its value
+        // well at his 394, the target at his 474; the app's Scaled by at 974 on the board, the curve's word ending 28
+        // before the content's right, his × 16 wide at its end (its click 24 square)
+        constexpr float numberX = 6.0f, nameX = 26.0f, sourceX = 6.0f, sourceWidth = 150.0f, amountX = 168.0f, targetX = 480.0f,
+                        viaX = 922.0f, curveRight = 1164.0f, removeMiddle = 1184.0f;
+        const std::array<float, 4> headX { contentX, contentX + 160.0f, contentX + 470.0f, contentX + viaX - sourceX };
+        const char* const headWords[] { "Source", "Amount", "Moves", "Scaled by" };
+        juce::Font wellWordsFont() { return kit::cssFont(kit::Face::labelBold, 11.0f); } // his source well: Inter 11 SemiBold
+        juce::Font targetFont() { return kit::cssFont(kit::Face::label, 12.0f); }        // his target: Inter 12 Medium
         using G = Matrix::Grid;
 
         // The mark that a list or the grid goes on past its window: the browser drawing's thumb (D412), 4 wide, 3 in from
@@ -67,7 +77,7 @@ namespace coolsynth::panel
             const float from = start + 4.0f + (track - thumb) * scrolled / (content - length);
             return { from, from + thumb };
         }
-        constexpr float thumbWidth = 4.0f, thumbInset = 3.0f, thumbRound = 2.0f;
+        constexpr float thumbWidth = 3.0f, thumbInset = 6.0f, thumbRound = 1.5f; // WP41's scroll bar: 3 wide, 6 in
 
         juce::Font numberFont() { return kit::cssFont(kit::Face::mono, 10.0f); }          // .kv, .mh .no, the grid's .knum
         juce::Font boxNumberFont() { return kit::cssFont(kit::Face::mono, 12.0f); }       // the knob's box's amount (.num 12px)
@@ -376,12 +386,13 @@ namespace coolsynth::panel
             remove.square = true;
             remove.speakAs("Remove routing"); // WP12: "×" named
             remove.onClick = [this] { owner.removeLine(owner.lineAt(index)); };
-            // the source's name, from its dot to the amount's column (the drawing's 160 wide cell)
-            source.setBounds(juce::roundToInt(dotX), 0, 160, rowHeight);
-            bar.setBounds(juce::roundToInt(amountX) - 2, 6, juce::roundToInt(numberEnd - amountX) + 4, 20);
-            remove.setBounds(juce::roundToInt(removeX), 3, 30, 26);
-            via.setBounds(juce::roundToInt(viaX), 0, 170, rowHeight);
-            curve.setBounds(juce::roundToInt(curveX), 0, 76, rowHeight);
+            // WP42: the source's well (his 150 by 28, 1 down), the amount's track and value well, Scaled by, the curve's
+            // word and his × (its click 24 square about his 16 wide mark)
+            source.setBounds(juce::roundToInt(sourceX), 1, juce::roundToInt(sourceWidth), 28);
+            bar.setBounds(juce::roundToInt(amountX), 0, juce::roundToInt(AmountBar::wellX + AmountBar::wellWidth), rowHeight);
+            remove.setBounds(juce::roundToInt(removeMiddle) - 12, 3, 24, 24);
+            via.setBounds(juce::roundToInt(viaX), 0, 160, rowHeight);
+            curve.setBounds(juce::roundToInt(curveRight) - 80, 0, 80, rowHeight);
             // Tab from the row goes through its parts left to right (WP12), not by their tops (the bar sits lower)
             int order = 0;
             for (auto* c : std::initializer_list<juce::Component*> { &source, &bar, &via, &curve, &remove })
@@ -938,29 +949,23 @@ namespace coolsynth::panel
 
     juce::String Matrix::AmountBar::text() const { return owner.amountText(owner.lineAt(index)); }
 
-    juce::Rectangle<float> Matrix::AmountBar::numberArea() const { return { numberRight - 44.0f, 4.25f, 44.0f, 11.5f }; }
+    juce::Rectangle<float> Matrix::AmountBar::numberArea() const { return { wellX, wellY, wellWidth, wellHeight }; }
 
     void Matrix::AmountBar::paint(juce::Graphics& g)
     {
-        // .amt i (the fill from the middle, 3 in from the ground's top and bottom, 4 round) and .amt b (the handle:
-        // 4 by 20, --capink in a 1 px ring of --capedge), then the number (.kv)
+        // WP42, the designer's slider: the fill from the track's middle in the source's colour, as high as the track, 3
+        // round, no handle (at 0 a dot of 6, so the place shows); the value in its well, JetBrains Mono 11, centred
         const auto& p = owner.skin().colours;
         const float half = groundWidth * 0.5f, middle = groundX + half, a = juce::jlimit(-1.0f, 1.0f, value);
-        if (std::abs(a) > 0.0f)
-        {
-            g.setColour(colour);
-            g.fillRoundedRectangle(juce::Rectangle<float>(std::min(middle, middle + a * half), groundY + 3.0f, std::abs(a) * half, groundHeight - 6.0f), 4.0f);
-        }
-        const juce::Rectangle<float> handle { middle + a * half - 2.0f, groundY - 3.0f, 4.0f, 20.0f };
-        g.setColour(p.capEdge);
-        g.fillRoundedRectangle(handle.expanded(1.0f), 3.0f);
-        g.setColour(p.capInk);
-        g.fillRoundedRectangle(handle, 2.0f);
+        const float from = std::min(middle, middle + a * half), length = std::abs(a) * half;
+        const float drawn = std::max(length, groundHeight), x = juce::jlimit(groundX, groundX + groundWidth - drawn, from - (drawn - length) * 0.5f);
+        g.setColour(colour);
+        g.fillRoundedRectangle(juce::Rectangle<float>(x, groundY, drawn, groundHeight), groundHeight * 0.5f);
         if (typingBox == nullptr)
         {
-            kit::wordInk(g, p.number);
-            g.setFont(numberFont());
-            kit::shapedText(g, text(), numberArea(), juce::Justification::centredRight, false);
+            kit::wordInk(g, p.wellInk);
+            g.setFont(kit::cssFont(kit::Face::mono, 11.0f));
+            kit::shapedText(g, text(), numberArea(), juce::Justification::centred, false);
         }
     }
 
@@ -1178,7 +1183,7 @@ namespace coolsynth::panel
 
     Matrix::Matrix(Context c, SynthAudioProcessor& s, UiMap& names, std::function<void()> onChange)
         : Section(std::move(c)), synth(s), routings(s.getModRoutings()), view(s.getViewState()), map(names), changed(std::move(onChange)),
-          gridButton(skin(), repaints(), "Grid", true), listButton(skin(), repaints(), "List", true)
+          gridButton(skin(), repaints(), "Grid", false), listButton(skin(), repaints(), "List", false)
     {
         listButton.lit = [this] { return ! view.matrixAsGrid; };
         gridButton.lit = [this] { return view.matrixAsGrid; };
@@ -1186,14 +1191,13 @@ namespace coolsynth::panel
         gridButton.onClick = [this] { showGrid(true); };
         listButton.setHelpText("List view" + dot + "click");
         gridButton.setHelpText("Grid view" + dot + "click");
-        listButton.setBounds(listButtonArea.getSmallestIntegerContainer());
-        gridButton.setBounds(gridButtonArea.getSmallestIntegerContainer());
         addAndMakeVisible(gridButton); // WP16: Grid first, in the Tab order too
         addAndMakeVisible(listButton);
         // the list's and the grid's holders (WP12): a list of rows, a group of cells, each named with its count
         listArea = std::make_unique<RoutingsBox>(juce::AccessibilityRole::list);
         gridArea = std::make_unique<RoutingsBox>(juce::AccessibilityRole::group);
         listButton.kind = gridButton.kind = CapButton::Kind::radio; // the View radio group (WP12)
+        listButton.fillWhenLit = gridButton.fillWhenLit = true; // WP42: WP41's buttons, the chosen one filled in ink, no lens
         for (auto* area : { listArea.get(), gridArea.get() })
         {
             area->setInterceptsMouseClicks(false, true);
@@ -1435,7 +1439,7 @@ namespace coolsynth::panel
         listed.clear();
         lineY.clear();
         foldY = { -1, -1 };
-        int y = groupGap;
+        int y = 0; // WP42: the first group's head right under the box's head line
         for (int g = 0; g < groupTotal; ++g)
         {
             groupY[static_cast<std::size_t>(g)] = y;
@@ -1445,7 +1449,7 @@ namespace coolsynth::panel
                 {
                     listed.push_back(static_cast<int>(i));
                     lineY.push_back(y);
-                    y += rowHeight;
+                    y += rowPitch;
                 }
             if (g < 2 && fixedCount(g) > 0)
             {
@@ -1460,7 +1464,7 @@ namespace coolsynth::panel
                         {
                             listed.push_back(static_cast<int>(i));
                             lineY.push_back(y);
-                            y += rowHeight;
+                            y += rowPitch;
                         }
                 }
             }
@@ -1901,6 +1905,12 @@ namespace coolsynth::panel
 
     void Matrix::resized()
     {
+        // WP42: Grid and List at the foot line's right end, WP41's buttons 28 high sized from Inter, 8 apart, Grid first
+        const float footTop = static_cast<float>(getHeight()) - boxFoot - footInset - footControl;
+        listCap = { rightEdge - screen::buttonWidth("List"), footTop, screen::buttonWidth("List"), footControl };
+        gridCap = { listCap.getX() - screen::tabGap - screen::buttonWidth("Grid"), footTop, screen::buttonWidth("Grid"), footControl };
+        listButton.setBounds(listCap.getSmallestIntegerContainer());
+        gridButton.setBounds(gridCap.getSmallestIntegerContainer());
         listArea->setBounds(0, listTop, getWidth(), std::max(0, getHeight() - listTop - listBottomGap));
         gridArea->setBounds(0, G::top, getWidth(), std::max(0, gridBottom() - G::top));
         cellsArea->setBounds(G::cellsX, 0, std::max(0, juce::roundToInt(rightEdge) - G::cellsX), gridArea->getHeight());
@@ -2013,7 +2023,7 @@ namespace coolsynth::panel
         if (steps == 0)
             return;
         if (listShowing())
-            setScroll(scroll - steps * rowHeight, gridScrollX, gridScrollY);
+            setScroll(scroll - steps * rowPitch, gridScrollX, gridScrollY);
         else if (e.mods.isShiftDown() || std::abs(wheel.deltaX) > std::abs(wheel.deltaY))
             setScroll(scroll, gridScrollX - steps * G::columnWidth, gridScrollY);
         else
@@ -2277,7 +2287,7 @@ namespace coolsynth::panel
         const auto mods = key.getModifiers();
         if (mods.isCtrlDown() || mods.isAltDown() || mods.isCommandDown())
             return false;
-        const int page = std::max(1, listArea->getHeight() / rowHeight - 1);
+        const int page = std::max(1, listArea->getHeight() / rowPitch - 1);
         const int code = key.getKeyCode();
         int to = -1;
         if (code == juce::KeyPress::upKey)
@@ -2423,8 +2433,8 @@ namespace coolsynth::panel
 
     float Matrix::curveGap(const juce::String& lettered)
     {
-        // the word from its column (.cv's word) to the remove button (.cap2), as the row letters it
-        return removeX - curveWordX - widthOf(type::silk(), lettered);
+        // WP42: the word right-aligned 28 before the content's right, in its cell of 80 (the room left of it)
+        return 80.0f - widthOf(type::silk(), lettered);
     }
 
     juce::String Matrix::curveLettered(const juce::String& curve)
@@ -2828,12 +2838,20 @@ namespace coolsynth::panel
     {
         const auto& p = skin().colours;
         paintPanel(g);
-        gridButton.paintStill(g, gridButtonArea);
-        listButton.paintStill(g, listButtonArea);
-        {
-            const auto words = juce::String("New modulation: drag a source onto a knob");
-            letter(g, type::silk(), p.dim, words, rightEdge - widthOf(type::silk(), words), toolsMiddle);
-        }
+        // WP42: the designer's Matrix lane (the layers' lane look, 10 round), its strip joined at its left in the LFOs'
+        // blue, and his box in it, a card's plate
+        const float height = static_cast<float>(getHeight());
+        const juce::Rectangle<float> lane { laneX, laneTop, laneWidth, height - laneTop - laneFoot };
+        paintLane(g, lane, 10.0f, p.laneModulation);
+        kit::noteDrawn("lane", lane, "Matrix");
+        Rack::paintLaneLabel(g, skin(), "Matrix", lane.withWidth(stripWidth), p.laneModulationHue, p.laneModulationHue, true);
+        const juce::Rectangle<float> card { boxX, boxTop, boxRight - boxX, height - boxTop - boxFoot };
+        kit::drawPlate(g, skin(), card, false, false, std::nullopt, 8.0f); // his cards' 8
+        kit::noteDrawn("card", card, "Matrix");
+        // the foot line: his note at the left, Grid and List at the right
+        gridButton.paintStill(g, gridCap);
+        listButton.paintStill(g, listCap);
+        letter(g, type::silk(), p.dim, juce::String("New modulation: drag a source onto a knob."), contentX, listCap.getCentreY());
         if (shownGrid)
             paintGrid(g);
         else
@@ -2845,8 +2863,13 @@ namespace coolsynth::panel
     {
         const auto& p = skin().colours;
         const auto silk = type::silk();
+        // WP42: his head line (Inter 10 Medium, dim), Scaled by kept; at its right end his count, of the layer shown last
         for (std::size_t i = 0; i < headX.size(); ++i)
             letter(g, silk, p.dim, juce::String(headWords[i]), headX[i], headsMiddle);
+        {
+            const auto count = juce::String(groupCount(view.lastLayerTab == 1 ? 1 : 0)) + " of 24";
+            letter(g, silk, p.dim, count, rightEdge - widthOf(silk, count), headsMiddle);
+        }
 
         juce::Graphics::ScopedSaveState clip(g);
         const auto area = listArea->getBounds();
@@ -2859,11 +2882,11 @@ namespace coolsynth::panel
             if (y > static_cast<float>(area.getBottom()) || y + headHeight < static_cast<float>(area.getY()))
                 continue;
             const float middle = y + headHeight * 0.5f;
-            // its number on the rows' lamp line, its name on their names' line (D406)
-            letter(g, numberFont(), p.source, "0" + juce::String(group + 1), static_cast<float>(rowX) + dotX, middle);
+            // WP42: its number at the content's left, its name 20 after it
+            letter(g, numberFont(), p.source, "0" + juce::String(group + 1), static_cast<float>(rowX) + numberX, middle);
             const auto name = groupName(group);
             const auto count = juce::String(groupCount(group)) + (group < 2 ? " of 24" : "");
-            float x = static_cast<float>(rowX) + sourceX;
+            float x = static_cast<float>(rowX) + nameX;
             letter(g, silk, p.ink, name, x, middle);
             x += widthOf(silk, name) + 10.0f;
             letter(g, silk, p.dim, count, x, middle);
@@ -2885,7 +2908,7 @@ namespace coolsynth::panel
         {
             const auto along = thumbAlong(static_cast<float>(area.getY()), static_cast<float>(area.getHeight()), static_cast<float>(contentHeight), static_cast<float>(scroll));
             g.setColour(p.dash);
-            g.fillRoundedRectangle(rightEdge - thumbInset - thumbWidth, along.getStart(), thumbWidth, along.getLength(), thumbRound);
+            g.fillRoundedRectangle(boxRight - thumbInset - thumbWidth, along.getStart(), thumbWidth, along.getLength(), thumbRound);
         }
     }
 
@@ -2915,15 +2938,6 @@ namespace coolsynth::panel
         const auto& l = shown[static_cast<std::size_t>(index)];
         const auto silk = type::silk();
         const float x = static_cast<float>(rowX), middle = y + rowHeight * 0.5f;
-        // every other row from the first of its group, and again from the first under an open fold
-        int inGroup = 0;
-        for (int i = place - 1; i >= 0; --i)
-        {
-            const auto& before = shown[static_cast<std::size_t>(listed[static_cast<std::size_t>(i)])];
-            if (before.group != l.group || before.fixed != l.fixed)
-                break;
-            ++inGroup;
-        }
         // .mr.fixed at 62 %. A stale row the same way: pale and still working (D404)
         const bool dim = l.fixed || l.row.stale;
         if (dim)
@@ -2942,52 +2956,45 @@ namespace coolsynth::panel
             g.setColour(p.source);
             g.fillRect(plate.withWidth(3.0f));
         }
-        else if (inGroup % 2 == 0) // .mr:nth-child(odd): every other row from the first of its group
-        {
-            g.setColour(p.stripe);
-            g.fillRoundedRectangle(plate, 4.0f);
-        }
+        // WP42, the designer's row: no stripes; the source in a well (150 by 28, 1 down, 6 round), Inter 11 SemiBold in
+        // the source's colour, centred (a fixed row's in the dim ink)
         const auto colour = sourceColour(l.row.source);
-        const juce::Rectangle<float> lens { x + dotX, middle - 4.5f, 9.0f, 9.0f };
-        g.setColour(colour);
-        if (l.fixed) // .ring: 9 across, a 2 px edge in the source's colour
-            g.drawEllipse(lens.reduced(1.0f), 2.0f);
-        else // .dot
-            g.fillEllipse(lens);
-        letter(g, silk, p.ink, l.source, x + sourceX, middle);
+        {
+            const juce::Rectangle<float> well { x + sourceX, y + 1.0f, sourceWidth, 28.0f };
+            g.setColour(p.well);
+            g.fillRoundedRectangle(well, screen::wellCorner);
+            kit::noteDrawn("well", well, l.source);
+            const auto font = fittedTo(wellWordsFont(), l.source, sourceWidth - 12.0f);
+            kit::wordInk(g, l.fixed ? p.wellDim : colour);
+            g.setFont(font);
+            kit::shapedText(g, l.source, well, juce::Justification::centred, false);
+        }
         if (l.fixed)
             letter(g, silk, p.dim, juce::String("Fixed"), x + amountX, middle);
         else
         {
-            // .amt: the little screen's glass, 7 round, with the crisp glass edge, and its middle line (u)
-            const juce::Rectangle<float> ground { x + amountX + AmountBar::groundX - 2.0f, y + 9.0f, AmountBar::groundWidth, AmountBar::groundHeight };
-            g.setColour(p.screen);
-            g.fillRoundedRectangle(ground, 7.0f);
-            kit::drawSetInEdge(g, skin(), ground, 7.0f);
-            g.setColour(juce::Colours::white.withAlpha(0.28f));
-            g.fillRect(ground.getCentreX(), ground.getY() + 2.0f, 1.0f, ground.getHeight() - 4.0f);
-        }
-        {
-            // the arrow (.wire, 1.4 wide)
-            juce::Path arrow;
-            const float ax = x + arrowX, ay = y + 11.0f;
-            arrow.startNewSubPath(ax + 1.0f, ay + 5.0f);
-            arrow.lineTo(ax + 18.0f, ay + 5.0f);
-            arrow.startNewSubPath(ax + 13.0f, ay + 1.0f);
-            arrow.lineTo(ax + 18.0f, ay + 5.0f);
-            arrow.lineTo(ax + 13.0f, ay + 9.0f);
-            g.setColour(p.trace);
-            g.strokePath(arrow, juce::PathStrokeType(1.4f));
+            // his track (220 by 6, 12 down, 3 round, the bar's track colour) and his value well (68 by 20, 5 down)
+            const juce::Rectangle<float> track { x + amountX + AmountBar::groundX, y + AmountBar::groundY, AmountBar::groundWidth, AmountBar::groundHeight };
+            g.setColour(p.barTrack);
+            g.fillRoundedRectangle(track, AmountBar::groundHeight * 0.5f);
+            const juce::Rectangle<float> value { x + amountX + AmountBar::wellX, y + AmountBar::wellY, AmountBar::wellWidth, AmountBar::wellHeight };
+            g.setColour(p.well);
+            g.fillRoundedRectangle(value, screen::wellCorner);
+            kit::noteDrawn("well", value, "amount");
         }
         // a row with no destination (only a host or a file makes one) has no target to print; its place stays empty
         if (const auto& tag = l.row.targetTag; tag.isNotEmpty())
         {
-            // 0.11.0 (WP34 bundle 3): a slot's tag its name ("VA 2"), coloured by its kind, the setting after it
-            const auto words = tagWordsOf(synth.getValueTreeState(), l);
-            const float w = tagWidth(words);
-            const bool plain = ! slotTag(tag);
-            kit::drawTag(g, skin(), { x + targetX, middle - 8.0f, w, 16.0f }, words, tagColour(tag), plain ? std::optional<juce::Colour>(p.panel) : std::nullopt);
-            letter(g, silk, p.ink, afterTagOf(synth.getValueTreeState(), l), x + targetX + w + 8.0f, middle);
+            // his target as words, "→ VA 2 · Detune", Inter 12 Medium: the slot's name and the setting (0.11.0's tag words)
+            // a slot by its name ("VA 2 · Detune"); any other target whose words name their part as they are ("Env 1 ·
+            // Times", "LFO 1 · Rate"), else after its section ("Amp · Pitch")
+            const auto after = afterTagOf(synth.getValueTreeState(), l);
+            const auto named = slotTag(tag) ? tagWordsOf(synth.getValueTreeState(), l) + dot + after
+                               : after.contains(dot) ? after
+                                                     : (tag == "AMP" ? juce::String("Amp") : tag) + dot + after;
+            const auto words = juce::String(juce::CharPointer_UTF8("\xe2\x86\x92 ")) + named;
+            const float room = viaX - 12.0f - targetX;
+            letter(g, fittedTo(targetFont(), words, room), p.ink, words, x + targetX, middle);
         }
         if (l.via.isNotEmpty())
         {
@@ -2997,13 +3004,11 @@ namespace coolsynth::panel
         }
         if (! l.fixed)
         {
-            // D431: each curve its own mark, 1.5 wide in the ink
-            g.setColour(p.ink);
-            g.strokePath(curveMark(juce::jlimit(0, pv::modCurveNames().size() - 1, l.row.curve)), juce::PathStrokeType(1.5f),
-                         juce::AffineTransform::translation(x + curveX, y + 9.0f));
-            letter(g, silk, p.dim, curveLettered(l.curve), x + curveWordX, middle); // D442: "Exp", "Log" where the whole word does not fit
-            if (juce::isPositiveAndBelow(place, static_cast<int>(rowPool.size())))
-                rowPool[static_cast<std::size_t>(place)]->remove.paintStill(g, { x + removeX, y + 3.0f, 30.0f, 26.0f });
+            // his curve word (Inter 10 Medium, dim) ending 28 before the content's right; his × at the end, dim
+            const auto word = curveLettered(l.curve); // D442: "Exp", "Log" where the whole word does not fit
+            letter(g, silk, p.dim, word, x + curveRight - widthOf(silk, word), middle);
+            letter(g, type::cap(), p.dim, times, x + removeMiddle - widthOf(type::cap(), times) * 0.5f, middle);
+            kit::noteDrawn("remove", { x + removeMiddle - 8.0f, middle - 8.0f, 16.0f, 16.0f });
         }
         if (dim)
             g.endTransparencyLayer();
@@ -3125,7 +3130,7 @@ namespace coolsynth::panel
         name.setting = settingWordsOf(synth.getValueTreeState(), l); // the panel's words (0.11.0 repair)
         name.type = slotTag(l.row.targetTag) ? juce::String() : l.row.targetType;
         const float top = static_cast<float>((gridArea != nullptr ? gridArea->getY() : 0) - gridScrollY + row.y);
-        const float middle = top + G::knobMiddle, tx = static_cast<float>(rowX) + 10.0f, w = tagWidth(name.tag);
+        const float middle = top + G::knobMiddle, tx = static_cast<float>(rowX) + numberX, w = tagWidth(name.tag);
         name.tagBox = { tx, middle - 8.0f, w, 16.0f };
         name.settingX = tx + w + 8.0f;
         name.settingMiddle = middle;
@@ -3154,10 +3159,10 @@ namespace coolsynth::panel
             if (y > static_cast<float>(area.getBottom()) || y + G::headHeight < static_cast<float>(area.getY()))
                 continue;
             const float middle = y + G::headHeight * 0.5f;
-            letter(g, numberFont(), gridGroupNumberColour(), "0" + juce::String(group + 1), static_cast<float>(rowX) + dotX, middle);
+            letter(g, numberFont(), gridGroupNumberColour(), "0" + juce::String(group + 1), static_cast<float>(rowX) + numberX, middle);
             const auto name = groupName(group);
             const auto count = juce::String(groupCount(group)) + (group < 2 ? " of 24" : "");
-            float x = static_cast<float>(rowX) + sourceX;
+            float x = static_cast<float>(rowX) + nameX;
             letter(g, silk, p.ink, name, x, middle);
             x += widthOf(silk, name) + 10.0f;
             letter(g, silk, p.dim, count, x, middle);
@@ -3227,7 +3232,7 @@ namespace coolsynth::panel
         if (content > windowHeight + 0.5f)
         {
             const auto along = thumbAlong(static_cast<float>(area.getY()), windowHeight, content, static_cast<float>(gridScrollY));
-            g.fillRoundedRectangle(rightEdge - thumbInset - thumbWidth, along.getStart(), thumbWidth, along.getLength(), thumbRound);
+            g.fillRoundedRectangle(boxRight - thumbInset - thumbWidth, along.getStart(), thumbWidth, along.getLength(), thumbRound);
         }
         const float wide = static_cast<float>(gridContentWidth()), across = rightEdge - static_cast<float>(G::cellsX);
         if (wide > across + 0.5f)
