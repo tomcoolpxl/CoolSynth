@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Question: the Matrix tab</title>
+<style>
+  html, body { margin: 0; background: #cdd8de; color: #1f2a31; font: 15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 18px 10px 40px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 26px 0 8px; }
+  .row { background: #dce5ea; border-radius: 8px; padding: 12px 14px; margin: 10px 0; box-shadow: 0 1px 2px rgba(31,42,49,.25); }
+  .row h3 { font-size: 15px; margin: 0 0 8px; }
+  p { margin: 3px 0; }
+  .how { background: #eef3f6; border-radius: 8px; padding: 10px 14px; margin: 10px 0; font-size: 15px; }
+  .cost { color: #33434d; font-size: 14px; margin-top: 6px; }
+  figure { margin: 12px 0 18px; }
+  figure img { display: block; max-width: 100%; border-radius: 6px; box-shadow: 0 1px 3px rgba(31,42,49,.35); }
+  figcaption { font-size: 14px; color: #33434d; margin-top: 5px; }
+  .label { font-weight: 700; font-size: 16px; margin: 0 0 6px; }
+  ul { margin: 4px 0 4px 0; padding-left: 22px; }
+  li { margin: 3px 0; }
+  .mark { display: inline-block; width: 20px; height: 20px; border-radius: 10px; background: #d62828; color: #fff; font: 700 13px/20px system-ui, sans-serif; text-align: center; margin-right: 6px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Question: the Matrix tab</h1>
+
+<div class="how">
+  <p><b>What this is about.</b> The Matrix tab is the list of all modulation in a sound.</p>
+  <p>Each line connects a modulator (an LFO, an envelope, a macro, velocity and so on) to a knob it moves, with an amount: how far it moves that knob.</p>
+  <p>The designer drew this tab, and the app was built from his drawing in 0.18.0. A few things were left different on purpose while building. This page shows them side by side.</p>
+</div>
+
+<h2>The two pictures</h2>
+
+<figure>
+  <p class="label">The designer's drawing</p>
+  <img src="his-matrix.png" width="1260" height="548" alt="The designer's Matrix tab, with the modulation section under the list">
+  <figcaption>His page, light look, Matrix tab open, the sound Blanket Pad with three connections. The red letters match the list under the pictures.</figcaption>
+</figure>
+
+<figure>
+  <p class="label">The app today</p>
+  <img src="app-matrix-list.png" width="1260" height="655" alt="The app's Matrix tab in the list view">
+  <figcaption>The app's own picture from its test program, light look, Matrix tab in the list view, the sound Basic Arp with seven connections.</figcaption>
+</figure>
+
+<figure>
+  <p class="label">The app today, Grid view</p>
+  <img src="app-matrix-grid.png" width="1260" height="555" alt="The app's Matrix tab in the grid view">
+  <figcaption>The same tab after a click on Grid: modulators across the top, the knobs they move down the side, one small amount knob where they meet. The sound is Supersaw, with the Pinned bar hidden. The grid scrolls, which is why its last line is cut at the foot.</figcaption>
+</figure>
+
+<h2>What differs</h2>
+<ul>
+  <li><span class="mark">A</span>His drawing keeps the modulation section under the list: the row of modulator tiles and the settings card of the chosen one. The app hides it on this tab. It shows only on the Layer A and Layer B tabs.</li>
+  <li><span class="mark">B</span>The app has two buttons, Grid and List, to switch the tab between two views. His drawing has only the list.</li>
+  <li><span class="mark">C</span>The app has a "Scaled by" column. His drawing has none.</li>
+  <li><span class="mark">E</span>His list shows one layer's connections, with a count for that layer ("3 of 24"). The app lists everything in five groups with a head each: Layer A, Layer B, Layer A effects, Layer B effects, Master effects.</li>
+  <li><span class="mark">F</span>Some connections are always there and have no slider in the app, such as Pitch bend to pitch. The app folds them into one line ("6 fixed") that opens on a click. His drawing shows Pitch bend as an ordinary line, with its range (2) as the amount and a cross to remove it.</li>
+  <li>The list is much taller in the app: about fifteen lines fit before it scrolls. In his drawing about five fit, because the modulation section takes the lower part.</li>
+  <li>The amount slider is the same width in both now, 220 pixels. The app made it narrower to match him in 0.18.0, so a drag moves the amount about 8 % faster than before.</li>
+  <li>Small things: the app's sentence "New modulation: drag a source onto a knob." sits on the same line as Grid and List, a little higher than his.</li>
+</ul>
+
+<h2>What could be done</h2>
+
+<div class="row"><h3>1. The modulation section under the Matrix, as he drew it</h3>
+  <p>The tiles and the chosen modulator's card show under the list, as on the layer tabs. A player can change an LFO's rate or shape while looking at where it goes.</p>
+  <p>Grid, List, "Scaled by", the groups and the "fixed" line stay as they are.</p>
+  <p class="cost">Cost: medium, about one release. In the app, the modulation section is part of the layer tab's page, so it has to be moved out to show on this tab too. Four things then have to be settled, and each needs testing:</p>
+  <ul class="cost">
+    <li>Which layer's modulators show. The Matrix lists both layers, so it would show the layer last opened, or follow the line the player clicks.</li>
+    <li>Dragging a tile onto a knob, the usual way to make a new connection. On this tab the only knobs in view are the Pinned knobs and, in Grid view, the small amount knobs. Either the drag works only on the Pinned knobs, or it is switched off on this tab.</li>
+    <li>The Delete key. On the layer tab it clears the selected card. On the Matrix it could also mean "remove the selected line". One of the two must win here.</li>
+    <li>The tiles' moving pictures run on this tab too, which is a little more drawing work while the Matrix is open.</li>
+  </ul>
+  <p class="cost">Side effect: the list gets less than half its height. A sound with many connections scrolls sooner, and so does the Grid.</p></div>
+
+<div class="row"><h3>2. Exactly his drawing</h3>
+  <p>As 1, and the tab also loses what his drawing does not have. Only the list remains. It shows one layer at a time, with no Grid view and no "Scaled by" column.</p>
+  <p>What a player loses:</p>
+  <ul>
+    <li>The Grid view shows the whole sound at a glance: which modulator goes where. In it, a double-click on an empty spot makes a new connection without dragging onto a knob.</li>
+    <li>"Scaled by" lets a second control set how much of a connection gets through. In Basic Arp, the macro Wobble turns Layer LFO 1's sweep of the cutoff up and down. The setting stays in the sound, so it needs another home, such as a line's right-click menu. Without one, sounds that use it can no longer be edited there.</li>
+  </ul>
+  <p class="cost">Cost: large, more than one release. On top of 1: the grid and its own settings box go, and "Scaled by" moves into a menu. The list changes to one layer at a time, and the always-there connections become ordinary lines, as his Pitch bend line is. Much of the Matrix's testing and pictures is redone.</p>
+  <p class="cost">Side effect: the tab looks exactly like his page. It does less, and a player who used the grid has to learn the list.</p></div>
+
+<div class="row"><h3>3. Leave the tab as it is</h3>
+  <p>The Matrix keeps the full height, with Grid, List, "Scaled by" and all groups. The modulation section stays on the layer tabs. The card's Matrix button and the tab switch between the two.</p>
+  <p class="cost">Cost: none. The difference from his drawing stays, and is noted as a choice rather than an open point.</p></div>
+
+<div class="row"><h3>4. Postpone</h3>
+  <p>Nothing changes now. The difference stays listed as open and comes back after the current work.</p>
+  <p class="cost">Cost: none now. The question returns later.</p></div>
+
+</main>
+</body>
+</html>

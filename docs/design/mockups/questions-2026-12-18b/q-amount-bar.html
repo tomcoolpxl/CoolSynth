@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Question: the amount bar</title>
+<style>
+  html, body { margin: 0; background: #cdd8de; color: #1f2a31; font: 15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 18px 20px 40px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 26px 0 8px; }
+  .row { background: #dce5ea; border-radius: 8px; padding: 12px 14px; margin: 10px 0; box-shadow: 0 1px 2px rgba(31,42,49,.25); }
+  .row h3 { font-size: 15px; margin: 0 0 8px; }
+  p { margin: 3px 0; }
+  .how { background: #eef3f6; border-radius: 8px; padding: 10px 14px; margin: 10px 0; font-size: 15px; }
+  .cost { color: #33434d; font-size: 14px; margin-top: 6px; }
+  figure { margin: 10px 0 16px; }
+  figure img { display: block; max-width: 100%; border-radius: 6px; box-shadow: 0 1px 3px rgba(31,42,49,.35); }
+  figcaption { font-size: 14px; color: #33434d; margin-top: 5px; }
+  .label { font-weight: 700; font-size: 15px; margin: 0 0 6px; }
+  .pair { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  ul { margin: 4px 0; padding-left: 22px; }
+  li { margin: 3px 0; }
+  a { color: #0d5d8a; }
+</style>
+</head>
+<body>
+<main>
+<h1>Question: the amount bar</h1>
+
+<div class="how">
+  <p><b>What this is about.</b> Every modulator has a card in the modulation section of a layer, for example an LFO, an envelope, the step sequencer, Velocity or Pitch bend.</p>
+  <p>The designer drew a small bar on that card, left of the knobs. It shows where this modulator goes and how strongly. A player can then change the amount on the card itself, without opening the Matrix tab.</p>
+  <p>The app has had this bar since 0.18.1. What it does today:</p>
+  <ul>
+    <li>With one connection, the bar shows the amount, the knob's name under it ("Amp Pitch") and the value under that ("0.6 %").</li>
+    <li>The bar can be dragged left or right to change the amount. Shift drags finely, a double-click sets it back to none, Ctrl-click lets you type a value, and the mouse wheel steps it.</li>
+    <li>With several connections, the name gets a very small triangle. A click on the name opens a short menu to choose which connection the bar shows. The app remembers the choice per modulator.</li>
+    <li>With no connection, the bar is empty, with the word "None" under it, and cannot be dragged.</li>
+    <li>Some connections are always there and have no slider in the Matrix, such as Velocity to loudness or Pitch bend to pitch. A modulator that has only those also shows the empty bar with "None", although it does move something.</li>
+    <li>The bar is on every modulator's card, Pitch bend's and the step sequencer's included.</li>
+    <li>The card's Matrix button opens the Matrix tab on the connection the bar shows.</li>
+    <li>Beside the bar, at the card's right end, two lines of text from before the bar stay: a count ("1 destination in Layer A") and a short sentence ("Per voice.").</li>
+  </ul>
+</div>
+
+<h2>His cards and the app's cards</h2>
+
+<figure>
+  <p class="label">The designer's drawing: Layer LFO 1</p>
+  <img src="his-card-lfo.png" width="856" height="100" alt="The designer's LFO card with the amount bar">
+  <figcaption>The bar (red frame) names "VA 2 Detune" and shows +12 %. Nothing else on the card says where the LFO goes.</figcaption>
+</figure>
+
+<figure>
+  <p class="label">The app today: LFO 1</p>
+  <img src="app-card-lfo.png" width="922" height="100" alt="The app's LFO card with the amount bar">
+  <figcaption>The app's own picture, light look. The bar names "Amp Pitch" at 0.6 %. At the right end (second red frame), the count and the sentence still show what the bar already says.</figcaption>
+</figure>
+
+<div class="pair">
+  <figure>
+    <p class="label">The designer's drawing: Velocity</p>
+    <img src="his-card-velocity.png" width="428" height="100" alt="The designer's Velocity card">
+    <figcaption>His bar shows a Matrix connection (Amp Level, +30 %). The always-there amounts get knobs of their own: Loudness and Cutoff.</figcaption>
+  </figure>
+  <figure>
+    <p class="label">The app today: Velocity</p>
+    <img src="app-card-velocity.png" width="392" height="100" alt="The app's Velocity card with an empty bar">
+    <figcaption>The app's own picture. Velocity has only always-there connections, so the bar is empty and says "None". The text beside it says it does move something: "1 destination" and "Modulates: Amp · Level (fixed)".</figcaption>
+  </figure>
+</div>
+
+<figure>
+  <p class="label">The designer's drawing: Pitch bend</p>
+  <img src="his-card-bend.png" width="328" height="100" alt="The designer's Pitch bend card without a bar">
+  <figcaption>His Pitch bend card has no bar, only a Range knob (how far the bend goes, 2 semitones).</figcaption>
+</figure>
+<p>The app's Pitch bend card has no picture from the test program yet. It is built like the Velocity card above: an empty bar with "None", "No settings." and "Modulates: Amp · Pitch (fixed)". The bend range is set elsewhere, on the layer's Notes settings.</p>
+
+<h2>How others do it</h2>
+<p>Eight synths known for a very good interface were looked up. One line or two each, with the page it comes from.</p>
+<ul>
+  <li><b>Phase Plant.</b> Once a modulator is connected, a small amount knob for that connection stays next to the modulator. Dragging it sets that connection's amount. <a href="https://kilohearts.com/docs/modulation">kilohearts.com/docs/modulation</a></li>
+  <li><b>Ableton Operator.</b> The LFO has its own amount, a destination chooser and an amount for that destination, on the LFO itself. <a href="https://www.ableton.com/en/manual/live-instrument-reference/">ableton.com, Live instrument reference</a></li>
+  <li><b>FabFilter Twin 3.</b> Each connection is a slot with its own amount slider. The slots open from the modulator's drag button and pop up near the knob when a connection is made. <a href="https://fabfilter.com/help/twin/using/modulationslots">fabfilter.com, modulation slots</a></li>
+  <li><b>Arturia Pigments.</b> Selecting a modulator shows all the knobs it moves. The amount is drawn as a coloured ring on each of those knobs, not on the modulator. <a href="https://www.soundonsound.com/reviews/arturia-pigments">Sound On Sound review</a></li>
+  <li><b>Logic Alchemy.</b> Amounts are set per target knob, in that knob's list of modulators. A "Show Target" button on a modulator lists where it goes, without amounts. <a href="https://help.apple.com/logicpro/mac/10.4/en.lproj/lgsiefe0c266.html">Apple, Alchemy modulation</a></li>
+  <li><b>Ableton Wavetable.</b> Amounts are set in a Matrix tab, modulators across and targets down. Each LFO also has one overall Amount knob of its own. <a href="https://www.ableton.com/en/manual/live-instrument-reference/">ableton.com, Live instrument reference</a></li>
+  <li><b>u-he Hive.</b> A matrix of slots with a depth knob each, plus fixed depth knobs on the filter for the LFOs and envelopes. Nothing on the LFO's own panel. <a href="https://bedroomproducersblog.com/2017/05/30/u-he-hive-review/">Bedroom Producers Blog review</a></li>
+  <li><b>u-he Diva.</b> Each target picks its own modulators and has its own depth knob, as on a hardware synth. Nothing on the modulator. <a href="https://www.soundonsound.com/reviews/uhe-diva">Sound On Sound review</a></li>
+</ul>
+<p>So, of these eight, three have an amount for each connection on or right at the modulator: Phase Plant, Operator and Twin 3. The other five set the amount at the target or in a matrix. Two of those five, Pigments and Alchemy, do show on the modulator where it goes, without an amount. An amount on the modulator is not rare, but most of these synths do not have one.</p>
+
+<h2>What could be done</h2>
+
+<div class="row"><h3>1. Keep the bar as it is</h3>
+  <p>Every modulator's card keeps the bar as described at the top.</p>
+  <p class="cost">Cost: none.</p>
+  <p class="cost">Side effects: the odd cases stay. Velocity, Mod wheel and Pitch bend show an empty "None" bar although they move something. Pitch bend has a bar he did not draw. The count and sentence at the card's end repeat what the bar says.</p></div>
+
+<div class="row"><h3>2. Keep the bar, repair the odd cases</h3>
+  <p>The bar stays, with three repairs:</p>
+  <ul>
+    <li>Pitch bend: no bar, and a Range knob on its card, as he drew it. It is the same bend range the Notes settings have.</li>
+    <li>Velocity and Mod wheel, whose connections are always there: their own amounts become knobs on the card, as his Velocity card has (Loudness, Cutoff). The bar then shows only Matrix connections. A modulator with none shows no bar, just "Not used. Drag onto a knob."</li>
+    <li>The two lines at the card's end go, as on his cards. How many connections there are moves next to the bar's name ("1 of 3"), where the menu already chooses between them.</li>
+  </ul>
+  <p class="cost">Cost: small to medium, one build. The card's layout changes for Pitch bend, Velocity and Mod wheel, and the card pictures and their tests are redone.</p>
+  <p class="cost">Side effects: cards with no bar are narrower. The Velocity and Wheel amounts then show in two places, on the card and where they are today.</p></div>
+
+<div class="row"><h3>3. Remove the bar</h3>
+  <p>The cards go back to what they had before 0.18.1: the count of connections and the Matrix button. Amounts are changed in the Matrix or on the knob that is moved.</p>
+  <p class="cost">Cost: small, one build. The knobs move back left, and the card pictures and tests are redone.</p>
+  <p class="cost">Side effects: the cards leave his drawing here. A player can no longer change an LFO's depth while looking at its rate and shape.</p></div>
+
+<div class="row"><h3>4. Postpone</h3>
+  <p>Nothing changes now. The bar stays as it is and the question comes back later.</p>
+  <p class="cost">Cost: none now.</p></div>
+
+</main>
+</body>
+</html>
