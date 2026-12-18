@@ -564,7 +564,7 @@ namespace coolsynth::panel
         [[nodiscard]] coolsynth::ui::ViewState& view() noexcept { return viewState; }
         [[nodiscard]] coolsynth::ui::ModRoutings& routings() noexcept { return modRoutings; }
         [[nodiscard]] CardView viewOf(int row, int place) const;
-        /** A card's little screen as it is now (the other 31's picture, D381), after it read its settings again; for tests. */
+        /** A card's little screen as it is now (the other 26's picture, D381), after it read its settings again; for tests. */
         [[nodiscard]] screens::Picture screenOf(int row, int place);
         /** Where a card's little screen shows its mark now (the Amp card's envelope, WP10), in the card's own pixels;
             none when it shows none. For tests. */

@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.20.0.
+Version 0.21.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -68,7 +68,7 @@ Units:
   - source: 138
   - stepSequencer: 72
   - voice: 24
-- source slots (g1, g2, g3): 16 types, Off included.
+- source slots (g1, g2, g3): 11 types, Off included.
 - filter slots (p1, p2, p3): 9 types, Off included.
 - effect slots (i1, i2, i3, i4, i5, i6): 15 types, Off included.
 - masterEffect slots (f1, f2, f3, f4, f5, f6): 15 types, Off included.
@@ -106,16 +106,6 @@ A sub-line gives the card's knobs at normal size, in the card's order.
   - card: Sample, Position, Size, Level
 - Chip (index 10): Chip, Wave, Duty, Table, Sequence, Speed, Depth, Decay, Sweep, Frame, Output, Raw
   - card: Chip, Wave, Duty, Level
-- Kick (index 11): Model, Decay, Punch, Punch Time, Sigh, Click, Noise, Shape, Accent, Drive, Tone, Trigger
-  - card: Model, Decay, Punch, Level
-- TB-303 (index 12): Waveform, Cutoff, Resonance, Env Mod, Decay, Accent, Slide
-  - card: Cutoff, Resonance, Env Mod, Decay
-- 808 Drums (index 13): BD Level, BD Tone, BD Decay, LT/LC Level, LT/LC Tuning, MT/MC Level, MT/MC Tuning, HT/HC Level, HT/HC Tuning, RS/CL Level, Accent, Punch Time
-  - card: BD Level, BD Decay, Accent, Level
-- 808 Metal (index 14): CB Level, CY Level, CY Tone, CY Decay, OH Level, OH Decay, CH Level, Accent, Tune, CB Pitch, CH Decay, CB Decay
-  - card: CH Level, OH Level, OH Decay, Level
-- 808 Snare & Clap (index 15): SD Level, SD Tone, SD Snappy, CP/MA Level, Accent, SD Tune, SD Decay, Snappy Decay, CP Decay, CP Spread, MA Decay
-  - card: SD Level, SD Snappy, CP/MA Level, Level
 
 ### Filters and shapers (filter: p1, p2, p3)
 

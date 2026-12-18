@@ -1,7 +1,7 @@
 # Workshop: starting points. One generator, the filter wide open, short envelopes, no effects.
 # Basic Noise (noise generator, phase 3.1), Basic FM (FM generator, 3.2) and Basic Wavetable (3.4) follow.
-# Then an init for each other generator, a two-layer init and a kit init (D454): each generator at its own
-# defaults, no effects and no macros.
+# Then an init for each other generator and a two-layer init (D454): each generator at its own defaults, no
+# effects and no macros. The kit init, Basic Kit, left in 0.21.0 with the 808 kit sources (D590).
 
 [Basic Saw]
 room = Workshop
@@ -208,19 +208,3 @@ b.env1 = attack=2 decay=300 sustain=1 release=150
 b.voice = env2ToP1=0
 b.mix = level=-19.5
 master = 0
-
-[Basic Kit]
-room = Workshop
-kind = Drums & Hits
-# The TR-808 in the Kit mode with every knob at its default, one drum per key (General MIDI): bass drum 36 and 35,
-# rim shot 37, snare 38 and 40, clap 39, closed hat 42, open hat 46, cymbal 49, cowbell 56, toms 41 to 50,
-# congas 64, 63, 62, maracas 70, claves 75. Dry.
-g1 = 808Drums level=0.8
-g2 = 808Snare&Clap level=0.8
-g3 = 808Metal level=0.8
-p1 = Off
-env1 = attack=0 decay=1 sustain=1 release=10 velocity=0
-voice = env2ToP1=0
-play = mode=kit
-mix = level=6
-master = 3

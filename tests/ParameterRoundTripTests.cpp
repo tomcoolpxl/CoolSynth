@@ -8,6 +8,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 
 class ParameterRoundTripTests final : public juce::UnitTest
@@ -71,6 +72,13 @@ public:
                 float v = random.nextFloat();
                 if (const int steps = p->getNumSteps(); p->isDiscrete() && steps > 1 && steps < 0x7fffffff)
                     v = static_cast<float>(juce::roundToInt(v * static_cast<float>(steps - 1))) / static_cast<float>(steps - 1);
+                // 0.21.0 (D590): a source type that left loads as its stand-in, so a state with one is not kept
+                // as saved (tests/RetiredSourcesTests.cpp); the random state takes the type five places down
+                if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(p);
+                    choice != nullptr && choice->getParameterID().endsWith(".type"))
+                    if (const int index = juce::roundToInt(choice->convertFrom0to1(v));
+                        ! coolsynth::parameters::v3::offersType(*choice, index))
+                        v = choice->convertTo0to1(static_cast<float>(index - 5));
                 p->setValueNotifyingHost(v);
             }
             juce::MemoryBlock saved;

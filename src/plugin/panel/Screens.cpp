@@ -27,7 +27,6 @@
 #include "synth/v3/Samples.h"
 #include "synth/v3/ShaperProcessors.h"
 #include "synth/v3/SvfProcessor.h"
-#include "synth/v3/Tb303Generator.h"
 #include "synth/v3/VaGenerator.h"
 #include "synth/v3/WavetableGenerator.h"
 #include "synth/v3/UserLibrary.h"
@@ -449,7 +448,7 @@ namespace coolsynth::panel::screens
         return p;
     }
 
-    // ---- The other 31 (D379, D381) --------------------------------------------------------------------------------
+    // ---- The other 26 (D379, D381) --------------------------------------------------------------------------------
 
     namespace
     {
@@ -461,7 +460,7 @@ namespace coolsynth::panel::screens
             const char* path;
             bool fill;
         };
-        const std::array<Page, 31> pages { {
+        const std::array<Page, 26> pages { { // 31 until the five machine sources left (0.21.0, D590)
             { 0, "Noise", "M2 38 L8 22 L13 46 L19 28 L24 52 L30 18 L36 42 L41 30 L47 56 L53 24 L58 44 L64 16 L70 40 L75 30 L81 50 L87 26 L94 38", false },
             { 0, "FM2", "M2 35 C6 8 12 8 16 35 C20 62 26 62 30 35 C33 10 37 10 40 35 C43 60 47 60 50 35 C55 6 63 6 68 35 C73 64 81 64 86 35 C88 22 91 22 94 35", false },
             { 0, "FM4", "M6 44 h14 v-16 h-14 z M20 36 h9 M29 44 h14 v-16 h-14 z M43 36 h9 M52 44 h14 v-16 h-14 z M66 36 h9 M75 44 h14 v-16 h-14 z", false },
@@ -471,11 +470,6 @@ namespace coolsynth::panel::screens
             { 0, "Sample", "M2 35 L7 26 L11 46 L15 14 L19 54 L23 10 L27 58 L31 18 L35 50 L39 24 L43 44 L49 29 L55 41 L61 31 L69 39 L79 33 L94 35", false },
             { 0, "Grain", "M4 52 q6 -34 12 0 M24 52 q6 -22 12 0 M44 52 q6 -38 12 0 M62 52 q6 -18 12 0 M78 52 q6 -28 12 0", false },
             { 0, "Chip", "M2 50 H12 V20 H24 V50 H36 V20 H42 V50 H54 V20 H72 V50 H84 V20 H94", false },
-            { 0, "Kick", "M2 35 C4 6 7 6 9 35 C11 62 15 62 18 35 C22 12 28 12 33 35 C39 54 49 54 56 35 C64 22 80 24 94 34", false },
-            { 0, "TB-303", "M2 50 L20 20 L20 58 L24 44 L28 50 L46 20 L46 58 L50 44 L54 50 L72 20 L72 58 L76 44 L80 50 L94 27", false },
-            { 0, "808 Drums", "M8 62 V14 M30 62 V44 M52 62 V14 M66 62 V32 M80 62 V44", false },
-            { 0, "808 Metal", "M6 62 V46 M17 62 V46 M28 62 V46 M39 62 V30 M50 62 V46 M61 62 V46 M72 62 V46 M85 62 V12", false },
-            { 0, "808 Snare & Clap", "M8 62 V54 M26 62 V16 M48 62 V54 M68 62 V26 M73 62 V18 M78 62 V26", false },
             { 1, "Crusher", "M2 35 H10 V22 H20 V12 H32 V22 H42 V35 H52 V48 H62 V58 H74 V48 H84 V35 H94", false },
             { 1, "Folder", "M2 35 C8 14 12 10 16 16 C19 22 21 22 24 16 C28 10 32 14 38 35 C44 56 48 60 52 54 C55 48 57 48 60 54 C64 60 68 56 74 35 C80 14 84 10 88 16 L94 22", false },
             { 1, "Drive", "M2 60 C30 60 38 46 48 35 C58 24 66 10 94 10", false },
@@ -757,8 +751,6 @@ namespace coolsynth::panel::screens
                 return std::make_unique<PlayerOf<sv3::Fm4Generator>>(units, block, 1.0f);
             if (type == "Chip")
                 return std::make_unique<PlayerOf<sv3::ChipGenerator>>(units, block, 1.0f);
-            if (type == "TB-303")
-                return std::make_unique<PlayerOf<sv3::Tb303Generator>>(units, block, 0.5f); // unaccented
             return nullptr;
         }
 
@@ -1371,28 +1363,8 @@ namespace coolsynth::panel::screens
             }
             else if (t == "Modal")
                 out.line = moved(page->path, [&](juce::Point<float> q, int) { return juce::Point<float>(q.x, ringing(q, 39.5f, ratio(units("Decay"), 1.0f, 10.0f))); });
-            else if (t == "Kick")
-                out.line = moved(page->path, [&](juce::Point<float> q, int) { return juce::Point<float>(q.x, ringing(q, 72.0f, ratio(units("Decay"), 600.0f, 16.0f))); });
-            else if (t == "TB-303") // a cycle 31 ms into an unaccented C4, its filter and envelope as played (0.9.7, WP23)
-                out.line = cyclePath(playedCycle<coolsynth::synth::v3::Tb303Generator>(units, 8, 0.5f), true);
             else if (t == "Chip") // a cycle 31 ms into a C4: its chip's wave, width, steps and output (0.9.7, WP23)
                 out.line = cyclePath(playedCycle<coolsynth::synth::v3::ChipGenerator>(units, 8, 1.0f), true);
-            else if (t == "808 Drums" || t == "808 Metal" || t == "808 Snare & Clap")
-            {
-                // each hit as high as its instrument's level (the page's at 80 %)
-                std::vector<const char*> who;
-                if (t == "808 Drums")
-                    who = { "BD Level", "LT/LC Level", "BD Level", "MT/MC Level", "HT/HC Level" };
-                else if (t == "808 Metal")
-                    who = { "CH Level", "CH Level", "CH Level", "OH Level", "CH Level", "CH Level", "CH Level", "CY Level" };
-                else
-                    who = { "SD Level", "SD Level", "SD Level", "CP/MA Level", "CP/MA Level", "CP/MA Level" };
-                out.line = moved(page->path, [&](juce::Point<float> q, int sub)
-                {
-                    const float k = ratio(units(who[static_cast<std::size_t>(juce::jlimit(0, static_cast<int>(who.size()) - 1, sub))]), 0.8f, 1.25f);
-                    return juce::Point<float>(q.x, about(q.y, 62.0f, k));
-                });
-            }
             else if (t == "Sample" || t == "Grain")
             {
                 // the recording the slot plays, with its marks; the page's picture until its outline is there

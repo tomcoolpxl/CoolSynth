@@ -117,7 +117,9 @@ public:
     {
         beginTest("The host's program numbers of 0.9.0's sounds are the v0.9.0 tag's (K17): the order shown moves, the numbers do not");
         namespace p = coolsynth::presets;
-        expect(p::getFactoryPresetCount() >= 209, "0.9.0's 209 sounds all there");
+        expect(p::getFactoryPresetCount() >= 209, "0.9.0's 209 places all there (two keep the kits that left in 0.21.0, D590)");
+        expect(p::getFactoryPreset(14).retired && p::getFactoryPreset(121).retired, "Basic Kit's and 808 Kit's places, kept and retired");
+        expectEquals(p::getFactorySoundCount(), p::getFactoryPresetCount() - 2, "every other place a sound");
         for (const auto& r : programsAt090)
             for (int i = r.first; i < r.first + r.count; ++i)
                 expectEquals(p::getFactoryPreset(i).category, juce::String(r.room), "program " + juce::String(i) + "'s room");
@@ -146,11 +148,13 @@ public:
 
         // the order shown: every sound once, the Atelier's first, then the Workshop's, then the rest in number order
         const auto& shown = p::factoryShownOrder();
-        expectEquals(static_cast<int>(shown.size()), p::getFactoryPresetCount(), "every sound shown once");
+        expectEquals(static_cast<int>(shown.size()), p::getFactorySoundCount(), "every sound shown once");
         auto sorted = shown;
         std::sort(sorted.begin(), sorted.end());
         expect(std::adjacent_find(sorted.begin(), sorted.end()) == sorted.end() && (sorted.empty() || (sorted.front() == 0 && sorted.back() == p::getFactoryPresetCount() - 1)),
                "a permutation of the numbers");
+        expect(std::none_of(shown.begin(), shown.end(), [](int i) { return p::getFactoryPreset(i).retired; }),
+               "none of the places kept for the kits that left (0.21.0, D590)");
         juce::StringArray rooms;
         for (int i : shown)
             rooms.addIfNotAlreadyThere(p::getFactoryPreset(i).category);
@@ -328,7 +332,7 @@ public:
         expectEquals(synth->getPatchName(), juce::String("Chip Bounce"), "Home: the list's first, the Atelier's first");
         browser.chooseFilter(0, "Workshop");
         panel->frameNow();
-        expect(browser.listSize() == 15, "the Workshop's 15 alone: " + juce::String(browser.listSize()));
+        expect(browser.listSize() == 14, "the Workshop's 14 alone (Basic Kit left in 0.21.0, D590): " + juce::String(browser.listSize()));
         browser.chooseFilter(0, {});
         browser.hide();
         panel->frameNow();

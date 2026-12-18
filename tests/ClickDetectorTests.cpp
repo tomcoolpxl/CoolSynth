@@ -132,7 +132,11 @@ namespace
     }
 
     /** As byName, and in this run's shard of the bank (COOLSYNTH_SOUND_SHARD, GitHub's "Sound runs"; unset, every one). */
-    bool wanted(int index) { return byName(index) && coolsynth::diag::Shard::ofSounds().takes(index); }
+    bool wanted(int index)
+    {
+        // a place kept for a sound that left (D590) plays nothing of its own
+        return ! coolsynth::presets::getFactoryPreset(index).retired && byName(index) && coolsynth::diag::Shard::ofSounds().takes(index);
+    }
 
     /** The sweeps that sample the bank take every third preset; COOLSYNTH_CLICK_ALL (now, at every release and after
         every big feature, D261) or COOLSYNTH_CLICK_ONLY takes every one, so a new preset cannot shift a fault out of view. */
@@ -975,10 +979,9 @@ public:
                 { "Basic Sine", 0, -300.0, 5.4 },
                 { "Basic Arp", 1, -26.7, 0.0 },
                 // the Workshop's inits (D454): the stand-in grand's starts as Steinway Grand's, a saw and a square
-                // starting together, the 808's strikes as 808 Kit's
+                // starting together
                 { "Basic Sample", 2, -81.9, 0.0 },
                 { "Basic Layers", 0, -300.0, 2.2 },
-                { "Basic Kit", 3, -36.6, 2.1 },
                 // Grain's cloud starting full (0.9.4): its first 20 ms are no longer near silence, and read as a saw's
                 // start does (under 20 Hz -36.9 dB of the first 100 ms, Basic Saw's -37.1)
                 { "Basic Grain", 0, -300.0, 2.7 },
@@ -1019,20 +1022,20 @@ public:
                 { "Satellite Ping", 2, -48.8, 0.0 },
                 { "Kalimba", 0, -300.0, 3.0 },
                 { "Harp String", 0, -300.0, 3.3 },
-                { "Acid", 0, -300.0, 3.9 },
+                // 0.21.0 (D590): on the VA saw, the Diode, Accent and Slide; its first 20 ms sit further off centre
+                { "Acid", 0, -300.0, 13.0 },
                 { "Rust Bass", 1, -85.8, 0.0 },
                 { "Furnace Drone", 0, -300.0, 2.4 },
                 { "Moog Bass", 0, -300.0, 2.2 },
-                { "808 Kit", 3, -39.9, 2.0 },
                 { "Supersaw", 0, -300.0, 2.9 },
                 { "Pure Sub", 1, -61.3, 3.4 },
                 { "808 Boom", 3, -66.8, 10.6 },
                 { "Wobble", 0, -300.0, 6.6 },
                 { "FM Knock", 2, -64.8, 19.0 },
                 { "Donk", 1, -28.8, 5.5 },
-                // 0.9.1 made it play the 808 it names: its ten strikes flag as 808 Kit's do, the kick's first swing
-                // off centre
-                { "Succession 808", 10, -44.6, 16.6 },
+                // 0.21.0 (D590): on a VA sine with the pitch drop from EG int; its nine notes flag at their starts,
+                // the loudest -59.4 dBFS above 3 kHz, and the first note's first swing sits off centre
+                { "Succession 808", 9, -59.4, 13.5 },
                 { "Step Filter", 0, -300.0, 2.0 },
                 { "Steinway Grand", 2, -82.3, 0.0 },
                 { "Yamaha Upright", 2, -81.8, 0.0 },

@@ -183,7 +183,6 @@ public:
         otherLayersFile();
         undoSteps();
         revertAfterSwap();
-        kickSnapsTheOtherLayer();
         revertWalk();
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
@@ -368,44 +367,6 @@ private:
         expect(synth->revertToLoaded(), "Revert");
         logMessage("swapped once (" + swappedName + ", A's G1 " + aSwapped + "), reverted: " + synth->getPatchName() + ", A's G1 " + textOf(*synth, "pA.g1.type"));
         expectEquals(textOf(*synth, "pA.g1.type"), aSwapped, "F6: after a swap, Revert keeps the instrument layer A has under the same name, " + bothName);
-    }
-
-    /** The Kick's first setting snaps to 0 or 1 while its slot is a Kick (SlotParameters.cpp). A load into one layer, and
-        Copy, Swap, Double and Octave, write the kept or copied layer's values back in the order of their ids, so a slot's
-        p1 is written before its type: under a Kick that is still there, the value snaps. */
-    REVIEW_TEST_APART void kickSnapsTheOtherLayer()
-    {
-        beginTest("F9: a Kick in one layer moves the other layer's first G1 setting: Glockenspiel plays Timpani, also after Revert");
-        auto synth = std::make_unique<SynthAudioProcessor>();
-        auto& model = synth->getInterfaceModel();
-        const int glock = presetIndex("Glockenspiel"), kick = presetIndex("Succession 808"), piano = presetIndex("Steinway Grand");
-        for (const int kept : { glock, piano })
-        {
-            synth->setCurrentProgram(presetIndex("Reese"));
-            model.loadSoundInto(kept, 0);
-            const auto plays = textOf(*synth, "pA.g1.p1");
-            model.loadSoundInto(kick, 1);
-            logMessage(coolsynth::presets::getFactoryPreset(kept).name + " in A, Succession 808 loaded into B: A's G1 " + plays + " -> " + textOf(*synth, "pA.g1.p1"));
-            expectEquals(textOf(*synth, "pA.g1.p1"), plays, "F9: a load into B keeps layer A's instrument");
-            gestured(*synth, "pB.g1.p2", otherThan(valueOf(*synth, "pB.g1.p2")));
-            synth->revertToLoaded();
-            expectEquals(textOf(*synth, "pA.g1.p1"), plays, "F9: Revert gives layer A the instrument it loaded");
-        }
-
-        // Swap: B's Glockenspiel is written into A while A is still the Kick
-        synth->setCurrentProgram(kick);
-        model.loadSoundInto(glock, 1);
-        const auto bPlays = textOf(*synth, "pB.g1.p1");
-        synth->swapLayers();
-        logMessage("Succession 808 + Glockenspiel, Swap: B's " + bPlays + " is A's " + textOf(*synth, "pA.g1.p1") + " after it");
-        expectEquals(textOf(*synth, "pA.g1.p1"), bPlays, "F9: Swap moves layer B's instrument to A unchanged");
-
-        // Copy: B's Glockenspiel is written into A while A is still the Kick
-        synth->setCurrentProgram(kick);
-        model.loadSoundInto(glock, 1);
-        synth->copyLayer(1, 0);
-        logMessage("Succession 808 + Glockenspiel, Copy B to A: B's " + textOf(*synth, "pB.g1.p1") + ", A's " + textOf(*synth, "pA.g1.p1") + " after it");
-        expectEquals(textOf(*synth, "pA.g1.p1"), textOf(*synth, "pB.g1.p1"), "F9: Copy B to A gives A layer B's instrument");
     }
 
     REVIEW_TEST_APART void revertWalk()
@@ -690,7 +651,6 @@ public:
         oldProjects();
         oldSavedSound();
         newState();
-        stateTypesFirst();
         listsPlayWhatTheyShow();
         reference.reset();
     }
@@ -814,26 +774,7 @@ private:
         expectEquals(again->getPatchName(), juce::String("Reese + Kalimba"));
     }
 
-    REVIEW_TEST_APART void stateTypesFirst()
-    {
-        beginTest("A state, the Undo row and the end of a preview put each slot's type before its settings (F9): Glockenspiel over a Kick stays Glockenspiel");
-        const int glock = presetIndex("Glockenspiel"), kick = presetIndex("Succession 808");
-        auto bell = std::make_unique<SynthAudioProcessor>();
-        bell->setCurrentProgram(glock);
-        const auto plays = textOf(*bell, "pA.g1.p1");
-        juce::MemoryBlock state;
-        bell->getStateInformation(state);
-        auto synth = std::make_unique<SynthAudioProcessor>();
-        synth->setCurrentProgram(kick);
-        synth->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
-        expectEquals(textOf(*synth, "pA.g1.p1"), plays, "a project over a Kick");
-        synth->keepSoundForPreview();
-        synth->setCurrentProgram(kick);
-        synth->endPreview();
-        expectEquals(textOf(*synth, "pA.g1.p1"), plays, "the end of a preview of a Kick");
-    }
-
-    /** Every list setting of every slot (a Kick's Model, a Sample's instrument, a Wavetable's table...) in `layer`, as it
+    /** Every list setting of every slot (a VA's Shape, a Sample's instrument, a Wavetable's table...) in `layer`, as it
         shows, by its id without the layer. */
     static std::map<juce::String, juce::String> listsShown(SynthAudioProcessor& synth, int layer)
     {
@@ -1734,131 +1675,19 @@ private:
 
 static LoadingKeepingTests loadingKeepingTests;
 
-/** The 0.9.1 bundle: Succession 808 plays the 808 its Model knob shows, by a render (it played the 909's circuit up
-    to 0.9.0, D466); a project of 0.9.0 holding it plays the 808 too; a host's save on another thread while a load on
-    the message thread lets a refused project's bytes go (TODO 60). */
+/** The 0.9.1 bundle: a host's save on another thread while a load on the message thread lets a refused project's bytes
+    go (TODO 60). (Its other half, Succession 808 playing the Kick's 808 model, left with the Kick in 0.21.0, D590.) */
 class LoadingReleaseTests final : public juce::UnitTest
 {
 public:
-    LoadingReleaseTests() : juce::UnitTest("Loading (0.9.1): Succession 808's model, a save during a load", "Interface") {}
+    LoadingReleaseTests() : juce::UnitTest("Loading (0.9.1): a save during a load", "Interface") {}
 
     void runTest() override
     {
-        successionPlays808();
         saveDuringLoad();
     }
 
 private:
-    static constexpr double rate = 48000.0;
-    static constexpr int block = 256;
-
-    static std::unique_ptr<SynthAudioProcessor> prepared()
-    {
-        auto synth = std::make_unique<SynthAudioProcessor>();
-        synth->setNonRealtime(true);
-        synth->ignoreLoadForTesting(true);
-        synth->setPlayConfigDetails(0, 2, rate, block);
-        synth->prepareToPlay(rate, block);
-        return synth;
-    }
-
-    /** One C4 at velocity 110, held 0.6 s, then 0.4 s let go; both channels. */
-    static std::vector<float> hit(SynthAudioProcessor& synth)
-    {
-        std::vector<float> out;
-        juce::AudioBuffer<float> buffer(2, block);
-        juce::MidiBuffer midi;
-        const int blocks = static_cast<int>(rate / block), release = static_cast<int>(0.6 * rate / block);
-        for (int b = 0; b < blocks; ++b)
-        {
-            midi.clear();
-            if (b == 0)
-                midi.addEvent(juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(110)), 17);
-            else if (b == release)
-                midi.addEvent(juce::MidiMessage::noteOff(1, 60), 5);
-            buffer.clear();
-            synth.processBlock(buffer, midi);
-            for (int ch = 0; ch < 2; ++ch)
-                out.insert(out.end(), buffer.getReadPointer(ch), buffer.getReadPointer(ch) + block);
-        }
-        return out;
-    }
-
-    static bool same(const std::vector<float>& a, const std::vector<float>& b)
-    {
-        return a.size() == b.size() && std::memcmp(a.data(), b.data(), a.size() * sizeof(float)) == 0;
-    }
-
-    static double largestDifference(const std::vector<float>& a, const std::vector<float>& b)
-    {
-        double largest = 0.0;
-        for (std::size_t i = 0; i < std::min(a.size(), b.size()); ++i)
-            largest = std::max(largest, static_cast<double>(std::abs(a[i] - b[i])));
-        return largest;
-    }
-
-    REVIEW_TEST_APART void successionPlays808()
-    {
-        beginTest("Succession 808 plays the 808 its Model knob shows, by a render (D466)");
-        const int succession = presetIndex("Succession 808");
-        expect(succession >= 0);
-        const juce::String model = "pA.g1.p1";
-
-        // As a host or the list loads it.
-        auto loaded = prepared();
-        loaded->setCurrentProgram(succession);
-        const float raw = loaded->getValueTreeState().getRawParameterValue(model)->load();
-        expectEquals(textOf(*loaded, "pA.g1.type"), juce::String("Kick"));
-        expectEquals(textOf(*loaded, model), juce::String("808"), "the knob shows the 808");
-        expectEquals(raw, 0.0f, "the engine reads the 808 (0.9.0 kept VA's Shape, 2/3, which rounds to the 909)");
-        const auto asLoaded = hit(*loaded);
-
-        // The model written on purpose: Modern, then the 808 again.
-        auto chosen = prepared();
-        chosen->setCurrentProgram(succession);
-        gestured(*chosen, model, 1.0f);
-        gestured(*chosen, model, 0.0f);
-        const auto as808 = hit(*chosen);
-        expect(same(asLoaded, as808), "the load plays what the 808 chosen by hand plays; largest difference "
-                                          + juce::String(largestDifference(asLoaded, as808)));
-
-        // The 909, as 0.9.0 played it: the stored number put back under the knob, which still reads 808.
-        auto old = prepared();
-        old->setCurrentProgram(succession);
-        old->getValueTreeState().getRawParameterValue(model)->store(2.0f / 3.0f);
-        const auto as909 = hit(*old);
-        expectEquals(textOf(*old, model), juce::String("808"));
-        const auto apart = largestDifference(asLoaded, as909);
-        expect(apart > 0.01, "the render tells the 909 apart from the 808: largest difference " + juce::String(apart));
-        logMessage("Succession 808, the 808 against 0.9.0's 909: largest sample difference " + juce::String(apart, 4));
-
-        // A project 0.9.0 saved with it holds the stored number, 2/3: it opens on the 808.
-        juce::MemoryBlock state;
-        loaded->getStateInformation(state);
-        auto xml = juce::AudioProcessor::getXmlFromBinary(state.getData(), static_cast<int>(state.getSize()));
-        expect(xml != nullptr);
-        if (xml == nullptr)
-            return;
-        xml->setAttribute("formatVersion", 21);
-        bool written = false;
-        for (auto* parameters : xml->getChildIterator())
-            for (auto* param : parameters->getChildWithTagNameIterator("PARAM"))
-                if (param->getStringAttribute("id") == model)
-                {
-                    param->setAttribute("value", 2.0 / 3.0);
-                    written = true;
-                }
-        expect(written, "the project names the model");
-        juce::MemoryBlock project;
-        juce::AudioProcessor::copyXmlToBinary(*xml, project);
-        auto reopened = prepared();
-        reopened->setCurrentProgram(presetIndex("Reese"));
-        reopened->setStateInformation(project.getData(), static_cast<int>(project.getSize()));
-        expectEquals(reopened->takeStateNotice(), juce::String(), "0.9.0's project loads");
-        expectEquals(reopened->getValueTreeState().getRawParameterValue(model)->load(), 0.0f, "and its Kick reads the 808");
-        expect(same(asLoaded, hit(*reopened)), "and plays it");
-    }
-
     REVIEW_TEST_APART void saveDuringLoad()
     {
         beginTest("A host's save on another thread while a load lets a refused project's bytes go (TODO 60)");

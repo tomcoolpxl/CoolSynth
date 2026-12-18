@@ -191,8 +191,14 @@ namespace
         const Phrase upward { { on(0.0, 60), off(0.15, 60), on(0.15, 67), off(0.45, 67) }, 0.55 };
         const Phrase downward { { on(0.0, 67), off(0.15, 67), on(0.15, 60), off(0.45, 60) }, 0.55 };
         const auto glide = [](const Rig& r) { r.n(layerA + "voice.glide", 0.5f); };
-        // Kit: one voice struck and let go at once, so a kick that rings (Part::kitNoteOn)
-        const auto kit = [](const Rig& r) { r.t(layerA + "play.mode", "Kit"); r.t(layerA + "g1.type", "Kick"); };
+        // Kit: one voice struck and let go at once (Part::kitNoteOn), so a VA rings only on a one-shot Env 1; the mode
+        // the 808 kits played in, still loadable since they left (D590)
+        const auto kit = [](const Rig& r)
+        {
+            r.t(layerA + "play.mode", "Kit");
+            r.t(layerA + "g1.type", "VA");
+            r.n(layerA + "env1.oneShot", 1.0f);
+        };
         const Phrase kitOverlap { { on(0.0, 36), on(0.1, 43), off(0.4, 36), off(0.4, 43) }, 0.5 };
         const Phrase kitUp { { on(0.0, 36), off(0.15, 36), on(0.15, 43), off(0.45, 43) }, 0.55 };
         const Phrase kitDown { { on(0.0, 43), off(0.15, 43), on(0.15, 36), off(0.45, 36) }, 0.55 };
@@ -280,16 +286,7 @@ namespace
                   [](const Rig& r) { r.t(layerA + "g1.p5", "Duty Sweep"); } });
         add({ "Chip Output on SCC", chip("SCC", "Pulse"), layerA + "g1.p11", 0.0f, 1.0f, [](const Rig& r) { r.t(layerA + "g1.p1", "NES"); } });
 
-        // E10: Kick, Modern
-        const auto modern = [](const Rig& r) { r.t(layerA + "g1.type", "Kick"); r.n(layerA + "g1.p1", 1.0f); };
-        add({ "Kick Shape at Modern", modern, layerA + "g1.p8", 0.0f, 1.0f, [](const Rig& r) { r.n(layerA + "g1.p1", 0.0f); }, note(36) });
-        add({ "Kick Punch Time at Modern, Punch 0", both(modern, [](const Rig& r) { r.n(layerA + "g1.p3", 0.0f); }), layerA + "g1.p4", 0.0f, 1.0f,
-              [](const Rig& r) { r.n(layerA + "g1.p3", 0.5f); }, note(36) });
-
-        // E12: the 808s ignore pitch
-        for (const char* type : { "808 Drums", "808 Metal", "808 Snare & Clap" })
-            add({ juce::String(type) + " Semitone", [type](const Rig& r) { r.t(layerA + "g1.type", type); }, layerA + "g1.semi", 0.0f, 1.0f,
-                  [](const Rig& r) { r.t(layerA + "g1.type", "VA"); }, note(juce::String(type) == "808 Drums" ? 36 : juce::String(type) == "808 Metal" ? 56 : 38) });
+        // (E10, the Kick at Modern, and E12, the 808s ignoring pitch, left with those sources in 0.21.0, D590.)
 
         // E14: filters
         add({ "Ladder Bass at BP", [](const Rig& r) { r.t(layerA + "p1.p5", "BP"); }, layerA + "p1.p6", 0.0f, 1.0f, [](const Rig& r) { r.t(layerA + "p1.p5", "LP24"); } });

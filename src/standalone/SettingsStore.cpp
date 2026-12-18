@@ -24,6 +24,12 @@ namespace coolsynth::standalone
         return globalSettingsStore;
     }
 
+    juce::File settingsFileFromEnvironment()
+    {
+        const auto path = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_SETTINGS_FILE", {}).trim().unquoted();
+        return juce::File::isAbsolutePath(path) ? juce::File(path) : juce::File();
+    }
+
     std::optional<PersistedAudioSelection> StandaloneSettingsStore::loadPersistedAudioSelection() const
     {
         auto xml = propertySet.getXmlValue("audioSetup");

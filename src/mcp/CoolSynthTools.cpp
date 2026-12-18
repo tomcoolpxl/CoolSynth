@@ -253,8 +253,8 @@ namespace coolsynth::mcp
 
         tools.push_back({ "set_slot_type",
                           "Gives a slot a type (e.g. slot 'pA.g1', type 'Sample'), with that type's own defaults, as the panel's "
-                          "type list does. Types: generators Off, VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip, Kick, TB-303, 808 Drums, 808 Metal, 808 Snare & Clap; "
-                          "processors Off, Ladder, SVF, Crusher, Folder, Saturator, Formant, Comb; effects by their names (Distortion). "
+                          "type list does. Types: generators Off, VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip; "
+                          "processors Off, Ladder, SVF, Crusher, Folder, Saturator, Formant, Comb, Diode; effects by their names (Distortion). "
                           "The stored name Drive works for both.",
                           objectSchema({ { "slot", typeSchema("string", "e.g. 'pA.g1', 'pB.p2', 'pA.i3', 'f1'") },
                                          { "type", typeSchema("string", "The type's name as the screen shows it") } },
@@ -309,9 +309,11 @@ namespace coolsynth::mcp
                               int index = args.hasProperty("index") ? static_cast<int>(args["index"]) : -1;
                               if (index < 0)
                                   for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && index < 0; ++i)
-                                      if (coolsynth::presets::getFactoryPreset(i).name.equalsIgnoreCase(args["name"].toString()))
+                                      if (coolsynth::presets::getFactoryPreset(i).name.equalsIgnoreCase(args["name"].toString())
+                                          && ! coolsynth::presets::getFactoryPreset(i).retired)
                                           index = i;
-                              if (index < 0 || index >= coolsynth::presets::getFactoryPresetCount())
+                              if (index < 0 || index >= coolsynth::presets::getFactoryPresetCount()
+                                  || coolsynth::presets::getFactoryPreset(index).retired) // a place kept for a sound that left (D590)
                                   return textResult("No such preset.", true);
                               synth.setCurrentProgram(index);
                               // A sampled instrument is read in after the preset loads, and the audio thread raises the flag

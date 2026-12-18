@@ -19,6 +19,9 @@ namespace coolsynth::presets
         const char* const order090[] = {
 #include "ProgramOrder090.inc"
         };
+        // 0.9.0's sounds that left the bank (D590, 0.21.0: the drum kits, on the 808 kit sources that left): each keeps
+        // its place as a stand-in (K17; TODO's rule: a sound that has to go keeps its place with a stand-in)
+        const char* const retired090[] = { "Workshop/Basic Kit", "Studio 1982/808 Kit" };
 
         struct Bank
         {
@@ -58,6 +61,16 @@ namespace coolsynth::presets
                 {
                     const auto k = juce::String::fromUTF8(key);
                     const auto room = k.upToFirstOccurrenceOf("/", false, false), name = k.fromFirstOccurrenceOf("/", false, false);
+                    if (std::any_of(std::begin(retired090), std::end(retired090), [&](const char* r) { return k == r; }))
+                    {
+                        FactoryPreset standIn;
+                        standIn.name = name;
+                        standIn.category = room;
+                        standIn.kind = "Drums & Hits"; // as they were
+                        standIn.retired = true;
+                        ordered.push_back(std::move(standIn));
+                        continue;
+                    }
                     for (std::size_t i = 0; i < result.presets.size(); ++i)
                         if (! taken[i] && result.presets[i].category == room && result.presets[i].name == name)
                         {
@@ -145,6 +158,12 @@ namespace coolsynth::presets
         return static_cast<int>(bank().presets.size());
     }
 
+    int getFactorySoundCount() noexcept
+    {
+        const auto& presets = bank().presets;
+        return static_cast<int>(std::count_if(presets.begin(), presets.end(), [](const FactoryPreset& p) { return ! p.retired; }));
+    }
+
     const FactoryPreset& getFactoryPreset(int index) noexcept
     {
         const auto& presets = bank().presets;
@@ -173,7 +192,10 @@ namespace coolsynth::presets
             juce::StringArray rooms;
             for (int i = 0; i < getFactoryPresetCount(); ++i)
                 rooms.add(getFactoryPreset(i).category);
-            return roomsTogether(rooms);
+            auto all = roomsTogether(rooms);
+            // a place kept for a sound that left (D590) is in no list
+            all.erase(std::remove_if(all.begin(), all.end(), [](int i) { return getFactoryPreset(i).retired; }), all.end());
+            return all;
         }();
         return order;
     }

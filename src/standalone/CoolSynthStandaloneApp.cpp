@@ -94,6 +94,7 @@ public:
                     switchMcp(*synth, true);
             }
         followMidiInputs();
+        (void) fadersMoved(); // the values the app started with, taken as saved
         startTimer(1000);
     }
 
@@ -114,14 +115,8 @@ public:
         if (synth == nullptr)
             return;
         followMidiInputs();
-        std::array<float, coolsynth::parameters::ids::savedOnMove.size()> now {};
-        std::size_t i = 0;
-        for (const char* id : coolsynth::parameters::ids::savedOnMove) // the four faders and the Boost (0.12.2)
-            if (auto* p = synth->getValueTreeState().getParameter(id))
-                now[i++] = p->getValue();
-        if (now == savedVolumes)
+        if (! fadersMoved())
             return;
-        savedVolumes = now;
         holder->savePluginState();
         if (auto* file = dynamic_cast<juce::PropertiesFile*>(holder->settings.get()))
             file->saveIfNeeded();
@@ -129,6 +124,21 @@ public:
 
 
 private:
+    /** The four faders and the Boost (0.12.2) moved since they were last saved; the first look takes them as saved. */
+    bool fadersMoved()
+    {
+        auto* holder = getPluginHolder();
+        auto* synth = holder != nullptr ? dynamic_cast<SynthAudioProcessor*>(holder->processor.get()) : nullptr;
+        if (synth == nullptr)
+            return false;
+        std::array<float, coolsynth::parameters::ids::savedOnMove.size()> now {};
+        std::size_t i = 0;
+        for (const char* id : coolsynth::parameters::ids::savedOnMove)
+            if (auto* p = synth->getValueTreeState().getParameter(id))
+                now[i++] = p->getValue();
+        return savedVolumes.moved(now);
+    }
+
     // A keyboard plays without a visit to Preferences (U1): every MIDI input not seen before opens, on a fresh install
     // and when plugged in; one seen before keeps the player's choice (Vital's standalone and Logic open every port;
     // JUCE's own auto-open is not used, it turns back on an input the player switched off). The controller setup
@@ -231,7 +241,7 @@ private:
     std::unique_ptr<coolsynth::mcp::Server> mcp; // stopped before the holder and the panel go
     juce::String mcpStatus = "Off";
     std::unique_ptr<coolsynth::ui::MiniLab3Driver> miniLab; // destroyed before the holder
-    std::array<float, coolsynth::parameters::ids::savedOnMove.size()> savedVolumes { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f }; // the faders and the Boost as last saved (D187)
+    coolsynth::standalone::SaveOnMove<coolsynth::parameters::ids::savedOnMove.size()> savedVolumes; // the faders and the Boost as last saved (D187)
     juce::Array<juce::MidiDeviceInfo> seenMidiInputs; // the inputs as last looked at (U1)
 };
 
@@ -256,8 +266,11 @@ public:
         options.storageFormat = juce::PropertiesFile::storeAsXML;
 
         appProperties.setStorageParameters (options);
+        // a test instance's own settings file (COOLSYNTH_SETTINGS_FILE), the player's left alone
+        if (const auto own = coolsynth::standalone::settingsFileFromEnvironment(); own != juce::File())
+            ownSettings = std::make_unique<juce::PropertiesFile>(own, options);
 
-        if (auto* userSettings = appProperties.getUserSettings())
+        if (auto* userSettings = settingsInUse())
         {
             settingsStore = std::make_unique<coolsynth::standalone::StandaloneSettingsStore>(*userSettings);
             coolsynth::standalone::bindStandaloneSettingsStore(settingsStore.get());
@@ -277,6 +290,8 @@ public:
         coolsynth::standalone::bindStandaloneSettingsStore(nullptr);
         settingsStore = nullptr;
         appProperties.saveIfNeeded();
+        if (ownSettings != nullptr)
+            ownSettings->saveIfNeeded();
     }
 
     void systemRequestedQuit() override
@@ -288,7 +303,7 @@ private:
     std::unique_ptr<juce::StandalonePluginHolder> createPluginHolder()
     {
         auto holder = std::make_unique<juce::StandalonePluginHolder>(
-            appProperties.getUserSettings(),
+            settingsInUse(),
             false,
             juce::String{},
             nullptr,
@@ -300,7 +315,11 @@ private:
         return holder;
     }
 
+    /** The settings file: the test's own when COOLSYNTH_SETTINGS_FILE names one, else the player's. */
+    juce::PropertiesFile* settingsInUse() { return ownSettings != nullptr ? ownSettings.get() : appProperties.getUserSettings(); }
+
     juce::ApplicationProperties appProperties;
+    std::unique_ptr<juce::PropertiesFile> ownSettings; // COOLSYNTH_SETTINGS_FILE's, kept past the window
     std::unique_ptr<coolsynth::standalone::StandaloneSettingsStore> settingsStore;
     std::unique_ptr<CoolSynthStandaloneWindow> mainWindow;
 };

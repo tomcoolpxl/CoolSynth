@@ -13,6 +13,7 @@
 #include "midi/MiniLab3Protocol.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
+#include "parameters/v3/SlotParameters.h"
 #include "plugin/RemoteControlPages.h"
 #include "plugin/panel/Controller.h"
 #include "plugin/panel/MainKnobs.h"
@@ -769,6 +770,8 @@ public:
                     continue;
                 for (int t = 1; t < type->choices.size(); ++t)
                 {
+                    if (! coolsynth::parameters::v3::offersType(*type, t)) // 0.21.0 (D590): the retired sources have no card
+                        continue;
                     type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(t)));
                     auto settings = mk::settingsOf(state, slot.kind, slot.prefix, type->getCurrentChoiceName());
                     if (slot.card.section == 1 && slot.card.slot == 0) // 0.11.0 (WP34 bundle 2): P1's pages as its card, Env second

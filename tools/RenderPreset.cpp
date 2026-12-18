@@ -127,6 +127,7 @@ int main(int argc, char* argv[])
     if (args.contains("--list"))
     {
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+            if (! coolsynth::presets::getFactoryPreset(i).retired) // a place kept for a sound that left (D590)
             std::cout << coolsynth::presets::getFactoryPreset(i).category << ": " << coolsynth::presets::getFactoryPreset(i).name << "\n";
         return 0;
     }
@@ -164,7 +165,7 @@ int main(int argc, char* argv[])
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && ! found; ++i)
         {
             const auto& candidate = coolsynth::presets::getFactoryPreset(i);
-            if (candidate.name.equalsIgnoreCase(presetName) || (candidate.category + ": " + candidate.name).equalsIgnoreCase(presetName))
+            if (! candidate.retired && (candidate.name.equalsIgnoreCase(presetName) || (candidate.category + ": " + candidate.name).equalsIgnoreCase(presetName)))
             {
                 preset = candidate;
                 found = true;
@@ -215,7 +216,7 @@ int main(int argc, char* argv[])
     {
         const coolsynth::presets::FactoryPreset* earlier = nullptr;
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && earlier == nullptr; ++i)
-            if (coolsynth::presets::getFactoryPreset(i).name.equalsIgnoreCase(earlierName.trim()))
+            if (! coolsynth::presets::getFactoryPreset(i).retired && coolsynth::presets::getFactoryPreset(i).name.equalsIgnoreCase(earlierName.trim()))
                 earlier = &coolsynth::presets::getFactoryPreset(i);
         if (earlier == nullptr)
         {

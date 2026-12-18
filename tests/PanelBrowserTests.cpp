@@ -414,19 +414,20 @@ private:
         expectEquals(rooms.size(), 15, "the bank's 15 rooms (D428)");
         expectEquals(countOf("browser.room."), 16, "All rooms and the 15 rooms");
         expectEquals(countOf("browser.kind."), 11, "All kinds and the ten kinds");
-        expectEquals(countOf("browser.madeWith."), 13, "Anything and the code's 12 engines with Filter (the lead's answer)");
+        // 0.21.0 (D590): TB-303, 808 and Kick left with their sources
+        expectEquals(countOf("browser.madeWith."), 10, "Anything and the code's 9 engines with Filter (the lead's answer)");
         const auto measure = [&](int height)
         {
             logMessage("at " + juce::String(height) + ": the table's rows " + juce::String(table->getHeight()) + " high, "
                        + juce::String(browser.rowsInView()) + " whole; Room's 16 rows are 448 in " + juce::String(room->getHeight())
-                       + ", Kind's 11 are 308 in " + juce::String(kind->getHeight()) + ", Made with's 13 are 364 in " + juce::String(made->getHeight()));
+                       + ", Kind's 11 are 308 in " + juce::String(kind->getHeight()) + ", Made with's 10 are 280 in " + juce::String(made->getHeight()));
         };
         measure(592);
         expectEquals(browser.rowsInView(), 13, "13 whole sound rows at 592");
         expectEquals(table->getHeight(), 364, "the rows' room: 558 less the head, the body's padding, the labels, the hint line and the foot");
         expectEquals(room->getHeight(), 364, "Room's list as tall as the rows' room: 448 does not fit, it scrolls");
         expectEquals(kind->getHeight(), 308, "Kind's 11 rows whole (308 in 364)");
-        expectEquals(made->getHeight(), 364, "Made with's 13 rows just fit at 592 (364)");
+        expectEquals(made->getHeight(), 280, "Made with's 10 rows whole at 592 (280 in 364)");
 
         beginTest("The Room column scrolls by the wheel, a notch a row, to its last room whole; Kind does not at 592");
         auto* allRooms = map.find("browser.room.All rooms");
@@ -456,7 +457,7 @@ private:
         expectEquals(browser.firstShown(), 0, "kept inside the list");
         expectEquals(synth.getPatchName(), loaded, "the wheel loads nothing");
 
-        beginTest("At 524, the keys folded: the browser the window's height, 10 sound rows; Room, Kind and Made with scroll");
+        beginTest("At 524, the keys folded: the browser the window's height, 10 sound rows; Room and Kind scroll, Made with fits");
         expect(panel.clickForMcp("keys.fold").startsWith("Clicked keys.fold"));
         panel.frameNow();
         expectEquals(board.getHeight(), 524);
@@ -467,12 +468,12 @@ private:
         expectEquals(table->getHeight(), 296);
         expectEquals(room->getHeight(), 296, "Room in the rows' room");
         expectEquals(kind->getHeight(), 296, "Kind's 11 rows do not fit at 524: it scrolls");
-        expectEquals(made->getHeight(), 296, "Made with's 13 rows do not fit: it scrolls");
+        expectEquals(made->getHeight(), 280, "Made with's 10 rows fit at 524 too (280 in 296)");
         auto* filterRow = map.find("browser.madeWith.Filter");
-        expect(filterRow != nullptr && ! filterRow->isVisible(), "Made with's last row under the edge");
-        wheel(*made, 10);
-        expect(filterRow != nullptr && filterRow->isVisible() && filterRow->getBottom() <= made->getHeight(), "to its end: Filter whole");
-        wheel(*made, -10);
+        expect(filterRow != nullptr && filterRow->isVisible() && filterRow->getBottom() <= made->getHeight(), "Made with's last row, Filter, whole");
+        auto* anything = map.find("browser.madeWith.Anything");
+        wheel(*made, 3);
+        expect(anything != nullptr && anything->isVisible() && anything->getY() == 0, "Made with holds all its rows: the wheel moves nothing");
         expect(panel.clickForMcp("keys.fold").startsWith("Clicked keys.fold"));
         panel.frameNow();
         expectEquals(board.getHeight(), 592, "the keys open again");
@@ -490,7 +491,7 @@ private:
         const auto plate = browser.plateArea();
         const auto kinds = coolsynth::presets::soundKinds();
         const auto rooms = bankRooms();
-        const juce::StringArray made { "Anything", "VA", "FM", "WT", "Sample", "Grain", "Physical", "Chip", "TB-303", "808", "Kick", "Noise", "Filter" };
+        const juce::StringArray made { "Anything", "VA", "FM", "WT", "Sample", "Grain", "Physical", "Chip", "Noise", "Filter" };
         const auto offsets = [&](const juce::String& prefix, const juce::StringArray& words, int rows)
         {
             juce::StringArray said;
@@ -686,7 +687,7 @@ private:
         auto& map = board.map();
         auto& browser = board.browser();
         auto& model = synth.getInterfaceModel();
-        const int total = coolsynth::presets::getFactoryPresetCount();
+        const int total = coolsynth::presets::getFactorySoundCount(); // the places kept for sounds that left (D590) are in no list
         open(panel);
         expectEquals(browser.listSize(), total, "every factory sound on Sounds");
         expect(browser.namesShown().contains("Supersaw"), "the loaded sound's row in view: " + browser.namesShown().joinIntoString(", "));
@@ -719,8 +720,8 @@ private:
         const auto countWhere = [&](const std::function<bool(int)>& passes)
         {
             int n = 0;
-            for (int i = 0; i < total; ++i)
-                if (passes(i))
+            for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
+                if (! coolsynth::presets::getFactoryPreset(i).retired && passes(i))
                     ++n;
             return n;
         };
@@ -741,7 +742,7 @@ private:
         }
         expect(panel.clickForMcp("browser.kind.All kinds").startsWith("Clicked"));
         expectEquals(browser.listSize(), total);
-        for (const char* engine : { "VA", "FM", "WT", "Sample", "Grain", "Physical", "Chip", "TB-303", "808", "Kick", "Noise", "Filter" })
+        for (const char* engine : { "VA", "FM", "WT", "Sample", "Grain", "Physical", "Chip", "Noise", "Filter" })
         {
             const juce::String e(engine);
             expect(panel.clickForMcp("browser.madeWith." + e).startsWith("Clicked"), e);

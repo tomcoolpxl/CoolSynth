@@ -83,7 +83,7 @@ namespace coolsynth::panel::screens
     /** The line closed down to the screen's foot, for the screens the drawing fills (.fillp). */
     [[nodiscard]] juce::Path filled(const juce::Path& line);
 
-    // ---- The other 31 slot types (D379, D381): docs/design/mockups/coolsynth-etched-screens.html is their picture at
+    // ---- The other 26 slot types (D379, D381): docs/design/mockups/coolsynth-etched-screens.html is their picture at
     //      the type's starting settings; each moves with the one or two settings it is about.
 
     /** A slot's setting, by the name its type gives it: its place on its knob (0 to 1), its value in its own units,
@@ -147,7 +147,7 @@ namespace coolsynth::panel::screens
     /** A source combined with the slot before it (Sync, Ring, FM or AM; 0.9.7, WP23): one C4 cycle of what it plays, both
         generators playing together, each at its own settings and pitch (`self` and `before` read every setting of the
         two cards, Combine, Amount, Octave, Semitone and Fine among them), scaled to the glass. None when Combine is Off
-        or Live, or either slot has no single cycle (only VA, Wavetable, FM2, FM4, Chip and the TB-303 have). */
+        or Live, or either slot has no single cycle (only VA, Wavetable, FM2, FM4 and Chip have). */
     [[nodiscard]] std::optional<juce::Path> combined(const juce::String& type, const Reading& self, const juce::String& beforeType, const Reading& before);
 
     /** The Compressor's static curve, one law for its screen's line and its dot (0.9.7 WP23, 0.10.2 WP32): a held input

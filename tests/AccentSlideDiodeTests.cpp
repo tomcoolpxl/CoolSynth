@@ -175,13 +175,20 @@ private:
             }
             else
                 expect(false, id);
-        // every factory sound plays with them off
+        // every factory sound plays with them off, but Acid, on its own parts since 0.21.0 (D590): its Accent and
+        // Slide in layer A
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
         {
             synth->setCurrentProgram(i);
+            const bool acid = coolsynth::presets::getFactoryPreset(i).name == "Acid";
             for (const auto& id : asd::newIds)
                 if (! id.endsWith("Threshold"))
-                    expectEquals(asd::plainOf(*synth, id), 0.0f, synth->getProgramName(i) + ": " + id);
+                {
+                    if (acid && id.startsWith("pA.") && (id.endsWith(".accent") || id.endsWith(".slide")))
+                        expect(asd::plainOf(*synth, id) > 0.0f, synth->getProgramName(i) + ": " + id + " set");
+                    else
+                        expectEquals(asd::plainOf(*synth, id), 0.0f, synth->getProgramName(i) + ": " + id);
+                }
         }
     }
 

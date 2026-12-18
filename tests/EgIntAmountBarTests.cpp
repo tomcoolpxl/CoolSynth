@@ -642,7 +642,7 @@ private:
         beginTest("a long target's name is fitted to the bar's 80: smaller down to 8, then the setting alone; never cut");
         using coolsynth::panel::ModulatorRow;
         for (const auto& [target, setting] : { std::pair<juce::String, juce::String> { "VA 2 Detune", "Detune" }, { "Wavetable 2 Position", "Position" },
-                                               { "808 Snare & Clap CP/MA Level", "CP/MA Level" }, { "Master Reverb 2 Shimmer", "Shimmer" } })
+                                               { "Wavetable 3 Sample Pick Position", "Pick Position" }, { "Master Reverb 2 Shimmer", "Shimmer" } })
             for (bool menuShown : { false, true })
             {
                 const auto [words, font] = ModulatorRow::fitAmountName(target, setting, menuShown);

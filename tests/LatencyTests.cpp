@@ -250,16 +250,16 @@ public:
             auto& state = rig->synth->getValueTreeState();
             for (int type = 1; type < sv3::GeneratorSlot::typeCount; ++type)
             {
+                if (coolsynth::parameters::v3::isRetiredSourceType(type))
+                    continue; // the sources that left in 0.21.0 (D590) play nothing
                 const auto& d = sv3::GeneratorSlot::descriptorFor(type);
                 rig->restart();
                 rig->set("pA.g1.type", d.name);
                 for (int i = 1; i <= coolsynth::parameters::v3::genericParameterCount; ++i)
                     if (auto* p = dynamic_cast<coolsynth::parameters::v3::GenericSlotParameter*>(state.getParameter("pA.g1.p" + juce::String(i))))
                         p->setValueNotifyingHost(p->currentTypeDefault());
-                const bool kit = type == sv3::generatorType::drums808 || type == sv3::generatorType::metal808 || type == sv3::generatorType::snareClap808;
-                rig->set("pA.play.mode", kit ? "Kit" : "Poly");
-                const int note = type == sv3::generatorType::drums808 ? 36 : type == sv3::generatorType::metal808 ? 42
-                               : type == sv3::generatorType::snareClap808 ? 38 : 60;
+                rig->set("pA.play.mode", "Poly");
+                const int note = 60;
                 const auto delay = rig->delayOfNoteAt(37, note, 40);
                 // The time to a tenth of the first 50 ms's peak, from the note.
                 const long long sent = 3 * 128 + 37;
@@ -272,8 +272,7 @@ public:
                         tenth = i - sent;
                 // Grain: a note's cloud starts full, rising over 5 ms (0.9.4, TODO 58); its first grain alone took
                 // 10.7 ms to a tenth (D423).
-                const bool shaped = type == sv3::generatorType::kick || type == sv3::generatorType::tb303 || kit
-                                    || type == sv3::generatorType::string || type == sv3::generatorType::modal
+                const bool shaped = type == sv3::generatorType::string || type == sv3::generatorType::modal
                                     || type == sv3::generatorType::grain;
                 logMessage(juce::String(d.name) + ": first sound after " + juce::String(delay) + " samples, a tenth of its first 50 ms's peak after "
                            + juce::String(tenth) + " (" + rig->ms(tenth) + ")");

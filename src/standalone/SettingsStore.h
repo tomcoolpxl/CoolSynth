@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <optional>
 
 #include <juce_audio_devices/juce_audio_devices.h>
@@ -109,4 +110,35 @@ namespace coolsynth::standalone
 
     void bindStandaloneSettingsStore(StandaloneSettingsStore* store) noexcept;
     StandaloneSettingsStore* getStandaloneSettingsStore() noexcept;
+
+    /** The environment variable COOLSYNTH_SETTINGS_FILE, a full path: a test instance's own settings file (its saved
+        sound and faders, its device, its Prefs), so it neither reads nor writes the player's. Empty or not a full path:
+        no file, the usual one is used. The controller setup and My Sounds keep their own places. */
+    juce::File settingsFileFromEnvironment();
+
+    /** The faders' save-on-move check (D187): true when the values moved since they were last saved. The first look
+        takes the values as saved, those the app started with, so a start alone writes nothing (0.21.0: it compared
+        them with values no fader has and saved the whole state a second after every start). */
+    template <std::size_t Count>
+    class SaveOnMove final
+    {
+    public:
+        bool moved(const std::array<float, Count>& now) noexcept
+        {
+            if (! seen)
+            {
+                seen = true;
+                saved = now;
+                return false;
+            }
+            if (now == saved)
+                return false;
+            saved = now;
+            return true;
+        }
+
+    private:
+        bool seen = false;
+        std::array<float, Count> saved {};
+    };
 }

@@ -11,8 +11,11 @@ namespace coolsynth::presets
     /** The embedded bank; never empty. 0.9.0's sounds first, in 0.9.0's order (file-name order then), and a sound added
         since after them, so a host's program number and an index kept anywhere name the same sound (K17). */
     int getFactoryPresetCount() noexcept;
+    /** The sounds a player can choose: the count less the places kept for sounds that left (D590). */
+    int getFactorySoundCount() noexcept;
     const FactoryPreset& getFactoryPreset(int index) noexcept;
-    /** 0.9.0's list as "Room/Name", in its order (ProgramOrder090.inc): every one must stay in the bank. */
+    /** 0.9.0's list as "Room/Name", in its order (ProgramOrder090.inc): every one stays in the bank, or keeps its place as
+        a stand-in that loads nothing (`retired`, D590). */
     juce::StringArray programOrder090();
     /** The bank's indices in the order the panel lists the sounds (D469): the Atelier's first, then the Workshop's and
         the other rooms' as the bank has them. Only the order shown: an index stays the host's program number (K17). */

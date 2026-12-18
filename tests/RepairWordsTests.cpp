@@ -768,7 +768,7 @@ private:
                    + juce::String(columnRight, 0));
     }
 
-    /** "808 Snare & Clap 2" routed, drawn in the grid and the list. */
+    /** "Wavetable 2", the longest source tag since "808 Snare & Clap 2" left (D590), routed, drawn in the grid and the list. */
     void drawn()
     {
         auto o = openLid();
@@ -779,23 +779,23 @@ private:
         auto& synth = *o->synth;
         auto& board = panel.board();
         auto& matrix = board.matrix();
-        layerOf(synth, 0, { "808 Snare & Clap", "808 Snare & Clap", "" }, { "Ladder", "", "" }, { "", "", "", "", "", "" });
+        layerOf(synth, 0, { "Wavetable", "Wavetable", "" }, { "Ladder", "", "" }, { "", "", "", "", "", "" });
         panel.frameNow();
         const int lfo1 = static_cast<int>(coolsynth::synth::v3::ModSource::lfo1);
-        auto target = settingNamed(synth, "pA.g2", "Snappy Decay");
+        auto target = settingNamed(synth, "pA.g2", "Position");
         auto& routings = board.rack().routings();
         if (target.isEmpty() || routings.add(0, lfo1, target, 0.3f) < 0)
         {
-            logMessage("Snappy Decay not routed (" + target + "): the second's first setting instead");
+            logMessage("Position not routed (" + target + "): the second's first setting instead");
             target = "pA.g2.p1";
-            expect(routings.add(0, lfo1, target, 0.3f) >= 0, "LFO 1 on the second 808 Snare & Clap");
+            expect(routings.add(0, lfo1, target, 0.3f) >= 0, "LFO 1 on the second Wavetable");
         }
         panel.frameNow();
         const auto tag = names::nameOf(synth.getValueTreeState(), "pA.g2");
-        expectEquals(tag, juce::String("808 Snare & Clap 2"), "the slot's name by the rule");
+        expectEquals(tag, juce::String("Wavetable 2"), "the slot's name by the rule");
         const auto setting = pv::settingNameOf(*synth.getValueTreeState().getParameter(target));
 
-        beginTest("The grid: \"808 Snare & Clap 2\" and its setting inside the name column (to 207)");
+        beginTest("The grid: \"Wavetable 2\" and its setting inside the name column (to 207)");
         expect(panel.clickForMcp("tab.matrix").startsWith("Clicked"));
         expect(panel.clickForMcp("matrix.grid").startsWith("Clicked"));
         panel.frameNow();
@@ -826,7 +826,7 @@ private:
         bool tagSeen = false;
         for (const auto& d : drawnUnder(board, matrix))
         {
-            if (d.kind == "tag" && d.text.startsWith("808"))
+            if (d.kind == "tag" && d.text.startsWith("Wavetable"))
             {
                 tagSeen = true;
                 expectEquals(d.text, tag, view + ": the tag whole, no cut needed");
@@ -835,7 +835,7 @@ private:
             }
             if (d.kind == "text" && d.text == setting)
                 expect(d.area.getRight() - x0 <= right + 0.5f, view + ": \"" + setting + "\" ends at " + juce::String(d.area.getRight() - x0, 1));
-            // 0.18.0 (WP42): the list prints no tag; the target as words, "→ 808 … · setting", the tag's name whole in it
+            // 0.18.0 (WP42): the list prints no tag; the target as words, "→ Wavetable … · setting", the tag's name whole in it
             if (view == "the list" && d.kind == "text" && d.text.contains(tag) && d.text.contains(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92"))))
             {
                 tagSeen = true;

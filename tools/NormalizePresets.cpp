@@ -82,6 +82,8 @@ namespace
     /** The presets this run measures: --only's and --shard's (with neither, every one). */
     bool selected(int index)
     {
+        if (coolsynth::presets::getFactoryPreset(index).retired)
+            return false; // a place kept for a sound that left (D590): nothing to measure
         return (kOnly.isEmpty() || coolsynth::presets::getFactoryPreset(index).name.containsIgnoreCase(kOnly)) && kShard.takes(index);
     }
 
@@ -623,7 +625,7 @@ int main(int argc, char* argv[])
     }
 
     const int presetCount = coolsynth::presets::getFactoryPresetCount();
-    std::cout << "Levelling " << presetCount << " factory presets to " << kTargetLufs
+    std::cout << "Levelling " << coolsynth::presets::getFactorySoundCount() << " factory presets to " << kTargetLufs
               << " LUFS (loudest 400 ms of the test chord); test chord peak at most " << kChordCeilingDb
               << " dBFS, full-velocity chords over the range at most " << kRangeCeilingDb << " dBFS.\n\n";
 
@@ -739,7 +741,7 @@ int main(int argc, char* argv[])
     csvPath.replaceWithText(csv.str());
 
     std::cout << "\nWrote " << csvPath.getFullPathName() << "\n";
-    std::cout << adjusted << " of " << presetCount << " presets need a non-trivial adjustment.\n";
+    std::cout << adjusted << " of " << coolsynth::presets::getFactorySoundCount() << " presets need a non-trivial adjustment.\n";
     if (kShard.set)
     {
         int taken = 0;
@@ -755,7 +757,7 @@ int main(int argc, char* argv[])
     {
         const auto reach = std::count_if(loudestPossible.begin(), loudestPossible.end(),
                                          [&](const auto& p) { return p.first >= target; });
-        std::cout << "  " << target << " LUFS: " << reach << " of " << presetCount << "\n";
+        std::cout << "  " << target << " LUFS: " << reach << " of " << coolsynth::presets::getFactorySoundCount() << "\n";
     }
     std::cout << "Lowest ceilings:\n";
     for (std::size_t k = 0; k < std::min<std::size_t>(15, loudestPossible.size()); ++k)

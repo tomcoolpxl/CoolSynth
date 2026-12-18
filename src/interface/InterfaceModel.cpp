@@ -142,12 +142,6 @@ namespace coolsynth::ui
                     pill = "Grain";
                 else if (type == "Chip")
                     pill = "Chip";
-                else if (type == "Kick")
-                    pill = "Kick";
-                else if (type == "TB-303")
-                    pill = "TB-303";
-                else if (type == "808 Drums" || type == "808 Metal" || type == "808 Snare & Clap")
-                    pill = "808";
                 else if (type == "String" || type == "Modal")
                     pill = "Physical";
                 else if (type == "Noise")

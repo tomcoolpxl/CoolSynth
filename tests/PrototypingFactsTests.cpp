@@ -579,6 +579,8 @@ namespace prototypingFacts
             auto* typeParameter = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(juce::String(spec.probe) + ".type"));
             for (int t = 0; t < spec.table.count; ++t)
             {
+                if (typeParameter != nullptr && ! coolsynth::parameters::v3::offersType(*typeParameter, t))
+                    continue; // 0.21.0 (D590): the source types that left, offered by no menu; their numbers stay taken
                 const auto& d = spec.table.descriptor(t);
                 TypeFact type;
                 type.type = utf8(d.name);
