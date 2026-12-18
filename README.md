@@ -2,7 +2,7 @@
 
 A bi-timbral, multi-engine synthesizer for Windows, Mac and Linux: virtual analog, FM, wavetable, granular, physical modelling, samples and sound chips, with an arpeggiator and chords, as a VST3 and CLAP plugin and a standalone app. Free and open source.
 
-![CoolSynth with the lid closed: the chain of both layers with its level bars and the scope, the faders, the sound list, the arp playing its pattern, the Voices lane, the chord and the Pinned strip of eight knobs](screenshot.png)
+![CoolSynth with the lid closed: the chain of both layers with its level bars and the scope, the faders, the sound list, the arp playing its pattern, the Voices lane, the chord and the eight Pinned knobs](screenshot.png)
 
 Two layers play at once, stacked, split or by velocity.
 
@@ -40,7 +40,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
 - Play your MIDI keyboard, the on-screen keyboard, or in the app your computer keyboard: A S D F G H J K L are the white keys from C4.
 - Click a sound in the Sounds list, or step through the sounds with ‹ and › at the top.
 - Switch the Arp on, or click Learn in the Chord lane and play a chord.
-- Turn the eight knobs of the Pinned strip. Click Open the lid to edit the whole sound.
+- Turn the eight Pinned knobs. Click Open the lid to edit the whole sound.
 
 ## Features
 
@@ -79,8 +79,9 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
 ## Interface
 
 The window has a lid.
-- Closed, it shows what you play with: the sound list, the arpeggiator, the voice settings, the chord mode and the Pinned strip.
-- Open, it shows the whole sound for editing, one layer at a time, as lanes of cards that fold and expand, with the modulation and the Matrix.
+- Closed, it shows what you play with: the sound list, the arpeggiator, the voice settings, the chord mode and the eight Pinned knobs.
+- Open, it shows the whole sound for editing, one layer at a time, as rows of cards that fold and expand, with the modulators and the Matrix.
+- Copy to B and Copy to A copy a layer, or one card, to the other layer.
 
 The signal chain of both layers runs along the top.
 - Each module has a level bar that turns amber when it drives the next module hard.
@@ -88,15 +89,15 @@ The signal chain of both layers runs along the top.
 
 Next to it are Glide, Brightness and Space, and faders with meters for Layer A, Layer B, the FX send and the volume.
 
-The Pinned strip has eight knobs, saved with the sound: each is a macro, or any setting you pin to it.
+The eight Pinned knobs are saved with the sound: each is a macro, or any setting you pin to it. With the lid open they sit in a bar you can hide.
 
 A dot under a knob shows that it is modulated; hover over the knob or select the source to see the range.
 
-![CoolSynth with the lid open on layer A: the source and filter cards with the Amp EG and EG cards beside them, the modulation lane and the effects](screenshot-lid.png)
+![CoolSynth with the lid open on layer A: the Pinned bar, the source and filter cards with the Amp EG and EG cards beside them, the modulators and the effects](screenshot-lid.png)
 
 Two themes are in Preferences: Ice (light, the default) and Fresh (dark).
 
-![The Fresh theme with the lid open: the source and filter cards with the Amp EG and EG cards beside them, the modulation lane and the effects](screenshot-fresh.png)
+![The Fresh theme with the lid open: the Pinned bar, the source and filter cards with the Amp EG and EG cards beside them, the modulators and the effects](screenshot-fresh.png)
 
 ## Documentation
 
