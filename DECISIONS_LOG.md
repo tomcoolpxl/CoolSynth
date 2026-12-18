@@ -12269,3 +12269,10 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - Not built: a drag reading only its own setting (the processor would have to say which one changed); cutting the fold's layout pass; cutting the tab switch's 82 repaint requests, which merge into one region.
   - The lid's "warm first paint" check now paints into the window's own kind of image; in Debug it reads 22.8 ms against a limit of 30, a margin a slower machine could use up.
 - Tagged on: a full interface pass whose only failure was that lid check, rewritten and then passing in Release and in Debug; the snapshot groups and Hosted VST3 passing on the last build. The hosted test's leak report (9 blocks of 24 bytes) is still there and still parked.
+
+## D579. The window still moves when a card is unfolded and folded; reproduce first, then repair (2026-12-18)
+
+- The owner, on the Debug copy of 0.18.2: "I take a panel that is narrow. I fold it open and I fold it back with the side arrows, right? And every time the whole window moves, and also just above the panel, there appears like a thin black line, briefly."
+- This is the finding of the morning (D572). 0.16.1's repair skipped placing the window again when the size was unchanged; it was made without reproducing the move, and it did not cure it. Its test compared the state before and after the round trip only, so a change that lasts a moment could not show.
+- The rule for the second attempt: no repair before a test fails on today's code and shows the move or the line, at the size and scale the owner's own screen gives the window; the states between the click and the settled frame are checked, not only the ends.
+- Built as 0.18.3, this fix alone.
