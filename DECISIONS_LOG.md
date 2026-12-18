@@ -12192,3 +12192,21 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - The README's open-lid pictures show Supersaw as it loads, with the chain in two rows.
 - The paperwork of 0.16.1 and 0.17.0 is done once here: the panel's guide, the README's three pictures, the history line, the kit's page of the panel with its three known differences repaired, the facts.
 - Tagged on: a full pass of the 262 chosen interface groups after the last code change, 1336 sections, no failures, and Hosted VST3.
+
+## D574. 0.18.0: the Matrix tab and the closed lid from the designer's draft; the calls made while building it; EG int and the amount bar next (2026-12-18)
+
+- Phase C of D571, one builder on Opus 5.5 at medium effort, three builds. The spec is `docs/design/interface-packages/WP42-matrix-and-closed-lid.md`.
+- A correction by the lead: D571 said the designer had not drawn these two states. His draft has both, and the prototype page shows them (`?tab=matrix`, `?lid=closed`); only his two boards leave them out. So they were built from his page, and no drawings were made here.
+- The Matrix tab: a Matrix lane with his list (source, amount slider and value, target, curve, cross), his count, and the note with Grid and List at the foot. Kept from the app on the same card: the grid, the group heads, the fixed rows, Scaled by, a route's box.
+- The closed lid: the open lid's Pinned bar under the band, then his Sounds, Arp, Chord and Voices lanes, and Open the lid with Hide pinned in a column at the right.
+- The builder's calls, each overrulable once seen
+  - No modulation section under the Matrix lane, though his page has one: its meters, its drags onto knobs and its card in hand depend on a layer being shown.
+  - The Arp lane stays 400 wide when on (his 390 puts the side tab on a knob); the Chord lane stays 190 when off (his 120), so Learn and the keys stay in reach.
+  - The Sounds list keeps one column; its search box is as narrow as on his page and cuts its words. To widen.
+  - The closed Arp and Chord strips stay blue when off; his are grey.
+  - The amount slider has his 220 track (238 before), so a drag moves the amount about 8 % faster.
+  - The Pinned bar's crosses show on the closed lid too, since it is the same bar.
+  - Seen in the pictures: in Ice the green and blue source names are faint on their dark wells. To repair.
+- Also in it: "Layer env" spelled the same everywhere; the dialogs' soft shadow; the kit's shot tool now shoots the closed lid (a frame wait that never fired in the headless browser).
+- Tagged on: a full pass of 344 chosen interface groups after the last code change, whose only failures were the five facts files, written again and then passing; Hosted VST3 passed, with a leak dump at exit that is parked in TODO.
+- The owner, asked what is next: "do EG int and the amount bar next". This replaces his answer A to Q1 of D544 (the EG card stays as it is) as far as EG int goes; the Target switch still waits for the engine.
