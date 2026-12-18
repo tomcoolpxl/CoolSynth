@@ -98,5 +98,6 @@ namespace coolsynth::panel
         SynthAudioProcessor& synth;
         UiMap& map;
         std::unique_ptr<Plate> plate;
+        std::unique_ptr<juce::Component> plateShadow; // 0.18.0: the menus' soft shadow behind the plate (FloatShadow.h), after it so it goes first
     };
 }

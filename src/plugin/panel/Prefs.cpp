@@ -1,4 +1,5 @@
 #include "plugin/panel/Prefs.h"
+#include "plugin/panel/FloatShadow.h"
 
 #include <map>
 
@@ -378,7 +379,7 @@ namespace coolsynth::panel
         {
             const auto& p = skin().colours;
             const juce::Rectangle<float> outline { 0.0f, 0.0f, width(), height };
-            kit::drawFloatingBox(g, skin(), outline, std::nullopt, kit::BoxShadow::bands, kit::dialogCorner); // D421; WP41's 10 corners
+            kit::drawFloatingBox(g, skin(), outline, std::nullopt, kit::BoxShadow::none, kit::dialogCorner); // D421; WP41's 10 corners; 0.18.0: the soft shadow a FloatShadow draws behind it
             // the head
             const float middle = contentTop + headHeight * 0.5f;
             letter(g, titleFont(), p.ink, "Preferences", contentX, middle);
@@ -430,6 +431,7 @@ namespace coolsynth::panel
         setMouseClickGrabsKeyboardFocus(false);
         plate = std::make_unique<Plate>(std::move(context), *this);
         addChildComponent(*plate);
+        plateShadow = std::make_unique<FloatShadow>(plate->skin(), *plate, 12.0f, kit::dialogCorner); // 0.18.0: the menus' soft shadow
         // the words that change, as the computer and the app have them (D400)
         words.controller = [this]
         {
