@@ -319,7 +319,8 @@ public:
             expect(ofKind(drawnOn(board, knob), "box ring").empty(), "WP36: no ring drawn round the knob");
             const auto said = lineOf(panel.describeForMcp(true), "  the knob's box");
             expect(said.contains(wantLeft ? "to its left" : "to its right"), said);
-            // the foot's links from the left, in the drawing's order, 16 apart (their spots 2 outside the words)
+            // the foot's links from the left, in the drawing's order; WP41: the designer's small buttons, 6 apart, the first at
+            // the box's 13
             auto* matrix = board.map().find("box.matrix");
             auto* reset = board.map().find("box.reset");
             auto* removeAll = board.map().find("box.removeAll");
@@ -327,11 +328,12 @@ public:
             if (matrix != nullptr && reset != nullptr && removeAll != nullptr)
             {
                 const auto m = boardArea(board, matrix), r = boardArea(board, reset), a = boardArea(board, removeAll);
-                expectWithinAbsoluteError(m.getX(), plate.getX() + 13.0f - 2.0f, 1.0f, "Show in the Matrix at the left");
+                expectWithinAbsoluteError(m.getX(), plate.getX() + 13.0f, 1.0f, "Show in the Matrix at the left");
                 const auto before = removeAll->isVisible() ? a : m;
                 if (removeAll->isVisible())
-                    expectWithinAbsoluteError(a.getX(), m.getRight() + 16.0f - 4.0f, 1.0f, "Remove all 16 after it");
-                expectWithinAbsoluteError(r.getX(), before.getRight() + 16.0f - 4.0f, 1.0f, "Reset value 16 after");
+                    expectWithinAbsoluteError(a.getX(), m.getRight() + 6.0f, 1.0f, "Remove all 6 after it");
+                expectWithinAbsoluteError(r.getX(), before.getRight() + 6.0f, 1.0f, "Reset value 6 after");
+                expect(m.getHeight() == 14 && r.getHeight() == 14, "14 high, the small buttons (WP41)");
             }
             box.close();
             panel.frameNow();
@@ -436,7 +438,7 @@ public:
         const juce::ScopedJuceInitialiser_GUI gui;
         // 0.14.0 (WP40, D566): the designer's tab row: 174, 28 high; Copy to B's room (101) and 18 before the wells; each
         // label 8 before its well, 24 high at 176
-        beginTest("The tabs at 194, 28 high, from x 16, 8 apart; the wells 58, 58 and 50 wide at 196; the box 10 before Pinned (0.15.0)");
+        beginTest("The tabs at 194, 28 high, from x 16, 8 apart; the wells 67, 67 and 53 wide at 196; the box 10 before Pinned (0.15.0)");
         auto rig = openOnLayerA();
         expect(rig.panel != nullptr);
         if (rig.panel == nullptr)
@@ -464,7 +466,7 @@ public:
             // four left for the closed lid's Voices lane, three wells (was seven)
             expectEquals(static_cast<int>(wells.size()), 3, when + ": three wells");
             const juce::String names[] { "tab.balance", "tab.detune", "tab.spread" };
-            const float widths[] { 58.0f, 58.0f, 50.0f };
+            const float widths[] { 67.0f, 67.0f, 53.0f }; // 0.16.1: each as wide as its widest value
             float lastRight = m.getRight() + 119.0f - 14.0f; // WP40: Copy to B's 101 and 18
             for (int i = 0; i < 3 && i < static_cast<int>(wells.size()); ++i)
             {

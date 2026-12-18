@@ -4586,7 +4586,11 @@ namespace coolsynth::panel
         // the footer's links at the right (WP15's polish): Remove all, then Reset value, 16 apart
         constexpr const char* boxResetWords = "Reset value";
         constexpr const char* boxRemoveAllWords = "Remove all";
-        constexpr float boxFooterGap = 16.0f;
+        // 0.17.0 (WP41): the foot's links are the designer's small buttons (Fold, the settings card's Matrix): 14 high, Inter 9
+        // SemiBold, 6 each side of the words, the small fill, 6 apart, 5 under the foot's line's middle
+        constexpr float boxFooterGap = 6.0f, boxButtonHeight = 14.0f, boxButtonPad = 6.0f, boxButtonDown = 5.0f;
+        juce::Font boxButtonFont() { return kit::cssFont(kit::Face::labelBold, 9.0f); }
+        float boxButtonWidth(const juce::String& words) { return std::ceil(widthOf(boxButtonFont(), words) + 2.0f * boxButtonPad); }
         int removableCount(const std::vector<coolsynth::ui::RoutingRow>& rows)
         {
             return static_cast<int>(std::count_if(rows.begin(), rows.end(), [](const auto& r) { return r.kind != coolsynth::ui::RoutingRow::Kind::builtIn; }));
@@ -5135,13 +5139,12 @@ namespace coolsynth::panel
             // the foot's links from the left in the drawing's order (WP29's knobBox()), 16 apart, on a line of 16 from 4
             // under the foot's line: Show in the Matrix, Remove all with two or more routings to take off (WP15's
             // polish), Reset value
-            const auto silk = type::silk();
             const bool withRemoveAll = removableCount(movers) >= 2;
             float lx = boxPad;
             const auto placeLink = [&](Link& link, const juce::String& words)
             {
-                const float w = widthOf(silk, words);
-                link.setBounds(whole({ lx - 2.0f, footer + 3.5f, w + 4.0f, 17.0f }));
+                const float w = boxButtonWidth(words);
+                link.setBounds(whole({ lx, footer + boxButtonDown, w, boxButtonHeight }));
                 lx += w + boxFooterGap;
             };
             placeLink(*matrixLink, juce::String(juce::CharPointer_UTF8("Show in the Matrix \xe2\x80\xba")));
@@ -5276,8 +5279,11 @@ namespace coolsynth::panel
         float lx = boxPad;
         const auto link = [&](const juce::String& words)
         {
-            letter(g, silk, p.ink, words, lx, footer + 12.0f);
-            lx += widthOf(silk, words) + boxFooterGap;
+            // WP41: the designer's small button
+            const juce::Rectangle<float> button { lx, footer + boxButtonDown, boxButtonWidth(words), boxButtonHeight };
+            kit::drawCap(g, skin, button, false, true);
+            letterCaps(g, boxButtonFont(), p.ink, words, button.getX(), button.getCentreY(), button.getWidth(), juce::Justification::centred);
+            lx += button.getWidth() + boxFooterGap;
         };
         link(juce::String(juce::CharPointer_UTF8("Show in the Matrix \xe2\x80\xba")));
         if (removableCount(movers) >= 2)

@@ -24,18 +24,20 @@ namespace coolsynth::panel
     {
         namespace cm = coolsynth::midi;
 
-        constexpr float plateWidth = 760.0f, edge = 1.0f, padTop = 16.0f, padSide = 20.0f, padBottom = 14.0f;
-        constexpr float headHeight = 26.0f, headGap = 16.0f, contentX = edge + padSide, contentTop = edge + padTop, contentWidth = 718.0f;
+        // 0.17.0 (WP41): the designer's measures, as Preferences: the head and the buttons 28 high, the plate 10 round,
+        // the title Inter 12 SemiBold, the lines Inter 11 Regular, buttons sized from Inter
+        constexpr float plateWidth = 760.0f, edge = 1.0f, padTop = 16.0f, padSide = 20.0f, padBottom = 16.0f;
+        constexpr float headHeight = screen::control, headGap = 16.0f, contentX = edge + padSide, contentTop = edge + padTop, contentWidth = 718.0f;
         constexpr float columnWidth[2] { 345.0f, 346.0f }, columnGap = 28.0f;
-        constexpr float capsDown = 16.0f, capHeight = 26.0f, capGap = 6.0f, saysGap = 6.0f, saysLine = 15.0f, saysWidth = 330.0f, rowGap = 16.0f;
+        constexpr float capsDown = 16.0f, capHeight = screen::control, capGap = 6.0f, saysGap = 6.0f, saysLine = 15.0f, saysWidth = 330.0f, rowGap = 16.0f;
         constexpr float labelMiddle = 4.75f;
         // a step
         constexpr float stepNumberMiddle = 70.0f, placeTop = 84.0f, placeHeight = 24.0f, howTop = 118.0f, howLine = 18.2f, howWidth = 560.0f;
         constexpr float currentMiddle = 171.0f, heardTop = 181.0f, heardHeight = 16.0f, footLine = 215.0f, footCaps = 228.0f;
         constexpr float dotSize = 5.0f, dotGap = 4.0f, dotsAfter = 8.0f;
 
-        juce::Font titleFont() { return kit::cssFont(kit::Face::labelBold, 14.0f, 0.0f); }  // .prefs .title
-        juce::Font saysFont() { return kit::cssFont(kit::Face::body, 11.5f); }              // .says: system-ui 500
+        juce::Font titleFont() { return screen::title(); }
+        juce::Font saysFont() { return screen::sentence(); }
         juce::Font dropFont() { return kit::cssFont(kit::Face::mono, 11.0f); }              // .drop: the well's face at 11
         juce::Font placeFont() { return kit::cssFont(kit::Face::labelBold, 22.0f, 0.0f); }  // .place
         juce::Font howFont() { return kit::cssFont(kit::Face::body, 13.0f); }               // .how
@@ -43,10 +45,12 @@ namespace coolsynth::panel
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
 
+        /** A button's width from Inter (WP41): the words and 12 each side; a switch's the words and 34; the × 28 square. */
         float capWidth(const CapButton& b)
         {
-            const float padding = b.square ? 8.0f : 11.0f;
-            return std::ceil(2.0f * edge + 2.0f * padding + (b.hasLens() ? 14.0f : 0.0f) + widthOf(type::capRoom(), b.text()));
+            if (b.square)
+                return screen::control;
+            return b.switchDot ? screen::switchWidth(b.text()) : screen::buttonWidth(b.text());
         }
 
         /** Words broken into lines no wider than `width`, at spaces. */
@@ -200,8 +204,8 @@ namespace coolsynth::panel
               close(skin(), repaints(), juce::String(juce::CharPointer_UTF8("\xc3\x97")), false),
               load(skin(), repaints(), "Load", false),
               start(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Start\xe2\x80\xa6")), false),
-              driverOn(skin(), repaints(), "On", true),
-              driverOff(skin(), repaints(), "Off", true),
+              driverOn(skin(), repaints(), "On", false),
+              driverOff(skin(), repaints(), "Off", false),
               removeAll(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Remove all mappings\xe2\x80\xa6")), false),
               removeYes(skin(), repaints(), "Remove", false),
               removeNo(skin(), repaints(), "Cancel", false),
@@ -212,6 +216,8 @@ namespace coolsynth::panel
         {
             makeSeeThrough();
             close.square = true;
+            close.centred = true;
+            driverOn.switchDot = driverOff.switchDot = true; // WP41: the designer's switches, the chosen one on
             close.onClick = [this] { owner.hide(); };
             // the MiniLab's driver on or off (D211): off, the MiniLab is a controller like any other
             driverOn.lit = [] { return cm::ControllerSetup::instance().miniLabDriverOn(); };
@@ -436,7 +442,7 @@ namespace coolsynth::panel
         {
             const auto& p = skin().colours;
             const juce::Rectangle<float> outline { 0.0f, 0.0f, plateWidth, height };
-            kit::drawFloatingBox(g, skin(), outline); // D421
+            kit::drawFloatingBox(g, skin(), outline, std::nullopt, kit::BoxShadow::bands, kit::dialogCorner); // D421; WP41
             const float middle = contentTop + headHeight * 0.5f;
             letterCaps(g, titleFont(), p.ink, stepping ? juce::String(juce::CharPointer_UTF8("MIDI controller \xc2\xb7 Guided setup")) : juce::String("MIDI controller"),
                        contentX, middle);
@@ -453,7 +459,7 @@ namespace coolsynth::panel
                 if (item.list)
                 {
                     // .well.drop: the chosen controller or "Choose a controller", ▾ at its right
-                    kit::drawWell(g, skin(), dropArea);
+                    kit::drawWell(g, skin(), dropArea, screen::wellCorner);
                     const auto* chosenOne = chosenProfile();
                     juce::Graphics::ScopedSaveState s(g);
                     g.reduceClipRegion(whole(dropArea.reduced(1.0f)));
@@ -688,9 +694,12 @@ namespace coolsynth::panel
                 advanceAt = 0;
                 goToStep(step + 1);
             }
+            bool moved = false; // a switch's state is in the kept image (WP41): made again when one moved
             for (auto* b : allCaps())
                 if (b->isVisible())
-                    (void) b->refresh();
+                    moved = b->refresh() || moved;
+            if (moved)
+                remake();
             // a controller plugged in or out, another program's save: the words again
             if (! stepping && setup.revision() != shownSerial)
             {
