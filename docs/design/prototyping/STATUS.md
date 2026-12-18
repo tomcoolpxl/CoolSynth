@@ -65,11 +65,11 @@ What comes first when two things pull
   - A prototype's pages may carry small scripts of their own, so that his agent can write the clicks the kit lacks (pick-to-pin and the pin dialog, Revert, Cancel, adding a card from the add menus, a chain chip leading to its card, the route count). The lead reads every page script before it opens a pull request's pages. Done in 9f3d634: the check lists every file with page script; the kit's README and the entry file say what a script may do. The check had in fact never refused a page's own script; only the documents said so.
   - Decided by the lead inside that: a page's script still may not reach the network or run text as code; the check keeps refusing those.
 
-## The simplified layout in the app: what is in, what is planned (D560, 2026-12-13)
+## The simplified layout in the app: what is in, what is not (D560 to D570)
 
 This list is for the designer as much as for the owner: it says what of the design the app has, and what is planned and not built yet.
 
-- In the app with release 0.13.0 (built and tested 2026-12-13): the look only
+- In the app with release 0.13.0 (2026-12-13): the look
   - Both colour sets: the design's light look replaces Ice, its dark look replaces Fresh.
   - Inter and JetBrains Mono, the slanted title, the grain texture, the white knob tops, the round fader handles.
   - Buttons, readouts, switches, tags, shadows, keys and menus in the design's style.
@@ -77,39 +77,36 @@ This list is for the designer as much as for the owner: it says what of the desi
   - Where the design's files name no colour (menus, dialogs, the side tabs, some of the dark look's edges, the warning colours), the builder derived one from the design's own greys.
   - Two of the design's colour pairs are below the contrast rules: the idle lane grey on the light lane (1.4 to 1) and the dark look's "off" text on its card (3.3 to 1). Kept as designed; noted in TODO.md item 66.
   - Not taken from the look files yet: the engine pills, the small buttons, the combine fill, the arcs of switched-off cards and the idle opacity.
-- Planned, not built: the layout
-  - The rows and cards in the design's sizes, with the smaller picture and Fold.
-  - The Pinned bar with 8 places under the tab row.
-  - The chain in two rows, the bigger scope and the taller top band.
-  - The wider tile between the sources.
-  - The modulation section as tiles with one settings card; Sync, Retrigger and One shot as switches.
-  - The tab row, the effects rows, the hint line and the keyboard as drawn; the EG card with EG int.
-  - The open panel about 978 pixels high.
-- Planned, not built: new things in the panel
-  - Copy to B and Copy to A, in the tab row and on each card.
-  - Hide pinned, and the empty Pinned places 6 to 8.
-  - Layer LFO 1 under that name, with its tile and its Matrix button.
-  - Chord on or off.
-- Planned, not built: what the engine has to learn first
-  - The envelope's Target switch (Cutoff, Pitch, Pitch 2).
-  - Wheel on Layer LFO 1.
+- In the app with release 0.13.2: the rest of the look, and Chord on or off
+  - The small buttons, the tint of the tile between two sources, grey arcs on a switched-off card, the envelope cards' arcs in purple.
+  - An On switch in the Chord box.
+- In the app with releases 0.14.0, 0.15.0 and 0.16.0 (2026-12-17 and 18): the layout
+  - The rows and cards in the design's sizes, with the smaller picture and a Fold button; cards keep the app's two arrows and show as many knobs as fit.
+  - The tab row as drawn, with Copy to B (Copy to A on Layer B) as a menu: the whole layer, or one card.
+  - The Pinned bar with eight places under the tab row; a place that is not pinned is an empty dotted ring with its number, and a click on it starts pinning. Hide pinned hides the bar.
+  - The top bar and the band under it in the design's sizes: the chains of layer A and B as two equal rows, the Always knobs and faders at the design's spacing.
+  - The modulation section as a row of tiles with one settings card; Sync, Retrigger and One shot as upright switches; a Matrix button under the card's picture.
+  - Layer LFO 1 and Layer LFO 2 under those names.
+  - The wider tile between the sources, the envelope cards at the right, the effects rows.
+  - The lid stays, with two views: closed 559 high, open 950 with the Pinned bar and 852 without.
+- Where the app differs from the board, each a choice that can be changed with a prototype (DECISIONS_LOG.md D566 to D570)
+  - Every part the board leaves out is kept: Save, Undo, Redo, the Arp light, Own arp, the other layer's box, the master chain in the strip, the wheels, each voice's LFO 1, and all of the closed lid.
+  - The band ends at 184, not 185: at 185 the parts under it fall between pixels at 125 to 175 % scaling.
+  - Content edges at 16 and 1264 (the board: 20 and 1260); lane corners 8 (10); gaps on whole pixels.
+  - The scope keeps its box of 200 by 80 with the note line under it (the board: 180 by 90.5).
+  - Chain chips are sized to their words, in two lines.
+  - Voices and CPU are two readings; "Filter env" and "Global Env" keep their names.
+  - Hide pinned is the Pinned button with a changing word, not a second button.
+  - An empty Pinned place has no plus glyph on the open lid; on the closed lid it has one, with the word Free.
+- Not built from the board
+  - The envelope's Target switch (Cutoff, Pitch, Pitch 2) and Wheel on Layer LFO 1: the engine has to learn them first; they wait with the sound work.
+  - EG int on the EG card, the amount bar on a modulator's card, the cross on a pinned place.
 - Not drawn by the designer yet, so only restyled until he draws them
   - The closed lid, the Matrix, and the menus in the dark look.
-  - A place for the parts of today's panel that the design leaves out: Save, Undo and Redo, the Arp light, Own arp, the other layer's box, the Pinned menu with Macros and Defaults, the master chain, the pitch and mod wheels, the LFO 1 of each voice, and on the closed lid Ratchet, Chance, New patterns and the Voices switch.
-- Still open: when the two engine controls come; they wait with the sound work.
-- Decided by the owner on 2026-12-17 (D566); planned, not built
-  - The lid stays, with two fixed views, closed and open; the open view gets the Pinned bar and Hide pinned, as on the board. One view with three on/off buttons was considered and not taken.
-  - Every part of today's panel that the board leaves out stays, drawn in the design's style and placed where today's panel has it. The designer can move or drop one with a prototype.
-  - The Pinned bar's empty places stay empty, with the plus sign, as on the board.
-  - Cards keep today's two arrows and show as many knobs as fit; the board's Fold button is added.
-  - The Matrix and the closed lid are only restyled until the designer draws them.
-  - Next comes a small release, 0.13.2: the rest of the look, small faults, and Chord on or off. The layout follows as its own release.
-  - A card's remove cross already shows only while the pointer is on the card; nothing to build.
-- How the layout comes (the owner, 2026-12-17): in three releases, one per builder run
-  - 0.14.0: the rows and cards with Fold, the tab row, the Pinned bar with empty places and Hide pinned, the taller open lid.
-  - 0.15.0: the top band with the chain in two rows and the bigger scope; the modulation section as tiles with one settings card.
-  - 0.16.0: Copy to B and Copy to A, Layer LFO 1 with its Matrix button.
-  - Until 0.16.0 the kit's page of the current panel (`kit/panel.html`), the README and the panel's guide lag behind the app; they are brought up to date in 0.16.0. The facts files follow each release.
+  - A place for the kept parts named above.
+- The kit follows the app: `kit/panel.html` shows the panel of 0.16.0 (lid open with Pinned shown or hidden, the Matrix, lid closed, both looks), and the facts are those of 0.16.0.
+  - Known differences of that page from the app: the Always knobs sit 3 pixels off, the cards' two arrows are narrower and lower, and the closed strip's free places lack the word Free.
+- The owner's decisions behind this are in DECISIONS_LOG.md, D566: two fixed views and not one view with on/off buttons; all left-out parts kept; empty Pinned places stay empty; the app's arrows plus Fold.
 - Nothing of the planned parts has a date; the owner names each release's list.
 
 ## Built before this file existed (D557, D558)
