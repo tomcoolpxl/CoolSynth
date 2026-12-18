@@ -14,7 +14,8 @@ The kit is new for 0.12.2 and shares nothing with the older mock-up pages under 
 - kit.css, its styles. kit.js adds it to the page by itself.
 - facts.js, the engine's and the panel's facts in one script: every setting, every module type and its knobs, the app's two looks, the panel's parts and measures.
 - fonts/, the app's own fonts, and Inter and JetBrains Mono for a look to name, with their licences (SIL Open Font License).
-- panel.html, the current panel drawn with the kit: open it to see the kit at work.
+- panel.html, the current panel drawn with the kit: the lid open with the Pinned bar shown or hidden, the Matrix tab and the lid closed, in Ice or Fresh. Open it to see the kit at work.
+- panel-looks.js and its two grain pictures, the looks panel.html names: the app's Ice and Fresh with the outside designer's sizes and drawing, which the app has followed since 0.14.0. ?look=panel-fresh opens panel.html in Fresh.
 - make_facts_js.py, the lead's tool that writes facts.js.
 - shot.py, screenshots of pages for AI agents (see Screenshots below).
 
@@ -637,7 +638,7 @@ A page in a fallback font is wider or narrower than the panel: check that the ki
 
 ## True size
 
-The panel is 1280 pixels wide, the lid closed about 539 high and open about 869, at the app's own measures.
+The panel is 1280 pixels wide, the lid closed 559 high and open 950 (852 with the Pinned bar hidden), at the app's own measures.
 
 The kit draws at that size and never scales: one CSS pixel is one panel pixel.
 
