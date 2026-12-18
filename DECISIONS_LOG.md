@@ -12210,3 +12210,17 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - Also in it: "Layer env" spelled the same everywhere; the dialogs' soft shadow; the kit's shot tool now shoots the closed lid (a frame wait that never fired in the headless browser).
 - Tagged on: a full pass of 344 chosen interface groups after the last code change, whose only failures were the five facts files, written again and then passing; Hosted VST3 passed, with a leak dump at exit that is parked in TODO.
 - The owner, asked what is next: "do EG int and the amount bar next". This replaces his answer A to Q1 of D544 (the EG card stays as it is) as far as EG int goes; the Target switch still waits for the engine.
+
+## D575. The EG card with EG int: the designer's four; the amount bar; then the interface's speed (2026-12-18)
+
+- Asked with the page `docs/design/mockups/questions-2026-12-18/q-eg.html`, which knobs the EG card shows once EG int is on it. The owner: 3, the designer's four: Attack, Decay, EG int, Sustain at today's picture and spacing, Release behind the card's arrow, Amp EG as it is.
+  - Not taken: 1, five across with EG int last and a narrower picture (recommended); 2, five across in the designer's order; Postpone.
+  - No Target switch: it waits for the engine. His card is the Korg minilogue xd's EG (Attack, Decay, EG int, Target), https://www.korg.com/au/products/synthesizers/minilogue_xd/specifications.php
+  - This replaces the owner's answer A to Q1 of D544 for EG int.
+- The owner, on this build: "watch out for overlapping text". A measured check of the EG card, the Amp EG card and the modulator's card, in every size and both looks with the longest names and values, is part of the build.
+- The amount bar, the lead's call without a question: one bar on a modulator's card for one of its modulations, as the designer drew it; with several, the target's name is a menu that chooses which one the bar shows; with none, the bar is dim.
+- Built as 0.18.1 with two faults from 0.18.0's pictures: the closed lid's search box, and the faint source names in the Matrix list in Ice.
+- The owner, next: "do an investigation and UI drawing responsiveness optimization effort after the EG thing. It feels sluggish, the UI. It could be faster. First investigate."
+  - A read-only investigation ran at once. Its main finding: every paint-timing test draws with the software renderer, while the app on Windows draws with Direct2D, so what is dear on Direct2D was never timed.
+  - Its suspects, unmeasured: blurred shadows drawn live (lane labels, On and Off switches); whole section pictures remade for a click, a fold or a Matrix scroll and copied back from the graphics card; work on every screen refresh (pin badges, hover, every section's values during a drag); cut-outs and transparency layers.
+  - Next: a test group that times these on Direct2D, in Debug and in Release; the fixes are ranked from its numbers, and the look may not change.
