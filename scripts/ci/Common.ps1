@@ -113,27 +113,12 @@ function Invoke-CoolSynthBuild {
 
     $logPath = Join-Path $BuildContext.LogsDirectory 'build.log'
     $targetArguments = if ($Targets.Count -gt 0) { @('--target') + $Targets } else { @() }
-    # THE PARALLEL SWITCH (0.18.4). On: MSBuild builds projects side by side (--parallel gives it /m), and its
-    # Multi-ToolTask runs each project's files as separate compiles under one shared limit of processes, the number
-    # of logical processors (UseMultiToolTask, EnforceProcessCountAcrossBuilds; MSBuild reads them from the
-    # environment). Off: set COOLSYNTH_CI_PARALLEL=0 in the job's environment, or revert this commit; the build is then
-    # one project at a time with /MP inside each, as before 0.18.4.
-    $parallel = $env:COOLSYNTH_CI_PARALLEL -ne '0'
-    $parallelArguments = if ($parallel) { @('--parallel') } else { @() }
     Invoke-LoggedCommand -LogPath $logPath -ScriptBlock {
         Push-Location $BuildContext.SourceRoot
-        $toolTaskWas = $env:UseMultiToolTask
-        $enforceWas = $env:EnforceProcessCountAcrossBuilds
         try {
-            if ($parallel) {
-                $env:UseMultiToolTask = 'true'
-                $env:EnforceProcessCountAcrossBuilds = 'true'
-            }
-            & cmake --build --preset $BuildContext.BuildPreset --config $BuildContext.Configuration @parallelArguments @targetArguments
+            & cmake --build --preset $BuildContext.BuildPreset --config $BuildContext.Configuration @targetArguments
         }
         finally {
-            $env:UseMultiToolTask = $toolTaskWas
-            $env:EnforceProcessCountAcrossBuilds = $enforceWas
             Pop-Location
         }
     }
