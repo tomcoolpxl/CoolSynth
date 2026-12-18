@@ -64,6 +64,12 @@ namespace coolsynth::kit
         half round): `shape` 3 smaller, 3 to the left, blurred, in the desk's colour at tagShadow; it shows left of the
         tag only. Nothing on a look with no tagShadow. Drawn into kept images. */
     void drawTagShadow(juce::Graphics&, const Skin&, const juce::Path& shape);
+    /** juce::DropShadow(colour, radius, {}).drawForPath(g, path), the same pixels, with its blurred picture kept (D577):
+        made as JUCE makes it, in the renderer's own kind of image, once per path, radius and clip, and drawn as JUCE
+        draws it. The lane label's lit paint and the On/Off switch blurred a new picture on every paint. */
+    void drawPathShadow(juce::Graphics&, juce::Colour colour, int radius, const juce::Path& path);
+    /** Tests: the path shadows' pictures blurred so far. */
+    int pathShadowsMade();
     /** A lane's ground: filled in `colour`, the grain over it. */
     void drawLaneGround(juce::Graphics&, const Skin&, juce::Rectangle<float> area, float corner, juce::Colour colour, juce::Point<float> origin);
     void drawTraces(juce::Graphics&, const Skin&, const juce::Path& lines);                 // the etched lines with their pads

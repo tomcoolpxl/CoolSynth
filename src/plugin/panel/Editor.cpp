@@ -913,9 +913,22 @@ namespace coolsynth::panel
             const auto lines = juce::StringArray::fromLines(shownOther);
             other->setTitle(lines[0] + ", " + lines[1]);
             other->setHelpText(lines[0] + ": " + lines[1] + dot + "click: edit");
-            remake();
+            showLook();
         }
         poll();
+    }
+
+    juce::String Editor::stillLook() const
+    {
+        return copyWords() + "|" + (ownArp->isLit() ? "lit" : "unlit") + "|" + (view.tab < 2 ? "box" : "no box") + "|" + shownOther.replace("\n", "/") + "|"
+               + ownArpArea.toString() + "|" + copyArea.toString() + "|" + otherArea.toString();
+    }
+
+    void Editor::showLook()
+    {
+        // a layer tab's, the other's and the Matrix's (D577): three pictures of the editor's ground at most, about 10 MB each
+        // on the graphics card at 175 %
+        showLayout(stillLook(), 3);
     }
 
     void Editor::poll()
@@ -927,7 +940,7 @@ namespace coolsynth::panel
         if (ownArp->refresh())
         {
             ownArpWords();
-            remake(); // switched from elsewhere (undo, the other layer's tab, the MCP): its fill and dot again
+            showLook(); // switched from elsewhere (undo, the other layer's tab, the MCP): its fill and dot again
         }
         if (layer != shownOwnLayer)
         {
@@ -940,7 +953,7 @@ namespace coolsynth::panel
             shownCopy = words;
             copy->setText(words);
             copy->setHelpText(words + ": the whole layer or one card into Layer " + words.getLastCharacters(1) + dot + "click: menu");
-            remake();
+            showLook();
         }
         if (model.soloLayer() != shownSolo)
         {
@@ -964,7 +977,7 @@ namespace coolsynth::panel
         }
         other->setVisible(shownTab < 2);
         if (boxBefore != (shownTab < 2))
-            remake(); // the box is in the kept image
+            showLook(); // the box is in the kept image
         if (shownTab < 2)
             lookAgain(); // the other layer is another one now
     }

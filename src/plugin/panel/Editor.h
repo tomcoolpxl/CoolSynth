@@ -78,6 +78,11 @@ namespace coolsynth::panel
         [[nodiscard]] juce::String otherNow() const;
         [[nodiscard]] bool ownArpOn() const;
         void ownArpWords();
+        /** D577: the still picture shows what this names (the layer in view's Copy words and Own arp switch, the other
+            layer's box, the row's places); a change of it shows the picture kept for it, made the first time, so a tab
+            seen before is shown without drawing it again. Anything else that changes the picture still makes all anew. */
+        [[nodiscard]] juce::String stillLook() const;
+        void showLook();
         /** The tab row on whole pixels (D406): the tabs 8 apart from 17, the other layer's box 16 after them to 1263. */
         void layOutRow();
         juce::Rectangle<float> otherArea;
