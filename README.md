@@ -2,7 +2,7 @@
 
 A bi-timbral, multi-engine synthesizer for Windows, Mac and Linux: virtual analog, FM, wavetable, granular, physical modelling, samples and sound chips, with an arpeggiator and chords, as a VST3 and CLAP plugin and a standalone app. Free and open source.
 
-![CoolSynth with the lid closed: the chain of both layers with its level bars and the scope, the faders, the sound list, the arp playing its pattern, the Voices lane, the chord and the eight Pinned knobs](screenshot.png)
+![CoolSynth with the lid closed: the chain of both layers with its level bars and the scope, the faders, the eight Pinned knobs, the sound list, the arp playing its pattern, the chord and the Voices lane](screenshot.png)
 
 Two layers play at once, stacked, split or by velocity.
 
@@ -79,7 +79,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
 ## Interface
 
 The window has a lid.
-- Closed, it shows what you play with: the sound list, the arpeggiator, the voice settings, the chord mode and the eight Pinned knobs.
+- Closed, it shows what you play with: the eight Pinned knobs, the sound list, the arpeggiator, the chord mode and the voice settings.
 - Open, it shows the whole sound for editing, one layer at a time, as rows of cards that fold and expand, with the modulators and the Matrix.
 - Copy to B and Copy to A copy a layer, or one card, to the other layer.
 
@@ -89,7 +89,7 @@ The signal chain of both layers runs along the top.
 
 Next to it are Glide, Brightness and Space, and faders with meters for Layer A, Layer B, the FX send and the volume.
 
-The eight Pinned knobs are saved with the sound: each is a macro, or any setting you pin to it. With the lid open they sit in a bar you can hide.
+The eight Pinned knobs are saved with the sound: each is a macro, or any setting you pin to it. They sit in a bar under the top band that you can hide.
 
 A dot under a knob shows that it is modulated; hover over the knob or select the source to see the range.
 
