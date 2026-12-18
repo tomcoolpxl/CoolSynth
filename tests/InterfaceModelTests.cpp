@@ -1919,6 +1919,10 @@ public:
         expect(board.menu().showing(), "the Kind menu open");
         shoot("save-kind-menu");
         board.menu().close();
+        // 0.17.0 (WP41): its error state, a name in use, pictured too
+        save.typeName("Reese Wide");
+        panel.frameNow();
+        shoot("save-name-in-use");
         save.hide();
         const auto kind = synth.soundKind();
         synth.setSoundKind({});
