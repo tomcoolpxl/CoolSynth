@@ -926,14 +926,17 @@ namespace coolsynth::panel
         const auto& p = skin().colours;
         // the lanes (WP29's lane in the neutral tint, WP30), their upright labels (the Arp and Chord in the LFOs' colour,
         // the Voices lane in the master's, WP38), their cards
+        // 0.18.4: the Arp's and the Chord's strips grey while they are off, as the designer's page has them (the open
+        // lid's lanes' grey, WP37)
         const auto voicesLabel = juce::String("Voices") + dot + "Layer " + (voicesShown == 1 ? "B" : "A");
-        for (const auto& [lane, label, tab, words] : { std::tuple<juce::Rectangle<float>, juce::String, juce::Colour, juce::Colour> { arpLane(), letteredHead(arpHeadOf(shownArp)), p.lfo, p.lfo },
-                                                       std::tuple<juce::Rectangle<float>, juce::String, juce::Colour, juce::Colour> { voicesLane(), voicesLabel, p.amp, p.dim },
-                                                       std::tuple<juce::Rectangle<float>, juce::String, juce::Colour, juce::Colour> { chordLane(), letteredHead(chordHeadOf(shownArp)), p.lfo, p.lfo } })
+        using Lane = std::tuple<juce::Rectangle<float>, juce::String, juce::Colour, juce::Colour, bool>;
+        for (const auto& [lane, label, tab, words, off] : { Lane { arpLane(), letteredHead(arpHeadOf(shownArp)), p.lfo, p.lfo, ! shownOn },
+                                                            Lane { voicesLane(), voicesLabel, p.amp, p.dim, false },
+                                                            Lane { chordLane(), letteredHead(chordHeadOf(shownArp)), p.lfo, p.lfo, ! chordOn.isLit() } })
         {
             paintLane(g, lane, closedLid::corner, p.laneAmp); // WP42: the designer's 10
             kit::noteDrawn("lane", lane);
-            Rack::paintLaneLabel(g, skin(), label, closedLid::labelOf(lane), tab, words, true); // WP42: his strip, joined
+            Rack::paintLaneLabel(g, skin(), label, closedLid::labelOf(lane), tab, words, true, off); // WP42: his strip, joined
         }
         kit::drawPlate(g, skin(), arpCard(), false);
         kit::drawPlate(g, skin(), voicesCard(), false);

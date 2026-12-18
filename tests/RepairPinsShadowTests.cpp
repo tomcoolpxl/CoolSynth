@@ -1117,6 +1117,7 @@ public:
 
     void runTest() override
     {
+        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
         const juce::ScopedJuceInitialiser_GUI gui;
         for (int look = 0; look < 2; ++look)
             inLook(look);
@@ -1414,6 +1415,7 @@ public:
 
     void runTest() override
     {
+        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
         const juce::ScopedJuceInitialiser_GUI gui;
         macroClick();
         socketClick();
@@ -1699,6 +1701,7 @@ public:
 
     void runTest() override
     {
+        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
         const juce::ScopedJuceInitialiser_GUI gui;
         undoButton();
         undoAfterEachRemove();
@@ -2239,6 +2242,7 @@ public:
 
     void runTest() override
     {
+        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
         const juce::ScopedJuceInitialiser_GUI gui;
         arming();
         dragging();
@@ -3156,13 +3160,14 @@ private:
 
     void wholeFirstFrame(int look, float scale)
     {
+        // the test begun before the first expect: the group may run alone (0.18.4)
+        const juce::String which = juce::String(look == 1 ? "Ice" : "Fresh") + " at " + juce::String(scale * 100.0f, 1) + " %";
+        beginTest(which + ": the lid opened, its first frame whole (no magenta) and the lid's button in its new words before any frame");
         auto o = openClosed(look);
         expect(o->panel != nullptr);
         if (o->panel == nullptr)
             return;
         auto& panel = *o->panel;
-        const juce::String which = juce::String(look == 1 ? "Ice" : "Fresh") + " at " + juce::String(scale * 100.0f, 1) + " %";
-        beginTest(which + ": the lid opened, its first frame whole (no magenta) and the lid's button in its new words before any frame");
         int magenta = 0;
         (void) paintAt(panel, scale, magenta); // the closed lid painted once: the screen's scale known
         const int heightBefore = panel.getHeight();

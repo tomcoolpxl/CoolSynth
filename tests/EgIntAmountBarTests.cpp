@@ -19,6 +19,7 @@
 #include "parameters/v3/PartParameters.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
+#include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Focus.h"
 #include "plugin/panel/Matrix.h"
@@ -796,6 +797,35 @@ private:
             const float room = static_cast<float>(field.getWidth() - field.getLeftIndent() - field.getBorder().getLeftAndRight());
             expect(words <= room, "\"Search sounds\" whole: " + juce::String(words, 1) + " in " + juce::String(room, 1));
         }
+        // 0.18.4: the Arp's and the Chord's strips grey while off, in their colour while on
+        const auto idleStrips = [&panel]
+        {
+            panel.frameNow();
+            std::vector<coolsynth::kit::DrawnPart> list;
+            juce::Image image(juce::Image::ARGB, 1280, 1400, true, juce::SoftwareImageType());
+            coolsynth::kit::listDrawnParts(&list);
+            {
+                juce::Graphics g(image);
+                panel.board().arpBox().paintStill(g);
+            }
+            coolsynth::kit::listDrawnParts(nullptr);
+            juce::StringArray grey;
+            for (const auto& d : list)
+                if (d.kind == "label idle")
+                    grey.add(d.text);
+            return grey;
+        };
+        const auto chordOn = [&panel] { return egint181::lineOf(panel, "chord.on").contains("On, filled"); };
+        if (! chordOn())
+            (void) panel.clickForMcp("chord.on");
+        egint181::savePicture(*this, panel, "closed-0184-both-on", look);
+        expect(chordOn(), "the Chord on");
+        expect(idleStrips().isEmpty(), "no grey strip with the Arp and the Chord on: " + idleStrips().joinIntoString(", "));
+        (void) panel.clickForMcp("arp.on");
+        (void) panel.clickForMcp("chord.on");
+        egint181::savePicture(*this, panel, "closed-0184-both-off", look);
+        expect(! chordOn(), "the Chord off");
+        expect(idleStrips().size() == 2, "the Arp's and the Chord's strips grey while off: " + idleStrips().joinIntoString(", "));
     }
 };
 

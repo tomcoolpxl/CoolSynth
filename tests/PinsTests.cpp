@@ -708,6 +708,7 @@ public:
 
     void runTest() override
     {
+        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
         // applyFactoryPreset as the renderer, the levelling tool and the bank tests call it, with no load marked: its
         // reset of each knob to its own start was handed to the knob's pin or default at the next block (knob 8's Volume
         // to 0: every factory sound silent, 0.11.0's Sound runs). Knobs 5 to 8 free (Glide A, Brightness, Space,

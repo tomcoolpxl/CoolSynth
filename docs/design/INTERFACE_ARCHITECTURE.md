@@ -182,7 +182,8 @@ No published budget for a plugin's interface was found; these are set from what 
 - The tap: nothing while no window is open. While one is, 21.7 µs per block measured (D423, "V3 live tap cost", the median of five runs of the optimised Debug build, 21.3 to 23.2): every slot of both layers and the master filled, 8 voices, 48 kHz and 128 samples, 0.81 % of a core.
   - Of that about 19 µs is taking the 32 traces (the voices adding each slot's output into its trace, the rings, the snapshots 60 times a second) and 2 to 3 µs the rest of the record.
   - The traces go into the record only 60 times a second; the tap keeps the latest for the records between. The 2 µs first written here holds without the traces.
-- Kept images: under 25 MB per open window at 200 %.
+- Kept images: about 53 MB per open window at 175 % since 0.18.2 (D578), on the graphics card, past the 25 MB first set here.
+  - The extra is the editor's ground kept per tab (layer A, layer B, the Matrix, about 10 MB each): a tab switch paints in 11 ms in place of 34.5.
 
 A test measures the first four on every build of the interface's tests and fails when one is passed by half.
 Those paint timings draw in software. The app draws with Direct2D on Windows, where costs differ in kind (a full paint about seven times cheaper, a blur or a clip of many rectangles dearer): for Windows the group "Panel: Direct2D costs" (`tests/PanelD2DTimingTests.cpp`) is the one to trust. It paints into Direct2D images beside software ones, waits for the graphics card, and only prints.

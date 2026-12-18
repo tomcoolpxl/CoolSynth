@@ -363,6 +363,7 @@ public:
 
     void runTest() override
     {
+        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
         const juce::ScopedJuceInitialiser_GUI gui;
         auto o = lo::openLid();
         expect(o.panel != nullptr);
@@ -595,6 +596,7 @@ public:
 
     void runTest() override
     {
+        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
         const juce::ScopedJuceInitialiser_GUI gui;
         auto o = lo::openLid();
         expect(o.panel != nullptr);
@@ -725,6 +727,7 @@ public:
 
     void runTest() override
     {
+        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
         const juce::ScopedJuceInitialiser_GUI gui;
         auto o = lo::openLid();
         expect(o.panel != nullptr);

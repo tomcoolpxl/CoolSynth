@@ -174,6 +174,14 @@ private:
     bool closeCards();
     void everyFrame();
     void fitToDesign();
+    /** The size fitToDesign asks for now: the player's scale, never taller than the screen has room for, as a window
+        on whole screen pixels holds it (wholePixelSize). */
+    [[nodiscard]] juce::Point<int> fittedSize() const;
+    /** 0.18.4: the size nearest `width` by `height` (the design height `designH`, at most `maxHeight` high) whose app
+        window comes to whole screen pixels at its scale, so the window's own painting reaches its last row and column
+        (at 175 % a window 1562 wide is 2733.5 pixels, and the system gives it 2734: the last column was never
+        painted, a dark line at the right and bottom edges). The size as given in a host or before the window is known. */
+    [[nodiscard]] juce::Point<int> wholePixelSize(int width, int height, int designH, int maxHeight) const;
     void keepOnScreen();
     /** The app window's frame round the editor, top and bottom (U4); none in a host, which frames its own window. */
     [[nodiscard]] juce::BorderSize<int> windowFrame() const;
@@ -192,6 +200,17 @@ private:
     bool fitting = false;
     bool fittedOnce = false;     // 0.16.1: fitToDesign ran once (the window placed on the screen then)
     int fittedHeight = 0;        // 0.16.1: the design height of the last fit
+    /** 0.18.4: the panel's shape, as JUCE's, with a pixel of give when the window hands the editor its content's size (no
+        edge dragged): the system's pixels and JUCE's rounding of the window's place can leave that content a pixel wider or
+        taller than the shape's own rounding; the editor then takes it whole, and no line of the window's ground shows. */
+    struct ShapeWithGive final : juce::ComponentBoundsConstrainer
+    {
+        void checkBounds(juce::Rectangle<int>& bounds, const juce::Rectangle<int>& previous, const juce::Rectangle<int>& limits, bool top, bool left,
+                         bool bottom, bool right) override;
+    };
+    ShapeWithGive shape;
+    bool forceFit = false;       // 0.18.4: the next fit sets its size even when it is within a pixel of the size now
+    juce::Point<int> wholeAsked; // 0.18.4: the size keepOnScreen last asked for whole pixels, asked once only
     bool menuKeyHeld = false;    // the Menu key down: one menu a press
     int lettersRead = 0;         // frames since the computer keys' letters were read again
     std::vector<std::function<void()>> hostActions; // the open knob menu's host rows
