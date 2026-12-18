@@ -1617,7 +1617,7 @@ namespace coolsynth::panel
             const auto words = text();
             return words.isEmpty() ? juce::Rectangle<float>() : valueLine().withSizeKeepingCentre(widthOf(Knob::numberFont(), words), capHeightOf(Knob::numberFont()));
         }
-        static constexpr float menuRoom = 8.0f; // a choice's triangle, 2 after the name
+        static constexpr float menuRoom = 8.0f; // a choice's triangle (4 wide since 0.18.4), 3 after the name
 
         /** Reads its setting and repaints when what it shows moved; its hint as the Matrix row's. */
         void refresh(bool force)
@@ -1673,8 +1673,10 @@ namespace coolsynth::panel
             const auto [words, font] = nameLettered();
             const auto box = nameBox();
             letter(g, font, none ? p.dim : p.ink, words, box.getX(), box.getCentreY());
-            if (row.barRows.size() > 1) // a choice: the menu's triangle after the name
-                triangle(g, p.dim, { box.getRight() - menuRoom * 0.5f + 1.0f, box.getCentreY() + 0.5f }, 7.0f, true);
+            // a choice: the menu's triangle after the name; 0.18.4: the tab row's menus' size (em 10, 4 by 2.8, was 7) in
+            // the name's own ink, 3 after the name, inside the box
+            if (row.barRows.size() > 1)
+                triangle(g, none ? p.dim : p.ink, { box.getRight() - menuRoom * 0.5f + 1.0f, box.getCentreY() + 0.5f }, 10.0f, true);
             if (typingBox == nullptr && ! none)
                 letter(g, Knob::numberFont(), p.ink, text(), 0.0f, valueLine().getCentreY(), static_cast<float>(getWidth()), juce::Justification::centred);
         }

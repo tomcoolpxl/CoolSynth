@@ -148,6 +148,7 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     // In a DAW, the CoolSynth whose window opened last drives the MiniLab (D211).
     synth.claimMiniLab();
     setWantsKeyboardFocus(true);
+    setConstrainer(&shape); // 0.18.4: the panel's shape with a pixel of give (ShapeWithGive)
     setResizable(true, true);
     if (resizableCorner != nullptr)
         resizableCorner->setAccessible(false); // the mouse's (WP12): a window's size is the host's to a screen reader
@@ -268,7 +269,15 @@ void PanelEditor::fitToDesign()
     int height = juce::roundToInt(scale * h);
     if (height > maxHeight)
         height = maxHeight;
-    const int width = juce::roundToInt(static_cast<double>(height) * designWidth / h);
+    int width = juce::roundToInt(static_cast<double>(height) * designWidth / h);
+    // 0.18.4: a size within a pixel of the plain one (a corner drag left it so) stays, as D579's rule has it; else
+    // the size whose window lands on whole screen pixels
+    const bool nearPlain = std::abs(width - getWidth()) <= 1 && std::abs(height - getHeight()) <= 1;
+    {
+        const auto whole = wholePixelSize(width, height, h, maxHeight);
+        width = whole.x;
+        height = whole.y;
+    }
     coolsynth::panel::trace("fit: design height " + juce::String(h) + ", scale " + juce::String(scale, 4) + ", the screen " + juce::String(maxHeight)
                             + ", the editor is " + juce::String(getWidth()) + " x " + juce::String(getHeight()) + ", asks " + juce::String(width)
                             + " x " + juce::String(height));
@@ -282,7 +291,9 @@ void PanelEditor::fitToDesign()
     // again) leaves the window where the player put it; only the first fit and a real change place it on the screen
     // D579: at a scale such as 175 % the app's window holds whole screen pixels, and hands the editor a size a pixel off the
     // one asked; that is the size asked, not a change, or every fold resized the window and placed it again
-    const bool unchanged = fittedOnce && h == fittedHeight && std::abs(width - getWidth()) <= 1 && std::abs(height - getHeight()) <= 1;
+    const bool unchanged = ! forceFit && fittedOnce && h == fittedHeight
+                           && (nearPlain || (std::abs(width - getWidth()) <= 1 && std::abs(height - getHeight()) <= 1));
+    forceFit = false;
     fittedOnce = true;
     fittedHeight = h;
     if (! unchanged && (width != getWidth() || height != getHeight()))
@@ -312,6 +323,77 @@ void PanelEditor::fitToDesign()
             if (safe != nullptr)
                 safe->keepOnScreen();
         });
+}
+
+void PanelEditor::ShapeWithGive::checkBounds(juce::Rectangle<int>& bounds, const juce::Rectangle<int>& previous, const juce::Rectangle<int>& limits, bool top,
+                                            bool left, bool bottom, bool right)
+{
+    const auto asked = bounds;
+    juce::ComponentBoundsConstrainer::checkBounds(bounds, previous, limits, top, left, bottom, right);
+    // an edge dragged keeps the shape exactly; a size handed whole (the window's content) within a pixel of it is taken
+    const bool handed = ! top && ! left && ! bottom && ! right;
+    if (handed && getFixedAspectRatio() > 0.0 && std::abs(asked.getWidth() - bounds.getWidth()) <= 1 && std::abs(asked.getHeight() - bounds.getHeight()) <= 1
+        && asked.getWidth() >= getMinimumWidth() && asked.getWidth() <= getMaximumWidth() && asked.getHeight() >= getMinimumHeight()
+        && asked.getHeight() <= getMaximumHeight())
+        bounds = asked;
+}
+
+juce::Point<int> PanelEditor::fittedSize() const
+{
+    const int h = designHeight();
+    const int maxHeight = screenHeight();
+    int height = juce::roundToInt(synth.keptEditorScale() * h);
+    if (height > maxHeight)
+        height = maxHeight;
+    const int width = juce::roundToInt(static_cast<double>(height) * designWidth / h);
+    return wholePixelSize(width, height, h, maxHeight);
+}
+
+juce::Point<int> PanelEditor::wholePixelSize(int width, int height, int designH, int maxHeight) const
+{
+    auto* window = ownWindow();
+    auto* peer = window != nullptr && window->isOnDesktop() ? window->getPeer() : nullptr;
+    if (peer == nullptr || designH <= 0)
+        return { width, height };
+    // what the window holds round the editor (its title bar and border): the window's size is the editor's and that
+    const auto inWindow = window->getLocalArea(this, getLocalBounds());
+    const auto border = window->getContentComponentBorder();
+    const int across = inWindow.getX() + border.getRight(), down = inWindow.getY() + border.getBottom();
+    if (across < 0 || across > 200 || down < 0 || down > 200)
+        return { width, height };
+    // JUCE's own steps (juce_ScalingHelpers.h, the Windows peer's setBounds): the size times the global scale rounded,
+    // that times the system's scale rounded to screen pixels, and back. A size lands when it comes back the same and the
+    // window's painting, its size times both scales, reaches the last screen pixel
+    const float global = window->getDesktopScaleFactor();
+    const auto platform = static_cast<float>(peer->getPlatformScaleFactor());
+    const bool scaled = std::abs(global - 1.0f) > 1.0e-5f;
+    const auto lands = [global, platform, scaled](int size)
+    {
+        const int unscaled = scaled ? juce::roundToInt(static_cast<float>(size) * global) : size;
+        const int pixels = juce::roundToInt(static_cast<float>(unscaled) * platform);
+        const int back = juce::roundToInt(static_cast<float>(pixels) / platform);
+        const int again = scaled ? juce::roundToInt(static_cast<float>(back) / global) : back;
+        return again == size && static_cast<double>(size) * global * platform >= static_cast<double>(pixels) - 0.01;
+    };
+    // the nearest height that lands with its width, the smaller first; never over the screen's room
+    for (int step = 0; step <= 12; ++step)
+        for (const int sign : { -1, 1 })
+        {
+            if (step == 0 && sign == 1)
+                continue;
+            const int tryHeight = height + sign * step;
+            if (tryHeight < designH / 2 || tryHeight > maxHeight)
+                continue;
+            const int tryWidth = step == 0 ? width : juce::roundToInt(static_cast<double>(tryHeight) * designWidth / designH);
+            // and a size the window's fixed shape keeps: its width from the height and its height from the width both come
+            // back the same, well away from a half (at 125 % a height whose width was 1607.5 gave the window 1608 and the
+            // editor 1607, a logical pixel of the window's ground at its right)
+            const double ratio = static_cast<double>(designWidth) / designH;
+            const bool keptShape = std::abs(tryHeight * ratio - tryWidth) < 0.4 && std::abs(tryWidth / ratio - tryHeight) < 0.4;
+            if (keptShape && lands(tryWidth + across) && lands(tryHeight + down))
+                return { tryWidth, tryHeight };
+        }
+    return { width, height };
 }
 
 juce::ResizableWindow* PanelEditor::ownWindow() const
@@ -368,11 +450,25 @@ void PanelEditor::keepOnScreen()
         fitToDesign();
         return;
     }
+    // 0.18.4: and its scale: a size made before it was is taken to whole screen pixels, asked once for each size
+    if (const auto whole = fittedSize(); whole != juce::Point<int>(getWidth(), getHeight()) && whole != wholeAsked)
+    {
+        wholeAsked = whole;
+        forceFit = true;
+        fitToDesign();
+        return;
+    }
     const auto* display = juce::Desktop::getInstance().getDisplays().getDisplayForRect(window->getScreenBounds());
     if (display == nullptr)
         return;
-    const auto frame = windowFrame();
-    const auto at = placeOnScreen(window->getBounds(), frame.getTop(), frame.getBottom(), display->userBounds.toNearestInt());
+    // 0.18.4: only the system's frame lies outside the window's bounds; JUCE's own title bar and border are inside
+    // them (windowFrame counts those too, for the room the editor has: placed with them, a window fitted to the
+    // screen's height sat 28 under the work area's top and ran 28 under the taskbar)
+    juce::BorderSize<int> outside;
+    if (auto* peer = window->getPeer())
+        if (const auto native = peer->getFrameSizeIfPresent())
+            outside = *native;
+    const auto at = placeOnScreen(window->getBounds(), outside.getTop(), outside.getBottom(), display->userBounds.toNearestInt());
     if (at != window->getPosition())
         window->setTopLeftPosition(at);
 }

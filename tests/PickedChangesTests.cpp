@@ -411,6 +411,7 @@ public:
 
     void runTest() override
     {
+        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
         const juce::ScopedJuceInitialiser_GUI gui;
         using namespace picked;
         auto o = open(1, "Supersaw", true, true);
@@ -578,6 +579,7 @@ public:
 
     void runTest() override
     {
+        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
         const juce::ScopedJuceInitialiser_GUI gui;
         using namespace picked;
         auto o = open(1, "Supersaw", true, true);
@@ -644,6 +646,7 @@ public:
 
     void runTest() override
     {
+        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
         const juce::ScopedJuceInitialiser_GUI gui;
         using namespace picked;
         auto o = open(1, "Supersaw", false, false);
@@ -760,6 +763,7 @@ public:
 
     void runTest() override
     {
+        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
         const juce::ScopedJuceInitialiser_GUI gui;
         using namespace picked;
         auto o = open(1, "Basic Arp", false, false);

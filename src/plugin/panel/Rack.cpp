@@ -5720,9 +5720,9 @@ namespace coolsynth::panel
     }
 
     void Rack::paintLaneLabel(juce::Graphics& g, const kit::Skin& skin, const juce::String& text, juce::Rectangle<float> box, juce::Colour tab, juce::Colour words,
-                              bool joined)
+                              bool joined, bool idle)
     {
-        laneLabel(g, skin, text, box, tab, words, false, joined);
+        laneLabel(g, skin, text, box, tab, words, false, joined, idle);
     }
 
     void Rack::paintDashedTile(juce::Graphics& g, juce::Rectangle<float> area, juce::Colour colour) { dashedTile(g, area, colour); }

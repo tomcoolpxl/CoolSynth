@@ -72,9 +72,9 @@ looks["panel-ice"] = {
     chainLayerWeight: 600, chainJoinWeight: 600,
     scopeHeadH: "14px", scopeHeadLine: "14px", scopeBoxGap: "4.5px", scopeWhoInk: "#3f4d57", scopeWhoWeight: 500,
 
-    // the faders: no track, a round blue thumb, a meter beside it
+    // the faders: no track, a round thumb in the look's thumb colour as the app draws it (his was blue), a meter beside it
     fadersLine: "#9fb0ba", fadersLineTop: "6px", fadersLineH: "107px",
-    faderWidth: "48px", faderTrack: "transparent", faderTrackFill: "transparent", faderThumb: "#0075ff", faderThumbX: "12px", faderThumbShadow: "none",
+    faderWidth: "48px", faderTrack: "transparent", faderTrackFill: "transparent", faderThumb: "var(--cs-thumb)", faderThumbX: "12px", faderThumbShadow: "none",
     faderMeterX: "33.6px", faderMeterW: "4px", faderMeterRadius: "2px",
 
     // the Pinned strip's eight slots

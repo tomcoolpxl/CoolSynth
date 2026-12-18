@@ -47,6 +47,19 @@
   .mxl .x { width: 16px; text-align: center; color: var(--cs-dim); }
   .mxl .fd { height: 16px; padding-left: 6px; font: 500 10px var(--cs-font-label); color: var(--cs-dim); }
   .mxl .ft { height: 28px; gap: 8px; font: 500 11px var(--cs-font-label); color: var(--cs-dim); }
+  /* 0.18.4, as the app draws them: the faders' meters two columns 3 wide, 4 apart, 7 right of the handle's middle,
+     from 6 under the travel's top, 70 high, in the meter's ground (the handle, dark, lies over them) */
+  cs-fader .cs-meter.cs-one { left: 26.5px; top: 12px !important; height: 70px !important; width: 7px;
+    background: linear-gradient(to right, var(--cs-meter-track) 0 3px, transparent 3px 4px, var(--cs-meter-track) 4px 7px); }
+  cs-fader .cs-meter.cs-one i { display: none; }
+  cs-fader .cs-dot-thumb { z-index: 1; }
+  /* a macro's tag filled dark with the well's ink, its handle at the place's bottom right (4 in, 2 under the value's top) */
+  cs-panel cs-pin[kind="macro"] .cs-tag { color: var(--cs-well-ink); }
+  cs-pin[kind="macro"] .cs-handle { left: 126px; top: 41px; }
+  /* the cards' + tiles: dashed in the lane's colour, on the lane's own ground */
+  cs-add { --cs-add-edge: var(--cs-tag-hue); --cs-add-fill: transparent; }
+  cs-panel[add-edge="hair"] cs-add { border-color: var(--cs-tag-hue); }
+  cs-panel[add-edge="hair"] cs-add::before { display: none; }
 </style>
 </head>
 <body>
@@ -166,12 +179,13 @@
           <cs-chip kind="mod" shape="flat" part="source.bend" hue="#f4f8fa">Pitch bend</cs-chip>
           <cs-chip kind="add" part="source.add">+ Add modulator</cs-chip>
         </cs-modchips>
-        <!-- 0.18.1: the amount bar, 68 wide at 126, one of the source's modulations; its hair line at 204, the knobs from 230 -->
+        <!-- 0.18.1: the amount bar, 68 wide at 126, one of the source's modulations; its hair line at 204, the knobs from 230;
+             0.18.4: Supersaw's own, LFO 1 to Amp Pitch at 0.6 %, as the app shows it -->
         <cs-card name="LFO 1" kind="modulation" nofold noclose nochoose arrows="none" width="916" height="96" knob-x="149" knob-y="31.85"
                  picture="lfo" picture-x="9" picture-y="26" picture-w="104" picture-h="44"
                  style="--cs-card-dot-x:9px; --cs-card-dot-y:8px; --cs-card-name-x:27px">
           <cs-button slot="under" small part="modrow.matrix" sets="tab:matrix">Matrix</cs-button>
-          <cs-amount setting="pA.mod1.amount" name="VA 2 Detune" value="0.12" text="+12 %" width="68" part="modrow.amount"></cs-amount>
+          <cs-amount setting="pA.mod4.amount" name="Amp Pitch" value="0.006" text="0.6 %" width="68" part="modrow.amount"></cs-amount>
           <cs-sep width="30.75" line="6.5"></cs-sep>
           <cs-knob setting="pA.lfo1.shape" part="modrow.shape"></cs-knob>
           <cs-knob setting="pA.lfo1.rate" part="modrow.rate" moddot="macro4"></cs-knob>
@@ -208,15 +222,15 @@
         <cs-box class="mxl" part="matrix.rows" style="flex:1; height:100%; padding:12px 14px 6px; display:flex; flex-direction:column; gap:6px">
           <cs-row class="hd"><span style="width:160px">Source</span><span style="width:310px">Amount</span><span style="width:446px">Moves</span><span style="flex:1">Scaled by</span><span>5 of 24</span></cs-row>
           <cs-row class="gh"><b>01</b>Layer A <i>5 of 24</i><hr></cs-row>
-          <cs-row class="mr"><cs-button variant="dark" part="matrix.rows" style="color:var(--cs-macro1)">Warmth</cs-button><span class="tr"><i style="left:71.5px; width:38.5px; background:var(--cs-macro1)"></i></span><cs-readout bare setting="pA.mod1.amount" value="-0.35" text="-35 %" width="68"></cs-readout><span class="tg">→ Ladder · Cutoff</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
-          <cs-row class="mr"><cs-button variant="dark" part="matrix.rows" style="color:var(--cs-macro2)">Thickness</cs-button><span class="tr"><i style="left:110px; width:16.5px; background:var(--cs-macro2)"></i></span><cs-readout bare setting="pA.mod2.amount" value="0.15" text="15 %" width="68"></cs-readout><span class="tg">→ VA · Detune</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
-          <cs-row class="mr"><cs-button variant="dark" part="matrix.rows" style="color:var(--cs-macro3)">Tail</cs-button><span class="tr"><i style="left:110px; width:55px; background:var(--cs-macro3)"></i></span><cs-readout bare setting="pA.mod3.amount" value="0.5" text="50 %" width="68"></cs-readout><span class="tg">→ Env 1 · Times</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
-          <cs-row class="mr"><cs-button variant="dark" part="matrix.rows" style="color:#7fd4ff">LFO 1</cs-button><span class="tr"><i style="left:107px; width:6px; background:#7fd4ff"></i></span><cs-readout bare setting="pA.mod4.amount" value="0.006" text="0.6 %" width="68"></cs-readout><span class="tg">→ Amp · Pitch</span><span class="vi"><u style="background:var(--cs-macro4)"></u>× Vibrato</span><span class="cv">Linear</span><span class="x">×</span></cs-row>
-          <cs-row class="mr"><cs-button variant="dark" part="matrix.rows" style="color:var(--cs-macro4)">Vibrato</cs-button><span class="tr"><i style="left:110px; width:39.5px; background:var(--cs-macro4)"></i></span><cs-readout bare setting="pA.mod5.amount" value="0.36" text="36 %" width="68"></cs-readout><span class="tg">→ LFO 1 · Rate</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
+          <cs-row class="mr"><cs-button variant="dark" part="matrix.row.1.source" style="color:var(--cs-macro1)">Warmth</cs-button><span class="tr"><i style="left:71.5px; width:38.5px; background:var(--cs-macro1)"></i></span><cs-readout bare setting="pA.mod1.amount" value="-0.35" text="-35 %" width="68"></cs-readout><span class="tg">→ Ladder · Cutoff</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
+          <cs-row class="mr"><cs-button variant="dark" part="matrix.row.2.source" style="color:var(--cs-macro2)">Thickness</cs-button><span class="tr"><i style="left:110px; width:16.5px; background:var(--cs-macro2)"></i></span><cs-readout bare setting="pA.mod2.amount" value="0.15" text="15 %" width="68"></cs-readout><span class="tg">→ VA · Detune</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
+          <cs-row class="mr"><cs-button variant="dark" part="matrix.row.3.source" style="color:var(--cs-macro3)">Tail</cs-button><span class="tr"><i style="left:110px; width:55px; background:var(--cs-macro3)"></i></span><cs-readout bare setting="pA.mod3.amount" value="0.5" text="50 %" width="68"></cs-readout><span class="tg">→ Env 1 · Times</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
+          <cs-row class="mr"><cs-button variant="dark" part="matrix.row.4.source" style="color:#7fd4ff">LFO 1</cs-button><span class="tr"><i style="left:107px; width:6px; background:#7fd4ff"></i></span><cs-readout bare setting="pA.mod4.amount" value="0.006" text="0.6 %" width="68"></cs-readout><span class="tg">→ Amp · Pitch</span><span class="vi"><u style="background:var(--cs-macro4)"></u>× Vibrato</span><span class="cv">Linear</span><span class="x">×</span></cs-row>
+          <cs-row class="mr"><cs-button variant="dark" part="matrix.row.5.source" style="color:var(--cs-macro4)">Vibrato</cs-button><span class="tr"><i style="left:110px; width:39.5px; background:var(--cs-macro4)"></i></span><cs-readout bare setting="pA.mod5.amount" value="0.36" text="36 %" width="68"></cs-readout><span class="tg">→ LFO 1 · Rate</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
           <cs-row class="fd">▸ 6 fixed</cs-row>
           <cs-row class="gh"><b>02</b>Layer B <i>2 of 24</i><hr></cs-row>
-          <cs-row class="mr"><cs-button variant="dark" part="matrix.rows" style="color:var(--cs-macro2)">Thickness</cs-button><span class="tr"><i style="left:110px; width:11px; background:var(--cs-macro2)"></i></span><cs-readout bare setting="pB.mod1.amount" value="0.1" text="10 %" width="68"></cs-readout><span class="tg">→ VA · Shape</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
-          <cs-row class="mr"><cs-button variant="dark" part="matrix.rows" style="color:var(--cs-macro3)">Tail</cs-button><span class="tr"><i style="left:110px; width:55px; background:var(--cs-macro3)"></i></span><cs-readout bare setting="pB.mod2.amount" value="0.5" text="50 %" width="68"></cs-readout><span class="tg">→ Env 1 · Times</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
+          <cs-row class="mr"><cs-button variant="dark" part="matrix.row.6.source" style="color:var(--cs-macro2)">Thickness</cs-button><span class="tr"><i style="left:110px; width:11px; background:var(--cs-macro2)"></i></span><cs-readout bare setting="pB.mod1.amount" value="0.1" text="10 %" width="68"></cs-readout><span class="tg">→ VA · Shape</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
+          <cs-row class="mr"><cs-button variant="dark" part="matrix.row.7.source" style="color:var(--cs-macro3)">Tail</cs-button><span class="tr"><i style="left:110px; width:55px; background:var(--cs-macro3)"></i></span><cs-readout bare setting="pB.mod2.amount" value="0.5" text="50 %" width="68"></cs-readout><span class="tg">→ Env 1 · Times</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
           <cs-row class="fd">▸ 4 fixed</cs-row>
           <span style="flex:1"></span>
           <cs-row class="ft"><span style="flex:1">New modulation: drag a source onto a knob.</span>

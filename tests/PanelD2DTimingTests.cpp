@@ -395,8 +395,25 @@ private:
         auto& model = synth->getInterfaceModel();
         (void) model;
         Target t(native, nativeIsGpu, scale, board.getWidth(), board.getHeight() + 400);
+        // 0.18.4: the board's wait after a change of size (120 ms, then every picture made at the new scale) ended first:
+        // with no message loop here it never ended, so the sections kept the pictures of the first scale painted (1.75)
+        // and the 1.0 and 0.8 lines drew those, resampled
+        // (the paint at a new scale is what starts the wait: painted once, waited out, painted again)
+        (void) paintBoard(t, board, board.getLocalBounds());
+        for (int tries = 0; tries < 3 && (board.resizing() || std::abs(board.playStrip().scaleKept() - scale) > 0.001f); ++tries)
+        {
+            juce::Thread::sleep(130);
+            juce::Timer::callPendingTimersSynchronously();
+            (void) paintBoard(t, board, board.getLocalBounds());
+        }
         // the kept images at this scale, made once
         (void) paintBoard(t, board, board.getLocalBounds());
+        {
+            const float kept = board.playStrip().scaleKept();
+            logMessage("[" + juce::String(scale, 2) + ", " + rendererName(native) + "] the pictures kept at " + juce::String(kept, 3)
+                       + (board.resizing() ? " (the board still waits after a change of size)" : ""));
+            expect(std::abs(kept - scale) < 0.001f, "the pictures made at this scale: kept at " + juce::String(kept, 3) + " for " + juce::String(scale, 2));
+        }
 
         // a full paint, warm (kept images there) and cold (every section's kept image dropped first)
         measure(t, "full paint, warm", [](int) {}, true);

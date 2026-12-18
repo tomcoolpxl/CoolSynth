@@ -371,7 +371,7 @@ namespace coolsynth::panel
         /** A lane's upright label and a dashed "+" tile with its words' font, as the lanes letter theirs (WP29's lane()
             and plusTile()): for the modulation lane. */
         static void paintLaneLabel(juce::Graphics&, const kit::Skin&, const juce::String& text, juce::Rectangle<float> box, juce::Colour tab, juce::Colour words,
-                                   bool joined = false); // WP37: `joined`, the strip at its lane's left edge, left corners the lane's 8
+                                   bool joined = false, bool idle = false); // WP37: `joined`, the strip at its lane's left edge, left corners the lane's 8; `idle` grey (0.18.4)
         static void paintDashedTile(juce::Graphics&, juce::Rectangle<float> area, juce::Colour colour);
         [[nodiscard]] static juce::Font tileFont();
         /** The live pass (WP08): the newest record; the marks, the live dots and the little screens move. `secondsNow`

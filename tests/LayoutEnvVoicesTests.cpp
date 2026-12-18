@@ -518,6 +518,7 @@ public:
 
     void runTest() override
     {
+        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
         using namespace envVoices;
         const juce::ScopedJuceInitialiser_GUI gui;
         auto o = openLid();
@@ -784,6 +785,7 @@ public:
 
     void runTest() override
     {
+        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
         using namespace envVoices;
         const juce::ScopedJuceInitialiser_GUI gui;
         auto o = openLid();

@@ -371,8 +371,49 @@ private:
             return;
         }
         logMessage(o->recorder->take("settled at " + where).said());
+        placedAndCovered(*o, where);
         for (const auto* card : { "card.A.G1", "card.A.P1", "card.A.I1", "card.M.F1" })
             cardRound(*o, card, where);
+    }
+
+    /** 0.18.4: the window inside the screen's work area, and its own painting reaching its last pixel row and column
+        with the editor covering the window's content, measured in screen pixels. */
+    void placedAndCovered(foldwin::Opened& o, const juce::String& where)
+    {
+        auto& window = *o.window;
+        const auto m = o.recorder->take("placed");
+        auto* peer = window.getPeer();
+        if (peer == nullptr)
+        {
+            expect(false, "the window on the desktop");
+            return;
+        }
+        MONITORINFO info {};
+        info.cbSize = sizeof(info);
+        (void) GetMonitorInfo(MonitorFromWindow(static_cast<HWND>(peer->getNativeHandle()), MONITOR_DEFAULTTONEAREST), &info);
+        const juce::Rectangle<int> work { info.rcWork.left, info.rcWork.top, info.rcWork.right - info.rcWork.left, info.rcWork.bottom - info.rcWork.top };
+        const double scale = juce::Desktop::getInstance().getGlobalScaleFactor() * peer->getPlatformScaleFactor();
+        // the window's own painting: its logical size times the scale, against the screen pixels it holds
+        const double bareRight = m.physical.client.getWidth() - window.getWidth() * scale;
+        const double bareBottom = m.physical.client.getHeight() - window.getHeight() * scale;
+        // the editor against the content the window holds for it, and where its right and bottom edges fall on the screen
+        const auto editorOnScreen = window.getLocalArea(o.panel, o.panel->getLocalBounds()).toDouble() * scale;
+        const double editorRightGap = m.physical.client.getWidth() - editorOnScreen.getRight();
+        const double editorBottomGap = m.physical.client.getHeight() - editorOnScreen.getBottom();
+        const double editorLeftGap = editorOnScreen.getX();
+        logMessage("at " + where + ": the window on the screen " + m.physical.window.toString() + ", the work area " + work.toString() + "; above its top "
+                   + juce::String(work.getY() - m.physical.window.getY()) + " px, past its foot " + juce::String(m.physical.window.getBottom() - work.getBottom())
+                   + " px; the window's painting short of its right edge by " + juce::String(bareRight, 2) + " px and of its foot by " + juce::String(bareBottom, 2)
+                   + " px; the editor " + m.editor.toString() + " in the content " + m.content.toString() + ", its edges " + juce::String(editorLeftGap, 2)
+                   + " px in from the left, " + juce::String(editorRightGap, 2) + " from the right and " + juce::String(editorBottomGap, 2) + " from the foot");
+        expect(work.contains(m.physical.window), "at " + where + ": the window " + m.physical.window.toString() + " inside the work area " + work.toString());
+        expect(bareRight < 0.01 && bareBottom < 0.01, "at " + where + ": the window's painting reaches its last column and row (short by "
+                                                         + juce::String(bareRight, 2) + " and " + juce::String(bareBottom, 2) + " px)");
+        expect(m.editor.getWidth() == m.content.getWidth() && m.editor.getHeight() == m.content.getHeight(),
+               "at " + where + ": the editor " + m.editor.toString() + " covers the content " + m.content.toString());
+        expect(editorRightGap <= editorLeftGap + 0.01 && editorBottomGap <= editorLeftGap + 0.01,
+               "at " + where + ": no more of the window's ground at the right (" + juce::String(editorRightGap, 2) + " px) or the foot ("
+                   + juce::String(editorBottomGap, 2) + " px) than at the left (" + juce::String(editorLeftGap, 2) + " px)");
     }
 
     void cardRound(foldwin::Opened& o, const juce::String& card, const juce::String& where)
