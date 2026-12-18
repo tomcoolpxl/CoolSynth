@@ -12444,3 +12444,15 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - Found by that check, the lead's error: every start of the app saves the loaded state again two seconds in, in that build's format (the faders' save-on-move check starts from zeros). The lead told the owner after the 0.19.0 check that the settings file was unchanged; the time stamp it rested on was that instance's own start. The owner's last state ("TEST I", edited) is kept, now in format 25; an older build refuses it with a notice, keeps it untouched and opens on the start sound. In TODO: the first check takes the loaded values as saved, and a switch gives a test instance its own settings file.
 - The builder's slips: three builds (one for a single error, one for two test numbers); `python -c` and stdin runs; foreground waits. Two changes went in uncompiled here (a cost constant, a blank line); the sound runs build them.
 - Not checked: the Diode's loudness against the Ladder over the bank's range of settings; the memory-leak notice at the test program's end against 0.18.4's (JUCE's nine blocks were there before).
+
+## D593. Each app carries its own engine; the synth's engine is the synth's alone (the owner, 2026-12-18)
+
+- The removal's builder found that the 808 app has no kit of its own: it builds its kit from the synth's voice, the synth's table of source types and the Kit play mode. Its working line, "so those must stay in the engine", reached the owner, who answered: "I hope you mean the 808 engine and not our engine."
+- The lead first steered towards an 808 library inside the engine's repository (D587's form). The owner then set it differently: "CoolSynth and CoolSynth engine are one thing. They might be separate repos for now, but yeah, okay, then that's how it is. No, it's too late, I guess. And then the 808 app and engine are one thing, and the 303 app and engine are one thing, and the 909 same, and there is no app yet."
+- This replaces D587's split into libraries inside the one engine repository:
+  - The engine's repository is the synth's engine and nothing else; CoolSynth and it stay two repositories.
+  - The 808's code belongs with the 808 app, the 303's with the 303 app, the 909's in a home of its own; no library for them in the synth's engine. What they share today (the circuit solver, the voice the 808's kit is built from) each takes as its own copy.
+  - The 303 and 808 repositories are their sessions' to change; this session marks the engine commit to copy from and writes the note.
+- Open, waiting for the builder's facts, nothing deleted from the engine before they are clear:
+  - how the two apps take the engine today (fixed to a commit, or following its main), which decides whether cleaning the engine's main breaks them at once;
+  - where the 909's code is kept while it has no app: the owner's choice, as a pick list.
