@@ -183,6 +183,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     levels, the self-oscillation's level).
 14. If the saw's -79 dB alias floor at A7 ever shows in a mix: a 6-point (quintic B-spline) BLEP, about another
     25 dB for two more samples of latency.
+- For the 303 and 808 sessions: engine f1b9ced (CoolSynth D582, 0.19.0) adds VoiceSettings::env2Target and
+  wheelToGlfo1 (`Voice.h`, `Voice.cpp`, `Part.cpp`), both off by default.
+  - At their defaults (Target on the cutoff, the wheel on Global LFO 1 at 0) a voice and a part play as before, bit for
+    bit, so moving the pointer changes no sound of theirs; a settings reader that copies VoiceSettings whole needs nothing.
 
 ## Interface and code
 
@@ -1740,13 +1744,14 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       under the tab row~~ (built in 0.14.0, D566); ~~the chain in two rows, the bigger scope, the taller top band~~
       (0.15.0); ~~the wider tile between the sources~~ (0.14.0); ~~the modulation section as tiles with one settings
       card and Sync, Retrigger and One shot as switches~~ (0.15.0); ~~tab row, effects rows, hint line and keyboard
-      as drawn~~ (0.14.0); ~~the EG card with EG int~~ (built in 0.18.1, D575; his Target switch waits for the engine); ~~the open panel about 978 high~~ (950, 852 with Pinned hidden,
+      as drawn~~ (0.14.0); ~~the EG card with EG int~~ (built in 0.18.1, D575; ~~his Target switch waits for the engine~~ built in 0.19.0, D582); ~~the open panel about 978 high~~ (950, 852 with Pinned hidden,
       in 0.15.0).
       ~~About 300 position checks in 15 test files are redone with it.~~ (0.14.0)
     - New in the panel, no engine change: ~~Copy to B and Copy to A~~ (built in 0.16.0, D569); ~~Hide pinned; the empty Pinned places 6 to
       8~~ (built in 0.14.0, D566); ~~Layer LFO 1 (the engine's global LFO 1) with its tile and Matrix button~~ (built in 0.16.0, D569); ~~Chord on or off~~ (built in 0.13.2, D566).
-    - Needs the engine, so a sound release: the envelope's Target switch (Cutoff, Pitch, Pitch 2; look first
-      whether a mod route can do it); Wheel on Layer LFO 1.
+    - ~~Needs the engine, so a sound release: the envelope's Target switch (Cutoff, Pitch, Pitch 2; look first
+      whether a mod route can do it); Wheel on Layer LFO 1.~~ Built in 0.19.0 (D582) as two new layer settings
+      (pX.voice.env2Target, pX.voice.wheelToGlfo1) at the end of the DAW's list.
     - For the designer to draw: ~~the closed lid, the Matrix~~ (drawn, and built in 0.18.0, D571), the dark menus, and a place for the parts his
       design leaves out (Save, Undo, Redo, the Arp light, Own arp, the other layer's box, the Pinned menu,
       macros, the master chain, the wheels, each voice's LFO 1, and on the closed lid Ratchet, Chance, New
@@ -1863,6 +1868,10 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - Found by the lead in the app with 0.18.4 (the same in 0.18.3), at 175 % with window size 125 %: with the lid opened and closed again, the closed window stays at the fitted size (2728 x 1309) and does not go back to the chosen 125 % (2800 x 1342); the app left with the lid closed starts at that fitted size next time.
     - Found by the lead in the app with 0.18.4 (the same in 0.18.3), at 175 %: the window is 2728 wide with the lid closed and 2726 with it open, two screen pixels of width change on every lid toggle.
     - Found while building 0.18.4: in the kit's Fresh look the faders' two meter columns are faint against the strip (the meter's ground on a dark plate), fainter than the app's.
+    - Found while building 0.19.0 (D582): EG int's pitch law is linear, 100 % being 48 semitones as a Matrix pitch row; the minilogue xd's own curve toward pitch (finer near 0) was not found in its manual. A curve would change no existing sound.
+    - Found while building 0.19.0: Target has no "Cutoff + Pitch 2" stop; the three factory sounds doing that (Laser Lead, Sync Lead, Prophet-5 Sync II) keep their Matrix row.
+    - Found while building 0.19.0: the Matrix's fixed wheel row to Layer LFO 1 shows only while Wheel is above 0 (so no sound's list grows); the one to LFO 1 shows always.
+    - Found while building 0.19.0: the Matrix's fixed Env 2 row follows Target, but its target cannot be changed from the Matrix; only the EG card's switch changes it.
 
 ## Standing notes
 

@@ -774,6 +774,21 @@ namespace coolsynth::parameters::v3
         return group;
     }
 
+    std::unique_ptr<juce::AudioProcessorParameterGroup> makeEgTargetWheelGroup()
+    {
+        // 0.19.0 (D582): the designer's two engine controls. Last, so no parameter before them moves in the host's list
+        // (as D382, D390, D446, WP16); a state without them loads them at Cutoff and 0, today's sound. Target's choices
+        // are saved by their place: new ones only at the end
+        auto group = std::make_unique<juce::AudioProcessorParameterGroup>("egTargetWheel", "EG Target and Wheel", "|");
+        for (const auto part : { Part::a, Part::b })
+        {
+            group->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(voiceParameterId(part, "env2Target")), "Env 2 Target",
+                                                                          juce::StringArray { "Cutoff", "Pitch", "Pitch 2" }, 0));
+            group->addChild(floatParameter(voiceParameterId(part, "wheelToGlfo1"), "Wheel to Global LFO 1", { 0.0f, 1.0f }, 0.0f, percentAttributes()));
+        }
+        return group;
+    }
+
     std::unique_ptr<juce::AudioProcessorParameterGroup> makeRoutingBypassGroup()
     {
         // WP16 (D464): each matrix row and effect route kept but moving nothing; a state without them (0.9.0's) loads
@@ -880,6 +895,8 @@ namespace coolsynth::parameters::v3
         }
 
         p.env2ToP1 = state.getRawParameterValue(voiceParameterId(part, "env2ToP1"));
+        p.env2Target = state.getRawParameterValue(voiceParameterId(part, "env2Target"));
+        p.wheelToGlfo1 = state.getRawParameterValue(voiceParameterId(part, "wheelToGlfo1"));
         p.velToP1 = state.getRawParameterValue(voiceParameterId(part, "velToP1"));
         p.glide = state.getRawParameterValue(voiceParameterId(part, "glide"));
         p.glideMode = state.getRawParameterValue(voiceParameterId(part, "glideMode"));
@@ -1027,6 +1044,8 @@ namespace coolsynth::parameters::v3
         }
 
         settings.voice.env2ToP1 = load(pointers.env2ToP1, 0.0f);
+        settings.voice.env2Target = juce::jlimit(0, sv3::env2Target::count - 1, loadInt(pointers.env2Target, 0)); // D582
+        settings.voice.wheelToGlfo1 = load(pointers.wheelToGlfo1, 0.0f);
         settings.voice.velocityToP1 = load(pointers.velToP1, 0.0f);
         settings.voice.glideSeconds = 0.001f * load(pointers.glide, 0.0f);
         settings.voice.glideByRate = loadInt(pointers.glideMode, 0) == 1;

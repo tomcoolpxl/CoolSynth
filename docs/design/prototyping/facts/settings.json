@@ -1,6 +1,6 @@
 {
-  "version": "0.18.4",
-  "count": 1264,
+  "version": "0.19.0",
+  "count": 1268,
   "idScheme": [
     "pA. / pB.: layer A / layer B (layer \"A\" or \"B\"); an id without either belongs to the whole sound (layer null)",
     "pX.g1-g3: the layer's sources (group source)",
@@ -8789,6 +8789,52 @@
     { "id": "pB.fx5.bypass", "name": "B FX Route 5 Bypass", "group": "matrix", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
     { "id": "pB.fx6.bypass", "name": "B FX Route 6 Bypass", "group": "matrix", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
     { "id": "pB.fx7.bypass", "name": "B FX Route 7 Bypass", "group": "matrix", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
-    { "id": "pB.fx8.bypass", "name": "B FX Route 8 Bypass", "group": "matrix", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" }
+    { "id": "pB.fx8.bypass", "name": "B FX Route 8 Bypass", "group": "matrix", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    {
+      "id": "pA.voice.env2Target",
+      "name": "A Env 2 Target",
+      "group": "voice",
+      "layer": "A",
+      "kind": "choice",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "unit": "",
+      "choices": [ "Cutoff", "Pitch", "Pitch 2" ]
+    },
+    {
+      "id": "pA.voice.wheelToGlfo1",
+      "name": "A Wheel to Global LFO 1",
+      "group": "voice",
+      "layer": "A",
+      "kind": "float",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": "%"
+    },
+    {
+      "id": "pB.voice.env2Target",
+      "name": "B Env 2 Target",
+      "group": "voice",
+      "layer": "B",
+      "kind": "choice",
+      "min": 0,
+      "max": 2,
+      "default": 0,
+      "unit": "",
+      "choices": [ "Cutoff", "Pitch", "Pitch 2" ]
+    },
+    {
+      "id": "pB.voice.wheelToGlfo1",
+      "name": "B Wheel to Global LFO 1",
+      "group": "voice",
+      "layer": "B",
+      "kind": "float",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": "%"
+    }
   ]
 }

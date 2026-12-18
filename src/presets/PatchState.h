@@ -14,7 +14,8 @@ namespace coolsynth::presets
     // not name at its default (K1); older than 20 or newer is refused, with no migration (D375).
     // 21: a routing's bypass (WP16), optional on load. 22: a Sample slot's choice by name beside its fraction (SAMPLES in
     // the parameter state, SampleKeys.h; WP15 bundle 7), optional on load.
-    inline constexpr int patchFormatVersion = 22;
+    // 23: each layer's EG Target and Wheel on Global LFO 1 (D582), optional on load: at Cutoff and 0 when absent.
+    inline constexpr int patchFormatVersion = 23;
     inline constexpr int oldestLoadablePatchVersion = 20; // 0.9.0's
     inline constexpr char defaultPatchExtension[] = ".cspatch";
 

@@ -380,7 +380,7 @@ c.para(968, MBY + 61, 216, "Each routing: a source, a destination, an amount, a 
 c.text(968, MBY + MBH - 13, "Over 20 sources, over 90 destinations", size=11.5, weight=600, fill="ink", maxw=220)
 
 c.text(1214, MBY + 21, "ALWAYS CONNECTED", size=10.5, weight=700, fill="ink2", ls=0.7)
-for j, s in enumerate(["ENV1 → amp", "ENV2 → P1 cutoff", "velocity → amp and P1 cutoff", "wheel → LFO1 depth",
+for j, s in enumerate(["ENV1 → amp", "ENV2 → P1 cutoff or pitch", "velocity → amp and P1 cutoff", "wheel → LFO1, Layer LFO1 depth",
                        "bend → pitch", "key tracking per slot"]):
     c.text(1214, MBY + 42 + j * 15, s, size=11.5, fill="ink2", maxw=196)
 

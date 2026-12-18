@@ -74,10 +74,21 @@ public:
             constexpr int masterSlotParameterCount = 6 * 13;
             constexpr int slotSwitchCount = 2 * (3 + 3 + 6) + 6; // every slot's on and off (WP10), last in the list
             constexpr int normalizeCount = 2 * 3;                // each source slot's Normalize (D446), after the switches
-            constexpr int bypassCount = 2 * (24 + 8);            // each matrix row's and effect route's Bypass (WP16), last
+            constexpr int bypassCount = 2 * (24 + 8);            // each matrix row's and effect route's Bypass (WP16)
+            constexpr int egTargetWheelCount = 2 * 2;            // each layer's EG Target and Wheel on Global LFO 1 (D582), last
             expectEquals(registeredIds.size(),
                          static_cast<int>(coolsynth::parameters::allParameterIds.size()) + partParameterCount + masterSlotParameterCount
-                             + slotSwitchCount + normalizeCount + bypassCount);
+                             + slotSwitchCount + normalizeCount + bypassCount + egTargetWheelCount);
+            // 0.19.0 (D582): A's Target and Wheel, then B's, after everything there was before
+            {
+                const int first = registeredIds.size() - egTargetWheelCount;
+                expectEquals(registeredIds[first - 1], juce::String("pB.fx8.bypass"), "after the last Bypass");
+                expectEquals(registeredIds[first], juce::String("pA.voice.env2Target"));
+                expectEquals(registeredIds[first + 1], juce::String("pA.voice.wheelToGlfo1"));
+                expectEquals(registeredIds[first + 2], juce::String("pB.voice.env2Target"));
+                expectEquals(registeredIds[first + 3], juce::String("pB.voice.wheelToGlfo1"));
+                registeredIds.removeRange(first, egTargetWheelCount); // the checks below as they were
+            }
             for (const auto* slotId : { "f1.type", "f1.p1", "f6.type", "f6.p12" })
                 expect(registeredIds.contains(slotId), juce::String("missing ") + slotId);
             // The switches come after every parameter there was before, A's slots, B's, then the master's, so none of
@@ -549,7 +560,7 @@ public:
             auto source = makeSource();
             const auto block = stateOf(*source, 0);
             auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
-            expectEquals(root->getIntAttribute("formatVersion"), 23);
+            expectEquals(root->getIntAttribute("formatVersion"), 24);
             auto* parameters = root->getChildByName(source->getParameterStateTypeName());
             int named = 0;
             for (auto* child : parameters->getChildWithTagNameIterator("PARAM"))
@@ -585,7 +596,7 @@ public:
         beginTest("a_state_of_version_20_is_refused_and_changes_nothing");
         {
             auto source = makeSource();
-            for (const int version : { 20, 9, 24 })
+            for (const int version : { 20, 9, 25 })
             {
                 const auto old = stateOf(*source, version);
                 auto target = std::make_unique<SynthAudioProcessor>();
@@ -609,7 +620,7 @@ public:
             auto source = makeSource();
             auto stateXml = source->createParameterStateXml();
             auto patchXml = coolsynth::presets::createWrappedPatchXml(*stateXml, source->getParameterStateTypeName());
-            expectEquals(patchXml->getIntAttribute("formatVersion"), 22);
+            expectEquals(patchXml->getIntAttribute("formatVersion"), 23);
             juce::StringArray names;
             for (const auto& n : source->macroNames())
                 names.add(n);

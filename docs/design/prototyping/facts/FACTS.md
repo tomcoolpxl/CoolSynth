@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.18.4.
+Version 0.19.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -49,7 +49,7 @@ Units:
 
 ## Counts
 
-- 1264 settings.
+- 1268 settings.
   - arp: 53
   - chaos: 2
   - chord: 24
@@ -67,7 +67,7 @@ Units:
   - play: 18
   - source: 138
   - stepSequencer: 72
-  - voice: 14
+  - voice: 18
 - source slots (g1, g2, g3): 16 types, Off included.
 - filter slots (p1, p2, p3): 8 types, Off included.
 - effect slots (i1, i2, i3, i4, i5, i6): 15 types, Off included.
@@ -209,6 +209,8 @@ have the same fields as the first.
 - pA.voice.glideDown: A Glide Down, 0.25 to 4, default 1
 - pA.voice.drift: A Drift, 0 to 25 ct, default 0
 - pA.voice.wheelToLfo1: A Wheel to LFO 1, 0 to 1 %, default 0
+- pA.voice.env2Target: A Env 2 Target, choice of 3: Cutoff, Pitch, Pitch 2; default Cutoff
+- pA.voice.wheelToGlfo1: A Wheel to Global LFO 1, 0 to 1 %, default 0
 
 ### master
 

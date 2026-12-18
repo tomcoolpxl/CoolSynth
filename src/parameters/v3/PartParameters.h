@@ -117,6 +117,10 @@ namespace coolsynth::parameters::v3
     /** Every matrix row's and effect route's Bypass (WP16), "pA.mod1.bypass", "pA.fx1.bypass": layer A's 24 rows and 8
         routes, then layer B's; one group after the Normalize switches, so nothing before them moves. */
     [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeRoutingBypassGroup();
+    /** 0.19.0 (D582): each layer's EG Target ("pA.voice.env2Target": Cutoff, Pitch, Pitch 2) and Wheel on Global LFO 1
+        ("pA.voice.wheelToGlfo1", 0 to 1), layer A's then layer B's; one group after the Bypass group, so nothing before
+        them moves. */
+    [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeEgTargetWheelGroup();
 
     /** A macro whose host name is the playing sound's name for it, "1 Bite" (D248), or "Macro 1" without one. The
         processor sets the name on the message thread and tells the host (JUCE's parameter-info notice, as D228). */
@@ -279,6 +283,8 @@ namespace coolsynth::parameters::v3
         GlobalModulatorPointers global {};
         std::atomic<float>* wheelToLfo1 = nullptr;
         std::atomic<float>* env2ToP1 = nullptr;
+        std::atomic<float>* env2Target = nullptr;   // D582: what env2ToP1 moves, Cutoff, Pitch, Pitch 2
+        std::atomic<float>* wheelToGlfo1 = nullptr; // D582: how far the wheel opens Global LFO 1 (the panel's Layer LFO 1)
         std::atomic<float>* velToP1 = nullptr;
         std::atomic<float>* glide = nullptr;
         std::atomic<float>* glideMode = nullptr;

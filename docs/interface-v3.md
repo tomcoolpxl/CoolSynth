@@ -223,8 +223,9 @@ The card the controller's knobs follow wears a 2 px dark outline inside its edge
 
 The Amp EG card: Env 1, the amp envelope, which always moves the layer's level. Attack, Decay, Sustain and Release show; opened, the layer's Level, Pan and Pitch, Velocity and the rest of the envelope: Times, Delay, Hold, the three curves, Key time, Loop and One shot.
 - Its screen draws envelope 1 with a dot moving along it while a note plays.
-The EG card: Env 2, the filter envelope. Attack, Decay, EG int and Sustain show; opened, Release, Velocity and the rest of the envelope.
+The EG card: Env 2, the filter envelope. Attack, Decay, EG int and Target show; opened, Sustain, Release, Velocity and the rest of the envelope.
 - EG int is the first filter's Env: how far Env 2 moves that filter. It is the same setting as the filter's Env knob, so the two move together. With no first filter, or with it off, it is idle and says why.
+- Target (0.19.0) is an upright switch of three stops: Cutoff, Pitch (every source of the layer) or Pitch 2 (source 2 alone). EG int then moves that, 100 % being 4 octaves; a click on a word takes it, elsewhere the next.
 - Its screen, as the Amp EG card's, draws Loop as a thin line at the sustain and One shot dashed.
 - Opened, both say under their screen what the envelope moves, as `1 destination`.
 
@@ -272,7 +273,7 @@ Under the tiles, one settings card for the chosen tile, 96 high and as wide as w
 - With none, the bar is dim and reads `None`; its hint says to drag the source's tile onto a knob.
 - `Matrix` opens the Matrix tab at the modulation the bar shows. With none on the bar, its first modulation in the layer is selected, one you made before one the engine always makes; with none at all, the tab alone. On the step sequencer's card, whose steps stand in the picture's place, it sits on the head line after the name.
 - An envelope: Attack, Decay, Sustain, Release, Times, then Delay, Hold, the three curves, Velocity, Key time, Loop and One shot.
-- An LFO: Shape, Rate, Delay, Fade, then Sync, Division, Phase, Retrigger and One shot, and Wheel on LFO 1. Its Smooth Random shape reads `Rnd glide` under the knob.
+- An LFO: Shape, Rate, Delay, Fade, then Sync, Division, Phase, Retrigger and One shot, and Wheel on LFO 1 and on Layer LFO 1 (0.19.0). Its Smooth Random shape reads `Rnd glide` under the knob.
 - Sync, Retrigger, One shot, and an envelope's Loop and Trigger are upright switches in a knob's place: a click or Space flips one, one undo step; a drag and the arrow keys work too. Rate stays a knob.
 - The step sequencer: Division, Length, Glide and Retrigger, and 16 steps: drag a step up or down, click its top to slide into it.
 - Chaos has Rate; the playing sources (Velocity, Key, Mod wheel and the rest) have no settings, and say what they modulate.

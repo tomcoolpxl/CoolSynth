@@ -187,6 +187,9 @@ public:
         expectEquals(hostName(*synth, "pA.g1.level"), juce::String("A G1 Level"));
         expectEquals(hostName(*synth, "pA.g1.on"), juce::String("A G1 On"), "D391's name as it was");
         expectEquals(hostName(*synth, "pA.voice.glide"), juce::String("A Glide"), "as it was");
+        // 0.19.0 (D582): the EG card's Target and the Wheel on Layer LFO 1, the DAW keeping "Global LFO"
+        expectEquals(hostName(*synth, "pA.voice.env2Target"), juce::String("A Env 2 Target"));
+        expectEquals(hostName(*synth, "pB.voice.wheelToGlfo1"), juce::String("B Wheel to Global LFO 1"));
         expectEquals(hostName(*synth, "pA.mod1.bypass"), juce::String("A Mod 1 Bypass"), "as it was");
         expectEquals(hostName(*synth, "chord.type"), juce::String("Chord"), "the sound's own chord: no place");
         expectEquals(hostName(*synth, "pA.chord.type"), juce::String("A Chord"), "the layer's");

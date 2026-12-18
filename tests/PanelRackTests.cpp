@@ -812,7 +812,7 @@ public:
                 // 0.18.1: EG shows the designer's Attack, Decay, EG int (the first filter's Env) and Sustain
                 static const char* const ampFields[] { "attack", "decay", "sustain", "release" };
                 static const char* const ampNames[] { "Attack", "Decay", "Sustain", "Release" };
-                static const char* const egNames[] { "Attack", "Decay", "EG int", "Sustain" };
+                static const char* const egNames[] { "Attack", "Decay", "EG int", "Target" }; // 0.19.0 (D582): his Target fourth
                 const auto* const names = envelope == 1 ? ampNames : egNames;
                 for (int k = 0; k < 4; ++k)
                 {
@@ -821,7 +821,8 @@ public:
                     if (knob == nullptr)
                         continue;
                     const auto want = envelope == 2 && k == 2 ? pv::voiceParameterId(part, "env2ToP1")
-                                                              : pv::envelopeParameterId(part, envelope, envelope == 2 && k == 3 ? "sustain" : ampFields[k]);
+                                      : envelope == 2 && k == 3 ? pv::voiceParameterId(part, "env2Target")
+                                                                : pv::envelopeParameterId(part, envelope, ampFields[k]);
                     expectEquals(knob->parameter() != nullptr ? knob->parameter()->getParameterID() : juce::String(), want, what + "'s knob " + juce::String(k + 1));
                     expectEquals(knob->name, juce::String(names[k]), what + "'s knob " + juce::String(k + 1) + "'s name");
                 }

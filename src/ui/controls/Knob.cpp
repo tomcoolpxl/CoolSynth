@@ -924,6 +924,16 @@ namespace coolsynth::controls
         }
         if (clicked && pill)
         {
+            // 0.19.0: on a pill of three, a click on a word takes that stop (the designer's); else the next one
+            if (const int n = pillOptions.size(); n >= 2 && binding.parameter != nullptr && placement.has_value()
+                                                  && pillWordsArea().expanded(2.0f, 0.0f).contains(e.position))
+            {
+                const auto& t = placement->track;
+                const int stop = juce::jlimit(0, n - 1, juce::roundToInt((e.position.y - t.getY() - 6.5f) / ((t.getHeight() - 13.0f) / static_cast<float>(n - 1))));
+                events.byPlayer();
+                setFromOutside(static_cast<float>(stop) / static_cast<float>(n - 1));
+                return;
+            }
             flip(); // 0.15.0: a click flips the switch
             return;
         }
@@ -937,16 +947,52 @@ namespace coolsynth::controls
             return;
         events.byPlayer();
         // from the setting's own value, not the one drawn: an undo since the last frame is not drawn yet
+        if (const int n = pillOptions.size(); n >= 2)
+        {
+            // 0.19.0: a pill of three steps down to the next stop, from the last back to the first
+            const int now = juce::jlimit(0, n - 1, juce::roundToInt(binding.parameter->getValue() * static_cast<float>(n - 1)));
+            setFromOutside(static_cast<float>((now + 1) % n) / static_cast<float>(n - 1));
+            return;
+        }
         setFromOutside(binding.parameter->getValue() >= 0.5f ? 0.0f : 1.0f);
+    }
+
+    void Knob::makeUpright(float shift)
+    {
+        placement.reset();
+        pillOptions.clear();
+        if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(binding.parameter))
+            pillOptions = choice->choices;
+        Placement at;
+        at.name = nameArea();
+        at.number = numberArea();
+        at.hit = getLocalBounds().toFloat();
+        const auto middle = centre();
+        float words = 0.0f;
+        for (const auto& o : pillOptions)
+            words = juce::jmax(words, std::ceil(juce::GlyphArrangement::getStringWidth(pillFont(), o)));
+        const float across = 14.0f + 4.0f + words;
+        at.track = { middle.x + shift - across * 0.5f, middle.y - size * 0.5f + 3.0f, 14.0f, 38.0f };
+        at.centre = at.track.getCentre();
+        placement = at;
+        pill = true;
     }
 
     juce::Rectangle<float> Knob::pillWordsArea() const
     {
-        // the designer's: "On" and "Off" 4 right of the pill, 13 high, at its top and 25 lower
+        // the designer's: "On" and "Off" 4 right of the pill, 13 high, at its top and 25 lower; a pill of three its
+        // stops' words, the widest's width
         if (! placement.has_value())
             return {};
         const auto& t = placement->track;
-        return { t.getRight() + 4.0f, t.getY(), juce::jmax(14.0f, std::ceil(juce::GlyphArrangement::getStringWidth(pillFont(), "Off"))), t.getHeight() };
+        float width = std::ceil(juce::GlyphArrangement::getStringWidth(pillFont(), "Off"));
+        if (pillOptions.size() >= 2)
+        {
+            width = 0.0f;
+            for (const auto& o : pillOptions)
+                width = juce::jmax(width, std::ceil(juce::GlyphArrangement::getStringWidth(pillFont(), o)));
+        }
+        return { t.getRight() + 4.0f, t.getY(), juce::jmax(14.0f, width), t.getHeight() };
     }
 
     juce::Font Knob::pillFont() { return coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 9.0f); }
@@ -958,6 +1004,40 @@ namespace coolsynth::controls
         // off ink while off; "On" and "Off" in Inter 600 9, the one in use in the ink
         const auto& p = skin.colours;
         const auto& t = placement->track;
+        if (const int n = pillOptions.size(); n >= 2)
+        {
+            // 0.19.0 (the designer's Target): his stops top to bottom, the dot 2 in and moved (38 - 4 - 10) / (n - 1)
+            // a stop, the words 13 high spread over the pill's height, the one in use in the ink, the others the off ink
+            const int at = juce::jlimit(0, n - 1, juce::roundToInt(value() * static_cast<float>(n - 1)));
+            coolsynth::kit::noteDrawn("switch", t, pillOptions[at]);
+            g.setColour(p.well);
+            g.fillRoundedRectangle(t, t.getWidth() * 0.5f);
+            {
+                juce::Graphics::ScopedSaveState s(g);
+                juce::Path inside;
+                inside.addRoundedRectangle(t, t.getWidth() * 0.5f);
+                g.reduceClipRegion(inside);
+                juce::Path ring;
+                ring.addRoundedRectangle(t.expanded(4.0f), t.getWidth() * 0.5f + 4.0f);
+                ring.addRoundedRectangle(t.translated(0.0f, 1.0f), t.getWidth() * 0.5f);
+                ring.setUsingNonZeroWinding(false);
+                coolsynth::kit::drawPathShadow(g, juce::Colours::black.withAlpha(0.5f), 2, ring);
+            }
+            const float travel = (t.getHeight() - 14.0f) / static_cast<float>(n - 1);
+            const auto dot = juce::Rectangle<float>(t.getX() + 2.0f, t.getY() + 2.0f + travel * static_cast<float>(at), 10.0f, 10.0f);
+            coolsynth::kit::noteDrawn("dot", dot, pillOptions[at]);
+            g.setColour(band);
+            g.fillEllipse(dot);
+            const auto words = pillWordsArea();
+            g.setFont(pillFont());
+            const float step = (t.getHeight() - 13.0f) / static_cast<float>(n - 1);
+            for (int j = 0; j < n; ++j)
+            {
+                coolsynth::kit::wordInk(g, j == at ? p.ink : p.optionOffInk);
+                coolsynth::kit::shapedText(g, pillOptions[j], words.withY(t.getY() + step * static_cast<float>(j)).withHeight(13.0f), juce::Justification::centredLeft, false);
+            }
+            return;
+        }
         const bool on = value() >= 0.5f;
         coolsynth::kit::noteDrawn("switch", t, on ? "on" : "off");
         g.setColour(p.well);

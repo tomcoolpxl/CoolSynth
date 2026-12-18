@@ -1,5 +1,5 @@
 {
-  "version": "0.18.4",
+  "version": "0.19.0",
   "panel": { "width": 1280, "heightClosed": 592, "heightOpen": 950 },
   "sound": "Supersaw",
   "look": "ice",
@@ -31,7 +31,7 @@
     { "name": "card.A.EG.knob.2.name", "kind": "label", "states": [ "layerA" ], "bounds": [ 1053, 512, 59, 11 ] },
     { "name": "card.A.EG.knob.3", "kind": "knob", "states": [ "layerA" ], "setting": "pA.voice.env2ToP1", "bounds": [ 1107, 467, 59, 69 ] },
     { "name": "card.A.EG.knob.3.name", "kind": "label", "states": [ "layerA" ], "bounds": [ 1107, 512, 59, 11 ] },
-    { "name": "card.A.EG.knob.4", "kind": "knob", "states": [ "layerA" ], "setting": "pA.env2.sustain", "bounds": [ 1161, 467, 59, 69 ] },
+    { "name": "card.A.EG.knob.4", "kind": "knob", "states": [ "layerA" ], "setting": "pA.voice.env2Target", "bounds": [ 1161, 467, 59, 69 ] },
     { "name": "card.A.EG.knob.4.name", "kind": "label", "states": [ "layerA" ], "bounds": [ 1161, 512, 59, 11 ] },
     { "name": "card.A.EG.shrink", "kind": "button", "states": [ "layerA" ], "bounds": [ 1229, 501, 21, 20 ] },
     { "name": "card.A.G1", "kind": "card", "states": [ "layerA" ], "bounds": [ 44, 336, 803, 97 ] },

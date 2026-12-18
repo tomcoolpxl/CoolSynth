@@ -306,16 +306,18 @@ namespace coolsynth::panel::mainKnobs
         const auto env = [part](const char* field) { return pv::envelopeParameterId(part, 2, field); };
         Settings out;
         // 0.18.1 (the owner's pick, "His four, Release hidden"): the designer's Attack, Decay, EG int, Sustain; EG int is
-        // the first filter's Env (`pX.voice.env2ToP1`), a second view of one setting; Release first behind the arrow
+        // the first filter's Env (`pX.voice.env2ToP1`), a second view of one setting; Release first behind the arrow.
+        // 0.19.0 (D582): his Target switch fourth, where his card has it; Sustain first behind the arrow, then Release
         out.main = { Setting { env("attack"), "Attack" }, Setting { env("decay"), "Decay" }, Setting { egIntId(layer), "EG int" },
-                     Setting { env("sustain"), "Sustain" } };
-        out.rest = { { env("release"), "Release" }, { env("velocity"), "Velocity" }, { env("times"), "Times" }, { env("delay"), "Delay" }, { env("hold"), "Hold" },
+                     Setting { egTargetId(layer), "Target" } };
+        out.rest = { { env("sustain"), "Sustain" }, { env("release"), "Release" }, { env("velocity"), "Velocity" }, { env("times"), "Times" }, { env("delay"), "Delay" }, { env("hold"), "Hold" },
                      { env("attackCurve"), "Atk Curve" }, { env("decayCurve"), "Dec Curve" }, { env("releaseCurve"), "Rel Curve" },
                      { env("keyTime"), "Key Time" }, { env("loop"), "Loop" }, { env("oneShot"), "One Shot" } };
         return out;
     }
 
     juce::String egIntId(int layer) { return pv::voiceParameterId(layer == 1 ? pv::Part::b : pv::Part::a, "env2ToP1"); }
+    juce::String egTargetId(int layer) { return pv::voiceParameterId(layer == 1 ? pv::Part::b : pv::Part::a, "env2Target"); }
 
     Settings withEnvKnob(Settings s, int layer)
     {

@@ -284,8 +284,12 @@ public:
                 auto* knob = dynamic_cast<Knob*>(map.find(part + ".knob." + juce::String(k)));
                 if (! shownOn(knob, &board))
                     continue;
-                const auto c = board.getLocalPoint(knob, knob->centre());
+                auto c = board.getLocalPoint(knob, knob->centre());
                 const float first = part.endsWith(".AMPEG") || part.endsWith(".EG") ? 94.75f : 104.75f;
+                // 0.19.0 (D582): the EG card's Target, an upright switch, the pill and its words centred 5 right of the place
+                const bool upright = knob->pill && knob->pillOptions.size() > 2 && knob->placement.has_value();
+                if (upright)
+                    c.x = board.getLocalPoint(knob, juce::Point<float>((knob->placement->track.getX() + knob->pillWordsArea().getRight()) * 0.5f, 0.0f)).x - 5.0f;
                 expectWithinAbsoluteError(c.x - static_cast<float>(card.getX()), first + 54.0f * static_cast<float>(k - 1), 0.51f, part + ".knob." + juce::String(k) + " x");
                 expectWithinAbsoluteError(c.y - static_cast<float>(card.getY()), 36.3f, 0.51f, part + ".knob." + juce::String(k) + " y");
             }

@@ -251,6 +251,19 @@ namespace egint181
             const auto line = board.getLocalArea(k, k->numberArea().toNearestInt()).toFloat();
             if (! within.contains(line.getCentre()) || k->parameter() == nullptr || ! shownOn(k, &board))
                 continue;
+            // 0.19.0 (D582): an upright switch of three stops, the EG card's Target: each stop's word beside the pill
+            if (k->pill && k->pillOptions.size() > 2 && k->placement.has_value())
+            {
+                const auto words = k->pillWordsArea();
+                const float step = (k->placement->track.getHeight() - 13.0f) / static_cast<float>(k->pillOptions.size() - 1);
+                for (int j = 0; j < k->pillOptions.size(); ++j)
+                {
+                    const float w = coolsynth::kit::shapedWidth(Knob::pillFont(), k->pillOptions[j]);
+                    const auto row = juce::Rectangle<float>(words.getX(), k->placement->track.getY() + step * static_cast<float>(j), w, 13.0f);
+                    out.words.push_back({ k->pillOptions[j], board.getLocalArea(k, row.toNearestInt()).toFloat()
+                                                                 .withSizeKeepingCentre(w, coolsynth::panel::capHeightOf(Knob::pillFont())), false });
+                }
+            }
             const auto text = widestValue(*k);
             const float w = coolsynth::kit::shapedWidth(Knob::numberFont(), text);
             if (w > line.getWidth() + 0.01f)
@@ -305,7 +318,7 @@ public:
 private:
     void places()
     {
-        beginTest("EG: Attack, Decay, EG int, Sustain; Release first behind the arrow; Amp EG as it was; both layers");
+        beginTest("EG: Attack, Decay, EG int, Target (0.19.0, D582); Sustain first behind the arrow, then Release; Amp EG as it was; both layers");
         namespace pv = egint181::pv;
         auto o = egint181::open(1);
         if (o->panel == nullptr)
@@ -317,17 +330,17 @@ private:
             panel.frameNow();
             const auto part = layer == 0 ? pv::Part::a : pv::Part::b;
             const auto base = juce::String(layer == 0 ? "card.A.EG" : "card.B.EG");
-            const juce::StringArray names { "Attack", "Decay", "EG int", "Sustain" };
+            const juce::StringArray names { "Attack", "Decay", "EG int", "Target" };
             const juce::StringArray ids { pv::envelopeParameterId(part, 2, "attack"), pv::envelopeParameterId(part, 2, "decay"), pv::voiceParameterId(part, "env2ToP1"),
-                                          pv::envelopeParameterId(part, 2, "sustain") };
+                                          pv::voiceParameterId(part, "env2Target") };
             for (int k = 0; k < 4; ++k)
             {
                 auto* knob = egint181::knobAt(panel, base + ".knob." + juce::String(k + 1));
                 expect(knob != nullptr && knob->name == names[k] && knob->parameter() != nullptr && knob->parameter()->getParameterID() == ids[k],
                        base + " knob " + juce::String(k + 1) + ": " + (knob != nullptr ? knob->name : juce::String("none")));
             }
-            expect(egint181::areaOf(panel.board(), base + ".knob.5").isEmpty(), "Release not on the normal card");
-            expect(egint181::lineOf(panel, base).contains("11 hidden"), "eleven behind the arrow: " + egint181::lineOf(panel, base));
+            expect(egint181::areaOf(panel.board(), base + ".knob.5").isEmpty(), "Sustain not on the normal card");
+            expect(egint181::lineOf(panel, base).contains("12 hidden"), "twelve behind the arrow: " + egint181::lineOf(panel, base));
             const auto amp = juce::String(layer == 0 ? "card.A.AMPEG" : "card.B.AMPEG");
             const juce::StringArray ampNames { "Attack", "Decay", "Sustain", "Release" };
             for (int k = 0; k < 4; ++k)
@@ -337,8 +350,8 @@ private:
             }
             (void) panel.clickForMcp(base + ".grow");
             panel.frameNow();
-            auto* release = egint181::knobAt(panel, base + ".opened.knob.5");
-            expect(release != nullptr && release->name == "Release", "unfolded: Release fifth");
+            auto* release = egint181::knobAt(panel, base + ".opened.knob.6");
+            expect(release != nullptr && release->name == "Release", "unfolded: Release sixth");
             panel.board().rack().closeAll();
             panel.frameNow();
         }
