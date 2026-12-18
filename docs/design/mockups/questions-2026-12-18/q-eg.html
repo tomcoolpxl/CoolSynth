@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Question: EG int on the envelope card</title>
+<script src="../../prototyping/kit/facts.js"></script>
+<script src="../../prototyping/kit/kit.js"></script>
+<script src="../../prototyping/kit/panel-looks.js"></script>
+<style>
+  body { margin: 0; padding: 18px 22px 30px; background: #0b0f12; color: #dfe6ea; font: 13px/1.4 Inter, "Segoe UI", sans-serif; }
+  h1 { font-size: 15px; margin: 0 0 4px; }
+  h2 { font-size: 13px; margin: 22px 0 2px; }
+  p { margin: 0 0 8px; color: #9fb0b9; max-width: 760px; }
+  cs-panel { will-change: transform; display: block; width: 380px; }
+  cs-card:not([arrows]):not([size="folded"]) .cs-arrow { width: 20px; }
+  cs-card:not([arrows]):not([size="folded"]) .cs-side-line { display: block !important; right: 20px; }
+  .pair { display: flex; flex-direction: column; gap: 8px; }
+</style>
+</head>
+<body>
+<h1>EG int on the envelope card: which knobs show?</h1>
+<p>The two envelope cards at the right of the open lid, as they stand under each other. EG int is the envelope's amount on the first filter's cutoff, the same setting as Env on the filter card.</p>
+
+<h2>Today</h2>
+<p>Amp EG and EG: Attack, Decay, Sustain, Release.</p>
+<cs-panel look="panel-ice" lid="open" layer="A" tab="layer"><div class="pair">
+  <cs-lane kind="ampenv" name="Amp env"><cs-card type="Amp EG" slot="A.AMP" grow-y="40.5" shrink-y="56.5" knobs="4" knob-x="94.75" width="316" values="Attack=8; Decay=500; Sustain=0.9; Release=420"></cs-card></cs-lane>
+  <cs-lane kind="filterenv" name="Envelope"><cs-card type="EG" slot="A.EG" grow-y="40.5" shrink-y="56.5" knobs="4" knob-x="94.75" width="316" values="Attack=2; Decay=400; Sustain=0.3; Release=400"></cs-card></cs-lane>
+</div></cs-panel>
+
+<h2>1. Five across: Attack, Decay, Sustain, Release, EG int</h2>
+<p>Nothing hidden. The picture gets narrower and the knobs closer (48 apart, 54 today). Amp EG takes the same spacing so the two cards line up, and shows Velocity fifth.</p>
+<cs-panel look="panel-ice" lid="open" layer="A" tab="layer"><div class="pair">
+  <cs-lane kind="ampenv" name="Amp env"><cs-card type="Amp EG" slot="A.AMP" grow-y="40.5" shrink-y="56.5" knobs="5" knob-x="80" pitch="48" picture-w="40" width="316">
+    <cs-knob setting="pA.env1.attack" value="8"></cs-knob><cs-knob setting="pA.env1.decay" value="500"></cs-knob><cs-knob setting="pA.env1.sustain" value="0.9"></cs-knob><cs-knob setting="pA.env1.release" value="420"></cs-knob><cs-knob setting="pA.env1.velocity" value="1"></cs-knob>
+  </cs-card></cs-lane>
+  <cs-lane kind="filterenv" name="Envelope"><cs-card type="EG" slot="A.EG" grow-y="40.5" shrink-y="56.5" knobs="5" knob-x="80" pitch="48" picture-w="40" width="316">
+    <cs-knob setting="pA.env2.attack" value="2"></cs-knob><cs-knob setting="pA.env2.decay" value="400"></cs-knob><cs-knob setting="pA.env2.sustain" value="0.3"></cs-knob><cs-knob setting="pA.env2.release" value="400"></cs-knob><cs-knob setting="pA.voice.env2ToP1" name="EG int" value="0.2" text="+20 %"></cs-knob>
+  </cs-card></cs-lane>
+</div></cs-panel>
+
+<h2>2. Five across in the designer's order: Attack, Decay, EG int, Sustain, Release</h2>
+<p>Nothing hidden, EG int third as on his board. Same narrower picture and spacing.</p>
+<cs-panel look="panel-ice" lid="open" layer="A" tab="layer"><div class="pair">
+  <cs-lane kind="ampenv" name="Amp env"><cs-card type="Amp EG" slot="A.AMP" grow-y="40.5" shrink-y="56.5" knobs="5" knob-x="80" pitch="48" picture-w="40" width="316">
+    <cs-knob setting="pA.env1.attack" value="8"></cs-knob><cs-knob setting="pA.env1.decay" value="500"></cs-knob><cs-knob setting="pA.env1.velocity" value="1"></cs-knob><cs-knob setting="pA.env1.sustain" value="0.9"></cs-knob><cs-knob setting="pA.env1.release" value="420"></cs-knob>
+  </cs-card></cs-lane>
+  <cs-lane kind="filterenv" name="Envelope"><cs-card type="EG" slot="A.EG" grow-y="40.5" shrink-y="56.5" knobs="5" knob-x="80" pitch="48" picture-w="40" width="316">
+    <cs-knob setting="pA.env2.attack" value="2"></cs-knob><cs-knob setting="pA.env2.decay" value="400"></cs-knob><cs-knob setting="pA.voice.env2ToP1" name="EG int" value="0.2" text="+20 %"></cs-knob><cs-knob setting="pA.env2.sustain" value="0.3"></cs-knob><cs-knob setting="pA.env2.release" value="400"></cs-knob>
+  </cs-card></cs-lane>
+</div></cs-panel>
+
+<h2>3. The designer's four: Attack, Decay, EG int, Sustain</h2>
+<p>Today's picture and spacing. Release goes behind the card's arrow. Amp EG stays as it is.</p>
+<cs-panel look="panel-ice" lid="open" layer="A" tab="layer"><div class="pair">
+  <cs-lane kind="ampenv" name="Amp env"><cs-card type="Amp EG" slot="A.AMP" grow-y="40.5" shrink-y="56.5" knobs="4" knob-x="94.75" width="316" values="Attack=8; Decay=500; Sustain=0.9; Release=420"></cs-card></cs-lane>
+  <cs-lane kind="filterenv" name="Envelope"><cs-card type="EG" slot="A.EG" grow-y="40.5" shrink-y="56.5" knobs="4" knob-x="94.75" width="316">
+    <cs-knob setting="pA.env2.attack" value="2"></cs-knob><cs-knob setting="pA.env2.decay" value="400"></cs-knob><cs-knob setting="pA.voice.env2ToP1" name="EG int" value="0.2" text="+20 %"></cs-knob><cs-knob setting="pA.env2.sustain" value="0.3"></cs-knob><cs-knob setting="pA.env2.release" value="400"></cs-knob>
+  </cs-card></cs-lane>
+</div></cs-panel>
+</body>
+</html>
