@@ -280,7 +280,7 @@ namespace coolsynth::ui
                 {
                     const auto slot = p + (bright ? "p" : "i") + juce::String(s);
                     const auto type = choiceName(slot + ".type");
-                    any = isOn(slot + ".on") && (bright ? (type == "Ladder" || type == "SVF") : (type == "Delay" || type == "Reverb" || type == "Room"));
+                    any = isOn(slot + ".on") && (bright ? (type == "Ladder" || type == "SVF" || type == "Diode") : (type == "Delay" || type == "Reverb" || type == "Room"));
                 }
             }
             for (int f = 1; f <= pv::masterEffectSlots && ! bright && ! any; ++f)
@@ -386,6 +386,11 @@ namespace coolsynth::ui
                 return setMode(0, "Poly");
             if (glideSetting && local != "voice.glide" && value(pv::voiceParameterId(part, "glide")) <= 0.0f)
                 return make("Glide 0 ms", "raise Glide");
+            // 0.20.0 (D588): Slide glides between overlapping notes, never in the Kit mode; the threshold with Accent at 0
+            if (local == "voice.slide" && mode == 4)
+                return setMode(0, "Poly");
+            if (local == "voice.accentThreshold" && value(pv::voiceParameterId(part, "accent")) <= 0.0f)
+                return make("Accent 0 %", "raise Accent");
             // Key Track off on every source of the layer: what tunes the notes tunes nothing (Voice.cpp). Not Glide: the
             // note it glides from reaches the sources as well (NoteContext::glideFromNote)
             if (local == "play.bendRange" || local == "mix.fine" || local == "voice.drift")
@@ -405,7 +410,7 @@ namespace coolsynth::ui
                 {
                     const auto slot = prefix + "p" + juce::String(p);
                     const auto type = choiceName(slot + ".type");
-                    if ((type == "Ladder" || type == "SVF" || type == "Comb") && isOn(slot + ".on"))
+                    if ((type == "Ladder" || type == "SVF" || type == "Diode" || type == "Comb") && isOn(slot + ".on"))
                         for (int k = 1; k <= pv::genericParameterCount; ++k)
                             if (auto* q = dynamic_cast<pv::GenericSlotParameter*>(parameter(slot + ".p" + juce::String(k)));
                                 q != nullptr && q->isUsedByCurrentType() && pv::settingNameOf(*q) == "Key Track" && static_cast<juce::RangedAudioParameter*>(q)->getValue() > 0.0f)

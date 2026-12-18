@@ -666,6 +666,10 @@ public:
                         auto* knob = dynamic_cast<Knob*>(map.find(part + ".knob." + juce::String(k)));
                         if (! shownOn(knob, &board) || knob->look().size < 30.0f)
                             continue;
+                        // an upright switch in a knob's place (the EG card's Target, 0.19.0, D582): the designer's place,
+                        // its pill 5 right of the knob's middle, held by EgTargetWheelTests (0.20.0, D588)
+                        if (knob->pill)
+                            continue;
                         const auto c = board.getLocalPoint(knob, knob->centre());
                         // WP36: the first four at 105 + 54k (was 52k)
                         if (k <= 4 && std::abs(c.x - static_cast<float>(a.getX()) - ((right ? 94.75f : 104.75f) + 54.0f * static_cast<float>(k - 1))) > 0.51f)

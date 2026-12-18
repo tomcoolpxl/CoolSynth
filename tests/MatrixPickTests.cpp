@@ -411,7 +411,7 @@ public:
     PICK_TEST_APART void oldFilesNotBypassed()
     {
         beginTest("0.9.0's files load with every routing on, the engine's amounts as their settings (sound as before); the formats' versions");
-        expectEquals(coolsynth::presets::patchFormatVersion, 23, "a saved sound's format: 23, with a routing's bypass, a Sample by name, EG Target and Wheel (D582)");
+        expectEquals(coolsynth::presets::patchFormatVersion, 24, "a saved sound's format: 24, with a routing's bypass, a Sample by name, EG Target and Wheel (D582), Accent and Slide (D588)");
         const auto folder = juce::File(COOLSYNTH_SOURCE_DIR).getChildFile("tests/data/loading-0.9.0");
         const auto check = [this](SynthAudioProcessor& synth, const juce::String& what)
         {

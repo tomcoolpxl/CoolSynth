@@ -190,6 +190,10 @@ public:
         // 0.19.0 (D582): the EG card's Target and the Wheel on Layer LFO 1, the DAW keeping "Global LFO"
         expectEquals(hostName(*synth, "pA.voice.env2Target"), juce::String("A Env 2 Target"));
         expectEquals(hostName(*synth, "pB.voice.wheelToGlfo1"), juce::String("B Wheel to Global LFO 1"));
+        // 0.20.0 (D588): each layer's Accent, its threshold and Slide
+        expectEquals(hostName(*synth, "pA.voice.accent"), juce::String("A Accent"));
+        expectEquals(hostName(*synth, "pA.voice.accentThreshold"), juce::String("A Accent Threshold"));
+        expectEquals(hostName(*synth, "pB.voice.slide"), juce::String("B Slide"));
         expectEquals(hostName(*synth, "pA.mod1.bypass"), juce::String("A Mod 1 Bypass"), "as it was");
         expectEquals(hostName(*synth, "chord.type"), juce::String("Chord"), "the sound's own chord: no place");
         expectEquals(hostName(*synth, "pA.chord.type"), juce::String("A Chord"), "the layer's");

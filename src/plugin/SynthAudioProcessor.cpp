@@ -150,7 +150,8 @@ namespace
     // the parameter state, REVERT's "sample"; WP15 bundle 7), optional on load: a fraction without one reads 0.9.0's list.
     // 24: each layer's EG Target and Wheel on Global LFO 1 (D582), optional on load: an older state plays them at Cutoff
     // and 0, the sound it had.
-    inline constexpr int processorStateFormatVersion = 24;
+    // 25: each layer's Accent, Accent Threshold and Slide (D588), optional on load: off, the sound it had.
+    inline constexpr int processorStateFormatVersion = 25;
     inline constexpr int oldestLoadableStateVersion = 21; // 0.9.0's
     int stateVersionNow = processorStateFormatVersion;    // a later version's number, for tests (K1)
     inline constexpr char processorStateKindProperty[] = "kind";     // the sound's kind (D415), empty when not known

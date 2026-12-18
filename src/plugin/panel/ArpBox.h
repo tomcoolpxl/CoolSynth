@@ -166,7 +166,8 @@ namespace coolsynth::panel
         CapButton layerA, layerB; // WP38: the Voices card's A | B
         std::unique_ptr<Spot> arpSpot, arpLaneSpot, chordLaneSpot, voicesLaneSpot, voicesSpot;
         std::unique_ptr<MoreTab> moreTab, lessTab; // the side column's bigger arrow "closed.arp.grow" (alias "closed.arp.more") and smaller "closed.arp.shrink" (WP39)
-        std::array<std::unique_ptr<coolsynth::controls::Knob>, 4> voices; // Mode, Voices, Glide, Bend
+        // Mode, Voices, Glide, Bend; under them Accent, Threshold and Slide (0.20.0, D588)
+        std::array<std::unique_ptr<coolsynth::controls::Knob>, 7> voices;
         int voicesShown = 0, seenTabLayer = -1;
         bool opened = false;
         std::unique_ptr<ArpScreen> screen;   // "arp.screen"

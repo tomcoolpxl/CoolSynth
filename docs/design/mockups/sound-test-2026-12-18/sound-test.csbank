@@ -1,0 +1,173 @@
+# Sound test of 2026-12-18 (D586): Acid and Succession 808 from the synth's own parts, beside today's.
+# Not a factory bank: the sound test's page plays renders of these. Written by gen.py.
+
+[Acid (own parts)]
+room = Basement
+kind = Bass
+# A saw an octave down through the ladder on LP24, resonant, Bass keeping the low end; Env 2 on the cutoff
+# through EG int with a short decay. Legato with glide on overlapping notes only: the slide. Velocity is the
+# accent, through the Matrix: more Env 2 on the cutoff, a shorter Env 2 and a louder saw.
+g1 = VA shape=saw oct=-1 rand=0 level=0
+p1 = Ladder cutoff=500 res=0.75 drive=0 key=0 mode=LP24 bass=0.7
+env1 = attack=0.5 decay=1500 sustain=0.4 release=12 velocity=1
+env2 = attack=0 decay=910 sustain=0 release=380 decayCurve=0
+voice = env2ToP1=0.11 velToP1=0 glide=40
+play = mode=legato glideLegato=on
+i1 = Drive amount=0.3 mix=0.7
+mix = level=-13.2
+master = 2.5
+macros = names=Cutoff,Squelch,Decay,Wobble
+mod = src=velocity dst=g1.level amount=1 curve=exponential via=velocity
+mod = src=velocity dst=env2.time amount=-0.594 curve=exponential
+mod = src=velocity dst=p1.res amount=0.12 curve=exponential
+mod = src=velocity dst=p1.cutoff amount=0.2 curve=exponential via=env2
+mod = src=macro1 dst=p1.cutoff amount=0.088
+mod = src=macro2 dst=p1.res amount=0.1
+mod = src=env2 dst=p1.cutoff amount=0.1 via=macro2
+mod = src=macro3 dst=env2.time amount=0.33
+mod = src=lfo1 dst=p1.cutoff amount=0.044 via=macro4
+mod = src=macro4 dst=lfo1.rate amount=0.25
+
+[Acid (own parts) cutoff open]
+room = Basement
+kind = Bass
+# The same with the Cutoff macro at 0.7.
+g1 = VA shape=saw oct=-1 rand=0 level=0
+p1 = Ladder cutoff=500 res=0.75 drive=0 key=0 mode=LP24 bass=0.7
+env1 = attack=0.5 decay=1500 sustain=0.4 release=12 velocity=1
+env2 = attack=0 decay=910 sustain=0 release=380 decayCurve=0
+voice = env2ToP1=0.11 velToP1=0 glide=40
+play = mode=legato glideLegato=on
+i1 = Drive amount=0.3 mix=0.7
+mix = level=-13.2
+master = 2.5
+macros = names=Cutoff,Squelch,Decay,Wobble macro1=0.7
+mod = src=velocity dst=g1.level amount=1 curve=exponential via=velocity
+mod = src=velocity dst=env2.time amount=-0.594 curve=exponential
+mod = src=velocity dst=p1.res amount=0.12 curve=exponential
+mod = src=velocity dst=p1.cutoff amount=0.2 curve=exponential via=env2
+mod = src=macro1 dst=p1.cutoff amount=0.088
+mod = src=macro2 dst=p1.res amount=0.1
+mod = src=env2 dst=p1.cutoff amount=0.1 via=macro2
+mod = src=macro3 dst=env2.time amount=0.33
+mod = src=lfo1 dst=p1.cutoff amount=0.044 via=macro4
+mod = src=macro4 dst=lfo1.rate amount=0.25
+
+[Acid (today) cutoff open]
+room = Basement
+kind = Bass
+# Today's Acid with the Cutoff macro at 0.7: for the sound test only.
+g1 = TB-303 cutoff=520 res=0.85 envmod=0.6 decay=380 accent=0.8 oct=-1 level=0.9
+p1 = Off
+env1 = attack=0 decay=200 sustain=1 release=8
+voice = glide=0
+play = mode=legato
+i1 = Drive amount=0.3 mix=0.7
+mix = level=-10.5
+master = 2.5
+macros = names=Cutoff,Squelch,Decay,Wobble macro1=0.7
+mod = src=macro1 dst=g1.cutoff amount=0.3
+mod = src=macro2 dst=g1.res amount=0.15
+mod = src=macro2 dst=g1.envmod amount=0.3
+mod = src=macro3 dst=g1.decay amount=0.4
+mod = src=lfo1 dst=g1.cutoff amount=0.15 via=macro4
+mod = src=macro4 dst=lfo1.rate amount=0.25
+
+[Succession 808 (own parts, Kick Modern)]
+room = Engine Room
+kind = Drums & Hits
+# The Kick source on its Modern model, ordinary synthesis: a sine thrown up 5 semitones and falling to the
+# note over some 65 ms, a click, the tone low-pass and the soft clip. Mono, one-shot; played at C4 it rings on C2.
+g1 = Kick model=Modern decay=1300 punch=5 ptime=65 sigh=0 click=0.2 noise=0 shape=0.2 accent=0.78 drive=6 tone=0.17 trig=oneshot oct=-2 level=0.9
+p1 = Off
+env1 = attack=0.5 decay=1 sustain=1 release=40 velocity=0
+voice = env2ToP1=0
+play = mode=mono
+i1 = Drive amount=0.25 mix=0.4
+mix = level=-6.2
+master = 2.5
+macros = names=Tone,Punch,Boom,Grit
+mod = src=macro1 dst=g1.tone amount=0.4
+mod = src=macro2 dst=g1.punch amount=0.25
+mod = src=macro3 dst=g1.decay amount=0.2
+mod = src=macro4 dst=g1.drive amount=0.5
+mod = src=key dst=g1.level amount=1.0
+mod = src=key dst=g1.level amount=1.0
+mod = src=key dst=g1.ptime amount=0.8
+mod = src=key dst=g1.decay amount=0.105
+
+[Succession 808 (own parts, VA sine)]
+room = Engine Room
+kind = Drums & Hits
+# A sine two octaves down. Env 2 on the pitch (EG Target Pitch, EG int 0.25 = 12 semitones, 8 ms): the
+# punch. Env 3 through the Matrix (4.1 semitones over 520 ms): the slow sag onto the note. A one-shot amp
+# envelope, mono; a gentle low-pass ladder for Tone and its drive for Grit.
+g1 = VA shape=sine oct=-2 rand=0 level=0.9
+p1 = Ladder cutoff=600 res=0 drive=6 key=0 mode=LP12 bass=1
+env1 = attack=0.5 decay=1450 sustain=0 release=1450 velocity=0.4 decayCurve=-1 oneShot=on
+env2 = attack=0 decay=8 sustain=0 release=8 oneShot=on
+env3 = attack=0 decay=520 sustain=0 release=520 decayCurve=-1 oneShot=on
+voice = env2Target=pitch env2ToP1=0.25
+play = mode=mono
+i1 = Drive amount=0.25 mix=0.4
+mix = level=-7.6
+master = 2.5
+macros = names=Tone,Punch,Boom,Grit
+mod = src=env3 dst=pitch amount=0.085
+mod = src=velocity dst=pitch amount=0.06 via=env2
+mod = src=macro1 dst=p1.cutoff amount=0.2
+mod = src=env2 dst=pitch amount=0.25 via=macro2
+mod = src=macro3 dst=env1.time amount=0.38
+mod = src=macro4 dst=p1.drive amount=0.5
+mod = src=key dst=g1.level amount=1.0
+mod = src=key dst=g1.level amount=1.0
+mod = src=key dst=env3.time amount=0.67
+mod = src=key dst=env3.time amount=0.67
+mod = src=key dst=env1.time amount=0.2
+
+[Acid (own parts, 0.20.0)]
+room = Basement
+kind = Bass
+# A saw an octave down through the Diode filter, resonant; Env 2 on the cutoff through EG int. Accent at
+# velocity 100 and up: louder, more Env 2, a shorter Env 2, building over close accents. Slide: a fixed
+# glide into an overlapping note, whatever the interval. One Matrix row: velocity on the saw's level, for
+# an accent as loud over a plain note as today's (Accent itself adds the rest).
+g1 = VA shape=saw oct=-1 rand=0 level=0
+p1 = Diode cutoff=450 res=1.0 drive=0 key=0
+env1 = attack=0.5 decay=1500 sustain=0.4 release=20 velocity=0
+env2 = attack=0 decay=400 sustain=0 release=380 decayCurve=0
+voice = env2ToP1=0.25 velToP1=0 glide=0 accent=0.25 accentThreshold=100 slide=60
+play = mode=legato
+i1 = Drive amount=0.3 mix=0.7
+mix = level=-9.6
+master = 2.5
+macros = names=Cutoff,Squelch,Decay,Wobble
+mod = src=velocity dst=g1.level amount=1 curve=exponential via=velocity
+mod = src=macro1 dst=p1.cutoff amount=0.088
+mod = src=macro2 dst=p1.res amount=0.1
+mod = src=env2 dst=p1.cutoff amount=0.1 via=macro2
+mod = src=macro3 dst=env2.time amount=0.33
+mod = src=lfo1 dst=p1.cutoff amount=0.044 via=macro4
+mod = src=macro4 dst=lfo1.rate amount=0.25
+
+[Acid (own parts, 0.20.0) cutoff open]
+room = Basement
+kind = Bass
+# The same with the Cutoff macro at 0.7.
+g1 = VA shape=saw oct=-1 rand=0 level=0
+p1 = Diode cutoff=450 res=1.0 drive=0 key=0
+env1 = attack=0.5 decay=1500 sustain=0.4 release=20 velocity=0
+env2 = attack=0 decay=400 sustain=0 release=380 decayCurve=0
+voice = env2ToP1=0.25 velToP1=0 glide=0 accent=0.25 accentThreshold=100 slide=60
+play = mode=legato
+i1 = Drive amount=0.3 mix=0.7
+mix = level=-9.6
+master = 2.5
+macros = names=Cutoff,Squelch,Decay,Wobble macro1=0.7
+mod = src=velocity dst=g1.level amount=1 curve=exponential via=velocity
+mod = src=macro1 dst=p1.cutoff amount=0.088
+mod = src=macro2 dst=p1.res amount=0.1
+mod = src=env2 dst=p1.cutoff amount=0.1 via=macro2
+mod = src=macro3 dst=env2.time amount=0.33
+mod = src=lfo1 dst=p1.cutoff amount=0.044 via=macro4
+mod = src=macro4 dst=lfo1.rate amount=0.25

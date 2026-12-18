@@ -51,8 +51,10 @@ namespace coolsynth::panel
         // spots 20 high from 38), the one that cannot go further dimmed to 0.28
         constexpr float growY = 50.0f, shrinkY = 66.0f, arrowSpotTop = 38.0f, arrowSpotHeight = 20.0f, dimmedArrow = 0.28f;
         constexpr float voicesKnobX0 = 27.0f;
-        const char* const voicesNames[] { "Mode", "Voices", "Glide", "Bend" };
-        const char* const voicesMcp[] { "mode", "voices", "glide", "bend" };
+        // 0.20.0 (D588): the second row, Accent and its Threshold, then Slide under Glide
+        const char* const voicesNames[] { "Mode", "Voices", "Glide", "Bend", "Accent", "Threshold", "Slide" };
+        const char* const voicesWhole[] { "Mode", "Voices", "Glide", "Bend", "Accent", "Accent Threshold", "Slide" };
+        const char* const voicesMcp[] { "mode", "voices", "glide", "bend", "accent", "threshold", "slide" };
 
         /** A switch cap's width (WP30's capW with a dot): the words, 25 before them and 9 after. */
         float capWidth(const juce::String& text) { return CapButton::switchWidth(text); }
@@ -139,7 +141,8 @@ namespace coolsynth::panel
             return -1;
         }
 
-        /** The Voices lane's settings (WP38, before WP34's tab row read-outs): the layer's Mode, Voices, Glide, Bend. */
+        /** The Voices lane's settings (WP38, before WP34's tab row read-outs): the layer's Mode, Voices, Glide, Bend;
+            0.20.0 (D588) under them its Accent, Accent Threshold and Slide. */
         juce::String voicesIdOf(int i, int layer)
         {
             const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
@@ -148,6 +151,9 @@ namespace coolsynth::panel
                 case 0: return pv::playParameterId(part, "mode");
                 case 1: return pv::playParameterId(part, "voices");
                 case 2: return pv::voiceParameterId(part, "glide");
+                case 4: return pv::voiceParameterId(part, "accent");
+                case 5: return pv::voiceParameterId(part, "accentThreshold");
+                case 6: return pv::voiceParameterId(part, "slide");
                 default: return pv::playParameterId(part, "bendRange");
             }
         }
@@ -404,13 +410,13 @@ namespace coolsynth::panel
             knob->describe = [this, at]
             {
                 auto& k = *voices[static_cast<std::size_t>(at)];
-                return juce::String("Layer ") + (voicesShown == 1 ? "B" : "A") + dot + voicesNames[at] + ": " + k.valueText();
+                return juce::String("Layer ") + (voicesShown == 1 ? "B" : "A") + dot + voicesWhole[at] + ": " + k.valueText();
             };
             knob->onMenu = [this, at]
             {
                 auto& k = *voices[static_cast<std::size_t>(at)];
                 if (actions.learnSettingMenu && k.parameter() != nullptr)
-                    actions.learnSettingMenu(k.parameter()->getParameterID(), juce::String("Layer ") + (voicesShown == 1 ? "B" : "A") + dot + voicesNames[at], k);
+                    actions.learnSettingMenu(k.parameter()->getParameterID(), juce::String("Layer ") + (voicesShown == 1 ? "B" : "A") + dot + voicesWhole[at], k);
             };
             addAndMakeVisible(*knob);
             voices[i] = std::move(knob);
@@ -447,14 +453,15 @@ namespace coolsynth::panel
         });
         map.add("lane.voices", *voicesLaneSpot, [this]
         {
-            return juce::String("lane, Voices · Layer ") + (voicesShown == 1 ? "B" : "A") + ": Mode, Voices, Glide and Bend of that layer; A | B chooses the layer";
+            return juce::String("lane, Voices · Layer ") + (voicesShown == 1 ? "B" : "A")
+                   + ": Mode, Voices, Glide and Bend of that layer, under them Accent, Threshold and Slide; A | B chooses the layer";
         });
         for (std::size_t i = 0; i < voices.size(); ++i)
         {
             auto& k = *voices[i];
-            map.add("closed.voices." + juce::String(voicesMcp[i]), k, [this, &k]
+            map.add("closed.voices." + juce::String(voicesMcp[i]), k, [this, &k, i]
             {
-                return "knob, Layer " + juce::String(voicesShown == 1 ? "B" : "A") + " " + k.name + " = " + k.valueText()
+                return "knob, Layer " + juce::String(voicesShown == 1 ? "B" : "A") + " " + voicesWhole[i] + " = " + k.valueText()
                        + (k.locked() ? juce::String(", locked (a padlock on its cap)") : juce::String())
                        + (k.idle() ? " (idle: " + k.idleWords() + ")" : juce::String());
             });
@@ -640,7 +647,7 @@ namespace coolsynth::panel
             pool[static_cast<std::size_t>(arpKnobCount + i)]->setBounds(boxAt({ chord.getX() + middle + (i == 0 ? -27.0f : 27.0f), chord.getY() + chordKnobY }));
         const auto voicesArea = voicesCard();
         for (std::size_t i = 0; i < voices.size(); ++i)
-            voices[i]->setBounds(boxAt({ voicesArea.getX() + voicesKnobX0 + pitch * static_cast<float>(i), voicesArea.getY() + row1 }));
+            voices[i]->setBounds(boxAt({ voicesArea.getX() + voicesKnobX0 + pitch * static_cast<float>(i % 4), voicesArea.getY() + (i < 4 ? row1 : row2) }));
         layOutHead();
         if (actions.lanesMoved)
             actions.lanesMoved(shownOn);
@@ -657,7 +664,7 @@ namespace coolsynth::panel
             k.bandFrom = 0.0f;
             k.band = skin().colours.amp; // the master's colour, white on Ice
             k.bind(p);
-            k.setTitle(juce::String("Layer ") + (voicesShown == 1 ? "B" : "A") + " " + k.name);
+            k.setTitle(juce::String("Layer ") + (voicesShown == 1 ? "B" : "A") + " " + voicesWhole[i]);
             k.setHelpText(k.hint());
         }
         layerA.refresh();

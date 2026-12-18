@@ -1407,8 +1407,10 @@ private:
             auto& board = panel.board();
             const juce::String which = look == 1 ? "Ice: " : "Fresh: ";
             std::map<juce::String, std::vector<juce::Point<float>>> byCard;
+            // an upright switch in a knob's place (the EG card's Target, 0.19.0, D582) stands where the designer drew it,
+            // its pill 5 right of the knob's middle: EgTargetWheelTests holds it there (0.20.0, D588)
             for (const auto& [n, k] : cardKnobs(board))
-                if (k->look().size > 30.0f)
+                if (k->look().size > 30.0f && ! k->pill)
                     byCard[n.upToLastOccurrenceOf(".knob.", false, false)].push_back(centreOf(board, *k));
             int checked = 0;
             for (auto& [card, centres] : byCard)

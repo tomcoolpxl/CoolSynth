@@ -443,7 +443,7 @@ namespace coolsynth::ui::clip
     {
         if (s.kind != Kind::filter || s.index != 1)
             return {};
-        static const juce::StringArray filters { "Ladder", "SVF", "Formant", "Comb" };
+        static const juce::StringArray filters { "Ladder", "SVF", "Diode", "Formant", "Comb" };
         if (filters.contains(typeNameOf(synth, s)))
             return {};
         juce::StringArray went;

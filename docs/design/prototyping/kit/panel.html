@@ -285,12 +285,16 @@
         </cs-card>
       </cs-lane>
       <cs-lane kind="voices" name="Voices · Layer A" part="lane.voices" style="width:244px; flex:none">
-        <cs-card kind="voices" name="Voices" nodot noclose nochoose picture="none" arrows="none" knob-x="31" knob-y="84" width="214" height="180">
+        <!-- 0.20.0 (D588): Accent, Threshold and Slide on a second row, 72 under the first as the Arp's, Slide under Glide -->
+        <cs-card kind="voices" name="Voices" nodot noclose nochoose picture="none" arrows="none" knob-x="31" knob-y="84" rows="2" row-step="72" width="214" height="180">
           <cs-switch slot="head" variant="pair" options="A|B" value="A" part="closed.voices.layerA" style="margin-left:auto; width:62px"></cs-switch>
           <cs-knob variant="always" setting="pA.play.mode" name="Mode" part="closed.voices.mode"></cs-knob>
           <cs-knob variant="always" setting="pA.play.voices" name="Voices" part="closed.voices.voices" value="16"></cs-knob>
           <cs-knob variant="always" setting="pA.voice.glide" name="Glide" part="closed.voices.glide"></cs-knob>
           <cs-knob variant="always" setting="pA.play.bendRange" name="Bend" part="closed.voices.bend" value="2"></cs-knob>
+          <cs-knob variant="always" setting="pA.voice.accent" name="Accent" part="closed.voices.accent" value="0" text="0 %"></cs-knob>
+          <cs-knob variant="always" setting="pA.voice.accentThreshold" name="Threshold" part="closed.voices.threshold" value="100" text="100" idle="Accent 0 %"></cs-knob>
+          <cs-knob variant="always" setting="pA.voice.slide" name="Slide" part="closed.voices.slide" value="0" text="0 ms"></cs-knob>
         </cs-card>
       </cs-lane>
       <cs-column style="width:130px; flex:none; gap:10px">

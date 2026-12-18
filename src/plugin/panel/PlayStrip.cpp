@@ -1960,7 +1960,7 @@ namespace coolsynth::panel
     {
         // WP32's clipping map, the stages that bend by design: the Ladder's and the SVF's drive (tanh), the Drive
         // processor and the Drive effect, the feedback of the Delay, the Pitch effect and the Comb, the Flanger's line
-        static const juce::StringArray bending { "Ladder", "SVF", "Drive", "Delay", "Pitch", "Flanger", "Comb" };
+        static const juce::StringArray bending { "Ladder", "SVF", "Diode", "Drive", "Delay", "Pitch", "Flanger", "Comb" };
         return bending.contains(type);
     }
 

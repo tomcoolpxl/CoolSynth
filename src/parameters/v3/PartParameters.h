@@ -121,6 +121,10 @@ namespace coolsynth::parameters::v3
         ("pA.voice.wheelToGlfo1", 0 to 1), layer A's then layer B's; one group after the Bypass group, so nothing before
         them moves. */
     [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeEgTargetWheelGroup();
+    /** 0.20.0 (D588): each layer's Accent ("pA.voice.accent", 0 to 1), Accent Threshold ("pA.voice.accentThreshold", a
+        velocity 1 to 127) and Slide ("pA.voice.slide", 0 to 500 ms), layer A's then layer B's; one group after the EG
+        Target and Wheel group, so nothing before them moves. */
+    [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeAccentSlideGroup();
 
     /** A macro whose host name is the playing sound's name for it, "1 Bite" (D248), or "Macro 1" without one. The
         processor sets the name on the message thread and tells the host (JUCE's parameter-info notice, as D228). */
@@ -285,6 +289,9 @@ namespace coolsynth::parameters::v3
         std::atomic<float>* env2ToP1 = nullptr;
         std::atomic<float>* env2Target = nullptr;   // D582: what env2ToP1 moves, Cutoff, Pitch, Pitch 2
         std::atomic<float>* wheelToGlfo1 = nullptr; // D582: how far the wheel opens Global LFO 1 (the panel's Layer LFO 1)
+        std::atomic<float>* accent = nullptr;          // D588: Accent, 0 to 1
+        std::atomic<float>* accentThreshold = nullptr; // D588: the velocity from which a note is accented, 1 to 127
+        std::atomic<float>* slide = nullptr;           // D588: Slide, ms
         std::atomic<float>* velToP1 = nullptr;
         std::atomic<float>* glide = nullptr;
         std::atomic<float>* glideMode = nullptr;

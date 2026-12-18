@@ -364,33 +364,38 @@
 <rect x="634" y="706" width="462" height="686" rx="8" fill="#1B232D"/>
 <rect x="634" y="706" width="462" height="12" fill="#1B232D"/>
 <rect x="634" y="674" width="462" height="718" rx="8" fill="none" stroke="#2F8279" stroke-width="1.3"/>
-<text x="650" y="695" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" letter-spacing="0.7" fill="#62D5C8">PROCESSOR SLOT</tspan><tspan dx="10" fill="#E8EDF2">one of 7 types · per voice</tspan></text>
+<text x="650" y="695" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" letter-spacing="0.7" fill="#62D5C8">PROCESSOR SLOT</tspan><tspan dx="10" fill="#E8EDF2">one of 8 types · per voice</tspan></text>
 <text x="650" y="724" font-size="12.5" font-weight="700" fill="#62D5C8">Ladder</text>
 <text x="720" y="724" font-size="11.5" fill="#E8EDF2">4-pole transistor ladder with saturation in every stage. LP24, LP12, BP,</text>
 <text x="720" y="738.5" font-size="11.5" fill="#E8EDF2">HP12. Self-oscillates from its own noise floor, within 3.3 cents of the</text>
 <text x="720" y="753" font-size="11.5" fill="#E8EDF2">cutoff (250 Hz to 4 kHz). Generator 3 can modulate the cutoff at audio</text>
 <text x="720" y="767.5" font-size="11.5" fill="#E8EDF2">rate, up to 3 octaves either way.</text>
 <polyline points="646,775 1084,775" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="650" y="793" font-size="12.5" font-weight="700" fill="#62D5C8">SVF</text>
-<text x="720" y="793" font-size="11.5" fill="#E8EDF2">2-pole state-variable filter: low-pass, high-pass, band-pass, notch. Q</text>
-<text x="720" y="807.5" font-size="11.5" fill="#E8EDF2">from 0.5 to 40, drive. Morphs low-pass to high-pass as the Oberheim</text>
-<text x="720" y="822" font-size="11.5" fill="#E8EDF2">SEM; the C64 SID’s 6581 and 8580 characters.</text>
+<text x="650" y="793" font-size="12.5" font-weight="700" fill="#62D5C8">Diode</text>
+<text x="720" y="793" font-size="11.5" fill="#E8EDF2">4-pole diode ladder of coupled stages, 18 to 24 dB. The peak and the</text>
+<text x="720" y="807.5" font-size="11.5" fill="#E8EDF2">bass thin as resonance rises and the cutoff falls; it does not</text>
+<text x="720" y="822" font-size="11.5" fill="#E8EDF2">self-oscillate.</text>
 <polyline points="646,829.5 1084,829.5" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="650" y="847.5" font-size="12.5" font-weight="700" fill="#62D5C8">Comb</text>
-<text x="720" y="847.5" font-size="11.5" fill="#E8EDF2">Feedback comb tuned to the key: tune, damping, either polarity.</text>
-<polyline points="646,855 1084,855" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="650" y="873" font-size="12.5" font-weight="700" fill="#62D5C8">Formant</text>
-<text x="720" y="873" font-size="11.5" fill="#E8EDF2">Three band-passes on the vowels a, e, i, o, u, with morph and throat</text>
-<text x="720" y="887.5" font-size="11.5" fill="#E8EDF2">size.</text>
-<polyline points="646,895 1084,895" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="650" y="913" font-size="12.5" font-weight="700" fill="#62D5C8">Folder</text>
-<text x="720" y="913" font-size="11.5" fill="#E8EDF2">Sine wavefolder with up to 30 dB of drive and symmetry; anti-aliased.</text>
-<polyline points="646,920.5 1084,920.5" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="650" y="938.5" font-size="12.5" font-weight="700" fill="#62D5C8">Crusher</text>
-<text x="720" y="938.5" font-size="11.5" fill="#E8EDF2">1 to 16 bits, continuous; sample-and-hold down to 1 kHz.</text>
-<polyline points="646,946 1084,946" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="650" y="964" font-size="12.5" font-weight="700" fill="#62D5C8">Drive</text>
-<text x="720" y="964" font-size="11.5" fill="#E8EDF2">Soft, hard or tube curve with tone; anti-aliased.</text>
+<text x="650" y="847.5" font-size="12.5" font-weight="700" fill="#62D5C8">SVF</text>
+<text x="720" y="847.5" font-size="11.5" fill="#E8EDF2">2-pole state-variable filter: low-pass, high-pass, band-pass, notch. Q</text>
+<text x="720" y="862" font-size="11.5" fill="#E8EDF2">from 0.5 to 40, drive. Morphs low-pass to high-pass as the Oberheim</text>
+<text x="720" y="876.5" font-size="11.5" fill="#E8EDF2">SEM; the C64 SID’s 6581 and 8580 characters.</text>
+<polyline points="646,884 1084,884" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="650" y="902" font-size="12.5" font-weight="700" fill="#62D5C8">Comb</text>
+<text x="720" y="902" font-size="11.5" fill="#E8EDF2">Feedback comb tuned to the key: tune, damping, either polarity.</text>
+<polyline points="646,909.5 1084,909.5" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="650" y="927.5" font-size="12.5" font-weight="700" fill="#62D5C8">Formant</text>
+<text x="720" y="927.5" font-size="11.5" fill="#E8EDF2">Three band-passes on the vowels a, e, i, o, u, with morph and throat</text>
+<text x="720" y="942" font-size="11.5" fill="#E8EDF2">size.</text>
+<polyline points="646,949.5 1084,949.5" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="650" y="967.5" font-size="12.5" font-weight="700" fill="#62D5C8">Folder</text>
+<text x="720" y="967.5" font-size="11.5" fill="#E8EDF2">Sine wavefolder with up to 30 dB of drive and symmetry; anti-aliased.</text>
+<polyline points="646,975 1084,975" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="650" y="993" font-size="12.5" font-weight="700" fill="#62D5C8">Crusher</text>
+<text x="720" y="993" font-size="11.5" fill="#E8EDF2">1 to 16 bits, continuous; sample-and-hold down to 1 kHz.</text>
+<polyline points="646,1000.5 1084,1000.5" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="650" y="1018.5" font-size="12.5" font-weight="700" fill="#62D5C8">Drive</text>
+<text x="720" y="1018.5" font-size="11.5" fill="#E8EDF2">Soft, hard or tube curve with tone; anti-aliased.</text>
 <polyline points="646,1350 1084,1350" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="650" y="1366" font-size="11" fill="#B4C0CB">Three in series, per voice: a chord is filtered, folded and driven note by note, before the</text>
 <text x="650" y="1380" font-size="11" fill="#B4C0CB">notes are summed.</text>
