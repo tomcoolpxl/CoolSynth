@@ -12296,3 +12296,14 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - A is built as 0.18.4: the fitted window 28 under the taskbar and its one-pixel strip at 175 %, the amount bar's menu sign, test groups that crash alone, the timing group's scales, the hosted test's leak report looked into, the closed lid's strips grey while off, the kit's page of the app, the picture budget written as it is.
   - Also in 0.18.4, by the owner's word ("Try it with 0.18.4"): the Windows build on GitHub in parallel. Measured on 0.18.2's run: Windows 35 minutes, the Mac 22, Linux 16, for the same targets; the Windows script calls the build without a parallel option, so Visual Studio's build tool takes one project at a time. The release's own run is the trial; the change is one commit that can be reverted alone.
   - B is not started. A reader gathers what the sound work is and what an engine change means here, for a plain explanation to the owner; he decides after it.
+
+## D582. After 0.18.4: the sound work, the designer's two engine controls (2026-12-18)
+
+- The owner was given the plain explanation he asked for in D581 (what the sound work is, what an engine change means here, its risks, what a shipped setting fixes for good, its cost, and the two ways to build each of the designer's two controls). His word after it: "After this parallel build, whatever, do the sound thing when you're finished with that."
+- The lead's reading, told to the owner as the list: the two controls that complete the designer's cards, both in the engine, in one release with one Sound runs pass.
+  - The envelope's Target switch (Cutoff, Pitch, Pitch 2), a new layer setting at the end of the host's list; EG int stays one knob.
+  - Wheel on Layer LFO 1, 0 to 100 %, as the voice's LFO 1 has it.
+  - Saved sounds and the factory bank play as before; the three factory sounds that use Cutoff and Pitch 2 together keep their sound.
+- Not in it: the recorded instruments, distortion, amp and cabinets, the compressor's dot, the scope on low notes, the five levelling readings. They stay in TODO.
+- The other way for each control (through the Matrix, no engine change) was explained and not taken: a Target switch that cannot be automated and takes a Matrix row, a Wheel that is only on or off.
+- It starts when 0.18.4 is tagged; one builder at a time in the checkout.
