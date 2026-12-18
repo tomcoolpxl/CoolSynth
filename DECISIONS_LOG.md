@@ -12369,3 +12369,17 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - What the synth lacks, as general parts: a diode ladder filter type (D242 named it), accent as a voice setting, slide as a per-note voice setting, and for kits a different sound per key within one layer (a drum source with small models, large; or a kit type in the instruments' catalogue with renders, medium).
 - The first step, started: Acid from a VA, the Ladder filter, EG int, glide and velocity; Succession 808 in two candidates (the Kick on Modern; a VA sine with the envelope's Target on Pitch). In a scratch bank, tuned by measurement against the old sounds, no code and no factory bank change. A page for the owner's ears with each sound as a phrase of several notes, old against new, every file through click detection first. The kits are not in this step.
 - After his listening: which general parts to add, the kits, then the removal with its load mapping, then the split.
+
+## D588. The first replacements and their sound test; 0.20.0: a diode ladder, Accent and Slide (2026-12-18)
+
+- D587's first step is made, with no change to the app, the engine or the factory bank: `docs/design/mockups/sound-test-2026-12-18/` holds a scratch bank, a page and 17 sound files.
+  - Acid (own parts): a VA saw into the Ladder on LP24, Env 2 on the cutoff, legato with a 40 ms glide on overlapping notes, velocity as the accent through the Matrix, the same Drive insert and macros.
+  - Succession 808 in two candidates: the Kick on its Modern model; a VA sine with the envelope's Target on Pitch and a slow sag through the Matrix.
+  - Measured against today's: loudness of each phrase within 0.2 dB (BS.1770); Acid's resonance peak falls from 2.0 to 0.8 kHz in 250 ms as today's, its accents are 8 dB over a plain note (today 10) with a weaker peak, an accent on a slid-into note is not heard, the resonance stays stronger as the cutoff closes; the 808 candidates are on the note by 150 ms as today's, decays within 0.1 s of today's.
+  - Click detection: no new click. Today's Succession 808 itself clicks at every restruck note of the phrase (9, about -45 dBFS); the candidates click less at the same places.
+  - Each sound is a phrase of several notes, old against new on the same phrase, as the owner asked.
+- The owner, before listening, on the parts the synth lacks: "add a A diode ladder filter type (D242 already listed it as an option). add Accent as a voice setting: a threshold, an envelope boost, a shorter decay, and charge building up over repeated accents. add Slide as a per-note voice setting: glide only on overlapping notes, at a fixed time."
+  - Built as 0.20.0, a sound release: the diode ladder as a filter type on the normal filter cards, written from the published mathematics (no code from Open303, and not the engine's circuit model of the 303); Accent and Accent threshold, and Slide, as voice settings of a layer; all off by default, existing sounds as before; new parameters at the end of the host's list.
+  - Glide on overlapping notes only exists already; what Slide adds is the fixed time of its own, apart from Glide. The owner was told.
+  - The replacement Acid is then rebuilt on the new parts and added to the sound test as a third choice.
+- 0.19.0 is not tagged yet; the 0.20.0 builder pushes nothing until it is.
