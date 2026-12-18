@@ -12498,3 +12498,16 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - new sounds;
   - the recorded instruments repacked.
 - The stale lines the worker listed (the machine sources and the two apps' histories, the compact bar, the old colour lines, most of what was parked during 0.10.0 to 0.11.2) are struck from TODO when the 0.21.0 builder is out of the file; the selection above goes in at the same time. The worker's overview stays in the scratch folder and is not committed.
+
+## D597. The night's run: three large releases after 0.21.0, one builder at a time, no questions (the owner, 2026-12-18)
+
+- The owner, before going to bed: "if there's nothing more to ask, then don't stop. Do all of these releases that are planned overnight. Just don't stop, one by one, not parallel, please." And: "make sure in the releases you make that you group a lot, because you tend to work in very small phases, and that's very costly and it takes a long time", "that goes for the builds as well. You tend to get smaller builds, but they take ages to build."
+- On the "Cutoff + Pitch 2" stop that D596 held back: "Okay, I think I do." It is built, in the sound release below.
+- D596's six releases after the queue, and the interface release of D591, are regrouped into three, the order of D596 kept inside them:
+  - 0.22.0, interface, no sound runs: the modulation section under the Matrix list and the amount bar's repairs (D591); the window after the lid, controller screens' names, the copy past eight routes, the Matrix's small points, the guided setup's two points, the LFO names, the four docs items, the two test faults, old panel code and dead code out, the prototyping kit's facts and its one screenshot command; the checks D596 lists and what they find; CLAP preset discovery, Compare, a sound's kind outside the Save box, a program change at the app's input; the stale TODO lines struck and the selection written in.
+  - 0.23.0, sound: EG int's pitch curve with its conversion, the "Cutoff + Pitch 2" stop, Accent and Slide as Matrix destinations, an accent per step in the step sequencer, the Diode's band-pass and high-pass, the Euclidean start, held notes across a layer's sound load, a fresh click scan and its repairs, the levelling tool's asks, MIDI clock in with Auto, the MiniLab's Tap, a tempo per sound, filter Type automation, the save within 10 ms.
+  - 0.24.0, sounds: the Museum's ARP and Oberheim set and the hoover; the recorded instruments repacked and ready, stopping before the upload, which is the owner's.
+- Builders: one at a time, never two; all changes first, then one full build, a second only for repairs; the whole app test program here before any sound run.
+- Taken without asking, each the recommended way, told to the owner before he left and his to change: "Voice LFO 1" for a note's own LFO beside "Layer LFO 1"; the simplest gesture for a step's accent that fits the card as it is; the shape of the pitch curve; the designer's small departures by the owner's rule (a good reason keeps it, not done gets fixed).
+- Not guessed: if keeping held notes across a layer's load costs much memory, that item is left out for the owner; the instruments' upload.
+- The app was asked to keep the computer awake for the run.
