@@ -136,7 +136,24 @@
         <cs-add part="add.A.filters"></cs-add>
       </cs-lane>
       <cs-lane kind="filterenv" name="Envelope">
-        <cs-card type="EG" slot="A.EG" grow-y="40.5" shrink-y="56.5" idle knobs="4" knob-x="94.75" width="316" values="Attack=2; Decay=400; Sustain=0.3; Release=400"></cs-card>
+        <!-- 0.18.1: Attack, Decay, EG int (the first filter's Env) and Sustain; Release first behind the arrow -->
+        <cs-card type="EG" slot="A.EG" grow-y="40.5" shrink-y="56.5" idle knobs="4" knob-x="94.75" width="316">
+          <cs-knob setting="pA.env2.attack" value="2" part="card.A.EG.knob.1"></cs-knob>
+          <cs-knob setting="pA.env2.decay" value="400" part="card.A.EG.knob.2"></cs-knob>
+          <cs-knob setting="pA.voice.env2ToP1" name="EG int" value="0.2" text="+20 %" part="card.A.EG.knob.3"></cs-knob>
+          <cs-knob setting="pA.env2.sustain" value="0.3" part="card.A.EG.knob.4"></cs-knob>
+          <cs-knob setting="pA.env2.release" value="400" part="card.A.EG.knob.5"></cs-knob>
+          <cs-knob setting="pA.env2.velocity" part="card.A.EG.knob.6"></cs-knob>
+          <cs-knob setting="pA.env2.times" part="card.A.EG.knob.7"></cs-knob>
+          <cs-knob setting="pA.env2.delay" part="card.A.EG.knob.8"></cs-knob>
+          <cs-knob setting="pA.env2.hold" part="card.A.EG.knob.9"></cs-knob>
+          <cs-knob setting="pA.env2.attackCurve" part="card.A.EG.knob.10"></cs-knob>
+          <cs-knob setting="pA.env2.decayCurve" part="card.A.EG.knob.11"></cs-knob>
+          <cs-knob setting="pA.env2.releaseCurve" part="card.A.EG.knob.12"></cs-knob>
+          <cs-knob setting="pA.env2.keyTime" part="card.A.EG.knob.13"></cs-knob>
+          <cs-knob setting="pA.env2.loop" part="card.A.EG.knob.14"></cs-knob>
+          <cs-knob setting="pA.env2.oneShot" part="card.A.EG.knob.15"></cs-knob>
+        </cs-card>
       </cs-lane>
     </cs-lanes>
 
@@ -149,10 +166,13 @@
           <cs-chip kind="mod" shape="flat" part="source.bend" hue="#f4f8fa">Pitch bend</cs-chip>
           <cs-chip kind="add" part="source.add">+ Add modulator</cs-chip>
         </cs-modchips>
-        <cs-card name="LFO 1" kind="modulation" nofold noclose nochoose arrows="none" width="813" height="96" knob-x="153" knob-y="31.85"
+        <!-- 0.18.1: the amount bar, 68 wide at 126, one of the source's modulations; its hair line at 204, the knobs from 230 -->
+        <cs-card name="LFO 1" kind="modulation" nofold noclose nochoose arrows="none" width="916" height="96" knob-x="149" knob-y="31.85"
                  picture="lfo" picture-x="9" picture-y="26" picture-w="104" picture-h="44"
                  style="--cs-card-dot-x:9px; --cs-card-dot-y:8px; --cs-card-name-x:27px">
           <cs-button slot="under" small part="modrow.matrix" sets="tab:matrix">Matrix</cs-button>
+          <cs-amount setting="pA.mod1.amount" name="VA 2 Detune" value="0.12" text="+12 %" width="68" part="modrow.amount"></cs-amount>
+          <cs-sep width="30.75" line="6.5"></cs-sep>
           <cs-knob setting="pA.lfo1.shape" part="modrow.shape"></cs-knob>
           <cs-knob setting="pA.lfo1.rate" part="modrow.rate" moddot="macro4"></cs-knob>
           <cs-knob setting="pA.lfo1.delay" part="modrow.delay"></cs-knob>

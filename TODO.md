@@ -1740,7 +1740,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       under the tab row~~ (built in 0.14.0, D566); ~~the chain in two rows, the bigger scope, the taller top band~~
       (0.15.0); ~~the wider tile between the sources~~ (0.14.0); ~~the modulation section as tiles with one settings
       card and Sync, Retrigger and One shot as switches~~ (0.15.0); ~~tab row, effects rows, hint line and keyboard
-      as drawn~~ (0.14.0); the EG card with EG int; ~~the open panel about 978 high~~ (950, 852 with Pinned hidden,
+      as drawn~~ (0.14.0); ~~the EG card with EG int~~ (built in 0.18.1, D575; his Target switch waits for the engine); ~~the open panel about 978 high~~ (950, 852 with Pinned hidden,
       in 0.15.0).
       ~~About 300 position checks in 15 test files are redone with it.~~ (0.14.0)
     - New in the panel, no engine change: ~~Copy to B and Copy to A~~ (built in 0.16.0, D569); ~~Hide pinned; the empty Pinned places 6 to
@@ -1796,14 +1796,14 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - ~~Found while building 0.14.0: the tab row's wells keep 58, 58 and 50 wide; his are fitted to their words.~~ Done in 0.16.1, fitted to their widest value so they do not move while dragging.
     - Found while building 0.14.0: ~~the lanes keep their 8 corners (his 10)~~ (10 in 0.16.1) and the content edges 16 to 1264 (his 20 to 1260).
     - ~~Found while building 0.14.0: the right lane's label stays "Filter env" where his board says "Envelope".~~ Done in 0.16.1.
-    - Found while building 0.14.0: EG int is not built; it waits for the EG card's engine work.
+    - ~~Found while building 0.14.0: EG int is not built; it waits for the EG card's engine work.~~ Built in 0.18.1 (D575) as the first filter's Env, no engine work.
     - ~~Found while building 0.14.0: the folded effects row height (90) is unused since WP39; look whether it can go.~~ Gone in 0.16.1.
     - Found while building 0.14.0: with the defaults gone, Glide, Brightness, Space and Volume on the open lid are
       reached on their own parts only (the top band, the Amp EG card); a controller's knobs 5 to 8 say "Free".
     - ~~Found while building 0.14.0: "InterfaceModel: the Workshop second" and the closed list's "one row down" fail
       on this computer: My Sounds holds sounds here and comes first (D180); the tests assume it empty. Make them
       use an empty My Sounds.~~ Done in 0.15.0: every test group starts on an empty My Sounds of its own.
-    - Found while building 0.15.0: the settings card's amount bar (his 68 wide at 126) is not built; a source has no amount of its own.
+    - ~~Found while building 0.15.0: the settings card's amount bar (his 68 wide at 126) is not built; a source has no amount of its own.~~ Built in 0.18.1 (D575): it shows one of the source's modulations, chosen from a menu with several.
     - Found while building 0.15.0: the scope keeps 200 wide and an 80 high box with its note line under it (the engine's 192 columns); his is 180 by 90.5.
     - ~~Found while building 0.15.0: the voices and CPU readings stay two parts; his top bar letters them as one line with a dot.~~ One line with a dot in 0.16.1; still two parts, each with its hint.
     - Found while building 0.15.0: the settings card's knobs keep their names and values 1 px apart (55 and 66 under the card's top); his are at 54 and 69.
@@ -1817,7 +1817,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - Found while building 0.16.0: "LFO 1" and "Layer LFO 1" sit side by side in the add menu's LFOs group, the Matrix's source menu and its columns, and the controllers' names ("A LFO 1", "A Layer LFO 1"); look whether the per-voice ones want a word of their own.
     - Found while building 0.16.0: the DAW's lanes still say "Global LFO 1" and "Global LFO 2" for Layer LFO 1 and 2 (kept on purpose: renaming them would change saved automation names).
     - Found while building 0.16.0: the step sequencer's Matrix button sits on its head line after the name, since its steps fill the picture's place; his board shows no step sequencer card.
-    - Found while building 0.16.0: the Matrix button opens the source's first modulation in the layer; a source with several shows them all in the Matrix, but only the first is selected.
+    - ~~Found while building 0.16.0: the Matrix button opens the source's first modulation in the layer; a source with several shows them all in the Matrix, but only the first is selected.~~ In 0.18.1 it opens the one the amount bar shows.
     - ~~Found while building 0.16.0: the kit's panel.html draws the cards' two arrows 14 wide and 12 lower than the app's 21, and the closed Pinned strip's free places without the word Free; the kit's own drawing of those parts is older than the layout.~~ Repaired in 0.17.0 in panel.html, with the Always knobs' rings.
     - ~~Found while building 0.16.0: the open README picture's chain is the crowded three-line form (A, B, M with short chips) for the edited Supersaw; the uncrowded two-row form shows in the snapshot test's pictures only.~~ Done in 0.17.0: the README's open pictures show Supersaw as it loads.
     - Found while building 0.16.1: Loop and One shot in the Amp EG's and the EG's all-settings view stay knobs; only the modulation settings card's Loop and Trigger became switches.
@@ -1840,6 +1840,12 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - Found while building 0.18.0: the Matrix's note sits on the Grid and List line, about 8 higher than his; the closed lid's two buttons are lettered in Inter 11 SemiBold, his perhaps 12.
     - Found while building 0.18.0: the kit's panel.html names the Matrix rows' source wells part="matrix.rows"; the app's per-row parts (matrix.row.N.source) are made per route and are not in parts.json.
     - Found while building 0.18.0: the Hosted VST3 group passes and the CRT still prints "Detected memory leaks!" at exit (the leak dump of item 63).
+    - Found while building 0.18.1: the amount bar shows matrix rows and effect routes only; a source whose only connections are fixed ones the engine makes (no slider in the Matrix) shows the empty bar.
+    - Found while building 0.18.1: the bar sits on every modulator's card, Pitch bend's and the step sequencer's too; his Pitch bend card draws none.
+    - Found while building 0.18.1: the two lines after the last knob ("1 destination in Layer A" and the sentence) stay beside the bar, which names one target only.
+    - Found while building 0.18.1: the opened Amp EG and EG cards' "1 destination" sat on the head line over the first dials' rings; it moved under the screen, the head keeps "Env 1".
+    - Found while building 0.18.1: Layer env's Trigger values "First Note" and "Every Note" were 60 wide in their 56; the card letters them "1st note" and "Each note", the DAW and the hint keep the full words.
+    - Found while building 0.18.1: the kit's panel.html draws the bar with the designer's example (VA 2 Detune, +12 %) and his knob-x of 149, not values measured from the app.
 
 ## Standing notes
 
