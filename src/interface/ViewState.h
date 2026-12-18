@@ -31,7 +31,9 @@ namespace coolsynth::ui
         // and the Macros button at their open-lid places over the Chord lane), the Macros strip 72 (8 and its plate 64),
         // 8 of ground, the hint line 26, the keys 56, their margin 12 and the frame's edge 1: 539 (559 from 0.15.0). 467 with the Macros
         // strip hidden by its button, 471 with the keys folded, 399 with both.
-        inline constexpr double macroStrip = 72.0, lanesClosed = 8.0 + 192.0, groundClosed = 8.0;
+        // 0.18.0 (WP42, the designer's closed lid): the Pinned bar right under the top (10 and 88, the open lid's), the lanes 10
+        // under it and 192 high, the hint line 13 under them: 592, 494 with the Pinned bar hidden.
+        inline constexpr double macroStrip = 98.0, lanesClosed = 10.0 + 192.0, groundClosed = 13.0;
         inline constexpr double lidClosed = topStrip + lanesClosed + macroStrip + groundClosed + 26.0 + 69.0;
         // Lid open on layer A or B, nothing folded or compact (WP29, M.mod and the drawing's sum): the top 164, the tab
         // row 34, the lanes 8 under it, the Sources, Filters and effects lanes 122 each and 8 apart, the modulation lane

@@ -29,6 +29,7 @@ Under the lane he draws the modulation section of the layer, where the layer tab
 
 The lane from the board's 330 (Pinned shown) to 13 over the hint line, as the layer tab's lanes end; the box in it as his.
 - The columns from the content's left (58): the source well 58, the track 220, the value well 452, the target 532.
+- The target as his words: a slot by its name ("VA 2 · Detune"); any other target by its own words when they name their part ("Env 1 · Times", "LFO 1 · Rate"), else after its section ("Amp · Pitch"), as his "Amp · Level".
 - Kept from the app, in his type: Scaled by (the via's dot and "× name") at 974 with its head; the curve's word right-aligned at 1216; the × at 1228, its click 24 square.
 - The group heads stay ("01 Layer A", its count and a line), at the content's left, the head-to-rows gaps as before.
 - The head's count is the count of the layer shown last; the groups keep theirs.
@@ -70,10 +71,10 @@ The lanes from 292 (194 hidden), in his order: Sounds, Arp, Chord, Voices, the b
 - The buttons' column 1134 to 1264: Open the lid (filled), then Hide pinned or Pinned (N), the open lid's words; no ▾ or ▴.
 - Voices 880 to 1124, Chord 680 to 870, the Arp 270 to 670 on and 550 to 670 off; Sounds from 16 to 10 before the Arp.
 - The Arp stays 400 wide while it plays: in his 390 the side tab would lie on the third knob of a row. The facts keep 400; his page reads his own 390.
-- The Chord stays 190 while off: Learn, the keys and its two knobs stay in reach as today.
+- The Chord stays 190 while off: Learn, the keys and its two knobs stay in reach as today. Its two knobs keep the Arp's second row line (130 into the card), under the keys, as they did when the card stood 34 lower.
 - Every lane gets his joined strip (22), his padding (6) and his 10 round corner; the cards keep their content.
 
-The Sounds lane: the search, By room and By kind 28 high, 6 down, 8 apart (WP41's gap); the list's well 8 under them to 6 over the lane's foot; one column of rows as today, so the keys and the scroll stay as they are.
+The Sounds lane: the search, By room and By kind 28 high, 6 down, 8 apart (WP41's gap); the list's well 4 under them, 148 high with 4 inside, so that five rows of 28 still fit (his 8 leaves four and a half); one column of rows as today, so the keys and the scroll stay as they are.
 
 The raised Arp, the Voices' A and B, Learn, the chord's keys, the list's menus and keys: as before, in the new places.
 

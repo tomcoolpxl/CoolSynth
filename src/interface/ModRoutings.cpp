@@ -203,7 +203,7 @@ namespace coolsynth::ui
         {
             case S::glfo1: return "Layer LFO 1";
             case S::glfo2: return "Layer LFO 2";
-            case S::genv: return "Layer Env"; // 0.16.1: the designer's "Layer env"
+            case S::genv: return "Layer env"; // 0.16.1: the designer's "Layer env"
             case S::step: return "Step Seq";
             case S::releaseVelocity: return "Rel Velocity";
             case S::noteRandom: return "Random";

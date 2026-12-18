@@ -133,7 +133,7 @@ public:
 private:
     void heights()
     {
-        beginTest("the open lid 950 with the Pinned bar, 852 without; the closed lid 559 (0.15.0)");
+        beginTest("the open lid 950 with the Pinned bar, 852 without; the closed lid 592 (0.15.0)");
         auto o = board40::open(1, true);
         if (o->panel == nullptr)
             return;
@@ -144,7 +144,7 @@ private:
         expect(board.designHeight() == 852, "open, Pinned hidden: " + juce::String(board.designHeight()));
         (void) o->panel->clickForMcp("lid");
         o->panel->frameNow();
-        expect(board.designHeight() == 559, "closed: " + juce::String(board.designHeight()));
+        expect(board.designHeight() == 592, "closed: " + juce::String(board.designHeight()));
     }
 
     void tabRow()
@@ -772,7 +772,7 @@ private:
         panel.frameNow();
         (void) panel.clickForMcp("lid");
         panel.frameNow();
-        expect(board40::areaOf(board, "macro.4.unpin").isEmpty(), "the lid closed: no x on the strip");
+        expect(! board40::areaOf(board, "macro.4.unpin").isEmpty(), "the lid closed: the open bar's x on the strip too (0.18.0, WP42: the closed lid shows the open lid's bar)");
     }
 
     void envelopeSwitches()
@@ -786,7 +786,7 @@ private:
         auto& board = panel.board();
         synth.getViewState().modulatorRowFolded = false;
         board.viewChanged();
-        const auto chosen = panel.clickForMcp("source.add", std::nullopt, "Layer Env");
+        const auto chosen = panel.clickForMcp("source.add", std::nullopt, "Layer env");
         expect(chosen.startsWith("Clicked"), "Layer env chosen: " + chosen);
         panel.frameNow();
         for (const char* field : { "loop", "trigger" })
@@ -981,8 +981,8 @@ private:
         const auto screen = panel.describeForMcp(true);
         expect(screen.contains("  Envelope: EG") && ! screen.contains("Filter env:"), "read_screen's lane line");
         const auto* genv = coolsynth::panel::sources::find("genv");
-        expect(genv != nullptr && genv->name == "Layer Env" && coolsynth::panel::sources::lettered(*genv) == "Layer env", "the tile's and the menu's name");
-        expect(synth.getModRoutings().sourceName(0, static_cast<int>(coolsynth::synth::v3::ModSource::genv)) == "Layer Env", "the Matrix's source");
+        expect(genv != nullptr && genv->name == "Layer env" && coolsynth::panel::sources::lettered(*genv) == "Layer env", "the tile's and the menu's name");
+        expect(synth.getModRoutings().sourceName(0, static_cast<int>(coolsynth::synth::v3::ModSource::genv)) == "Layer env", "the Matrix's source");
         if (auto* p = synth.getValueTreeState().getParameter("pA.genv.attack"))
             expect(p->getName(100).contains("GEnv"), "the DAW's lane keeps its name: " + p->getName(100));
         // the voices and the CPU reading on one line: the voices' room ends at the reading's first letter

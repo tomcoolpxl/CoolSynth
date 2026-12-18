@@ -1524,7 +1524,7 @@ public:
                 f.layers[0].envelopeLevel = { 0.5f, 0.0f, 0.5f };
                 board.showLive(f, 100.5 + t);
                 shoot("envelope-mark-attack");
-                expect(panel->clickForMcp("source.add", std::nullopt, "Layer Env").startsWith("Clicked")); // WP29: + Add modulator
+                expect(panel->clickForMcp("source.add", std::nullopt, "Layer env").startsWith("Clicked")); // WP29: + Add modulator
                 f.layers[0].envelopeStage = { 5, 0, 5 };
                 board.showLive(f, 101.0 + t);
                 shoot("envelope-mark-global");
@@ -1920,8 +1920,10 @@ public:
         shoot("save-kind-menu");
         board.menu().close();
         // 0.17.0 (WP41): its error state, a name in use, pictured too
-        save.typeName("Reese Wide");
+        // 0.18.0: a name from My sounds (the folder of this test holds Big Room Stab), so the line shows
+        expect(panel.clickForMcp("saveSound.name", std::nullopt, "Big Room Stab").startsWith("Clicked"), "typed as by the MCP: the field's check runs at once");
         panel.frameNow();
+        expect(save.nameTaken(), "the name in use: its line shows");
         shoot("save-name-in-use");
         save.hide();
         const auto kind = synth.soundKind();

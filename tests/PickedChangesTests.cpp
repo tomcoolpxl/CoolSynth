@@ -660,17 +660,18 @@ private:
     {
         using namespace picked;
         auto& board = o.panel->board();
-        beginTest("The lane 830 to 1074 between the Arp and the Chord, its four 54 apart from the card's 27 on the Arp's upper knob line");
+        // 0.18.0 (WP42): his order, the Arp, the Chord, then the Voices, 10 apart from 292; the buttons' column after it
+        beginTest("The lane 880 to 1124 after the Chord, its four 54 apart from the card's 27 on the Arp's upper knob line");
         const auto lane = areaOf(board, "lane.voices");
-        expect(lane == juce::Rectangle<int>(830, 192, 244, 192), "the lane: " + lane.toString());
-        expectEquals(lane.getRight() + 8, areaOf(board, "lane.chord").getX(), "8 before the Chord");
-        expectEquals(areaOf(board, "lane.arp").getRight() + 8, lane.getX(), "8 after the Arp");
+        expect(lane == juce::Rectangle<int>(880, 292, 244, 192), "the lane: " + lane.toString());
+        expectEquals(areaOf(board, "lane.chord").getRight() + 10, lane.getX(), "10 after the Chord");
+        expectEquals(areaOf(board, "lane.arp").getRight() + 10, areaOf(board, "lane.chord").getX(), "the Chord 10 after the Arp");
         const char* four[] { "mode", "voices", "glide", "bend" };
         for (int i = 0; i < 4; ++i)
         {
             const auto c = centreOf(board, "closed.voices." + juce::String(four[i]));
-            expectWithinAbsoluteError(c.x, 854.0f + 27.0f + 54.0f * static_cast<float>(i), 0.51f, juce::String(four[i]) + "'s x");
-            expectWithinAbsoluteError(c.y, 196.0f + 58.0f, 0.51f, juce::String(four[i]) + "'s y");
+            expectWithinAbsoluteError(c.x, 904.0f + 27.0f + 54.0f * static_cast<float>(i), 0.51f, juce::String(four[i]) + "'s x");
+            expectWithinAbsoluteError(c.y, 298.0f + 58.0f, 0.51f, juce::String(four[i]) + "'s y");
         }
         beginTest("Their values printed as the parameters say them; Mode stepped over its choices, Voices and Bend whole numbers, Glide smooth");
         auto& state = o.synth->getValueTreeState();
@@ -777,12 +778,13 @@ private:
         const auto sounds = areaOf(board, "lane.sounds"), arp = areaOf(board, "lane.arp"), voices = areaOf(board, "lane.voices"), chord = areaOf(board, "lane.chord");
         expectEquals(arp.getWidth(), on ? 400 : 120, when + ": the Arp lane's width");
         expectEquals(sounds.getX(), 16, when + ": Sounds from 16");
-        expectEquals(sounds.getWidth(), on ? 398 : 678, when + ": the Sounds lane's width");
-        expect(sounds.getWidth() >= 398, when + ": Sounds not narrower than 398");
-        expectEquals(sounds.getRight() + 8, arp.getX(), when + ": the Arp 8 after Sounds");
-        expectEquals(arp.getRight() + 8, voices.getX(), when + ": Voices 8 after the Arp");
-        expectEquals(voices.getRight() + 8, chord.getX(), when + ": the Chord 8 after Voices");
-        expectEquals(chord.getRight(), 1264, when + ": to 1264");
+        // 0.18.0 (WP42): Sounds, the Arp, the Chord (190), the Voices (244) 10 apart, to the buttons' column at 1134
+        expectEquals(sounds.getWidth(), on ? 244 : 524, when + ": the Sounds lane's width");
+        expect(sounds.getWidth() >= 244, when + ": Sounds not narrower than 244");
+        expectEquals(sounds.getRight() + 10, arp.getX(), when + ": the Arp 10 after Sounds");
+        expectEquals(arp.getRight() + 10, chord.getX(), when + ": the Chord 10 after the Arp");
+        expectEquals(chord.getRight() + 10, voices.getX(), when + ": Voices 10 after the Chord");
+        expectEquals(voices.getRight(), 1124, when + ": to 1124, 10 before the buttons' column");
         expectEquals(juce::roundToInt(board.soundList().laneArea().getWidth()), sounds.getWidth(), when + ": the list's own lane");
     }
 
@@ -820,7 +822,7 @@ private:
         expect(screenArea.getRight() < rate.x - 19.0f, "the screen before the first ring");
         // WP39: the side column's two arrows, their spots 14 by 20, the smaller under the bigger, at the card's right
         const auto tab = areaOf(board, "closed.arp.grow"), less = areaOf(board, "closed.arp.shrink"), card = areaOf(board, "lane.arp");
-        expectEquals(tab.getRight(), card.getRight() - 4, "the bigger arrow at the card's right");
+        expectEquals(tab.getRight(), card.getRight() - 6, "the bigger arrow at the card's right (WP42: 6 in from the lane's)");
         expectEquals(tab.getWidth(), 14, "14 wide");
         expectEquals(tab.getHeight(), 20, "20 high");
         expect(less.getX() == tab.getX() && less.getWidth() == 14 && less.getHeight() == 20 && less.getY() == tab.getBottom(),
@@ -880,12 +882,12 @@ private:
         auto& arps = board.arpBox();
         // WP39: the bigger arrow opens it (closed.arp.more its alias); a second click on it, dimmed, does nothing; the
         // smaller arrow closes it
-        beginTest("The bigger arrow opens all fourteen raised over the lanes, 638 by 184, its right on the card's; the smaller closes it");
+        beginTest("The bigger arrow opens all fourteen raised over the lanes, 638 by 180, its right on the card's; the smaller closes it");
         expect(panel.clickForMcp("closed.arp.more").startsWith("Clicked"));
         panel.frameNow();
         expect(arps.isOpened(), "open");
         const auto plate = arps.openedPlate() + arps.getPosition().toFloat();
-        expect(plate == juce::Rectangle<float>(180.0f, 196.0f, 638.0f, 184.0f), "the raised card: " + plate.toString());
+        expect(plate == juce::Rectangle<float>(26.0f, 298.0f, 638.0f, 180.0f), "the raised card (WP42: the card 294 to 664): " + plate.toString());
         allFourteen(board, "open");
         expect(panel.describeForMcp(true).contains("open (all 14 settings"), "read_screen says it is open");
         expect(panel.clickForMcp("arp.swing", 0.3).startsWith("Clicked"), "a knob behind the arrows works while open");
@@ -979,23 +981,24 @@ private:
         std::vector<juce::Rectangle<float>> labels, lanes;
         for (const auto& p : parts)
         {
-            if (p.kind == "label" && p.area.getY() >= 190.0f && p.area.getBottom() <= 386.0f)
+            if (p.kind == "label" && p.area.getY() >= 290.0f && p.area.getBottom() <= 486.0f)
                 labels.push_back(p.area);
-            if (p.kind == "lane" && p.area.getY() >= 190.0f && p.area.getBottom() <= 386.0f)
+            if (p.kind == "lane" && p.area.getY() >= 290.0f && p.area.getBottom() <= 486.0f)
                 lanes.push_back(p.area);
         }
         juce::StringArray said;
         for (const auto& l : labels)
             said.add(l.toString());
         logMessage(which + ": the strips " + said.joinIntoString(" | "));
-        const auto voicesLabel = std::find_if(labels.begin(), labels.end(), [](const auto& a) { return a.getX() > 828.0f && a.getX() < 840.0f; });
-        const auto arpLabel = std::find_if(labels.begin(), labels.end(), [](const auto& a) { return a.getX() > 420.0f && a.getX() < 430.0f; });
+        // 0.18.0 (WP42): the Arp lane from 270, the Voices from 880
+        const auto voicesLabel = std::find_if(labels.begin(), labels.end(), [](const auto& a) { return a.getX() > 878.0f && a.getX() < 890.0f; });
+        const auto arpLabel = std::find_if(labels.begin(), labels.end(), [](const auto& a) { return a.getX() > 268.0f && a.getX() < 280.0f; });
         expect(voicesLabel != labels.end() && arpLabel != labels.end(), which + ": the Voices and Arp strips drawn");
         if (voicesLabel != labels.end() && arpLabel != labels.end())
         {
             expectEquals(voicesLabel->getY(), arpLabel->getY(), which + ": the strips' top");
             expectEquals(voicesLabel->getHeight(), arpLabel->getHeight(), which + ": the strips' height");
-            expectEquals(voicesLabel->getX() - 830.0f, arpLabel->getX() - 422.0f, which + ": each strip as far into its lane");
+            expectEquals(voicesLabel->getX() - 880.0f, arpLabel->getX() - 270.0f, which + ": each strip as far into its lane");
         }
         const auto rate = centreOf(board, "arp.rate"), mode = centreOf(board, "closed.voices.mode");
         expectWithinAbsoluteError(mode.y, rate.y, 0.01f, which + ": Voices' knobs on the Arp's upper knob line");

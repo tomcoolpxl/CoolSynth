@@ -18,8 +18,8 @@ namespace coolsynth::panel
     namespace
     {
         // measured at first use, not at start-up: the lanes' places come from the buttons' lettering (fonts). WP38: the
-        // lane runs to the Arp's, 398 wide with the Arp on, 678 with it off (closedLid::soundsLane)
-        juce::Rectangle<float> soundsLane(bool arpOn) { return closedLid::soundsLane(arpOn) - juce::Point<float>(0.0f, static_cast<float>(PlayStrip::height)); }
+        // lane runs to the Arp's, 244 wide with the Arp on, 524 with it off (WP42) (closedLid::soundsLane)
+        juce::Rectangle<float> soundsLane(bool arpOn, bool pinned) { return closedLid::soundsLane(arpOn, pinned) - juce::Point<float>(0.0f, static_cast<float>(PlayStrip::height)); }
         float laneIn(juce::Rectangle<float> lane) { return lane.getX() + closedLid::cardInset; }
         float listRight(juce::Rectangle<float> lane) { return lane.getRight() - closedLid::pad; }
         float headTop(juce::Rectangle<float> lane) { return lane.getY() + closedLid::pad; }
@@ -27,8 +27,10 @@ namespace coolsynth::panel
         constexpr float headHeight = screen::control, headGap = screen::tabGap;
         /** WP30's capW: the words, 12 each side; measured in Inter since WP41. */
         float capWidth(const juce::String& text) { return screen::buttonWidth(text); }
-        juce::Rectangle<float> listAreaOf(juce::Rectangle<float> lane) { return { laneIn(lane), lane.getY() + 36.0f, listRight(lane) - laneIn(lane), 152.0f }; }
-        constexpr float rowHeight = 28.0f, listPad = 6.0f, rowInset = 4.0f;
+        // WP42: the list's well 4 under the head (the designer's 8 would cut the fifth row) to 6 over the lane's foot, 148 high:
+        // five rows of 28 inside 4 of padding, as before
+        juce::Rectangle<float> listAreaOf(juce::Rectangle<float> lane) { return { laneIn(lane), headTop(lane) + headHeight + 4.0f, listRight(lane) - laneIn(lane), 148.0f }; }
+        constexpr float rowHeight = 28.0f, listPad = 4.0f, rowInset = 4.0f;
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         /** F.tag: the pills' 700 9px. */
         juce::Font pillFont() { return kit::cssFont(kit::Face::labelBold, 9.0f); }
@@ -529,7 +531,7 @@ namespace coolsynth::panel
         return listArea().getWidth() - 2.0f * rowInset - (static_cast<int>(rows.size()) > visibleRows ? 6.0f : 0.0f);
     }
 
-    juce::Rectangle<float> SoundList::laneArea() const { return soundsLane(arpOn); }
+    juce::Rectangle<float> SoundList::laneArea() const { return soundsLane(arpOn, pinnedShown); }
     juce::Rectangle<float> SoundList::listArea() const { return listAreaOf(laneArea()); }
 
     void SoundList::placeLane()
@@ -546,6 +548,16 @@ namespace coolsynth::panel
         box->setBounds(list.reduced(rowInset, listPad).getSmallestIntegerContainer());
         noHit->setBounds(juce::Rectangle<float>(list.getX(), list.getY() + listPad + rowHeight, list.getWidth(), rowHeight).getSmallestIntegerContainer());
         scrollMark->setBounds(juce::Rectangle<float>(list.getRight() - 6.0f, list.getY() + 6.0f, 3.0f, list.getHeight() - 12.0f).getSmallestIntegerContainer());
+    }
+
+    void SoundList::setPinnedShown(bool shown)
+    {
+        if (shown == pinnedShown)
+            return;
+        pinnedShown = shown;
+        placeLane();
+        placeRows();
+        remake();
     }
 
     void SoundList::setArpOn(bool on)
@@ -1046,9 +1058,9 @@ namespace coolsynth::panel
         const auto& p = skin().colours;
         paintPanel(g);
         const auto lane = laneArea();
-        paintLane(g, lane, 8.0f, p.laneAmp);
+        paintLane(g, lane, closedLid::corner, p.laneAmp); // WP42: the designer's 10
         kit::noteDrawn("lane", lane);
-        Rack::paintLaneLabel(g, skin(), "Sounds", closedLid::labelOf(lane), p.amp, p.dim);
+        Rack::paintLaneLabel(g, skin(), "Sounds", closedLid::labelOf(lane), p.amp, p.dim, true); // WP42: his strip, joined
         g.setColour(p.well);
         g.fillRoundedRectangle(searchArea, 6.0f);
         kit::noteDrawn("well", searchArea);

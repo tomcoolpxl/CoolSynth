@@ -323,8 +323,8 @@ public:
             expect(firstText(call(R"({"name":"click","arguments":{"name":"keys.fold"}})")).startsWith("Clicked keys.fold"));
             expect(synth->getViewState().keysFolded);
             expectEquals(panel->board().getHeight(), synth->getViewState().designHeight());
-            expectEquals(panel->board().getHeight(), 491, "559 less the keys' 68 (0.15.0)");
-            expectEquals(editor->getHeight(), juce::roundToInt(static_cast<double>(tall) * 491 / 559), "the window keeps its scale");
+            expectEquals(panel->board().getHeight(), 524, "592 less the keys' 68 (0.15.0)");
+            expectEquals(editor->getHeight(), juce::roundToInt(static_cast<double>(tall) * 524 / 592), "the window keeps its scale");
             (void) call(R"({"name":"click","arguments":{"name":"keys.fold"}})");
             expect(! synth->getViewState().keysFolded);
             expectEquals(editor->getHeight(), tall);
@@ -569,20 +569,21 @@ public:
                 // the lanes follow the Macros button, which JUCE's text puts at 1095, not the drawing's 1087. 0.10.3: the
                 // Pinned button, the wider of "Pinned (8) ▾" and "▴", at 1082: the Chord 13 wider, the Sounds 13 narrower
                 // 0.12.0 (WP38): with the arp on, the Arp 400 wide (422 to 822), the Voices lane and the Chord after it
-                expect(pictureText("arpBox").contains("842 x 192"), "the Arp, Voices and Chord lanes, " + pictureText("arpBox"));
+                // 0.18.0 (WP42): the Arp (270 to 670), the Chord and the Voices lanes to 1124; the Sounds lane 16 to 260
+                expect(pictureText("arpBox").contains("854 x 192"), "the Arp, Voices and Chord lanes, " + pictureText("arpBox"));
                 expect(pictureText("lane.arp").contains("400 x 192"), "the Arp lane, " + pictureText("lane.arp"));
-                expect(pictureText("lane.sounds").contains("398 x 192"), "the Sounds lane, " + pictureText("lane.sounds"));
+                expect(pictureText("lane.sounds").contains("244 x 192"), "the Sounds lane, " + pictureText("lane.sounds"));
                 screenNow = readScreen();
                 expect(lineOf(screenNow, "  lane.arp: ").contains("lane, Arp"), lineOf(screenNow, "  lane.arp: "));
                 expect(lineOf(screenNow, "  lane.chord: ").contains("lane, Chord"), lineOf(screenNow, "  lane.chord: "));
                 expect(lineOf(screenNow, "  lane.sounds: ").contains("lane, Sounds"), lineOf(screenNow, "  lane.sounds: "));
                 // 0.10.1 bundle 2: the scroll mark pictured and read (read only), the rows' pills read
-                expect(pictureText("list.scroll").contains("3 x 140"), "the scroll mark, " + pictureText("list.scroll"));
+                expect(pictureText("list.scroll").contains("3 x 136"), "the scroll mark (WP42: the list's well 148), " + pictureText("list.scroll"));
                 expect(lineOf(screenNow, "  list.scroll: ").contains("rows ") && lineOf(screenNow, "  list.scroll: ").contains(" in view"), lineOf(screenNow, "  list.scroll: "));
                 // 0.10.1 bundles 3 and 4: the pattern screen and the Chord's keys pictured and read; the zone lines read
                 expect(pictureText("arp.screen").contains("188 x 141"), "the narrow pattern screen (WP38), " + pictureText("arp.screen"));
                 expect(lineOf(screenNow, "  arp.screen: ").contains("pattern screen: "), lineOf(screenNow, "  arp.screen: "));
-                expect(pictureText("chord.keys").contains("136 x 38"), "the Chord's keys, " + pictureText("chord.keys"));
+                expect(pictureText("chord.keys").contains("142 x 38"), "the Chord's keys (WP42: the card 160 wide), " + pictureText("chord.keys"));
                 expect(lineOf(screenNow, "  chord.keys: ").contains("chord keys: "), lineOf(screenNow, "  chord.keys: "));
                 expect(lineOf(screenNow, "  keys.zones: ").contains("zone lines"), lineOf(screenNow, "  keys.zones: "));
                 expect(! screenNow.contains("  arp.more: "), "arp.more gone");

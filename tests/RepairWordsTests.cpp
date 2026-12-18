@@ -633,7 +633,7 @@ private:
         for (const auto& d : drawnUnder(board, matrix))
             if (d.kind == "text")
             {
-                words = words || d.text == "Source 3 To Cutoff";
+                words = words || d.text.endsWith(juce::String(juce::CharPointer_UTF8("\xc2\xb7 Source 3 To Cutoff"))); // 0.18.0 (WP42): the target as words, "→ Ladder · Source 3 To Cutoff"
                 old = old || d.text.contains("G3 To Cutoff");
                 if (d.text.contains("Cutoff"))
                     texts.add(d.text);
@@ -729,8 +729,8 @@ public:
 private:
     // the grid's name column: the tag from the row's 17 + 10, the words clipped at Grid::cellsX - 6 (Matrix.cpp)
     static constexpr float tagLeft = 27.0f, columnRight = static_cast<float>(coolsynth::panel::Matrix::Grid::cellsX - 6);
-    // the list's target column: from 17 + 516 to the Scaled by column at 17 + 936
-    static constexpr float listRight = 953.0f;
+    // the list's target words (0.18.0, WP42): from 52 + 480 to 12 before the Scaled by column at 52 + 922
+    static constexpr float listRight = 962.0f;
 
     static float tagWidthOf(const juce::String& tag) { return std::ceil(coolsynth::kit::shapedWidth(coolsynth::kit::tagFont(), tag) + 10.0f); }
 
@@ -834,6 +834,13 @@ private:
             }
             if (d.kind == "text" && d.text == setting)
                 expect(d.area.getRight() - x0 <= right + 0.5f, view + ": \"" + setting + "\" ends at " + juce::String(d.area.getRight() - x0, 1));
+            // 0.18.0 (WP42): the list prints no tag; the target as words, "→ 808 … · setting", the tag's name whole in it
+            if (view == "the list" && d.kind == "text" && d.text.contains(tag) && d.text.contains(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92"))))
+            {
+                tagSeen = true;
+                logMessage(view + ": \"" + d.text + "\" from " + juce::String(d.area.getX() - x0, 1) + " to " + juce::String(d.area.getRight() - x0, 1));
+                expect(d.area.getRight() - x0 <= right + 0.5f, view + ": the words end at " + juce::String(d.area.getRight() - x0, 1) + ", past " + juce::String(right, 0));
+            }
         }
         expect(tagSeen, view + ": the tag drawn");
     }

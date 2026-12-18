@@ -380,16 +380,16 @@ private:
 
     BROWSER_TEST_APART void measured(PanelEditor& panel, SynthAudioProcessor& synth)
     {
-        beginTest("The browser (D417): 16 in from the window at its height; 11 sound rows at 559 (0.15.0); the Room column's 16 rows scroll");
+        beginTest("The browser (D417): 16 in from the window at its height; 13 sound rows at 592 (0.18.0, was 11 at 559); the Room column's 16 rows scroll");
         auto& board = panel.board();
         auto& map = board.map();
         auto& browser = board.browser();
-        expectEquals(board.getHeight(), 559, "the keys open");
+        expectEquals(board.getHeight(), 592, "the keys open");
         expect(panel.clickForMcp("sound.name").startsWith("Clicked sound.name"), "a click on the sound's name opens it (D427)");
         panel.frameNow();
         expect(browser.showing() && browser.tab() == Tab::sounds, "open on Sounds");
         const auto plate = browser.plateArea();
-        logMessage("the browser at 559: the plate " + plate.toString());
+        logMessage("the browser at 592: the plate " + plate.toString());
         expectEquals(plate.getX(), 17.0f, "16 in from the window's 1 px frame");
         expectEquals(plate.getY(), 17.0f);
         expectEquals(plate.getRight(), static_cast<float>(board.getWidth()) - 17.0f);
@@ -421,14 +421,14 @@ private:
                        + juce::String(browser.rowsInView()) + " whole; Room's 16 rows are 448 in " + juce::String(room->getHeight())
                        + ", Kind's 11 are 308 in " + juce::String(kind->getHeight()) + ", Made with's 13 are 364 in " + juce::String(made->getHeight()));
         };
-        measure(559);
-        expectEquals(browser.rowsInView(), 11, "11 whole sound rows at 559");
-        expectEquals(table->getHeight(), 331, "the rows' room: 525 less the head, the body's padding, the labels, the hint line and the foot");
-        expectEquals(room->getHeight(), 331, "Room's list as tall as the rows' room: 448 does not fit, it scrolls");
-        expectEquals(kind->getHeight(), 308, "Kind's 11 rows whole (308 in 331)");
-        expectEquals(made->getHeight(), 331, "Made with's 13 rows do not fit at 559: it scrolls");
+        measure(592);
+        expectEquals(browser.rowsInView(), 13, "13 whole sound rows at 592");
+        expectEquals(table->getHeight(), 364, "the rows' room: 558 less the head, the body's padding, the labels, the hint line and the foot");
+        expectEquals(room->getHeight(), 364, "Room's list as tall as the rows' room: 448 does not fit, it scrolls");
+        expectEquals(kind->getHeight(), 308, "Kind's 11 rows whole (308 in 364)");
+        expectEquals(made->getHeight(), 364, "Made with's 13 rows just fit at 592 (364)");
 
-        beginTest("The Room column scrolls by the wheel, a notch a row, to its last room whole; Kind does not at 559");
+        beginTest("The Room column scrolls by the wheel, a notch a row, to its last room whole; Kind does not at 592");
         auto* allRooms = map.find("browser.room.All rooms");
         auto* lastRoom = map.find("browser.room." + rooms[rooms.size() - 1]);
         expect(lastRoom != nullptr, "the last room named");
@@ -456,18 +456,18 @@ private:
         expectEquals(browser.firstShown(), 0, "kept inside the list");
         expectEquals(synth.getPatchName(), loaded, "the wheel loads nothing");
 
-        beginTest("At 491, the keys folded: the browser the window's height, 9 sound rows; Room, Kind and Made with scroll");
+        beginTest("At 524, the keys folded: the browser the window's height, 10 sound rows; Room, Kind and Made with scroll");
         expect(panel.clickForMcp("keys.fold").startsWith("Clicked keys.fold"));
         panel.frameNow();
-        expectEquals(board.getHeight(), 491);
-        logMessage("the browser at 491: the plate " + browser.plateArea().toString());
-        expectEquals(browser.plateArea().getHeight(), 457.0f, "491 less 17 at each end");
-        measure(491);
-        expectEquals(browser.rowsInView(), 9, "9 whole sound rows at 491");
-        expectEquals(table->getHeight(), 263);
-        expectEquals(room->getHeight(), 263, "Room in the rows' room");
-        expectEquals(kind->getHeight(), 263, "Kind's 11 rows do not fit at 491: it scrolls");
-        expectEquals(made->getHeight(), 263, "Made with's 13 rows do not fit: it scrolls");
+        expectEquals(board.getHeight(), 524);
+        logMessage("the browser at 524: the plate " + browser.plateArea().toString());
+        expectEquals(browser.plateArea().getHeight(), 490.0f, "524 less 17 at each end");
+        measure(524);
+        expectEquals(browser.rowsInView(), 10, "10 whole sound rows at 524");
+        expectEquals(table->getHeight(), 296);
+        expectEquals(room->getHeight(), 296, "Room in the rows' room");
+        expectEquals(kind->getHeight(), 296, "Kind's 11 rows do not fit at 524: it scrolls");
+        expectEquals(made->getHeight(), 296, "Made with's 13 rows do not fit: it scrolls");
         auto* filterRow = map.find("browser.madeWith.Filter");
         expect(filterRow != nullptr && ! filterRow->isVisible(), "Made with's last row under the edge");
         wheel(*made, 10);
@@ -475,8 +475,8 @@ private:
         wheel(*made, -10);
         expect(panel.clickForMcp("keys.fold").startsWith("Clicked keys.fold"));
         panel.frameNow();
-        expectEquals(board.getHeight(), 559, "the keys open again");
-        expectEquals(browser.rowsInView(), 11);
+        expectEquals(board.getHeight(), 592, "the keys open again");
+        expectEquals(browser.rowsInView(), 13);
         browser.hide();
     }
 
