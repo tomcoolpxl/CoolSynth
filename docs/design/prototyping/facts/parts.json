@@ -1,5 +1,5 @@
 {
-  "version": "0.15.0",
+  "version": "0.16.0",
   "panel": { "width": 1280, "heightClosed": 559, "heightOpen": 950 },
   "sound": "Supersaw",
   "look": "ice",

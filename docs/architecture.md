@@ -324,6 +324,10 @@ Three things drive the same model and read it back:
   `Board::armMacro` and its `ArmCover` (WP35), a macro's Clear runs `ModRoutings::clearSource` inside
   `SynthAudioProcessor::clearMacro`'s one step, and a window that grows has its sections' pictures made first
   (`Board::prepareShown`), the app's own window painted at once and given the panel's ground (`windowFrame`).
+  From 0.14.0 to 0.16.0 (WP40) the board takes on the outside designer's layout: the tab row with Copy to B
+  (`Editor::showCopyMenu`, a card through `clip::copyAcross`), the Pinned bar and its empty places (`PlayStrip.cpp`),
+  the modulation tiles over one settings card with its Matrix button (`Sources.cpp`), and Layer LFO 1 and 2 as the
+  panel's names of the global LFOs.
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
   its screen and pad colours in step with the model. In the app it also passes the keys, bend, wheel and
