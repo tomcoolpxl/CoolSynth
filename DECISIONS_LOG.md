@@ -12140,3 +12140,15 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - What a source moves, and its sentence, stand after the card's last knob in two lines; his board shows neither. His amount bar is not built: a source has no amount of its own.
 - Every test group now starts on an empty My Sounds folder of its own; the three checks that read the owner's folder (D568) pass again.
 - Tagged on the builder's tests: the 234 interface groups with one group failing on a fader one pixel off, repaired, then the twelve groups that read the top band and Hosted VST3 alone. Not one more full pass after the repair.
+
+## D570. 0.16.0 completes the designer's layout; the calls made while building it (2026-12-18)
+
+- The third of the layout's three releases (D568). The builder was stopped by the weekly usage limit before it changed anything and was resumed the next morning. No questions to the owner, so its calls are listed; each can be overruled once seen.
+- Copy to B (Copy to A on Layer B) is a button in the tab row that opens a menu, as the board draws it: "Whole layer" first, then one row per card with "over Ladder" or "as a new card". Other ways: the board's card rows only; a plain button for the whole layer; an entry in each card's own menu as well.
+- A card's copy takes its type, settings, on or off and file into the same place on the other layer, and replaces a card there as Paste does. One undo step; the notice offers Undo only when something was replaced.
+- "Global LFO 1" and "Global LFO 2" read "Layer LFO 1" and "Layer LFO 2" everywhere in the panel; the DAW's automation names keep "Global LFO". "Global Env" keeps its name although the board says "Layer env". Each voice's own "LFO 1" stands beside "Layer LFO 1" in the add menu, the Matrix's sources and the controller names: alike, and to look at again.
+- The Matrix button on a modulator's settings card opens the Matrix tab at the source's first modulation in that layer, one the player made before one the engine always makes. On the step sequencer it sits on the head line.
+- The kit's page of the current panel is drawn again with a looks file of its own (`kit/panel-looks.js`); `kit.js` and `kit.css` are unchanged, so the designer's prototype renders as before. Known differences from the app: the Always knobs 3 px, the cards' arrows, the word "Free" on the closed strip.
+- The panel's guide, the README with its three pictures, the history line and the facts are up to date for 0.14.0 to 0.16.0.
+- Tagged on the builder's tests: a full pass of the 190 chosen interface groups after the last change, no failures, and Hosted VST3.
+- Not built from the board, by the owner's earlier word or as too much for a view: the envelope's Target switch, Wheel on Layer LFO 1, EG int, the amount bar, the × on a pinned place.
