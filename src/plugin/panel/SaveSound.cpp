@@ -25,19 +25,20 @@ namespace coolsynth::panel
     {
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
 
-        constexpr float edge = 1.0f, padTop = 16.0f, padSide = 20.0f, padBottom = 14.0f;
-        constexpr float headHeight = 26.0f, headGap = 16.0f, labelToControl = 16.0f, controlHeight = 26.0f, itemGap = 16.0f;
-        constexpr float warnGap = 7.0f, warnHeight = 10.0f, footGap = 18.0f, footPad = 12.0f, capGap = 8.0f, dropWidth = 180.0f;
+        // 0.17.0 (WP41): the designer's measures; the head, the wells and the buttons 28 high, the plate 10 round, 16 under
+        constexpr float edge = 1.0f, padTop = 16.0f, padSide = 20.0f, padBottom = 16.0f;
+        constexpr float headHeight = screen::control, headGap = 16.0f, labelToControl = 16.0f, controlHeight = screen::control, itemGap = 16.0f;
+        constexpr float warnGap = 7.0f, warnHeight = 10.0f, footGap = 18.0f, footPad = 12.0f, capGap = screen::tabGap, dropWidth = 180.0f;
         constexpr float contentX = edge + padSide, contentWidth = SaveSound::width - 2.0f * (edge + padSide);
 
-        juce::Font titleFont() { return kit::cssFont(kit::Face::labelBold, 14.0f, 0.0f); }  // .prefs .title
-        juce::Font askFont() { return kit::cssFont(kit::Face::labelBold, 13.0f, 0.06f); }    // .rbox .big, the Delete box's
-        juce::Font dropFont() { return kit::cssFont(kit::Face::mono, 11.0f); }               // .prefs .drop: .well's PlexMono at 11
+        juce::Font titleFont() { return screen::title(); }
+        juce::Font askFont() { return screen::title(); }                         // the Replace step's question
+        juce::Font dropFont() { return kit::cssFont(kit::Face::mono, 11.0f); }  // his tab row's wells: JetBrains Mono 11
 
-        /** A cap's width as the drawing's .cap2 (no lens): its 1 px edges, 11 each side (8 for .sq), on a whole pixel. */
+        /** A button's width from Inter (WP41): the words and 12 each side; the × 28 square. */
         float capWidth(const CapButton& b)
         {
-            return std::ceil(2.0f * edge + 2.0f * (b.square ? 8.0f : 11.0f) + widthOf(type::capRoom(), b.text()));
+            return b.square ? screen::control : screen::buttonWidth(b.text());
         }
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
@@ -149,9 +150,9 @@ namespace coolsynth::panel
         {
             // its well is in the plate's kept image; here the kind and the ▾ (.well i: 10 px, at the right, margin-left auto)
             const float middle = static_cast<float>(getHeight()) * 0.5f;
-            letterCaps(g, dropFont(), skin.colours.wellInk, owner.kindShown(), 11.0f, middle);
+            letterCaps(g, dropFont(), skin.colours.wellInk, owner.kindShown(), 10.0f, middle); // his wells' 10 in (WP41)
             const float arrowWidth = 0.55f * 10.0f; // the ▾'s advance in the drawing's fallback face at 10 px (5.5)
-            triangle(g, skin.colours.wellUnit, { static_cast<float>(getWidth()) - 11.0f - arrowWidth * 0.5f, middle }, 10.0f, true);
+            triangle(g, skin.colours.wellUnit, { static_cast<float>(getWidth()) - 10.0f - arrowWidth * 0.5f, middle }, 10.0f, true);
         }
 
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
@@ -178,6 +179,7 @@ namespace coolsynth::panel
         {
             makeSeeThrough();
             close.square = true;
+            close.centred = true;
             close.onClick = [this] { owner.hide(); };
             save.onClick = [this] { owner.pressSave(); };
             cancel.onClick = [this] { owner.pressCancel(); };
@@ -284,16 +286,16 @@ namespace coolsynth::panel
         void paintStill(juce::Graphics& g) override
         {
             const auto& p = skin().colours;
-            kit::drawFloatingBox(g, skin(), { 0.0f, 0.0f, width, height }); // D421
+            kit::drawFloatingBox(g, skin(), { 0.0f, 0.0f, width, height }, std::nullopt, kit::BoxShadow::bands, kit::dialogCorner); // D421; WP41
             letter(g, titleFont(), p.ink, "Save sound", contentX, edge + padTop + headHeight * 0.5f);
             close.paintStill(g, closeArea);
             // "Sound name", without a colon (D425), and its well; "Name already in use" under it while the name is taken
             letter(g, type::silk(), p.ink, "Sound name", contentX, nameLabelTop + 4.75f);
-            kit::drawWell(g, skin(), wellArea);
+            kit::drawWell(g, skin(), wellArea, screen::wellCorner);
             if (taken)
                 letter(g, type::silk(), p.dim, "Name already in use", contentX, warnTop + 4.75f);
             letter(g, type::silk(), p.ink, "Kind", contentX, kindLabelTop + 4.75f);
-            kit::drawWell(g, skin(), dropArea);
+            kit::drawWell(g, skin(), dropArea, screen::wellCorner);
             // the foot: its rule, then Save and Cancel, or the Replace step
             g.setColour(p.line);
             g.fillRect(contentX, ruleY, contentWidth, 1.0f);

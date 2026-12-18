@@ -25,26 +25,27 @@ namespace coolsynth::panel
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
 
-        constexpr float edge = 1.0f, padTop = 16.0f, padSide = 20.0f, padBottom = 14.0f;
-        constexpr float headHeight = 26.0f, headGap = 16.0f;
+        // 0.17.0 (WP41): the designer's measures; the plate 10 round, 20 at the sides, 16 above and under, the head and the
+        // buttons 28 high (his control), the title Inter 12 SemiBold, the lines Inter 11 Regular
+        constexpr float edge = 1.0f, padTop = 16.0f, padSide = 20.0f, padBottom = 16.0f;
+        constexpr float headHeight = screen::control, headGap = 16.0f;
         constexpr float columnWidth[2] { 345.0f, 346.0f }, columnGap = 28.0f;
-        // every row on whole pixels (D406; the page's 15.5, 47.5 and 41.5 put the caps' edges and the line over CPU
-        // between pixels)
-        constexpr float capsDown = 16.0f, capHeight = 26.0f, capGap = 6.0f, saysDown = 48.0f, saysHeight = 14.95f;
-        constexpr float rowWithoutSays = 42.0f, rowWithSays = saysDown + 15.0f, rowGap = 16.0f;
-        constexpr float moreDown = 16.0f; // a row's second line of words (WP30 prefs-size: 58 and 74)
+        // every row on whole pixels (D406): the name, 16 under its top the buttons (28 high, 6 apart), 6 under them the line
+        constexpr float capsDown = 16.0f, capHeight = screen::control, capGap = 6.0f, saysDown = capsDown + capHeight + 6.0f, saysHeight = 14.95f;
+        constexpr float rowWithoutSays = capsDown + capHeight, rowWithSays = saysDown + 15.0f, rowGap = 16.0f;
+        constexpr float moreDown = 16.0f; // a row's second line of words (WP30 prefs-size)
         constexpr float footGap = 16.0f, footLabelDown = 11.0f, footLine1 = 26.0f, footLine2 = 42.0f, footHeight = 54.0f, lineHeight = 11.5f;
         constexpr float versionGap = 12.0f;
         constexpr float contentX = edge + padSide, contentTop = edge + padTop;
 
-        juce::Font titleFont() { return kit::cssFont(kit::Face::labelBold, 14.0f, 0.0f); } // .prefs .title (sentence case, WP29)
+        juce::Font titleFont() { return screen::title(); }
 
-        /** A cap's width as the drawing's .cap2: its 1 px edges, 11 at each side (8 for .sq), the lens 7 and 7 after it. */
+        /** A button's width from Inter (WP41): the words and 12 each side; a switch's the words and 34; the × 28 square. */
         float capWidth(const CapButton& b)
         {
-            const float padding = b.square ? 8.0f : 11.0f;
-            // whole pixels, so caps 6 apart stay 6 apart (D406)
-            return std::ceil(2.0f * edge + 2.0f * padding + (b.hasLens() ? 14.0f : 0.0f) + widthOf(type::capRoom(), b.text()));
+            if (b.square)
+                return screen::control;
+            return b.switchDot ? screen::switchWidth(b.text()) : screen::buttonWidth(b.text());
         }
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
@@ -70,6 +71,7 @@ namespace coolsynth::panel
         {
             makeSeeThrough();
             close.square = true;
+            close.centred = true;
             close.onClick = [this] { owner.hide(); };
             save.onClick = [this]
             {
@@ -100,7 +102,8 @@ namespace coolsynth::panel
             for (std::size_t i = 0; i < sizes.size(); ++i)
             {
                 const int size = sizes[i];
-                auto b = std::make_unique<CapButton>(skin(), repaints(), size == 0 ? juce::String("Off") : juce::String(size), true);
+                auto b = std::make_unique<CapButton>(skin(), repaints(), size == 0 ? juce::String("Off") : juce::String(size), false);
+                b->switchDot = true; // WP41: the designer's switch, the chosen one on
                 b->lit = [size] { return coolsynth::midi::ControllerSetup::instance().keyboardKeys() == size; };
                 b->onClick = [size] { coolsynth::midi::ControllerSetup::instance().setKeyboardKeys(size); };
                 b->kind = CapButton::Kind::radio; // WP12: a choice of its row (its group), checked while chosen
@@ -112,7 +115,8 @@ namespace coolsynth::panel
                 int i = 0;
                 for (const auto* n : names)
                 {
-                    auto b = std::make_unique<CapButton>(skin(), repaints(), n, true);
+                    auto b = std::make_unique<CapButton>(skin(), repaints(), n, false);
+                    b->switchDot = true; // WP41: the designer's switch, the chosen one on
                     b->lit = [lit, i] { return lit(i); };
                     b->onClick = [pick, i] { pick(i); };
                     b->kind = CapButton::Kind::radio; // WP12: a choice of its row, checked while chosen
@@ -124,7 +128,8 @@ namespace coolsynth::panel
             // size dragged with the corner
             for (const int percent : Prefs::windowSizes)
             {
-                auto b = std::make_unique<CapButton>(skin(), repaints(), juce::String(percent), true);
+                auto b = std::make_unique<CapButton>(skin(), repaints(), juce::String(percent), false);
+                b->switchDot = true; // WP41: the designer's switch, the chosen one on
                 b->lit = [this, percent] { return std::abs(synth.keptEditorScale() * 100.0 - percent) < 0.5; };
                 b->onClick = [this, percent] { if (owner.actions.windowSize) owner.actions.windowSize(percent); };
                 b->kind = CapButton::Kind::radio;
@@ -356,9 +361,12 @@ namespace coolsynth::panel
 
         void poll() override
         {
+            bool moved = false; // a switch's state is in the kept image (WP41): made again when one moved
             for (auto* b : allCaps())
                 if (b->isVisible())
-                    (void) b->refresh();
+                    moved = b->refresh() || moved;
+            if (moved)
+                remake();
             for (auto* r : allSays())
                 if (r->isVisible())
                     (void) r->refresh();
@@ -370,7 +378,7 @@ namespace coolsynth::panel
         {
             const auto& p = skin().colours;
             const juce::Rectangle<float> outline { 0.0f, 0.0f, width(), height };
-            kit::drawFloatingBox(g, skin(), outline); // D421
+            kit::drawFloatingBox(g, skin(), outline, std::nullopt, kit::BoxShadow::bands, kit::dialogCorner); // D421; WP41's 10 corners
             // the head
             const float middle = contentTop + headHeight * 0.5f;
             letter(g, titleFont(), p.ink, "Preferences", contentX, middle);
@@ -469,7 +477,7 @@ namespace coolsynth::panel
 
     Section& Prefs::plateSection() noexcept { return *plate; }
 
-    juce::Font Prefs::saysFont() { return kit::cssFont(kit::Face::body, 11.5f); } // .says: system-ui 500, the kit's medium face
+    juce::Font Prefs::saysFont() { return screen::sentence(); } // WP41: the designer's hint line, Inter 11 Regular
 
     void Prefs::show()
     {
