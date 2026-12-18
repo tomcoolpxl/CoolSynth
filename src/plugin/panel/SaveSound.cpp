@@ -1,4 +1,5 @@
 #include "plugin/panel/SaveSound.h"
+#include "plugin/panel/FloatShadow.h"
 
 #include "interface/InterfaceModel.h"
 #include "plugin/SynthAudioProcessor.h"
@@ -286,7 +287,7 @@ namespace coolsynth::panel
         void paintStill(juce::Graphics& g) override
         {
             const auto& p = skin().colours;
-            kit::drawFloatingBox(g, skin(), { 0.0f, 0.0f, width, height }, std::nullopt, kit::BoxShadow::bands, kit::dialogCorner); // D421; WP41
+            kit::drawFloatingBox(g, skin(), { 0.0f, 0.0f, width, height }, std::nullopt, kit::BoxShadow::none, kit::dialogCorner); // D421; WP41; 0.18.0: the soft shadow a FloatShadow draws behind it
             letter(g, titleFont(), p.ink, "Save sound", contentX, edge + padTop + headHeight * 0.5f);
             close.paintStill(g, closeArea);
             // "Sound name", without a colon (D425), and its well; "Name already in use" under it while the name is taken
@@ -333,6 +334,7 @@ namespace coolsynth::panel
         setMouseClickGrabsKeyboardFocus(false);
         plate = std::make_unique<Plate>(std::move(context), *this);
         addChildComponent(*plate);
+        plateShadow = std::make_unique<FloatShadow>(plate->skin(), *plate, 12.0f, kit::dialogCorner); // 0.18.0: the menus' soft shadow
     }
 
     SaveSound::~SaveSound() { unnameParts(); }

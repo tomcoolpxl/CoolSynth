@@ -1,4 +1,5 @@
 #include "plugin/panel/Controller.h"
+#include "plugin/panel/FloatShadow.h"
 
 #include <map>
 
@@ -442,7 +443,7 @@ namespace coolsynth::panel
         {
             const auto& p = skin().colours;
             const juce::Rectangle<float> outline { 0.0f, 0.0f, plateWidth, height };
-            kit::drawFloatingBox(g, skin(), outline, std::nullopt, kit::BoxShadow::bands, kit::dialogCorner); // D421; WP41
+            kit::drawFloatingBox(g, skin(), outline, std::nullopt, kit::BoxShadow::none, kit::dialogCorner); // D421; WP41; 0.18.0: the soft shadow a FloatShadow draws behind it
             const float middle = contentTop + headHeight * 0.5f;
             letterCaps(g, titleFont(), p.ink, stepping ? juce::String(juce::CharPointer_UTF8("MIDI controller \xc2\xb7 Guided setup")) : juce::String("MIDI controller"),
                        contentX, middle);
@@ -743,6 +744,7 @@ namespace coolsynth::panel
         setMouseClickGrabsKeyboardFocus(false);
         plate = std::make_unique<Plate>(std::move(context), *this);
         addChildComponent(*plate);
+        plateShadow = std::make_unique<FloatShadow>(plate->skin(), *plate, 12.0f, kit::dialogCorner); // 0.18.0: the menus' soft shadow
     }
 
     ControllerCard::~ControllerCard()

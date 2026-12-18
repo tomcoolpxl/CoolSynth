@@ -414,7 +414,7 @@ namespace coolsynth::panel
         if (shownMode == Mode::none)
             return;
         const auto& p = skin.colours;
-        kit::drawFloatingBox(g, skin, plate); // D421
+        kit::drawFloatingBox(g, skin, plate, std::nullopt, kit::BoxShadow::soft); // D421; 0.18.0: the menus' soft shadow
         const auto at = plate.getPosition();
         if (shownMode == Mode::rename)
         {
