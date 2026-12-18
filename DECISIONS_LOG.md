@@ -12276,3 +12276,14 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - This is the finding of the morning (D572). 0.16.1's repair skipped placing the window again when the size was unchanged; it was made without reproducing the move, and it did not cure it. Its test compared the state before and after the round trip only, so a change that lasts a moment could not show.
 - The rule for the second attempt: no repair before a test fails on today's code and shows the move or the line, at the size and scale the owner's own screen gives the window; the states between the click and the settled frame are checked, not only the ends.
 - Built as 0.18.3, this fix alone.
+
+## D580. 0.18.3: the window no longer changes size when a card folds; checked in the running app by the lead (2026-12-18)
+
+- D579's bug, reproduced before the repair: the test group "Window (D579)" (`tests/WindowFoldTests.cpp`) failed on 0.18.2's code at scale 1.75 with the window size 125 % and 150 %, and at 1.5 with 150 %.
+- The cause: when the editor refits, it took the window's frame as the window's height minus its own (`PanelEditor::windowFrame`). At 175 % the window's height comes from whole screen pixels and reads 27, 28 or 29 by turns, so every fold of a source or filter card found a room one pixel different and asked a new size. 0.16.1's skip never applied, because the size was never exactly the one asked.
+- The repair: the frame is read from the editor's place in the window; a size within one pixel of the one asked counts as unchanged.
+- The owner: "No, these are not tries for my hands. You check this." So the lead checked the running app, with the owner's own settings (window size 125 % on a 3840 x 2160 screen at 175 %): the app's own MCP server clicked the cards' arrows while a script read the window's place from Windows about 170 times a millisecond.
+  - 0.18.2: on every click the window went from 2730 x 2072 to 2735 x 2077, to 2734 x 2076 and back within about 140 ms. That is the move he saw, and the strip of the window's dark ground it bares is the black line.
+  - 0.18.3: one state, 2734 x 2076, through eight clicks on a source, a filter and an effect card and the Fold button.
+- Found by the builder and parked in TODO: a window fitted to the screen's height sits 28 under the work area's top and runs 28 under the taskbar; at 175 % the window holds a strip of ground one pixel wide at its right and bottom edges.
+- Tagged on: 153 interface groups and Hosted VST3 without a failure, and the check above.
