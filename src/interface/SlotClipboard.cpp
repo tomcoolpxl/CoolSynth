@@ -359,7 +359,7 @@ namespace coolsynth::ui::clip
             case Kind::envelope:       return "Env " + juce::String(index);
             case Kind::globalEnvelope: return "Global Env";
             case Kind::lfo:            return "LFO " + juce::String(index);
-            case Kind::globalLfo:      return "Global LFO " + juce::String(index);
+            case Kind::globalLfo:      return "Layer LFO " + juce::String(index);
             case Kind::step:           return "Step Seq";
         }
         return {};
@@ -655,6 +655,38 @@ namespace coolsynth::ui::clip
         synth.followMacroNames();
         synth.structureChanged();
         said = "Pasted " + (x->getStringAttribute("name").isNotEmpty() ? x->getStringAttribute("name") : juce::String("a layer")) + " into layer " + layerLetter(layer);
+        return true;
+    }
+
+    Spot acrossOf(const Spot& from)
+    {
+        auto to = from;
+        to.layer = from.layer == 1 ? 0 : 1;
+        return to;
+    }
+
+    bool copyAcross(SynthAudioProcessor& synth, const Spot& from, juce::String& said)
+    {
+        if (! from.slot() || from.kind == Kind::master)
+        {
+            said = "Copy: only a layer's card copies to the other layer";
+            return false;
+        }
+        const auto to = acrossOf(from);
+        const auto x = describe(synth, from, false); // settings and on or off, as Copy: no routes, no pins
+        const auto what = named(synth, from), into = named(synth, to);
+        int removed = 0;
+        juce::String fixed;
+        synth.performUndoableEdit("Copy " + what + " to layer " + layerLetter(to.layer), [&]
+        {
+            // the same rule as Paste (WP15 E3): another type in the place, the routings that ended in it go
+            if (typeNameOf(synth, to) != x->getStringAttribute("type"))
+                removed = removeRoutingsEndingIn(synth, to);
+            apply(synth, *x, to);
+            fixed = letFixedConnectionsGo(synth, to);
+        });
+        synth.structureChanged();
+        said = "Copied " + what + " into " + into + alsoSaid(removed, fixed);
         return true;
     }
 

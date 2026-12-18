@@ -893,7 +893,22 @@ public:
             }();
             const auto inRow = [](const Part& p) { return p.area.getY() > 184.0f && p.area.getY() < 210.0f; };
             const auto isOwnArp = [&ownArpArea](const Part& p) { return ! ownArpArea.isEmpty() && ownArpArea.contains(p.area.getCentre()); };
-            const auto tabs = ofKind(parts, { "cap" }, [&](const Part& p) { return inRow(p) && p.area.getX() < 600.0f && ! isOwnArp(p); });
+            // 0.16.0 (WP40): Copy to B, a cap 8 after the Matrix tab, is not a tab; it shares their top and bottom
+            const auto copyArea = [&board]
+            {
+                auto* copy = board.map().find("tab.copy");
+                return copy != nullptr ? board.getLocalArea(copy, copy->getLocalBounds()).toFloat() : juce::Rectangle<float>();
+            }();
+            const auto isCopy = [&copyArea](const Part& p) { return ! copyArea.isEmpty() && copyArea.contains(p.area.getCentre()); };
+            const auto tabs = ofKind(parts, { "cap" }, [&](const Part& p) { return inRow(p) && p.area.getX() < 600.0f && ! isOwnArp(p) && ! isCopy(p); });
+            const auto copyCap = ofKind(parts, { "cap" }, [&](const Part& p) { return inRow(p) && isCopy(p); });
+            expectEquals(static_cast<int>(copyCap.size()), 1, "Copy to B's cap in the tab row");
+            if (copyCap.size() == 1 && ! tabs.empty())
+            {
+                same(copyCap.front().area.getX(), tabs.back().area.getRight() + 8.0f, "Copy to B 8 after the Matrix tab");
+                same(copyCap.front().area.getY(), tabs.front().area.getY(), "Copy to B on the tabs' top");
+                same(copyCap.front().area.getBottom(), tabs.front().area.getBottom(), "and their bottom");
+            }
             const auto ends = ofKind(parts, { "cap" }, [&](const Part& p) { return inRow(p) && p.area.getX() >= 600.0f && ! isOwnArp(p); });
             const auto ownArp = ofKind(parts, { "cap" }, [&](const Part& p) { return inRow(p) && isOwnArp(p); });
             expectEquals(static_cast<int>(ownArp.size()), 1, "the Own arp switch's cap in the tab row");
