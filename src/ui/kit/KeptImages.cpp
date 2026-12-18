@@ -13,6 +13,7 @@ namespace coolsynth::kit
         made = found == images.end();
         if (made)
         {
+            ++madeForTesting;
             // a bound, should the window's scale keep changing: the one drawn longest ago goes
             while (! images.empty() && static_cast<int>(images.size()) >= limit)
                 images.erase(std::min_element(images.begin(), images.end(),

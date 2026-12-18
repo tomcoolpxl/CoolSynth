@@ -305,6 +305,7 @@ if(BUILD_TESTING)
             tests/Fixes0122Tests.cpp
             tests/PrototypingFactsTests.cpp
             tests/EgIntAmountBarTests.cpp
+            tests/PanelD2DTimingTests.cpp
             ${COOLSYNTH_SHARED_SOURCES})
 
     target_include_directories(CoolSynthMidiLearnTests

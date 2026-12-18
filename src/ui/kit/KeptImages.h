@@ -28,6 +28,8 @@ namespace coolsynth::kit
             keeps the pictures of its last layouts). */
         void keepAtMost(int count) noexcept { limit = std::max(1, count); }
         [[nodiscard]] int count() const noexcept { return static_cast<int>(images.size()); }
+        /** Tests ("Panel: Direct2D costs"): every kept image drawn anew so far, in every window. */
+        static inline int madeForTesting = 0;
 
     private:
         struct Kept
