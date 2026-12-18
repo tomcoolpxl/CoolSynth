@@ -152,6 +152,23 @@ namespace coolsynth::panel
 
     inline float widthOf(const juce::Font& font, const juce::String& text) { return kit::shapedWidth(font, text); }
 
+    /** The screens around the panel in the designer's measures (0.17.0, WP41): the browser, Preferences, Save sound, the
+        boxes and the controller card take his control height, his buttons' padding and his type by role. */
+    namespace screen
+    {
+        inline constexpr float control = 28.0f;     // his top bar's and tab row's controls
+        inline constexpr float buttonPad = 12.0f;   // each side of a button's words (his tabs' 12)
+        inline constexpr float tabGap = 8.0f;       // between tabs and buttons of a group (his tab row)
+        inline constexpr float wellCorner = 6.0f;   // his top bar's wells
+        inline constexpr float listCorner = 8.0f;   // a list's plate: his cards' 8
+        inline juce::Font title() { return kit::cssFont(kit::Face::labelBold, 12.0f); }  // a dialog's title: his card names, Inter 12 SemiBold
+        inline juce::Font sentence() { return kit::cssFont(kit::Face::body, 11.0f); }    // a line of words: his hint line, Inter 11 Regular
+        /** A button's width from Inter itself: the words in Inter 11 SemiBold and 12 each side, on a whole pixel. */
+        inline float buttonWidth(const juce::String& words) { return std::ceil(widthOf(type::cap(), words) + 2.0f * buttonPad); }
+        /** A switch's (his Own arp): the dot 9 in, the words 25 in, 9 after them. */
+        inline float switchWidth(const juce::String& words) { return std::ceil(widthOf(type::cap(), words) + 34.0f); }
+    }
+
     /** `font` made smaller, if need be, so `text` fits `room` (0.13.0, D560: a reading in the wider new lettering keeps
         the room the old one measured). */
     inline juce::Font fittedTo(const juce::Font& font, const juce::String& text, float room)

@@ -1,25 +1,46 @@
 #include "plugin/panel/Menu.h"
 
+#include <algorithm>
+
 #include "plugin/panel/Board.h"
 
 /*
-    Measures, look B of coolsynth-etched-menus.html: the plate (.plate.menu) with its 1 px edge and 4 inside it above
-    and below; a head (.mhd) 20 high with its 1 px line at its foot and 4 under it, its words (.silk) 12 in; a row (.it)
-    22 high, 12 in at each side, its lens 7 across and 8 before the words (11 px, the list's lettering), the right-hand
-    words (.it em, 9.5 px) at its right; a separator (.msep) 1 high with 4 above and 4 under. A plate 190 wide at least.
-    Groups side by side (.menu.groups): each 150 wide at least, 4 more inside it above and below, a 1 px line at the
-    left of each after the first.
+    Measures (0.17.0, WP41): the designer's menu, kit.css cs-menu, as his Copy to B and add menus draw it. The plate 6
+    round with its 1 px edge inside it and the soft shadow, its rows 4 in all round; the head 21 high, its words 12 in,
+    no rule; a row 22 high, its words 8 in (12 from the plate), Inter 11 SemiBold, washed 4 round under the pointer; the
+    right-hand words Inter 11 Medium, 14 after the words; a separator 1 high, 4 above and under, 2 in; a choice's tick 14
+    before its words. A plate 180 wide at least. Groups side by side: each 150 wide at least, its head a row's place, a
+    1 px line at the left of each after the first.
 */
 namespace coolsynth::panel
 {
     namespace
     {
-        constexpr float edge = 1.0f, pad = 4.0f, headHeight = 20.0f, headGap = 4.0f, side = 12.0f, lensSize = 7.0f, lensGap = 8.0f;
-        constexpr float separatorHeight = 9.0f, minPlateWidth = 190.0f, minGroupWidth = 150.0f, rightGap = 8.0f;
+        // 0.17.0 (WP41): the designer's menu (kit.css cs-menu, his Copy to B and add menus): the rows 4 in from the plate
+        // all round (its padding, the 1 px edge drawn inside it), the head 21 high (5 above its words, 6 under, no rule),
+        // a group's head a row's place, the words 8 into a row, the right-hand words 14 after them, a separator's line 2
+        // in from the rows' sides, a plate 180 wide at least; the tick's room 14 before a choice's words
+        constexpr float edge = 4.0f, pad = 0.0f, headHeight = 21.0f, headGap = 0.0f, side = 8.0f, lensSize = 0.0f, lensGap = 14.0f;
+        constexpr float columnHeadHeight = Menu::rowHeight, washCorner = 4.0f, dimAlpha = 0.45f;
+        constexpr float separatorHeight = 9.0f, minPlateWidth = 180.0f, minGroupWidth = 150.0f, rightGap = 14.0f;
         constexpr float shadowDepth = 32.0f, margin = 4.0f; // q12's soft shadow, 0 8px 24px, ends 32 below (0.11.0 repair)
 
-        juce::Font rowFont() { return kit::cssFont(kit::Face::labelBold, 11.0f, 0.03f); }    // .menu.b .it
-        juce::Font rightFont() { return kit::cssFont(kit::Face::labelBold, 9.5f, 0.0f); }    // .menu .it em
+        juce::Font rowFont() { return kit::cssFont(kit::Face::labelBold, 11.0f); }  // cs-menu cs-item: Inter 11 SemiBold
+        juce::Font rightFont() { return kit::cssFont(kit::Face::label, 11.0f); }    // cs-menu cs-item i: Inter 11 Medium, dim
+        juce::Font headFont() { return kit::cssFont(kit::Face::label, 10.0f); }     // cs-menu .cs-menu-head: Inter 10 Medium, dim
+
+        /** The tick before a chosen row's words (cs-item[chosen]::before, "✓"): drawn, as the kit's faces may lack the glyph;
+            8 wide and 6 high, 1.5 wide, its left at `x`. */
+        void tick(juce::Graphics& g, juce::Colour colour, float x, float middle)
+        {
+            juce::Path p;
+            p.startNewSubPath(x, middle);
+            p.lineTo(x + 2.8f, middle + 2.8f);
+            p.lineTo(x + 8.0f, middle - 3.2f);
+            g.setColour(colour);
+            g.strokePath(p, juce::PathStrokeType(1.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+            kit::noteDrawn("tick", { x, middle - 3.2f, 8.0f, 6.0f });
+        }
 
         float heightOf(const Menu::Item& item) { return item.kind == Menu::Item::Kind::separator ? separatorHeight : Menu::rowHeight; }
     }
@@ -323,7 +344,7 @@ namespace coolsynth::panel
         float aboveHeight = 0.0f;
         for (const auto& i : shownSpec.above)
             aboveHeight += heightOf(i);
-        const float top = edge + pad + headSpace + aboveHeight + (grouped ? pad + headHeight + headGap : 0.0f);
+        const float top = edge + pad + headSpace + aboveHeight + (grouped ? pad + columnHeadHeight : 0.0f);
         const float bottom = (grouped ? pad : 0.0f) + pad + edge;
         // never more than 20 rows in a column (D405): a longer one goes on in the next column beside it, under no head
         {
@@ -475,46 +496,54 @@ namespace coolsynth::panel
         if (subOf < 0 || subPlate.isEmpty())
             return;
         // the open row's own rows, on a plate of their own beside it
-        const auto& p = skin.colours;
         g.addTransform(juce::AffineTransform::translation(subPlate.getPosition()));
         const auto area = subPlate.withZeroOrigin();
-        kit::drawFloatingBox(g, skin, area, std::nullopt, kit::BoxShadow::soft);
+        kit::drawMenuPlate(g, skin, area);
         juce::Graphics::ScopedSaveState inside(g);
-        g.reduceClipRegion(area.reduced(edge).toNearestInt());
+        g.reduceClipRegion(area.reduced(1.0f).toNearestInt());
+        // a choice keeps the tick's room on every row only when one of them is ticked (a list of picks, as the add menus,
+        // has none: its words stay 8 in, as the designer's)
+        const bool subTicks = subChoice && std::any_of(subPlaced.begin(), subPlaced.end(), [](const auto& at) { return at.item->ticked; });
         for (std::size_t n = 0; n < subPlaced.size(); ++n)
+            paintRow(g, *subPlaced[n].item, subPlaced[n].area, static_cast<int>(n) == subLit, subTicks);
+    }
+
+    void Menu::paintRow(juce::Graphics& g, const Item& item, juce::Rectangle<float> r, bool washed, bool choice) const
+    {
+        // a row as the designer's cs-item: 22 high, its wash 4 round, its words 8 in, the right-hand words at its right in
+        // the dim ink, a dim row at 45 %; a choice's tick 14 before its words, the words of every row of a choice after it
+        const auto& p = skin.colours;
+        if (item.kind == Item::Kind::separator)
         {
-            const auto& at = subPlaced[n];
-            const auto& item = *at.item;
-            const auto r = at.area;
-            if (item.kind == Item::Kind::separator)
-            {
-                g.setColour(p.line);
-                g.fillRect(r.getX(), r.getY() + pad, r.getWidth(), 1.0f);
-                continue;
-            }
-            if (static_cast<int>(n) == subLit) // a dim row lit by the keys too (WP12)
-            {
-                g.setColour(p.selection);
-                g.fillRect(r);
-            }
-            const float middle = r.getCentreY();
-            float x = r.getX() + side;
-            const float alpha = item.enabled ? 1.0f : 0.55f;
-            if (subChoice || item.lens)
-            {
-                kit::drawLens(g, skin, { x + lensSize * 0.5f, middle }, item.ticked);
-                x += lensSize + lensGap;
-            }
-            float right = r.getRight() - side;
-            if (item.right.isNotEmpty())
-            {
-                const auto words = item.right;
-                const float rw = widthOf(rightFont(), words);
-                letter(g, rightFont(), p.dim.withMultipliedAlpha(alpha), words, right - rw, middle);
-                right -= rw + rightGap;
-            }
-            letter(g, rowFont(), (item.enabled ? p.ink : p.dim).withMultipliedAlpha(alpha), item.text, x, middle, right - x);
+            g.setColour(p.hair); // cs-menu hr: 1 px, the hair colour, 4 above and under, 2 in
+            g.fillRect(r.getX() + 2.0f, r.getY() + 4.0f, r.getWidth() - 4.0f, 1.0f);
+            return;
         }
+        if (washed) // a dim row lit by the keys too (WP12); the open row's while its rows are open beside it
+        {
+            g.setColour(p.selection);
+            g.fillRoundedRectangle(r, washCorner);
+        }
+        const float middle = r.getCentreY();
+        float x = r.getX() + side;
+        const float alpha = item.enabled ? 1.0f : dimAlpha;
+        // a choice's rows keep the tick's room so their words share one line; an on-off row elsewhere (Solo, Keep this
+        // size, Bypass) takes it only while ticked, as the designer's chosen row does (cs-item[chosen]::before)
+        if (choice || (item.lens && item.ticked))
+        {
+            if (item.ticked)
+                tick(g, p.ink.withMultipliedAlpha(alpha), x - 1.0f, middle);
+            x += lensSize + lensGap;
+        }
+        float right = r.getRight() - side;
+        if (item.right.isNotEmpty())
+        {
+            const auto words = item.right;
+            const float rw = widthOf(rightFont(), words);
+            letter(g, rightFont(), p.dim.withMultipliedAlpha(alpha), words, right - rw, middle);
+            right -= rw + rightGap;
+        }
+        letter(g, rowFont(), p.ink.withMultipliedAlpha(alpha), item.text, x, middle, right - x);
     }
 
     void Menu::paintMain(juce::Graphics& g)
@@ -522,76 +551,42 @@ namespace coolsynth::panel
         const auto& p = skin.colours;
         const juce::Rectangle<float> area = plate.withZeroOrigin();
         g.addTransform(juce::AffineTransform::translation(plate.getPosition()));
-        kit::drawFloatingBox(g, skin, area, std::nullopt, kit::BoxShadow::soft); // D421; q12's soft shadow (0.11.0 repair)
+        kit::drawMenuPlate(g, skin, area); // 0.17.0 (WP41): the designer's menu plate
         juce::Graphics::ScopedSaveState inside(g);
-        g.reduceClipRegion(area.reduced(edge).toNearestInt());
-        // the menu's head
+        g.reduceClipRegion(area.reduced(1.0f).toNearestInt());
+        // the menu's head: its words 5 under the padding, no rule under it
         if (shownSpec.head.isNotEmpty())
-        {
-            letter(g, type::silk(), p.dim, shownSpec.head, edge + side, edge + pad + 9.5f);
-            g.setColour(p.line);
-            g.fillRect(edge, headBottom - 1.0f, area.getWidth() - 2.0f * edge, 1.0f);
-        }
-        // the rows above the groups end with a line, as a head does: the menus page's 1 px rule between groups (D402)
+            letter(g, headFont(), p.dim, shownSpec.head, edge + side, edge + pad + 10.0f);
+        // the rows above the groups end with a line, as the separator's (D402: the rule between groups)
         if (aboveBottom > 0.0f)
         {
-            g.setColour(p.line);
-            g.fillRect(edge, aboveBottom, area.getWidth() - 2.0f * edge, 1.0f);
+            g.setColour(p.hair);
+            g.fillRect(edge + 2.0f, aboveBottom, area.getWidth() - 2.0f * edge - 4.0f, 1.0f);
         }
-        // the columns: a line at the left of each after the first, a head each where they have one
+        // the columns: a line at the left of each after the first, a head each where they have one (a row's place, in
+        // the head's lettering: the designer's group heads, cs-item[heading])
         for (std::size_t c = 0; c < columnAreas.size(); ++c)
         {
             const auto& col = columnAreas[c];
             if (c > 0)
             {
-                g.setColour(p.line);
+                g.setColour(p.hair);
                 const float from = aboveBottom > 0.0f ? aboveBottom : shownSpec.head.isNotEmpty() ? headBottom : edge + pad;
                 g.fillRect(col.getX(), from, 1.0f, area.getHeight() - edge - pad - from);
             }
             if (const auto& head = shownSpec.columns[c].head; head.isNotEmpty())
-            {
-                const float headTop = headLines[c];
-                letter(g, type::silk(), p.dim, head, col.getX() + side, headTop + 9.5f);
-                g.setColour(p.line);
-                g.fillRect(col.getX() + (c > 0 ? 1.0f : 0.0f), headTop + headHeight - 1.0f, col.getWidth() - (c > 0 ? 1.0f : 0.0f), 1.0f);
-            }
+                letter(g, headFont(), p.dim, head, col.getX() + side, headLines[c] + columnHeadHeight * 0.5f);
         }
-        // the rows
+        // the rows; a choice keeps the tick's room only when one of its rows is ticked, as the open row's own rows do
+        const bool ticks = shownSpec.choice && std::any_of(placed.begin(), placed.end(), [](const auto& at) { return at.item->ticked; });
         for (std::size_t n = 0; n < placed.size(); ++n)
         {
             const auto& at = placed[n];
-            const auto& item = *at.item;
             auto r = at.area;
             if (at.column > 0)
                 r.removeFromLeft(1.0f); // the column's line stays
-            if (item.kind == Item::Kind::separator)
-            {
-                g.setColour(p.line);
-                g.fillRect(r.getX(), r.getY() + pad, r.getWidth(), 1.0f);
-                continue;
-            }
-            if (static_cast<int>(n) == lit || (static_cast<int>(n) == subOf && item.enabled)) // a dim row lit by the keys too (WP12)
-            {
-                g.setColour(p.selection); // the list's wash; the open row's while its rows are open beside it
-                g.fillRect(r);
-            }
-            const float middle = r.getCentreY();
-            float x = at.area.getX() + side;
-            const float alpha = item.enabled ? 1.0f : 0.55f;
-            if (shownSpec.choice || item.lens)
-            {
-                kit::drawLens(g, skin, { x + lensSize * 0.5f, middle }, item.ticked);
-                x += lensSize + lensGap;
-            }
-            float right = at.area.getRight() - side;
-            if (item.right.isNotEmpty())
-            {
-                const auto words = item.right;
-                const float rw = widthOf(rightFont(), words);
-                letter(g, rightFont(), p.dim.withMultipliedAlpha(alpha), words, right - rw, middle);
-                right -= rw + rightGap;
-            }
-            letter(g, rowFont(), (item.enabled ? p.ink : p.dim).withMultipliedAlpha(alpha), item.text, x, middle, right - x);
+            const bool washed = static_cast<int>(n) == lit || (static_cast<int>(n) == subOf && at.item->enabled);
+            paintRow(g, *at.item, r, washed, ticks);
         }
     }
 
