@@ -12163,3 +12163,18 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - Decided by the lead for phase A, each overrulable once seen
   - Taken: the lanes' corners at the designer's 10; the tab row's wells fitted to their words; Voices and CPU as one line; "Envelope" for the "Filter env" lane and "Layer env" for "Global Env" in the panel (the DAW's names stay); his cross on a pinned place, shown under the pointer; Loop and Trigger as switches like Sync; Copy to the other layer in a card's own menu; a look at the fullest chains; the snapshot's Theme row; dead code out.
   - Left: the content edges at 16 and 1264 (his 20 and 1260 would move every part again for 4 pixels); the chain's chips in two lines, since the second line says what the card is set to; a word of their own for each voice's "LFO 1" beside "Layer LFO 1", which waits for the owner's look.
+
+## D572. 0.16.1: the finishing pass and the owner's two findings; the calls made while building it (2026-12-18)
+
+- Phase A of D571, one builder on Opus 5.5 at medium effort, two builds.
+- The owner tried 0.16.0 and found two things: "top of volume slider is cut off" and "opening a narrow panel and making it narrow again: the whole window moves slightly", with every card ("all cards").
+  - The fader's handle: its box now reaches 2 higher, so the handle is whole at the top of its travel; the track and the names stay. Seen in a picture with Volume at +12 dB.
+  - The window: a fold of a source or filter card refitted the editor, and every refit asked the standalone to place its window again; that is skipped when the size is unchanged. A test holds the editor's bounds and the fixed parts through the round trip on four cards. The move itself was not reproduced, and an effect card's fold never went that way: if the owner still sees it, it has another cause.
+- The builder's calls, each overrulable once seen
+  - The tab row's wells are as wide as their widest value (about 67, 67 and 53), so nothing shifts while dragging; the board's live widths would shift the row.
+  - Loop and Trigger are switches on the modulation settings card only, not in the envelope cards' all-settings view.
+  - A card's own menu has "Copy to layer B" after Paste; master effect cards have none.
+  - The cross on a pinned place is 14 square at the designer's place.
+  - A folded card's long name is lettered smaller, down to 8, before it falls back to the type's name.
+  - The controller page's slot name "Filter env" stays; "Layer env" reads "Layer Env" in some places: to make alike.
+- Tagged on: the 177 chosen interface groups with two failing checks, repaired; the 75 touched groups and Hosted VST3 then passed.
