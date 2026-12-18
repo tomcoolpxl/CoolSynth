@@ -479,6 +479,34 @@ void PanelEditor::paint(juce::Graphics& g)
     g.fillAll(panelBoard->skin().colours.desk);
 }
 
+void PanelEditor::parentSizeChanged()
+{
+    // The window's pixel comes while the holder is still following the editor's own new size (JUCE's standalone holder
+    // then moves the editor without sizing it): looked at once that is done, a moment later
+    if (getParentComponent() == nullptr || ownWindow() == nullptr || holderCheckPending)
+        return;
+    holderCheckPending = true;
+    juce::MessageManager::callAsync([safe = juce::Component::SafePointer<PanelEditor>(this)]
+    {
+        if (safe == nullptr)
+            return;
+        safe->holderCheckPending = false;
+        auto* holder = safe->getParentComponent();
+        if (holder == nullptr)
+            return;
+        const int width = holder->getWidth() - safe->getX(), height = holder->getHeight() - safe->getY();
+        const int wider = width - safe->getWidth(), taller = height - safe->getHeight();
+        coolsynth::panel::trace("holder: " + juce::String(width) + " x " + juce::String(height) + " round the editor's " + juce::String(safe->getWidth())
+                                + " x " + juce::String(safe->getHeight()));
+        if ((wider == 0 && taller == 0) || wider < 0 || taller < 0 || wider > 1 || taller > 1)
+            return;
+        // a pixel of give, laid out as the size fitToDesign asked (not kept as the player's scale)
+        ++safe->holderGivesForTesting;
+        const juce::ScopedValueSetter<bool> guard(safe->fitting, true);
+        safe->setSize(width, height);
+    });
+}
+
 void PanelEditor::resized()
 {
     coolsynth::panel::trace("resized: the editor is " + juce::String(getWidth()) + " x " + juce::String(getHeight()) + ", design height "

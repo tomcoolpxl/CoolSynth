@@ -406,6 +406,14 @@ private:
                    + " px; the window's painting short of its right edge by " + juce::String(bareRight, 2) + " px and of its foot by " + juce::String(bareBottom, 2)
                    + " px; the editor " + m.editor.toString() + " in the content " + m.content.toString() + ", its edges " + juce::String(editorLeftGap, 2)
                    + " px in from the left, " + juce::String(editorRightGap, 2) + " from the right and " + juce::String(editorBottomGap, 2) + " from the foot");
+        // the trace behind it (0.18.4): the editor's shape and limits, the window's logical bounds against the peer's, and
+        // how often the editor took its holder's extra pixel
+        if (auto* shape = o.panel->getConstrainer())
+            logMessage("at " + where + ": the shape " + juce::String(shape->getFixedAspectRatio(), 5) + ", limits " + juce::String(shape->getMinimumWidth()) + " x "
+                       + juce::String(shape->getMinimumHeight()) + " to " + juce::String(shape->getMaximumWidth()) + " x " + juce::String(shape->getMaximumHeight())
+                       + "; the window " + window.getBounds().toString() + ", its peer " + peer->getBounds().toString() + " (the window times the scale: "
+                       + juce::String(window.getWidth() * scale, 2) + " x " + juce::String(window.getHeight() * scale, 2) + " px); the holder's pixel taken "
+                       + juce::String(o.panel->holderGivesForTesting) + " times");
         expect(work.contains(m.physical.window), "at " + where + ": the window " + m.physical.window.toString() + " inside the work area " + work.toString());
         expect(bareRight < 0.01 && bareBottom < 0.01, "at " + where + ": the window's painting reaches its last column and row (short by "
                                                          + juce::String(bareRight, 2) + " and " + juce::String(bareBottom, 2) + " px)");
