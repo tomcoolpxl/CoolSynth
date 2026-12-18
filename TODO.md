@@ -1818,12 +1818,20 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - Found while building 0.16.0: the DAW's lanes still say "Global LFO 1" and "Global LFO 2" for Layer LFO 1 and 2 (kept on purpose: renaming them would change saved automation names).
     - Found while building 0.16.0: the step sequencer's Matrix button sits on its head line after the name, since its steps fill the picture's place; his board shows no step sequencer card.
     - Found while building 0.16.0: the Matrix button opens the source's first modulation in the layer; a source with several shows them all in the Matrix, but only the first is selected.
-    - Found while building 0.16.0: the kit's panel.html draws the cards' two arrows 14 wide and 12 lower than the app's 21, and the closed Pinned strip's free places without the word Free; the kit's own drawing of those parts is older than the layout.
-    - Found while building 0.16.0: the open README picture's chain is the crowded three-line form (A, B, M with short chips) for the edited Supersaw; the uncrowded two-row form shows in the snapshot test's pictures only.
+    - ~~Found while building 0.16.0: the kit's panel.html draws the cards' two arrows 14 wide and 12 lower than the app's 21, and the closed Pinned strip's free places without the word Free; the kit's own drawing of those parts is older than the layout.~~ Repaired in 0.17.0 in panel.html, with the Always knobs' rings.
+    - ~~Found while building 0.16.0: the open README picture's chain is the crowded three-line form (A, B, M with short chips) for the edited Supersaw; the uncrowded two-row form shows in the snapshot test's pictures only.~~ Done in 0.17.0: the README's open pictures show Supersaw as it loads.
     - Found while building 0.16.1: Loop and One shot in the Amp EG's and the EG's all-settings view stay knobs; only the modulation settings card's Loop and Trigger became switches.
     - Found while building 0.16.1: the folded effects row's ViewState flag (always off) and its paint path stay; only its unused 90 of height went.
     - Found while building 0.16.1: a controller's page still names the second envelope "Filter env"; the panel's lane says Envelope.
     - Found while building 0.16.1: the window no longer moves when a fold leaves the size alone; an effects fold never refitted the window, so if the owner still sees a move there, the cause is elsewhere.
+    - Found while building 0.17.0: the kit's panel.html still draws the faders' handles as blue dots on one line, where the app draws dark round handles over two meter lines.
+    - Found while building 0.17.0: the kit's panel.html draws the macros' tags outlined in their colour and their handles at the top left; the app fills the tags dark and puts the handles at the place's bottom right.
+    - Found while building 0.17.0: the kit's panel.html draws the cards' + tiles plain; the app dashes them in the lane's colour.
+    - Found while building 0.17.0: the Audio and MIDI settings window is JUCE's own and keeps its look; the designer's shapes reach only the screens CoolSynth draws.
+    - Found while building 0.17.0: the dialogs keep their banded shadows with only their corners at 10; the menus have the designer's soft shadow.
+    - Found while building 0.17.0: the Matrix's grid box and the closed lid's own boxes (Arp, Chord) were left as they are (not in WP41).
+    - Found while building 0.17.0: "Tab row (0.10.0)", "Knob states (0.10.0)" and "Repair (0.11.0)" still checked 0.16.0's well widths and a tab row without Copy to B; their numbers are 0.16.1's now.
+    - Found while building 0.17.0: the snapshot `panel-save-name-in-use` types a factory name, which Save sound does not refuse, so it shows no warning; it needs a name from My sounds (the browser's `rename-in-use` shot shows the warning's shape).
     - Found while building 0.16.1: the wells are as wide as their widest value (about 67, 67 and 53), not the board's live width at each value (53, 66 and 40 at the board's values).
 
 ## Standing notes
