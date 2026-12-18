@@ -62,12 +62,16 @@ namespace coolsynth::panel
         const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
 
         // the dialog
+        // 0.17.0 (WP41): the head's and foot's buttons and the search the designer's control, 28 high, on the 50 high head
+        // and foot; the tabs and Load into's switches 8 apart (his tab row)
         constexpr float edge = 1.0f, headHeight = 50.0f, padX = 16.0f, padY = 12.0f, footHeight = 50.0f, hintHeight = 26.0f;
-        constexpr float headCapTop = 13.0f, capHeight = 26.0f, gap = 8.0f, intoGap = 4.0f, wellWidth = 360.0f;
+        constexpr float headCapTop = 11.0f, capHeight = screen::control, gap = screen::tabGap, intoGap = screen::tabGap, wellWidth = 360.0f;
         constexpr float columnWidth = 168.0f, columnGap = 10.0f, labelHeight = 10.0f, labelGap = 6.0f, tableHeadHeight = 24.0f;
-        constexpr float footCapTop = 12.0f;
+        constexpr float footCapTop = 11.0f;
         // the head's two lines naming the layers (WP14): each half the caps' height, the sound 16 after the layer's letter
-        constexpr float layerLineHeight = 13.0f, layerTextX = 16.0f, layerLinesGap = 24.0f;
+        constexpr float layerLineHeight = 14.0f, layerTextX = 16.0f, layerLinesGap = 24.0f;
+        // the scroll thumbs (WP41, the designer's list): 3 wide, 6 in from the right and the ends
+        constexpr float thumbWidth = 3.0f, thumbIn = 6.0f;
         // a row
         constexpr float rowPad = 12.0f, cellGap = 10.0f, lensWidth = 14.0f, playWidth = 26.0f;
         constexpr float kindWidth = 110.0f, roomWidth = 110.0f, madeWidth = 120.0f, ratingWidth = 80.0f;
@@ -88,10 +92,10 @@ namespace coolsynth::panel
 
         juce::Font bigFont() { return kit::cssFont(kit::Face::labelBold, 13.0f, 0.06f); } // .empty .big
 
-        /** A cap's width as the drawing's .cap2: its 1 px edges, 11 each side, a lens 7 and 7 after it, on a whole pixel. */
+        /** A button's width from Inter (WP41): the words and 12 each side; a switch (Load into's) the words and 34. */
         float capWidth(const juce::String& text, bool lens)
         {
-            return std::ceil(2.0f * edge + 22.0f + (lens ? 14.0f : 0.0f) + widthOf(type::capRoom(), text));
+            return lens ? screen::switchWidth(text) : screen::buttonWidth(text);
         }
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
@@ -695,7 +699,7 @@ namespace coolsynth::panel
         Plate(Context c, Browser& o)
             : Section(std::move(c)), owner(o), synth(o.synth), model(o.model), map(o.map),
               tabSounds(skin(), repaints(), "Sounds", false), tabMine(skin(), repaints(), "My sounds", false),
-              tabSamples(skin(), repaints(), "Samples", false), intoWhole(skin(), repaints(), "Whole", true), intoA(skin(), repaints(), "A", true), intoB(skin(), repaints(), "B", true),
+              tabSamples(skin(), repaints(), "Samples", false), intoWhole(skin(), repaints(), "Whole", false), intoA(skin(), repaints(), "A", false), intoB(skin(), repaints(), "B", false),
               close(skin(), repaints(), "Close", false), undo(skin(), repaints(), "Undo", false), clear(skin(), repaints(), "Clear layer A", false),
               showFolder(skin(), repaints(), "Show folder", false), forSpot(true),
               hintLine(repaints(), [this] { return hint; }, [this](juce::Graphics& g, const juce::String& t)
@@ -743,6 +747,8 @@ namespace coolsynth::panel
             tabSamples.setHelpText("Samples" + dot + "click");
             // Load into (WP14): the whole sound by default, back to it when the browser closes; on Samples the layer
             // whose slot a sample goes into, A for Whole
+            intoWhole.switchDot = intoA.switchDot = intoB.switchDot = true; // WP41: the designer's switches, the chosen one on
+            close.centred = true;
             intoWhole.lit = [this] { return model.loadTarget() < 0; };
             intoA.lit = [this] { return model.loadTarget() == 0 || (tab == Tab::samples && model.loadTarget() < 0); };
             intoB.lit = [this] { return model.loadTarget() == 1; };
@@ -1706,7 +1712,7 @@ namespace coolsynth::panel
             const auto& p = skin().colours;
             const float w = static_cast<float>(getWidth()), h = height;
             // the dialog on the browser's own ground (--bg), the dialogs' edge (D421)
-            kit::drawFloatingBox(g, skin(), { 0.0f, 0.0f, w, h }, p.panel);
+            kit::drawFloatingBox(g, skin(), { 0.0f, 0.0f, w, h }, p.panel, kit::BoxShadow::bands, kit::dialogCorner); // WP41's 10 corners
             // the head
             const float headMiddle = headCapTop + capHeight * 0.5f;
             for (auto* b : { &tabSounds, &tabMine, &tabSamples })
@@ -1723,7 +1729,7 @@ namespace coolsynth::panel
             }
             if (forShown()) // silk(…, 1): the silk lettering in the ink, on the caps' middle
                 letterCaps(g, type::silk(), p.ink, forWords(), forArea.getX(), headMiddle);
-            kit::drawWell(g, skin(), wellArea);
+            kit::drawWell(g, skin(), wellArea, screen::wellCorner);
             if (! forCard.has_value())
             {
                 letterCaps(g, type::silk(), p.dim, intoWords(), intoX, headMiddle);
@@ -1740,11 +1746,11 @@ namespace coolsynth::panel
             for (const auto& f : filterAreas)
             {
                 letterCaps(g, type::silk(), p.dim, labels[f.column], f.labelX, labelMiddle);
-                kit::drawPlate(g, skin(), f.area, false);
+                kit::drawPlate(g, skin(), f.area, false, false, std::nullopt, screen::listCorner);
             }
             // the table: its label, its list, its head row
             letterCaps(g, type::silk(), p.dim, tab == Tab::samples ? "Samples" : "Sounds", tableArea.getX(), labelMiddle);
-            kit::drawPlate(g, skin(), tableArea, false);
+            kit::drawPlate(g, skin(), tableArea, false, false, std::nullopt, screen::listCorner);
             const float rowWidth = tableArea.getWidth() - 2.0f * edge, left = tableArea.getX() + edge;
             const float headTop = tableArea.getY() + edge;
             const auto c = columnsOf(rowWidth);
@@ -1785,9 +1791,12 @@ namespace coolsynth::panel
 
         void poll() override
         {
-            intoWhole.refresh();
-            intoA.refresh();
-            intoB.refresh();
+            // the switches' states are in the kept image (WP41): made again when one moved
+            bool moved = intoWhole.refresh();
+            moved = intoA.refresh() || moved;
+            moved = intoB.refresh() || moved;
+            if (moved)
+                remake();
             if (forCard.has_value())
             {
                 // the card's slot changed from outside (an undo, the card's own list): the cursor, the foot and its Undo
@@ -2084,10 +2093,10 @@ namespace coolsynth::panel
         const auto& skin = column.plate.skin();
         const auto& p = skin.colours;
         const float w = static_cast<float>(getWidth());
-        if (chosen)
+        if (chosen) // WP41: the designer's list wash, 4 round, inside the plate's corners
         {
             g.setColour(p.selection);
-            g.fillRect(0.0f, 0.0f, w, rowHeight);
+            g.fillRoundedRectangle(2.0f, 1.0f, w - 4.0f, rowHeight - 2.0f, 4.0f);
         }
         if (! last)
         {
@@ -2101,14 +2110,14 @@ namespace coolsynth::panel
 
     void Browser::FilterColumn::paintOverChildren(juce::Graphics& g)
     {
-        // the table's thumb (.thumb: 3 in from the right, 4 wide, 4 from the ends, at least 20 long, --dash)
+        // the thumb (WP41, the designer's list: 3 wide, 6 in from the right and the ends, at least 20 long, --dash)
         const float h = static_cast<float>(getHeight()), total = rowHeight * static_cast<float>(rows.size());
         if (total <= h + 1.0f)
             return;
-        const float top = 4.0f + (h - 8.0f) * rowHeight * static_cast<float>(first) / total;
-        const float length = juce::jmax(20.0f, (h - 8.0f) * h / total);
+        const float top = thumbIn + (h - 2.0f * thumbIn) * rowHeight * static_cast<float>(first) / total;
+        const float length = juce::jmax(20.0f, (h - 2.0f * thumbIn) * h / total);
         g.setColour(plate.skin().colours.dash);
-        g.fillRoundedRectangle(static_cast<float>(getWidth()) - 3.0f - 4.0f, top, 4.0f, length, 2.0f);
+        g.fillRoundedRectangle(static_cast<float>(getWidth()) - thumbIn - thumbWidth, top, thumbWidth, length, thumbWidth * 0.5f);
     }
 
     // a table row
@@ -2305,10 +2314,10 @@ namespace coolsynth::panel
         const auto& p = skin.colours;
         const float w = static_cast<float>(getWidth());
         const auto c = plate.columnsOf(w);
-        if (cursor) // .bt.is
+        if (cursor) // .bt.is; WP41: the designer's list wash, 4 round, inside the plate's corners
         {
             g.setColour(p.selection);
-            g.fillRect(0.0f, 0.0f, w, rowHeight);
+            g.fillRoundedRectangle(2.0f, 1.0f, w - 4.0f, rowHeight - 2.0f, 4.0f);
         }
         if (! last) // .bt's line, none under the list's last
         {
@@ -2323,7 +2332,7 @@ namespace coolsynth::panel
         // the play button (.cap2.sq.play: 20 high, padding 0 6, 8 px), lit while its phrase plays or its audition runs
         const juce::Rectangle<float> cap { c.play, playCapTop, playWidth, playCapHeight };
         const bool hot = lit || auditioned;
-        kit::drawCap(g, skin, cap, hot);
+        kit::drawCap(g, skin, cap, hot, true); // WP41: the designer's small button's fill in a row
         drawPlayGlyph(g, hot ? p.hotInk : p.capInk, cap.getX() + edge + rowPlayPad, cap.getCentreY(), rowPlayEm, hot);
         {
             juce::Graphics::ScopedSaveState keep(g);
@@ -2417,14 +2426,15 @@ namespace coolsynth::panel
 
     void Browser::Table::paintOverChildren(juce::Graphics& g)
     {
-        // .thumb: 3 in from the right, 4 wide, from 4 under the head to 4 above the end, at least 20 long, --dash
+        // the thumb (WP41, the designer's list: 3 wide, 6 in from the right, from 6 under the head to 6 above the end, at
+        // least 20 long, --dash)
         const float h = static_cast<float>(getHeight()), total = rowHeight * static_cast<float>(plate.listed.size());
         if (total <= h + 1.0f)
             return;
-        const float top = 4.0f + (h - 8.0f) * rowHeight * static_cast<float>(first) / total;
-        const float length = juce::jmax(20.0f, (h - 8.0f) * h / total);
+        const float top = thumbIn + (h - 2.0f * thumbIn) * rowHeight * static_cast<float>(first) / total;
+        const float length = juce::jmax(20.0f, (h - 2.0f * thumbIn) * h / total);
         g.setColour(plate.skin().colours.dash);
-        g.fillRoundedRectangle(static_cast<float>(getWidth()) - 3.0f - 4.0f, top, 4.0f, length, 2.0f);
+        g.fillRoundedRectangle(static_cast<float>(getWidth()) - thumbIn - thumbWidth, top, thumbWidth, length, thumbWidth * 0.5f);
     }
 
     // the foot

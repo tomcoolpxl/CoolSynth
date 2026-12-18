@@ -23,9 +23,10 @@ namespace coolsynth::panel
         float laneIn(juce::Rectangle<float> lane) { return lane.getX() + closedLid::cardInset; }
         float listRight(juce::Rectangle<float> lane) { return lane.getRight() - closedLid::pad; }
         float headTop(juce::Rectangle<float> lane) { return lane.getY() + closedLid::pad; }
-        constexpr float headHeight = 26.0f, headGap = 8.0f;
-        /** WP30's capW: the words, 12 each side. */
-        float capWidth(const juce::String& text) { return CapButton::plainWidth(text); }
+        // 0.17.0 (WP41): the search and By room and By kind the designer's control, 28 high, 4 over the list
+        constexpr float headHeight = screen::control, headGap = screen::tabGap;
+        /** WP30's capW: the words, 12 each side; measured in Inter since WP41. */
+        float capWidth(const juce::String& text) { return screen::buttonWidth(text); }
         juce::Rectangle<float> listAreaOf(juce::Rectangle<float> lane) { return { laneIn(lane), lane.getY() + 36.0f, listRight(lane) - laneIn(lane), 152.0f }; }
         constexpr float rowHeight = 28.0f, listPad = 6.0f, rowInset = 4.0f;
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));

@@ -482,7 +482,7 @@ private:
 
     BROWSER_TEST_APART void lines(PanelEditor& panel, SynthAudioProcessor& synth)
     {
-        beginTest("Lines (D406): the filter rows on the table's row lines; the head's caps on one line 13 in; the foot's caps 12 in");
+        beginTest("Lines (D406, WP41): the filter rows on the table's row lines; the head's caps on one line 11 in; the foot's caps 11 in");
         auto& board = panel.board();
         auto& map = board.map();
         auto& browser = board.browser();
@@ -517,14 +517,15 @@ private:
         offsets("browser.kind.", kindRows, 11);
         offsets("browser.madeWith.", made, 13);
 
-        // the head: the caps 26 high at 13 in the plate (the page's 12.5 on a whole pixel), the search's well on their middle
+        // the head: the caps 28 high at 11 in the plate (WP41: the designer's control 28 on the head's old middle), the search's
+        // well on their middle
         juce::StringArray headSaid;
         for (const char* what : { "browser.tab.sounds", "browser.tab.mine", "browser.tab.samples", "browser.intoWhole", "browser.intoA", "browser.intoB", "browser.close" })
         {
             const auto at = onBoard(panel, map.find(what));
             headSaid.add(juce::String(what).fromFirstOccurrenceOf("browser.", false, false) + " " + at.toString());
-            expectEquals(static_cast<float>(at.getY()) - plate.getY(), 13.0f, juce::String(what) + ": 13 in the plate");
-            expectEquals(at.getHeight(), 26, juce::String(what) + ": 26 high");
+            expectEquals(static_cast<float>(at.getY()) - plate.getY(), 11.0f, juce::String(what) + ": 11 in the plate");
+            expectEquals(at.getHeight(), 28, juce::String(what) + ": 28 high");
         }
         const auto search = onBoard(panel, map.find("browser.search"));
         const auto close = onBoard(panel, map.find("browser.close"));
@@ -533,7 +534,8 @@ private:
         expectEquals(search.getCentreY(), close.getCentreY(), "the search's well on the caps' middle");
         expectEquals(static_cast<float>(close.getRight()), plate.getRight() - 17.0f, "Close 16 and the edge in from the right");
 
-        // the hint line under its rule, 26 above the foot; the foot's caps 12 in, Clear at the right, Undo 8 before it
+        // the hint line under its rule, 26 above the foot; the foot's caps 11 in (WP41: 28 high on the foot's middle), Clear at
+        // the right, Undo 8 before it
         const auto hint = onBoard(panel, map.find("browser.hint"));
         expectEquals(static_cast<float>(hint.getY()), plate.getBottom() - 1.0f - 50.0f - 26.0f + 1.0f, "the hint line under its rule");
         gestured(synth, "pA.g1.p1", otherThan(valueOf(synth, "pA.g1.p1")));
@@ -544,13 +546,13 @@ private:
         expect(undo != nullptr && undo->isVisible(), "Undo shown while an edit is kept (D225)");
         const auto clear = onBoard(panel, map.find("browser.clear"));
         const auto stop = onBoard(panel, map.find("browser.foot.stop"));
-        const float footCaps = plate.getBottom() - 1.0f - 50.0f + 12.0f;
+        const float footCaps = plate.getBottom() - 1.0f - 50.0f + 11.0f;
         logMessage("the foot: play " + stop.toString() + ", Clear " + clear.toString() + (undo != nullptr ? ", Undo " + onBoard(panel, undo).toString() : juce::String())
                    + ", the caps' line " + juce::String(footCaps, 1) + ", the hint line " + hint.toString());
-        expectEquals(static_cast<float>(clear.getY()), footCaps, "Clear 12 into the foot");
+        expectEquals(static_cast<float>(clear.getY()), footCaps, "Clear 11 into the foot");
         expectEquals(stop.getY(), clear.getY(), "the play button on Clear's line");
-        expectEquals(stop.getHeight(), 26);
-        expectEquals(clear.getHeight(), 26);
+        expectEquals(stop.getHeight(), 28);
+        expectEquals(clear.getHeight(), 28);
         expectEquals(static_cast<float>(clear.getRight()), plate.getRight() - 17.0f, "Clear 16 and the edge in from the right");
         if (undo != nullptr)
         {
