@@ -29,6 +29,9 @@ public:
 
     void paint(juce::Graphics& g) override;
     void resized() override;
+    /** 0.18.4: in the app's own window, a holder a pixel wider or taller than the editor (JUCE rounds the window's place
+        and size to the scale apart, which can add one) is taken whole, so no line of the window's ground shows. */
+    void parentSizeChanged() override;
     bool keyPressed(const juce::KeyPress& key) override;
     /** The window's content to a screen reader (WP12): a group named "CoolSynth" holding the regions. */
     std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
@@ -147,6 +150,8 @@ public:
     /** Tests (0.16.1): how many fits asked for the app's window to be placed on the screen again (keepOnScreen); a fit
         that changes neither the size nor the design height asks nothing. */
     int placeAsksForTesting = 0;
+    /** Tests (0.18.4): how many times the editor took its holder's extra pixel (parentSizeChanged). */
+    int holderGivesForTesting = 0;
     /** Tests (D579): every editor made from now on behaves as the standalone's does (its window's frame counted, the
         window placed on the screen after a fit, the window taken as its own), for a test that puts it in a window like
         the app's, never shown. */
@@ -210,6 +215,7 @@ private:
     };
     ShapeWithGive shape;
     bool forceFit = false;       // 0.18.4: the next fit sets its size even when it is within a pixel of the size now
+    bool holderCheckPending = false; // 0.18.4: parentSizeChanged's look at the holder, a moment later, is on its way
     juce::Point<int> wholeAsked; // 0.18.4: the size keepOnScreen last asked for whole pixels, asked once only
     bool menuKeyHeld = false;    // the Menu key down: one menu a press
     int lettersRead = 0;         // frames since the computer keys' letters were read again
