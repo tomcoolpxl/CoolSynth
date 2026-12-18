@@ -112,3 +112,10 @@ Today's top band (0 to 164) and today's content edges, 16 to 1264, stay until bu
 - The keys: 52 of his keys do not fit beside the wheels, which are kept; today's 35 keys stay.
 - Hide pinned keeps its state as today's Pinned button does with the lid open, on this computer; a new install starts with the bar shown.
 - The free places 5 to 8 no longer move Glide A, Brightness, Space and Volume, in the panel, on a controller or from the DAW's lanes 5 to 8: those four have their own knobs in the Always box and the faders.
+
+## Left for 0.17.0's paperwork
+
+- The panel's guide (docs/interface-v3.md): the × on a Pinned place, a card's Copy to layer B, the Loop and Trigger switches, the names Envelope and Layer env, the voices and CPU line.
+- The README's pictures: the 0.16.1 corners, wells, voices line and names.
+- The kit's panel.html: the lanes' 10 corners, the fitted wells, the voices line, the Pinned place's ×, the Loop and Trigger switches, the names.
+- GEMINI.md's history: 0.16.1.
