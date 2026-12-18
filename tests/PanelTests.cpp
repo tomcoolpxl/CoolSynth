@@ -1167,7 +1167,8 @@ public:
         // 0.11.0 (WP34 bundle 3): the slot by its name
         expectEquals(menu.heads().joinIntoString(""), "A" + dot + "Ladder", "its head: the slot");
         expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "),
-                     juce::String("Change type | Copy | Copy with modulation | Paste (dim) | Swap with | Reset | Clear"), "D402's rows; nothing to paste");
+                     juce::String("Change type | Copy | Copy with modulation | Paste (dim) | Copy to layer B | Swap with | Reset | Clear"),
+                     "D402's rows (0.16.1: Copy to layer B after Paste); nothing to paste");
         expectEquals(rowCalled(menu, "Copy")->right, juce::String("Ctrl+C"));
         expectEquals(rowCalled(menu, "Paste")->right, juce::String("Ctrl+V"));
         expectEquals(rowCalled(menu, "Change type")->right, arrow);

@@ -55,8 +55,8 @@ namespace coolsynth::panel
         // (to 1264), their cards from 934, the room to 1258.
         constexpr float laneLeft = 16.0f, lanePad = 6.0f, laneLabelX = 20.0f, cardsX = 44.0f;
         // WP37 (the layout draft): a lane's name strip joined to its lane, at its left edge, 22 wide, its left corners
-        // the lane's 8; the Master effects lane's too (WP38)
-        constexpr float stripWidth = 22.0f, laneCorner = 8.0f;
+        // the lane's 8; the Master effects lane's too (WP38). 0.16.1: the designer's 10
+        constexpr float stripWidth = 22.0f, laneCorner = 10.0f;
         constexpr float leftLaneWidth = 882.0f, leftCardsRoom = 848.0f, rightLaneX = 906.0f, rightLaneWidth = 358.0f, rightCardX = 934.0f;
         constexpr float rowLeft = laneLeft, rowRight = 1264.0f, effectsRight = 1258.0f, gap = 6.0f; // WP40: the cards 6 apart
         // WP40: the tile between two sources 60 wide, 6 from each card
@@ -2592,7 +2592,19 @@ namespace coolsynth::panel
                 juce::Graphics::ScopedSaveState s(g);
                 g.reduceClipRegion(whole({ area.getX() + 9.0f, area.getY() + slimBodyTop, 12.0f, slimBodyHeight }));
                 g.addTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, c.x, c.y));
-                letter(g, slimNameFont(), shownOff ? skin.colours.offInk : skin.colours.ink, view.label.isNotEmpty() ? view.label : view.typeName, c.x, c.y);
+                // 0.16.1 (the crowded chains' look): a name longer than the box ("Compressor 3") is lettered smaller to
+                // fit, down to 8; one still too long falls back to its type's name; it was cut at the box's top
+                auto font = slimNameFont();
+                auto name = view.label.isNotEmpty() ? view.label : view.typeName;
+                if (const float w = kit::shapedWidth(font, name); w > slimBodyHeight)
+                {
+                    const float size = 10.0f * slimBodyHeight / w; // slimNameFont's 10
+                    if (size >= 8.0f)
+                        font = kit::cssFont(kit::Face::labelBold, std::floor(size * 4.0f) / 4.0f, 0.0f);
+                    else
+                        name = view.typeName;
+                }
+                letter(g, font, shownOff ? skin.colours.offInk : skin.colours.ink, name, c.x, c.y);
             }
             // WP39 (D545): no small knobs; the two arrows at its right edge, the smaller dimmed, the dot under them
             paintSideColumn(g, skin, tabArea(), false, true, shownDot);
@@ -4054,17 +4066,18 @@ namespace coolsynth::panel
         const auto tint = which == 0 ? p.laneSources : which == 1 ? p.laneFilters : p.laneEffects;
         // WP38: the layer's effects in the left lane as the Sources and Filters, the master's in the right column
         const juce::Rectangle<float> lane { laneLeft, laneTop, leftLaneWidth, rowHeight };
-        paintLane(g, lane, 8.0f, tint);
+        paintLane(g, lane, laneCorner, tint);
         kit::noteDrawn("lane", lane);
         // WP37: the strip joined to the lane's left edge, the lane's full height; grey while nothing in the lane is on
         laneLabel(g, skin, shownLabel, { laneLeft, laneTop, stripWidth, rowHeight }, hue, hue, false, true, stripIdle());
         if (which < 2)
         {
             const juce::Rectangle<float> right { rightLaneX, laneTop, rightLaneWidth, rowHeight };
-            paintLane(g, right, 8.0f, p.laneAmp);
+            paintLane(g, right, laneCorner, p.laneAmp);
             kit::noteDrawn("lane", right);
-            // WP37: the envelope lanes' strips in the layout draft's purple (Amp EG and EG are always on)
-            laneLabel(g, skin, which == 0 ? "Amp env" : "Filter env", { rightLaneX, laneTop, stripWidth, rowHeight }, p.laneEnvelopeHue,
+            // WP37: the envelope lanes' strips in the layout draft's purple (Amp EG and EG are always on); 0.16.1: the
+            // second one "Envelope", as the designer's board names it (it was "Filter env")
+            laneLabel(g, skin, which == 0 ? "Amp env" : "Envelope",{ rightLaneX, laneTop, stripWidth, rowHeight }, p.laneEnvelopeHue,
                       p.laneEnvelopeHue, false, true);
         }
         else
@@ -4072,7 +4085,7 @@ namespace coolsynth::panel
             // WP38 (Q7 B): the Master effects lane under Filter env, at the right column's place, its strip joined as
             // the others (WP37), grey with no master effect on
             const juce::Rectangle<float> master { rightLaneX, laneTop, rightLaneWidth, rowHeight };
-            paintLane(g, master, 8.0f, tint);
+            paintLane(g, master, laneCorner, tint);
             kit::noteDrawn("lane", master);
             laneLabel(g, skin, "Master effects", { rightLaneX, laneTop, stripWidth, rowHeight }, hue, hue, false, true, ! anyOn(6, 12));
         }
@@ -5377,7 +5390,7 @@ namespace coolsynth::panel
         m.modulatorHeight = viewState.modulatorRowFolded ? ModulatorRow::foldHeight : ModulatorRow::plateHeight;
         m.laneHeight = m.modulatorTop - m.stripTop + m.modulatorHeight + modPad;
         m.effectsTop = m.stripTop + m.laneHeight + static_cast<float>(h::modulationToEffects);
-        m.effectsHeight = viewState.effectsFolded ? lane - static_cast<float>(h::effectsFolded) : lane;
+        m.effectsHeight = lane; // WP39: the effects row no longer folds to a line (0.16.1: its height taken off went)
         return m;
     }
 
@@ -5630,7 +5643,7 @@ namespace coolsynth::panel
             const auto line = card.says(); // "Amp EG Env 1 (open, 4 knobs, 13 hidden): Attack 8.0 ms, ..."
             const auto values = line.fromFirstOccurrenceOf("): ", false, false);
             const int hidden = Rack::placesOf(card.view) - card.knobsShown;
-            out.add(juce::String(r == 0 ? "  Amp env: " : "  Filter env: ") + card.view.label + " (" + card.view.typeName + ", " + used + "): " + values
+            out.add(juce::String(r == 0 ? "  Amp env: " : "  Envelope: ") + card.view.label + " (" + card.view.typeName + ", " + used + "): " + values
                     + (hidden > 0 ? ", " + juce::String(hidden) + " hidden" : juce::String()));
         }
         if (auto* card = floating->source())
@@ -6399,7 +6412,7 @@ namespace coolsynth::panel
         namespace clip = coolsynth::ui::clip;
 
         /** The slot menu's and the modulator menu's row ids. */
-        enum SlotRow { slotCopy = 1, slotCopyWithModulation, slotPaste, slotReset, slotClear, slotChangeType, slotSwapWith, slotKeep,
+        enum SlotRow { slotCopy = 1, slotCopyWithModulation, slotPaste, slotReset, slotClear, slotChangeType, slotSwapWith, slotKeep, slotCopyAcross,
                        slotTypeFirst = 100, slotSwapFirst = 200 };
 
         Menu::Item menuRow(int id, const juce::String& text, const juce::String& right = {}, bool enabled = true)
@@ -6487,6 +6500,11 @@ namespace coolsynth::panel
                                        menuRow(slotPaste, "Paste", "Ctrl+V", pastes), menuRule(),
                                        swapWith, menuRule(),
                                        menuRow(slotReset, "Reset", {}, filled), menuRow(slotClear, "Clear", {}, filled) };
+        // 0.16.1: "Copy to layer B" (or A), after Paste: the tab row's Copy menu's row for this card, the same step; not on
+        // a master effect, which has no other layer
+        if (spot->kind != clip::Spot::Kind::master)
+            spec.columns.front().items.insert(spec.columns.front().items.begin() + 5,
+                                              menuRow(slotCopyAcross, juce::String("Copy to layer ") + (v.layer == 1 ? "A" : "B"), {}, filled));
         // Keep this size (WP29, the pin's heir): an effect's card keeps its knobs or very narrow
         std::optional<effectsRow::Fit> keepAt;
         if (filled && v.kind == mainKnobs::Kind::effect)
@@ -6533,6 +6551,16 @@ namespace coolsynth::panel
                         break;
                     }
                     case slotPaste: (void) clip::paste(synth, clip::text(), at, said); break;
+                    case slotCopyAcross:
+                    {
+                        // 0.16.1: as the Copy menu's card row (Editor::showCopyMenu): one undo step; Undo offered where a
+                        // card was replaced
+                        auto* there = dynamic_cast<juce::AudioParameterChoice*>(parameter(clip::acrossOf(at).prefix() + ".type"));
+                        const bool replaced = there != nullptr && there->getIndex() != 0;
+                        if (clip::copyAcross(synth, at, said) && replaced)
+                            said = undoNotice::of(said);
+                        break;
+                    }
                     case slotReset: clip::reset(synth, at); said = "Reset " + slot.where().trimEnd(); break;
                     case slotClear:
                     {

@@ -269,6 +269,12 @@ void PanelEditor::fitToDesign()
     const float boardScale = juce::jmin(static_cast<float>(width) / static_cast<float>(designWidth), static_cast<float>(height) / static_cast<float>(h));
     (void) panelBoard->prepareShown(boardScale);
     const bool grows = height > getHeight();
+    // 0.16.1 (the owner's finding: a card unfolded and folded again moved the whole window a little): a fit that
+    // changes neither the design height nor the size (a card folded or unfolded, anything else that lays the board out
+    // again) leaves the window where the player put it; only the first fit and a real change place it on the screen
+    const bool unchanged = fittedOnce && h == fittedHeight && width == getWidth() && height == getHeight();
+    fittedOnce = true;
+    fittedHeight = h;
     if (width != getWidth() || height != getHeight())
     {
         const juce::ScopedValueSetter<bool> guard(fitting, true);
@@ -282,6 +288,9 @@ void PanelEditor::fitToDesign()
         (void) paintGrownWindowNow();
     // The app's own window follows the editor's size a moment later: then it is moved up if it grew past the screen's
     // foot (seen in the app, WP05's check: the open lid ran under the taskbar). A host places its own window.
+    if (unchanged)
+        return;
+    ++placeAsksForTesting;
     if (juce::JUCEApplicationBase::isStandaloneApp())
         juce::MessageManager::callAsync([safe = juce::Component::SafePointer<PanelEditor>(this)]
         {

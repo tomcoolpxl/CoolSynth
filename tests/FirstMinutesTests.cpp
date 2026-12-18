@@ -48,8 +48,11 @@ namespace
     {
         const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
         auto& board = panel.board();
+        auto* synth = dynamic_cast<SynthAudioProcessor*>(panel.getAudioProcessor());
         for (int t = 0; t < 2; ++t)
         {
+            if (synth != nullptr)
+                synth->choosePanelTheme(t); // 0.16.1: the look and its setting together (Preferences' Theme row)
             board.setSkin(t, true);
             panel.frameNow();
             const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
@@ -58,6 +61,8 @@ namespace
             juce::FileOutputStream out(file);
             juce::PNGImageFormat().writeImageToStream(image, out);
         }
+        if (synth != nullptr)
+            synth->choosePanelTheme(0);
         board.setSkin(0, true);
         panel.frameNow();
     }

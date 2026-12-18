@@ -1158,6 +1158,7 @@ public:
         for (int t = 0; t < 2; ++t)
         {
             theme = t == 0 ? juce::String() : juce::String("-ice");
+            synth->choosePanelTheme(t); // 0.16.1: the look and its setting together, so Preferences' Theme row shows the look pictured
             panel->board().setSkin(t, true);
             // the README's pictures: PanelReadmeSnapshotTests (0.10.4), from a board of their own with a sound playing
             model.openHomeFor(0);
@@ -1523,7 +1524,7 @@ public:
                 f.layers[0].envelopeLevel = { 0.5f, 0.0f, 0.5f };
                 board.showLive(f, 100.5 + t);
                 shoot("envelope-mark-attack");
-                expect(panel->clickForMcp("source.add", std::nullopt, "Global Env").startsWith("Clicked")); // WP29: + Add modulator
+                expect(panel->clickForMcp("source.add", std::nullopt, "Layer Env").startsWith("Clicked")); // WP29: + Add modulator
                 f.layers[0].envelopeStage = { 5, 0, 5 };
                 board.showLive(f, 101.0 + t);
                 shoot("envelope-mark-global");

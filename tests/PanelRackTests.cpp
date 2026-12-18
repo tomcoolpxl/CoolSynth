@@ -2165,7 +2165,7 @@ public:
         for (const char* gone : { "card.A.G1.arrow: ", "card.A.G1.more: ", "card.A.G1.compact: ", "card.A.G1.bar.1: " })
             expect(! screen.contains("  " + juce::String(gone)), juce::String("read_screen lists ") + gone);
         expect(! screen.contains("  card.A.NOTES"), "no Notes card");
-        expect(screen.contains("Amp env: Amp EG (Env 1, ") && screen.contains("Filter env: EG (Env 2, "), "the Amp env and Filter env lines");
+        expect(screen.contains("Amp env: Amp EG (Env 1, ") && screen.contains("Envelope: EG (Env 2, "), "the Amp env and Envelope lines");
 
         // a knob by a value, one undo puts it back (0.12.0, WP38, Q4 B: Detune is card.A.G1.knob.8, was knob.3; the same
         // for the drags onto it below)

@@ -567,6 +567,14 @@ namespace coolsynth::panel
         play->onSave = [this] { saveSound().show(); }; // the top bar's Save (K12, 0.9.5): the box Prefs' row opens
         // a free knob's "+" (0.11.0, WP34 bundle 4): its click pick mode, its drag the rack's pin drag
         play->onPick = [this](int knob) { startPick(knob); };
+        // 0.16.1: a pinned place's x in the open Pinned bar unpins, as the knob menu's Unpin: one undo step, the same notice
+        play->onUnpin = [this](int knob)
+        {
+            const auto name = model.knobName(knob);
+            synth.unpinKnob(knob - 1);
+            setNotice(undoNotice::of(name + " unpinned from knob " + juce::String(knob)), 4000);
+            catchUp();
+        };
         play->onSelectMacro = [this](int knob) { (void) selectMacro(knob); };
         // q14 A: a drag from a macro's handle with the lid closed opens it first, as pick mode does: the knobs to drop on
         play->onHandleDrag = [this]
@@ -964,6 +972,7 @@ namespace coolsynth::panel
     {
         // where the pointer rests, before anything is laid out again: no effect card moves under it (WP15 bundle 7)
         cards->pointerOn(hovered.getComponent());
+        play->pointerOn(hovered.getComponent()); // 0.16.1: a pinned place's x
         // Only the sections in view: one coming into view looks again then (layOut). A learn or a Remove changes which
         // hardware knob holds which card knob: the cards' numbers follow it at once (K5).
         const int setupRevision = coolsynth::midi::ControllerSetup::instance().revision();

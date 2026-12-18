@@ -2152,7 +2152,7 @@ namespace coolsynth::ui
             return (layered ? layer : juce::String("Master")) + " " + names::nameOf(state, slotPrefix);
         const auto number = slot.retainCharacters("0123456789");
         if (slot.startsWith("genv"))
-            return (layer + " Global Env").trim();
+            return (layer + " Layer Env").trim(); // 0.16.1: the designer's name; the DAW keeps Global Env
         if (slot.startsWith("glfo"))
             return (layer + " Layer LFO " + number).trim();
         if (slot.startsWith("env"))
@@ -2195,7 +2195,7 @@ namespace coolsynth::ui
         }
         const auto number = slot.retainCharacters("0123456789");
         if (slot.startsWith("genv"))
-            return { layer + dot + "Global Env", Section::modulation };
+            return { layer + dot + "Layer Env", Section::modulation };
         if (slot.startsWith("glfo"))
             return { layer + dot + "Layer LFO " + number, Section::modulation };
         if (slot.startsWith("env"))
