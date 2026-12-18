@@ -14,7 +14,7 @@ Three builders, one after another; each run is a release of its own.
 - Builder 3, 0.16.0: Copy to B and Copy to A, the Layer LFO name, the kit's facts and its picture of the panel, the documents and the version. Everything skipped in 0.14.0 and 0.15.0 is done there: the README and its pictures, `docs/interface-v3.md`, the history line in GEMINI.md and the kit's `panel.html`.
   - Left by 0.15.0: the settings card's Matrix button, 104 by 14 under its picture at 9, 74.5; that place is empty.
   - Left by 0.15.0: "Layer LFO 1" on the tile and the card; both still read "LFO 1".
-  - Left by 0.15.0: the card's amount bar (68 wide at 126) is not built, as a source has no amount of its own; the card's knobs start at 127, as his Pitch bend card.
+  - Built in 0.18.1 (D575): the card's amount bar, 68 wide at 126, shows one of the source's modulations and sets its amount as its Matrix row; a menu chooses among several, a dim "None" stands for none; the knobs start at 230, as his.
   - Left by 0.15.0: the card's dot is today's fold triangle, in the dot's place; what the source moves and its sentence follow the name on the head line on a card without knobs, and stand in two lines 15 after the last knob on one with knobs (his board has neither; the dials reach into the head line).
   - Left by 0.15.0: `panel.html` still draws the 0.13 top band and modulation lane; the README pictures and `docs/interface-v3.md` show the old ones too.
   - Left by 0.15.0: the scope stays 200 wide (the engine's 192 columns, one pixel each) with its box 80 high and the note line under it, not his 180 by 90.5.
@@ -105,7 +105,7 @@ Today's top band (0 to 164) and today's content edges, 16 to 1264, stay until bu
 - The board draws no ×; the app's × stays in the card's head, only under the pointer, as today.
 - Fold on a folded card: the board's kit says "Open ›"; the app's folded card is today's narrow card with its arrows, so Fold shows on normal cards only.
 - Fold on Amp EG and EG: none, as the board; they never fold.
-- EG int: not built. It is the first filter's envelope amount, which the filter card already shows as Env, but on the EG card it would be more than a view: it moves Sustain and Release a place on, so Release hides behind the arrow, and it changes the EG card's controller pages and the CLAP's remote control pages. EG keeps Attack, Decay, Sustain and Release.
+- EG int: built in 0.18.1 (D575) as the first filter's Env, the same setting as the filter card's Env knob. EG shows Attack, Decay, EG int and Sustain; Release is first behind the arrow; the EG card's controller and CLAP pages move Hold to the second page. Idle with no first filter or with it off.
 - The Target switch: not built (it needs the engine).
 - The effects lane: the page rounds it to 108.5; its cards are 97 high with 6 of padding, so it is 109 as the others.
 - The gaps of 7.5 and 9.5 are 8 and 9 on whole pixels; the sum stays his.
