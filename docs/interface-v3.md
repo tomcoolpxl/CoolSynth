@@ -1,7 +1,8 @@
 # CoolSynth: the panel
 
 What the player sees and does in CoolSynth's window, read from the code under `src/plugin/panel/`, `src/ui/`, `src/interface/` and `src/mcp/`.
-This is the panel of 0.16.0: the outside designer's layout (`docs/design/interface-packages/WP40-simplified-layout.md`), built in 0.14.0 (the tab row, the Pinned bar, the rows and cards), 0.15.0 (the top bar, the band under it and the modulation section) and 0.16.0 (Copy to B, Layer LFO 1, the Matrix button), in his look of 0.13.0.
+This is the panel of 0.17.0: the outside designer's layout (`docs/design/interface-packages/WP40-simplified-layout.md`), built in 0.14.0 (the tab row, the Pinned bar, the rows and cards), 0.15.0 (the top bar, the band under it and the modulation section), 0.16.0 (Copy to B, Layer LFO 1, the Matrix button) and 0.16.1 (a finishing pass), in his look of 0.13.0.
+In 0.17.0 the screens around the panel took his shapes (`WP41-screens-around-the-panel.md`): the browser, Preferences, Save sound, the menus, the knob's box, the small boxes and the controller card.
 The parts he did not draw keep their function from 0.12.0: the layout draft's picked changes of WP38 (`WP38-picked-changes.md`) and its side column and x of WP39 (`WP39-side-column.md`), over the redesign of WP29 to WP37; the closed lid and the Matrix keep their layout in his look. Older panels are in git history.
 How the parts are built: `docs/design/INTERFACE_ARCHITECTURE.md`. Why each part looks as it does: `docs/design/interface-packages/`.
 The panel is lettered in sentence case; words, menu rows and lists are written here as printed.
@@ -41,8 +42,7 @@ Kept while the plugin stays loaded, not saved: List or Grid in the Matrix.
   - The last word is Stack, Split or Velocity split and the split point; a one-layer sound has none. One of your own reads My Sounds in the room's place.
 - Arp, with a lamp lit while the arp is on: a click switches the arp the Arp lane shows.
 - The tempo in BPM. In the app, Tap before it: two taps set it, then the last four; the tempo drags as a knob (Shift fine, the wheel, a double-click for 120.0, Enter or Ctrl-click to type), 40 to 240, kept on this computer and through every sound. In a DAW the DAW's tempo, and no Tap.
-- The voices playing, as `3/32 voices`.
-- The CPU reading, as `CPU 7%`: amber from 60 %, red from 90 %. A click opens Preferences.
+- The voices playing and the CPU reading on one line, as `3/32 voices · CPU 7%`. The reading turns amber from 60 % and red from 90 %; a click on it opens Preferences.
 - Undo and Redo, two curved arrows: as Ctrl+Z and Ctrl+Y. Dim with nothing to undo or redo; on hover each names its step.
 - Panic: every sound stops at once, tails too.
 - Prefs: Preferences.
@@ -94,6 +94,7 @@ Eight knobs for the whole sound, shared by both layers: the Pinned bar with the 
 - With the lid closed the strip sits above the hint line and the `Pinned (N)` button over the Chord lane hides and shows it.
 - Shown or hidden is kept on this computer; a new install starts with it shown. The bar shows above the Matrix tab too.
 - A knob is a pin, a macro or free.
+- A pinned knob in the bar shows an × in its place's corner while the pointer is on it: a click unpins it, as `Unpin` in its menu does, one undo step.
 - A pin is one setting, both ways: `Pin to knob ›` in any setting's knob menu (not the eight, the Matrix's amounts or Scaled by), one undo step, one setting on one knob. Its tag says where the setting lives, as `A · Ladder`, in its section's colour; the setting's own knob wears the knob's number on its cap, white in a dark circle, its pointer showing past the circle. `Unpin from knob N` in the setting's menu or `Unpin Cutoff` in the strip knob's menu lets it go.
   - Pointing at a pinned strip knob or at its setting's knob lights the strip knob's place and turns the number on the setting's cap white with a dark rim. The strip knob's hint names the place first, as `Knob 1 · A · Ladder · Cutoff: 1.69 kHz`.
   - When the setting is not on screen, the way to it is ringed too: its chip in the chain, the other layer's tab, and the card's bigger arrow.
@@ -163,7 +164,7 @@ With the lid open, a row 28 high, 10 under the band.
 - The tabs Layer A, Layer B and Matrix, 8 apart; the tab shown is filled in ink.
 - A layer's tab carries a Solo or Muted tag while a layer is soloed.
 - `Copy to B` with a copy sign, 8 after the tabs; on Layer B it reads `Copy to A`. On the Matrix it follows the layer last open.
-- Balance, Detune and Spread for the two layers, 18 after it, each its name and a dark well with its value.
+- Balance, Detune and Spread for the two layers, 18 after it, each its name and a dark well sized to its values.
 - Own arp, a switch like Latch, 14 after Spread: it gives the layer in view its own arp and chord; off, the layer plays the sound's. On the Matrix it is the layer last open.
 - Mode, Voices, Glide and Bend are on the closed lid's Voices lane only.
 - These settings work as knobs do: drag left or right, Shift, the wheel, a double-click to reset, Ctrl-click or Enter to type, the knob's right-click menu with MIDI learn and Lock; a locked one shows a padlock beside its value.
@@ -185,9 +186,10 @@ A right click on a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Ot
 
 A layer's tab has lanes of cards, each 109 high with its name upright in a strip 22 wide at its left, joined to the lane; the cards 97 high, 6 in and 6 apart.
 - The strip is in the lane's colour, a filled strip with a small shadow to its left. It turns grey when nothing in the lane is on: no source or filter on, or none of the layer's effects on. Master effects' own tab goes grey when none of them is on.
-- Modulation's strip is light blue, Amp env's and Filter env's purple; these three never go grey.
+- Modulation's strip is light blue, Amp env's and Envelope's purple; these three never go grey.
+- The lanes have corners 10 round, the cards 8.
 - Sources: the layer's loaded sources, in a lane 882 wide; beside them at the right, the Amp env lane, 358 wide, with the Amp EG card.
-- Filters: the loaded filters and shapers, 8 under Sources; beside them, the Filter env lane with the EG card.
+- Filters: the loaded filters and shapers, 8 under Sources; beside them, the Envelope lane with the EG card.
 - Then the modulation section, the whole width.
 - Effects last: the layer's own effects in a lane under Sources and Filters, and beside it the Master effects lane, shared by both layers.
 - Only loaded slots are drawn, packed to the left; a slot keeps its place, its DAW parameters and its learned controls.
@@ -258,17 +260,17 @@ The section labelled Modulation, 158 high under Filters, has a tile for each mod
 - A tile is 104 by 44 and draws its source moving over its name: an envelope's shape, an LFO's cycle, the steps, a line at the value.
 - The tiles narrow as more are shown; past a line's room they take a second line, and the window grows by 50.
 - A tile whose last modulation goes stays until the next load.
-- The section starts on the first source in use; a source not in use (Env 3, Global Env) has no tile until `+ Add modulator` adds it.
+- The section starts on the first source in use; a source not in use (Env 3, Layer Env) has no tile until `+ Add modulator` adds it.
 - `+ Add modulator` opens a menu of the sources not shown, in four groups: Envelopes, LFOs, Sequencers and random, and Performance. A pick shows its tile and chooses it.
 - A click on a tile chooses it, filled in its colour with an edge; a drag modulates (see Drag to modulate).
 
-Layer LFO 1 and Layer LFO 2 are the layer's own two LFOs, one for the whole layer (the DAW lists them as Global LFO 1 and 2). LFO 1 and LFO 2 run in each voice.
+Layer LFO 1 and Layer LFO 2 are the layer's own two LFOs, one for the whole layer (the DAW lists them as Global LFO 1 and 2). LFO 1 and LFO 2 run in each voice. Layer Env is the layer's own envelope in the same way; the DAW lists it as Global Env.
 
 Under the tiles, one settings card for the chosen tile, 96 high and as wide as what it holds: its name in its colour, its picture 104 by 44 with `Matrix` under it, its knobs, then how many settings it moves in the layer and a sentence on what it does.
 - `Matrix` opens the Matrix tab at the source: its first modulation in the layer is selected, one you made before one the engine always makes; with none, the tab alone. On the step sequencer's card, whose steps stand in the picture's place, it sits on the head line after the name.
 - An envelope: Attack, Decay, Sustain, Release, Times, then Delay, Hold, the three curves, Velocity, Key time, Loop and One shot.
 - An LFO: Shape, Rate, Delay, Fade, then Sync, Division, Phase, Retrigger and One shot, and Wheel on LFO 1. Its Smooth Random shape reads `Rnd glide` under the knob.
-- Sync, Retrigger and One shot are upright switches in a knob's place: a click or Space flips one, one undo step; a drag and the arrow keys work too. Rate, Loop and Trigger stay knobs.
+- Sync, Retrigger, One shot, and an envelope's Loop and Trigger are upright switches in a knob's place: a click or Space flips one, one undo step; a drag and the arrow keys work too. Rate stays a knob.
 - The step sequencer: Division, Length, Glide and Retrigger, and 16 steps: drag a step up or down, click its top to slide into it.
 - Chaos has Rate; the playing sources (Velocity, Key, Mod wheel and the rest) have no settings, and say what they modulate.
 - The card folds to one line, `Modulator: click a source to edit`, from the triangle before its name; folded, a click on a tile unfolds it with that source's settings.
@@ -316,7 +318,7 @@ A click on a knob's name or its modulation dot opens the knob's box: a floating 
 - One row per modulation: the source's colour and name, an amount in a dark well filled from the middle in the source's colour (drag left or right, Shift for finer, a double-click for 0, the wheel a step) and × to remove it.
 - A connection the engine always makes reads `fixed` and cannot be removed.
 - With nothing on it: `No modulation. Drag an envelope, LFO or macro here.`, or `Can't be modulated.` for a setting that takes none.
-- At its foot, from the left: "Show in the Matrix ›", which opens the Matrix on that modulation; "Remove all", with two or more modulations; "Reset value", which puts the setting back to its start and keeps its modulation.
+- At its foot, from the left, three small buttons: "Show in the Matrix ›", which opens the Matrix on that modulation; "Remove all", with two or more modulations; "Reset value", which puts the setting back to its start and keeps its modulation.
 - A click outside or Escape closes it.
 
 ## Drag to modulate
@@ -355,7 +357,8 @@ As a grid: the sources in use across the top, the settings they move down the si
 ## The browser
 
 A click on the sound's name opens the browser over the whole window.
-- Tabs: Sounds, My sounds and Samples; a search field; two lines naming each layer's sound and room, as `A  Reese · Main Stage` and `B  Empty`, with (edited) on an edited layer; Load into with Whole, A and B; Close.
+- Tabs: Sounds, My sounds and Samples; a search field; two lines naming each layer's sound and room, as `A  Reese · Main Stage` and `B  Empty`, with (edited) on an edited layer; Load into with Whole, A and B, three switches whose dot fills on the one chosen; Close.
+- A plate with corners 10 round; its buttons 28 high, its filter columns and table on plates 8 round, each row's wash 4 round.
 - Load into: Whole replaces both layers; A or B loads into that layer and keeps the other. It goes back to Whole each time the browser closes.
 - Filters in columns: Room, Kind and Made with on Sounds (My sounds has no Room); Source and Family on Samples.
 - The table: Name, Kind, Room, Made with and Rating, each row with a play button and five stars; a loaded sound's row shows A, B or AB where the lens is.
@@ -380,6 +383,7 @@ The Samples tab picks what a Sample or Grain card plays; it opens from the card,
 ## Save sound
 
 Prefs › Save sound… opens the Save sound box over the panel.
+- A plate 10 round with its fields and buttons 28 high.
 - Sound name, and Kind, one of the ten kinds (No kind until one is picked).
 - Save and Cancel; Enter saves, Escape cancels.
 - A name in use shows `Name already in use`, and Save asks `Replace "<name>"?`; the old one goes to the Recycle Bin.
@@ -406,6 +410,8 @@ The keys: five octaves from C2, played with the mouse; held keys light.
 
 ## Right-click menus
 
+Every menu has one shape: a plate 6 round with a soft shadow, a dim head line, rows 22 high whose wash under the pointer is 4 round, hair lines between groups, a ✓ before a chosen row, the keys and amounts dim at the right and `›` on a row that opens more. Rows that do nothing now are dim. Fresh draws the same in its dark colours.
+
 Every knob, on a card, in the Pinned bar or strip, an Always knob, a fader, in the Arp and Chord lanes, and Balance, Detune and Spread, has one menu, headed by the knob's place, as `A · Ladder · Cutoff`.
 - `Reset`, with `Double-click` at its right: the same as a double-click.
 - `Enter value…`, with `Ctrl-click` at its right, which opens the typing box on the knob's number; dim on a small knob, which has no number.
@@ -423,7 +429,7 @@ A locked setting keeps its value when a sound loads into its layer, from the lis
 - Locks are kept with the project. Reset sound… and loading the Init sound clear them.
 
 A right click on a card's head opens its slot menu; the Amp EG and EG cards have none.
-- `Change type ›`, `Copy` (Ctrl+C), `Copy with modulation`, `Paste` (Ctrl+V; only when the clipboard holds a slot of the same kind), `Swap with ›` (the slots of the same kind in both layers), `Reset` (the type's defaults), `Clear` (the slot empty), and on an effect `Keep this size`.
+- `Change type ›`, `Copy` (Ctrl+C), `Copy with modulation`, `Paste` (Ctrl+V; only when the clipboard holds a slot of the same kind), `Copy to layer B` (`Copy to layer A` on Layer B, none on a master effect; the same copy as the tab row's `Copy to B` menu), `Swap with ›` (the slots of the same kind in both layers), `Reset` (the type's defaults), `Clear` (the slot empty), and on an effect `Keep this size`.
 - A copied slot pastes into another CoolSynth too, in this or another DAW.
 - The settings card has `Copy`, `Paste` and `Reset`.
 - Each Paste, Swap, Reset and Clear is one undo step.
@@ -460,7 +466,8 @@ In REAPER a plug-in window gets the keys only with "Send all keyboard input to p
 
 ## Preferences
 
-Prefs or a click on the CPU reading opens Preferences, two columns with CoolSynth's version in the head.
+Prefs or a click on the CPU reading opens Preferences, two columns with CoolSynth's version in the head, on a plate 10 round; three, the CPU lines in the head, where two do not fit the window's height.
+- Its choices are switches 28 high, the chosen one's dot filled; its buttons are 28 high too.
 - Sound: Save sound….
 - Audio and MIDI: Audio and MIDI settings…, in the app only: the sound card, its buffer size and the MIDI inputs.
   - On its first start the app takes Windows Audio's low-latency mode at 128 samples where the sound card allows it, else its exclusive mode, else the shared mode, where the buffer size has no effect. What you choose is kept.
@@ -487,7 +494,7 @@ Ice, light, and Fresh, dark, both by an outside designer (0.13.0). Ice is the de
 Any MIDI keyboard plays CoolSynth; its bend, mod wheel, pressure, sustain and expression reach the sound.
 In the app, a MIDI input not seen before opens by itself, on a fresh install too; one switched off in Audio and MIDI settings… stays off.
 
-The controller setup card opens from Prefs › MIDI controller › Set up… or a knob's `MIDI controller setup…`.
+The controller setup card opens from Prefs › MIDI controller › Set up… or a knob's `MIDI controller setup…`, on a plate as Preferences', its On and Off switches as Preferences' choices.
 - Status: what is set up, as `None`, `<name> (detected)`, `Custom mapping: 12 controls` or, for the MiniLab 3 on its driver, `MiniLab 3 on its driver: knobs, faders and browse knob mapped; MIDI learn hears it too.`
 - Controller presets: a list of ready setups with Load: Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3, Arturia MiniLab 3, NI Komplete Kontrol M32 and A series, Novation Circuit and Circuit Tracks. A known controller sets itself up when it is plugged in (of the two Circuits, the Circuit Tracks) while no setup of your own is saved, and the hint line says so once.
 - The Circuit's knobs send only once CC out is switched on in its Setup view.
