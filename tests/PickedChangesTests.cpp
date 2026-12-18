@@ -1063,7 +1063,9 @@ private:
     {
         using namespace picked;
         beginTest("panel-wp38-open-2x and -closed-on-2x, the README's pictures");
-        if (auto o = open(look, "Supersaw", true, true); o->panel != nullptr)
+        // 0.17.0 (TODO 68): Supersaw as it loads, its chain in the uncrowded two rows; the typical edits' layer effects
+        // crowd it into three lines
+        if (auto o = open(look, "Supersaw", true, false); o->panel != nullptr)
             savePicture(*this, whole(*o->panel, 2.0f), "open-2x", look);
         if (auto o = open(look, "Basic Arp", false, false); o->panel != nullptr)
             savePicture(*this, whole(*o->panel, 2.0f), "closed-on-2x", look);
