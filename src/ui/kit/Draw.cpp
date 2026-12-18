@@ -1,11 +1,13 @@
 #include "ui/kit/Draw.h"
 
 #include "ui/kit/Fonts.h"
+#include "ui/kit/KeptImages.h"
 #include "ui/kit/Text.h"
 
 #include "KitFonts.h" // the kit's files: its typefaces and the designer's grain (0.13.0, D560)
 
 #include <cmath>
+#include <cstring>
 #include <functional>
 #include <map>
 #include <utility>
@@ -495,7 +497,69 @@ namespace coolsynth::kit
                                                           box.getCentreX(), box.getCentreY())
                                  .translated(-3.0f, 0.0f));
         // JUCE's blur radius for CSS's 5.5
-        juce::DropShadow(skin.colours.desk.withAlpha(skin.colours.tagShadow), 6, {}).drawForPath(g, moved);
+        drawPathShadow(g, skin.colours.desk.withAlpha(skin.colours.tagShadow), 6, moved);
+    }
+
+    namespace
+    {
+        int pathShadowCount = 0;
+    }
+
+    int pathShadowsMade() { return pathShadowCount; }
+
+    void drawPathShadow(juce::Graphics& g, juce::Colour colour, int radius, const juce::Path& path)
+    {
+        // juce_DropShadowEffect.cpp's drawForPath step by step (JUCE 9), its picture kept: the same area, the same kind of
+        // image, the same fill and blur, the same draw
+        jassert(radius > 0);
+        const auto area = path.getBounds().getSmallestIntegerContainer().expanded(radius + 1).getIntersection(g.getClipBounds().expanded(radius + 1));
+        if (area.getWidth() <= 2 || area.getHeight() <= 2)
+            return;
+        const auto type = g.getInternalContext().getPreferredImageTypeForTemporaryImages();
+        // the key: everything the picture is made from (the path's points as written, its winding, the area, the radius,
+        // the kind of image); not the colour, which the draw gives
+        juce::uint64 hash = 0x50534844; // "PSHD"
+        const auto mix = [&hash](juce::uint64 v) { hash = (hash ^ v) * 0x100000001b3ull; };
+        const auto bits = [](float f)
+        {
+            juce::uint32 u = 0;
+            std::memcpy(&u, &f, sizeof u);
+            return static_cast<juce::uint64>(u);
+        };
+        mix(static_cast<juce::uint64>(type->getTypeID()));
+        mix(static_cast<juce::uint64>(radius));
+        mix(static_cast<juce::uint64>(path.isUsingNonZeroWinding() ? 1 : 0));
+        for (const int v : { area.getX(), area.getY(), area.getWidth(), area.getHeight() })
+            mix(static_cast<juce::uint64>(static_cast<juce::uint32>(v)));
+        for (juce::Path::Iterator it(path); it.next();)
+        {
+            mix(static_cast<juce::uint64>(it.elementType) + 0x10);
+            for (const float f : { it.x1, it.y1, it.x2, it.y2, it.x3, it.y3 })
+                mix(bits(f));
+        }
+        const auto key = static_cast<juce::int64>(hash);
+        auto picture = juce::ImageCache::getFromHashCode(key);
+        if (picture.isValid() && contentLost(picture))
+        {
+            // its graphics device gone: the cache lets go of the lost one (and of what else no one holds), and it is made again
+            picture = {};
+            juce::ImageCache::releaseUnusedImages();
+        }
+        if (! picture.isValid())
+        {
+            ++pathShadowCount;
+            picture = juce::Image(juce::Image::SingleChannel, area.getWidth(), area.getHeight(), true, *type);
+            (void) picture.setBackupEnabled(false);
+            {
+                juce::Graphics g2(picture);
+                g2.setColour(juce::Colours::white);
+                g2.fillPath(path, juce::AffineTransform::translation(static_cast<float>(-area.getX()), static_cast<float>(-area.getY())));
+            }
+            picture.getPixelData()->applySingleChannelBoxBlurEffect(radius);
+            juce::ImageCache::addImageToCache(picture, key);
+        }
+        g.setColour(colour);
+        g.drawImageAt(picture, area.getX(), area.getY(), true);
     }
 
     void drawLaneGround(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, float corner, juce::Colour colour, juce::Point<float> origin)

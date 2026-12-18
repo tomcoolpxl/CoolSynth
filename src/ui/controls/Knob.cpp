@@ -971,7 +971,7 @@ namespace coolsynth::controls
             ring.addRoundedRectangle(t.expanded(4.0f), t.getWidth() * 0.5f + 4.0f);
             ring.addRoundedRectangle(t.translated(0.0f, 1.0f), t.getWidth() * 0.5f);
             ring.setUsingNonZeroWinding(false);
-            juce::DropShadow(juce::Colours::black.withAlpha(0.5f), 2, {}).drawForPath(g, ring);
+            coolsynth::kit::drawPathShadow(g, juce::Colours::black.withAlpha(0.5f), 2, ring); // its picture kept (D577)
         }
         const auto dot = juce::Rectangle<float>(t.getX() + 2.0f, on ? t.getY() + 2.0f : t.getBottom() - 12.0f, 10.0f, 10.0f);
         coolsynth::kit::noteDrawn("dot", dot, on ? "on" : "off");

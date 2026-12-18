@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <map>
 #include <memory>
 #include <typeinfo>
 #include <vector>
@@ -17,6 +18,7 @@
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
+#include "plugin/panel/Editor.h"
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"
@@ -232,6 +234,7 @@ public:
         }
 
         apart();
+        breakdowns();
 
         for (const float scale : { 1.0f, 1.75f, 0.8f })
             for (const bool native : { true, false })
@@ -239,6 +242,7 @@ public:
 
         board.setShowingForTesting(false);
         synth->releaseResources();
+        scratch.reset();
         editor.reset();
         synth.reset();
     }
@@ -474,28 +478,48 @@ private:
                 true);
         (void) panel->clickForMcp("tab.layerA");
         panel->frameNow();
+        // Layer A to B and back: each tab seen just before
+        measure(t, "tab switch, Layer A to B and back (each seen before)", [this](int run) { (void) panel->clickForMcp(run % 2 == 0 ? "tab.layerB" : "tab.layerA"); }, true);
+        {
+            std::int64_t pixels = 0;
+            everySection(board, [&pixels](coolsynth::panel::Section& s) { pixels += s.keptPixels(); });
+            const auto mb = [](std::int64_t px) { return juce::String(static_cast<double>(px) * 4.0 / (1024.0 * 1024.0), 1) + " MB"; };
+            logMessage("[" + juce::String(t.scale, 2) + ", " + rendererName(t.nativeType) + "] kept pictures after the tab cases: every section's " + mb(pixels)
+                       + "; the editor's ground " + juce::String(board.editor().keptCount()) + " pictures, " + mb(board.editor().keptPixels()));
+        }
+        (void) panel->clickForMcp("tab.layerA");
+        panel->frameNow();
+
+        // one drag step on EG int, which the first filter's Env follows (one setting, two knobs)
+        if (auto* k = dynamic_cast<Knob*>(board.map().find("card.A.EG.knob.3")))
+        {
+            const auto down = k->centre();
+            k->mouseDown(mouseAt(*k, down, down, false));
+            measure(t, "one drag step on EG int (the filter's Env follows)",
+                    [k, down, &board](int run)
+                    {
+                        const float y = down.y - 2.0f * static_cast<float>(run % 20 < 10 ? run % 10 : 10 - run % 10);
+                        const auto e = mouseAt(*k, { down.x, y }, down, true);
+                        k->mouseDrag(e);
+                        static_cast<juce::Component&>(board).mouseDrag(e);
+                    });
+            k->mouseUp(mouseAt(*k, down, down, true));
+            while (synth->undo())
+                ;
+            panel->frameNow();
+        }
+        else
+            logMessage("  no EG int knob found");
 
         // a Matrix list scroll step (with enough routings to scroll)
         {
-            auto& routings = synth->getModRoutings();
-            const int sources[] = { static_cast<int>(sv3::ModSource::lfo1), static_cast<int>(sv3::ModSource::lfo2), static_cast<int>(sv3::ModSource::glfo1),
-                                    static_cast<int>(sv3::ModSource::velocity) };
-            const juce::StringArray targets { "pA.g1.p1", "pA.p1.p1", "pA.p1.p2", "pA.p2.p1" };
-            for (int s = 0; s < 4; ++s)
-                for (int d = 0; d < 4; ++d)
-                    (void) routings.add(0, sources[s], targets[d], 0.2f);
+            addRoutings();
             (void) panel->clickForMcp("tab.matrix");
             (void) panel->clickForMcp("matrix.list"); // the list, not the grid
             panel->frameNow();
             auto& m = board.matrix();
-            measure(t, "a Matrix list scroll step, a notch down then up (16 routings added)",
-                    [&m](int run)
-                    {
-                        const auto now = juce::Time::getCurrentTime();
-                        m.mouseWheelMove(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), m.getLocalBounds().getCentre().toFloat(), {}, 1.0f, 0.0f, 0.0f,
-                                                          0.0f, 0.0f, &m, &m, now, {}, now, 1, false),
-                                         juce::MouseWheelDetails { 0.0f, run % 2 == 0 ? -1.0f : 1.0f, false, false, false });
-                    });
+            measure(t, "a Matrix list scroll step, a notch down then up (16 routings added)", [&m](int run) { wheel(m, run % 2 == 0 ? -1.0f : 1.0f); });
+            measure(t, "a Matrix list scroll step, two notches down then two up", [&m](int run) { wheel(m, run % 4 < 2 ? -1.0f : 1.0f); });
             (void) panel->clickForMcp("tab.layerA");
             while (synth->undo())
                 ;
@@ -507,6 +531,228 @@ private:
         if (! synth->getViewState().lidOpen)
             (void) panel->clickForMcp("lid");
         panel->frameNow();
+    }
+
+    static juce::String partName(const juce::Component& c)
+    {
+        juce::String n(typeid(c).name());
+        n = n.fromLastOccurrenceOf("::", false, false).replace("class ", "").replace("struct ", "");
+        return n + "@" + juce::String(c.getY());
+    }
+
+    static bool shownIn(const juce::Component& root, const juce::Component& c)
+    {
+        for (auto* p = &c; p != nullptr && p != &root; p = p->getParentComponent())
+            if (! p->isVisible())
+                return false;
+        return true;
+    }
+
+    std::vector<coolsynth::panel::Section*> shownSections()
+    {
+        std::vector<coolsynth::panel::Section*> all;
+        auto& board = panel->board();
+        everySection(board, [&](coolsynth::panel::Section& s) { if (shownIn(board, s)) all.push_back(&s); });
+        return all;
+    }
+
+    /** Where a step's time goes (Direct2D, 1.75): the step itself; each section's lookAgain and readValues timed apart
+        before the frame's catch-up (which then finds them done); the rest of the catch-up; who asked for repaints; each
+        section painted alone afterwards, with the kept images it made. `before` sets the start, untimed. */
+    void breakdown(const juce::String& what, const std::function<void(int)>& before, const std::function<void(int)>& step, int n = 7)
+    {
+        auto& board = panel->board();
+        Target t(true, nativeIsGpu, 1.75f, board.getWidth(), board.getHeight() + 400);
+        struct Sum
+        {
+            double ms = 0.0, made = 0.0;
+        };
+        std::map<juce::String, Sum> looks, reads, paints;
+        std::map<juce::String, double> askers;
+        Stats stepMs, restMs, lookMs, readMs, paintMs;
+        for (int i = 0; i < n + 1; ++i)
+        {
+            if (before)
+                before(i);
+            panel->frameNow();
+            (void) paintBoard(t, board, board.getLocalBounds());
+            board.repaints().forget();
+            const double t0 = nowMs();
+            step(i);
+            const double t1 = nowMs();
+            double l = 0.0, r = 0.0;
+            for (auto* s : shownSections())
+            {
+                const double a = nowMs();
+                s->lookAgain();
+                const double b = nowMs();
+                if (i > 0)
+                    looks[partName(*s)].ms += b - a;
+                l += b - a;
+            }
+            for (auto* s : shownSections())
+            {
+                const double a = nowMs();
+                s->readValues();
+                const double b = nowMs();
+                if (i > 0)
+                    reads[partName(*s)].ms += b - a;
+                r += b - a;
+            }
+            const double t2 = nowMs();
+            panel->frameNow();
+            const double t3 = nowMs();
+            if (i > 0)
+                for (auto* c : board.repaints().since())
+                    if (c != nullptr)
+                        askers[partName(*c)] += 1.0;
+            double p = 0.0;
+            for (auto* s : shownSections())
+            {
+                const int made0 = coolsynth::kit::KeptImages::madeForTesting;
+                const double a = nowMs();
+                {
+                    juce::Graphics g(t.image);
+                    g.addTransform(juce::AffineTransform::scale(t.scale));
+                    g.addTransform(juce::AffineTransform::translation(board.getLocalPoint(s, juce::Point<int>()).toFloat()));
+                    s->paintEntireComponent(g, false);
+                }
+                const double b = nowMs() + t.fence();
+                if (i > 0)
+                {
+                    paints[partName(*s)].ms += b - a;
+                    paints[partName(*s)].made += coolsynth::kit::KeptImages::madeForTesting - made0;
+                }
+                p += b - a;
+            }
+            if (i > 0)
+            {
+                stepMs.add(t1 - t0);
+                lookMs.add(l);
+                readMs.add(r);
+                restMs.add(t3 - t2);
+                paintMs.add(p);
+            }
+        }
+        const auto top = [n](const std::map<juce::String, Sum>& m, bool made)
+        {
+            std::vector<std::pair<juce::String, Sum>> v(m.begin(), m.end());
+            std::sort(v.begin(), v.end(), [](const auto& a, const auto& b) { return a.second.ms > b.second.ms; });
+            juce::StringArray out;
+            for (std::size_t k = 0; k < v.size() && k < 7; ++k)
+                out.add(v[k].first + " " + juce::String(v[k].second.ms / n, 2) + (made ? " (" + juce::String(v[k].second.made / n, 1) + " made)" : juce::String()));
+            return out.joinIntoString(", ");
+        };
+        std::vector<std::pair<juce::String, double>> a(askers.begin(), askers.end());
+        std::sort(a.begin(), a.end(), [](const auto& x, const auto& y) { return x.second > y.second; });
+        juce::StringArray asked;
+        for (std::size_t k = 0; k < a.size() && k < 8; ++k)
+            asked.add(a[k].first + " x" + juce::String(a[k].second / n, 1));
+        logMessage("[breakdown, 1.75 " + nativeName + "] " + what + ": step " + stepMs.says() + "; lookAgain " + lookMs.says() + "; readValues " + readMs.says()
+                   + "; rest of the catch-up " + restMs.says() + "; sections painted alone (gpu) " + paintMs.says());
+        logMessage("  lookAgain: " + top(looks, false));
+        logMessage("  readValues: " + top(reads, false));
+        logMessage("  painted: " + top(paints, true));
+        logMessage("  repaints asked by: " + asked.joinIntoString(", "));
+    }
+
+    void breakdowns()
+    {
+        auto& board = panel->board();
+        auto& view = synth->getViewState();
+        // the pieces of a layout change, timed alone
+        {
+            Stats remember, changed, rackLayOut;
+            for (int i = 0; i < runs; ++i)
+            {
+                double a = nowMs();
+                synth->rememberViewState();
+                remember.add(nowMs() - a);
+                a = nowMs();
+                board.viewChanged();
+                changed.add(nowMs() - a);
+                a = nowMs();
+                board.rack().layOut(coolsynth::panel::PlayStrip::height, view.lidOpen && view.tab < 2);
+                rackLayOut.add(nowMs() - a);
+            }
+            logMessage("[pieces] rememberViewState " + remember.says() + "; Board::viewChanged (layOut, nothing changed) " + changed.says()
+                       + "; Rack::layOut alone " + rackLayOut.says());
+        }
+        const auto click = [this](const char* part) { (void) panel->clickForMcp(part); };
+        breakdown("tab Layer A to B", [&](int) { click("tab.layerA"); }, [&](int) { click("tab.layerB"); });
+        breakdown("tab Layer B back to A (both painted before)",
+                  [&](int)
+                  {
+                      click("tab.layerA");
+                      panel->frameNow();
+                      (void) paintBoard(*scratchTarget(), board, board.getLocalBounds());
+                      click("tab.layerB");
+                  },
+                  [&](int) { click("tab.layerA"); });
+        breakdown("tab Layer A to Matrix", [&](int) { click("tab.layerA"); }, [&](int) { click("tab.matrix"); });
+        click("tab.layerA");
+        breakdown("fold A G1", [&](int) { if (board.map().find("card.A.G1.fold") == nullptr) click("card.A.G1.grow"); }, [&](int) { click("card.A.G1.fold"); });
+        breakdown("unfold A G1", [&](int) { if (board.map().find("card.A.G1.fold") != nullptr) click("card.A.G1.fold"); }, [&](int) { click("card.A.G1.grow"); });
+        if (board.map().find("card.A.G1.fold") == nullptr)
+            click("card.A.G1.grow");
+        panel->frameNow();
+        for (const char* part : { "card.A.EG.knob.3", "card.A.EG.knob.1" })
+            if (auto* k = dynamic_cast<Knob*>(board.map().find(part)))
+            {
+                const auto down = k->centre();
+                k->mouseDown(mouseAt(*k, down, down, false));
+                breakdown(juce::String("one drag step on ") + part + " (" + k->name + ")", {},
+                          [k, down, &board](int run)
+                          {
+                              const auto e = mouseAt(*k, { down.x, down.y - 2.0f * static_cast<float>(run % 10 + 1) }, down, true);
+                              k->mouseDrag(e);
+                              static_cast<juce::Component&>(board).mouseDrag(e);
+                          });
+                k->mouseUp(mouseAt(*k, down, down, true));
+                while (synth->undo())
+                    ;
+                panel->frameNow();
+            }
+        {
+            addRoutings();
+            click("tab.matrix");
+            click("matrix.list");
+            panel->frameNow();
+            auto& m = board.matrix();
+            breakdown("a Matrix list notch down", [&](int) { wheel(m, 4.0f); wheel(m, 4.0f); }, [&](int) { wheel(m, -1.0f); });
+            click("tab.layerA");
+            while (synth->undo())
+                ;
+            panel->frameNow();
+        }
+    }
+
+    Target* scratchTarget()
+    {
+        auto& board = panel->board();
+        if (scratch == nullptr)
+            scratch = std::make_unique<Target>(true, nativeIsGpu, 1.75f, board.getWidth(), board.getHeight() + 400);
+        return scratch.get();
+    }
+    std::unique_ptr<Target> scratch;
+
+    void addRoutings()
+    {
+        auto& routings = synth->getModRoutings();
+        const int sources[] = { static_cast<int>(sv3::ModSource::lfo1), static_cast<int>(sv3::ModSource::lfo2), static_cast<int>(sv3::ModSource::glfo1),
+                                static_cast<int>(sv3::ModSource::velocity) };
+        const juce::StringArray targets { "pA.g1.p1", "pA.p1.p1", "pA.p1.p2", "pA.p2.p1" };
+        for (int s = 0; s < 4; ++s)
+            for (int d = 0; d < 4; ++d)
+                (void) routings.add(0, sources[s], targets[d], 0.2f);
+    }
+
+    static void wheel(juce::Component& m, float deltaY)
+    {
+        const auto now = juce::Time::getCurrentTime();
+        m.mouseWheelMove(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), m.getLocalBounds().getCentre().toFloat(), {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                          &m, &m, now, {}, now, 1, false),
+                         juce::MouseWheelDetails { 0.0f, deltaY, false, false, false });
     }
 
     /** The parts timed apart: the lane label's shadow, a switch's paint, a kept image made with and without its backup,
@@ -677,3 +923,201 @@ private:
 };
 
 static PanelD2DTimingTests panelD2DTimingTests;
+
+// 0.18.2 (D577): the faster panel's checks. Its own group, apart from the timing group, which never fails.
+class FasterPanelTests final : public juce::UnitTest
+{
+public:
+    FasterPanelTests() : juce::UnitTest("0.18.2: the faster panel, the same pixels", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        synth = std::make_unique<SynthAudioProcessor>();
+        synth->setCurrentProgram(1);
+        editor.reset(synth->createEditorAndMakeActive());
+        panel = dynamic_cast<PanelEditor*>(editor.get());
+        expect(panel != nullptr, "the panel opens");
+        if (panel == nullptr)
+            return;
+        panel->board().setShowingForTesting(true);
+        if (! synth->getViewState().lidOpen)
+            (void) panel->clickForMcp("lid");
+        (void) panel->clickForMcp("tab.layerA");
+        panel->frameNow();
+
+        lostDevice();
+        tabSeenBefore();
+        scrollNotch();
+        dragTick();
+
+        panel->board().setShowingForTesting(false);
+        editor.reset();
+        synth.reset();
+    }
+
+private:
+    std::unique_ptr<SynthAudioProcessor> synth;
+    std::unique_ptr<juce::AudioProcessorEditor> editor;
+    PanelEditor* panel = nullptr;
+
+    /** The whole board painted at 1.75 into a software image (the kept images are the renderer's own kind). */
+    juce::Image picture()
+    {
+        auto& board = panel->board();
+        juce::Image image(juce::Image::ARGB, juce::roundToInt(static_cast<float>(board.getWidth()) * 1.75f), juce::roundToInt(static_cast<float>(board.getHeight()) * 1.75f),
+                          true, juce::SoftwareImageType());
+        {
+            juce::Graphics g(image);
+            g.addTransform(juce::AffineTransform::scale(1.75f));
+            board.paintEntireComponent(g, false);
+        }
+        return image;
+    }
+
+    static int differing(const juce::Image& a, const juce::Image& b)
+    {
+        if (a.getBounds() != b.getBounds())
+            return -1;
+        const juce::Image::BitmapData da(a, juce::Image::BitmapData::readOnly), db(b, juce::Image::BitmapData::readOnly);
+        int n = 0;
+        for (int y = 0; y < a.getHeight(); ++y)
+            for (int x = 0; x < a.getWidth(); ++x)
+                n += da.getPixelColour(x, y) != db.getPixelColour(x, y) ? 1 : 0;
+        return n;
+    }
+
+    void lostDevice()
+    {
+        beginTest("A kept picture lost on the graphics card is drawn anew, the same pixels");
+        // JUCE's state as contentLost reads it: a Direct2D image drawn without its main-memory copy needs a backup and can
+        // make one (not lost); a software image never counts as lost
+        {
+            juce::Image native(juce::Image::ARGB, 16, 16, true, juce::NativeImageType());
+            const bool gpu = native.setBackupEnabled(false);
+            {
+                juce::Graphics g(native);
+                g.fillAll(juce::Colours::red);
+            }
+            expect(! coolsynth::kit::contentLost(native), "a picture on a working graphics card is not lost");
+            if (gpu)
+                if (auto* b = native.getPixelData()->getBackupExtensions())
+                    expect(b->needsBackup() && b->canBackup(), "drawn on the card alone: main memory behind, the card's copy there");
+            expect(! coolsynth::kit::contentLost(juce::Image(juce::Image::ARGB, 4, 4, true, juce::SoftwareImageType())), "a software image is never lost");
+        }
+        const auto before = picture();
+        int sections = 0;
+        everySection(panel->board(), [&sections](coolsynth::panel::Section& s) {
+            if (s.keptCount() > 0)
+                ++sections;
+            s.loseKeptForTesting();
+        });
+        const int lost0 = coolsynth::kit::KeptImages::lostForTesting, made0 = coolsynth::kit::KeptImages::madeForTesting;
+        const auto after = picture();
+        const int lost = coolsynth::kit::KeptImages::lostForTesting - lost0, made = coolsynth::kit::KeptImages::madeForTesting - made0;
+        expect(lost > 0 && made >= lost, "the lost pictures drawn anew: " + juce::String(lost) + " lost, " + juce::String(made) + " made, of "
+                                             + juce::String(sections) + " sections holding pictures");
+        expectEquals(differing(before, after), 0, "the same pixels after");
+    }
+
+    void tabSeenBefore()
+    {
+        beginTest("A tab seen before: the editor's ground shown without drawing it again");
+        for (const char* tab : { "tab.layerA", "tab.layerB", "tab.layerA", "tab.layerB" })
+        {
+            (void) panel->clickForMcp(tab);
+            panel->frameNow();
+            (void) picture();
+        }
+        (void) panel->clickForMcp("tab.layerA");
+        panel->frameNow();
+        auto& editorGround = panel->board().editor();
+        const int kept0 = editorGround.keptCount(), made0 = coolsynth::kit::KeptImages::madeForTesting;
+        // the editor alone painted at the same scale: its picture comes from what was kept
+        juce::Image image(juce::Image::ARGB, juce::roundToInt(static_cast<float>(editorGround.getWidth()) * 1.75f),
+                          juce::roundToInt(static_cast<float>(editorGround.getHeight()) * 1.75f), true, juce::SoftwareImageType());
+        {
+            juce::Graphics g(image);
+            g.addTransform(juce::AffineTransform::scale(1.75f));
+            editorGround.paintEntireComponent(g, false);
+        }
+        expectEquals(coolsynth::kit::KeptImages::madeForTesting - made0, 0, "back on layer A: no picture made for the editor's ground");
+        expect(kept0 >= 2, "both layers' pictures kept: " + juce::String(kept0));
+        // the same pixels as a picture made anew
+        const auto kept = picture();
+        editorGround.remake();
+        expectEquals(differing(kept, picture()), 0, "the kept picture and one made anew: the same pixels");
+    }
+
+    void scrollNotch()
+    {
+        beginTest("A Matrix list notch draws the list again in place, no picture made, the same pixels");
+        auto& routings = synth->getModRoutings();
+        const int sources[] = { static_cast<int>(sv3::ModSource::lfo1), static_cast<int>(sv3::ModSource::lfo2), static_cast<int>(sv3::ModSource::glfo1),
+                                static_cast<int>(sv3::ModSource::velocity) };
+        const juce::StringArray targets { "pA.g1.p1", "pA.p1.p1", "pA.p1.p2", "pA.p2.p1" };
+        for (int s = 0; s < 4; ++s)
+            for (int d = 0; d < 4; ++d)
+                (void) routings.add(0, sources[s], targets[d], 0.2f);
+        (void) panel->clickForMcp("tab.matrix");
+        (void) panel->clickForMcp("matrix.list");
+        panel->frameNow();
+        (void) picture();
+        auto& m = panel->board().matrix();
+        for (const float notch : { -1.0f, -1.0f, 1.0f })
+        {
+            const int made0 = coolsynth::kit::KeptImages::madeForTesting, parts0 = coolsynth::kit::KeptImages::partsRedrawnForTesting;
+            const auto now = juce::Time::getCurrentTime();
+            m.mouseWheelMove(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), m.getLocalBounds().getCentre().toFloat(), {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &m,
+                                              &m, now, {}, now, 1, false),
+                             juce::MouseWheelDetails { 0.0f, notch, false, false, false });
+            panel->frameNow();
+            const auto scrolled = picture();
+            expectEquals(coolsynth::kit::KeptImages::madeForTesting - made0, 0, "no picture made for the notch");
+            expectEquals(coolsynth::kit::KeptImages::partsRedrawnForTesting - parts0, 1, "the list drawn again in place");
+            m.remake();
+            expectEquals(differing(scrolled, picture()), 0, "the same pixels as the Matrix made anew");
+        }
+        (void) panel->clickForMcp("tab.layerA");
+        while (synth->undo())
+            ;
+        panel->frameNow();
+    }
+
+    void dragTick()
+    {
+        beginTest("A drag step: the linked knob and an idle state follow in the same frame");
+        auto& board = panel->board();
+        auto* egInt = dynamic_cast<Knob*>(board.map().find("card.A.EG.knob.3"));
+        auto* env = dynamic_cast<Knob*>(board.map().find("card.A.P1.knob.2"));
+        auto* on = synth->getValueTreeState().getParameter("pA.p1.on");
+        expect(egInt != nullptr && env != nullptr && on != nullptr, "EG int, the filter's Env and its switch");
+        if (egInt == nullptr || env == nullptr || on == nullptr)
+            return;
+        const auto down = egInt->centre();
+        egInt->mouseDown(mouseAt(*egInt, down, down, false));
+        for (int step = 1; step <= 3; ++step)
+        {
+            const auto e = mouseAt(*egInt, { down.x, down.y - 6.0f * static_cast<float>(step) }, down, true);
+            egInt->mouseDrag(e);
+            static_cast<juce::Component&>(board).mouseDrag(e);
+            panel->frameNow();
+            expectEquals(env->valueText(), egInt->valueText(), "the filter's Env follows in the same frame");
+        }
+        on->setValueNotifyingHost(0.0f);
+        {
+            const auto e = mouseAt(*egInt, { down.x, down.y - 30.0f }, down, true);
+            egInt->mouseDrag(e);
+            static_cast<juce::Component&>(board).mouseDrag(e);
+        }
+        panel->frameNow();
+        expect(egInt->idle(), "the filter switched off during the drag: EG int idle in the same frame: " + egInt->idleWords());
+        egInt->mouseUp(mouseAt(*egInt, down, down, true));
+        on->setValueNotifyingHost(1.0f);
+        while (synth->undo())
+            ;
+        panel->frameNow();
+    }
+};
+
+static FasterPanelTests fasterPanelTests;
