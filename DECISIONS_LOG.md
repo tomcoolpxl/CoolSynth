@@ -12383,3 +12383,14 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - Glide on overlapping notes only exists already; what Slide adds is the fixed time of its own, apart from Glide. The owner was told.
   - The replacement Acid is then rebuilt on the new parts and added to the sound test as a third choice.
 - 0.19.0 is not tagged yet; the 0.20.0 builder pushes nothing until it is.
+
+## D589. 0.19.0 is not tagged: its sound runs failed in the app's tests; it goes out inside 0.20.0 (2026-12-18)
+
+- The sound runs on 661ff49b: the engine's tests, click detection, levelling, determinism and timing all passed. Three of the four shards of the app's test program failed, in groups 0.19.0's builder had not run here (it ran 69 of 370 groups):
+  - "Audio scenarios: no allocation, no broken values", "The host turns a pinned knob, a free knob and a macro knob during blocks: no lock (D534)": "knob 8 free, on Volume", and the program ended with exit code 3. Not yet known whether the fault is the test's expectation or the audio thread's; to be found first.
+  - "V3 bank files": a test that takes the envelope Times settings by their place from the end of the parameter list, which the four new parameters moved.
+  - "WP36" and "Lanes and cards (0.10.0)": the EG card's fourth place, where the Target switch now stands 5 px right of a knob's place (418 failures, one per factory sound and layer).
+- The trial builds of the Mac and Linux with D584's shorter release build passed.
+- Taken: no tag for 0.19.0. The 0.20.0 builder, already at work in the same tree, repairs the four groups and finds the cause of the first; 0.20.0 carries 0.19.0's two controls, and its note says so. One sound-runs pass then covers both. The other way, a separate repair of 0.19.0 in a second checkout beside the running build, costs a second full build and a second pass for a release that 0.20.0 replaces the same evening.
+- A rule from it, into TODO and the builders' briefs: a release that adds parameters or changes a card runs the whole app test program here before the sound runs on GitHub.
+- Mac and Linux trial runs and the Windows build here confirm D584's change; the Windows time on GitHub is still to be measured at the next tag.
