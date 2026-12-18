@@ -143,6 +143,16 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
 
 ## Engine
 
+- For the 303 and 808 sessions (CoolSynth 0.21.0, D590, D593), no hurry from our side:
+  - The engine repository is CoolSynth's engine only now. The 303, 808 and 909 code left its `main`; the last
+    commit that holds it is tagged `machines-last`.
+  - Each app carries its own engine. Your pinned engine commits keep building untouched.
+  - Copy what your app uses from `machines-last` into your own engine first. The files, app by app, are in
+    `docs/engine-handover-2026-12.md`.
+  - Do not move your submodule pointer past `machines-last` before you have your copy: past it the TB-303, the
+    Kick and the 808 kit's sources, the kit costs and the circuit watch are gone.
+  - CoolSynth 303's `THIRD_PARTY_NOTICES.txt` has a stray Open303 line for the engine's `Tb303Generator.h`,
+    which the 303 app does not compile.
 9. Processing cost, measured on 2026-11-19 (optimised Debug, eight-note chords; `COOLSYNTH_CPU_REPORT=1`): Supersaw
    14.2 % of real time on average, 19 % in its worst block (18.4 % and 26 % before D219). Its share per module, over
    the voices' own 2.7 %: the ladder 4.8 %, the seven saws 2.6 %, the SVF 1.6 %, the rest its second layer and
@@ -151,18 +161,18 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
     2026-11-19 as the user chose. Every preset renders the same bits fresh and after a reset, live and bounced;
     bouncing waits for sounds to load and never fades for load; the arps' New Patterns switch; the test build
     watches the heap, locks, waits, sleeps and files in audio blocks; the worst-case cost test, the voice cap shown
-    on the screen and the live emergency. Postponed by the owner on 2026-12-13 (D554), still open. Set aside by the
+    on the screen and the live emergency. Postponed by the owner on 2026-12-13 (D554), still open. ~~Set aside by the
     user for 0.7.0 (2026-11-25): Succession 808 after a reset
     differs from a fresh render from sample 18, by 0.0047 (the Kick's 808 circuit; likely solver state D341 to D347
-    left behind); the determinism test skips its reset checks until it is fixed. A first look was stopped unfinished:
-    its uncommitted FreshRenderDump test and CMake change sit in E:\github\coolsynth-engine. Left: the user's hands on the cap and the emergency (a heavy preset, a
+    left behind); the determinism test skips its reset checks until it is fixed.~~ Overtaken in 0.21.0 (D590):
+    Succession 808 plays CoolSynth's own parts and the determinism test checks its reset again. Left: the user's hands on the cap and the emergency (a heavy preset, a
     slow block size), and multi-core by layer if a single sound ever needs more than its share.
 38. From the audit after 0.7.0 (D371), not picked yet: ~~the 909 fallback (D365's snap in `SlotParameters.cpp` acts
     only when the slot is already a Kick, and a loaded state sets `p1` before `type`, so a saved 909 Kick loading
     into another slot probably still plays the 909; no test covers it)~~ (overtaken: since WP14 F9 a slot's type is
     written before its settings, tested in `tests/LoadingReviewTests.cpp`; D553); Windows CI on push (only the Mac runs on
-    push); the D368 entry claimed but never written; `docs/architecture.md:84` still offers the TR-909; TODO 36 still
-    says the 303 circuit replaces Open303 (D365 kept it).
+    push); the D368 entry claimed but never written; ~~`docs/architecture.md:84` still offers the TR-909; TODO 36 still
+    says the 303 circuit replaces Open303 (D365 kept it)~~ (overtaken: the 909 and the TB-303 left CoolSynth in 0.21.0, D590).
 39. The engine's test program crashed once at exit after the beat sync's last network test (two apps on the
     loopback): heap corruption before and after a freed block (2026-11-28, CoolSynth's Debug build, D371). Not
     repeated in two runs. A teardown race in the beat sync's network threads is the likely place; the 303 and the
@@ -234,7 +244,7 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
     the system clipboard as text, one undo step each. ~~Left: Back as an item in the knob and slot menus, which
     close by Escape or a click beside as D402's drawing has them (the sound list's row menu has Back).~~ Overtaken
     by D402: Back only in the sound list's row menu (D553).
-30. The Succession bass drum. The Kick generator is built (D232) and Succession 808 drafted in Engine Room. The
+30. Left CoolSynth with the Kick in 0.21.0 (D590, D593); what is open below belongs to CoolSynth 808. The Succession bass drum. The Kick generator is built (D232) and Succession 808 drafted in Engine Room. The
     user changed the night's choice (D235): Werner's full circuit model of the 808 in wave digital filters. Built
     (D236): the full circuit with its envelope generator, our own root for every element (chowdsp_wdf not needed),
     the resonator's capacitors scaled with the key, within 2.5 % of ngspice renders and close to Fischer's
@@ -515,7 +525,7 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
       dialogs and boxes, "(edited)" in the top bar, FM4's and the main output's DC blockers, Rust Bass's fold, env1's
       smooth re-attack. CoolSynth 808 gets the output blocker and the re-attack with its next engine update; the 303
       is untouched. Asides in item 45.
-32. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
+32. Left CoolSynth with the TB-303 source in 0.21.0 (D590, D593); what is open below belongs to CoolSynth 303. The TB-303 (D241, D242): built as a generator, rewritten from Open303 (the user's choice over our own circuit),
     accent on at velocity 100, slide by legato notes at the 303's 22 ms; the Acid preset on it (its hidden default
     Ladder taken out on 2026-11-21, so the 303 plays alone). Checked against
     published figures: Stinchcombe's filter response within 0.1 dB, the slide's RC, the square's duty, no
@@ -526,7 +536,7 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
     voice but never optimised. First bit for bit (the quarter-band filter's 12 states by a ring index, not shifted
     each core sample; work fixed within a block lifted out), then whether a polyphase half-band in place of the
     twelfth-order elliptic is worth its slightly different sound.
-33. The whole TR-808 (D241, D250), resumed after 0.5.0: all sixteen sounds from its eleven circuits, aimed at
+33. Left CoolSynth with the 808 kit's sources in 0.21.0 (D590, D593); what is open below belongs to CoolSynth 808. The whole TR-808 (D241, D250), resumed after 0.5.0: all sixteen sounds from its eleven circuits, aimed at
     house use, each its full circuit as the bass drum is (ngspice stage by stage, then Fischer's recordings);
     researched: `docs/research/tr-808-voices.md`. Three family generators that fill one layer's three slots:
     808 Drums (bass drum, toms and congas, rim shot and claves), 808 Snare & Clap (snare, clap, maracas), 808 Metal
@@ -717,7 +727,7 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
       over its whole length. Left over:
       - The 808's separated drums (D343) skip it, as they skip the clip: a separated drum keeps what the main
         loses under 5 Hz.
-      - After it the levelling tool would lower Power-Up, Neon Brass and 808 Kit 0.5 dB each (their test chords
+      - After it the levelling tool would lower Power-Up, Neon Brass and 808 Kit (gone since 0.21.0) 0.5 dB each (their test chords
         0.31 to 0.34 dB over -7.94 dBFS, peaks up 0.07 to 0.13 dB). Not applied: the brief named only the range
         rule, which no sound breaks.
       - The tool also asks Rain Chime -1, Spiral FM -0.5 and Sea Pad +0.5 dB for loudness, which D426 did not
@@ -1311,7 +1321,8 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
         to 35.3 ringing); 808 Kit's bass drum, the engine's own 808, is flagged at every hit too and louder, -29.6.
       - The determinism group was stopped mid-run on the 0.9.1 bundle and has no result.
       - To do when the click work is taken up: the click run over all 209 sounds, the bank-wide guard, the
-        determinism group and the engine's suite, once, on the tree of that day; a look at Succession 808's strike.
+        determinism group and the engine's suite, once, on the tree of that day; ~~a look at Succession 808's strike~~
+        (overtaken: it plays a VA sine since 0.21.0).
 64. The plan after 0.9.2 (D473, 2026-12-11): `docs/design/interface-packages/WP18-plan-after-0.9.2.md` holds
     every open thing, marked UI or sound, and the order. One builder at a time; the tracks take turns.
     - The order: 0.9.3 (UI, known faults), the first sound release, 0.9.4 (UI, playing without a MIDI keyboard,
@@ -1881,12 +1892,13 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
     - 0.19.0's sound runs failed in three app test shards in groups its builder had not run (D588 repaired them; 0.19.0 was not tagged and went out inside 0.20.0). From now on a release with new parameters or a changed card runs the whole app test program locally, every group, before the sound runs.
     - Found in 0.20.0 (D588): the audio scenario "a pinned knob, a free knob and a macro knob" still expected knob 8 on Volume, which 0.14.0 (D566) took away; it dereferenced the missing target and the program ended at once (exit 3), so every later group of that shard went unrun. A crash in one group should not hide the rest: the runner could run each group in a child process, or the shard report could name the group that crashed.
     - Found in 0.20.0 (D588): a filter slot's Type lane has 9 choices now (the Diode last); a host's automation on a Type lane, stored normalised, lands one type over for the later choices. A choice list that only grows could be read by name in a future host-facing format.
-    - Found while checking 0.20.0 in the running app (D592): every start of the app saves the loaded state again two seconds in (the faders' save-on-move check starts from zeros), in that build's format. A test build started for a check so rewrites the owner's last state in a newer format; an older build then refuses it with a notice and keeps it untouched, but opens on the start sound. Wanted: the first check takes the loaded values as saved, and a switch (an environment variable or an argument) that gives a test instance its own settings file.
+    - ~~Found while checking 0.20.0 in the running app (D592): every start of the app saves the loaded state again two seconds in (the faders' save-on-move check starts from zeros), in that build's format. A test build started for a check so rewrites the owner's last state in a newer format; an older build then refuses it with a notice and keeps it untouched, but opens on the start sound. Wanted: the first check takes the loaded values as saved, and a switch (an environment variable or an argument) that gives a test instance its own settings file.~~ Repaired in 0.21.0: the first check takes the loaded values as saved (`SaveOnMove`), and `COOLSYNTH_SETTINGS_FILE` gives a test instance its own settings file.
     - Found in 0.20.0 (D588): Accent and Slide have no Matrix destinations, and the step sequencer's slide steps are its own; a 303-style pattern on the keys needs velocities over the threshold and overlapping notes.
     - Found in 0.20.0 (D588): the Diode has one mode, low-pass; band-pass and high-pass taps of the same ladder were not built.
-    - Found by the sound test (D586): Succession 808's own sound clicks at every restruck note in a phrase (9 clicks at about -45 dBFS in the sound test's line).
-    - Found by the sound test (D586): the Kick on its 808 model goes silent when the same key is struck again while held.
-    - Found by the sound test (D586): the Kick's Modern model has one pitch sweep only, so the 808's very fast first jump and its slower sag become one fall.
+    - Found in 0.21.0 (D590): Succession 808 on its VA sine still flags at every note start in the sound test's line, 9 clicks, the loudest -59.4 dBFS above 3 kHz (the old Kick's were about -45). The click guard's table holds these numbers.
+    - Found in 0.21.0 (D590): Succession 808 carries two pairs of the same Matrix row from the sound test (Key to G1 Level twice, Key to Env 3 Times twice), copied as they were. One of each with the amount doubled would play the same and free two rows.
+    - Found in 0.21.0 (D590): the type numbers 11 to 15 are named Off on a source slot's Type lane, so a DAW lane shows Off six times; a host that automates to one of them gets a source card named Off with no knobs. Names such as "Kick (removed)" would tell them apart.
+    - Found in 0.21.0 (D590): Acid's first 20 ms sit 13 % off centre on the VA saw (3.9 % on the TB-303), raised in the click guard's table.
 
 ## Standing notes
 

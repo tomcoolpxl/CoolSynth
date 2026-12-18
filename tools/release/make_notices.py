@@ -1,9 +1,9 @@
 """Write THIRD_PARTY_NOTICES.txt (CoolSynth's D367): the notices of everything the app, the VST3 and the CLAP carry.
 
 What ships: JUCE 9 and, compiled into it, zlib, libpng, libjpeg, libwebp, HarfBuzz, SheenBidi, LunaSVG with
-PlutoVG, FLAC, Ogg Vorbis and Opus; the VST3 SDK; clap-juce-extensions, CLAP and clap-helpers in the CLAP; Open303's
-generator, rewritten in the engine. Each licence's text is read from its own file in the submodules, so running this
-again after an update brings them up to date. (After CoolSynth 303's tools/release/make_notices.py.)
+PlutoVG, FLAC, Ogg Vorbis and Opus; the VST3 SDK; clap-juce-extensions, CLAP and clap-helpers in the CLAP. (Open303's
+notice left with the TB-303 source in 0.21.0, D590.) Each licence's text is read from its own file in the submodules,
+so running this again after an update brings them up to date. (After CoolSynth 303's tools/release/make_notices.py.)
 
 usage: python make_notices.py
 """
@@ -28,37 +28,12 @@ def ijg_legal():
     return "\n".join(lines[start:end]).strip("\n")
 
 
-OPEN303 = """The MIT License
-
-Copyright (c) 2009 Robin Schmidt (www.rs-met.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE."""
-
 sections = [
     ("JUCE (https://juce.com)",
      "CoolSynth is built with JUCE 9, copyright Raw Material Software Limited, under the Starter licence of the\n"
      "JUCE 9 End User Licence Agreement (https://juce.com/legal/juce-9-licence/).\n"
      "JUCE carries the libraries below, compiled into the app and the plugins, each under its own licence.",
      None),
-    ("Open303 (https://github.com/RobinSchmidt/Open303)",
-     "The TB-303 generator (the engine's src/synth/v3/Tb303Generator.h) is rewritten from Open303's engine.",
-     OPEN303),
     ("VST 3 SDK (https://github.com/steinbergmedia/vst3sdk)", "In the VST3 plugin.",
      read(JUCE, "juce_audio_processors_headless", "format_types", "VST3_SDK", "LICENSE.txt").strip("/-\n")),
     ("clap-juce-extensions (https://github.com/free-audio/clap-juce-extensions)", "In the CLAP plugin.",
