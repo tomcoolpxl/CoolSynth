@@ -3123,17 +3123,26 @@ private:
         return o;
     }
 
-    static double paintAt(PanelEditor& panel, float scale, int& magenta)
+    /* `asTheWindow`: into the window's own kind of image (Direct2D on Windows), its pixels read inside the timing so the
+        graphics card's work is in it. Since 0.18.2 (D577) the kept pictures have no copy in main memory; a software image
+        reads each back from the card when it first draws it, a cost the window never pays. */
+    static double paintAt(PanelEditor& panel, float scale, int& magenta, bool asTheWindow = false)
     {
         const juce::Colour pink(0xffff00ff);
-        juce::Image image(juce::Image::ARGB, juce::roundToInt(static_cast<float>(panel.getWidth()) * scale),
-                          juce::roundToInt(static_cast<float>(panel.getHeight()) * scale), true, juce::SoftwareImageType());
+        const int w = juce::roundToInt(static_cast<float>(panel.getWidth()) * scale), h = juce::roundToInt(static_cast<float>(panel.getHeight()) * scale);
+        juce::Image image = asTheWindow ? juce::Image(juce::Image::ARGB, w, h, true, juce::NativeImageType())
+                                        : juce::Image(juce::Image::ARGB, w, h, true, juce::SoftwareImageType());
         const double start = juce::Time::getMillisecondCounterHiRes();
         {
             juce::Graphics g(image);
             g.fillAll(pink);
             g.addTransform(juce::AffineTransform::scale(scale));
             panel.paintEntireComponent(g, false);
+        }
+        if (asTheWindow)
+        {
+            const juce::Image::BitmapData fence(image, 0, 0, 1, 1, juce::Image::BitmapData::readOnly);
+            (void) fence.getPixelColour(0, 0);
         }
         const double ms = juce::Time::getMillisecondCounterHiRes() - start;
         magenta = 0;
@@ -3183,7 +3192,7 @@ private:
             (void) paintAt(panel, scale, magenta);
             (void) panel.clickForMcp("lid");
             prepareMs = panel.board().preparedMilliseconds();
-            return paintAt(panel, scale, magenta);
+            return paintAt(panel, scale, magenta, true);
         };
         double coldPrepare = 0.0, warmPrepare = 0.0;
         const double cold = measure(false, coldPrepare);
