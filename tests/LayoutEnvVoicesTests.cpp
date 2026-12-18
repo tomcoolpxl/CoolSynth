@@ -181,12 +181,13 @@ namespace
             return std::nullopt;
         }
 
-        /** The names of the shown card knobs bound to `parameterId`. */
+        /** The names of the shown card knobs bound to `parameterId`. 0.18.1: the EG card's EG int always carries a layer's Env
+            (the same setting, D575); the filter cards are the ones asked about, so EG's is left out. */
         juce::StringArray carriersOf(coolsynth::panel::Board& board, const juce::String& parameterId)
         {
             juce::StringArray out;
             for (const auto& e : board.map().all())
-                if (e.name.startsWith("card."))
+                if (e.name.startsWith("card.") && ! e.name.contains(".EG."))
                     if (auto* k = dynamic_cast<Knob*>(e.component); k != nullptr && k->parameter() != nullptr
                                                                     && k->parameter()->getParameterID() == parameterId && shownOn(k, &board))
                         out.add(e.name);

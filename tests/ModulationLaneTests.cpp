@@ -271,7 +271,7 @@ public:
         expectEquals(add.getWidth(), 150, "150 wide");
         expectEquals(add.getHeight(), 44, "44 high");
 
-        beginTest("The settings card under the tiles: 96 high from x 44, its picture 104 by 44 at 9, 26, its knobs' boxes from 127 (0.15.0)");
+        beginTest("The settings card under the tiles: 96 high from x 44, its picture 104 by 44 at 9, 26, its knobs' boxes from 230 after the amount bar (0.18.1)");
         const auto row = drawnBy(board.rack().modulatorRow());
         const auto rowKnobs = board.rack().modulatorRow().knobs();
         if (const auto plate = firstOf(row, "plate"))
@@ -280,12 +280,12 @@ public:
             expectWithinAbsoluteError(plate->getY(), static_cast<float>(laneTop + 6 + 44 + 6), 0.01f, "6 under the tiles");
             expectWithinAbsoluteError(plate->getHeight(), 96.0f, 0.01f, "96 high");
             expectWithinAbsoluteError(plate->getBottom() + 6.0f, static_cast<float>(laneTop + 158), 0.01f, "6 above the lane's foot");
-            // LFO 1's ten settings, the hair line after the first four: the last box's right 127 + 54 * 9 + 15 + 52 = 680;
-            // what it moves and the sentence 15 after it, in two lines; the card 9 past the longer
+            // LFO 1's ten settings, the hair line after the first four: 0.18.1, after the amount bar, the last box's right
+            // 230 + 54 * 9 + 15 + 52 = 783; what it moves and the sentence 15 after it, in two lines; the card 9 past the longer
             expectEquals(static_cast<int>(rowKnobs.size()), 10, "LFO 1's ten settings");
             const float wordsWide = std::max(coolsynth::panel::widthOf(coolsynth::panel::type::silk(), "1 destination in Layer A"),
                                              coolsynth::panel::widthOf(coolsynth::panel::type::silk(), "Per voice."));
-            expectWithinAbsoluteError(plate->getWidth(), std::ceil(680.0f + 15.0f + wordsWide + 9.0f), 0.01f, "as wide as what it holds, its words after the knobs");
+            expectWithinAbsoluteError(plate->getWidth(), std::ceil(783.0f + 15.0f + wordsWide + 9.0f), 0.01f, "as wide as what it holds, its words after the knobs");
             if (const auto picture = firstOf(row, "screen"))
             {
                 expectWithinAbsoluteError(picture->getX(), plate->getX() + 9.0f, 0.01f, "the picture 9 in");
@@ -300,7 +300,7 @@ public:
             if (auto* first = rowKnobs.empty() ? nullptr : rowKnobs.front(); shownOn(first, &board))
             {
                 const auto c = board.getLocalPoint(first, first->centre());
-                expectWithinAbsoluteError(c.x, plate->getX() + 127.0f + 26.0f, 0.51f, "the first knob's middle 26 into its box at 127 (" + first->name + ")");
+                expectWithinAbsoluteError(c.x, plate->getX() + 230.0f + 26.0f, 0.51f, "the first knob's middle 26 into its box at 230 (" + first->name + ")");
                 expectWithinAbsoluteError(c.y, plate->getY() + 10.0f + 22.0f, 0.51f, "its dial from 10 down");
             }
             else

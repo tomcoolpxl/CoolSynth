@@ -465,7 +465,7 @@ namespace coolsynth::panel
             if (changed)
                 changed();
         };
-        field.setBorder(juce::BorderSize<int>(0, 0, 0, 29)); // WP30: the typed words end 30 before the well's right, clear of the ×
+        field.setBorder({}); // WP30: the typed words end 30 before the well's right, clear of the × (0.18.1: set while it shows)
         addAndMakeVisible(field);
         clearCross = std::make_unique<ClearCross>(*this);
         addChildComponent(*clearCross);
@@ -602,7 +602,12 @@ namespace coolsynth::panel
             noHit->setVisible(none);
         const bool searched = model.searchText().isNotEmpty();
         if (clearCross->isVisible() != searched)
+        {
             clearCross->setVisible(searched);
+            // 0.18.1: the 30 kept clear of the × only while the × shows, so the empty field's "Search sounds" has the
+            // whole well on the closed lid's narrow Sounds lane
+            search->setBorder(juce::BorderSize<int>(0, 0, 0, searched ? 29 : 0));
+        }
         if (searched != shownSearched)
         {
             shownSearched = searched;
@@ -704,9 +709,16 @@ namespace coolsynth::panel
     {
         // from the list's right edge leftward, every edge on a whole pixel (D406): By kind ends with the list
         const auto lane = laneArea();
-        byKindArea = { listRight(lane) - capWidth("By kind"), headTop(lane), capWidth("By kind"), headHeight };
-        byRoomArea = { byKindArea.getX() - headGap - capWidth("By room"), headTop(lane), capWidth("By room"), headHeight };
-        searchArea = { laneIn(lane), headTop(lane), byRoomArea.getX() - headGap - laneIn(lane), headHeight };
+        // 0.18.1: with the Arp on (the lane 244 wide) the search read "Se…": where it would not hold "Search sounds", By room
+        // and By kind keep 5 each side of their words and 4 between (the designer's 12 and 8), the search the rest
+        const float wanted = std::ceil(widthOf(kit::cssFont(kit::Face::mono, 11.0f), "Search sounds")) + 10.0f + 8.0f;
+        const auto tight = [](const juce::String& words) { return std::ceil(widthOf(type::cap(), words) + 10.0f); };
+        const bool narrow = listRight(lane) - laneIn(lane) - capWidth("By kind") - capWidth("By room") - 2.0f * headGap < wanted;
+        const float kindW = narrow ? tight("By kind") : capWidth("By kind"), roomW = narrow ? tight("By room") : capWidth("By room");
+        const float gap = narrow ? 4.0f : headGap;
+        byKindArea = { listRight(lane) - kindW, headTop(lane), kindW, headHeight };
+        byRoomArea = { byKindArea.getX() - gap - roomW, headTop(lane), roomW, headHeight };
+        searchArea = { laneIn(lane), headTop(lane), byRoomArea.getX() - gap - laneIn(lane), headHeight };
     }
 
     void SoundList::chooseKinds(bool kinds)

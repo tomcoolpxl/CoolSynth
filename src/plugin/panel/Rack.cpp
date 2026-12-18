@@ -4296,6 +4296,7 @@ namespace coolsynth::panel
         shownBase = base;
         rack.map().addAlias(base + ".knob", base + ".opened.knob");
         detailWords = {};
+        countWords = {};
         if (envelopeCard(shown))
         {
             // "Env 1 · 1 destination" (WP34): what it moves in the layer, as its modulator panel counted it
@@ -4304,8 +4305,8 @@ namespace coolsynth::panel
             for (const auto& r : rack.routings().rows())
                 if (r.layer == shown.layer && r.source == source && ! r.stale && r.targetName.isNotEmpty() && r.amount != 0.0f)
                     targets.addIfNotAlreadyThere(r.targetName);
-            detailWords = shown.typeName + dot
-                          + (targets.isEmpty() ? juce::String("Not used") : juce::String(targets.size()) + (targets.size() == 1 ? " destination" : " destinations"));
+            countWords = targets.isEmpty() ? juce::String("Not used") : juce::String(targets.size()) + (targets.size() == 1 ? " destination" : " destinations");
+            detailWords = shown.typeName + dot + countWords;
         }
         used = 0;
         while (pool.size() < places.size())
@@ -4533,8 +4534,15 @@ namespace coolsynth::panel
         paintSideColumn(g, skin, { plateWidth, 0.0f, sideTabWidth, height }, true, false, std::nullopt);
         g.setColour(p.line);
         g.fillRect(2.0f, 26.0f, plateWidth - 2.0f, 1.0f);
-        RackRow::Card::paintHeader(g, rack, shown, plate, knobsAcross, lampOff, detailWords);
+        // 0.18.1 (D575, "watch out for overlapping text"): the head says "Env 1" as the normal card's; what it moves goes
+        // under the screen, 8 down, fitted to the column before the first dial: on the head line it met the dials' rings
+        RackRow::Card::paintHeader(g, rack, shown, plate, knobsAcross, lampOff, countWords.isNotEmpty() ? juce::String() : detailWords);
         kit::drawScreen(g, skin, screenArea, lampOff ? offScreenOpacity : 1.0f);
+        if (countWords.isNotEmpty())
+        {
+            const float room = knobX - screenArea.getX() - 4.0f;
+            letter(g, fittedTo(moreFont(), countWords, room), p.dim, countWords, screenArea.getX(), screenArea.getBottom() + 8.0f);
+        }
         if (rows > 1)
         {
             g.setColour(p.hair);
@@ -5553,6 +5561,15 @@ namespace coolsynth::panel
 
     juce::String Rack::envKnobId(int layer) { return pv::voiceParameterId(layer == 1 ? pv::Part::b : pv::Part::a, "env2ToP1"); }
 
+    juce::String Rack::egIntWords(int layer) const
+    {
+        // 0.18.1: EG int is the first filter's Env, by the filter's card name ("the first filter's Env (Ladder)")
+        const auto slots = interfaceModel.slotsOf(1, layer);
+        if (slots.empty() || slots[0].empty)
+            return "the first filter's Env";
+        return "the first filter's Env (" + coolsynth::ui::names::nameOf(synth.getValueTreeState(), slots[0].typeId.upToLastOccurrenceOf(".", false, false), false) + ")";
+    }
+
     juce::String Rack::envMoves(int layer) const
     {
         // what Env 2 moves through the knob: P1's first setting, as the Matrix's fixed row names it
@@ -6141,7 +6158,8 @@ namespace coolsynth::panel
                             + (k.look().size >= 30.0f && k.lettered.isNotEmpty() && k.lettered != k.name ? " (printed " + k.lettered + ")" : juce::String()) + " = " + k.valueText();
         for (int envLayer = 0; envLayer < 2; ++envLayer)
             if (place.setting.id == envKnobId(envLayer)) // WP34 bundle 2: "knob, Env = 20 % (pA.voice.env2ToP1, how far Env 2 moves Cutoff)"
-                text << " (" << place.setting.id << ", how far Env 2 moves " << envMoves(envLayer) << ")";
+                text << " (" << place.setting.id << ", how far Env 2 moves " << envMoves(envLayer)
+                     << (place.setting.name == "EG int" ? ", " + egIntWords(envLayer) : juce::String()) << ")"; // 0.18.1: the EG card's view of it
         if (synth.isLocked(place.setting.id))
             text << ", locked (a padlock on its cap)"; // WP11 bundle 3, WP15 bundle 6
         if (k.learning())
@@ -6243,6 +6261,8 @@ namespace coolsynth::panel
                 const auto value = p->getCurrentValueAsText();
                 text = place.where + dot + place.setting.name + ": " + (p->convertFrom0to1(p->getValue()) >= 0.005f && ! value.startsWith("+") ? "+" + value : value)
                        + dot + "how far Env 2 moves " + envMoves(envLayer);
+                if (place.setting.name == "EG int") // 0.18.1: "A · EG · EG int: +20 % · how far Env 2 moves Cutoff · the first filter's Env (Ladder)"
+                    text << dot << egIntWords(envLayer);
             }
         juce::StringArray by;
         for (const auto& row : const_cast<coolsynth::ui::ModRoutings&>(modRoutings).movers(place.setting.id))

@@ -231,7 +231,8 @@ namespace coolsynth::panel
         int knobsAcross = 4; // its knobs across (WP34: rows of at most 14, balanced)
         int rows = 1;
         float width = 292.0f, plateWidth = 278.0f; // all of it, and its plate without the side tab
-        juce::String detailWords;                  // Amp EG's and EG's "Env 1 · 1 destination" (WP34)
+        juce::String detailWords;                  // Amp EG's and EG's "Env 1 · 1 destination" (WP34), as read_screen says it
+        juce::String countWords;                   // 0.18.1: its "1 destination", lettered under the screen, clear of the dials
         juce::String shownBase;                    // its card's name, whose ".knob" leads to its knobs while open
         juce::Rectangle<float> cardShownAt;        // its card's place in the board when laid out
         bool hasClear = false;
@@ -544,6 +545,8 @@ namespace coolsynth::panel
             it, P1's first setting ("Cutoff", "Bits"). */
         [[nodiscard]] static juce::String envKnobId(int layer);
         [[nodiscard]] juce::String envMoves(int layer) const;
+        /** 0.18.1: the EG card's EG int is that same setting; its hint names the filter: "the first filter's Env (Ladder)". */
+        [[nodiscard]] juce::String egIntWords(int layer) const;
         /** A source slot's Normalize, or a Sample or Grain card's Sample, with the player's file: the gain it was levelled
             by, "gain +3.3 dB", "gain +3.3 dB when on" with Normalize off, "gain: measuring"; empty for anything else. */
         [[nodiscard]] juce::String gainWords(const Place&) const;

@@ -495,20 +495,22 @@ public:
 
         // WP36: 84 + 54 x 14 + 14 = 854 (was 826), from 1260 - 854 = 406
         // WP40: 80 + 54 x 14 + 21 = 857, from 1250 - 857 = 393
-        beginTest("EG opened: 14 in one row, 857 by 97 at 392, 355, Env 2's");
+        // 0.18.1: EG int third makes 15, past the 14 of a row: two rows of 8 and 7, 80 + 54 x 8 + 21 = 533, from 1250 - 533
+        beginTest("EG opened: 15 in two rows of 8 and 7, 533 by 181 at 717, 355, Env 2's with EG int third");
         expect(panel.clickForMcp("card.A.EG.grow").startsWith("Clicked"));
         panel.frameNow();
         const auto eg = area("card.A.EG.opened");
-        expectEquals(eg.getX(), 393, "grown left, ending at 1250");
+        expectEquals(eg.getX(), 717, "grown left, ending at 1250");
         expectEquals(eg.getY(), 355, "on the card's top");
-        expectEquals(eg.getWidth(), 857, "80 + 54 x 14 + 21");
-        expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 97, "one row (its component 12 more, for the shadow)");
-        const juce::StringArray egFields { "attack", "decay", "sustain", "release", "velocity", "times", "delay", "hold", "attackCurve", "decayCurve", "releaseCurve",
-                                           "keyTime", "loop", "oneShot" };
+        expectEquals(eg.getWidth(), 533, "80 + 54 x 8 + 21");
+        expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 181, "two rows (its component 12 more, for the shadow)");
+        const juce::StringArray egFields { "attack", "decay", "EG int", "sustain", "release", "velocity", "times", "delay", "hold", "attackCurve", "decayCurve",
+                                           "releaseCurve", "keyTime", "loop", "oneShot" };
         for (int k = 0; k < egFields.size(); ++k)
-            expectEquals(parameterOf(board, "card.A.EG.opened.knob." + juce::String(k + 1)), pv::envelopeParameterId(part, 2, egFields[k].toRawUTF8()),
+            expectEquals(parameterOf(board, "card.A.EG.opened.knob." + juce::String(k + 1)),
+                         egFields[k] == "EG int" ? pv::voiceParameterId(part, "env2ToP1") : pv::envelopeParameterId(part, 2, egFields[k].toRawUTF8()),
                          "EG's place " + juce::String(k + 1));
-        expect(lineOf(map, "card.A.EG.opened").contains("14 across, 1 row"), lineOf(map, "card.A.EG.opened"));
+        expect(lineOf(map, "card.A.EG.opened").contains("8 across, 2 rows"), lineOf(map, "card.A.EG.opened"));
         board.rack().closeAll();
 
         beginTest("read_screen: the Amp env and Filter env lines");

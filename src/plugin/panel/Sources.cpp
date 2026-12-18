@@ -1551,6 +1551,358 @@ namespace coolsynth::panel
         juce::RangedAudioParameter* lengthParameter = nullptr;
     };
 
+    /** 0.18.1, the designer's cs-amount: one of the source's modulations as a short bar from its middle, the target's name
+        and the amount under it. It sets the amount as that modulation's row in the Matrix list does: a drag left or right
+        (220 for the whole travel, the Matrix's, so the two move alike; Shift a quarter as fast), one undo step a drag; a
+        double-click its default; Ctrl-click or Return types; the wheel and the keys step. With none it is dim. */
+    class ModulatorRow::Amount final : public juce::Component, public Settable
+    {
+    public:
+        explicit Amount(ModulatorRow& r) : row(r)
+        {
+            setWantsKeyboardFocus(true);
+            setMouseClickGrabsKeyboardFocus(true);
+            setMouseCursor(juce::MouseCursor::LeftRightResizeCursor);
+        }
+
+        static constexpr float dragWidth = 220.0f, fineDivisor = 4.0f, wheelStep = 1.0f / 50.0f;
+
+        [[nodiscard]] const coolsynth::ui::RoutingRow* routing() const
+        {
+            return juce::isPositiveAndBelow(row.barShown, static_cast<int>(row.barRows.size())) ? &row.barRows[static_cast<std::size_t>(row.barShown)] : nullptr;
+        }
+        [[nodiscard]] juce::RangedAudioParameter* parameter() const
+        {
+            const auto* r = routing();
+            return r != nullptr ? row.rack.amountParameterOf(*r) : nullptr;
+        }
+        /** The amount now, -1 to 1, from its setting. */
+        [[nodiscard]] float amountNow() const
+        {
+            auto* p = parameter();
+            return p != nullptr ? p->convertFrom0to1(p->getValue()) : 0.0f;
+        }
+        /** The value as the Matrix letters it: the setting's own text (D378); none on the empty bar. */
+        [[nodiscard]] juce::String text() const
+        {
+            auto* p = parameter();
+            return p != nullptr ? p->getCurrentValueAsText() : juce::String();
+        }
+        /** The words under the bar: the target fitted to its room, or the empty bar's "None". */
+        [[nodiscard]] std::pair<juce::String, juce::Font> nameLettered() const
+        {
+            const auto* r = routing();
+            if (r == nullptr)
+                return { "None", Knob::nameFont() };
+            return fitAmountName(targetWords(*r), r->targetSetting, row.barRows.size() > 1);
+        }
+        /** "VA 2 Detune" from "A · VA 2 · Detune": the layer's letter off, as the designer letters it. */
+        static juce::String targetWords(const coolsynth::ui::RoutingRow& r)
+        {
+            return r.targetName.fromFirstOccurrenceOf(dot, false, false).replace(dot, " ");
+        }
+
+        // in its own coordinates: the bar's 68 from amountWordsOver, its words in the 80
+        [[nodiscard]] juce::Rectangle<float> track() const { return { amountWordsOver + amountTrackInset, amountTrackTop, amountWidth - 2.0f * amountTrackInset, amountTrackHeight }; }
+        [[nodiscard]] juce::Rectangle<float> nameLine() const { return { 0.0f, 45.0f, static_cast<float>(getWidth()), 10.35f }; }
+        [[nodiscard]] juce::Rectangle<float> valueLine() const { return { 0.0f, 56.35f, static_cast<float>(getWidth()), 11.5f }; }
+        [[nodiscard]] juce::Rectangle<float> nameBox() const
+        {
+            const auto [words, font] = nameLettered();
+            const float w = widthOf(font, words) + (row.barRows.size() > 1 ? menuRoom : 0.0f);
+            return nameLine().withSizeKeepingCentre(w, capHeightOf(font));
+        }
+        [[nodiscard]] juce::Rectangle<float> valueBox() const
+        {
+            const auto words = text();
+            return words.isEmpty() ? juce::Rectangle<float>() : valueLine().withSizeKeepingCentre(widthOf(Knob::numberFont(), words), capHeightOf(Knob::numberFont()));
+        }
+        static constexpr float menuRoom = 8.0f; // a choice's triangle, 2 after the name
+
+        /** Reads its setting and repaints when what it shows moved; its hint as the Matrix row's. */
+        void refresh(bool force)
+        {
+            const auto now = amountNow();
+            const auto words = text() + "|" + nameLettered().first + "|" + juce::String(row.barRows.size());
+            if (! force && now == shownAmount && words == shownWords)
+                return;
+            events.changed(*this, painted && now != shownAmount);
+            painted = true;
+            shownAmount = now;
+            shownWords = words;
+            const auto& source = row.shown != nullptr ? row.shown->name : juce::String();
+            if (const auto* r = routing())
+            {
+                const auto head = source + arrowWord() + r->targetName;
+                setTitle(head);
+                setHelpText(head + ": " + text() + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "Ctrl-click: type" + dot + "wheel: step"
+                            + (r->slotEmpty ? dot + "idle: slot empty" : juce::String()));
+            }
+            else
+            {
+                setTitle(source + " amount");
+                setHelpText(source + ": no modulation yet" + dot + "drag its tile onto a knob to make one");
+            }
+            if (isVisible())
+                row.rack.repaints().ask(*this);
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            // his bar: the track in --cs-track, the fill from the middle in the source's colour, his ink tick 2 by 12 in the
+            // middle; dim with nothing to show (the idle opacity); the name and the value on the knobs' lines
+            const auto& skin = row.skin();
+            const auto& p = skin.colours;
+            const bool none = routing() == nullptr;
+            const auto t = track();
+            kit::noteDrawn("bar", t);
+            if (none)
+                g.beginTransparencyLayer(Knob::idleOpacity);
+            g.setColour(p.track);
+            g.fillRoundedRectangle(t, t.getHeight() * 0.5f);
+            const float half = t.getWidth() * 0.5f, mid = t.getCentreX(), a = juce::jlimit(-1.0f, 1.0f, shownAmount);
+            if (! none && a != 0.0f)
+            {
+                g.setColour(row.shown != nullptr ? familyColour(skin, row.shown->family) : p.lfo);
+                g.fillRoundedRectangle(juce::Rectangle<float>(std::min(mid, mid + a * half), t.getY(), std::abs(a) * half, t.getHeight()), t.getHeight() * 0.5f);
+            }
+            g.setColour(p.ink);
+            g.fillRoundedRectangle(juce::Rectangle<float>(mid - 1.0f, t.getCentreY() - 6.0f, 2.0f, 12.0f), 1.0f);
+            if (none)
+                g.endTransparencyLayer();
+            const auto [words, font] = nameLettered();
+            const auto box = nameBox();
+            letter(g, font, none ? p.dim : p.ink, words, box.getX(), box.getCentreY());
+            if (row.barRows.size() > 1) // a choice: the menu's triangle after the name
+                triangle(g, p.dim, { box.getRight() - menuRoom * 0.5f + 1.0f, box.getCentreY() + 0.5f }, 7.0f, true);
+            if (typingBox == nullptr && ! none)
+                letter(g, Knob::numberFont(), p.ink, text(), 0.0f, valueLine().getCentreY(), static_cast<float>(getWidth()), juce::Justification::centred);
+        }
+
+        void mouseDown(const juce::MouseEvent& e) override
+        {
+            dragging = false;
+            downX = e.position.x;
+            dragStart = amountNow(); // as it is now: an undo may have moved it since the last frame
+        }
+
+        void mouseDrag(const juce::MouseEvent& e) override
+        {
+            auto* p = parameter();
+            if (p == nullptr || e.mods.isPopupMenu())
+                return;
+            const float dx = e.position.x - downX;
+            downX = e.position.x;
+            if (dx == 0.0f)
+                return;
+            if (! dragging)
+            {
+                held = p;
+                row.rack.model().beginDrag(*p); // at the first movement: a click alone is no undo step
+                dragging = true;
+            }
+            else if (p != held)
+                return;
+            dragStart = juce::jlimit(-1.0f, 1.0f, dragStart + dx * 2.0f / dragWidth / (e.mods.isShiftDown() ? fineDivisor : 1.0f));
+            events.byPlayer();
+            row.rack.routings().setAmount(*routing(), dragStart);
+            refresh(false);
+        }
+
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            const bool clicked = ! dragging && getLocalBounds().contains(e.getPosition());
+            if (auto* p = std::exchange(held, nullptr); dragging && p != nullptr)
+                row.rack.model().endDrag(*p);
+            dragging = false;
+            if (clicked && e.mods.isCommandDown() && ! e.mods.isPopupMenu() && parameter() != nullptr)
+                openTyping(); // Ctrl-click types, as on a knob and the Matrix's bar
+        }
+
+        void mouseDoubleClick(const juce::MouseEvent& e) override
+        {
+            auto* p = parameter();
+            if (p == nullptr || e.mods.isPopupMenu())
+                return;
+            events.byPlayer();
+            row.rack.routings().setAmount(*routing(), p->convertFrom0to1(p->getDefaultValue())); // one undo step
+            refresh(false);
+        }
+
+        void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wheel) override
+        {
+            auto* p = parameter();
+            if (p == nullptr)
+                return;
+            if (const int steps = Knob::wheelNotches(wheel, wheelSum); steps != 0)
+            {
+                events.byPlayer();
+                row.rack.model().nudge(*p, static_cast<float>(steps) * wheelStep);
+                refresh(false);
+            }
+        }
+
+        bool keyPressed(const juce::KeyPress& key) override
+        {
+            auto* p = parameter();
+            if (p == nullptr)
+                return false;
+            if (key == juce::KeyPress::returnKey)
+            {
+                openTyping();
+                return true;
+            }
+            const auto step = controls::keyStep(key, 0, true);
+            using K = controls::KeyStep::Kind;
+            switch (step.kind)
+            {
+                case K::none: return false;
+                case K::by:
+                    events.byPlayer();
+                    row.rack.model().nudge(*p, p->convertTo0to1(juce::jlimit(-1.0f, 1.0f, amountNow() + step.by)) - p->getValue());
+                    break;
+                case K::minimum: setAmountTo(-1.0f); break;
+                case K::maximum: setAmountTo(1.0f); break;
+                case K::reset: setAmountTo(0.0f); break;
+            }
+            refresh(false);
+            return true;
+        }
+
+        /** To `a` (-1 to 1), one undo step. */
+        void setAmountTo(float a)
+        {
+            auto* p = parameter();
+            if (p == nullptr)
+                return;
+            events.byPlayer();
+            row.rack.model().beginDrag(*p);
+            row.rack.routings().setAmount(*routing(), juce::jlimit(-1.0f, 1.0f, a));
+            row.rack.model().endDrag(*p);
+            refresh(false);
+        }
+
+        bool setFromOutside(float travel, juce::String& said) override
+        {
+            // the MCP's click with a value: 0 to 1 of the bar, 0.5 none, as the Matrix's amounts
+            if (parameter() == nullptr)
+            {
+                said = "the bar shows no modulation";
+                return false;
+            }
+            setAmountTo(juce::jlimit(0.0f, 1.0f, travel) * 2.0f - 1.0f);
+            said = "set to " + text();
+            return true;
+        }
+
+        /** A typed amount, read as the setting reads it ("-35", "-35 %"); words are refused, as on the Matrix's bar. */
+        bool setTypedText(const juce::String& typed)
+        {
+            auto* p = parameter();
+            const auto t = typed.trim().removeCharacters("% ");
+            if (p == nullptr || t.isEmpty())
+                return false;
+            if (! t.containsOnly("+-.0123456789"))
+            {
+                row.rack.model().refuse(Knob::refusalOf(getTitle(), typed));
+                return false;
+            }
+            events.byPlayer();
+            row.rack.routings().setAmount(*routing(), p->convertFrom0to1(p->getValueForText(typed)));
+            refresh(false);
+            return true;
+        }
+
+        [[nodiscard]] bool typing() const noexcept { return typingBox != nullptr; }
+
+        void openTyping()
+        {
+            if (typingBox != nullptr)
+                return;
+            retiredBox.reset();
+            typingBox = Knob::makeTypingBox(row.skin()); // the knob's box (D394), on the value's line
+            auto& editor = *typingBox;
+            const auto place = [this]
+            {
+                const float w = kit::shapedWidth(Knob::numberFont(), typingBox->getText()) + 10.0f;
+                typingBox->setBounds(juce::Rectangle<float>(w, 15.0f).withCentre(valueLine().getCentre()).toNearestInt());
+            };
+            editor.setTitle(getTitle() + " value");
+            editor.setText(text(), false);
+            editor.onTextChange = place;
+            editor.setSelectAllWhenFocused(true);
+            editor.onReturnKey = [this]
+            {
+                const auto typed = typingBox->getText();
+                if (typed.trim().isNotEmpty() && ! setTypedText(typed))
+                {
+                    if (typingBox != nullptr)
+                        typingBox->selectAll();
+                    return;
+                }
+                closeTyping();
+            };
+            editor.onEscapeKey = [this] { closeTyping(); };
+            editor.onFocusLost = [this] { juce::MessageManager::callAsync([safe = juce::Component::SafePointer<Amount>(this)] { if (safe != nullptr) safe->closeTyping(); }); };
+            place();
+            addAndMakeVisible(editor);
+            editor.grabKeyboardFocus();
+            repaint();
+        }
+
+        void closeTyping()
+        {
+            if (typingBox == nullptr)
+                return;
+            const bool hadKeys = typingBox->hasKeyboardFocus(true);
+            retiredBox = std::move(typingBox);
+            removeChildComponent(retiredBox.get());
+            if (hadKeys)
+                grabKeyboardFocus();
+            repaint();
+        }
+
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            // a slider from -100 % to +100 % by 1 %, as the Matrix's bar (WP12)
+            controls::SettingValue::Source source;
+            source.text = [this] { const auto t = text(); return t.isNotEmpty() ? t : juce::String("None"); }; // the empty bar: its word
+            source.number = [this] { return static_cast<double>(amountNow()); };
+            source.set = [this](double v) { setAmountTo(static_cast<float>(v)); };
+            source.type = [this](const juce::String& t) { return setTypedText(t); };
+            source.readOnly = [this] { return parameter() == nullptr; };
+            source.minimum = -1.0;
+            source.maximum = 1.0;
+            source.interval = 0.01;
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::slider, juce::AccessibilityActions(),
+                                                                juce::AccessibilityHandler::Interfaces { std::make_unique<controls::SettingValue>(std::move(source)) });
+        }
+
+        static juce::String arrowWord() { return juce::String(juce::CharPointer_UTF8(" \xe2\x86\x92 ")); }
+
+        float shownAmount = 0.0f;
+
+    private:
+        ModulatorRow& row;
+        juce::String shownWords;
+        bool painted = false, dragging = false;
+        float dragStart = 0.0f, downX = 0.0f, wheelSum = 0.0f;
+        juce::RangedAudioParameter* held = nullptr;
+        std::unique_ptr<juce::TextEditor> typingBox, retiredBox;
+        controls::ValueEvents events;
+    };
+
+    std::pair<juce::String, juce::Font> ModulatorRow::fitAmountName(const juce::String& target, const juce::String& setting, bool menu)
+    {
+        // his 80 (the bar's 68 and 6 past each side), less the triangle of a choice; Inter as the knobs' names, made
+        // smaller down to 8; past that the setting alone ("Detune"), made smaller as far as it needs: never cut
+        const float room = amountWidth + 2.0f * amountWordsOver - (menu ? Amount::menuRoom : 0.0f);
+        const auto base = Knob::nameFont();
+        if (const auto font = fittedTo(base, target, room); font.getHeight() >= base.getHeight() * (8.0f / Knob::nameSize) - 0.001f || setting.isEmpty())
+            return { target, font };
+        return { setting, fittedTo(base, setting, room) };
+    }
+
     ModulatorRow::ModulatorRow(Context c, Rack& r) : Section(std::move(c)), rack(r)
     {
         picture = std::make_unique<Picture>(*this);
@@ -1583,22 +1935,135 @@ namespace coolsynth::panel
             letter(g, kit::cssFont(kit::Face::labelBold, 9.0f, 0.0f), skin.colours.buttonInk, "Matrix", 0.0f, box.getCentreY(), box.getWidth(),
                    juce::Justification::centred);
         };
+        // 0.18.1: the amount bar and its name, a menu with several modulations (a spot over the name, on top of the bar)
+        amount = std::make_unique<Amount>(*this);
+        addChildComponent(*amount);
+        amountName = std::make_unique<Spot>(false);
+        addChildComponent(*amountName);
+        amountName->setTitle("Modulation shown");
+        amountName->onClick = [this] { showAmountMenu(); };
     }
 
     void ModulatorRow::showInMatrix()
     {
         if (shown == nullptr)
             return;
-        // as KnobBox::showInMatrix: the first routing the player made from the source in this layer, else the first the
-        // engine always makes; none: the Matrix tab alone
+        // 0.18.1 (TODO 68): the modulation the bar shows; with none, as KnobBox::showInMatrix: the first routing the player
+        // made from the source in this layer, else the first the engine always makes; none: the Matrix tab alone
         std::optional<coolsynth::ui::RoutingRow> chosen;
-        for (const auto& r : rack.routings().rows())
-            if (r.layer == shownLayer && r.source == shown->id && ! r.stale
-                && (! chosen.has_value() || (chosen->kind == coolsynth::ui::RoutingRow::Kind::builtIn && r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)))
-                chosen = r;
+        if (const auto* onBar = amount->routing())
+            chosen = *onBar;
+        else
+            for (const auto& r : rack.routings().rows())
+                if (r.layer == shownLayer && r.source == shown->id && ! r.stale
+                    && (! chosen.has_value() || (chosen->kind == coolsynth::ui::RoutingRow::Kind::builtIn && r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)))
+                    chosen = r;
         rack.fold();
         rack.showRouting(chosen);
     }
+
+    juce::String ModulatorRow::amountKeyOf() const
+    {
+        return juce::String(shownLayer == 1 ? "B " : "A ") + (shown != nullptr ? shown->key : juce::String());
+    }
+
+    void ModulatorRow::readAmountRows()
+    {
+        // the layer's matrix rows and effect routes from the source, in the Matrix's order (a fixed connection has no
+        // amount to set); the one the view keeps for this layer and source, else the first
+        barRows.clear();
+        if (shown != nullptr)
+            for (const auto& r : rack.routings().rows())
+                if (r.layer == shownLayer && r.source == shown->id && r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
+                    barRows.push_back(r);
+        const auto keptChoice = rack.view().amountBarShows[amountKeyOf()];
+        barShown = barRows.empty() ? -1 : 0;
+        for (std::size_t i = 0; i < barRows.size(); ++i)
+            if (keptChoice == (barRows[i].kind == coolsynth::ui::RoutingRow::Kind::matrix ? "m" : "e") + juce::String(barRows[i].index + 1))
+                barShown = static_cast<int>(i);
+    }
+
+    void ModulatorRow::showAmountOf(int index)
+    {
+        if (! juce::isPositiveAndBelow(index, static_cast<int>(barRows.size())))
+            return;
+        const auto& r = barRows[static_cast<std::size_t>(index)];
+        rack.view().amountBarShows.set(amountKeyOf(), (r.kind == coolsynth::ui::RoutingRow::Kind::matrix ? "m" : "e") + juce::String(r.index + 1));
+        barShown = index;
+        placeAmount();
+        remake();
+    }
+
+    void ModulatorRow::showAmountMenu()
+    {
+        // a choice of the modulations, the one shown ticked, each by its target as the Matrix names it; `modrow.amount.menu`
+        if (barRows.size() < 2)
+            return;
+        Menu::Spec spec;
+        spec.head = "Show on the bar";
+        spec.choice = true;
+        spec.mapName = "modrow.amount.menu";
+        Menu::Column column;
+        for (std::size_t i = 0; i < barRows.size(); ++i)
+        {
+            Menu::Item item;
+            item.text = Amount::targetWords(barRows[i]);
+            item.id = static_cast<int>(i) + 1;
+            item.ticked = static_cast<int>(i) == barShown;
+            column.items.push_back(item);
+        }
+        spec.columns.push_back(std::move(column));
+        juce::Component::SafePointer<ModulatorRow> self(this);
+        Menu::showFor(*amountName, std::move(spec), [self](int id)
+        {
+            if (self != nullptr && id > 0)
+                self->showAmountOf(id - 1);
+        });
+    }
+
+    float ModulatorRow::amountLeft() const
+    {
+        // 1 before where the knobs started (his 126 on the card); the step sequencer's after its bars
+        return contentX + (shown != nullptr && shown->kind == sources::Kind::step ? stepKnobsX : knobsX) - 1.0f;
+    }
+
+    void ModulatorRow::placeAmount()
+    {
+        const bool on = ! folded && shown != nullptr;
+        amount->setVisible(on);
+        rack.map().remove(*amount);
+        rack.map().remove(*amountName);
+        amountName->setVisible(on && barRows.size() > 1);
+        if (! on)
+            return;
+        amount->setBounds(whole({ amountLeft() - amountWordsOver, top + knobTop, amountWidth + 2.0f * amountWordsOver, 68.0f }));
+        amount->refresh(true);
+        amountName->setBounds(whole(amount->nameBox().expanded(2.0f, 3.0f) + amount->getPosition().toFloat()));
+        amountName->setHelpText(shown->name + dot + "click: choose the modulation the bar shows");
+        rack.map().add("modrow.amount", *amount, [this]
+        {
+            const auto* r = amount->routing();
+            if (r == nullptr)
+                return "amount bar, empty (" + shown->name + " modulates nothing yet; drag its tile onto a knob to make one)";
+            return "amount bar, " + shown->name + Amount::arrowWord() + r->targetName + " = " + amount->text() + " (printed \"" + amountNameLettered()
+                   + "\"; a value from 0 to 1 sets it, 0.5 none" + (barRows.size() > 1 ? "; " + juce::String(static_cast<int>(barRows.size())) + " modulations, the name chooses" : juce::String()) + ")";
+        });
+        if (barRows.size() > 1)
+            rack.map().add("modrow.amount.name", *amountName, [this]
+            {
+                juce::StringArray all;
+                for (const auto& r : barRows)
+                    all.add(Amount::targetWords(r));
+                return "menu button, the modulation the bar shows: " + Amount::targetWords(barRows[static_cast<std::size_t>(barShown)]) + " (a click opens the choice of "
+                       + all.joinIntoString(", ") + ")";
+            });
+    }
+
+    juce::String ModulatorRow::amountNameLettered() const { return amount->nameLettered().first; }
+    juce::String ModulatorRow::amountValueText() const { return amount->text(); }
+    juce::Rectangle<float> ModulatorRow::amountTrackArea() const { return amount->isVisible() ? amount->track() + amount->getPosition().toFloat() : juce::Rectangle<float>(); }
+    juce::Rectangle<float> ModulatorRow::amountNameArea() const { return amount->isVisible() ? amount->nameBox() + amount->getPosition().toFloat() : juce::Rectangle<float>(); }
+    juce::Rectangle<float> ModulatorRow::amountValueArea() const { return amount->isVisible() ? amount->valueBox() + amount->getPosition().toFloat() : juce::Rectangle<float>(); }
 
     juce::Rectangle<int> ModulatorRow::matrixArea() const { return matrix->isVisible() ? matrix->getBounds() : juce::Rectangle<int>(); }
 
@@ -1608,6 +2073,8 @@ namespace coolsynth::panel
         rack.map().remove(*arrow);
         rack.map().remove(*foldLine);
         rack.map().remove(*matrix);
+        rack.map().remove(*amount);
+        rack.map().remove(*amountName);
         for (auto& k : pool)
         {
             rack.map().remove(*k);
@@ -1632,8 +2099,9 @@ namespace coolsynth::panel
 
     float ModulatorRow::knobX(int i) const
     {
-        // a knob's .kb (48) 2 in its box of 52 (0.15.0); the step sequencer's after its bars and the hair line's 17
-        const float start = (shown != nullptr && shown->kind == sources::Kind::step ? stepKnobsX : knobsX) + 2.0f;
+        // a knob's .kb (48) 2 in its box of 52 (0.15.0); the step sequencer's after its bars and the hair line's 17; 0.18.1:
+        // after the amount bar and its hair line, his first box at 229.75
+        const float start = (shown != nullptr && shown->kind == sources::Kind::step ? stepKnobsX : knobsX) + (hasAmount() ? amountShift : 0.0f) + 2.0f;
         const float x = contentX + start + knobStep * static_cast<float>(i);
         return x + (drawnCount > 0 && i >= drawnCount ? sepShift : 0.0f);
     }
@@ -1691,7 +2159,13 @@ namespace coolsynth::panel
         const auto moves = targets.isEmpty() ? juce::String("Not used. Drag onto a knob.")
                                              : juce::String(targets.size()) + (targets.size() == 1 ? " destination" : " destinations") + " in layer " + l;
         const auto movesNow = moves + "|" + targets.joinIntoString(dot);
-        if (! force && now == shown && layer == shownLayer && movesNow == movesText)
+        // 0.18.1: the modulations the amount bar can show, by row and target (an amount alone moves the bar, not this)
+        juce::String barNow;
+        if (now != nullptr)
+            for (const auto& row : rack.routings().rows())
+                if (row.layer == layer && row.source == now->id && row.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
+                    barNow << static_cast<int>(row.kind) << ":" << row.index << ":" << row.targetName << (row.slotEmpty ? "!" : "") << "|";
+        if (! force && now == shown && layer == shownLayer && movesNow == movesText && barNow == barKey)
         {
             // the same source: its picture and its knobs' values
             if (picture->isVisible())
@@ -1703,6 +2177,8 @@ namespace coolsynth::panel
         const bool sourceChanged = force || now != shown || layer != shownLayer;
         shown = now;
         shownLayer = layer;
+        barKey = barNow;
+        readAmountRows();
         nameRegion(shown != nullptr ? shown->name : juce::String("Modulator row")); // the region by its source (WP12): "LFO 1"
         movesText = movesNow;
         movesWords = juce::StringArray(moves.replace(" in layer ", " in Layer ")); // lettered "in Layer A" (WP29); 0.15.0: one line, on the head line
@@ -1784,6 +2260,7 @@ namespace coolsynth::panel
             }
             layOutParts();
         }
+        placeAmount(); // 0.18.1: its rows or the one shown may have changed
         fitCard(); // its words may be longer now (0.15.0)
         (void) placeCounts();
         remake();
@@ -1818,6 +2295,9 @@ namespace coolsynth::panel
             // it, "rand glide" (Hive 2 and Diva user guides), in WP30's short form ("Rnd walk"), 54 wide. The DAW, the
             // hint and read_screen keep "Smooth Random"
             pool.back()->shortValues.set("Smooth Random", "Rnd glide");
+            // 0.18.1 (the overlap check): Layer env's Trigger, "First Note" and "Every Note" 60 wide in mono 10, past its 56
+            pool.back()->shortValues.set("First Note", "1st note");
+            pool.back()->shortValues.set("Every Note", "Each note");
             addChildComponent(*pool.back());
             names.push_back(std::make_unique<Spot>());
             addChildComponent(*names.back());
@@ -1934,6 +2414,8 @@ namespace coolsynth::panel
     void ModulatorRow::readValues()
     {
         (void) refresh(false);
+        if (amount->isVisible())
+            amount->refresh(false); // 0.18.1: the bar follows its setting (the Matrix, an undo, the host)
         for (int i = 0; i < used; ++i)
         {
             auto& k = *pool[static_cast<std::size_t>(i)];
@@ -2002,7 +2484,7 @@ namespace coolsynth::panel
 
     bool ModulatorRow::wordsAfterKnobs() const { return shown != nullptr && used > 0; }
 
-    float ModulatorRow::wordsColumnX() const { return used > 0 ? knobX(used - 1) - 2.0f + 52.0f + sepShift : contentX + knobsX + 2.0f; }
+    float ModulatorRow::wordsColumnX() const { return used > 0 ? knobX(used - 1) - 2.0f + 52.0f + sepShift : contentX + knobsX + amountShift + 2.0f; }
 
     juce::Rectangle<float> ModulatorRow::wordsArea() const
     {
@@ -2046,10 +2528,11 @@ namespace coolsynth::panel
         if (shown != nullptr)
         {
             right = std::max(right, 0.66f * 12.0f + widthOf(whoFont(), " " + shown->name));
+            right = std::max(right, amountLeft() - contentX + amountWidth + amountWordsOver); // 0.18.1: the bar and its words
             const auto words = wordsArea();
             right = std::max(right, words.getRight() - contentX);
             if (shown->kind == sources::Kind::level)
-                right = std::max(right, knobsX + 2.0f + std::max(widthOf(type::silk(), "No settings."), widthOf(type::silk(), levelWords())));
+                right = std::max(right, knobsX + amountShift + 2.0f + std::max(widthOf(type::silk(), "No settings."), widthOf(type::silk(), levelWords())));
         }
         cardWidth = std::min(plateWidth, std::ceil(9.0f + right + rightPad));
     }
@@ -2120,6 +2603,8 @@ namespace coolsynth::panel
                 kit::drawKnobStill(g, skin, at.getPosition() + k.centre(), k.look());
             kit::wordInk(g, p.ink);
             g.setFont(Knob::nameFont());
+            if (kit::listingDrawnParts()) // for the tests, as a card's (0.18.1's overlap check)
+                kit::noteDrawn("knob name", (k.nameArea() + at.getPosition()).translated(k.nameShift, 0.0f), k.lettered.isNotEmpty() ? k.lettered : k.name);
             kit::shapedText(g, k.lettered.isNotEmpty() ? k.lettered : k.name, (k.nameArea() + at.getPosition()).translated(k.nameShift, 0.0f).expanded(20.0f, 0.0f),
                             juce::Justification::centred, false);
             if (const auto& count = countAt[static_cast<std::size_t>(i)]; count.has_value()) // WP09: "+2", as a card's
@@ -2142,11 +2627,12 @@ namespace coolsynth::panel
             sepAt(knobX(drawnCount) - 2.0f - 9.0f);
         if (shown->kind == sources::Kind::step)
             sepAt(contentX + stepsWidth + 8.0f);
+        sepAt(amountLeft() + amountSepAt); // 0.18.1: his hair line after the amount bar, 78 after its left (his 78.5)
         if (shown->kind == sources::Kind::level)
         {
             // "No settings." and what it modulates, in the knobs' place: in the small type and dim ink, on its 13.3 line
             // pitch, the two lines centred down the picture's 44
-            const float x = contentX + knobsX + 2.0f, middleY = top + pictureTop + pictureHeight * 0.5f;
+            const float x = contentX + knobsX + amountShift + 2.0f, middleY = top + pictureTop + pictureHeight * 0.5f;
             letter(g, type::silk(), p.dim, "No settings.", x, middleY - 6.65f);
             letter(g, type::silk(), p.dim, levelWords(), x, middleY + 6.65f);
         }
@@ -2162,6 +2648,10 @@ namespace coolsynth::panel
         const auto targets = getHelpText().fromFirstOccurrenceOf(" moves: ", false, false); // WP15 E14: by name
         return "The modulator row" + juce::String(folded ? " (folded)" : "") + ": " + shown->name + ", " + movesText.upToFirstOccurrenceOf("|", false, false)
                + (targets.isEmpty() ? juce::String() : " (" + targets + ")")
-               + (values.isEmpty() ? juce::String(", nothing to set") : ": " + values.joinIntoString(", "));
+               + (values.isEmpty() ? juce::String(", nothing to set") : ": " + values.joinIntoString(", "))
+               + (folded ? juce::String() // 0.18.1: the amount bar, "; bar: VA 2 Detune +12 % (1 of 2)"
+                         : amount->routing() == nullptr ? juce::String("; bar: empty")
+                                                        : "; bar: " + amountNameLettered() + " " + amount->text()
+                                                              + (barRows.size() > 1 ? " (" + juce::String(barShown + 1) + " of " + juce::String(static_cast<int>(barRows.size())) + ")" : juce::String()));
     }
 }

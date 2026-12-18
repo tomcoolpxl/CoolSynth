@@ -804,9 +804,18 @@ public:
                 expectEquals(amp[0].name, juce::String("Amp EG 1"));
             }
             const auto eg = model.knobPagesOf({ 0, -1, -1, false, true });
-            expectEquals(static_cast<int>(eg.size()), 2, "the EG card: 14 settings, two pages");
+            expectEquals(static_cast<int>(eg.size()), 2, "the EG card: 15 settings, two pages");
             if (! eg.empty())
+            {
                 expectEquals(eg[0].ids[0], pv3::envelopeParameterId(pv3::Part::a, 2, "attack"), "EG's knob 1: Env 2's Attack");
+                // 0.18.1: EG int third (the first filter's Env), Sustain fourth, Release fifth; Hold moves to page 2
+                expectEquals(eg[0].ids[2], pv3::voiceParameterId(pv3::Part::a, "env2ToP1"), "EG's knob 3: EG int");
+                expectEquals(eg[0].labels[2], juce::String("EG int"), "named EG int");
+                expectEquals(eg[0].ids[3], pv3::envelopeParameterId(pv3::Part::a, 2, "sustain"), "EG's knob 4: Sustain");
+                expectEquals(eg[0].ids[4], pv3::envelopeParameterId(pv3::Part::a, 2, "release"), "EG's knob 5: Release");
+                if (eg.size() > 1)
+                    expectEquals(eg[1].ids[0], pv3::envelopeParameterId(pv3::Part::a, 2, "hold"), "page 2 starts with Hold");
+            }
         }
 
         beginTest("The lid closed, the knobs hold the 8 macros; open, the open card's page");
