@@ -104,6 +104,12 @@ This list is for the designer as much as for the owner: it says what of the desi
 - Not drawn by the designer yet, so only restyled until he draws them
   - The closed lid, the Matrix, and the menus in the dark look.
   - A place for the kept parts named above.
+- Asked of the designer (2026-12-18): prototypes of the parts he has not drawn
+  - The closed lid: the top band as in the app, then the sound list, the Arp box, Voices, the Chord box and the Pinned strip, in both looks.
+  - The Matrix tab: the grid and the list, a route's box, in both looks.
+  - The menus in the dark look.
+  - Start from `kit/panel.html`, which shows the app as it is (`?lid=closed`, `?tab=matrix`, `?look=fresh`).
+  - What comes next in the app (D571): a finishing pass on the layout (0.16.1), then the screens around the panel (0.17.0), then these parts. A prototype that comes in before then is what gets built; otherwise the lead draws them in the design's style and the owner picks.
 - The kit follows the app: `kit/panel.html` shows the panel of 0.16.0 (lid open with Pinned shown or hidden, the Matrix, lid closed, both looks), and the facts are those of 0.16.0.
   - Known differences of that page from the app: the Always knobs sit 3 pixels off, the cards' two arrows are narrower and lower, and the closed strip's free places lack the word Free.
 - The owner's decisions behind this are in DECISIONS_LOG.md, D566: two fixed views and not one view with on/off buttons; all left-out parts kept; empty Pinned places stay empty; the app's arrows plus Fold.
