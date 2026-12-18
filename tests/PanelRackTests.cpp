@@ -809,15 +809,19 @@ public:
             namespace pv = coolsynth::parameters::v3;
             const auto envelopeCard = [&](const juce::String& nameText, pv::Part part, int envelope, const juce::String& what)
             {
-                static const char* const fields[] { "attack", "decay", "sustain", "release" };
-                static const char* const names[] { "Attack", "Decay", "Sustain", "Release" };
+                // 0.18.1: EG shows the designer's Attack, Decay, EG int (the first filter's Env) and Sustain
+                static const char* const ampFields[] { "attack", "decay", "sustain", "release" };
+                static const char* const ampNames[] { "Attack", "Decay", "Sustain", "Release" };
+                static const char* const egNames[] { "Attack", "Decay", "EG int", "Sustain" };
+                const auto* const names = envelope == 1 ? ampNames : egNames;
                 for (int k = 0; k < 4; ++k)
                 {
                     auto* knob = dynamic_cast<Knob*>(map.find(nameText + ".knob." + juce::String(k + 1)));
                     expect(knob != nullptr && shownWithin(knob, &board), what + ": knob " + juce::String(k + 1) + " shown");
                     if (knob == nullptr)
                         continue;
-                    const auto want = pv::envelopeParameterId(part, envelope, fields[k]);
+                    const auto want = envelope == 2 && k == 2 ? pv::voiceParameterId(part, "env2ToP1")
+                                                              : pv::envelopeParameterId(part, envelope, envelope == 2 && k == 3 ? "sustain" : ampFields[k]);
                     expectEquals(knob->parameter() != nullptr ? knob->parameter()->getParameterID() : juce::String(), want, what + "'s knob " + juce::String(k + 1));
                     expectEquals(knob->name, juce::String(names[k]), what + "'s knob " + juce::String(k + 1) + "'s name");
                 }

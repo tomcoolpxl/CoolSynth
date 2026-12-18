@@ -74,6 +74,9 @@ namespace coolsynth::ui
         // saved one reads as open
         bool effectsFolded = false, modulatorRowFolded = false, keysFolded = false;
         juce::String selectedModulator { "env1" };
+        // 0.18.1: which of a modulator's modulations its settings card's amount bar shows, by "A glfo1" (the layer and
+        // the source's key) to "m3" or "e2" (a matrix row or an effect route, from 1); a view setting, never saved
+        juce::StringPairArray amountBarShows;
         bool matrixAsGrid = true;                 // WP16: the knob grid first, the list a click away
         bool macrosOpen = true;                   // the Pinned bar under the tab row (the lid open); WP40: shown unless Hide pinned
         bool closedMacrosShown = true;            // 0.10.1 (WP30): the Macros strip above the hint line with the lid closed,

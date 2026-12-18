@@ -259,8 +259,8 @@ public:
             same(p.area.getBottom(), head.front().area.getBottom(), "the list's head: bottom");
         }
         expectEquals(static_cast<int>(head.size()), 3, "the search, By room, By kind (no Into since WP14)");
-        if (head.size() == 3)
-            gaps({ head[0], head[1], head[2] }, 8.0f, "the list's head");
+        if (head.size() == 3) // 0.18.1: with the Arp on (the lane 244 wide) the two buttons 4 apart and from the search
+            gaps({ head[0], head[1], head[2] }, board.arpBox().arpOnShown() ? 4.0f : 8.0f, "the list's head");
         expect(ofKind(parts, { "text" }, [](const Part& p) { return p.text == "Into"; }).empty(), "no Into over the list");
         const auto display = ofKind(parts, { "screen" }, [soundsRight](const Part& p) { return p.area.getY() > 320.0f && p.area.getX() < soundsRight; });
         expectEquals(static_cast<int>(display.size()), 1, "the display");

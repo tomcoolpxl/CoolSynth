@@ -219,7 +219,7 @@ public:
                 auto& field = board.soundList().searchField();
                 expectEquals(field.getTextToShowWhenEmpty(), juce::String("Search sounds"));
                 const float words = juce::GlyphArrangement::getStringWidth(field.getFont(), field.getTextToShowWhenEmpty());
-                const float room = static_cast<float>(field.getWidth() - field.getLeftIndent());
+                const float room = static_cast<float>(field.getWidth() - field.getLeftIndent() - field.getBorder().getLeftAndRight()); // 0.18.1: less the ×'s room
                 logMessage("the search field's empty text: " + juce::String(words, 1) + " of " + juce::String(room, 1));
                 expect(words <= room, "\"Search sounds\" is never cut: " + juce::String(words, 1) + " of " + juce::String(room, 1));
             }

@@ -305,19 +305,23 @@ namespace coolsynth::panel::mainKnobs
         const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
         const auto env = [part](const char* field) { return pv::envelopeParameterId(part, 2, field); };
         Settings out;
-        out.main = { Setting { env("attack"), "Attack" }, Setting { env("decay"), "Decay" }, Setting { env("sustain"), "Sustain" },
-                     Setting { env("release"), "Release" } };
-        out.rest = { { env("velocity"), "Velocity" }, { env("times"), "Times" }, { env("delay"), "Delay" }, { env("hold"), "Hold" },
+        // 0.18.1 (the owner's pick, "His four, Release hidden"): the designer's Attack, Decay, EG int, Sustain; EG int is
+        // the first filter's Env (`pX.voice.env2ToP1`), a second view of one setting; Release first behind the arrow
+        out.main = { Setting { env("attack"), "Attack" }, Setting { env("decay"), "Decay" }, Setting { egIntId(layer), "EG int" },
+                     Setting { env("sustain"), "Sustain" } };
+        out.rest = { { env("release"), "Release" }, { env("velocity"), "Velocity" }, { env("times"), "Times" }, { env("delay"), "Delay" }, { env("hold"), "Hold" },
                      { env("attackCurve"), "Atk Curve" }, { env("decayCurve"), "Dec Curve" }, { env("releaseCurve"), "Rel Curve" },
                      { env("keyTime"), "Key Time" }, { env("loop"), "Loop" }, { env("oneShot"), "One Shot" } };
         return out;
     }
 
+    juce::String egIntId(int layer) { return pv::voiceParameterId(layer == 1 ? pv::Part::b : pv::Part::a, "env2ToP1"); }
+
     Settings withEnvKnob(Settings s, int layer)
     {
         std::vector<Setting> all(s.main.begin(), s.main.end());
         all.insert(all.end(), s.rest.begin(), s.rest.end());
-        all.insert(all.begin() + 1, Setting { pv::voiceParameterId(layer == 1 ? pv::Part::b : pv::Part::a, "env2ToP1"), "Env" });
+        all.insert(all.begin() + 1, Setting { egIntId(layer), "Env" });
         // the empty place among the four, now pushed past them, goes (a Crusher's or a Folder's fourth)
         if (all.size() > 4 && all[4].id.isEmpty())
             all.erase(all.begin() + 4);

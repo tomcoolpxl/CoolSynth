@@ -1327,6 +1327,21 @@ namespace coolsynth::panel
         return n;
     }
 
+    juce::Colour Matrix::wellWordsColour(int source) const
+    {
+        // 0.18.1: a source's name on its dark well. Ice's macros are darkened for its pale card, and the green and blue
+        // ones (Thickness, Tail) read faint on the well; below 4.5 to 1 there, the bright set Fresh draws on its dark card
+        const auto& p = skin().colours;
+        const auto colour = sourceColour(source);
+        if (! p.light || kit::contrastRatio(colour, p.well) >= 4.5f)
+            return colour;
+        static const auto dark = kit::fresh(); // never changed by code
+        for (int k = 0; k < sv3::macroCount; ++k)
+            if (source == static_cast<int>(sv3::macroSource(k)))
+                return dark.macro[static_cast<std::size_t>(k)];
+        return colour == p.ink ? p.wellInk : colour;
+    }
+
     juce::Colour Matrix::sourceColour(int source) const
     {
         // As the drawing's source chips colour them: the macros their own, envelopes --env, LFOs, the step sequencer
@@ -2965,7 +2980,7 @@ namespace coolsynth::panel
             g.fillRoundedRectangle(well, screen::wellCorner);
             kit::noteDrawn("well", well, l.source);
             const auto font = fittedTo(wellWordsFont(), l.source, sourceWidth - 12.0f);
-            kit::wordInk(g, l.fixed ? p.wellDim : colour);
+            kit::wordInk(g, l.fixed ? p.wellDim : wellWordsColour(l.row.source));
             g.setFont(font);
             kit::shapedText(g, l.source, well, juce::Justification::centred, false);
         }

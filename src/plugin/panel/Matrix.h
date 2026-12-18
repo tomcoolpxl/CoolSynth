@@ -267,6 +267,8 @@ namespace coolsynth::panel
         void paintFold(juce::Graphics&, int layer, float y);
         [[nodiscard]] juce::RangedAudioParameter* amountParameter(int index) const;
         [[nodiscard]] juce::Colour sourceColour(int source) const;
+        /** 0.18.1: a source's name on its list well, lifted where it reads faint there (Ice's darker macros). */
+        [[nodiscard]] juce::Colour wellWordsColour(int source) const;
         [[nodiscard]] juce::Colour tagColour(const juce::String& tag) const;
         [[nodiscard]] bool listShowing() const;
         void paintList(juce::Graphics&);

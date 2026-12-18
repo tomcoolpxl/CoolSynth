@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.18.0.
+Version 0.18.1.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -72,9 +72,9 @@ Units:
 - filter slots (p1, p2, p3): 8 types, Off included.
 - effect slots (i1, i2, i3, i4, i5, i6): 15 types, Off included.
 - masterEffect slots (f1, f2, f3, f4, f5, f6): 15 types, Off included.
-- Parts: 303 names in all.
+- Parts: 304 names in all.
   - closed: 94
-  - layerA: 225
+  - layerA: 226
   - matrix: 119
 - Panel: 1280 wide, 592 high with the lid closed, 950 open.
 
@@ -514,7 +514,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - load: load
 - macro: macro.1, macro.1.handle, macro.1.name, macro.2, macro.2.handle, macro.2.name, macro.3, macro.3.handle, macro.3.name, macro.4, macro.4.handle, macro.4.name, macro.5, macro.5.pick, macro.6, macro.6.pick, macro.7, macro.7.pick, macro.8, macro.8.pick
 - meter: meter.out
-- modrow: modrow, modrow.delay, modrow.delay.name, modrow.division, modrow.division.name, modrow.fade, modrow.fade.name, modrow.fold, modrow.matrix, modrow.oneShot, modrow.oneShot.name, modrow.phase, modrow.phase.name, modrow.rate, modrow.rate.mod, modrow.rate.name, modrow.retrigger, modrow.retrigger.name, modrow.shape, modrow.shape.name, modrow.sync, modrow.sync.name, modrow.wheelToLfo1, modrow.wheelToLfo1.name
+- modrow: modrow, modrow.amount, modrow.delay, modrow.delay.name, modrow.division, modrow.division.name, modrow.fade, modrow.fade.name, modrow.fold, modrow.matrix, modrow.oneShot, modrow.oneShot.name, modrow.phase, modrow.phase.name, modrow.rate, modrow.rate.mod, modrow.rate.name, modrow.retrigger, modrow.retrigger.name, modrow.shape, modrow.shape.name, modrow.sync, modrow.sync.name, modrow.wheelToLfo1, modrow.wheelToLfo1.name
 - picture: picture.A, picture.B
 - pinned: pinned
 - play: play.arp, play.panic, play.save

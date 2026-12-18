@@ -6,6 +6,7 @@
 #include <set>
 #include <vector>
 
+#include "interface/ModRoutings.h"
 #include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/Screens.h"
@@ -257,6 +258,31 @@ namespace coolsynth::panel
         /** The Matrix button in the section, for tests; empty while hidden. */
         [[nodiscard]] juce::Rectangle<int> matrixArea() const;
 
+        // 0.18.1 (the designer's cs-amount): the amount bar 68 wide 1 before where the knobs started (his 126 on the card),
+        // its track 4 in from each side, 6 high, 18 under the knobs' top, the tick 2 by 12 in its middle; the target's name
+        // and the value under it on the knobs' name and value lines, in its 80 (his 6 past each side); his hair line 78.5
+        // after its left (204.5 on the card, 204 on a whole pixel), the knobs 103 further on (his first box at 229.75, 230 here)
+        static constexpr float amountWidth = 68.0f, amountTrackInset = 4.0f, amountTrackTop = 18.0f, amountTrackHeight = 6.0f;
+        static constexpr float amountWordsOver = 6.0f, amountSepAt = 78.0f, amountShift = 103.0f; // on whole pixels (D406)
+        class Amount;
+        /** The modulations its bar can show: the layer's matrix rows and effect routes from the source, in the Matrix's
+            order; the fixed connections have no amount to set. */
+        [[nodiscard]] const std::vector<coolsynth::ui::RoutingRow>& amountRows() const noexcept { return barRows; }
+        /** The one the bar shows (an index into amountRows), -1 with none. */
+        [[nodiscard]] int amountShown() const noexcept { return barShown; }
+        /** Shows modulation `index` of amountRows on the bar: a view setting, kept per layer and source, not saved. */
+        void showAmountOf(int index);
+        /** The bar's words as lettered, for tests: the name (or the empty bar's word) and the value. */
+        [[nodiscard]] juce::String amountNameLettered() const;
+        [[nodiscard]] juce::String amountValueText() const;
+        /** The bar's track, its name's and its value's lettered boxes, in the section; empty while hidden. For tests. */
+        [[nodiscard]] juce::Rectangle<float> amountTrackArea() const;
+        [[nodiscard]] juce::Rectangle<float> amountNameArea() const;
+        [[nodiscard]] juce::Rectangle<float> amountValueArea() const;
+        /** A target's name as the bar letters it, fitted to its room (`menu`: a choice's triangle after it): the font
+            made smaller down to 8, then the setting alone. For tests. */
+        [[nodiscard]] static std::pair<juce::String, juce::Font> fitAmountName(const juce::String& target, const juce::String& setting, bool menu);
+
     private:
         bool refresh(bool force);
         void layOutParts();
@@ -295,6 +321,18 @@ namespace coolsynth::panel
             selected (one the player made before one the engine always makes), none: the tab only. */
         std::unique_ptr<Spot> matrix;
         void showInMatrix();
+        // 0.18.1: the amount bar, its name (a menu with several modulations), what it can show
+        std::unique_ptr<Amount> amount;
+        std::unique_ptr<Spot> amountName;
+        std::vector<coolsynth::ui::RoutingRow> barRows;
+        int barShown = -1;
+        juce::String barKey; // the rows it can show, to see them change
+        [[nodiscard]] bool hasAmount() const noexcept { return shown != nullptr; }
+        [[nodiscard]] float amountLeft() const; // the bar's left in the section
+        [[nodiscard]] juce::String amountKeyOf() const; // the view's key: "A glfo1"
+        void readAmountRows();
+        void placeAmount();
+        void showAmountMenu();
         int used = 0;
         // WP09: each knob's count "+N", its spot and where it is lettered
         std::vector<std::unique_ptr<Spot>> counts;
