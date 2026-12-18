@@ -12456,3 +12456,15 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - Open, waiting for the builder's facts, nothing deleted from the engine before they are clear:
   - how the two apps take the engine today (fixed to a commit, or following its main), which decides whether cleaning the engine's main breaks them at once;
   - where the 909's code is kept while it has no app: the owner's choice, as a pick list.
+
+## D594. The engine is cleaned in 0.21.0; the 909's code stays in history until it has an app (2026-12-18)
+
+- The builder's facts: the 303 and 808 apps take the engine as a submodule fixed to one commit (the 808 app bdf48a2 of 2026-11-25, the 303 app a0c5810 of 2026-11-28), and their workflows check out that commit. Deleting the machine code on the engine's main breaks neither; they meet it only when their sessions move the pointer.
+  - The 303 app uses 30 engine files: the 303 circuit's seven, the solver, and helpers of the synth's (the drive, the delay, the half-band filter, the sync code). Nothing of the voice.
+  - The 808 app plays its kit through the synth's whole engine, 118 files, with the three 808 sources, the Kit play mode, the one-layer shape and the circuit watch woven into the synth's voice, part and engine.
+  - The 909 is one file, the bass drum, with its tests, data and tools; only the Kick's hidden model used it.
+  - CoolSynth itself needs nothing of what leaves.
+- Following D593, in this release: a tag `machines-last` on the engine's fa2147e, the last commit that holds everything; after it the engine's main loses every 303, 808 and 909 file, the solver, the circuit watch, their tests, data and tools, and in the voice, part, sound unit and engine the 808's kit handling, the one-layer shape, the watch and taps. Types 13 to 15 are retired with their numbers kept. The target names stay.
+- The two apps' sessions take their own copies from the tag at their own pace: a note at the top of TODO's Engine list and a file with the two lists. The 808 app's copy is close to the whole synth engine as it stood; that is what "each takes its own copy" means there, and slimming it is that session's later work.
+- The 909's code, the owner's pick (options: in the engine's history until a 909 app starts, recommended; a repository of its own now; with the 808 app for now; postpone): in history until a 909 app starts.
+- The lead's errors on the way: a web page that only repeated that pick list's options, with nothing to show (the owner: "Why are you creating web pages of fucking pick list questions?"), and then deciding the question instead of asking it again (the owner: "Where's the question? Ask the question again."). The page is deleted; the memory note says a page only where there is something to see or hear, and a dismissed dialog is asked again.
