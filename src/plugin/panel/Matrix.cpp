@@ -1945,12 +1945,17 @@ namespace coolsynth::panel
         gridY = juce::jlimit(0, std::max(0, gridContentHeight() - gridArea->getHeight()), gridY);
         if (list == scroll && gridX == gridScrollX && gridY == gridScrollY)
             return;
+        // the list's scroll alone, the list in view: only the list's window of the kept image changes (its rows, folds
+        // and thumb), drawn again in place (D577: a notch made the whole Matrix's picture anew, 9 ms at 175 %)
+        const bool listAlone = ! shownGrid && gridX == gridScrollX && gridY == gridScrollY;
         scroll = list;
         gridScrollX = gridX;
         gridScrollY = gridY;
         placeRows();
         placeCells();
         placeBox();
+        if (listAlone && redrawPart(listArea->getBounds()))
+            return;
         remake(); // what scrolls is in the kept image
     }
 

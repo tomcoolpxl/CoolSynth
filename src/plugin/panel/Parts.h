@@ -684,6 +684,24 @@ namespace coolsynth::panel
             context.repaints.ask(*this);
         }
         [[nodiscard]] int keptCount() const noexcept { return kept.count(); }
+        /** The pixels its kept images hold (four bytes each). */
+        [[nodiscard]] std::int64_t keptPixels() const { return kept.pixels(); }
+        /** Tests: its kept images count as lost on the graphics card at their next use (D577). */
+        void loseKeptForTesting() { kept.loseAllForTesting(); }
+
+        /** D577: only `part` (its own coordinates) of the still picture changed, and nothing outside it (the Matrix list's
+            scroll): that part of the kept image is drawn again in place and repainted, the same pixels as remake() gives.
+            False when no kept image is there to draw into; the caller remakes then. */
+        bool redrawPart(juce::Rectangle<int> part)
+        {
+            if (keptScale <= 0.0f || getWidth() <= 0 || getHeight() <= 0)
+                return false;
+            if (! kept.redrawPart(getLocalBounds().toFloat(), stillKey, keptScale, [this](juce::Graphics& c, juce::Rectangle<float>) { paintStill(c); }, keptOpaque(),
+                                  part.toFloat()))
+                return false;
+            context.repaints.askArea(*this, part);
+            return true;
+        }
 
         /** The scale its kept image was made at, 0 before its first paint. */
         [[nodiscard]] float scaleKept() const noexcept { return keptScale; }
