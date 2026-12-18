@@ -1743,8 +1743,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       as drawn~~ (0.14.0); the EG card with EG int; ~~the open panel about 978 high~~ (950, 852 with Pinned hidden,
       in 0.15.0).
       ~~About 300 position checks in 15 test files are redone with it.~~ (0.14.0)
-    - New in the panel, no engine change: Copy to B and Copy to A; ~~Hide pinned; the empty Pinned places 6 to
-      8~~ (built in 0.14.0, D566); Layer LFO 1 (the engine's global LFO 1) with its tile and Matrix button; ~~Chord on or off~~ (built in 0.13.2, D566).
+    - New in the panel, no engine change: ~~Copy to B and Copy to A~~ (built in 0.16.0, D569); ~~Hide pinned; the empty Pinned places 6 to
+      8~~ (built in 0.14.0, D566); ~~Layer LFO 1 (the engine's global LFO 1) with its tile and Matrix button~~ (built in 0.16.0, D569); ~~Chord on or off~~ (built in 0.13.2, D566).
     - Needs the engine, so a sound release: the envelope's Target switch (Cutoff, Pitch, Pitch 2; look first
       whether a mod route can do it); Wheel on Layer LFO 1.
     - For the designer to draw: the closed lid, the Matrix, the dark menus, and a place for the parts his
@@ -1811,6 +1811,15 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - Found while building 0.15.0: Loop and Trigger, also two-stop settings on the envelope cards, stay knobs; his board draws switches for Sync, Retrigger and One shot only.
     - Found while building 0.15.0: his band ends at 185, between pixels at 125, 150 and 175 %, so every section under it was drawn off whole pixels in the draw tests, six times slower (16 to 20 ms a frame, 2.4 to 2.8 at 184); it ends at 184.
     - Found while building 0.15.0: the fullest crowded chains (thirteen chips, two combine words) no longer fit the chain's 546 with Inter's letters; their chips now narrow alike, the words fitted smaller. A look at them is open.
+    - Found while building 0.16.0: Copy to B's menu starts with Whole layer, which his board does not draw (his rows are the cards only); the whole-layer copy carries routes, so the dim last line reads "A card: only settings and on or off, not routes or pins".
+    - Found while building 0.16.0: the card rows are only in the Copy to B menu; a card's own right-click menu has no Copy to the other layer.
+    - Found while building 0.16.0: his add menu names "Layer env" for the engine's global envelope; the panel keeps "Global Env".
+    - Found while building 0.16.0: "LFO 1" and "Layer LFO 1" sit side by side in the add menu's LFOs group, the Matrix's source menu and its columns, and the controllers' names ("A LFO 1", "A Layer LFO 1"); look whether the per-voice ones want a word of their own.
+    - Found while building 0.16.0: the DAW's lanes still say "Global LFO 1" and "Global LFO 2" for Layer LFO 1 and 2 (kept on purpose: renaming them would change saved automation names).
+    - Found while building 0.16.0: the step sequencer's Matrix button sits on its head line after the name, since its steps fill the picture's place; his board shows no step sequencer card.
+    - Found while building 0.16.0: the Matrix button opens the source's first modulation in the layer; a source with several shows them all in the Matrix, but only the first is selected.
+    - Found while building 0.16.0: the kit's panel.html draws the cards' two arrows 14 wide and 12 lower than the app's 21, and the closed Pinned strip's free places without the word Free; the kit's own drawing of those parts is older than the layout.
+    - Found while building 0.16.0: the open README picture's chain is the crowded three-line form (A, B, M with short chips) for the edited Supersaw; the uncrowded two-row form shows in the snapshot test's pictures only.
 
 ## Standing notes
 
