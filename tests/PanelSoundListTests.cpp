@@ -553,13 +553,13 @@ private:
         const auto cancelOn = board.getLocalArea(cancel->getParentComponent(), cancel->getBounds());
         logMessage("Rename box: plate " + plate.toString() + ", well " + fieldOn.expanded(1).toString() + ", Rename " + mainOn.toString() + ", Cancel " + cancelOn.toString()
                    + ", the list " + list.toString());
-        expectEquals(mainOn.getHeight(), 26, "the caps 26 high");
-        expectEquals(cancelOn.getHeight(), 26);
-        expectEquals(fieldOn.getHeight() + 2, 26, "the well 26 high");
+        expectEquals(mainOn.getHeight(), 28, "the caps 28 high (WP41: the designer's control)");
+        expectEquals(cancelOn.getHeight(), 28);
+        expectEquals(fieldOn.getHeight() + 2, 28, "the well 28 high");
         expectEquals(fieldOn.getCentreY(), mainOn.getCentreY(), "the well and Rename on one middle");
         expectEquals(mainOn.getY(), cancelOn.getY(), "the caps on one line");
         expectWithinAbsoluteError(static_cast<float>(mainOn.getY()), plate.getY() + 11.0f, 0.5f, "1 edge and 10 above");
-        expectWithinAbsoluteError(plate.getHeight(), 48.0f, 0.01f, "10 under: 1 + 10 + 26 + 10 + 1");
+        expectWithinAbsoluteError(plate.getHeight(), 50.0f, 0.01f, "10 under: 1 + 10 + 28 + 10 + 1");
         expectEquals(mainOn.getX() - (fieldOn.getRight() + 1), 8, "8 after the well");
         expectEquals(cancelOn.getX() - mainOn.getRight(), 8, "8 between the caps");
         expectWithinAbsoluteError(plate.getRight() - static_cast<float>(cancelOn.getRight()), 13.0f, 0.5f, "12 and the edge after Cancel");
@@ -576,7 +576,7 @@ private:
             logMessage("Name already in use at " + warnOn.toString() + ", the plate " + plate.toString());
             expectEquals(warnOn.getX(), wellOn.getX(), "on the well's left line");
             expectWithinAbsoluteError(static_cast<float>(warnOn.getY()), static_cast<float>(wellOn.getBottom()) + 7.0f, 1.0f, "7 under the well");
-            expectWithinAbsoluteError(plate.getHeight(), std::ceil(1.0f + 10.0f + 26.0f + 7.0f + 9.5f + 10.0f + 1.0f), 0.01f, "the row and its gap more");
+            expectWithinAbsoluteError(plate.getHeight(), std::ceil(1.0f + 10.0f + 28.0f + 7.0f + 9.5f + 10.0f + 1.0f), 0.01f, "the row and its gap more");
         }
         else
             expect(false, "the warning's name");
@@ -588,7 +588,7 @@ private:
         if (auto* del = map.find("delete.Delete"))
         {
             const auto delOn = board.getLocalArea(del->getParentComponent(), del->getBounds());
-            const float nameEnd = plate.getX() + 13.0f + coolsynth::panel::widthOf(coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 13.0f, 0.06f), "Box One");
+            const float nameEnd = plate.getX() + 13.0f + coolsynth::panel::widthOf(coolsynth::panel::screen::title(), "Box One"); // WP41: Inter 12 SemiBold
             logMessage("Delete box: plate " + plate.toString() + ", Delete " + delOn.toString() + ", the name ending at " + juce::String(nameEnd, 1));
             expectWithinAbsoluteError(static_cast<float>(delOn.getX()) - nameEnd, 16.0f, 1.0f, "16 after the name");
         }
@@ -772,7 +772,7 @@ private:
         expect(cross->isVisible(), "shown while searched");
         const auto field = board.getLocalArea(&list.searchField(), list.searchField().getLocalBounds());
         const auto at = board.getLocalArea(cross, cross->getLocalBounds());
-        expect(std::abs(at.getRight() - (field.getRight() + 1 - 8)) <= 1 && at.getWidth() == 14 && at.getHeight() == 26,
+        expect(std::abs(at.getRight() - (field.getRight() + 1 - 8)) <= 1 && at.getWidth() == 14 && at.getHeight() == 28, // WP41: the search 28 high
                "its place: " + at.toString() + " in the field " + field.toString());
         if (auto* c = dynamic_cast<coolsynth::panel::Clickable*>(cross))
             c->click();

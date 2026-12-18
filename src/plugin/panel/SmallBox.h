@@ -71,7 +71,8 @@ namespace coolsynth::panel
 
         // The drawing's measures (.rbox): padding 10 and 12 inside its 1 px edge, gaps 8, a well and caps 26 high, the
         // second row 7 under the first; the Delete box's name 8 before its caps plus the gap, 16 (the drawing's margin)
-        static constexpr float edge = 1.0f, padY = 10.0f, padX = 12.0f, gap = 8.0f, rowHeight = 26.0f, warnGap = 7.0f, nameGap = 16.0f;
+        // 0.17.0 (WP41): the well and the buttons 28 high, the designer's control
+        static constexpr float edge = 1.0f, padY = 10.0f, padX = 12.0f, gap = 8.0f, rowHeight = 28.0f, warnGap = 7.0f, nameGap = 16.0f;
 
     private:
         class Field;

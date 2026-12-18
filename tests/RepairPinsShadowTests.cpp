@@ -1199,7 +1199,8 @@ private:
         const auto byX = [](const Drawn& a, const Drawn& b) { return a.area.getX() < b.area.getX(); };
         std::sort(boxes.begin(), boxes.end(), byX);
         std::sort(wells.begin(), wells.end(), byX);
-        expectEquals(static_cast<int>(boxes.size()), 7, when + ": three tabs, Own arp, the other layer's box, Pinned, the lid's button");
+        // 0.17.0: Copy to B (0.16.0) counted, which this check had missed since then
+        expectEquals(static_cast<int>(boxes.size()), 8, when + ": three tabs, Copy to B, Own arp, the other layer's box, Pinned, the lid's button");
         expectEquals(static_cast<int>(wells.size()), 3, when + ": three wells, Balance, Detune, Spread (0.12.0, WP38: Mode to Bend on the closed lid)");
         juce::StringArray lines;
         for (const auto& b : boxes)

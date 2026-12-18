@@ -364,8 +364,8 @@ namespace coolsynth::panel
         std::array<std::unique_ptr<Item>, 2> arrows;
     };
 
-    /** The notice's Undo button (after 0.11.0, q13 A): the top bar's button ground and ink on the dark band, 20 high,
-        round 4, its 1 px edge in the band's lesser ink (the plain top bar button reaches about 1.2 to 1 on the band). */
+    /** The notice's Undo button (after 0.11.0, q13 A): the top bar's button ground and ink on the dark band, 20 high;
+        since 0.17.0 (WP41) the designer's top bar button, 6 round, no edge. */
     class HintLine::UndoButton final : public juce::Component, public Clickable
     {
     public:
@@ -389,10 +389,8 @@ namespace coolsynth::panel
             const auto& p = owner.skin().colours;
             const auto area = getLocalBounds().toFloat();
             kit::noteDrawn("undo button", area, "Undo");
-            g.setColour(p.topButton);
-            g.fillRoundedRectangle(area, 4.0f);
-            g.setColour(p.topDim);
-            g.drawRoundedRectangle(area.reduced(0.5f), 3.5f, 1.0f);
+            g.setColour(p.topButton); // WP41: the designer's top bar button, 6 round, no edge
+            g.fillRoundedRectangle(area, 6.0f);
             const auto font = type::cap();
             letter(g, font, p.topInk, "Undo", (area.getWidth() - widthOf(font, "Undo")) * 0.5f, area.getCentreY());
         }
@@ -519,7 +517,7 @@ namespace coolsynth::panel
             onNotice(offers ? undoNotice::wordsOf(text) + ". Undo available" : text, important);
     }
 
-    float HintLine::undoWidth() { return std::ceil(widthOf(type::capRoom(), "Undo")) + undoPad; }
+    float HintLine::undoWidth() { return screen::buttonWidth("Undo"); } // WP41: from Inter, 12 each side
 
     bool HintLine::undoShown() const { return undo != nullptr && undo->isVisible(); }
 

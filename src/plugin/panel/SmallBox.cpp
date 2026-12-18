@@ -20,8 +20,8 @@ namespace coolsynth::panel
         constexpr float warnHeight = 9.5f;                    // .silk's line, line height 1
 
         juce::Font wellFont() { return kit::cssFont(kit::Face::labelBold, 12.0f, 0.03f); } // .rbox .well
-        juce::Font bigFont() { return kit::cssFont(kit::Face::labelBold, 13.0f, 0.06f); }  // .rbox .big
-        float capWidth(const juce::String& text) { return std::ceil(2.0f + 22.0f + widthOf(type::capRoom(), text)); }
+        juce::Font bigFont() { return screen::title(); }  // the Delete box's name: Inter 12 SemiBold (WP41)
+        float capWidth(const juce::String& text) { return screen::buttonWidth(text); } // WP41: from Inter, 12 each side
 
         juce::String binWords()
         {
@@ -418,7 +418,7 @@ namespace coolsynth::panel
         const auto at = plate.getPosition();
         if (shownMode == Mode::rename)
         {
-            kit::drawWell(g, skin, well + at);
+            kit::drawWell(g, skin, well + at, screen::wellCorner);
             if (warnShown)
                 letterCaps(g, type::silk(), p.dim, warnWords, nameLine.getX() + at.x, nameLine.getCentreY() + at.y);
         }
