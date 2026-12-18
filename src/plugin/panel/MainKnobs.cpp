@@ -44,6 +44,7 @@ namespace coolsynth::panel::mainKnobs
             { Kind::filter, "Drive", { "Drive", "Curve", "Tone", "Mix" } },
             { Kind::filter, "Formant", { "Vowel", "Size", "Resonance", "Mix" } },
             { Kind::filter, "Comb", { "Tune", "Feedback", "Damping", "Mix" } },
+            { Kind::filter, "Diode", { "Cutoff", "Resonance", "Drive", "Key Track" } }, // 0.20.0 (D588)
             // Effects, a layer's and the master's
             { Kind::effect, "Drive", { "Amount", "Mix", "", "" } },
             { Kind::effect, "LoFi", { "Wow", "Bandwidth", "Bits", "Mix" } },
@@ -340,12 +341,15 @@ namespace coolsynth::panel::mainKnobs
         Settings out;
         out.main = { Setting { pv::playParameterId(part, "mode"), "Mode" }, Setting { pv::playParameterId(part, "voices"), "Voices" },
                      Setting { pv::voiceParameterId(part, "glide"), "Glide" }, Setting { pv::playParameterId(part, "bendRange"), "Bend" } };
+        // 0.20.0 (D588): the layer's Accent, its threshold and Slide first behind the arrow, the Voices card's second row
+        out.rest = { { pv::voiceParameterId(part, "accent"), "Accent" }, { pv::voiceParameterId(part, "accentThreshold"), "Threshold" },
+                     { pv::voiceParameterId(part, "slide"), "Slide" } };
         // under "7 more": the arp the layer plays, then its chord: its own with Own arp on, else the sound's (D380)
         const int arp = ownArp ? layer : ids::soundArp;
         const auto chord = [&](const char* field) { return ownArp ? pv::chordParameterId(part, field) : pv::soundChordParameterId(field); };
-        out.rest = { { ids::arpOfLayer(arp, ids::arpRateDivision), "Rate" }, { ids::arpOfLayer(arp, ids::arpPattern), "Pattern" },
+        out.rest.insert(out.rest.end(), { { ids::arpOfLayer(arp, ids::arpRateDivision), "Rate" }, { ids::arpOfLayer(arp, ids::arpPattern), "Pattern" },
                      { ids::arpOfLayer(arp, ids::arpOctaveRange), "Octaves" }, { ids::arpOfLayer(arp, ids::arpGate), "Gate" },
-                     { ids::arpOfLayer(arp, ids::arpSwing), "Swing" }, { chord("type"), "Chord" }, { chord("strum"), "Strum" } };
+                     { ids::arpOfLayer(arp, ids::arpSwing), "Swing" }, { chord("type"), "Chord" }, { chord("strum"), "Strum" } });
         return out;
     }
 

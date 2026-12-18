@@ -151,6 +151,7 @@ The pattern screen beside the knobs draws the pattern as set, one whole cycle.
 - While the arp plays it draws the notes held, in the order pressed, and lights the step playing; a long pattern turns to the page playing. With no notes held it goes back to C E G.
 
 Voices: the layer's Mode, Voices, Glide and Bend, with A | B in its head choosing the layer. A click on Mode also opens its list: Poly, Mono, Legato, Unison, Kit.
+- Under them Accent, Threshold and Slide (Slide under Glide). A note at or over the Threshold velocity is accented: louder, more of EG int, a shorter EG decay; accents close together build up. Slide is a fixed glide into a note played over a held one; Glide rules the others. Threshold is pale while Accent is 0, Slide in Kit mode.
 
 Chord: Learn at its head, which takes the next chord played, the knobs Chord and Strum, and a small keyboard with the chord on C lit, its root marked with a dot; Off lights none.
 - Strum's value is in whole ms from 100 ms, as `-200 ms`.
@@ -165,7 +166,7 @@ With the lid open, a row 28 high, 10 under the band.
 - `Copy to B` with a copy sign, 8 after the tabs; on Layer B it reads `Copy to A`. On the Matrix it follows the layer last open.
 - Balance, Detune and Spread for the two layers, 18 after it, each its name and a dark well sized to its values.
 - Own arp, a switch like Latch, 14 after Spread: it gives the layer in view its own arp and chord; off, the layer plays the sound's. On the Matrix it is the layer last open.
-- Mode, Voices, Glide and Bend are on the closed lid's Voices lane only.
+- Mode, Voices, Glide, Bend, Accent, Threshold and Slide are on the closed lid's Voices lane only.
 - These settings work as knobs do: drag left or right, Shift, the wheel, a double-click to reset, Ctrl-click or Enter to type, the knob's right-click menu with MIDI learn and Lock; a locked one shows a padlock beside its value.
 - On a layer's tab, a box names the other layer, as `Layer B` with Edit at its right; its hint names that layer's chain; a click shows that layer. Where Solo's values leave it too narrow for its name, only its outline shows.
 - At the right end: `Hide pinned` (`Pinned (N)` while the bar is hidden), then `Close the lid`.
@@ -210,7 +211,7 @@ A card is one slot.
 - An off slot's knobs and screen go pale, the hint says "slot off", and the knobs still turn.
 - A click on the type's name opens the list of types for that kind of slot.
   - Sources: VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip, Kick, TB-303, 808 Drums, 808 Metal, 808 Snare & Clap, Off.
-  - Filters and shapers: Ladder, SVF, Crusher, Folder, Saturator, Formant, Comb, Off.
+  - Filters and shapers: Ladder, SVF, Crusher, Folder, Saturator, Formant, Comb, Diode, Off.
   - Effects: Distortion, LoFi, Phaser, Flanger, Chorus, Delay, Reverb, Compressor, EQ, Pump, Grain, Room, Pitch, Stutter, Off.
 
 A card has three sizes, in the Sources, Filters and both effects lanes.
@@ -513,7 +514,7 @@ What a set-up controller does.
 - The card in hand is the one last pressed or chosen in the chain.
 - A learned Page button, or Shift with the browse knob, steps through a card's pages of eight; without either, its first page.
 - The browse knob steps from card to card with the lid open and through the sound list with it closed.
-- On each layer the browse knob also stops on Voices, after EG: Mode, Voices, Glide, Bend, then the arp and chord. The MiniLab's screen reads `A · Voices`; the panel outlines no card, as these are the tab row's read-outs.
+- On each layer the browse knob also stops on Voices, after EG: Mode, Voices, Glide, Bend, Accent, Threshold, Slide, then the arp and chord. The MiniLab's screen reads `A · Voices`; the panel outlines no card, as these are the tab row's read-outs.
 - With the lid closed the knobs hold the Pinned bar's eight knobs: a pin moves its setting, a macro its settings, a free knob nothing.
 - Faders 1 to 4: Layer A, Layer B, FX send and Volume, badged F1 to F4; fader 4 reaches +12 dB at the top.
 - Pads do nothing.

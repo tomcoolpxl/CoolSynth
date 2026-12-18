@@ -50,7 +50,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
   - sound chips: NES, Game Boy, C64 SID, AY and YM, Konami's SCC
   - circuit models of the TR-808's drums and the TB-303 bass line, and a modern kick
 - Filters and shapers
-  - ladder, and state-variable with the Oberheim SEM's morph and the SID's 6581 and 8580
+  - ladder, diode ladder, and state-variable with the Oberheim SEM's morph and the SID's 6581 and 8580
   - bit crusher, wavefolder, saturator, formant, comb
 - Modulation
   - envelopes, LFOs and a 16-step sequencer
@@ -60,6 +60,8 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
   - latched sequences of up to 64 steps
   - chord memory
   - one arpeggiator for the sound, or one per layer
+- Voices
+  - poly, mono and legato, glide, and per layer accent and slide
 - Effects
   - distortion, lo-fi, compressor, EQ, tempo-synced ducking
   - phaser, flanger, chorus

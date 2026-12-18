@@ -20,6 +20,7 @@
 #include "synth/v3/Envelope.h"
 #include "synth/v3/Fm4Generator.h"
 #include "synth/v3/Inserts.h"
+#include "synth/v3/DiodeProcessor.h"
 #include "synth/v3/LadderProcessor.h"
 #include "synth/v3/ResonatorProcessors.h"
 #include "synth/v3/SampleLibrary.h"
@@ -208,6 +209,21 @@ namespace coolsynth::panel::screens
         if (mode.startsWith("HP"))
             return response(place, [&](Complex s) { return svf(s, 0.0f, 0.0f, 1.0f); });
         return response(place, [&](Complex s) { return svf(s, 1.0f, 0.0f, 0.0f); }); // LP: 12 dB an octave (0.9.6, TODO 45)
+    }
+
+    juce::Path diode(float cutoff, float resonance)
+    {
+        // its own law at the knob's cutoff, s on the cutoff's warped scale as response() gives it: the processor's
+        // linear response is read at the frequency s stands for
+        const double fc = juce::jlimit(10.0, 0.45 * voiceRate, 20.0 * std::pow(1000.0, static_cast<double>(juce::jlimit(0.0f, 1.0f, cutoff))));
+        const double warped = std::tan(juce::MathConstants<double>::pi * fc / voiceRate);
+        const float r = juce::jlimit(0.0f, 1.0f, resonance);
+        return response(cutoff, [&](std::complex<float> s)
+        {
+            const double hz = std::atan(static_cast<double>(s.imag()) * warped) * voiceRate / juce::MathConstants<double>::pi;
+            return std::complex<float>(coolsynth::synth::v3::DiodeProcessor::linearMagnitude(static_cast<float>(hz), static_cast<float>(fc), r,
+                                                                                             static_cast<float>(voiceRate)), 0.0f);
+        });
     }
 
     juce::Path taps(float feedback, float timeMs)

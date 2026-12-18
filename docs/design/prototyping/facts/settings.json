@@ -1,6 +1,6 @@
 {
-  "version": "0.19.0",
-  "count": 1268,
+  "version": "0.20.0",
+  "count": 1274,
   "idScheme": [
     "pA. / pB.: layer A / layer B (layer \"A\" or \"B\"); an id without either belongs to the whole sound (layer null)",
     "pX.g1-g3: the layer's sources (group source)",
@@ -428,10 +428,10 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 7,
+      "max": 8,
       "default": 1,
       "unit": "",
-      "choices": [ "Off", "Ladder", "SVF", "Crusher", "Folder", "Drive", "Formant", "Comb" ]
+      "choices": [ "Off", "Ladder", "SVF", "Crusher", "Folder", "Drive", "Formant", "Comb", "Diode" ]
     },
     { "id": "pA.p1.p1", "name": "A P1 P1", "group": "filter", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pA.p1.p2", "name": "A P1 P2", "group": "filter", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -485,10 +485,10 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 7,
+      "max": 8,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Ladder", "SVF", "Crusher", "Folder", "Drive", "Formant", "Comb" ]
+      "choices": [ "Off", "Ladder", "SVF", "Crusher", "Folder", "Drive", "Formant", "Comb", "Diode" ]
     },
     { "id": "pA.p2.p1", "name": "A P2 P1", "group": "filter", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pA.p2.p2", "name": "A P2 P2", "group": "filter", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -542,10 +542,10 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 7,
+      "max": 8,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Ladder", "SVF", "Crusher", "Folder", "Drive", "Formant", "Comb" ]
+      "choices": [ "Off", "Ladder", "SVF", "Crusher", "Folder", "Drive", "Formant", "Comb", "Diode" ]
     },
     { "id": "pA.p3.p1", "name": "A P3 P1", "group": "filter", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pA.p3.p2", "name": "A P3 P2", "group": "filter", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -5159,10 +5159,10 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 7,
+      "max": 8,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Ladder", "SVF", "Crusher", "Folder", "Drive", "Formant", "Comb" ]
+      "choices": [ "Off", "Ladder", "SVF", "Crusher", "Folder", "Drive", "Formant", "Comb", "Diode" ]
     },
     { "id": "pB.p1.p1", "name": "B P1 P1", "group": "filter", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pB.p1.p2", "name": "B P1 P2", "group": "filter", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -5216,10 +5216,10 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 7,
+      "max": 8,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Ladder", "SVF", "Crusher", "Folder", "Drive", "Formant", "Comb" ]
+      "choices": [ "Off", "Ladder", "SVF", "Crusher", "Folder", "Drive", "Formant", "Comb", "Diode" ]
     },
     { "id": "pB.p2.p1", "name": "B P2 P1", "group": "filter", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pB.p2.p2", "name": "B P2 P2", "group": "filter", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -5273,10 +5273,10 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 7,
+      "max": 8,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Ladder", "SVF", "Crusher", "Folder", "Drive", "Formant", "Comb" ]
+      "choices": [ "Off", "Ladder", "SVF", "Crusher", "Folder", "Drive", "Formant", "Comb", "Diode" ]
     },
     { "id": "pB.p3.p1", "name": "B P3 P1", "group": "filter", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pB.p3.p2", "name": "B P3 P2", "group": "filter", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -8835,6 +8835,32 @@
       "max": 1,
       "default": 0,
       "unit": "%"
-    }
+    },
+    { "id": "pA.voice.accent", "name": "A Accent", "group": "voice", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": 0, "unit": "%" },
+    {
+      "id": "pA.voice.accentThreshold",
+      "name": "A Accent Threshold",
+      "group": "voice",
+      "layer": "A",
+      "kind": "int",
+      "min": 1,
+      "max": 127,
+      "default": 100,
+      "unit": ""
+    },
+    { "id": "pA.voice.slide", "name": "A Slide", "group": "voice", "layer": "A", "kind": "float", "min": 0, "max": 500, "default": 0, "unit": "ms" },
+    { "id": "pB.voice.accent", "name": "B Accent", "group": "voice", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": 0, "unit": "%" },
+    {
+      "id": "pB.voice.accentThreshold",
+      "name": "B Accent Threshold",
+      "group": "voice",
+      "layer": "B",
+      "kind": "int",
+      "min": 1,
+      "max": 127,
+      "default": 100,
+      "unit": ""
+    },
+    { "id": "pB.voice.slide", "name": "B Slide", "group": "voice", "layer": "B", "kind": "float", "min": 0, "max": 500, "default": 0, "unit": "ms" }
   ]
 }

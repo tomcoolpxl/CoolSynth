@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.19.0.
+Version 0.20.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -49,7 +49,7 @@ Units:
 
 ## Counts
 
-- 1268 settings.
+- 1274 settings.
   - arp: 53
   - chaos: 2
   - chord: 24
@@ -67,13 +67,13 @@ Units:
   - play: 18
   - source: 138
   - stepSequencer: 72
-  - voice: 18
+  - voice: 24
 - source slots (g1, g2, g3): 16 types, Off included.
-- filter slots (p1, p2, p3): 8 types, Off included.
+- filter slots (p1, p2, p3): 9 types, Off included.
 - effect slots (i1, i2, i3, i4, i5, i6): 15 types, Off included.
 - masterEffect slots (f1, f2, f3, f4, f5, f6): 15 types, Off included.
-- Parts: 304 names in all.
-  - closed: 94
+- Parts: 307 names in all.
+  - closed: 97
   - layerA: 226
   - matrix: 119
 - Panel: 1280 wide, 592 high with the lid closed, 950 open.
@@ -134,6 +134,8 @@ A sub-line gives the card's knobs at normal size, in the card's order.
   - card: Vowel, Size, Resonance, Mix
 - Comb (index 7): Tune, Feedback, Damping, Key Track, Polarity, Mix
   - card: Tune, Feedback, Damping, Mix
+- Diode (index 8): Cutoff, Resonance, Drive, Key Track
+  - card: Cutoff, Resonance, Drive, Key Track
 
 ### A layer's effects (effect: i1, i2, i3, i4, i5, i6)
 
@@ -211,6 +213,9 @@ have the same fields as the first.
 - pA.voice.wheelToLfo1: A Wheel to LFO 1, 0 to 1 %, default 0
 - pA.voice.env2Target: A Env 2 Target, choice of 3: Cutoff, Pitch, Pitch 2; default Cutoff
 - pA.voice.wheelToGlfo1: A Wheel to Global LFO 1, 0 to 1 %, default 0
+- pA.voice.accent: A Accent, 0 to 1 %, default 0
+- pA.voice.accentThreshold: A Accent Threshold, 1 to 127, default 100
+- pA.voice.slide: A Slide, 0 to 500 ms, default 0
 
 ### master
 
@@ -469,7 +474,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - brightness: brightness
 - chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2, chain.out
 - chord: chord.keys, chord.learn, chord.on, chord.strum, chord.type
-- closed: closed.voices.bend, closed.voices.glide, closed.voices.layerA, closed.voices.layerB, closed.voices.mode, closed.voices.voices
+- closed: closed.voices.accent, closed.voices.bend, closed.voices.glide, closed.voices.layerA, closed.voices.layerB, closed.voices.mode, closed.voices.slide, closed.voices.threshold, closed.voices.voices
 - fader: fader.effects, fader.layerA, fader.layerB, fader.volume
 - glide: glide
 - hint: hint

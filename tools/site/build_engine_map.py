@@ -515,6 +515,8 @@ PROC_ROWS = [
     ("Ladder", "4-pole transistor ladder with saturation in every stage. LP24, LP12, BP, HP12. Self-oscillates "
                "from its own noise floor, within 3.3 cents of the cutoff (250 Hz to 4 kHz). Generator 3 can "
                "modulate the cutoff at audio rate, up to 3 octaves either way."),
+    ("Diode", "4-pole diode ladder of coupled stages, 18 to 24 dB. The peak and the bass thin as resonance "
+              "rises and the cutoff falls; it does not self-oscillate."),
     ("SVF", "2-pole state-variable filter: low-pass, high-pass, band-pass, notch. Q from 0.5 to 40, drive. "
             "Morphs low-pass to high-pass as the Oberheim SEM; the C64 SID’s 6581 and 8580 characters."),
     ("Comb", "Feedback comb tuned to the key: tune, damping, either polarity."),
@@ -541,7 +543,7 @@ panels = [
     dict(x=24, w=594, kind="gen", head="GENERATOR SLOT", sub="one of 15 types · any type in any of the 3 slots",
          rows=GEN_ROWS, namew=112,
          note=[R("Your own wavetables and samples: files from a User folder, in the Wavetable, Sample and Grain slots.")], italic=True),
-    dict(x=634, w=462, kind="proc", head="PROCESSOR SLOT", sub="one of 7 types · per voice",
+    dict(x=634, w=462, kind="proc", head="PROCESSOR SLOT", sub="one of 8 types · per voice",
          rows=PROC_ROWS, namew=70,
          note=[R("Three in series, per voice: a chord is filtered, folded and driven note by note, before the "
                  "notes are summed.")],

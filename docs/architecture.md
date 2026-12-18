@@ -99,8 +99,10 @@ Per voice:
    (`Tr808MetalBank.h`), which run, with the five swing VCAs on them, while any of the four sounds; and 808 Snare &
    Clap (`Tr808SnareClapGenerator.h`, D256, D257): the snare (`Tr808Snare.h`) and the clap or maracas
    (`Tr808Clap.h`, IC23's comparators as switches, the BA662 as its transconductance).
-2. The generators are summed into **three processor slots in series**, P1 to P3. Each holds any of 7
-   processor types (Ladder, SVF, Comb, Formant, Folder, Crusher, Drive). Generator 3 can modulate the ladder's
+2. The generators are summed into **three processor slots in series**, P1 to P3. Each holds any of 8
+   processor types (Ladder, Diode, SVF, Comb, Formant, Folder, Crusher, Drive). The Diode (`DiodeProcessor.h`,
+   D588) is a diode ladder of four coupled stages after Zavalishin and Stinchcombe, solved without delay, its
+   cutoff the resonant peak and its feedback held under oscillation. Generator 3 can modulate the ladder's
    cutoff at audio rate. The SVF also morphs from low-pass to high-pass as the Oberheim SEM does, and takes the
    C64 SID's 6581 and 8580 characters (`SvfProcessor.h`, D233). The Folder's Symmetry and the Drive's Tube curve
    leave DC, which a 10 Hz blocker takes out; at a fresh note the Tube's settles on the curve's even part from
@@ -195,7 +197,9 @@ chord and arpeggiator settings, with it on its own (D380); the engine is given o
    stereo field) or kit (one voice holds a drum kit's generators, each note strikes its instrument there and
    note-offs are ignored; strikes that land while the voice's note waits to start wait with it, D252), with glide,
    key priority (last, low or high) and voice spread. Without glide a sounding voice still slides to a new pitch,
-   over 2 ms (D432, D433).
+   over 2 ms (D432, D433). Accent and Slide are each layer's voice settings (D588): a note at or over the
+   threshold velocity is louder, sends more of Env 2 and shortens its decay, with a charge in the part building
+   over close accents; Slide glides into an overlapping note in a fixed time, Glide taking the rest.
 4. **The voice allocator.** In poly mode a key that is still sounding takes its own voice again, so repeated
    notes never stack; otherwise the least recently used silent voice, then the quietest released voice, then
    the quietest voice held only by the pedal, then the oldest held voice.

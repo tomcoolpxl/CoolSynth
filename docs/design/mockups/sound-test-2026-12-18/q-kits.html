@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Question: the two drum-kit sounds</title>
+<style>
+  html, body { margin: 0; background: #cdd8de; color: #1f2a31; font: 15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 18px 20px 40px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 26px 0 8px; }
+  .top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; position: sticky; top: 0; background: #cdd8de; padding: 8px 0; z-index: 2; }
+  .row { background: #dce5ea; border-radius: 8px; padding: 12px 14px; margin: 10px 0; box-shadow: 0 1px 2px rgba(31,42,49,.25); }
+  .row h3 { font-size: 15px; margin: 0 0 8px; }
+  .buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  button { font: 600 16px/1 system-ui, "Segoe UI", sans-serif; min-width: 170px; padding: 16px 18px; border: 0; border-radius: 7px;
+           background: #141b20; color: #dfe7eb; cursor: pointer; }
+  button.on { background: #7fd4ff; color: #0d1114; }
+  #loop { min-width: 120px; background: #c0ccd3; color: #1f2a31; }
+  #loop.on { background: #19d3a2; color: #0d1114; }
+  #stop { min-width: 100px; background: #c0ccd3; color: #1f2a31; }
+  p { margin: 3px 0; }
+  .made { color: #33434d; font-size: 14px; }
+  .diff { font-size: 14px; }
+  .how, .ask { background: #eef3f6; border-radius: 8px; padding: 10px 14px; margin: 10px 0; font-size: 15px; }
+  .diff { color: #5a6b76; font-size: 12px; }
+  button { min-width: 190px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Question: the two drum-kit sounds</h1>
+<div class="how">
+  <p><b>What this is about.</b> Two of the 209 factory sounds are whole drum kits: Basic Kit and 808 Kit. Each key plays a different drum (bass drum, snare, hats, toms and so on). Both are played by the 808 imitation, which is leaving the synth.</p>
+  <p><b>Why they cannot simply be rebuilt.</b> A layer of the synth makes one sound and plays it across all keys. A kit needs a different sound on every key. Nothing in the synth can do that today except the 808 imitation.</p>
+</div>
+<div class="row"><h3>1. No kits in CoolSynth</h3>
+  <p>The two kit sounds leave the factory bank. Drums are played in the 808 app.</p>
+  <p class="diff">Cost: none beyond the removal that is planned anyway. A player's own saved sound that uses an 808 kit generator loads silent after the removal, with a notice.</p></div>
+<div class="row"><h3>2. A drum generator of the synth's own</h3>
+  <p>A new generator with small drum models made by ordinary synthesis (bass drum, snare, hat, tom, clap), one per key. The two kits are rebuilt on it and sound like a drum synth, not like an 808.</p>
+  <p class="diff">Cost: large, a release of its own with new sound work and a new card. It puts a drum generator back into the synth, of our own making. Ableton's Drum Rack and Elektron's Digitone II give each pad or track its own sound in this way.</p></div>
+<div class="row"><h3>3. Kits from recordings</h3>
+  <p>A kit type in the instruments download: each key plays a recording. The recordings are rendered from your own 808 app, so they are yours. The two kits keep their 808 sound.</p>
+  <p class="diff">Cost: medium. The sound is fixed recordings, so the kit's knobs (tone, decay, tuning) no longer shape the drums; the download grows a little. Roland's ZENOLOGY ships its drum kits beside its tones in this way.</p></div>
+<div class="row"><h3>4. Postpone</h3>
+  <p>The kits stay as they are and the 808 imitation stays in the synth until this is decided; the other machine parts still leave.</p>
+  <p class="diff">Cost: the 808 code cannot leave the synth yet, so the engine does not get smaller for now.</p></div>
+</main>
+</body>
+</html>

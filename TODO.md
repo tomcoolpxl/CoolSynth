@@ -184,7 +184,12 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
     levels, the self-oscillation's level).
 14. If the saw's -79 dB alias floor at A7 ever shows in a mix: a 6-point (quintic B-spline) BLEP, about another
     25 dB for two more samples of latency.
-- For the 303 and 808 sessions: engine f1b9ced (CoolSynth D582, 0.19.0) adds VoiceSettings::env2Target and
+- For the 303 and 808 sessions: the engine's D588 commit (CoolSynth 0.20.0) adds DiodeProcessor (processor type 8, last in
+  ProcessorTypes) and VoiceSettings::accentAmount, accentThreshold and slideSeconds (`Voice.h`, `Voice.cpp`, `Part.h`,
+  `Part.cpp`); Part::kitNoteOn takes the settings now. A ProcessorTypes switch or a processor-type count needs the Diode.
+  - At their defaults (accent 0, slide 0) a voice and a part play as before, sample for sample (V3DiodeAccentSlideTests),
+    so moving the pointer changes no sound of theirs; a settings reader that copies VoiceSettings whole needs nothing.
+- For the 303 and 808 sessions: engine f1b9ced (CoolSynth D582, 0.19.0, released inside 0.20.0) adds VoiceSettings::env2Target and
   wheelToGlfo1 (`Voice.h`, `Voice.cpp`, `Part.cpp`), both off by default.
   - At their defaults (Target on the cutoff, the wheel on Global LFO 1 at 0) a voice and a part play as before, bit for
     bit, so moving the pointer changes no sound of theirs; a settings reader that copies VoiceSettings whole needs nothing.
@@ -1873,6 +1878,14 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
     - Found while building 0.19.0: Target has no "Cutoff + Pitch 2" stop; the three factory sounds doing that (Laser Lead, Sync Lead, Prophet-5 Sync II) keep their Matrix row.
     - Found while building 0.19.0: the Matrix's fixed wheel row to Layer LFO 1 shows only while Wheel is above 0 (so no sound's list grows); the one to LFO 1 shows always.
     - Found while building 0.19.0: the Matrix's fixed Env 2 row follows Target, but its target cannot be changed from the Matrix; only the EG card's switch changes it.
+    - 0.19.0's sound runs failed in three app test shards in groups its builder had not run (D588 repaired them; 0.19.0 was not tagged and went out inside 0.20.0). From now on a release with new parameters or a changed card runs the whole app test program locally, every group, before the sound runs.
+    - Found in 0.20.0 (D588): the audio scenario "a pinned knob, a free knob and a macro knob" still expected knob 8 on Volume, which 0.14.0 (D566) took away; it dereferenced the missing target and the program ended at once (exit 3), so every later group of that shard went unrun. A crash in one group should not hide the rest: the runner could run each group in a child process, or the shard report could name the group that crashed.
+    - Found in 0.20.0 (D588): a filter slot's Type lane has 9 choices now (the Diode last); a host's automation on a Type lane, stored normalised, lands one type over for the later choices. A choice list that only grows could be read by name in a future host-facing format.
+    - Found in 0.20.0 (D588): Accent and Slide have no Matrix destinations, and the step sequencer's slide steps are its own; a 303-style pattern on the keys needs velocities over the threshold and overlapping notes.
+    - Found in 0.20.0 (D588): the Diode has one mode, low-pass; band-pass and high-pass taps of the same ladder were not built.
+    - Found by the sound test (D586): Succession 808's own sound clicks at every restruck note in a phrase (9 clicks at about -45 dBFS in the sound test's line).
+    - Found by the sound test (D586): the Kick on its 808 model goes silent when the same key is struck again while held.
+    - Found by the sound test (D586): the Kick's Modern model has one pitch sweep only, so the 808's very fast first jump and its slower sag become one fall.
 
 ## Standing notes
 

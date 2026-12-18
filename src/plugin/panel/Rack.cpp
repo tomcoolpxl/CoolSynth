@@ -1036,6 +1036,12 @@ namespace coolsynth::panel
                 else
                     ids.push_back(idOf("Bass")); // the low end the feedback takes, put back (0.9.7, WP23)
             }
+            else if (v.kind == mainKnobs::Kind::filter && v.typeName == "Diode")
+            {
+                drawing = Drawing::filter; // 0.20.0 (D588): its own response, the cutoff and resonance as set
+                ids = { idOf("Cutoff"), idOf("Resonance") };
+                names = { "", "" };
+            }
             else if (v.kind == mainKnobs::Kind::effect && v.typeName == "Delay")
             {
                 drawing = Drawing::delay;
@@ -1204,7 +1210,9 @@ namespace coolsynth::panel
             {
                 case Drawing::wave: p.line = joined.has_value() ? *joined : screens::wave(u(0), u(1)); break;
                 case Drawing::filter:
-                    if (type == "Ladder") // its Bass the fourth
+                    if (type == "Diode") // 0.20.0 (D588)
+                        p.line = screens::diode(n(0), u(1));
+                    else if (type == "Ladder") // its Bass the fourth
                         p.line = screens::filter(texts[2], n(0), u(1), 0.0f, true, 0, 0.5f, u(3));
                     else
                         p.line = screens::filter(texts[2], n(0), u(1), u(3), false, juce::roundToInt(u(4)), from.size() > 11 ? u(5) : 0.5f);

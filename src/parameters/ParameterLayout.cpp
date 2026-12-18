@@ -349,6 +349,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout coolsynth::parameters::creat
                // and every matrix row's and effect route's Bypass (WP16), after them
                coolsynth::parameters::v3::makeRoutingBypassGroup(),
                // and each layer's EG Target and Wheel on Global LFO 1 (D582), after them
-               coolsynth::parameters::v3::makeEgTargetWheelGroup());
+               coolsynth::parameters::v3::makeEgTargetWheelGroup(),
+               // and each layer's Accent, Accent Threshold and Slide (D588), after them
+               coolsynth::parameters::v3::makeAccentSlideGroup());
     return layout;
 }

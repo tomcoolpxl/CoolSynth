@@ -288,17 +288,24 @@ genv = attack=4000 times=8
             expectEquals(times->getName(32), juce::String("A Env 1 Times"), "its place first in a host (K16)");
             expectEquals(processor->getValueTreeState().getParameter("pA.genv.times")->getName(32), juce::String("A GEnv Times"));
 
-            // At the end of the host's list, so no parameter before them moved: the six of D382, then the global
-            // envelopes'; only the slots' 30 switches of WP10, the source slots' 6 Normalize (D446) and the routings'
-            // 64 Bypass switches (WP16: 24 rows and 8 routes a layer) come after them.
+            // Together, after everything there was before them, so no parameter before them moved: the six of D382,
+            // then the global envelopes'; then the slots' switches of WP10 first among what came later. Found by their
+            // identifiers, not by a place counted from the end, so later additions at the end leave it alone (0.20.0,
+            // D588: 0.19.0's four new parameters broke the count).
             const auto& all = processor->getParameters();
-            constexpr int switches = 30 + 6 + 2 * (24 + 8);
+            juce::StringArray ids;
+            for (auto* p : all)
+                if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(p))
+                    ids.add(withId->paramID);
+            const int first = ids.indexOf("pA.env1.times");
+            expect(first > 0, "the first Times in the list");
             juce::StringArray last;
-            for (int i = all.size() - switches - 8; i < all.size() - switches; ++i)
-                if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[i]))
-                    last.add(withId->paramID);
+            for (int i = first; i >= 0 && i < juce::jmin(ids.size(), first + 8); ++i)
+                last.add(ids[i]);
             expectEquals(last.joinIntoString(" "), juce::String("pA.env1.times pA.env2.times pA.env3.times pB.env1.times pB.env2.times pB.env3.times pA.genv.times pB.genv.times"));
-            logMessage(juce::String(all.size()) + " parameters; the eight Times from place " + juce::String(all.size() - switches - 8));
+            expectEquals(ids[first + 8], juce::String("pA.g1.on"), "the slots' switches (WP10) right after them");
+            expect(first > ids.indexOf("pB.fx8.amount") && ids.indexOf("pB.fx8.amount") > 0, "after the parameters that were there before");
+            logMessage(juce::String(all.size()) + " parameters; the eight Times from place " + juce::String(first));
 
             const auto& settings = processor->engineSettingsForTesting();
             expectEquals(settings.parts[0].voice.envelopes[0].times, 2.0f, "the engine is given it");

@@ -213,7 +213,7 @@ public:
         // patchFormatVersion 22) and reads its attributes by name: the pin attributes are passed over. Here the pinned
         // state's versions, its elements beside an unpinned one's, and the state as 0.9.7 sees it (the pin attributes
         // gone) loaded: no refusal, no notice, the sound as saved, the knob a free one.
-        beginTest("The versions 24 and 23 since 0.19.0 (D582; 23 and 22 when pins came); no new element, only the pin attributes");
+        beginTest("The versions 25 and 24 since 0.20.0 (D588; 23 and 22 when pins came); no new element, only the pin attributes");
         auto synth = makeLadderSound();
         auto& s = *synth;
         const auto before = stateXml(s);
@@ -224,9 +224,9 @@ public:
         if (before == nullptr || pinned == nullptr)
             return;
 
-        expectEquals(pinned->getIntAttribute("formatVersion"), 24, "the state's version");
-        expectEquals(SynthAudioProcessor::stateFormatVersion(), 24);
-        expectEquals(coolsynth::presets::patchFormatVersion, 23);
+        expectEquals(pinned->getIntAttribute("formatVersion"), 25, "the state's version");
+        expectEquals(SynthAudioProcessor::stateFormatVersion(), 25);
+        expectEquals(coolsynth::presets::patchFormatVersion, 24);
         juce::StringArray tagsBefore, tagsPinned;
         for (auto* child : before->getChildIterator())
             tagsBefore.add(child->getTagName());

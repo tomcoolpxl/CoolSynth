@@ -250,8 +250,10 @@ public:
 
         beginTest("The host turns a pinned knob, a free knob and a macro knob during blocks: no lock (D534)");
         {
-            // A knob that is a pin or shows a default hands the host's write to its setting at the next block; JUCE's
-            // listeners are told off the audio thread (tellPinMoves), never inside the block (their list takes a lock)
+            // A knob that is a pin hands the host's write to its setting at the next block; JUCE's listeners are told
+            // off the audio thread (tellPinMoves), never inside the block (their list takes a lock). Since 0.14.0 (WP40,
+            // D566) a free knob has no default and moves nothing: the host's write to it must still take no lock and
+            // land nowhere (0.20.0, D588: this test still expected Volume there and dereferenced the missing target)
             auto rig = std::make_unique<Rig>();
             int supersaw = 0;
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
@@ -266,7 +268,7 @@ public:
             auto* free = dynamic_cast<coolsynth::parameters::v3::MacroParameter*>(state.getParameter("macro8"));
             auto* macro = state.getParameter("macro1");
             expect(pinned != nullptr && pinned->target() != nullptr, "knob 5 pinned");
-            expect(free != nullptr && synth.knobIsFree(7) && free->target() != nullptr, "knob 8 free, on Volume");
+            expect(free != nullptr && synth.knobIsFree(7) && free->target() == nullptr, "knob 8 free, moving nothing");
             expect(macro != nullptr && ! synth.knobIsFree(0) && synth.pinOf(0).empty(), "knob 1 a macro");
             rig->play(0.1);
             rig->chord(57, true);
@@ -280,7 +282,7 @@ public:
                 macro->setValueNotifyingHost(v);
                 rig->block(preparedBlock);
                 ++turns;
-                if (std::abs(pinned->target()->getValue() - v) < 1.0e-6f && std::abs(free->target()->getValue() - (0.5f + 0.3f * v)) < 1.0e-6f)
+                if (pinned->target() != nullptr && std::abs(pinned->target()->getValue() - v) < 1.0e-6f && free->target() == nullptr)
                     ++landed;
                 if (b % 2 == 1)
                     synth.tellPinMovesForTesting(); // the timer's tick, about every other block

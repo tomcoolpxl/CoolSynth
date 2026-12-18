@@ -789,6 +789,21 @@ namespace coolsynth::parameters::v3
         return group;
     }
 
+    std::unique_ptr<juce::AudioProcessorParameterGroup> makeAccentSlideGroup()
+    {
+        // 0.20.0 (D588): each layer's Accent, Accent Threshold and Slide. Last, so no parameter before them moves in the
+        // host's list; a state without them loads them at 0 %, 100 and 0 ms: Accent and Slide off, today's sound
+        auto group = std::make_unique<juce::AudioProcessorParameterGroup>("accentSlide", "Accent and Slide", "|");
+        for (const auto part : { Part::a, Part::b })
+        {
+            group->addChild(floatParameter(voiceParameterId(part, "accent"), "Accent", { 0.0f, 1.0f }, 0.0f, percentAttributes()));
+            group->addChild(std::make_unique<Placed<juce::AudioParameterInt>>(makeId(voiceParameterId(part, "accentThreshold")),
+                                                                         "Accent Threshold", 1, 127, 100));
+            group->addChild(floatParameter(voiceParameterId(part, "slide"), "Slide", squaredRange(0.0f, 500.0f), 0.0f, msAttributes()));
+        }
+        return group;
+    }
+
     std::unique_ptr<juce::AudioProcessorParameterGroup> makeRoutingBypassGroup()
     {
         // WP16 (D464): each matrix row and effect route kept but moving nothing; a state without them (0.9.0's) loads
@@ -897,6 +912,9 @@ namespace coolsynth::parameters::v3
         p.env2ToP1 = state.getRawParameterValue(voiceParameterId(part, "env2ToP1"));
         p.env2Target = state.getRawParameterValue(voiceParameterId(part, "env2Target"));
         p.wheelToGlfo1 = state.getRawParameterValue(voiceParameterId(part, "wheelToGlfo1"));
+        p.accent = state.getRawParameterValue(voiceParameterId(part, "accent"));
+        p.accentThreshold = state.getRawParameterValue(voiceParameterId(part, "accentThreshold"));
+        p.slide = state.getRawParameterValue(voiceParameterId(part, "slide"));
         p.velToP1 = state.getRawParameterValue(voiceParameterId(part, "velToP1"));
         p.glide = state.getRawParameterValue(voiceParameterId(part, "glide"));
         p.glideMode = state.getRawParameterValue(voiceParameterId(part, "glideMode"));
@@ -1046,6 +1064,9 @@ namespace coolsynth::parameters::v3
         settings.voice.env2ToP1 = load(pointers.env2ToP1, 0.0f);
         settings.voice.env2Target = juce::jlimit(0, sv3::env2Target::count - 1, loadInt(pointers.env2Target, 0)); // D582
         settings.voice.wheelToGlfo1 = load(pointers.wheelToGlfo1, 0.0f);
+        settings.voice.accentAmount = juce::jlimit(0.0f, 1.0f, load(pointers.accent, 0.0f)); // D588
+        settings.voice.accentThreshold = juce::jlimit(1.0f, 127.0f, load(pointers.accentThreshold, 100.0f)) / 127.0f;
+        settings.voice.slideSeconds = 0.001f * load(pointers.slide, 0.0f);
         settings.voice.velocityToP1 = load(pointers.velToP1, 0.0f);
         settings.voice.glideSeconds = 0.001f * load(pointers.glide, 0.0f);
         settings.voice.glideByRate = loadInt(pointers.glideMode, 0) == 1;

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Question: Acid's replacement</title>
+<!-- D586: today's machine sounds against replacements made of CoolSynth's ordinary parts. Renders of
+     sound-test.csbank beside this page; notes.md says how they were made and measured. -->
+<style>
+  html, body { margin: 0; background: #cdd8de; color: #1f2a31; font: 15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 18px 20px 40px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 26px 0 8px; }
+  .top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; position: sticky; top: 0; background: #cdd8de; padding: 8px 0; z-index: 2; }
+  .row { background: #dce5ea; border-radius: 8px; padding: 12px 14px; margin: 10px 0; box-shadow: 0 1px 2px rgba(31,42,49,.25); }
+  .row h3 { font-size: 15px; margin: 0 0 8px; }
+  .buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  button { font: 600 16px/1 system-ui, "Segoe UI", sans-serif; min-width: 170px; padding: 16px 18px; border: 0; border-radius: 7px;
+           background: #141b20; color: #dfe7eb; cursor: pointer; }
+  button.on { background: #7fd4ff; color: #0d1114; }
+  #loop { min-width: 120px; background: #c0ccd3; color: #1f2a31; }
+  #loop.on { background: #19d3a2; color: #0d1114; }
+  #stop { min-width: 100px; background: #c0ccd3; color: #1f2a31; }
+  p { margin: 3px 0; }
+  .made { color: #33434d; font-size: 14px; }
+  .diff { font-size: 14px; }
+  .how, .ask { background: #eef3f6; border-radius: 8px; padding: 10px 14px; margin: 10px 0; font-size: 15px; }
+  .diff { color: #5a6b76; font-size: 12px; }
+  button { min-width: 190px; }
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+  <h1>Question: Acid's replacement</h1>
+  <button id="loop" type="button">Loop: off</button>
+  <button id="stop" type="button">Stop</button>
+</div>
+
+
+<h2>Acid</h2>
+<div class="ask">
+  <p><b>Now</b> is Acid as it is in CoolSynth today: the 303 imitation.</p>
+  <p><b>Replacement A</b> is made with the normal oscillator, filter and envelope the synth already has.</p>
+  <p><b>Replacement B</b> is the same idea with the three parts that are being added: the new filter, Accent and Slide. It should sit closer to Now.</p>
+</div>
+
+<div class="row">
+  <h3>Two bars of sixteenths at 125 BPM, A1 to A2, slides, accents, an octave jump</h3>
+  <div class="buttons"><button data-src="acid-phrase-today.wav">Now</button><button data-src="acid-phrase-own.wav">Replacement A</button><button data-src="acid-phrase-own-0200.wav">Replacement B</button></div>
+  <p class="diff">Measured, Replacement A: Loudness matched to 0.0 dB. Differs: an accent is 8 dB over a plain note (today 10), its filter opens to about 5 kHz (today 6) with a weaker resonance peak; an accent on a slid-into note is not louder. Replacement B: loudness matched to 0.0 dB; brightness 0.13 octave under; accents about 8 dB over a plain note (today 10), their filter opening further than today's at first (about 8 kHz against 6); resonance peaks +11 to +17 dB (today +13 to +18); a slid-into accent less than 1 dB louder (today 7).</p>
+</div>
+<div class="row">
+  <h3>The same phrase, Cutoff macro at 0.7</h3>
+  <div class="buttons"><button data-src="acid-open-today.wav">Now</button><button data-src="acid-open-own.wav">Replacement A</button><button data-src="acid-open-own-0200.wav">Replacement B</button></div>
+  <p class="diff">Measured, Replacement A: Loudness matched to 0.2 dB. Brightness over the phrase within 0.03 octave of today; the same differences on the accents. Replacement B: 0.4 dB under; brightness 0.3 octave under today's.</p>
+</div>
+<div class="row">
+  <h3>One low note, A1</h3>
+  <div class="buttons"><button data-src="acid-low-today.wav">Now</button><button data-src="acid-low-own.wav">Replacement A</button><button data-src="acid-low-own-0200.wav">Replacement B</button></div>
+  <p class="diff">Measured, Replacement A: 2.3 dB louder (the phrase is matched; a plain note sits higher because accents add less). The resonance falls from 2 kHz to 0.8 kHz in 250 ms as today's, but stays stronger (+18 dB over the fundamental, today +12). Replacement B: 1.8 dB louder; the peak falls from 2.4 kHz to 0.83 kHz in 250 ms (today 2.2 to 0.83) and thins to +11 dB (today +12).</p>
+</div>
+<div class="row">
+  <h3>One high note, A2</h3>
+  <div class="buttons"><button data-src="acid-high-today.wav">Now</button><button data-src="acid-high-own.wav">Replacement A</button><button data-src="acid-high-own-0200.wav">Replacement B</button></div>
+  <p class="diff">Measured, Replacement A: 2.8 dB louder, as above. The resonance falls from 2 kHz to 0.77 kHz in 250 ms as today's; +17 dB at the end where today's fades to +10. Replacement B: 0.6 dB louder; the peak falls from 2.3 kHz to 0.77 kHz (today 2.1 to 0.77) and fades to +12 dB (today +10).</p>
+</div>
+
+</main>
+<script>
+  // One sound at a time: starting one stops the other; the loop switch applies to whatever plays.
+  const player = new Audio();
+  let current = null, looping = false;
+  const loopButton = document.getElementById('loop');
+  function clear() { if (current) current.classList.remove('on'); current = null; }
+  document.querySelectorAll('button[data-src]').forEach(b => b.addEventListener('click', () => {
+    const same = current === b;
+    player.pause();
+    clear();
+    if (same) return; // a second press stops it
+    player.src = b.dataset.src;
+    player.loop = looping;
+    player.currentTime = 0;
+    player.play();
+    current = b;
+    b.classList.add('on');
+  }));
+  player.addEventListener('ended', clear);
+  loopButton.addEventListener('click', () => {
+    looping = !looping;
+    player.loop = looping;
+    loopButton.classList.toggle('on', looping);
+    loopButton.textContent = 'Loop: ' + (looping ? 'on' : 'off');
+  });
+  document.getElementById('stop').addEventListener('click', () => { player.pause(); clear(); });
+</script>
+</body>
+</html>
