@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.17.0.
+Version 0.18.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -72,11 +72,11 @@ Units:
 - filter slots (p1, p2, p3): 8 types, Off included.
 - effect slots (i1, i2, i3, i4, i5, i6): 15 types, Off included.
 - masterEffect slots (f1, f2, f3, f4, f5, f6): 15 types, Off included.
-- Parts: 308 names in all.
+- Parts: 303 names in all.
   - closed: 94
   - layerA: 225
-  - matrix: 124
-- Panel: 1280 wide, 559 high with the lid closed, 950 open.
+  - matrix: 119
+- Panel: 1280 wide, 592 high with the lid closed, 950 open.
 
 ## Module types and their knobs
 
@@ -546,7 +546,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - lid: lid
 - load: load
 - macro: macro.1, macro.1.handle, macro.1.name, macro.2, macro.2.handle, macro.2.name, macro.3, macro.3.handle, macro.3.name, macro.4, macro.4.handle, macro.4.name, macro.5, macro.5.pick, macro.6, macro.6.pick, macro.7, macro.7.pick, macro.8, macro.8.pick
-- matrix: matrix, matrix.cell.LFO1.A.AMP.Pitch, matrix.cell.LFO1.A.ENV.Env1.Times, matrix.cell.LFO1.A.G1.VA.Detune, matrix.cell.LFO1.A.LFO.LFO1.Rate, matrix.cell.LFO1.A.P2.Ladder.Cutoff, matrix.cell.LFO1.B.ENV.Env1.Times, matrix.cell.LFO1.B.G1.VA.Shape, matrix.cell.LFO1.M.F2.Reverb.Damping, matrix.cell.LFO1.M.F2.Reverb.Size, matrix.cell.Tail.A.AMP.Pitch, matrix.cell.Tail.A.ENV.Env1.Times, matrix.cell.Tail.A.G1.VA.Detune, matrix.cell.Tail.A.LFO.LFO1.Rate, matrix.cell.Tail.A.P2.Ladder.Cutoff, matrix.cell.Tail.B.ENV.Env1.Times, matrix.cell.Tail.B.G1.VA.Shape, matrix.cell.Tail.M.F2.Reverb.Damping, matrix.cell.Tail.M.F2.Reverb.Size, matrix.cell.Thickness.A.AMP.Pitch, matrix.cell.Thickness.A.ENV.Env1.Times, matrix.cell.Thickness.A.G1.VA.Detune, matrix.cell.Thickness.A.LFO.LFO1.Rate, matrix.cell.Thickness.A.P2.Ladder.Cutoff, matrix.cell.Thickness.B.ENV.Env1.Times, matrix.cell.Thickness.B.G1.VA.Shape, matrix.cell.Thickness.M.F2.Reverb.Damping, matrix.cell.Thickness.M.F2.Reverb.Size, matrix.cell.Vibrato.A.AMP.Pitch, matrix.cell.Vibrato.A.ENV.Env1.Times, matrix.cell.Vibrato.A.G1.VA.Detune, matrix.cell.Vibrato.A.LFO.LFO1.Rate, matrix.cell.Vibrato.A.P2.Ladder.Cutoff, matrix.cell.Vibrato.B.ENV.Env1.Times, matrix.cell.Vibrato.B.G1.VA.Shape, matrix.cell.Vibrato.M.F2.Reverb.Damping, matrix.cell.Vibrato.M.F2.Reverb.Size, matrix.cell.Warmth.A.AMP.Pitch, matrix.cell.Warmth.A.ENV.Env1.Times, matrix.cell.Warmth.A.G1.VA.Detune, matrix.cell.Warmth.A.LFO.LFO1.Rate, matrix.cell.Warmth.A.P2.Ladder.Cutoff, matrix.cell.Warmth.B.ENV.Env1.Times, matrix.cell.Warmth.B.G1.VA.Shape, matrix.cell.Warmth.M.F2.Reverb.Damping, matrix.cell.Warmth.M.F2.Reverb.Size, matrix.cells, matrix.fixed.A, matrix.fixed.B, matrix.grid, matrix.list, matrix.rows
+- matrix: matrix, matrix.cell.LFO1.A.AMP.Pitch, matrix.cell.LFO1.A.ENV.Env1.Times, matrix.cell.LFO1.A.G1.VA.Detune, matrix.cell.LFO1.A.LFO.LFO1.Rate, matrix.cell.LFO1.A.P2.Ladder.Cutoff, matrix.cell.LFO1.B.ENV.Env1.Times, matrix.cell.LFO1.B.G1.VA.Shape, matrix.cell.LFO1.M.F2.Reverb.Damping, matrix.cell.Tail.A.AMP.Pitch, matrix.cell.Tail.A.ENV.Env1.Times, matrix.cell.Tail.A.G1.VA.Detune, matrix.cell.Tail.A.LFO.LFO1.Rate, matrix.cell.Tail.A.P2.Ladder.Cutoff, matrix.cell.Tail.B.ENV.Env1.Times, matrix.cell.Tail.B.G1.VA.Shape, matrix.cell.Tail.M.F2.Reverb.Damping, matrix.cell.Thickness.A.AMP.Pitch, matrix.cell.Thickness.A.ENV.Env1.Times, matrix.cell.Thickness.A.G1.VA.Detune, matrix.cell.Thickness.A.LFO.LFO1.Rate, matrix.cell.Thickness.A.P2.Ladder.Cutoff, matrix.cell.Thickness.B.ENV.Env1.Times, matrix.cell.Thickness.B.G1.VA.Shape, matrix.cell.Thickness.M.F2.Reverb.Damping, matrix.cell.Vibrato.A.AMP.Pitch, matrix.cell.Vibrato.A.ENV.Env1.Times, matrix.cell.Vibrato.A.G1.VA.Detune, matrix.cell.Vibrato.A.LFO.LFO1.Rate, matrix.cell.Vibrato.A.P2.Ladder.Cutoff, matrix.cell.Vibrato.B.ENV.Env1.Times, matrix.cell.Vibrato.B.G1.VA.Shape, matrix.cell.Vibrato.M.F2.Reverb.Damping, matrix.cell.Warmth.A.AMP.Pitch, matrix.cell.Warmth.A.ENV.Env1.Times, matrix.cell.Warmth.A.G1.VA.Detune, matrix.cell.Warmth.A.LFO.LFO1.Rate, matrix.cell.Warmth.A.P2.Ladder.Cutoff, matrix.cell.Warmth.B.ENV.Env1.Times, matrix.cell.Warmth.B.G1.VA.Shape, matrix.cell.Warmth.M.F2.Reverb.Damping, matrix.cells, matrix.fixed.A, matrix.fixed.B, matrix.grid, matrix.list, matrix.rows
 - meter: meter.out
 - picture: picture.A, picture.B
 - pinned: pinned

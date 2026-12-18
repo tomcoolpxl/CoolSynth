@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>CoolSynth, the current panel (kit)</title>
-<!-- The panel of 0.17.0 drawn with the kit, the sound Supersaw as the facts have it: the lid open on layer A with the
+<!-- The panel of 0.18.0 drawn with the kit, the sound Supersaw as the facts have it: the lid open on layer A with the
      Pinned bar shown or hidden, the Matrix tab, and the lid closed. Ice by default; the switch under the panel or
      ?look=panel-fresh for Fresh. ?lid=closed, ?tab=matrix and ?pinned=hidden start it there.
      panel-looks.js lays the outside designer's sizes over the app's two looks. Opened straight from disk or from a server. -->
@@ -25,23 +25,28 @@
   cs-pinned:not([variant]) cs-pin[kind="free"]::after { content: "Free"; position: absolute; left: 51px; top: 8px; font: var(--cs-weight-label) 11px/1 var(--cs-font-label); color: var(--cs-dim); }
   cs-face { --cs-face-inset: 6px; --cs-strip-height: 126px; --cs-lane-left-width: 882px; }
   cs-hint, cs-keys { --cs-hint-height: 26px; --cs-keys-gap: 0px; }
-  cs-panel[lid="closed"] cs-hint { margin-top: -4px !important; }
   cs-pinned[variant="slots"] cs-pin { width: 145px; flex: none; }
   /* the chain chips: the name and its detail on two lines, as the app letters them */
   cs-chain { --cs-chip-name-y: 6px; }
   cs-chain cs-chip .cs-detail { top: 19px; }
-  .mx { position: relative; height: 100%; font: 500 10px var(--cs-font-label); color: var(--cs-dim); }
-  .mx > * { position: absolute; }
-  .mx .head { left: 12px; height: 16px; display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--cs-ink); }
-  .mx .head b { font: 500 11px var(--cs-font-mono); color: var(--cs-tag-filter); }
-  .mx .rule { right: 52px; height: 1px; background: var(--cs-hair); }
-  .mx .row { left: 0; right: 24px; height: 40px; display: flex; align-items: center; gap: 8px; padding-left: 12px; font-size: 11px; color: var(--cs-ink); }
-  .mx .row { background-image: radial-gradient(circle at 248px 20px, var(--cs-hair) 10px, transparent 11px), radial-gradient(circle at 318px 20px, var(--cs-hair) 10px, transparent 11px), radial-gradient(circle at 388px 20px, var(--cs-hair) 10px, transparent 11px), radial-gradient(circle at 458px 20px, var(--cs-hair) 10px, transparent 11px), radial-gradient(circle at 528px 20px, var(--cs-hair) 10px, transparent 11px); }
-  .mx .row.even { background-color: color-mix(in srgb, var(--cs-plate) 55%, transparent); }
-  .mx .row cs-knob { top: 10px; margin-left: 2px; }
-  .mx .tag { height: 16px; padding: 0 5px; border-radius: 3px; display: inline-flex; align-items: center; font: 600 10px var(--cs-font-label); color: #0d1114; }
-  .mx .col { top: 60px; width: 50px; text-align: center; font-size: 10px; color: var(--cs-ink); }
-  .mx .col i { display: block; height: 3px; margin-top: 4px; border-radius: 2px; }
+  /* the Matrix tab (0.18.0, WP42): his list rows, the app's group heads and folds */
+  .mxl cs-row { flex: none; align-items: center; }
+  .mxl .hd { height: 16px; font: 500 10px var(--cs-font-label); color: var(--cs-dim); }
+  .mxl .gh { height: 10px; gap: 6px; font: 600 10px var(--cs-font-label); color: var(--cs-ink); }
+  .mxl .gh b { font: 500 10px var(--cs-font-mono); color: var(--cs-dim); }
+  .mxl .gh i { font-style: normal; color: var(--cs-dim); }
+  .mxl .gh hr { flex: 1; height: 1px; margin: 0 0 0 4px; border: 0; background: var(--cs-hair); }
+  .mxl .mr { height: 30px; gap: 12px; }
+  .mxl .mr > cs-button { width: 150px; flex: none; }
+  .mxl .tr { position: relative; width: 220px; height: 6px; flex: none; border-radius: 3px; background: var(--cs-bar-track); }
+  .mxl .tr i { position: absolute; height: 6px; border-radius: 3px; }
+  .mxl .tg { width: 430px; flex: none; font: 500 12px var(--cs-font-label); }
+  .mxl .vi { flex: 1; display: flex; align-items: center; gap: 6px; font: 500 11px var(--cs-font-label); color: var(--cs-dim); }
+  .mxl .vi u { width: 8px; height: 8px; border-radius: 4px; }
+  .mxl .cv { font: 500 10px var(--cs-font-label); color: var(--cs-dim); }
+  .mxl .x { width: 16px; text-align: center; color: var(--cs-dim); }
+  .mxl .fd { height: 16px; padding-left: 6px; font: 500 10px var(--cs-font-label); color: var(--cs-dim); }
+  .mxl .ft { height: 28px; gap: 8px; font: 500 11px var(--cs-font-label); color: var(--cs-dim); }
 </style>
 </head>
 <body>
@@ -176,49 +181,51 @@
       </cs-lane>
     </cs-lanes>
 
-    <!-- the Matrix tab: the grid of sources and destinations under the Pinned bar -->
+    <!-- the Matrix tab (0.18.0, WP42): his Matrix lane to the hint line, the list on its card; the app's group heads,
+         Scaled by and folds kept; at the card's foot the note, then Grid and List (List chosen here, as his page) -->
     <cs-lanes when="lid:open tab:matrix" style="margin-top:10px">
-      <div class="mx" part="matrix" style="width:1248px; height:512px">
-        <cs-button part="matrix.grid" chosen style="left:1px; top:0; width:65px">Grid</cs-button>
-        <cs-button part="matrix.list" style="left:74px; top:0; width:62px">List</cs-button>
-        <span style="right:0; top:8px">New modulation: drag a source onto a knob</span>
-        <span class="col" style="left:207px">Warmth<i style="background:var(--cs-macro1)"></i></span>
-        <span class="col" style="left:277px">Thickness<i style="background:var(--cs-macro2)"></i></span>
-        <span class="col" style="left:347px">Tail<i style="background:var(--cs-macro3)"></i></span>
-        <span class="col" style="left:417px">Vibrato<i style="background:var(--cs-macro4)"></i></span>
-        <span class="col" style="left:487px">LFO 1<i style="background:var(--cs-tag-modulation, #7fd4ff)"></i></span>
-        <span class="head" style="top:77px"><b>01</b> Layer A <span>5 of 24</span></span><span class="rule" style="left:120px; top:85px"></span><span style="right:0; top:80px">▸6 fixed</span>
-        <div class="row even" style="top:92px"><span class="tag" style="background:var(--cs-tag-filter)">Ladder</span>Cutoff
-          <cs-knob setting="pA.mod1.amount" bare diameter="26" value="-0.35" style="position:absolute; left:219px"></cs-knob></div>
-        <div class="row" style="top:132px"><span class="tag" style="background:var(--cs-tag-source)">VA</span>Detune
-          <cs-knob setting="pA.mod2.amount" bare diameter="26" value="0.15" style="position:absolute; left:289px"></cs-knob></div>
-        <div class="row even" style="top:172px"><span class="tag" style="background:var(--cs-ink); color:var(--cs-plate)">ENV</span>Env 1 · Times
-          <cs-knob setting="pA.mod3.amount" bare diameter="26" value="0.5" style="position:absolute; left:359px"></cs-knob></div>
-        <div class="row" style="top:212px"><span class="tag" style="background:var(--cs-ink); color:var(--cs-plate)">AMP</span>Pitch
-          <cs-knob setting="pA.mod4.amount" bare diameter="26" value="0.006" style="position:absolute; left:499px"></cs-knob></div>
-        <div class="row even" style="top:252px"><span class="tag" style="background:var(--cs-ink); color:var(--cs-plate)">LFO</span>LFO 1 · Rate
-          <cs-knob setting="pA.mod5.amount" bare diameter="26" value="0.36" style="position:absolute; left:429px"></cs-knob></div>
-        <span class="head" style="top:299px"><b>02</b> Layer B <span>2 of 24</span></span><span class="rule" style="left:120px; top:307px"></span><span style="right:0; top:302px">▸4 fixed</span>
-        <div class="row even" style="top:314px"><span class="tag" style="background:var(--cs-tag-source)">VA</span>Shape
-          <cs-knob setting="pB.mod1.amount" bare diameter="26" value="0.1" style="position:absolute; left:289px"></cs-knob></div>
-        <div class="row" style="top:354px"><span class="tag" style="background:var(--cs-ink); color:var(--cs-plate)">ENV</span>Env 1 · Times
-          <cs-knob setting="pB.mod2.amount" bare diameter="26" value="0.5" style="position:absolute; left:359px"></cs-knob></div>
-        <span class="head" style="top:401px"><b>03</b> Layer A effects <span>0</span></span><span class="rule" style="left:150px; top:409px"></span>
-        <span class="head" style="top:423px"><b>04</b> Layer B effects <span>0</span></span><span class="rule" style="left:150px; top:431px"></span>
-        <span class="head" style="top:445px"><b>05</b> Master effects <span>3</span></span><span class="rule" style="left:150px; top:453px"></span>
-        <div class="row even" style="top:460px"><span class="tag" style="background:var(--cs-tag-effect)">Reverb</span>Damping
-          <cs-knob setting="pA.fx1.amount" bare diameter="26" value="0.2" style="position:absolute; left:219px"></cs-knob></div>
-      </div>
+      <cs-lane kind="matrix" section="modulation" name="Matrix" part="matrix" style="width:100%; height:512px">
+        <cs-box class="mxl" part="matrix.rows" style="flex:1; height:100%; padding:12px 14px 6px; display:flex; flex-direction:column; gap:6px">
+          <cs-row class="hd"><span style="width:160px">Source</span><span style="width:310px">Amount</span><span style="width:446px">Moves</span><span style="flex:1">Scaled by</span><span>5 of 24</span></cs-row>
+          <cs-row class="gh"><b>01</b>Layer A <i>5 of 24</i><hr></cs-row>
+          <cs-row class="mr"><cs-button variant="dark" part="matrix.rows" style="color:var(--cs-macro1)">Warmth</cs-button><span class="tr"><i style="left:71.5px; width:38.5px; background:var(--cs-macro1)"></i></span><cs-readout bare setting="pA.mod1.amount" value="-0.35" text="-35 %" width="68"></cs-readout><span class="tg">→ Ladder · Cutoff</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
+          <cs-row class="mr"><cs-button variant="dark" part="matrix.rows" style="color:var(--cs-macro2)">Thickness</cs-button><span class="tr"><i style="left:110px; width:16.5px; background:var(--cs-macro2)"></i></span><cs-readout bare setting="pA.mod2.amount" value="0.15" text="15 %" width="68"></cs-readout><span class="tg">→ VA · Detune</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
+          <cs-row class="mr"><cs-button variant="dark" part="matrix.rows" style="color:var(--cs-macro3)">Tail</cs-button><span class="tr"><i style="left:110px; width:55px; background:var(--cs-macro3)"></i></span><cs-readout bare setting="pA.mod3.amount" value="0.5" text="50 %" width="68"></cs-readout><span class="tg">→ Env 1 · Times</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
+          <cs-row class="mr"><cs-button variant="dark" part="matrix.rows" style="color:#7fd4ff">LFO 1</cs-button><span class="tr"><i style="left:107px; width:6px; background:#7fd4ff"></i></span><cs-readout bare setting="pA.mod4.amount" value="0.006" text="0.6 %" width="68"></cs-readout><span class="tg">→ Amp · Pitch</span><span class="vi"><u style="background:var(--cs-macro4)"></u>× Vibrato</span><span class="cv">Linear</span><span class="x">×</span></cs-row>
+          <cs-row class="mr"><cs-button variant="dark" part="matrix.rows" style="color:var(--cs-macro4)">Vibrato</cs-button><span class="tr"><i style="left:110px; width:39.5px; background:var(--cs-macro4)"></i></span><cs-readout bare setting="pA.mod5.amount" value="0.36" text="36 %" width="68"></cs-readout><span class="tg">→ LFO 1 · Rate</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
+          <cs-row class="fd">▸ 6 fixed</cs-row>
+          <cs-row class="gh"><b>02</b>Layer B <i>2 of 24</i><hr></cs-row>
+          <cs-row class="mr"><cs-button variant="dark" part="matrix.rows" style="color:var(--cs-macro2)">Thickness</cs-button><span class="tr"><i style="left:110px; width:11px; background:var(--cs-macro2)"></i></span><cs-readout bare setting="pB.mod1.amount" value="0.1" text="10 %" width="68"></cs-readout><span class="tg">→ VA · Shape</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
+          <cs-row class="mr"><cs-button variant="dark" part="matrix.rows" style="color:var(--cs-macro3)">Tail</cs-button><span class="tr"><i style="left:110px; width:55px; background:var(--cs-macro3)"></i></span><cs-readout bare setting="pB.mod2.amount" value="0.5" text="50 %" width="68"></cs-readout><span class="tg">→ Env 1 · Times</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
+          <cs-row class="fd">▸ 4 fixed</cs-row>
+          <span style="flex:1"></span>
+          <cs-row class="ft"><span style="flex:1">New modulation: drag a source onto a knob.</span>
+            <cs-button part="matrix.grid" style="width:52px">Grid</cs-button><cs-button part="matrix.list" variant="ink" style="width:50px">List</cs-button></cs-row>
+        </cs-box>
+      </cs-lane>
     </cs-lanes>
 
-    <!-- the lid closed: the sound list, the arp, the voices, the chord, then the Pinned strip -->
-    <cs-closed when="lid:closed" style="margin-top:8px; gap:8px">
-      <cs-lane kind="sounds" part="lane.sounds" style="width:678px; flex:none">
+    <!-- the lid closed (0.18.0, WP42): the Pinned bar first (the open lid's), then his lanes 192 high: the sounds, the
+         arp (400 on, 120 off), the chord (190), the voices (244), and the two buttons 130 wide, 40 high -->
+    <cs-pinned variant="slots" when="pinned:shown lid:closed" style="height:88px; padding:6px 6px 6px 28px">
+      <cs-box style="padding:6px; gap:6px">
+        <cs-pin n="1" kind="macro" number="cap" setting="macro1" colour="macro1" name="Warmth" tag="Macro · 2" part="macro.1"></cs-pin>
+        <cs-pin n="2" kind="macro" number="cap" setting="macro2" colour="macro2" name="Thickness" tag="Macro · 2" part="macro.2"></cs-pin>
+        <cs-pin n="3" kind="macro" number="cap" setting="macro3" colour="macro3" name="Tail" tag="Macro · 4" part="macro.3"></cs-pin>
+        <cs-pin n="4" kind="macro" number="cap" setting="macro4" colour="macro4" name="Vibrato" tag="Macro · 1" part="macro.4"></cs-pin>
+        <cs-pin n="5" kind="free" number="cap" part="macro.5"></cs-pin>
+        <cs-pin n="6" kind="free" number="cap" part="macro.6"></cs-pin>
+        <cs-pin n="7" kind="free" number="cap" part="macro.7"></cs-pin>
+        <cs-pin n="8" kind="free" number="cap" part="macro.8"></cs-pin>
+      </cs-box>
+    </cs-pinned>
+    <cs-closed when="lid:closed" style="margin-top:10px; gap:10px">
+      <cs-lane kind="sounds" part="lane.sounds" style="flex:1; min-width:0">
         <cs-column style="gap:4px">
-          <cs-row style="height:28px; margin-top:-2px; gap:8px">
-            <cs-search part="search" style="height:28px">Search sounds</cs-search>
-            <cs-button part="list.byRoom" style="height:28px; width:68px" chosen>By room</cs-button>
-            <cs-button part="list.byKind" style="height:28px; width:64px">By kind</cs-button>
+          <cs-row style="height:28px; gap:8px">
+            <cs-search part="search" style="height:28px; flex:1">Search sounds</cs-search>
+            <cs-button part="list.byRoom" chosen>By room</cs-button>
+            <cs-button part="list.byKind">By kind</cs-button>
           </cs-row>
           <cs-list style="height:148px">
             <cs-item part="list.row.1">‹ Back</cs-item>
@@ -229,49 +236,34 @@
           </cs-list>
         </cs-column>
       </cs-lane>
-
-      <cs-lane kind="arp" part="lane.arp">
-        <cs-card kind="arp" nodot noclose nochoose picture="none" arrows="none" style="width:92px; height:184px">
-          <cs-switch slot="head" setting="arpEnabled" part="arp.on" style="margin:-4px 0 0 1px">Off</cs-switch>
+      <cs-lane kind="arp" part="lane.arp" idle-when="arp:off" style="width:120px; flex:none">
+        <cs-card kind="arp" nodot noclose nochoose picture="none" arrows="none" width="90" height="180">
+          <cs-switch slot="head" setting="arpEnabled" part="arp.on">Off</cs-switch>
         </cs-card>
       </cs-lane>
-
-      <cs-lane kind="voices" name="Voices · Layer A" part="lane.voices">
-        <cs-card kind="voices" name="Voices" nodot noclose nochoose picture="none" arrows="none" knob-x="31" knob-y="54.3" width="216" height="184">
-          <cs-switch slot="head" variant="pair" options="A|B" value="A" part="closed.voices.layerA" style="margin-left:auto; margin-right:-15px; width:62px"></cs-switch>
+      <cs-lane kind="chord" part="lane.chord" idle-when="chord:off" style="width:190px; flex:none">
+        <cs-card kind="chord" nodot noclose nochoose picture="keys" picture-w="136" picture-h="38" picture-y="32" knob-x="50" knob-y="96" arrows="none" width="160" height="180">
+          <cs-switch slot="head" part="chord.on">Off</cs-switch>
+          <cs-switch slot="head" setting="chord.learn" part="chord.learn" style="margin-left:auto">Learn</cs-switch>
+          <cs-knob variant="always" setting="chord.type" part="chord.type" value="Off"></cs-knob>
+          <cs-knob variant="always" setting="chord.strum" name="Strum" part="chord.strum" idle="no chord"></cs-knob>
+        </cs-card>
+      </cs-lane>
+      <cs-lane kind="voices" name="Voices · Layer A" part="lane.voices" style="width:244px; flex:none">
+        <cs-card kind="voices" name="Voices" nodot noclose nochoose picture="none" arrows="none" knob-x="31" knob-y="84" width="214" height="180">
+          <cs-switch slot="head" variant="pair" options="A|B" value="A" part="closed.voices.layerA" style="margin-left:auto; width:62px"></cs-switch>
           <cs-knob variant="always" setting="pA.play.mode" name="Mode" part="closed.voices.mode"></cs-knob>
           <cs-knob variant="always" setting="pA.play.voices" name="Voices" part="closed.voices.voices" value="16"></cs-knob>
           <cs-knob variant="always" setting="pA.voice.glide" name="Glide" part="closed.voices.glide"></cs-knob>
           <cs-knob variant="always" setting="pA.play.bendRange" name="Bend" part="closed.voices.bend" value="2"></cs-knob>
         </cs-card>
       </cs-lane>
-
-      <cs-column style="width:182px; flex:none; gap:8px">
-        <cs-row style="height:26px">
-          <cs-button part="pinned" variant="ink" style="width:83px">Pinned (4) ▴</cs-button>
-          <cs-button part="lid" toggles="lid" style="width:91px">Open the lid ▾</cs-button>
-        </cs-row>
-        <cs-lane kind="chord" part="lane.chord">
-          <cs-card kind="chord" nodot noclose nochoose picture="keys" picture-w="136" picture-h="38" picture-y="32" knob-x="50" knob-y="96" arrows="none" width="154" height="150">
-            <cs-switch slot="head" part="chord.on" style="margin-top:-3px">Off</cs-switch>
-            <cs-switch slot="head" setting="chord.learn" part="chord.learn" style="margin-left:auto; margin-right:-13px; margin-top:-3px">Learn</cs-switch>
-            <cs-knob variant="always" setting="chord.type" part="chord.type" value="Off"></cs-knob>
-            <cs-knob variant="always" setting="chord.strum" name="Strum" part="chord.strum" idle="no chord"></cs-knob>
-          </cs-card>
-        </cs-lane>
+      <cs-column style="width:130px; flex:none; gap:10px">
+        <cs-button part="lid" toggles="lid" variant="ink" style="height:40px">Open the lid</cs-button>
+        <cs-button part="pinned" toggles="pinned:shown|hidden" when="pinned:shown" style="height:40px">Hide pinned</cs-button>
+        <cs-button part="pinned" toggles="pinned:shown|hidden" when="pinned:hidden" style="height:40px">Pinned (4)</cs-button>
       </cs-column>
     </cs-closed>
-
-    <cs-pinned when="lid:closed" style="--cs-pin-plus-size:30px; --cs-pin-plus-x:9px; --cs-pin-plus-y:15px">
-      <cs-pin n="1" kind="macro" setting="macro1" colour="macro1" name="Warmth" tag="Macro · 2 settings" part="macro.1"></cs-pin>
-      <cs-pin n="2" kind="macro" setting="macro2" colour="macro2" name="Thickness" tag="Macro · 2 settings" part="macro.2"></cs-pin>
-      <cs-pin n="3" kind="macro" setting="macro3" colour="macro3" name="Tail" tag="Macro · 4 settings" part="macro.3"></cs-pin>
-      <cs-pin n="4" kind="macro" setting="macro4" colour="macro4" name="Vibrato" tag="Macro · 1 setting" part="macro.4"></cs-pin>
-      <cs-pin n="5" kind="free" part="macro.5"></cs-pin>
-      <cs-pin n="6" kind="free" part="macro.6"></cs-pin>
-      <cs-pin n="7" kind="free" part="macro.7"></cs-pin>
-      <cs-pin n="8" kind="free" part="macro.8"></cs-pin>
-    </cs-pinned>
   </cs-face>
 
   <cs-hint part="hintLine" text="Point at a control to see what it does." right="▾ Hide the keys" style="margin-top:3px"></cs-hint>

@@ -117,7 +117,7 @@ looks["panel-ice"] = {
     stripHeight: 127, stripLeftWidth: 790, chipHeight: 42,
     tabrowHeight: 28, buttonHeight: 28,
     laneHeight: 109, lanePad: 6, laneRadius: 10, laneStrip: 22, laneStripGap: 6, laneLabel: 22, labelInset: 0,
-    "closedLid::arpWidth": 390, // the lid closed (his export): the arp lane 120 off, 390 on
+    "closedLid::arpWidth": 400, // the lid closed: the arp lane 120 off, 400 on (the app keeps 400 for its five knobs; his export 390)
     laneLeftWidth: 874, laneRightWidth: 358, laneModulationHeight: 158,
     cardHeight: 97, cardRadius: 8, plusWidth: 22, combineWidth: 60,
     hintHeight: 16, keysHeight: 56,

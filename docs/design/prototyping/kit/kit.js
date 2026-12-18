@@ -1808,7 +1808,8 @@
     started = true;
     for (const p of panels) refreshState(p);
     document.documentElement.classList.remove('cs-loading');
-    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // two frames, or 50 ms: a headless browser on virtual time (shot.py) may draw no frame once nothing is loading
+    await new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 50); });
     for (const c of document.querySelectorAll('cs-card')) c.render();
     for (const c of document.querySelectorAll('cs-chip[kind="mod"], cs-scope[picture]')) c.render();
     showProblems();

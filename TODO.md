@@ -1747,12 +1747,12 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
       8~~ (built in 0.14.0, D566); ~~Layer LFO 1 (the engine's global LFO 1) with its tile and Matrix button~~ (built in 0.16.0, D569); ~~Chord on or off~~ (built in 0.13.2, D566).
     - Needs the engine, so a sound release: the envelope's Target switch (Cutoff, Pitch, Pitch 2; look first
       whether a mod route can do it); Wheel on Layer LFO 1.
-    - For the designer to draw: the closed lid, the Matrix, the dark menus, and a place for the parts his
+    - For the designer to draw: ~~the closed lid, the Matrix~~ (drawn, and built in 0.18.0, D571), the dark menus, and a place for the parts his
       design leaves out (Save, Undo, Redo, the Arp light, Own arp, the other layer's box, the Pinned menu,
       macros, the master chain, the wheels, each voice's LFO 1, and on the closed lid Ratchet, Chance, New
       patterns and the Voices switch).
     - The owner's decisions before the layout is built, each a pick list: the left-out parts; what the Pinned
-      bar holds; how a card is sized; the window's height; the Matrix and the closed lid restyled or rebuilt;
+      bar holds; how a card is sized; the window's height; ~~the Matrix and the closed lid restyled or rebuilt~~ (restyled in 0.18.0);
       when the engine controls come.
     - Untried: the setup on the designer's computer; his account pushing a branch; the kit in Firefox and
       Safari.
@@ -1828,11 +1828,18 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - Found while building 0.17.0: the kit's panel.html draws the macros' tags outlined in their colour and their handles at the top left; the app fills the tags dark and puts the handles at the place's bottom right.
     - Found while building 0.17.0: the kit's panel.html draws the cards' + tiles plain; the app dashes them in the lane's colour.
     - Found while building 0.17.0: the Audio and MIDI settings window is JUCE's own and keeps its look; the designer's shapes reach only the screens CoolSynth draws.
-    - Found while building 0.17.0: the dialogs keep their banded shadows with only their corners at 10; the menus have the designer's soft shadow.
-    - Found while building 0.17.0: the Matrix's grid box and the closed lid's own boxes (Arp, Chord) were left as they are (not in WP41).
+    - ~~Found while building 0.17.0: the dialogs keep their banded shadows with only their corners at 10; the menus have the designer's soft shadow.~~ The menus' soft shadow on the dialogs and small boxes in 0.18.0.
+    - ~~Found while building 0.17.0: the Matrix's grid box and the closed lid's own boxes (Arp, Chord) were left as they are (not in WP41).~~ In the designer's shapes in 0.18.0 (WP42).
     - Found while building 0.17.0: "Tab row (0.10.0)", "Knob states (0.10.0)" and "Repair (0.11.0)" still checked 0.16.0's well widths and a tab row without Copy to B; their numbers are 0.16.1's now.
-    - Found while building 0.17.0: the snapshot `panel-save-name-in-use` types a factory name, which Save sound does not refuse, so it shows no warning; it needs a name from My sounds (the browser's `rename-in-use` shot shows the warning's shape).
+    - ~~Found while building 0.17.0: the snapshot `panel-save-name-in-use` types a factory name, which Save sound does not refuse, so it shows no warning; it needs a name from My sounds (the browser's `rename-in-use` shot shows the warning's shape).~~ Done in 0.18.0: it types Big Room Stab from the test's My sounds.
     - Found while building 0.16.1: the wells are as wide as their widest value (about 67, 67 and 53), not the board's live width at each value (53, 66 and 40 at the board's values).
+    - Found while building 0.18.0: the designer's page draws the modulation section under the Matrix lane; the app leaves it off the Matrix tab, because its meters, drags onto knobs and the card in hand need the layer tab shown (WP42).
+    - Found while building 0.18.0: the closed Arp lane stays 400 wide (his 390 would put the side tab on a knob) and the Chord lane 190 while off (his 120); the Sounds list keeps one column, its well 4 under the head (his 8) so that five rows fit.
+    - Found while building 0.18.0: the Matrix list's amount slider is his 220 wide (was 238), so a drag across it moves the amount about 8 % faster.
+    - Found while building 0.18.0: the Matrix list drops the "Curve" head for his count; Scaled by stays as the app's column, which his page does not draw.
+    - Found while building 0.18.0: the Matrix's note sits on the Grid and List line, about 8 higher than his; the closed lid's two buttons are lettered in Inter 11 SemiBold, his perhaps 12.
+    - Found while building 0.18.0: the kit's panel.html names the Matrix rows' source wells part="matrix.rows"; the app's per-row parts (matrix.row.N.source) are made per route and are not in parts.json.
+    - Found while building 0.18.0: the Hosted VST3 group passes and the CRT still prints "Detected memory leaks!" at exit (the leak dump of item 63).
 
 ## Standing notes
 
