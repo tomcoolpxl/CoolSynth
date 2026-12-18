@@ -140,7 +140,8 @@ looks["panel-ice"] = {
   // the cards' knobs are Ice's; their pin badge is 13 across, its digit 8
   knobStyle: { pinSize: 13, pinFontSize: 8 },
   knobVariants: {
-    always: { diameter: 40.91, cap: 0.75, pointerFrom: 0.239, pointerTo: 0.55, pointerWidth: 0.1333, nameGap: 22, valueGap: 38,
+    // 0.17.0: the ring the whole 40.91 across, as the app's 41 (it was the cards' 0.88 of it, about 3 px short each side)
+    always: { diameter: 40.91, ring: 1, cap: 0.75, pointerFrom: 0.239, pointerTo: 0.55, pointerWidth: 0.1333, nameGap: 22, valueGap: 38,
       capFill: "linear-gradient(315deg,#ffffff 0%,#eeeeee 50%,#d0d0d0 100%)",
       capShadow: "inset .5px .5px .5px #fff, inset -.5px -.5px .5px rgba(110,110,110,.16), .5px .5px 1px rgba(96,96,96,.14), 2.2px 2.8px 5px rgba(106,106,106,.34)" },
     pin: { diameter: 54.55, cap: 0.7708, pointerFrom: 0.396, pointerTo: 0.646, pointerWidth: 0.0833, pinSize: 18, pinFontSize: 10,

@@ -15,6 +15,7 @@ The kit is new for 0.12.2 and shares nothing with the older mock-up pages under 
 - facts.js, the engine's and the panel's facts in one script: every setting, every module type and its knobs, the app's two looks, the panel's parts and measures.
 - fonts/, the app's own fonts, and Inter and JetBrains Mono for a look to name, with their licences (SIL Open Font License).
 - panel.html, the current panel drawn with the kit: the lid open with the Pinned bar shown or hidden, the Matrix tab and the lid closed, in Ice or Fresh. Open it to see the kit at work.
+  - The kit draws the panel only: not the sound browser, Preferences, Save sound, the knob's box or the other boxes and dialogs. Their shapes are in WP41 (`../../interface-packages/WP41-screens-around-the-panel.md`); the kit's `cs-menu` is the menus' shape.
 - panel-looks.js and its two grain pictures, the looks panel.html names: the app's Ice and Fresh with the outside designer's sizes and drawing, which the app has followed since 0.14.0. ?look=panel-fresh opens panel.html in Fresh.
 - make_facts_js.py, the lead's tool that writes facts.js.
 - shot.py, screenshots of pages for AI agents (see Screenshots below).
