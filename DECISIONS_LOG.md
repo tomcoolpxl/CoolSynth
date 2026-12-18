@@ -12178,3 +12178,17 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - A folded card's long name is lettered smaller, down to 8, before it falls back to the type's name.
   - The controller page's slot name "Filter env" stays; "Layer env" reads "Layer Env" in some places: to make alike.
 - Tagged on: the 177 chosen interface groups with two failing checks, repaired; the 75 touched groups and Hosted VST3 then passed.
+
+## D573. 0.17.0: the screens around the panel in the designer's measures; the calls made while building it (2026-12-18)
+
+- Phase B of D571, one builder on Opus 5.5 at medium effort, four builds. The spec is `docs/design/interface-packages/WP41-screens-around-the-panel.md`; the builder listed every row and state of each screen from the code first, and nothing was lost.
+- The sound browser, the closed lid's list head, Preferences, Save sound, every popup menu, the knob's box, the rename and delete boxes, the controller card and the hint line's Undo take the panel's measures: controls 28 high, plates 10 round, list plates 8, menus 6 round with a dim head line and rows 22 high.
+- The builder's calls, each overrulable once seen
+  - Choices (Load into, Preferences' choices, the controller card's On and Off) are switches with the chosen dot filled. Other ways: tabs; lenses.
+  - Dialog titles in Inter 12 SemiBold (they were 14).
+  - Dialogs keep their banded shadow and take only the 10 corners; menus have the designer's soft shadow. To look at: the band reads coarse under the browser's rename box.
+  - A choice menu keeps the tick's room on every row so the words share one line; an on/off row moves only while ticked; the add menus have no tick room.
+  - Preferences, Save sound and the controller card grew a little with the 28 high controls; the browser and the small boxes kept their sizes.
+  - The README's open-lid pictures show Supersaw as it loads, with the chain in two rows.
+- The paperwork of 0.16.1 and 0.17.0 is done once here: the panel's guide, the README's three pictures, the history line, the kit's page of the panel with its three known differences repaired, the facts.
+- Tagged on: a full pass of the 262 chosen interface groups after the last code change, 1336 sections, no failures, and Hosted VST3.
