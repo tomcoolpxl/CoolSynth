@@ -147,6 +147,10 @@ public:
     /** Tests (0.16.1): how many fits asked for the app's window to be placed on the screen again (keepOnScreen); a fit
         that changes neither the size nor the design height asks nothing. */
     int placeAsksForTesting = 0;
+    /** Tests (D579): every editor made from now on behaves as the standalone's does (its window's frame counted, the
+        window placed on the screen after a fit, the window taken as its own), for a test that puts it in a window like
+        the app's, never shown. */
+    static inline bool appForTesting = false;
     void parentHierarchyChanged() override;
     /** A macro's menu's Clear (after 0.11.0): knob `knob` (1 to 8), a real macro, emptied in one undo step; its notice
         ("Cleared Swirl: 6 modulations removed"), empty when it is no macro. */

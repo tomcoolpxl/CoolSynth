@@ -201,7 +201,7 @@ juce::BorderSize<int> PanelEditor::windowFrame() const
 {
     // The app's own window: the system's frame and title bar (JUCE's standalone window uses the native ones), and what
     // the window holds above or under the editor; nothing until the window is on the screen, nothing in a host
-    if (! juce::JUCEApplicationBase::isStandaloneApp())
+    if (! juce::JUCEApplicationBase::isStandaloneApp() && ! appForTesting)
         return {};
     auto* window = getTopLevelComponent();
     if (window == nullptr || window == this || ! window->isOnDesktop())
@@ -210,7 +210,15 @@ juce::BorderSize<int> PanelEditor::windowFrame() const
     if (auto* peer = window->getPeer())
         if (const auto native = peer->getFrameSizeIfPresent())
             frame = *native;
-    if (const int extra = window->getHeight() - getHeight(); extra > 0 && extra < 200)
+    // what the window holds above the editor (its title bar and border) and under it (its border), from the editor's place
+    // in it and the window's own border: not from the window's whole height, which at a scale such as 175 % comes from
+    // whole screen pixels and reads a pixel more or less by turns (D579: each fit then found another room, asked another
+    // size, and the window was resized and placed again on every fold)
+    const int above = window->getLocalArea(this, getLocalBounds()).getY();
+    int below = 0;
+    if (auto* holder = dynamic_cast<juce::ResizableWindow*>(window))
+        below = holder->getContentComponentBorder().getBottom();
+    if (const int extra = above + below; extra > 0 && extra < 200)
         frame.setTop(frame.getTop() + extra);
     return frame;
 }
@@ -272,16 +280,23 @@ void PanelEditor::fitToDesign()
     // 0.16.1 (the owner's finding: a card unfolded and folded again moved the whole window a little): a fit that
     // changes neither the design height nor the size (a card folded or unfolded, anything else that lays the board out
     // again) leaves the window where the player put it; only the first fit and a real change place it on the screen
-    const bool unchanged = fittedOnce && h == fittedHeight && width == getWidth() && height == getHeight();
+    // D579: at a scale such as 175 % the app's window holds whole screen pixels, and hands the editor a size a pixel off the
+    // one asked; that is the size asked, not a change, or every fold resized the window and placed it again
+    const bool unchanged = fittedOnce && h == fittedHeight && std::abs(width - getWidth()) <= 1 && std::abs(height - getHeight()) <= 1;
     fittedOnce = true;
     fittedHeight = h;
-    if (width != getWidth() || height != getHeight())
+    if (! unchanged && (width != getWidth() || height != getHeight()))
     {
         const juce::ScopedValueSetter<bool> guard(fitting, true);
         setSize(width, height);
     }
     else
+    {
+        // the size the window gave, a pixel off the one asked, is laid out as the asked one would be: not taken as a
+        // screen too small for it, nor kept as the player's scale
+        const juce::ScopedValueSetter<bool> guard(fitting, fitting || width != getWidth() || height != getHeight());
         resized();
+    }
     // the app's own window, grown: painted whole at once, not at the next screen refresh (the system's colour showed
     // in the new strip for about 120 ms)
     if (grows)
@@ -291,7 +306,7 @@ void PanelEditor::fitToDesign()
     if (unchanged)
         return;
     ++placeAsksForTesting;
-    if (juce::JUCEApplicationBase::isStandaloneApp())
+    if (juce::JUCEApplicationBase::isStandaloneApp() || appForTesting)
         juce::MessageManager::callAsync([safe = juce::Component::SafePointer<PanelEditor>(this)]
         {
             if (safe != nullptr)
@@ -301,7 +316,7 @@ void PanelEditor::fitToDesign()
 
 juce::ResizableWindow* PanelEditor::ownWindow() const
 {
-    if (! juce::JUCEApplicationBase::isStandaloneApp() && ! ownsWindowForTesting)
+    if (! juce::JUCEApplicationBase::isStandaloneApp() && ! ownsWindowForTesting && ! appForTesting)
         return nullptr; // a host's window is the host's
     auto* window = dynamic_cast<juce::ResizableWindow*>(getTopLevelComponent());
     return static_cast<const juce::Component*>(window) != static_cast<const juce::Component*>(this) ? window : nullptr;

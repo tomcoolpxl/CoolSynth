@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.18.2.
+Version 0.18.3.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 

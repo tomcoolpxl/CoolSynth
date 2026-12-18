@@ -1856,6 +1856,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     - Found while building 0.18.2: the timing group's 1.0 and 0.8 lines seem to draw the pictures kept at 1.75 (the kept pictures weigh 53.1 MB at every scale), so only its 1.75 lines are sure to measure pictures made at their own scale; why the scale is not followed there is not looked into.
     - Found while building 0.18.2: the group "After 0.11.0: the lid's first frame (the green flash)" crashes when run alone (COOLSYNTH_TEST_ONLY on its name): wholeFirstFrame calls expect before its first beginTest. It passes in the full pass, after another group.
     - Found while building 0.18.2: Hosted VST3 in the Debug build ends with 9 leaked blocks of 24 bytes in the CRT's report (the test still passes); whether 0.18.1 shows them too is not checked.
+    - Found while building 0.18.3 (D579): the app's window, fitted to the screen's height at 175 %, is placed 28 below the work area's top and runs that much under the taskbar: keepOnScreen counts JUCE's own title bar as if it were outside the window's bounds, as a native one is. And the window there holds its content a pixel wider and taller than the editor, a thin strip of the ground at the right and bottom edges.
 
 ## Standing notes
 
