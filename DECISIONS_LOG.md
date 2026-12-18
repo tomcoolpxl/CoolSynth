@@ -12330,3 +12330,20 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - The parallel switch of 5ad1680a is taken out again, as the owner was told it would be if it brought nothing.
   - What goes with it: test code is no longer compiled on the Mac and Linux at every tag; the two workflows run by hand (macos.yml, linux.yml) stay the place where tests build and run there. A test that does not compile there no longer stops a release.
 - The other ways: Windows only (no risk for the Mac and Linux, and a release then waits about 22 minutes for the Mac); leave it all (35 minutes).
+
+## D585. 0.19.0 as built: the envelope's Target and Wheel on Layer LFO 1; the builder's calls (2026-12-18)
+
+- Built as D582 listed (CoolSynth b525fe99, the engine f1b9ced). Four Debug builds, one over the three allowed: two failed on compile errors in the new test file, and the renderer, which the normal build leaves out, needed its own.
+- Target (`pA.voice.env2Target`, `pB.voice.env2Target`): Cutoff (the default, today's sound), Pitch (every source of the layer), Pitch 2 (source slot 2). EG int stays one knob, -100 to +100 %; towards pitch 100 % is 48 semitones, linear, as a Matrix pitch row. Source for the card: the Korg minilogue xd owner's manual, pages 24 and 25 (EG int -100 to +100 %; Target Cutoff, Pitch 2 = VCO 2, Pitch = both VCOs and the Multi engine). Korg's own pitch range for EG int was not found.
+- Wheel (`pA.voice.wheelToGlfo1`, `pB.voice.wheelToGlfo1`): 0 to 100 %, default 0, depth = 1 - w + w x wheel, the law LFO 1's Wheel has; applied to the whole layer, so the voices and the effect routes follow.
+- The four parameters sit at the end of the host's list, after `pB.fx8.bypass`; nothing before them moved. The project format goes from 23 to 24, the saved sound's from 22 to 23: older ones load at Cutoff and 0 %; a project or sound saved by 0.19.0 does not open in 0.18.x.
+- Existing sounds: eight sounds rendered before and after (Laser Lead, Sync Lead and Prophet-5 Sync II, the three with an envelope row to source 2's pitch, which they keep; Basic Arp, Pressure Reese, Drawbar Drift, Hammered Grand, Basic Kit) are the same sample for sample; click detection finds no new click.
+- The builder's calls, each with the other way:
+  - The EG card shows Attack, Decay, EG int and Target, as the designer's card; Sustain goes behind the arrow with Release. (Other: Sustain stays fourth, Target behind the arrow.) The owner was told and can ask for Sustain back.
+  - Target switched while a note sounds glides over 10 ms; a new note takes it at once. (Other: wait for the next note.)
+  - Pitch moves untracked sources too, as the minilogue xd does. (Other: only key-tracked pitch, as the Matrix.)
+  - The Matrix's fixed wheel row to Layer LFO 1 shows only while Wheel is above 0. (Other: always listed, one more row in every sound's Matrix.)
+  - EG int is shown idle on Pitch 2 when the layer has no second source, and idle with the first filter off only on Cutoff.
+- Found by the 0.18.1 overlap test and repaired: the EG card drew a knob's dial under the Target switch.
+- Before the tag: the full sound runs on GitHub (D473), after the release build's change of D584 is in.
+- Not checked by ear; the lead checks the two controls in the running app through its MCP server.
