@@ -19,6 +19,7 @@
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Editor.h"
+#include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"
@@ -27,6 +28,9 @@
 #include "synth/v3/Modulation.h"
 #include "ui/controls/Knob.h"
 #include "ui/kit/KeptImages.h"
+#include "ui/kit/Draw.h"
+#include "GraphicsDeviceLoss.h"
+#include <tuple>
 
 namespace
 {
@@ -933,6 +937,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
+        beginTest("The panel opens"); // before the first expect: the group may run alone (D580)
         synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(1);
         editor.reset(synth->createEditorAndMakeActive());
@@ -950,6 +955,7 @@ public:
         tabSeenBefore();
         scrollNotch();
         dragTick();
+        deviceLost(); // on its own panel (D580)
 
         panel->board().setShowingForTesting(false);
         editor.reset();
@@ -973,6 +979,167 @@ private:
             board.paintEntireComponent(g, false);
         }
         return image;
+    }
+
+    /** A board painted at 1.75 into the window's own kind of image (Direct2D on Windows): its kept pictures and stored
+        shadows drawn on the graphics card. */
+    static juce::Image cardPicture(coolsynth::panel::Board& board)
+    {
+        juce::Image image(juce::Image::ARGB, juce::roundToInt(static_cast<float>(board.getWidth()) * 1.75f), juce::roundToInt(static_cast<float>(board.getHeight()) * 1.75f),
+                          true, juce::NativeImageType());
+        {
+            juce::Graphics g(image);
+            g.addTransform(juce::AffineTransform::scale(1.75f));
+            board.paintEntireComponent(g, false);
+        }
+        return image;
+    }
+
+    /** A panel built afresh as runTest builds it (preset 1, the lid open, Layer A), for the pixels to compare with. */
+    struct Fresh
+    {
+        std::unique_ptr<SynthAudioProcessor> synth;
+        std::unique_ptr<juce::AudioProcessorEditor> editor;
+        PanelEditor* panel = nullptr;
+    };
+    static std::unique_ptr<Fresh> fresh(const char* tab)
+    {
+        auto f = std::make_unique<Fresh>();
+        f->synth = std::make_unique<SynthAudioProcessor>();
+        f->synth->setCurrentProgram(1);
+        f->editor.reset(f->synth->createEditorAndMakeActive());
+        f->panel = dynamic_cast<PanelEditor*>(f->editor.get());
+        if (f->panel != nullptr)
+        {
+            f->panel->board().setShowingForTesting(true);
+            if (! f->synth->getViewState().lidOpen)
+                (void) f->panel->clickForMcp("lid");
+            (void) f->panel->clickForMcp(tab);
+            f->panel->frameNow();
+        }
+        return f;
+    }
+
+    /** D580: the graphics device lost for real in this process, by JUCE's own path for an adapter change. */
+    void deviceLost()
+    {
+        beginTest("A graphics device lost by JUCE's own adapter change: every picture back whole (D580)");
+        {
+            juce::Image probe(juce::Image::ARGB, 4, 4, true, juce::NativeImageType());
+            if (! probe.setBackupEnabled(false))
+            {
+                logMessage("no Direct2D image here: the device loss is not tried");
+                return;
+            }
+        }
+        // its own panel, built as the fresh ones are: nothing left by the other checks, nothing left for them
+        const auto own = fresh("tab.layerA");
+        expect(own->panel != nullptr, "its own panel");
+        if (own->panel == nullptr)
+            return;
+        PanelEditor* const lp = own->panel;
+        SynthAudioProcessor* const ls = own->synth.get();
+        auto& board = lp->board();
+        // every picture on the card: both layers' and the Matrix's ground, every section, the switches' shadows
+        for (const char* tab : { "tab.layerB", "tab.matrix", "tab.layerA" })
+        {
+            (void) lp->clickForMcp(tab);
+            lp->frameNow();
+            (void) cardPicture(board);
+        }
+        const auto compareFresh = [this, &board, lp](const char* tab, const juce::String& what)
+        {
+            // from Layer A, as the fresh panel comes to the tab (the Matrix shows the layer it was opened from)
+            (void) lp->clickForMcp("tab.layerA");
+            lp->frameNow();
+            (void) lp->clickForMcp(tab);
+            lp->frameNow();
+            const auto f = fresh(tab);
+            expect(f->panel != nullptr, "a fresh panel");
+            if (f->panel == nullptr)
+                return;
+            // a standing notice (a MIDI controller found as a panel opens) goes by the clock: none on either
+            for (auto* p : { lp, f->panel })
+            {
+                p->board().hintLine().setNotice({}, 0, false, false);
+                p->frameNow();
+            }
+            const auto after = cardPicture(board);
+            const int n = differing(after, cardPicture(f->panel->board()));
+            logMessage(what + ", " + juce::String(tab) + ": " + juce::String(n) + " pixels differ from a fresh panel's");
+            expectEquals(n, 0, what + ", " + tab + ": the same pixels as a fresh panel");
+            f->panel->board().setShowingForTesting(false);
+        };
+        const auto lose = [](int times)
+        {
+            const int lost0 = coolsynth::kit::KeptImages::lostForTesting, shadows0 = coolsynth::kit::pathShadowsMade();
+            int released = 0;
+            for (int i = 0; i < times; ++i)
+                released += coolsynth::testing::loseGraphicsDevices();
+            return std::make_tuple(released, lost0, shadows0);
+        };
+
+        // no loss yet: the comparison itself gives no difference
+        compareFresh("tab.matrix", "before any loss");
+        compareFresh("tab.layerA", "before any loss");
+        // one loss: the whole panel on each tab against a fresh panel's
+        {
+            const auto [released, lost0, shadows0] = lose(1);
+            compareFresh("tab.layerA", "after one loss");
+            const int lost = coolsynth::kit::KeptImages::lostForTesting - lost0, shadows = coolsynth::kit::pathShadowsMade() - shadows0;
+            logMessage("one loss: " + juce::String(released) + " adapters released and made anew; " + juce::String(lost) + " kept pictures found lost and drawn anew, "
+                       + juce::String(shadows) + " shadows blurred anew");
+            expect(released > 0, "JUCE released its adapters");
+            expect(lost > 0, "the kept pictures were found lost");
+            compareFresh("tab.layerB", "after one loss");
+            compareFresh("tab.matrix", "after one loss");
+            compareFresh("tab.layerA", "after one loss, back");
+        }
+        // two losses one after the other, nothing drawn between
+        {
+            const auto [released, lost0, shadows0] = lose(2);
+            compareFresh("tab.layerA", "after two losses");
+            logMessage("two losses: " + juce::String(released) + " adapters released; " + juce::String(coolsynth::kit::KeptImages::lostForTesting - lost0)
+                       + " kept pictures drawn anew");
+            compareFresh("tab.layerB", "after two losses");
+            compareFresh("tab.layerA", "after two losses, back");
+        }
+        // the Matrix list's scroll in place right after a loss: the lost picture is not drawn into, it is made anew
+        {
+            auto& routings = ls->getModRoutings();
+            const int sources[] = { static_cast<int>(sv3::ModSource::lfo1), static_cast<int>(sv3::ModSource::lfo2), static_cast<int>(sv3::ModSource::glfo1),
+                                    static_cast<int>(sv3::ModSource::velocity) };
+            const juce::StringArray targets { "pA.g1.p1", "pA.p1.p1", "pA.p1.p2", "pA.p2.p1" };
+            for (int s = 0; s < 4; ++s)
+                for (int d = 0; d < 4; ++d)
+                    (void) routings.add(0, sources[s], targets[d], 0.2f);
+            (void) lp->clickForMcp("tab.matrix");
+            (void) lp->clickForMcp("matrix.list");
+            lp->frameNow();
+            (void) cardPicture(board);
+            auto& m = board.matrix();
+            for (const float notch : { -1.0f, 1.0f })
+            {
+                (void) lose(1);
+                const int parts0 = coolsynth::kit::KeptImages::partsRedrawnForTesting;
+                const auto now = juce::Time::getCurrentTime();
+                m.mouseWheelMove(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), m.getLocalBounds().getCentre().toFloat(), {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                                  &m, &m, now, {}, now, 1, false),
+                                 juce::MouseWheelDetails { 0.0f, notch, false, false, false });
+                lp->frameNow();
+                const auto scrolled = cardPicture(board);
+                expectEquals(coolsynth::kit::KeptImages::partsRedrawnForTesting - parts0, 0, "a lost picture is not drawn into in place");
+                m.remake();
+                const int n = differing(scrolled, cardPicture(board));
+                logMessage("a Matrix notch right after a loss: " + juce::String(n) + " pixels differ from the Matrix made anew");
+                expectEquals(n, 0, "a notch after a loss: the same pixels as the Matrix made anew");
+            }
+            (void) lp->clickForMcp("tab.layerA");
+            while (ls->undo())
+                ;
+            lp->frameNow();
+        }
+        lp->board().setShowingForTesting(false);
     }
 
     static int differing(const juce::Image& a, const juce::Image& b)
