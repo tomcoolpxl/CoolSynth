@@ -150,7 +150,7 @@ The pattern screen beside the knobs draws the pattern as set, one whole cycle.
 - A pattern longer than 16 steps shows in pages of 16 with a mark such as `2/6`; a click turns the page.
 - While the arp plays it draws the notes held, in the order pressed, and lights the step playing; a long pattern turns to the page playing. With no notes held it goes back to C E G.
 
-Voices: the layer's Mode, Voices, Glide and Bend, with A | B in its head choosing the layer. A click on Mode also opens its list: Poly, Mono, Legato, Unison, Kit.
+Voices: the layer's Mode, Voices, Glide and Bend, with A | B in its head choosing the layer. A click on Mode also opens its list: Poly, Mono, Legato, Unison. A sound saved in the Kit mode still plays in it and shows Kit.
 - Under them Accent, Threshold and Slide (Slide under Glide). A note at or over the Threshold velocity is accented: louder, more of EG int, a shorter EG decay; accents close together build up. Slide is a fixed glide into a note played over a held one; Glide rules the others. Threshold is pale while Accent is 0, Slide in Kit mode.
 
 Chord: Learn at its head, which takes the next chord played, the knobs Chord and Strum, and a small keyboard with the chord on C lit, its root marked with a dot; Off lights none.
@@ -210,7 +210,7 @@ A card is one slot.
 - The on/off dot switches the slot on or off: a 12 dot with a dark ring, filled in the lane's colour when on and the card's when off. The Amp EG and EG cards have none. A folded card has it at its top left; its name goes pale while the slot is off.
 - An off slot's knobs and screen go pale, the hint says "slot off", and the knobs still turn.
 - A click on the type's name opens the list of types for that kind of slot.
-  - Sources: VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip, Kick, TB-303, 808 Drums, 808 Metal, 808 Snare & Clap, Off.
+  - Sources: VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip, Off.
   - Filters and shapers: Ladder, SVF, Crusher, Folder, Saturator, Formant, Comb, Diode, Off.
   - Effects: Distortion, LoFi, Phaser, Flanger, Chorus, Delay, Reverb, Compressor, EQ, Pump, Grain, Room, Pitch, Stutter, Off.
 

@@ -8,7 +8,7 @@ Two layers play at once, stacked, split or by velocity.
 
 Each layer has three sound sources, three filters or shapers and six effects, and each slot can hold any module of its type. Six master effects process both layers.
 
-It comes with 209 sounds, an arpeggiator and a chord mode. It works with any MIDI keyboard and supports the Arturia MiniLab 3's display and knobs.
+It comes with 207 sounds, an arpeggiator and a chord mode. It works with any MIDI keyboard and supports the Arturia MiniLab 3's display and knobs.
 
 ## Download
 
@@ -48,7 +48,6 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
   - virtual analog, noise, 2- and 4-operator FM, wavetable, Karplus-Strong string, modal (bars, bells), granular
   - multisampled instruments, and your own WAV, AIFF and FLAC files, sliced or as a kit
   - sound chips: NES, Game Boy, C64 SID, AY and YM, Konami's SCC
-  - circuit models of the TR-808's drums and the TB-303 bass line, and a modern kick
 - Filters and shapers
   - ladder, diode ladder, and state-variable with the Oberheim SEM's morph and the SID's 6581 and 8580
   - bit crusher, wavefolder, saturator, formant, comb
@@ -68,9 +67,9 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
   - tape and ping-pong delay, plate reverb with shimmer, room reverb
   - granular, pitch shifter, stutter
 - Sounds
-  - 209 in 15 rooms, all loudness-matched
+  - 207 in 15 rooms, all loudness-matched
   - init sounds, synthwave, techno, ambient, lo-fi, recreations of classic synths
-  - an 808 kit and 40 sampled acoustic instruments
+  - 40 sampled acoustic instruments
 - Controllers
   - MIDI learn and a setup wizard
   - mappings for the Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3 and MiniLab 3, NI Komplete Kontrol M32 and A series, and the Novation Circuit and Circuit Tracks
@@ -108,7 +107,7 @@ Two themes are in Preferences: Ice (light, the default) and Fresh (dark).
 - [All sounds by type](docs/sound-kinds.md)
 - [Architecture](docs/architecture.md)
 - [Release notes](docs/releases) and [all releases](https://github.com/tomcoolpxl/CoolSynth/releases)
-- Related synths on the same engine: [CoolSynth 303](https://github.com/tomcoolpxl/CoolSynth303), a bass line synthesizer modelled on the TB-303's circuit, and [CoolSynth 808](https://github.com/tomcoolpxl/CoolSynth808), a drum machine modelled on the TR-808's
+- Related synths: [CoolSynth 303](https://github.com/tomcoolpxl/CoolSynth303), a bass line synthesizer modelled on the TB-303's circuit, and [CoolSynth 808](https://github.com/tomcoolpxl/CoolSynth808), a drum machine modelled on the TR-808's
 
 To report a bug, build from source or propose a change, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -121,5 +120,3 @@ It's built with [JUCE](https://juce.com) 9 under the free [Starter licence](http
 The sampled instruments come from Versilian Studios' VSCO 2 Community Edition and the Versilian Community Sample Library, both CC0.
 
 The interface's fonts are Inter, JetBrains Mono and Archivo, under the SIL Open Font License 1.1.
-
-The TB-303 source is rewritten from [Open303](https://github.com/RobinSchmidt/Open303) by Robin Schmidt, MIT licensed; its notice is in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt), which the installer ships beside `LICENSE`.

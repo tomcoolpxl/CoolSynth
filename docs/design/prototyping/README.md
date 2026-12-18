@@ -26,14 +26,14 @@ From here on you do everything yourself: clone, branch, commit, push, pull reque
 
 ## The synth in short
 
-CoolSynth is a two-layer software synth (a standalone app, a VST3 and a CLAP plugin), version 0.12.2 in these facts.
+CoolSynth is a two-layer software synth (a standalone app, a VST3 and a CLAP plugin), version 0.21.0 in these facts.
 
 - Two layers, A and B, each a full synth voice; the sound mixes them.
-  - Between them: a play mode (Poly, Mono, Legato, Unison, Kit, per layer), Balance, Detune and Spread.
+  - Between them: a play mode (Poly, Mono, Legato, Unison, per layer), Balance, Detune and Spread.
 - Per layer, 3 sources, in slots G1 to G3.
-  - 15 source types: VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip, Kick, TB-303, 808 Drums, 808 Metal, 808 Snare & Clap.
+  - 10 source types: VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip.
   - Every source has Level, Pan, Octave, Semitone, Fine, Key Track, On, and a Combine mode (Sync, Ring, FM, AM, Live) with its Amount.
-- Per layer, 3 filters or shapers, in slots P1 to P3: Ladder, SVF, Crusher, Folder, Saturator, Formant, Comb.
+- Per layer, 3 filters or shapers, in slots P1 to P3: Ladder, SVF, Crusher, Folder, Saturator, Formant, Comb, Diode.
 - Per layer, 6 effects, in slots I1 to I6, of 14 types: Distortion, LoFi, Phaser, Flanger, Chorus, Delay, Reverb, Compressor, EQ, Pump, Grain, Room, Pitch, Stutter.
 - 6 master effects after the layers are mixed, slots F1 to F6, of the same 14 types.
 - Every slot can be Off; a slot's knobs follow its type (facts/modules.json lists each type's knobs and the ones its card shows).

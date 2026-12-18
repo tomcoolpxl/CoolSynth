@@ -204,10 +204,8 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 
 ## Drums & Hits
 
-- Basic Kit (Workshop)
 - Static Hit (Arcade)
 - Metal Hit (Basement)
-- 808 Kit (Studio 1982)
 - Succession 808 (Engine Room)
 - Timpani (Conservatory)
 

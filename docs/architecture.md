@@ -50,8 +50,7 @@ fit half a block on the development machine, by each module's measured worst cas
 patch alone, the same live and bounced (`src/synth/v3/VoiceCost.h`, D222); the screen shows it. A released voice
 whose one-shot recording has ended frees itself once it has been silent for 100 ms, instead of running out its
 release (`Voice::canEndEarly`). The voices run near 96 kHz: at twice a host's rate up to 48 kHz, at its own from
-88.2 kHz (`Part::oversampleFor`, D258). Live and short of time, the quietest released voice fades out (D222); a Kit voice,
-let go at every strike, offers its quietest ringing drum instead, and only that drum fades (D258).
+88.2 kHz (`Part::oversampleFor`, D258). Live and short of time, the quietest released voice fades out (D222).
 
 In the code a layer is a `Part` (`src/synth/v3/Part.h`), and a whole sound, both layers with their inserts,
 the master slots, the mix and the master gain, is a `SoundUnit` (`src/synth/v3/SoundUnit.h`). The two names
@@ -79,26 +78,17 @@ the sampled instruments and the player's own sounds to load, up to a minute each
 
 Per voice:
 
-1. **Three generator slots**, G1 to G3. Each holds any of 15 generator types (VA, Noise, FM2, FM4, Wavetable,
-   String, Modal, Sample, Grain, Chip, Kick, TB-303, 808 Drums, 808 Metal, 808 Snare & Clap). A generator can sync,
+1. **Three generator slots**, G1 to G3. Each holds any of 10 generator types (VA, Noise, FM2, FM4, Wavetable,
+   String, Modal, Sample, Grain, Chip). A generator can sync,
    ring-modulate, frequency-modulate or amplitude-modulate the next one. Modal (`ModalGenerator.h`) sets a bar's
    partial levels at the strike, so moving its values never re-levels what rings (D430). Grain (`GrainGenerator.h`)
    starts a note's cloud full, with the grains a running cloud would be playing, rising over 5 ms (0.9.4). Chip (`ChipGenerator.h`, D231) plays the NES, Game Boy, SID, AY, YM and SCC
-   with their frame tables (`docs/design/CHIP_GENERATOR.md`); Kick (`KickGenerator.h`, D232) is a tuned kick drum:
-   the TR-808 and the TR-909 as their circuits in wave digital filters (`Tr808BassDrum.h` and `Tr909BassDrum.h` on
-   `CircuitWdf.h`, D236, D238, D251), and a modern one. The circuits start each note at rest, so a voice of them opens
-   its amplifier at once (`startsFromRest`, D251). TB-303 (`Tb303Generator.h`, D242) is the Bass Line's voice: saw to
-   square into its diode ladder of four coupled stages, a decay envelope, accent and slide; a legato note slides to
-   the key and hears its accent through the slot's legato hook; its circuit is being built to replace it (`Tb303Filter.h`,
-   D279, its solver keeping the Jacobian's factors between samples, D281; `Tb303Oscillator.h`, D290; `Tb303Envelope.h` and `Tb303Vca.h`, D293; all four wired in `Tb303Voice.h` at 96 kHz, D294, D295; played in the app CoolSynth 303, D304). 808 Drums (`Tr808DrumsGenerator.h`, D252, D253)
-   holds the TR-808's bass drum, its three tom or conga pairs (`Tr808Tom.h`) and its rim shot or claves
-   (`Tr808RimShot.h`), each its own circuit, struck by General MIDI's keys; the resonators' op-amps keep their
-   3 MHz bandwidth and their rails (`addOpAmp` in `CircuitWdf.h`). It is played in the Kit play mode, as is 808
-   Metal (`Tr808MetalGenerator.h`, D254, D255): the cowbell, cymbal and both hats (`Tr808Cowbell.h`,
-   `Tr808Cymbal.h`, `Tr808Hats.h`) on the voicing board's six oscillators and IC3's two bands
-   (`Tr808MetalBank.h`), which run, with the five swing VCAs on them, while any of the four sounds; and 808 Snare &
-   Clap (`Tr808SnareClapGenerator.h`, D256, D257): the snare (`Tr808Snare.h`) and the clap or maracas
-   (`Tr808Clap.h`, IC23's comparators as switches, the BA662 as its transconductance).
+   with their frame tables (`docs/design/CHIP_GENERATOR.md`). Type numbers 11 to 15 were the Kick, the TB-303 and the
+   808 kit's three sources, which left in 0.21.0 (D590, D593): the numbers stay taken, as silent Off types
+   (`RetiredGenerator` in `OffModules.h`), and a saved sound with one loads on a stand-in (`src/plugin/RetiredSources.h`:
+   a VA saw with the Diode, Accent and Slide; a VA sine with its pitch drop on EG int's Target; an empty slot). Their
+   code is in the engine's history at the tag `machines-last`, and the apps CoolSynth 303 and CoolSynth 808 carry
+   their own copies (`docs/engine-handover-2026-12.md`).
 2. The generators are summed into **three processor slots in series**, P1 to P3. Each holds any of 8
    processor types (Ladder, Diode, SVF, Comb, Formant, Folder, Crusher, Drive). The Diode (`DiodeProcessor.h`,
    D588) is a diode ladder of four coupled stages after Zavalishin and Stinchcombe, solved without delay, its
@@ -108,7 +98,7 @@ Per voice:
    leave DC, which a 10 Hz blocker takes out; at a fresh note the Tube's settles on the curve's even part from
    100 Hz down over 50 ms, and the Folder's starts from a weighted mean of its even part over 20 ms, so the note
    starts without a thump (D430, TODO 49). A low-pass that is passed by at the top of its
-   knob (Drive Tone, LoFi Bandwidth, the Kick's Tone) fades out and in over 2 ms there.
+   knob (Drive Tone, LoFi Bandwidth) fades out and in over 2 ms there.
 3. **The amplifier**, with pan.
 
 A slot has a type and twelve generic values, named and ranged by its type's descriptor
@@ -194,8 +184,9 @@ chord and arpeggiator settings, with it on its own (D380); the engine is given o
    sample, and no step plays a key before it went down (D416); with a host playing the steps keep to its beat.
    Swing counts the arp's own steps, so a new chord after silence starts on its key (0.10.4).
 3. **The play mode**: poly, mono, legato, unison (2 to 8 voices on one note, spread in pitch and across the
-   stereo field) or kit (one voice holds a drum kit's generators, each note strikes its instrument there and
-   note-offs are ignored; strikes that land while the voice's note waits to start wait with it, D252), with glide,
+   stereo field) or kit (one voice struck by every note and let go at once, note-offs ignored; strikes that land
+   while the voice's note waits to start wait with it, D252; made for the 808 kit sources, it left the menu with
+   them in 0.21.0 and a sound saved in it still plays so), with glide,
    key priority (last, low or high) and voice spread. Without glide a sounding voice still slides to a new pitch,
    over 2 ms (D432, D433). Accent and Slide are each layer's voice settings (D588): a note at or over the
    threshold velocity is louder, sends more of Env 2 and shortens its decay, with a charge in the part building
@@ -233,7 +224,7 @@ no corner where a fade begins or ends.
 
 ## Sounds, and how they are checked
 
-There are 209 factory presets in 15 rooms, as the panel lists them: Atelier, Workshop, Bedroom, Arcade, Outrun,
+There are 207 factory presets in 15 rooms, as the panel lists them: Atelier, Workshop, Bedroom, Arcade, Outrun,
 Observatory, Greenhouse, Basement, Studio 1982, Main Stage, Engine Room, Clock Tower, Conservatory, Museum and
 Night Bus. The player's own sounds appear as one more room, My Sounds, first in the browser.
 The host's program list keeps the bank's order, the Workshop first, so 0.9.0's program numbers never move
@@ -368,7 +359,8 @@ device, in [minilab3-screen.md](minilab3-screen.md).
   macro names, its pins and its kind. The player's own sounds are patch files in `Documents\CoolSynth\My Sounds` (`src/presets/MySounds.h`).
 - **The factory presets** are text bank files, `resources/presets/*.csbank`, one per room, read by
   `src/presets/BankFile` and compiled into the binary. 0.9.0's 209 sounds keep their places in the list, which are the
-  host's program numbers (`src/presets/ProgramOrder090.inc`, K17); a sound added later goes after them.
+  host's program numbers (`src/presets/ProgramOrder090.inc`, K17); a sound added later goes after them. A sound that
+  left keeps its place as a stand-in that loads nothing and is in no list (`retired`: Basic Kit and 808 Kit, D590).
 - **Older formats from 0.9.0's on** (state 21, patch 20) load in a later version, a setting they do not name at its
   default (K1); a state of this version names every setting. Older ones and newer ones are refused, with no migration
   (D375, since WP07): a refused project's state is kept as it came and handed back to the host's next save until the
@@ -440,9 +432,6 @@ Rebuild `CoolSynthRender` and `CoolSynthPresetNormalizer` after any change to a 
   Conservatory.
 - `tools/listening-pass` is a local page that sets each sound up in the running app, through its MCP server, and
   plays it for the ear.
-- `tools/kick808` and `tools/kick909` render the kick circuits in ngspice, the references the Kick's models are
-  checked against; `tools/tr808` does the same for the 808 Drums' toms, congas, rim shot and claves, the 808
-  Metal's voicing board (`metal.cir`) and the snare, clap and maracas (`snare.cir`, `clap.cir`).
 - `tools/release/package_library.py` packs the instrument library into one zip per family for download.
 - `tools/site/build_engine_map.py` draws the map at the top of this page.
 

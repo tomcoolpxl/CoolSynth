@@ -181,7 +181,7 @@ c.text(24, 50, [R("CoolSynth V3", w=700, f="ink", s=30), R("engine architecture"
 c.text(24, 76, "Signal flow of one patch, left to right. Every slot takes any module of its kind; "
                "the choices are listed underneath.", size=13, fill="ink2")
 c.text(1576, 44, "2 layers · 16 voices · 3 generator + 3 processor slots per voice · "
-                 "24 modulation routings per layer · 201 factory presets",
+                 "24 modulation routings per layer · 207 factory presets",
        size=12.5, weight=600, fill="ink", anchor="end")
 
 legend = [("note", "notes"), ("audio", "audio"), ("mod", "modulation"), ("planned", "planned, not built yet")]
@@ -246,8 +246,8 @@ c.text(188, 184, "NOTE LAYER", size=10.5, weight=700, fill="ink2", ls=0.8)
 notebox(188, 118, "Chord memory", ["12 chord types", "+ a learned chord", "of up to 6 notes;", "strum up or down"])
 notebox(320, 126, "Arpeggiator", ["11 patterns", "Euclidean rhythms", "ratchets ×2 to ×4", "chance, accent,",
                                    "swing, latch"])
-notebox(460, 126, "Play mode", ["poly · mono · legato", "unison: 2 to 8 voices", "kit: each key a drum",
-                                 "glide, key priority", "voice spread"])
+notebox(460, 126, "Play mode", ["poly · mono · legato", "unison: 2 to 8 voices", "glide, key priority",
+                                 "voice spread"])
 
 c.arrow([(KX + KW, MIDY), (188, MIDY)], **NW)
 c.arrow([(160, MIDY), (160, BY), (188, BY)], **NW)
@@ -500,16 +500,6 @@ GEN_ROWS = [
               "position, scan (0 freezes it), size, density, spray, pitch spray; a note starts with its cloud full."),
     ("Chip", "The NES, Game Boy, C64 SID (6581, 8580), AY, YM and Konami’s SCC: their waves and noise, with "
              "frame-rate arpeggios and drum sequences."),
-    ("Kick", "A tuned kick drum: the TR-808’s and TR-909’s bass drum circuits in wave digital filters, checked "
-             "against ngspice and real units’ recordings, or a modern kick."),
-    ("808 Drums", "The TR-808’s bass drum, toms or congas and rim shot or claves, each its own circuit, checked "
-                  "against ngspice, two real units and the service notes; a kit on one voice, General MIDI’s keys."),
-    ("808 Metal", "The TR-808’s cowbell, cymbal, open and closed hi-hat on its six shared square-wave oscillators, "
-                  "each its own circuit, checked against ngspice and two real units; the closed hat cuts the open one."),
-    ("808 Snare & Clap", "The TR-808’s snare (two shells and the snappy’s noise) and its hand clap or maracas: four claps "
-                         "from the AN6912’s sawtooth and a reverb tail, checked against ngspice and two real units."),
-    ("TB-303", "The Bass Line’s voice: saw to square into its diode ladder of four coupled stages, a decay "
-               "envelope, accent at velocity 100, the slide between legato notes."),
 ]
 PROC_ROWS = [
     ("Ladder", "4-pole transistor ladder with saturation in every stage. LP24, LP12, BP, HP12. Self-oscillates "
@@ -540,7 +530,7 @@ FX_ROWS = [
     ("Stutter", "catches a slice on the beat and repeats it, each repeat shorter, lower, quieter or backwards."),
 ]
 panels = [
-    dict(x=24, w=594, kind="gen", head="GENERATOR SLOT", sub="one of 15 types · any type in any of the 3 slots",
+    dict(x=24, w=594, kind="gen", head="GENERATOR SLOT", sub="one of 10 types · any type in any of the 3 slots",
          rows=GEN_ROWS, namew=112,
          note=[R("Your own wavetables and samples: files from a User folder, in the Wavetable, Sample and Grain slots.")], italic=True),
     dict(x=634, w=462, kind="proc", head="PROCESSOR SLOT", sub="one of 8 types · per voice",
@@ -633,7 +623,7 @@ for cd in cards:
 
 # =============================================================== the rooms
 ROOM_Y = CARD_Y + card_h + 30
-c.text(24, ROOM_Y, [R("201 FACTORY PRESETS IN 15 ROOMS", w=700, f="ink", ls=0.8),
+c.text(24, ROOM_Y, [R("207 FACTORY PRESETS IN 15 ROOMS", w=700, f="ink", ls=0.8),
                     R("Workshop · Atelier · Bedroom · Arcade · Outrun · Observatory · Greenhouse · Basement · Studio 1982 · "
                       "Main Stage · Engine Room · Clock Tower · Conservatory · Museum · Night Bus", f="ink2", dx=12)],
        size=11.5, maxw=1552)
