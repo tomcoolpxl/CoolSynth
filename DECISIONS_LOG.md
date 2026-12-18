@@ -12405,3 +12405,21 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - What follows, in this order, after 0.20.0:
   - The removal, a release of its own: Acid and Succession 808 replaced in the factory bank, the two kits out of it; the TB-303, Kick and the three 808 sources out of CoolSynth's menu and build, their type numbers kept with a mapping on load (a TB-303 or Kick sound loads as its stand-in from ordinary parts; a sound on an 808 kit source loads silent with a notice, which the owner saw as that option's side effect); the old 303 code (Open303) deleted with its notice in the README.
   - The engine's split inside its one repository (D587): a core, the circuit solver, a 303, an 808 and a 909 library; the two apps unchanged.
+
+## D591. The designer's layout, the open departures: the owner's three decisions (2026-12-18)
+
+- Asked by the owner what of the designer's input is still not in the app, the lead listed the departures parked in TODO while building 0.18.0 and 0.18.1. The owner: "I guess we need to fix the matrix tab. The close lid, I don't know. Yeah, that sounds reasonable, our choice here... The amount bar, I don't know if it's needed or not, or if it's a bad idea".
+- The closed lid stays as built (the Arp lane 400 wide, the Chord lane 190 while off, the Sounds list in one column): the owner, "that sounds reasonable, our choice here". No longer an open point.
+- The Matrix tab and the amount bar each got a page (`docs/design/mockups/questions-2026-12-18b/q-matrix-tab.html`, `q-amount-bar.html`: his drawing beside the app's own pictures, the differences marked, each option's cost) and a pick list.
+- The Matrix tab. Options: his modulation section under the list with the app's extras kept (recommended); exactly his drawing, without the Grid view and "Scaled by" and one layer at a time; leave as it is; postpone. Picked: his section under the list.
+  - Stated in the picked option and so settled with it: the section shows the layer last opened; a dragged tile lands only on the Pinned knobs on this tab; the Delete key removes the selected Matrix line there.
+  - Kept: Grid and List, "Scaled by", the five groups, the fixed connections folded into one line. The list gets less than half its height.
+  - What the worker found beyond the lead's list: his list shows one layer's rows with a count; he draws Pitch bend to pitch as an ordinary row with its range as the amount; his lane is about 5 rows high against the app's 15. The slider's width is no longer a difference (both 220 since 0.18.0).
+- The amount bar. Options: keep it and repair the odd cases (recommended); keep as it is; remove it; postpone. Picked: keep and repair.
+  - Pitch bend: no bar, a Range knob on its card as he drew it, the same bend range as the Notes settings'.
+  - Velocity and Mod wheel: their fixed amounts as knobs on the card, as his Velocity card has (Loudness, Cutoff); the bar shows Matrix connections only; a modulator with none shows no bar, only the "not used" words.
+  - The two lines at the card's end go; the number of connections moves to the bar's name, where the menu already chooses.
+  - How others do it, checked online from manuals and reviews, eight synths known for their interface: an amount per connection on or at the modulator in three (Phase Plant, Ableton Operator, FabFilter Twin 3); at the target or in a matrix in five (Pigments, Logic Alchemy, Ableton Wavetable, u-he Hive, u-he Diva). Serum 2 left out, no page confirmed it. Sources on the page.
+  - Found in the code, to repair with it: the count line leaves out connections at amount 0 while the bar shows them, so a new connection at 0 % would read "Not used" beside a bar that names it.
+- Order, the lead's call: one builder at a time in the checkout. After 0.20.0's tag the removal of the machines (D590), the owner's standing order; then one interface release with both of these. Both are in TODO until then.
+- Not checked for the pages: the app's Pitch bend card and the several-connections menu have no picture from the test program; the builder of that release adds both.
