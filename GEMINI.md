@@ -185,6 +185,8 @@ the current state.
   `docs/releases/v<version>.md` (one line per paragraph and per bullet: the release page shows every line break),
   then push the tag `v<version>`. `.github/workflows/release.yml` only builds, packages and publishes; it runs no
   tests (D457). Windows and the Mac since 2026-12-13 (D376's pause is over), Linux since 0.13.1 (D564): a build that fails on any of them stops the whole release.
+    It builds only what it ships, the app, the VST3 and the CLAP (D584), no test programs. Test code builds on the
+    Mac and Linux only in their own workflows (macos.yml, linux.yml), run by hand.
   - A release that changes sound needs a green "Sound runs" on the commit to be tagged: started by hand once the
     tree is final, one run after the last change, `gh workflow run sound-runs.yml --ref main -f ref=main`. About an
     hour; its summary says the whole bank and every group ran.

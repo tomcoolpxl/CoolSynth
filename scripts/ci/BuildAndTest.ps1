@@ -41,7 +41,14 @@ New-Item -ItemType Directory -Path $context.LogsDirectory -Force | Out-Null
 
 Invoke-CoolSynthBootstrap -SourceRoot $context.SourceRoot
 Invoke-CoolSynthConfigure -BuildContext $context
-Invoke-CoolSynthBuild -BuildContext $context
+if ($shouldRunTests) {
+    Invoke-CoolSynthBuild -BuildContext $context
+}
+else {
+    # No tests (the release, D584): only what the packages ship. The installer and the zips take the app, the VST3
+    # and the CLAP; the factory bank and the images are built into them. The test programs are left out.
+    Invoke-CoolSynthBuild -BuildContext $context -Targets @('CoolSynth_Standalone', 'CoolSynth_VST3', 'CoolSynth_CLAP')
+}
 
 if ($shouldRunTests) {
     Invoke-CoolSynthTests -BuildContext $context

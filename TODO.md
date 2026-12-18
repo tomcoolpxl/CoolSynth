@@ -107,6 +107,7 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     in the next release, the README's Linux line updated then; the
     instruments downloaded here and their tests; `CpuLayout::detect` and the flight log's memory reading
     (`/sys/devices/system/cpu`, `/proc/self/statm`); the wheel step; the 158 JUCE debug assertions and the leaked `ThreadPool` at the end of the main suite, against a Windows run.
+J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds are by hand only, `macos.yml` and `linux.yml` with Run CTest ticked.
 
 ## The user's ear and hands
 

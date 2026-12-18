@@ -35,7 +35,13 @@ echo "Runner image: ${ImageOS:-local} ${ImageVersion:-}"
 xcrun --show-sdk-version | sed 's/^/macOS SDK: /'
 
 cmake --preset macos-ci 2>&1 | tee "$logs/configure.log"
-cmake --build "$build" --config "$configuration" 2>&1 | tee "$logs/build.log"
+# Without tests (the release, D584) only what installer/macos/package.py ships: the app, the VST3 and the CLAP.
+# (The +"..." form keeps an empty list safe under set -u in the Mac's Bash 3.2.)
+targets=()
+if [[ $runTests -eq 0 ]]; then
+    targets=(--target CoolSynth_Standalone CoolSynth_VST3 CoolSynth_CLAP)
+fi
+cmake --build "$build" --config "$configuration" ${targets[@]+"${targets[@]}"} 2>&1 | tee "$logs/build.log"
 
 if [[ $runTests -eq 1 ]]; then
     mkdir -p "$build/Testing"
