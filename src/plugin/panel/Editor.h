@@ -49,6 +49,13 @@ namespace coolsynth::panel
         void showLayerMenu(int layer);
         /** Its items' ids, handed back by the menu. */
         enum LayerItem { copyToOther = 1, swap, doubleLayer, octaveDown, octaveUp, solo, clear, copyLayer, pasteIntoA, pasteIntoB };
+        /** Copy to B or Copy to A (0.16.0, the designer's tab row, after the tabs): its menu, head "Copy into Layer B": the
+            whole layer, then each card of the layer in view, each into the same place on the other layer ("over VA" or
+            "as a new card"); one undo step each, the notice offering Undo where something was replaced. */
+        void showCopyMenu();
+        enum CopyItem { copyWholeLayer = 1, copyNote = 2, copyFirstCard = 10 };
+        /** "Copy to B" on Layer A (and on the Matrix with Layer A last shown), "Copy to A" on Layer B. */
+        [[nodiscard]] juce::String copyWords() const;
         /** A notice on the hint line: what Copy layer and Paste did (WP11). */
         std::function<void(const juce::String&)> notice;
         /** The knob menu for Balance, Detune or Spread (WP15 bundle 6): the board's, with its head. */
@@ -85,6 +92,9 @@ namespace coolsynth::panel
         std::array<std::unique_ptr<LayerSetting>, 3> settings; // Balance, Detune, Spread (WP38: the layer's own four left the row)
         std::unique_ptr<CapButton> ownArp;                     // WP34 (q5 A); WP38: 14 after Spread
         juce::Rectangle<float> ownArpArea;
+        std::unique_ptr<CapButton> copy;                       // 0.16.0: Copy to B or A, 8 after the Matrix tab
+        juce::Rectangle<float> copyArea;
+        juce::String shownCopy;
         int shownOwnLayer = -1;
         std::unique_ptr<Other> other;
         int shownSolo = -2;

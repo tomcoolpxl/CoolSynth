@@ -88,7 +88,7 @@ namespace coolsynth::ui
         int clearSource(int source, int& scalings);
         [[nodiscard]] juce::StringArray sourceNames() const;
         /** A source's name as a player reads it on a layer: a macro by the name its sound gives it ("Warmth"), the
-            rest as the source strip names its chips (D405: "Global LFO 1", "Step Seq", "Rel Velocity", "Random"),
+            rest as the source strip names its chips (D405; 0.16.0: "Layer LFO 1", "Step Seq", "Rel Velocity", "Random"),
             else as sourceNames() (the host's names) has them. */
         [[nodiscard]] juce::String sourceName(int layer, int source) const;
 

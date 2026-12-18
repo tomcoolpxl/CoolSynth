@@ -201,8 +201,8 @@ namespace coolsynth::ui
         using S = sv3::ModSource;
         switch (static_cast<S>(source))
         {
-            case S::glfo1: return "Global LFO 1";
-            case S::glfo2: return "Global LFO 2";
+            case S::glfo1: return "Layer LFO 1";
+            case S::glfo2: return "Layer LFO 2";
             case S::step: return "Step Seq";
             case S::releaseVelocity: return "Rel Velocity";
             case S::noteRandom: return "Random";

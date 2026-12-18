@@ -2222,7 +2222,7 @@ public:
             // 0.11.0 (WP34): Env 1 and Env 2 have no chip and are not in the menu (they are the Amp EG and EG cards):
             // the drags use Env 3's chip (was Env 2's), and LFO 1's chip is clicked after the adds (was Env 1's)
             expect(click(R"({"name":"source.env2"})").startsWith("Not clicked: Env 2 is on the EG card (card.A.EG)"), "source.env2 answers where Env 2 went");
-            for (const char* added : { "Env 3", "Global LFO 1" })
+            for (const char* added : { "Env 3", "Layer LFO 1" })
                 if (const auto chipName = juce::String(added) == "Env 3" ? juce::String("source.env3") : juce::String("source.glfo1"); ! readScreen().contains("  " + chipName + ": "))
                     expect(click(R"({"name":"source.add","choice":")" + juce::String(added) + R"("})").startsWith("Clicked"), added);
             expect(click(R"({"name":"source.lfo1"})").startsWith("Clicked"));

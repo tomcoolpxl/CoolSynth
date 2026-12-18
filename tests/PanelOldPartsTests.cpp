@@ -948,7 +948,7 @@ public:
             // every chip's name is the name the Matrix, its menus and the hint lines use
             for (const auto& s : coolsynth::panel::sources::all())
                 expectEquals(routings.sourceName(0, s.id), s.name, s.key);
-            expectEquals(routings.sourceName(0, static_cast<int>(sv3::ModSource::glfo1)), juce::String("Global LFO 1"));
+            expectEquals(routings.sourceName(0, static_cast<int>(sv3::ModSource::glfo1)), juce::String("Layer LFO 1"));
             expectEquals(routings.sourceName(1, static_cast<int>(sv3::ModSource::step)), juce::String("Step Seq"));
             // the host's parameter names do not change
             expect(routings.sourceNames().contains("GLFO 1") && routings.sourceNames().contains("Note Random")
@@ -969,16 +969,16 @@ public:
             if (line >= 0)
             {
                 const auto sourcesMenu = matrix.choicesFor(line, Matrix::Menu::source);
-                for (const char* nameText : { "Global LFO 1", "Global LFO 2", "Step Seq", "Rel Velocity", "Random" })
+                for (const char* nameText : { "Layer LFO 1", "Layer LFO 2", "Step Seq", "Rel Velocity", "Random" })
                     expect(sourcesMenu.contains(nameText), juce::String("the Source menu has ") + nameText);
                 for (const char* engine : { "GLFO 1", "Step", "Release Velocity", "Note Random" })
                     expect(! sourcesMenu.contains(engine), juce::String("not ") + engine);
                 expect(matrix.choicesFor(line, Matrix::Menu::via).contains("Step Seq"), "nor Scaled by's");
                 juce::String error;
-                expect(matrix.choose(line, Matrix::Menu::source, "Global LFO 1", error), error);
+                expect(matrix.choose(line, Matrix::Menu::source, "Layer LFO 1", error), error);
                 matrix.lookAgain();
-                expectEquals(matrix.lines()[static_cast<std::size_t>(line)].source, juce::String("Global LFO 1"), "the row reads it");
-                expect(matrix.says().contains("Global LFO 1") && ! matrix.says().contains("GLFO 1"), "read_screen too");
+                expectEquals(matrix.lines()[static_cast<std::size_t>(line)].source, juce::String("Layer LFO 1"), "the row reads it");
+                expect(matrix.says().contains("Layer LFO 1") && ! matrix.says().contains("GLFO 1"), "read_screen too");
                 expect(matrix.choose(line, Matrix::Menu::source, "Note Random", error), "the engine's name still taken: " + error);
                 matrix.lookAgain();
                 expectEquals(matrix.lines()[static_cast<std::size_t>(line)].source, juce::String("Random"));

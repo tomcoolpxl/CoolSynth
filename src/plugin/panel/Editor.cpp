@@ -49,7 +49,22 @@ namespace coolsynth::panel
         // from where the setting starts to where it stands (from the middle for Balance)
         // WP40 (the designer's tab row): the room his Copy to B takes left free after the tabs (8, 93 and 18 to Balance),
         // the name 8 before its well, the well 24 high
-        constexpr float copyToBRoom = 8.0f + 93.0f;
+        // 0.16.0: the button in that room, 93 wide (his 92.5); his copy glyph 11 by 12, 6 before its words, centred
+        constexpr float copyWidth = 93.0f, copyToBRoom = 8.0f + copyWidth, glyphWidth = 11.0f, glyphGap = 6.0f;
+        /** The designer's copy glyph (his board's svg, 11 by 12, stroke 1.5): a card, and the corner of one behind it. */
+        void drawCopyGlyph(juce::Graphics& g, juce::Colour ink, juce::Point<float> topLeft)
+        {
+            juce::Path front, back;
+            front.addRoundedRectangle(topLeft.x + 3.5f, topLeft.y + 3.75f, 6.75f, 7.5f, 1.5f);
+            back.startNewSubPath(topLeft.x + 1.0f, topLeft.y + 8.25f);
+            back.lineTo(topLeft.x + 1.0f, topLeft.y + 2.0f);
+            back.quadraticTo(topLeft.x + 1.0f, topLeft.y + 0.75f, topLeft.x + 2.25f, topLeft.y + 0.75f);
+            back.lineTo(topLeft.x + 7.5f, topLeft.y + 0.75f);
+            g.setColour(ink);
+            const juce::PathStrokeType stroke(1.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded);
+            g.strokePath(front, stroke);
+            g.strokePath(back, stroke);
+        }
         constexpr float settingsAfter = copyToBRoom + 18.0f, settingGap = 14.0f, nameToWell = 8.0f, wellHeight = 24.0f;
         // WP38 (Q5 C, the layout draft): Mode, Voices, Glide and Bend left the row for the closed lid's Voices lane
         // (ArpBox), and the hair before them with them; the Own arp switch 14 after Spread; the other layer's box takes
@@ -633,6 +648,18 @@ namespace coolsynth::panel
             return juce::String("switch, Own arp ") + (ownArpOn() ? "on" : "off") + " (Layer " + (layerInView(view) == 1 ? "B" : "A")
                    + "'s own arp and chord; off: the sound's; a click switches it)";
         });
+        // Copy to B or Copy to A (0.16.0): the designer's button after the tabs; its menu, the whole layer or a card
+        copy = std::make_unique<CapButton>(skin(), repaints(), copyWords(), false);
+        copy->onClick = [this] { showCopyMenu(); };
+        addAndMakeVisible(*copy);
+        shownCopy = copyWords();
+        copy->setHelpText(shownCopy + ": the whole layer or one card into Layer " + shownCopy.getLastCharacters(1) + dot + "click: menu");
+        map.add("tab.copy", *copy, [this]
+        {
+            const auto to = copyWords().getLastCharacters(1);
+            return "button, " + copyWords() + " (a click opens its menu, tab.copy.menu: the whole layer, or one card of Layer "
+                   + juce::String(to == "B" ? "A" : "B") + ", into the same place in Layer " + to + ")";
+        });
         other = std::make_unique<Other>(*this);
         addChildComponent(*other);
         layOutRow();
@@ -663,6 +690,8 @@ namespace coolsynth::panel
             repaints().ask(tab);
             x = area.getRight() + tabGap;
         }
+        copyArea = { x, rowTop, copyWidth, rowHeight };
+        copy->setBounds(copyArea.toNearestInt());
         x += settingsAfter - tabGap;
         for (int i = 0; i < settingCount; ++i)
         {
@@ -776,6 +805,71 @@ namespace coolsynth::panel
         });
     }
 
+    juce::String Editor::copyWords() const { return layerInView(view) == 1 ? "Copy to A" : "Copy to B"; }
+
+    void Editor::showCopyMenu()
+    {
+        namespace clip = coolsynth::ui::clip;
+        auto* synth = dynamic_cast<SynthAudioProcessor*>(&state.processor);
+        const int layer = layerInView(view), across = layer == 1 ? 0 : 1;
+        const juce::String to = across == 1 ? "B" : "A";
+        // the designer's menu (his board's #copy-menu): its head, a row a card with where it goes on the right; the whole
+        // layer first, as the layer's own menu's "Copy to layer B" does it
+        using Item = Menu::Item;
+        Menu::Spec spec;
+        spec.head = "Copy into Layer " + to;
+        spec.mapName = "tab.copy.menu";
+        spec.columns.push_back({});
+        auto& items = spec.columns.front().items;
+        items.push_back({ Item::Kind::row, "Whole layer", model.layerEmpty(across) ? "into Layer " + to : "over Layer " + to, copyWholeLayer });
+        std::vector<clip::Spot> cards;
+        std::vector<bool> taken; // the other layer's place holds a card: it is replaced
+        for (const int section : { 0, 1, 3 })
+        {
+            const auto there = model.slotsOf(section, across);
+            const auto here = model.slotsOf(section, layer);
+            for (std::size_t i = 0; i < here.size(); ++i)
+                if (const auto spot = clip::Spot::ofCard(here[i].code, layer); spot.has_value() && spot->kind != clip::Spot::Kind::master && ! here[i].empty)
+                {
+                    const bool full = i < there.size() && ! there[i].empty;
+                    items.push_back({ Item::Kind::row, coolsynth::ui::names::nameOf(state, spot->prefix()),
+                                      full ? "over " + coolsynth::ui::names::nameOf(state, clip::acrossOf(*spot).prefix()) : juce::String("as a new card"),
+                                      copyFirstCard + static_cast<int>(cards.size()), synth != nullptr });
+                    cards.push_back(*spot);
+                    taken.push_back(full);
+                }
+        }
+        items.push_back({ Item::Kind::separator });
+        items.push_back({ Item::Kind::row, "A card: only settings and on or off, not routes or pins", {}, copyNote, false });
+        juce::Component::SafePointer<Editor> self(this);
+        Menu::showFor(*copy, std::move(spec), [self, layer, across, synth, cards, taken](int chosen)
+        {
+            if (self == nullptr || chosen == 0)
+                return;
+            auto& m = self->model;
+            juce::String said;
+            bool replaced = false;
+            if (chosen == copyWholeLayer)
+            {
+                replaced = ! m.layerEmpty(across);
+                m.doLayerAction(0, layer); // the layer's menu's "Copy to layer B", one undo step
+                said = m.layerActionNotice(0, layer);
+            }
+            else if (const auto at = static_cast<std::size_t>(chosen - copyFirstCard); chosen >= copyFirstCard && at < cards.size() && synth != nullptr)
+            {
+                if (clip::copyAcross(*synth, cards[at], said))
+                    replaced = taken[at];
+            }
+            else
+                return;
+            // what it did, on the hint line and said; where it replaced something, with the line's Undo
+            if (said.isNotEmpty() && self->notice)
+                self->notice(replaced ? undoNotice::of(said) : said);
+            if (self->changed)
+                self->changed();
+        });
+    }
+
     juce::String Editor::says() const
     {
         const int tab = juce::jlimit(0, 2, view.tab);
@@ -825,6 +919,14 @@ namespace coolsynth::panel
             shownOwnLayer = layer;
             ownArpWords();
         }
+        if (const auto words = copyWords(); words != shownCopy)
+        {
+            // another layer in view: "Copy to A" for "Copy to B"; its words are in the kept image
+            shownCopy = words;
+            copy->setText(words);
+            copy->setHelpText(words + ": the whole layer or one card into Layer " + words.getLastCharacters(1) + dot + "click: menu");
+            remake();
+        }
         if (model.soloLayer() != shownSolo)
         {
             // a tab's Solo or Muted came or went (D406): the tabs and what follows them move
@@ -858,6 +960,17 @@ namespace coolsynth::panel
         paintPanel(g);
         // the Own arp switch, all of it (WP38: no hair before it, the layer's own settings gone from the row)
         ownArp->paintStill(g, ownArpArea);
+        // Copy to B or A (0.16.0): a plain button as Hide pinned, the designer's glyph 6 before its words, both centred
+        {
+            kit::drawCap(g, skin(), copyArea, false);
+            const auto words = copyWords();
+            const float content = glyphWidth + glyphGap + widthOf(type::cap(), words);
+            const float x = std::round(copyArea.getCentreX() - content * 0.5f), middle = copyArea.getCentreY();
+            const juce::Rectangle<float> glyph { x, std::round(middle - 6.0f), glyphWidth, 12.0f };
+            kit::noteDrawn("glyph", glyph);
+            drawCopyGlyph(g, p.capInk, glyph.getPosition());
+            letterCaps(g, type::cap(), p.capInk, words, x + glyphWidth + glyphGap, middle);
+        }
         if (view.tab < 2)
         {
             // the other layer's box (WP29's tabRow(), q5 A's tabRow5): a solid 1 px hairline, 6 round; its name in F.top in

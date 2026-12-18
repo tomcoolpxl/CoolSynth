@@ -2154,7 +2154,7 @@ namespace coolsynth::ui
         if (slot.startsWith("genv"))
             return (layer + " Global Env").trim();
         if (slot.startsWith("glfo"))
-            return (layer + " Global LFO " + number).trim();
+            return (layer + " Layer LFO " + number).trim();
         if (slot.startsWith("env"))
             return (layer + " Env " + number).trim();
         if (slot.startsWith("lfo"))
@@ -2197,7 +2197,7 @@ namespace coolsynth::ui
         if (slot.startsWith("genv"))
             return { layer + dot + "Global Env", Section::modulation };
         if (slot.startsWith("glfo"))
-            return { layer + dot + "Global LFO " + number, Section::modulation };
+            return { layer + dot + "Layer LFO " + number, Section::modulation };
         if (slot.startsWith("env"))
             return { layer + dot + "Env " + number, Section::modulation };
         if (slot.startsWith("lfo"))

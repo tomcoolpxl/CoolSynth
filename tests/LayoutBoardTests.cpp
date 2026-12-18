@@ -12,14 +12,23 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 
 #include "interface/InterfaceModel.h"
+#include "interface/ModRoutings.h"
+#include "interface/PartNames.h"
+#include "interface/SlotClipboard.h"
 #include "interface/ViewState.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Focus.h"
+#include "plugin/panel/KeysRow.h"
+#include "plugin/panel/Matrix.h"
+#include "plugin/panel/Menu.h"
 #include "plugin/panel/PlayStrip.h"
+#include "plugin/panel/Rack.h"
+#include "plugin/panel/Sources.h"
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
+#include "synth/v3/Modulation.h"
 
 namespace
 {
@@ -391,9 +400,268 @@ private:
         (void) panel.clickForMcp("pinned");
         board40::savePicture(*this, panel, "open-hidden", look);
         (void) panel.clickForMcp("pinned");
+        (void) panel.clickForMcp("tab.matrix"); // 0.16.0: the Matrix tab under the same band and bar
+        board40::savePicture(*this, panel, "matrix", look);
+        (void) panel.clickForMcp("tab.layerA");
         (void) panel.clickForMcp("lid");
         board40::savePicture(*this, panel, "closed", look);
     }
 };
 
 static BoardSnapshotTests boardSnapshotTests;
+
+// ---- 0.16.0: Copy to B and Copy to A --------------------------------------------------------------------------------
+
+namespace
+{
+namespace board40
+{
+    juce::AudioParameterChoice* typeAt(SynthAudioProcessor& synth, const juce::String& prefix)
+    {
+        return dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(prefix + ".type"));
+    }
+    int typeIndex(SynthAudioProcessor& synth, const juce::String& prefix)
+    {
+        auto* t = typeAt(synth, prefix);
+        return t != nullptr ? t->getIndex() : -1;
+    }
+    void setType(SynthAudioProcessor& synth, const juce::String& prefix, int index)
+    {
+        if (auto* t = typeAt(synth, prefix))
+            t->setValueNotifyingHost(t->convertTo0to1(static_cast<float>(index)));
+    }
+    /** The open menu's row with these words, or none. */
+    const coolsynth::panel::Menu::Shown* rowOf(const std::vector<coolsynth::panel::Menu::Shown>& rows, const juce::String& words)
+    {
+        for (const auto& r : rows)
+            if (r.text == words)
+                return &r;
+        return nullptr;
+    }
+} // namespace board40
+} // namespace
+
+class BoardCopyTests final : public juce::UnitTest
+{
+public:
+    BoardCopyTests() : juce::UnitTest("WP40: Copy to B and Copy to A, the layer or a card into the other layer, one undo step each", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        button();
+        card();
+        occupied();
+        wholeLayer();
+    }
+
+private:
+    void button()
+    {
+        beginTest("the button 8 after the Matrix tab, 93 by 28, Balance 18 after it; its words follow the layer in view");
+        auto o = board40::open(1, true);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& board = panel.board();
+        const auto m = board40::areaOf(board, "tab.matrix"), copy = board40::areaOf(board, "tab.copy"), balance = board40::areaOf(board, "tab.balance");
+        expect(copy.getX() == m.getRight() + 8 && copy.getY() == 194 && copy.getWidth() == 93 && copy.getHeight() == 28, "Copy to B: " + board40::said(copy));
+        expect(balance.getX() == copy.getRight() + 18, "Balance 18 after it: " + board40::said(balance));
+        auto* spot = board.map().find("tab.copy");
+        expect(spot != nullptr && spot->getWantsKeyboardFocus(), "the keys reach it");
+        expect(spot != nullptr && spot->getTitle() == "Copy to B", "a screen reader hears Copy to B");
+        expect(spot != nullptr && spot->getHelpText().startsWith("Copy to B"), "its hint");
+        expect(panel.clickForMcp("tab.copy").startsWith("Clicked") && board.menu().showing(), "a click opens its menu");
+        expect(board.menu().spec().head == "Copy into Layer B" && board.menu().spec().mapName == "tab.copy.menu", "its head: " + board.menu().spec().head);
+        const auto rows = board.menu().rows();
+        expect(board40::rowOf(rows, "Whole layer") != nullptr, "the whole layer");
+        expect(board40::rowOf(rows, coolsynth::ui::names::nameOf(o->synth->getValueTreeState(), "pA.g1")) != nullptr, "layer A's first source");
+        board.menu().close();
+        (void) panel.clickForMcp("tab.layerB");
+        panel.frameNow();
+        expect(spot != nullptr && spot->getTitle() == "Copy to A", "on Layer B: Copy to A");
+        (void) panel.clickForMcp("tab.copy");
+        expect(board.menu().spec().head == "Copy into Layer A", "into Layer A: " + board.menu().spec().head);
+        board.menu().close();
+    }
+
+    void card()
+    {
+        beginTest("a card into the same place on the other layer: its type and settings; the notice; one undo step");
+        auto o = board40::open(1, true);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& synth = *o->synth;
+        auto& state = synth.getValueTreeState();
+        board40::setType(synth, "pB.g1", 0); // the other place empty
+        panel.frameNow();
+        const auto name = coolsynth::ui::names::nameOf(state, "pA.g1");
+        (void) panel.clickForMcp("tab.copy");
+        const auto rows = panel.board().menu().rows();
+        const auto* row = board40::rowOf(rows, name);
+        expect(row != nullptr && row->right == "as a new card", "into an empty place: as a new card");
+        const auto answer = panel.clickForMcp("tab.copy.menu." + name);
+        expect(answer.startsWith("Clicked"), answer);
+        panel.frameNow();
+        expect(board40::typeIndex(synth, "pB.g1") == board40::typeIndex(synth, "pA.g1"), "B's place takes A's type");
+        for (const auto* field : { "level", "pan", "fine" })
+            if (auto* a = state.getParameter(juce::String("pA.g1.") + field); a != nullptr)
+                expect(std::abs(a->getValue() - state.getParameter(juce::String("pB.g1.") + field)->getValue()) < 1.0e-6f, juce::String("and its ") + field);
+        const auto said = panel.board().hintLine().says();
+        expect(said.contains("Copied A") && said.contains("into B"), "the notice: " + said);
+        expect(! panel.board().hintLine().noticeOffersUndo(), "nothing replaced: no Undo on the line");
+        expect(synth.undo(), "one undo step");
+        expect(board40::typeIndex(synth, "pB.g1") == 0, "undone: the place empty again");
+    }
+
+    void occupied()
+    {
+        beginTest("an occupied place: the row says over what; it is replaced as Paste replaces it; the notice offers Undo");
+        auto o = board40::open(1, true);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& synth = *o->synth;
+        auto* typeA = board40::typeAt(synth, "pA.g1");
+        if (typeA == nullptr || typeA->getIndex() == 0)
+            return;
+        const int other = typeA->getIndex() == 1 ? 2 : 1;
+        board40::setType(synth, "pB.g1", other);
+        panel.frameNow();
+        const auto name = coolsynth::ui::names::nameOf(synth.getValueTreeState(), "pA.g1");
+        (void) panel.clickForMcp("tab.copy");
+        const auto rows = panel.board().menu().rows();
+        const auto* row = board40::rowOf(rows, name);
+        const auto there = coolsynth::ui::names::nameOf(synth.getValueTreeState(), "pB.g1");
+        expect(row != nullptr && row->right == "over " + there, "over what is there: " + (row != nullptr ? row->right : juce::String("no row")));
+        (void) panel.clickForMcp("tab.copy.menu." + name);
+        panel.frameNow();
+        expect(board40::typeIndex(synth, "pB.g1") == typeA->getIndex(), "replaced");
+        expect(panel.board().hintLine().noticeOffersUndo(), "the notice offers Undo: " + panel.board().hintLine().says());
+        expect(panel.clickForMcp("undo").startsWith("Clicked"), "the top bar's Undo");
+        expect(board40::typeIndex(synth, "pB.g1") == other, "undone: what was there is back");
+    }
+
+    void wholeLayer()
+    {
+        beginTest("the whole layer, as the layer's menu copies it; one undo step");
+        auto o = board40::open(1, true);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& synth = *o->synth;
+        board40::setType(synth, "pB.p1", 0);
+        panel.frameNow();
+        const int before = board40::typeIndex(synth, "pB.g1");
+        (void) panel.clickForMcp("tab.copy");
+        (void) panel.clickForMcp("tab.copy.menu.Whole layer");
+        panel.frameNow();
+        for (const auto* slot : { "g1", "g2", "p1", "i1" })
+            expect(board40::typeIndex(synth, juce::String("pB.") + slot) == board40::typeIndex(synth, juce::String("pA.") + slot), juce::String("B's ") + slot + " as A's");
+        expect(panel.board().hintLine().says().contains("Copied layer A"), "the notice: " + panel.board().hintLine().says());
+        expect(synth.undo(), "one undo step");
+        expect(board40::typeIndex(synth, "pB.p1") == 0 && board40::typeIndex(synth, "pB.g1") == before, "undone");
+    }
+};
+
+static BoardCopyTests boardCopyTests;
+
+// ---- 0.16.0: Layer LFO 1 and the settings card's Matrix button --------------------------------------------------------
+
+class BoardModulatorTests final : public juce::UnitTest
+{
+public:
+    BoardModulatorTests() : juce::UnitTest("WP40: Layer LFO 1 by name; the settings card's Matrix button", "Interface") {}
+
+    void runTest() override
+    {
+        const juce::ScopedJuceInitialiser_GUI gui;
+        names();
+        matrixButton();
+    }
+
+private:
+    void names()
+    {
+        beginTest("the engine's global LFOs are Layer LFO 1 and 2 on the tile, the card, the Matrix, the pins and the controllers; the DAW's names stay");
+        namespace sv3 = coolsynth::synth::v3;
+        auto o = board40::open(1, true);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& rack = panel.board().rack();
+        expect(rack.routings().sourceName(0, static_cast<int>(sv3::ModSource::glfo1)) == "Layer LFO 1", "the Matrix's source");
+        expect(rack.routings().sourceName(0, static_cast<int>(sv3::ModSource::glfo2)) == "Layer LFO 2", "and the second");
+        expect(rack.routings().sourceName(0, static_cast<int>(sv3::ModSource::lfo1)) == "LFO 1", "each voice's LFO 1 keeps its name");
+        const auto* source = coolsynth::panel::sources::find("glfo1");
+        expect(source != nullptr && coolsynth::panel::sources::lettered(*source) == "Layer LFO 1", "the tile and the add menu");
+        rack.strip().addSource("glfo1");
+        panel.frameNow();
+        expect(board40::areaOf(panel.board(), "source.glfo1").getWidth() > 0, "its tile");
+        const auto card = rack.modulatorRow().says();
+        expect(card.contains("Layer LFO 1") && ! card.contains("Global LFO"), "the settings card: " + card);
+        auto& model = o->synth->getInterfaceModel();
+        expect(model.pinTagOf("pA.glfo1.rate").words.endsWith("Layer LFO 1"), "a pin's tag: " + model.pinTagOf("pA.glfo1.rate").words);
+        expect(model.settingWhere("pA.glfo1.rate").contains("Layer LFO 1"), "the controllers' place: " + model.settingWhere("pA.glfo1.rate"));
+        const auto spot = coolsynth::ui::clip::Spot::ofSource("glfo1", 0);
+        expect(spot.has_value() && spot->label() == "A" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "Layer LFO 1", "Copy's and Paste's notices");
+        if (auto* p = o->synth->getValueTreeState().getParameter("pA.glfo1.rate"))
+            expect(p->getName(100).contains("Global LFO 1"), "the DAW's automation name unchanged: " + p->getName(100));
+    }
+
+    void matrixButton()
+    {
+        beginTest("the Matrix button 104 by 14 at 9, 74 of the card (the step sequencer's on its head line); it opens the Matrix at the source");
+        auto o = board40::open(1, true, "Basic Arp"); // it routes Layer LFO 1 to the filter
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& board = panel.board();
+        auto& rack = board.rack();
+        auto& row = rack.modulatorRow();
+        for (const auto& s : coolsynth::panel::sources::all())
+        {
+            if (s.key == "env1" || s.key == "env2")
+                continue; // the Amp EG and EG cards (WP34): no tile
+            rack.strip().addSource(s.key);
+            panel.frameNow();
+            if (row.source() == nullptr || row.source()->key != s.key)
+            {
+                expect(false, "the card shows " + s.key);
+                continue;
+            }
+            const auto plate = board.getLocalArea(&row, row.plateArea().toNearestInt());
+            const auto button = board40::areaOf(board, "modrow.matrix");
+            if (s.kind == coolsynth::panel::sources::Kind::step)
+                expect(button.getY() == plate.getY() + 7 && button.getWidth() == 104 && button.getHeight() == 14, s.key + " on the head line: " + board40::said(button));
+            else
+                expect(button.getX() == plate.getX() + 9 && button.getY() == plate.getY() + 74 && button.getWidth() == 104 && button.getHeight() == 14,
+                       s.key + ": " + board40::said(button) + " on " + board40::said(plate));
+            expect(button.getRight() <= plate.getRight() && button.getBottom() <= plate.getBottom(), s.key + " inside its card");
+        }
+        auto* spot = board.map().find("modrow.matrix");
+        expect(spot != nullptr && spot->getWantsKeyboardFocus() && spot->getTitle() == "Matrix", "the keys and a screen reader reach it");
+        // a source the layer routes: the Matrix tab with its first routing selected
+        const coolsynth::panel::sources::Source* routed = nullptr;
+        for (const auto& r : rack.routings().rows())
+            for (const auto& s : coolsynth::panel::sources::all())
+                if (routed == nullptr && r.layer == 0 && ! r.stale && r.kind != coolsynth::ui::RoutingRow::Kind::builtIn && r.source == s.id
+                    && s.key != "env1" && s.key != "env2")
+                    routed = &s;
+        expect(routed != nullptr, "Basic Arp routes a source of the strip");
+        if (routed != nullptr)
+            {
+                const auto& s = *routed;
+                rack.strip().addSource(s.key);
+                panel.frameNow();
+                expect(panel.clickForMcp("modrow.matrix").startsWith("Clicked"), "it clicks");
+                panel.frameNow();
+                expect(o->synth->getViewState().tab == 2, "the Matrix tab");
+                const int at = board.matrix().selection();
+                expect(at >= 0 && board.matrix().lines()[static_cast<std::size_t>(at)].row.source == s.id, "its routing selected: " + s.key);
+            }
+    }
+};
+
+static BoardModulatorTests boardModulatorTests;

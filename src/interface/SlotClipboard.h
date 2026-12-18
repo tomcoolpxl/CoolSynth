@@ -27,11 +27,11 @@ namespace coolsynth::ui::clip
         enum class Kind { source, filter, insert, master, envelope, globalEnvelope, lfo, globalLfo, step };
         Kind kind = Kind::source;
         int layer = 0; // 0 A, 1 B; a master effect's is ignored
-        int index = 1; // G1 to G3, P1 to P3, I1 to I6, F1 to F6, Env 1 to 3, LFO 1 and 2, Global LFO 1 and 2; else 1
+        int index = 1; // G1 to G3, P1 to P3, I1 to I6, F1 to F6, Env 1 to 3, LFO 1 and 2, Layer LFO 1 and 2 (the global LFOs); else 1
 
         /** Its parameters' common start: "pA.g1", "f2", "pA.env1", "pA.genv", "pA.lfo2", "pA.glfo1", "pA.step". */
         [[nodiscard]] juce::String prefix() const;
-        /** As the cards and the chips name it: "G1", "F2", "Env 1", "Global Env", "LFO 2", "Global LFO 1", "Step Seq". */
+        /** As the cards and the chips name it: "G1", "F2", "Env 1", "Global Env", "LFO 2", "Layer LFO 1", "Step Seq". */
         [[nodiscard]] juce::String code() const;
         /** With its owner: "A · P2", "Master · F2", "B · LFO 1". */
         [[nodiscard]] juce::String label() const;
@@ -84,6 +84,14 @@ namespace coolsynth::ui::clip
         counted too (WP15 E3). A pasted layer holds no macros: its rows follow the knobs (WP15 E6). */
     bool paste(SynthAudioProcessor&, const juce::String& text, const Spot&, juce::String& said);
     bool pasteLayer(SynthAudioProcessor&, const juce::String& text, int layer, juce::String& said);
+
+    /** The same place on the other layer: A · P2 for B · P2. */
+    [[nodiscard]] Spot acrossOf(const Spot&);
+    /** Copy to B and Copy to A (0.16.0, the designer's tab row): a layer's card into the same place on the other layer,
+        not through the clipboard; its settings, type, on or off and file, as Copy has them (no routes, no pins). What
+        held that place is replaced as Paste replaces it: another type's routings go, counted in `said`
+        ("Copied A · Ladder into B · Filter 1"). One undo step. False, with `said`, for a master effect or a modulator. */
+    bool copyAcross(SynthAudioProcessor&, const Spot& from, juce::String& said);
 
     /** The slots a slot may swap with (D448): the same kind in both layers, sources with sources, filters and shapers
         with theirs, effects with effects (a layer's and the master's), itself left out; none for a modulator. */

@@ -107,8 +107,8 @@ namespace coolsynth::panel
                 { "genv", "Global Env", static_cast<int>(S::genv), Kind::globalEnvelope, Family::envelope, false, 0 },
                 { "lfo1", "LFO 1", static_cast<int>(S::lfo1), Kind::lfo, Family::lfo, true, 0 },
                 { "lfo2", "LFO 2", static_cast<int>(S::lfo2), Kind::lfo, Family::lfo, true, 1 },
-                { "glfo1", "Global LFO 1", static_cast<int>(S::glfo1), Kind::globalLfo, Family::lfo, true, 0 },
-                { "glfo2", "Global LFO 2", static_cast<int>(S::glfo2), Kind::globalLfo, Family::lfo, true, 1 },
+                { "glfo1", "Layer LFO 1", static_cast<int>(S::glfo1), Kind::globalLfo, Family::lfo, true, 0 },
+                { "glfo2", "Layer LFO 2", static_cast<int>(S::glfo2), Kind::globalLfo, Family::lfo, true, 1 },
                 { "step", "Step Seq", static_cast<int>(S::step), Kind::step, Family::lfo, true, 0 },
                 { "chaos", "Chaos", static_cast<int>(S::chaos), Kind::chaos, Family::lfo, true, 0 },
                 { "drift", "Drift", static_cast<int>(S::drift), Kind::level, Family::lfo, true, 0 },
@@ -1180,10 +1180,16 @@ namespace coolsynth::panel
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
         }
         std::function<void()> onClick;
+        std::function<void(juce::Graphics&)> look; // drawn live (0.16.0: the Matrix button); none: the row's image shows
         void click() override
         {
             if (onClick)
                 onClick();
+        }
+        void paint(juce::Graphics& g) override
+        {
+            if (look)
+                look(g);
         }
         bool keyPressed(const juce::KeyPress& key) override { return getWantsKeyboardFocus() && focus::isPressKey(key) && (click(), true); }
         void mouseUp(const juce::MouseEvent& e) override
@@ -1564,13 +1570,44 @@ namespace coolsynth::panel
         foldLine->setTitle("Modulator row");
         picture->setAccessible(false); // it only moves (WP12)
         rack.map().add("modrow.fold", *arrow, [this] { return juce::String("fold, the modulator row ") + (folded ? "folded to its line (a click shows it)" : "shown (a click folds it)"); });
+        // the Matrix button (0.16.0, the designer's board): the small buttons' fill, "Matrix" in Inter 9 semibold, as Fold
+        matrix = std::make_unique<Spot>(true);
+        addChildComponent(*matrix);
+        matrix->setTitle("Matrix");
+        matrix->onClick = [this] { showInMatrix(); };
+        matrix->look = [this](juce::Graphics& g)
+        {
+            const auto& skin = this->skin();
+            const auto box = matrix->getLocalBounds().toFloat();
+            kit::drawCap(g, skin, box, false, true);
+            letter(g, kit::cssFont(kit::Face::labelBold, 9.0f, 0.0f), skin.colours.buttonInk, "Matrix", 0.0f, box.getCentreY(), box.getWidth(),
+                   juce::Justification::centred);
+        };
     }
+
+    void ModulatorRow::showInMatrix()
+    {
+        if (shown == nullptr)
+            return;
+        // as KnobBox::showInMatrix: the first routing the player made from the source in this layer, else the first the
+        // engine always makes; none: the Matrix tab alone
+        std::optional<coolsynth::ui::RoutingRow> chosen;
+        for (const auto& r : rack.routings().rows())
+            if (r.layer == shownLayer && r.source == shown->id && ! r.stale
+                && (! chosen.has_value() || (chosen->kind == coolsynth::ui::RoutingRow::Kind::builtIn && r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)))
+                chosen = r;
+        rack.fold();
+        rack.showRouting(chosen);
+    }
+
+    juce::Rectangle<int> ModulatorRow::matrixArea() const { return matrix->isVisible() ? matrix->getBounds() : juce::Rectangle<int>(); }
 
     ModulatorRow::~ModulatorRow()
     {
         rack.map().remove(*this);
         rack.map().remove(*arrow);
         rack.map().remove(*foldLine);
+        rack.map().remove(*matrix);
         for (auto& k : pool)
         {
             rack.map().remove(*k);
@@ -1606,6 +1643,13 @@ namespace coolsynth::panel
         top = atTop;
         folded = foldedNow;
         rack.map().remove(*foldLine);
+        rack.map().remove(*matrix);
+        if (! folded)
+            rack.map().add("modrow.matrix", *matrix, [this]
+            {
+                return "button, Matrix (a click opens the Matrix tab at " + (shown != nullptr ? shown->name : juce::String("the source"))
+                       + ": its first modulation in this layer selected)";
+            });
         // the row itself, for its menu (WP11): `modrow`, the one in view
         rack.map().remove(*this);
         if (! folded)
@@ -1832,6 +1876,15 @@ namespace coolsynth::panel
             used = static_cast<int>(i) + 1;
         }
         const bool isStep = shown != nullptr && shown->kind == sources::Kind::step;
+        // the Matrix button (0.16.0): under the picture; the step sequencer's on the head line 10 after its name
+        matrix->setVisible(open && shown != nullptr);
+        if (shown != nullptr)
+        {
+            const float nameEnd = contentX + 0.66f * 12.0f + widthOf(whoFont(), " " + shown->name);
+            matrix->setBounds(whole(isStep ? juce::Rectangle<float> { std::ceil(nameEnd + 10.0f), top + headMiddle - 7.0f, matrixWidth, matrixHeight }
+                                           : juce::Rectangle<float> { contentX + pictureX, top + matrixTop, matrixWidth, matrixHeight }));
+            matrix->setHelpText(shown->name + dot + "Matrix" + dot + "click: its modulations in the Matrix tab");
+        }
         picture->source = isStep ? nullptr : shown;
         picture->setVisible(open && shown != nullptr && ! isStep);
         picture->setBounds(whole({ contentX + pictureX, top + pictureTop, pictureWidth, pictureHeight }));

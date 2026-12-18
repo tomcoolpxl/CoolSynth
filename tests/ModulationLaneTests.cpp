@@ -476,13 +476,13 @@ public:
                    "at the tile: " + plate.toString() + " by " + tile.toString());
             expect(plate.getBottom() <= static_cast<float>(board.getHeight()), "inside the board");
         }
-        expect(! before.contains("glfo2"), "Global LFO 2 not in use in Supersaw");
-        answer = panel.clickForMcp("source.add.menu.Global LFO 2");
+        expect(! before.contains("glfo2"), "Layer LFO 2 not in use in Supersaw");
+        answer = panel.clickForMcp("source.add.menu.Layer LFO 2");
         expect(answer.startsWith("Clicked"), answer);
         panel.frameNow();
         expect(shownChips(board).contains("glfo2"), "its chip shown");
         expectEquals(view.selectedModulator, juce::String("glfo2"), "and chosen");
-        expect(board.rack().modulatorRow().says().contains("Global LFO 2"), "the panel on it");
+        expect(board.rack().modulatorRow().says().contains("Layer LFO 2"), "the panel on it");
         expectEquals(static_cast<int>(synth.getModRoutings().rows().size()), routingsBefore, "no routing added by the pick");
         expect(! usedKeys(synth, 0).contains("glfo2"), "not in use: a drag uses it");
 
@@ -496,7 +496,7 @@ public:
         if (board.menu().showing())
         {
             for (const auto& r : board.menu().rows())
-                expect(! r.text.equalsIgnoreCase("Chaos") && ! r.text.equalsIgnoreCase("Global LFO 2"), "the shown left out: " + r.text);
+                expect(! r.text.equalsIgnoreCase("Chaos") && ! r.text.equalsIgnoreCase("Layer LFO 2"), "the shown left out: " + r.text);
             (void) panel.clickForMcp("escape");
         }
 
@@ -518,7 +518,7 @@ public:
                         found = true;
                         expectWithinAbsoluteError(std::abs(r.amount), 0.25f, 0.001f, "at 25 %");
                     }
-                expect(found, "Global LFO 2 moves it");
+                expect(found, "Layer LFO 2 moves it");
             }
             panel.frameNow();
             expect(usedKeys(synth, 0).contains("glfo2"), "in use now");

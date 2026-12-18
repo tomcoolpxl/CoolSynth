@@ -41,7 +41,7 @@ namespace coolsynth::panel
         struct Source
         {
             juce::String key;    // its view state's and its name's word: "env1", "glfo2", "velocity"
-            juce::String name;   // as the chip letters it: "Global LFO 1"
+            juce::String name;   // as the chip letters it: "Layer LFO 1" (0.16.0, the designer's name for the engine's global LFO 1)
             int id = 0;          // the engine's ModSource
             Kind kind = Kind::level;
             Family family = Family::hands;
@@ -252,6 +252,10 @@ namespace coolsynth::panel
         static constexpr float pictureX = 0.0f, pictureTop = 26.0f, pictureWidth = 104.0f, pictureHeight = 44.0f;
         static constexpr float knobsX = 127.0f - 9.0f, knobStep = 54.0f, sepShift = 15.0f, knobTop = 10.0f, rightPad = 9.0f;
         static constexpr float stepsTop = 24.0f, stepsHeight = 70.0f, stepsWidth = 397.0f, stepKnobsX = stepsWidth + 17.0f;
+        // 0.16.0: the Matrix button under the picture (his 74.5; 4 under it, as Fold under a card's picture)
+        static constexpr float matrixTop = 74.0f, matrixWidth = 104.0f, matrixHeight = 14.0f;
+        /** The Matrix button in the section, for tests; empty while hidden. */
+        [[nodiscard]] juce::Rectangle<int> matrixArea() const;
 
     private:
         bool refresh(bool force);
@@ -285,6 +289,12 @@ namespace coolsynth::panel
         std::unique_ptr<Picture> picture;
         std::unique_ptr<Steps> steps;
         std::unique_ptr<Spot> arrow, foldLine;
+        /** 0.16.0 (the designer's board): the Matrix button, 104 by 14 under the picture at 9, 74; on the step
+            sequencer's card, whose bars stand in the picture's place, on the head line 10 after the name. It opens the
+            Matrix tab at the source, as a knob's box's "Show in the matrix" does: its first routing in the layer
+            selected (one the player made before one the engine always makes), none: the tab only. */
+        std::unique_ptr<Spot> matrix;
+        void showInMatrix();
         int used = 0;
         // WP09: each knob's count "+N", its spot and where it is lettered
         std::vector<std::unique_ptr<Spot>> counts;
