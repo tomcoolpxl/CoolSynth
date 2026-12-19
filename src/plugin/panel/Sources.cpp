@@ -3,6 +3,7 @@
 #include "interface/SlotClipboard.h"
 
 #include <cmath>
+#include <tuple>
 
 #include "interface/InterfaceModel.h"
 #include "interface/ModRoutings.h"
@@ -1273,15 +1274,28 @@ namespace coolsynth::panel
     };
 
     /** The step sequencer's sixteen bars (the page's .msteps): drag a bar up or down for its step, one undo step a drag; a
-        click on its top line makes the step slide, or not. */
+        click on its top line makes the step slide, or not; 0.23.0: a click on its foot accents the step, or not. */
     class ModulatorRow::Steps final : public juce::Component
     {
     public:
         class Bar final : public juce::Component, public Settable, public Clickable, public controls::HasFocusOutline
         {
         public:
-            Bar(Steps& s, int i) : steps(s), index(i)
+            /** 0.23.0: its foot, for the MCP's click ("modrow.step.N.accent"): the mouse's click there is the bar's own. */
+            struct Foot final : public juce::Component, public Clickable
             {
+                explicit Foot(Bar& b) : bar(b)
+                {
+                    setInterceptsMouseClicks(false, false);
+                    setAccessible(false); // the bar's menu has Accent for a screen reader
+                }
+                void click() override { bar.flipAccent(); }
+                Bar& bar;
+            };
+
+            Bar(Steps& s, int i) : steps(s), index(i), foot(*this)
+            {
+                addAndMakeVisible(foot);
                 setMouseCursor(juce::MouseCursor::UpDownResizeCursor);
                 setTitle("Step " + juce::String(index + 1));
                 setWantsKeyboardFocus(true); // WP12: a setting's keys
@@ -1298,36 +1312,42 @@ namespace coolsynth::panel
             const int index;
             juce::RangedAudioParameter* value = nullptr;
             juce::RangedAudioParameter* slide = nullptr;
+            juce::RangedAudioParameter* accent = nullptr; // 0.23.0
             float shownValue = -2.0f;
             bool shownSlide = false;
+            bool shownAccent = false;
             bool shownPlayed = true; // within the sequencer's Length (0.9.7, WP23): past it the step is drawn pale
             static constexpr float numberRoom = 14.0f; // under the bar: 5, its number 8 high, 1
+            static constexpr float clickRoom = 8.0f;   // the top line's and the foot's: a click there flips Slide, Accent
 
             bool refresh()
             {
                 const float v = value != nullptr ? value->convertFrom0to1(value->getValue()) : 0.0f;
                 const bool s = slide != nullptr && slide->getValue() >= 0.5f;
+                const bool a = accent != nullptr && accent->getValue() >= 0.5f;
                 const bool played = index < steps.length();
-                events.changed(*this, v != shownValue || s != shownSlide);
-                if (v == shownValue && s == shownSlide && played == shownPlayed)
+                events.changed(*this, v != shownValue || s != shownSlide || a != shownAccent);
+                if (v == shownValue && s == shownSlide && a == shownAccent && played == shownPlayed)
                     return false;
                 shownValue = v;
                 shownSlide = s;
+                shownAccent = a;
                 shownPlayed = played;
                 setHelpText(hint());
                 steps.row.repaints().ask(*this);
                 return true;
             }
 
-            /** Its words on the hint line (WP11): "Step 5: 40 % · drag · click top: slide"; past Length "Step 12: 40 %,
-                not played (Length 8) · drag · click top: slide". */
+            /** Its words on the hint line (WP11): "Step 5: 40 % · drag · click top: slide · click foot: accent"; past Length
+                "Step 12: 40 %, not played (Length 8) · drag · click top: slide · click foot: accent". */
             [[nodiscard]] juce::String hint() const
             {
                 auto text = value != nullptr ? value->getCurrentValueAsText().trim() : juce::String();
                 if (text.endsWith("%") && ! text.endsWith(" %"))
                     text = text.dropLastCharacters(1).trimEnd() + " %";
                 return "Step " + juce::String(index + 1) + (text.isNotEmpty() ? ": " + text : juce::String())
-                       + (shownPlayed ? juce::String() : ", not played (Length " + juce::String(steps.length()) + ")") + dot + "drag" + dot + "click top: slide";
+                       + (shownPlayed ? juce::String() : ", not played (Length " + juce::String(steps.length()) + ")") + dot + "drag" + dot
+                       + "click top: slide" + dot + "click foot: accent";
             }
 
             bool setFromOutside(float travel, juce::String& said) override
@@ -1358,7 +1378,7 @@ namespace coolsynth::panel
                 auto text = value != nullptr ? value->getCurrentValueAsText().trim() : juce::String();
                 if (text.endsWith("%") && ! text.endsWith(" %"))
                     text = text.dropLastCharacters(1).trimEnd() + " %";
-                return text + (shownSlide ? ", slide" : "");
+                return text + (shownSlide ? ", slide" : "") + (shownAccent ? ", accent" : "");
             }
 
             /** A setting's keys (WP12): the arrows, Page keys, Home, End, Delete. */
@@ -1402,6 +1422,19 @@ namespace coolsynth::panel
                 (void) refresh();
             }
 
+            /** 0.23.0: a click on its foot: the step accented, or not, one undo step. */
+            void flipAccent()
+            {
+                if (accent == nullptr)
+                    return;
+                events.byPlayer();
+                auto& model = steps.row.rack.model();
+                model.beginDrag(*accent);
+                model.dragTo(*accent, accent->getValue() >= 0.5f ? 0.0f : 1.0f);
+                model.endDrag(*accent);
+                (void) refresh();
+            }
+
             void paint(juce::Graphics& g) override
             {
                 const auto& p = steps.row.skin().colours;
@@ -1423,6 +1456,12 @@ namespace coolsynth::panel
                 {
                     kit::wordInk(g, p.ink);
                     g.fillRoundedRectangle(3.0f, 3.0f, area.getWidth() - 6.0f, 2.0f, 1.0f);
+                }
+                // 0.23.0: a step accented has the same line across its foot
+                if (shownAccent)
+                {
+                    kit::wordInk(g, p.ink);
+                    g.fillRoundedRectangle(3.0f, area.getBottom() - 5.0f, area.getWidth() - 6.0f, 2.0f, 1.0f);
                 }
                 kit::wordInk(g, p.dim);
                 g.setFont(kit::cssFont(kit::Face::mono, 8.0f));
@@ -1459,12 +1498,16 @@ namespace coolsynth::panel
                     steps.row.rack.model().endDrag(*value);
                 else if (e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
                     openMenu(); // WP12: its menu, Slide
-                else if (! e.mods.isPopupMenu() && e.position.y <= 8.0f && getLocalBounds().contains(e.getPosition()))
+                else if (! e.mods.isPopupMenu() && e.position.y <= clickRoom && getLocalBounds().contains(e.getPosition()))
                     click(); // its top line
+                else if (! e.mods.isPopupMenu() && e.position.y >= static_cast<float>(getHeight()) - numberRoom - clickRoom
+                         && getLocalBounds().contains(e.getPosition()))
+                    flipAccent(); // 0.23.0: its foot, its number under it too
                 dragged = false;
             }
 
-            /** Its menu (WP12, "modrow.step.N.menu"): Slide, ticked while the step slides; the same as a click on its top. */
+            /** Its menu (WP12, "modrow.step.N.menu"): Slide, ticked while the step slides; the same as a click on its top;
+                0.23.0: Accent, ticked while it is accented, the same as a click on its foot. */
             void openMenu()
             {
                 if (slide == nullptr)
@@ -1472,19 +1515,28 @@ namespace coolsynth::panel
                 Menu::Spec spec;
                 spec.head = "Step " + juce::String(index + 1);
                 spec.mapName = "modrow.step." + juce::String(index + 1) + ".menu";
-                Menu::Item item;
-                item.text = "Slide";
-                item.id = 1;
-                item.lens = true;
-                item.ticked = shownSlide;
                 Menu::Column column;
-                column.items.push_back(item);
+                for (const auto& [id, text, ticked] : { std::tuple<int, const char*, bool> { 1, "Slide", shownSlide }, { 2, "Accent", shownAccent } })
+                {
+                    if (id == 2 && accent == nullptr)
+                        continue;
+                    Menu::Item item;
+                    item.text = text;
+                    item.id = id;
+                    item.lens = true;
+                    item.ticked = ticked;
+                    column.items.push_back(item);
+                }
                 spec.columns.push_back(std::move(column));
                 juce::Component::SafePointer<Bar> self(this);
                 Menu::showFor(*this, std::move(spec), [self](int id)
                 {
-                    if (self != nullptr && id == 1)
+                    if (self == nullptr)
+                        return;
+                    if (id == 1)
                         self->click();
+                    else if (id == 2)
+                        self->flipAccent();
                 });
             }
 
@@ -1500,6 +1552,14 @@ namespace coolsynth::panel
                                                                     juce::AccessibilityActions().addAction(juce::AccessibilityActionType::showMenu, [this] { openMenu(); }),
                                                                     juce::AccessibilityHandler::Interfaces { std::make_unique<controls::SettingValue>(std::move(source)) });
             }
+
+            void resized() override
+            {
+                const float footTop = static_cast<float>(getHeight()) - numberRoom - clickRoom;
+                foot.setBounds(juce::Rectangle<float>(0.0f, footTop, static_cast<float>(getWidth()), static_cast<float>(getHeight()) - footTop).toNearestInt());
+            }
+
+            Foot foot;
 
         private:
             bool dragged = false;
@@ -1528,6 +1588,7 @@ namespace coolsynth::panel
                 auto& bar = *bars[static_cast<std::size_t>(i)];
                 bar.value = state.getParameter(pv::stepParameterId(part, "s" + juce::String(i + 1)));
                 bar.slide = state.getParameter(pv::stepParameterId(part, "slide" + juce::String(i + 1)));
+                bar.accent = state.getParameter(pv::stepParameterId(part, "accent" + juce::String(i + 1)));
                 bar.shownValue = -2.0f;
                 (void) bar.refresh();
                 bar.setHelpText(bar.hint());
@@ -2226,7 +2287,7 @@ namespace coolsynth::panel
                 case sources::Kind::envelope: say = shown->index == 1 ? "Per voice. Always controls level." : "Per voice."; break;
                 case sources::Kind::globalEnvelope: case sources::Kind::globalLfo: say = "One for the whole layer."; break;
                 case sources::Kind::lfo: say = "Per voice."; break;
-                case sources::Kind::step: say = "Drag a step up or down. Click its top: it slides."; break; // D398
+                case sources::Kind::step: say = "Drag a step up or down. Click its top: slide; its foot: accent."; break; // D398, 0.23.0
                 case sources::Kind::chaos: say = "Slow random movement."; break;
                 case sources::Kind::level:
                     say = shown->key == "velocity" ? "Note-on velocity." : shown->key == "releaseVelocity" ? "Note-off velocity." : shown->key == "key" ? "Key tracking."
@@ -2434,8 +2495,16 @@ namespace coolsynth::panel
                 rack.map().add("modrow.step." + juce::String(i + 1), bar, [&bar]
                 {
                     return "step " + juce::String(bar.index + 1) + " = " + juce::String(bar.shownValue, 2) + (bar.shownSlide ? ", slides" : "")
+                           + (bar.shownAccent ? ", accented" : "")
                            + (bar.shownPlayed ? juce::String() : ", not played (past Length, drawn pale)")
-                           + " (a value from 0 to 1 sets it; a click makes it slide or not)";
+                           + " (a value from 0 to 1 sets it; a click makes it slide or not; modrow.step." + juce::String(bar.index + 1)
+                           + ".accent accents it or not)";
+                });
+                // 0.23.0: its foot, a click accents the step or not, as the mouse's click there
+                rack.map().add("modrow.step." + juce::String(i + 1) + ".accent", bar.foot, [&bar]
+                {
+                    return "step " + juce::String(bar.index + 1) + "'s accent: " + (bar.shownAccent ? juce::String("on") : juce::String("off"))
+                           + " (a click turns it " + (bar.shownAccent ? juce::String("off") : juce::String("on")) + ")";
                 });
             }
         }

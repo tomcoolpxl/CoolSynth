@@ -225,17 +225,25 @@ private:
                    base + ".knob.4 is the layer's env2Target");
             expectEquals(target->name, juce::String("Target"));
             expect(target->pill && target->placement.has_value(), "an upright switch");
-            expectEquals(target->pillOptions.joinIntoString("|"), juce::String("Cutoff|Pitch|Pitch 2"), "his three stops, top to bottom");
+            expectEquals(target->pillOptions.joinIntoString("|"), juce::String("Cutoff|Pitch|Pitch 2|Cutoff + Pitch 2"),
+                         "his three stops and 0.23.0's fourth, top to bottom");
             if (! target->placement.has_value())
                 continue;
             const auto& t = target->placement->track;
             expectWithinAbsoluteError(t.getWidth(), 14.0f, 0.01f, "the pill 14 wide");
-            expectWithinAbsoluteError(t.getHeight(), 38.0f, 0.01f, "and 38 high (the kit's pill3Height)");
+            expectWithinAbsoluteError(t.getHeight(), 44.0f, 0.01f, "and 44 high, the dial's height, for four stops (0.23.0; three: 38)");
             // his translate: the pill and its words centred 5 right of where the knob's dial would be
             const auto words = target->pillWordsArea();
             const float middle = (t.getX() + words.getRight()) * 0.5f;
             expectWithinAbsoluteError(middle, static_cast<float>(target->getWidth()) * 0.5f + 5.0f, 0.75f, "centred 5 right of the knob's middle");
             expectWithinAbsoluteError(words.getX() - t.getRight(), 4.0f, 0.01f, "the words 4 right of the pill");
+            // 0.23.0: the fourth stop drawn short ("Cut+P2", 33 against Cutoff's 30): the switch 3 wider, 1.5 each way about
+            // its middle, inside the plate and clear of EG int (below); "Cutoff + Pitch 2" whole (68) ran past the card
+            const auto drawnWidth = [](const juce::String& w) { return std::ceil(juce::GlyphArrangement::getStringWidth(coolsynth::controls::Knob::pillFont(), w)); };
+            const float before = juce::jmax(drawnWidth("Cutoff"), drawnWidth("Pitch"), drawnWidth("Pitch 2"));
+            logMessage("the switch's words: Cut+P2 " + juce::String(drawnWidth("Cut+P2")) + ", the widest before " + juce::String(before));
+            expect(drawnWidth(target->shortValues.getValue("Cutoff + Pitch 2", "Cutoff + Pitch 2")) <= before + 3.0f,
+                   "the fourth stop's word at most 3 wider than the widest before: " + words.toString());
             // inside the card's plate, clear of EG int's box
             const auto card = egtw::areaOf(board, base);
             const auto inBoard = board.getLocalArea(target, words.getUnion(t).toNearestInt()).toFloat();
@@ -244,7 +252,7 @@ private:
             expect(! inBoard.intersects(egIntDial), "clear of EG int's dial");
             expect(target->nameArea().getY() >= t.getBottom(), "its name under the pill, as a knob's");
             const auto line = egtw::lineOf(panel, base + ".knob.4");
-            expect(line.contains("switch of Cutoff, Pitch, Pitch 2") && line.contains("Target = Cutoff"), "read_screen: " + line);
+            expect(line.contains("switch of Cutoff, Pitch, Pitch 2, Cutoff + Pitch 2") && line.contains("Target = Cutoff"), "read_screen: " + line);
         }
     }
 
@@ -266,6 +274,8 @@ private:
         expect(panel.clickForMcp("card.A.EG.knob.4").startsWith("Clicked"));
         expectEquals(target->getIndex(), 2, "again: Pitch 2");
         expect(panel.clickForMcp("card.A.EG.knob.4").startsWith("Clicked"));
+        expectEquals(target->getIndex(), 3, "again: Cutoff + Pitch 2 (0.23.0)");
+        expect(panel.clickForMcp("card.A.EG.knob.4").startsWith("Clicked"));
         expectEquals(target->getIndex(), 0, "again: back to Cutoff");
         const auto said = panel.clickForMcp("card.A.EG.knob.4", {}, "Pitch 2");
         expect(said.startsWith("Clicked") && target->getIndex() == 2, "by its word: " + said);
@@ -286,10 +296,13 @@ private:
             knob->mouseDown(e);
             knob->mouseUp(e);
         };
-        clickAt({ words.getX() + 4.0f, t.getY() + 12.5f + 6.5f });
+        // 0.23.0: four stops, a word every 11 down the 44-high pill
+        clickAt({ words.getX() + 4.0f, t.getY() + 11.0f + 5.5f });
         expectEquals(target->getIndex(), 1, "a click on the word Pitch");
-        clickAt({ words.getX() + 4.0f, t.getY() + 25.0f + 6.5f });
+        clickAt({ words.getX() + 4.0f, t.getY() + 22.0f + 5.5f });
         expectEquals(target->getIndex(), 2, "on Pitch 2");
+        clickAt({ words.getX() + 4.0f, t.getY() + 33.0f + 5.5f });
+        expectEquals(target->getIndex(), 3, "on Cutoff + Pitch 2");
         clickAt(t.getCentre());
         expectEquals(target->getIndex(), 0, "on the pill: the next, round to Cutoff");
         expect(knob->keyPressed(juce::KeyPress(juce::KeyPress::spaceKey)), "Space");
@@ -470,7 +483,7 @@ private:
         target->setValueNotifyingHost(target->convertTo0to1(2.0f));
         wheel->setValueNotifyingHost(0.6f);
         const auto saved = egtw::stateOf(*source);
-        expectEquals(egtw::xmlOf(saved)->getIntAttribute("formatVersion"), 25, "this version's");
+        expectEquals(egtw::xmlOf(saved)->getIntAttribute("formatVersion"), 26, "this version's");
         auto opened = std::make_unique<SynthAudioProcessor>();
         opened->setStateInformation(saved.getData(), static_cast<int>(saved.getSize()));
         expect(opened->takeStateNotice().isEmpty(), "no notice");
@@ -478,7 +491,7 @@ private:
         expectWithinAbsoluteError(egtw::wheelOf(*opened)->getValue(), 0.6f, 1.0e-5f, "A's Wheel: 60 %");
         expectEquals(egtw::targetOf(*opened)->getIndex(), 0, "A's Target: Cutoff");
         auto patch = coolsynth::presets::createWrappedPatchXml(*source->createParameterStateXml(), source->getParameterStateTypeName());
-        expectEquals(patch->getIntAttribute("formatVersion"), 24, "a saved sound: version 24");
+        expectEquals(patch->getIntAttribute("formatVersion"), 25, "a saved sound: version 25 (0.23.0)");
         const auto parsed = coolsynth::presets::parseWrappedPatchXml(*patch, source->getParameterStateTypeName());
         expect(parsed.succeeded() && parsed.parameterStateXml != nullptr, "read back");
         auto reader = std::make_unique<SynthAudioProcessor>();

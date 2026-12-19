@@ -210,8 +210,10 @@ namespace coolsynth::panel::screens
         return response(place, [&](Complex s) { return svf(s, 1.0f, 0.0f, 0.0f); }); // LP: 12 dB an octave (0.9.6, TODO 45)
     }
 
-    juce::Path diode(float cutoff, float resonance)
+    juce::Path diode(float cutoff, float resonance, int mode)
     {
+        using Diode = coolsynth::synth::v3::DiodeProcessor;
+        const auto tap = static_cast<Diode::Mode>(juce::jlimit(0, Diode::modeCount - 1, mode));
         // its own law at the knob's cutoff, s on the cutoff's warped scale as response() gives it: the processor's
         // linear response is read at the frequency s stands for
         const double fc = juce::jlimit(10.0, 0.45 * voiceRate, 20.0 * std::pow(1000.0, static_cast<double>(juce::jlimit(0.0f, 1.0f, cutoff))));
@@ -220,8 +222,7 @@ namespace coolsynth::panel::screens
         return response(cutoff, [&](std::complex<float> s)
         {
             const double hz = std::atan(static_cast<double>(s.imag()) * warped) * voiceRate / juce::MathConstants<double>::pi;
-            return std::complex<float>(coolsynth::synth::v3::DiodeProcessor::linearMagnitude(static_cast<float>(hz), static_cast<float>(fc), r,
-                                                                                             static_cast<float>(voiceRate)), 0.0f);
+            return std::complex<float>(Diode::modeMagnitude(tap, static_cast<float>(hz), static_cast<float>(fc), r, static_cast<float>(voiceRate)), 0.0f);
         });
     }
 

@@ -139,6 +139,12 @@ namespace coolsynth::ui
                 return { pv::lfoParameterId(part, "lfo" + juce::String(lfo), "rate"),
                          layerLetter(layer) + dot() + "Voice LFO " + juce::String(lfo) + dot() + "Rate", false, "LFO", "Voice LFO " + juce::String(lfo), "Rate" };
             }
+            if (d == md::accent || d == md::slide) // 0.23.0: the Voices card's Accent and Slide
+            {
+                const juce::String what = d == md::accent ? "Accent" : "Slide";
+                return { pv::voiceParameterId(part, d == md::accent ? "accent" : "slide"),
+                         layerLetter(layer) + dot() + "Voices" + dot() + what, false, "Voices", "Voices", what };
+            }
             if (md::isEnvelopeTime(d)) // all of an envelope's times together: no one parameter
             {
                 const auto envelope = "Env " + juce::String(d - md::envelopeTimeBase + 1);
@@ -248,6 +254,11 @@ namespace coolsynth::ui
             found = { Kind::matrix, rest == "lfo1.rate" ? md::lfo1Rate : md::lfo2Rate };
             return true;
         }
+        if (rest == "voice.accent" || rest == "voice.slide") // 0.23.0
+        {
+            found = { Kind::matrix, rest == "voice.accent" ? md::accent : md::slide };
+            return true;
+        }
         if (rest == "mix.level" || rest == "mix.pan") // the Amp card's Level and Pan (D427)
         {
             found = { Kind::matrix, rest == "mix.level" ? md::vca : md::pan };
@@ -330,11 +341,16 @@ namespace coolsynth::ui
             // Envelope 1 and bend hold no amount: a fixed row shows none (D425); 1 stands for "fully".
             row(sv3::ModSource::env1, 1.0f, loudness);
             // Env 2 by EG int to what the EG card's Target names (D582): P1's first value, every source's pitch, source 2's
+            // or both P1's first value and source 2's pitch (0.23.0's "Cutoff + Pitch 2"): two rows of the one amount
             const int target = choiceOf(state, pv::voiceParameterId(part, "env2Target"));
-            row(sv3::ModSource::env2, plainOf(state, pv::voiceParameterId(part, "env2ToP1")),
+            const float egInt = plainOf(state, pv::voiceParameterId(part, "env2ToP1"));
+            const bool both = target == sv3::env2Target::cutoffPitch2;
+            row(sv3::ModSource::env2, egInt,
                 target == sv3::env2Target::pitch    ? pitch
                 : target == sv3::env2Target::pitch2 ? generatorFieldTarget(state, { part, pv::SlotKind::generator, 2 }, md::generatorField::pitch)
                                                     : p1);
+            if (both)
+                row(sv3::ModSource::env2, egInt, generatorFieldTarget(state, { part, pv::SlotKind::generator, 2 }, md::generatorField::pitch));
             row(sv3::ModSource::velocity, plainOf(state, pv::envelopeParameterId(part, 1, "velocity")), loudness);
             row(sv3::ModSource::velocity, plainOf(state, pv::voiceParameterId(part, "velToP1")), p1);
             row(sv3::ModSource::wheel, plainOf(state, pv::voiceParameterId(part, "wheelToLfo1")), depth);

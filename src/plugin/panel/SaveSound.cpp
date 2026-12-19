@@ -39,7 +39,7 @@ namespace coolsynth::panel
         /** A button's width from Inter (WP41): the words and 12 each side; the × 28 square. */
         float capWidth(const CapButton& b)
         {
-            return b.square ? screen::control : screen::buttonWidth(b.text());
+            return b.square ? screen::control : b.switchDot ? screen::switchWidth(b.text()) : screen::buttonWidth(b.text());
         }
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
@@ -176,8 +176,16 @@ namespace coolsynth::panel
             : Section(std::move(c)), owner(o),
               close(skin(), repaints(), juce::String(juce::CharPointer_UTF8("\xc3\x97")), false),
               save(skin(), repaints(), "Save", false), cancel(skin(), repaints(), "Cancel", false),
-              replace(skin(), repaints(), "Replace", false)
+              replace(skin(), repaints(), "Replace", false), ownTempo(skin(), repaints(), "Own tempo", false)
         {
+            // 0.23.0 (TODO 25, D235): Own tempo, a switch at the right of the Kind row: on, the sound is saved with the
+            // tempo in use and brings it when it loads in the app
+            ownTempo.switchDot = true;
+            ownTempo.kind = CapButton::Kind::toggle;
+            ownTempo.lit = [this] { return keepTempo; };
+            ownTempo.onClick = [this] { keepTempo = ! keepTempo; ownTempo.refresh(); remake(); };
+            ownTempo.small = true;
+            addChildComponent(ownTempo);
             makeSeeThrough();
             close.square = true;
             close.centred = true;
@@ -242,6 +250,13 @@ namespace coolsynth::panel
             y += itemGap;
             kindLabelTop = y;
             dropArea = { contentX, y + labelToControl, dropWidth, controlHeight };
+            // 0.23.0: Own tempo on the Kind row's line, at the right edge; only where this build has a sound's tempo
+            const bool withTempo = owner.synth.canKeepTempoWithSound();
+            ownArea = { contentX + contentWidth - capWidth(ownTempo), dropArea.getY(), capWidth(ownTempo), controlHeight };
+            ownTempo.setVisible(withTempo);
+            ownTempo.setBounds(whole(ownArea));
+            ownTempo.setHelpText("Own tempo: the sound brings the tempo in use, " + juce::String(owner.synth.tempoToKeep(), 1)
+                                 + " BPM, when it loads" + dot + "click");
             ruleY = dropArea.getBottom() + footGap;
             const float capsTop = ruleY + 1.0f + footPad;
             cancelArea = { contentX + contentWidth - capWidth(cancel), capsTop, capWidth(cancel), controlHeight };
@@ -297,6 +312,8 @@ namespace coolsynth::panel
                 letter(g, type::silk(), p.dim, "Name already in use", contentX, warnTop + 4.75f);
             letter(g, type::silk(), p.ink, "Kind", contentX, kindLabelTop + 4.75f);
             kit::drawWell(g, skin(), dropArea, screen::wellCorner);
+            if (ownTempo.isVisible())
+                ownTempo.paintStill(g, ownArea); // 0.23.0
             // the foot: its rule, then Save and Cancel, or the Replace step
             g.setColour(p.line);
             g.fillRect(contentX, ruleY, contentWidth, 1.0f);
@@ -313,7 +330,9 @@ namespace coolsynth::panel
         }
 
         SaveSound& owner;
-        CapButton close, save, cancel, replace;
+        CapButton close, save, cancel, replace, ownTempo;
+        bool keepTempo = false;   // 0.23.0: Own tempo as the switch stands
+        juce::Rectangle<float> ownArea;
         std::unique_ptr<NameField> field;
         std::unique_ptr<KindDrop> drop;
         TextLine warnSpot;        // the "Name already in use" line's place, for its hint line and a screen reader (TODO 56)
@@ -354,6 +373,8 @@ namespace coolsynth::panel
     void SaveSound::show()
     {
         plate->kind = synth.soundKind(); // the menu starts on the kind of the sound it is made from (D427)
+        plate->keepTempo = synth.soundBringsTempo(); // 0.23.0: Own tempo as the sound has it
+        plate->ownTempo.refresh();
         plate->asking = false;
         plate->askedName = {};
         // a factory sound's name is not proposed as is: "Supersaw 2" (K7), so the saved sound never passes for it
@@ -438,6 +459,8 @@ namespace coolsynth::panel
     {
         const auto before = synth.soundKind();
         synth.setSoundKind(plate->kind); // the kind it saves with (chunk 1's "kind"): empty for "No kind"
+        if (synth.canKeepTempoWithSound())
+            synth.keepTempoWithSound(plate->keepTempo); // 0.23.0: its own tempo, the one in use, or none
         const auto result = synth.saveMySound(name, false);
         if (result == SynthAudioProcessor::SaveResult::saved)
         {
@@ -533,6 +556,8 @@ namespace coolsynth::panel
         map.add("saveSound.close", p.close, [] { return juce::String("button, closes with nothing saved"); });
         map.add("saveSound.name", *p.field, [this] { return "text field, \"" + nameText() + "\"" + (nameTaken() ? " (Name already in use)" : ""); });
         map.add("saveSound.kind", *p.drop, [this] { return "menu, " + kindShown() + " (choices: " + coolsynth::presets::soundKinds().joinIntoString(", ") + ")"; });
+        if (p.ownTempo.isVisible()) // 0.23.0
+            map.add("saveSound.ownTempo", p.ownTempo, [&p] { return juce::String("switch, Own tempo ") + (p.keepTempo ? "on" : "off"); });
         if (p.asking)
             map.add("saveSound.replace", p.replace, [this] { return "button, moves the old \"" + plate->askedName + "\" to the " + binName() + " and saves"; });
         else
@@ -549,6 +574,7 @@ namespace coolsynth::panel
         for (juce::Component* c : { static_cast<juce::Component*>(&p), static_cast<juce::Component*>(&p.close), static_cast<juce::Component*>(p.field.get()),
                                     static_cast<juce::Component*>(p.drop.get()), static_cast<juce::Component*>(&p.save),
                                     static_cast<juce::Component*>(&p.replace), static_cast<juce::Component*>(&p.cancel),
+                                    static_cast<juce::Component*>(&p.ownTempo),
                                     static_cast<juce::Component*>(&p.warnSpot), static_cast<juce::Component*>(&p.askLine) })
             if (c != nullptr)
                 map.remove(*c);

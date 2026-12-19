@@ -206,7 +206,10 @@ public:
             expectEquals(dst::processorParameter(2, 7), 65);
             expectEquals(dst::envelopeTimeBase, 66);
             expectEquals(dst::generatorParameter(0, 8), 69);
-            expectEquals(dst::processorParameter(2, maxSlotParameters - 1), dst::count - 1);
+            // 0.23.0 (D596): Accent and Slide after the last slot value
+            expectEquals(dst::processorParameter(2, maxSlotParameters - 1), dst::count - 3);
+            expectEquals(static_cast<int>(dst::accent), dst::count - 2);
+            expectEquals(static_cast<int>(dst::slide), dst::count - 1);
             expectEquals(pv3::modDestinationNames()[dst::generatorParameter(1, 8)], juce::String("G2 Param 9"));
             expectEquals(pv3::modDestinationNames()[dst::processorParameter(2, 11)], juce::String("P3 Param 12"));
             MatrixOffsets added;

@@ -351,6 +351,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout coolsynth::parameters::creat
                // and each layer's EG Target and Wheel on Global LFO 1 (D582), after them
                coolsynth::parameters::v3::makeEgTargetWheelGroup(),
                // and each layer's Accent, Accent Threshold and Slide (D588), after them
-               coolsynth::parameters::v3::makeAccentSlideGroup());
+               coolsynth::parameters::v3::makeAccentSlideGroup(),
+               // and each layer's accent per step (0.23.0), after them
+               coolsynth::parameters::v3::makeStepAccentGroup());
+    // and the sound's Own Tempo (0.23.0): a sound that brings its tempo (Internal BPM) to the app, after them
+    {
+        auto group = std::make_unique<juce::AudioProcessorParameterGroup>("soundTempo", "Sound Tempo", " / ");
+        group->addChild(std::make_unique<juce::AudioParameterBool>(juce::ParameterID { "soundOwnTempo", coolsynth::parameters::ids::parameterVersionHint }, "Own Tempo", false));
+        layout.add(std::move(group));
+    }
     return layout;
 }

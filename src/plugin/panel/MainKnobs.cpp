@@ -39,7 +39,8 @@ namespace coolsynth::panel::mainKnobs
             { Kind::filter, "Drive", { "Drive", "Curve", "Tone", "Mix" } },
             { Kind::filter, "Formant", { "Vowel", "Size", "Resonance", "Mix" } },
             { Kind::filter, "Comb", { "Tune", "Feedback", "Damping", "Mix" } },
-            { Kind::filter, "Diode", { "Cutoff", "Resonance", "Drive", "Key Track" } }, // 0.20.0 (D588)
+            // 0.20.0 (D588); 0.23.0: its Mode (LP, BP, HP) third, as the Ladder's and the SVF's, Key Track behind the arrow
+            { Kind::filter, "Diode", { "Cutoff", "Resonance", "Mode", "Drive" } },
             // Effects, a layer's and the master's
             { Kind::effect, "Drive", { "Amount", "Mix", "", "" } },
             { Kind::effect, "LoFi", { "Wow", "Bandwidth", "Bits", "Mix" } },

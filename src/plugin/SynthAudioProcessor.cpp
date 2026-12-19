@@ -27,6 +27,7 @@
 #include "plugin/PanelEditor.h"
 #include "plugin/SampleChoices.h"
 #include "interface/InterfaceModel.h"
+#include "presets/EgIntConversion.h"
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
 #include "presets/PatchState.h"
@@ -151,7 +152,10 @@ namespace
     // 24: each layer's EG Target and Wheel on Global LFO 1 (D582), optional on load: an older state plays them at Cutoff
     // and 0, the sound it had.
     // 25: each layer's Accent, Accent Threshold and Slide (D588), optional on load: off, the sound it had.
-    inline constexpr int processorStateFormatVersion = 25;
+    // 26 (0.23.0): each layer's accent per step and the sound's Own Tempo, optional on load (off when absent); EG int
+    // towards pitch on its curve and the Diode's Mode, an older state converted on load so it plays as it did
+    // (presets/EgIntConversion.h).
+    inline constexpr int processorStateFormatVersion = 26;
     inline constexpr int oldestLoadableStateVersion = 21; // 0.9.0's
     int stateVersionNow = processorStateFormatVersion;    // a later version's number, for tests (K1)
     inline constexpr char processorStateKindProperty[] = "kind";     // the sound's kind (D415), empty when not known
@@ -433,6 +437,8 @@ SynthAudioProcessor::SynthAudioProcessor()
                     otherLayerIndex[static_cast<std::size_t>(twin->second)] = i;
                 }
     }
+    // 0.23.0: a sound's own tempo, when this build declares its flag (null otherwise: no sound brings its tempo)
+    soundOwnTempoValue = parameters.getRawParameterValue(soundOwnTempoId);
     for (auto& layer : heldMacros)
         for (auto& macro : layer)
             macro.store(std::numeric_limits<float>::quiet_NaN());
@@ -473,6 +479,7 @@ SynthAudioProcessor::SynthAudioProcessor()
         panelValueMarksChosen = pluginOptions().getBoolValue("panel.valueMarks", true);
         computerKeysChosen = pluginOptions().getBoolValue("keys.computer", true);
         appTempoNow.store(juce::jlimit(40.0, 240.0, pluginOptions().getDoubleValue("app.tempo", 120.0)), std::memory_order_relaxed);
+        clockInMode.store(juce::jlimit(0, 2, pluginOptions().getIntValue("clock.in", clockTempoAndTransport)), std::memory_order_relaxed); // 0.23.0
         openingSeen.store(pluginOptions().getBoolValue("opening.shown", false), std::memory_order_relaxed);
     }
     // And so is the controller setup (D211): read once for the app and every plugin in this program.
@@ -865,6 +872,9 @@ void SynthAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
     setLatencySamples(synthEngine.getLatencySamples());
     duplicateNotes.prepare(sampleRate);
     samplesSoFar = 0;
+    clockIn.prepare(sampleRate); // 0.23.0: the clock's pulses are timed on samplesSoFar, which starts again here
+    clockIn.reset();
+    clockTempoNow.store(0.0, std::memory_order_relaxed);
     hostWasPlaying = false;
     bounceGaveUp = false;
     phraseMidi.ensureSize(2048); // a preview phrase's notes of a block, never grown on the audio thread
@@ -1060,6 +1070,10 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     // keyboard's display.
     const int curve = velocityCurve(); // one curve for the whole block
     bool fromPanel = false; // the panel's own messages (its strips): not a keyboard's wheels
+    // 0.23.0: MIDI clock in, Prefs' choice for the whole block; switched off, the follower forgets the clock
+    const int clockMode = clockInMode.load(std::memory_order_relaxed);
+    if (clockMode == clockOff)
+        clockIn.reset();
     auto take = [&](const juce::MidiMessage& message, int samplePosition, bool clicked)
     {
         // A controller's knob, pad or button the setup links goes to the panel, not the sound (D211); while a control
@@ -1067,6 +1081,25 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
         if (! clicked)
         {
             const std::int64_t time = samplesSoFar + samplePosition;
+            // 0.23.0: a MIDI clock's pulses, Start, Stop, Continue and Song Position go to the clock follower, never to
+            // the sound (makeEngineMidiEvent drops them anyway); in time order within each source
+            if (message.isMidiClock() || message.isMidiStart() || message.isMidiStop() || message.isMidiContinue()
+                || message.isSongPositionPointer())
+            {
+                if (clockMode == clockOff)
+                    return;
+                if (message.isMidiClock())
+                    clockIn.clock(static_cast<double>(time));
+                else if (message.isMidiStart())
+                    clockIn.start();
+                else if (message.isMidiStop())
+                    clockIn.stop();
+                else if (message.isMidiContinue())
+                    clockIn.proceed();
+                else
+                    clockIn.songPosition(message.getSongPositionPointerMidiBeat());
+                return;
+            }
             // The MiniLab's knobs, pads and buttons the host passes on while a CoolSynth here drives it (D211): the
             // driver has them already, and a pad must not play a note. By message, exactly (D216), and only one the
             // driver had from its own port just before: another controller's CC 14 or pad note is not the MiniLab's
@@ -1236,6 +1269,29 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
                 transportInfo.hostIsPlaying = position->getIsPlaying();
             }
         }
+    }
+
+    // 0.23.0: MIDI clock in (TODO 25, D235). Where no host gives a tempo (the app, a host without one), a followed clock
+    // is the tempo, and with Prefs' Tempo and transport its Start and Stop move the arps and synced LFOs as a DAW's
+    // transport does, its pulses giving the beat. A clock silent for 500 ms is let go; the app keeps its last tempo
+    // (followClockTempo on the message thread).
+    {
+        const double blockStart = static_cast<double>(samplesSoFar);
+        (void) clockIn.advance(blockStart);
+        double followed = 0.0;
+        if (clockMode != clockOff && ! transportInfo.hostHasTempo && clockIn.following())
+        {
+            followed = clockIn.bpm();
+            transportInfo.hostHasTempo = true;
+            transportInfo.hostBpm = followed;
+            if (clockMode == clockTempoAndTransport && clockIn.playing())
+            {
+                transportInfo.hostIsPlaying = true;
+                transportInfo.hostHasPpq = true;
+                transportInfo.hostPpqAtBlockStart = clockIn.beatsAt(blockStart);
+            }
+        }
+        clockTempoNow.store(followed, std::memory_order_relaxed);
     }
 
     // The host's transport starting is a defined start (D222): every random number from its seed, so playing a
@@ -3056,6 +3112,72 @@ void SynthAudioProcessor::chooseAppTempo(double bpm)
     }
 }
 
+std::optional<double> SynthAudioProcessor::tapAppTempo(double milliseconds)
+{
+    // as TAP on the top bar (PlayStrip): the app's tempo, never a host's
+    if (! isApp())
+        return std::nullopt;
+    const auto bpm = appTaps.tap(milliseconds);
+    if (bpm.has_value())
+        chooseAppTempo(*bpm);
+    return bpm;
+}
+
+void SynthAudioProcessor::chooseMidiClockIn(int mode)
+{
+    clockInMode.store(juce::jlimit(0, 2, mode), std::memory_order_relaxed);
+    parameterChanges.fetch_add(1, std::memory_order_relaxed); // the panel reads again
+    if (! madeByHostOrApp())
+        return;
+    pluginOptions().setValue("clock.in", midiClockIn());
+    pluginOptions().saveIfNeeded();
+}
+
+void SynthAudioProcessor::followClockTempo()
+{
+    // the clock's reading moves in 0.1 steps; the app's tempo takes each, and keeps the last when the clock stops
+    const double clock = followedClockTempo();
+    if (! isApp() || clock <= 0.0 || std::abs(clock - appTempo()) < 0.05)
+        return;
+    chooseAppTempo(clock);
+}
+
+void SynthAudioProcessor::keepTempoWithSound(bool on)
+{
+    auto* flag = parameters.getParameter(soundOwnTempoId);
+    if (flag == nullptr)
+        return;
+    auto* tempo = parameters.getParameter(coolsynth::parameters::ids::arpInternalTempoBpm);
+    // the tempo in use: the app's (a followed clock's is the app's too, followClockTempo), or the host's
+    const float inUse = tempo != nullptr ? tempo->getNormalisableRange().snapToLegalValue(tempoToKeep()) : 0.0f;
+    const bool tempoMoves = on && tempo != nullptr && std::abs(tempo->convertFrom0to1(tempo->getValue()) - inUse) >= 0.05f;
+    const bool flagMoves = (flag->getValue() >= 0.5f) != on;
+    if (! tempoMoves && ! flagMoves)
+        return;
+    performUndoableEdit(on ? "Own tempo on" : "Own tempo off", [&]
+    {
+        if (tempoMoves)
+            tempo->setValueNotifyingHost(tempo->convertTo0to1(inUse));
+        if (flagMoves)
+            flag->setValueNotifyingHost(on ? 1.0f : 0.0f);
+    });
+}
+
+void SynthAudioProcessor::followSoundTempo()
+{
+    const auto loads = loadsMade();
+    if (loads == soundTempoLoadsSeen)
+        return;
+    soundTempoLoadsSeen = loads;
+    // an audition's sound is not the one kept; the clock's tempo wins while one is followed (D235)
+    if (! isApp() || ! soundBringsTempo() || previewKeeps() || followedClockTempo() > 0.0
+        || parameterValues.arpInternalTempoBpm == nullptr)
+        return;
+    const double own = parameterValues.arpInternalTempoBpm->load(std::memory_order_relaxed);
+    if (std::abs(own - appTempo()) >= 0.05)
+        chooseAppTempo(own);
+}
+
 void SynthAudioProcessor::chooseComputerKeys(bool on)
 {
     computerKeysChosen = on;
@@ -4052,9 +4174,41 @@ juce::StringArray SynthAudioProcessor::mySoundPills(const juce::File& file)
     return {};
 }
 
+juce::ValueTree SynthAudioProcessor::parameterStateAsPlayed() const
+{
+    auto& apvts = const_cast<SynthAudioProcessor*>(this)->parameters;
+    auto state = apvts.copyState(); // a copy: the values set below touch nothing live
+    // a knob's write no block has taken yet: its setting's value as written (WP31's pins)
+    std::vector<float> waiting(rawValueOf.size(), std::numeric_limits<float>::quiet_NaN());
+    for (auto* proxy : macroParameters)
+        if (proxy != nullptr)
+            if (auto* target = proxy->target())
+                if (const float w = proxy->pending(); ! std::isnan(w))
+                    if (const int index = target->getParameterIndex(); juce::isPositiveAndBelow(index, static_cast<int>(waiting.size())))
+                        waiting[static_cast<std::size_t>(index)] = target->convertFrom0to1(juce::jlimit(0.0f, 1.0f, w));
+    for (auto child : state)
+    {
+        if (! child.hasType(apvtsParameterChildType))
+            continue;
+        const auto at = indexOfId.find(child.getProperty(apvtsParameterIdProperty).toString());
+        if (at == indexOfId.end() || ! juce::isPositiveAndBelow(at->second, static_cast<int>(rawValueOf.size())))
+            continue;
+        const auto i = static_cast<std::size_t>(at->second);
+        float value = waiting[i];
+        if (std::isnan(value) && rawValueOf[i] != nullptr)
+            value = rawValueOf[i]->load(std::memory_order_relaxed); // the value the engine reads
+        if (std::isnan(value))
+            continue;
+        if (! child.hasProperty(apvtsParameterValueProperty)
+            || static_cast<float>(child.getProperty(apvtsParameterValueProperty)) != value)
+            child.setProperty(apvtsParameterValueProperty, value, nullptr);
+    }
+    return state;
+}
+
 std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createParameterStateXml()
 {
-    auto state = parameters.copyState();
+    auto state = parameterStateAsPlayed(); // 0.23.0: a move just before the save is in it
     auto xml = state.createXml();
     if (xml != nullptr)
     {
@@ -4166,7 +4320,7 @@ std::unique_ptr<juce::XmlElement> SynthAudioProcessor::createProcessorStateXml()
     root->setAttribute("panelInto", interfaceModel != nullptr ? interfaceModel->loadTarget() : -1);
     root->setAttribute("panelScale", editorScale);
 
-    auto parameterState = const_cast<SynthAudioProcessor*> (this)->parameters.copyState();
+    auto parameterState = parameterStateAsPlayed(); // 0.23.0: a move just before the save is in it
     if (auto xml = parameterState.createXml())
     {
         addSampleNames(parameters, *xml); // a Sample slot's instrument by name (WP15 bundle 7)
@@ -4315,6 +4469,29 @@ bool SynthAudioProcessor::buildSanitizedParameterStateTree(const juce::ValueTree
             if (auto child = sanitizedChildById.find(id); child != sanitizedChildById.end())
                 child->second.setProperty(apvtsParameterValueProperty, value, nullptr);
         });
+
+    // 0.23.0 (D596): a state saved before it, which names none of its settings, plays as it did: EG int towards pitch
+    // on its new curve (after the Kick's conversion above, whose EG int is a straight line's), and every Diode on LP,
+    // whatever fifth value its slot carried (presets/EgIntConversion.h). In memory only.
+    if (missingAtDefault && seenParameterIds.count(coolsynth::presets::egIntCurveMarkerId) == 0)
+    {
+        const auto valueOf = [&](const juce::String& id)
+        {
+            const auto child = sanitizedChildById.find(id);
+            return child != sanitizedChildById.end() ? static_cast<float>(child->second.getProperty(apvtsParameterValueProperty)) : 0.0f;
+        };
+        const auto set = [&](const juce::String& id, float value)
+        {
+            if (auto child = sanitizedChildById.find(id); child != sanitizedChildById.end())
+                child->second.setProperty(apvtsParameterValueProperty, value, nullptr);
+        };
+        auto* egInt = parameters.getParameter("pA.voice.env2ToP1");
+        (void) coolsynth::presets::convertEgIntForCurve(valueOf, set, [egInt](float v)
+        {
+            return egInt != nullptr ? egInt->convertFrom0to1(egInt->convertTo0to1(v)) : v;
+        });
+        (void) coolsynth::presets::convertDiodeModes(valueOf, set);
+    }
 
     // The user's own files the state names come with it (a state without them names none).
     namespace pv3 = coolsynth::parameters::v3;

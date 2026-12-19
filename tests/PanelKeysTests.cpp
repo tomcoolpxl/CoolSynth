@@ -830,6 +830,17 @@ private:
         expect(rig.valueOf("modrow.step.5") != before, "Slide switched: " + rig.valueOf("modrow.step.5"));
         expect(focus::current() == rig.named("modrow.step.5"), "the focus back on the step");
         synthUndo(rig); // Slide back
+        // 0.23.0: the step's accent, from its menu and from its foot's own name
+        auto* accent = rig.synth->getValueTreeState().getParameter("pA.step.accent5");
+        expect(accent != nullptr && accent->getValue() < 0.5f, "step 5's accent off");
+        rig.focusOn("modrow.step.5");
+        expect(rig.press("Shift+F10") && menu.showing(), "its menu again");
+        expect(rig.panel->clickForMcp("modrow.step.5.menu.Accent").startsWith("Clicked"), "modrow.step.5.menu.Accent");
+        rig.panel->frameNow();
+        expect(accent != nullptr && accent->getValue() > 0.5f, "Accent on");
+        expect(rig.valueOf("modrow.step.5").contains("accented"), "read_screen says it: " + rig.valueOf("modrow.step.5"));
+        expect(rig.panel->clickForMcp("modrow.step.5.accent").startsWith("Clicked"), "its foot by name");
+        expect(accent != nullptr && accent->getValue() < 0.5f, "the foot's click: Accent off");
         rig.closeLid();
     }
 

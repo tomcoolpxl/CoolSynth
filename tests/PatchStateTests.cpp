@@ -76,10 +76,22 @@ public:
             constexpr int normalizeCount = 2 * 3;                // each source slot's Normalize (D446), after the switches
             constexpr int bypassCount = 2 * (24 + 8);            // each matrix row's and effect route's Bypass (WP16)
             constexpr int egTargetWheelCount = 2 * 2;            // each layer's EG Target and Wheel on Global LFO 1 (D582)
-            constexpr int accentSlideCount = 2 * 3;              // each layer's Accent, Accent Threshold and Slide (D588), last
+            constexpr int accentSlideCount = 2 * 3;              // each layer's Accent, Accent Threshold and Slide (D588)
+            constexpr int stepAccentCount = 2 * 16;              // each layer's step accents (0.23.0, D596)
+            constexpr int ownTempoCount = 1;                     // the sound's own tempo (0.23.0, D597), last
             expectEquals(registeredIds.size(),
                          static_cast<int>(coolsynth::parameters::allParameterIds.size()) + partParameterCount + masterSlotParameterCount
-                             + slotSwitchCount + normalizeCount + bypassCount + egTargetWheelCount + accentSlideCount);
+                             + slotSwitchCount + normalizeCount + bypassCount + egTargetWheelCount + accentSlideCount
+                             + stepAccentCount + ownTempoCount);
+            // 0.23.0 (D596, D597): A's 16 step accents, then B's, then Own Tempo, after everything there was before
+            {
+                const int first = registeredIds.size() - stepAccentCount - ownTempoCount;
+                expectEquals(registeredIds[first - 1], juce::String("pB.voice.slide"), "after 0.20.0's last");
+                for (int i = 0; i < stepAccentCount; ++i)
+                    expectEquals(registeredIds[first + i], juce::String(i < 16 ? "pA" : "pB") + ".step.accent" + juce::String(i % 16 + 1));
+                expectEquals(registeredIds[registeredIds.size() - 1], juce::String("soundOwnTempo"));
+                registeredIds.removeRange(first, stepAccentCount + ownTempoCount); // the checks below as they were
+            }
             // 0.20.0 (D588): A's Accent, Accent Threshold and Slide, then B's, after everything there was before
             {
                 const int first = registeredIds.size() - accentSlideCount;
@@ -571,7 +583,7 @@ public:
             auto source = makeSource();
             const auto block = stateOf(*source, 0);
             auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
-            expectEquals(root->getIntAttribute("formatVersion"), 25);
+            expectEquals(root->getIntAttribute("formatVersion"), 26); // 0.23.0
             auto* parameters = root->getChildByName(source->getParameterStateTypeName());
             int named = 0;
             for (auto* child : parameters->getChildWithTagNameIterator("PARAM"))
@@ -607,7 +619,7 @@ public:
         beginTest("a_state_of_version_20_is_refused_and_changes_nothing");
         {
             auto source = makeSource();
-            for (const int version : { 20, 9, 26 })
+            for (const int version : { 20, 9, 27 })
             {
                 const auto old = stateOf(*source, version);
                 auto target = std::make_unique<SynthAudioProcessor>();
@@ -631,7 +643,7 @@ public:
             auto source = makeSource();
             auto stateXml = source->createParameterStateXml();
             auto patchXml = coolsynth::presets::createWrappedPatchXml(*stateXml, source->getParameterStateTypeName());
-            expectEquals(patchXml->getIntAttribute("formatVersion"), 24);
+            expectEquals(patchXml->getIntAttribute("formatVersion"), 25); // 0.23.0
             juce::StringArray names;
             for (const auto& n : source->macroNames())
                 names.add(n);

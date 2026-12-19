@@ -5,15 +5,24 @@ owner was away are there too, each with every option.
 
 ## The owner's selection (D596, D597), the open list's head
 
-0.23.0, sound:
-- EG int's curve towards pitch, with a conversion for sounds saved before it; the "Cutoff + Pitch 2" stop on Target.
-- Accent and Slide as Matrix destinations; an accent per step in the step sequencer.
-- The Diode's band-pass and high-pass; the Euclidean rhythm running with no keys held.
-- The other layer's held notes kept through a layer's sound load (left out for the owner if it costs much memory).
-- A fresh click scan and its repairs; the levelling tool's small asks.
-- MIDI clock in with Auto, the MiniLab's Tap, a tempo per sound.
-- Filter Type automation; the save within 10 ms.
-- Drive's Amount and Mix and the Pitch effect's Mix under fast automation, if 0.22.0's check found them stepping.
+Found in 0.23.0 (D596, D597), not built:
+- Acid's first 20 ms sit 13 % off centre (under 20 Hz -14 dB of its first 100 ms; Basic Saw -31). Without its Diode
+  it reads -22 dB, at Resonance 0 -21, so the resonant Diode adds most of it. The TB-303 has its coupling
+  capacitors' high-pass of about 8 Hz in series with the ladder, raised with the resonance (Stinchcombe, as
+  summarised on learningmodular.com and Patreon's "Patch ideas I learned while studying the TB-303"). Adding it to
+  the Diode's LP changes every Diode sound and its bit-identity with 0.22.0's saves: a sound run and the owner's ear first.
+- The MiniLab 3's Tap button (CC 109, after Ableton Live 12's MiniLab_3 script) has not been pressed on a device:
+  a hands check.
+- Filter Type automation by name: void. VST3 cannot remap a lane when a choice list grows (Steinberg forum topic
+  201754), and CLAP already plays plain indices; the release note names the lanes that shift.
+- A layer's load keeps the other layer's notes only when nothing else changes: a load that moves the kept layer's
+  macros or the master effects ends the whole sound as before (the old unit kept for the other layer would double
+  its CPU and its arp).
+- The voice cost table (`VoiceCost.h`) gives the Diode 0.64 whatever its Mode; BP and HP cost about 1.4 times LP's
+  filter time (16 saws through it: LP 0.14, BP 0.21, HP 0.19 ms a block over the saws alone, a loaded machine).
+  A mode-aware cost, or 0.9 for all three, after a quiet measurement.
+- The levelling tool's asks (Rain Chime -1, Spiral FM -0.5, Sea Pad +0.5 dB) were void in 0.23.0: alone with
+  `--only` and four threads each keeps its master (-19.8, -20.2, -20.2 LUFS).
 
 0.24.0, sounds:
 - The Museum's ARP and Oberheim set and the hoover, inspired sounds and our own, not copies.
@@ -229,7 +238,8 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
     out or Link for now: they wait for the app's own transport (item 12). In a DAW the host's tempo still wins.
     - ~~The app's tempo with Tap, kept through sound changes, the host's in a DAW~~: built in 0.9.5 as D474 option A
       picked (TAP 8 before the top bar's tempo, which works as a knob; kept on this computer); "Tempo (0.9.5)" and
-      "MCP server (0.9.5): TAP ..." hold it. Left: the MiniLab's Tap button, MIDI clock in, the per-sound tempo flag.
+      "MCP server (0.9.5): TAP ..." hold it. ~~Left: the MiniLab's Tap button, MIDI clock in, the per-sound tempo
+      flag~~: built in 0.23.0 (D596, D597); the Tap button's hands check is in the head list.
 30. Left CoolSynth with the Kick in 0.21.0 (D590, D593); what is open below belongs to CoolSynth 808. The Succession bass drum. The Kick generator is built (D232) and Succession 808 drafted in Engine Room. The
     user changed the night's choice (D235): Werner's full circuit model of the 808 in wave digital filters. Built
     (D236): the full circuit with its envelope generator, our own root for every element (chowdsp_wdf not needed),
@@ -1153,8 +1163,8 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
         Ratchet Run is held by its chord peak, Dulcimer Rain's loudest moment did not move.
       - ~~In play the arp can start elsewhere than the pattern screen's first step: the swing count resets only
         when the arp is prepared.~~ Fixed in 0.10.4 (engine 2a4f53f): swing counts the walk, so a new chord starts
-        on its key, as the screen draws it. Left: the Euclidean position runs on with no keys held (restarting it
-        changes Mallet Clocks and the Euclid sounds: a sound run first); a key added to a held chord keeps the walk
+        on its key, as the screen draws it. ~~Left: the Euclidean position runs on with no keys held~~ (it starts
+        on its first step at the first key since 0.23.0; Mallet Clocks and Euclid Pulse changed with it); a key added to a held chord keeps the walk
         where it was (common arp behaviour, the screen follows it).
       - ~~A knob whose name moved left for its "+N" keeps its name's click spot and MCP box where the name stood
         (Rack's knobNames bounds).~~ Fixed in 0.10.4, on cards, unfolded cards and the modulator panel.
@@ -1567,9 +1577,9 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
     - 0.19.0's sound runs failed in three app test shards in groups its builder had not run (D588 repaired them; 0.19.0 was not tagged and went out inside 0.20.0). From now on a release with new parameters or a changed card runs the whole app test program locally, every group, before the sound runs.
     - Found in 0.20.0 (D588): a filter slot's Type lane has 9 choices now (the Diode last); a host's automation on a Type lane, stored normalised, lands one type over for the later choices. A choice list that only grows could be read by name in a future host-facing format.
     - ~~Found while checking 0.20.0 in the running app (D592): every start of the app saves the loaded state again two seconds in (the faders' save-on-move check starts from zeros), in that build's format. A test build started for a check so rewrites the owner's last state in a newer format; an older build then refuses it with a notice and keeps it untouched, but opens on the start sound. Wanted: the first check takes the loaded values as saved, and a switch (an environment variable or an argument) that gives a test instance its own settings file.~~ Repaired in 0.21.0: the first check takes the loaded values as saved (`SaveOnMove`), and `COOLSYNTH_SETTINGS_FILE` gives a test instance its own settings file.
-    - Found in 0.20.0 (D588): Accent and Slide have no Matrix destinations, and the step sequencer's slide steps are its own; a 303-style pattern on the keys needs velocities over the threshold and overlapping notes.
-    - Found in 0.20.0 (D588): the Diode has one mode, low-pass; band-pass and high-pass taps of the same ladder were not built.
-    - Found in 0.21.0 (D590): Succession 808 on its VA sine still flags at every note start in the sound test's line, 9 clicks, the loudest -59.4 dBFS above 3 kHz (the old Kick's were about -45). The click guard's table holds these numbers.
+    - ~~Found in 0.20.0 (D588): Accent and Slide have no Matrix destinations, and the step sequencer's slide steps are its own~~: both built in 0.23.0 (Matrix destinations, an accent per step).
+    - ~~Found in 0.20.0 (D588): the Diode has one mode, low-pass~~: BP and HP built in 0.23.0.
+    - ~~Found in 0.21.0 (D590): Succession 808 on its VA sine still flags at every note start in the sound test's line, 9 clicks, the loudest -59.4 dBFS above 3 kHz~~: fixed in 0.23.0, its attack 0.5 to 1.5 ms (the guard's line: none; its loudness -20.2 LUFS, unchanged).
     - Found in 0.21.0 (D590): Succession 808 carries two pairs of the same Matrix row from the sound test (Key to G1 Level twice, Key to Env 3 Times twice), copied as they were. One of each with the amount doubled would play the same and free two rows.
     - Found in 0.21.0 (D590): the type numbers 11 to 15 are named Off on a source slot's Type lane, so a DAW lane shows Off six times; a host that automates to one of them gets a source card named Off with no knobs. Names such as "Kick (removed)" would tell them apart.
     - Found in 0.21.0 (D590): Acid's first 20 ms sit 13 % off centre on the VA saw (3.9 % on the TB-303), raised in the click guard's table.

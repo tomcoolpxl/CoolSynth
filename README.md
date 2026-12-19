@@ -49,16 +49,17 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
   - multisampled instruments, and your own WAV, AIFF and FLAC files, sliced or as a kit
   - sound chips: NES, Game Boy, C64 SID, AY and YM, Konami's SCC
 - Filters and shapers
-  - ladder, diode ladder, and state-variable with the Oberheim SEM's morph and the SID's 6581 and 8580
+  - ladder, diode ladder (LP, BP, HP), and state-variable with the Oberheim SEM's morph and the SID's 6581 and 8580
   - bit crusher, wavefolder, saturator, formant, comb
 - Modulation
-  - envelopes, LFOs and a 16-step sequencer
+  - envelopes, LFOs and a 16-step sequencer with slide and accent per step
   - a 24-slot matrix per layer
 - Arpeggiator and chords
   - Euclidean rhythms, ratchets, chance
   - latched sequences of up to 64 steps
   - chord memory
   - one arpeggiator for the sound, or one per layer
+  - the app follows a MIDI clock, and a sound can keep its own tempo
 - Voices
   - poly, mono and legato, glide, and per layer accent and slide
 - Effects

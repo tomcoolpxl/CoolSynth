@@ -65,6 +65,10 @@ are; a key held through the change is silent until pressed again. So a load neve
 into one layer, Revert, the host's program and state, and an undo or redo step that brings back another sound in
 a layer all count (`NewSoundScope` in `SynthAudioProcessor`). The engine (`EngineV3`, `src/synth/v3/EngineV3.h`)
 keeps four sound units, the one being played and up to three fading out, so quick changes each fade on their own.
+Since 0.23.0 a load that changes one layer alone, while the other layer sounds, fades only that layer in the same
+unit over the same 10 ms and starts it afresh (`followSoundChange`, `SoundUnit::fadeLayer` and `endLayer`); the
+other layer's notes ring on, and notes played meanwhile wait for the fade. A load that also moves the other layer,
+the mix or the master effects ends the whole sound as before.
 With a dropout near, the playing sound's quietest released voice fades out. The units are
 summed, take the Master fader and the Master Boost above it (0 to +12 dB, D225), and pass through a 5 Hz DC
 blocker (D426) and one soft clipper to the output.
@@ -92,7 +96,8 @@ Per voice:
 2. The generators are summed into **three processor slots in series**, P1 to P3. Each holds any of 8
    processor types (Ladder, Diode, SVF, Comb, Formant, Folder, Crusher, Drive). The Diode (`DiodeProcessor.h`,
    D588) is a diode ladder of four coupled stages after Zavalishin and Stinchcombe, solved without delay, its
-   cutoff the resonant peak and its feedback held under oscillation. Generator 3 can modulate the ladder's
+   cutoff the resonant peak and its feedback held under oscillation; since 0.23.0 it takes its band-pass and
+   12 dB high-pass outputs too (Mode, crossfaded over 5 ms). Generator 3 can modulate the ladder's
    cutoff at audio rate. The SVF also morphs from low-pass to high-pass as the Oberheim SEM does, and takes the
    C64 SID's 6581 and 8580 characters (`SvfProcessor.h`, D233). The Folder's Symmetry and the Drive's Tube curve
    leave DC, which a 10 Hz blocker takes out; at a fresh note the Tube's settles on the curve's even part from
@@ -144,7 +149,7 @@ Per layer, shared by its voices:
 
 - **Two global LFOs** with one phase for all voices, which can lock to the song position.
 - **A global envelope** that opens with a phrase's first key or with every key, and can loop; it has Times too (D388).
-- **A 16-step sequencer** with a slide per step, 1 to 16 steps, locked to the tempo.
+- **A 16-step sequencer** with a slide and an accent per step, 1 to 16 steps, locked to the tempo.
 - **Eight macros**, the sound's (D380: both layers are given the same 8, `macroCount` in `Part.h`; macros 5 to 8
   come after Chaos in `ModSource`, so every saved source number keeps its meaning), **chaos** (a slow random
   walk), the mod wheel, pitch bend and the expression pedal (CC 11). The macros, Brightness, the wheel, pressure
@@ -196,7 +201,9 @@ chord and arpeggiator settings, with it on its own (D380); the engine is given o
    the quietest voice held only by the pedal, then the oldest held voice.
 
 The tempo is the host's when it reports one, otherwise the arpeggiator's own, so the arpeggiator, synced LFOs
-and synced delays always agree.
+and synced delays always agree. Since 0.23.0 the app's own tempo can follow a MIDI clock
+(`src/midi/MidiClockFollower.h`: 24 pulses a beat, timed on the sample clock and smoothed), with Start and Stop
+if chosen, and a saved sound can bring its own tempo (`soundOwnTempo`).
 
 ## Effects
 
