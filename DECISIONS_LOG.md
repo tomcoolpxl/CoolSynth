@@ -12722,3 +12722,11 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - On D609's open point (the Alpha Juno's own circuit values were not found online and the builder was to read its service manual), the owner: "We just go for a more abstract approximation."
 - So the new effect is a chorus of that kind in general terms: two delay lines moved in opposite directions by one slow wave, mixed with the dry sound, the bass left alone. No service manual, no model of the chips. Its ranges are set by measurement against the owner's recording of the original Hoover until the swirl is close, and by what serves other sounds.
 - D609's line for the builder on reading the service manual no longer applies. The rest of D609 stands.
+
+## D611. Three open points of 0.23.0 settled by the owner (2026-12-19)
+
+- Put to the owner as pick lists, one a dialog, while 0.25.0's test run had the machine.
+- The Target switch's fourth stop: stays printed "Cut+P2" on the switch and under it; the hint line, the host and read_screen keep "Cutoff + Pitch 2". Not taken: the full words on two lines (uneven stops, perhaps more card height); "Both" (does not say both of what).
+- The Diode's high-pass: stays 12 dB per octave. Not taken: a fourth mode HP 24 at the end of the list (the dropped attempt's corner sat about 3.5 times above the knob and barely peaked; an engine job). No factory sound uses the Diode's high-pass; Acid alone uses the Diode, as a low-pass. A search online for how others build a diode ladder's high-pass found nothing usable.
+- Acid's start, 13 % off centre in its first 20 ms: a high-pass in the Acid sound alone, in its second filter slot, set as low as it goes. Not taken: the TB-303's 8 Hz high-pass inside the Diode (changes every saved Diode sound); leaving it. The owner: "just do that, and I don't even want to test or listen to it. It's fine." So it is accepted on measurement (the offset before and after, the level, a click scan) in the next sound release, with D607 to D610.
+- Still open with the owner: the eight ideas worth a look in TODO.md. Each is settled by a picture or a measurement, so they are put to him with those after 0.25.0, not in words.
