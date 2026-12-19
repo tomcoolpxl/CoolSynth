@@ -931,7 +931,8 @@ namespace coolsynth::controls
                                                   && pillWordsArea().expanded(2.0f, 0.0f).contains(e.position))
             {
                 const auto& t = placement->track;
-                const int stop = juce::jlimit(0, n - 1, juce::roundToInt((e.position.y - t.getY() - 6.5f) / ((t.getHeight() - 13.0f) / static_cast<float>(n - 1))));
+                const float lineHeight = n >= 4 ? 11.0f : 13.0f;
+                const int stop = juce::jlimit(0, n - 1, juce::roundToInt((e.position.y - t.getY() - 0.5f * lineHeight) / ((t.getHeight() - lineHeight) / static_cast<float>(n - 1))));
                 events.byPlayer();
                 setFromOutside(static_cast<float>(stop) / static_cast<float>(n - 1));
                 return;
@@ -971,10 +972,13 @@ namespace coolsynth::controls
         at.hit = getLocalBounds().toFloat();
         const auto middle = centre();
         float words = 0.0f;
-        for (const auto& o : pillOptions)
-            words = juce::jmax(words, std::ceil(juce::GlyphArrangement::getStringWidth(pillFont(), o)));
+        for (const auto& o : pillOptions) // 0.23.0: a word with a short form (shortValues) is drawn short
+            words = juce::jmax(words, std::ceil(juce::GlyphArrangement::getStringWidth(pillFont(), shortValues.getValue(o, o))));
         const float across = 14.0f + 4.0f + words;
-        at.track = { middle.x + shift - across * 0.5f, middle.y - size * 0.5f + 3.0f, 14.0f, 38.0f };
+        // 0.23.0: a switch of four stops (EG int's Target with "Cutoff + Pitch 2") takes the dial's whole height, 44, so
+        // its words stand 11 apart, a line of the 9-point face each, in the knob's own place: the card does not grow
+        const bool four = pillOptions.size() >= 4;
+        at.track = { middle.x + shift - across * 0.5f, middle.y - size * 0.5f + (four ? 0.0f : 3.0f), 14.0f, four ? 44.0f : 38.0f };
         at.centre = at.track.getCentre();
         placement = at;
         pill = true;
@@ -992,7 +996,7 @@ namespace coolsynth::controls
         {
             width = 0.0f;
             for (const auto& o : pillOptions)
-                width = juce::jmax(width, std::ceil(juce::GlyphArrangement::getStringWidth(pillFont(), o)));
+                width = juce::jmax(width, std::ceil(juce::GlyphArrangement::getStringWidth(pillFont(), shortValues.getValue(o, o))));
         }
         return { t.getRight() + 4.0f, t.getY(), juce::jmax(14.0f, width), t.getHeight() };
     }
@@ -1032,11 +1036,12 @@ namespace coolsynth::controls
             g.fillEllipse(dot);
             const auto words = pillWordsArea();
             g.setFont(pillFont());
-            const float step = (t.getHeight() - 13.0f) / static_cast<float>(n - 1);
+            const float lineHeight = n >= 4 ? 11.0f : 13.0f; // 0.23.0: four stops, a line each, none over the next
+            const float step = (t.getHeight() - lineHeight) / static_cast<float>(n - 1);
             for (int j = 0; j < n; ++j)
             {
                 coolsynth::kit::wordInk(g, j == at ? p.ink : p.optionOffInk);
-                coolsynth::kit::shapedText(g, pillOptions[j], words.withY(t.getY() + step * static_cast<float>(j)).withHeight(13.0f), juce::Justification::centredLeft, false);
+                coolsynth::kit::shapedText(g, shortValues.getValue(pillOptions[j], pillOptions[j]), words.withY(t.getY() + step * static_cast<float>(j)).withHeight(lineHeight), juce::Justification::centredLeft, false);
             }
             return;
         }

@@ -145,6 +145,9 @@ namespace coolsynth::panel
                     [this](int i) { if (owner.actions.valueArcs) owner.actions.valueArcs(i == 0); });
             choices(mcp, { "Off", "On" }, [this](int i) { return (synth.mcpServerOn && synth.mcpServerOn()) == (i == 1); },
                     [this](int i) { if (synth.chooseMcpServer) synth.chooseMcpServer(i == 1); });
+            // 0.23.0: MIDI clock in (TODO 25, D235), the app's: Off, Tempo (Auto), Tempo with Start and Stop
+            choices(clock, { "Off", "Tempo", "Tempo + Start/Stop" }, [this](int i) { return synth.midiClockIn() == i; },
+                    [this](int i) { synth.chooseMidiClockIn(i); });
 
             // the lines of words under a row (.says)
             // a line too long for its column ends in "…" (none does at the longest words measured)
@@ -175,6 +178,16 @@ namespace coolsynth::panel
             mcpSays = says(1, [this] { return owner.words.mcp ? owner.words.mcp() : juce::String(); });
             sizeSays = says(1, [] { return juce::String("In per cent. New windows open at it."); });
             sizeMore = says(1, [this] { return owner.words.windowSize ? owner.words.windowSize() : juce::String(); });
+            // in the column it sits in: the left one in two columns, the middle one in three (both 345 or wider)
+            clockSays = says(1, [this]
+            {
+                if (const double bpm = synth.followedClockTempo(); bpm > 0.0)
+                    return "Following a MIDI clock: " + juce::String(bpm, 1) + " BPM.";
+                const int mode = synth.midiClockIn();
+                return mode == SynthAudioProcessor::clockOff ? juce::String("Off: the app's own tempo.")
+                     : mode == SynthAudioProcessor::clockTempo ? juce::String("Follows a clock's tempo; keeps it when the clock stops.")
+                                                               : juce::String("Follows a clock's tempo, Start and Stop.");
+            });
 
             for (auto* b : allCaps())
             {
@@ -190,7 +203,7 @@ namespace coolsynth::panel
         std::vector<CapButton*> allCaps()
         {
             std::vector<CapButton*> all { &close, &save, &audio, &controller, &reset, &resetYes, &resetNo };
-            for (auto* set : { &keySize, &multi, &curve, &theme, &arcs, &size, &mcp })
+            for (auto* set : { &keySize, &multi, &curve, &theme, &arcs, &size, &mcp, &clock })
                 for (auto& b : *set)
                     all.push_back(b.get());
             return all;
@@ -199,7 +212,7 @@ namespace coolsynth::panel
         std::vector<Readout*> allSays()
         {
             return { audioSays.get(), controllerSays.get(), keysSays.get(), resetSays.get(), multiSays.get(), curveSays.get(), mcpSays.get(),
-                     sizeSays.get(), sizeMore.get() };
+                     sizeSays.get(), sizeMore.get(), clockSays.get() };
         }
 
         /** A row: its name, its caps, its line of words (or none), its column; a second line 16 under the first (WINDOW
@@ -233,12 +246,18 @@ namespace coolsynth::panel
                 all.push_back({ "Audio and MIDI", { &audio }, audioSays.get(), 0 }); // the device playing, or why none (U2)
             all.push_back({ "MIDI controller", { &controller }, controllerSays.get(), 0 });
             all.push_back({ "Keyboard size", caps(keySize), keysSays.get(), 0 });
+            // 0.23.0: the app's MIDI clock in, under Keyboard size in two columns; in three under Velocity curve, where the
+            // middle column has the room (it then ends as high as the left one)
+            if (withClock && ! three)
+                all.push_back({ "MIDI clock in", caps(clock), clockSays.get(), 0 });
             if (confirming)
                 all.push_back({ "Reset", { &resetYes, &resetNo }, resetSays.get(), three ? 1 : 0 });
             else
                 all.push_back({ "Reset", { &reset }, nullptr, three ? 1 : 0 });
             all.push_back({ "Multicore", caps(multi), multiSays.get(), 1 });
             all.push_back({ "Velocity curve", caps(curve), curveSays.get(), 1 });
+            if (withClock && three)
+                all.push_back({ "MIDI clock in", caps(clock), clockSays.get(), 1 });
             all.push_back({ "Theme", caps(theme), nullptr, three ? 2 : 1 });
             all.push_back({ "Knob value arcs", caps(arcs), nullptr, three ? 2 : 1 });
             all.push_back({ "Window size", caps(size), sizeSays.get(), three ? 2 : 1, 0.0f, sizeMore.get() });
@@ -411,8 +430,8 @@ namespace coolsynth::panel
         Prefs& owner;
         SynthAudioProcessor& synth;
         CapButton close, save, audio, controller, reset, resetYes, resetNo;
-        std::vector<std::unique_ptr<CapButton>> keySize, multi, curve, theme, arcs, size, mcp;
-        std::unique_ptr<Readout> audioSays, controllerSays, keysSays, resetSays, multiSays, curveSays, mcpSays, sizeSays, sizeMore;
+        std::vector<std::unique_ptr<CapButton>> keySize, multi, curve, theme, arcs, size, mcp, clock;
+        std::unique_ptr<Readout> audioSays, controllerSays, keysSays, resetSays, multiSays, curveSays, mcpSays, sizeSays, sizeMore, clockSays;
         Readout cpuLoad, cpuCores;
         std::map<const CapButton*, juce::Rectangle<float>> capAreas;
         std::vector<Item> shown;
@@ -420,7 +439,7 @@ namespace coolsynth::panel
         juce::Rectangle<float> closeArea;
         float height = 400.0f, colsBottom = 0.0f, footTop = 0.0f, cpuX = 0.0f;
         int columns = 2;
-        bool withAudio = false, withMcp = false, confirming = false;
+        bool withAudio = false, withMcp = false, withClock = false, confirming = false;
     };
 
     // ---- Preferences -------------------------------------------------------------------------------------------------
@@ -486,6 +505,7 @@ namespace coolsynth::panel
         // the app sets its hooks after the panel is made
         plate->withAudio = static_cast<bool>(synth.showAudioSettings);
         plate->withMcp = static_cast<bool>(synth.chooseMcpServer);
+        plate->withClock = synth.isApp(); // 0.23.0: in a host the host's tempo is the one
         plate->confirming = false;
         plate->layOut();
         setVisible(true);
@@ -512,6 +532,12 @@ namespace coolsynth::panel
         named.push_back({ "prefs.valueArcs.off", plate->arcs[1].get() });
         for (std::size_t i = 0; i < windowSizes.size(); ++i)
             named.push_back({ "prefs.windowSize." + juce::String(windowSizes[i]), plate->size[i].get() });
+        if (plate->withClock) // 0.23.0: MIDI clock in
+        {
+            named.push_back({ "prefs.clock.off", plate->clock[0].get() });
+            named.push_back({ "prefs.clock.tempo", plate->clock[1].get() });
+            named.push_back({ "prefs.clock.transport", plate->clock[2].get() });
+        }
         for (auto& [name, b] : named)
             map.add(name, *b, [b = b] { return "button, " + b->text() + (b->isLit() ? juce::String(" (chosen)") : juce::String()); });
         // the app's sound output, the device or why there is none (U2, D443)

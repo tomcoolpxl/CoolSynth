@@ -407,7 +407,7 @@ namespace prototypingFacts
         if (head == "part")
             return "mix";
         if (head == "arpInternalTempoBpm" || head == "masterGainDb" || head == "brightness" || head == "space" || head.startsWith("volume")
-            || head == "masterBoost")
+            || head == "masterBoost" || head == "soundOwnTempo") // 0.23.0: a sound's own tempo, beside the tempo
             return "master";
         if (head.startsWith("arp"))
             return "arp";

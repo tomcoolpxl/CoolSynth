@@ -490,8 +490,10 @@ namespace coolsynth::ui
             {
                 const auto what = local.fromFirstOccurrenceOf(".", false, false);
                 const int length = juce::roundToInt(plain(prefix + "step.length"));
-                const int n = what.startsWith("slide") ? what.substring(5).getIntValue() : what.startsWith("s") ? what.substring(1).getIntValue() : 0;
-                if (n > length && (what == "s" + juce::String(n) || what == "slide" + juce::String(n)))
+                const int n = what.startsWith("slide") ? what.substring(5).getIntValue()
+                            : what.startsWith("accent") ? what.substring(6).getIntValue()
+                            : what.startsWith("s") ? what.substring(1).getIntValue() : 0;
+                if (n > length && (what == "s" + juce::String(n) || what == "slide" + juce::String(n) || what == "accent" + juce::String(n)))
                     return make("past Length", "raise Length");
                 if (what == "glide")
                 {

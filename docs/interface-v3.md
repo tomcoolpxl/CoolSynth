@@ -226,7 +226,7 @@ The Amp EG card: Env 1, the amp envelope, which always moves the layer's level. 
 - Its screen draws envelope 1 with a dot moving along it while a note plays.
 The EG card: Env 2, the filter envelope. Attack, Decay, EG int and Target show; opened, Sustain, Release, Velocity and the rest of the envelope.
 - EG int is the first filter's Env: how far Env 2 moves that filter. It is the same setting as the filter's Env knob, so the two move together. With no first filter, or with it off, it is idle and says why.
-- Target (0.19.0) is an upright switch of three stops: Cutoff, Pitch (every source of the layer) or Pitch 2 (source 2 alone). EG int then moves that, 100 % being 4 octaves; a click on a word takes it, elsewhere the next.
+- Target (0.19.0) is an upright switch of four stops: Cutoff, Pitch (every source of the layer), Pitch 2 (source 2 alone) or Cutoff + Pitch 2 (both at once, 0.23.0; printed `Cut+P2` on the switch and under it, whole in the hint). EG int then moves that, 100 % being 4 octaves; towards pitch on a square curve, as the minilogue xd's, so half way is an octave. A click on a word takes it, elsewhere the next.
 - Its screen, as the Amp EG card's, draws Loop as a thin line at the sustain and One shot dashed.
 - Opened, both say under their screen what the envelope moves, as `1 destination`.
 
@@ -238,6 +238,8 @@ Between two source cards sits the combine block, 60 wide and the card's height: 
 - The first source has none; neither has a third source after an empty second.
 
 The first filter's card has Env second, beside its first setting: how far Env 2 moves Cutoff (or the shaper's first setting), -100 to +100 %. It is the Matrix's fixed Env 2 row, so the two move together; a controller's and the DAW's pages of that card have it second too. With the first filter slot empty no card has it.
+
+The Diode card has Mode after Resonance, LP, BP or HP (a 12 dB high-pass); its screen draws the curve of the mode. Key track sits behind the arrow, as on the Ladder.
 
 On a Sample or Grain card the sample's name stands in the first knob's place. A click opens the browser's Samples tab for that card.
 - The Sample and Grain cards have Normalize, Off or On, right after Key track. It starts On, which levels a file of your own; Off plays the file at its own level.
@@ -278,7 +280,7 @@ Under the tiles, one settings card for the chosen tile, 96 high and as wide as w
 - An envelope: Attack, Decay, Sustain, Release, Times, then Delay, Hold, the three curves, Velocity, Key time, Loop and One shot.
 - An LFO: Shape, Rate, Delay, Fade, then Sync, Division, Phase, Retrigger and One shot, and Wheel on Voice LFO 1 and on Layer LFO 1. Its Smooth Random shape reads `Rnd glide` under the knob.
 - Sync, Retrigger, One shot, and an envelope's Loop and Trigger are upright switches in a knob's place: a click or Space flips one, one undo step; a drag and the arrow keys work too. Rate stays a knob.
-- The step sequencer: Division, Length, Glide and Retrigger, and 16 steps: drag a step up or down, click its top to slide into it.
+- The step sequencer: Division, Length, Glide and Retrigger, and 16 steps: drag a step up or down, click its top to slide into it, its foot to accent it (or Accent in its menu).
 - Chaos has Rate; the other playing sources (Key, Aftertouch and the rest) have no settings and say `No settings.`
 - The card folds to one line, `Modulator: click a source to edit`, from the triangle before its name; folded, a click on a tile unfolds it with that source's settings.
 
@@ -357,7 +359,8 @@ As a list: the head line Source, Amount, Moves and Scaled by, and the count of t
 - Moves names the target as its card and setting, as `→ VA 2 · Detune`; a target that is no card names its part, as `→ Env 1 · Times` or `→ Amp · Pitch`.
 - Curves: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized.
 - Under each layer, `▸ 6 fixed` unfolds the connections the engine always makes; they cannot be removed. Mod wheel to Layer LFO 1 is listed at 0 % too.
-- The fixed Env 2 line's target is a menu, Cutoff, Pitch or Pitch 2: the EG card's Target, one undo step.
+- The fixed Env 2 line's target is a menu, Cutoff, Pitch, Pitch 2 or Cutoff + Pitch 2: the EG card's Target, one undo step.
+- A row can move the layer's Accent and Slide (0.23.0), named `→ Voices · Accent` and `→ Voices · Slide`: more accent on the note, a longer slide.
 
 As a grid: the sources in use across the top, the settings they move down the side in the list's groups; a card knob in each modulation's cell, its arc from the top in the source's colour and its amount under it.
 - The knob turns as a card's does; a click rings it and opens its box beside the grid: the amount, Scaled by, Curve, Bypass, "Show in the list ›" and Remove.
@@ -396,6 +399,7 @@ The Samples tab picks what a Sample or Grain card plays; it opens from the card,
 Prefs › Save sound… opens the Save sound box over the panel.
 - A plate 10 round with its fields and buttons 28 high.
 - Sound name, and Kind, one of the ten kinds (No kind until one is picked).
+- Own tempo, a switch at the right of the Kind row: the sound keeps the tempo in use and brings it when it loads in the app.
 - Save and Cancel; Enter saves, Escape cancels.
 - A name in use shows `Name already in use`, and Save asks `Replace "<name>"?`; the old one goes to the Recycle Bin.
 - Your sounds are kept in `Documents\CoolSynth\My Sounds` and appear in the browser's My sounds and in the list as the room My Sounds.
@@ -484,6 +488,7 @@ Prefs or a click on the CPU reading opens Preferences, two columns with CoolSynt
   - On its first start the app takes Windows Audio's low-latency mode at 128 samples where the sound card allows it, else its exclusive mode, else the shared mode, where the buffer size has no effect. What you choose is kept.
 - MIDI controller: Set up…, with the controller found under it, as `None`, `<name> (detected)` or `MiniLab 3 (driver)`.
 - Keyboard size: Off, 25, 37, 49, 61, 88.
+- MIDI clock in, in the app only: Off, Tempo (follows a clock's tempo and keeps it when the clock stops), Tempo + Start/Stop. A line under it shows the tempo followed.
 - Reset: Reset sound…, which loads the default sound and clears layer B after asking.
 - Multicore: Auto or Off (voices on several CPU cores, or everything on the audio thread).
 - Velocity curve: Soft, Normal, Hard.
@@ -543,6 +548,7 @@ CoolSynth drives the MiniLab's screen and knobs in the app and in a DAW; the win
 - A knob with nothing on it shows `Knob 3` and `Nothing here`; an idle setting shows its value and why, short.
 - In the sound list its screen shows where you are and the sound under the main knob, with ` *` after the one playing.
 - Its pads do nothing and stay dark.
+- Its Tap button (CC 109 in its DAW program) taps the app's tempo, as TAP on the top bar does; in a plugin the host's tempo is the one.
 - The protocol: `docs/minilab3-screen.md`.
 
 ## In a DAW

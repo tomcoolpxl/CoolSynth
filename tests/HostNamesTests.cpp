@@ -194,6 +194,19 @@ public:
         expectEquals(hostName(*synth, "pA.voice.accent"), juce::String("A Accent"));
         expectEquals(hostName(*synth, "pA.voice.accentThreshold"), juce::String("A Accent Threshold"));
         expectEquals(hostName(*synth, "pB.voice.slide"), juce::String("B Slide"));
+        // 0.23.0: each step's accent; the EG Target's fourth stop and the Matrix's two destinations at the ends of their lists
+        expectEquals(hostName(*synth, "pA.step.accent1"), juce::String("A Step 1 Accent"));
+        expectEquals(hostName(*synth, "pB.step.accent16"), juce::String("B Step 16 Accent"));
+        expectEquals(hostName(*synth, "soundOwnTempo"), juce::String("Own Tempo"), "the sound's own: no place");
+        {
+            const auto& all = synth->getParameters();
+            auto* last = dynamic_cast<juce::AudioProcessorParameterWithID*>(all.getLast());
+            expect(last != nullptr && last->paramID == "soundOwnTempo", "Own Tempo last in the host's list");
+        }
+        if (auto* target = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.voice.env2Target")))
+            expectEquals(target->choices.joinIntoString("|"), juce::String("Cutoff|Pitch|Pitch 2|Cutoff + Pitch 2"));
+        if (auto* destination = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.mod1.dst")))
+            expectEquals(destination->choices.joinIntoString("|").fromLastOccurrenceOf("P3 Param 12|", false, false), juce::String("Accent|Slide"));
         expectEquals(hostName(*synth, "pA.mod1.bypass"), juce::String("A Mod 1 Bypass"), "as it was");
         expectEquals(hostName(*synth, "chord.type"), juce::String("Chord"), "the sound's own chord: no place");
         expectEquals(hostName(*synth, "pA.chord.type"), juce::String("A Chord"), "the layer's");

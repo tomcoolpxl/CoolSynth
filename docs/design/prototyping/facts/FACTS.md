@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.22.0.
+Version 0.23.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -51,7 +51,7 @@ Units:
 
 ## Counts
 
-- 1274 settings.
+- 1307 settings.
   - arp: 53
   - chaos: 2
   - chord: 24
@@ -62,13 +62,13 @@ Units:
   - layerLfo: 36
   - lfo: 36
   - macro: 8
-  - master: 9
+  - master: 10
   - masterEffect: 84
   - matrix: 384
   - mix: 24
   - play: 18
   - source: 138
-  - stepSequencer: 72
+  - stepSequencer: 104
   - voice: 24
 - source slots (g1, g2, g3): 11 types, Off included.
 - filter slots (p1, p2, p3): 9 types, Off included.
@@ -146,9 +146,10 @@ A sub-line gives the card's knobs at normal size, in the card's order.
   - card: Tune, Feedback, Damping, Mix
   - behind the arrow: Key Track, Polarity
   - card in P1: Tune, Env, Feedback, Damping (Env is pA.voice.env2ToP1)
-- Diode (index 8): Cutoff, Resonance, Drive, Key Track
-  - card: Cutoff, Resonance, Drive, Key Track
-  - card in P1: Cutoff, Env, Resonance, Drive (Env is pA.voice.env2ToP1)
+- Diode (index 8): Cutoff, Resonance, Drive, Key Track, Mode
+  - card: Cutoff, Resonance, Mode, Drive
+  - behind the arrow: Key Track
+  - card in P1: Cutoff, Env, Resonance, Mode (Env is pA.voice.env2ToP1)
 
 ### A layer's effects (effect: i1, i2, i3, i4, i5, i6)
 
@@ -232,7 +233,7 @@ have the same fields as the first.
 - pA.voice.glideDown: A Glide Down, 0.25 to 4, default 1
 - pA.voice.drift: A Drift, 0 to 25 ct, default 0
 - pA.voice.wheelToLfo1: A Wheel to LFO 1, 0 to 1 %, default 0
-- pA.voice.env2Target: A Env 2 Target, choice of 3: Cutoff, Pitch, Pitch 2; default Cutoff
+- pA.voice.env2Target: A Env 2 Target, choice of 4: Cutoff, Pitch, Pitch 2, Cutoff + Pitch 2; default Cutoff
 - pA.voice.wheelToGlfo1: A Wheel to Global LFO 1, 0 to 1 %, default 0
 - pA.voice.accent: A Accent, 0 to 1 %, default 0
 - pA.voice.accentThreshold: A Accent Threshold, 1 to 127, default 100
@@ -249,6 +250,7 @@ have the same fields as the first.
 - volumeB: Layer B Volume, 0 to 1 dB, default 1 (shown off to 0.0 dB)
 - volumeFx: Effects Volume, 0 to 1 dB, default 1 (shown off to 0.0 dB)
 - masterBoost: Master Boost, 0 to 12 dB, default 0
+- soundOwnTempo: Own Tempo, off or on, default off
 
 ### mix
 
@@ -415,7 +417,7 @@ have the same fields as the first.
 ### matrix
 
 - pA.mod1.src: A Mod 1 Source, choice of 30: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 18 more; default Off
-- pA.mod1.dst: A Mod 1 Destination, choice of 93: Off, Pitch, VCA, Pan, LFO 1 Rate, LFO 2 Rate, G1 Pitch, G1 Level, G1 Pan, G1 Amount, G1 Param 1, G1 Param 2 and 81 more; default Off
+- pA.mod1.dst: A Mod 1 Destination, choice of 95: Off, Pitch, VCA, Pan, LFO 1 Rate, LFO 2 Rate, G1 Pitch, G1 Level, G1 Pan, G1 Amount, G1 Param 1, G1 Param 2 and 83 more; default Off
 - pA.mod1.amount: A Mod 1 Amount, -1 to 1 %, default 0
 - pA.mod1.via: A Mod 1 Via, choice of 30: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 18 more; default Off
 - pA.mod1.curve: A Mod 1 Curve, choice of 6: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized; default Linear
@@ -451,6 +453,22 @@ have the same fields as the first.
 - pA.step.length: A Step Length, 1 to 16, default 16
 - pA.step.glide: A Step Glide, 0 to 1 %, default 0.5
 - pA.step.retrigger: A Step Retrigger, off or on, default on
+- pA.step.accent1: A Step 1 Accent, off or on, default off
+- pA.step.accent2: A Step 2 Accent, off or on, default off
+- pA.step.accent3: A Step 3 Accent, off or on, default off
+- pA.step.accent4: A Step 4 Accent, off or on, default off
+- pA.step.accent5: A Step 5 Accent, off or on, default off
+- pA.step.accent6: A Step 6 Accent, off or on, default off
+- pA.step.accent7: A Step 7 Accent, off or on, default off
+- pA.step.accent8: A Step 8 Accent, off or on, default off
+- pA.step.accent9: A Step 9 Accent, off or on, default off
+- pA.step.accent10: A Step 10 Accent, off or on, default off
+- pA.step.accent11: A Step 11 Accent, off or on, default off
+- pA.step.accent12: A Step 12 Accent, off or on, default off
+- pA.step.accent13: A Step 13 Accent, off or on, default off
+- pA.step.accent14: A Step 14 Accent, off or on, default off
+- pA.step.accent15: A Step 15 Accent, off or on, default off
+- pA.step.accent16: A Step 16 Accent, off or on, default off
 
 ### chaos
 

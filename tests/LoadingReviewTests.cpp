@@ -759,7 +759,7 @@ private:
         expect(xml != nullptr);
         if (xml == nullptr)
             return;
-        expectEquals(xml->getIntAttribute("formatVersion"), 25, "this version's format: 0.9.0's, a routing's bypass (WP16), a Sample by name (WP15 bundle 7), EG Target and Wheel (D582), Accent and Slide (D588)");
+        expectEquals(xml->getIntAttribute("formatVersion"), 26, "this version's format: 0.9.0's, a routing's bypass (WP16), a Sample by name (WP15 bundle 7), EG Target and Wheel (D582), Accent and Slide (D588), EG int's pitch curve (D596)");
         expectEquals(xml->getStringAttribute("layerBRoom"), juce::String("Conservatory"));
         int parameterChildren = 0;
         for (auto* child : xml->getChildIterator())
@@ -1434,7 +1434,7 @@ private:
         beginTest("K1: a refused project is handed back as it came until a load or an edit, and says it is kept");
         auto source = std::make_unique<SynthAudioProcessor>();
         source->setCurrentProgram(presetIndex("Glass Bell"));
-        for (const int version : { 20, 9, 26 })
+        for (const int version : { 20, 9, 27 })
         {
             auto xml = xmlOf(stateOf(*source));
             xml->setAttribute("formatVersion", version);
@@ -1479,7 +1479,7 @@ private:
         gestured(*source, "pA.mix.level", 0.3f);
         gestured(*source, "pA.g1.p1", 0.7f);
         auto xml = xmlOf(stateOf(*source));
-        expectEquals(xml->getIntAttribute("formatVersion"), 25, "this version");
+        expectEquals(xml->getIntAttribute("formatVersion"), 26, "this version");
         // a setting 0.9.0 did not have: taken out of its state
         auto* parameters = xml->getChildByName(source->getParameterStateTypeName());
         for (auto* child : parameters->getChildWithTagNameIterator("PARAM"))
@@ -1494,7 +1494,7 @@ private:
         restore(*same, old);
         expect(same->takeStateNotice().isNotEmpty() && same->keepsRefusedState(), "this version still names every setting: refused");
 
-        SynthAudioProcessor::setStateFormatVersionForTesting(26);
+        SynthAudioProcessor::setStateFormatVersionForTesting(27);
         auto later = std::make_unique<SynthAudioProcessor>();
         restore(*later, old);
         expect(later->takeStateNotice().isEmpty() && ! later->keepsRefusedState(), "a later version opens it");
@@ -1502,7 +1502,7 @@ private:
         auto* level = later->getValueTreeState().getParameter("pA.mix.level");
         expectWithinAbsoluteError(level->getValue(), level->getDefaultValue(), 1.0e-5f, "the setting it did not name: its default");
         expectWithinAbsoluteError(valueOf(*later, "pA.g1.p1"), valueOf(*source, "pA.g1.p1"), 1.0e-4f, "the rest as saved");
-        expectEquals(xmlOf(stateOf(*later))->getIntAttribute("formatVersion"), 26, "saved again as the later version");
+        expectEquals(xmlOf(stateOf(*later))->getIntAttribute("formatVersion"), 27, "saved again as the later version");
         // 0.9.0's own files too
         for (const juce::String nameText : { "kalimba-conservatory.xml", "reese-glass-bell-edited.xml" })
             if (const auto file = juce::parseXML(juce::File(COOLSYNTH_SOURCE_DIR).getChildFile("tests/data/loading-0.9.0").getChildFile(nameText)))
@@ -1513,12 +1513,12 @@ private:
                        nameText + " opens in a later version: " + opened->getPatchName());
             }
         // newer than the later version: refused
-        xml->setAttribute("formatVersion", 27);
+        xml->setAttribute("formatVersion", 28);
         auto newer = std::make_unique<SynthAudioProcessor>();
         restore(*newer, blockOf(*xml));
         expect(newer->takeStateNotice().contains("newer"), "newer still refused");
         SynthAudioProcessor::setStateFormatVersionForTesting(0);
-        expectEquals(SynthAudioProcessor::stateFormatVersion(), 25);
+        expectEquals(SynthAudioProcessor::stateFormatVersion(), 26);
 
         // a saved sound of an older version from 0.9.0's on is read as such; one before it refused
         auto patch = coolsynth::presets::createWrappedPatchXml(*source->createParameterStateXml(), source->getParameterStateTypeName());
@@ -1848,7 +1848,7 @@ private:
             expectEquals(xml->getIntAttribute("panelTab", -1), 1, "on layer B");
             expectWithinAbsoluteError(xml->getDoubleAttribute("panelScale", 0.0), 0.75, 0.01, "at three quarters");
             expectEquals(xml->getIntAttribute("panelInto", -9), 1, "Into B in the project (0.9.6)");
-            expectEquals(xml->getIntAttribute("formatVersion"), 25, "the project's format unchanged");
+            expectEquals(xml->getIntAttribute("formatVersion"), 26, "the project's format unchanged");
         }
         else
             expect(false, "the state reads");

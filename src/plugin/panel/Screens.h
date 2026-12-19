@@ -40,8 +40,8 @@ namespace coolsynth::panel::screens
 
     /** Diode (0.20.0, D588): the diode ladder's own response, DiodeProcessor::linearMagnitude, on the same scale as
         filter(): `cutoff` its knob's place (0 to 1), `resonance` 0 to 1. The peak sits on the cutoff; the low end thins
-        as the resonance rises. Drive is not drawn. */
-    [[nodiscard]] juce::Path diode(float cutoff, float resonance);
+        as the resonance rises. Drive is not drawn. 0.23.0: `mode` 0 LP, 1 BP, 2 HP (DiodeProcessor::modeMagnitude). */
+    [[nodiscard]] juce::Path diode(float cutoff, float resonance, int mode = 0);
 
     /** Delay: the drawing's five taps, `timeMs` apart in the drawing's 16 per 375 ms, each echo's height the square root
         of its level (the feedback to its power): the drawing's halves at a feedback of 0.25. */

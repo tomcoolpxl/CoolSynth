@@ -125,6 +125,9 @@ namespace coolsynth::parameters::v3
         velocity 1 to 127) and Slide ("pA.voice.slide", 0 to 500 ms), layer A's then layer B's; one group after the EG
         Target and Wheel group, so nothing before them moves. */
     [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeAccentSlideGroup();
+    /** 0.23.0: each layer's accent per step of the step sequencer ("pA.step.accent1" to "pA.step.accent16", on or off),
+        layer A's then layer B's; one group after the Accent and Slide group, so nothing before them moves. */
+    [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeStepAccentGroup();
 
     /** A macro whose host name is the playing sound's name for it, "1 Bite" (D248), or "Macro 1" without one. The
         processor sets the name on the message thread and tells the host (JUCE's parameter-info notice, as D228). */
@@ -243,6 +246,7 @@ namespace coolsynth::parameters::v3
         std::atomic<float>* envelopeTrigger = nullptr;
         std::array<std::atomic<float>*, coolsynth::synth::v3::stepCount> stepValues {};
         std::array<std::atomic<float>*, coolsynth::synth::v3::stepCount> stepSlides {};
+        std::array<std::atomic<float>*, coolsynth::synth::v3::stepCount> stepAccents {}; // 0.23.0
         std::atomic<float>* stepDivision = nullptr;
         std::atomic<float>* stepLength = nullptr;
         std::atomic<float>* stepGlide = nullptr;

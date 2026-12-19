@@ -1,6 +1,6 @@
 {
-  "version": "0.22.0",
-  "count": 1274,
+  "version": "0.23.0",
+  "count": 1307,
   "idScheme": [
     "pA. / pB.: layer A / layer B (layer \"A\" or \"B\"); an id without either belongs to the whole sound (layer null)",
     "pX.g1-g3: the layer's sources (group source)",
@@ -1039,7 +1039,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -1051,7 +1051,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod1.amount", "name": "A Mod 1 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -1106,7 +1106,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -1118,7 +1118,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod2.amount", "name": "A Mod 2 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -1173,7 +1173,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -1185,7 +1185,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod3.amount", "name": "A Mod 3 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -1240,7 +1240,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -1252,7 +1252,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod4.amount", "name": "A Mod 4 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -1307,7 +1307,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -1319,7 +1319,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod5.amount", "name": "A Mod 5 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -1374,7 +1374,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -1386,7 +1386,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod6.amount", "name": "A Mod 6 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -1441,7 +1441,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -1453,7 +1453,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod7.amount", "name": "A Mod 7 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -1508,7 +1508,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -1520,7 +1520,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod8.amount", "name": "A Mod 8 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -1575,7 +1575,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -1587,7 +1587,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod9.amount", "name": "A Mod 9 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -1642,7 +1642,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -1654,7 +1654,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod10.amount", "name": "A Mod 10 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -1709,7 +1709,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -1721,7 +1721,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod11.amount", "name": "A Mod 11 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -1776,7 +1776,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -1788,7 +1788,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod12.amount", "name": "A Mod 12 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -1843,7 +1843,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -1855,7 +1855,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod13.amount", "name": "A Mod 13 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -1910,7 +1910,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -1922,7 +1922,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod14.amount", "name": "A Mod 14 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -1977,7 +1977,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -1989,7 +1989,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod15.amount", "name": "A Mod 15 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -2044,7 +2044,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -2056,7 +2056,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod16.amount", "name": "A Mod 16 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -2111,7 +2111,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -2123,7 +2123,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod17.amount", "name": "A Mod 17 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -2178,7 +2178,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -2190,7 +2190,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod18.amount", "name": "A Mod 18 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -2245,7 +2245,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -2257,7 +2257,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod19.amount", "name": "A Mod 19 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -2312,7 +2312,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -2324,7 +2324,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod20.amount", "name": "A Mod 20 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -2379,7 +2379,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -2391,7 +2391,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod21.amount", "name": "A Mod 21 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -2446,7 +2446,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -2458,7 +2458,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod22.amount", "name": "A Mod 22 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -2513,7 +2513,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -2525,7 +2525,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod23.amount", "name": "A Mod 23 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -2580,7 +2580,7 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -2592,7 +2592,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pA.mod24.amount", "name": "A Mod 24 Amount", "group": "matrix", "layer": "A", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -5761,7 +5761,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -5773,7 +5773,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod1.amount", "name": "B Mod 1 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -5828,7 +5828,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -5840,7 +5840,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod2.amount", "name": "B Mod 2 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -5895,7 +5895,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -5907,7 +5907,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod3.amount", "name": "B Mod 3 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -5962,7 +5962,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -5974,7 +5974,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod4.amount", "name": "B Mod 4 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -6029,7 +6029,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -6041,7 +6041,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod5.amount", "name": "B Mod 5 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -6096,7 +6096,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -6108,7 +6108,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod6.amount", "name": "B Mod 6 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -6163,7 +6163,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -6175,7 +6175,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod7.amount", "name": "B Mod 7 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -6230,7 +6230,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -6242,7 +6242,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod8.amount", "name": "B Mod 8 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -6297,7 +6297,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -6309,7 +6309,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod9.amount", "name": "B Mod 9 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -6364,7 +6364,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -6376,7 +6376,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod10.amount", "name": "B Mod 10 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -6431,7 +6431,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -6443,7 +6443,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod11.amount", "name": "B Mod 11 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -6498,7 +6498,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -6510,7 +6510,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod12.amount", "name": "B Mod 12 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -6565,7 +6565,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -6577,7 +6577,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod13.amount", "name": "B Mod 13 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -6632,7 +6632,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -6644,7 +6644,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod14.amount", "name": "B Mod 14 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -6699,7 +6699,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -6711,7 +6711,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod15.amount", "name": "B Mod 15 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -6766,7 +6766,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -6778,7 +6778,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod16.amount", "name": "B Mod 16 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -6833,7 +6833,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -6845,7 +6845,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod17.amount", "name": "B Mod 17 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -6900,7 +6900,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -6912,7 +6912,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod18.amount", "name": "B Mod 18 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -6967,7 +6967,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -6979,7 +6979,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod19.amount", "name": "B Mod 19 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -7034,7 +7034,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -7046,7 +7046,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod20.amount", "name": "B Mod 20 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -7101,7 +7101,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -7113,7 +7113,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod21.amount", "name": "B Mod 21 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -7168,7 +7168,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -7180,7 +7180,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod22.amount", "name": "B Mod 22 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -7235,7 +7235,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -7247,7 +7247,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod23.amount", "name": "B Mod 23 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -7302,7 +7302,7 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 92,
+      "max": 94,
       "default": 0,
       "unit": "",
       "choices": [
@@ -7314,7 +7314,7 @@
         "P2 Param 6", "P2 Param 7", "P2 Param 8", "P3 Param 1", "P3 Param 2", "P3 Param 3", "P3 Param 4", "P3 Param 5", "P3 Param 6", "P3 Param 7",
         "P3 Param 8", "Env 1 Time", "Env 2 Time", "Env 3 Time", "G1 Param 9", "G1 Param 10", "G1 Param 11", "G1 Param 12", "G2 Param 9", "G2 Param 10",
         "G2 Param 11", "G2 Param 12", "G3 Param 9", "G3 Param 10", "G3 Param 11", "G3 Param 12", "P1 Param 9", "P1 Param 10", "P1 Param 11", "P1 Param 12",
-        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12"
+        "P2 Param 9", "P2 Param 10", "P2 Param 11", "P2 Param 12", "P3 Param 9", "P3 Param 10", "P3 Param 11", "P3 Param 12", "Accent", "Slide"
       ]
     },
     { "id": "pB.mod24.amount", "name": "B Mod 24 Amount", "group": "matrix", "layer": "B", "kind": "float", "min": -1, "max": 1, "default": 0, "unit": "%" },
@@ -8779,10 +8779,10 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 2,
+      "max": 3,
       "default": 0,
       "unit": "",
-      "choices": [ "Cutoff", "Pitch", "Pitch 2" ]
+      "choices": [ "Cutoff", "Pitch", "Pitch 2", "Cutoff + Pitch 2" ]
     },
     {
       "id": "pA.voice.wheelToGlfo1",
@@ -8802,10 +8802,10 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 2,
+      "max": 3,
       "default": 0,
       "unit": "",
-      "choices": [ "Cutoff", "Pitch", "Pitch 2" ]
+      "choices": [ "Cutoff", "Pitch", "Pitch 2", "Cutoff + Pitch 2" ]
     },
     {
       "id": "pB.voice.wheelToGlfo1",
@@ -8843,6 +8843,179 @@
       "default": 100,
       "unit": ""
     },
-    { "id": "pB.voice.slide", "name": "B Slide", "group": "voice", "layer": "B", "kind": "float", "min": 0, "max": 500, "default": 0, "unit": "ms" }
+    { "id": "pB.voice.slide", "name": "B Slide", "group": "voice", "layer": "B", "kind": "float", "min": 0, "max": 500, "default": 0, "unit": "ms" },
+    { "id": "pA.step.accent1", "name": "A Step 1 Accent", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.accent2", "name": "A Step 2 Accent", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.accent3", "name": "A Step 3 Accent", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.accent4", "name": "A Step 4 Accent", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.accent5", "name": "A Step 5 Accent", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.accent6", "name": "A Step 6 Accent", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.accent7", "name": "A Step 7 Accent", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.accent8", "name": "A Step 8 Accent", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    { "id": "pA.step.accent9", "name": "A Step 9 Accent", "group": "stepSequencer", "layer": "A", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    {
+      "id": "pA.step.accent10",
+      "name": "A Step 10 Accent",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.accent11",
+      "name": "A Step 11 Accent",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.accent12",
+      "name": "A Step 12 Accent",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.accent13",
+      "name": "A Step 13 Accent",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.accent14",
+      "name": "A Step 14 Accent",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.accent15",
+      "name": "A Step 15 Accent",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pA.step.accent16",
+      "name": "A Step 16 Accent",
+      "group": "stepSequencer",
+      "layer": "A",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    { "id": "pB.step.accent1", "name": "B Step 1 Accent", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.accent2", "name": "B Step 2 Accent", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.accent3", "name": "B Step 3 Accent", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.accent4", "name": "B Step 4 Accent", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.accent5", "name": "B Step 5 Accent", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.accent6", "name": "B Step 6 Accent", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.accent7", "name": "B Step 7 Accent", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.accent8", "name": "B Step 8 Accent", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    { "id": "pB.step.accent9", "name": "B Step 9 Accent", "group": "stepSequencer", "layer": "B", "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    {
+      "id": "pB.step.accent10",
+      "name": "B Step 10 Accent",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.accent11",
+      "name": "B Step 11 Accent",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.accent12",
+      "name": "B Step 12 Accent",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.accent13",
+      "name": "B Step 13 Accent",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.accent14",
+      "name": "B Step 14 Accent",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.accent15",
+      "name": "B Step 15 Accent",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    {
+      "id": "pB.step.accent16",
+      "name": "B Step 16 Accent",
+      "group": "stepSequencer",
+      "layer": "B",
+      "kind": "bool",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": ""
+    },
+    { "id": "soundOwnTempo", "name": "Own Tempo", "group": "master", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" }
   ]
 }

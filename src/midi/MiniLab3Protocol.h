@@ -148,15 +148,19 @@ namespace coolsynth::midi::minilab3
     inline constexpr int mainTurnController = 28;  // tested: 65 one click right, 62 one click left
     inline constexpr int mainPressController = 118; // 127 pressed, 0 released
     inline constexpr int shiftController = 27;      // tested: 127 pressed, 0 released (Oct and Hold send nothing)
+    // 0.23.0: the Tap button in the DAW program, CC 109 on channel 1, as Ableton Live 12's MiniLab_3 script names it
+    // (elements.py: Tap_Tempo_Button 109, beside Loop 105, Stop 106, Play 107, Record 108; its Shift_Button 27 and
+    // Display_Encoder 28 match what was tested here). Not yet seen on the device: a press is any value over 0.
+    inline constexpr int tapController = 109;
     inline constexpr int padChannel = 10;
     inline constexpr int firstPadNote = 36;
 
     struct Control
     {
-        enum class Kind { knob, fader, mainTurn, mainPress, shift, pad, other };
+        enum class Kind { knob, fader, mainTurn, mainPress, shift, pad, tap, other };
         Kind kind = Kind::other;
         int index = 0;  // knob 0-7, fader 0-3, pad 0-7
-        int value = 0;  // controller value; turn: the signed step count; press/shift/pad: 1 down, 0 up
+        int value = 0;  // controller value; turn: the signed step count; press/shift/pad/tap: 1 down, 0 up
     };
 
     /** Decodes a message from the DAW port; Kind::other for anything to pass on to the sound (keys, bend,
@@ -184,6 +188,8 @@ namespace coolsynth::midi::minilab3
                 return { Control::Kind::mainPress, 0, value > 0 ? 1 : 0 };
             if (cc == shiftController)
                 return { Control::Kind::shift, 0, value > 0 ? 1 : 0 };
+            if (cc == tapController)
+                return { Control::Kind::tap, 0, value > 0 ? 1 : 0 };
         }
         if ((message.isNoteOn() || message.isNoteOff()) && message.getChannel() == padChannel)
         {

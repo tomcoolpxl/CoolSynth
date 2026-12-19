@@ -255,12 +255,15 @@ namespace egint181
             if (k->pill && k->pillOptions.size() > 2 && k->placement.has_value())
             {
                 const auto words = k->pillWordsArea();
-                const float step = (k->placement->track.getHeight() - 13.0f) / static_cast<float>(k->pillOptions.size() - 1);
+                // 0.23.0: four stops a line of 11 each, and a word with a short form drawn short, as the knob draws them
+                const float lineHeight = k->pillOptions.size() >= 4 ? 11.0f : 13.0f;
+                const float step = (k->placement->track.getHeight() - lineHeight) / static_cast<float>(k->pillOptions.size() - 1);
                 for (int j = 0; j < k->pillOptions.size(); ++j)
                 {
-                    const float w = coolsynth::kit::shapedWidth(Knob::pillFont(), k->pillOptions[j]);
-                    const auto row = juce::Rectangle<float>(words.getX(), k->placement->track.getY() + step * static_cast<float>(j), w, 13.0f);
-                    out.words.push_back({ k->pillOptions[j], board.getLocalArea(k, row.toNearestInt()).toFloat()
+                    const auto drawn = k->shortValues.getValue(k->pillOptions[j], k->pillOptions[j]);
+                    const float w = coolsynth::kit::shapedWidth(Knob::pillFont(), drawn);
+                    const auto row = juce::Rectangle<float>(words.getX(), k->placement->track.getY() + step * static_cast<float>(j), w, lineHeight);
+                    out.words.push_back({ drawn, board.getLocalArea(k, row.toNearestInt()).toFloat()
                                                                  .withSizeKeepingCentre(w, coolsynth::panel::capHeightOf(Knob::pillFont())), false });
                 }
             }

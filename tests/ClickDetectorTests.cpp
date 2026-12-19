@@ -1033,9 +1033,10 @@ public:
                 { "Wobble", 0, -300.0, 6.6 },
                 { "FM Knock", 2, -64.8, 19.0 },
                 { "Donk", 1, -28.8, 5.5 },
-                // 0.21.0 (D590): on a VA sine with the pitch drop from EG int; its nine notes flag at their starts,
-                // the loudest -59.4 dBFS above 3 kHz, and the first note's first swing sits off centre
-                { "Succession 808", 9, -59.4, 13.5 },
+                // 0.21.0 (D590): on a VA sine with the pitch drop from EG int; the first note's first swing sits off
+                // centre. 0.23.0: its attack 0.5 to 1.5 ms, so its notes no longer flag at their starts (9 clicks, the
+                // loudest -59.4 dBFS, to none); its first 20 ms read 13.4 %
+                { "Succession 808", 0, -300.0, 13.4 },
                 { "Step Filter", 0, -300.0, 2.0 },
                 { "Steinway Grand", 2, -82.3, 0.0 },
                 { "Yamaha Upright", 2, -81.8, 0.0 },

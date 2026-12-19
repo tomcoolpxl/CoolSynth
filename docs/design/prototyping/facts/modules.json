@@ -1,5 +1,5 @@
 {
-  "version": "0.22.0",
+  "version": "0.23.0",
   "unitNotes": [
     "%: stored 0 to 1 and shown times 100 (0.25 is 25 %)",
     "Hz: shown as kHz from 1000; ms: shown as s from 1000",
@@ -626,10 +626,12 @@
             { "slot": "p1", "id": "cutoff", "name": "Cutoff", "min": 20, "max": 20000, "default": 3200, "unit": "Hz", "skew": "logarithmic" },
             { "slot": "p2", "id": "res", "name": "Resonance", "lettered": "Res", "min": 0, "max": 1, "default": 0.25, "unit": "%", "skew": "linear" },
             { "slot": "p3", "id": "drive", "name": "Drive", "min": 0, "max": 24, "default": 0, "unit": "dB", "skew": "linear" },
-            { "slot": "p4", "id": "key", "name": "Key Track", "min": 0, "max": 1, "default": 0.5, "unit": "%", "skew": "linear" }
+            { "slot": "p4", "id": "key", "name": "Key Track", "min": 0, "max": 1, "default": 0.5, "unit": "%", "skew": "linear" },
+            { "slot": "p5", "id": "mode", "name": "Mode", "min": 0, "max": 2, "default": 0, "unit": "", "skew": "linear", "choices": [ "LP", "BP", "HP" ] }
           ],
-          "cardKnobs": [ "Cutoff", "Resonance", "Drive", "Key Track" ],
-          "firstSlotCardKnobs": [ "Cutoff", "Env", "Resonance", "Drive" ],
+          "cardKnobs": [ "Cutoff", "Resonance", "Mode", "Drive" ],
+          "restKnobs": [ "Key Track" ],
+          "firstSlotCardKnobs": [ "Cutoff", "Env", "Resonance", "Mode" ],
           "firstSlotEnv": "pA.voice.env2ToP1"
         }
       ]

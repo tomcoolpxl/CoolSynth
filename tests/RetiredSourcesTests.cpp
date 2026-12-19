@@ -170,10 +170,22 @@ namespace retired
         if (xml == nullptr)
             return {};
         xml->setAttribute("patchName", sound.name);
+        // 0.23.0: an older version's number and none of the settings added since 0.20.0's last (each step's accent), as
+        // 0.20.0 wrote it; EG int's conversion to its curve knows an older state by them
+        xml->setAttribute("formatVersion", 25);
         for (auto* parameters : xml->getChildIterator())
+        {
+            juce::Array<juce::XmlElement*> later;
             for (auto* param : parameters->getChildWithTagNameIterator("PARAM"))
-                if (const auto at = sound.values.find(param->getStringAttribute("id")); at != sound.values.end())
+            {
+                if (param->getStringAttribute("id").contains(".step.accent"))
+                    later.add(param);
+                else if (const auto at = sound.values.find(param->getStringAttribute("id")); at != sound.values.end())
                     param->setAttribute("value", static_cast<double>(at->second));
+            }
+            for (auto* param : later)
+                parameters->removeChildElement(param, true);
+        }
         juce::MemoryBlock out;
         juce::AudioProcessor::copyXmlToBinary(*xml, out);
         return out;
@@ -335,7 +347,8 @@ private:
         expectEquals(retired::textOf(*synth, "pA.g1.p1"), juce::String("Sine"));
         expectEquals(retired::plainOf(*synth, "pA.g1.oct"), -2.0f);
         expectEquals(retired::textOf(*synth, "pA.voice.env2Target"), juce::String("Pitch"));
-        expectWithinAbsoluteError(retired::plainOf(*synth, "pA.voice.env2ToP1"), 0.25f, 1.0e-3f, "12 semitones of 48");
+        // 12 semitones of 48: 0.25 in 0.20.0's straight line, 0.5 on 0.23.0's curve after the load's conversion
+        expectWithinAbsoluteError(retired::plainOf(*synth, "pA.voice.env2ToP1"), 0.5f, 1.0e-3f, "12 semitones of 48, on the curve");
         expectWithinAbsoluteError(retired::plainOf(*synth, "pA.env2.decay"), 6.0f, 0.1f, "over its Punch Time");
         expect(retired::plainOf(*synth, "pA.env2.oneShot") > 0.5f);
         expectWithinAbsoluteError(retired::plainOf(*synth, "pA.env1.decay"), 1300.0f, 2.0f, "Env 1 falls over its Decay");
@@ -356,13 +369,14 @@ private:
         auto second = retired::opened(two, notice);
         expectEquals(retired::textOf(*second, "pA.g2.type"), juce::String("VA"));
         expectEquals(retired::textOf(*second, "pA.voice.env2Target"), juce::String("Pitch 2"));
-        expectWithinAbsoluteError(retired::plainOf(*second, "pA.voice.env2ToP1"), 0.5f, 1.0e-3f);
+        expectWithinAbsoluteError(retired::plainOf(*second, "pA.voice.env2ToP1"), 0.7071f, 1.0e-3f, "24 semitones of 48, on the curve (0.23.0)");
         auto busy = retired::succession();
         busy.values["pA.voice.env2ToP1"] = 0.5f;
         busy.values["pA.voice.env2Target"] = 1.0f; // Env 2 already on the pitch
         auto kept = retired::opened(busy, notice);
         expectEquals(retired::textOf(*kept, "pA.g1.type"), juce::String("VA"));
-        expectWithinAbsoluteError(retired::plainOf(*kept, "pA.voice.env2ToP1"), 0.5f, 1.0e-3f, "EG int as the player set it");
+        expectWithinAbsoluteError(retired::plainOf(*kept, "pA.voice.env2ToP1"), 0.7071f, 1.0e-3f,
+                                  "EG int as the player set it: 24 semitones, on the curve since 0.23.0");
     }
 
     RETIRED_TEST_APART void kitsLoad()

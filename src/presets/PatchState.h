@@ -16,7 +16,9 @@ namespace coolsynth::presets
     // the parameter state, SampleKeys.h; WP15 bundle 7), optional on load.
     // 23: each layer's EG Target and Wheel on Global LFO 1 (D582), optional on load: at Cutoff and 0 when absent.
     // 24: each layer's Accent, Accent Threshold and Slide (D588), optional on load: off when absent.
-    inline constexpr int patchFormatVersion = 24;
+    // 25 (0.23.0): each layer's accent per step, optional on load (off when absent); EG int towards pitch on its curve, an
+    // older sound's converted on load so it plays as before (EgIntConversion.h); the settings 0.23.0 adds besides.
+    inline constexpr int patchFormatVersion = 25;
     inline constexpr int oldestLoadablePatchVersion = 20; // 0.9.0's
     inline constexpr char defaultPatchExtension[] = ".cspatch";
 

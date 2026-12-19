@@ -5,13 +5,16 @@
 #include <atomic>
 #include <functional>
 #include <map>
+#include <optional>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <clap-juce-extensions/clap-juce-extensions.h>
 
+#include "interface/TapTempo.h"
 #include "interface/ViewState.h"
 #include "midi/ControllerSetup.h"
 #include "midi/DuplicateNoteFilter.h"
+#include "midi/MidiClockFollower.h"
 #include "plugin/RemoteControlPages.h"
 #include "plugin/RetiredSources.h"
 #include "plugin/LiveState.h"
@@ -593,6 +596,43 @@ public:
     void chooseAppTempo(double bpm);
     /** The tempo when no host gives one: the app's in the app, the sound's own in a host or a test. Any thread. */
     [[nodiscard]] float internalTempo() const noexcept;
+    /** 0.23.0: a tap of the MiniLab's Tap button at `milliseconds` (any steady clock), as TAP on the top bar: two taps
+        set the app's tempo, then the average of the last four, a 2 s pause starts again (interface/TapTempo.h). The app
+        only; the tempo it set, none for a first tap or outside the app. Message thread. */
+    std::optional<double> tapAppTempo(double milliseconds);
+
+    // ---- MIDI clock in (0.23.0, TODO 25, D235) ------------------------------------------------------------------------
+    /** Prefs' MIDI clock in: Off (the app's own tempo), Tempo (Auto: an incoming clock's tempo while it runs, the last
+        one kept when it stops) or Tempo and transport (also its Start, Stop, Continue and Song Position, as a DAW's
+        transport moves the arps and synced LFOs). This computer's, as the theme is; Tempo and transport at first. A host's
+        own tempo always comes first; the clock counts only where none is given (the app, a host without one). */
+    enum ClockIn { clockOff = 0, clockTempo = 1, clockTempoAndTransport = 2 };
+    [[nodiscard]] int midiClockIn() const noexcept { return clockInMode.load(std::memory_order_relaxed); }
+    void chooseMidiClockIn(int mode);
+    /** The clock's tempo the sound follows now (0.1 steps), 0 when it follows none. Any thread. */
+    [[nodiscard]] double followedClockTempo() const noexcept { return clockTempoNow.load(std::memory_order_relaxed); }
+    /** Message thread, from the timer: in the app the tempo follows the clock's while one is followed, so the top bar
+        shows it and it stays when the clock stops (the MiniLab 3's Auto, D235). Public for tests. */
+    void followClockTempo();
+
+    // ---- A tempo per sound (0.23.0, TODO 25, D235: "the app's, a sound may opt in") -------------------------------
+    /** The parameter that marks a sound as bringing its own tempo (its Internal BPM): the builder declares it; without
+        it the sound's tempo is never taken, as before 0.23.0. */
+    static constexpr char soundOwnTempoId[] = "soundOwnTempo";
+    [[nodiscard]] bool canKeepTempoWithSound() const noexcept { return soundOwnTempoValue != nullptr; }
+    /** The tempo Own tempo keeps: the app's in the app, the one the sound plays at elsewhere. */
+    [[nodiscard]] float tempoToKeep() const noexcept { return isApp() ? static_cast<float>(appTempo()) : tempoBpm(); }
+    /** The sound brings its own tempo. Any thread. */
+    [[nodiscard]] bool soundBringsTempo() const noexcept
+    {
+        return soundOwnTempoValue != nullptr && soundOwnTempoValue->load(std::memory_order_relaxed) >= 0.5f;
+    }
+    /** The Save box's Own tempo: on, the sound's tempo becomes the tempo in use and the sound brings it; off, it brings
+        none. One undo step when anything changes. Message thread. */
+    void keepTempoWithSound(bool on);
+    /** Message thread, from the timer: after a load in the app, a sound that brings its tempo sets the app's tempo to it,
+        unless a MIDI clock's tempo is followed (the clock wins) or an audition plays. Public for tests. */
+    void followSoundTempo();
     /** The opening (0.9.5, D474; WP19 Part 3 B): the app's first start on this computer shows one line until the first
         note from anywhere. openingDone once a note played (kept on this computer); openingShows while the app waits
         for it. */
@@ -683,6 +723,8 @@ private:
             owner.followMissingFiles();   // a file gone or put back: the card and the glass say so (K15)
             owner.tellHostOfProgram();    // the host's preset field follows a load from the panel
             owner.followProgramChange();  // 0.22.0: a program change heard at the app's own MIDI input
+            owner.followSoundTempo();     // 0.23.0: a loaded sound that brings its own tempo
+            owner.followClockTempo();     // 0.23.0: the app's tempo follows a MIDI clock's
             // A slot's type changed: its generic parameters have new names, which the host is told (D228; the VST3
             // wrapper sends the titles again, the CLAP's asks the host to rescan them).
             if (owner.parameterNamesChanged.exchange(false, std::memory_order_acq_rel))
@@ -713,6 +755,12 @@ private:
     /** Message thread: writes a chord the engine learned into the chord parameters and ends learning. */
     void applyPendingLearnedChord();
     std::unique_ptr<juce::XmlElement> createProcessorStateXml() const;
+    /** 0.23.0 (TODO: "the save within 10 ms", D554 fault 9): the parameter state as the sound plays it. JUCE's copyState
+        writes a value into its tree only after a listener heard it; a pinned knob's move is stored quietly in the block
+        (mirrorPins, D534) and its later telling finds the value already there, so the tree kept the value from before
+        the move. Here every value is the one the engine reads, and a knob's write still waiting for a block counts as
+        made. Any thread that saves. */
+    [[nodiscard]] juce::ValueTree parameterStateAsPlayed() const;
     void applyNormalizedParameterValue(juce::RangedAudioParameter& parameter,
                                        float normalizedValue);
 
@@ -1104,6 +1152,14 @@ private:
     std::atomic<int> heardBend { -1 }, heardMod { -1 };          // wheelsHeard
     std::atomic<std::uint32_t> heardBends { 0 }, heardMods { 0 };
     juce::uint32 appTempoSaved = 0;            // when the options file last took the tempo (not on every drag step)
+    coolsynth::ui::TapTempo appTaps;           // 0.23.0: the MiniLab's Tap button (tapAppTempo), message thread
+    // 0.23.0: MIDI clock in. The follower is the audio thread's alone; the mode and the tempo followed cross threads.
+    coolsynth::midi::MidiClockFollower clockIn;
+    std::atomic<int> clockInMode { clockTempoAndTransport };
+    std::atomic<double> clockTempoNow { 0.0 };
+    // 0.23.0: the tempo per sound: its flag (null without the parameter), and the loads the timer has looked at
+    std::atomic<float>* soundOwnTempoValue = nullptr;
+    std::uint32_t soundTempoLoadsSeen = 0;
     // The browser's preview (WP10 chunk 10): the phrase player, and the sound in work kept while a preview plays
     coolsynth::preview::PhrasePlayer phrases;
     juce::MidiBuffer phraseMidi;                           // the audio thread's; its room made in prepareToPlay

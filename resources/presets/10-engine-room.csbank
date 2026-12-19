@@ -145,15 +145,16 @@ mod = src=macro4 dst=lfo1.rate amount=0.36
 room = Engine Room
 kind = Drums & Hits
 # Since 0.21.0 (D590) on CoolSynth's own parts, as the sound test's "Succession 808 (own parts, VA sine)": the Kick source left.
-# A sine two octaves down. Env 2 on the pitch (EG Target Pitch, EG int 0.25 = 12 semitones, 8 ms): the
+# A sine two octaves down. Env 2 on the pitch (EG Target Pitch, EG int 0.5 = 12 semitones through the pitch curve of 0.23.0, 8 ms): the
 # punch. Env 3 through the Matrix (4.1 semitones over 520 ms): the slow sag onto the note. A one-shot amp
-# envelope, mono; a gentle low-pass ladder for Tone and its drive for Grit.
+# envelope, mono; a gentle low-pass ladder for Tone and its drive for Grit. Attack 1.5 ms since 0.23.0: the 0.5 ms
+# attack's corner on the sine's fast first swing ticked at every note start (7 flags in the 16-sound set, -62 dBFS).
 g1 = VA shape=sine oct=-2 rand=0 level=0.9
 p1 = Ladder cutoff=600 res=0 drive=6 key=0 mode=LP12 bass=1
-env1 = attack=0.5 decay=1450 sustain=0 release=1450 velocity=0.4 decayCurve=-1 oneShot=on
+env1 = attack=1.5 decay=1450 sustain=0 release=1450 velocity=0.4 decayCurve=-1 oneShot=on
 env2 = attack=0 decay=8 sustain=0 release=8 oneShot=on
 env3 = attack=0 decay=520 sustain=0 release=520 decayCurve=-1 oneShot=on
-voice = env2Target=pitch env2ToP1=0.25
+voice = env2Target=pitch env2ToP1=0.5
 play = mode=mono
 i1 = Drive amount=0.25 mix=0.4
 mix = level=-7.6

@@ -467,6 +467,8 @@ namespace coolsynth::parameters::v3
             for (int p = 1; p <= d::processorSlots; ++p)
                 for (int k = d::firstSlotParameters + 1; k <= sv3::maxSlotParameters; ++k)
                     n.add("P" + juce::String(p) + " Param " + juce::String(k));
+            // 0.23.0: the layer's Accent amount and Slide time
+            n.addArray(juce::StringArray { "Accent", "Slide" });
             jassert(n.size() == d::count);
             return n;
         }();
@@ -783,7 +785,7 @@ namespace coolsynth::parameters::v3
         for (const auto part : { Part::a, Part::b })
         {
             group->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(voiceParameterId(part, "env2Target")), "Env 2 Target",
-                                                                          juce::StringArray { "Cutoff", "Pitch", "Pitch 2" }, 0));
+                                                                          juce::StringArray { "Cutoff", "Pitch", "Pitch 2", "Cutoff + Pitch 2" }, 0));
             group->addChild(floatParameter(voiceParameterId(part, "wheelToGlfo1"), "Wheel to Global LFO 1", { 0.0f, 1.0f }, 0.0f, percentAttributes()));
         }
         return group;
@@ -801,6 +803,18 @@ namespace coolsynth::parameters::v3
                                                                          "Accent Threshold", 1, 127, 100));
             group->addChild(floatParameter(voiceParameterId(part, "slide"), "Slide", squaredRange(0.0f, 500.0f), 0.0f, msAttributes()));
         }
+        return group;
+    }
+
+    std::unique_ptr<juce::AudioProcessorParameterGroup> makeStepAccentGroup()
+    {
+        // 0.23.0: each layer's step sequencer's accent per step. Last, so no parameter before them moves in the host's
+        // list; a state without them loads them off, today's sound
+        auto group = std::make_unique<juce::AudioProcessorParameterGroup>("stepAccents", "Step Accents", "|");
+        for (const auto part : { Part::a, Part::b })
+            for (int i = 1; i <= sv3::stepCount; ++i)
+                group->addChild(std::make_unique<Placed<juce::AudioParameterBool>>(makeId(stepParameterId(part, "accent" + juce::String(i))),
+                                                                           "Step " + juce::String(i) + " Accent", false));
         return group;
     }
 
@@ -877,6 +891,7 @@ namespace coolsynth::parameters::v3
             {
                 g.stepValues[static_cast<std::size_t>(i)] = state.getRawParameterValue(stepParameterId(part, "s" + juce::String(i + 1)));
                 g.stepSlides[static_cast<std::size_t>(i)] = state.getRawParameterValue(stepParameterId(part, "slide" + juce::String(i + 1)));
+                g.stepAccents[static_cast<std::size_t>(i)] = state.getRawParameterValue(stepParameterId(part, "accent" + juce::String(i + 1)));
             }
             g.stepDivision = state.getRawParameterValue(stepParameterId(part, "division"));
             g.stepLength = state.getRawParameterValue(stepParameterId(part, "length"));
@@ -1031,6 +1046,7 @@ namespace coolsynth::parameters::v3
             {
                 settings.step.values[i] = load(g.stepValues[i], 0.0f);
                 settings.step.slides[i] = load(g.stepSlides[i], 0.0f) >= 0.5f;
+                settings.step.accents[i] = load(g.stepAccents[i], 0.0f) >= 0.5f; // 0.23.0
             }
             settings.step.division = juce::jlimit(0, static_cast<int>(sv3::lfoDivisions.size()) - 1, loadInt(g.stepDivision, sv3::stepDefaultDivision));
             settings.step.length = juce::jlimit(1, sv3::stepCount, loadInt(g.stepLength, sv3::stepCount));

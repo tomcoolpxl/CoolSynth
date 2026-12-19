@@ -205,6 +205,19 @@ private:
                 names.add(knob->name);
         logMessage("the Diode card's knobs: " + names.joinIntoString(", "));
         expect(names.contains("Cutoff") && names.contains("Resonance") && names.contains("Env"), names.joinIntoString(", "));
+        expect(names.contains("Mode"), "0.23.0: its Mode on the card, as the Ladder's: " + names.joinIntoString(", "));
+        if (auto* mode = asd::knobAt(panel, "card.A.P1.knob." + juce::String(names.indexOf("Mode") + 1)))
+        {
+            expect(mode->parameter() != nullptr && mode->parameter()->getParameterID() == "pA.p1.p5", "the Diode's fifth setting");
+            if (auto* p = mode->parameter())
+            {
+                p->setValueNotifyingHost(0.5f); // BP
+                expectEquals(p->getCurrentValueAsText(), juce::String("BP"));
+                panel.frameNow();
+                expect(asd::lineOf(panel, "card.A.P1.knob." + juce::String(names.indexOf("Mode") + 1)).contains("BP"), "read_screen says BP");
+                p->setValueNotifyingHost(0.0f);
+            }
+        }
         expect(asd::lineOf(panel, "card.A.P1").contains("Diode"), asd::lineOf(panel, "card.A.P1"));
         auto* cutoff = asd::knobAt(panel, "card.A.P1.knob.1");
         expect(cutoff != nullptr && cutoff->hint().contains("Cutoff"), cutoff != nullptr ? cutoff->hint() : juce::String("no knob"));
@@ -262,7 +275,7 @@ private:
         expectWithinAbsoluteError(asd::plainOf(*opened, "pB.voice.slide"), 60.0f, 0.01f);
 
         auto patch = coolsynth::presets::createWrappedPatchXml(*source->createParameterStateXml(), source->getParameterStateTypeName());
-        expectEquals(patch->getIntAttribute("formatVersion"), 24, "a saved sound: version 24");
+        expectEquals(patch->getIntAttribute("formatVersion"), 25, "a saved sound: version 25 (0.23.0)");
         const auto parsed = coolsynth::presets::parseWrappedPatchXml(*patch, source->getParameterStateTypeName());
         auto reader = std::make_unique<SynthAudioProcessor>();
         if (parsed.parameterStateXml != nullptr)

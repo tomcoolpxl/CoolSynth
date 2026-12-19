@@ -220,7 +220,12 @@ namespace coolsynth::panel
             k.placement.reset();
             k.pillOptions.clear();
             if (id.endsWith(".voice.env2Target"))
+            {
+                // 0.23.0: the fourth stop printed short on the switch and under it, as WP30's long value words are;
+                // the hint, read_screen and the host keep "Cutoff + Pitch 2"
+                k.shortValues.set("Cutoff + Pitch 2", "Cut+P2"); // as wide as "Pitch 2": the knob's own width
                 k.makeUpright(5.0f);
+            }
         }
 
         /** The small arrow the drawing sets before a label ("▾ Sources"): its advance, as the browser's fallback glyph. */
@@ -1039,8 +1044,8 @@ namespace coolsynth::panel
             else if (v.kind == mainKnobs::Kind::filter && v.typeName == "Diode")
             {
                 drawing = Drawing::filter; // 0.20.0 (D588): its own response, the cutoff and resonance as set
-                ids = { idOf("Cutoff"), idOf("Resonance") };
-                names = { "", "" };
+                ids = { idOf("Cutoff"), idOf("Resonance"), idOf("Mode") }; // 0.23.0: and its Mode
+                names = { "", "", "Mode" };
             }
             else if (v.kind == mainKnobs::Kind::effect && v.typeName == "Delay")
             {
@@ -1211,7 +1216,7 @@ namespace coolsynth::panel
                 case Drawing::wave: p.line = joined.has_value() ? *joined : screens::wave(u(0), u(1)); break;
                 case Drawing::filter:
                     if (type == "Diode") // 0.20.0 (D588)
-                        p.line = screens::diode(n(0), u(1));
+                        p.line = screens::diode(n(0), u(1), from.size() > 5 ? juce::roundToInt(u(2)) : 0);
                     else if (type == "Ladder") // its Bass the fourth
                         p.line = screens::filter(texts[2], n(0), u(1), 0.0f, true, 0, 0.5f, u(3));
                     else

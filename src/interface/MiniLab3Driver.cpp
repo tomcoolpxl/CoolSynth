@@ -336,7 +336,7 @@ namespace coolsynth::ui
         }
         const auto control = ml::decode(message);
         using Kind = ml::Control::Kind;
-        if (control.kind != Kind::other && control.kind != Kind::shift)
+        if (control.kind != Kind::other && control.kind != Kind::shift && control.kind != Kind::tap)
         {
             // The driver holds the port, so the MiniLab's controls reach no MIDI input: a learn, the guided setup
             // and a learned setting hear them here, before the driver plays its own places (K8, TODO 59).
@@ -386,6 +386,14 @@ namespace coolsynth::ui
             case Kind::shift:
                 shiftHeld = control.value != 0;
                 model.setHardwareShift(shiftHeld);
+                break;
+            case Kind::tap:
+                // 0.23.0: the Tap button taps the app's tempo, as TAP on the top bar does (the processor's taps). Timed
+                // by the message's own stamp, which the MIDI input gives as the millisecond counter in seconds, not by
+                // this timer's tick; a message without one (0) is timed now. In a plugin the host's tempo is the one.
+                if (control.value != 0)
+                    (void) synth.tapAppTempo(message.getTimeStamp() > 0.0 ? message.getTimeStamp() * 1000.0
+                                                                          : juce::Time::getMillisecondCounterHiRes());
                 break;
             case Kind::pad:
                 break; // the pads do nothing in CoolSynth (D406), as any controller's (D404)

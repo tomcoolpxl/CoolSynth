@@ -192,7 +192,7 @@ namespace coolsynth::presets
 
         /**
             A destination as the bank writes it to its choice name, or empty: "pitch", "vca", "pan",
-            "lfo1.rate", "g2.pitch", "g1.level", "g1.pan", "g1.amount", a slot parameter by its key
+            "lfo1.rate", "accent", "slide", "g2.pitch", "g1.level", "g1.pan", "g1.amount", a slot parameter by its key
             for the slot's type in this preset ("g1.pw", "p1.cutoff") or by number ("p1.p3").
         */
         juce::String destinationText(const juce::String& token, const PresetContext& context)
@@ -206,6 +206,8 @@ namespace coolsynth::presets
             if (t == "pan") return names[d::pan];
             if (t == "lfo1.rate") return names[d::lfo1Rate];
             if (t == "lfo2.rate") return names[d::lfo2Rate];
+            if (t == "accent") return names[d::accent]; // 0.23.0
+            if (t == "slide") return names[d::slide];   // 0.23.0
             for (int e = 1; e <= d::envelopeTimes; ++e)
                 if (t == "env" + juce::String(e) + ".time")
                     return names[d::envelopeTimeBase + e - 1];
@@ -623,7 +625,7 @@ namespace coolsynth::presets
                     }
                     else if (key == "step")
                     {
-                        if (k == "values" || k == "slides")
+                        if (k == "values" || k == "slides" || k == "accents")
                         {
                             const auto items = juce::StringArray::fromTokens(v, ",", "");
                             if (items.size() < 1 || items.size() > sv3::stepCount)
@@ -634,13 +636,14 @@ namespace coolsynth::presets
                             for (int i = 0; i < items.size(); ++i)
                             {
                                 auto item = items[i].trim();
-                                if (k == "slides")
+                                if (k != "values")
                                     item = item == "1" ? juce::String("on") : (item == "0" ? juce::String("off") : item);
-                                add(pv3::stepParameterId(part, (k == "values" ? "s" : "slide") + juce::String(i + 1)), item);
+                                const juce::String stem = k == "values" ? "s" : (k == "slides" ? "slide" : "accent");
+                                add(pv3::stepParameterId(part, stem + juce::String(i + 1)), item);
                             }
                         }
                         else if (pv3::stepFields().contains(k) || indexedKey(k, "s", sv3::stepCount) != 0
-                                 || indexedKey(k, "slide", sv3::stepCount) != 0)
+                                 || indexedKey(k, "slide", sv3::stepCount) != 0 || indexedKey(k, "accent", sv3::stepCount) != 0)
                         {
                             add(pv3::stepParameterId(part, k), v);
                         }
