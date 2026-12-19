@@ -157,7 +157,7 @@ voice = env2Target=pitch env2ToP1=0.25
 play = mode=mono
 i1 = Drive amount=0.25 mix=0.4
 mix = level=-7.6
-master = 2.5
+master = 0.5
 macros = names=Tone,Punch,Boom,Grit
 mod = src=env3 dst=pitch amount=0.085
 mod = src=velocity dst=pitch amount=0.06 via=env2
