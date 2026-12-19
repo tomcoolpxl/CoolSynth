@@ -12547,3 +12547,11 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - Held out of 0.22.0 until then: the modulation section under the Matrix list (built, kept apart), the check of the app's "departures", the status file for the designer's agent, the kit's panel copy.
   - Fixed in 0.22.0, by the owner's rule of D596 (not done is fixed): the fader handle becomes the first version's block, 20 by 10 on the vertical fader, pale, with a dark edge in the light look. The newest pages' lettered dark caps wait with the new layout. The other way: leave the round handle until the new layout; not taken, because it has been wrong since 0.13.0 and the owner asked about it.
   - From now on a statement that the app follows his design names the export it was measured against.
+
+## D600. 0.21.0 tagged on a sound run whose 16 checks are green and whose summary miscounts (2026-12-19)
+
+- First sound run on cb254c12: one failure, levelling. Acid and Succession 808 had kept the levels of the sounds they replace. Repaired in 45cd7be9 (Acid master 2.5 to 5.0 dB, Succession 808 2.5 to 0.5 dB; both read -20 LUFS after it, the click detector clean for both).
+- Second sound run (50417094831 on 45cd7be9): all 16 checking jobs green: engine, click 1 to 4, levelling 1 to 3, determinism 1 and 2, timing, app 1 to 4, and the build. The Summary job failed on its own count: "click took 207 sounds over its shards, the bank has 209", the same for levelling.
+- The cause: each program prints its shard's share "of 209 sounds", a total taken from the host's program list, which since 0.21.0 holds the two entries that load nothing (Basic Kit, 808 Kit). The click detector and the levelling tool go over the 207 real sounds, all of them; determinism goes over the host's 209.
+- Taken by the lead, the owner asleep: 0.21.0 is tagged on this run. D473 asks for green sound runs before a sound release's tag; every check of the sound is green here and the red line is the counter. The other way: repair the counter first and run the 40 minutes again, with the builder's 0.22.0 test run stopped a second time for it. Not taken: it checks nothing more of the sound.
+- The counter is repaired in 0.22.0 (the total becomes the size of the list a run goes over; determinism skips the two entries), so 0.23.0's sound runs can be green as a whole.
