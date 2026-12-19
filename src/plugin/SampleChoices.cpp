@@ -162,15 +162,22 @@ namespace coolsynth::samples
     std::vector<Choice> userFiles(Card card)
     {
         std::vector<Choice> list;
-        const auto folder = sv3::UserLibrary::instance().folder();
-        if (! folder.isDirectory())
-            return list;
-        juce::StringArray kits;
-        for (const auto& file : folder.findChildFiles(juce::File::findFiles, true, audioFiles))
+        // 0.26.0: My Samples first, then the older User folder; a name in both is My Samples' (UserLibrary::fileFor)
+        juce::StringArray kits, names;
+        for (const auto& folder : sv3::UserLibrary::instance().folders())
         {
-            list.push_back(fileChoice(file.getRelativePathFrom(folder).replaceCharacter('\\', '/'), false));
-            if (const auto parent = file.getParentDirectory(); parent != folder && card == Card::sample)
-                kits.addIfNotAlreadyThere(parent.getRelativePathFrom(folder).replaceCharacter('\\', '/'));
+            if (! folder.isDirectory())
+                continue;
+            for (const auto& file : folder.findChildFiles(juce::File::findFiles, true, audioFiles))
+            {
+                const auto name = file.getRelativePathFrom(folder).replaceCharacter('\\', '/');
+                if (names.contains(name))
+                    continue;
+                names.add(name);
+                list.push_back(fileChoice(name, false));
+                if (const auto parent = file.getParentDirectory(); parent != folder && card == Card::sample)
+                    kits.addIfNotAlreadyThere(parent.getRelativePathFrom(folder).replaceCharacter('\\', '/'));
+            }
         }
         for (const auto& kit : kits) // a kit has no grains: a Sample card's only
             list.push_back(fileChoice(kit, true));
@@ -287,7 +294,7 @@ namespace coolsynth::samples
         if (! card)
             return std::nullopt;
         if (const auto file = synth.getUserFile(slot.layer, slot.slot); file.isNotEmpty())
-            return fileChoice(file, sv3::UserLibrary::instance().folder().getChildFile(file).isDirectory());
+            return fileChoice(file, sv3::UserLibrary::instance().fileFor(file).isDirectory());
         const auto sample = genericById(synth, slot, "sample");
         if (! sample)
             return std::nullopt;

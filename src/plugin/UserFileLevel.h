@@ -8,6 +8,8 @@
 
 #include <juce_audio_formats/juce_audio_formats.h>
 
+#include "synth/v3/PitchFinder.h"
+
 /*
     The levelling of the player's own files (D235, D425; WP10 chunk 11): when a Sample or Grain slot takes one of the
     player's files, the file is measured as that slot plays it, and the slot's levelling gain (the "_gainDb" beside the
@@ -82,6 +84,11 @@ namespace coolsynth::samples
         double lufs = -200.0;
         float gainDb = 0.0f;
         juce::String problem;
+        // The note one file sounds (0.26.0), for the slot's Tune: what the pitch finder found in its first 20 seconds,
+        // else the note its name names (FileNoteNames.h), else none. A kit has none.
+        double note = -1.0;      // fractional MIDI note, 69 = A4; -1 for none
+        bool noteByName = false; // from the file's name: its sound has no clear pitch
+        coolsynth::synth::v3::FoundPitch pitch; // the finder's answer, for the hint
     };
 
     /** Measures a file, or a folder as a kit, as a slot of the form plays it. Any thread; reads the whole file. */

@@ -56,6 +56,8 @@ namespace coolsynth::panel::mainKnobs
             { Kind::effect, "Room", { "Size", "Damping", "Width", "Mix" } },
             { Kind::effect, "Pitch", { "Pitch", "Fine", "Spread", "Mix" } },
             { Kind::effect, "Stutter", { "Interval", "Chance", "Roll", "Mode" } },
+            // 0.26.0 (D609, D612): Low Cut behind the arrow, as the Reverb's
+            { Kind::effect, "Vintage Chorus", { "Rate", "Depth", "Mix", "Width" } },
             // The two cards that are not slots: the layer's level, pan and transpose and envelope 1's velocity; the
             // Voice page. Their settings are named in ampSettings and notesSettings below.
             { Kind::amp, "Amp", { "Level", "Pan", "Pitch", "Velocity" } },
@@ -217,7 +219,12 @@ namespace coolsynth::panel::mainKnobs
                     out.rest.push_back({ prefix + "." + f.suffix, name });
                 // a player's file levelled or not (D446): on the Sample and Grain cards, after Key Track
                 if (name == "Key Track" && (type == "Sample" || type == "Grain"))
+                {
                     out.rest.push_back({ prefix + ".norm", "Normalize" });
+                    out.rest.push_back({ prefix + ".tune", "Tune" });      // 0.26.0: the file played from its own note
+                    if (type == "Sample")
+                        out.rest.push_back({ prefix + ".files", "Files" }); // 0.26.0: how a folder plays
+                }
             }
         }
         for (auto& s : out.main)

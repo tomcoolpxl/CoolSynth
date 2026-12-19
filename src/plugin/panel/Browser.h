@@ -79,6 +79,7 @@ namespace coolsynth::panel
             std::function<void()> stopPhrase;
             std::function<bool()> phrasePlaying;
             std::function<void()> showFolder; // My sounds empty: the My Sounds folder in the computer's file window
+            std::function<void()> addFiles;   // 0.26.0: Your files' Add files: the system's open window, on a click only
             // The Samples tab's preview (chunk 11): `previewSample` keeps the sound in work as `preview` does, puts the
             // sample in the target's slot with no undo step of its own and plays C3 for a second; `playSampleNote`
             // plays that note on the sound as it is.
@@ -149,6 +150,8 @@ namespace coolsynth::panel
         /** The first row in view, from 0; scrolled there, kept inside the list. */
         [[nodiscard]] int firstShown() const;
         void scrollTo(int first);
+        /** 0.26.0: the Samples tab's row of one of your files (its name there) scrolled into view, after Add files. */
+        void showFile(const juce::String& name);
         /** The sound a preview loaded (its id, as InterfaceModel's), -1 for none. */
         [[nodiscard]] int previewSound() const noexcept;
         [[nodiscard]] juce::Rectangle<float> plateArea() const; // in the board

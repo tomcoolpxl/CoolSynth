@@ -1,5 +1,6 @@
 #include "SlotParameters.h"
 #include "parameters/TextToValue.h"
+#include "synth/v3/FolderPlay.h"
 
 #include <cmath>
 
@@ -318,7 +319,7 @@ namespace coolsynth::parameters::v3
         // a type's setting named as one of the slot's own (Noise's "Type", FM2's "Fine") takes the type's name too, so no
         // two names in a place are alike: "A G1 Noise Type" beside "A G1 Type"
         static const juce::StringArray generatorsOwn { "Type", "Level", "Pan", "Octave", "Semitone", "Fine", "Key Track", "Combine",
-                                                       "Combine Amount", "On", "Normalize" };
+                                                       "Combine Amount", "On", "Normalize", "Tune", "Files" };
         static const juce::StringArray othersOwn { "Type", "On" };
         const bool generator = paramID.fromFirstOccurrenceOf(".", false, false).startsWithChar('g');
         if (const auto setting = settingName(); (generator ? generatorsOwn : othersOwn).contains(setting) && maximumStringLength >= 12)
@@ -432,6 +433,32 @@ namespace coolsynth::parameters::v3
                                                           juce::String(path.part == Part::a ? "A G" : "B G") + juce::String(path.index) + " Normalize", true);
     }
 
+    juce::String tuneParameterId(const SlotPath& path)
+    {
+        return fixedParameterId(path, "tune");
+    }
+
+    std::unique_ptr<juce::AudioParameterChoice> makeSlotTune(const SlotPath& path)
+    {
+        // "A G1 Tune", as "A G1 Normalize"; Off by default: a sound saved before plays from the file's own root
+        return std::make_unique<juce::AudioParameterChoice>(makeId(tuneParameterId(path)),
+                                                            juce::String(path.part == Part::a ? "A G" : "B G") + juce::String(path.index) + " Tune",
+                                                            juce::StringArray { "Off", "Auto" }, 0);
+    }
+
+    juce::String filesParameterId(const SlotPath& path)
+    {
+        return fixedParameterId(path, "files");
+    }
+
+    std::unique_ptr<juce::AudioParameterChoice> makeSlotFiles(const SlotPath& path)
+    {
+        // "A G1 Files"; Kit by default: a folder saved before plays one file a key, as it did
+        return std::make_unique<juce::AudioParameterChoice>(makeId(filesParameterId(path)),
+                                                            juce::String(path.part == Part::a ? "A G" : "B G") + juce::String(path.index) + " Files",
+                                                            juce::StringArray::fromTokens(coolsynth::synth::v3::folderMode::names, "|", ""), 0);
+    }
+
     int parameterCountForKind(SlotKind kind) noexcept
     {
         constexpr int common = 1 + genericParameterCount;
@@ -457,6 +484,8 @@ namespace coolsynth::parameters::v3
             pointers.combine = state.getRawParameterValue(fixedParameterId(path, "combine"));
             pointers.amount = state.getRawParameterValue(fixedParameterId(path, "amount"));
             pointers.normalize = state.getRawParameterValue(normalizeParameterId(path));
+            pointers.tune = state.getRawParameterValue(tuneParameterId(path));
+            pointers.files = state.getRawParameterValue(filesParameterId(path));
         }
         return pointers;
     }

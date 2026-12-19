@@ -47,7 +47,7 @@ namespace coolsynth::panel
     class Browser;
     class SaveSound;
 
-    class Board final : public juce::Component, private juce::Timer
+    class Board final : public juce::Component, public juce::FileDragAndDropTarget, private juce::Timer
     {
     public:
         struct Host
@@ -98,6 +98,26 @@ namespace coolsynth::panel
 
         /** A notice on the hint line, said; `important`: a refusal, said over what is being said (WP12). */
         void setNotice(const juce::String& text, int milliseconds, bool important = false);
+
+        // ---- 0.26.0: the player's own files dropped on a Sample or Grain card, and Add files (OwnFiles.h) ----
+        bool isInterestedInFileDrag(const juce::StringArray&) override { return true; }
+        void fileDragEnter(const juce::StringArray& files, int x, int y) override { fileDragMove(files, x, y); }
+        /** Over a card that takes them, its outline lit and the hint line's "Drop to load Voice.wav into A · Sample";
+            elsewhere why not. */
+        void fileDragMove(const juce::StringArray& files, int x, int y) override;
+        void fileDragExit(const juce::StringArray& files) override;
+        /** Copied into your files in the background ("Copying…" on the hint line), then loaded as one undo step. */
+        void filesDropped(const juce::StringArray& files, int x, int y) override;
+        /** The MCP's and the tests' drop: `files` dropped on the card of `layer` (0 A, 1 B), `slot` (1 to 3) as the mouse
+            drops them, the copy here and now; the hint line's words. */
+        juce::String dropFilesOn(int layer, int slot, const juce::StringArray& files);
+        /** Add files' chosen files copied into your files, as the button's window hands them over; the Samples tab lists
+            them, the first scrolled to. The MCP's way in (no window). */
+        juce::String addFiles(const juce::StringArray& files);
+        /** The card a drop at `at` (in the board) lands on: layer and slot, and its area; none outside the source cards. */
+        [[nodiscard]] std::optional<std::pair<int, int>> sourceCardAt(juce::Point<int> at, juce::Rectangle<int>* area = nullptr);
+        /** The lit outline while files hover over a card that takes them (empty: none). For tests and read_screen. */
+        [[nodiscard]] juce::Rectangle<int> dropOutlineShown() const;
         /** Ctrl+Z and Ctrl+Y, and the top bar's Undo and Redo (WP15 E9, TODO 53): the step undone or redone, named on
             the hint line and to the screen reader with its layer and slot, "Undo: B · P1 Ladder · Cutoff", with "(in
             layer B)" after it when that layer is not in view; "Nothing to undo"; while a drag is held, refused until
@@ -402,6 +422,8 @@ namespace coolsynth::panel
         std::unique_ptr<ArpBox> arps;      // over the list's panel, and open over the hint line
         std::unique_ptr<Prefs> preferences; // over all the sections
         std::unique_ptr<Browser> sounds;    // the sound browser, over Preferences
+        std::unique_ptr<juce::Component> dropOutline; // 0.26.0: the card a file hovers over, lit
+        std::unique_ptr<juce::FileChooser> addChooser; // 0.26.0: Add files' window while it is open
         std::unique_ptr<SaveSound> saving;  // Save sound, over the browser
         std::unique_ptr<ControllerCard> controllerSetup; // over Preferences
         std::unique_ptr<SmallBox> boxes;    // Rename and Delete, over the card

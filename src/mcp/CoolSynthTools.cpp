@@ -14,8 +14,10 @@
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/PanelEditor.h"
+#include "plugin/panel/Board.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
+#include "synth/v3/FileNoteNames.h"
 #include "synth/v3/UserLibrary.h"
 
 namespace coolsynth::mcp
@@ -78,7 +80,7 @@ namespace coolsynth::mcp
             }
             if (path.kind == pv3::SlotKind::generator)
             {
-                for (const char* fixed : { "level", "pan", "oct", "fine" })
+                for (const char* fixed : { "level", "pan", "oct", "fine", "norm", "tune", "files" })
                     if (auto* p = parameter(synth, pv3::fixedParameterId(path, fixed)))
                         values.add(object({ { "id", pv3::fixedParameterId(path, fixed) }, { "name", pv3::settingNameOf(*p) },
                                             { "value", p->getCurrentValueAsText() } }));
@@ -87,6 +89,11 @@ namespace coolsynth::mcp
                 {
                     slot.getDynamicObject()->setProperty("file", file);
                     slot.getDynamicObject()->setProperty("fileStatus", synth.getUserFileStatus(path.part == pv3::Part::a ? 0 : 1, path.index));
+                    // 0.26.0: the note found in it, for Tune
+                    const double note = synth.getUserFileNote(path.part == pv3::Part::a ? 0 : 1, path.index);
+                    slot.getDynamicObject()->setProperty("fileNote", note >= 0.0 ? coolsynth::synth::v3::fileNames::describe(note)
+                                                                       + (synth.userFileNoteByName(path.part == pv3::Part::a ? 0 : 1, path.index) ? " (from its name)" : "")
+                                                                   : juce::String(note < -1.5 ? "not measured" : "no clear pitch"));
                 }
             }
             slot.getDynamicObject()->setProperty("values", values);
@@ -172,14 +179,15 @@ namespace coolsynth::mcp
         /** The user's files and kits, as the Sample list shows them (InterfaceModel::refreshUserEntries). */
         juce::StringArray userEntries()
         {
-            const auto folder = coolsynth::synth::v3::UserLibrary::instance().folder();
+            // 0.26.0: My Samples, then the older User folder (a name in both is My Samples')
             juce::StringArray entries;
-            for (const auto& file : folder.findChildFiles(juce::File::findFiles, true, "*.wav;*.aif;*.aiff;*.flac"))
-            {
-                entries.add(file.getRelativePathFrom(folder).replaceCharacter('\\', '/'));
-                if (const auto parent = file.getParentDirectory(); parent != folder)
-                    entries.addIfNotAlreadyThere(parent.getRelativePathFrom(folder).replaceCharacter('\\', '/') + "/ (a kit)");
-            }
+            for (const auto& folder : coolsynth::synth::v3::UserLibrary::instance().folders())
+                for (const auto& file : folder.findChildFiles(juce::File::findFiles, true, "*.wav;*.aif;*.aiff;*.flac"))
+                {
+                    entries.addIfNotAlreadyThere(file.getRelativePathFrom(folder).replaceCharacter('\\', '/'));
+                    if (const auto parent = file.getParentDirectory(); parent != folder)
+                        entries.addIfNotAlreadyThere(parent.getRelativePathFrom(folder).replaceCharacter('\\', '/') + "/ (a kit)");
+                }
             entries.sortNatural();
             return entries;
         }
@@ -329,13 +337,16 @@ namespace coolsynth::mcp
                           } });
 
         tools.push_back({ "list_files",
-                          "The player's own sound files and kits (folders) in the sample library's User folder, as the Sample "
-                          "list offers them.",
+                          "The player's own sound files and kits (folders) in your files (Documents/CoolSynth/My Samples, then the "
+                          "older User folder of the sample library), as the Sample list offers them.",
                           objectSchema({}),
                           [](const juce::var&)
                           {
                               const auto entries = userEntries();
-                              return textResult("In " + coolsynth::synth::v3::UserLibrary::instance().folder().getFullPathName() + ":\n"
+                              juce::StringArray places;
+                              for (const auto& f : coolsynth::synth::v3::UserLibrary::instance().folders())
+                                  places.add(f.getFullPathName());
+                              return textResult("In " + places.joinIntoString(", then ") + ":\n"
                                                 + (entries.isEmpty() ? juce::String("nothing yet") : entries.joinIntoString("\n")));
                           } });
 
@@ -771,6 +782,60 @@ namespace coolsynth::mcp
                               if (panel == nullptr)
                                   return textResult("No panel to read: the app's window is closed or shows something else.", true);
                               return textResult(panel->describeForMcp());
+                          } });
+
+        // 0.26.0: the player's own files in, as the panel takes them (OwnFiles.h)
+        tools.push_back({ "drop_files",
+                          "Drops files or a folder (full paths) on a layer's Sample or Grain card, as a drop from the file manager does: "
+                          "they are copied into your files (Documents/CoolSynth/My Samples; the same name with the same contents is the one there, "
+                          "other contents are saved as 'Name (2).wav'), then loaded as one undo step. A Sample card takes one file, a folder (at most 64 "
+                          "files, no subfolders) or several loose files (a new folder named after the first); a Grain card the first file. A single file "
+                          "turns the card's Tune to Auto (its note found when it is measured: read_sound's fileNote); a folder sets Files to Keymap when every "
+                          "file names a note, else Kit. Without a card, the answer is what the hint line would say while dragging.",
+                          objectSchema({ { "layer", typeSchema("string", "'A' or 'B'") },
+                                         { "slot", typeSchema("integer", "The generator slot, 1 to 3") },
+                                         { "files", typeSchema("array", "Full paths of WAV, AIFF or FLAC files, or of one folder") } },
+                                       { "layer", "slot", "files" }),
+                          [window, &synth](const juce::var& args)
+                          {
+                              auto* panel = findPanel(window ? window() : nullptr);
+                              if (panel == nullptr)
+                                  return textResult("No panel: the app's window is closed or shows something else.", true);
+                              juce::StringArray paths;
+                              if (const auto* list = args["files"].getArray())
+                                  for (const auto& p : *list)
+                                      paths.add(p.toString());
+                              const int part = args["layer"].toString().equalsIgnoreCase("B") ? 1 : 0;
+                              const int slot = juce::jlimit(1, pv3::partGeneratorSlots, static_cast<int>(args["slot"]));
+                              const auto said = panel->board().dropFilesOn(part, slot, paths);
+                              synth.levelUserFilesNow(); // its gain and note here and now
+                              const auto file = synth.getUserFile(part, slot);
+                              const double note = synth.getUserFileNote(part, slot);
+                              const auto* tune = synth.getValueTreeState().getParameter(pv3::tuneParameterId({ part == 0 ? pv3::Part::a : pv3::Part::b, pv3::SlotKind::generator, slot }));
+                              const auto* files = synth.getValueTreeState().getParameter(pv3::filesParameterId({ part == 0 ? pv3::Part::a : pv3::Part::b, pv3::SlotKind::generator, slot }));
+                              return textResult("Hint line: " + said + ". " + juce::String(part == 0 ? "A" : "B") + " G" + juce::String(slot) + " plays '" + file + "'"
+                                                + (file.isNotEmpty() ? ", levelled by " + juce::String(synth.getUserFileGain(part, slot), 2) + " dB" : juce::String())
+                                                + (note >= 0.0 ? ", found " + coolsynth::synth::v3::fileNames::describe(note) + (synth.userFileNoteByName(part, slot) ? " from its name" : "")
+                                                               : note > -1.5 ? juce::String(", no clear pitch") : juce::String())
+                                                + (tune != nullptr ? ", Tune " + tune->getCurrentValueAsText() : juce::String())
+                                                + (files != nullptr ? ", Files " + files->getCurrentValueAsText() : juce::String()) + ".");
+                          } });
+
+        tools.push_back({ "add_files",
+                          "Copies files (full paths) into your files as the Samples tab's Add files button does after its window (the button itself "
+                          "opens the system's file window, which this tool leaves out): the same rules for a name in use; nothing is loaded. With the "
+                          "browser open on Samples, Your files, the list shows them, the first scrolled to.",
+                          objectSchema({ { "files", typeSchema("array", "Full paths of WAV, AIFF or FLAC files") } }, { "files" }),
+                          [window](const juce::var& args)
+                          {
+                              auto* panel = findPanel(window ? window() : nullptr);
+                              if (panel == nullptr)
+                                  return textResult("No panel: the app's window is closed or shows something else.", true);
+                              juce::StringArray paths;
+                              if (const auto* list = args["files"].getArray())
+                                  for (const auto& p : *list)
+                                      paths.add(p.toString());
+                              return textResult(panel->board().addFiles(paths));
                           } });
 
         tools.push_back({ "click",

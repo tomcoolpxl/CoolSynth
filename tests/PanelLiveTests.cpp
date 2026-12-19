@@ -1470,7 +1470,9 @@ public:
                 // 0.11.0 (WP34 bundle 3): by its short name, or where that still does not fit its first three letters;
                 // never its slot's code (0.25.0: its whole name where that fits)
                 const auto full = c.block.code.isEmpty() ? juce::String("Amp") : c.block.word.isNotEmpty() ? c.block.word : c.block.name;
-                expect(c.shown == full || c.shown == PlayStrip::shortNameOf(full) || c.shown == full.substring(0, 3),
+                // 0.26.0: three letters of the short name where it has one ("VCh" of Vintage Chorus's "VCho"), as the chip makes them
+                expect(c.shown == full || c.shown == PlayStrip::shortNameOf(full) || c.shown == full.substring(0, 3)
+                           || c.shown == PlayStrip::shortNameOf(full).substring(0, 3),
                        what + ": " + c.card + " by its short name or three letters: " + c.shown);
                 expect(c.block.code.isEmpty() || c.shown != c.block.code, what + ": " + c.card + " not by its code");
                 if (c.shown == full.substring(0, 3) && c.shown != PlayStrip::shortNameOf(full))

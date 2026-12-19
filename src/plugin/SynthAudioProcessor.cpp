@@ -36,6 +36,8 @@
 #include "synth/v3/EffectRoutes.h"
 #include "synth/v3/InstrumentCatalogue.h"
 #include "synth/v3/SampleLibrary.h"
+#include "synth/v3/FileNoteNames.h"
+#include "synth/v3/FolderPlay.h"
 #include "synth/v3/UserLibrary.h"
 
 namespace
@@ -155,7 +157,9 @@ namespace
     // 26 (0.23.0): each layer's accent per step and the sound's Own Tempo, optional on load (off when absent); EG int
     // towards pitch on its curve and the Diode's Mode, an older state converted on load so it plays as it did
     // (presets/EgIntConversion.h).
-    inline constexpr int processorStateFormatVersion = 26;
+    // 27 (0.26.0): each source slot's Tune and Files, optional on load: Off and Kit when absent, the sound it had; a user
+    // file's note beside its gain in USER_FILES ("pA_g1_note", "pA_g1_noteBy").
+    inline constexpr int processorStateFormatVersion = 27;
     inline constexpr int oldestLoadableStateVersion = 21; // 0.9.0's
     int stateVersionNow = processorStateFormatVersion;    // a later version's number, for tests (K1)
     inline constexpr char processorStateKindProperty[] = "kind";     // the sound's kind (D415), empty when not known
@@ -444,6 +448,8 @@ SynthAudioProcessor::SynthAudioProcessor()
             macro.store(std::numeric_limits<float>::quiet_NaN());
     for (auto& handle : userSoundHandles)
         handle.store(-1);
+    for (auto& note : userSoundNotes)
+        note.store(-1.0f);
     soundArpValues = coolsynth::synth::bindArpPointers(parameters, coolsynth::parameters::ids::soundArp); // D380
     soundChordValues = coolsynth::parameters::v3::bindChordPointers(parameters, {});
     for (int m = 0; m < coolsynth::synth::v3::macroCount; ++m)
@@ -599,12 +605,41 @@ void SynthAudioProcessor::setUserFile(int part, int slot, const juce::String& na
     if (files.getProperty(key).toString() != before)
     {
         files.removeProperty(key + "_gainDb", nullptr); // another file: its levelling is not known (D415)
+        files.removeProperty(key + "_note", nullptr);   // nor its note (0.26.0)
+        files.removeProperty(key + "_noteBy", nullptr);
         parameterChanges.fetch_add(1, std::memory_order_relaxed); // the panel reads again: a card says the file's name
         if (! applyingPatch.load(std::memory_order_relaxed))
         {
             setEditedParts(editedParts() | (part == 0 ? editedA : editedB)); // a file's choice is an edit of its layer (D425)
+            setOwnRecordingDefaults(part, juce::jlimit(1, pv3::partGeneratorSlots, slot), name); // in tune, a folder by its names
             levelUserFile(part, juce::jlimit(1, pv3::partGeneratorSlots, slot)); // and it is measured (WP10 chunk 11)
         }
+    }
+}
+
+void SynthAudioProcessor::setOwnRecordingDefaults(int part, int slot, const juce::String& name)
+{
+    // A file the player takes now plays in tune (Tune Auto, 0.26.0); a folder whose files all name a note plays as a
+    // keymap, any other as a kit. A sound or a project loaded keeps what it saved (applyingPatch skips this).
+    namespace pv3 = coolsynth::parameters::v3;
+    namespace sv3 = coolsynth::synth::v3;
+    if (name.trim().isEmpty())
+        return;
+    const pv3::SlotPath path { part == 0 ? pv3::Part::a : pv3::Part::b, pv3::SlotKind::generator, slot };
+    const auto file = sv3::UserLibrary::instance().fileFor(name.trim().replaceCharacter('\\', '/'));
+    if (! file.isDirectory())
+    {
+        if (auto* tune = parameters.getParameter(pv3::tuneParameterId(path)))
+            applyNormalizedParameterValue(*tune, 1.0f);
+        return;
+    }
+    if (auto* filesMode = parameters.getParameter(pv3::filesParameterId(path)))
+    {
+        const auto members = sv3::UserLibrary::kitFiles(file);
+        bool allNamed = members.size() >= 2;
+        for (const auto& member : members)
+            allNamed = allNamed && sv3::fileNames::noteIn(member.getFileNameWithoutExtension()) >= 0;
+        applyNormalizedParameterValue(*filesMode, filesMode->convertTo0to1(static_cast<float>(allNamed ? sv3::folderMode::keymap : sv3::folderMode::kit)));
     }
 }
 
@@ -618,7 +653,7 @@ int SynthAudioProcessor::userFileForm(int part, int slot)
     return ! card.has_value() ? 0 : *card == coolsynth::samples::Card::sample ? 1 : 2;
 }
 
-void SynthAudioProcessor::levelUserFile(int part, int slot)
+void SynthAudioProcessor::levelUserFile(int part, int slot, bool gainToo)
 {
     const auto index = static_cast<std::size_t>(part * coolsynth::parameters::v3::partGeneratorSlots + slot - 1);
     const int form = userFileForm(part, slot);
@@ -632,16 +667,22 @@ void SynthAudioProcessor::levelUserFile(int part, int slot)
     if (leveller == nullptr)
         leveller = std::make_unique<coolsynth::samples::Leveller>();
     levelPending[index] = name;
-    const auto file = coolsynth::synth::v3::UserLibrary::instance().folder().getChildFile(name);
+    const auto file = coolsynth::synth::v3::UserLibrary::instance().fileFor(name);
     leveller->measure(file, form == 1 ? coolsynth::samples::Form::sample : coolsynth::samples::Form::grain,
-                      [this, part, slot, index, name, form](const coolsynth::samples::Measure& measured)
+                      [this, part, slot, index, name, form, gainToo](const coolsynth::samples::Measure& measured)
                       {
                           // only while the slot still plays that file as that form: an answer for a file let go, or
                           // for the slot's other form, is not this slot's
                           if (levelPending[index] == name)
                               levelPending[index].clear();
                           if (getUserFile(part, slot) == name && userFileForm(part, slot) == form)
-                              setUserFileGain(part, slot, measured.gainDb);
+                          {
+                              // a sound saved before Tune keeps its gain when only its note was asked for
+                              if (gainToo)
+                                  setUserFileGain(part, slot, measured.gainDb);
+                              if (measured.read)
+                                  setUserFileNote(part, slot, measured.note, measured.noteByName);
+                          }
                       });
 }
 
@@ -655,9 +696,12 @@ void SynthAudioProcessor::levelUserFilesNow()
             const int form = userFileForm(part, slot);
             if (name.isEmpty() || getUserFile(part, slot) != name || form == 0)
                 continue;
-            const auto file = coolsynth::synth::v3::UserLibrary::instance().folder().getChildFile(name);
-            setUserFileGain(part, slot, coolsynth::samples::Leveller::measureKept(file, form == 1 ? coolsynth::samples::Form::sample
-                                                                                                  : coolsynth::samples::Form::grain).gainDb);
+            const auto file = coolsynth::synth::v3::UserLibrary::instance().fileFor(name);
+            const auto measured = coolsynth::samples::Leveller::measureKept(file, form == 1 ? coolsynth::samples::Form::sample
+                                                                                            : coolsynth::samples::Form::grain);
+            setUserFileGain(part, slot, measured.gainDb);
+            if (measured.read)
+                setUserFileNote(part, slot, measured.note, measured.noteByName);
         }
 }
 
@@ -670,6 +714,17 @@ void SynthAudioProcessor::followUserFileForms()
         {
             const auto index = static_cast<std::size_t>(part * coolsynth::parameters::v3::partGeneratorSlots + slot - 1);
             const int form = userFileForm(part, slot);
+            // Tune turned to Auto on a file never measured for its note (a sound saved before Tune, 0.26.0): its note
+            // now, once, its gain left as saved
+            if (const auto name = getUserFile(part, slot);
+                form != 0 && form == levelledForm[index] && name.isNotEmpty() && noteAsked[index] != name
+                && getUserFileNote(part, slot) < -1.5 && levelPending[index] != name)
+                if (const auto* tune = partParameterValues[static_cast<std::size_t>(part)].generators[static_cast<std::size_t>(slot - 1)].tune;
+                    tune != nullptr && tune->load(std::memory_order_relaxed) >= 0.5f)
+                {
+                    noteAsked[index] = name;
+                    levelUserFile(part, slot, false);
+                }
             if (form == levelledForm[index])
                 continue;
             // a Sample slot turned Grain or back plays its file another way: measured again; a slot that had no file
@@ -739,6 +794,40 @@ void SynthAudioProcessor::setUserFileGain(int part, int slot, float decibels)
         parameterChanges.fetch_add(1, std::memory_order_relaxed); // the panel reads again: Normalize's words give the gain (WP15 bundle 7)
 }
 
+void SynthAudioProcessor::setUserFileNote(int part, int slot, double note, bool byName)
+{
+    namespace pv3 = coolsynth::parameters::v3;
+    const auto key = pv3::userFileKey(part == 0 ? pv3::Part::a : pv3::Part::b, juce::jlimit(1, pv3::partGeneratorSlots, slot));
+    auto files = parameters.state.getOrCreateChildWithName(pv3::userFilesTag, nullptr);
+    const auto before = files.getProperty(key + "_note");
+    const auto beforeBy = files.getProperty(key + "_noteBy");
+    files.setProperty(key + "_note", note >= 0.0 ? note : -1.0, nullptr); // -1: measured, no note
+    if (byName && note >= 0.0)
+        files.setProperty(key + "_noteBy", "name", nullptr);
+    else
+        files.removeProperty(key + "_noteBy", nullptr);
+    if (files.getProperty(key + "_note") != before || files.getProperty(key + "_noteBy") != beforeBy)
+    {
+        refreshUserSounds(); // the note the engine plays from
+        parameterChanges.fetch_add(1, std::memory_order_relaxed); // the panel reads again: Tune's words give the note
+    }
+}
+
+double SynthAudioProcessor::getUserFileNote(int part, int slot) const
+{
+    namespace pv3 = coolsynth::parameters::v3;
+    const auto key = pv3::userFileKey(part == 0 ? pv3::Part::a : pv3::Part::b, juce::jlimit(1, pv3::partGeneratorSlots, slot));
+    const auto files = parameters.state.getChildWithName(pv3::userFilesTag);
+    return files.hasProperty(key + "_note") ? static_cast<double>(files.getProperty(key + "_note")) : -2.0;
+}
+
+bool SynthAudioProcessor::userFileNoteByName(int part, int slot) const
+{
+    namespace pv3 = coolsynth::parameters::v3;
+    const auto key = pv3::userFileKey(part == 0 ? pv3::Part::a : pv3::Part::b, juce::jlimit(1, pv3::partGeneratorSlots, slot));
+    return parameters.state.getChildWithName(pv3::userFilesTag).getProperty(key + "_noteBy").toString() == "name";
+}
+
 float SynthAudioProcessor::getUserFileGain(int part, int slot) const
 {
     namespace pv3 = coolsynth::parameters::v3;
@@ -777,7 +866,7 @@ juce::String SynthAudioProcessor::missingUserFile(int part, int slot) const
     const auto name = getUserFile(part, slot);
     if (name.isEmpty())
         return {};
-    const auto file = coolsynth::synth::v3::UserLibrary::instance().folder().getChildFile(name);
+    const auto file = coolsynth::synth::v3::UserLibrary::instance().fileFor(name);
     return file.exists() ? juce::String() : file.getFullPathName();
 }
 
@@ -821,6 +910,9 @@ void SynthAudioProcessor::refreshUserSounds()
             // The file's levelling gain, played by the engine (D235, D425; 0 dB when absent or with no file).
             userSoundGains[index].store(name.isEmpty() ? 0.0f : static_cast<float>(files.getProperty(key + "_gainDb", 0.0)),
                                         std::memory_order_relaxed);
+            // The note Tune Auto plays the file from (0.26.0): -1 with no file, none found or not measured.
+            userSoundNotes[index].store(name.isEmpty() ? -1.0f : static_cast<float>(static_cast<double>(files.getProperty(key + "_note", -1.0))),
+                                        std::memory_order_relaxed);
             if (name == userSoundNames[index])
                 continue;
             // The new sound's handle first, so a file both names share stays in memory. (The library and its
@@ -862,6 +954,7 @@ void SynthAudioProcessor::valueTreeRedirected(juce::ValueTree&)
     if (leveller != nullptr)
         leveller->forget();
     levelPending = {};
+    noteAsked = {};
     noteLevelledForms();
 }
 
@@ -1628,8 +1721,7 @@ void SynthAudioProcessor::setCurrentProgram(int index)
     // A place kept for a sound that left (D590): nothing loads, the sound playing stays, and the player is told
     if (coolsynth::presets::getFactoryPreset(index).retired)
     {
-        stateNotice = coolsynth::presets::getFactoryPreset(index).name
-                      + " left CoolSynth in 0.21.0 with the drum-kit sources it played; drums are in CoolSynth 808.";
+        stateNotice = coolsynth::presets::getFactoryPreset(index).retiredNotice;
         programToldToHost = -1;
         return;
     }
@@ -5207,6 +5299,14 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
             const auto* normalize = partParameterValues[static_cast<std::size_t>(part)].generators[static_cast<std::size_t>(slot)].normalize;
             generator.userGainDb = normalize == nullptr || normalize->load(std::memory_order_relaxed) >= 0.5f
                                      ? userSoundGains[handle].load(std::memory_order_relaxed) : 0.0f;
+            // Tune Auto (0.26.0): the file from the note found in it; Off, or no note, from its own root as before
+            const auto& own = partParameterValues[static_cast<std::size_t>(part)].generators[static_cast<std::size_t>(slot)];
+            const bool tuned = own.tune != nullptr && own.tune->load(std::memory_order_relaxed) >= 0.5f;
+            generator.userRootNote = tuned ? userSoundNotes[handle].load(std::memory_order_relaxed) : -1.0f;
+            // a folder's Files: Kit, 0, as before
+            generator.filesMode = own.files != nullptr
+                                    ? juce::jlimit(0, coolsynth::synth::v3::folderMode::count - 1, static_cast<int>(std::lround(own.files->load(std::memory_order_relaxed))))
+                                    : 0;
         }
 
     settings.masterGainLinear = juce::Decibels::decibelsToGain(v.masterGainDb->load());

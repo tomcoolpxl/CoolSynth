@@ -1,5 +1,5 @@
 {
-  "version": "0.25.1",
+  "version": "0.26.0",
   "unitNotes": [
     "%: stored 0 to 1 and shown times 100 (0.25 is 25 %)",
     "Hz: shown as kHz from 1000; ms: shown as s from 1000",
@@ -316,7 +316,7 @@
           "cardKnobs": [ "Sample", "Start", "Loop", "Level" ],
           "restKnobs": [
             "Loop Start", "Loop End", "Loop Fade", "Reverse", "Style", "Slices", "Count", "Sensitivity", "First Key", "Pan", "Octave", "Fine", "Semitone",
-            "Key Track", "Normalize"
+            "Key Track", "Normalize", "Tune", "Files"
           ]
         },
         {
@@ -344,7 +344,7 @@
             { "slot": "p8", "id": "spread", "name": "Spread", "min": 0, "max": 1, "default": 0.7, "unit": "%", "skew": "linear" }
           ],
           "cardKnobs": [ "Sample", "Position", "Size", "Level" ],
-          "restKnobs": [ "Scan", "Density", "Spray", "Pitch Spray", "Spread", "Pan", "Octave", "Fine", "Semitone", "Key Track", "Normalize" ]
+          "restKnobs": [ "Scan", "Density", "Spray", "Pitch Spray", "Spread", "Pan", "Octave", "Fine", "Semitone", "Key Track", "Normalize", "Tune" ]
         },
         {
           "type": "Chip",
@@ -923,6 +923,20 @@
           ],
           "cardKnobs": [ "Interval", "Chance", "Roll", "Mode" ],
           "restKnobs": [ "Offset", "Hold", "Grid", "Gate", "Variation", "Pitch", "Decay", "Reverse" ]
+        },
+        {
+          "type": "Vintage Chorus",
+          "shownName": "Vintage Chorus",
+          "index": 15,
+          "knobs": [
+            { "slot": "p1", "id": "rate", "name": "Rate", "min": 0.1, "max": 10, "default": 0.5, "unit": "Hz", "skew": "logarithmic" },
+            { "slot": "p2", "id": "depth", "name": "Depth", "min": 0, "max": 1, "default": 0.5, "unit": "%", "skew": "linear" },
+            { "slot": "p3", "id": "mix", "name": "Mix", "min": 0, "max": 1, "default": 0.5, "unit": "%", "skew": "linear" },
+            { "slot": "p4", "id": "width", "name": "Width", "min": 0, "max": 1, "default": 1, "unit": "%", "skew": "linear" },
+            { "slot": "p5", "id": "lowcut", "name": "Low Cut", "min": 20, "max": 1000, "default": 200, "unit": "Hz", "skew": "logarithmic" }
+          ],
+          "cardKnobs": [ "Rate", "Depth", "Mix", "Width" ],
+          "restKnobs": [ "Low Cut" ]
         }
       ]
     },
@@ -1213,6 +1227,20 @@
           ],
           "cardKnobs": [ "Interval", "Chance", "Roll", "Mode" ],
           "restKnobs": [ "Offset", "Hold", "Grid", "Gate", "Variation", "Pitch", "Decay", "Reverse" ]
+        },
+        {
+          "type": "Vintage Chorus",
+          "shownName": "Vintage Chorus",
+          "index": 15,
+          "knobs": [
+            { "slot": "p1", "id": "rate", "name": "Rate", "min": 0.1, "max": 10, "default": 0.5, "unit": "Hz", "skew": "logarithmic" },
+            { "slot": "p2", "id": "depth", "name": "Depth", "min": 0, "max": 1, "default": 0.5, "unit": "%", "skew": "linear" },
+            { "slot": "p3", "id": "mix", "name": "Mix", "min": 0, "max": 1, "default": 0.5, "unit": "%", "skew": "linear" },
+            { "slot": "p4", "id": "width", "name": "Width", "min": 0, "max": 1, "default": 1, "unit": "%", "skew": "linear" },
+            { "slot": "p5", "id": "lowcut", "name": "Low Cut", "min": 20, "max": 1000, "default": 200, "unit": "Hz", "skew": "logarithmic" }
+          ],
+          "cardKnobs": [ "Rate", "Depth", "Mix", "Width" ],
+          "restKnobs": [ "Low Cut" ]
         }
       ]
     }
@@ -1236,6 +1264,17 @@
     },
     { "suffix": "amount", "name": "Combine Amount", "kind": "float", "min": 0, "max": 1, "default": 0.5, "unit": "%" },
     { "suffix": "on", "name": "On", "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" },
-    { "suffix": "norm", "name": "Normalize", "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" }
+    { "suffix": "norm", "name": "Normalize", "kind": "bool", "min": 0, "max": 1, "default": 1, "unit": "" },
+    { "suffix": "tune", "name": "Tune", "kind": "choice", "min": 0, "max": 1, "default": 0, "unit": "", "choices": [ "Off", "Auto" ] },
+    {
+      "suffix": "files",
+      "name": "Files",
+      "kind": "choice",
+      "min": 0,
+      "max": 3,
+      "default": 0,
+      "unit": "",
+      "choices": [ "Kit", "Keymap", "Round Robin", "Random" ]
+    }
   ]
 }

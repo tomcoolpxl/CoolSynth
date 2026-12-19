@@ -13,6 +13,7 @@
 #include "presets/FactoryPresets.h"
 #include "standalone/SettingsStore.h"
 #include "synth/GlobalDelay.h"
+#include "synth/v3/UserLibrary.h"
 #include "parameters/ParameterIDs.h"
 #include "TestSampleLibrary.h"
 #include "KnownState.h"
@@ -463,6 +464,10 @@ int main(int argc, char* argv[])
     juce::ScopedJuceInitialiser_GUI initialiser;
     // No test reads the real sampled-instrument library: a small stand-in is written and used instead.
     coolsynth::testing::installTestSampleLibrary();
+    // nor the player's My Samples in Documents (0.26.0): a folder of this run's own, the older User folder the stand-in's
+    const auto mySamples = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth tests My Samples");
+    (void) mySamples.deleteRecursively();
+    coolsynth::synth::v3::UserLibrary::instance().setDefaultFolderForTesting(mySamples);
     juce::UnitTestRunner runner;
     // COOLSYNTH_TEST_ONLY=part of a test's name runs only the tests whose names contain it; COOLSYNTH_TEST_SKIP=part of
     // a name leaves those out (the full suite runs without the bank-wide guard, which has a run of its own: D441).

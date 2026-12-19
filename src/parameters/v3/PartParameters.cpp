@@ -776,6 +776,18 @@ namespace coolsynth::parameters::v3
         return group;
     }
 
+    std::unique_ptr<juce::AudioProcessorParameterGroup> makeOwnRecordingsGroup()
+    {
+        auto group = std::make_unique<juce::AudioProcessorParameterGroup>("slotsOwnRecordings", "Own Recordings", "|");
+        for (const auto part : { Part::a, Part::b })
+            for (int i = 1; i <= partGeneratorSlots; ++i)
+            {
+                group->addChild(makeSlotTune({ part, SlotKind::generator, i }));
+                group->addChild(makeSlotFiles({ part, SlotKind::generator, i }));
+            }
+        return group;
+    }
+
     std::unique_ptr<juce::AudioProcessorParameterGroup> makeEgTargetWheelGroup()
     {
         // 0.19.0 (D582): the designer's two engine controls. Last, so no parameter before them moves in the host's list

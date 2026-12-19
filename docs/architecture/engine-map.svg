@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1488" width="1600" height="1488" font-family="sans-serif" role="img" aria-label="CoolSynth V3 engine architecture. Keys and MIDI feed two layers, each a whole sound: a note layer of chord memory, the sound's arpeggiator or its own, and play mode; per voice three generator slots that can sync, ring, FM or AM one another, three processor slots in series and an amplifier; then six insert effects. Modulation sources and a 24-routing matrix feed the voice from below. Both layers are mixed into six master effect slots, gain, soft clipper and stereo out. Three lists give the 14 generator types, 7 processor types and 14 effects a slot can hold; three notes describe the Museum, the Conservatory and 2x voices.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1502" width="1600" height="1502" font-family="sans-serif" role="img" aria-label="CoolSynth V3 engine architecture. Keys and MIDI feed two layers, each a whole sound: a note layer of chord memory, the sound's arpeggiator or its own, and play mode; per voice three generator slots that can sync, ring, FM or AM one another, three processor slots in series and an amplifier; then six insert effects. Modulation sources and a 24-routing matrix feed the voice from below. Both layers are mixed into six master effect slots, gain, soft clipper and stereo out. Three lists give the 14 generator types, 7 processor types and 15 effects a slot can hold; three notes describe the Museum, the Conservatory and 2x voices.">
 <title>CoolSynth V3 engine architecture</title>
-<rect x="0" y="0" width="1600" height="1488" fill="#10151B"/>
+<rect x="0" y="0" width="1600" height="1502" fill="#10151B"/>
 <text x="24" y="50" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" font-size="30" fill="#E8EDF2">CoolSynth V3</tspan><tspan font-weight="400" font-size="20" dx="14" fill="#B4C0CB">engine architecture</tspan></text>
 <text x="24" y="76" font-size="13" fill="#B4C0CB">Signal flow of one patch, left to right. Every slot takes any module of its kind; the choices are listed underneath.</text>
 <text x="1576" y="44" font-size="12.5" font-weight="600" text-anchor="end" fill="#E8EDF2">2 layers · 16 voices · 3 generator + 3 processor slots per voice · 24 modulation routings per layer · 220 factory presets</text>
@@ -285,14 +285,14 @@
 <polygon points="1511,540 1507.78,533 1514.22,533" fill="#E8EDF2"/>
 <rect x="1460" y="540" width="102" height="30" rx="15" fill="#E8EDF2"/>
 <text x="1511" y="560" font-size="10.5" font-weight="700" text-anchor="middle" letter-spacing="0.6" fill="#10151B">STEREO OUT</text>
-<text x="1511" y="594" font-size="10.5" text-anchor="middle" fill="#B4C0CB">Any of the 14 effects</text>
+<text x="1511" y="594" font-size="10.5" text-anchor="middle" fill="#B4C0CB">Any of the 15 effects</text>
 <text x="1511" y="608" font-size="10.5" text-anchor="middle" fill="#B4C0CB">in any master slot,</text>
 <text x="1511" y="622" font-size="10.5" text-anchor="middle" fill="#B4C0CB">in slot order.</text>
 <rect x="24" y="674" width="594" height="32" rx="8" fill="#34290F"/>
 <rect x="24" y="690" width="594" height="16" fill="#34290F"/>
-<rect x="24" y="706" width="594" height="442" rx="8" fill="#1B232D"/>
+<rect x="24" y="706" width="594" height="456" rx="8" fill="#1B232D"/>
 <rect x="24" y="706" width="594" height="12" fill="#1B232D"/>
-<rect x="24" y="674" width="594" height="474" rx="8" fill="none" stroke="#94702A" stroke-width="1.3"/>
+<rect x="24" y="674" width="594" height="488" rx="8" fill="none" stroke="#94702A" stroke-width="1.3"/>
 <text x="40" y="695" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" letter-spacing="0.7" fill="#F2BC5E">GENERATOR SLOT</tspan><tspan dx="10" fill="#E8EDF2">one of 10 types · any type in any of the 3 slots</tspan></text>
 <text x="40" y="724" font-size="12.5" font-weight="700" fill="#F2BC5E">VA</text>
 <text x="152" y="724" font-size="11.5" fill="#E8EDF2">Sine, triangle, saw and pulse as one morph, PWM, sub, unison of up to 7 on a</text>
@@ -334,12 +334,13 @@
 <text x="152" y="1084" font-size="11.5" fill="#E8EDF2">The NES, Game Boy, C64 SID (6581, 8580), AY, YM and Konami’s SCC: their waves</text>
 <text x="152" y="1098.5" font-size="11.5" fill="#E8EDF2">and noise, with frame-rate arpeggios and drum sequences.</text>
 <polyline points="36,1120 606,1120" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="40" y="1136" font-size="11" font-style="italic" fill="#B4C0CB">Your own wavetables and samples: files from a User folder, in the Wavetable, Sample and Grain slots.</text>
+<text x="40" y="1136" font-size="11" font-style="italic" fill="#B4C0CB">Your own wavetables and samples, from My Samples, in the Wavetable, Sample and Grain slots; Tune plays a file</text>
+<text x="40" y="1150" font-size="11" font-style="italic" fill="#B4C0CB">from the note found in it, Files a folder as a kit, keymap, round robin or at random.</text>
 <rect x="634" y="674" width="462" height="32" rx="8" fill="#0F302C"/>
 <rect x="634" y="690" width="462" height="16" fill="#0F302C"/>
-<rect x="634" y="706" width="462" height="442" rx="8" fill="#1B232D"/>
+<rect x="634" y="706" width="462" height="456" rx="8" fill="#1B232D"/>
 <rect x="634" y="706" width="462" height="12" fill="#1B232D"/>
-<rect x="634" y="674" width="462" height="474" rx="8" fill="none" stroke="#2F8279" stroke-width="1.3"/>
+<rect x="634" y="674" width="462" height="488" rx="8" fill="none" stroke="#2F8279" stroke-width="1.3"/>
 <text x="650" y="695" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" letter-spacing="0.7" fill="#62D5C8">PROCESSOR SLOT</tspan><tspan dx="10" fill="#E8EDF2">one of 8 types · per voice</tspan></text>
 <text x="650" y="724" font-size="12.5" font-weight="700" fill="#62D5C8">Ladder</text>
 <text x="720" y="724" font-size="11.5" fill="#E8EDF2">4-pole transistor ladder with saturation in every stage. LP24, LP12, BP,</text>
@@ -372,15 +373,15 @@
 <polyline points="646,1000.5 1084,1000.5" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="650" y="1018.5" font-size="12.5" font-weight="700" fill="#62D5C8">Drive</text>
 <text x="720" y="1018.5" font-size="11.5" fill="#E8EDF2">Soft, hard or tube curve with tone; anti-aliased.</text>
-<polyline points="646,1106 1084,1106" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="650" y="1122" font-size="11" fill="#B4C0CB">Three in series, per voice: a chord is filtered, folded and driven note by note, before the</text>
-<text x="650" y="1136" font-size="11" fill="#B4C0CB">notes are summed.</text>
+<polyline points="646,1120 1084,1120" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="650" y="1136" font-size="11" fill="#B4C0CB">Three in series, per voice: a chord is filtered, folded and driven note by note, before the</text>
+<text x="650" y="1150" font-size="11" fill="#B4C0CB">notes are summed.</text>
 <rect x="1112" y="674" width="464" height="32" rx="8" fill="#27214A"/>
 <rect x="1112" y="690" width="464" height="16" fill="#27214A"/>
-<rect x="1112" y="706" width="464" height="442" rx="8" fill="#1B232D"/>
+<rect x="1112" y="706" width="464" height="456" rx="8" fill="#1B232D"/>
 <rect x="1112" y="706" width="464" height="12" fill="#1B232D"/>
-<rect x="1112" y="674" width="464" height="474" rx="8" fill="none" stroke="#685CB8" stroke-width="1.3"/>
-<text x="1128" y="695" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" letter-spacing="0.7" fill="#B7ACFF">EFFECT SLOT</tspan><tspan dx="10" fill="#E8EDF2">one of 14 effects · 6 slots per layer · 6 master slots</tspan></text>
+<rect x="1112" y="674" width="464" height="488" rx="8" fill="none" stroke="#685CB8" stroke-width="1.3"/>
+<text x="1128" y="695" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" letter-spacing="0.7" fill="#B7ACFF">EFFECT SLOT</tspan><tspan dx="10" fill="#E8EDF2">one of 15 effects · 6 slots per layer · 6 master slots</tspan></text>
 <text x="1128" y="724" font-size="12.5" font-weight="700" fill="#B7ACFF">Drive</text>
 <text x="1228" y="724" font-size="11.5" fill="#E8EDF2">saturation, shaped at 2× oversampling</text>
 <polyline points="1124,731.5 1564,731.5" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
@@ -388,72 +389,73 @@
 <text x="1228" y="749.5" font-size="11.5" fill="#E8EDF2">wow, flutter, hiss, crackle, bandwidth, bit and rate crush</text>
 <polyline points="1124,757 1564,757" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="1128" y="775" font-size="12.5" font-weight="700" fill="#B7ACFF">Modulation</text>
-<text x="1228" y="775" font-size="11.5" fill="#E8EDF2">phaser · flanger with feedback of either polarity · chorus</text>
-<polyline points="1124,782.5 1564,782.5" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1128" y="800.5" font-size="12.5" font-weight="700" fill="#B7ACFF">Delay</text>
-<text x="1228" y="800.5" font-size="11.5" fill="#E8EDF2">tape or ping-pong; free, or 14 tempo-synced note values</text>
-<polyline points="1124,808 1564,808" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1128" y="826" font-size="12.5" font-weight="700" fill="#B7ACFF">Plate reverb</text>
-<text x="1228" y="826" font-size="11.5" fill="#E8EDF2">pre-delay, low cut, modulation; shimmer feeds the tail back an</text>
-<text x="1228" y="840.5" font-size="11.5" fill="#E8EDF2">octave up</text>
-<polyline points="1124,848 1564,848" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1128" y="866" font-size="12.5" font-weight="700" fill="#B7ACFF">Dynamics, EQ</text>
-<text x="1228" y="866" font-size="11.5" fill="#E8EDF2">compressor · EQ with low shelf, tilt and high shelf · pump:</text>
-<text x="1228" y="880.5" font-size="11.5" fill="#E8EDF2">tempo-synced ducking</text>
-<polyline points="1124,888 1564,888" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1128" y="906" font-size="12.5" font-weight="700" fill="#B7ACFF">Room</text>
-<text x="1228" y="906" font-size="11.5" fill="#E8EDF2">24 early reflections of a box-shaped room into a 16-line feedback</text>
-<text x="1228" y="920.5" font-size="11.5" fill="#E8EDF2">delay network; decay 0.1 to 1.2 s; a new Size crossfaded in.</text>
-<polyline points="1124,928 1564,928" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1128" y="946" font-size="12.5" font-weight="700" fill="#B7ACFF">Grain</text>
-<text x="1228" y="946" font-size="11.5" fill="#E8EDF2">replays the last 4 seconds as a cloud of up to 32 grains; freeze.</text>
-<polyline points="1124,953.5 1564,953.5" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1128" y="971.5" font-size="12.5" font-weight="700" fill="#B7ACFF">Pitch</text>
-<text x="1228" y="971.5" font-size="11.5" fill="#E8EDF2">up to two octaves either way: delay-line heads with</text>
-<text x="1228" y="986" font-size="11.5" fill="#E8EDF2">correlation-matched splices, or a peak-shifting phase vocoder;</text>
-<text x="1228" y="1000.5" font-size="11.5" fill="#E8EDF2">spread, and a delay whose feedback steps each repeat.</text>
-<polyline points="1124,1008 1564,1008" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1128" y="1026" font-size="12.5" font-weight="700" fill="#B7ACFF">Stutter</text>
-<text x="1228" y="1026" font-size="11.5" fill="#E8EDF2">catches a slice on the beat and repeats it, each repeat shorter,</text>
-<text x="1228" y="1040.5" font-size="11.5" fill="#E8EDF2">lower, quieter or backwards.</text>
-<polyline points="1124,1106 1564,1106" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1128" y="1122" font-size="11" fill="#B4C0CB">Master section: six slots, F1 to F6, any effect in any order, then gain and a soft clipper.</text>
-<text x="1128" y="1136" font-size="11" fill="#B4C0CB">Each layer sets what share of it passes through them.</text>
-<rect x="24" y="1168" width="700" height="266" rx="8" fill="#1B232D" stroke="#E8EDF2" stroke-width="1.3"/>
-<text x="40" y="1192" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" letter-spacing="0.8" fill="#E8EDF2">THE MUSEUM</tspan><tspan dx="10" fill="#B4C0CB">classic sounds rebuilt from the instruments’ own numbers</tspan></text>
-<text x="40" y="1214" font-size="12" fill="#B4C0CB"><tspan font-weight="700" fill="#E8EDF2">Ten so far: </tspan><tspan >DX7 E.PIANO 1 and BASS 1 · Prophet-5 Sync II and Brass · Minimoog Fat Bass and the Trilogy lead · TX81Z</tspan></text>
-<text x="40" y="1230" font-size="12" fill="#B4C0CB">LatelyBass · and the two synths that open a 1981 record, rebuilt from the record alone (the second also in a rougher version).</text>
-<text x="40" y="1252" font-size="12" fill="#B4C0CB"><tspan font-weight="700" fill="#E8EDF2">Since 0.24.0: </tspan><tspan >twelve ARP and Oberheim sounds and an Alpha Juno hoover, built in the instruments’ manner from published</tspan></text>
-<text x="40" y="1268" font-size="12" fill="#B4C0CB">descriptions, without the listening test.</text>
-<text x="40" y="1290" font-size="12" fill="#B4C0CB"><tspan font-weight="700" fill="#E8EDF2">Method: </tspan><tspan >start from the instrument’s own patch data (DX7 voice data, Prophet-5 factory programs, a 1974 Minimoog sound</tspan></text>
-<text x="40" y="1306" font-size="12" fill="#B4C0CB">chart, the TX81Z preset table read from its firmware), convert the numbers to this engine’s units, and compare with a</text>
-<text x="40" y="1322" font-size="12" fill="#B4C0CB">reference recording. A sound is admitted only after a side-by-side listening test.</text>
-<text x="40" y="1344" font-size="12" fill="#B4C0CB"><tspan font-weight="700" fill="#E8EDF2">Measured: </tspan><tspan >LatelyBass, with nothing tuned by ear, has its first 16 harmonics within 0.9 dB on average of a recorded TX81Z</tspan></text>
-<text x="40" y="1360" font-size="12" fill="#B4C0CB">note. Fat Bass is typically within 1 dB per band up to 2.8 kHz of a recorded Minimoog; Sync II within 1 dB of a recorded</text>
-<text x="40" y="1376" font-size="12" fill="#B4C0CB">Prophet-5.</text>
-<text x="40" y="1398" font-size="12" fill="#B4C0CB"><tspan font-weight="700" fill="#E8EDF2">References: </tspan><tspan >recordings of the hardware; for the DX7 pair, of an open DX7 emulation. </tspan><tspan font-weight="700" fill="#E8EDF2">The engine grew for it: </tspan><tspan >oscillator-3</tspan></text>
-<text x="40" y="1414" font-size="12" fill="#B4C0CB">filter FM for the Minimoog, eight operator waves for the TX81Z.</text>
-<rect x="740" y="1168" width="440" height="266" rx="8" fill="#1B232D" stroke="#E8EDF2" stroke-width="1.3"/>
-<text x="756" y="1192" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" letter-spacing="0.8" fill="#E8EDF2">THE CONSERVATORY</tspan><tspan dx="10" fill="#B4C0CB">40 recorded acoustic instruments</tspan></text>
-<text x="756" y="1214" font-size="12" fill="#B4C0CB">Seven families: keys, strings, plucked, brass, winds, organs, mallets and</text>
-<text x="756" y="1230" font-size="12" fill="#B4C0CB">bells. 76 playing styles.</text>
-<text x="756" y="1252" font-size="12" fill="#B4C0CB">2,213 lossless recordings: every recorded pitch, dynamic layer and take, at</text>
-<text x="756" y="1268" font-size="12" fill="#B4C0CB">full length, in stereo.</text>
-<text x="756" y="1290" font-size="12" fill="#B4C0CB">They play through the Sample generator, so a grand piano or a cello section</text>
-<text x="756" y="1306" font-size="12" fill="#B4C0CB">sits in a slot like any oscillator: layer it with FM, send it through the ladder,</text>
-<text x="756" y="1322" font-size="12" fill="#B4C0CB">modulate it from the matrix.</text>
-<text x="756" y="1344" font-size="12" fill="#B4C0CB">Instruments load in the background; a note never waits for the disk.</text>
-<rect x="1196" y="1168" width="380" height="266" rx="8" fill="#1B232D" stroke="#E8EDF2" stroke-width="1.3"/>
-<text x="1212" y="1192" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" letter-spacing="0.8" fill="#E8EDF2">2× VOICES</tspan><tspan dx="10" fill="#B4C0CB">and FM that does not fold back</tspan></text>
-<text x="1212" y="1214" font-size="12" fill="#B4C0CB">Every voice is computed at twice the sample rate and brought</text>
-<text x="1212" y="1230" font-size="12" fill="#B4C0CB">down once per layer.</text>
-<text x="1212" y="1252" font-size="12" fill="#B4C0CB">FM2 and FM4 also hold the index, note by note, where the first</text>
-<text x="1212" y="1268" font-size="12" fill="#B4C0CB">sideband that would fold back into the audible band stays under</text>
-<text x="1212" y="1284" font-size="12" fill="#B4C0CB">−80 dB. Low and middle notes never reach the limit.</text>
-<text x="1212" y="1306" font-size="12" fill="#B4C0CB">Measured: with index 10 asked for on a 2 kHz carrier, the largest</text>
-<text x="1212" y="1322" font-size="12" fill="#B4C0CB">alias below 20 kHz sits at −75 dB.</text>
-<text x="1212" y="1344" font-size="12" fill="#B4C0CB">Changing a slot’s type under a held note crossfades in 5 ms;</text>
-<text x="1212" y="1360" font-size="12" fill="#B4C0CB">nothing else in the patch moves. A slot switched off goes the</text>
-<text x="1212" y="1376" font-size="12" fill="#B4C0CB">same way: a source silent, a filter or effect passed by.</text>
-<text x="24" y="1464" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" letter-spacing="0.8" fill="#E8EDF2">220 FACTORY PRESETS IN 15 ROOMS</tspan><tspan dx="12" fill="#B4C0CB">Workshop · Atelier · Bedroom · Arcade · Outrun · Observatory · Greenhouse · Basement · Studio 1982 · Main Stage · Engine Room · Clock Tower · Conservatory · Museum · Night Bus</tspan></text>
+<text x="1228" y="775" font-size="11.5" fill="#E8EDF2">phaser · flanger with feedback of either polarity · chorus · Vintage</text>
+<text x="1228" y="789.5" font-size="11.5" fill="#E8EDF2">Chorus: two BBD-style lines on one triangle, the bass left dry</text>
+<polyline points="1124,797 1564,797" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1128" y="815" font-size="12.5" font-weight="700" fill="#B7ACFF">Delay</text>
+<text x="1228" y="815" font-size="11.5" fill="#E8EDF2">tape or ping-pong; free, or 14 tempo-synced note values</text>
+<polyline points="1124,822.5 1564,822.5" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1128" y="840.5" font-size="12.5" font-weight="700" fill="#B7ACFF">Plate reverb</text>
+<text x="1228" y="840.5" font-size="11.5" fill="#E8EDF2">pre-delay, low cut, modulation; shimmer feeds the tail back an</text>
+<text x="1228" y="855" font-size="11.5" fill="#E8EDF2">octave up</text>
+<polyline points="1124,862.5 1564,862.5" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1128" y="880.5" font-size="12.5" font-weight="700" fill="#B7ACFF">Dynamics, EQ</text>
+<text x="1228" y="880.5" font-size="11.5" fill="#E8EDF2">compressor · EQ with low shelf, tilt and high shelf · pump:</text>
+<text x="1228" y="895" font-size="11.5" fill="#E8EDF2">tempo-synced ducking</text>
+<polyline points="1124,902.5 1564,902.5" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1128" y="920.5" font-size="12.5" font-weight="700" fill="#B7ACFF">Room</text>
+<text x="1228" y="920.5" font-size="11.5" fill="#E8EDF2">24 early reflections of a box-shaped room into a 16-line feedback</text>
+<text x="1228" y="935" font-size="11.5" fill="#E8EDF2">delay network; decay 0.1 to 1.2 s; a new Size crossfaded in.</text>
+<polyline points="1124,942.5 1564,942.5" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1128" y="960.5" font-size="12.5" font-weight="700" fill="#B7ACFF">Grain</text>
+<text x="1228" y="960.5" font-size="11.5" fill="#E8EDF2">replays the last 4 seconds as a cloud of up to 32 grains; freeze.</text>
+<polyline points="1124,968 1564,968" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1128" y="986" font-size="12.5" font-weight="700" fill="#B7ACFF">Pitch</text>
+<text x="1228" y="986" font-size="11.5" fill="#E8EDF2">up to two octaves either way: delay-line heads with</text>
+<text x="1228" y="1000.5" font-size="11.5" fill="#E8EDF2">correlation-matched splices, or a peak-shifting phase vocoder;</text>
+<text x="1228" y="1015" font-size="11.5" fill="#E8EDF2">spread, and a delay whose feedback steps each repeat.</text>
+<polyline points="1124,1022.5 1564,1022.5" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1128" y="1040.5" font-size="12.5" font-weight="700" fill="#B7ACFF">Stutter</text>
+<text x="1228" y="1040.5" font-size="11.5" fill="#E8EDF2">catches a slice on the beat and repeats it, each repeat shorter,</text>
+<text x="1228" y="1055" font-size="11.5" fill="#E8EDF2">lower, quieter or backwards.</text>
+<polyline points="1124,1120 1564,1120" fill="none" stroke="#3B4753" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1128" y="1136" font-size="11" fill="#B4C0CB">Master section: six slots, F1 to F6, any effect in any order, then gain and a soft clipper.</text>
+<text x="1128" y="1150" font-size="11" fill="#B4C0CB">Each layer sets what share of it passes through them.</text>
+<rect x="24" y="1182" width="700" height="266" rx="8" fill="#1B232D" stroke="#E8EDF2" stroke-width="1.3"/>
+<text x="40" y="1206" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" letter-spacing="0.8" fill="#E8EDF2">THE MUSEUM</tspan><tspan dx="10" fill="#B4C0CB">classic sounds rebuilt from the instruments’ own numbers</tspan></text>
+<text x="40" y="1228" font-size="12" fill="#B4C0CB"><tspan font-weight="700" fill="#E8EDF2">Ten so far: </tspan><tspan >DX7 E.PIANO 1 and BASS 1 · Prophet-5 Sync II and Brass · Minimoog Fat Bass and the Trilogy lead · TX81Z</tspan></text>
+<text x="40" y="1244" font-size="12" fill="#B4C0CB">LatelyBass · and the two synths that open a 1981 record, rebuilt from the record alone (the second also in a rougher version).</text>
+<text x="40" y="1266" font-size="12" fill="#B4C0CB"><tspan font-weight="700" fill="#E8EDF2">Since 0.24.0: </tspan><tspan >twelve ARP and Oberheim sounds and an Alpha Juno hoover, built in the instruments’ manner from published</tspan></text>
+<text x="40" y="1282" font-size="12" fill="#B4C0CB">descriptions, without the listening test.</text>
+<text x="40" y="1304" font-size="12" fill="#B4C0CB"><tspan font-weight="700" fill="#E8EDF2">Method: </tspan><tspan >start from the instrument’s own patch data (DX7 voice data, Prophet-5 factory programs, a 1974 Minimoog sound</tspan></text>
+<text x="40" y="1320" font-size="12" fill="#B4C0CB">chart, the TX81Z preset table read from its firmware), convert the numbers to this engine’s units, and compare with a</text>
+<text x="40" y="1336" font-size="12" fill="#B4C0CB">reference recording. A sound is admitted only after a side-by-side listening test.</text>
+<text x="40" y="1358" font-size="12" fill="#B4C0CB"><tspan font-weight="700" fill="#E8EDF2">Measured: </tspan><tspan >LatelyBass, with nothing tuned by ear, has its first 16 harmonics within 0.9 dB on average of a recorded TX81Z</tspan></text>
+<text x="40" y="1374" font-size="12" fill="#B4C0CB">note. Fat Bass is typically within 1 dB per band up to 2.8 kHz of a recorded Minimoog; Sync II within 1 dB of a recorded</text>
+<text x="40" y="1390" font-size="12" fill="#B4C0CB">Prophet-5.</text>
+<text x="40" y="1412" font-size="12" fill="#B4C0CB"><tspan font-weight="700" fill="#E8EDF2">References: </tspan><tspan >recordings of the hardware; for the DX7 pair, of an open DX7 emulation. </tspan><tspan font-weight="700" fill="#E8EDF2">The engine grew for it: </tspan><tspan >oscillator-3</tspan></text>
+<text x="40" y="1428" font-size="12" fill="#B4C0CB">filter FM for the Minimoog, eight operator waves for the TX81Z.</text>
+<rect x="740" y="1182" width="440" height="266" rx="8" fill="#1B232D" stroke="#E8EDF2" stroke-width="1.3"/>
+<text x="756" y="1206" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" letter-spacing="0.8" fill="#E8EDF2">THE CONSERVATORY</tspan><tspan dx="10" fill="#B4C0CB">40 recorded acoustic instruments</tspan></text>
+<text x="756" y="1228" font-size="12" fill="#B4C0CB">Seven families: keys, strings, plucked, brass, winds, organs, mallets and</text>
+<text x="756" y="1244" font-size="12" fill="#B4C0CB">bells. 76 playing styles.</text>
+<text x="756" y="1266" font-size="12" fill="#B4C0CB">2,213 lossless recordings: every recorded pitch, dynamic layer and take, at</text>
+<text x="756" y="1282" font-size="12" fill="#B4C0CB">full length, in stereo.</text>
+<text x="756" y="1304" font-size="12" fill="#B4C0CB">They play through the Sample generator, so a grand piano or a cello section</text>
+<text x="756" y="1320" font-size="12" fill="#B4C0CB">sits in a slot like any oscillator: layer it with FM, send it through the ladder,</text>
+<text x="756" y="1336" font-size="12" fill="#B4C0CB">modulate it from the matrix.</text>
+<text x="756" y="1358" font-size="12" fill="#B4C0CB">Instruments load in the background; a note never waits for the disk.</text>
+<rect x="1196" y="1182" width="380" height="266" rx="8" fill="#1B232D" stroke="#E8EDF2" stroke-width="1.3"/>
+<text x="1212" y="1206" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" letter-spacing="0.8" fill="#E8EDF2">2× VOICES</tspan><tspan dx="10" fill="#B4C0CB">and FM that does not fold back</tspan></text>
+<text x="1212" y="1228" font-size="12" fill="#B4C0CB">Every voice is computed at twice the sample rate and brought</text>
+<text x="1212" y="1244" font-size="12" fill="#B4C0CB">down once per layer.</text>
+<text x="1212" y="1266" font-size="12" fill="#B4C0CB">FM2 and FM4 also hold the index, note by note, where the first</text>
+<text x="1212" y="1282" font-size="12" fill="#B4C0CB">sideband that would fold back into the audible band stays under</text>
+<text x="1212" y="1298" font-size="12" fill="#B4C0CB">−80 dB. Low and middle notes never reach the limit.</text>
+<text x="1212" y="1320" font-size="12" fill="#B4C0CB">Measured: with index 10 asked for on a 2 kHz carrier, the largest</text>
+<text x="1212" y="1336" font-size="12" fill="#B4C0CB">alias below 20 kHz sits at −75 dB.</text>
+<text x="1212" y="1358" font-size="12" fill="#B4C0CB">Changing a slot’s type under a held note crossfades in 5 ms;</text>
+<text x="1212" y="1374" font-size="12" fill="#B4C0CB">nothing else in the patch moves. A slot switched off goes the</text>
+<text x="1212" y="1390" font-size="12" fill="#B4C0CB">same way: a source silent, a filter or effect passed by.</text>
+<text x="24" y="1478" font-size="11.5" fill="#B4C0CB"><tspan font-weight="700" letter-spacing="0.8" fill="#E8EDF2">220 FACTORY PRESETS IN 15 ROOMS</tspan><tspan dx="12" fill="#B4C0CB">Workshop · Atelier · Bedroom · Arcade · Outrun · Observatory · Greenhouse · Basement · Studio 1982 · Main Stage · Engine Room · Clock Tower · Conservatory · Museum · Night Bus</tspan></text>
 </svg>

@@ -221,7 +221,7 @@ A card is one slot.
 - A click on the type's name opens the list of types for that kind of slot.
   - Sources: VA, Noise, FM2, FM4, Wavetable, String, Modal, Sample, Grain, Chip, Off.
   - Filters and shapers: Ladder, SVF, Crusher, Folder, Saturator, Formant, Comb, Diode, Off.
-  - Effects: Distortion, LoFi, Phaser, Flanger, Chorus, Delay, Reverb, Compressor, EQ, Pump, Grain, Room, Pitch, Stutter, Off.
+  - Effects: Distortion, LoFi, Phaser, Flanger, Chorus, Delay, Reverb, Compressor, EQ, Pump, Grain, Room, Pitch, Stutter, Vintage Chorus, Off.
 
 A card has three sizes, in the Sources, Filters and both effects lanes.
 - Folded: 58 wide, its on/off dot at the top, its name upright, no knobs. A click on it, or its strip, unfolds it.
@@ -253,6 +253,11 @@ The Diode card has Mode after Resonance, LP, BP or HP (a 12 dB high-pass); its s
 On a Sample or Grain card the sample's name stands in the first knob's place. A click opens the browser's Samples tab for that card.
 - The Sample and Grain cards have Normalize, Off or On, right after Key track. It starts On, which levels a file of your own; Off plays the file at its own level.
   - Its hint and the file's name say the gain the file was levelled by; on a library instrument it is idle, "built-in instrument". A Sample's instrument is saved by name, and copied by name too.
+- The Sample and Grain cards have Tune, Off or Auto, after Normalize. A file you load turns it to Auto: the note found in the file, or the note its name names, plays on its own key, so the file is in tune on every key. Its hint says the note, as `found A3 +12 cents`, `A3 from its name` or `no clear pitch: plays at C4`.
+- The Sample card's Files says how a folder plays: Kit, one file a key from First Key; Keymap, each file on the key its name names (C3, F#2, Bb4: middle C is C4); Round Robin, the next file each note; Random, a file by chance, never the same twice running. A folder you load is set to Keymap when every file names a note, else Kit.
+- Drop a WAV, AIFF or FLAC file, or a folder of them, on a Sample or Grain card. The card lights while it hovers and the hint line says what it will load.
+  - It is copied into your files first, then loaded as one undo step. A Sample card takes one file, a folder (up to 64 files, its subfolders left out) or several files, which become a new folder named after the first; a Grain card takes the first file.
+  - A file already there with the same name and contents is the one loaded (`Already in your files`); another with the same name is saved as `Voice (2).wav`.
 - A file of your own that is not there reads `Missing` in red in the name's place, its path on the hint line; its chip in the chain reads `! Missing`. Within a second of the file coming back, its name returns.
 - The Sample card's Slices cuts a sample across the keys, in equal pieces or at its hits.
 - The card's screen draws the recording it plays, your own file or a library instrument too, once it is read; a Wavetable card playing your own table draws that table's frame.
@@ -398,7 +403,8 @@ A click on the sound's name opens the browser over the whole window.
 
 The Samples tab picks what a Sample or Grain card plays; it opens from the card, its head naming the card, as `For A · Sample`.
 - Opened from the sound's name, its head names the slot a click fills, as `For A · G2 (empty)`, with Into A and B: a sample chosen there edits the sound, and Revert takes it out.
-- Source: Instruments (the built-in samples and the installed library instruments, each style its own row), Your files (WAV, AIFF and FLAC files and folders in the library's User folder, `C:\ProgramData\CoolSynth\Library\User`; a folder plays as a kit, one file per key) and Recent.
+- Source: Instruments (the built-in samples and the installed library instruments, each style its own row), Your files (WAV, AIFF and FLAC files and folders in `Documents\CoolSynth\My Samples`, then in the older `C:\ProgramData\CoolSynth\Library\User`; a folder plays by the card's Files) and Recent.
+- Your files has Add files under its list: it opens the system's file window and copies the files you choose into My Samples, by the same rules as a drop. Nothing is loaded; a click on a file in the list tries it, one undo step.
 - Family: Keys, Strings, Brass, Winds, Mallets and Bells, Organs, Plucked; a family with nothing installed is left out.
 - Library instruments, and styles of them, that are not installed are not listed.
 - A Grain card lists the built-in samples and your files.

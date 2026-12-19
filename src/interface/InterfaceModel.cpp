@@ -1135,7 +1135,7 @@ namespace coolsynth::ui
         {
             // The user's own file or kit (D207), by its name.
             const auto file = synth.getUserFile(part, slot);
-            const bool kit = coolsynth::synth::v3::UserLibrary::instance().folder().getChildFile(file).isDirectory();
+            const bool kit = coolsynth::synth::v3::UserLibrary::instance().fileFor(file).isDirectory();
             describeUserFile(file, kit, view.name, view.value);
             view.normalised = 1.0f;
         }
@@ -1337,18 +1337,24 @@ namespace coolsynth::ui
             return;
         userEntriesReadAt = now == 0 ? 1 : now;
         userEntries.clear();
-        auto folder = coolsynth::synth::v3::UserLibrary::instance().folder();
-        folder.createDirectory(); // there is always a place to put one's files (D207)
-        userFolderPath = folder.getFullPathName();
-        const auto files = folder.findChildFiles(juce::File::findFiles, true, "*.wav;*.aif;*.aiff;*.flac");
-        juce::StringArray kits;
-        for (const auto& file : files)
-        {
-            userEntries.push_back({ file.getRelativePathFrom(folder).replaceCharacter('\\', '/'), false });
-            const auto parent = file.getParentDirectory();
-            if (parent != folder)
-                kits.addIfNotAlreadyThere(parent.getRelativePathFrom(folder).replaceCharacter('\\', '/'));
-        }
+        // 0.26.0: My Samples, then the older User folder, a name in both My Samples'. My Samples is made here, so there
+        // is always a place to put one's files (D207); the older folder is only read.
+        const auto mySamples = coolsynth::synth::v3::UserLibrary::instance().folder();
+        (void) mySamples.createDirectory();
+        userFolderPath = mySamples.getFullPathName();
+        juce::StringArray kits, names;
+        for (const auto& folder : coolsynth::synth::v3::UserLibrary::instance().folders())
+            for (const auto& file : folder.findChildFiles(juce::File::findFiles, true, "*.wav;*.aif;*.aiff;*.flac"))
+            {
+                const auto name = file.getRelativePathFrom(folder).replaceCharacter('\\', '/');
+                if (names.contains(name))
+                    continue;
+                names.add(name);
+                userEntries.push_back({ name, false });
+                const auto parent = file.getParentDirectory();
+                if (parent != folder)
+                    kits.addIfNotAlreadyThere(parent.getRelativePathFrom(folder).replaceCharacter('\\', '/'));
+            }
         for (const auto& kit : kits)
             userEntries.push_back({ kit, true });
         std::sort(userEntries.begin(), userEntries.end(), [](const UserEntry& a, const UserEntry& b)

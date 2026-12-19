@@ -1033,21 +1033,20 @@ public:
                 { "Satellite Ping", 2, -48.8, 0.0 },
                 { "Kalimba", 0, -300.0, 3.0 },
                 { "Harp String", 0, -300.0, 3.3 },
-                // 0.21.0 (D590): on the VA saw, the Diode, Accent and Slide; its first 20 ms sit further off centre
-                { "Acid", 0, -300.0, 13.0 },
+                // 0.21.0 (D590): on the VA saw, the Diode, Accent and Slide; 0.26.0 (D621): a high-pass in P2 brings its
+                // first 20 ms nearer the centre, 13.0 to 7.1 %
+                { "Acid", 0, -300.0, 7.1 },
                 { "Rust Bass", 1, -85.8, 0.0 },
                 { "Furnace Drone", 0, -300.0, 2.4 },
                 { "Moog Bass", 0, -300.0, 2.2 },
                 { "Supersaw", 0, -300.0, 2.9 },
-                { "Pure Sub", 1, -61.3, 3.4 },
-                { "808 Boom", 3, -66.8, 10.6 },
+                // 0.26.0 (D621): Pure Sub's sine without a random start and a fresh Drive at its mix: clean, out of the
+                // table; 808 Boom's slower attacks: no click, its pitch drop's first 20 ms 10.2 %
+                { "808 Boom", 0, -300.0, 10.2 },
                 { "Wobble", 0, -300.0, 6.6 },
                 { "FM Knock", 2, -64.8, 19.0 },
                 { "Donk", 1, -28.8, 5.5 },
-                // 0.21.0 (D590): on a VA sine with the pitch drop from EG int; the first note's first swing sits off
-                // centre. 0.23.0: its attack 0.5 to 1.5 ms, so its notes no longer flag at their starts (9 clicks, the
-                // loudest -59.4 dBFS, to none); its first 20 ms read 13.4 %
-                { "Succession 808", 0, -300.0, 13.4 },
+                // (Succession 808 left the bank in 0.26.0, D607)
                 { "Step Filter", 0, -300.0, 2.0 },
                 { "Steinway Grand", 2, -82.3, 0.0 },
                 { "Yamaha Upright", 2, -81.8, 0.0 },
@@ -1111,7 +1110,7 @@ public:
                 { "2600 Sample & Hold", 0, -300.0, 2.5 },
                 { "2600 Three-VCO Lead", 0, -300.0, 2.8 },
                 { "SEM Bass", 0, -300.0, 4.2 },
-                { "Alpha Juno Hoover", 0, -300.0, 3.0 },
+                // 0.26.0 (D621): Alpha Juno Hoover rebuilt, its swoop and the Vintage Chorus: clean, out of the table
             };
             // two sounds may share a name (Kalimba): the larger of each
             const auto ownOf = [](const juce::String& nameText) -> std::optional<Own>

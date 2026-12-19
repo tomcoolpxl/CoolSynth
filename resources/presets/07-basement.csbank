@@ -11,6 +11,8 @@ kind = Bass
 # an accent as loud over a plain note as today's (Accent itself adds the rest).
 g1 = VA shape=saw oct=-1 rand=0 level=0
 p1 = Diode cutoff=450 res=1.0 drive=0 key=0
+# A high-pass as low as it goes keeps the first note's swing on centre (D611)
+p2 = SVF mode=hp cutoff=20 res=0 key=0
 env1 = attack=0.5 decay=1500 sustain=0.4 release=20 velocity=0
 env2 = attack=0 decay=400 sustain=0 release=380 decayCurve=0
 voice = env2ToP1=0.25 velToP1=0 glide=0 accent=0.25 accentThreshold=100 slide=60

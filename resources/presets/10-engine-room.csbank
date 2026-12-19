@@ -3,7 +3,7 @@
 [Pure Sub]
 room = Engine Room
 kind = Bass
-g1 = VA shape=sine level=0.9
+g1 = VA shape=sine rand=0 level=0.9
 p1 = Off
 env1 = attack=2 decay=80 sustain=1 release=60 velocity=0.3
 env3 = attack=0.5 decay=100 sustain=0 release=60 decayCurve=-0.7
@@ -28,8 +28,8 @@ kind = Bass
 # slide without restarting the boom.
 g1 = VA shape=sine oct=-2 rand=0 level=0.9
 p1 = Off
-env1 = attack=0.5 decay=1400 sustain=0 release=1400 velocity=0.3 decayCurve=-0.5 oneShot=on
-env3 = attack=0.5 decay=60 sustain=0 release=60 decayCurve=-0.7 oneShot=on
+env1 = attack=3 decay=1400 sustain=0 release=1400 velocity=0.3 decayCurve=-0.5 oneShot=on
+env3 = attack=5 decay=52 sustain=0 release=60 decayCurve=-0.7 oneShot=on
 mod = src=env3 dst=pitch amount=0.5
 voice = env2ToP1=0 glide=70
 play = mode=legato glideLegato=on
@@ -140,34 +140,3 @@ mod = src=macro3 dst=env2.time amount=0.4
 mod = src=macro3 dst=env1.time amount=0.4
 mod = src=lfo1 dst=pitch amount=0.006 via=macro4
 mod = src=macro4 dst=lfo1.rate amount=0.36
-
-[Succession 808]
-room = Engine Room
-kind = Drums & Hits
-# Since 0.21.0 (D590) on CoolSynth's own parts, as the sound test's "Succession 808 (own parts, VA sine)": the Kick source left.
-# A sine two octaves down. Env 2 on the pitch (EG Target Pitch, EG int 0.5 = 12 semitones through the pitch curve of 0.23.0, 8 ms): the
-# punch. Env 3 through the Matrix (4.1 semitones over 520 ms): the slow sag onto the note. A one-shot amp
-# envelope, mono; a gentle low-pass ladder for Tone and its drive for Grit. Attack 1.5 ms since 0.23.0: the 0.5 ms
-# attack's corner on the sine's fast first swing ticked at every note start (7 flags in the 16-sound set, -62 dBFS).
-g1 = VA shape=sine oct=-2 rand=0 level=0.9
-p1 = Ladder cutoff=600 res=0 drive=6 key=0 mode=LP12 bass=1
-env1 = attack=1.5 decay=1450 sustain=0 release=1450 velocity=0.4 decayCurve=-1 oneShot=on
-env2 = attack=0 decay=8 sustain=0 release=8 oneShot=on
-env3 = attack=0 decay=520 sustain=0 release=520 decayCurve=-1 oneShot=on
-voice = env2Target=pitch env2ToP1=0.5
-play = mode=mono
-i1 = Drive amount=0.25 mix=0.4
-mix = level=-7.6
-master = 0.5
-macros = names=Tone,Punch,Boom,Grit
-mod = src=env3 dst=pitch amount=0.085
-mod = src=velocity dst=pitch amount=0.06 via=env2
-mod = src=macro1 dst=p1.cutoff amount=0.2
-mod = src=env2 dst=pitch amount=0.25 via=macro2
-mod = src=macro3 dst=env1.time amount=0.38
-mod = src=macro4 dst=p1.drive amount=0.5
-mod = src=key dst=g1.level amount=1.0
-mod = src=key dst=g1.level amount=1.0
-mod = src=key dst=env3.time amount=0.67
-mod = src=key dst=env3.time amount=0.67
-mod = src=key dst=env1.time amount=0.2

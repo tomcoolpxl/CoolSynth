@@ -18,7 +18,9 @@ namespace coolsynth::presets
     // 24: each layer's Accent, Accent Threshold and Slide (D588), optional on load: off when absent.
     // 25 (0.23.0): each layer's accent per step, optional on load (off when absent); EG int towards pitch on its curve, an
     // older sound's converted on load so it plays as before (EgIntConversion.h); the settings 0.23.0 adds besides.
-    inline constexpr int patchFormatVersion = 25;
+    // 26 (0.26.0): each source slot's Tune and Files, optional on load: Off and Kit when absent, the sound it had; a user
+    // file's note beside its gain in USER_FILES ("pA_g1_note", "pA_g1_noteBy").
+    inline constexpr int patchFormatVersion = 26;
     inline constexpr int oldestLoadablePatchVersion = 20; // 0.9.0's
     inline constexpr char defaultPatchExtension[] = ".cspatch";
 

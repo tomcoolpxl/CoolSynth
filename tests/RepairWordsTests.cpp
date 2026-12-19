@@ -313,7 +313,8 @@ namespace
                         // its name, where they fit; else its short word, else its first three letters ("Lo-Fi" lettered "LoFi")
                         const auto whole = word == "Lo-Fi" ? juce::String("LoFi") : word;
                         if (chain.crowded && form != whole && form != whole + dot + c.block.mode && form != PlayStrip::shortNameOf(whole)
-                            && form != whole.substring(0, 3))
+                            && form != whole.substring(0, 3)
+                            && form != PlayStrip::shortNameOf(whole).substring(0, 3)) // 0.26.0: "VCh" of Vintage Chorus's "VCho"
                             out.faults.add(c.card + " reads " + c.shown + ", not " + whole + ", " + PlayStrip::shortNameOf(whole) + " or " + whole.substring(0, 3));
                     }
                 if (rowY < 0.0f)
