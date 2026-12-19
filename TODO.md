@@ -5,6 +5,13 @@ owner was away are there too, each with every option.
 
 ## The owner's selection (D596, D597), the open list's head
 
+Your own recordings, for 0.26.0 (D615, D616), written and not built (`build/sound-next/own-recordings/`):
+- A file, a folder or several files dropped on a Sample or Grain card, copied into `Documents\CoolSynth\My Samples`;
+  Add files under Your files; a click on a listed file tries it.
+- Tune, Off or Auto: the pitch of a single note found at load. Files: Kit, Keymap, Round Robin, Random.
+- Parked from the writer's spec, not in 0.26.0: a drop on the Wavetable card and on a source's "+" tile; Tune Auto
+  for each file of a folder; reading note names of packs that call middle C "C3" (Serum 2, Logic).
+
 Found in 0.23.0 (D596, D597), not built:
 - Acid's first 20 ms sit 13 % off centre (under 20 Hz -14 dB of its first 100 ms; Basic Saw -31). Without its Diode
   it reads -22 dB, at Resonance 0 -21, so the resonant Diode adds most of it. The TB-303 has its coupling
