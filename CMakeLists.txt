@@ -73,7 +73,13 @@ juce_add_plugin(CoolSynth
     PLUGIN_NAME "CoolSynth"
     PLUGIN_MANUFACTURER_CODE Tcpx
     PLUGIN_CODE Csyn
-    FORMATS Standalone VST3
+    # AU (AUv2, D234, D624) is built on the Mac only: JUCE leaves it out on Windows and Linux.
+    FORMATS Standalone VST3 AU
+    # An instrument ('aumu'), written out though IS_SYNTH gives it already, so a later MIDI setting cannot turn it into
+    # a music effect. Not sandbox-safe: CoolSynth reads Music/CoolSynth and Documents, writes its settings and may open
+    # its MCP port and the MiniLab's MIDI ports.
+    AU_MAIN_TYPE kAudioUnitType_MusicDevice
+    AU_SANDBOX_SAFE FALSE
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
     NEEDS_MIDI_OUTPUT FALSE

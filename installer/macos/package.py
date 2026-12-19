@@ -1,13 +1,15 @@
-"""Package CoolSynth for macOS (D234): the app, the VST3 and the CLAP as zips, and the installer, an unsigned .pkg.
+"""Package CoolSynth for macOS (D234): the app, the VST3, the CLAP and the Audio Unit (AUv2, D624) as zips, and the
+installer, an unsigned .pkg.
 
 usage: python3 installer/macos/package.py <artefacts folder> <output folder> <name>
    e.g. python3 installer/macos/package.py build/ci/CoolSynth_artefacts/Release build/ci/packages v0.6.0
 
 The bundles are copied, the licence and notices put in the app, and each bundle signed ad hoc as a whole (the linker
 signs only the executable; Apple silicon runs nothing unsigned). Then, in the output folder:
-- CoolSynth-macos-arm64-{standalone,vst3,clap}-<name>.zip
+- CoolSynth-macos-arm64-{standalone,vst3,clap,au}-<name>.zip
 - CoolSynth-Setup-<name>.pkg: installs for the current user only, with no administrator password, into their home
-  folder: the app in ~/Applications, the plugins in ~/Library/Audio/Plug-Ins/VST3 and CLAP, the MiniLab 3 scripts
+  folder: the app in ~/Applications, the plugins in ~/Library/Audio/Plug-Ins/VST3, CLAP and Components (the Audio
+  Unit; no restart of the AudioComponentRegistrar, which Apple advises against in an installer), the MiniLab 3 scripts
   where FL Studio, Ableton Live and Bitwig look, and each recorded-instrument family ticked, downloaded from Hugging
   Face into ~/Music/CoolSynth (the same zips and checksums as the Windows installer: installer/Instruments.iss).
   Unsigned, so the player clicks Open Anyway once; what it installs carries no quarantine flag.
@@ -99,17 +101,19 @@ def main():
     app = os.path.join(stage, "CoolSynth.app")
     vst3 = os.path.join(stage, "CoolSynth.vst3")
     clap = os.path.join(stage, "CoolSynth.clap")
+    au = os.path.join(stage, "CoolSynth.component")
     shutil.copytree(os.path.join(artefacts, "Standalone", "CoolSynth.app"), app, symlinks=True)
     shutil.copytree(os.path.join(artefacts, "VST3", "CoolSynth.vst3"), vst3, symlinks=True)
     shutil.copytree(os.path.join(artefacts, "CLAP", "CoolSynth.clap"), clap, symlinks=True)
+    shutil.copytree(os.path.join(artefacts, "AU", "CoolSynth.component"), au, symlinks=True)
     resources = os.path.join(app, "Contents", "Resources")
     shutil.copy(os.path.join(ROOT, "LICENSE"), os.path.join(resources, "LICENSE.txt"))
     shutil.copy(os.path.join(ROOT, "THIRD_PARTY_NOTICES.txt"), resources)
-    for bundle in (app, vst3, clap):
+    for bundle in (app, vst3, clap, au):
         sign(bundle)
 
     files = []
-    for kind, bundle in (("standalone", app), ("vst3", vst3), ("clap", clap)):
+    for kind, bundle in (("standalone", app), ("vst3", vst3), ("clap", clap), ("au", au)):
         path = os.path.join(output, f"CoolSynth-macos-arm64-{kind}-{name}.zip")
         zip_bundle(bundle, path)
         files.append(path)
@@ -119,6 +123,7 @@ def main():
     payload_package(stage, f"{ID}.app", app, "/Applications", version, os.path.join(pkgs, "app.pkg"))
     payload_package(stage, f"{ID}.vst3", vst3, "/Library/Audio/Plug-Ins/VST3", version, os.path.join(pkgs, "vst3.pkg"))
     payload_package(stage, f"{ID}.clap", clap, "/Library/Audio/Plug-Ins/CLAP", version, os.path.join(pkgs, "clap.pkg"))
+    payload_package(stage, f"{ID}.au", au, "/Library/Audio/Plug-Ins/Components", version, os.path.join(pkgs, "au.pkg"))
 
     minilab = os.path.join(stage, "scripts", "minilab")
     os.makedirs(minilab)
@@ -152,7 +157,7 @@ def main():
 
     total = sum(f["size"] for f in families)
     outline = ['    <line choice="app"/>', '    <line choice="vst3"/>', '    <line choice="clap"/>',
-               '    <line choice="minilab"/>', '    <line choice="instruments">']
+               '    <line choice="au"/>', '    <line choice="minilab"/>', '    <line choice="instruments">']
     outline += [f'      <line choice="instruments_{f["key"]}"/>' for f in families]
     outline += ['    </line>']
     choices = (choice("app", "Standalone app", "CoolSynth on its own, in the Applications folder of your home folder.", "app")
@@ -160,6 +165,8 @@ def main():
                         "Bitwig, Cubase, Studio One.", "vst3")
                + choice("clap", "CLAP plugin", "For music software that supports CLAP: Bitwig, Reaper, FL Studio, Studio One.",
                         "clap")
+               + choice("au", "Audio Unit plugin", "For Logic Pro, GarageBand and MainStage, and other Mac music "
+                        "software that uses Audio Units.", "au")
                + choice("minilab", "Arturia MiniLab 3 support", "CoolSynth's MiniLab 3 scripts for FL Studio, Ableton Live "
                         "and Bitwig Studio. Harmless without a MiniLab.", "minilab")
                + choice("instruments", "Recorded instruments",
@@ -167,7 +174,8 @@ def main():
                + "".join(choice(f"instruments_{f['key']}", f["title"],
                                 f"{f['inside'][0].upper()}{f['inside'][1:]}. About {f['size'] / 1e6:.0f} MB to download.",
                                 f"instruments.{f['key']}") for f in families))
-    refs = ([("app", "app.pkg"), ("vst3", "vst3.pkg"), ("clap", "clap.pkg"), ("minilab", "minilab.pkg")]
+    refs = ([("app", "app.pkg"), ("vst3", "vst3.pkg"), ("clap", "clap.pkg"), ("au", "au.pkg"),
+             ("minilab", "minilab.pkg")]
             + [(f"instruments.{f['key']}", f"instruments-{f['key']}.pkg") for f in families])
     distribution = (
         '<?xml version="1.0" encoding="utf-8"?>\n'

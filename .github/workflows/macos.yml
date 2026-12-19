@@ -1,8 +1,8 @@
 name: macOS
 
 # The Mac build (D234): GitHub's Apple silicon runner with Xcode 27 on macOS 27, on every push to main and by hand.
-# It builds the app, the VST3 and the CLAP, runs the tests and keeps the installer and the zips as the run's
-# artifacts for a week. A version tag builds the Mac's release files in release.yml instead.
+# It builds the app, the VST3, the CLAP and the Audio Unit, runs the tests, checks the Audio Unit with auval as the
+# release does (D624) and keeps the installer and the zips as the run's artifacts for a week. A version tag builds the Mac's release files in release.yml instead.
 
 # Paused on pushes (the user, 2026-11-28, D376): the Mac waits until the new interface is finished; it still runs by
 # hand. To bring it back, put `push: branches: [main]` under `on:` again, as D369 did.
@@ -51,9 +51,9 @@ jobs:
         shell: bash
         run: command -v ninja || brew install ninja
 
-      - name: Build, test and package
+      - name: Build, test, package and check the Audio Unit
         shell: bash
-        run: ./scripts/ci/BuildAndTestMac.sh "$CONFIGURATION" ${TEST_FLAG:+"$TEST_FLAG"} --package "$PACKAGE_NAME"
+        run: ./scripts/ci/BuildAndTestMac.sh "$CONFIGURATION" ${TEST_FLAG:+"$TEST_FLAG"} --package "$PACKAGE_NAME" --auval
 
       - name: Upload diagnostics
         if: ${{ always() }}
