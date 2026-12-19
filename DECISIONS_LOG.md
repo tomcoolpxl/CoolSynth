@@ -12716,3 +12716,9 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - Put to the owner as a pick list with the Hoover page open: a new effect beside today's Chorus (recommended); a repair of today's Chorus, which changes about 62 of the 220 factory sounds; leave it and keep the Flanger; postpone.
 - Decided by the owner: "Add it as a new effect". It goes into the next sound release with D607 and D608. Today's Chorus stays as it is, so no existing sound changes. The Hoover then takes the new chorus in the Flanger's place, measured again against the recording.
 - For the builder of that release: read the Alpha Juno's service manual for the chorus's real delay range, rate range and filtering before building; the new type must not shift any host-visible name or number of the existing effects.
+
+## D610. The new chorus is an approximation, not a circuit copy (2026-12-19)
+
+- On D609's open point (the Alpha Juno's own circuit values were not found online and the builder was to read its service manual), the owner: "We just go for a more abstract approximation."
+- So the new effect is a chorus of that kind in general terms: two delay lines moved in opposite directions by one slow wave, mixed with the dry sound, the bass left alone. No service manual, no model of the chips. Its ranges are set by measurement against the owner's recording of the original Hoover until the swirl is close, and by what serves other sounds.
+- D609's line for the builder on reading the service manual no longer applies. The rest of D609 stands.
