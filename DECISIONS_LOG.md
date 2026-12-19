@@ -12754,3 +12754,17 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - Time stretching (a recording keeping its length at every pitch): the Grain source already separates pitch from the speed through the file, with Position and Scan, so a voice can be held or moved through at any key today. A stretch mode on the Sample source is what tempo-locked loops need, which is sampler and DAW ground. Serum 2 has warp modes on its sample source; a KVR answer points players to its granular source for a length that stays. The lead's recommendation: none.
   - Pigments' sample engine: six slots, a keyboard map, round robin or random, a granular mode. CoolSynth has two of these in a plain form: a folder that plays as a kit, one file a key, and the Grain source. Worth taking without a new screen: a folder played one file after another or at random; a note name in a file's name placing it on that key. Not worth it: slots with their own settings and a map editor.
 - Still the owner's directions from D613: a file dropped onto the card, a way to add or try a file from his own folders, pitch detection on load.
+
+## D615. Your own recordings: decided as a feature, for 0.26.0 (2026-12-19)
+
+- After D613 and D614 the owner: "Okay, so go ahead. So that's a decision, and that's like a feature we will implement."
+- The feature as recorded and told back to him:
+  - A file dropped onto a Sample or Grain card loads it, copied into the user folder so the sound keeps working.
+  - An "Add files" button under "Your files" opens the system's file window; a click on a listed file tries it on the card, one undo step.
+  - Pitch detection when a single note is loaded, so it plays in tune across the keys; with no clear pitch it does nothing and says so.
+  - A folder can play its files in turn or at random, besides one file a key.
+  - A note name in a file's name puts that file on that key.
+  - Not built, by the rule "the folder is the editor": time stretching, sample slots with their own settings, a key-map screen, a wave editor, recording.
+- The release: 0.26.0, with the sound work of D607 to D612 (the Vintage Chorus, the Hoover, the two basses, Succession 808 out, Acid's high-pass). The lead's call: both touch the engine and need the sound runs, so they share one build and one run. Other way: two releases, twice the runs.
+- Started: a writer on the engine side (pitch detection, the folder's two modes, note names in file names) with tests and a short spec of the app side, in a scratch folder, without building. Open points that are the owner's (where the user folder lives; whether a dropped folder is taken) come to him as pick lists from that spec.
+- The order of releases as it stands: 0.25.0 (in its repair round), 0.25.1 (two entries in a knob's right-click menu; the installers to the v0.24.0 instrument packs), 0.26.0.
