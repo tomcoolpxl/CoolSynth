@@ -198,7 +198,7 @@ The map of names and the MCP.
 
 ## Checks
 
-Pictures written by the PanelSnapshot test, each with its `-silver` twin, on Supersaw: `panel-layer-a.png`, `panel-layer-b.png`, `panel-card-unfolded.png`, `panel-knob-box.png`, `panel-compact.png` (both rows compact, the effects row folded).
+Pictures written by the PanelSnapshot test, each with its `-silver` twin, on Supersaw: `panel-layer-a.png`, `panel-layer-b.png`, `panel-card-unfolded.png`, `panel-knob-box.png`, `panel-compact.png` (both rows compact, the effects row folded; compact and the effects row's fold went in 0.12.0, and the picture with them).
 - Lay them beside the drawing's states at true size, crop by crop, and list every difference.
 
 Tests, a group of their own beside WP05's.

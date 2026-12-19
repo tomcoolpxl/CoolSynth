@@ -266,18 +266,20 @@ The section labelled Modulation, 158 high under Filters, has a tile for each mod
 - `+ Add modulator` opens a menu of the sources not shown, in four groups: Envelopes, LFOs, Sequencers and random, and Performance. A pick shows its tile and chooses it.
 - A click on a tile chooses it, filled in its colour with an edge; a drag modulates (see Drag to modulate).
 
-Layer LFO 1 and Layer LFO 2 are the layer's own two LFOs, one for the whole layer (the DAW lists them as Global LFO 1 and 2). LFO 1 and LFO 2 run in each voice. Layer env is the layer's own envelope in the same way; the DAW lists it as Global Env.
+Layer LFO 1 and Layer LFO 2 are the layer's own two LFOs, one for the whole layer (the DAW lists them as Global LFO 1 and 2). Voice LFO 1 and Voice LFO 2 run in each voice (the DAW lists them as LFO 1 and 2). Layer env is the layer's own envelope in the same way; the DAW lists it as Global Env.
 
-Under the tiles, one settings card for the chosen tile, 96 high and as wide as what it holds: its name in its colour, its picture 104 by 44 with `Matrix` under it, the amount bar, its knobs, then how many settings it moves in the layer and a sentence on what it does.
-- The amount bar shows one of the source's modulations in the layer, its target's name and amount under it. It is the same amount as that row's slider in the Matrix: drag it, Shift for finer, double-click to reset, Ctrl-click to type, one undo step each.
-- With several modulations, a click on the target's name opens a menu to choose the one the bar shows. The choice belongs to the window, not to the sound.
-- With none, the bar is dim and reads `None`; its hint says to drag the source's tile onto a knob.
+Under the tiles, one settings card for the chosen tile, 96 high and as wide as what it holds: its name in its colour, its picture 104 by 44 with `Matrix` under it, the amount bar, then its knobs.
+- The amount bar shows one of the source's Matrix connections or effect routes in the layer, its target's name and amount under it. It is the same amount as that row's slider in the Matrix: drag it, Shift for finer, double-click to reset, Ctrl-click to type, one undo step each.
+- With several, a click on the target's name opens a menu to choose the one the bar shows, and `1 of 3` under the amount says which. A connection set to 0 % counts. The choice belongs to the window, not to the sound.
+- With none, there is no bar: its place reads `Not used.` and `Drag onto a knob.` (on Velocity and Mod wheel, `No Matrix use.`, as their fixed amounts are knobs on the card).
+- Pitch bend's card has no bar, only Range, the bend range in semitones.
+- Velocity's card has Loudness and Cutoff, and Mod wheel's Voice LFO and Layer LFO: the amounts of the connections the engine always makes, the same settings as on the Amp EG card, the first filter and the LFOs.
 - `Matrix` opens the Matrix tab at the modulation the bar shows. With none on the bar, its first modulation in the layer is selected, one you made before one the engine always makes; with none at all, the tab alone. On the step sequencer's card, whose steps stand in the picture's place, it sits on the head line after the name.
 - An envelope: Attack, Decay, Sustain, Release, Times, then Delay, Hold, the three curves, Velocity, Key time, Loop and One shot.
-- An LFO: Shape, Rate, Delay, Fade, then Sync, Division, Phase, Retrigger and One shot, and Wheel on LFO 1 and on Layer LFO 1 (0.19.0). Its Smooth Random shape reads `Rnd glide` under the knob.
+- An LFO: Shape, Rate, Delay, Fade, then Sync, Division, Phase, Retrigger and One shot, and Wheel on Voice LFO 1 and on Layer LFO 1. Its Smooth Random shape reads `Rnd glide` under the knob.
 - Sync, Retrigger, One shot, and an envelope's Loop and Trigger are upright switches in a knob's place: a click or Space flips one, one undo step; a drag and the arrow keys work too. Rate stays a knob.
 - The step sequencer: Division, Length, Glide and Retrigger, and 16 steps: drag a step up or down, click its top to slide into it.
-- Chaos has Rate; the playing sources (Velocity, Key, Mod wheel and the rest) have no settings, and say what they modulate.
+- Chaos has Rate; the other playing sources (Key, Aftertouch and the rest) have no settings and say `No settings.`
 - The card folds to one line, `Modulator: click a source to edit`, from the triangle before its name; folded, a click on a tile unfolds it with that source's settings.
 
 ## Knobs
@@ -347,12 +349,13 @@ Hovering a tile, a macro's name or the settings card shows that source's span on
 The Matrix tab lists every modulation of the sound, in the Matrix lane: its name on a blue strip at the left, a card holding the list or the grid, down to the hint line.
 - At the card's foot `New modulation: drag a source onto a knob.` at the left, Grid and List at the right, the grid first and shown at first.
 
-As a list: the head line Source, Amount, Moves and Scaled by, and the count of the layer shown last at its right (`3 of 24`); groups for layer A (`01 Layer A 3 of 24`), layer B, each layer's own effects (`Layer A effects`, `Layer B effects`) and the master effects.
+As a list: the head line Source, Amount, Moves and Scaled by, and the count of the layer shown last at its right (`3 of 24`); groups for layer A (`01 Layer A 3 of 24`), layer B, each layer's own effects (`Layer A effects`, `Layer B effects`) and the master effects. An effects group without routes has no heading.
 - A row: its source in a dark well in the source's colour, the amount as a slider with its value in a well, `→` and what it moves, Scaled by, the curve, and × at the end.
 - A row's source and its Scaled by source are chosen from menus; its amount is a slider to drag (Shift for finer, a double-click for none, a double-click on the value to type, the wheel a step); × removes the row.
 - Moves names the target as its card and setting, as `→ VA 2 · Detune`; a target that is no card names its part, as `→ Env 1 · Times` or `→ Amp · Pitch`.
 - Curves: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized.
-- Under each layer, `▸ 6 fixed` unfolds the connections the engine always makes; they cannot be removed.
+- Under each layer, `▸ 6 fixed` unfolds the connections the engine always makes; they cannot be removed. Mod wheel to Layer LFO 1 is listed at 0 % too.
+- The fixed Env 2 line's target is a menu, Cutoff, Pitch or Pitch 2: the EG card's Target, one undo step.
 
 As a grid: the sources in use across the top, the settings they move down the side in the list's groups; a card knob in each modulation's cell, its arc from the top in the source's colour and its amount under it.
 - The knob turns as a card's does; a click rings it and opens its box beside the grid: the amount, Scaled by, Curve, Bypass, "Show in the list ›" and Remove.
@@ -374,7 +377,7 @@ A click on the sound's name opens the browser over the whole window.
 - The audition ends on a second click of its play button, another play button, Escape, a click on a row (which loads it) or closing; moving the pointer away does not end it.
 - The line above the foot shows the panel's notices too, as `Supersaw uses both layers: A and B replaced.` and `Loading <instrument>…`.
 - A click on a star rates the sound; a click on its own star again clears the rating.
-- A right click on a sound gives the sound list's menu without Back.
+- A right click on a sound gives the sound list's menu without Back; on a saved sound, Kind › sets its kind, one of the ten or None, in its file.
 - At its foot: the sound loaded with its play button and stars, `Locked: <settings>` while settings are locked, `Undo: back to <sound> (edited)` and `Clear layer A` (the Load into layer, or on Whole layer B while it has a sound).
 - Escape, Close or a click on the dimmed panel closes it; during an audition, Escape ends the audition first.
 
@@ -407,7 +410,7 @@ Under the panel, the hint line says what the control under the pointer is, its v
 - While a library instrument loads: `Loading <instrument>…`, which the top bar's room line shows too.
 - The room line names each layer's room when the layers play two sounds, as `A Main Stage · B Conservatory · Stack`.
 
-The keys: five octaves from C2, played with the mouse; held keys light.
+The keys: five octaves from C2, played with the mouse, louder the lower on a key the click lands (their hint says so); held keys light.
 - Pitch springs back when let go, Mod stays where it is left; both follow a keyboard's bend and mod wheel.
 - In the app, each computer key's letter is printed on the piano key it plays.
 - A line over the keys marks the range of your keyboard, from Preferences' Keyboard size. With a MiniLab 3 the keys move by whole octaves to keep its 25 keys in sight.
@@ -498,6 +501,7 @@ Ice, light, and Fresh, dark, both by an outside designer (0.13.0). Ice is the de
 ## Controllers
 
 Any MIDI keyboard plays CoolSynth; its bend, mod wheel, pressure, sustain and expression reach the sound.
+In the app, a program change loads that factory sound, numbered as a DAW's program list numbers them; in a DAW the DAW handles program changes.
 In the app, a MIDI input not seen before opens by itself, on a fresh install too; one switched off in Audio and MIDI settings… stays off.
 
 The controller setup card opens from Prefs › MIDI controller › Set up… or a knob's `MIDI controller setup…`, on a plate as Preferences', its On and Off switches as Preferences' choices.
@@ -566,9 +570,10 @@ In the app, Prefs › MCP server › On lets Claude Code read and work the runni
 - `get_sound`, `list_parameters`, `set_values` (values as the screen writes them), `set_slot_type`, `list_presets`, `load_preset`, `list_files`, `set_file`.
 - `play` plays notes or a timed sequence, tells the loudest output and the voices, and with `file` writes what it played as a WAV.
 - `panel` turns the MiniLab's knobs and main knob and presses its Page button; `read_log` reads the flight log.
-- `controller` sends a CC, a note or an endless knob's step as a controller would, and says what it reached and moved; `read_screen`'s CONTROLLER line says which card and page the knobs follow, its CONTROLLER MARKS line which badges show where.
+- `keys` presses keys on the panel as the computer keyboard does (Tab, F6, Return, Space, the arrows, Delete, Escape...), and says where the focus is after each; `computer_keys` holds the computer keyboard's piano keys in the app.
+- `controller` sends a CC, a note, a program change (in the app) or an endless knob's step as a controller would, and says what it reached and moved; `read_screen`'s CONTROLLER line says which card and page the knobs follow, its CONTROLLER MARKS line which badges show where.
 
-Names follow the panel: `macro.3` (the Pinned knob 3, whatever it holds), `macro.3.name`, `macro.3.handle`, `macro.3.menu`, `macro.3.menu.unpin`, `macro.4.menu.clear`, `card.A.P2.knob.1.menu.pin.3`, `pinned` (the Pinned button, also `macros`), `lid`, `chain.A.G1`, `scope`, `fader.layerA`, `fader.volume`, `play.arp`, `list.row.2.menu`, `tab.matrix`, `tab.layerA.menu`, `tab.copy` (Copy to B or A) and its rows `tab.copy.menu.Whole layer` and `tab.copy.menu.<card>`, `tab.balance`, `tab.other`, `card.A.P2.knob.1`, `card.A.P2.knob.1.menu`, `card.A.P2.knob.1.ring.1`, `card.A.P2.menu`, `card.A.P2.keep`, `card.A.P2.clear`, `card.A.G1.lamp`, `add.A.sources`, `card.A.AMPEG`, `card.A.G2.grow` and `card.A.G2.shrink` (the bigger and smaller arrows; `.arrow` and `.more` name the bigger; `.compact` went in 0.12.0), `closed.arp.grow` and `closed.arp.shrink`, `rack.A.sources` and `rack.M.effects` (the lanes' name strips), `card.A.G2.combine` (with `.power`, `.mode`, `.amount`), `chain.A.G2.join`, `source.env3`, `source.glfo1` (Layer LFO 1's tile), `modrow.matrix` (the settings card's Matrix button), `modrow.amount` (its amount bar) and `modrow.amount.name` (the target's name, a menu with several; its rows `modrow.amount.menu.<target>`), `source.add`, `box.reset`, `matrix.row.3.amount`, `matrix.cell.Warmth.A.P2.Ladder.Cutoff` (a knob, or an empty socket: a click says how to add, the choice `double-click` adds), `hint.undo`, `matrix.box.bypass`, `controller.*`, `browser.*`, `saveSound.*`, `prefs.*`, and `escape` for the Escape key.
+Names follow the panel: `macro.3` (the Pinned knob 3, whatever it holds), `macro.3.name`, `macro.3.handle`, `macro.3.menu`, `macro.3.menu.unpin`, `macro.4.menu.clear`, `card.A.P2.knob.1.menu.pin.3`, `pinned` (the Pinned button, also `macros`), `lid`, `chain.A.G1`, `scope`, `fader.layerA`, `fader.volume`, `play.arp`, `list.row.2.menu`, `tab.matrix`, `tab.layerA.menu`, `tab.copy` (Copy to B or A) and its rows `tab.copy.menu.Whole layer` and `tab.copy.menu.<card>`, `tab.balance`, `tab.other`, `card.A.P2.knob.1`, `card.A.P2.knob.1.menu`, `card.A.P2.knob.1.ring.1`, `card.A.P2.menu`, `card.A.P2.keep`, `card.A.P2.clear`, `card.A.G1.lamp`, `add.A.sources`, `card.A.AMPEG`, `card.A.G2.grow` and `card.A.G2.shrink` (the bigger and smaller arrows; `.arrow` and `.more` name the bigger; `.compact` went in 0.12.0), `closed.arp.grow` and `closed.arp.shrink`, `rack.A.sources` and `rack.M.effects` (the lanes' name strips), `card.A.G2.combine` (with `.power`, `.mode`, `.amount`), `chain.A.G2.join`, `source.env3`, `source.glfo1` (Layer LFO 1's tile), `modrow.matrix` (the settings card's Matrix button), `modrow.amount` (its amount bar) and `modrow.amount.name` (the target's name, a menu with several; its rows `modrow.amount.menu.<target>`), `source.add`, `box.reset`, `matrix.row.3.amount`, `matrix.row.7.target` (the fixed Env 2 line's target, with a choice), `matrix.cell.Warmth.A.P2.Ladder.Cutoff` (a knob, or an empty socket: a click says how to add, the choice `double-click` adds), `hint.undo`, `matrix.box.bypass`, `controller.*`, `browser.*`, `saveSound.*`, `prefs.*`, and `escape` for the Escape key.
 - The faders still answer to their names before 0.10.0: `volumeA`, `volumeB`, `volumeFx` and `volume`.
 - Since 0.10.2 `read_screen` gives levels as numbers: a chip's bar (state, level, peak), `scope` (stage, who, note, frequency, synced or free), each fader's meter (level, peak, over or clip), a Compressor card's input peak and reduction, and `arp.screen`'s notes held and step playing; `chain.out` chooses the output for the scope.
 Out of its reach: Audio and MIDI settings…, Reset sound…, the server's own switch, and the MiniLab 3 driver's switch, which it reads only.

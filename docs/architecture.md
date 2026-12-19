@@ -401,7 +401,9 @@ Narrator and UI Automation read (`tools/uia-check.ps1`).
 
 **Tests.** All tests are one program, `CoolSynthMidiLearnTests` (the name is older than what it tests), built
 from `tests/*.cpp` and run by `ctest`. Set `COOLSYNTH_TEST_ONLY` to part of a test's name to run only those
-tests. The test program replaces the global memory allocator and counts every allocation made inside an
+tests. Since 0.22.0 the program runs its groups in a child copy of itself: a group that crashes it is reported as
+`CRASHED` and counted as a failure, and the run goes on from the next group; a group that checks before its first
+`beginTest` is a failure too. The test program replaces the global memory allocator and counts every allocation made inside an
 audio block, and watches the C heap, locks, waits, sleeps and file calls there too; the audio scenario tests
 expect none (the engine's `tests/AudioThreadAlarm.cpp`, D161, D222). The determinism test renders every preset fresh and
 after a reset and expects the same bits (`tests/DeterminismTests.cpp`). The click detector (`tests/ClickDetectorTests.cpp`) renders every

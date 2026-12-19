@@ -659,7 +659,7 @@ The V2 suites stay and are ported to the new parameter struct. New suites:
 
 ## 12. UI consequences (designed last)
 
-Since 0.9.0 the real panel has replaced the generic editor (D375); the panel of 0.10.3 is in `docs/interface-v3.md`.
+Since 0.9.0 the real panel has replaced the generic editor (D375); the panel as it is now is in `docs/interface-v3.md`.
 
 The real UI is designed after the engine, presets and arpeggiator are finished (plan phase 9),
 as a condensed view of everything the engine can do. Until then the UI is throwaway: since phase
