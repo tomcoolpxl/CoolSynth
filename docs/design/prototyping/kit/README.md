@@ -14,7 +14,11 @@ The kit is new for 0.12.2 and shares nothing with the older mock-up pages under 
 - kit.css, its styles. kit.js adds it to the page by itself.
 - facts.js, the engine's and the panel's facts in one script: every setting, every module type and its knobs, the app's two looks, the panel's parts and measures.
 - fonts/, the app's own fonts, and Inter and JetBrains Mono for a look to name, with their licences (SIL Open Font License).
-- panel.html, the current panel drawn with the kit: the lid open with the Pinned bar shown or hidden, the Matrix tab (the designer's lane and list, WP42) and the lid closed (the Pinned bar over his Sounds, Arp, Chord and Voices lanes and the buttons' column), in Ice or Fresh. ?pinned=hidden hides the bar. Open it to see the kit at work.
+- panel.html, the panel as 0.25.0 lays it out, drawn with the kit from the designer's newest page and the owner's picks of 2026-12-19: the short top bar with the Arp button, the top card, the bar with the view switch, the pinned row, the Play view, the editor (layer A, layer B's sources and filter, the Matrix tab) and the keys with the wheels, in Ice or Fresh. Open it to see the kit at work.
+  - The view switch's four buttons are states, each on or off: ?controls=, ?play=, ?editor=, ?keys=. ?layer=B, ?tab=matrix and ?chain=master or ?chain=full (the master effects, the fullest chain the app takes) open it there.
+  - An old address opens its nearest: ?lid=closed the Play view without the editor, ?lid=open the editor, ?pinned=hidden the controls off, ?keys=hidden the keys off.
+  - The Play view's lanes are provisional: built from the app's sources and the designer's parts until the app's own pictures of 0.25.0 are in.
+- panel-title.png, the title: the designer's own picture of the word, cut to the word with a small margin.
   - The kit draws the panel only: not the sound browser, Preferences, Save sound, the knob's box or the other boxes and dialogs. Their shapes are in WP41 (`../../interface-packages/WP41-screens-around-the-panel.md`); the kit's `cs-menu` is the menus' shape.
 - panel-looks.js and its two grain pictures, the looks panel.html names: the app's Ice and Fresh with the outside designer's sizes and drawing, which the app has followed since 0.14.0. ?look=panel-fresh opens panel.html in Fresh.
 - make_facts_js.py, the lead's tool that writes facts.js.
@@ -161,6 +165,7 @@ Any element takes these click attributes:
 - hides="#my-box" hides an element
 - grows and shrinks step a card through folded, normal and all; empty means the card the element is in, grows="#vca" another one
 - idle-when="sync:On" dims the element, as idle= does, while those states hold
+- follows="play:on" shows a button chosen while those states hold (the view switch: toggles="play:on|off" follows="play:on")
 
 look is a state as well: sets="look:dark", or a cs-switch with state="look", redraws the panel in that registered look.
 
@@ -201,8 +206,10 @@ The window, 1280 wide, in one look. Its attributes are its states.
 
 - look= the look's name: ice, fresh, or a registered look's name (see Looks); a .json file's name with a server
 - lid, layer, tab, and any state the page invents
+- controls, play, editor, keys: the 0.25.0 view switch's states, each on or off; a panel with editor= has no lid, and an old ?lid=, ?pinned= or ?keys= address is read as its nearest view
 
     <cs-panel look="ice" lid="closed" layer="A" tab="layer" arp="off"></cs-panel>
+    <cs-panel look="panel-ice" layer="A" tab="layer" controls="on" play="off" editor="on" keys="on"></cs-panel>
 
 ### cs-topbar
 
@@ -212,7 +219,7 @@ The dark band at the top: the logo, the sound with ‹ ›, Save, Revert, the ro
 - room= the words after Revert
 - tempo= ("120.0"), voices= ("14/16 voices"), cpu= ("CPU 18%")
 - arp lights the Arp button
-- items= picks and orders the items: logo prev sound next save revert room arp tempo voices cpu undo redo panic prefs
+- items= picks and orders the items: logo prev sound next save revert room arp tempo voices cpu undo redo panic prefs, and the 0.25.0 ones: history (undo and redo joined, the designer's arrows), arplamp (the Arp button with its lamp, lit while the state arp is on), load (the voices and the CPU as one reading), gear (the preferences as his gear); "|" is the spring
 - title= the logo's words as HTML; a look's title image takes its place (see Looks)
 - children go before Arp
 - sounds="Blanket Pad|Glass Keys|Night Bass" a list for the ‹ › arrows to step through
@@ -224,6 +231,10 @@ The dark band at the top: the logo, the sound with ‹ ›, Save, Revert, the ro
 cs-face is the face under the top bar, that holds the strip, the tabs and the lanes.
 
 cs-plate is a flat plate in the strip's colour. cs-box is a card's plate, for a design's own boxes.
+
+cs-plate variant="inset" is the designer's plate set into a card, 5 in, its children in a row 6 apart: the bar's three groups.
+
+Joined buttons go in a span with class="cs-seg", 1 apart with no rounding between them.
 
 cs-row and cs-column lay their children out in a row or a column, 8 apart.
 
@@ -247,6 +258,17 @@ The signal chain, one line a layer, written as text.
 - a numbered type ("VA 1") is the type with its number on the chip
 
     <cs-chain a="VA:Saw + VA:Saw > Ladder:LP24 > Amp > LoFi > Reverb" b="VA:Sine > Amp" master="LoFi > Reverb"></cs-chain>
+
+variant="line" is the 0.25.0 chain on the top card, as the designer draws it:
+
+- each row its letter first, chips 42 high, the rows 10 apart, every chip one width
+- his chevron between chips; "+" between two plain sources; his pink flag with the mode's word between two linked ones ("VA 1 FM VA 2")
+- a click on a plus or a flag opens the editor on that layer and lights the pair's block (cs-combine slot="A.G2")
+- master= puts the master effects after a bracket that joins both rows, in columns of two, then a chevron into the scope; no master effects, nothing after the rows
+- the chips narrow alike as master columns come; the links tighten from 4 a side to 1 first; a narrow chip letters its name, then three letters
+- width= its width before the page is laid out (752 on the panel)
+
+    <cs-chain variant="line" a="VA 1 FM VA 2 > Ladder:LP12 > Amp > LoFi" b="VA 1 + VA 2 > Ladder:LP24 > Amp > LoFi" master="Reverb > Delay"></cs-chain>
 
 ### cs-chip
 
@@ -272,6 +294,8 @@ The scope.
 
     <cs-scope picture="scope" stage="Scope · Output" who="Latest voice" style="left:608px; top:12px"></cs-scope>
 
+variant="lock" is the designer's 0.25.0 scope: the trace alone in a box 180 by 94, a padlock at its top left (a click locks or unlocks it; locked starts it locked), "Locked to" and stage= beside it while locked.
+
 ### cs-always and cs-faders
 
 cs-always is the Always group with its upright name tag; its children are knobs. name= changes the tag's words.
@@ -289,6 +313,17 @@ A fader: its track and thumb, a meter beside it, its name and value under it.
 - variant="slim" with level= adds a thin meter beside the track; hue= the meter's colour
 
     <cs-fader setting="volumeA" name="Layer A" variant="slim" level="0.6"></cs-fader>
+
+variant="lettered" is the designer's 0.25.0 fader, in a cs-faders variant="lettered": a groove filled to the value with four ticks, a dark cap with its letter (letter="A", "B", "Fx", "Vol"), the meter's glass window beside it (level=), the value under both. boost marks the groove's top amber (Volume over 0 dB); idle= dims it (FX send with no master effect).
+
+### cs-slider
+
+The designer's sideways slider (0.25.0): its name, a groove 64 long filled to the value (from the middle for a setting either side of zero), its ticks, a dark cap, the value after it.
+
+- setting= and the value attributes (see Values)
+- width= the value's room
+
+    <cs-slider setting="part.detune" name="Detune" value="12.8" text="12.8 ct" width="46"></cs-slider>
 
 ### cs-knob
 
@@ -363,7 +398,7 @@ cs-tabrow is the row under the top strip with the lid open: tabs, read-outs, swi
 
 ### cs-pinned and cs-pin
 
-cs-pinned is the Pinned strip: its name tag and eight cs-pin. variant="slots" sets each pin on a flat plate of its own. name= changes the tag's words.
+cs-pinned is the Pinned strip: its name tag and eight cs-pin. variant="slots" sets each pin on a flat plate of its own. name= changes the tag's words. variant="row" is 0.25.0's pinned row: no name tag, the eight places on one card, 6 apart.
 
 cs-pin is one of the eight places.
 
@@ -598,7 +633,8 @@ These are a look's parts:
   - addEdgeLine "hair" draws the add slots' dashed outlines half a pixel thin, with dashes half as long
   - cardDotEdge and dotRing, the rings of the cards' and the combine's dots; screenDrawShift moves a card picture's drawing back onto a bordered screen ("-1px -1px")
   - the finer parts, each a --cs- property with the old drawing as its default; the names say the part:
-    - the top bar: topbarRadius, panelRadius, title (titleFont, titleSize, titleWeight, titleSpacing, titleInk, titleMargin, titleTransform, titleFill, titleFillInk, titleShadow, titleFilter), topControlHeight, topGap, topSquareWidth, topWideWidth, topPrefsWidth, soundWidth, tempoWidth, topRead and topUnit words, facePad
+    - the top bar: topbarRadius, panelRadius, title (titleFont, titleSize, titleWeight, titleSpacing, titleInk, titleMargin, titleTransform, titleFill, titleFillInk, titleShadow, titleFilter; with a title image titleWidth, titleHeight, titleImageSize, titleImageAt, titleImageMargin), topControlHeight, topGap, topSquareWidth, topWideWidth, topPrefsWidth, soundWidth, tempoWidth, topRead and topUnit words, facePad
+    - 0.25.0's parts: insetShadow (the inset plates), groove, grooveFill, grooveLip, grooveShade, grooveTick, grooveZero (the faders' and sliders' grooves), capFillDark, capEdge, capInk, capLift (their caps), chainMark, chainPlus, chainBarFill (the line chain), lampOn, lampOff (the Arp lamp), buttonDimInk (Save and Revert while nothing is edited)
     - buttons and tabs: buttonHeight, weightButton, fontButton, small (smallHeight, smallFill, smallFont, smallSize, smallWeight, smallShadow), tabPad
     - the chain and tiles: chain (chainFont, chainEntryGap, chainJoinGap, chainWordSize), chipName and chipBar parts, barHot, tile (tileWidth, tileHeight, tileRadius, tileBorder, tileInk, tileChosenRing, tileName and tilePic parts), tileAdd parts
     - knobs, faders and pills: knobNameY, knobValueY, fontKnobName, weightKnobName, fader (faderWidth, faderTrack, faderTrackFill, faderThumbShadow, faderMeterX, faderMeterW, faderMeterRadius), fadersLine parts, pill (pillFill, pillFont, pillWeight, pillLine, pillOnInk, pillOffInk, pillOffOpacity, pillShadow), readout (readoutH, readoutPad, readoutRadius, readoutSize, readoutMark), amountBarY and amountTick parts

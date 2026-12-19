@@ -441,6 +441,8 @@
   function refreshState(panel) {
     for (const el of panel.querySelectorAll('[when]')) el.hidden = !holds(panel, el.getAttribute('when'));
     for (const el of panel.querySelectorAll('cs-tab[sets], cs-button[sets][follows], cs-chip[sets]')) el.toggleAttribute('chosen', holds(panel, el.getAttribute('sets')));
+    // follows="controls:on": a button chosen while that state holds (the view switch's four buttons)
+    for (const el of panel.querySelectorAll('[follows]')) if (el.getAttribute('follows')) el.toggleAttribute('chosen', holds(panel, el.getAttribute('follows')));
     for (const el of panel.querySelectorAll('[idle-when]')) {
       if (el._idleWhy === undefined) el._idleWhy = el.getAttribute('idle') || `idle while ${el.getAttribute('idle-when')}`;
       if (holds(panel, el.getAttribute('idle-when'))) el.setAttribute('idle', el._idleWhy); else el.removeAttribute('idle');
@@ -501,7 +503,7 @@
     const panel = panelOf(ev.target);
     const hint = panel && panel.querySelector('cs-hint');
     if (!hint || !hint.say) return;
-    const el = ev.target.closest('[hint], cs-knob, cs-fader, cs-readout, cs-switch, cs-button, cs-tab, cs-chip, cs-pin, cs-amount, cs-combine');
+    const el = ev.target.closest('[hint], cs-knob, cs-fader, cs-readout, cs-switch, cs-button, cs-tab, cs-chip, cs-pin, cs-amount, cs-combine, cs-slider');
     hint.say(el ? hintOf(el) : '');
   });
   function hintOf(el) {
@@ -719,8 +721,23 @@
      .json beside the page); lid, layer and tab, and any other attribute, are states the page switches. */
   class Panel extends Base {
     build() {
-      for (const [k, v] of [['lid', 'closed'], ['layer', 'A'], ['tab', 'layer']]) if (!this.hasAttribute(k)) this.setAttribute(k, v);
+      // 0.25.0: a panel with the view switch's four states (controls, play, editor, keys, each on or off) has no lid
+      const view = this.hasAttribute('editor');
+      for (const [k, v] of [['lid', 'closed'], ['layer', 'A'], ['tab', 'layer']]) if (!this.hasAttribute(k) && !(view && k === 'lid')) this.setAttribute(k, v);
       for (const a of [...this.attributes]) if (!PANEL_OWN.has(a.name) && PARAMS.get(a.name)) this.setAttribute(a.name, PARAMS.get(a.name));
+      if (view) {
+        // an old address still opens something near it: ?lid=closed the Play view without the editor, ?lid=open the
+        // editor, ?pinned=hidden the controls off, ?keys=hidden or shown the keys off or on
+        const lid = PARAMS.get('lid'), pinned = PARAMS.get('pinned');
+        if (lid === 'closed') { this.setAttribute('editor', 'off'); if (!PARAMS.get('play')) this.setAttribute('play', 'on'); }
+        if (lid === 'open') this.setAttribute('editor', 'on');
+        if (pinned === 'hidden' || pinned === 'shown') this.setAttribute('controls', pinned === 'hidden' ? 'off' : 'on');
+        for (const k of ['controls', 'play', 'editor', 'keys']) {
+          const v = this.getAttribute(k);
+          if (['hidden', 'off', '0', 'false', 'no'].includes(v)) this.setAttribute(k, 'off');
+          else if (v !== null) this.setAttribute(k, 'on');
+        }
+      }
     }
   }
 
@@ -747,12 +764,21 @@
         undo: () => h('cs-button', { part: 'undo', class: 'cs-square', hint: 'Undo' }, [this.arrow(false)]),
         redo: () => h('cs-button', { part: 'redo', class: 'cs-square', dim: true, hint: 'Redo: nothing to redo' }, [this.arrow(true)]),
         panic: () => h('cs-button', { part: 'play.panic', class: 'cs-wide', hint: 'Panic: every sound stops at once' }, ['Panic']),
-        prefs: () => h('cs-button', { part: 'prefs', class: 'cs-wide', hint: 'Preferences' }, ['Prefs'])
+        prefs: () => h('cs-button', { part: 'prefs', class: 'cs-wide', hint: 'Preferences' }, ['Prefs']),
+        // 0.25.0, the designer's short top bar: undo and redo joined, the Arp button with its lamp right of them (lit while
+        // the state arp is on), the voices and the CPU as one reading, and the gear for the preferences
+        history: () => h('span', { class: 'cs-seg cs-history' }, [
+          h('cs-button', { part: 'undo', class: 'cs-square', hint: 'Undo the last change' }, [this.turn(false)]),
+          h('cs-button', { part: 'redo', class: 'cs-square', dim: true, hint: 'Redo: nothing to redo' }, [this.turn(true)])]),
+        arplamp: () => h('cs-button', { part: 'play.arp', class: 'cs-arp', setting: 'arpEnabled', toggles: 'arp:off|on', hint: 'Arp: on or off (the lamp lights while it plays)' },
+          [h('span', { class: 'cs-arp-lamp' }), 'Arp']),
+        load: () => h('span', { class: 'cs-read cs-load', part: 'load', text: `${a('voices') || '0/16 voices'} · ${a('cpu') || 'CPU 0%'}` }),
+        gear: () => h('cs-button', { part: 'prefs', class: 'cs-square cs-gear', hint: 'Preferences' }, [this.gear()])
       };
       this.textContent = '';
       for (const item of (a('items') || TOP_ITEMS).split(/\s+/)) {
         if (item === '|') { this.append(h('span', { class: 'cs-spring' }), ...this._own); continue; }
-        if (!make[item]) { problem(this, `cs-topbar items: "${item}" is none of ${TOP_ITEMS.replace(' |', '').split(' ').join(', ')}, |`); continue; }
+        if (!make[item]) { problem(this, `cs-topbar items: "${item}" is none of ${Object.keys(make).join(', ')}, |`); continue; }
         const el = make[item](); if (el) this.append(el);
       }
       // sounds="A|B|C": the arrows step through these sounds, the sound's name shown bare
@@ -767,6 +793,21 @@
     arrow(redo) {
       const g = svgBox(14, 12);
       g.append(sv('path', { d: redo ? 'M3 9 C3 4 9 3 11 6 M11 2 L11 6 L7 6' : 'M11 9 C11 4 5 3 3 6 M3 2 L3 6 L7 6', fill: 'none', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', style: 'stroke:currentColor' }));
+      return g;
+    }
+    // the designer's undo arrow (redo its mirror), 14 by 14
+    turn(redo) {
+      const g = sv('svg', { width: 14, height: 14, viewBox: '0 0 14 14' });
+      if (redo) g.style.transform = 'scaleX(-1)';
+      const st = { fill: 'none', 'stroke-width': 1.7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', style: 'stroke:currentColor' };
+      g.append(sv('path', Object.assign({ d: 'M5.2 2.6 L2.4 5.4 L5.2 8.2' }, st)), sv('path', Object.assign({ d: 'M2.8 5.4 H8.3 A3.3 3.3 0 0 1 8.3 12 H5.6' }, st)));
+      return g;
+    }
+    // the designer's gear: a dashed ring of teeth round a ring, 15 across
+    gear() {
+      const g = sv('svg', { width: 15, height: 15, viewBox: '0 0 14 14' });
+      g.append(sv('circle', { cx: 7, cy: 7, r: 4.7, fill: 'none', 'stroke-width': 2.6, 'stroke-dasharray': '1.9 1.79', transform: 'rotate(-14 7 7)', style: 'stroke:currentColor' }),
+        sv('circle', { cx: 7, cy: 7, r: 3.2, fill: 'none', 'stroke-width': 1.7, style: 'stroke:currentColor' }));
       return g;
     }
   }
@@ -787,6 +828,7 @@
      chip-w and pitch size the chips; detail="inline" letters "Ladder · LP24" on one line. */
   class Chain extends Base {
     render() {
+      if (this.getAttribute('variant') === 'line') return this.line();
       this.textContent = '';
       const rowY = { A: num(this, 'row-a', 12), B: num(this, 'row-b', 60) };
       const pitch = num(this, 'pitch', 66), chipW = num(this, 'chip-w', 52), x0 = num(this, 'x', 28), inline = this.getAttribute('detail') === 'inline';
@@ -859,6 +901,132 @@
         this.append(h('span', { class: 'cs-out', part: 'chain.out', text: '→Out', hint: 'The output: a click shows it on the scope', style: `left:${bx + 16 + pitch * (row.length - 1) + chipW + 2}px;top:${my + 14}px` }));
       }
     }
+
+    /* variant="line" (0.25.0, the designer's top card): a row a layer, its letter first, chips 42 high, the rows 10 apart.
+       Before each chip a link 20 wide: his chevron; "+" between two plain sources; his pink flag lettered with the mode
+       between two linked ones ("FM", "Sync", "Ring", "AM", "Live"). A click on a plus or a flag opens the editor on that
+       layer and lights the pair's block there (cs-combine slot="A.G2"). master="Reverb > Delay": a bracket joins both
+       rows, a link, the master effects in columns of two (a down chevron inside a column), a link into the scope; no
+       master effects, nothing after the rows. Every chip is one width: the rows' share of the chain's width, all
+       narrowing alike as master columns come (never under 32). width= the chain's width before the page is laid out. */
+    line() {
+      this.textContent = '';
+      let LINK = 20;
+      const LETTER = 16, CHIP_H = 42, ROW_B = 52, MID = CHIP_H / 2;
+      const parse = (text, layer) => {
+        const tokens = String(text || '').trim().split(/\s+(>|\+|Sync|Ring|FM|AM|Live)\s+/);
+        const out = [], count = { G: 0, P: 0, I: 0, F: 0 };
+        let afterAmp = false;
+        for (let i = 0; i < tokens.length; i += 2) {
+          const m = /^([^:@*]+)(?::([^@*]*))?(?:@([\d.]+))?(\*)?$/.exec(tokens[i].trim());
+          if (!m) continue;
+          const type = m[1].trim(), base = type.replace(/\s+\d+$/, '');
+          let letter;
+          if (base === 'Amp') { afterAmp = true; letter = 'AMP'; }
+          else if (layer === 'M') letter = 'F';
+          else if (afterAmp) letter = 'I';
+          else letter = typeOf(base, 'source') && !out.some(c => c.letter === 'P') ? 'G' : 'P';
+          if (base !== 'Amp' && !typeOf(base)) problem(this, `cs-chain: "${type}" is no module type`);
+          out.push({ type, detail: m[2] || '', level: m[3], chosen: !!m[4], letter, code: letter === 'AMP' ? 'AMP' : letter + (++count[letter]), join: tokens[i - 1] || null });
+        }
+        return out;
+      };
+      const kindOf = c => c.letter === 'AMP' ? 'amp' : { G: 'source', P: 'filter', I: 'effect', F: 'effect' }[c.letter];
+      const rows = { A: parse(this.getAttribute('a'), 'A'), B: this.getAttribute('b') === null && this.hasAttribute('one-layer') ? [] : parse(this.getAttribute('b'), 'B') };
+      const master = parse(this.getAttribute('master'), 'M').slice(0, 6);
+      const W = this.getBoundingClientRect().width || num(this, 'width', 760);
+      const n = Math.max(1, rows.A.length, rows.B.length), m = Math.ceil(master.length / 2);
+      // the links tighten from 4 a side to 1 before a chip drops under 32 (the app's rule)
+      const chipFor = link => (W - LETTER - (n - 1) * link - (m ? 3 + 9 + link + (m - 1) * link + link : 0)) / (n + m);
+      for (let gap = 4; gap >= 1; gap--) { LINK = 12 + 2 * gap; if (chipFor(LINK) >= 32) break; }
+      const chip = Math.max(1, Math.floor(chipFor(LINK)));
+      // a narrow chip pads 3 a side, not 8, and letters its name and mode where they fit, else its name, else three letters
+      const pad = chip < 70 ? 3 : 8, inner = chip - 4 - 2 * pad;
+      const ctx = (Chain._ctx = Chain._ctx || document.createElement('canvas').getContext('2d'));
+      ctx.font = `600 10px ${getComputedStyle(this).getPropertyValue('--cs-font-label') || 'sans-serif'}`;
+      const labelOf = c => [c.detail ? `${c.type} · ${c.detail}` : c.type, c.type].find(t => ctx.measureText(t).width <= inner) || c.type.slice(0, 3);
+      this.style.height = (ROW_B + CHIP_H) + 'px';
+      const at = (el, x, y, w, hh) => { el.style.cssText += `;position:absolute;left:${x}px;top:${y}px` + (w !== undefined ? `;width:${w}px` : '') + (hh !== undefined ? `;height:${hh}px` : ''); return el; };
+      const chevron = (x, y, down) => {
+        const g = sv('svg', { width: 6, height: 10, viewBox: '0 0 6 10', class: 'cs-chevron' });
+        g.append(sv('path', { d: 'M1 1 L5 5 L1 9', fill: 'none', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', style: 'stroke:var(--cs-chain-mark, var(--cs-ink))' }));
+        g.style.cssText = `position:absolute;left:${x - 3}px;top:${y - 5}px` + (down ? ';transform:rotate(90deg)' : '');
+        return g;
+      };
+      const makeChip = (c, layer, x, y) => {
+        const el = h('cs-chip', { kind: kindOf(c), part: `chain.${layer === 'M' ? 'master' : layer}.${c.code === 'AMP' ? 'amp' : c.code}`, chosen: c.chosen, level: c.level || null, generated: '',
+          hint: `${layer === 'M' ? 'Master' : 'Layer ' + layer} · ${c.type}${c.detail ? ' · ' + c.detail : ''}: a click chooses it` });
+        el.dataset.type = labelOf(c); el.dataset.detail = ''; el.dataset.inline = '1';
+        if (!c.level) el.setAttribute('level', '0.6');
+        el.style.setProperty('--cs-chip-pad', pad + 'px');
+        this.append(at(el, x, y, chip, CHIP_H));
+      };
+      const leads = (layer, c) => {
+        // the pair's block in the editor: opens the editor on that layer, lights the block a moment
+        const go = ev => {
+          ev.stopPropagation();
+          const panel = this.panel;
+          for (const [k, v] of [['editor', 'on'], ['tab', 'layer'], ['layer', layer]]) if (panel.hasAttribute(k)) setState(panel, k, v);
+          refreshState(panel);
+          const block = panel.querySelector(`cs-combine[slot="${layer}.${c.code}"]`);
+          if (block) { block.scrollIntoView({ block: 'nearest' }); block.setAttribute('lit', ''); setTimeout(() => block.removeAttribute('lit'), 1200); }
+        };
+        return go;
+      };
+      const ends = {};
+      for (const [layer, y] of [['A', 0], ['B', ROW_B]]) {
+        if (layer === 'B' && this.getAttribute('b') === null && this.hasAttribute('one-layer')) continue;
+        this.append(at(h('span', { class: 'cs-layer', text: layer }), 0, y + MID - 7, 12));
+        const row = rows[layer];
+        if (!row.length) {
+          this.append(at(h('span', { class: 'cs-add', part: `add.${layer}.sources`, hint: `Add a source to start Layer ${layer}` }, [`+ Add a source to start Layer ${layer}`]), LETTER, y, n * chip + (n - 1) * LINK, CHIP_H));
+          ends[layer] = LETTER + n * chip + (n - 1) * LINK;
+          continue;
+        }
+        row.forEach((c, i) => {
+          const x = LETTER + i * (chip + LINK);
+          if (i) {
+            const mode = c.join === '>' || c.join === '+' ? null : c.join;
+            const lx = x - LINK / 2; // the link's middle
+            if (mode) {
+              const flag = h('span', { class: 'cs-flag', part: `chain.${layer}.${c.code}.join`, hint: `${row[i - 1].type} ${mode} ${c.type}: a click shows their block` });
+              // his flag 20 wide over a 20 link; it narrows with the link so it never reaches the chips
+              const fw = Math.min(20, LINK);
+              const g = sv('svg', { width: fw, height: 24, viewBox: '0 0 20 24', preserveAspectRatio: 'none' });
+              g.append(sv('path', { d: 'M0 0 H12 L20 12 L12 24 H0 Z', style: `fill:${wellOf('source')}` }));
+              flag.append(g, h('b', { text: mode, style: `width:${fw * 0.6}px` }));
+              flag.addEventListener('click', leads(layer, c));
+              this.append(at(flag, lx - fw / 2, y + MID - 12, fw, 24));
+            } else if (c.join === '+') {
+              const plus = h('span', { class: 'cs-plus', part: `chain.${layer}.${c.code}.join`, text: '+', hint: `${row[i - 1].type} and ${c.type} mixed: a click shows their block` });
+              plus.addEventListener('click', leads(layer, c));
+              this.append(at(plus, lx - 6, y + MID - 7, 12, 14));
+            } else this.append(chevron(lx, y + MID));
+          }
+          makeChip(c, layer, x, y);
+        });
+        ends[layer] = LETTER + row.length * chip + (row.length - 1) * LINK;
+      }
+      if (!master.length) return;
+      // the bracket: an arm from each row's end at its middle, the upright joining them, a stub out at the middle
+      const longest = Math.max(ends.A || 0, ends.B || 0), bx = longest + 3 + 4.5, both = (MID + ROW_B + MID) / 2;
+      const br = sv('svg', { class: 'cs-bracket-line', width: bx + 5, height: ROW_B + CHIP_H, viewBox: `0 0 ${bx + 5} ${ROW_B + CHIP_H}` });
+      br.style.cssText = 'position:absolute;left:0;top:0;overflow:visible;pointer-events:none';
+      const d = [['A', MID], ['B', ROW_B + MID]].filter(([l]) => ends[l]).map(([l, y]) => `M${ends[l] + 1} ${y} H${bx}`).join(' ') + ` M${bx} ${MID} V${ROW_B + MID} M${bx} ${both} H${bx + 4.5}`;
+      br.append(sv('path', { d, fill: 'none', 'stroke-width': 1.5, style: 'stroke:var(--cs-chain-mark, var(--cs-ink))' }));
+      this.append(br);
+      let x = bx + 4.5 + LINK;
+      this.append(chevron(x - LINK / 2, both));
+      for (let j = 0; j < m; j++) {
+        if (j) this.append(chevron(x - LINK / 2, both));
+        makeChip(master[2 * j], 'M', x, 0);
+        if (master[2 * j + 1]) { this.append(chevron(x + chip / 2, both, true)); makeChip(master[2 * j + 1], 'M', x, ROW_B); }
+        x += chip + LINK;
+      }
+      const out = chevron(x - LINK / 2, both);
+      out.setAttribute('part', 'chain.out');
+      this.append(out);
+    }
   }
 
   /* cs-chip: a chain chip (cs-chain makes them) or a modulator tile: kind="mod" with shape= (lfo, env, flat, step,
@@ -908,6 +1076,25 @@
     render() {
       const a = (n, d) => this.getAttribute(n) ?? d;
       this.textContent = '';
+      // variant="lock" (0.25.0, the designer's): the trace alone in a box 94 high, a padlock at its top left (locked=
+      // keeps what it shows; a click locks or unlocks it), "Locked to …" beside it while locked
+      if (this.getAttribute('variant') === 'lock') {
+        const box = h('div', { class: 'cs-box', part: 'scope', hint: 'The scope: what the chosen chip makes, or the output' });
+        const g = sv('svg', { viewBox: '0 0 240 50', preserveAspectRatio: 'none', width: '100%', height: '100%' });
+        g.append(sv('path', { d: this.getAttribute('path') || 'M0 34 Q14 40 26 22 T50 18 Q66 6 80 34 Q94 40 106 22 T130 18 Q146 6 160 34 Q174 40 186 22 T210 18 Q226 6 240 34',
+          fill: 'none', 'stroke-width': 1.8, 'vector-effect': 'non-scaling-stroke', style: `stroke:${colourCss(this.getAttribute('hue')) || 'var(--cs-well-ink)'}` }));
+        box.append(g);
+        const locked = this.hasAttribute('locked');
+        const lock = h('span', { class: 'cs-lock', part: 'scope.lock', on: locked, hint: locked ? 'Unlock the big waveform' : 'Lock the big waveform to what it shows now' });
+        const p = sv('svg', { width: 12, height: 12, viewBox: '0 0 12 12' });
+        p.append(sv('rect', { x: 2, y: 5.5, width: 8, height: 5.5, rx: 1.2, style: 'fill:currentColor' }),
+          sv('path', { d: locked ? 'M4 5.5 V4 a2 2 0 0 1 4 0 V5.5' : 'M4 5.5 V3.6 a2 2 0 0 1 4 0', fill: 'none', 'stroke-width': 1.3, 'stroke-linecap': 'round', style: 'stroke:currentColor' }));
+        lock.append(p);
+        lock.addEventListener('click', ev => { ev.stopPropagation(); this.toggleAttribute('locked'); this.render(); });
+        this.append(box, lock);
+        if (locked) this.append(h('span', { class: 'cs-locked', text: `Locked to ${a('stage', 'Output')}` }));
+        return;
+      }
       const box = h('div', { class: 'cs-box', style: `height:${num(this, 'box-h', 72)}px` });
       this.append(h('div', { class: 'cs-head' }, [h('span', { text: 'Scope · ' + a('stage', 'A · Amp') }), h('span', { text: a('who', 'Newest voice') })]), box);
       if (this.getAttribute('picture')) {
@@ -970,6 +1157,7 @@
   class Fader extends Valued(Base) {
     build() { this.wire(true); }
     render() {
+      if (this.getAttribute('variant') === 'lettered') return this.lettered();
       const f = this.norm, slim = this.getAttribute('variant') === 'slim';
       const top = num(this, 'track-top', 5), len = num(this, 'track-h', 64);
       this.textContent = '';
@@ -982,6 +1170,36 @@
         h('span', { class: 'cs-meter', style: `top:${top + 4}px;height:${len - 4}px` }, [h('i', { style: `--cs-level:${num(this, 'level', 0) * 100}%` }), h('i', { style: `--cs-level:${num(this, 'level', 0) * 100}%` })]));
       this.append(h('span', { class: 'cs-name', text: this.label, style: `top:${top + len + lookMeasure(this, 'faderNameGap', 4)}px` }),
         h('span', { class: 'cs-value', text: this.text, style: `top:${top + len + lookMeasure(this, 'faderValueGap', 17)}px` }));
+    }
+    /* variant="lettered" (0.25.0, the designer's): a groove 79 long filled to the value, four ticks, a dark cap with its
+       letter (letter="A", "B", "Fx", "Vol"), the meter's glass window beside it (level= 0 to 1, two bars, a peak mark),
+       the value under them; boost marks the groove's top 16 amber (Volume's travel over 0 dB). */
+    lettered() {
+      const f = this.norm, lv = num(this, 'level', 0);
+      this.textContent = '';
+      const groove = h('span', { class: 'cs-groove' }, [h('i', { style: `height:${(f * 79).toFixed(1)}px` + (this.hasAttribute('boost') ? ';background:linear-gradient(to top, var(--cs-groove-fill) 0 63px, var(--cs-groove-boost) 63px 79px);background-size:4px 79px;background-position:left bottom' : '') }), h('b')]);
+      const ticks = [22, 38, 53, 69].map((y, i) => h('span', { class: 'cs-tick' + (i === 0 && this.hasAttribute('boost') ? ' cs-zero' : ''), style: `top:${y}px` }));
+      const cap = h('span', { class: 'cs-cap', text: this.getAttribute('letter') || this.label.slice(0, 3), style: `top:${(6 + (1 - f) * 79 - 6).toFixed(1)}px` });
+      const bar = (pct, pk) => h('span', { class: 'cs-mbar' }, [h('i', { style: `height:${Math.max(0, pct)}%` }), pct > 0 ? h('b', { style: `bottom:${pk}%` }) : null]);
+      const n = lv * 100;
+      const meter = h('span', { class: 'cs-window' }, [bar(n, n + 9), bar(n - 7, n + 2)]);
+      this.append(h('span', { class: 'cs-travel' }, [groove, ...ticks, cap]), meter, h('span', { class: 'cs-value', text: this.text }));
+    }
+  }
+
+  /* cs-slider: the designer's sideways slider (0.25.0): its name, a groove 64 long filled white to the value (from the
+     middle for a setting either side of zero), its ticks, a dark cap with a white line, the value after it. width= the
+     value's room. */
+  class Slider extends Valued(Base) {
+    build() { this.wire(false); }
+    render() {
+      const f = this.norm, mid = this.bipolar, x = f * 64;
+      this.textContent = '';
+      const fill = mid ? `left:${Math.min(32, x)}px;width:${Math.abs(x - 32)}px` : `left:0;width:${x}px`;
+      const ticks = (mid ? [[16, ''], [31.5, ' cs-zero'], [48, '']] : [[12.8, ''], [25.6, ''], [38.4, ''], [51.2, '']]).map(([t, c]) => h('span', { class: 'cs-tick' + c, style: `left:${6 + t}px` }));
+      this.append(h('span', { class: 'cs-name', text: this.label }),
+        h('span', { class: 'cs-travel' }, [h('span', { class: 'cs-groove' }, [h('i', { style: fill }), h('b')]), ...ticks, h('span', { class: 'cs-cap', style: `left:${x}px` })]),
+        h('span', { class: 'cs-value', text: this.text, style: this.getAttribute('width') ? `min-width:${num(this, 'width', 36)}px` : null }));
     }
   }
 
@@ -1653,17 +1871,18 @@
     define('cs-panel', 'the window at true size; its attributes are its states', ['look', 'lid', 'layer', 'tab'], Panel);
     define('cs-topbar', 'the top bar', ['sound', 'edited', 'room', 'tempo', 'voices', 'cpu', 'arp', 'items', 'title', 'sounds'], TopBar);
     define('cs-face', 'the face under the top bar', [], Face);
-    define('cs-plate', 'a flat plate', [], Plate);
+    define('cs-plate', 'a flat plate', ['variant'], Plate);
     define('cs-box', 'a card\'s plate', [], Box);
     define('cs-row', 'a flex row, 8 apart', [], Row);
     define('cs-column', 'a flex column, 8 apart', [], Column);
     define('cs-top-strip', 'the top strip', [], TopStrip);
-    define('cs-chain', 'the chain', ['a', 'b', 'master', 'pitch', 'chip-w', 'x', 'row-a', 'row-b', 'detail', 'one-layer', 'fill'], Chain);
+    define('cs-chain', 'the chain', ['a', 'b', 'master', 'pitch', 'chip-w', 'x', 'row-a', 'row-b', 'detail', 'one-layer', 'fill', 'variant', 'width'], Chain);
     define('cs-chip', 'a chain chip or a modulator tile', ['kind', 'hue', 'shape', 'wave', 'chosen', 'off', 'level', 'hot', 'setting', 'generated', 'path', 'view', 'line-w'], Chip, true);
-    define('cs-scope', 'the scope', ['stage', 'who', 'play', 'note', 'picture', 'box-h', 'hue', 'path', 'view', 'line-w'], Scope);
+    define('cs-scope', 'the scope', ['stage', 'who', 'play', 'note', 'picture', 'box-h', 'hue', 'path', 'view', 'line-w', 'variant', 'locked'], Scope);
     define('cs-always', 'the Always group', ['name'], Always);
-    define('cs-faders', 'the faders', [], Faders);
-    define('cs-fader', 'a fader', VALUE.concat(['level', 'variant', 'track-top', 'track-h']), Fader, true);
+    define('cs-faders', 'the faders', ['variant'], Faders);
+    define('cs-fader', 'a fader', VALUE.concat(['level', 'variant', 'track-top', 'track-h', 'letter', 'boost']), Fader, true);
+    define('cs-slider', 'a sideways slider with its name and value', VALUE.concat(['width']), Slider, true);
     define('cs-knob', 'a knob', VALUE.concat(['size', 'diameter', 'badge', 'moddot', 'pin', 'span', 'generated', 'variant', 'bare']), Knob, true);
     define('cs-readout', 'a value in a dark well', VALUE.concat(['width', 'bare', 'span']), Readout, true);
     define('cs-amount', 'a modulation amount bar', VALUE.concat(['width']), Amount, true);
@@ -1681,7 +1900,7 @@
       'chosen', 'idle', 'nofold', 'nodot', 'dot', 'noclose', 'nochoose', 'hidden-mod', 'grows-left', 'grows-always', 'menu', 'hue', 'grow-y', 'shrink-y',
       'fold', 'unfold-button', 'arrow', 'more', 'more-note', 'more-x', 'more-pitch', 'more-pad', 'more-note-w', 'path', 'view', 'line-w'], Card);
     define('cs-sep', 'a hair line between a card\'s groups', ['width', 'line'], Sep);
-    define('cs-combine', 'the block between two sources', ['slot', 'on', 'mode', 'modes', 'setting', 'variant', 'width', 'hue'], Combine, true);
+    define('cs-combine', 'the block between two sources', ['slot', 'on', 'mode', 'modes', 'setting', 'variant', 'width', 'hue', 'lit'], Combine, true);
     define('cs-add', 'a dashed + tile', ['words', 'width'], Add);
     define('cs-modchips', 'the modulation lane\'s tiles', [], ModChips);
     define('cs-modpanel', 'the app\'s modulator panel', ['source', 'moves', 'note', 'shape', 'wave', 'hue', 'picture-w', 'picture-h', 'picture-x', 'picture-y', 'knob-x', 'pitch'], ModPanel);
@@ -1733,7 +1952,7 @@
 
   /* ============================================================================================ CS.describe() */
 
-  const LISTED = new Set(['cs-panel', 'cs-knob', 'cs-fader', 'cs-readout', 'cs-amount', 'cs-switch', 'cs-button', 'cs-tab', 'cs-pin', 'cs-chip', 'cs-combine',
+  const LISTED = new Set(['cs-panel', 'cs-knob', 'cs-fader', 'cs-slider', 'cs-readout', 'cs-amount', 'cs-switch', 'cs-button', 'cs-tab', 'cs-pin', 'cs-chip', 'cs-combine',
     'cs-card', 'cs-lane', 'cs-menu', 'cs-item', 'cs-add', 'cs-list', 'cs-scope', 'cs-keys', 'cs-hint', 'cs-pinned', 'cs-chain', 'cs-topbar']);
   /* Every control and part on the page: its element, setting or new, part, label, state and bounds in page pixels
      (null while hidden), with its problems. */
@@ -1751,14 +1970,14 @@
       if (el.getAttribute('part')) e.part = el.getAttribute('part');
       let label = '';
       if (tag === 'cs-card') label = el.where();
-      else if (['cs-knob', 'cs-fader', 'cs-readout', 'cs-amount', 'cs-pin'].includes(tag)) label = (el.place() ? el.place() + ' · ' : '') + el.label;
+      else if (['cs-knob', 'cs-fader', 'cs-slider', 'cs-readout', 'cs-amount', 'cs-pin'].includes(tag)) label = (el.place() ? el.place() + ' · ' : '') + el.label;
       else if (tag === 'cs-switch' || tag === 'cs-chip' || tag === 'cs-combine') label = el.label;
       else if (tag === 'cs-lane') label = (el.querySelector(':scope > .cs-strip, :scope > .cs-label') || {}).textContent || '';
       else if (!['cs-panel', 'cs-keys', 'cs-list', 'cs-chain', 'cs-pinned', 'cs-topbar'].includes(tag)) label = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60);
       if (label) e.label = label;
       const st = {};
       if (tag === 'cs-panel') Object.assign(st, stateOf(el), { look: el.getAttribute('look') });
-      if (['cs-knob', 'cs-fader', 'cs-readout', 'cs-amount', 'cs-pin'].includes(tag)) { st.value = el.text; st.position = Math.round(el.norm * 1000) / 1000; }
+      if (['cs-knob', 'cs-fader', 'cs-slider', 'cs-readout', 'cs-amount', 'cs-pin'].includes(tag)) { st.value = el.text; st.position = Math.round(el.norm * 1000) / 1000; }
       if (tag === 'cs-card') Object.assign(st, { type: el.getAttribute('type'), slot: el.getAttribute('slot') || undefined, size: el.size, controls: el._items.length, shown: el._items.filter(k => !k.hidden && k.tagName !== 'CS-SEP').length });
       if (tag === 'cs-switch') st.value = el.getAttribute('variant') ? el.current : el.hasAttribute('on') ? 'On' : 'Off';
       if (tag === 'cs-combine') st.value = el.hasAttribute('on') ? el.getAttribute('mode') || 'Ring' : 'Off';
@@ -1820,7 +2039,7 @@
     // two frames, or 50 ms: a headless browser on virtual time (shot.py) may draw no frame once nothing is loading
     await new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 50); });
     for (const c of document.querySelectorAll('cs-card')) c.render();
-    for (const c of document.querySelectorAll('cs-chip[kind="mod"], cs-scope[picture]')) c.render();
+    for (const c of document.querySelectorAll('cs-chip[kind="mod"], cs-scope[picture], cs-chain[variant="line"]')) c.render();
     showProblems();
     describeIfAsked();
     // the bottom of the body's children, and of a panel's own children: a part placed under the panel (a look switch) is in the picture

@@ -26,6 +26,9 @@ looks["panel-ice"] = {
     titleFill: "linear-gradient(to bottom, #fff 0 61%, transparent 61% 63%, #fff 63% 72%, transparent 72% 75%, #fff 75% 83%, transparent 83% 88%, #fff 88%)",
     titleFillInk: "transparent",
     titleFilter: "drop-shadow(-.6px 0 0 rgba(255,61,122,.85)) drop-shadow(.6px 0 0 rgba(126,203,242,.85))",
+    // 0.25.0 (D606): the title is the designer's own picture (panel-title.png), its word 157 wide in his 167 by 23
+    titleWidth: "167px", titleHeight: "23px", titleImageSize: "161px auto", titleImageAt: "0px center",
+
 
     // the top bar
     topGap: "10px", topControlHeight: "28px", topWellPad: "10px", topUnitSize: "12px", topUnitInk: "#dfe7eb", topUnitGap: "7.2px",
@@ -79,7 +82,7 @@ looks["panel-ice"] = {
 
     // the Pinned strip's eight slots
     pinNoFont: '"CS JetBrains Mono", Consolas, monospace', pinNoWeight: 500,
-    pinFill: "#bac4cb", pinHeight: "64px", pinKnobX: "14px", pinKnobY: "4.7px", pinTextX: "69px",
+    pinFill: "#c0ccd3", pinHeight: "64px", pinKnobX: "14px", pinKnobY: "4.7px", pinTextX: "69px",
     pinTagY: "9.5px", pinNameY: "26.5px", pinValueY: "39px", pinTagFill: "#141b20", pinTag: "hue",
     pinCloseRight: "7px", pinCloseBottom: "4px",
     pinPlusX: "12px", pinPlusY: "8px", pinPlusSize: "48px", pinPlusEdge: "2px dotted #7f909b",
@@ -149,7 +152,7 @@ looks["panel-ice"] = {
       capShadow: "inset .5px .5px .5px #fff, inset -.5px -.5px .5px rgba(110,110,110,.16), .5px .5px 1px rgba(96,96,96,.14), 2.2px 2.8px 5px rgba(106,106,106,.34)" }
   },
 
-  images: { lane: "panel-pattern-ice.png" }
+  images: { lane: "panel-pattern-ice.png", title: "panel-title.png" }
 };
 
 // Fresh: his dark look's drawing over the same layout
@@ -179,7 +182,13 @@ const darkStyles = {
     pinFill: "#252d33", pinTagFill: "#0b0f12", pinNoInk: "#161c21",
     combineFill: "#4d2637", combineOffFill: "#313b43", combineDotOff: "#313b43", combineSumFill: "#313b43",
     addFill: "#1e262c", addInk: "#9aabb6",
-    tileChosenRing: "0 0 0 2px #e4ebef"
+    tileChosenRing: "0 0 0 2px #e4ebef",
+    // 0.25.0's new parts in the dark look, from his dark board (DraftDark): the inset plates, the grooves, the light caps
+    insetShadow: "inset 0 1px 2px rgba(0,0,0,.5)",
+    groove: "#0e1317", grooveFill: "#9fb0ba", grooveLip: "0 1px 0 rgba(255,255,255,.07)", grooveShade: "inset 0 1px 2px rgba(0,0,0,.6)",
+    grooveTick: "#5d6d78", grooveZero: "#e4ebef",
+    capFillDark: "#dfe7eb", capEdge: "#0b0f12", capInk: "#141b20", capLift: "0 1px 2px rgba(0,0,0,.5)",
+    chainPlus: "#9aabb6", chainMark: "#9aabb6", buttonDimInk: "#74858f"
 };
 const darkKnob = {
     capFill: "linear-gradient(135deg, #313b43 0%, #525f69 50%, #7b8892 100%)",
@@ -199,6 +208,6 @@ looks["panel-fresh"] = {
     always: Object.assign({}, ice.knobVariants.always, darkVariants.always),
     pin: Object.assign({}, ice.knobVariants.pin, darkVariants.pin)
   },
-  images: { lane: "panel-pattern-fresh.png" }
+  images: { lane: "panel-pattern-fresh.png", title: "panel-title.png" }
 };
 })();
