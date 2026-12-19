@@ -12768,3 +12768,21 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - The release: 0.26.0, with the sound work of D607 to D612 (the Vintage Chorus, the Hoover, the two basses, Succession 808 out, Acid's high-pass). The lead's call: both touch the engine and need the sound runs, so they share one build and one run. Other way: two releases, twice the runs.
 - Started: a writer on the engine side (pitch detection, the folder's two modes, note names in file names) with tests and a short spec of the app side, in a scratch folder, without building. Open points that are the owner's (where the user folder lives; whether a dropped folder is taken) come to him as pick lists from that spec.
 - The order of releases as it stands: 0.25.0 (in its repair round), 0.25.1 (two entries in a knob's right-click menu; the installers to the v0.24.0 instrument packs), 0.26.0.
+
+## D616. Your own recordings: the engine side written, two choices of the owner, the lead's calls (2026-12-19)
+
+- A writer wrote the engine side and a spec of the app side, without building: `build/sound-next/own-recordings/` (PitchFinder, FileNoteNames, FolderPlay, V3OwnRecordingTests, WIRING.md, SPEC-APP.md). Nothing is compiled or run.
+- The design as written:
+  - Tune on each Sample and Grain slot, Off or Auto. Off for every sound saved before, so it plays as before; a new load sets Auto. The note is found once, where Normalize measures the file, and saved with the sound.
+  - The pitch method is YIN on the longest steady stretch of the note, with a check against an octave too low and against more than one note. With no clear pitch the note in the file's name is used; with neither, nothing changes and the hint says so.
+  - Files on each slot: Kit (today's, the default, so old kits play as before), Keymap (each file on the key its name names), and two modes that play another file on each new note, in turn or at random.
+  - Twelve new settings at the very end of the host's list, so no existing setting moves.
+- The owner's choices, by pick list:
+  - Where your files live: `Documents\CoolSynth\My Samples`, beside My Sounds. The old `C:\ProgramData\CoolSynth\Library\User` is still read, My Samples first; the app moves nothing. Other options shown: keep the system folder; a Samples folder inside My Sounds.
+  - A drop of a folder or of several files: both taken. A folder is copied whole, at most 64 files, subfolders left out; several loose files become a new folder named after the first. A Grain card takes the first file. Other options shown: a folder yes and loose files one; one file only.
+- The lead's calls, the writer's other option named:
+  - The in-turn mode is named Round Robin, the term Pigments and Kontakt use; the writer wrote In Turn. The builder checks that it fits the card.
+  - Keymap is a mode of its own, as the writer proposed, so an old kit whose file names hold notes does not change.
+  - A note name's octave: C4 is middle C, as the app names its keys. Serum 2 and Logic call it C3; reading their packs is parked.
+  - Not in 0.26.0, parked in TODO.md: a drop on the Wavetable card and on a source's "+" tile (the owner decided Sample and Grain cards); Tune Auto for each file of a folder.
+- Unverified until the build: the pitch finder's thresholds against its own test signals; whether choosing a file stays one undo step with the Tune and Files changes a new load makes.
