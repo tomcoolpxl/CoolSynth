@@ -12802,3 +12802,10 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - Left different from his drawing on purpose, the owner's to choose: the keys (32 wide and 35 white keys; his 24 wide would show about 48), the Fresh fader caps, the Matrix tab opening on its grid.
 - Not measured: the chip widths at 6, 8 and 10 chips (computed); "Ladder · LP24" on a chip 100 wide. Not done: the lead's own check in the running app.
 - Open lines are in TODO.md, "Left open by 0.25.0".
+
+## D618. 0.25.0 published; the keys go to the designer's width in 0.25.1 (2026-12-19)
+
+- The release run of `v0.25.0` ended green on Windows, the Mac and Linux and published 17 files.
+- The owner, by pick list with both widths at true size on a page: the keys take the designer's 24 px white keys, in 0.25.1. Other options shown: keep the 32 px keys; postpone.
+  - The keyboard then shows about 48 white keys where it shows 35. The range is not chosen yet: the lead reads how others place it before the build (the builder's one reading: C1 to A7).
+- 0.25.1's list as it stands, the owner's: two entries in a knob's right-click menu, "Modulate with" and "Remove modulation" (D607); the installers and download scripts to the v0.24.0 instrument packs; the keys.
