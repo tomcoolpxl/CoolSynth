@@ -78,11 +78,23 @@ public:
             constexpr int egTargetWheelCount = 2 * 2;            // each layer's EG Target and Wheel on Global LFO 1 (D582)
             constexpr int accentSlideCount = 2 * 3;              // each layer's Accent, Accent Threshold and Slide (D588)
             constexpr int stepAccentCount = 2 * 16;              // each layer's step accents (0.23.0, D596)
-            constexpr int ownTempoCount = 1;                     // the sound's own tempo (0.23.0, D597), last
+            constexpr int ownTempoCount = 1;                     // the sound's own tempo (0.23.0, D597)
+            constexpr int ownRecordingsCount = 2 * 3 * 2;        // each source slot's Tune and Files (0.26.0, D621), last
             expectEquals(registeredIds.size(),
                          static_cast<int>(coolsynth::parameters::allParameterIds.size()) + partParameterCount + masterSlotParameterCount
                              + slotSwitchCount + normalizeCount + bypassCount + egTargetWheelCount + accentSlideCount
-                             + stepAccentCount + ownTempoCount);
+                             + stepAccentCount + ownTempoCount + ownRecordingsCount);
+            // 0.26.0 (D621): A G1 Tune, A G1 Files ... B G3 Files, after everything there was before
+            {
+                const int first = registeredIds.size() - ownRecordingsCount;
+                expectEquals(registeredIds[first - 1], juce::String("soundOwnTempo"), "after 0.23.0's last");
+                int k = first;
+                for (const char* layer : { "pA", "pB" })
+                    for (int slot = 1; slot <= 3; ++slot)
+                        for (const char* what : { "tune", "files" })
+                            expectEquals(registeredIds[k++], juce::String(layer) + ".g" + juce::String(slot) + "." + what);
+                registeredIds.removeRange(first, ownRecordingsCount); // the checks below as they were
+            }
             // 0.23.0 (D596, D597): A's 16 step accents, then B's, then Own Tempo, after everything there was before
             {
                 const int first = registeredIds.size() - stepAccentCount - ownTempoCount;
@@ -583,7 +595,7 @@ public:
             auto source = makeSource();
             const auto block = stateOf(*source, 0);
             auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
-            expectEquals(root->getIntAttribute("formatVersion"), 26); // 0.23.0
+            expectEquals(root->getIntAttribute("formatVersion"), 27); // 0.26.0
             auto* parameters = root->getChildByName(source->getParameterStateTypeName());
             int named = 0;
             for (auto* child : parameters->getChildWithTagNameIterator("PARAM"))
@@ -619,7 +631,7 @@ public:
         beginTest("a_state_of_version_20_is_refused_and_changes_nothing");
         {
             auto source = makeSource();
-            for (const int version : { 20, 9, 27 })
+            for (const int version : { 20, 9, 28 })
             {
                 const auto old = stateOf(*source, version);
                 auto target = std::make_unique<SynthAudioProcessor>();
@@ -643,7 +655,7 @@ public:
             auto source = makeSource();
             auto stateXml = source->createParameterStateXml();
             auto patchXml = coolsynth::presets::createWrappedPatchXml(*stateXml, source->getParameterStateTypeName());
-            expectEquals(patchXml->getIntAttribute("formatVersion"), 25); // 0.23.0
+            expectEquals(patchXml->getIntAttribute("formatVersion"), 26); // 0.26.0
             juce::StringArray names;
             for (const auto& n : source->macroNames())
                 names.add(n);

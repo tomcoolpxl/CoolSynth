@@ -26,6 +26,9 @@
 #include "synth/v3/ModMatrix.h"
 #include "synth/v3/Modulation.h"
 #include "synth/v3/Samples.h"
+#include "synth/v3/FileNoteNames.h"
+#include "synth/v3/FolderPlay.h"
+#include "synth/v3/UserLibrary.h"
 #include "synth/v3/Voice.h"
 
 /*
@@ -6395,6 +6398,8 @@ namespace coolsynth::panel
         // a source slot's Normalize ("pA.g1.norm") or its Sample (the chooser of a Sample or Grain card) with the player's
         // file in it: the gain the file was levelled by (D446 showed none; WP15 bundle 7)
         const auto& id = place.setting.id;
+        if (id.endsWith(".tune") || id.endsWith(".files"))
+            return ownFileWords(place);
         const bool normalize = id.endsWith(".norm");
         const bool sample = place.setting.name == "Sample" && place.setting.chooser;
         if (! (normalize || sample) || ! id.startsWith("p") || id.length() < 6 || id.substring(2, 4) != ".g")
@@ -6410,6 +6415,58 @@ namespace coolsynth::panel
         const auto amount = (std::abs(db) < 0.05f ? juce::String("0.0") : (db > 0.0f ? "+" : "") + juce::String(db, 1)) + " dB";
         auto* on = parameter(id.upToLastOccurrenceOf(".", true, false) + "norm");
         return "gain " + amount + (on != nullptr && on->getValue() < 0.5f ? " when on" : "");
+    }
+
+    juce::String Rack::ownFileWords(const Place& place) const
+    {
+        // 0.26.0: a source slot's Tune ("pA.g1.tune"): the note found in the player's file; its Files ("pA.g1.files"): how
+        // the folder plays
+        const auto& id = place.setting.id;
+        if (! id.startsWith("p") || id.length() < 6 || id.substring(2, 4) != ".g")
+            return {};
+        const int layer = id[1] == 'B' ? 1 : 0, slot = id.substring(4, 5).getIntValue();
+        const auto file = slot >= 1 && slot <= 3 ? synth.getUserFile(layer, slot) : juce::String();
+        if (file.isEmpty() || ! coolsynth::samples::cardOf(synth, { layer, slot }).has_value())
+            return {};
+        const auto onDisk = sv3::UserLibrary::instance().fileFor(file);
+        auto* p = parameter(id);
+        if (id.endsWith(".tune"))
+        {
+            if (onDisk.isDirectory())
+                return {};
+            if (synth.userFileMeasuring(layer, slot))
+                return "pitch: measuring";
+            const double note = synth.getUserFileNote(layer, slot);
+            if (note < -1.5)
+                return {}; // a sound saved before Tune, Tune Off: never measured
+            if (note < 0.0)
+                return "no clear pitch: plays at C4";
+            const bool off = p != nullptr && p->getValue() < 0.5f;
+            const auto named = sv3::fileNames::describe(note);
+            return (synth.userFileNoteByName(layer, slot) ? named.upToFirstOccurrenceOf(" ", false, false) + " from its name" : "found " + named)
+                   + (off ? " when on" : "");
+        }
+        if (! onDisk.isDirectory())
+            return {};
+        const auto members = sv3::UserLibrary::kitFiles(onDisk);
+        const int count = members.size();
+        const int mode = p != nullptr ? juce::roundToInt(p->convertFrom0to1(p->getValue())) : 0;
+        const auto files = juce::String(count) + (count == 1 ? " file" : " files");
+        if (mode == sv3::folderMode::keymap)
+        {
+            int named = 0;
+            for (const auto& m : members)
+                if (sv3::fileNames::noteIn(m.getFileNameWithoutExtension()) >= 0)
+                    ++named;
+            if (named == 0)
+                return files + ", none with a note name: played as a kit";
+            return juce::String(named) + " files on their keys" + (named < count ? ", " + juce::String(count - named) + " without a note name left out" : juce::String());
+        }
+        if (mode == sv3::folderMode::roundRobin)
+            return files + " in turn";
+        if (mode == sv3::folderMode::random)
+            return files + " at random";
+        return files + ", one a key";
     }
 
     juce::Colour Rack::sourceColour(int source) const

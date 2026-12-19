@@ -3047,7 +3047,7 @@ namespace coolsynth::panel
             { "Wavetable", "WT" }, { "String", "Str" }, { "Sample", "Smp" },
             { "Ladder", "Ldr" }, { "Formant", "Form" }, { "Crusher", "Crush" }, { "Folder", "Fold" },
             { "Phaser", "Pha" }, { "Flanger", "Flng" }, { "Chorus", "Cho" }, { "Delay", "Dly" }, { "Reverb", "Rev" },
-            { "Compressor", "Comp" }, { "Stutter", "Stut" },
+            { "Compressor", "Comp" }, { "Stutter", "Stut" }, { "Vintage Chorus", "VCho" }, // 0.26.0: the Chorus's with a V
             { "Saturator", "Sat" }, { "Distortion", "Dist" } // the two Drives as shown (0.11.0, WP34 bundle 3)
         };
         for (const auto& [name, brief] : list)

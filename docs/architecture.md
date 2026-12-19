@@ -225,6 +225,8 @@ Four have code of their own:
 - **Stutter** (`src/synth/v3/StutterInsert.h`, decision D220) catches a slice on the beat, by chance or while
   Hold is on, and repeats it, each repeat optionally shorter, lower, quieter or backwards, as Ableton's Beat
   Repeat does.
+- **Vintage Chorus** (`src/synth/v3/VintageChorusInsert.h`, D609 to D612): two delay lines swung apart by one
+  triangle, as the Juno's BBD chorus, with Hermite reads, Width and a Low Cut that leaves the bass dry.
 
 When a slot's effect is switched, the old one fades out and the new one fades in along a raised cosine, with
 no corner where a fade begins or ends.
@@ -272,9 +274,14 @@ renders. Work it cannot do in time, such as reading a file, is asked for and pic
   instrument's recordings and gets them if they are in memory and nothing otherwise; the asking alone makes
   this low-priority background thread read them in, with a pool of decoders on all cores but two.
 - **The user library loader** (`UserLibrary`, `src/synth/v3/UserLibrary.h`) reads the player's own wavetables
-  and samples from the User folder of the library in the same way. A file that arrives or leaves under a note
+  and samples in the same way, from My Samples (`Documents/CoolSynth/My Samples`) and then the library's older User
+  folder. A file that arrives or leaves under a note
   fades in or out over 5 ms, read meanwhile from memory that stays for seconds after (D430). A slot plays its
   file at the file's levelling gain (`userGainDb`, D235, D425), the file itself unchanged.
+  - Tune Auto plays a file from the note found in it (`userRootNote`): `PitchFinder.h`, a YIN pitch finder run once
+    when the file is measured; `FileNoteNames.h` reads a note in a file's name (C4 is middle C) when there is no
+    clear pitch. `FolderPlay.h` plays a folder by the slot's Files: Kit, Keymap, Round Robin or Random.
+  - `src/plugin/OwnFiles.h` copies a drop or Add files' choice into My Samples, a name in use saved as "Name (2)".
 - The file leveller (`Leveller`, `src/plugin/UserFileLevel.h`): a file a Sample or Grain slot takes is
   measured on a background thread (BS.1770, its loudest 400 ms to -11.5 LUFS, the library's median loud note, D445) and the gain set on the message
   thread, unless the slot has moved on meanwhile (WP10 chunk 11).

@@ -1,6 +1,6 @@
 {
-  "version": "0.25.1",
-  "count": 1307,
+  "version": "0.26.0",
+  "count": 1319,
   "idScheme": [
     "pA. / pB.: layer A / layer B (layer \"A\" or \"B\"); an id without either belongs to the whole sound (layer null)",
     "pX.g1-g3: the layer's sources (group source)",
@@ -3473,10 +3473,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 14,
+      "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" ]
+      "choices": [
+        "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
+        "Vintage Chorus"
+      ]
     },
     { "id": "pA.i1.p1", "name": "A I1 P1", "group": "effect", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pA.i1.p2", "name": "A I1 P2", "group": "effect", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -3530,10 +3533,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 14,
+      "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" ]
+      "choices": [
+        "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
+        "Vintage Chorus"
+      ]
     },
     { "id": "pA.i2.p1", "name": "A I2 P1", "group": "effect", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pA.i2.p2", "name": "A I2 P2", "group": "effect", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -3587,10 +3593,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 14,
+      "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" ]
+      "choices": [
+        "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
+        "Vintage Chorus"
+      ]
     },
     { "id": "pA.i3.p1", "name": "A I3 P1", "group": "effect", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pA.i3.p2", "name": "A I3 P2", "group": "effect", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -3644,10 +3653,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 14,
+      "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" ]
+      "choices": [
+        "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
+        "Vintage Chorus"
+      ]
     },
     { "id": "pA.i4.p1", "name": "A I4 P1", "group": "effect", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pA.i4.p2", "name": "A I4 P2", "group": "effect", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -3701,10 +3713,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 14,
+      "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" ]
+      "choices": [
+        "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
+        "Vintage Chorus"
+      ]
     },
     { "id": "pA.i5.p1", "name": "A I5 P1", "group": "effect", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pA.i5.p2", "name": "A I5 P2", "group": "effect", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -3758,10 +3773,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 14,
+      "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" ]
+      "choices": [
+        "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
+        "Vintage Chorus"
+      ]
     },
     { "id": "pA.i6.p1", "name": "A I6 P1", "group": "effect", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pA.i6.p2", "name": "A I6 P2", "group": "effect", "layer": "A", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -3939,10 +3957,13 @@
       "layer": null,
       "kind": "choice",
       "min": 0,
-      "max": 14,
+      "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" ]
+      "choices": [
+        "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
+        "Vintage Chorus"
+      ]
     },
     {
       "id": "f1.p1",
@@ -4095,10 +4116,13 @@
       "layer": null,
       "kind": "choice",
       "min": 0,
-      "max": 14,
+      "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" ]
+      "choices": [
+        "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
+        "Vintage Chorus"
+      ]
     },
     {
       "id": "f2.p1",
@@ -4251,10 +4275,13 @@
       "layer": null,
       "kind": "choice",
       "min": 0,
-      "max": 14,
+      "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" ]
+      "choices": [
+        "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
+        "Vintage Chorus"
+      ]
     },
     {
       "id": "f3.p1",
@@ -4407,10 +4434,13 @@
       "layer": null,
       "kind": "choice",
       "min": 0,
-      "max": 14,
+      "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" ]
+      "choices": [
+        "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
+        "Vintage Chorus"
+      ]
     },
     {
       "id": "f4.p1",
@@ -4563,10 +4593,13 @@
       "layer": null,
       "kind": "choice",
       "min": 0,
-      "max": 14,
+      "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" ]
+      "choices": [
+        "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
+        "Vintage Chorus"
+      ]
     },
     {
       "id": "f5.p1",
@@ -4719,10 +4752,13 @@
       "layer": null,
       "kind": "choice",
       "min": 0,
-      "max": 14,
+      "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" ]
+      "choices": [
+        "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
+        "Vintage Chorus"
+      ]
     },
     {
       "id": "f6.p1",
@@ -8196,10 +8232,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 14,
+      "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" ]
+      "choices": [
+        "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
+        "Vintage Chorus"
+      ]
     },
     { "id": "pB.i1.p1", "name": "B I1 P1", "group": "effect", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pB.i1.p2", "name": "B I1 P2", "group": "effect", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -8253,10 +8292,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 14,
+      "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" ]
+      "choices": [
+        "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
+        "Vintage Chorus"
+      ]
     },
     { "id": "pB.i2.p1", "name": "B I2 P1", "group": "effect", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pB.i2.p2", "name": "B I2 P2", "group": "effect", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -8310,10 +8352,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 14,
+      "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" ]
+      "choices": [
+        "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
+        "Vintage Chorus"
+      ]
     },
     { "id": "pB.i3.p1", "name": "B I3 P1", "group": "effect", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pB.i3.p2", "name": "B I3 P2", "group": "effect", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -8367,10 +8412,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 14,
+      "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" ]
+      "choices": [
+        "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
+        "Vintage Chorus"
+      ]
     },
     { "id": "pB.i4.p1", "name": "B I4 P1", "group": "effect", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pB.i4.p2", "name": "B I4 P2", "group": "effect", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -8424,10 +8472,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 14,
+      "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" ]
+      "choices": [
+        "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
+        "Vintage Chorus"
+      ]
     },
     { "id": "pB.i5.p1", "name": "B I5 P1", "group": "effect", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pB.i5.p2", "name": "B I5 P2", "group": "effect", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -8481,10 +8532,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 14,
+      "max": 15,
       "default": 0,
       "unit": "",
-      "choices": [ "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter" ]
+      "choices": [
+        "Off", "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Delay", "Reverb", "Compressor", "EQ", "Pump", "Grain", "Room", "Pitch", "Stutter",
+        "Vintage Chorus"
+      ]
     },
     { "id": "pB.i6.p1", "name": "B I6 P1", "group": "effect", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
     { "id": "pB.i6.p2", "name": "B I6 P2", "group": "effect", "layer": "B", "kind": "float", "min": 0, "max": 1, "default": null, "unit": "", "generic": true },
@@ -9016,6 +9070,150 @@
       "default": 0,
       "unit": ""
     },
-    { "id": "soundOwnTempo", "name": "Own Tempo", "group": "master", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" }
+    { "id": "soundOwnTempo", "name": "Own Tempo", "group": "master", "layer": null, "kind": "bool", "min": 0, "max": 1, "default": 0, "unit": "" },
+    {
+      "id": "pA.g1.tune",
+      "name": "A G1 Tune",
+      "group": "source",
+      "layer": "A",
+      "kind": "choice",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": "",
+      "choices": [ "Off", "Auto" ]
+    },
+    {
+      "id": "pA.g1.files",
+      "name": "A G1 Files",
+      "group": "source",
+      "layer": "A",
+      "kind": "choice",
+      "min": 0,
+      "max": 3,
+      "default": 0,
+      "unit": "",
+      "choices": [ "Kit", "Keymap", "Round Robin", "Random" ]
+    },
+    {
+      "id": "pA.g2.tune",
+      "name": "A G2 Tune",
+      "group": "source",
+      "layer": "A",
+      "kind": "choice",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": "",
+      "choices": [ "Off", "Auto" ]
+    },
+    {
+      "id": "pA.g2.files",
+      "name": "A G2 Files",
+      "group": "source",
+      "layer": "A",
+      "kind": "choice",
+      "min": 0,
+      "max": 3,
+      "default": 0,
+      "unit": "",
+      "choices": [ "Kit", "Keymap", "Round Robin", "Random" ]
+    },
+    {
+      "id": "pA.g3.tune",
+      "name": "A G3 Tune",
+      "group": "source",
+      "layer": "A",
+      "kind": "choice",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": "",
+      "choices": [ "Off", "Auto" ]
+    },
+    {
+      "id": "pA.g3.files",
+      "name": "A G3 Files",
+      "group": "source",
+      "layer": "A",
+      "kind": "choice",
+      "min": 0,
+      "max": 3,
+      "default": 0,
+      "unit": "",
+      "choices": [ "Kit", "Keymap", "Round Robin", "Random" ]
+    },
+    {
+      "id": "pB.g1.tune",
+      "name": "B G1 Tune",
+      "group": "source",
+      "layer": "B",
+      "kind": "choice",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": "",
+      "choices": [ "Off", "Auto" ]
+    },
+    {
+      "id": "pB.g1.files",
+      "name": "B G1 Files",
+      "group": "source",
+      "layer": "B",
+      "kind": "choice",
+      "min": 0,
+      "max": 3,
+      "default": 0,
+      "unit": "",
+      "choices": [ "Kit", "Keymap", "Round Robin", "Random" ]
+    },
+    {
+      "id": "pB.g2.tune",
+      "name": "B G2 Tune",
+      "group": "source",
+      "layer": "B",
+      "kind": "choice",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": "",
+      "choices": [ "Off", "Auto" ]
+    },
+    {
+      "id": "pB.g2.files",
+      "name": "B G2 Files",
+      "group": "source",
+      "layer": "B",
+      "kind": "choice",
+      "min": 0,
+      "max": 3,
+      "default": 0,
+      "unit": "",
+      "choices": [ "Kit", "Keymap", "Round Robin", "Random" ]
+    },
+    {
+      "id": "pB.g3.tune",
+      "name": "B G3 Tune",
+      "group": "source",
+      "layer": "B",
+      "kind": "choice",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": "",
+      "choices": [ "Off", "Auto" ]
+    },
+    {
+      "id": "pB.g3.files",
+      "name": "B G3 Files",
+      "group": "source",
+      "layer": "B",
+      "kind": "choice",
+      "min": 0,
+      "max": 3,
+      "default": 0,
+      "unit": "",
+      "choices": [ "Kit", "Keymap", "Round Robin", "Random" ]
+    }
   ]
 }

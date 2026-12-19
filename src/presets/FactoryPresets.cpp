@@ -19,9 +19,19 @@ namespace coolsynth::presets
         const char* const order090[] = {
 #include "ProgramOrder090.inc"
         };
-        // 0.9.0's sounds that left the bank (D590, 0.21.0: the drum kits, on the 808 kit sources that left): each keeps
-        // its place as a stand-in (K17; TODO's rule: a sound that has to go keeps its place with a stand-in)
-        const char* const retired090[] = { "Workshop/Basic Kit", "Studio 1982/808 Kit" };
+        // 0.9.0's sounds that left the bank (D590, 0.21.0: the drum kits, on the 808 kit sources that left; D607, 0.26.0:
+        // Succession 808, the owner's choice): each keeps its place as a stand-in (K17; TODO's rule: a sound that has to
+        // go keeps its place with a stand-in), so no other sound's program number moves. What a host's choice of it says.
+        struct Retired
+        {
+            const char* key;
+            const char* why;
+        };
+        const Retired retired090[] = {
+            { "Workshop/Basic Kit", " left CoolSynth in 0.21.0 with the drum-kit sources it played; drums are in CoolSynth 808." },
+            { "Studio 1982/808 Kit", " left CoolSynth in 0.21.0 with the drum-kit sources it played; drums are in CoolSynth 808." },
+            { "Engine Room/Succession 808", " left CoolSynth in 0.26.0; 808 Boom is the 808 bass in Engine Room." },
+        };
         // 0.25.0: the sounds added since 0.9.0, "Room/Name", in the places 0.24.0 gave them (programs 209 to 221, as
         // tests/data/host-parameters-0.9.5.txt pins them). Fixed like 0.9.0's list: a sound added later to a room file
         // that sorts before 13-museum.csbank still goes after these and moves none of their numbers. Never reorder or
@@ -90,13 +100,15 @@ namespace coolsynth::presets
                 {
                     const auto k = juce::String::fromUTF8(key);
                     const auto room = k.upToFirstOccurrenceOf("/", false, false), name = k.fromFirstOccurrenceOf("/", false, false);
-                    if (std::any_of(std::begin(retired090), std::end(retired090), [&](const char* r) { return k == r; }))
+                    if (const auto* r = std::find_if(std::begin(retired090), std::end(retired090), [&](const Retired& x) { return k == x.key; });
+                        r != std::end(retired090))
                     {
                         FactoryPreset standIn;
                         standIn.name = name;
                         standIn.category = room;
                         standIn.kind = "Drums & Hits"; // as they were
                         standIn.retired = true;
+                        standIn.retiredNotice = name + r->why;
                         ordered.push_back(std::move(standIn));
                         continue;
                     }

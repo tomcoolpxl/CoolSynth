@@ -576,6 +576,9 @@ namespace coolsynth::panel
         /** A source slot's Normalize, or a Sample or Grain card's Sample, with the player's file: the gain it was levelled
             by, "gain +3.3 dB", "gain +3.3 dB when on" with Normalize off, "gain: measuring"; empty for anything else. */
         [[nodiscard]] juce::String gainWords(const Place&) const;
+        /** 0.26.0: Tune's words (the note found in the player's file) and Files' (how the folder plays); gainWords gives
+            them for those two settings. */
+        [[nodiscard]] juce::String ownFileWords(const Place&) const;
         [[nodiscard]] juce::Colour sourceColour(int source) const;
         [[nodiscard]] juce::Colour tagColour(const juce::String& code) const;
         [[nodiscard]] juce::RangedAudioParameter* parameter(const juce::String& id) const;

@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.25.1.
+Version 0.26.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -51,7 +51,7 @@ Units:
 
 ## Counts
 
-- 1307 settings.
+- 1319 settings.
   - arp: 53
   - chaos: 2
   - chord: 24
@@ -67,13 +67,13 @@ Units:
   - matrix: 384
   - mix: 24
   - play: 18
-  - source: 138
+  - source: 150
   - stepSequencer: 104
   - voice: 24
 - source slots (g1, g2, g3): 11 types, Off included.
 - filter slots (p1, p2, p3): 9 types, Off included.
-- effect slots (i1, i2, i3, i4, i5, i6): 15 types, Off included.
-- masterEffect slots (f1, f2, f3, f4, f5, f6): 15 types, Off included.
+- effect slots (i1, i2, i3, i4, i5, i6): 16 types, Off included.
+- masterEffect slots (f1, f2, f3, f4, f5, f6): 16 types, Off included.
 - Parts: 288 names in all.
   - play: 109
   - layerA: 219
@@ -111,10 +111,10 @@ A sub-line gives the card's knobs at normal size, in the card's order.
   - behind the arrow: Strike Pos, Damping, Release Damp, Pan, Octave, Fine, Semitone, Key Track
 - Sample (index 8): Sample, Start, Loop, Loop Start, Loop End, Loop Fade, Reverse, Style, Slices, Count, Sensitivity, First Key
   - card: Sample, Start, Loop, Level
-  - behind the arrow: Loop Start, Loop End, Loop Fade, Reverse, Style, Slices, Count, Sensitivity, First Key, Pan, Octave, Fine, Semitone, Key Track, Normalize
+  - behind the arrow: Loop Start, Loop End, Loop Fade, Reverse, Style, Slices, Count, Sensitivity, First Key, Pan, Octave, Fine, Semitone, Key Track, Normalize, Tune, Files
 - Grain (index 9): Sample, Position, Scan, Size, Density, Spray, Pitch Spray, Spread
   - card: Sample, Position, Size, Level
-  - behind the arrow: Scan, Density, Spray, Pitch Spray, Spread, Pan, Octave, Fine, Semitone, Key Track, Normalize
+  - behind the arrow: Scan, Density, Spray, Pitch Spray, Spread, Pan, Octave, Fine, Semitone, Key Track, Normalize, Tune
 - Chip (index 10): Chip, Wave, Duty, Table, Sequence, Speed, Depth, Decay, Sweep, Frame, Output, Raw
   - card: Chip, Wave, Duty, Level
   - behind the arrow: Table, Sequence, Speed, Depth, Decay, Sweep, Frame, Output, Raw, Pan, Octave, Fine, Semitone, Key Track
@@ -190,6 +190,9 @@ A sub-line gives the card's knobs at normal size, in the card's order.
 - Stutter (index 14): Interval, Offset, Chance, Hold, Grid, Gate, Variation, Roll, Pitch, Decay, Reverse, Mode
   - card: Interval, Chance, Roll, Mode
   - behind the arrow: Offset, Hold, Grid, Gate, Variation, Pitch, Decay, Reverse
+- Vintage Chorus (index 15): Rate, Depth, Mix, Width, Low Cut
+  - card: Rate, Depth, Mix, Width
+  - behind the arrow: Low Cut
 
 ### Master effects (masterEffect: f1, f2, f3, f4, f5, f6)
 
@@ -207,6 +210,8 @@ A sub-line gives the card's knobs at normal size, in the card's order.
 - amount: Combine Amount, 0 to 1 %, default 0.5
 - on: On, off or on, default on
 - norm: Normalize, off or on, default on
+- tune: Tune, choice of 2: Off, Auto; default Off
+- files: Files, choice of 4: Kit, Keymap, Round Robin, Random; default Kit
 
 ## Settings outside the slots
 

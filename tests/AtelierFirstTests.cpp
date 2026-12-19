@@ -119,7 +119,8 @@ public:
         namespace p = coolsynth::presets;
         expect(p::getFactoryPresetCount() >= 209, "0.9.0's 209 places all there (two keep the kits that left in 0.21.0, D590)");
         expect(p::getFactoryPreset(14).retired && p::getFactoryPreset(121).retired, "Basic Kit's and 808 Kit's places, kept and retired");
-        expectEquals(p::getFactorySoundCount(), p::getFactoryPresetCount() - 2, "every other place a sound");
+        expect(p::getFactoryPreset(135).retired, "Succession 808's place, kept and retired (0.26.0, D607)");
+        expectEquals(p::getFactorySoundCount(), p::getFactoryPresetCount() - 3, "every other place a sound");
         for (const auto& r : programsAt090)
             for (int i = r.first; i < r.first + r.count; ++i)
                 expectEquals(p::getFactoryPreset(i).category, juce::String(r.room), "program " + juce::String(i) + "'s room");

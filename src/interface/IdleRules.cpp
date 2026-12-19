@@ -27,6 +27,7 @@
 #include "synth/v3/Modulation.h"
 #include "synth/v3/Part.h"
 #include "synth/v3/Samples.h"
+#include "synth/v3/UserLibrary.h"
 
 namespace coolsynth::ui
 {
@@ -210,6 +211,18 @@ namespace coolsynth::ui
             // a source slot's Normalize (D446) levels only the player's own file (WP15 bundle 7)
             if (layer >= 0 && kind == 'g' && field == "norm" && synth.getUserFile(layer, slotIndex).isEmpty())
                 return make("built-in instrument", "load your own file");
+            // 0.26.0: Tune tunes one file of the player's; Files plays a folder of them
+            if (layer >= 0 && kind == 'g' && (field == "tune" || field == "files"))
+            {
+                const auto file = synth.getUserFile(layer, slotIndex);
+                if (file.isEmpty())
+                    return make("built-in instrument", "load your own file");
+                const bool folder = coolsynth::synth::v3::UserLibrary::instance().fileFor(file).isDirectory();
+                if (field == "tune" && folder)
+                    return make("a folder: each file plays from its own note", "load one file");
+                if (field == "files" && ! folder)
+                    return make("one file", "load a folder");
+            }
         }
         // a Free macro (D401, WP15 E16): no name and no routing reads it; a named one nothing reads (WP26 E25). A pin or
         // a default is its setting's own (WP31)

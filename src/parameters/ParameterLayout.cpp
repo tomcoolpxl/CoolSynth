@@ -360,5 +360,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout coolsynth::parameters::creat
         group->addChild(std::make_unique<juce::AudioParameterBool>(juce::ParameterID { "soundOwnTempo", coolsynth::parameters::ids::parameterVersionHint }, "Own Tempo", false));
         layout.add(std::move(group));
     }
+    // and every source slot's Tune and Files (0.26.0), after it: the last, so nothing before them moves
+    layout.add(coolsynth::parameters::v3::makeOwnRecordingsGroup());
     return layout;
 }

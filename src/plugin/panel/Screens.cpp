@@ -461,7 +461,7 @@ namespace coolsynth::panel::screens
             const char* path;
             bool fill;
         };
-        const std::array<Page, 26> pages { { // 31 until the five machine sources left (0.21.0, D590)
+        const std::array<Page, 27> pages { { // 31 until the five machine sources left (0.21.0, D590); 27 with the Vintage Chorus
             { 0, "Noise", "M2 38 L8 22 L13 46 L19 28 L24 52 L30 18 L36 42 L41 30 L47 56 L53 24 L58 44 L64 16 L70 40 L75 30 L81 50 L87 26 L94 38", false },
             { 0, "FM2", "M2 35 C6 8 12 8 16 35 C20 62 26 62 30 35 C33 10 37 10 40 35 C43 60 47 60 50 35 C55 6 63 6 68 35 C73 64 81 64 86 35 C88 22 91 22 94 35", false },
             { 0, "FM4", "M6 44 h14 v-16 h-14 z M20 36 h9 M29 44 h14 v-16 h-14 z M43 36 h9 M52 44 h14 v-16 h-14 z M66 36 h9 M75 44 h14 v-16 h-14 z", false },
@@ -488,6 +488,8 @@ namespace coolsynth::panel::screens
             { 2, "Room", "M6 64 V16 M16 64 V34 M24 64 V28 M32 46 C50 56 70 62 94 64", false },
             { 2, "Pitch", "M2 48 C14 28 34 28 48 48 C62 68 82 68 94 48 M2 22 C8 10 18 10 25 22 C32 34 42 34 48 22 C55 10 65 10 71 22 C78 34 88 34 94 22", false },
             { 2, "Stutter", "M4 58 L18 20 V58 M26 58 L40 20 V58 M48 58 L62 20 V58 M70 58 L84 20 V58", false },
+            // 0.26.0: the Chorus's picture of a wave and its two copies, until the designer draws its own
+            { 2, "Vintage Chorus", "M2 35 C14 9 34 9 48 35 C62 61 82 61 94 35 M2 40 C16 14 36 16 50 40 C63 61 82 59 94 30 M2 30 C12 8 32 4 46 30 C61 61 82 66 94 40", false },
         } };
 
         const Page* pageOf(int kind, const juce::String& type)
@@ -1237,7 +1239,7 @@ namespace coolsynth::panel::screens
         if (name.isEmpty())
             return nullptr;
         // the file's time in the key: a file put back or written over is read again (K15)
-        const auto file = coolsynth::synth::v3::UserLibrary::instance().folder().getChildFile(name);
+        const auto file = coolsynth::synth::v3::UserLibrary::instance().fileFor(name);
         const auto key = "user:" + name + ":" + juce::String(file.getLastModificationTime().toMilliseconds());
         return juce::SharedResourcePointer<Reader>()->get(key, [file]
         {
@@ -1433,7 +1435,7 @@ namespace coolsynth::panel::screens
                 out.line = moved(page->path, [&](juce::Point<float> q, int) { return juce::Point<float>(q.x, about(q.y, 24.0f, ratio(units("Depth"), 0.6f, 1.7f))); });
             else if (t == "Flanger")
                 out.line = moved(page->path, [&](juce::Point<float> q, int) { return juce::Point<float>(q.x, about(q.y, 22.0f, ratio(units("Mix"), 0.5f, 2.0f))); });
-            else if (t == "Chorus")
+            else if (t == "Chorus" || t == "Vintage Chorus")
             {
                 // Depth: how far the two copies stray from the wave
                 auto s = parse(page->path);

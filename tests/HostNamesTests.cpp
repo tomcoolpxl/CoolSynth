@@ -201,7 +201,8 @@ public:
         {
             const auto& all = synth->getParameters();
             auto* last = dynamic_cast<juce::AudioProcessorParameterWithID*>(all.getLast());
-            expect(last != nullptr && last->paramID == "soundOwnTempo", "Own Tempo last in the host's list");
+            expect(last != nullptr && last->paramID == "pB.g3.files", "0.26.0's B G3 Files last in the host's list, after Own Tempo");
+            expectEquals(hostName(*synth, "pB.g3.files"), juce::String("B G3 Files"));
         }
         if (auto* target = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.voice.env2Target")))
             expectEquals(target->choices.joinIntoString("|"), juce::String("Cutoff|Pitch|Pitch 2|Cutoff + Pitch 2"));

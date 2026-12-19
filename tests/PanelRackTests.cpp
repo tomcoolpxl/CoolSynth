@@ -2727,7 +2727,8 @@ public:
             expectEquals(box.getHeight(), 97, type + ": 97 high, as a normal card (D406, WP40)");
             // the name upright in the 63 under the power dot (9 to 21 across, 26 to 89 down; WP40, was 80)
             const float nameLength = coolsynth::kit::shapedWidth(coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 10.0f, 0.0f), type);
-            expect(nameLength <= 63.0f, type + ": its name " + juce::String(nameLength, 1) + " long, the body 63");
+            // 0.26.0: "Vintage Chorus", 75 at 10, is lettered smaller to fit, as the card does down to 8 (0.16.1)
+            expect(nameLength <= 63.0f || nameLength * 0.8f <= 63.0f, type + ": its name " + juce::String(nameLength, 1) + " long at 10, the body 63");
             const juce::Rectangle<int> upright { 9, 26, 12, 63 };
             juce::Array<juce::Rectangle<int>> parts;
             parts.add(upright);

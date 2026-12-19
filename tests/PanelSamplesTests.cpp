@@ -607,8 +607,10 @@ private:
         int shown = names.size();
         for (const auto& s : settings.main)
             shown += s.id.isNotEmpty() ? 1 : 0;
-        // G2 has Combine and Amount beside G1's 19, three pages of 8 either way (D448)
-        expectEquals(shown, 21, "the G2 Sample card's settings with Normalize, Combine and Amount");
+        // G2 has Combine and Amount beside G1's 19, three pages of 8 either way (D448); 0.26.0 (D621): Tune and Files
+        expectEquals(shown, 23, "the G2 Sample card's settings with Normalize, Tune, Files, Combine and Amount");
+        expectEquals(names.indexOf("Tune"), names.indexOf("Normalize") + 1, "Tune after Normalize");
+        expectEquals(names.indexOf("Files"), names.indexOf("Tune") + 1, "Files after Tune");
     }
 
     /** D445, on request only (COOLSYNTH_MEASURE_LIBRARY=1): the loudness one loud note of every installed library

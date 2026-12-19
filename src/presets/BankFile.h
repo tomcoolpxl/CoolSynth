@@ -55,9 +55,11 @@ namespace coolsynth::presets
         // The sound's 8 macro names ("macros = names=Blare,Thickness,Swell,Shimmer", one to eight), or empty: the roles
         // (D177, D380).
         std::array<juce::String, 8> macroNames {};
-        // A 0.9.0 sound that left the bank (D590: Basic Kit and 808 Kit, in 0.21.0): its place is kept, so every later
-        // host program number names the same sound (K17), but it is in no list and loads nothing. Never in a file.
+        // A 0.9.0 sound that left the bank (D590: Basic Kit and 808 Kit, in 0.21.0; D607: Succession 808, in 0.26.0): its
+        // place is kept, so every later host program number names the same sound (K17), but it is in no list and loads
+        // nothing; retiredNotice says why when a host asks for it. Never in a file.
         bool retired = false;
+        juce::String retiredNotice;
     };
 
     struct BankParseResult

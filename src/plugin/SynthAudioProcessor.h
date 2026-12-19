@@ -147,6 +147,11 @@ public:
         takes it from the panel (WP10 chunk 11, UserFileLevel.h). Message thread. */
     void setUserFileGain(int part, int slot, float decibels);
     [[nodiscard]] float getUserFileGain(int part, int slot) const;
+    /** The note the slot's own file sounds (0.26.0), kept with the file in the state and a saved sound: a fractional MIDI
+        note; -1 when it was measured and none was found; -2 when it was never measured. Message thread. */
+    void setUserFileNote(int part, int slot, double note, bool byName);
+    [[nodiscard]] double getUserFileNote(int part, int slot) const;
+    [[nodiscard]] bool userFileNoteByName(int part, int slot) const;
     /** True while the slot's file is still being measured: its gain is not known yet (WP15 bundle 7, the panel's words). */
     [[nodiscard]] bool userFileMeasuring(int part, int slot) const;
     /** Offline use (tools, tests): every file still being measured measured here and now, its gain set. */
@@ -892,10 +897,13 @@ private:
     std::array<juce::String, userSoundSlots> userSoundNames;   // message thread
     std::array<std::atomic<int>, userSoundSlots> userSoundHandles; // read by the audio thread
     std::array<std::atomic<float>, userSoundSlots> userSoundGains {}; // each file's levelling gain in dB, read by the audio thread
+    std::array<std::atomic<float>, userSoundSlots> userSoundNotes {}; // each file's note for Tune Auto, -1 for none; audio thread reads
+    std::array<juce::String, userSoundSlots> noteAsked;                // message thread: a file asked for its note alone, once
+    void setOwnRecordingDefaults(int part, int slot, const juce::String& name); // a new load: Tune Auto, a folder's Files
     void refreshUserSounds();
     // A user file's levelling (WP10 chunk 11, UserFileLevel.h): measured when a slot takes it, and again when its slot
     // turns from Sample to Grain or back; the gain lands only while the slot still plays that file in that form.
-    void levelUserFile(int part, int slot);
+    void levelUserFile(int part, int slot, bool gainToo = true);
     void noteLevelledForms();
     [[nodiscard]] int userFileForm(int part, int slot); // 0 none (no file, or another type), 1 Sample, 2 Grain
     [[nodiscard]] juce::String userFilesText() const;   // the USER_FILES child, for the undo steps

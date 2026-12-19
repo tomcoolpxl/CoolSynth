@@ -8,6 +8,8 @@
 #include "plugin/panel/SaveSound.h"
 #include "plugin/panel/TopLayout.h"
 #include "presets/MySounds.h"
+#include "plugin/OwnFiles.h"
+#include "interface/PartNames.h"
 #include "interface/InterfaceModel.h"
 #include "interface/ModRoutings.h"
 #include "interface/ViewState.h"
@@ -740,6 +742,26 @@ namespace coolsynth::panel
             catchUp();
         };
         sounds->actions.playSampleNote = [this] { synth.playSampleNote(); };
+        // 0.26.0: Add files, the system's open window (several files, WAV, AIFF, FLAC) on the player's click only
+        sounds->actions.addFiles = [this]
+        {
+            static juce::File lastFolder; // the folder it last opened in this run; the system's own choice the first time
+            addChooser = std::make_unique<juce::FileChooser>("Add files to your files", lastFolder, "*.wav;*.aif;*.aiff;*.flac", true);
+            juce::Component::SafePointer<Board> safe(this);
+            addChooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles
+                                        | juce::FileBrowserComponent::canSelectMultipleItems,
+                                    [safe](const juce::FileChooser& chooser)
+                                    {
+                                        juce::StringArray paths;
+                                        for (const auto& f : chooser.getResults())
+                                            paths.add(f.getFullPathName());
+                                        if (paths.isEmpty())
+                                            return; // Cancel adds nothing
+                                        lastFolder = chooser.getResult().getParentDirectory();
+                                        if (auto* b = safe.getComponent())
+                                            (void) b->addFiles(paths);
+                                    });
+        };
         sounds->actions.showFolder = []
         {
             const auto folder = coolsynth::presets::MySounds::folder();
@@ -1606,6 +1628,141 @@ namespace coolsynth::panel
     }
 
     void Board::setNotice(const juce::String& text, int milliseconds, bool important) { hint->setNotice(text, milliseconds, important); }
+
+    // ---- 0.26.0: files dropped on a Sample or Grain card, Add files (OwnFiles.h) ------------------------------------
+
+    namespace
+    {
+        /** The card a file hovers over, outlined in the sources' colour; takes no mouse. */
+        class DropOutline final : public juce::Component
+        {
+        public:
+            explicit DropOutline(juce::Colour c) : colour(c) { setInterceptsMouseClicks(false, false); }
+            void paint(juce::Graphics& g) override
+            {
+                g.setColour(colour);
+                g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(1.0f), 6.0f, 2.0f);
+            }
+            juce::Colour colour;
+        };
+
+        /** Visible with every parent up to the board (isShowing needs a window on the screen; a test has none). */
+        bool shownOnBoard(const juce::Component* c)
+        {
+            for (; c != nullptr; c = c->getParentComponent())
+            {
+                if (! c->isVisible())
+                    return false;
+                if (dynamic_cast<const Board*>(c) != nullptr)
+                    return true;
+            }
+            return false;
+        }
+
+        juce::String copyingWords() { return juce::String(juce::CharPointer_UTF8("Copying\xe2\x80\xa6")); }
+    }
+
+    std::optional<std::pair<int, int>> Board::sourceCardAt(juce::Point<int> at, juce::Rectangle<int>* area)
+    {
+        for (int layer = 0; layer < 2; ++layer)
+            for (int slot = 1; slot <= 3; ++slot)
+                if (auto* c = names.find("card." + juce::String(layer == 0 ? "A" : "B") + ".G" + juce::String(slot)); c != nullptr && shownOnBoard(c))
+                    if (const auto r = getLocalArea(c, c->getLocalBounds()); r.contains(at))
+                    {
+                        if (area != nullptr)
+                            *area = r;
+                        return std::make_pair(layer, slot);
+                    }
+        return std::nullopt;
+    }
+
+    juce::Rectangle<int> Board::dropOutlineShown() const
+    {
+        return dropOutline != nullptr && dropOutline->isVisible() ? dropOutline->getBounds() : juce::Rectangle<int>();
+    }
+
+    void Board::fileDragMove(const juce::StringArray& files, int x, int y)
+    {
+        namespace s = coolsynth::samples;
+        juce::Rectangle<int> area;
+        const auto at = sourceCardAt({ x, y }, &area);
+        std::optional<s::Card> card;
+        juce::String place;
+        if (at.has_value())
+        {
+            card = s::cardOf(synth, { at->first, at->second });
+            place = coolsynth::ui::names::placeOf(synth.getValueTreeState(), coolsynth::ui::names::prefixOf(at->first, "G" + juce::String(at->second)));
+        }
+        const bool takes = card.has_value() && s::own::holdsSound(files);
+        if (dropOutline == nullptr)
+        {
+            dropOutline = std::make_unique<DropOutline>(look.colours.source);
+            addChildComponent(*dropOutline);
+        }
+        dropOutline->setBounds(takes ? area : juce::Rectangle<int>());
+        dropOutline->setVisible(takes);
+        if (takes)
+            dropOutline->toFront(false);
+        setNotice(s::own::hoverWords(files, card, place), 2000);
+    }
+
+    void Board::fileDragExit(const juce::StringArray&)
+    {
+        if (dropOutline != nullptr)
+            dropOutline->setVisible(false);
+    }
+
+    void Board::filesDropped(const juce::StringArray& files, int x, int y)
+    {
+        namespace s = coolsynth::samples;
+        fileDragExit(files);
+        const auto at = sourceCardAt({ x, y });
+        const auto card = at.has_value() ? s::cardOf(synth, { at->first, at->second }) : std::nullopt;
+        if (! card.has_value() || ! s::own::holdsSound(files))
+        {
+            setNotice(s::own::hoverWords(files, card, {}), 4000);
+            return;
+        }
+        // the copy in the background, so a folder of takes does not hold the panel; then the load, one undo step
+        setNotice(copyingWords(), 60000);
+        juce::Component::SafePointer<Board> safe(this);
+        const s::SlotRef slot { at->first, at->second };
+        const auto kind = *card;
+        juce::Thread::launch([safe, files, slot, kind]
+        {
+            auto taken = s::own::take(files, kind);
+            juce::MessageManager::callAsync([safe, slot, taken]
+            {
+                if (auto* b = safe.getComponent())
+                {
+                    b->setNotice(s::own::load(b->synth, slot, taken), 6000);
+                    b->catchUp();
+                }
+            });
+        });
+    }
+
+    juce::String Board::dropFilesOn(int layer, int slot, const juce::StringArray& files)
+    {
+        namespace s = coolsynth::samples;
+        const s::SlotRef ref { juce::jlimit(0, 1, layer), juce::jlimit(1, 3, slot) };
+        const auto card = s::cardOf(synth, ref);
+        const auto words = card.has_value() ? s::own::load(synth, ref, s::own::take(files, *card)) : s::own::hoverWords(files, std::nullopt, {});
+        setNotice(words, 6000);
+        catchUp();
+        return words;
+    }
+
+    juce::String Board::addFiles(const juce::StringArray& files)
+    {
+        juce::String said;
+        const auto added = coolsynth::samples::own::add(files, said);
+        sounds->lookAgain();
+        if (! added.isEmpty())
+            sounds->showFile(added[0]);
+        setNotice(said, 6000);
+        return said + (added.isEmpty() ? juce::String() : " (" + added.joinIntoString(", ") + ")");
+    }
 
     namespace
     {

@@ -453,7 +453,7 @@ private:
 
     RETIRED_TEST_APART void programsKept()
     {
-        beginTest("Basic Kit and 808 Kit keep their host program numbers (K17) as places that load nothing, and say why");
+        beginTest("Basic Kit, 808 Kit and Succession 808 keep their host program numbers (K17) as places that load nothing, and say why");
         namespace p = coolsynth::presets;
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(retired::soundNamed("Reese"));
@@ -471,12 +471,18 @@ private:
         for (const int i : p::factoryShownOrder())
             expect(! p::getFactoryPreset(i).retired, "no retired place in the lists");
         expectEquals(static_cast<int>(p::factoryShownOrder().size()), p::getFactorySoundCount());
-        expectEquals(p::getFactorySoundCount(), 220, "the bank's 220 sounds (207, and 0.24.0's 13 in the Museum)");
-        const int acid = retired::soundNamed("Acid"), succession = retired::soundNamed("Succession 808");
+        expectEquals(p::getFactorySoundCount(), 219, "the bank's 219 sounds (207, 0.24.0's 13 in the Museum, Succession 808 gone in 0.26.0)");
+        const int acid = retired::soundNamed("Acid");
         expectEquals(acid, 108, "Acid keeps its place");
-        expectEquals(succession, 135, "Succession 808 keeps its place");
         expectEquals(p::getFactoryPreset(acid).kind, juce::String("Bass"));
-        expectEquals(p::getFactoryPreset(succession).kind, juce::String("Drums & Hits"));
+        // 0.26.0 (D607): Succession 808 left; its place, 135, is kept, so no later sound's number moves
+        expectEquals(retired::soundNamed("Succession 808"), -1, "no sound by that name");
+        expect(p::getFactoryPreset(135).retired, "program 135 kept");
+        expectEquals(p::getFactoryPreset(135).name, juce::String("Succession 808"));
+        expectEquals(retired::soundNamed("Odyssey Chameleon Bass"), 209, "the sounds after it where they were");
+        synth->setCurrentProgram(135);
+        expectEquals(synth->takeStateNotice(), juce::String("Succession 808 left CoolSynth in 0.26.0; 808 Boom is the 808 bass in Engine Room."));
+        expectEquals(synth->getPatchName(), before, "the sound playing stays");
     }
 
     RETIRED_TEST_APART void kitModeKept()

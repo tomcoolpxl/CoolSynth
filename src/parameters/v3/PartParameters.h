@@ -128,6 +128,9 @@ namespace coolsynth::parameters::v3
     /** 0.23.0: each layer's accent per step of the step sequencer ("pA.step.accent1" to "pA.step.accent16", on or off),
         layer A's then layer B's; one group after the Accent and Slide group, so nothing before them moves. */
     [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeStepAccentGroup();
+    /** Every source slot's Tune and Files (0.26.0), "pA.g1.tune", "pA.g1.files" .. "pB.g3.files": one group at the very end
+        of the list, after Own Tempo, so nothing before them moves. */
+    [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeOwnRecordingsGroup();
 
     /** A macro whose host name is the playing sound's name for it, "1 Bite" (D248), or "Macro 1" without one. The
         processor sets the name on the message thread and tells the host (JUCE's parameter-info notice, as D228). */

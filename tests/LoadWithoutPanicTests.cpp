@@ -361,9 +361,16 @@ namespace
         t.expect(o.setUp, what + ": a setting it needs was not found");
         t.expect(o.loaded, what + ": the route did not load");
         t.expect(o.playedBefore > 1.0e-3f, what + ": nothing sounded before the load");
-        t.expect(o.settling < settlingLevel, what + ": the sound before goes on after its 10 ms fade, " + db(o.settling));
-        t.expect(o.leftAfter < silentLevel, what + ": something of the sound before is left 150 ms after the load, " + db(o.leftAfter));
-        t.expect(o.leftLater < silentLevel, what + ": something sounds after the key-ups, " + db(o.leftLater));
+        // Since 0.23.0 (D596, D597) a sound loaded into layer B leaves layer A's sound playing, its held notes, tails
+        // and arp: the sound before ending is asked of every other route (found by 0.26.0's whole run, D621).
+        if (route.name != "a load into layer B")
+        {
+            t.expect(o.settling < settlingLevel, what + ": the sound before goes on after its 10 ms fade, " + db(o.settling));
+            t.expect(o.leftAfter < silentLevel, what + ": something of the sound before is left 150 ms after the load, " + db(o.leftAfter));
+            t.expect(o.leftLater < silentLevel, what + ": something sounds after the key-ups, " + db(o.leftLater));
+        }
+        else
+            t.expect(o.settling > settlingLevel, what + ": layer A's sound plays on beside the load into layer B, " + db(o.settling));
         t.expect(! o.clicks(), what + ": the switch is rougher than the sound, " + juce::String(o.during / std::max(o.own, 1.0e-4f), 2) + "x");
         t.expect(! o.keyLitAfter, what + ": a key stays lit after its key-up");
         t.expect(o.keyRms > 1.0e-3f, what + ": a key after the load is not heard");

@@ -8,7 +8,7 @@ Two layers play at once, stacked, split or by velocity.
 
 Each layer has three sound sources, three filters or shapers and six effects, and each slot can hold any module of its type. Six master effects process both layers.
 
-It comes with 220 sounds, an arpeggiator and a chord mode. It works with any MIDI keyboard and supports the Arturia MiniLab 3's display and knobs.
+It comes with 219 sounds, an arpeggiator and a chord mode. It works with any MIDI keyboard and supports the Arturia MiniLab 3's display and knobs.
 
 ## Download
 
@@ -47,6 +47,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
 - Sound sources
   - virtual analog, noise, 2- and 4-operator FM, wavetable, Karplus-Strong string, modal (bars, bells), granular
   - multisampled instruments, and your own WAV, AIFF and FLAC files, sliced or as a kit
+  - drag your own files onto a sample card; Tune finds their pitch, a folder plays as a keymap, round robin or at random
   - sound chips: NES, Game Boy, C64 SID, AY and YM, Konami's SCC
 - Filters and shapers
   - ladder, diode ladder (LP, BP, HP), and state-variable with the Oberheim SEM's morph and the SID's 6581 and 8580
@@ -64,11 +65,11 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
   - poly, mono and legato, glide, and per layer accent and slide
 - Effects
   - distortion, lo-fi, compressor, EQ, tempo-synced ducking
-  - phaser, flanger, chorus
+  - phaser, flanger, chorus, vintage chorus
   - tape and ping-pong delay, plate reverb with shimmer, room reverb
   - granular, pitch shifter, stutter
 - Sounds
-  - 220 in 15 rooms, all loudness-matched
+  - 219 in 15 rooms, all loudness-matched
   - init sounds, synthwave, techno, ambient, lo-fi, recreations of classic synths
   - 40 sampled acoustic instruments
 - Controllers

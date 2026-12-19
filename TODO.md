@@ -5,12 +5,19 @@ owner was away are there too, each with every option.
 
 ## The owner's selection (D596, D597), the open list's head
 
-Your own recordings, for 0.26.0 (D615, D616), written and not built (`build/sound-next/own-recordings/`):
-- A file, a folder or several files dropped on a Sample or Grain card, copied into `Documents\CoolSynth\My Samples`;
-  Add files under Your files; a click on a listed file tries it.
-- Tune, Off or Auto: the pitch of a single note found at load. Files: Kit, Keymap, Round Robin, Random.
-- Parked from the writer's spec, not in 0.26.0: a drop on the Wavetable card and on a source's "+" tile; Tune Auto
-  for each file of a folder; reading note names of packs that call middle C "C3" (Serum 2, Logic).
+Your own recordings are in 0.26.0 (D621). Left open:
+- Parked from the writer's spec: a drop on the Wavetable card and on a source's "+" tile; Tune Auto for each file of
+  a folder; reading note names of packs that call middle C "C3" (Serum 2, Logic).
+- While a drop copies, "Copying…" is on the hint line, not in the card's name; the hovered card's name is not
+  dimmed to the file's; files added with Add files are scrolled to but not lit; a drop is not added to Recent.
+- The Add files button's system window and a real drag from Explorer or Finder have had no hands-on check.
+
+Found while 0.26.0 was made (D621), not built:
+- At a host block of 1 sample, an effect value moved by a fast LFO steps at each 32-sample piece in the effects that
+  ramp across a block (Flanger, LoFi Mix, EQ, Pump, Grain Mix, Room Mix, Vintage Chorus Depth and Mix: -61 to
+  -67 dBFS above 3 kHz, against -98 to -107 at a block of 64; Chorus and Delay, smoothed by time, show no step).
+- Acid's second phrase keeps bursts above 15 kHz (-51 to -59 dB) from its resonant Diode with accent, before and
+  after the 0.26.0 high-pass.
 
 Left open by 0.25.0 (D617):
 - The older prototype `prototypes/2026-12-13-simplified-layout` carries 11 part names that no longer exist.
@@ -80,11 +87,8 @@ Found while 0.25.0 was made (D604 to D606), not built:
   has a button between two oscillators, for ring mod alone. Nothing on ours says which source acts on which, and
   "combine" is our own word. A design question for the owner and the designer: a control on the second source's
   card that names the first ("Sync to VA 1"), or his block with a direction on it.
-- For the next sound release (D607): Succession 808 leaves the factory bank (220 sounds become 219; settle its effect
-  on program numbers and on the tests that name it); Pure Sub takes `rand=0` on its sine; 808 Boom takes env1 attack
-  3 ms, env3 attack 5 ms and decay 52 ms. The Oberheim sounds' stereo width stays as released, the owner's choice.
-  - Open: the Drive effect's tick 4 ms into the first note after a load; Odyssey Chameleon Bass's two bursts above
-    15 kHz; the Hoover tuned against a recording of the original.
+- Open from D607: Odyssey Chameleon Bass's two bursts above 15 kHz (the resonant SVF swept open in 2 to 5 ms, above).
+  The Oberheim sounds' stereo width stays as released, the owner's choice.
 - The designer's title picture in the README: it has white letters on a transparent ground, so it needs a dark band
   behind it or a dark-lettered version from him; the owner will look whether it suits.
 - A website for CoolSynth, the owner's plan for a later stage; a title wider than about 1,200 pixels there wants a

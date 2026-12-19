@@ -6,6 +6,8 @@
 
 #include <juce_events/juce_events.h>
 
+#include "synth/v3/FileNoteNames.h"
+#include "synth/v3/PitchFinder.h"
 #include "synth/v3/UserLibrary.h"
 
 namespace coolsynth::samples
@@ -46,7 +48,7 @@ namespace coolsynth::samples
         }
 
         /** One file as a slot of the form plays it. */
-        Measure measureFile(const juce::File& file, Form form, juce::AudioFormatManager& formats)
+        Measure measureFile(const juce::File& file, Form form, juce::AudioFormatManager& formats, bool findNote)
         {
             Measure result;
             std::unique_ptr<juce::AudioFormatReader> reader(formats.createReaderFor(file));
@@ -75,6 +77,10 @@ namespace coolsynth::samples
             LoudnessMeter meter(rate, 2);
             juce::AudioBuffer<float> chunk(2, framesPerRead);
             std::vector<float> mono(form == Form::grain ? static_cast<std::size_t>(framesPerRead) : 0u);
+            // The note's audio, read with the rest (0.26.0): the first 20 seconds in mono, as the pitch finder wants it.
+            const auto noteFrames = findNote ? static_cast<std::size_t>(std::min<juce::int64>(frames, static_cast<juce::int64>(std::ceil(20.0 * rate)))) : 0u;
+            std::vector<float> forNote;
+            forNote.reserve(noteFrames);
             for (juce::int64 at = 0; at < frames;)
             {
                 const int n = static_cast<int>(std::min<juce::int64>(framesPerRead, frames - at));
@@ -82,6 +88,8 @@ namespace coolsynth::samples
                 reader->read(&chunk, 0, n, at, true, true);
                 const float* left = chunk.getReadPointer(0);
                 const float* right = chunk.getReadPointer(reader->numChannels > 1 ? 1 : 0); // mono: the same on both sides
+                for (int i = 0; i < n && forNote.size() < noteFrames; ++i)
+                    forNote.push_back(0.5f * (left[i] + right[i]));
                 if (form == Form::grain)
                 {
                     for (int i = 0; i < n; ++i)
@@ -99,6 +107,17 @@ namespace coolsynth::samples
             result.read = true;
             result.lufs = meter.loudestLufs();
             result.gainDb = gainForLoudness(result.lufs);
+            if (findNote)
+            {
+                result.pitch = coolsynth::synth::v3::PitchFinder::find(forNote.data(), static_cast<int>(forNote.size()), rate);
+                if (result.pitch.found())
+                    result.note = std::round(result.pitch.note * 10000.0) / 10000.0;
+                else if (const int named = coolsynth::synth::v3::fileNames::noteIn(file.getFileNameWithoutExtension()); named >= 0)
+                {
+                    result.note = named;
+                    result.noteByName = true;
+                }
+            }
             return result;
         }
     }
@@ -204,7 +223,7 @@ namespace coolsynth::samples
                 missing.problem = "not found: " + fileOrKit.getFullPathName();
                 return missing;
             }
-            return measureFile(fileOrKit, form, formats);
+            return measureFile(fileOrKit, form, formats, true);
         }
 
         Measure result;
@@ -216,7 +235,7 @@ namespace coolsynth::samples
         // A kit plays one file a key: its loudest file sets the level, so no key is louder than one file would be.
         for (const auto& member : coolsynth::synth::v3::UserLibrary::kitFiles(fileOrKit))
         {
-            const auto one = measureFile(member, Form::sample, formats);
+            const auto one = measureFile(member, Form::sample, formats, false);
             if (one.read && (! result.read || one.lufs > result.lufs))
             {
                 result.read = true;

@@ -170,6 +170,8 @@ namespace coolsynth::parameters::v3
         std::atomic<float>* amount = nullptr;
         std::atomic<float>* on = nullptr; // the slot's switch (WP10, D390): "pA.g1.on", at the end of the host's list
         std::atomic<float>* normalize = nullptr; // a source slot's Normalize (D446): "pA.g1.norm", after the switches
+        std::atomic<float>* tune = nullptr;  // a source slot's Tune (0.26.0): "pA.g1.tune", Off or Auto, at the end of the list
+        std::atomic<float>* files = nullptr; // a source slot's Files (0.26.0): "pA.g1.files", Kit, Keymap, Round Robin or Random
     };
 
     /** A source slot's Normalize (D446), "pA.g1.norm" .. "pB.g3.norm", "A G1 Normalize" in a host: on by default; off, a
@@ -177,6 +179,16 @@ namespace coolsynth::parameters::v3
         cards show it after Key Track. In one group after the switches, so no parameter before it moves. */
     [[nodiscard]] juce::String normalizeParameterId(const SlotPath& path);
     [[nodiscard]] std::unique_ptr<juce::AudioParameterBool> makeSlotNormalize(const SlotPath& path);
+
+    /** A source slot's Tune (0.26.0), "pA.g1.tune" .. "pB.g3.tune", "A G1 Tune" in a host: Off (the default, how every sound
+        saved before plays) or Auto, the player's one file played from the note found in it when the slot took it. A new
+        load turns it to Auto. In one group at the end of the list, so no parameter before it moves. */
+    [[nodiscard]] juce::String tuneParameterId(const SlotPath& path);
+    [[nodiscard]] std::unique_ptr<juce::AudioParameterChoice> makeSlotTune(const SlotPath& path);
+    /** A source slot's Files (0.26.0), "pA.g1.files", "A G1 Files": how a folder of the player's files plays, Kit (the
+        default, as before), Keymap, Round Robin or Random (FolderPlay.h). Beside Tune, in the same group. */
+    [[nodiscard]] juce::String filesParameterId(const SlotPath& path);
+    [[nodiscard]] std::unique_ptr<juce::AudioParameterChoice> makeSlotFiles(const SlotPath& path);
 
     /** A slot's on and off switch (WP10, D390, D415), "pA.g1.on" .. "f6.on": on by default; off, a source is silent
         and a filter, shaper or effect is passed by, its settings kept. Not in the slot's group: every switch is in one

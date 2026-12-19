@@ -701,7 +701,7 @@ namespace coolsynth::panel
               tabSounds(skin(), repaints(), "Sounds", false), tabMine(skin(), repaints(), "My sounds", false),
               tabSamples(skin(), repaints(), "Samples", false), intoWhole(skin(), repaints(), "Whole", false), intoA(skin(), repaints(), "A", false), intoB(skin(), repaints(), "B", false),
               close(skin(), repaints(), "Close", false), undo(skin(), repaints(), "Undo", false), clear(skin(), repaints(), "Clear layer A", false),
-              showFolder(skin(), repaints(), "Show folder", false), forSpot(true),
+              showFolder(skin(), repaints(), "Show folder", false), addFilesButton(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Add files\xe2\x80\xa6")), false), forSpot(true),
               hintLine(repaints(), [this] { return hint; }, [this](juce::Graphics& g, const juce::String& t)
               {
                   // the panel's hint line's look (D430): the hint lettering in the dim ink, on its own middle
@@ -782,6 +782,9 @@ namespace coolsynth::panel
             };
             showFolder.onClick = [this] { if (owner.actions.showFolder) owner.actions.showFolder(); };
             showFolder.setHelpText("Show folder" + dot + "click");
+            // 0.26.0: Your files' Add files: copies the chosen files into your files; nothing is loaded, a click tries one
+            addFilesButton.onClick = [this] { if (owner.actions.addFiles) owner.actions.addFiles(); };
+            addFilesButton.setHelpText("Add files" + dot + "copy WAV, AIFF or FLAC files into your files (Documents, CoolSynth, My Samples)" + dot + "click");
 
             filters[rooms] = std::make_unique<FilterColumn>(*this, rooms, "All rooms", factoryRooms());
             filters[kinds] = std::make_unique<FilterColumn>(*this, kinds, "All kinds", coolsynth::presets::soundKinds());
@@ -821,6 +824,7 @@ namespace coolsynth::panel
             addChildComponent(undo);
             addAndMakeVisible(clear);
             addChildComponent(showFolder);
+            addChildComponent(addFilesButton);
             addAndMakeVisible(hintLine);
             // the head's lines naming both layers (WP14): read by a screen reader as text, their words on the hint line
             for (auto* line : { &lineA, &lineB })
@@ -1405,6 +1409,11 @@ namespace coolsynth::panel
             // (the MCP's click by name, the window's 486 with the Editor hidden holding nine of Room's sixteen) shows
             f.keepInView(f.chosenIndex());
             table->first = 0;
+            if (column == sources)
+            {
+                layOut(); // Your files has Add files under its list (0.26.0)
+                namePartsIfShown();
+            }
             relist();
             keepInView(cursorRow());
         }
@@ -1659,7 +1668,13 @@ namespace coolsynth::panel
                 f.place();
                 x += columnWidth + columnGap;
             }
-            tableArea = { x, listTop, w - edge - padX - x, contentBottom - listTop };
+            // 0.26.0: Your files has Add files under its list
+            addFilesShown = tab == Tab::samples && filter[sources] == coolsynth::samples::sources[1];
+            const float addRoom = addFilesShown ? capHeight + padY : 0.0f;
+            tableArea = { x, listTop, w - edge - padX - x, contentBottom - listTop - addRoom };
+            if (addFilesShown)
+                capAreas[&addFilesButton] = { tableArea.getX(), tableArea.getBottom() + padY, capWidth(addFilesButton.text(), false), capHeight };
+            addFilesButton.setVisible(addFilesShown);
             table->setBounds(whole({ tableArea.getX() + edge, rowsTop, tableArea.getWidth() - 2.0f * edge, tableArea.getBottom() - edge - rowsTop }));
             table->setVisible(! emptyShown);
 
@@ -1680,7 +1695,7 @@ namespace coolsynth::panel
             foot->setBounds(whole({ 0.0f, footTop, w, footHeight }));
             layOutFoot();
 
-            for (auto* b : { &tabSounds, &tabMine, &tabSamples, &intoWhole, &intoA, &intoB, &close, &showFolder })
+            for (auto* b : { &tabSounds, &tabMine, &tabSamples, &intoWhole, &intoA, &intoB, &close, &showFolder, &addFilesButton })
                 b->setBounds(whole(capAreas[b]));
             search->setBounds(whole(wellArea.reduced(edge)));
             remake();
@@ -1807,6 +1822,8 @@ namespace coolsynth::panel
                            tableArea.getX(), emptyTop + emptyBig + emptyGap + emptySilk * 0.5f, tableArea.getWidth(), juce::Justification::horizontallyCentred);
                 showFolder.paintStill(g, capAreas[&showFolder]);
             }
+            if (addFilesShown)
+                addFilesButton.paintStill(g, capAreas[&addFilesButton]);
             // the hint line's rule (D430); the foot has none of its own under it
             g.setColour(p.line);
             g.fillRect(edge, hintTop, w - 2.0f * edge, 1.0f);
@@ -1971,6 +1988,8 @@ namespace coolsynth::panel
             add("browser.hint", hintLine, [this] { return "hint line, " + (hint.isEmpty() ? juce::String("empty") : "\"" + hint + "\""); });
             if (emptyShown)
                 add("browser.showFolder", showFolder, [] { return juce::String("button, Show folder"); });
+            if (addFilesShown)
+                add("browser.addFiles", addFilesButton, [] { return juce::String("button, Add files (a click opens the system's file window; the MCP's add_files copies without it)"); });
         }
 
         void unnameParts()
@@ -1984,7 +2003,8 @@ namespace coolsynth::panel
         SynthAudioProcessor& synth;
         Model& model;
         UiMap& map;
-        CapButton tabSounds, tabMine, tabSamples, intoWhole, intoA, intoB, close, undo, clear, showFolder;
+        CapButton tabSounds, tabMine, tabSamples, intoWhole, intoA, intoB, close, undo, clear, showFolder, addFilesButton;
+        bool addFilesShown = false; // 0.26.0: Your files on the Samples tab
         Spot forSpot; // "For A · G1 Sample", from a card: only read
         std::unique_ptr<SearchField> search;
         std::array<std::unique_ptr<FilterColumn>, filterColumns> filters;
@@ -2801,6 +2821,17 @@ namespace coolsynth::panel
     {
         plate->table->first = first;
         plate->table->place();
+    }
+
+    void Browser::showFile(const juce::String& name)
+    {
+        auto& p = *plate;
+        for (std::size_t i = 0; i < p.listed.size(); ++i)
+            if (const auto* s = p.listed[i]; s != nullptr && s->choice.isUserFile() && s->choice.file == name)
+            {
+                scrollTo(static_cast<int>(i));
+                return;
+            }
     }
 
     int Browser::previewSound() const noexcept { return plate->previewing; }

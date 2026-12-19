@@ -1826,7 +1826,8 @@ public:
         }
         logMessage(juce::String(static_cast<int>(found.size())) + " sounds with a Drive: " + juce::String(shapers) + " with the shaper, " + juce::String(effects)
                    + " with the effect");
-        expectEquals(static_cast<int>(found.size()), 37, "the coordinator's count, and the bank's (17 shaper, 20 effect, none both)");
+        // 0.26.0 (D621): Succession 808, with a Drive effect, left the bank
+        expectEquals(static_cast<int>(found.size()), 36, "the coordinator's count, and the bank's (17 shaper, 19 effect, none both)");
 
         for (const auto& f : found)
         {

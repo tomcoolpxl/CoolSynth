@@ -439,7 +439,7 @@ c.text(CMID, 504, "SOFT CLIPPER", size=10.5, weight=700, fill="ink", anchor="mid
 c.arrow([(CMID, 514), (CMID, 540)], head=7)
 c.rect(1460, 540, 102, 30, "ink", None, rx=15, sw=0)
 c.text(CMID, 560, "STEREO OUT", size=10.5, weight=700, fill="bg", anchor="middle", ls=0.6)
-for j, s in enumerate(["Any of the 14 effects", "in any master slot,", "in slot order."]):
+for j, s in enumerate(["Any of the 15 effects", "in any master slot,", "in slot order."]):
     c.text(CMID, 594 + j * 14, s, size=10.5, fill="ink2", anchor="middle", maxw=CW - 8)
 
 # =============================================================== the three type lists
@@ -518,7 +518,8 @@ PROC_ROWS = [
 FX_ROWS = [
     ("Drive", "saturation, shaped at 2× oversampling"),
     ("Lo-fi", "wow, flutter, hiss, crackle, bandwidth, bit and rate crush"),
-    ("Modulation", "phaser · flanger with feedback of either polarity · chorus"),
+    ("Modulation", "phaser · flanger with feedback of either polarity · chorus · Vintage Chorus: two BBD-style "
+                   "lines on one triangle, the bass left dry"),
     ("Delay", "tape or ping-pong; free, or 14 tempo-synced note values"),
     ("Plate reverb", "pre-delay, low cut, modulation; shimmer feeds the tail back an octave up"),
     ("Dynamics, EQ", "compressor · EQ with low shelf, tilt and high shelf · pump: tempo-synced ducking"),
@@ -532,13 +533,14 @@ FX_ROWS = [
 panels = [
     dict(x=24, w=594, kind="gen", head="GENERATOR SLOT", sub="one of 10 types · any type in any of the 3 slots",
          rows=GEN_ROWS, namew=112,
-         note=[R("Your own wavetables and samples: files from a User folder, in the Wavetable, Sample and Grain slots.")], italic=True),
+         note=[R("Your own wavetables and samples, from My Samples, in the Wavetable, Sample and Grain slots; Tune "
+                 "plays a file from the note found in it, Files a folder as a kit, keymap, round robin or at random.")], italic=True),
     dict(x=634, w=462, kind="proc", head="PROCESSOR SLOT", sub="one of 8 types · per voice",
          rows=PROC_ROWS, namew=70,
          note=[R("Three in series, per voice: a chord is filtered, folded and driven note by note, before the "
                  "notes are summed.")],
          italic=False),
-    dict(x=1112, w=464, kind="fx", head="EFFECT SLOT", sub="one of 14 effects · 6 slots per layer · 6 master slots",
+    dict(x=1112, w=464, kind="fx", head="EFFECT SLOT", sub="one of 15 effects · 6 slots per layer · 6 master slots",
          rows=FX_ROWS, namew=100,
          note=[R("Master section: six slots, F1 to F6, any effect in any order, then gain and a soft clipper. "
                  "Each layer sets what share of it passes through them.")],
@@ -733,7 +735,7 @@ ARIA = ("CoolSynth V3 engine architecture. Keys and MIDI feed two layers, each a
         "or AM one another, three processor slots in series and an amplifier; then six insert effects. Modulation "
         "sources and a 24-routing matrix feed the voice from below. Both layers are mixed into six master effect "
         "slots, gain, soft clipper and stereo out. Three lists give the 14 generator types, 7 processor types "
-        "and 14 effects a slot can hold; three notes describe the Museum, the Conservatory and 2x voices.")
+        "and 15 effects a slot can hold; three notes describe the Museum, the Conservatory and 2x voices.")
 
 svg_open_standalone = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" '
                        'font-family="sans-serif" role="img" aria-label="%s">' % (W, H, W, H, escape(ARIA)))
