@@ -1552,7 +1552,7 @@ mod = src=wheel dst=g2.pitch amount=0.25 curve=quantized
 i1 = Delay sync=on division=1/8. mode=pingpong feedback=0.3 mix=0.12
 i2 = Room size=0.45 damping=0.45 width=1 mix=0.18
 mix = level=-4
-master = 2
+master = 5.5
 macros = names=Chip,Duty,Wood,Bright,Length,Blip,Echo,Room
 mod = src=macro1 dst=g2.level amount=0.5
 mod = src=macro2 dst=g2.duty amount=-0.35

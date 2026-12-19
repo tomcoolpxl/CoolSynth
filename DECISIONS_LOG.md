@@ -12871,4 +12871,11 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 
 ## D623. 0.26.0's two red Sound runs findings repaired: five levels, and a load into layer B in a Release build (2026-12-19)
 
-- Claimed; the entry follows with the repair.
+- GitHub's Sound runs on 8bea9a0f (run 50532685249) ended red on two things. D621's record stays as it is.
+- Five sounds needed a new level by the bank's rule. Each was measured locally with the levelling tool on its name, against the 0.3.0 library on this computer and against the v0.24.0 packs unpacked (`build/library-0.24.0/zipsrc`); the v0.24.0 numbers match GitHub's to 0.1 dB, the 0.3.0 numbers match 0.24.0's green run (50469942818).
+  - Cartridge Balafon, master 2 to 5.5 dB; Balafon, 0 to 0.5; Tuba, 0 to -1. Moved by the v0.24.0 packs (0.25.1, D619), whose Balafon and Tuba recordings had their channels lined up; with 0.3.0's files the same build still asks 2, 0 and 0. Cartridge Balafon's loudness moved 0.3 dB only, so its recording loads; its peaks fell 3.7 dB, and the rule raises it to its range peak.
+  - Clav Keys, 0 to -0.5; 808 Boom, 0 to -0.5. Moved by 0.26.0: both have a Drive, now starting at its mix (D621), and 808 Boom also has its new envelopes; neither plays a recording, and both libraries give the same numbers.
+  - Only the master lines changed.
+- "Load without Panic", a load into layer B: layer A's sound ended on GitHub and played on in the local build. The cause: the engine compared its settings with memcmp, padding included; the padding is whatever the copies left, and in the Release build it differed across the load, so layer A counted as changed and the whole sound faded. A fault in the app since 0.23.0's layer change (D596, D597), so the released builds ended layer A's notes. Repaired in the engine (b84f772): the settings structs compare value by value (defaulted `operator==`), in `onlyLayerChanged` and in the same-sound check. The test is unchanged.
+- One optimised Debug build; one Release build of the app test program in `build/fix0260-release`, where Load without Panic, red on GitHub before, passes with the same numbers as Debug. Green in Debug: Load without Panic (both groups), V3 bank files, V3 matrix in bank files, Levels (0.10.2), Factory bank (0.12.1), Hosted VST3, and the engine's "V3 never clicks on its own: layers and stopping" with its new test of the padding.
+- The release note says layer B's load keeps layer A's notes and names the five sounds levelled again.

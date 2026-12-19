@@ -224,6 +224,7 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
 
 ## Engine
 
+- The levelling tool (Debug, `--only Tuba` with `COOLSYNTH_LIBRARY` on the v0.24.0 packs) printed its line and then hung on two threads without writing its CSV; stopped after 10 minutes, the next runs ended normally (D623). Look at its exit if it happens again.
 - For the 303 and 808 sessions (CoolSynth 0.21.0, D590, D593), no hurry from our side:
   - The engine repository is CoolSynth's engine only now. The 303, 808 and 909 code left its `main`; the last
     commit that holds it is tagged `machines-last`.

@@ -338,7 +338,7 @@ env1 = attack=2 decay=1 sustain=1 release=600 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.5 damping=0.5 mix=0.18
 mix = level=-3.5
-master = 0
+master = -1
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Loose, Linger, Vibrato
 macros = names=-,Loose,Linger,Vibrato
 mod = src=random dst=pitch amount=0.003 via=macro2
@@ -691,7 +691,7 @@ env1 = attack=2 decay=1 sustain=1 release=20000 releaseCurve=0.5 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.5 damping=0.5 mix=0.18
 mix = level=-2
-master = 0
+master = 0.5
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Detune, Damp, Roll
 macros = names=-,Detune,Damp,Roll
 mod = src=random dst=pitch amount=0.003 via=macro2
