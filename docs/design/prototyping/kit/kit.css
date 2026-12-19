@@ -497,3 +497,104 @@ cs-keys .cs-white { position: absolute; top: var(--cs-keys-top, 3px); height: va
 cs-keys .cs-black { position: absolute; top: var(--cs-keys-top, 3px); height: var(--cs-black-key-h, 32px); border-radius: var(--cs-key-radius, 0 0 3px 3px); background: var(--cs-black-key); }
 cs-keys [lit] { background: var(--cs-key-range) !important; }
 cs-card .cs-head-slot .cs-note { font: var(--cs-weight-label) 10px/1 var(--cs-font-label); color: var(--cs-ink); white-space: nowrap; }
+
+/* ---------------------------------------------------------------------------------------------- 0.25.0: the designer's layout
+   The top bar's short line, the top card (the chain in one line, the scope with its padlock, the lettered faders, the
+   six sliders), the bar (tabs, the sound, the view switch), joined buttons and inset plates. His light values are the
+   fall-backs; a look's styles set the dark ones (panel-looks.js). */
+cs-topbar .cs-seg, .cs-seg { display: inline-flex; gap: 1px; border-radius: 6px; overflow: hidden; flex: none; box-shadow: var(--cs-seg-shadow, none); }
+.cs-seg > * { border-radius: 0 !important; box-shadow: none !important; }
+cs-topbar .cs-history cs-button { width: 28px; padding: 0; }
+cs-topbar cs-button.cs-arp { padding: 0 12px 0 10px; gap: 6px; }
+cs-topbar .cs-arp-lamp { width: 8px; height: 8px; border-radius: 50%; background: var(--cs-lamp-off, #53626c); flex: none; }
+cs-panel[arp="on"] cs-topbar .cs-arp-lamp { background: var(--cs-lamp-on, #ff3d7a); box-shadow: 0 0 5px var(--cs-lamp-on, #ff3d7a); }
+cs-topbar .cs-load { margin: 0 0 0 auto; }
+cs-topbar cs-button.cs-gear { width: 28px; padding: 0; }
+cs-topbar .cs-logo-img { background-size: var(--cs-title-image-size, contain); background-position: var(--cs-title-image-at, left center); flex: none;
+  transform: none; filter: none; margin: var(--cs-title-image-margin, 0 8px 0 0); }
+
+
+/* a plate set into the card: the bar's three groups and the top card's plates */
+cs-plate[variant="inset"] { display: flex; align-items: center; gap: var(--cs-inset-gap, 6px); padding: 5px; border-radius: 8px; background: var(--cs-strip);
+  box-shadow: var(--cs-inset-shadow, inset 0 1px 2px rgba(31,42,49,.24)); }
+cs-plate[variant="inset"] cs-tab, cs-plate[variant="inset"] cs-button { height: 28px; }
+
+/* the chain in one line */
+cs-chain[variant="line"] { position: relative; left: auto; top: auto; width: auto; flex: 1; min-width: 0; height: 94px; }
+cs-chain[variant="line"] .cs-layer { font: var(--cs-weight-label-bold) 12px/14px var(--cs-font-label); color: var(--cs-ink); text-align: center; }
+cs-chain[variant="line"] cs-chip { border: 2px solid transparent; box-shadow: none !important; }
+cs-chain[variant="line"] cs-chip[chosen] { border-color: var(--cs-hue); }
+cs-chain[variant="line"] cs-chip .cs-name { left: var(--cs-chip-pad, 8px); top: 7px; right: var(--cs-chip-pad, 8px); overflow: hidden; }
+cs-chain[variant="line"] cs-chip .cs-bar { left: var(--cs-chip-pad, 8px); right: var(--cs-chip-pad, 8px); bottom: 7px;
+ height: 4px; border-radius: 2px; background: var(--cs-chain-bar-track, var(--cs-bar-track)); }
+cs-chain[variant="line"] cs-chip .cs-bar i { background: var(--cs-chain-bar-fill, #9fb0ba); }
+cs-chain[variant="line"] cs-chip[hot] .cs-bar i { background: var(--cs-bar-amber, #ffb020); }
+cs-chain[variant="line"] cs-chip .cs-bar b { top: -1px; width: 2px; height: 6px; margin-left: 5%; background: #ffffff; }
+cs-chain .cs-flag { cursor: pointer; }
+cs-chain .cs-flag svg { position: absolute; left: 0; top: 0; }
+cs-chain .cs-flag b { position: absolute; left: 0; top: 0; width: 12px; height: 24px; display: flex; align-items: center; justify-content: center;
+  writing-mode: vertical-rl; transform: rotate(180deg); font: var(--cs-weight-label) 9px/12px var(--cs-font-label); color: #141b20; white-space: nowrap; }
+cs-chain .cs-plus { font: var(--cs-weight-label-bold) 12px/14px var(--cs-font-label); color: var(--cs-chain-plus, #3a4852); text-align: center; cursor: pointer; }
+cs-chain[variant="line"] .cs-add { display: flex; align-items: center; justify-content: center; border: 1px dashed var(--cs-add-edge, #5d6d78); border-radius: 6px;
+  font: var(--cs-weight-label) 11px/1 var(--cs-font-label); color: var(--cs-add-ink, #3a4852); }
+cs-combine[lit] { outline: 2px solid var(--cs-hue); outline-offset: 2px; transition: outline-color .3s; }
+
+/* the scope with its padlock */
+cs-scope[variant="lock"] { position: relative; width: 180px; flex: none; display: flex; flex-direction: column; justify-content: center; }
+cs-scope[variant="lock"] .cs-box { height: 94px; margin: 0; border-radius: 6px; background: var(--cs-chip-fill, #141b20); overflow: hidden; cursor: pointer; }
+cs-scope[variant="lock"] .cs-box svg { display: block; }
+cs-scope .cs-lock { position: absolute; left: 4px; top: 50%; margin-top: -43px; width: 18px; height: 18px; border-radius: 4px; display: flex; align-items: center; justify-content: center;
+  color: #6f7f8a; cursor: pointer; }
+cs-scope .cs-lock[on] { background: #2b3740; color: #f4f8fa; }
+cs-scope .cs-locked { position: absolute; left: 27px; top: 50%; margin-top: -43px; height: 18px; font: 600 10px/18px var(--cs-font-label); color: #f4f8fa; white-space: nowrap; pointer-events: none; }
+
+/* the lettered faders, four columns 48 wide */
+cs-faders[variant="lettered"] { margin: 0; padding: 0; height: auto; width: 100%; justify-content: space-between; align-items: center; }
+cs-faders[variant="lettered"]::before { display: none; }
+cs-fader[variant="lettered"] { width: 48px; height: auto; display: grid; grid-template-columns: 22px 11px; column-gap: 5px; row-gap: 3px; justify-content: center; }
+cs-fader[variant="lettered"][idle] { opacity: var(--cs-idle-opacity, .38); }
+cs-fader .cs-travel { position: relative; width: 22px; height: 91px; }
+cs-fader .cs-groove, cs-slider .cs-groove { position: absolute; border-radius: 2px; overflow: hidden; background: var(--cs-groove, #a9b6be); box-shadow: var(--cs-groove-lip, 0 1px 0 rgba(255,255,255,.75)); }
+cs-fader .cs-groove { left: 9px; top: 6px; width: 4px; height: 79px; }
+cs-fader .cs-groove i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--cs-groove-fill, #ffffff); }
+cs-fader .cs-groove b, cs-slider .cs-groove b { position: absolute; inset: 0; border-radius: 2px; box-shadow: var(--cs-groove-shade, inset 0 1px 2px rgba(31,42,49,.55), inset 0 0 0 .5px rgba(31,42,49,.25)); }
+cs-fader .cs-tick { position: absolute; left: 9px; width: 4px; height: 1px; background: var(--cs-groove-tick, #7e8c95); }
+cs-fader .cs-tick.cs-zero, cs-slider .cs-tick.cs-zero { background: var(--cs-groove-zero, #1f2a31); }
+cs-fader .cs-cap, cs-slider .cs-cap { position: absolute; box-sizing: border-box; border: 1px solid var(--cs-cap-edge, #05080a); border-radius: 3px;
+  background: var(--cs-cap-fill-dark, linear-gradient(to bottom, #3b4954 0%, #1f2a31 48%, #141b20 100%));
+  box-shadow: var(--cs-cap-lift, inset 0 1px 0 rgba(255,255,255,.22), 0 2px 3px rgba(31,42,49,.45), 0 5px 7px rgba(31,42,49,.2)); }
+cs-fader .cs-cap { left: 0; width: 22px; height: 12px; font: 700 8.5px/10px var(--cs-font-label); color: var(--cs-cap-ink, #f4f8fa); text-align: center; }
+cs-fader .cs-window { position: relative; display: flex; gap: 1px; width: 11px; height: 91px; padding: 1px; border: 1px solid #05080a; border-radius: 3px;
+  background: linear-gradient(135deg, #46586a 0%, #1c262e 40%, #05080a 100%); }
+cs-fader .cs-mbar { position: relative; width: 3px; height: 100%; display: flex; align-items: flex-end; }
+cs-fader .cs-mbar i { width: 100%; border-radius: .5px; background: var(--cs-hue, #9fb0ba); }
+cs-fader .cs-mbar b { position: absolute; left: 0; right: 0; height: 1px; background: #f4f8fa; }
+cs-fader[variant="lettered"] .cs-value { position: static; grid-column: 1 / 3; text-align: center; font: var(--cs-weight-mono) 10px/12px var(--cs-font-mono); color: var(--cs-ink); }
+
+/* the sideways sliders */
+cs-slider { display: inline-flex; align-items: center; gap: 6px; flex: none; cursor: ew-resize; }
+cs-slider .cs-name { font: var(--cs-weight-label) 10px/1 var(--cs-font-label); color: var(--cs-dim); white-space: nowrap; }
+cs-slider .cs-travel { position: relative; width: 76px; height: 22px; flex: none; }
+cs-slider .cs-groove { left: 6px; top: 9px; width: 64px; height: 4px; }
+cs-slider .cs-groove i { position: absolute; top: 0; bottom: 0; background: var(--cs-groove-fill, #ffffff); }
+cs-slider .cs-tick { position: absolute; top: 9px; width: 1px; height: 4px; background: var(--cs-groove-tick, #7e8c95); }
+cs-slider .cs-cap { top: 0; width: 12px; height: 22px; }
+cs-slider .cs-cap::after { content: ""; position: absolute; left: 4.25px; top: 4px; width: 1.5px; height: 12px; background: var(--cs-cap-ink, #f4f8fa); }
+cs-slider .cs-value { font: var(--cs-weight-mono) 10px/1 var(--cs-font-mono); color: var(--cs-ink); white-space: nowrap; }
+
+/* the bar: the sound's name in its dark well with its menu arrow, the eye before the view switch */
+.cs-soundname { display: inline-flex; align-items: center; justify-content: space-between; width: 270px; height: 28px; padding: 0 12px; flex: none; cursor: pointer;
+  background: var(--cs-top-button, #1a2127); color: var(--cs-top-ink, #dfe7eb); font: var(--cs-weight-mono) 12px/1 var(--cs-font-mono); white-space: nowrap; }
+.cs-soundname i { font-style: normal; font: 18px/1 var(--cs-font-label); color: var(--cs-top-dim, #9fb0ba); }
+.cs-seg > cs-button.cs-arrowkey { width: 28px; padding: 0; background: var(--cs-top-button, #1a2127); color: var(--cs-top-ink, #dfe7eb); }
+cs-button.cs-plain[dim] { opacity: 1; color: var(--cs-button-dim-ink, #8a99a3); }
+.cs-eye { display: block; margin: 0 2px 0 5px; flex: none; }
+
+/* the pinned row: no tag of its own (0.25.0) */
+cs-pinned[variant="row"] { height: auto; padding: 0; margin-top: 0; background: none; }
+
+cs-pinned[variant="row"]::before, cs-pinned[variant="row"] > .cs-label { display: none; }
+cs-pinned[variant="row"] > cs-box { display: flex; gap: 6px; padding: 6px; }
+cs-pinned[variant="row"] cs-pin { flex: 1; width: auto; height: var(--cs-pin-height, 64px);
+ border-radius: 8px; background: var(--cs-pin-fill, #c0ccd3); }
+

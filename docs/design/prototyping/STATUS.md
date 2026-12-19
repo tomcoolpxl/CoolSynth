@@ -150,7 +150,10 @@ This section is newer than the one above and wins where they differ.
   - The Play lanes.
   - The dark look of everything that is new on the light page.
   - The chain with more chips than the page shows. The engine allows 13 a row and six master effects; of the 220 factory sounds, 136 have at most 5 chips in their longer row and 201 have no master effect.
-- The kit lags behind: `kit/panel.html` was last brought up to date with 0.20.0 and shows the old layout. It is rebuilt after 0.25.0, starting from the board's export of 19 December and written new where today's kit does not fit (D606).
+- The kit: `kit/panel.html` shows the new layout since 2026-12-19, rebuilt from the board's export of that day with the owner's picks (D606). It is ahead of the released app until 0.25.0 is out.
+  - New in the kit: the Arp button with its lamp, undo and redo joined, the chain with chevrons, a plus and the link flag, the master effects in the chain, the scope's padlock, the lettered faders, the six sliders, the bar's sunken plates, the pinned row, and the view switch as four states (`controls`, `play`, `editor`, `keys`) reachable by the page's address. The kit's README says how each is written.
+  - Provisional until it is lined up against 0.25.0 as built: the Play lanes, the dark look of the new parts and the crowded chain.
+  - A few part names (`view.*`, `sound.save`, `sound.revert`, `arp.latch`, `arp.newPatterns`, `arp.screen`) show as notes in the kit's check until the facts are generated again from 0.25.0.
 - The builder's note on what was built, and what differs from the page, follows here when 0.25.0 is out.
 
 ## Built before this file existed (D557, D558)
