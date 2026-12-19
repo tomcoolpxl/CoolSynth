@@ -1,5 +1,7 @@
 #include <array>
+#include <chrono>
 #include <map>
+#include <thread>
 #include <memory>
 #include <cmath>
 #include <cstdio>
@@ -311,11 +313,26 @@ static ProcessorUxTests processorUxTests;
 namespace
 {
     constexpr const char* fromArgument = "--groups-from";
+    constexpr const char* resultArgument = "--result-file";
     constexpr const char* groupMark = "TEST GROUP ";
+    // 0.25.0: how long a child that has written its result may take to exit before it is ended
+    constexpr int exitGraceSeconds = 30;
+
+    /** 0.25.0: the child, as its last step before it returns: its exit code into the file the supervisor named, so a
+        child that then hangs in its own exit still gives its result. Nothing is written when no file was named. */
+    void writeResultForSupervisor(const juce::String& path, int code)
+    {
+        if (path.isNotEmpty())
+            (void) juce::File(path).replaceWithText(juce::String(code));
+    }
 
     /** 0.22.0 (D597's test work): the program runs its groups in a child of itself. When a group crashes the child (the
         quiet failure's exit code 3, or any code but 0, 1 and 4), the crash counts as that group's failure, is said in
-        the log, and a new child goes on from the next group: one crash no longer hides every group after it. */
+        the log, and a new child goes on from the next group: one crash no longer hides every group after it.
+        0.25.0: a child once hung at its own exit after every test had passed (the loader lock, TODO). The child writes
+        its exit code to a file as its last step; when that file is there and the child has not exited within
+        `exitGraceSeconds`, the child is ended and the code it wrote is taken. A child that hangs before it writes the
+        file is waited for as before: its tests have not ended. */
     int superviseGroups()
     {
         const auto self = juce::File::getSpecialLocation(juce::File::currentExecutableFile);
@@ -323,39 +340,77 @@ namespace
         bool failed = false;
         for (int round = 0; round < 1000; ++round)
         {
+            const auto resultFile = juce::File::createTempFile(".coolsynth-test-result");
+            (void) resultFile.deleteFile();
             juce::ChildProcess child;
-            if (! child.start(juce::StringArray { self.getFullPathName(), fromArgument, juce::String(from) },
+            if (! child.start(juce::StringArray { self.getFullPathName(), fromArgument, juce::String(from),
+                                                  resultArgument, resultFile.getFullPathName() },
                               juce::ChildProcess::wantStdOut | juce::ChildProcess::wantStdErr))
             {
                 std::fputs("The test program could not start its own run of the groups.\n", stderr);
                 return 2;
             }
-            // its lines as they come, and the last group it began
+            // its lines as they come, and the last group it began, on a thread of their own: a read waits until the
+            // child writes or ends, so this thread is free to watch for a child that hangs at its exit
             int lastGroup = from - 1;
-            juce::String lastName, pending;
-            char buffer[4096];
-            for (;;)
+            juce::String lastName;
+            std::thread reader([&child, &lastGroup, &lastName]
             {
-                const int got = child.readProcessOutput(buffer, sizeof(buffer));
-                if (got <= 0)
-                    break;
-                std::fwrite(buffer, 1, static_cast<std::size_t>(got), stdout);
-                std::fflush(stdout);
-                pending += juce::String::fromUTF8(buffer, got);
-                int end = 0;
-                while ((end = pending.indexOfChar('\n')) >= 0)
+                juce::String pending;
+                char buffer[4096];
+                for (;;)
                 {
-                    const auto line = pending.substring(0, end).trimEnd();
-                    pending = pending.substring(end + 1);
-                    if (line.startsWith(groupMark))
+                    const int got = child.readProcessOutput(buffer, sizeof(buffer));
+                    if (got <= 0)
+                        break;
+                    std::fwrite(buffer, 1, static_cast<std::size_t>(got), stdout);
+                    std::fflush(stdout);
+                    pending += juce::String::fromUTF8(buffer, got);
+                    int end = 0;
+                    while ((end = pending.indexOfChar('\n')) >= 0)
                     {
-                        lastGroup = line.fromFirstOccurrenceOf(groupMark, false, false).getIntValue();
-                        lastName = line.fromFirstOccurrenceOf(": ", false, false);
+                        const auto line = pending.substring(0, end).trimEnd();
+                        pending = pending.substring(end + 1);
+                        if (line.startsWith(groupMark))
+                        {
+                            lastGroup = line.fromFirstOccurrenceOf(groupMark, false, false).getIntValue();
+                            lastName = line.fromFirstOccurrenceOf(": ", false, false);
+                        }
+                    }
+                }
+            });
+            bool endedAfterResult = false;
+            int written = 0;
+            {
+                bool seen = false;
+                auto seenAt = std::chrono::steady_clock::now();
+                while (! child.waitForProcessToFinish(500))
+                {
+                    if (! seen && resultFile.getSize() > 0)
+                    {
+                        seen = true;
+                        seenAt = std::chrono::steady_clock::now();
+                    }
+                    if (seen && std::chrono::steady_clock::now() - seenAt > std::chrono::seconds(exitGraceSeconds))
+                    {
+                        written = resultFile.loadFileAsString().trim().getIntValue();
+                        (void) child.kill();
+                        (void) child.waitForProcessToFinish(10000);
+                        endedAfterResult = true;
+                        break;
                     }
                 }
             }
-            (void) child.waitForProcessToFinish(-1);
-            const auto code = static_cast<int>(child.getExitCode());
+            reader.join();
+            (void) resultFile.deleteFile();
+            if (endedAfterResult)
+            {
+                std::fprintf(stdout, "\nThe test program's run had written its result (exit code %d) but did not exit within %d s; it was ended and its result is taken.\n",
+                             written, exitGraceSeconds);
+                std::fflush(stdout);
+            }
+            // an ended child's own exit code is the kill's, not its result: the code it wrote stands for it
+            const auto code = endedAfterResult ? written : static_cast<int>(child.getExitCode());
             if (code == 0 || code == 1 || code == 4)
             {
                 failed = failed || code != 0;
@@ -388,9 +443,14 @@ int main(int argc, char* argv[])
     }
     // the groups from this one on (the run a crash restarted); without it, this program only watches its children
     int groupsFrom = -1;
+    juce::String resultPath; // where the child writes its exit code for the supervisor (0.25.0)
     for (int a = 1; a + 1 < argc; ++a)
+    {
         if (juce::String(argv[a]) == fromArgument)
             groupsFrom = juce::jmax(0, juce::String(argv[a + 1]).getIntValue());
+        if (juce::String(argv[a]) == resultArgument)
+            resultPath = juce::String::fromUTF8(argv[a + 1]);
+    }
     if (groupsFrom < 0)
         return superviseGroups();
     // every line out at once: a crash ends the program with nothing left in a buffer
@@ -442,6 +502,7 @@ int main(int argc, char* argv[])
             std::fputs("No test group is chosen (COOLSYNTH_TEST_ONLY, COOLSYNTH_TEST_SKIP, COOLSYNTH_TEST_SHARD): nothing would be tested.\n", stderr);
             coolsynth::testing::removeTestSampleLibrary();
             juce::Logger::setCurrentLogger(nullptr);
+            writeResultForSupervisor(resultPath, 4);
             return 4;
         }
     }
@@ -539,5 +600,7 @@ int main(int argc, char* argv[])
     }
 
     juce::Logger::setCurrentLogger(nullptr);
-    return failures == 0 ? 0 : 1;
+    const int result = failures == 0 ? 0 : 1;
+    writeResultForSupervisor(resultPath, result);
+    return result;
 }

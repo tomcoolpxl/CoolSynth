@@ -631,7 +631,7 @@ int main(int argc, char* argv[])
 
     std::ostringstream csv;
     csv << "preset,old_master_db,new_master_db,delta_db,integrated_lufs,momentary_max_lufs,chord_peak_db,"
-           "range_peak_db,range_peak_root,loudest_possible_lufs,limited_by\n";
+           "range_peak_db,range_peak_root,loudest_possible_lufs,limited_by,wanted_master_db\n";
 
     int adjusted = 0;
     std::vector<std::pair<double, juce::String>> loudestPossible; // how loud each preset can be under both limits
@@ -709,7 +709,11 @@ int main(int argc, char* argv[])
         double newMasterDb = oldMasterDb + correction;
         // Round to 0.5 dB so the written value reads cleanly in source.
         newMasterDb = std::round(newMasterDb * 2.0) / 2.0;
+        // 0.25.0: the master's range is -36 to +6 dB; an ask past it is limited, and the line and the CSV say so with
+        // what the sound would have needed (0.24.0's four Museum sounds read a plain "6.0" where they needed 10.6 to 13.5)
+        const double wantedMasterDb = newMasterDb;
         newMasterDb = std::clamp(newMasterDb, -36.0, 6.0);
+        const bool masterLimited = newMasterDb != wantedMasterDb;
         const double appliedDelta = newMasterDb - oldMasterDb;
 
         std::cout << std::left << std::setw(28) << preset.name
@@ -718,7 +722,12 @@ int main(int argc, char* argv[])
                   << "  (loudest " << std::setw(6) << std::setprecision(1) << loudness.momentaryMaxLufs
                   << " LUFS, chord peak " << std::setw(5) << loudness.peakDb
                   << ", range peak " << std::setw(5) << worstPeakDb << " at " << worstRoot
-                  << ", could be " << std::setw(6) << possible << ", limit=" << limitedBy << ")\n" << std::flush;
+                  << ", could be " << std::setw(6) << possible << ", limit=" << limitedBy << ")";
+        if (masterLimited)
+            std::cout << "  LIMITED: the master stops at " << (wantedMasterDb > 0.0 ? "+6.0" : "-36.0") << " dB; the sound needed "
+                      << (wantedMasterDb > 0.0 ? "+" : "") << wantedMasterDb << " dB, "
+                      << std::abs(wantedMasterDb - newMasterDb) << " dB more than the master gives (its mix level can take the rest)";
+        std::cout << "\n" << std::flush;
 
         csv << "\"" << preset.name << "\","
             << oldMasterDb << ","
@@ -730,7 +739,8 @@ int main(int argc, char* argv[])
             << worstPeakDb << ","
             << worstRoot << ","
             << possible << ","
-            << limitedBy << "\n";
+            << limitedBy << ","
+            << wantedMasterDb << "\n"; // 0.25.0: the master the sound needed, past the -36 to +6 dB range when limited
 
         if (std::abs(appliedDelta) > 0.25)
             ++adjusted;

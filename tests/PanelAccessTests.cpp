@@ -81,7 +81,11 @@ public:
         if (panel == nullptr)
             return;
         auto& view = synth->getViewState();
+        // 0.25.0 (D604): the closed lid's face is now the Editor view hidden with Play shown (the Arp, Chord and Voices
+        // lanes under the pinned row)
         view.lidOpen = false;
+        view.playOpen = true;
+        view.macrosOpen = true;
         view.keysFolded = false;
         panel->board().viewChanged();
         panel->frameNow();
@@ -119,7 +123,12 @@ private:
     {
         beginTest("Every face: no role unspecified, no unnamed element but empty text, no glyph for a name, every slider with a range and a text");
         auto& board = panel.board();
-        judge(panel, "lid closed");
+        judge(panel, "Editor hidden, Play shown");
+        // 0.25.0 (D604): the sound list is a popup under the sound's name, judged open
+        board.openBrowser();
+        expect(board.soundListOpen(), "the sound list's popup open");
+        judge(panel, "the sound list's popup open");
+        expect(board.closeSoundList(), "and closed again");
         board.toggleLid();
         board.showTab(0);
         judge(panel, "layer A");
@@ -156,8 +165,10 @@ private:
         juce::StringArray names;
         for (const auto& r : regions)
             names.add(r.name);
-        logMessage("regions, lid closed: " + names.joinIntoString(", "));
-        expect(names.joinIntoString(", ") == "Top bar, Picture, Global, Sound list, Arp, Chord, Pinned, Keys", names.joinIntoString(", ")); // WP30
+        logMessage("regions, Editor hidden, Play shown: " + names.joinIntoString(", "));
+        // 0.25.0 (D604, Board::regions): top to bottom; the sound list only while its popup is open
+        // 0.25.0: check on the first run
+        expect(names.joinIntoString(", ") == "Top bar, Picture, Global, Tabs, Pinned, Arp, Chord, Keys", names.joinIntoString(", "));
         // Tab: every control once, in the regions' order, round to the first
         std::vector<juce::Component*> order;
         for (const auto& r : regions)
@@ -219,11 +230,12 @@ private:
         const auto tab = element("tab.layerA");
         expect(tab.role == Role::radioButton && tab.state.isChecked() && ! tab.state.isCheckable(), "the shown tab: a radio button, checked, not checkable: " + AccessTree::line(tab));
         expect(! element("tab.layerB").state.isChecked(), "the other tab not checked");
-        const auto lid = element("lid");
-        expect(lid.state.isExpandable() && lid.state.isExpanded(), "the lid: expandable, expanded while open: " + AccessTree::line(lid));
+        // 0.25.0 (D604): the lid's fold became the view switch's Editor (its old name "lid" kept), a switch checked while shown
+        const auto lid = element("view.editor");
+        expect(lid.role == Role::toggleButton && lid.state.isCheckable() && lid.state.isChecked(), "the Editor view's switch: checkable, checked while shown: " + AccessTree::line(lid));
         board.toggleLid();
         panel.frameNow();
-        expect(element("lid").state.isCollapsed(), "and collapsed while closed: " + AccessTree::line(element("lid")));
+        expect(! element("view.editor").state.isChecked(), "and not checked while hidden: " + AccessTree::line(element("view.editor")));
         const auto arp = element("arp.on");
         expect(arp.role == Role::toggleButton && arp.state.isCheckable(), "the arp's switch: a toggle button, checkable: " + AccessTree::line(arp));
         const auto previous = element("sound.previous");

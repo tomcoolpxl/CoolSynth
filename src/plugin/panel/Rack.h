@@ -130,6 +130,8 @@ namespace coolsynth::panel
         void paintStill(juce::Graphics&) override;
         void lookAgain() override;
         void readValues() override;
+        /** D605: the combine block in hand (Rack::takeCombine) followed: the row made again when it changed. */
+        void poll() override;
 
         class Card;
         class Label;
@@ -203,7 +205,8 @@ namespace coolsynth::panel
         [[nodiscard]] int rowsNow() const noexcept { return rows; }
         /** read_screen's line (WP34): "card.A.G2, 14 across, 1 row, 826 by 114 at 40, 210". */
         [[nodiscard]] juce::String says() const;
-        /** WP39: why its arrow `spot` does nothing ("all settings shown" for the bigger), empty when it works. */
+        /** WP39: why its arrow `spot` does nothing, empty when it works (0.25.0, D604: its one "‹" always works; the
+            bigger arrow's spot, header[2], is hidden). */
         [[nodiscard]] juce::String dimmedWhy(const juce::Component* spot) const
         {
             return spot != nullptr && spot == header[2].get() ? juce::String("all settings shown") : juce::String();
@@ -225,7 +228,7 @@ namespace coolsynth::panel
         /** Where each knob's count is lettered; true when that changed. */
         bool placeCounts();
         std::unique_ptr<juce::Component> screen;
-        std::array<std::unique_ptr<juce::Component>, 5> header; // the smaller arrow, the type, the bigger arrow (WP39), × (Clear, WP29), the power dot (WP10)
+        std::array<std::unique_ptr<juce::Component>, 5> header; // the strip's "‹" (0.25.0, D604), the type, the bigger arrow (hidden since 0.25.0), × (Clear, WP29), the power dot (WP10)
         int used = 0;
         int knobsAcross = 4; // its knobs across (WP34: rows of at most 14, balanced)
         int rows = 1;
@@ -377,7 +380,7 @@ namespace coolsynth::panel
             and plusTile()): for the modulation lane. */
         static void paintLaneLabel(juce::Graphics&, const kit::Skin&, const juce::String& text, juce::Rectangle<float> box, juce::Colour tab, juce::Colour words,
                                    bool joined = false, bool idle = false); // WP37: `joined`, the strip at its lane's left edge, left corners the lane's 8; `idle` grey (0.18.4)
-        static void paintDashedTile(juce::Graphics&, juce::Rectangle<float> area, juce::Colour colour);
+        static void paintDashedTile(juce::Graphics&, juce::Rectangle<float> area, juce::Colour colour, std::optional<juce::Colour> fill = {}); // fill: 0.25.0 (D604)
         [[nodiscard]] static juce::Font tileFont();
         /** The live pass (WP08): the newest record; the marks, the live dots and the little screens move. `secondsNow`
             the board's clock, for what falls with time (the compressor's dot, 0.10.2). */
@@ -403,6 +406,14 @@ namespace coolsynth::panel
 
         // What the cards call
         void selectSlot(const CardView&);
+        /** D605: a link of the chain clicked: the combine block before source slot `slotAfter` (1 G2, 2 G3) of `layer`
+            the card in hand, framed as the card in hand is (the source card after it, the model's card, not framed). It
+            holds while the model's card stays the one it was then and no card is clicked; false when no such block shows. */
+        bool takeCombine(int layer, int slotAfter);
+        /** The combine block in hand by its map name ("card.A.G2.combine"), empty with none. */
+        [[nodiscard]] juce::String combineInHand() const;
+        /** Whether the combine block before `slotAfter` of `layer` is in hand now. */
+        [[nodiscard]] bool holdsCombine(int layer, int slotAfter) const;
         void showTypeList(const CardView&, juce::Component& near);
         /** The slot menu (WP11 bundle 2, D402's drawing): Change type ›, Copy, Copy with modulation, Paste, Swap with ›,
             Reset, Clear; each change one undo step (SlotClipboard.h). Named `card.A.P2.menu` for the MCP. None on the
@@ -537,6 +548,14 @@ namespace coolsynth::panel
                                                                              float left);
         /** A knob's name's lettered box, in its parent's coordinates, moved by its nameShift. */
         [[nodiscard]] static juce::Rectangle<float> nameTextArea(const coolsynth::controls::Knob&);
+        /** 0.25.0 (D604): the font a card knob's name (as lettered, short where it has a short one) is drawn in: the
+            designer's Inter 10 (Knob::nameFont); a name wider than the 54 pitch less 2 even short ("Src 3 > Cut",
+            "Pitch Spray", "Op 4 Wave") in the lettering before, Inter 9.5 at -0.02 em, and only that name. */
+        [[nodiscard]] static juce::Font knobNameFont(const juce::String& lettered);
+        /** A card knob's short name where its whole name is wider than the 54 pitch less 2 and it has one (WP29's SHORT),
+            else "" (the name itself lettered); a setting's own lettering comes first. */
+        [[nodiscard]] static juce::String cardLettering(const juce::String& name);
+        static constexpr float knobNameRoom = 52.0f, fallbackNameSize = 9.5f, fallbackNameTracking = -0.02f;
         /** The count's words: "+2". */
         [[nodiscard]] static juce::String countText(int count) { return "+" + juce::String(count); }
         /** The count's hint line (WP11): "+2 · mod: Thickness +15 %, Velocity +10 % · click: modulation". */
@@ -642,9 +661,8 @@ namespace coolsynth::panel
         /** q2b A (WP34; WP39): where a card of the layer in view hides `parameterId`: its bigger arrow (folded or
             normal); null when no card shown holds it hidden. */
         [[nodiscard]] juce::Component* hiddenOn(const juce::String& parameterId) const;
-        /** WP39: why a card's arrow `spot` (bigger or smaller, a card's or the opened card's) does nothing now, "nothing
-            hidden", "folded already", "Amp EG and EG do not fold", "all settings shown"; empty when it works or `spot`
-            is no arrow. */
+        /** WP39: why a card's side column `spot` (0.25.0, D604: its one arrow, a card's or the opened card's) does
+            nothing now, "nothing hidden", "all settings shown"; empty when it works or `spot` is no arrow. */
         [[nodiscard]] juce::String dimmedArrow(const juce::Component* spot) const;
 
         // A card dragged by its head onto another (WP29, WP28): the two slots swap, one undo step
@@ -751,6 +769,10 @@ namespace coolsynth::panel
         bool onlyModulation = false; // 0.22.0: the Matrix tab's modulation lane
         juce::Component::SafePointer<juce::Component> pinnedBar;
         bool layingOut = false; // in layOut: a change of the chips' lines waits for the board's layout to end
+        // D605: the combine block in hand (takeCombine): its layer and the slot after it (-1 none), and the model's card
+        // in hand then (layer, section, slot), which it holds with
+        int handLayer = -1, handSlot = -1;
+        std::array<int, 3> handWith { -1, -1, -1 };
 
         // What the effects' slots held at the last frame, to see what changed from outside: the layers' I1 to I6 and
         // the master's F1 to F6, each its type and 12 values

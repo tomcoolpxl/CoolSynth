@@ -466,7 +466,9 @@ private:
         auto* fader = dynamic_cast<Knob*>(board.map().find("fader.effects"));
         expect(fader != nullptr && fader->name == "FX send", which + "fader.effects named FX send");
         expect(lineOf(panel.describeForMcp(true), "fader.effects").startsWith("knob, fader, FX send = "), lineOf(panel.describeForMcp(true), "fader.effects"));
-        expect(drawn(drawnOnBoard(board), "text", "FX send").has_value(), which + "\"FX send\" lettered under it");
+        // 0.25.0 (D604): the faders carry no names; the designer's cap is lettered "Fx" (the name FX send in the hint,
+        // read_screen and the controller line)
+        expect(drawn(drawnOnBoard(board), "thumb", "Fx").has_value(), which + "its cap lettered \"Fx\"");
         expect(! drawn(drawnOnBoard(board), "text", "Effects").has_value(), which + "no \"Effects\" lettered");
     }
 };
@@ -509,7 +511,8 @@ private:
                     return std::optional<juce::Rectangle<float>>(part.area);
             return std::optional<juce::Rectangle<float>>();
         };
-        for (const auto* label : { "Sources", "Filters", "Amp env", "Envelope", "Modulation", "Layer A effects" })
+        // 0.25.0 (D604): the modulation lane's strip is the designer's "Layer A modulation"
+        for (const auto* label : { "Sources", "Filters", "Amp env", "Envelope", "Layer A modulation", "Layer A effects" })
         {
             const auto strip = drawn(parts, "label", label);
             expect(strip.has_value(), which + label + " drawn");
@@ -612,7 +615,7 @@ private:
             (void) panel.clickForMcp(m);
         expect(idle("Master effects"), which + "the master effects off: grey");
         // the envelope lanes and the Modulation lane are never grey (the draft: Amp EG and EG always play)
-        expect(! idle("Amp env") && ! idle("Filter env") && ! idle("Modulation"), which + "the envelope and Modulation strips keep their colours");
+        expect(! idle("Amp env") && ! idle("Filter env") && ! idle("Layer A modulation"), which + "the envelope and Modulation strips keep their colours");
     }
 };
 

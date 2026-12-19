@@ -58,7 +58,9 @@ namespace
         return -1;
     }
 
-    /** A processor on Supersaw with its panel, the lid closed and the keys shown. */
+    /** A processor on Supersaw with its panel, the lid closed and the keys shown. 0.25.0 (D604): the closed lid is the
+        Editor view hidden with the Play view shown (its Arp, Chord and Voices lanes); the sound list is the popup
+        openList() opens. */
     struct Rig
     {
         Rig()
@@ -72,6 +74,7 @@ namespace
                 return;
             auto& view = synth->getViewState();
             view.lidOpen = false;
+            view.playOpen = true;
             view.keysFolded = false;
             panel->board().viewChanged();
             panel->frameNow();
@@ -108,6 +111,7 @@ namespace
         }
         void openLid(int tab)
         {
+            (void) board().closeSoundList(); // the popup lies over every section (D604)
             if (! synth->getViewState().lidOpen)
                 board().toggleLid();
             board().showTab(tab);
@@ -117,6 +121,13 @@ namespace
         {
             if (synth->getViewState().lidOpen)
                 board().toggleLid();
+            panel->frameNow();
+        }
+        /** The sound list's popup open (D604: the sound's name opens it; before, the closed lid's lane). */
+        void openList()
+        {
+            if (! board().soundListOpen())
+                board().openBrowser();
             panel->frameNow();
         }
 
@@ -151,20 +162,26 @@ public:
 private:
     KEYS_TEST_APART void tabAndMark(Rig& rig)
     {
-        beginTest("Tab from the editor lands on Previous sound; Shift+Tab goes back; F6 to the next region's first control");
+        // 0.25.0 (D604): Previous sound moved from the top bar's start to the bar's middle plate; the first stop is the top
+        // bar's first control (the first region's first), whichever it is
+        beginTest("Tab from the editor lands on the first region's first control; Shift+Tab goes back; F6 to the next region's first control");
         focus::moveTo(*rig.panel, focus::How::mouse);
-        expect(rig.press("Tab"), "the editor takes Tab");
-        expect(focus::current() == rig.named("sound.previous"), "Previous sound first: " + rig.panel->focusSays());
-        expect(rig.press("Tab"));
-        expect(focus::current() != rig.named("sound.previous"), "Tab moves on");
-        expect(rig.press("Shift+Tab"));
-        expect(focus::current() == rig.named("sound.previous"), "and back");
-        expect(rig.press("Shift+Tab"));
         const auto regions = rig.board().regions();
         expect(regions.size() >= 3, "regions with the lid closed");
+        if (regions.size() < 3)
+            return;
+        auto* firstStop = regions.front().controls.front();
+        expect(rig.press("Tab"), "the editor takes Tab");
+        expect(focus::current() == firstStop, "the first region's first control first: " + rig.panel->focusSays());
+        logMessage("the first stop: " + rig.board().map().nameOf(*firstStop));
+        expect(rig.press("Tab"));
+        expect(focus::current() != firstStop, "Tab moves on");
+        expect(rig.press("Shift+Tab"));
+        expect(focus::current() == firstStop, "and back");
+        expect(rig.press("Shift+Tab"));
         expect(focus::current() == regions.back().controls.back(), "Shift+Tab from the first goes round to the last");
         expect(rig.press("Tab"));
-        expect(focus::current() == rig.named("sound.previous"), "and Tab round to the first");
+        expect(focus::current() == firstStop, "and Tab round to the first");
         expect(rig.press("F6"));
         expect(focus::current() == regions[1].controls.front(), "F6: the next region's first, " + regions[1].name);
         expect(rig.press("Shift+F6"));
@@ -208,21 +225,22 @@ private:
         expect(rig.press("Return") && view.lidOpen, "Return presses it");
         rig.focusOn("lid");
         expect(rig.press("Space") && ! view.lidOpen, "Space presses it");
-        // the keys' fold
-        rig.focusOn("keys.fold");
+        // the keys' fold (0.25.0, D604: the view switch's Keys, keys.fold gone)
+        rig.focusOn("view.keys");
         const bool folded = view.keysFolded;
-        expect(rig.press("Space") && view.keysFolded != folded, "the keys' fold");
-        rig.focusOn("keys.fold");
+        expect(rig.press("Space") && view.keysFolded != folded, "the view switch's Keys");
+        rig.focusOn("view.keys");
         expect(rig.press("Return") && view.keysFolded == folded, "and back");
-        // a read-out that clicks: the sound's name opens the browser
+        // a read-out that clicks: the sound's name opens the sound list's popup (D604; the browser before)
         rig.focusOn("sound.name");
-        expect(rig.press("Return") && rig.board().browser().showing(), "the sound's name opens the browser");
-        expect(rig.press("Escape") && ! rig.board().browser().showing(), "Escape closes it");
+        expect(rig.press("Return") && rig.board().soundListOpen(), "the sound's name opens the sound list's popup");
+        expect(rig.press("Escape") && ! rig.board().soundListOpen(), "Escape closes it");
         // a read-out that only shows takes no keys
         if (auto* tempo = rig.named("tempo"))
             expect(! tempo->getWantsKeyboardFocus(), "the tempo is no stop of the keys");
         // the Arp lane's Latch (0.10.1: nothing folds there, "10 more" gone). 0.12.0 (WP38): Latch is in view only with
-        // the arp on (Supersaw's is off): switched on for it, off again after
+        // the arp on (Supersaw's is off): switched on for it, off again after. 0.25.0: the Play view's lanes (the Rig
+        // shows Play)
         const bool arpWasOn = rig.board().arpBox().arpOnShown();
         if (! arpWasOn)
             expect(rig.panel->clickForMcp("arp.on").startsWith("Clicked"), "the arp on, so Latch shows");
@@ -261,7 +279,7 @@ private:
         beginTest("The list's keys act from the editor itself, not from a focused button");
         auto& model = rig.synth->getInterfaceModel();
         model.openHomeFor(0);
-        rig.panel->frameNow();
+        rig.openList(); // 0.25.0 (D604): its keys work while its popup is open
         focus::moveTo(*rig.panel, focus::How::mouse);
         rig.board().noteListClick(&rig.board().soundList()); // a click on the list: its arrows since 0.9.5 (U5)
         const int at = model.list().cursor;
@@ -276,6 +294,7 @@ private:
         expectEquals(model.list().cursor, moved, "Up on a focused knob moves no list");
         // Down loaded the next sound whole (WP14), its master chain too, and Up turned the macro: Supersaw again
         rig.synth->setCurrentProgram(presetIndex("Supersaw"));
+        (void) rig.board().closeSoundList();
         rig.panel->frameNow();
         focus::moveTo(*rig.panel, focus::How::mouse);
     }
@@ -741,10 +760,13 @@ private:
         auto& model = rig.synth->getInterfaceModel();
         auto& board = rig.board();
         rig.closeLid();
+        rig.openList(); // 0.25.0 (D604): a region while its popup is open
         juce::Component* row = nullptr;
         for (const auto& r : board.regions())
-            if (r.name == "Sound list" && ! r.controls.empty())
-                row = r.controls.back();
+            if (r.name == "Sound list")
+                for (auto* c : r.controls) // 0.25.0 (D604): Browse…, the popup's foot, comes after the rows' one stop
+                    if (AccessTree::elementOf(*c).role == juce::AccessibilityRole::listItem)
+                        row = c;
         expect(row != nullptr && AccessTree::elementOf(*row).role == juce::AccessibilityRole::listItem, "the list's one stop: a row");
         if (row == nullptr)
             return;
@@ -864,10 +886,13 @@ private:
         {
             board.setSkin(t, true);
             rig.closeLid();
+            rig.openList(); // 0.25.0 (D604): the sound list's popup
             juce::Component* row = nullptr;
             for (const auto& r : board.regions())
-                if (r.name == "Sound list" && ! r.controls.empty())
-                    row = r.controls.back();
+                if (r.name == "Sound list")
+                    for (auto* c : r.controls) // 0.25.0 (D604): Browse…, the popup's foot, comes after the rows' one stop
+                        if (AccessTree::elementOf(*c).role == juce::AccessibilityRole::listItem)
+                            row = c;
             if (row != nullptr)
             {
                 focus::moveTo(*row, focus::How::keys);
@@ -981,11 +1006,15 @@ private:
             const AccessTree tree(*rig.panel);
             expect(tree.find(rig.named("sound.previous")) != nullptr, "the sections back in the tree");
         }
-        // the browser from the sound's name
+        // the browser from the sound's name: 0.25.0 (D604) its Return opens the sound list's popup, whose Browse… opens the
+        // browser (Board::openFullBrowser, as list.browse's click)
         rig.focusOn("sound.name");
         auto* nameText = rig.named("sound.name");
         (void) rig.press("Return");
-        expect(board.browser().showing(), "Return on the sound's name opens the browser");
+        expect(board.soundListOpen(), "Return on the sound's name opens the sound list's popup");
+        board.openFullBrowser();
+        rig.panel->frameNow();
+        expect(board.browser().showing() && ! board.soundListOpen(), "its Browse opens the browser, the popup closed");
         if (board.browser().showing())
         {
             auto* on = focus::current();
@@ -1111,17 +1140,18 @@ private:
         const int count = announcer.count();
         board.setNotice("Test notice", 2000);
         expectEquals(announcer.count(), count, "the same words again at once: said once");
+        // 0.25.0 (D604): the lid is the view switch's Editor, said "Editor shown" and "Editor hidden"
         board.toggleLid();
-        expectEquals(last(), juce::String("Lid open"));
+        expectEquals(last(), juce::String("Editor shown"));
         board.toggleLid();
-        expectEquals(last(), juce::String("Lid closed"));
+        expectEquals(last(), juce::String("Editor hidden"));
         rig.focusOn("sound.next");
         (void) rig.press("Return");
         // the next sound's name; with layer B holding a sound, the layer it went into with it (TODO 56)
         const auto& b = rig.synth->layerSound(1).name;
         expectEquals(last(), b.isEmpty() ? rig.synth->getPatchName() : "Layer A: " + rig.synth->layerSound(0).name, "the next sound's name, loaded by the keys");
         const auto screen = rig.panel->describeForMcp(false);
-        expect(screen.contains("SAID (the last") && screen.contains("Lid closed"), "read_screen's SAID block: " + screen.fromFirstOccurrenceOf("SAID", true, false).substring(0, 200));
+        expect(screen.contains("SAID (the last") && screen.contains("Editor hidden"), "read_screen's SAID block: " + screen.fromFirstOccurrenceOf("SAID", true, false).substring(0, 200));
         (void) rig.press("Ctrl+Z");
     }
 
@@ -1215,8 +1245,11 @@ private:
     {
         beginTest("The browser: its sounds a list of list items named with its count, the focus on the cursor's row; Down and Up move it; a filter column a list, its arrows choose; the search's count said");
         auto& board = rig.board();
+        // 0.25.0 (D604): the sound's name opens the sound list's popup, its Browse… the browser
         rig.focusOn("sound.name");
         (void) rig.press("Return");
+        board.openFullBrowser();
+        rig.panel->frameNow();
         expect(board.browser().showing(), "the browser open");
         if (! board.browser().showing())
             return;
@@ -1760,12 +1793,18 @@ private:
         const int start = announcer.count();
         expectEquals(start, 0, "the window opening says nothing");
 
-        // ten Downs in the sound list, the focus on its rows: ten focus moves (as many as the rows allow), nothing said
+        // ten Downs in the sound list, the focus on its rows: ten focus moves (as many as the rows allow), nothing said.
+        // 0.25.0 (D604): the list is a popup the sound's name opens, said "Sound list open"
         auto& model = rig.synth->getInterfaceModel();
+        rig.openList();
+        expected.add("Sound list open");
+        const int listed = announcer.count();
         juce::Component* row = nullptr;
         for (const auto& r : board.regions())
-            if (r.name == "Sound list" && ! r.controls.empty())
-                row = r.controls.back();
+            if (r.name == "Sound list")
+                for (auto* c : r.controls) // 0.25.0 (D604): Browse…, the popup's foot, comes after the rows' one stop
+                    if (AccessTree::elementOf(*c).role == juce::AccessibilityRole::listItem)
+                        row = c;
         expect(row != nullptr && AccessTree::elementOf(*row).role == juce::AccessibilityRole::listItem, "the list's row");
         if (row == nullptr)
             return;
@@ -1782,13 +1821,13 @@ private:
             moves += focus::current() != nullptr && (focus::current() != before || focus::current()->getTitle() != title) ? 1 : 0;
         }
         expectEquals(moves, juce::jmin(10, room), "a focus move each Down");
-        expectEquals(announcer.count(), start, "nothing said by the list's keys");
+        expectEquals(announcer.count(), listed, "nothing said by the list's keys");
         // the cursor loaded where it landed (D389): Supersaw again by the host's program change, two seconds after the
         // last key, so not said (the cards below are Supersaw's)
         juce::Thread::sleep(2100);
         rig.synth->setCurrentProgram(presetIndex("Supersaw"));
         rig.panel->frameNow();
-        expectEquals(announcer.count(), start, "the host's program change says nothing");
+        expectEquals(announcer.count(), listed, "the host's program change says nothing");
 
         // twenty arrows on a focused knob: no line, twenty value events from that knob alone
         auto* macro = dynamic_cast<coolsynth::controls::Knob*>(rig.named("macro.1"));
@@ -1837,12 +1876,16 @@ private:
         }
         board.typeSearch({});
         board.sayWaitingNow();
+        // 0.25.0 (D604): the popup closed before the lid (it lies over every section)
+        (void) board.closeSoundList();
+        expected.add("Sound list closed");
 
         // the lid opened; Modulate with: one notice; a refused paste: one important line; the lid closed; Ctrl+Z
-        // (a line ending in "*" is matched by its start: the notice names the knob, the undo its step)
+        // (a line ending in "*" is matched by its start: the notice names the knob, the undo its step). 0.25.0 (D604):
+        // the lid is the view switch's Editor, said "Editor shown" and "Editor hidden"
         rig.focusOn("lid");
         (void) rig.press("Return");
-        expected.add("Lid open");
+        expected.add("Editor shown");
         if (rig.synth->getViewState().tab != 0)
             board.showTab(0);
         rig.panel->frameNow();
@@ -1860,7 +1903,7 @@ private:
                                       && announcer.lines().back().text.startsWith("Paste: ");
         rig.focusOn("lid");
         (void) rig.press("Return");
-        expected.add("Lid closed");
+        expected.add("Editor hidden");
         (void) rig.press("Ctrl+Z");
         expected.add("Undo: *");
 
@@ -1884,7 +1927,8 @@ private:
 static PanelSessionTests panelSessionTests;
 
 // The lid-open keys that turned the old screen's main knob are gone with the old parts (TODO 55): from the editor
-// itself, with the lid open, the list's keys are no one's; with the lid closed they still work the list.
+// itself, with the lid open, the list's keys are no one's; with the lid closed they still work the list (0.25.0, D604:
+// while the sound list's popup is open).
 class PanelLidKeysTests final : public juce::UnitTest
 {
 public:
@@ -1925,8 +1969,10 @@ public:
         expect(rig->panel->clickForMcp("escape").contains("nothing to close"), "the MCP's escape says nothing closed");
         expect(view.lidOpen, "the MCP's escape left the lid open");
 
-        beginTest("With the lid closed, the same keys from the editor work the sound list");
+        // 0.25.0 (D604): the list's keys work while its popup is open (the closed lid's lane before)
+        beginTest("With the lid closed and the sound list's popup open, the same keys from the editor work the sound list");
         rig->closeLid();
+        rig->openList();
         rig->board().noteListClick(&rig->board().soundList()); // a click on the list: its arrows since 0.9.5 (U5)
         focus::moveTo(*rig->panel, focus::How::keys);
         expect(rig->press("Down"), "Down moves the list");

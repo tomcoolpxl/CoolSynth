@@ -8,8 +8,9 @@ namespace coolsynth::presets
 {
     using FactoryPreset = BankPreset;
 
-    /** The embedded bank; never empty. 0.9.0's sounds first, in 0.9.0's order (file-name order then), and a sound added
-        since after them, so a host's program number and an index kept anywhere name the same sound (K17). */
+    /** The embedded bank; never empty. 0.9.0's sounds first, in 0.9.0's order (file-name order then), then the sounds
+        added up to 0.24.0 in a fixed list of their own (0.25.0), and a sound added since after them, so a host's program
+        number and an index kept anywhere name the same sound (K17). */
     int getFactoryPresetCount() noexcept;
     /** The sounds a player can choose: the count less the places kept for sounds that left (D590). */
     int getFactorySoundCount() noexcept;

@@ -33,7 +33,7 @@ namespace coolsynth::panel
         constexpr float contentX = edge + padSide, contentWidth = SaveSound::width - 2.0f * (edge + padSide);
 
         juce::Font titleFont() { return screen::title(); }
-        juce::Font askFont() { return screen::title(); }                         // the Replace step's question
+        juce::Font askFont() { return kit::cssFont(kit::Face::labelBold, 12.0f); } // the Replace step's question (Inter 12 SemiBold; the titles 14 since 0.25.0)
         juce::Font dropFont() { return kit::cssFont(kit::Face::mono, 11.0f); }  // his tab row's wells: JetBrains Mono 11
 
         /** A button's width from Inter (WP41): the words and 12 each side; the × 28 square. */

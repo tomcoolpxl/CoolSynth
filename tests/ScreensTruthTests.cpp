@@ -343,7 +343,7 @@ public:
         if (panel == nullptr)
             return;
         auto& state = synth->getValueTreeState();
-        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        expect(synth->getViewState().lidOpen || panel->clickForMcp("lid").startsWith("Clicked")); // 0.25.0: the Editor shown
         // the Step Seq shown by "+ Add modulator" and chosen (0.11.0 repair: a source not in use has no chip until added)
         panel->frameNow();
         expect(panel->clickForMcp("source.add", std::nullopt, "Step Seq").startsWith("Clicked"), "the Step Seq added");
@@ -571,7 +571,7 @@ public:
             if (panel == nullptr)
                 return;
             auto& rack = panel->board().rack();
-            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            expect(synth->getViewState().lidOpen || panel->clickForMcp("lid").startsWith("Clicked")); // 0.25.0: the Editor shown
             auto* cutoff = synth->getValueTreeState().getParameter("pA.p2.p1");
             auto* bass = synth->getValueTreeState().getParameter("pA.p2.p6");
             expect(cutoff != nullptr && bass != nullptr, "P2's Cutoff and Bass");
@@ -866,7 +866,7 @@ public:
         expect(panel != nullptr);
         if (panel == nullptr)
             return;
-        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        expect(synth->getViewState().lidOpen || panel->clickForMcp("lid").startsWith("Clicked")); // 0.25.0: the Editor shown
         auto& model = synth->getInterfaceModel();
         auto& state = synth->getValueTreeState();
         const auto setType = [&](int section, int place, const juce::String& type)
@@ -1317,7 +1317,7 @@ public:
             expect(panel != nullptr);
             if (panel == nullptr)
                 return;
-            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            expect(synth->getViewState().lidOpen || panel->clickForMcp("lid").startsWith("Clicked")); // 0.25.0: the Editor shown
             auto& model = synth->getInterfaceModel();
             auto& state = synth->getValueTreeState();
             auto* type = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.g2.type"));
@@ -1492,7 +1492,9 @@ public:
             block(i == 3 ? 0.98f : 0.0f);
         board.frame(100.04);
         logMessage("one clipped block in twelve: " + play.meterSays());
-        expectEquals(play.meterOf(3).fillTop[0], 6, "the short peak to the top");
+        // 0.25.0 (D604): the designer's meter runs -60 to 0 dB straight over 87 rows (no room above 0 dB): -0.18 dBFS
+        // is a quarter row down, row 0, the top
+        expectEquals(play.meterOf(3).fillTop[0], juce::roundToInt(87.0f * -juce::Decibels::gainToDecibels(0.98f) / 60.0f), "the short peak to the top");
         expect(play.meterClipLit(), "its clip red");
         block(0.0f);
         board.frame(101.0);
@@ -1598,7 +1600,7 @@ public:
         auto& state = synth->getValueTreeState();
         // in view as in a window (the rack repaints only what is in view), with no window: no peer, nothing on the screen
         editor->setVisible(true);
-        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        expect(synth->getViewState().lidOpen || panel->clickForMcp("lid").startsWith("Clicked")); // 0.25.0: the Editor shown
         auto* cutoff = state.getParameter("pA.p2.p1");
         expect(cutoff != nullptr, "P2's Cutoff");
         if (cutoff == nullptr)
@@ -1730,7 +1732,7 @@ public:
         auto& state = synth->getValueTreeState();
         // in view as in a window (the rack repaints only what is in view), with no window: no peer, nothing on the screen
         editor->setVisible(true);
-        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        expect(synth->getViewState().lidOpen || panel->clickForMcp("lid").startsWith("Clicked")); // 0.25.0: the Editor shown
         const auto fill = [&](int section, int slot, const juce::String& type)
         {
             auto* choice = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter(model.slotsOf(section, 0)[static_cast<std::size_t>(slot)].typeId));

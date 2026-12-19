@@ -16,16 +16,14 @@ namespace coolsynth::ui { class InterfaceModel; }
 namespace coolsynth::synth::v3 { struct LiveFrame; }
 
 /*
-    The Arp, Voices and Chord lanes with the lid closed (0.10.1, WP30; before, WP10 chunk 7's box beside the list, D390,
-    D392, D395, D404, D415, D429; WP38, the layout draft's Q5 C and Q6 B). The Arp lane: off, 120 wide, its card only the
-    Off switch; on, 400 wide, its card with On, Latch and New patterns in its head, a narrower pattern screen, the six
-    settings the factory sounds use most in two rows of three, and a side tab at its right that opens the whole Arp (all
-    fourteen settings and the screen at its full width) raised over the lanes; the tab, Escape or a click outside closes
-    it. The Voices lane: one layer's Mode, Voices, Glide and Bend, the layer tab last in view's, or the one its head's
-    A | B switch chose. The Chord lane in a column under the Macros and the lid's buttons, its card with On, Learn, the
-    chord's keys and Chord and Strum. While the layer tab last in view has its Own arp on, the Arp and Chord edit that
-    layer's own arp and chord ("Arp · Layer A", "Layer A's own arp"). The top bar's Arp cap (PlayStrip) switches the
-    same arp, through the helpers below.
+    The Play view's Arp, Chord and Voices lanes (0.25.0, D604; before, the lid closed's lanes: 0.10.1, WP30, WP38, WP42;
+    D390, D392, D395, D404, D415, D429). Across the panel, 10 under the bar or the pinned row (ClosedLid.h). The Arp
+    lane: its card with On, Latch, New patterns and the layer's Own arp switch in its head, the pattern screen and all
+    fourteen settings in two rows of seven, pale while the arp is off. The Chord lane: On, Learn, the chord's keys,
+    Chord and Strum. The Voices lane: one layer's Mode, Voices, Glide and Bend, under them Accent, Threshold and Slide,
+    the layer tab last in view's, or the one its head's A | B switch chose. While the layer tab last in view has its Own
+    arp on, the Arp and Chord edit that layer's own arp and chord ("Arp · Layer A", "Layer A's own arp"). The top bar's
+    Arp button (PlayStrip) switches the same arp, through the helpers below.
 */
 namespace coolsynth::panel
 {
@@ -51,9 +49,6 @@ namespace coolsynth::panel
             // a knob's right click (D429): the learn menu of its setting, as macros 5 to 8 have it (D380)
             std::function<void(const juce::String& parameterId, const juce::String& label, juce::Component&)> learnSettingMenu;
             std::function<void()> changed; // a click changed the model: look again now
-            // WP38: the arp in view switched on or off, so the Arp lane's width changed; the Sounds lane follows in the
-            // same layout pass
-            std::function<void(bool arpOn)> lanesMoved;
         };
 
         ArpBox(Context, SynthAudioProcessor&, coolsynth::ui::InterfaceModel&, UiMap&, Actions);
@@ -63,12 +58,13 @@ namespace coolsynth::panel
         void lookAgain() override;
         void readValues() override;
         void poll() override;
-        /** Only its lanes take the mouse: the ground between and around them stays the list's section's. */
+        /** Only its lanes take the mouse: the ground between them stays the editor's section's. */
         bool hitTest(int x, int y) override;
 
-        /** Its bounds on the board: from the Arp lane's left to the right line, the lanes' top to their foot (WP30); with
-            the whole Arp open, its raised card's soft shadow too (WP38). */
+        /** Its bounds on the board: from the left line to the right one, the lanes' top to their foot (D604). */
         [[nodiscard]] juce::Rectangle<int> boundsOnBoard() const;
+        /** The lanes' top on the board (the board's layout: 10 under the bar or the pinned row); every part follows. */
+        void setLanesTop(int top);
         /** The lanes and their cards, in its own coordinates. */
         [[nodiscard]] juce::Rectangle<float> arpLane() const;
         [[nodiscard]] juce::Rectangle<float> voicesLane() const;
@@ -76,35 +72,22 @@ namespace coolsynth::panel
         [[nodiscard]] juce::Rectangle<float> arpCard() const;
         [[nodiscard]] juce::Rectangle<float> voicesCard() const;
         [[nodiscard]] juce::Rectangle<float> chordCard() const;
-        /** The pattern screen (WP38: 188 by 141 at the card's 9, 35 on the narrow Arp, 244 on the open one) and the
-            Chord's keys (at the card's 9, 32), in its own coordinates. */
+        /** The pattern screen (244 by 141 at the Arp card's 9, 35) and the Chord's keys (at the card's 9, 32), in its own
+            coordinates. */
         [[nodiscard]] juce::Rectangle<float> screenArea() const;
         [[nodiscard]] juce::Rectangle<float> keysArea() const;
-        /** WP38: the side tab at the Arp card's right (14 wide, the card's height), in its own coordinates; empty while
-            the arp is off. */
-        [[nodiscard]] juce::Rectangle<float> moreArea() const;
-        /** WP38: the whole Arp raised over the lanes while open: 638 by 184, its right on the Arp card's (818). In its own
-            coordinates; empty while closed. */
-        [[nodiscard]] juce::Rectangle<float> openedPlate() const;
 
-        /** WP38: the whole Arp opened over the lanes (the side tab's click), or closed (the tab again, Escape, a click
-            outside). It opens only while the arp plays. */
-        void setOpened(bool);
-        [[nodiscard]] bool isOpened() const noexcept { return opened; }
-        /** A press anywhere on the board (Board::mouseDown): outside the open Arp it closes it. True when it closed. */
-        bool clickedOn(const juce::Component* clicked, juce::Point<int> onBoard);
-        /** The arp in view plays: the Arp lane 400 wide with its six, else 120 with its Off switch (WP38). */
+        /** The arp in view plays (its knobs pale while it does not). */
         [[nodiscard]] bool arpOnShown() const noexcept { return shownOn; }
-        /** WP42: the Pinned bar shown or hidden moves the lanes' top; every part follows. */
-        void setPinnedShown(bool shown);
+        /** The Own arp switch (D604: from the editor's row to the Arp's head): the layer tab last in view's own arp and
+            chord, else the sound's. "tab.ownArp". */
+        [[nodiscard]] bool ownArpOn() const;
         /** The Voices lane's layer: 0 A, 1 B (WP38). */
         [[nodiscard]] int voicesLayer() const noexcept { return voicesShown; }
         /** Its four knobs: Mode, Voices, Glide, Bend of that layer. */
         [[nodiscard]] std::vector<coolsynth::controls::Knob*> voicesKnobs() const;
         /** The Voices lane as text, for read_screen. */
         [[nodiscard]] juce::String voicesSays() const;
-        /** The six the narrow Arp shows, in the full Arp's order (WP38): their index among the fourteen. */
-        static constexpr std::array<int, 6> narrowSix { 0, 1, 2, 3, 6, 5 };
         /** The pattern screen (WP30 bundle 3): the pattern as set; 0.10.2 feeds it the notes and the step playing
             (ArpScreen::setNotes, ArpScreen::setPosition). */
         [[nodiscard]] ArpScreen& patternScreen() noexcept { return *screen; }
@@ -131,12 +114,13 @@ namespace coolsynth::panel
 
     private:
         class Spot;
-        class MoreTab;
         void bindKnobs();
         void layOutHead();
-        /** WP38: everything placed for the arp on or off and the Arp open or not: its bounds, the lanes' spots, the knobs
-            in view, the screen, the side tab; the Sounds lane told. One pass, no frame between. */
+        /** Everything placed: its bounds, the lanes' spots, the knobs, the screen, the heads. One pass, no frame between. */
         void placeAll();
+        /** The Own arp switch's click: the layer tab last in view's Own arp flipped, one undo step "Own arp". */
+        void switchOwnArp();
+        void ownArpWords();
         /** The Voices lane's four bound to its layer's settings (WP38). */
         void bindVoices();
         /** The board's point at its own (0, 0). */
@@ -155,6 +139,7 @@ namespace coolsynth::panel
         Actions actions;
 
         CapButton onSwitch, latch, newPatterns, learn;
+        CapButton ownArp; // D604: the editor's row's Own arp switch, in the Arp's head after New patterns
         /** 0.13.2 (D566): the Chord card's On switch, over the chord's type: Off sets it to Off, On brings back the type
             last seen on this arp in this session (Octave, the first after Off, when none was). "chord.on". */
         CapButton chordOn;
@@ -165,21 +150,19 @@ namespace coolsynth::panel
         void switchChord();
         CapButton layerA, layerB; // WP38: the Voices card's A | B
         std::unique_ptr<Spot> arpSpot, arpLaneSpot, chordLaneSpot, voicesLaneSpot, voicesSpot;
-        std::unique_ptr<MoreTab> moreTab, lessTab; // the side column's bigger arrow "closed.arp.grow" (alias "closed.arp.more") and smaller "closed.arp.shrink" (WP39)
         // Mode, Voices, Glide, Bend; under them Accent, Threshold and Slide (0.20.0, D588)
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 7> voices;
         int voicesShown = 0, seenTabLayer = -1;
-        bool opened = false;
         std::unique_ptr<ArpScreen> screen;   // "arp.screen"
         std::unique_ptr<ChordKeys> chordKeys; // "chord.keys"
         /** The screen shown the arp in view's settings, as the engine gets them. */
         void showPattern();
         std::array<std::unique_ptr<coolsynth::controls::Knob>, arpKnobCount + chordKnobCount> pool;
         // the heads laid out, on whole pixels (D406)
-        juce::Rectangle<float> onArea, latchArea, newPatternsArea, learnArea, chordOnArea, layerAArea, layerBArea;
+        juce::Rectangle<float> onArea, latchArea, newPatternsArea, ownArpArea, learnArea, chordOnArea, layerAArea, layerBArea;
         float whoRight = 0.0f;
         bool shownOn = false;
-        bool pinnedShown = true; // WP42: the Pinned bar over the lanes
+        float lanesTop = 0.0f; // on the board (setLanesTop)
         int shownArp = -1;
         int followed = 0;
         bool fedLive = false; // the screen follows the records now

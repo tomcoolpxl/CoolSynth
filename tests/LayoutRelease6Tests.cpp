@@ -190,11 +190,12 @@ public:
         panel.frameNow();
         // 0.11.2 (WP37): the strips joined to their lanes, from the lanes' tops
         // 0.14.0 (WP40, D566): the designer's rows, here with the Pinned bar hidden: the tab row 38 and 10, lanes of 109
-        expectEquals(area("rack.A.sources").getY(), 232, "Sources at 232 (0.15.0)");
-        expectEquals(area("rack.A.filters").getY(), 349, "Filters 117 lower (0.15.0: 232 + 117)");
-        expectEquals(area("source.add").getY(), 473, "the Modulation lane 9 under the Filters (467), its tiles 6 in (0.15.0)");
-        expectEquals(area("rack.A.effects").getY(), 635, "the effects lane 10 under the Modulation lane's 158 (0.15.0: 467 + 158 + 10)");
-        expectEquals(panel.designHeight(), 852, "the lid open, the Pinned bar hidden: 852 (0.15.0)");
+        // 0.25.0 (D604): the first lane 10 under the bar (232 + 48): 290, every lane 58 lower than in 0.15.0
+        expectEquals(area("rack.A.sources").getY(), 290, "Sources at 290 (0.25.0)");
+        expectEquals(area("rack.A.filters").getY(), 407, "Filters 117 lower (290 + 117)");
+        expectEquals(area("source.add").getY(), 531, "the Modulation lane 9 under the Filters (525), its tiles 6 in");
+        expectEquals(area("rack.A.effects").getY(), 693, "the effects lane 10 under the Modulation lane's 158 (525 + 158 + 10)");
+        expectEquals(panel.designHeight(), 910, "Editor and Keys shown, Controls hidden: 910 (0.25.0)");
         expect(area("card.A.I1").getBottom() <= hintTop(panel) - 8, "the effects' cards above the hint line");
 
         // WP36: the column 8 wider (was 334 at 930, its cards at 954, 306), so the cards keep four knobs at 54
@@ -202,9 +203,9 @@ public:
         const auto ampEg = area("card.A.AMPEG"), eg = area("card.A.EG");
         expectEquals(ampEg.getX(), 934, "Amp EG at 934");
         expectEquals(ampEg.getWidth(), 316, "the designer's 316");
-        expectEquals(ampEg.getY(), 238, "on the Sources' top");
+        expectEquals(ampEg.getY(), 296, "on the Sources' top (0.25.0: 290 + 6)");
         expectEquals(eg.getX(), 934, "EG at 934");
-        expectEquals(eg.getY(), 355, "on the Filters' top");
+        expectEquals(eg.getY(), 413, "on the Filters' top (0.25.0: 407 + 6)");
         expectEquals(eg.getWidth(), 316, "the designer's 316");
         expect(map.find("card.A.NOTES") == nullptr, "the Notes card has gone from the open lid");
         expect(map.find("card.A.AMP") != nullptr && map.find("card.A.AMP") == map.find("card.A.AMPEG"), "card.A.AMP answers as Amp EG");
@@ -225,14 +226,15 @@ public:
 
         // WP39 (D545): the side tab became the side column, two arrows' spots 14 by 20 from y 38 and 58; no band, no count
         // WP40: the designer's column, 21 wide, its arrows at 40.5 and 56.5: their spots 20 high from 28 and 48
-        beginTest("The side column: the bigger arrow 21 by 20 at y 28, the smaller under it at 48; dimmed on a card hiding nothing");
+        // 0.25.0 (D604): one "›" strip, the whole column its spot; the smaller arrow went, ".shrink" answers as Fold
+        beginTest("The side column: one strip 21 wide down the card's whole height; .shrink is Fold; dimmed on a card hiding nothing");
         const auto tab = area("card.A.G1.grow"), smaller = area("card.A.G1.shrink");
         expectEquals(tab.getX(), g1.getRight() - 21, "on the card's right side");
         expectEquals(tab.getWidth(), 21, "21 wide");
-        expectEquals(tab.getHeight(), 20, "20 high");
-        expectEquals(tab.getY(), g1.getY() + 28, "28 under the card's top");
-        expectEquals(smaller.getX(), tab.getX(), "the smaller in the same column");
-        expectEquals(smaller.getY(), g1.getY() + 48, "the smaller 48 under the card's top");
+        expectEquals(tab.getHeight(), g1.getHeight(), "the card's whole height");
+        expectEquals(tab.getY(), g1.getY(), "from the card's top");
+        expect(smaller == area("card.A.G1.fold") && ! smaller.isEmpty(), ".shrink answers as Fold under the picture: " + smaller.toString());
+        expect(map.find("card.A.G1.shrink") == map.find("card.A.G1.fold"), ".shrink the alias of .fold");
         expect(lineOf(map, "card.A.G1.grow").startsWith("button, the bigger arrow: normal, ") && lineOf(map, "card.A.G1.grow").contains(" hidden"),
                lineOf(map, "card.A.G1.grow"));
         expect(map.find("card.A.G1.more") != nullptr && map.find("card.A.G1.more") == map.find("card.A.G1.grow"), ".more answers as the bigger arrow");
@@ -341,22 +343,24 @@ public:
         const auto area = [&](const juce::String& part) { return areaOf(board, part); };
 
         // WP36: 84 + 54 x 14 + 14 = 854 (was 826 at 52), to 894
-        beginTest("The bigger arrow opens VA 1 in one row of 14: 857 by 97 at 44, 238, raised over the lanes (WP40; 0.15.0: 20 lower)");
+        beginTest("The bigger arrow opens VA 1 in one row of 14: 857 by 97 at 44, 296, raised over the lanes (WP40; 0.25.0: 58 lower)");
         expect(panel.clickForMcp("card.A.G1.grow").startsWith("Clicked"), "the bigger arrow clicked");
         panel.frameNow();
         expect(rack.unfolded().source() != nullptr, "a card opened");
         const auto opened = area("card.A.G1.opened");
         expectEquals(opened.getX(), 44, "at the card's x");
-        expectEquals(opened.getY(), 238, "on the card's top");
+        expectEquals(opened.getY(), 296, "on the card's top (0.25.0: the Sources' lane at 290)");
         expectEquals(opened.getWidth(), 857, "80 + 54 x 14 + 21");
         expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 97, "one row (its component 12 more, for the shadow)");
         expect(lineOf(map, "card.A.G1.opened").contains("14 across, 1 row"), lineOf(map, "card.A.G1.opened"));
-        expect(panel.describeForMcp(true).contains("opened: card.A.G1, 14 across, 1 row, 857 by 97 at 44, 238"), "read_screen's opened line");
+        expect(panel.describeForMcp(true).contains("opened: card.A.G1, 14 across, 1 row, 857 by 97 at 44, 296"), "read_screen's opened line");
         const auto k14 = area("card.A.G1.opened.knob.14");
         expect(! k14.isEmpty(), "its fourteenth knob");
         expectEquals(k14.getCentreX(), 44 + 104 + 54 * 13, "on the columns of 54 from 104.75");
         // WP39: its two arrows inside its outline, at its right end; the smaller goes back to the normal card
+        // 0.25.0 (D604): one strip, "‹"; .opened.grow answers as it
         expect(! area("card.A.G1.opened.grow").isEmpty() && ! area("card.A.G1.opened.shrink").isEmpty(), "its arrows");
+        expect(map.find("card.A.G1.opened.grow") == map.find("card.A.G1.opened.shrink"), ".opened.grow the alias of .opened.shrink");
         expectEquals(area("card.A.G1.opened.grow").getRight(), 901, "the bigger at its right end");
         expectEquals(area("card.A.G1.opened.shrink").getRight(), 901, "the smaller at its right end");
         if (auto* t = map.find("card.A.G1.opened.shrink"))
@@ -417,7 +421,7 @@ public:
         if (! synth.getViewState().macrosOpen)
             (void) panel.clickForMcp("pinned");
         panel.frameNow();
-        expectEquals(panel.designHeight(), 950, "950 with the Pinned bar (0.15.0)");
+        expectEquals(panel.designHeight(), 1008, "1008 with Controls, Editor and Keys (0.25.0)");
         // the master's lane (266 for cards beside its "+") holds Delay and Reverb at one knob only with one of them folded
         // by the lane: Reverb unfolded first by its bigger arrow (Delay folds), then opened by it
         if (lineOf(map, "card.M.F2").contains("(folded"))
@@ -471,12 +475,12 @@ public:
 
         // WP36: 84 + 54 x 9 + 14 = 584 (was 566), from 1260 - 584 = 676
         // WP40: 80 + 54 x 9 + 21 = 587, from the card's right, 1250 - 587 = 663
-        beginTest("Amp EG opened: 17 in two rows of 9 and 8, 587 by 181 at 663, 238");
+        beginTest("Amp EG opened: 17 in two rows of 9 and 8, 587 by 181 at 663, 296 (0.25.0: the lanes 58 lower)");
         expect(panel.clickForMcp("card.A.AMPEG.grow").startsWith("Clicked"));
         panel.frameNow();
         const auto amp = area("card.A.AMPEG.opened");
         expectEquals(amp.getX(), 663, "grown left, ending at 1250");
-        expectEquals(amp.getY(), 238, "on the card's top");
+        expectEquals(amp.getY(), 296, "on the card's top");
         expectEquals(amp.getWidth(), 587, "80 + 54 x 9 + 21");
         expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 181, "two rows (its component 12 more, for the shadow)");
         const juce::StringArray ampIds {
@@ -498,12 +502,12 @@ public:
         // WP40: 80 + 54 x 14 + 21 = 857, from 1250 - 857 = 393
         // 0.18.1: EG int third makes 15, past the 14 of a row: two rows of 8 and 7, 80 + 54 x 8 + 21 = 533, from 1250 - 533
         // 0.19.0 (D582): Target fourth makes 16, two rows of 8, the same size
-        beginTest("EG opened: 16 in two rows of 8, 533 by 181 at 717, 355, Env 2's with EG int third and Target fourth");
+        beginTest("EG opened: 16 in two rows of 8, 533 by 181 at 717, 413, Env 2's with EG int third and Target fourth");
         expect(panel.clickForMcp("card.A.EG.grow").startsWith("Clicked"));
         panel.frameNow();
         const auto eg = area("card.A.EG.opened");
         expectEquals(eg.getX(), 717, "grown left, ending at 1250");
-        expectEquals(eg.getY(), 355, "on the card's top");
+        expectEquals(eg.getY(), 413, "on the card's top (0.25.0: 407 + 6)");
         expectEquals(eg.getWidth(), 533, "80 + 54 x 8 + 21");
         expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 181, "two rows (its component 12 more, for the shadow)");
         const juce::StringArray egFields { "attack", "decay", "EG int", "Target", "sustain", "release", "velocity", "times", "delay", "hold", "attackCurve", "decayCurve",
@@ -606,15 +610,21 @@ public:
 
         // 0.12.0 (WP38, Q5 C): Mode, Voices, Glide and Bend left the tab row for the closed lid's Voices lane
         // (closed.voices.*); Own arp follows Spread, the Layer B box takes the rest
-        beginTest("Own arp after Spread; the Layer B box takes the rest; Mode, Voices, Glide and Bend on the closed lid's Voices lane");
-        for (const auto* name : { "tab.mode", "tab.voices", "tab.glide", "tab.bend" })
+        // 0.25.0 (D604): the bar's left plate holds only the tabs and Copy; Own arp went to the Play view's Arp lane head
+        // (after New patterns), the Layer B box went, Balance, Detune and Spread are the top card's sliders
+        beginTest("Own arp in the Arp lane's head after New patterns; no Layer B box; Mode, Voices, Glide and Bend on the Play view's Voices lane");
+        for (const auto* name : { "tab.mode", "tab.voices", "tab.glide", "tab.bend", "tab.other" })
             expect(map.find(name) == nullptr, juce::String(name) + " gone from the tab row");
+        if (! o.synth->getViewState().playOpen)
+            (void) panel.clickForMcp("view.play");
+        panel.frameNow();
+        expect(o.synth->getViewState().playOpen, "the Play view shown");
         expect(! area("tab.ownArp").isEmpty(), "Own arp shown");
-        expect(area("tab.ownArp").getX() > area("tab.spread").getRight(), "after Spread");
-        const auto other = area("tab.other");
-        expect(other.getX() > area("tab.ownArp").getRight(), "the box after Own arp");
-        // WP40: the designer's wider tab row parts and Copy to B's room leave it some 300
-        expect(other.getWidth() > 280, "the box takes the wells' room: " + juce::String(other.getWidth()));
+        expect(area("tab.ownArp").getX() > area("arp.newPatterns").getRight() && area("tab.ownArp").getY() == area("arp.newPatterns").getY(),
+               "after New patterns on its line: " + area("tab.ownArp").toString());
+        expect(area("lane.arp").contains(area("tab.ownArp")), "in the Arp lane");
+        const auto spread = area("tab.spread");
+        expect(! spread.isEmpty() && spread.getBottom() <= coolsynth::panel::PlayStrip::height, "Spread a slider in the top card: " + spread.toString());
         expect(lineOf(map, "closed.voices.mode").startsWith("knob, Layer A Mode = "), lineOf(map, "closed.voices.mode"));
         expect(lineOf(map, "closed.voices.voices").startsWith("knob, Layer A Voices = "), lineOf(map, "closed.voices.voices"));
 
@@ -634,9 +644,12 @@ public:
         expect(own != nullptr && std::abs(own->getValue() - before) > 0.5f, "Own arp switched");
         expect(lineOf(map, "tab.ownArp").contains(before < 0.5f ? "on" : "off"), lineOf(map, "tab.ownArp"));
 
-        beginTest("read_screen's editor line names Own arp");
+        beginTest("read_screen's Play line names Own arp (0.25.0: the Arp lane's)");
+        panel.frameNow();
         const auto screen = panel.describeForMcp(true);
-        expect(screen.contains(": Own arp "), "the editor line");
+        expect(screen.contains("PLAY: ") && screen.contains(juce::String("Own arp ") + (before < 0.5f ? "on" : "off")), "the Play line");
+        (void) panel.clickForMcp("view.play");
+        panel.frameNow();
     }
 };
 
@@ -810,9 +823,15 @@ private:
         using coolsynth::tests::paintTiming::bestMs;
         using coolsynth::tests::paintTiming::medianMs;
 
+        // 0.25.0 (D604): the closed lid is the Editor hidden with the Play view and Controls (the pinned row) shown
         beginTest("The lid closed: the Play strip's kept parts with one macro moving (0.10.2: 0.55 ms)");
-        (void) panel.clickForMcp("lid");
+        (void) panel.clickForMcp("view.editor");
+        if (! o->synth->getViewState().playOpen)
+            (void) panel.clickForMcp("view.play");
+        if (! o->synth->getViewState().macrosOpen)
+            (void) panel.clickForMcp("view.controls");
         panel.frameNow();
+        expect(! o->synth->getViewState().lidOpen && o->synth->getViewState().playOpen && o->synth->getViewState().macrosShown(), "Editor hidden, Play and Controls shown");
         auto& strip = board.playStrip();
         auto* macro = dynamic_cast<Knob*>(board.map().find("macro.1"));
         if (macro != nullptr)
@@ -950,9 +969,13 @@ public:
             shoot("effect-opened-edge");
             rack.closeAll();
             (void) panel.clickForMcp("pinned");
-            (void) panel.clickForMcp("lid");
+            // 0.25.0 (D604): the closed lid's picture is the Editor hidden with the Play view's lanes
+            (void) panel.clickForMcp("view.editor");
+            if (! synth.getViewState().playOpen)
+                (void) panel.clickForMcp("view.play");
             shoot("lid-closed");
-            (void) panel.clickForMcp("lid");
+            (void) panel.clickForMcp("view.play");
+            (void) panel.clickForMcp("view.editor");
             (void) panel.clickForMcp("tab.layerA");
         }
         board.setSkin(synth.panelTheme(), synth.panelValueMarks());

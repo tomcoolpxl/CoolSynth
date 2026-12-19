@@ -70,7 +70,7 @@ namespace
         if (o.panel != nullptr)
         {
             o.panel->board().setShowingForTesting(true);
-            if (! o.panel->describeForMcp(false).contains("the lid open"))
+            if (! o.synth->getViewState().lidOpen) // 0.25.0 (D604): the Editor view ("lid" leads to view.editor)
                 (void) o.panel->clickForMcp("lid");
             (void) o.panel->clickForMcp("tab.layerA");
             o.panel->frameNow();
@@ -403,7 +403,7 @@ public:
         // 0.11.0 (WP34): the Notes card is gone; the arp's and chord's knobs are on the lid closed's Arp and Chord lanes
         // only, so the check moved there: with layer A's Own arp off the lanes are the sound's ("Sets both layers"), their
         // knobs the sound's settings; with it on, layer A's own. (PanelArpBoxTests walks the lanes' words in full.)
-        beginTest("E10: the arp's knobs with Own arp off are the sound's, both layers (the lid closed's Arp lane)");
+        beginTest("E10: the arp's knobs with Own arp off are the sound's, both layers (the Play view's Arp lane, 0.25.0)");
         const juce::ScopedJuceInitialiser_GUI gui;
         auto o = openOnLayerA();
         expect(o.panel != nullptr);
@@ -415,8 +415,9 @@ public:
         expect(own != nullptr);
         if (own == nullptr)
             return;
-        if (o.panel->describeForMcp(false).contains("the lid open"))
-            expect(o.panel->clickForMcp("lid").startsWith("Clicked"), "the lid closed");
+        // 0.25.0 (D604): the lanes are the Play view's (were the closed lid's)
+        if (! o.synth->getViewState().playOpen)
+            expect(o.panel->clickForMcp("view.play").startsWith("Clicked"), "the Play view shown");
         o.synth->getInterfaceModel().setLoadLayer(0);
         setValue(*own, 0.0f);
         o.panel->frameNow();

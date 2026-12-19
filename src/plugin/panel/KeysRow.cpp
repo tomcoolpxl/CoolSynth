@@ -1,12 +1,11 @@
 #include "plugin/panel/KeysRow.h"
 
 #include "interface/InterfaceModel.h"
-#include "interface/ViewState.h"
 #include "parameters/v3/PartParameters.h"
 
 /*
     Layout: coolsynth-etched-window.html, state "Lid closed": the hint line (.hintline) 26 high, its words at 16 in
-    from the edge, "Hide the keys" ending 16 from the right; the keys (.keys) 1246 wide and 56 high on their dark
+    from the edge (0.25.0, D604: "Hide the keys" at its right went to the bar's view switch); the keys (.keys) 1246 wide and 56 high on their dark
     ground, 12 above the frame's edge. Both sit 0.34 higher than the drawing's (see PlayStrip.cpp).
 */
 namespace coolsynth::panel
@@ -107,54 +106,11 @@ namespace coolsynth::panel
         };
     }
 
-    /** "▾ Hide the keys" or "▸ Show the keys" (.silk at the hint line's right): a click folds or shows the keys. */
-    class HintLine::Fold final : public juce::Component, public Clickable
-    {
-    public:
-        Fold(HintLine& o) : owner(o)
-        {
-            setWantsKeyboardFocus(true); // WP12: Return and Space fold or show the keys
-            setMouseClickGrabsKeyboardFocus(false);
-            setMouseCursor(juce::MouseCursor::PointingHandCursor);
-        }
+    // 0.25.0 (D604): "Hide the keys" at the line's right went; the bar's view switch shows and hides the keys, and the
+    // hint line stays when they hide
 
-        std::function<void()> onClick;
-
-        void click() override { owner.clickFold(); }
-        bool keyPressed(const juce::KeyPress& key) override { return focus::isPressKey(key) && (click(), true); }
-
-        [[nodiscard]] juce::String words() const { return owner.view.keysFolded ? "Show the keys" : "Hide the keys"; }
-        /** Its words on the hint line (WP11). */
-        [[nodiscard]] juce::String hint() const { return words() + dot + "click"; } // as printed (D403)
-
-        void paint(juce::Graphics& g) override
-        {
-            // No hover look: no approved drawing gives a lettered control one; the hint line and the hand are its hover
-            const auto font = type::silk();
-            const auto text = words();
-            const float w = static_cast<float>(getWidth()), textWidth = widthOf(font, text);
-            const float middle = static_cast<float>(getHeight()) * 0.5f;
-            letter(g, font, owner.skin().colours.topDim, text, w - textWidth, middle);
-            triangle(g, owner.skin().colours.topDim, { w - textWidth - widthOf(font, " ") - 3.0f, middle }, 9.5f, ! owner.view.keysFolded);
-        }
-
-        void mouseUp(const juce::MouseEvent& e) override
-        {
-            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
-                owner.clickFold();
-        }
-
-        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
-        {
-            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
-                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { owner.clickFold(); }));
-        }
-
-        HintLine& owner;
-    };
-
-    /** The computer keys' group (0.9.5, D474; coolsynth-etched-094-picks.html .kgrp): items 16 apart on the fold's
-        baseline; a lens 7 before its word (.lens, margin 2 and the item's gap 5), words 5 apart in an item; the words in
+    /** The computer keys' group (0.9.5, D474; coolsynth-etched-094-picks.html .kgrp): items 16 apart on the hint line's
+        middle; a lens 7 before its word (.lens, margin 2 and the item's gap 5), words 5 apart in an item; the words in
         the silk lettering, OCTAVE and VELOCITY dim, the rest in its ink; the values in the knobs' mono face at 10, in the
         ink. Ends at groupEnd. While the keys are off only KEYS shows, unlit. */
     class HintLine::KeysGroup final : public juce::Component
@@ -307,7 +263,7 @@ namespace coolsynth::panel
         {
             const auto& skin = owner.skin();
             const auto f = silk();
-            const float baseline = middle - f.getHeight() * 0.5f + f.getAscent(); // the fold's, lettered on the same middle
+            const float baseline = middle - f.getHeight() * 0.5f + f.getAscent(); // the words', lettered on the same middle
             switch (it.kind)
             {
                 case Kind::keys:
@@ -411,8 +367,8 @@ namespace coolsynth::panel
         HintLine& owner;
     };
 
-    HintLine::HintLine(Context c, coolsynth::ui::ViewState& v, UiMap& names, std::function<void()> toggleKeys)
-        : Section(std::move(c)), view(v), map(names),
+    HintLine::HintLine(Context c, UiMap& names)
+        : Section(std::move(c)), map(names),
           line(repaints(), [this] { return says(); },
                [this](juce::Graphics& g, const juce::String& text)
                {
@@ -428,15 +384,9 @@ namespace coolsynth::panel
                           -inkLeftOf(type::hint(), words), hintMiddle, room());
                })
     {
-        fold = std::make_unique<Fold>(*this);
-        fold->onClick = std::move(toggleKeys);
-        fold->setTitle(fold->words());
-        fold->setHelpText(fold->hint());
-        // the fold arrow ends 16 from the right, as the drawing's; wide enough for either of its words
-        fold->setBounds(1263 - 110, 0, 110, height);
-        line.setBounds(17, 0, 1263 - 110 - 17 - 8, height);
+        // 0.25.0 (D604): the words' room to the panel's right line, 1263, with no fold after them
+        line.setBounds(17, 0, juce::roundToInt(lineEnd) - 17, height);
         addAndMakeVisible(line);
-        addAndMakeVisible(*fold);
         group = std::make_unique<KeysGroup>(*this, map);
         addChildComponent(*group);
         undo = std::make_unique<UndoButton>(*this);
@@ -447,7 +397,6 @@ namespace coolsynth::panel
         {
             return "button, Undo (the top bar's Undo, one step: " + undoNotice::wordsOf(notice) + "), " + juce::String(undoSecondsLeft()) + " s left";
         });
-        map.add("keys.fold", *fold, [this] { return "button, " + fold->words(); });
         line.refresh();
     }
 
@@ -462,12 +411,12 @@ namespace coolsynth::panel
 
     float HintLine::groupLeft() const
     {
-        return groupShown ? groupEnd - std::ceil(group->fullWidth()) : 1263.0f - 110.0f;
+        return groupShown ? groupEnd - std::ceil(group->fullWidth()) : lineEnd + 8.0f;
     }
 
     void HintLine::placeLine()
     {
-        // the hint words' room ends 8 before the group (the drawing's 842 from 17), else 8 before the fold
+        // the hint words' room ends 8 before the group, else at the panel's right line (0.25.0)
         const float left = groupLeft();
         line.setBounds(17, 0, juce::roundToInt(left - 8.0f - 17.0f), height);
         if (groupShown)
@@ -477,16 +426,6 @@ namespace coolsynth::panel
         }
         line.refresh();
         placeUndo(); // its words' room moved
-    }
-
-    void HintLine::clickFold()
-    {
-        if (fold->onClick)
-            fold->onClick();
-        fold->setTitle(fold->words());
-        fold->setHelpText(fold->hint());
-        repaints().ask(*fold);
-        remake(); // its bottom edge is the frame's while the keys are folded
     }
 
     void HintLine::setHover(const juce::String& text)
@@ -804,9 +743,14 @@ namespace coolsynth::panel
 
     void KeysRow::Strip::paint(juce::Graphics& g)
     {
+        // 0.25.0 (the owner, 2026-12-19): the wheels look the same in both looks, the keys' strip being dark in both:
+        // Ice's well (Fresh's was hardly seen on the dark strip), Fresh's handle; only the mod wheel's fill keeps the
+        // sound's colour of the look shown
         const auto& skin = owner.skin();
+        static const kit::Palette dark = kit::fresh();
+        static const kit::Palette light = kit::ice();
         const auto area = getLocalBounds().toFloat();
-        kit::drawWell(g, skin, area);
+        kit::drawWell(g, skin, area, 4.0f, light.screen);
         const auto inside = area.reduced(1.0f);
         const float handle = handleCentre();
         if (pitch)
@@ -823,9 +767,9 @@ namespace coolsynth::panel
         }
         // the handle (.wheel b): 6 high, 1 in from each side, in the caps' lettering with their edge round it
         const juce::Rectangle<float> grip { inside.getX() + 1.0f, handle - 3.0f, inside.getWidth() - 2.0f, 6.0f };
-        g.setColour(skin.colours.capEdge);
+        g.setColour(dark.capEdge);
         g.fillRoundedRectangle(grip.expanded(1.0f), 3.0f);
-        g.setColour(skin.colours.capInk);
+        g.setColour(dark.capInk);
         g.fillRoundedRectangle(grip, 2.0f);
     }
 
@@ -1142,13 +1086,15 @@ namespace coolsynth::panel
     void KeysRow::paintStill(juce::Graphics& g)
     {
         paintPanel(g);
-        // the strips' names, read upward, centred down the strips (.wlab)
+        // the strips' names, read upward, centred down the strips (.wlab); 0.25.0 (the owner, 2026-12-19): in Fresh's
+        // colour in both looks, as the wheels
+        static const kit::Palette dark = kit::fresh();
         for (const auto& [x, words] : { std::pair { pitchLabelX, "Pitch" }, std::pair { modLabelX, "Mod" } })
         {
             const juce::Point<float> c { x + stripLabelWidth * 0.5f, stripHeight * 0.5f };
             juce::Graphics::ScopedSaveState s(g);
             g.addTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, c.x, c.y));
-            letterCaps(g, stripFont(), skin().colours.dim, words, c.x - 100.0f, c.y, 200.0f, juce::Justification::centred);
+            letterCaps(g, stripFont(), dark.dim, words, c.x - 100.0f, c.y, 200.0f, juce::Justification::centred);
         }
         g.setColour(skin().colours.keysGround);
         g.fillRoundedRectangle(groundArea, 4.0f);

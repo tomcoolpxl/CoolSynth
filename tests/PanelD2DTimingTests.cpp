@@ -547,8 +547,8 @@ private:
             panel->frameNow();
         }
 
-        // the lid closed and opened, in turn
-        measure(t, "the lid closed and opened (in turn)", [this](int) { (void) panel->clickForMcp("lid"); }, true);
+        // the Editor view hidden and shown, in turn (0.25.0, D604: "lid" names view.editor)
+        measure(t, "the Editor view hidden and shown (in turn)", [this](int) { (void) panel->clickForMcp("view.editor"); }, true);
         if (! synth->getViewState().lidOpen)
             (void) panel->clickForMcp("lid");
         panel->frameNow();
@@ -693,7 +693,8 @@ private:
                 board.viewChanged();
                 changed.add(nowMs() - a);
                 a = nowMs();
-                board.rack().layOut(coolsynth::panel::PlayStrip::height, view.lidOpen && view.tab < 2);
+                // 0.25.0 (D604): the editor's lanes start under the bar and the views shown above them: the board's own top
+                board.rack().layOut(board.rack().editorTop(), view.lidOpen && view.tab < 2);
                 rackLayOut.add(nowMs() - a);
             }
             logMessage("[pieces] rememberViewState " + remember.says() + "; Board::viewChanged (layOut, nothing changed) " + changed.says()

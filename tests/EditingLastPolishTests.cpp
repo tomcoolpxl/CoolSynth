@@ -77,7 +77,7 @@ namespace
         if (o.panel != nullptr)
         {
             o.panel->board().setShowingForTesting(true);
-            if (! o.panel->describeForMcp(false).contains("the lid open"))
+            if (! o.synth->getViewState().lidOpen) // 0.25.0 (D604): the Editor view ("lid" leads to view.editor)
                 (void) o.panel->clickForMcp("lid");
             (void) o.panel->clickForMcp("tab.layerA");
             o.panel->frameNow();
@@ -348,7 +348,7 @@ public:
     }
 
     /** A font's width of `text` at `size` (the knob name's face and tracking, or the number's). */
-    static float nameWidth(const juce::String& text, float size, float tracking) { return kit::shapedWidth(kit::cssFont(kit::Face::labelBold, size, tracking), text); }
+    static float nameWidth(const juce::String& text, float size, float tracking) { return kit::shapedWidth(kit::cssFont(kit::Face::label, size, tracking), text); } // Knob::nameFont's face (0.25.0: was the bold, which no name is drawn in)
     static float numberWidth(const juce::String& text, float size) { return kit::shapedWidth(kit::cssFont(kit::Face::mono, size), text); }
 
     LAST_POLISH_APART void lettering()
@@ -378,42 +378,65 @@ public:
                        + juce::String(Knob::numberSize * scale * windowsScale, 2));
         }
 
-        // every card's knob names, as PanelRackTests measures them (Rack.cpp's measures): main four 52 apart from 105, the
-        // screen's edge at 77; the unfolded rest 51.33 apart from 104.67; each centred under its knob; a name meets its
-        // neighbour when it comes within 1.95 of it or of the card's edge
-        constexpr float cardRight = 292.0f, clear = 1.95f;
-        // the sizes tried, each with its letter spacing (em): the drawing's 9 at 0.03 first, the size chosen last
+        // every card's knob names, as Rack.cpp places them (0.25.0, D604; was main four 52 apart from 105 and the rest
+        // in rows of four 51.33 apart, before WP34 and WP36): the card's four knobs' middles at 104.75 + 54k, the little
+        // screen's right edge at 60 (8 + 52), the plate 80 + 54 x 4; the unfolded card every setting, the four first, in
+        // rows of at most 14, the rows balanced (openedShapeOf), at the same places, its plate 80 + 54 across; each name
+        // as Rack letters it (its short name where it has one, Rack::cardLettering) centred under its knob; it meets its
+        // neighbour when it comes within 1.95 of it, of the screen (the first row) or of the plate's edge
+        constexpr float firstMiddle = 104.75f, step = 54.0f, screenRight = 60.0f, plateLeft = 9.0f, clear = 1.95f;
+        // the sizes tried, each with its letter spacing (em): the drawing's 9 at 0.03 first, the size chosen last, where
+        // a name past the 54 pitch less 2 is drawn in the lettering before (Rack::knobNameFont)
         const std::vector<std::pair<float, float>> tries { { 9.0f, 0.03f }, { 9.25f, 0.03f }, { 9.5f, 0.03f }, { 10.0f, 0.03f }, { 10.5f, 0.03f },
                                                            { 9.25f, 0.015f }, { 9.25f, 0.0f }, { 9.5f, 0.0f }, { 9.75f, 0.0f }, { 10.0f, 0.0f },
                                                            { Knob::nameSize, Knob::nameTracking } };
         const int chosen = static_cast<int>(tries.size()) - 1;
         std::map<int, juce::StringArray> mainMeets, restMeets;
+        juce::StringArray fallbacks; // the names drawn in the lettering before at the size chosen
+        const auto letteredOf = [](const mk::Setting& s)
+        {
+            if (s.lettered.isNotEmpty())
+                return s.lettered;
+            const auto cut = coolsynth::panel::Rack::cardLettering(s.name);
+            return cut.isNotEmpty() ? cut : s.name;
+        };
         const auto look = [&](const juce::String& type, const mk::Settings& settings)
         {
+            std::vector<mk::Setting> all(settings.main.begin(), settings.main.end());
+            all.insert(all.end(), settings.rest.begin(), settings.rest.end());
             for (int t = 0; t < static_cast<int>(tries.size()); ++t)
             {
                 const auto [size, tracking] = tries[static_cast<std::size_t>(t)];
-                const auto widthOf = [&](const mk::Setting& s) { return nameWidth(s.lettered.isNotEmpty() ? s.lettered : s.name, size, tracking); };
-                const auto row = [&](const std::vector<mk::Setting>& knobs, float firstMiddle, float step, float leftEdge, bool main)
+                const auto widthOf = [&, size = size, tracking = tracking](const mk::Setting& s)
+                {
+                    const auto text = letteredOf(s);
+                    return t == chosen ? kit::shapedWidth(coolsynth::panel::Rack::knobNameFont(text), text) : nameWidth(text, size, tracking);
+                };
+                const auto row = [&](const std::vector<mk::Setting>& knobs, int across, bool main)
                 {
                     for (std::size_t i = 0; i < knobs.size(); ++i)
                     {
                         const auto& s = knobs[i];
                         if (s.id.isEmpty())
                             continue;
-                        const auto place = i % 4;
+                        if (t == chosen && kit::shapedWidth(Knob::nameFont(), letteredOf(s)) > coolsynth::panel::Rack::knobNameRoom)
+                            fallbacks.addIfNotAlreadyThere(type + " " + letteredOf(s));
+                        const int place = static_cast<int>(i) % across, rowIndex = static_cast<int>(i) / across;
                         const float middle = firstMiddle + step * static_cast<float>(place);
-                        float left = leftEdge + clear, right = cardRight - clear;
+                        float left = (rowIndex == 0 ? screenRight : plateLeft) + clear, right = 80.0f + step * static_cast<float>(across) - clear;
                         if (place > 0 && knobs[i - 1].id.isNotEmpty())
                             left = middle - step + 0.5f * widthOf(knobs[i - 1]) + clear;
-                        if (place < 3 && i + 1 < knobs.size() && knobs[i + 1].id.isNotEmpty())
+                        if (place < across - 1 && i + 1 < knobs.size() && knobs[i + 1].id.isNotEmpty())
                             right = middle + step - 0.5f * widthOf(knobs[i + 1]) - clear;
                         if (widthOf(s) > 2.0f * juce::jmin(middle - left, right - middle))
-                            (main ? mainMeets : restMeets)[t].addIfNotAlreadyThere(type + " " + (s.lettered.isNotEmpty() ? s.lettered : s.name));
+                            (main ? mainMeets : restMeets)[t].addIfNotAlreadyThere(type + " " + letteredOf(s));
                     }
                 };
-                row(std::vector<mk::Setting>(settings.main.begin(), settings.main.end()), 105.0f, 52.0f, 77.0f, true);
-                row(settings.rest, 104.67f, 51.33f, 9.0f, false);
+                row(std::vector<mk::Setting>(settings.main.begin(), settings.main.end()), 4, true);
+                // the unfolded card (Rack.cpp's openedShapeOf: rows of at most 14, balanced, at least the card's 4 across)
+                const int count = juce::jmax(1, static_cast<int>(all.size()));
+                const int rows = (count + 13) / 14;
+                row(all, juce::jmax(4, (count + rows - 1) / rows), false);
             }
         };
         const std::array<std::pair<int, mk::Kind>, 3> places { std::pair { 0, mk::Kind::source }, std::pair { 1, mk::Kind::filter }, std::pair { 3, mk::Kind::effect } };
@@ -441,6 +464,8 @@ public:
                        + (t == chosen ? " em (chosen): " : " em: ") + juce::String(mainMeets[t].size()) + " main names meet a neighbour (" + mainMeets[t].joinIntoString(", ")
                        + "); " + juce::String(restMeets[t].size()) + " unfolded, " + juce::String(added.size()) + " more than at 9 (" + added.joinIntoString(", ") + ")");
         }
+        // 0.25.0 (D604): the names past the 54 pitch less 2 at Inter 10, drawn at 9.5 and -0.02 em (a question for the owner)
+        logMessage("names drawn in the lettering before (9.5 px, -0.02 em): " + juce::String(fallbacks.size()) + " (" + fallbacks.joinIntoString(", ") + ")");
 
         // every value of every slot type on the card knob's number line, at each size tried
         float line = 56.0f;

@@ -275,8 +275,9 @@ public:
             return;
         auto& board = panel->board();
         board.setShowingForTesting(true);
-        if (synth->getViewState().lidOpen)
-            (void) panel->clickForMcp("lid");
+        // 0.25.0 (D604): the sound list is the name's popup (was the closed lid's lane)
+        if (! board.soundListOpen())
+            board.openBrowser();
         panel->frameNow();
 
         // the sound list's rooms, pictured
@@ -292,7 +293,7 @@ public:
 
         auto& browser = board.browser();
         if (! browser.showing())
-            board.openBrowser();
+            board.openFullBrowser(); // 0.25.0: openBrowser() is the sound list's popup
         browser.chooseTab(Tab::sounds);
         for (int c = 0; c < 3; ++c)
             browser.chooseFilter(c, {});

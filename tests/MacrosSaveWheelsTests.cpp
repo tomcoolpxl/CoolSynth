@@ -17,6 +17,7 @@
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/SaveSound.h"
+#include "plugin/panel/SoundList.h"
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/Part.h"
@@ -30,6 +31,15 @@ namespace
             if (coolsynth::presets::getFactoryPreset(i).name == name)
                 return i;
         return -1;
+    }
+
+    /** A map name's words as read_screen gives them after its name; empty for none. */
+    juce::String wordsOf(const coolsynth::panel::UiMap& map, const juce::String& name)
+    {
+        for (const auto& e : map.all())
+            if (e.name == name)
+                return e.valueText ? e.valueText() : juce::String();
+        return {};
     }
 
     /** The first macro (0 to 7) with a routing on layer A that moves something now; -1 none. */
@@ -112,7 +122,9 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("SAVE 10 after the sound's arrow, Revert 10 after it when shown (0.15.0); a click opens the box");
+        // 0.25.0 (D604): Save and Revert joined in the bar's middle plate, 8 after the name group's ›, 1 apart; both always
+        // shown, grey and doing nothing while the sound is not edited
+        beginTest("Save 8 after the sound's ›, Revert 1 after it, both always shown; grey and idle until an edit, then a click opens the box");
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->actAsAppForTesting(true);
         synth->loadSound(soundNamed("Quill Tines"));
@@ -125,15 +137,20 @@ public:
         panel->frameNow();
         auto* save = board.map().find("play.save");
         auto* next = board.map().find("sound.next");
-        expect(save != nullptr && save->isVisible() && next != nullptr, "SAVE shown");
-        if (save == nullptr || next == nullptr)
+        auto* revert = board.map().find("play.revert");
+        expect(save != nullptr && save->isVisible() && next != nullptr, "Save shown");
+        expect(revert != nullptr && revert->isVisible(), "Revert shown while not edited too (0.25.0)");
+        if (save == nullptr || next == nullptr || revert == nullptr)
             return;
-        logMessage("SAVE at " + save->getBounds().toString());
-        expectEquals(save->getX() - next->getRight(), 10, "10 after the arrow (0.15.0)");
-        expect(save->getHelpText().contains("Ctrl+S"), save->getHelpText());
-        expect(panel->clickForMcp("play.save").startsWith("Clicked") && board.saveSound().showing(), "a click opens Save sound");
-        board.saveSound().hide();
-        // edited: Revert comes after SAVE
+        logMessage("Save at " + save->getBounds().toString() + ", Revert at " + revert->getBounds().toString());
+        expectEquals(save->getX() - next->getRight(), 8, "8 after the › (0.25.0, the plate's group gap)");
+        expectEquals(revert->getX() - save->getRight(), 1, "Revert joined 1 after Save");
+        expectEquals(save->getHelpText(), juce::String("Nothing to save: no edits yet"), "Save's hint while not edited");
+        expect(wordsOf(board.map(), "play.save").contains("a click does nothing"), wordsOf(board.map(), "play.save"));
+        expect(wordsOf(board.map(), "play.revert").contains("a click does nothing"), wordsOf(board.map(), "play.revert"));
+        (void) panel->clickForMcp("play.save");
+        expect(! board.saveSound().showing(), "not edited: a click on the grey Save does nothing");
+        // edited: Save and Revert in the ink, Save's click opens the box
         for (auto* any : synth->getParameters()) // a layer A setting moved: the sound reads (edited)
             if (auto* p = dynamic_cast<juce::RangedAudioParameter*>(any); p != nullptr && p->getParameterID().startsWith("pA.g1."))
             {
@@ -141,10 +158,13 @@ public:
                 break;
             }
         panel->frameNow();
-        if (auto* revert = board.map().find("play.revert"); revert != nullptr && revert->isVisible())
-            expectEquals(revert->getX() - save->getRight(), 10, "Revert 10 after SAVE");
-        else
-            expect(false, "Revert shown after an edit");
+        expect(! wordsOf(board.map(), "play.save").contains("a click does nothing"), wordsOf(board.map(), "play.save"));
+        expect(save->getHelpText().contains("Ctrl+S"), "edited, in the app: " + save->getHelpText());
+        expect(panel->clickForMcp("play.save").startsWith("Clicked") && board.saveSound().showing(), "edited: a click opens Save sound");
+        board.saveSound().hide();
+        panel->frameNow();
+        expect(revert->isVisible(), "Revert shown after an edit");
+        expectEquals(revert->getX() - save->getRight(), 1, "Revert still 1 after Save");
         // the top bar with SAVE and Revert, both looks, as panel-save.png and panel-save-ice.png beside the program
         for (int t = 0; t < 2; ++t)
         {
@@ -160,7 +180,8 @@ public:
         board.setSkin(0, true);
         panel->frameNow();
 
-        beginTest("The room line fits its room or ends in a cut with its whole words on the hint line");
+        // 0.25.0 (D604): the room line left the top bar (sound.room went); the sound list's popup letters it in its head
+        beginTest("The room line fits its room in the sound list's popup or ends in a cut");
         {
             float widest = 0.0f;
             juce::String widestWords;
@@ -174,11 +195,19 @@ public:
                     widestWords = words;
                 }
             }
-            auto* room = board.map().find("sound.room");
-            expect(room != nullptr);
-            if (room != nullptr)
-                logMessage("room line " + juce::String(room->getWidth()) + " px with Revert in the app; the widest factory line "
-                           + juce::String(widest, 1) + " px: " + widestWords);
+            expect(board.map().find("sound.room") == nullptr, "no room line on the bar (0.25.0)");
+            board.openBrowser();
+            panel->frameNow();
+            expect(board.soundListOpen(), "the name's click opens the sound list's popup");
+            const float room = board.soundList().plateArea().getWidth() - 2.0f * coolsynth::panel::SoundList::platePad;
+            expect(board.roomLine().isNotEmpty(), "the popup's head names the room");
+            expect(board.soundList().says().contains("room line \"" + board.roomLine() + "\""), board.soundList().says());
+            logMessage("room line " + juce::String(room, 1) + " px in the popup's head; the widest factory line "
+                       + juce::String(widest, 1) + " px: " + widestWords);
+            // the popup letters the line whole (SoundList::paintStill): the widest factory line fits its 437
+            expect(widest <= room, "the widest factory room line fits the popup's head: " + widestWords); // 0.25.0: check on the first run
+            (void) board.closeSoundList();
+            panel->frameNow();
             const auto shown = coolsynth::panel::PlayStrip::roomFitted(widestWords, 120.0f);
             expect(shown.endsWith(juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6"))) && coolsynth::panel::widthOf(coolsynth::panel::type::silk(), shown) <= 120.0f,
                    "cut to its room: " + shown);

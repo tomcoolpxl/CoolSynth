@@ -11,11 +11,11 @@
 #include "plugin/panel/UiMap.h"
 #include "ui/controls/SettingValue.h"
 
-namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
+namespace coolsynth::ui { class InterfaceModel; }
 
 /*
     The hint line and the keys (D375, WP04), the foot of the drawing: one line naming what is under the mouse and how
-    to work it, with the keys' fold arrow at its right; under it the Pitch and Mod strips left of the keys (D404, D406,
+    to work it (0.25.0, D604: the keys' fold at its right went to the bar's view switch); under it the Pitch and Mod strips left of the keys (D404, D406,
     coolsynth-etched-additions.html section 4), the existing flat keyboard and the line over the player's own keys.
 */
 namespace coolsynth::panel
@@ -23,7 +23,7 @@ namespace coolsynth::panel
     class HintLine final : public Section
     {
     public:
-        HintLine(Context, coolsynth::ui::ViewState&, UiMap&, std::function<void()> toggleKeys);
+        HintLine(Context, UiMap&);
         ~HintLine() override;
 
         void paintStill(juce::Graphics&) override;
@@ -60,10 +60,7 @@ namespace coolsynth::panel
         /** The room its words have. */
         [[nodiscard]] float room() const { return static_cast<float>(line.getWidth()); }
 
-        /** The fold arrow, as a click on it. */
-        void clickFold();
-
-        /** The computer keys' group at the line's right, before the fold (0.9.5, D474, WP19 Part 1 A): KEYS, OCTAVE ‹ C4 ›,
+        /** The computer keys' group at the line's right (0.9.5, D474, WP19 Part 1 A): KEYS, OCTAVE ‹ C4 ›,
             VELOCITY 100, HOLD, read on each frame; shown while `shown` says (the app). Its items are keys.computer,
             keys.octave (with keys.octave.down and keys.octave.up), keys.velocity and keys.hold in the map. */
         struct Typing
@@ -76,8 +73,9 @@ namespace coolsynth::panel
         void setTyping(Typing);
         /** The group's left edge on the line while it shows, else the line's end; the hint words end 8 before it. */
         [[nodiscard]] float groupLeft() const;
-        /** Where the group ends: 8 before the fold's 110 (the drawing's 1145). */
-        static constexpr float groupEnd = 1263.0f - 110.0f - 8.0f;
+        /** Where the words end with no group, and where the group ends: the panel's right line (0.25.0, D604: the fold
+            that stood after them went to the bar's view switch). */
+        static constexpr float lineEnd = 1263.0f, groupEnd = lineEnd;
 
         static constexpr int height = 26;
 
@@ -109,7 +107,6 @@ namespace coolsynth::panel
         /** The button, for the tests and the board (null never). */
         [[nodiscard]] juce::Component& undoButton() noexcept;
 
-        class Fold;
         class KeysGroup;
         class UndoButton;
 
@@ -119,9 +116,7 @@ namespace coolsynth::panel
         std::unique_ptr<UndoButton> undo;
         std::uint32_t undoMark = 0, movesMark = 0;
         void placeLine();
-        coolsynth::ui::ViewState& view;
         UiMap& map;
-        std::unique_ptr<Fold> fold;
         std::unique_ptr<KeysGroup> group;
         Typing typing;
         bool groupShown = false;

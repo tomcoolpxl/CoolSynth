@@ -11,15 +11,14 @@
 namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
 
 /*
-    The lid's open face (D375, WP05): what stands in the sound list's place while the lid is open. Its top row holds
-    the three tabs, Layer A, Layer B and Matrix (a right click on a layer's tab: its menu of layer actions, D404; Solo
-    or Muted as a small tag on a layer's tab, D406), the layers' Balance, Detune and Spread as little wells with a
-    position line (D406, coolsynth-etched-additions.html section 3 "way 2"; since WP15 bundle 6 drawn as a compact card's
-    bar, worked as a knob: its menu, wheel and typing), and on a layer's tab the other layer as a
-    thin box to click
-    (coolsynth-etched-window.html, states "Lid open" and "Matrix, list"). Under the row: on a layer's tab the panel's
-    ground, with the rack's rows (Rack.h, WP06) laid over it by the board; on the Matrix tab the Matrix section (Matrix.h), which the board lays over
-    this one.
+    The Editor view's section (D375, WP05; 0.25.0, D604: the designer's page "Consolidate master stuff"). From the strip's
+    foot to the hint line: its top 48 are the bar, whose left plate it draws in every view (the middle and right plates are
+    the Play strip's lidRow(), laid over it): Layer A and Layer B as one joined pair, Matrix, and Copy to B (or A) on a
+    sunken plate. A right click on a layer's tab opens its menu of layer actions (D404); Solo or Muted is a small tag on a
+    layer's tab (D406). Under the bar the pinned row and the Play lanes lie over it when shown, and with the Editor view
+    shown the rack's rows (Rack.h, WP06) or the Matrix section (Matrix.h), laid over it by the board.
+    0.25.0: Balance, Detune and Spread left the row (the top card's sliders), Own arp went to the Play view's Arp lane,
+    the other layer's box went (its two tabs are side by side).
 */
 namespace coolsynth::panel
 {
@@ -33,15 +32,17 @@ namespace coolsynth::panel
 
         void paintStill(juce::Graphics&) override;
         void lookAgain() override;
-        void readValues() override;
         void poll() override;
 
-        /** The tab row: 8 over it and the row's 26 (0.10.0, WP29: the tabs at 172 on the board). The Matrix lies under
-            it, and under the Macros strip when that is open. */
-        static constexpr int tabRowHeight = 38; // WP40: the designer's row, 10 under the strip and 28 high
+        /** The bar (D604, topLayout::barHeight): its 10 of ground and the plates' 38. The first section under it starts 10
+            lower. */
+        static constexpr int tabRowHeight = 48;
 
-        /** "Layer A", "Layer B" or "Matrix", and on a layer's tab the other layer's box as text. */
+        /** "Layer A", "Layer B" or "Matrix", the tab shown. */
         [[nodiscard]] juce::String says() const;
+
+        /** The left plate as drawn now, in the section's coordinates: 308 wide, wider while a tab carries Solo or Muted. */
+        [[nodiscard]] juce::Rectangle<float> plateArea() const noexcept { return plate; }
 
         /** A layer's menu (D404), as a right click on its tab opens it, in the panel's menu look: copy to the other
             layer, swap, double, the other layer an octave down or up, Solo, Clear; Copy layer, Paste into layer A or B
@@ -58,34 +59,22 @@ namespace coolsynth::panel
         [[nodiscard]] juce::String copyWords() const;
         /** A notice on the hint line: what Copy layer and Paste did (WP11). */
         std::function<void(const juce::String&)> notice;
-        /** The knob menu for Balance, Detune or Spread (WP15 bundle 6): the board's, with its head. */
-        std::function<void(juce::Component&, const juce::String& head)> knobMenu;
 
         class Tab;
-        class Other;
-        class LayerSetting;
-        /** Balance, Detune and Spread (D404, D406 "way 2"): in the tab row on every tab (WP38: the layer's Mode, Voices,
-            Glide and Bend are the closed lid's Voices lane's, ArpBox). */
-        [[nodiscard]] LayerSetting& layerSetting(int i) { return *settings[static_cast<std::size_t>(juce::jlimit(0, 2, i))]; }
         /** "Solo", "Muted" or nothing: the small tag a layer's tab carries now (D406). */
         [[nodiscard]] juce::String tagOf(int layer) const;
         /** The Solo tag's ground and word: on an unchosen tab the lettering's ink with the panel's colour on it; on the
-            chosen (orange) tab dark with a light word (D414). */
+            chosen tab dark with a light word (D414). */
         [[nodiscard]] static juce::Colour soloGround(const kit::Palette& p, bool chosen) noexcept { return chosen ? p.hotInk : p.ink; }
         [[nodiscard]] static juce::Colour soloWord(const kit::Palette& p, bool chosen) noexcept { return chosen ? p.tabOn : p.panel; } // on the chosen tab: the tab's own fill (WP29)
 
     private:
-        [[nodiscard]] juce::String otherNow() const;
-        [[nodiscard]] bool ownArpOn() const;
-        void ownArpWords();
-        /** D577: the still picture shows what this names (the layer in view's Copy words and Own arp switch, the other
-            layer's box, the row's places); a change of it shows the picture kept for it, made the first time, so a tab
-            seen before is shown without drawing it again. Anything else that changes the picture still makes all anew. */
+        /** D577: the still picture shows what this names (the Copy words, the chosen tab, the plate's width); a change of
+            it shows the picture kept for it, made the first time. */
         [[nodiscard]] juce::String stillLook() const;
         void showLook();
-        /** The tab row on whole pixels (D406): the tabs 8 apart from 17, the other layer's box 16 after them to 1263. */
+        /** The bar's left plate on whole pixels (D604): the plate 5 in, the pair touching 1 apart, 8 between groups. */
         void layOutRow();
-        juce::Rectangle<float> otherArea;
 
         coolsynth::ui::ViewState& view;
         coolsynth::ui::InterfaceModel& model;
@@ -94,16 +83,10 @@ namespace coolsynth::panel
         std::function<void(int)> showTab;
         std::function<void()> changed;
         std::array<std::unique_ptr<Tab>, 3> tabs;
-        std::array<std::unique_ptr<LayerSetting>, 3> settings; // Balance, Detune, Spread (WP38: the layer's own four left the row)
-        std::unique_ptr<CapButton> ownArp;                     // WP34 (q5 A); WP38: 14 after Spread
-        juce::Rectangle<float> ownArpArea;
         std::unique_ptr<CapButton> copy;                       // 0.16.0: Copy to B or A, 8 after the Matrix tab
-        juce::Rectangle<float> copyArea;
+        juce::Rectangle<float> copyArea, plate;
         juce::String shownCopy;
-        int shownOwnLayer = -1;
-        std::unique_ptr<Other> other;
         int shownSolo = -2;
         int shownTab = -1;
-        juce::String shownOther;
     };
 }

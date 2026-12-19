@@ -15,7 +15,6 @@
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/ArpBox.h"
-#include "plugin/panel/ClosedLid.h"
 #include "plugin/panel/Drag.h"
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/MainKnobs.h"
@@ -24,6 +23,8 @@
 #include "synth/v3/Part.h"
 #include "synth/v3/SoundUnit.h"
 #include "presets/FactoryPresets.h"
+#include "ui/kit/BarDraw.h"
+#include "ui/kit/TopCard.h"
 
 /*
     Layout, in design pixels, read off docs/design/mockups/coolsynth-redesign-r1.html (WP29, 0.10.0): the top bar from
@@ -43,48 +44,48 @@ namespace coolsynth::panel
 
         // The top bar (0.15.0, WP40, the designer's board): y 0 to 48, its rule at 47; its caps and wells 28 high at 10,
         // 10 apart, every text's capitals on their middle, 24. Each cap as wide as its words in Inter 600 11 and 24 more
-        // (TODO 66: sized from the lettering drawn, no longer the old lettering's measure); the title 16 to 177.
+        // (TODO 66: sized from the lettering drawn, no longer the old lettering's measure); the title 16 to 183 (D606).
         constexpr float barTop = 10.0f, barHeight = 28.0f, barMiddle = barTop + barHeight * 0.5f, inBar = barMiddle - barTop;
-        constexpr float titleX = 16.0f, titleRoom = 161.0f;
-        const juce::Rectangle<float> previousArea { 201.0f, barTop, 28.0f, barHeight };
-        const juce::Rectangle<float> nameArea { 239.0f, barTop, 210.0f, barHeight };
-        const juce::Rectangle<float> nextArea { 459.0f, barTop, 28.0f, barHeight };
-        constexpr float nameRoom = 180.0f; // the name's room in its well: 11 in, its arrow after it
-        // Save (0.9.5, K12): the bar's cap 10 after "›", always shown; Revert and the room line after it (roomX)
-        float saveRight();
-        float roomStart();
-        constexpr float tempoWidth = 85.0f, barGap = 10.0f;
+        // 0.25.0 (D604, the designer's header: 10 16 of padding, 10 apart, his word mark 167 wide and 8 after it): the
+        // row after the logo starts at 201; TAP (the app only), the tempo, Undo and Redo joined 1 apart (28 square
+        // each), then the Arp button (the owner's pick: right of Redo). At the right the voices and CPU, Panic and the
+        // gear, 28 square at 1264.
+        constexpr float rowStart = 201.0f, tempoWidth = 85.0f, barGap = 10.0f, iconCap = 28.0f, joinGap = 1.0f;
         float capWidth(const juce::String& words, bool lens = false) { return std::ceil(widthOf(type::cap(), words) + 24.0f + (lens ? 14.0f : 0.0f)); }
-        // the Arp cap, its lens in it (WP10 chunk 7): it switches the arp the Arp and Chord box edits
+        // the Arp button, its lamp in it (WP10 chunk 7; 0.25.0 the top bar's .hb with his lamp 15 in): it switches the
+        // arp the Arp and Chord box edits
         float arpWidth()
         {
             static const float w = capWidth("Arp", true);
             return w;
         }
-        juce::Rectangle<float> prefsArea()
+        juce::Rectangle<float> prefsArea() { return { 1264.0f - iconCap, barTop, iconCap, barHeight }; } // the gear
+        // TAP (0.9.5, D474 A, WP19 Part 2): its cap the bar's gap before the tempo, in the app only; what follows it then
+        // stands its room and gap further right
+        float tapWidth()
         {
-            static const float w = capWidth("Prefs");
-            return { 1264.0f - w, barTop, w, barHeight };
+            static const float w = capWidth("TAP");
+            return w;
         }
+        juce::Rectangle<float> tapArea() { return { rowStart, barTop, tapWidth(), barHeight }; }
+        juce::Rectangle<float> tempoArea(bool tap) { return { tap ? tapArea().getRight() + barGap : rowStart, barTop, tempoWidth, barHeight }; }
+        juce::Rectangle<float> undoArea(bool tap) { return { tempoArea(tap).getRight() + barGap, barTop, iconCap, barHeight }; }
+        juce::Rectangle<float> redoArea(bool tap) { return undoArea(tap).translated(iconCap + joinGap, 0.0f); }
+        juce::Rectangle<float> arpArea(bool tap) { return { redoArea(tap).getRight() + barGap, barTop, arpWidth(), barHeight }; }
 
-        // Panic (D404): the kit's cap as Prefs is, the bar's gap before Prefs. As the drawing's flex row would place it,
-        // the parts before it (the load, the tempo, the Arp cap) move left, and the room line has as
-        // much less room. The load's room is as wide as "CPU 100%", its widest, and its reading stands at the room's
-        // right, so the gap before Panic stays 10 at every reading (D406). Measured at first use, when the fonts are there.
+        // Panic (D404): the top bar's button, the bar's gap before the gear. The load's room is as wide as "CPU 100%",
+        // its widest, and its reading stands at the room's right, so the gap before Panic stays 10 at every reading
+        // (D406). Measured at first use, when the fonts are there.
         float panicWidth()
         {
             static const float w = capWidth("Panic");
             return w;
         }
         juce::Rectangle<float> panicArea() { return { prefsArea().getX() - barGap - panicWidth(), barTop, panicWidth(), barHeight }; }
-        // Undo and Redo (WP15, TODO 53): square caps as "‹" and "›", 28 wide, the bar's gap between them and before Panic;
-        // the parts before them move left by their room, as for Panic (D406)
-        juce::Rectangle<float> redoArea() { return { panicArea().getX() - barGap - previousArea.getWidth(), barTop, previousArea.getWidth(), barHeight }; }
-        juce::Rectangle<float> undoArea() { return redoArea().translated(-(previousArea.getWidth() + barGap), 0.0f); }
         juce::Rectangle<float> loadArea()
         {
             static const float w = std::ceil(widthOf(type::silk(), "CPU 100%")); // its lettering, Inter 500 10
-            return { undoArea().getX() - barGap - w, barTop, w, barHeight };
+            return { panicArea().getX() - barGap - w, barTop, w, barHeight };
         }
         // the voices sounding of the most allowed (D404, D406): its room as wide as "88/88 voices"; it stands 10 before
         // the CPU reading, the room it does not need between it and the tempo
@@ -99,62 +100,74 @@ namespace coolsynth::panel
             static const float w = std::ceil(widthOf(type::silk(), juce::String(juce::CharPointer_UTF8(" \xc2\xb7 "))));
             return w;
         }
-        juce::Rectangle<float> tempoArea() { return { loadArea().getX() - barGap - voicesWidth() - barGap - tempoWidth, barTop, tempoWidth, barHeight }; }
-        // TAP (0.9.5, D474 A, WP19 Part 2): its cap the bar's gap before the tempo, in the app only; the Arp cap and the
-        // room line then stand its room and gap further left
-        float tapWidth()
+        // The bar's middle and right plates (0.25.0, D604; topLayout's plates, in the board's pixels), their parts 28 high
+        // 5 in. The middle: the dark group of ‹ (28), the sound's name (270) and › (28), 1 apart; 8 after it Save and
+        // Revert joined, 1 apart, each its words (Inter 11 SemiBold: 26.4 and 34.9) and 12 each side. The right: his eye
+        // 5 further in, 18 by 12; 8 after it Controls, Play, Editor, Keys joined, 1 apart, each its words (45.4, 22.8,
+        // 31.4, 26.8) and 12 each side. topLayout's middlePlateWidth and rightPlateWidth are these sums.
+        constexpr float platePad = 5.0f, groupGap = 8.0f, arrowWidth = 28.0f, nameWidth = 270.0f, saveWidth = 51.0f, revertWidth = 59.0f;
+        constexpr float eyeInset = 5.0f, eyeWidth = 18.0f, eyeHeight = 12.0f;
+        constexpr std::array<float, 4> viewWidths { 70.0f, 47.0f, 56.0f, 51.0f };
+        const std::array<const char*, 4> viewWords { "Controls", "Play", "Editor", "Keys" };
+        // the name in its button: Mono 12 from 10 in, his ▾ (18, a triangle 7.2 wide) 10 from the right, 8 after the name
+        constexpr float nameInset = 10.0f, nameArrowEm = 18.0f, nameArrowGap = 8.0f;
+        juce::Rectangle<float> previousArea()
         {
-            static const float w = capWidth("TAP");
-            return w;
+            return { topLayout::middlePlate().getX() + platePad, topLayout::buttonTop, arrowWidth, topLayout::buttonHeight };
         }
-        juce::Rectangle<float> tapArea() { return { tempoArea().getX() - barGap - tapWidth(), barTop, tapWidth(), barHeight }; }
-        float beforeArp(bool tap) { return (tap ? tapArea() : tempoArea()).getX(); }
-        juce::Rectangle<float> roomArea(bool tap) { return { roomStart(), barTop, beforeArp(tap) - barGap - arpWidth() - barGap - roomStart(), barHeight }; }
-        juce::Rectangle<float> arpArea(bool tap) { return { beforeArp(tap) - barGap - arpWidth(), barTop, arpWidth(), barHeight }; }
-        // Revert (WP10 chunk 6, D430): the bar's cap 10 after Save; the room line after it then, the bar's gap on
-        // Save (K12, 0.9.5) 10 after "›" and always there, so it does not move when Revert comes
-        juce::Rectangle<float> saveArea()
+        juce::Rectangle<float> nameArea() { return previousArea().withX(previousArea().getRight() + joinGap).withWidth(nameWidth); }
+        juce::Rectangle<float> nextArea() { return previousArea().withX(nameArea().getRight() + joinGap); }
+        juce::Rectangle<float> saveArea() { return nextArea().withX(nextArea().getRight() + groupGap).withWidth(saveWidth); }
+        juce::Rectangle<float> revertArea() { return saveArea().withX(saveArea().getRight() + joinGap).withWidth(revertWidth); }
+        juce::Rectangle<float> eyeArea()
         {
-            static const float w = capWidth("Save");
-            return { nextArea.getRight() + barGap, barTop, w, barHeight };
+            const auto plate = topLayout::rightPlate();
+            return { plate.getX() + platePad + eyeInset, plate.getCentreY() - eyeHeight * 0.5f, eyeWidth, eyeHeight };
         }
-        float saveRight() { return saveArea().getRight(); }
-        float roomStart() { return saveRight() + barGap; }
-        juce::Rectangle<float> revertArea()
+        juce::Rectangle<float> viewArea(int i)
         {
-            static const float w = capWidth("Revert");
-            return { saveRight() + barGap, barTop, w, barHeight };
+            float x = eyeArea().getRight() + groupGap;
+            for (int j = 0; j < i; ++j)
+                x += viewWidths[static_cast<std::size_t>(j)] + joinGap;
+            return { x, topLayout::buttonTop, viewWidths[static_cast<std::size_t>(juce::jlimit(0, 3, i))], topLayout::buttonHeight };
         }
-        // The strip (0.15.0, WP40, the designer's board): its two plates from 58 to 184 (126 high, one short of his 127: PlayStrip::height), 10 round, 10 apart, the second
-        // 440 wide as his; the chain on the first, layer A's and B's rows of 42 at 75 and 127 and the master's between
-        // them at 101, the layer letters' middle at 32; the scope at the first plate's right, 12 in, its head at 66 and its
-        // box from 84
-        constexpr float stripY = 58.0f, stripH = 126.0f, plate1X = 16.0f, plate1W = 798.0f, plate2X = 824.0f, plate2W = 440.0f;
-        constexpr float scopeX = plate1X + plate1W - 12.0f - 200.0f, scopeW = 200.0f, scopeHeadY = 66.0f, scopeBoxY = 84.0f, scopeBoxH = 80.0f;
-        constexpr float chainX = 44.0f, chainW = scopeX - 12.0f - chainX, rowA = 75.0f, rowB = 127.0f, rowH = 42.0f, masterY = 101.0f;
-        constexpr float letterX = 26.0f, letterW = 12.0f;
-        constexpr float joinW = 20.0f, crowdJoinW = 10.0f, crowdH = 28.0f, emptyBoxW = 300.0f;
-        constexpr std::array<float, 3> crowdYs { 70.0f, 106.0f, 142.0f };
+        // The top card (0.25.0, D604: the designer's "Consolidate master stuff", topLayout). The chain plate (22 to 1000,
+        // 64 to 191) has his padding of 10 and 12: the chain from 34, the scope 180 wide ending 12 in (808 to 988), 14
+        // after the chain. The rows A and B 42 high, 10 apart, centred in the plate (80 and 132); the scope's box as high
+        // as both (80 to 174, his 94). Each row: its letter in 12, 4, then each chip after a link (a chevron in 12 with
+        // 4 each side; a bridge across the same room)
+        const juce::Rectangle<float> chainPlate = topLayout::chainPlate(), fadersPlate = topLayout::fadersPlate();
+        constexpr float rowH = 42.0f, rowGap = 10.0f;
+        const float rowA = std::floor(chainPlate.getCentreY() - rowH - rowGap * 0.5f), rowB = rowA + rowH + rowGap;
+        constexpr float scopeW = 180.0f, scopeBoxH = rowH * 2.0f + rowGap;
+        const float scopeX = chainPlate.getRight() - 12.0f - scopeW, scopeBoxY = rowA;
+        const float chainX = chainPlate.getX() + 12.0f; // the chain's left; it ends 14 before the scope
+        const float letterX = chainX;
+        constexpr float letterW = 12.0f, linkGap = 4.0f, linkMark = 12.0f, emptyBoxW = 300.0f;
+        constexpr float bracketGap = 3.0f, bracketW = 9.0f;
+        const float chipsX = letterX + letterW + 4.0f; // 50: the first chip, after the row's letter
+        constexpr float leastChip = 32.0f;             // a narrowed chip's least width: three letters inside its edge and padding
         const juce::Rectangle<float> scopeBox { scopeX, scopeBoxY, scopeW, scopeBoxH };
-        // WP32's scope (coolsynth-redesign-r3.html, scope()): the head 14 high, the stage in 128 and who at the right in 72;
-        // the line under the box, 11 high, the note in 104 from 2 in and the sync in 96 at the right; the trace 1.3 wide,
-        // swinging 34 either side of the box's middle; "Play a note" in 80 by 12 from (60, middle - 16). 200 wide, not the
-        // designer's 180: the engine's 192 columns, one pixel each
-        constexpr float scopeHeadW = 128.0f, scopeWhoW = 72.0f, scopeLineY = scopeBoxY + scopeBoxH + 1.0f, scopeLineH = 11.0f;
-        constexpr float scopeNoteW = 104.0f, scopeSyncW = 96.0f, scopeTraceWidth = 1.3f;
-        const juce::Rectangle<float> scopeLine { scopeX, scopeLineY, scopeW, scopeLineH };
-        // Always (the second plate, the designer's sizes): its upright label the plate's left 22, joined; the knobs 52 by 76
-        // at ax + 31 + 55.3 i, their dials 41 across from 84 (middle 104.5), the names from 126 and the values from 142; a
-        // hairline at ax + 203; the faders 52 wide, their tracks' middles at ax + 238.7 + 55.4 i (the middles of his
-        // names, his meter columns 10.5 right of them), from 68, 76 high, the names from 147 and the values from 162
-        constexpr float alwaysX = plate2X, alwaysKnobSize = 44.0f, alwaysDial = 41.0f, alwaysKnobY = 104.5f, alwaysLabelW = 22.0f;
-        float alwaysCentreX(int i) { return std::round(alwaysX + 57.0f + 55.3f * static_cast<float>(i)); } // on whole pixels
-        constexpr float hairX = alwaysX + 203.0f;
-        float faderX(int i) { return std::round(alwaysX + 238.7f + 55.4f * static_cast<float>(i)); } // on whole pixels
-        // 0.16.1 (the owner's finding: the handle's top cut off at the top of its travel): the box from 60, so the handle,
-        // 15 across round the travel's ends, lies whole inside it (60.5 at the top, 151.5 at the foot); the track and the
-        // words stay where they were
-        constexpr float faderTop = 68.0f, faderTravel = 76.0f, faderBoxTop = 60.0f, faderBoxW = 52.0f, faderBoxH = 116.0f;
+        // the trace (his path 1.8 wide over a stretched 240 by 50): the 192 columns over the box's 176 from 2 in, 1.6 wide
+        constexpr float scopeTraceWidth = 1.6f;
+        // the padlock (his button): 18 square, 4 round, 4 in from the box's top left; "Locked to ..." 27 in, 18 high
+        const juce::Rectangle<float> lockArea { scopeX + 4.0f, scopeBoxY + 4.0f, 18.0f, 18.0f };
+        // The faders plate (his 252, padding 0 12): four columns of 48, the space between them alike; each its fader's
+        // box (22 by 91, the groove 4 by 79 at 9 and 6 in it) 5 in, its meter window (11 by 91) 5 after it, the value 3
+        // under them, 13 high (JetBrains Mono 10's line); the column, 107 high, centred in the plate
+        constexpr float faderColumnW = 48.0f, faderBoxW = 22.0f, faderBoxH = 91.0f, meterWindowW = 11.0f, faderValueH = 13.0f;
+        float faderColumnX(int i)
+        {
+            const float inside = topLayout::fadersWidth - 24.0f;
+            return fadersPlate.getX() + 12.0f + (inside - 4.0f * faderColumnW) / 3.0f * static_cast<float>(i) + faderColumnW * static_cast<float>(i);
+        }
+        const float faderTop = std::round(fadersPlate.getCentreY() - (faderBoxH + 3.0f + faderValueH) * 0.5f);
+        juce::Rectangle<float> meterWindowOf(int i) { return { faderColumnX(i) + 5.0f + faderBoxW + 5.0f, faderTop, meterWindowW, faderBoxH }; }
+        // The sliders' row (his section under the plates, padding 0 6): each its name (Inter 10 Medium), 6, the slider (76
+        // by 22, its groove 64 by 4 at 6 and 9 in it), 6, its value (JetBrains Mono 10, at least his width); 22 high on
+        // the row's middle
+        constexpr float sliderW = 76.0f, sliderH = 22.0f, sliderGap = 6.0f;
+        constexpr std::array<float, 6> sliderValueMin { 36.0f, 46.0f, 30.0f, 40.0f, 30.0f, 42.0f };
         // The Macros strip (WP29's macroStrip), in its own section: the plate 8 under the section's top, 64 high, from 16
         // to 1264, 8 round; its upright label at 20; eight places of 152 from 44
         constexpr float macroPlateTop = 8.0f, macroPlateH = 64.0f, macroX0 = 44.0f, macroPlace = 152.0f, macroKnobSize = 44.0f;
@@ -166,16 +179,23 @@ namespace coolsynth::panel
         // words from 69: the tag at 10 (14 high; his 9.5 on whole pixels), the name at 27 (14), the value at 39 (12); a
         // free place's dotted ring 48 round the knob's middle with its number. His x on a pinned place since 0.16.1 (the
         // knob's menu unpins, as before).
+        // 0.25.0 (D604, the designer's newest page, line 170 to 188): no label strip; his lane (16 to 1264, 88 high 10
+        // down, 10 round, the grain) holds his card 6 in (22 to 1258, 16 to 92, 8 round) round eight places 6 apart: 148
+        // by 64 at 22, from 28 on 153.75 (whole pixels), each 8 round in his place colour. In a place (his padding 8 10 8
+        // 12, 9 apart): the knob's ring 48 at 12 (its middle 36 in), the words from 69 to 10 from the right, their column
+        // centred: the tag at 9 (14 high), the name at 28 (14), the value at 42 (13); the x 16 square 3 from the right
+        // and the foot.
         struct PinPlaces
         {
-            float top, height, x0, pitch, width, centreX, dial, textX, nameTop, nameHeight, valueTop, valueHeight, tagTop, tagHeight, handleTop, pickSize;
-            [[nodiscard]] float x(int i) const { return x0 + pitch * static_cast<float>(i); }
+            float top, height, x0, pitch, width, centreX, dial, textX, nameTop, nameHeight, valueTop, valueHeight, tagTop, tagHeight, handleTop, pickSize,
+                rightPad;
+            [[nodiscard]] float x(int i) const { return std::round(x0 + pitch * static_cast<float>(i)); }
             [[nodiscard]] float text(int i) const { return x(i) + textX; }
-            [[nodiscard]] float room() const { return width - textX - 4.0f; } // a name's or a tag's most width
+            [[nodiscard]] float room() const { return width - textX - rightPad; } // a name's or a tag's most width
         };
-        constexpr PinPlaces closedPlaces { macroPlateTop, macroPlateH, macroX0, macroPlace, macroPlace - 2.0f, 24.0f, 48.0f, 52.0f, 10.0f, 14.0f, 25.0f, 13.0f, 40.0f, 15.0f, 9.0f, 32.0f };
-        constexpr PinPlaces openPlaces { 22.0f, 64.0f, 50.0f, 151.0f, 145.0f, 36.0f, 54.55f, 69.0f, 27.0f, 14.0f, 39.0f, 12.0f, 10.0f, 14.0f, 27.0f, 48.0f };
-        constexpr float pinnedBarTop = 10.0f, barPlateHeight = 88.0f, pinnedBoxX = 44.0f, pinnedBoxRight = 1258.0f;
+        constexpr PinPlaces closedPlaces { macroPlateTop, macroPlateH, macroX0, macroPlace, macroPlace - 2.0f, 24.0f, 48.0f, 52.0f, 10.0f, 14.0f, 25.0f, 13.0f, 40.0f, 15.0f, 9.0f, 32.0f, 4.0f };
+        constexpr PinPlaces openPlaces { 22.0f, 64.0f, 28.0f, 153.75f, 148.0f, 36.0f, 48.0f, 69.0f, 28.0f, 14.0f, 42.0f, 13.0f, 9.0f, 14.0f, 27.0f, 48.0f, 10.0f };
+        constexpr float pinnedBarTop = 10.0f, barPlateHeight = 88.0f, pinnedCardInset = 6.0f, placeCorner = 8.0f, crossSize = 16.0f, crossInset = 3.0f;
         const PinPlaces& placesOf(bool open) { return open ? openPlaces : closedPlaces; }
         // WP42 (0.18.0): the designer's closed lid has the open lid's Pinned bar; the strip's places are kept for the record
         constexpr bool barShown = true;
@@ -188,8 +208,8 @@ namespace coolsynth::panel
             knob.setBounds(juce::Rectangle<float> { P.x(i), 0.0f, P.width, P.top + P.height }.getSmallestIntegerContainer());
             coolsynth::controls::Knob::Placement at;
             at.centre = { P.centreX, P.top + P.height * 0.5f };
-            at.name = { P.textX + (open ? 0.0f : 8.0f), P.top + P.nameTop, P.width - P.textX - (open ? 4.0f : 8.0f), P.nameHeight };
-            at.number = { P.textX, P.top + P.valueTop, 60.0f + (open ? 10.0f : 0.0f), P.valueHeight };
+            at.name = { P.textX + (open ? 0.0f : 8.0f), P.top + P.nameTop, P.width - P.textX - (open ? P.rightPad : 8.0f), P.nameHeight };
+            at.number = { P.textX, P.top + P.valueTop, 60.0f, P.valueHeight }; // 0.25.0: 60, clear of the x and a macro's handle
             at.numberJustification = juce::Justification::centredLeft;
             at.hit = open ? juce::Rectangle<float> { 0.0f, P.top, P.width, P.height } // the whole place
                           : juce::Rectangle<float> { 0.0f, P.top + 4.0f, 112.0f, P.height - 4.0f }; // the dial, the value and the tag
@@ -210,14 +230,13 @@ namespace coolsynth::panel
             return link.mode != "Off" && coolsynth::ui::combine::acts(link) ? link.mode : juce::String();
         }
 
-        juce::Font chipFont() { return type::cap(); }
-        juce::Font chipRoom() { return type::cap(); } // 0.15.0 (TODO 66): the chips sized from the lettering drawn in them
-        juce::Font chipLineFont() { return kit::cssFont(kit::Face::mono, 10.0f); }
+        juce::Font chipFont() { return kit::cssFont(kit::Face::labelBold, 10.0f); } // 0.25.0 (D604): his Inter SemiBold 10
+        juce::Font bridgeFont() { return kit::cssFont(kit::Face::labelBold, 9.0f); }    // the mode's word on a bridge
+        juce::Font plusFont() { return kit::cssFont(kit::Face::labelBold, 14.0f); }     // D605: the "+" of a plain pair (sources.html, 600 14)
         juce::Font labelFont() { return kit::cssFont(kit::Face::labelBold, 10.0f); }
         juce::Font macroNameFont() { return type::capBig(); }
         juce::Font macroTagFont() { return kit::cssFont(kit::Face::labelBold, 9.0f); }
         juce::Font macroNumberFont() { return kit::cssFont(kit::Face::mono, 9.0f); }
-        juce::Font joinFont() { return kit::cssFont(kit::Face::label, 12.0f); }
         juce::Font rowLetterFont() { return kit::cssFont(kit::Face::labelBold, 12.0f); }
         const juce::String missingWords(juce::CharPointer_UTF8("! Missing"));
 
@@ -248,69 +267,21 @@ namespace coolsynth::panel
             return family == 0 ? p.source : family == 1 ? p.filter : family == 2 ? p.effect : p.amp;
         }
 
-        /** An arrow drawn (the kit's faces lack U+2192): `length` long from `x`, its head 2.5 each way, on `y`. */
-        void arrowAt(juce::Graphics& g, juce::Colour colour, float x, float y, float length, float thickness = 1.2f)
-        {
-            constexpr float head = 2.5f;
-            juce::Path arrow;
-            arrow.startNewSubPath(x, y);
-            arrow.lineTo(x + length, y);
-            arrow.startNewSubPath(x + length - head, y - head);
-            arrow.lineTo(x + length, y);
-            arrow.lineTo(x + length - head, y + head);
-            g.setColour(colour);
-            g.strokePath(arrow, juce::PathStrokeType(thickness, juce::PathStrokeType::mitered, juce::PathStrokeType::rounded));
-            kit::noteDrawn("mark", arrow.getBounds().expanded(thickness * 0.5f), "arrow");
-        }
-        constexpr float arrowLength = 8.0f;
+        /** A chip's lettering colour (0.25.0, D604): the section's hue; the Amp's the well's ink, as his #dfe7eb. */
+        juce::Colour chipHueOf(const kit::Palette& p, int family) { return family == 3 ? p.wellInk : hueOf(p, family); }
 
-        /** The title (0.13.0, D560), as the designer's look draws it in place of his TT Racing word mark: COOLSYNTH in
-            Archivo ExtraBold, white, 0.04 em apart, narrowed to 0.89 and slanted 12 degrees, cut by three speed lines
-            (the look's titleFill: clear at 61 to 63, 72 to 75 and 83 to 88 % of its line), a pink fringe 0.6 to its
-            left and a cyan one 0.6 to its right (its two drop shadows). From `x` (0.15.0: the designer's board), its
-            capitals' middle on `middle`, at most titleRoom wide (16 to 177); its size the largest to that
-            width, at most the look's 25. */
-        void paintTitle(juce::Graphics& g, const kit::Palette& p, float x, float middle)
+        /** The title (0.25.0, D606): the designer's own picture of the word (kit::drawTitle), at his place and size. His
+            page lays it as an svg 167 by 23 at the header's padding (x 16), vertically centred in the 48 high bar (y 12.5),
+            8 before the tempo, its viewBox 42 203 654 90 on a 720 wide page: 84 406 1308 180 in his 1440 by 1080 picture.
+            The kept file is that picture cropped at 91 426, 1260 by 154 (the word at 99 434 to 1342 571, 8 around it), so
+            drawn at 16 + 7 s, 12.5 + 20 s, 1260 s by 154 s, s = 167 / 1308 (the svg's own fit; 23 / 180 differs by 0.1 %).
+            The word itself, for the drawn list and the overlap checks: 99 434, 1244 by 138 of the picture. */
+        void paintTitle(juce::Graphics& g)
         {
-            const float room = titleRoom;
-            constexpr float squeeze = 0.89f, slant = 0.21256f; // tan 12 degrees
-            const auto at = [](float px) { return kit::cssFont(kit::Face::title, px, 0.04f); };
-            const juce::String word("COOLSYNTH");
-            float size = 25.0f;
-            // the slant adds the capitals' height times tan 12 at the right (Archivo's capitals 0.687 em)
-            if (const float wide = (widthOf(at(size), word) - 0.04f * size) * squeeze + 0.687f * size * slant; wide > room)
-                size *= room / wide;
-            const auto font = at(size);
-            juce::GlyphArrangement glyphs;
-            glyphs.addLineOfText(font, word, 0.0f, 0.0f);
-            juce::Path ink;
-            glyphs.createPath(ink);
-            // the em box as CSS lays a line of 1: its top half the leading above the ascent
-            const float em = size, top = -(font.getAscent() - (font.getHeight() - em) * 0.5f);
-            const float cap = capHeightOf(font);
-            const float baseline = middle + cap * 0.5f;
-            // narrowed and slanted about the capitals' middle, its left edge at x
-            ink.applyTransform(juce::AffineTransform::scale(squeeze, 1.0f).followedBy(juce::AffineTransform::shear(-slant, 0.0f)));
-            const auto bounds = ink.getBounds();
-            ink.applyTransform(juce::AffineTransform::translation(x - bounds.getX(), baseline));
-            // the speed lines: the line's box cut where the fill is clear
-            juce::Path kept;
-            float from = 0.0f;
-            for (const auto& [a, b] : { std::pair { 0.61f, 0.63f }, std::pair { 0.72f, 0.75f }, std::pair { 0.83f, 0.88f } })
-            {
-                kept.addRectangle(x - 10.0f, baseline + top + em * from, room + 40.0f, em * (a - from));
-                from = b;
-            }
-            kept.addRectangle(x - 10.0f, baseline + top + em * from, room + 40.0f, em * (1.2f - from));
-            kit::noteDrawn("text", ink.getBounds(), "COOLSYNTH");
-            juce::Graphics::ScopedSaveState s(g);
-            g.reduceClipRegion(kept);
-            g.setColour(juce::Colour(255, 61, 122).withAlpha(0.85f));
-            g.fillPath(ink, juce::AffineTransform::translation(-0.6f, 0.0f));
-            g.setColour(juce::Colour(126, 203, 242).withAlpha(0.85f));
-            g.fillPath(ink, juce::AffineTransform::translation(0.6f, 0.0f));
-            g.setColour(p.logoSecond);
-            g.fillPath(ink);
+            constexpr float s = 167.0f / 1308.0f, boxX = 16.0f, boxY = 12.5f + (23.0f - 180.0f * s) * 0.5f;
+            const juce::Rectangle<float> picture(boxX + 7.0f * s, boxY + 20.0f * s, 1260.0f * s, 154.0f * s);
+            kit::noteDrawn("text", { boxX + 15.0f * s, boxY + 28.0f * s, 1244.0f * s, 138.0f * s }, "COOLSYNTH");
+            kit::drawTitle(g, picture);
         }
 
         /** Words upright, read from the bottom (the drawing's writing-mode vertical-rl turned 180 degrees), centred in
@@ -326,25 +297,23 @@ namespace coolsynth::panel
 
         // Volume's turn (D406): the master volume's travel, then the boost's above it, as InterfaceModel's fader 4
         constexpr float boostShare = coolsynth::ui::InterfaceModel::masterBoostTravel, volumeTurn = 1.0f + boostShare, maxBoost = 12.0f;
-        // The four faders' meters (WP32, coolsynth-redesign-r3.html's fader() and M.meter), from the fader's centre cx and
-        // its track's top ty: two columns 3 wide at cx + 7 and cx + 11, from ty + 6 to ty + 64 (-60 to 0 dB over 58, one
-        // pixel about one dB); the top cell 7 by 4 at ty; the -6 dB mark 3 by 1 at cx + 15 in the ink; the peak tick 3 by
-        // 1.5. They rise at once and fall 20 dB in 1.7 s (the IEC 60268-10 Type I return, LevelBar's), the tick held 1 s.
-        constexpr float meterDx = 7.0f, meterColumnW = 3.0f, meterColumnStep = 4.0f, meterCellW = 7.0f, meterCellH = 4.0f;
-        constexpr float meterColumnTop = 6.0f, meterColumnH = 70.0f, meterMarkDx = 15.0f, meterMarkW = 3.0f, meterTickH = 1.5f;
-        /** A level's height up a meter, in the meter's own rows (0 its top cell's top): whole pixels. */
+        // The four faders' meters (0.25.0, D604: the designer's window, 11 by 91, its edge 1 and padding 1): two bars 3
+        // wide, 1 apart, over the window's inside 87 high (-60 to 0 dB straight, about 1.45 pixels a dB), filled from the
+        // foot in one colour (Volume's green, the others' grey), a 1 px peak mark each. They rise at once and fall 20 dB
+        // in 1.7 s (the IEC 60268-10 Type I return, LevelBar's), the mark held 1 s.
+        constexpr float meterInset = 2.0f, meterColumnW = 3.0f, meterColumnStep = 4.0f, meterTickH = 1.0f;
+        constexpr float meterColumnTop = 0.0f, meterColumnH = faderBoxH - 2.0f * meterInset;
+        /** A level's height up a meter, in the meter's own rows (0 the bars' top): whole pixels. */
         int meterRowOf(float db) { return juce::roundToInt(meterColumnTop + meterColumnH * (1.0f - levels::meterFraction(db))); }
 
-        // WP32's chip with its bar (coolsynth-redesign-r3.html's M.chip and M.short): 0.15.0: 42 high, all 1 lower than in 40: the name at 6, 14 high; the second
-        // line at 20, 12 high; the bar at 34, 4 high, 6 in from each side, round 1; the notch 2 by 8 from 32; the -6 dB
-        // mark 1 by 6 from 33; the tick 2 wide. The crowded chain's short chip (28 high): the name at 4, 14 high; the bar
-        // at 20, 3 high, 4 in; the notch 2 by 6 from 19; no mark. Each lettering's box centred on its middle (letter()).
-        constexpr float chipNameMiddle = 6.0f + 7.0f, chipLineMiddle = 20.0f + 6.0f, shortNameMiddle = 4.0f + 7.0f;
-        constexpr float chipBarInset = 6.0f, chipBarTop = 34.0f, chipBarHeight = 4.0f, notchTop = 32.0f, notchHeight = 8.0f, markTop = 33.0f, markHeight = 6.0f;
-        constexpr float shortBarInset = 4.0f, shortBarTop = 19.0f, shortBarHeight = 3.0f, shortNotchTop = 18.0f, shortNotchHeight = 6.0f;
-        constexpr float notchWidth = 2.0f, tickWidth = 2.0f;
-        constexpr float barTintShare = 0.22f; // the track from -6 dB on: 22 % amber over the well
-        const juce::String silentWord("Silent");
+        // The designer's chip (0.25.0, D604): 42 high, 6 round, a 2 px edge (in the hue when chosen, else none), padding 7
+        // and 8 a side (3 a side with more than seven chips in a row); its one line of 12 (Inter SemiBold 10 in its hue)
+        // at the top, the bar 4 high at the foot (29 to 33), 2 round; the peak mark 2 wide standing 1 past the bar
+        constexpr float chipEdge = 2.0f, chipPadTop = 7.0f, chipLineH = 12.0f, chipBarHeight = 4.0f, tickWidth = 2.0f;
+        constexpr float chipNameMiddle = chipEdge + chipPadTop + chipLineH * 0.5f;
+        constexpr float chipBarTop = rowH - chipEdge - chipPadTop - chipBarHeight;
+        /** A chip's padding a side: his 8, or 3 once the chips narrow under 70 (his tight(): more than seven a row). */
+        float chipPadOf(float chipWidth) { return chipWidth > 70.0f ? 8.0f : 3.0f; }
 
         /** A level as the hint line says it, in whole dB: "-9 dB", "+2 dB", "-inf dB" for nothing. */
         juce::String wholeDb(float db)
@@ -361,14 +330,13 @@ namespace coolsynth::panel
         }
     }
 
-    /** A fader's meter (0.10.2, WP32; Volume's the "Out" meter of 0.10.0): two columns 3 wide, 7 and 11 right of the
-        track, from 6 under its top to its foot, -60 to 0 dB straight; the fill in mFill to -6 dB, mAmber above; the
-        peak tick held a second. Its top cell, 7 by 4 at the track's top: on Volume a rectangle, red while a clip of the
-        output's soft clip is held (1.5 s), when Volume's value line says "Clip"; on Layer A, Layer B and Effects a
-        triangle, filled amber while a level over 0 dBFS is held (1.5 s), hollow otherwise; never red there (nothing
-        clips there). The columns' tracks and the -6 dB mark are in the strip's kept image; this paints the fills, the
-        ticks and the cell, and only when one of them moved a pixel or the cell changed (WP32 "What redraws each frame").
-        It leaves its fader's thumb alone: the thumb lies over the meter, as the drawing has it. */
+    /** A fader's meter (0.10.2, WP32; Volume's the "Out" meter of 0.10.0; 0.25.0, D604: in the designer's window beside
+        the fader): two bars 3 wide, 1 apart, the window's inside high, -60 to 0 dB straight, each filled from its foot
+        in one colour (Volume's green, the others' grey) with its peak mark held a second. The lamp is kept as before
+        (Volume: a clip of the output's soft clip held 1.5 s, "Clip" in Volume's value line; the others: a level over
+        0 dBFS held 1.5 s) for the hint line and read_screen; the designer's meter draws no cell for it. The window is in
+        the strip's kept image; this paints the bars and the marks, only when one of them moved a pixel (WP32 "What
+        redraws each frame"). */
     class PlayStrip::Meter final : public juce::Component
     {
     public:
@@ -402,7 +370,7 @@ namespace coolsynth::panel
                 if (const int row = meterRowOf(columns[c].levelDb()); columns[c].levelDb() > levels::meterLowDb && row < juce::roundToInt(meterColumnTop + meterColumnH))
                     d.fillTop[c] = row;
                 if (columns[c].peakDb() > levels::meterLowDb)
-                    d.tickTop[c] = meterRowOf(std::min(columns[c].peakDb(), levels::meterHighDb)) - 1;
+                    d.tickTop[c] = std::max(0, meterRowOf(std::min(columns[c].peakDb(), levels::meterHighDb)) - 1);
             }
             d.lamp = lampLit;
             return d;
@@ -429,9 +397,6 @@ namespace coolsynth::panel
             }
         }
 
-        /** The thumb's half of the first column stays the fader's: only from the second column on is the meter's. */
-        bool hitTest(int x, int) override { return x >= 4; }
-
         /** A press, drag, wheel or double-click on the meter is its fader's, as if made on the fader (0.10.4, WP33); the
             meter keeps its hover words. */
         void mouseDown(const juce::MouseEvent& e) override { if (auto* k = knob()) k->mouseDown(e.getEventRelativeTo(k)); }
@@ -446,65 +411,25 @@ namespace coolsynth::panel
 
         void paint(juce::Graphics& g) override
         {
+            // his bars: Volume's #19d3a2, the others' #9fb0ba, 0.5 round; the peak mark 1 px in #f4f8fa
             const auto& p = strip.skin().colours;
-            // the fader's thumb lies over the meter (the drawing draws it after): not painted over. 0.13.0 (D560): the
-            // designer's thumb, so only its shape is left out and the meter beside it stays whole (0.22.0: his block, 3 round)
-            if (const auto* k = strip.faders[static_cast<std::size_t>(fader)].get(); k != nullptr && k->placement.has_value())
-            {
-                const auto thumb = kit::faderThumb(k->placement->track + k->getPosition().toFloat(), k->value()) - getPosition().toFloat();
-                juce::Path kept;
-                kept.addRectangle(getLocalBounds().toFloat().expanded(2.0f));
-                kept.addRoundedRectangle(thumb, 3.0f);
-                kept.setUsingNonZeroWinding(false);
-                g.reduceClipRegion(kept);
-            }
+            const auto c = kit::topCard::coloursOf(p);
             const int foot = juce::roundToInt(meterColumnTop + meterColumnH);
-            const int amberFrom = meterRowOf(levels::hardDb);
-            for (std::size_t c = 0; c < 2; ++c)
+            for (std::size_t col = 0; col < 2; ++col)
             {
-                const float x = meterColumnStep * static_cast<float>(c);
-                if (const int top = drawnAs.fillTop[c]; top >= 0)
+                const float x = meterColumnStep * static_cast<float>(col);
+                if (const int top = drawnAs.fillTop[col]; top >= 0)
                 {
-                    const int fillFrom = std::max(top, amberFrom);
-                    g.setColour(p.meterFill);
-                    g.fillRect(x, static_cast<float>(fillFrom), meterColumnW, static_cast<float>(foot - fillFrom));
-                    if (top < amberFrom)
-                    {
-                        g.setColour(p.meterAmber);
-                        g.fillRect(x, static_cast<float>(top), meterColumnW, static_cast<float>(amberFrom - top));
-                    }
-                    kit::noteDrawn("meter", { x, static_cast<float>(top), meterColumnW, static_cast<float>(foot - top) }, top < amberFrom ? "amber" : "fill");
+                    g.setColour(volume() ? p.volumeFill : c.meterFill);
+                    g.fillRoundedRectangle(x, static_cast<float>(top), meterColumnW, static_cast<float>(foot - top), 0.5f);
+                    kit::noteDrawn("meter", { x, static_cast<float>(top), meterColumnW, static_cast<float>(foot - top) }, "fill");
                 }
-                if (const int tick = drawnAs.tickTop[c]; tick >= 0)
+                if (const int tick = drawnAs.tickTop[col]; tick >= 0)
                 {
-                    g.setColour(p.meterTick);
+                    g.setColour(c.meterPeak);
                     g.fillRect(x, static_cast<float>(tick), meterColumnW, meterTickH);
                     kit::noteDrawn("mark", { x, static_cast<float>(tick), meterColumnW, meterTickH }, "peak tick");
                 }
-            }
-            if (volume())
-            {
-                g.setColour(lampLit ? p.red : p.hair);
-                g.fillRect(0.0f, 0.0f, meterCellW, meterCellH);
-                kit::noteDrawn("clip", { 0.0f, 0.0f, meterCellW, meterCellH }, lampLit ? "lit" : "dark");
-            }
-            else
-            {
-                juce::Path triangle;
-                if (lampLit)
-                {
-                    triangle.addTriangle(0.0f, meterCellH, meterCellW * 0.5f, 0.0f, meterCellW, meterCellH);
-                    g.setColour(p.meterOver);
-                    g.fillPath(triangle);
-                }
-                else
-                {
-                    // hollow: its 1 px edge inside the cell
-                    triangle.addTriangle(0.5f, meterCellH - 0.5f, meterCellW * 0.5f, 0.5f, meterCellW - 0.5f, meterCellH - 0.5f);
-                    g.setColour(p.hair);
-                    g.strokePath(triangle, juce::PathStrokeType(1.0f));
-                }
-                kit::noteDrawn("mark", { 0.0f, 0.0f, meterCellW, meterCellH }, lampLit ? "over, filled" : "over, hollow");
             }
         }
 
@@ -562,7 +487,7 @@ namespace coolsynth::panel
 
     /** A chip of the chain (0.10.0, WP29): its click, its hint and its name in the map. The chip is in the strip's kept
         image (its well, its words, its bar's track); this paints only what moves on the bar (0.10.2, WP32): the fill,
-        amber past -6 dB, the notch and the peak tick. A click shows its stage on the scope and makes its card the card in
+        amber past -6 dB (0.25.0: all of it), and the peak tick. A click shows its stage on the scope and makes its card the card in
         hand. */
     class PlayStrip::ChipView final : public juce::Component, public Clickable
     {
@@ -663,34 +588,22 @@ namespace coolsynth::panel
             const auto offset = chip.area.getPosition() - getPosition().toFloat();
             const auto track = barTrackArea(chip.area, crowded).translated(-chip.area.getX(), -chip.area.getY()) + offset;
             const float w = track.getWidth(), h = track.getHeight();
-            const float x6 = std::round(levels::barFraction(levels::hardDb) * w);
             const float end = levels::barFraction(bar.levelDb()) * w;
             // a muted layer's row lies under the plate's colour at 60 % in the kept image (U6): its bar's parts the same
             const bool muted = chip.row == strip.picture.muted;
             const auto ink = [&](juce::Colour c) { return muted ? c.interpolatedWith(p.strip, 0.6f) : c; };
-            // the fill up to -6 dB (0.13.0, D560: the designer's grey levelFill), amber beyond it, and the notch standing
-            // out at its end
+            // 0.25.0 (D604): the designer's fill, 2 round, grey (levelFill), all of it amber past -6 dB (his 78 %)
             if (end > 0.0f)
             {
-                g.setColour(ink(p.levelFill));
-                g.fillRoundedRectangle(track.getX(), track.getY(), std::min(end, x6), h, 1.0f);
+                g.setColour(ink(bar.state() == LevelBar::State::hard ? p.barAmber : p.levelFill));
+                g.fillRoundedRectangle(track.getX(), track.getY(), end, h, std::min(2.0f, end * 0.5f));
             }
-            if (bar.state() == LevelBar::State::hard)
-            {
-                g.setColour(ink(p.barAmber));
-                if (end > x6)
-                    g.fillRect(track.getX() + x6, track.getY(), end - x6, h);
-                const float top = (crowded ? shortNotchTop : notchTop) + offset.y;
-                const juce::Rectangle<float> notch { track.getX() + end - notchWidth * 0.5f - 0.5f, top, notchWidth, crowded ? shortNotchHeight : notchHeight };
-                g.fillRoundedRectangle(notch, 1.0f);
-                kit::noteDrawn("mark", notch, "notch");
-            }
-            // the peak held, in the well's ink
+            // the peak held: 2 wide, standing 1 past the bar above and below, white
             if (bar.peakDb() > levels::barLowDb)
             {
                 const float at = levels::barFraction(bar.peakDb()) * w;
                 g.setColour(ink(p.barTick));
-                g.fillRect(track.getX() + at - tickWidth * 0.5f, track.getY(), tickWidth, h);
+                g.fillRect(track.getX() + at - tickWidth * 0.5f, track.getY() - 1.0f, tickWidth, h + 2.0f);
             }
         }
 
@@ -714,12 +627,11 @@ namespace coolsynth::panel
             const auto& b = chip.block;
             const juce::String owner = chip.row == 0 ? "A" : chip.row == 1 ? "B" : "Master";
             auto words = "chip, " + (b.code.isEmpty() ? owner + dot + "Amp" : b.place.isNotEmpty() ? b.place : owner + dot + b.code + " " + b.name); // names (0.11.0, WP34 bundle 3)
+            words << ", lettered " << chip.shown; // 0.25.0: one line, "Ladder · LP12", narrowed "Ldr"
             if (strip.laid.crowded)
-                words << ", its short name " << chip.shown << " shown (the chain crowded)";
-            if (chip.detail.isNotEmpty() && b.missing.isEmpty())
-                words << ", " << chip.detail << " under it";
-            if (b.missing.isNotEmpty()) // K15: "! Missing" in the red under its name
-                words << ", " << missingWords << " shown in the red, " << b.missing << " (file missing)";
+                words << " (the chips narrowed to " << juce::String(juce::roundToInt(chip.area.getWidth())) << ")";
+            if (b.missing.isNotEmpty()) // K15; 0.25.0 (D604): the designer's red dot at the chip's top right, no word
+                words << ", a red dot at its top right, " << b.missing << " (file missing)";
             if (chip.row == strip.picture.muted)
                 words << ", muted (layer " << (chip.row == 0 ? "B" : "A") << " solo)";
             if (strip.chosen == chip.card)
@@ -741,18 +653,33 @@ namespace coolsynth::panel
         std::array<int, 3> wordsFor {};
     };
 
-    /** The scope (0.10.2, WP32): the stage the strip asked the engine for, from the record's scope, over its box in the
-        strip's kept image (its well and dotted middle line, the head above it). The 192 columns a pixel each from the
-        box's left + 4, each from its smallest to its largest sample joined to the next, 1.3 wide, in the stage's colour,
-        swinging 28 either side of the middle at the window's peak; under the box the note and its frequency, and synced or
-        free-running. Nothing playing: a flat line, "Play a note" in the box, "No note" under it. It repaints the box only
-        when a column moved half a pixel, the line under it only when its words changed. It takes no click. */
-    class PlayStrip::Scope final : public juce::Component
+    /** The scope (0.10.2, WP32; 0.25.0, D604: the designer's 180 by 94 box, no head and no line under it): the stage the
+        strip asked the engine for, from the record's scope, over its box in the strip's kept image. The 192 columns
+        spread over the box's 176 from 2 in, each from its smallest to its largest sample joined to the next, in the
+        stage's colour (nothing chosen, or the output: the scope's light trace), swinging 40 either side of the middle
+        at the window's peak. Nothing playing: a flat line. The note, its frequency and the stage are on the hint line
+        and in read_screen. Locked (its padlock), it takes no record: the trace stands, "Locked to ..." beside the
+        padlock. It repaints only when a column moved half a pixel. A click while not locked shows the main output (was
+        "→ Out" on the chain). */
+    class PlayStrip::Scope final : public juce::Component, public Clickable
     {
     public:
         explicit Scope(PlayStrip& s) : strip(s)
         {
+            setWantsKeyboardFocus(true);
             setMouseClickGrabsKeyboardFocus(false);
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+        }
+        bool keyPressed(const juce::KeyPress& key) override { return focus::isPressKey(key) && (click(), true); }
+        void click() override
+        {
+            if (! strip.lockedScope)
+                strip.chooseOutput();
+        }
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
+                click();
         }
 
         static constexpr int columns = coolsynth::synth::v3::liveScopeColumns;
@@ -766,6 +693,8 @@ namespace coolsynth::panel
             Asks its own repaints. */
         void show(const coolsynth::synth::v3::LiveScope& s, bool heard)
         {
+            if (strip.lockedScope)
+                return; // 0.25.0: locked, the trace stands as it was
             stage = s.stage;
             who = s.who;
             note = s.note;
@@ -794,8 +723,18 @@ namespace coolsynth::panel
             showDrawn(rest, lo, hi, words, sync);
         }
 
-        /** Nothing to show: at rest. */
-        void showRest() { showDrawn(true, {}, {}, "No note", {}); stage = -1; who = 0; note = -1; hz = 0.0f; peak = 0.0f; }
+        /** Nothing to show: at rest (locked: as it was). */
+        void showRest()
+        {
+            if (strip.lockedScope)
+                return;
+            showDrawn(true, {}, {}, "No note", {});
+            stage = -1;
+            who = 0;
+            note = -1;
+            hz = 0.0f;
+            peak = 0.0f;
+        }
 
         /** Its largest swing from the middle line as last drawn, over the swing. */
         [[nodiscard]] float peakDrawn() const
@@ -806,56 +745,63 @@ namespace coolsynth::panel
             return largest;
         }
 
-        /** The box and the line under it, in its own coordinates. */
-        [[nodiscard]] juce::Rectangle<int> boxArea() const { return whole(scopeBox.translated(-static_cast<float>(getX()), -static_cast<float>(getY()))); }
-        [[nodiscard]] juce::Rectangle<int> lineArea() const { return whole(scopeLine.translated(-static_cast<float>(getX()), -static_cast<float>(getY()))); }
+        /** The box, in its own coordinates. */
+        [[nodiscard]] juce::Rectangle<int> boxArea() const { return getLocalBounds(); }
 
         void paint(juce::Graphics& g) override
         {
             const auto& p = strip.skin().colours;
             const auto box = scopeBox.translated(-static_cast<float>(getX()), -static_cast<float>(getY()));
             const float middle = box.getY() + scopeBoxH * 0.5f, left = box.getX() + PlayStrip::scopeColumnsFrom;
-            if (g.clipRegionIntersects(boxArea()))
+            const float step = (scopeW - 2.0f * PlayStrip::scopeColumnsFrom) / static_cast<float>(columns);
             {
+                juce::Graphics::ScopedSaveState s(g);
+                juce::Path inside;
+                inside.addRoundedRectangle(box, 6.0f);
+                g.reduceClipRegion(inside);
                 if (resting)
                 {
-                    // the flat line, 1.2 wide in the well's dim, and "Play a note" over it
+                    // the flat line, 1.2 wide in the well's dim
                     g.setColour(p.wellDim);
-                    g.fillRect(left, middle - 0.6f, static_cast<float>(columns), 1.2f);
-                    letter(g, type::silk(), p.wellDim, "Play a note", box.getX() + 60.0f, middle - 16.0f + 6.0f, 80.0f, juce::Justification::centred);
+                    g.fillRect(left, middle - 0.6f, step * static_cast<float>(columns), 1.2f);
                 }
                 else
                 {
                     // each column from its top to its bottom, joined to its neighbour (its top reaches the last one's
-                    // bottom and the other way): the drawing's path of uprights, 1.3 wide, square ends so a flat run shows
+                    // bottom and the other way): the drawing's path of uprights, square ends so a flat run shows
                     juce::Path trace;
                     const auto yOf = [&](float v) { return middle - PlayStrip::scopeSwingPixels * juce::jlimit(-1.0f, 1.0f, v); };
                     for (std::size_t c = 0; c < low.size(); ++c)
                     {
                         const float top = c > 0 ? std::max(high[c], low[c - 1]) : high[c];
                         const float bottom = c > 0 ? std::min(low[c], high[c - 1]) : low[c];
-                        const float x = left + static_cast<float>(c) + 0.5f;
+                        const float x = left + (static_cast<float>(c) + 0.5f) * step;
                         const float y0 = yOf(top) - scopeTraceWidth * 0.5f, y1 = yOf(bottom) + scopeTraceWidth * 0.5f;
-                        trace.addRectangle(x - scopeTraceWidth * 0.5f, y0, scopeTraceWidth, y1 - y0);
+                        trace.addRectangle(x - scopeTraceWidth * 0.5f, y0, std::max(scopeTraceWidth, step), y1 - y0);
                     }
                     g.setColour(strip.scopeHue());
                     g.fillPath(trace);
                 }
             }
-            if (g.clipRegionIntersects(lineArea()))
+            // locked (his lockText): "Locked to A · Ladder" 27 in, on the padlock's line, Inter SemiBold 10 in the light
+            // ink, cut to the box
+            if (strip.lockedScope)
             {
-                // under the box: the note in Plex at the left, synced or free at the right, both in the plate's dim
-                const float y = scopeLineY - static_cast<float>(getY()) + scopeLineH * 0.5f;
-                letter(g, chipLineFont(), p.dim, noteWords, box.getX() + 2.0f, y, scopeNoteW);
-                if (syncWords.isNotEmpty())
-                    letter(g, type::silk(), p.dim, syncWords, box.getX() + scopeNoteW, y, scopeSyncW, juce::Justification::centredRight);
+                const auto words = "Locked to " + strip.lockedWords;
+                const float room = box.getWidth() - 27.0f - 4.0f;
+                letter(g, fittedTo(chipFont(), words, room), kit::topCard::coloursOf(p).lockShut, words, box.getX() + 27.0f,
+                       lockArea.getCentreY() - static_cast<float>(getY()), room);
             }
         }
 
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
         {
-            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::staticText);
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
         }
+
+        /** Its whole box again (the lock's words came or went). */
+        void redraw() { strip.repaints().askArea(*this, boxArea()); }
 
     private:
         void showDrawn(bool rest, const std::array<float, columns>& lo, const std::array<float, columns>& hi, const juce::String& words, const juce::String& sync)
@@ -873,31 +819,31 @@ namespace coolsynth::panel
             }
             if (words != noteWords || sync != syncWords)
             {
+                // the words the line under the box had (0.25.0: on the hint line only)
                 noteWords = words;
                 syncWords = sync;
-                strip.repaints().askArea(*this, lineArea());
+                strip.showScopeHint();
             }
         }
 
         PlayStrip& strip;
     };
 
-    /** "→ Out" on the chain (0.10.2, WP32 fork 2 A): a click shows the main output on the scope, all voices. Nothing
-        drawn: the words are in the strip's kept image. */
-    class PlayStrip::OutSpot final : public juce::Component, public Clickable
+    /** The scope's padlock (0.25.0, D604, his lock button): 18 square, 4 round, 4 in from the box's top left; open in
+        grey on the well, shut in the light ink on its own dark ground. A click locks the trace as it stands, or lets
+        it go. Its picture is its own (it changes with its state). */
+    class PlayStrip::ScopeLock final : public juce::Component, public Clickable
     {
     public:
-        explicit OutSpot(PlayStrip& s) : strip(s)
+        explicit ScopeLock(PlayStrip& s) : strip(s)
         {
             setWantsKeyboardFocus(true);
             setMouseClickGrabsKeyboardFocus(false);
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
-            // titled as printed, the arrow with it: the output meter is "Out"; the hint line starts with the name
-            setTitle(juce::String(juce::CharPointer_UTF8("\xe2\x86\x92 Out")));
-            setHelpText("Out" + dot + "the main output on the scope, all voices" + dot + "click");
+            follow();
         }
         bool keyPressed(const juce::KeyPress& key) override { return focus::isPressKey(key) && (click(), true); }
-        void click() override { strip.chooseOutput(); }
+        void click() override { strip.lockScope(! strip.lockedScope); }
         void mouseUp(const juce::MouseEvent& e) override
         {
             if (! e.mods.isPopupMenu() && getLocalBounds().contains(e.getPosition()))
@@ -905,22 +851,43 @@ namespace coolsynth::panel
         }
         std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
         {
-            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::toggleButton,
                                                                 juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+        }
+        /** Its words as the lock is (his lockTip). */
+        void follow()
+        {
+            const juce::String tip = strip.lockedScope ? "Unlock the big waveform" : "Lock the big waveform to what it shows now";
+            setTitle(tip);
+            if (const auto line = tip + dot + "click"; line != getHelpText())
+                setHelpText(line);
+        }
+        void paint(juce::Graphics& g) override
+        {
+            const auto c = kit::topCard::coloursOf(strip.skin().colours);
+            const auto box = getLocalBounds().toFloat();
+            if (strip.lockedScope)
+            {
+                g.setColour(c.lockGround);
+                g.fillRoundedRectangle(box, 4.0f);
+            }
+            kit::topCard::drawScopePadlock(g, strip.lockedScope ? c.lockShut : c.lockOpen, juce::Rectangle<float>(12.0f, 12.0f).withCentre(box.getCentre()),
+                                           strip.lockedScope);
         }
         [[nodiscard]] juce::String says() const
         {
-            return juce::String("button, ") + juce::String(juce::CharPointer_UTF8("\xe2\x86\x92")) + " Out, the main output"
-                   + (strip.chosen == PlayStrip::outputCard ? ", chosen: the scope shows it, all voices" : ", not chosen") + " (a click shows it on the scope)";
+            return strip.lockedScope ? "button, the scope's padlock, locked: the trace stands as it was, Locked to " + strip.lockedWords + " beside it (a click unlocks it)"
+                                     : juce::String("button, the scope's padlock, open: the trace follows the sound (a click locks it to what it shows now)");
         }
 
     private:
         PlayStrip& strip;
     };
 
-    /** The join between two sources on the chain (WP34): the "+" or the combine mode's word, painted with the chain; this
-        is its click spot and its name, chain.A.G2.join. A click does what the chip after it does: its card in hand, its
-        stage on the scope. */
+    /** The link between two sources on the chain (WP34; D605: the bridge with the mode's word, or a "+" for a plain
+        pair), painted with the chain; this is its click spot and its name, chain.A.G2.join. A click goes to its block
+        (D605): that layer's tab, the Editor view shown, the combine block between the two source cards in hand, as a
+        chip's click takes its card. It changes nothing in the sound, switches no link and leaves the scope as it is. */
     class PlayStrip::JoinView final : public juce::Component, public Clickable
     {
     public:
@@ -931,16 +898,16 @@ namespace coolsynth::panel
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
         }
         juce::String card;  // the source after it, "A.G2"
-        juce::String words; // "join, Sync (VA 2 synced to VA 1)"
+        juce::String words; // "link between VA 1 and VA 2: FM, a pink flag lettered FM (VA 2 FM from VA 1) ..."
+        juce::String brief; // read_screen's chain line: "A: VA 1 and VA 2, FM (a pink flag lettered FM)"
         bool keyPressed(const juce::KeyPress& key) override { return focus::isPressKey(key) && (click(), true); }
         void click() override
         {
-            for (const auto& c : strip.laid.chips)
-                if (c.card == card)
-                {
-                    strip.chooseChip(c);
-                    return;
-                }
+            if (card.isEmpty())
+                return;
+            trace("the chain's link before " + card + " clicked: its combine block");
+            if (strip.actions.openCard)
+                strip.actions.openCard(card.startsWith("B") ? 1 : 0, card + ".combine");
         }
         void mouseUp(const juce::MouseEvent& e) override
         {
@@ -1092,7 +1059,9 @@ namespace coolsynth::panel
 
     /** A pinned place's x in the open Pinned bar (0.16.1, the designer's board: 7 from the place's right, 4 from its
         foot, Inter 14 in the dim ink): a click, Return or Space unpins its knob, one undo step. Drawn live only while
-        `shown` (the pointer on the place, or the keys' focus on it), as a card's x (WP39); its room is always there. */
+        `shown` (the pointer on the place, or the keys' focus on it), as a card's x (WP39); its room is always there.
+        0.25.0 (D604): his newest page draws it always on a pinned place, 16 square 3 from its right and foot: `shown`
+        follows its being there. */
     class PlayStrip::UnpinCross final : public juce::Component, public Clickable, public coolsynth::controls::HasFocusOutline
     {
     public:
@@ -1149,9 +1118,9 @@ namespace coolsynth::panel
         }
     };
 
-    /** The lid's row (0.10.0; 0.10.1, WP30: the same in both faces): the right end of the tab row under the strip, the
-        Macros button and the lid's button ("Close the lid ▴", "Open the lid ▾"), over the Chord lane with the lid closed.
-        Its buttons are the strip's, their bodies in this row's kept image. */
+    /** The lid's row (0.10.0; 0.10.1, WP30). 0.25.0 (D604): the bar's middle and right plates under the top card, the
+        sound's name group with Save and Revert, the eye and the view switch (barRowBounds); the bar's left plate is the
+        board's. Its buttons and the name are the strip's, their bodies in this row's kept image. */
     class PlayStrip::LidRow final : public Section
     {
     public:
@@ -1163,18 +1132,21 @@ namespace coolsynth::panel
         void paintStill(juce::Graphics& g) override
         {
             paintPanel(g);
-            const auto o = getPosition().toFloat();
-            strip.lid.paintStill(g, PlayStrip::lidButtonArea(strip.lidShownOpen, strip.macrosShownOpen) - o);
-            strip.macrosButton.paintStill(g, PlayStrip::macrosButtonArea(strip.lidShownOpen, strip.macrosShownOpen) - o);
+            strip.paintBar(g, *this);
         }
 
-        /** Its buttons where they stand on the board, whatever its own place: both faces show both (WP30 fork 1 A). */
+        /** Its parts where they stand on the board (the plates' places, topLayout's), whatever its own place. */
         void place()
         {
             const auto o = getPosition().toFloat();
-            strip.lid.setBounds(whole(PlayStrip::lidButtonArea(strip.lidShownOpen, strip.macrosShownOpen) - o));
-            strip.macrosButton.setBounds(whole(PlayStrip::macrosButtonArea(strip.lidShownOpen, strip.macrosShownOpen) - o));
-            strip.macrosButton.setVisible(true);
+            strip.previous.setBounds(whole(previousArea() - o));
+            strip.name.setBounds(whole(nameArea() - o));
+            strip.next.setBounds(whole(nextArea() - o));
+            strip.saveCap.setBounds(whole(saveArea() - o));
+            strip.revert.setBounds(whole(revertArea() - o));
+            for (int i = 0; i < 4; ++i)
+                if (auto& v = strip.views[static_cast<std::size_t>(i)]; v != nullptr)
+                    v->setBounds(whole(viewArea(i) - o));
             remake();
         }
 
@@ -1208,29 +1180,12 @@ namespace coolsynth::panel
     Section& PlayStrip::lidRow() noexcept { return *lidRowSection; }
     Section& PlayStrip::macroStrip() noexcept { return *macroPlate; }
 
-    juce::Rectangle<float> PlayStrip::lidButtonArea(bool open, bool pinned)
+    juce::Rectangle<int> PlayStrip::barRowBounds()
     {
-        if (open)
-        {
-            // WP40: the designer's "Close the lid", its words in Inter and 12 each side, ending the tab row at 1264
-            const float w = std::ceil(widthOf(type::cap(), "Close the lid") + 24.0f);
-            return { 1264.0f - w, openTabRowTop, w, openTabRowHeight };
-        }
-        // WP42: the designer's Open the lid, 130 by 40 at the top of his buttons' column
-        return closedLid::buttonsColumn(pinned).withHeight(closedButtonHeight);
-    }
-
-    juce::Rectangle<float> PlayStrip::macrosButtonArea(bool open, bool pinned)
-    {
-        if (open)
-        {
-            // WP40: the designer's Hide pinned, "Pinned (N)" while the bar is hidden, the wider of the two (N's 8 for any),
-            // 8 before Close the lid
-            const float w = std::ceil(std::max(widthOf(type::cap(), "Hide pinned"), widthOf(type::cap(), "Pinned (8)")) + 24.0f);
-            return { lidButtonArea(true).getX() - 8.0f - w, openTabRowTop, w, openTabRowHeight };
-        }
-        // WP42: his Hide pinned, 130 by 40, 10 under Open the lid
-        return lidButtonArea(false, pinned).translated(0.0f, closedButtonHeight + closedLid::gap);
+        // 0.25.0 (D604): 2 of ground left of the middle plate, to the frame's 1264; from the strip's foot, its 10 of ground
+        // and the plates' 38
+        const int left = juce::roundToInt(topLayout::middlePlate().getX()) - 2;
+        return { left, topLayout::stripHeight, juce::roundToInt(topLayout::right) - left, topLayout::barHeight };
     }
 
     PlayStrip::PlayStrip(Context c, SynthAudioProcessor& s, coolsynth::ui::InterfaceModel& m, UiMap& names, Actions a)
@@ -1239,9 +1194,7 @@ namespace coolsynth::panel
           next(skin(), repaints(), juce::String(juce::CharPointer_UTF8("\xe2\x80\xba")), false),
           prefs(skin(), repaints(), "Prefs", false),
           panic(skin(), repaints(), "Panic", false),
-          lid(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Open the lid \xe2\x96\xbe")), false),
-          macrosButton(skin(), repaints(), juce::String(juce::CharPointer_UTF8("Pinned (0) \xe2\x96\xbe")), false),
-          arp(skin(), repaints(), "Arp", true),
+          arp(skin(), repaints(), "Arp", false), // 0.25.0: its lamp drawn in the kept image (paintTopBar), no live lens
           tap(skin(), repaints(), "Tap", false),
           revert(skin(), repaints(), "Revert", false),
           saveCap(skin(), repaints(), "Save", false),
@@ -1250,14 +1203,16 @@ namespace coolsynth::panel
           name(repaints(), [this] { return nameShown(); },
                [this](juce::Graphics& g, const juce::String& text)
                {
-                   // .well.name: the name, then a small arrow (.well i, 6 after it). An edited sound's name ends in
-                   // "(edited)" in the name's own lettering (D421, way B of coolsynth-etched-questions-4.html?q=1): the
-                   // name is cut to its 200 as before, and the words stay whole after it.
+                   // An edited sound's name ends in "(edited)" in the name's own lettering (D421, way B of
+                   // coolsynth-etched-questions-4.html?q=1): the name is cut to its room, and the words stay whole after
+                   // it. 0.25.0 (D604): the designer's dark name button in the bar, the name in Mono 12 from 10 in, his
+                   // ▾ (18 px, #9fb0ba) at the right, 10 in, 8 after the name's room.
                    const auto font = type::wellName();
                    const bool edited = text.endsWith(editedWords);
                    const auto plain = edited ? text.dropLastCharacters(editedWords.length()) : text;
+                   const float nameRoom = nameWidth - 2.0f * nameInset - 0.4f * nameArrowEm - nameArrowGap;
                    const float room = nameRoom - (edited ? widthOf(font, editedWords) : 0.0f);
-                   letterCaps(g, font, skin().colours.wellName, plain, 11.0f, inBar, room);
+                   letterCaps(g, font, skin().colours.topInk, plain, nameInset, inBar, room);
                    float w = std::min(room, widthOf(font, plain));
                    if (edited && widthOf(font, plain) > room)
                    {
@@ -1266,16 +1221,8 @@ namespace coolsynth::panel
                        w = cut.getNumGlyphs() > 0 ? cut.getBoundingBox(0, -1, true).getRight() : 0.0f;
                    }
                    if (edited)
-                   {
-                       letterCaps(g, font, skin().colours.wellName, editedWords, 11.0f + w, inBar);
-                       w += widthOf(font, editedWords);
-                   }
-                   triangle(g, skin().colours.wellUnit, { 11.0f + w + 6.0f + 4.67f, inBar }, 10.0f, true);
-               }),
-          room(repaints(), [this] { return roomNow(); },
-               [this](juce::Graphics& g, const juce::String& text)
-               {
-                   letterCaps(g, type::silk(), skin().colours.dim, roomFitted(text, static_cast<float>(room.getWidth())), 0.0f, inBar);
+                       letterCaps(g, font, skin().colours.topInk, editedWords, nameInset + w, inBar);
+                   triangle(g, skin().colours.topDim, { nameWidth - nameInset - 0.2f * nameArrowEm, inBar }, nameArrowEm, true);
                }),
           tempo(skin(), repaints(),
                 TempoWell::Source { [this] { return appOwnsTempo && appOwnsTempo() ? synth.appTempo() : static_cast<double>(synth.tempoBpm()); },
@@ -1319,37 +1266,24 @@ namespace coolsynth::panel
         // the lid's row and the Macros strip, sections of their own the board lays out under the strip (0.10.0)
         lidRowSection = std::make_unique<LidRow>(context, *this);
         macroPlate = std::make_unique<MacroPlate>(context, *this);
-        previous.square = next.square = true;
-        for (auto* b : { &previous, &next, &prefs, &panic, &arp, &tap, &revert, &saveCap, &undoCap, &redoCap })
-            b->onTop = true; // the top bar sits on the dark frame in both looks (WP29)
+        previous.square = next.square = prefs.square = true;
+        // the top bar sits on the dark frame in both looks (WP29); ‹ and › are the designer's dark buttons in the bar too
+        for (auto* b : { &previous, &next, &prefs, &panic, &arp, &tap, &undoCap, &redoCap })
+            b->onTop = true;
         // The buttons step to the sound before or after the playing sound in its room (D377), loaded as a click on its
         // row would
         previous.onClick = [this] { model.stepSound(-1); if (actions.changed) actions.changed(); };
         next.onClick = [this] { model.stepSound(1); if (actions.changed) actions.changed(); };
         prefs.onClick = [this] { if (actions.showPrefs) actions.showPrefs(); };
         panic.onClick = [this] { synth.requestPanic(); }; // every sound ends at once, its tails too (D404)
-        lid.lit = [this] { return synth.getViewState().lidOpen; };
-        lid.onClick = [this]
-        {
-            trace("the lid's button clicked");
-            if (actions.toggleLid)
-                actions.toggleLid();
-        };
         previous.setHelpText("Previous sound" + dot + "click");
         next.setHelpText("Next sound" + dot + "click");
         prefs.setHelpText("Preferences" + dot + "click");
+        prefs.speakAs("Preferences"); // 0.25.0: the designer's gear in place of the word
         panic.setHelpText("Panic: all sound off" + dot + "click");
         name.setHint([this] { return "Sound: " + nameShown() + dot + "click: browser"; }); // WP11's packages 9 and 10
         // a click on the sound's name opens the sound browser (D427, WP10 chunk 8)
         name.setOnClick([this] { if (actions.openBrowser) actions.openBrowser(); });
-        room.setHint([this]
-        {
-            // its whole words when the line is cut (0.9.5)
-            const auto shown = room.text();
-            if (roomFitted(shown, static_cast<float>(room.getWidth())) != shown)
-                return room.text();
-            return "Room" + dot + "kind" + dot + "layers";
-        });
         voices.setHint([this] { return "Voices: " + juce::String(synth.voicesPlaying()) + "/" + juce::String(synth.voiceLimit()); });
         load.setHint([this]
         {
@@ -1372,27 +1306,41 @@ namespace coolsynth::panel
         // to a screen reader (WP12): the glyphs named, the lid a fold, the Arp a switch
         previous.speakAs("Previous sound");
         next.speakAs("Next sound");
-        lid.speakAs("Lid");
-        lid.kind = CapButton::Kind::fold;
-        lid.centred = macrosButton.centred = true; // WP42: the closed lid's buttons 130 wide, their words in the middle
-        lid.centred = true; // WP29's tab row: the words centred in the button
         arp.kind = CapButton::Kind::toggle;
-        // the Macros button (0.10.0): the Macros strip under the tab row, shown or hidden; filled while it shows
-        macrosButton.centred = true;
-        macrosButton.kind = CapButton::Kind::fold;
-        macrosButton.speakAs("Pinned");
-        macrosButton.lit = [this] { return synth.getViewState().macrosShown(); };
-        macrosButton.onClick = [this]
-        {
-            trace("the Pinned button clicked");
-            if (actions.toggleMacros)
-                actions.toggleMacros();
+        // 0.25.0 (D604): the view switch in the bar's right plate, each a toggle of what the page shows: Controls the
+        // pinned row (the Macros strip), Play the play lanes, Editor the lid, Keys the keyboard (on while it is not folded)
+        const std::array<std::function<bool()>, 4> viewOn {
+            [this] { return synth.getViewState().macrosShown(); },
+            [this] { return synth.getViewState().playOpen; },
+            [this] { return synth.getViewState().lidOpen; },
+            [this] { return ! synth.getViewState().keysFolded; }
         };
+        const std::array<std::function<void()>, 4> viewToggle {
+            [this] { if (actions.toggleMacros) actions.toggleMacros(); },
+            [this] { if (actions.togglePlay) actions.togglePlay(); },
+            [this] { if (actions.toggleLid) actions.toggleLid(); },
+            [this] { if (actions.toggleKeys) actions.toggleKeys(); }
+        };
+        for (std::size_t i = 0; i < views.size(); ++i)
+        {
+            auto& v = views[i];
+            v = std::make_unique<CapButton>(skin(), repaints(), juce::String(viewWords[i]), false);
+            v->kind = CapButton::Kind::toggle;
+            v->centred = true;
+            v->lit = viewOn[i];
+            v->onClick = [this, i, toggle = viewToggle[i]]
+            {
+                trace(juce::String("the view switch's ") + viewWords[i] + " clicked");
+                toggle();
+                followViews();
+            };
+            lidRowSection->addAndMakeVisible(*v);
+        }
 
-        for (auto* b : { &previous, &next, &prefs, &panic, &arp })
+        for (auto* b : { &prefs, &panic, &arp })
             addAndMakeVisible(*b);
-        lidRowSection->addAndMakeVisible(lid);
-        lidRowSection->addChildComponent(macrosButton);
+        for (auto* b : { &previous, &next })
+            lidRowSection->addAndMakeVisible(*b);
         // TAP (0.9.5): two taps set the app's tempo, then the average of the last four; a 2 s pause starts again
         tap.onClick = [this]
         {
@@ -1406,35 +1354,40 @@ namespace coolsynth::panel
         addChildComponent(tap);
         addChildComponent(openingLine);
         addAndMakeVisible(tempo);
-        for (auto* r : { &name, &room, &voices, &load })
+        for (auto* r : { &voices, &load })
             addAndMakeVisible(*r);
-        previous.setBounds(whole(previousArea));
-        next.setBounds(whole(nextArea));
+        lidRowSection->addAndMakeVisible(name);
         prefs.setBounds(whole(prefsArea()));
-        showLid(synth.getViewState().lidOpen);
-        showMacrosButton();
-        name.setBounds(whole(nameArea));
-        room.setBounds(whole(roomArea(tapShown)));
-        tempo.setBounds(whole(tempoArea()));
+        tempo.setBounds(whole(tempoArea(tapShown)));
         load.setBounds(whole(loadArea()));
         placeVoices();
         panic.setBounds(whole(panicArea()));
         arp.setBounds(whole(arpArea(tapShown)));
-        // Revert (WP10 chunk 6, D430, questions-8.html?q=2 way B): 8 after the "›" cap, shown only while the sound reads
-        // "(edited)"; a click loads it again as it was loaded and asks nothing; the list's Undo takes it back
+        // Revert (WP10 chunk 6, D430, questions-8.html?q=2 way B): a click loads the sound again as it was loaded and
+        // asks nothing; the list's Undo takes it back. 0.25.0 (D604): always in the bar, joined after Save; while the
+        // sound is not edited its words are grey and a click does nothing
         revert.onClick = [this]
         {
+            if (! synth.dirtyInWork())
+                return;
             model.revertSound();
             if (actions.changed)
                 actions.changed();
         };
-        revert.setBounds(whole(revertArea()));
-        addChildComponent(revert);
-        // Save (K12, 0.9.5): opens Save sound, as Prefs' row and Ctrl+S in the app do
-        saveCap.onClick = [this] { if (onSave) onSave(); };
-        saveCap.setHelpText("Save sound" + dot + "click");
-        saveCap.setBounds(whole(saveArea()));
-        addAndMakeVisible(saveCap);
+        // Save (K12, 0.9.5): opens Save sound, as Prefs' row and Ctrl+S in the app do; 0.25.0: only while edited
+        saveCap.onClick = [this]
+        {
+            if (synth.dirtyInWork() && onSave)
+                onSave();
+        };
+        for (auto* b : { &saveCap, &revert })
+        {
+            b->centred = true;
+            lidRowSection->addAndMakeVisible(*b);
+        }
+        followEdited();
+        followViews();
+        lidRowSection->place();
         // Undo and Redo (WP15, TODO 53): a click takes the step back or does it again and names it on the hint line, as
         // Ctrl+Z and Ctrl+Y do; dim with none
         for (auto* b : { &undoCap, &redoCap })
@@ -1451,8 +1404,8 @@ namespace coolsynth::panel
             };
             addAndMakeVisible(*b);
         }
-        undoCap.setBounds(whole(undoArea()));
-        redoCap.setBounds(whole(redoArea()));
+        undoCap.setBounds(whole(undoArea(tapShown)));
+        redoCap.setBounds(whole(redoArea(tapShown)));
         followSteps();
 
         // The Macros strip (WP29's macroStrip): eight places of 152 from 44, each its knob 44 across in the macro's colour,
@@ -1537,64 +1490,66 @@ namespace coolsynth::panel
             cross->onClick = [this, i] { if (onUnpin) onUnpin(i + 1); };
             cross->look = [this](juce::Graphics& g)
             {
-                kit::wordInk(g, skin().colours.dim);
+                // 0.25.0 (D604): his .x, 16 square, Inter 14 in #3f4d57 (Fresh the dim ink)
+                kit::wordInk(g, kit::bar::colour::crossInk(skin().colours));
                 g.setFont(kit::cssFont(kit::Face::label, 14.0f));
-                kit::shapedText(g, juce::String(juce::CharPointer_UTF8("\xc3\x97")), juce::Rectangle<float> { 0.0f, 0.0f, 14.0f, 14.0f },
+                kit::shapedText(g, juce::String(juce::CharPointer_UTF8("\xc3\x97")), juce::Rectangle<float> { 0.0f, 0.0f, crossSize, crossSize },
                                 juce::Justification::centred, false);
             };
             macroPlate->addChildComponent(*cross);
             unpinCrosses[static_cast<std::size_t>(i)] = std::move(cross);
         }
-        // Always (WP29): Glide, Brightness and Space, 44 across on 92, their words from 114, the value band in ink
-        static const char* const alwaysNames[] { "Glide", "Brightness", "Space" };
-        for (int j = 0; j < 3; ++j)
+        // 0.25.0 (D604): the top card's six sliders (the Always plate's Glide, Brightness and Space, and the layer tabs'
+        // Balance, Detune and Spread), each a fader lying down: its drag left and right, Shift fine, a double-click its
+        // reset, the wheel, typing, its menu with MIDI learn. Balance, Brightness and Space have a middle (his centred
+        // ones). Laid out by placeSliders once bound (their names' widths)
+        static const char* const sliderNames[] { "Balance", "Detune", "Spread", "Glide", "Brightness", "Space" };
+        for (int j = 0; j < 6; ++j)
         {
-            auto knob = std::make_unique<Knob>(skin(), model, repaints(), alwaysKnobSize, false);
+            auto knob = std::make_unique<Knob>(skin(), model, repaints(), 44.0f, false);
             knob->showsIdle = true; // D404: Glide on an empty layer
-            knob->ground = Knob::Ground::strip; // WP36
-            knob->name = alwaysNames[j];
-            knob->bandFrom = j == 0 ? 0.0f : 0.5f; // Brightness and Space have a middle (the drawing's bip)
-            const float cx = alwaysCentreX(j);
-            // 0.15.0: the designer's 52 by 70 box from 84, its dial 41 across, the name from 126 and the value from 142
-            knob->dial = alwaysDial;
-            knob->setBounds(whole({ cx - 26.0f, alwaysKnobY - 24.5f, 52.0f, 76.0f }));
-            Knob::Placement at;
-            at.centre = { 26.0f, 24.5f };
-            at.name = { 1.0f, 126.0f - (alwaysKnobY - 24.5f), 50.0f, 12.0f };
-            at.number = { 1.0f, 142.0f - (alwaysKnobY - 24.5f), 50.0f, 12.0f };
-            at.hit = { 2.0f, 0.0f, 48.0f, 76.0f };
-            knob->placement = at;
-            // the knob menu (WP11): Glide, Brightness and Space learn their setting, as knobs 6 to 8 follow the card (D448)
+            knob->fader = true;
+            knob->name = sliderNames[j];
+            knob->bandFrom = j == 0 || j == 4 || j == 5 ? 0.5f : 0.0f;
+            knob->printShort = [](const juce::String& text) // "40 %", "B 20 %", as the panel writes them (WP11)
+            { return text.endsWith("%") && ! text.endsWith(" %") ? text.dropLastCharacters(1) + " %" : text; };
+            // the hint line and read_screen write the value as printed, with its space ("Spread: 0 %")
+            knob->describe = [k = knob.get()] { return k->name + ": " + k->shownValue(); };
+            // the knob menu (WP11): each learns its setting, as knobs 6 to 8 follow the card (D448)
             knob->onMenu = [this, j]
             {
-                auto& k = *always[static_cast<std::size_t>(j)];
+                auto& k = *sliders[static_cast<std::size_t>(j)];
                 if (actions.learnSettingMenu && k.parameter() != nullptr)
                     actions.learnSettingMenu(k.parameter()->getParameterID(), k.name, k);
             };
             addAndMakeVisible(*knob);
-            always[static_cast<std::size_t>(j)] = std::move(knob);
+            sliders[static_cast<std::size_t>(j)] = std::move(knob);
         }
         // The four faders (WP29): Layer A, Layer B, Effects, the three volumes a controller's faders 1 to 3 move, and
         // Volume, the Master fader with its boost above 0 dB; each turns as a knob does (Knob::fader), up and down
         // WP37: the third is "FX send" as the layout draft names it: it sets the share of each layer sent into the master
         // effects (volumeFx scales PartMix::fx, the rest joining after them), not the effects' return level
         static const char* const faderNames[] { "Layer A", "Layer B", "FX send", "Volume" };
+        // 0.25.0 (D604): no names under the faders; each cap lettered as the designer's: A, B, Fx, Vol
+        static const char* const faderLetters[] { "A", "B", "Fx", "Vol" };
         // the old panel's places their MIDI learn takes: the faders 1 to 3 (10 to 12), the Master fader (9)
         static constexpr int learnPlaces[] { 10, 11, 12, 9 };
         for (int j = 0; j < 4; ++j)
         {
-            auto knob = std::make_unique<Knob>(skin(), model, repaints(), alwaysKnobSize, false);
-            knob->showsIdle = true;
+            auto knob = std::make_unique<Knob>(skin(), model, repaints(), 44.0f, false);
+            knob->showsIdle = true; // FX send with no master effect on: the designer's .38
             knob->fader = true;
             knob->name = faderNames[j];
-            const float cx = faderX(j);
-            knob->setBounds(whole({ cx - faderBoxW * 0.5f, faderBoxTop, faderBoxW, faderBoxH }));
+            knob->lettered = faderLetters[j];
+            // the column (48 wide, from the fader's box to its value's foot); the groove at 9 and 6 in the box, 5 in
+            const float x = faderColumnX(j);
+            knob->setBounds(whole({ x, faderTop, faderColumnW, faderBoxH + 3.0f + faderValueH }));
             Knob::Placement at;
-            at.track = { faderBoxW * 0.5f - 2.0f, faderTop - faderBoxTop, 4.0f, faderTravel };
+            at.track = { 5.0f + 9.0f, 6.0f, 4.0f, faderBoxH - 12.0f };
             at.centre = at.track.getCentre();
-            at.name = { 0.0f, faderTop + faderTravel + 3.0f - faderBoxTop, faderBoxW, 12.0f };
-            at.number = { 0.0f, faderTop + faderTravel + 18.0f - faderBoxTop, faderBoxW, 12.0f };
-            at.hit = { 0.0f, 0.0f, faderBoxW, faderBoxH };
+            at.name = {}; // none drawn
+            at.number = { 0.0f, faderBoxH + 3.0f, faderColumnW, faderValueH };
+            at.hit = { 0.0f, 0.0f, faderColumnW, faderBoxH + 3.0f + faderValueH };
             knob->placement = at;
             knob->onMenu = [this, j]
             {
@@ -1606,26 +1561,42 @@ namespace coolsynth::panel
         }
         faders[3]->travel = volumeTravel();
         bindKnobs();
+        placeSliders();
 
         map.add("playStrip", *this);
         map.add("sound.previous", previous, [] { return juce::String("button, the sound before"); });
         map.add("sound.name", name, [this]
         {
-            // with "(edited)" and Revert when shown (D443, WP10 chunk 6)
-            return "display, " + name.text() + (revertShown ? juce::String(", Revert shown after it (play.revert)") : juce::String())
-                   + ", a click opens the browser";
+            // with "(edited)" (D443, WP10 chunk 6); 0.25.0: the bar's name button, its room in the sound list's popup
+            return "button, " + name.text() + ", a click opens or closes the sound list's popup (sound.list; its Browse button list.browse opens the browser; the room: "
+                   + roomWords() + ")";
         });
+        // 0.25.0 (D604): Save and Revert always in the bar, idle while the sound is not edited; their new names
+        // sound.save and sound.revert, the old ones kept
         map.add("play.revert", revert, [this]
         {
             return "button, the sound back to " + synth.loadedName() + " as loaded, both layers, the faders as they are (Ctrl+Z "
-                   "takes it back)" + (revertShown ? juce::String() : juce::String(", shown only while the sound reads (edited)"));
+                   "takes it back)" + (editedShown ? juce::String(", words dark") : juce::String(", words grey: nothing to revert, a click does nothing"));
         });
+        map.addAlias("sound.revert", "play.revert");
         map.add("sound.next", next, [] { return juce::String("button, the sound after"); });
         map.add("play.save", saveCap, [this]
         {
-            return "button, opens Save sound (saveSound.*)" + juce::String(tapShown ? ", as Ctrl+S does" : "");
+            return "button, opens Save sound (saveSound.*)" + juce::String(tapShown ? ", as Ctrl+S does" : "")
+                   + (editedShown ? juce::String(", words dark") : juce::String(", words grey: nothing to save, a click does nothing"));
         });
-        map.add("sound.room", room, [this] { return "display, " + room.text(); });
+        map.addAlias("sound.save", "play.save");
+        // 0.25.0 (D604): the view switch, each on (dark) or off (light); a click shows or hides its part of the page
+        static const char* const viewIds[] { "view.controls", "view.play", "view.editor", "view.keys" };
+        for (std::size_t i = 0; i < views.size(); ++i)
+        {
+            auto& v = *views[i];
+            map.add(viewIds[i], v, [&v, i]
+            {
+                const auto part = juce::String(viewWords[i]).toLowerCase();
+                return juce::String("button, ") + viewWords[i] + (v.isLit() ? ", on (a click hides " + part + ")" : ", off (a click shows " + part + ")");
+            });
+        }
         map.add("tempo", tempo, [this] { return (tempo.settableNow() ? "value, " : "display, ") + tempo.textNow() + " BPM"; });
         map.add("play.tap", tap, [this]
         {
@@ -1637,7 +1608,7 @@ namespace coolsynth::panel
         });
         map.add("voices", voices, [this] { return "display, " + voices.text(); });
         map.add("load", load, [this] { return "display, " + load.text(); });
-        map.add("prefs", prefs, [] { return juce::String("button, opens Preferences"); });
+        map.add("prefs", prefs, [] { return juce::String("button, the gear, opens Preferences"); });
         map.add("play.panic", panic, [] { return juce::String("button, ends every sound at once, tails too"); });
         // D443: the MCP clicks them, read_screen names their step
         for (auto* b : { &undoCap, &redoCap })
@@ -1654,8 +1625,10 @@ namespace coolsynth::panel
         {
             const int shown = arpInView(synth);
             return "button, " + arpHeadOf(shown) + (arp.isLit() ? " on, lit (a click switches it off)" : " off, unlit (a click switches it on)")
-                   + (shown == coolsynth::parameters::ids::soundArp ? ", the sound's arp" : ", the layer's own arp");
+                   + (shown == coolsynth::parameters::ids::soundArp ? ", the sound's arp" : ", the layer's own arp")
+                   + (arpLampShown ? ", its lamp pink" : ", its lamp grey");
         });
+        map.addAlias("top.arp", "play.arp"); // 0.25.0 (D604)
         for (int i = 0; i < 8; ++i)
         {
             auto& k = *macros[static_cast<std::size_t>(i)];
@@ -1692,18 +1665,20 @@ namespace coolsynth::panel
             map.add("macro." + juce::String(i + 1) + ".unpin", *unpinCrosses[static_cast<std::size_t>(i)], [this, i]
             {
                 const auto& x = *unpinCrosses[static_cast<std::size_t>(i)];
-                return x.isVisible() ? "button, x: Unpin " + model.knobName(i + 1) + " (knob " + juce::String(i + 1)
-                                           + " turns free, one undo step)" + (x.shown ? ", drawn now" : ", not drawn now (the pointer on the place or the keys on it draw it)")
-                                     : juce::String("no x (knob ") + juce::String(i + 1) + " is not pinned, or the Pinned bar of the open lid is not shown)";
+                return x.isVisible() ? "button, x: Unpin " + model.knobName(i + 1) + " (knob " + juce::String(i + 1) + " turns free, one undo step)"
+                                     : juce::String("no x (knob ") + juce::String(i + 1) + " is not pinned)";
             });
         }
-        static const char* const alwaysIds[] { "glide", "brightness", "space" };
-        for (int j = 0; j < 3; ++j)
+        // the six sliders (0.25.0, D604): the layer settings under the names the lid's tab row had them, the rest as the
+        // Always knobs were named
+        static const char* const sliderIds[] { "tab.balance", "tab.detune", "tab.spread", "glide", "brightness", "space" };
+        for (int j = 0; j < 6; ++j)
         {
-            auto& k = *always[static_cast<std::size_t>(j)];
-            map.add(alwaysIds[j], k, [&k]
+            auto& k = *sliders[static_cast<std::size_t>(j)];
+            map.add(sliderIds[j], k, [&k, j]
             {
-                return "knob, " + k.name + " = " + k.valueText() + (k.locked() ? juce::String(", locked (a padlock on its cap)") : juce::String())
+                return (j < 3 ? "setting, " : "knob, ") + k.name + " = " + k.shownValue() + " (a slider on the top card)"
+                       + (k.locked() ? juce::String(", locked (a padlock on its handle)") : juce::String())
                        + (k.idle() ? ", idle: " + k.idleWords() : juce::String());
             });
         }
@@ -1723,35 +1698,25 @@ namespace coolsynth::panel
             });
             map.addAlias(faderOldIds[j], faderIds[j]);
         }
-        map.add("lid", lid, [this]
-        {
-            return juce::String("button, ") + (lid.isLit() ? "the lid open, lit (a click closes it)" : "the lid closed, unlit (a click opens it)");
-        });
-        map.add("pinned", macrosButton, [this]
-        {
-            // 0.10.1 (WP30): in both faces; each face keeps its own shown state. WP40, WP42: the designer's Pinned bar in
-            // both (open: under the tab row; closed: under the top band). 0.10.3 (WP31): WP29's `macros` its second name
-            const bool open = synth.getViewState().macrosShown();
-            const juce::String where = lidShownOpen ? "under the tab row" : "under the top band";
-            return juce::String("button, \"") + macrosButton.text() + "\", "
-                   + (open ? "the Pinned bar shown " + where + " (a click hides it; the panel 98 shorter)"
-                           : "the Pinned bar hidden (a click shows it " + where + ")")
-                   + ", " + juce::String(model.pinnedCount()) + " pins and macros";
-        });
-        map.addAlias("macros", "pinned");
+        // 0.25.0 (D604): the lid's button and the Pinned button left with the lid row's tab row; the view switch's Editor
+        // and Controls do what they did, so their old names lead there (the tests and MCP users click "lid")
+        map.addAlias("lid", "view.editor");
+        map.addAlias("pinned", "view.controls");
+        map.addAlias("macros", "view.controls");
 
         name.titleOf = [](const juce::String& shown) // WP12, before the first poll: "Sound: Supersaw", "Sound: Supersaw, edited"
         { return "Sound: " + (shown.endsWith(" (edited)") ? shown.dropLastCharacters(9) + ", edited" : shown); };
         poll();
 
-        // a meter on each fader (0.10.2, WP32; Volume's the "Out" meter of 0.10.0): its two columns 7 and 11 right of the
-        // track, its top cell over them; read_screen gives each with its fader's line, Volume's also as meter.out
+        // a meter beside each fader (0.10.2, WP32; Volume's the "Out" meter of 0.10.0; 0.25.0: its two bars inside the
+        // designer's window, 5 right of the fader's box); read_screen gives each with its fader's line, Volume's also as
+        // meter.out
         for (int j = 0; j < 4; ++j)
         {
             auto& meter = meters[static_cast<std::size_t>(j)];
             meter = std::make_unique<Meter>(*this, j);
             addAndMakeVisible(*meter);
-            meter->setBounds(whole({ faderX(j) + meterDx, faderTop, meterCellW, faderTravel }));
+            meter->setBounds(whole(meterWindowOf(j).reduced(meterInset)));
             meter->setTitle(meter->nameWords());
         }
         map.add("meter.out", *meters[3], [this] { return meterSays(); });
@@ -1762,18 +1727,19 @@ namespace coolsynth::panel
             chipViews.push_back(std::make_unique<ChipView>(*this));
             addChildComponent(*chipViews.back());
         }
-        // the scope (WP32): its head, box and the line under it; the head and the box's well are in the kept image, the
-        // trace and the line its own; it takes no click
+        // the scope (WP32; 0.25.0, D604: the box alone): its well is in the kept image, the trace its own; a click
+        // (not locked) shows the main output, as "→ Out" on the chain did
         scope = std::make_unique<Scope>(*this);
         addAndMakeVisible(*scope);
-        scope->setBounds(whole({ scopeX, scopeHeadY, scopeW, scopeLineY + scopeLineH - scopeHeadY }));
+        scope->setBounds(whole(scopeBox));
         scope->setTitle("Scope");
-        scope->setHelpText("Scope" + dot + "the chosen stage's newest voice, synced to its pitch; a chip or Out on the chain chooses the stage");
+        showScopeHint();
         map.add("scope", *scope, [this] { return scopeSays(); });
-        // "→ Out" (WP32 fork 2 A): a click chooses the main output for the scope; shown while the chain prints it
-        outSpot = std::make_unique<OutSpot>(*this);
-        addChildComponent(*outSpot);
-        map.add("chain.out", *outSpot, [this] { return outSpot->says(); });
+        // its padlock (0.25.0, D604): locks the trace as it stands
+        scopeLock = std::make_unique<ScopeLock>(*this);
+        addAndMakeVisible(*scopeLock);
+        scopeLock->setBounds(whole(lockArea));
+        map.add("scope.lock", *scopeLock, [this] { return scopeLock->says(); });
         for (std::size_t r = 0; r < letters.size(); ++r)
         {
             letters[r] = std::make_unique<LetterSpot>();
@@ -1819,8 +1785,8 @@ namespace coolsynth::panel
             map.remove(*meters[3]);
         if (scope != nullptr)
             map.remove(*scope);
-        if (outSpot != nullptr)
-            map.remove(*outSpot);
+        if (scopeLock != nullptr)
+            map.remove(*scopeLock);
         for (auto& v : chipViews)
             map.remove(*v);
         for (auto& v : joinViews)
@@ -1828,7 +1794,9 @@ namespace coolsynth::panel
         for (auto& l : letters)
             if (l != nullptr)
                 map.remove(*l);
-        map.remove(macrosButton);
+        for (auto& v : views)
+            if (v != nullptr)
+                map.remove(*v);
         for (auto& k : macros)
             if (k != nullptr)
                 map.remove(*k);
@@ -1940,20 +1908,18 @@ namespace coolsynth::panel
         return std::nullopt;
     }
 
-    juce::Rectangle<float> PlayStrip::barTrackArea(juce::Rectangle<float> area, bool crowded)
+    juce::Rectangle<float> PlayStrip::barTrackArea(juce::Rectangle<float> area, bool)
     {
-        const float inset = crowded ? shortBarInset : chipBarInset;
-        return { area.getX() + inset, area.getY() + (crowded ? shortBarTop : chipBarTop), area.getWidth() - 2.0f * inset,
-                 crowded ? shortBarHeight : chipBarHeight };
+        // 0.25.0 (D604): inside the 2 px edge and the padding (8, or 3 on narrowed chips), at the chip's foot
+        const float inset = chipEdge + chipPadOf(area.getWidth());
+        return { area.getX() + inset, area.getY() + chipBarTop, area.getWidth() - 2.0f * inset, chipBarHeight };
     }
 
-    juce::Rectangle<int> PlayStrip::barStripOf(juce::Rectangle<float> area, bool crowded)
+    juce::Rectangle<int> PlayStrip::barStripOf(juce::Rectangle<float> area, bool)
     {
-        // the track's width and a pixel more each side (the notch and the tick stand a pixel past a full bar's end), the
-        // notch's height
-        const float inset = crowded ? shortBarInset : chipBarInset;
-        const float top = crowded ? shortNotchTop : notchTop, tall = crowded ? shortNotchHeight : notchHeight;
-        return juce::Rectangle<float>(inset - 2.0f, top, area.getWidth() - 2.0f * inset + 4.0f, tall).getSmallestIntegerContainer();
+        // the track's width and a pixel more each side (the tick stands a pixel past a full bar's end and its ends)
+        const float inset = chipEdge + chipPadOf(area.getWidth());
+        return juce::Rectangle<float>(inset - 2.0f, chipBarTop - 2.0f, area.getWidth() - 2.0f * inset + 4.0f, chipBarHeight + 4.0f).getSmallestIntegerContainer();
     }
 
     bool PlayStrip::bendsWhatItIsGiven(const juce::String& type)
@@ -2026,7 +1992,43 @@ namespace coolsynth::panel
     std::vector<float> PlayStrip::tracePeaks() const { return { scope->peakDrawn() }; }
 
     juce::Rectangle<float> PlayStrip::scopeBoxArea() { return scopeBox; }
-    juce::Rectangle<float> PlayStrip::scopeLineArea() { return scopeLine; }
+
+    void PlayStrip::lockScope(bool locked)
+    {
+        if (locked == lockedScope)
+            return;
+        // the words of what it shows now ("A · Ladder", "Output"): the head without its "Scope · "
+        if (locked)
+        {
+            lockedWords = scopeHead();
+            if (lockedWords.startsWith("Scope" + dot))
+                lockedWords = lockedWords.substring(("Scope" + dot).length());
+        }
+        lockedScope = locked;
+        if (scopeLock != nullptr)
+        {
+            scopeLock->follow();
+            scopeLock->repaint();
+        }
+        if (scope != nullptr)
+            scope->redraw();
+        showScopeHint();
+    }
+
+    void PlayStrip::showScopeHint()
+    {
+        if (scope == nullptr)
+            return;
+        // the words the scope's head and the line under it had (0.25.0: gone from the drawing)
+        auto line = scopeHead() + dot + scopeWhoWords();
+        if (scope->noteWords.isNotEmpty())
+            line << dot << scope->noteWords;
+        if (scope->syncWords.isNotEmpty())
+            line << ", " << scope->syncWords;
+        line << (lockedScope ? dot + "locked to " + lockedWords : dot + "a chip chooses the stage, a click here the output");
+        if (line != scope->getHelpText())
+            scope->setHelpText(line);
+    }
 
     juce::String PlayStrip::hzWords(float hz)
     {
@@ -2077,13 +2079,14 @@ namespace coolsynth::panel
     juce::String PlayStrip::faderMeterSays(int fader) const
     {
         // "meter left -12.0 dB, right -13.0 dB, peak -9.0 dB and -10.0 dB, not over"; Volume's "..., no clip" or
-        // "clipped: its cell red, Clip in its value line"; levels as its hint says them (0.9.6), "-inf dB" for silence
+        // "clipped: Clip in its value line"; levels as its hint says them (0.9.6), "-inf dB" for silence. 0.25.0 (D604):
+        // the designer's meter has no lamp cell; the lamp is said, not drawn
         const auto& m = *meters[static_cast<std::size_t>(juce::jlimit(0, 3, fader))];
         const auto words = "meter left " + tenthDb(m.columns[0].levelDb()) + ", right " + tenthDb(m.columns[1].levelDb()) + ", peak "
                            + tenthDb(m.columns[0].peakDb()) + " and " + tenthDb(m.columns[1].peakDb());
         if (m.volume())
-            return words + (m.lampLit ? ", clipped: its cell red, Clip in its value line" : ", no clip");
-        return words + (m.lampLit ? ", over 0 dBFS: its triangle amber" : ", not over");
+            return words + (m.lampLit ? ", clipped: Clip in its value line" : ", no clip");
+        return words + (m.lampLit ? ", over 0 dBFS (held 1.5 s)" : ", not over");
     }
 
     juce::String PlayStrip::meterSays() const
@@ -2091,38 +2094,46 @@ namespace coolsynth::panel
         return "meter, Out (on Volume's fader): " + faderMeterSays(3).fromFirstOccurrenceOf("meter ", false, false);
     }
 
-    void PlayStrip::showLid(bool open)
+    void PlayStrip::followViews()
     {
-        lidShownOpen = open;
-        // WP40: the designer's "Close the lid" in the tab row; WP42: his "Open the lid" filled in ink atop his column
-        lid.setText(open ? juce::String("Close the lid") : juce::String("Open the lid"));
-        lid.filled = ! open;
-        lid.setHelpText((open ? juce::String("Close lid: back to the sound list") : juce::String("Open lid: edit layers and modulation"))
-                        + dot + "click");
-        lidRowSection->place();
-        lid.refresh();
-        // WP42: the Pinned knobs in the open lid's bar in both faces
-        if (macros[7] != nullptr && macroNames[7] != nullptr && macroHandles[7] != nullptr && macroPlate != nullptr) // built
+        // 0.25.0 (D604): the designer's tips, "Hide controls" on, "Show play" off
+        bool moved = false;
+        for (std::size_t i = 0; i < views.size(); ++i)
         {
-            for (int i = 0; i < 8; ++i)
-                placePinKnob(*macros[static_cast<std::size_t>(i)], i, true);
-            placeMacroNames();
-            macroPlate->remake();
+            if (views[i] == nullptr)
+                return;
+            auto& v = *views[i];
+            const bool on = v.lit && v.lit();
+            if (const auto words = (on ? "Hide " : "Show ") + juce::String(viewWords[i]).toLowerCase() + dot + "click"; words != v.getHelpText())
+                v.setHelpText(words);
+            v.refresh();
+            if (on != viewsShown[i])
+            {
+                viewsShown[i] = on;
+                moved = true;
+            }
         }
-        showMacrosButton();
+        if (moved && lidRowSection != nullptr)
+            lidRowSection->remake();
     }
 
-    void PlayStrip::showMacrosButton()
+    void PlayStrip::followEdited()
     {
-        // WP40, WP42: the designer's plain "Hide pinned" while the bar shows, "Pinned (N)" while it is hidden (N counts
-        // pins and macros), in both faces; the closed lid's buttons follow the lanes' top, which the bar moves
-        macrosShownOpen = synth.getViewState().macrosShown();
-        pinnedShownCount = model.pinnedCount();
-        macrosButton.filled = false;
-        macrosButton.setText(macrosShownOpen ? juce::String("Hide pinned") : "Pinned (" + juce::String(pinnedShownCount) + ")");
-        macrosButton.setHelpText((macrosShownOpen ? juce::String("Hide pinned: hide the Pinned bar") : juce::String("Pinned: show the Pinned bar")) + dot + "click");
-        macrosButton.refresh();
-        lidRowSection->place();
+        // 0.25.0 (D604): Save and Revert in the ink while the sound is edited, grey and idle while not, the designer's tips
+        // Revert's words name what it brings back, each layer as last loaded (WP14), which a Copy or Swap since may have
+        // made another name than the bar's; Save's name Ctrl+S in the app (a host saves its project)
+        const bool edited = synth.dirtyInWork();
+        const auto saveWords = edited ? "Save sound" + dot + (tapShown ? "click or Ctrl+S" : "click") : juce::String("Nothing to save: no edits yet");
+        const auto revertWords = edited ? "Revert: back to " + synth.loadedName() + " as loaded" + dot + "click" : juce::String("Nothing to revert: no edits yet");
+        if (saveWords != saveCap.getHelpText())
+            saveCap.setHelpText(saveWords);
+        if (revertWords != revert.getHelpText())
+            revert.setHelpText(revertWords);
+        if (edited == editedShown)
+            return;
+        editedShown = edited;
+        if (lidRowSection != nullptr)
+            lidRowSection->remake();
     }
 
     std::vector<Knob*> PlayStrip::knobs() const
@@ -2130,7 +2141,7 @@ namespace coolsynth::panel
         std::vector<Knob*> all;
         for (const auto& k : macros)
             all.push_back(k.get());
-        for (const auto& k : always)
+        for (const auto& k : sliders)
             all.push_back(k.get());
         for (const auto& k : faders)
             all.push_back(k.get());
@@ -2213,9 +2224,13 @@ namespace coolsynth::panel
             return barShown ? juce::Point<float> { P.text(knob) + 40.0f, P.top + P.valueTop } // clear of a macro's handle (WP40)
                                 : juce::Point<float> { macroPlaceX(knob) + 116.0f, macroPlateTop + 26.0f };
         }
-        if (knob < 11)
-            return { alwaysCentreX(knob - 8) - 26.0f, stripY + 3.0f };
-        return { faderX(knob - 11) - 26.0f, stripY + 3.0f };
+        // 0.25.0 (D604): a slider's after its value, on its line; a fader's under its value, 2 in from its column
+        if (knob < 14)
+        {
+            const auto& s = *sliders[static_cast<std::size_t>(knob - 8)];
+            return { static_cast<float>(s.getRight()) + 4.0f, static_cast<float>(s.getY()) + sliderH * 0.5f - 5.5f };
+        }
+        return { faderColumnX(knob - 14) + 2.0f, faderTop + faderBoxH + 3.0f + faderValueH };
     }
 
     juce::String PlayStrip::controllerMarksSay() const
@@ -2348,27 +2363,30 @@ namespace coolsynth::panel
         }
         placeMacroNames();
         const auto part = model.part() == 1 ? pv::Part::b : pv::Part::a;
-        always[0]->bind(state.getParameter(pv::voiceParameterId(part, "glide")));
+        sliders[0]->bind(state.getParameter(pv::layerBalanceParameterId));
+        sliders[1]->bind(state.getParameter(pv::layerDetuneParameterId));
+        sliders[2]->bind(state.getParameter(pv::layerSpreadParameterId));
+        sliders[3]->bind(state.getParameter(pv::voiceParameterId(part, "glide")));
         {
-            // Glide names its layer while both layers play (WP27 repair): "Glide A" on the knob, "A · Glide" on the hint
+            // Glide names its layer while both layers play (WP27 repair): "Glide A" on the slider, "A · Glide" on the hint
             // line and in read_screen; it follows the layer tab (E10)
-            auto& glide = *always[0];
+            auto& glide = *sliders[3];
             const bool both = ! model.layerEmpty(0) && ! model.layerEmpty(1) && model.soloLayer() < 0;
             const juce::String letter = model.part() == 1 ? "B" : "A";
             glide.name = both ? "Glide " + letter : juce::String("Glide");
             if (both)
-                glide.describe = [&glide, letter] { return letter + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 Glide: ")) + glide.valueText(); };
+                glide.describe = [&glide, letter] { return letter + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 Glide: ")) + glide.shownValue(); };
             else
-                glide.describe = nullptr;
+                glide.describe = [&glide] { return glide.name + ": " + glide.shownValue(); }; // "0 %" with its space
         }
-        always[1]->bind(state.getParameter(coolsynth::parameters::ids::brightness));
-        always[2]->bind(state.getParameter(coolsynth::parameters::ids::space));
+        sliders[4]->bind(state.getParameter(coolsynth::parameters::ids::brightness));
+        sliders[5]->bind(state.getParameter(coolsynth::parameters::ids::space));
         faders[0]->bind(state.getParameter(coolsynth::parameters::ids::volumeA));
         faders[1]->bind(state.getParameter(coolsynth::parameters::ids::volumeB));
         faders[2]->bind(state.getParameter(coolsynth::parameters::ids::volumeFx));
         faders[3]->bind(state.getParameter(coolsynth::parameters::ids::volumeMaster));
-        for (auto& k : always)
-            k->band = skin().colours.ink; // WP29: the Always knobs' band in ink
+        for (auto& k : sliders)
+            k->band = skin().colours.ink; // WP29: the Always knobs' band in ink, the sliders' since 0.25.0
         for (auto& k : faders)
             k->band = skin().colours.ink;
         for (auto* k : knobs())
@@ -2378,13 +2396,61 @@ namespace coolsynth::panel
         }
     }
 
+    void PlayStrip::placeSliders()
+    {
+        // the designer's slider row (0.25.0, D604): six items spread from end to end (space-between) inside 6 of the
+        // row's ends; each its name (Inter Medium 10), 6, the slider 76 by 22, 6, its value (Mono 10) with his least
+        // width, or the widest value it prints when that is wider (sampled over its travel, as the old tab row did)
+        const auto row = topLayout::slidersRow();
+        const float left = row.getX() + 6.0f, right = row.getRight() - 6.0f;
+        std::array<float, 6> nameW {}, valueW {}, itemW {};
+        float total = 0.0f;
+        for (std::size_t j = 0; j < sliders.size(); ++j)
+        {
+            auto& k = *sliders[j];
+            nameW[j] = std::ceil(widthOf(Knob::nameFont(), k.name));
+            float widest = sliderValueMin[j];
+            if (auto* p = k.parameter())
+                for (int step = 0; step <= 200; ++step)
+                {
+                    auto text = p->getText(static_cast<float>(step) / 200.0f, 64);
+                    if (k.printShort)
+                        if (const auto printed = k.printShort(text); printed.isNotEmpty())
+                            text = printed;
+                    widest = std::max(widest, std::ceil(widthOf(Knob::numberFont(), text)));
+                }
+            valueW[j] = widest;
+            itemW[j] = nameW[j] + sliderGap + sliderW + sliderGap + valueW[j];
+            total += itemW[j];
+        }
+        const float between = std::max(0.0f, (right - left - total) / static_cast<float>(sliders.size() - 1));
+        float x = left;
+        const float y = std::round(row.getCentreY() - sliderH * 0.5f);
+        for (std::size_t j = 0; j < sliders.size(); ++j)
+        {
+            auto& k = *sliders[j];
+            // 8 more under the item for the handle's two shadows (his 0 5px 7px), clicks only on the item
+            k.setBounds(whole({ std::round(x), y, itemW[j], sliderH + 8.0f }));
+            Knob::Placement at;
+            at.name = { 0.0f, 0.0f, nameW[j], sliderH };
+            at.track = { nameW[j] + sliderGap + 6.0f, 9.0f, sliderW - 12.0f, 4.0f }; // his groove 64 by 4 at 6, 9
+            at.centre = at.track.getCentre();
+            at.number = { nameW[j] + sliderGap + sliderW + sliderGap, 0.0f, valueW[j], sliderH };
+            at.numberJustification = juce::Justification::centredLeft;
+            at.hit = { 0.0f, 0.0f, itemW[j], sliderH };
+            k.placement = at;
+            x += itemW[j] + between;
+        }
+    }
+
     juce::Rectangle<float> PlayStrip::gripArea(int macro) const
     {
         // q14 A's handle: 15 square at (wx, y + 9), where the drawing's grip was
         const auto& P = placesOf(barShown);
-        // the lid open (WP40): at the place's right end, 2 under the value's line top (clear of a long name), 4 in, so the name keeps the place's 72
+        // the lid open (WP40): at the place's right end; 0.25.0 (D604): in the place's lower right corner where a pin's x
+        // stands (a macro has no x), 3 from its right and foot, clear of the name and the value
         if (barShown)
-            return { P.x(juce::jlimit(0, 7, macro)) + P.width - 4.0f - handleSize, P.top + P.valueTop + 2.0f, handleSize, handleSize };
+            return { P.x(juce::jlimit(0, 7, macro)) + P.width - crossInset - handleSize, P.top + P.height - crossInset - handleSize, handleSize, handleSize };
         return { P.text(juce::jlimit(0, 7, macro)), P.top + P.handleTop, handleSize, handleSize };
     }
 
@@ -2481,7 +2547,7 @@ namespace coolsynth::panel
         const float wx = P.text(juce::jlimit(0, 7, macro));
         // WP31: only a macro has its handle; the lid open (WP40) it sits on the value's line, not before the name
         const float grip = hasGrip(macro) && ! barShown ? handleSize + handleToName : 0.0f;
-        const float w = std::min(P.width - P.textX - grip, std::ceil(widthOf(macroNameFont(), k.lettered.isNotEmpty() ? k.lettered : k.name)));
+        const float w = std::min(P.room() + P.rightPad - grip, std::ceil(widthOf(macroNameFont(), k.lettered.isNotEmpty() ? k.lettered : k.name)));
         return { wx + grip, P.top + P.nameTop, w, P.nameHeight };
     }
 
@@ -2507,35 +2573,35 @@ namespace coolsynth::panel
             const auto& P = placesOf(barShown); // WP40: the open bar's dotted ring, 48
             pick.setBounds(whole(juce::Rectangle<float>(P.pickSize, P.pickSize).withCentre({ P.x(i) + P.centreX, P.top + P.height * 0.5f })));
             pick.setVisible(kindsShown[static_cast<std::size_t>(i)] == static_cast<int>(coolsynth::ui::InterfaceModel::KnobKind::free));
-            // 0.16.1: a pinned place's x in the open bar, 14 square, the designer's x 7 from the place's right and 4
-            // from its foot (its glyph 9.3 wide centred in it)
+            // 0.16.1: a pinned place's x in the open bar. 0.25.0 (D604): his .x, 16 square, 3 from the place's right and
+            // foot, always drawn on a pinned place (a macro's place has its handle there; Unpin moves only pins)
             if (auto& cross = unpinCrosses[static_cast<std::size_t>(i)]; cross != nullptr)
             {
                 const bool pinned = kindsShown[static_cast<std::size_t>(i)] == static_cast<int>(coolsynth::ui::InterfaceModel::KnobKind::pin);
-                cross->setBounds(whole({ std::round(P.x(i) + P.width - 7.0f - 9.3f - 2.35f), P.top + P.height - 4.0f - 14.0f, 14.0f, 14.0f }));
+                cross->setBounds(whole({ P.x(i) + P.width - crossInset - crossSize, P.top + P.height - crossInset - crossSize, crossSize, crossSize }));
                 cross->setVisible(barShown && pinned);
                 cross->setTitle("Unpin " + model.knobName(i + 1));
                 cross->setHelpText("Unpin " + model.knobName(i + 1) + " from knob " + juce::String(i + 1) + dot + "click");
-                if (! cross->isVisible() && cross->shown)
-                    cross->shown = false;
+                if (cross->shown != cross->isVisible())
+                {
+                    cross->shown = cross->isVisible();
+                    repaints().ask(*cross);
+                }
             }
         }
     }
 
     void PlayStrip::pointerOn(const juce::Component* c)
     {
-        // 0.16.1: as a card's x (WP39): drawn only while the pointer is on its place (the place's knob, which covers the
-        // whole place in the open bar, or the x) or the keys' focus is on one of them
-        const auto* focused = focus::current();
+        // 0.16.1: as a card's x (WP39), drawn only while the pointer or the keys were on its place. 0.25.0 (D604): the
+        // designer's page draws it always on a pinned place, so the pointer changes nothing; kept for the board's call
+        juce::ignoreUnused(c);
         for (int i = 0; i < 8; ++i)
         {
             auto& cross = unpinCrosses[static_cast<std::size_t>(i)];
             if (cross == nullptr)
                 continue;
-            const auto* knob = macros[static_cast<std::size_t>(i)].get();
-            const auto on = [&](const juce::Component* x)
-            { return x != nullptr && (x == cross.get() || x == knob || (knob != nullptr && knob->isParentOf(x))); };
-            const bool shown = cross->isVisible() && (on(c) || on(focused));
+            const bool shown = cross->isVisible();
             if (shown != cross->shown)
             {
                 cross->shown = shown;
@@ -2591,8 +2657,9 @@ namespace coolsynth::panel
         return synth.nameInWork() + (synth.dirtyInWork() ? editedWords : juce::String());
     }
 
-    juce::String PlayStrip::roomNow() const
+    juce::String PlayStrip::roomWords() const
     {
+        // 0.25.0 (D604): no longer lettered on the main screen; the sound list's popup and the MCP's sound.name read it
         // A sampled instrument being read in: "Loading Glockenspiel…" until it is in (WP14), under the name it is for
         if (const auto instrument = model.loadingInstrumentName(); instrument.isNotEmpty())
             return "Loading " + instrument + juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6"));
@@ -2692,6 +2759,8 @@ namespace coolsynth::panel
                     {
                         row.push_back({ slot.code, slot.typeName, section, section * 3 + static_cast<int>(i) });
                         named(row.back(), slot, section);
+                        if (section == 0) // 0.25.0 (D604): the designer's source chip, "VA 1", "VA 2"
+                            row.back().numbered = sourceNameOf(layer, slot.code);
                         // the chip's second line (WP29): a filter's Mode, a VA's shape, as the card prints it
                         if (auto* mode = modeSettingOf(synth.getValueTreeState(), slot.typeId.upToLastOccurrenceOf(".", false, false), slot.typeName))
                             row.back().mode = mode->getCurrentValueAsText();
@@ -2761,11 +2830,14 @@ namespace coolsynth::panel
         return modes;
     }
 
-    float PlayStrip::joinWidthOf(const juce::String& word, bool crowded)
+    juce::String PlayStrip::bridgeWordOf(const juce::String& mode)
     {
-        if (word.isEmpty() || word == "+")
-            return crowded ? crowdJoinW : joinW;
-        return 3.0f + std::ceil(widthOf(kit::cssFont(kit::Face::label, crowded ? 10.0f : 11.0f), word)) + 3.0f; // the lettering drawn (0.15.0)
+        // the designer's bridge words: Sync and Ring shortened to three letters, FM, AM and Live whole
+        if (mode == "Sync")
+            return "Syn";
+        if (mode == "Ring")
+            return "Rng";
+        return mode;
     }
 
     juce::String PlayStrip::sourceNameOf(int layer, const juce::String& code) const
@@ -2777,192 +2849,167 @@ namespace coolsynth::panel
 
     PlayStrip::Chain PlayStrip::layOutChain(const Picture& drawn)
     {
-        // topStrip() of coolsynth-redesign-r1.html: each layer's chips from 44, a "+" between sources and an arrow after
-        // them, 14 apart; the master effects after a bracket from both rows, then "→ Out". Wider than the chain's 568
-        // with "→ Out" (the drawing allows the master's sum alone; here nothing reaches the scope), the three short
-        // lines of 26: A, B, then the master effects after "A + B →".
-        // a chip's word: its type as shown, "Saturator", "Distortion" (0.11.0, WP34 bundle 3)
-        const auto nameOf = [](const Block& b) { return b.code.isEmpty() ? juce::String("Amp") : b.word.isNotEmpty() ? b.word : b.name; };
-        const auto lineOf = [](const Block& b) { return b.missing.isNotEmpty() ? missingWords : b.mode; };
+        // 0.25.0 (D604, the designer's chain and picks-2026-12-19/master.html): the rows A and B from 50, after their
+        // letters; between two chips a link (4, a 12 wide chevron, 4), or the bridge of a combined source with its mode's
+        // word, or (D605) a "+" between two sources simply mixed, each in the same room. After the longer row, 3 on, the
+        // bracket (9) joins both rows; a link; the master effects in columns of two (a down chevron between a column's
+        // chips, a link between columns); a link into the scope. No master effects: no
+        // bracket and nothing after the rows. Every chip is one width: 104 while the longer row has five or fewer and
+        // there is at most one master column; beyond, all narrow alike to fit the chain to the scope, the links tightening
+        // from 4 to 1 a side before a chip drops under 32 (three letters inside its edge and padding).
+        // a chip's word: its type as shown, "Saturator", "Distortion" (0.11.0, WP34 bundle 3); Lo-Fi as the designer
+        // letters it, "LoFi" (display only)
+        const auto nameOf = [](const Block& b)
+        {
+            const auto name = b.code.isEmpty() ? juce::String("Amp") : b.word.isNotEmpty() ? b.word : b.name;
+            return name == "Lo-Fi" ? juce::String("LoFi") : name;
+        };
         const auto cardOf = [](int row, const Block& b)
         { return juce::String(row == 0 ? "A" : row == 1 ? "B" : "M") + "." + (b.code.isEmpty() ? juce::String("AMP") : b.code); };
-        // a chip at least as wide as "Silent" on its second line, and 16 (WP32: 52), so the word never cuts; the crowded
-        // rule below measures with these widths
-        const auto fullWidth = [&](const Block& b)
-        {
-            const auto line = lineOf(b);
-            const float widest = std::max({ widthOf(chipRoom(), nameOf(b)), line.isNotEmpty() ? widthOf(chipLineFont(), line) : 0.0f,
-                                            widthOf(chipLineFont(), silentWord) });
-            return std::max(36.0f, std::ceil(widest) + 16.0f);
-        };
-        const auto shortWidth = [&](const Block& b) { return std::max(30.0f, std::ceil(widthOf(chipRoom(), shortNameOf(nameOf(b)))) + 10.0f); };
-        const float outWidth = arrowLength + std::ceil(widthOf(type::silk(), " Out"));
 
         Chain out;
         out.empty = { drawn.layers[0].empty(), drawn.layers[1].empty() };
         const std::array<float, 2> rowsY { rowA, rowB };
-        float maxX = chainX;
+        const std::size_t longest = std::max(drawn.layers[0].size(), drawn.layers[1].size());
+        const int columns = static_cast<int>((std::min<std::size_t>(drawn.effects.size(), 6) + 1) / 2);
+        const bool anyEmpty = out.empty[0] || out.empty[1];
+        const float n = static_cast<float>(longest), m = static_cast<float>(columns);
+
+        // the widths for links of `gap` a side: the rows' end, then the tail to the scope
+        const auto rowsEndFor = [&](float chip, float link)
+        {
+            const float chips = longest > 0 ? chipsX + n * chip + (n - 1.0f) * link : chipsX;
+            return std::max(chips, anyEmpty ? chipsX + emptyBoxW : chipsX);
+        };
+        const auto endFor = [&](float chip, float link)
+        {
+            const float rows = rowsEndFor(chip, link);
+            return columns == 0 ? rows : rows + bracketGap + bracketW + link + m * chip + (m - 1.0f) * link + link;
+        };
+        float chip = chipFullWidth, link = 2.0f * linkGap + linkMark;
+        if (endFor(chip, link) > scopeX)
+            for (float gap = linkGap; gap >= 1.0f; gap -= 1.0f)
+            {
+                link = 2.0f * gap + linkMark;
+                // the widest whole width that fits, the box of an empty layer counted
+                const float fixed = (longest > 0 ? (n - 1.0f) * link : 0.0f) + (columns == 0 ? 0.0f : bracketGap + bracketW + link + (m - 1.0f) * link + link);
+                chip = std::min(chipFullWidth, std::floor((scopeX - chipsX - fixed) / std::max(1.0f, n + m)));
+                while (chip > 1.0f && endFor(chip, link) > scopeX)
+                    chip -= 1.0f;
+                if (chip >= leastChip)
+                    break;
+            }
+        out.chipWidth = chip;
+        out.link = link;
+        out.crowded = chip < chipFullWidth;
+
+        // a chip's one line: its name and mode ("Ladder · LP12") where they fit, else its name, else its short name
+        // (the approved list), else its first three letters; one type reads alike on the chain (D524)
+        const float inner = chip - 2.0f * chipEdge - 2.0f * chipPadOf(chip);
+        // 0.25.0 (D604, the designer's chain): a source's chip its numbered name alone ("VA 1", no shape); narrowed, its
+        // short name with the number, else its first three letters. A short name too wide at the engine's limit ("Comp"
+        // in a 32 chip) is cut to three letters ("Com"), never fewer
+        const auto labelOf = [&](const Block& b)
+        {
+            const auto fits = [&](const juce::String& s) { return widthOf(chipFont(), s) <= inner; };
+            if (b.colour == 0 && b.numbered.isNotEmpty())
+            {
+                // one type reads alike on the chain (D524): a form is taken only when every source of the type fits it
+                // ("VA 1" may fit where "VA 2" does not)
+                const auto type = nameOf(b);
+                const auto numberOf = [](const juce::String& numbered)
+                { return numbered.substring(numbered.length() - 2).startsWithChar(' ') ? numbered.getLastCharacters(2) : juce::String(); };
+                const auto allFit = [&](bool brief)
+                {
+                    for (const auto& layer : drawn.layers)
+                        for (const auto& other : layer)
+                            if (other.colour == 0 && other.numbered.isNotEmpty() && nameOf(other) == type)
+                                if (! fits(brief ? shortNameOf(type) + numberOf(other.numbered) : other.numbered))
+                                    return false;
+                    return true;
+                };
+                if (allFit(false))
+                    return b.numbered;
+                if (allFit(true))
+                    return shortNameOf(type) + numberOf(b.numbered);
+                return (shortNameOf(type) != type ? shortNameOf(type) : type).substring(0, 3);
+            }
+            const auto name = nameOf(b);
+            if (b.mode.isNotEmpty() && b.missing.isEmpty())
+                if (const auto both = name + dot + b.mode; fits(both))
+                    return both;
+            if (fits(name) || b.code.isEmpty())
+                return name;
+            const auto brief = shortNameOf(name);
+            if (brief != name && fits(brief))
+                return brief;
+            return (brief != name ? brief : name).substring(0, 3);
+        };
+        const auto place = [&](const Block& b, int row, juce::Rectangle<float> area)
+        {
+            Chip c;
+            c.block = b;
+            c.row = row;
+            c.area = area;
+            c.shown = labelOf(b);
+            // 0.25.0 (D604): a source's chip shows no shape, so it says none
+            c.detail = b.missing.isNotEmpty() ? missingWords : b.colour == 0 && b.numbered.isNotEmpty() ? juce::String() : b.mode;
+            c.card = cardOf(row, b);
+            out.chips.push_back(c);
+        };
+
         for (int r = 0; r < 2; ++r)
         {
             const auto& line = drawn.layers[static_cast<std::size_t>(r)];
-            float x = chainX;
+            const float y = rowsY[static_cast<std::size_t>(r)];
+            float x = chipsX;
             for (std::size_t i = 0; i < line.size(); ++i)
             {
-                if (i > 0) // a "+" (or the combine mode's word, WP34) before a source, an arrow before the rest
+                if (i > 0)
                 {
-                    const bool plus = line[i].colour == 0;
-                    const auto word = plus ? (line[i].join.isNotEmpty() ? line[i].join : juce::String("+")) : juce::String();
-                    const float w = plus ? joinWidthOf(word, false) : joinW;
-                    out.joins.push_back({ { x, rowsY[static_cast<std::size_t>(r)], w, rowH }, word, plus ? 0 : 1, false, plus ? cardOf(r, line[i]) : juce::String() });
-                    x += w;
+                    // before a source: its bridge when it acts on the one before (its mode's word), else (D605,
+                    // picks-2026-12-19/sources.html) a "+" in the same room, the two simply mixed; both name the pair
+                    // (chain.A.G2.join). Before the rest, from the last source on, a chevron
+                    const bool source = line[i].colour == 0 && line[i - 1].colour == 0;
+                    const bool bridge = source && line[i].join.isNotEmpty();
+                    out.joins.push_back({ { x, y, link, rowH }, bridge ? bridgeWordOf(line[i].join) : source ? juce::String("+") : juce::String(),
+                                          bridge ? 0 : source ? 2 : 1, false, source ? cardOf(r, line[i]) : juce::String() });
+                    x += link;
                 }
-                Chip c;
-                c.block = line[i];
-                c.row = r;
-                c.area = { x, rowsY[static_cast<std::size_t>(r)], fullWidth(line[i]), rowH };
-                c.shown = nameOf(line[i]);
-                c.detail = lineOf(line[i]);
-                c.card = cardOf(r, line[i]);
-                out.chips.push_back(c);
-                x += c.area.getWidth();
+                place(line[i], r, { x, y, chip, rowH });
+                x += chip;
             }
             out.ends[static_cast<std::size_t>(r)] = line.empty() ? -1.0f : x;
-            // an empty layer's dashed box counts as its row's length: the bracket and the master's chips after it, not
-            // over it (the drawing's maxX leaves the box out and would draw them over a short layer A's empty B)
-            maxX = std::max(maxX, line.empty() ? chainX + emptyBoxW : x);
         }
-        out.right = maxX;
-        if (! drawn.effects.empty())
+        out.right = rowsEndFor(chip, link);
+        if (columns > 0)
         {
-            out.bracketX = maxX + 4.0f;
-            float x = out.bracketX + 16.0f;
-            for (std::size_t i = 0; i < drawn.effects.size(); ++i)
+            // the bracket's upright line in the middle of its 9; its stub out to the link
+            const float b0 = out.right + bracketGap;
+            out.bracketX = b0 + bracketW * 0.5f;
+            const float bothTop = rowA, bothH = rowB + rowH - rowA;
+            float x = b0 + bracketW;
+            for (int col = 0; col < columns; ++col)
             {
-                if (i > 0)
+                out.joins.push_back({ { x, bothTop, link, bothH }, {}, 1, false });
+                x += link;
+                const std::size_t first = static_cast<std::size_t>(col) * 2;
+                const bool pair = first + 1 < drawn.effects.size() && first + 1 < 6;
+                if (pair)
                 {
-                    out.joins.push_back({ { x, masterY, joinW, rowH }, "", 1, false });
-                    x += joinW;
+                    place(drawn.effects[first], 2, { x, rowA, chip, rowH });
+                    out.joins.push_back({ { x, rowA + rowH, chip, rowB - rowA - rowH }, {}, 4, false });
+                    place(drawn.effects[first + 1], 2, { x, rowB, chip, rowH });
                 }
-                Chip c;
-                c.block = drawn.effects[i];
-                c.row = 2;
-                c.area = { x, masterY, fullWidth(drawn.effects[i]), rowH };
-                c.shown = nameOf(drawn.effects[i]);
-                c.detail = lineOf(drawn.effects[i]);
-                c.card = cardOf(2, drawn.effects[i]);
-                out.chips.push_back(c);
-                x += c.area.getWidth();
+                else
+                    place(drawn.effects[first], 2, { x, bothTop + (bothH - rowH) * 0.5f, chip, rowH });
+                x += chip;
             }
-            out.joins.push_back({ { x + 2.0f, masterY, outWidth, rowH }, "Out", 2, false });
-            out.right = x + 2.0f + outWidth;
+            // into the scope: the last link reaches the scope's edge
+            out.joins.push_back({ { x, bothTop, std::max(link, scopeX - x), bothH }, {}, 1, false });
+            out.right = std::max(scopeX, x + link);
         }
-        if (out.right <= chainX + chainW)
-            return out;
-
-        Chain crowd;
-        crowd.crowded = true;
-        crowd.empty = out.empty;
-        const auto line = [&](const std::vector<Block>& list, int row, float y, bool lead)
-        {
-            float x = chainX;
-            if (lead)
-            {
-                crowd.joins.push_back({ { x, y, 38.0f, crowdH }, "A + B", 3, true });
-                x += 40.0f;
-            }
-            // a line still wider than the chain's room with short names (the fullest sounds, which the drawing has no case
-            // for): its widest chips by their first three letters, one at a time until it fits, so it never reaches the
-            // scope (0.11.0, WP34 bundle 3: no slot codes)
-            // the joins before each chip: a "+" or the combine mode's word (WP34, 600 10, no arrow) before a source, an
-            // arrow before the rest
-            const auto joinOf = [&](std::size_t i)
-            {
-                const bool plus = row < 2 && list[i].colour == 0;
-                return plus ? (list[i].join.isNotEmpty() ? list[i].join : juce::String("+")) : juce::String();
-            };
-            std::vector<juce::String> shown;
-            std::vector<float> widths;
-            float sum = x + (lead ? outWidth + 2.0f : 0.0f);
-            for (std::size_t i = 0; i < list.size(); ++i)
-            {
-                shown.push_back(shortNameOf(nameOf(list[i])));
-                widths.push_back(shortWidth(list[i]));
-                sum += widths.back() + (i > 0 ? joinWidthOf(joinOf(i), true) : 0.0f);
-            }
-            // 0.11.0 (WP34 bundle 3): a chip that still does not fit drops to its word's first three letters ("Sam",
-            // "Wav"), widest first; never to its slot's code. One type reads alike on a line (0.11.0 repair, D524: six
-            // Compressors read "Com" and "Comp"): every chip of the cut chip's type is cut with it
-            const auto threeOf = [&](std::size_t i) { return nameOf(list[i]).substring(0, 3); };
-            const auto threeWidth = [&](std::size_t i) { return std::max(30.0f, std::ceil(widthOf(chipRoom(), threeOf(i))) + 10.0f); };
-            while (sum > chainX + chainW)
-            {
-                std::size_t widest = list.size();
-                for (std::size_t i = 0; i < list.size(); ++i)
-                    if (list[i].code.isNotEmpty() && shown[i] != threeOf(i) && threeWidth(i) < widths[i]
-                        && (widest == list.size() || widths[i] > widths[widest]))
-                        widest = i;
-                if (widest == list.size())
-                    break;
-                const auto type = nameOf(list[widest]);
-                for (std::size_t i = 0; i < list.size(); ++i)
-                    if (list[i].code.isNotEmpty() && nameOf(list[i]) == type && shown[i] != threeOf(i) && threeWidth(i) < widths[i])
-                    {
-                        const float w = threeWidth(i);
-                        sum -= widths[i] - w;
-                        shown[i] = threeOf(i);
-                        widths[i] = w;
-                    }
-            }
-            // 0.15.0: with Inter's wider letters and the chain's 546 the fullest lines (thirteen chips, two combine words)
-            // still pass the scope after every cut: their chips narrower alike, by whole pixels, each word fitted to its
-            // chip as it is drawn (fittedTo), so the line never reaches the scope
-            if (sum > chainX + chainW)
-            {
-                float chipsSum = 0.0f;
-                for (const auto w : widths)
-                    chipsSum += w;
-                const float scale = chipsSum > 0.0f ? std::max(0.0f, chipsSum - (sum - (chainX + chainW))) / chipsSum : 1.0f;
-                for (auto& w : widths)
-                {
-                    const float narrower = std::floor(w * scale);
-                    sum -= w - narrower;
-                    w = narrower;
-                }
-            }
-            for (std::size_t i = 0; i < list.size(); ++i)
-            {
-                if (i > 0)
-                {
-                    const bool plus = row < 2 && list[i].colour == 0;
-                    const auto word = joinOf(i);
-                    const float w = plus ? joinWidthOf(word, true) : crowdJoinW;
-                    crowd.joins.push_back({ { x, y, w, crowdH }, word, plus ? 0 : 1, true, plus ? cardOf(row, list[i]) : juce::String() });
-                    x += w;
-                }
-                Chip c;
-                c.block = list[i];
-                c.row = row;
-                c.area = { x, y, widths[i], crowdH };
-                c.shown = shown[i];
-                c.card = cardOf(row, list[i]);
-                crowd.chips.push_back(c);
-                x += c.area.getWidth();
-            }
-            return x;
-        };
-        for (int r = 0; r < 2; ++r)
-        {
-            const float end = line(drawn.layers[static_cast<std::size_t>(r)], r, crowdYs[static_cast<std::size_t>(r)], false);
-            crowd.ends[static_cast<std::size_t>(r)] = drawn.layers[static_cast<std::size_t>(r)].empty() ? -1.0f : end;
-            crowd.right = std::max(crowd.right, end);
-        }
-        if (! drawn.effects.empty())
-        {
-            const float x = line(drawn.effects, 2, crowdYs[2], true);
-            crowd.joins.push_back({ { x + 2.0f, crowdYs[2], outWidth, crowdH }, "Out", 2, true });
-            crowd.right = std::max(crowd.right, x + 2.0f + outWidth);
-        }
-        return crowd;
+        return out;
     }
 
     juce::String PlayStrip::shortNameOf(const juce::String& type)
@@ -2986,10 +3033,9 @@ namespace coolsynth::panel
     {
         picture = std::move(now);
         laid = layOutChain(picture);
-        // the chosen stage goes with its chip, "→ Out" with its words (printed after the master's effects)
-        const bool outPrinted = std::any_of(laid.joins.begin(), laid.joins.end(), [](const Join& j) { return j.kind == 2; });
-        if (chosen == outputCard ? ! outPrinted
-                                 : chosen.isNotEmpty() && std::none_of(laid.chips.begin(), laid.chips.end(), [this](const Chip& c) { return c.card == chosen; }))
+        // the chosen stage goes with its chip; the output stays chosen (0.25.0: the scope's click, always there)
+        if (chosen != outputCard && chosen.isNotEmpty()
+            && std::none_of(laid.chips.begin(), laid.chips.end(), [this](const Chip& c) { return c.card == chosen; }))
             chosen.clear();
         for (std::size_t i = 0; i < chipViews.size(); ++i)
         {
@@ -3028,14 +3074,12 @@ namespace coolsynth::panel
         }
         for (std::size_t r = 0; r < letters.size(); ++r)
         {
-            const float y = laid.crowded ? crowdYs[r] : (r == 0 ? rowA : rowB);
-            const float h = laid.crowded ? crowdH : rowH;
-            letters[r]->setBounds(whole({ letterX - 4.0f, y + h * 0.5f - 8.0f, letterW + 8.0f, 16.0f }));
+            const float y = r == 0 ? rowA : rowB;
+            letters[r]->setBounds(whole({ letterX - 2.0f, y + rowH * 0.5f - 8.0f, letterW + 4.0f, 16.0f }));
         }
         placeOpening();
         showLetterHints();
         watchModes();
-        placeOutSpot();
         followScopeAsk();
         remake();
         showSilent(silent);
@@ -3043,8 +3087,8 @@ namespace coolsynth::panel
 
     void PlayStrip::showJoins()
     {
-        // WP34: each join between two sources its spot and name, "chain.A.G2.join": "join, Sync (VA 2 synced to VA 1)";
-        // the "+" "join, + (VA 2 mixed with VA 1)"
+        // WP34, D605: each link between two sources its spot and name, "chain.A.G2.join": "link between VA 1 and VA 2:
+        // Sync, a pink flag lettered Syn (VA 2 synced to VA 1); ..."; a plain pair "...: mixed, a plus (VA 2 mixed with VA 1)"
         for (auto& v : joinViews)
             map.remove(*v);
         std::size_t used = 0;
@@ -3082,10 +3126,17 @@ namespace coolsynth::panel
             else
                 how = self + " mixed with " + other;
             v.card = j.card;
-            v.words = "join, " + j.text + " (" + how + ")";
+            // D605: a combined pair's pink flag with its word ("Sync" lettered "Syn"), a plain pair's "+"; a click goes to
+            // the combine block between the two source cards
+            const auto kind = mode.isEmpty() ? juce::String("mixed") : mode;
+            const auto drawn = mode.isEmpty() ? juce::String("a plus") : "a pink flag lettered " + j.text;
+            const auto between = "between " + other + " and " + self;
+            v.words = "link " + between + ": " + kind + ", " + drawn + " (" + how + "); a click goes to its block, card." + j.card + ".combine";
+            v.brief = owner + ": " + other + " and " + self + " " + kind + " (" + drawn + ")";
             v.setBounds(whole(j.area));
-            v.setTitle(owner + dot + j.text);
-            if (const auto hint = owner + dot + (mode.isEmpty() ? how : mode + ": " + how) + dot + "click: scope and edit"; hint != v.getHelpText())
+            v.setTitle(owner + dot + "Link " + between + ": " + kind);
+            // the hint line: "Link between VA 1 and VA 2: FM · click: go to its block"
+            if (const auto hint = "Link " + between + ": " + kind + dot + "click: go to its block"; hint != v.getHelpText())
                 v.setHelpText(hint);
             v.setVisible(true);
             map.add("chain." + owner + "." + after->block.code + ".join", v, [&v] { return v.words; });
@@ -3094,24 +3145,10 @@ namespace coolsynth::panel
             joinViews[used]->setVisible(false);
     }
 
-    void PlayStrip::placeOutSpot()
-    {
-        if (outSpot == nullptr)
-            return;
-        for (const auto& j : laid.joins)
-            if (j.kind == 2)
-            {
-                outSpot->setBounds(whole(j.area));
-                outSpot->setVisible(true);
-                return;
-            }
-        outSpot->setVisible(false);
-    }
-
     void PlayStrip::placeOpening()
     {
         if (openingLineShown)
-            openingLine.setBounds(whole({ chainX, (laid.crowded ? crowdYs[1] + crowdH * 0.5f : rowB + rowH * 0.5f) - 8.0f, chainW, 16.0f }));
+            openingLine.setBounds(whole({ chipsX, rowB + rowH * 0.5f - 8.0f, scopeX - 14.0f - chipsX, 16.0f }));
     }
 
     void PlayStrip::watchModes()
@@ -3162,9 +3199,10 @@ namespace coolsynth::panel
 
     void PlayStrip::chooseOutput()
     {
-        // WP32 fork 2 A: "→ Out" shows the main output on the scope, all voices, framed on the newest voice's pitch
+        // WP32 fork 2 A: the main output on the scope, all voices, framed on the newest voice's pitch; 0.25.0 (D604): a
+        // click on the scope, "→ Out" gone from the chain
         chosen = outputCard;
-        trace("the chain's Out clicked");
+        trace("the scope clicked: the output");
         followScopeAsk();
         remake();
     }
@@ -3204,6 +3242,7 @@ namespace coolsynth::panel
         askedCode = code;
         askedLayer = layer;
         synth.getLiveState().askScope(code, layer);
+        showScopeHint();
     }
 
     bool PlayStrip::defaultOnTail() const
@@ -3226,13 +3265,14 @@ namespace coolsynth::panel
     juce::Colour PlayStrip::scopeHue() const
     {
         // the stage's section colour (WP32's hueOnWell): the chosen chip's; the default the Amp's; the main output the
-        // meters' (the OUT meter's fill, WP32's mFill: the LFO colour in both looks, bright on the dark well)
+        // meters' (the OUT meter's fill, WP32's mFill); 0.25.0 (D604): the output and nothing chosen take the designer's
+        // light trace (scopeTrace #f4f8fa)
         const auto& p = skin().colours;
         if (chosen == outputCard || defaultOnTail())
-            return p.lfo;
+            return p.scopeTrace;
         if (const auto* c = chosenChip())
-            return hueOf(p, c->block.colour);
-        return p.amp;
+            return chipHueOf(p, c->block.colour);
+        return p.scopeTrace;
     }
 
     juce::String PlayStrip::scopeHead() const
@@ -3252,18 +3292,22 @@ namespace coolsynth::panel
     juce::String PlayStrip::scopeSays() const
     {
         // "scope, Scope · A · Ladder, Newest voice (the stage A.P1, chosen), E4 at 329.6 Hz, synced to its pitch, its trace
-        // moving, peak -12.0 dB; under the box: E4 · 329.6 Hz, synced to its pitch"
+        // moving, peak -12.0 dB; on the hint line: E4 · 329.6 Hz, synced to its pitch"
         const int code = scopeCodeNow();
         auto words = "scope, " + scopeHead() + ", " + scopeWhoWords();
+        if (lockedScope)
+            words << ", locked: Locked to " << lockedWords << " beside the padlock, the trace standing";
+        else
+            words << ", not locked";
         if (chosen == outputCard)
-            words << " (the main output, chosen by Out)";
+            words << " (the main output, chosen by a click on the scope)";
         else if (chosen.isNotEmpty())
             words << " (the stage " << chosen << ", chosen)";
         else
             words << " (nothing chosen: the newest voice after its Amp in layer " << (layerInView() == 1 ? "B" : "A") << ")";
         words << ", asked code " << code << " in layer " << (layerInView() == 1 ? "B" : "A");
         if (scope->resting)
-            words << ", nothing playing: a flat line, Play a note in the box, No note under it";
+            words << ", nothing playing: a flat line, No note on the hint line";
         else
         {
             words << ", stage code " << scope->stage << ", " << (scope->who == 2 ? "all voices" : "the newest voice");
@@ -3274,9 +3318,9 @@ namespace coolsynth::panel
             words << (scope->hz > 0.0f ? ", frequency " + hzWords(scope->hz) + ", synced to its pitch" : juce::String(", no pitch, free-running"));
             words << ", its trace " << (scope->peakDrawn() > 0.01f ? "moving" : "flat") << ", peak "
                   << (scope->peak > 0.0f ? juce::String(juce::Decibels::gainToDecibels(scope->peak), 1) + " dB" : juce::String("-inf dB"));
-            words << "; under the box: " << scope->noteWords << (scope->syncWords.isNotEmpty() ? ", " + scope->syncWords : juce::String());
+            words << "; on the hint line: " << scope->noteWords << (scope->syncWords.isNotEmpty() ? ", " + scope->syncWords : juce::String());
         }
-        return words + " (a chip's click or Out on the chain chooses the stage; it takes no click itself)";
+        return words + " (a chip's click chooses the stage; a click on the scope, not locked, the main output)";
     }
 
     juce::Colour PlayStrip::cpuColour(const kit::Palette& c, int percent)
@@ -3306,13 +3350,13 @@ namespace coolsynth::panel
             const int percent = loadText.retainCharacters("0123456789").getIntValue();
             band = percent >= 90 ? " (red, 90 % or more)" : percent >= 60 ? " (yellow, 60 % or more)" : " (plain, under 60 %)";
         }
-        return name.text() + dot + room.text() + dot + tempo.text() + " BPM" + dot + voices.text() + dot + loadText + band;
+        return name.text() + dot + tempo.text() + " BPM" + dot + voices.text() + dot + loadText + band; // 0.25.0: the room is the sound list's
     }
 
     juce::String PlayStrip::pictureSays() const
     {
-        // "A: VA (Saw under it) + Noise → SVF (LP12 under it) → Amp → Chorus; B: empty; the master: Delay
-        // → Out; off, left out: none; two rows", each chip with what it shows where that is not its whole name
+        // "A: VA (Saw) + Noise → SVF (LP12) → Amp → Chorus; B: empty; the master: Delay; off, left out: none; chips
+        // full width", each chip with what it shows where that is not its whole name
         const juce::String arrow(juce::CharPointer_UTF8(" \xe2\x86\x92 "));
         const auto line = [&](int row)
         {
@@ -3330,19 +3374,17 @@ namespace coolsynth::panel
                 s << (c.block.code.isEmpty() ? juce::String("Amp")
                       : c.block.place.isNotEmpty() ? c.block.place.fromFirstOccurrenceOf(dot, false, false)
                                                    : c.block.code + " " + c.block.name);
-                // WP32: a stage quiet while notes play, "Silent" on its second line and its name dimmed, or a crowded chip's
-                // bar dotted
+                // WP32: a stage quiet while notes play, its name dimmed (0.25.0: one line, no "Silent" word)
                 const bool silent = i < 64 && (silentShown >> i & 1u) != 0u;
                 if (c.block.missing.isNotEmpty())
-                    s << " (" << (laid.crowded ? juce::String("a red dot") : missingWords + " under it in the red") << ", " << c.block.missing << " (file missing))"; // K15
-                else if (silent && ! laid.crowded)
-                    s << " (silent: Silent under it, dimmed)";
+                    s << " (a red dot, " << c.block.missing << " (file missing))"; // K15
                 else if (c.detail.isNotEmpty())
-                    s << " (" << c.detail << " under it)";
-                if (laid.crowded && c.shown != (c.block.code.isEmpty() ? juce::String("Amp") : c.block.word.isNotEmpty() ? c.block.word : c.block.name))
+                    s << " (" << c.detail << ")";
+                if (silent)
+                    s << " (silent: dimmed)";
+                if (const auto whole = c.block.code.isEmpty() ? juce::String("Amp") : c.block.word.isNotEmpty() ? c.block.word : c.block.name;
+                    c.shown != whole && c.shown != whole + dot + c.block.mode && c.shown != c.block.numbered)
                     s << " (shown " << c.shown << ")";
-                if (silent && laid.crowded)
-                    s << " (silent: its bar dotted)";
             }
             return s;
         };
@@ -3354,9 +3396,17 @@ namespace coolsynth::panel
                       + (picture.muted == row ? juce::String(" (muted, layer ") + (row == 0 ? "B" : "A") + " solo)" : juce::String()));
         }
         const auto effects = line(2);
-        lines.add("the master: " + (effects.isEmpty() ? juce::String("no effects") : effects + arrow + "Out"));
+        lines.add("the master: " + (effects.isEmpty() ? juce::String("no effects") : effects + " (after the bracket, in columns of two, into the scope)"));
+        // D605: each link between two sources, its kind and how it is drawn ("A: VA 1 and VA 2 FM (a pink flag lettered
+        // FM)", "A: VA 2 and VA 3 mixed (a plus)"); a click on one goes to its block
+        juce::StringArray links;
+        for (const auto& v : joinViews)
+            if (v->isVisible())
+                links.add(v->brief);
+        lines.add("links: " + (links.isEmpty() ? juce::String("none") : links.joinIntoString(", ") + " (a click on one goes to its combine block)"));
         lines.add("off, left out: " + (picture.off.isEmpty() ? juce::String("none") : picture.off.joinIntoString(", ")));
-        lines.add(laid.crowded ? juce::String("crowded: three short lines") : juce::String("two rows"));
+        lines.add(laid.crowded ? "narrowed: chips " + juce::String(juce::roundToInt(laid.chipWidth)) + " wide, links " + juce::String(juce::roundToInt(laid.link))
+                               : juce::String("chips full width"));
         if (chosen.isNotEmpty())
             lines.add("chosen " + chosen);
         return lines.joinIntoString("; ");
@@ -3367,15 +3417,15 @@ namespace coolsynth::panel
         // "Look again" (WP03's structure epoch): rebinds the knobs (another layer, another sound's macro names) and
         // makes the kept images again only when what is printed changed
         bindKnobs();
-        if (model.pinnedCount() != pinnedShownCount) // "Pinned (N)" (WP31)
-            showMacrosButton();
         auto now = pictureNow();
         std::array<juce::String, 8> names;
         for (int i = 0; i < 8; ++i)
             names[static_cast<std::size_t>(i)] = macros[static_cast<std::size_t>(i)]->name + "\x02" + macros[static_cast<std::size_t>(i)]->lettered + (macros[static_cast<std::size_t>(i)]->hasSetting() ? "" : "\x01");
         showLetterHints(); // another sound in a layer
-        const bool glideRenamed = always[0]->name != shownGlideName; // "Glide A" while both layers play (WP27)
-        shownGlideName = always[0]->name;
+        const bool glideRenamed = sliders[3]->name != shownGlideName; // "Glide A" while both layers play (WP27)
+        shownGlideName = sliders[3]->name;
+        if (glideRenamed)
+            placeSliders(); // the name's width moved the row (0.25.0)
         const bool tagsMoved = followTags();
         if (now != picture)
             showPicture(std::move(now));
@@ -3473,26 +3523,11 @@ namespace coolsynth::panel
             return;
         tapShown = shown;
         tap.setVisible(shown);
-        saveCap.setHelpText("Save sound" + dot + (shown ? "click or Ctrl+S" : "click")); // Ctrl+S is the app's (a host saves its project)
+        // 0.25.0: TAP before the tempo; the tempo, Undo, Redo and Arp after it move by its room and gap
+        tempo.setBounds(whole(tempoArea(tapShown)));
+        undoCap.setBounds(whole(undoArea(tapShown)));
+        redoCap.setBounds(whole(redoArea(tapShown)));
         arp.setBounds(whole(arpArea(tapShown)));
-        auto line = roomArea(tapShown);
-        if (revertShown)
-            line.setLeft(revertArea().getRight() + barGap);
-        room.setBounds(whole(line));
-        remake();
-    }
-
-    void PlayStrip::showRevert(bool shown)
-    {
-        if (shown == revertShown)
-            return;
-        revertShown = shown;
-        revert.setVisible(shown);
-        // the bar's flexible space gives Revert and its gap; nothing else moves (questions-8.html?q=2 way B)
-        auto line = roomArea(tapShown);
-        if (shown)
-            line.setLeft(revertArea().getRight() + barGap);
-        room.setBounds(whole(line));
         remake();
     }
 
@@ -3528,7 +3563,6 @@ namespace coolsynth::panel
                 showPicture(pictureNow());
         }
         name.refresh();
-        room.refresh();
         showTap(appOwnsTempo && appOwnsTempo());
         tempo.refresh();
         // the opening's line (0.9.5): on the chain's layer B row while the app waits for its first note and B is empty
@@ -3543,10 +3577,7 @@ namespace coolsynth::panel
             placeVoices();
         voices.refresh();
         const auto& view = synth.getViewState();
-        if (view.lidOpen != lidShownOpen)
-            showLid(view.lidOpen); // its words and width are in the lid row's kept image
-        if (view.macrosShown() != macrosShownOpen)
-            showMacrosButton();
+        followViews(); // 0.25.0: the view switch, on or off in the bar's kept image
         if (view.tab != tabShown) // the chain's letter of the layer in view in ink; the scope's default head and ask follow
         {
             tabShown = view.tab;
@@ -3556,16 +3587,14 @@ namespace coolsynth::panel
         }
         if (followController()) // K10, K11: the marks and the tags are in the kept images
             remakeAll();
-        lid.refresh();
-        macrosButton.refresh();
-        // Revert while the sound reads "(edited)" (WP10 chunk 6, D430), its words naming what it brings back, each
-        // layer as last loaded (WP14), which a Copy or Swap since may have made another name than the top bar's
-        showRevert(synth.dirtyInWork());
-        if (revertShown)
-            if (const auto words = "Revert: back to " + synth.loadedName() + " as loaded" + dot + "click"; words != revert.getHelpText())
-                revert.setHelpText(words);
-        // the Arp cap's lens and words follow the arp in view (WP11)
-        arp.refresh();
+        // Save and Revert dark while the sound reads "(edited)" (WP10 chunk 6, D430; 0.25.0 grey and idle while not)
+        followEdited();
+        // the Arp button's lamp and words follow the arp in view (WP11); the lamp is in the kept image (0.25.0)
+        if (arp.refresh() || arp.isLit() != arpLampShown)
+        {
+            arpLampShown = arp.isLit();
+            remake();
+        }
         if (const auto words = arpSwitchWords(synth); words != arp.getHelpText())
             arp.setHelpText(words);
     }
@@ -3581,8 +3610,15 @@ namespace coolsynth::panel
         {
             if (k.fader)
             {
+                // 0.25.0 (D604): the designer's groove under a fader or a slider (a track wider than tall)
                 if (k.placement.has_value())
-                    kit::drawFaderStill(g, skin(), k.placement->track + origin, k.travel.has_value() ? k.travel->mark : -1.0f);
+                {
+                    const auto track = k.placement->track + origin;
+                    if (track.getWidth() > track.getHeight())
+                        kit::topCard::drawSliderGroove(g, skin(), track);
+                    else
+                        kit::topCard::drawFaderGroove(g, skin(), track);
+                }
             }
             else
             {
@@ -3613,137 +3649,98 @@ namespace coolsynth::panel
 
     void PlayStrip::paintChip(juce::Graphics& g, const Chip& c, bool silent) const
     {
-        // WP29's chip(): a well, 6 round; its name in its section's colour, its second line in the well's dim; chosen,
-        // filled in its colour over the well with a 2 px edge inside it and lettered in the well's ink. Crowded: its
-        // short name centred, a red dot for a missing file. Its level bar's still part along its foot (WP32): the track,
-        // tinted amber from -6 dB on, the -6 dB mark; silent (notes playing, the stage quiet), its words in the well's dim
-        // and "Silent" on its second line, a crowded chip's bar dotted instead
+        // 0.25.0 (D604, the designer's chip): the well, 6 round; chosen, a 2 px edge in its section's colour on the same
+        // ground (no fill). Its one line (Inter SemiBold 10) in its section's colour, narrowed chips' centred, fitted to
+        // the room; silent (notes playing, the stage quiet), in the well's dim. The level bar's track along its foot (the
+        // fill and the peak are the ChipView's). A missing file: a red dot at its top right.
         const auto& p = skin().colours;
-        const auto hue = hueOf(p, c.block.colour);
+        const auto hue = chipHueOf(p, c.block.colour);
         const bool isChosen = chosen == c.card;
         const auto a = c.area;
         kit::noteDrawn("chip", a, c.shown);
-        g.setColour(isChosen ? p.well.interpolatedWith(hue, p.chosenFill) : p.well);
+        g.setColour(kit::topCard::coloursOf(p).wellGround);
         g.fillRoundedRectangle(a, 6.0f);
         if (isChosen)
         {
             g.setColour(hue);
-            g.drawRoundedRectangle(a.reduced(1.0f), 5.0f, 2.0f);
+            g.drawRoundedRectangle(a.reduced(chipEdge * 0.5f), 6.0f - chipEdge * 0.5f, chipEdge);
         }
-        const auto ink = silent ? p.wellDim : isChosen ? p.wellInk : hue;
-        // the bar's track
+        const auto ink = silent ? p.wellDim : hue;
         const auto track = barTrackArea(a, laid.crowded);
         kit::noteDrawn("bar", track, c.card);
-        if (laid.crowded && silent)
+        g.setColour(p.barTrack);
+        g.fillRoundedRectangle(track, 2.0f);
+        const float pad = chipEdge + chipPadOf(a.getWidth()), room = a.getWidth() - 2.0f * pad;
+        letter(g, fittedTo(chipFont(), c.shown, room), ink, c.shown, a.getX() + pad, a.getY() + chipNameMiddle, room,
+               laid.crowded ? juce::Justification::centred : juce::Justification::centredLeft);
+        if (c.block.missing.isNotEmpty())
         {
-            // dotted: squares as high as the bar, one bar's height apart (the drawing's dotted border)
-            g.setColour(p.wellDim);
-            const float side = track.getHeight();
-            for (float x = track.getX(); x + side <= track.getRight() + 0.01f; x += 2.0f * side)
-                g.fillRect(x, track.getY(), side, side);
-            kit::noteDrawn("mark", track, "silent dots");
-        }
-        else
-        {
-            const float x6 = std::round(levels::barFraction(levels::hardDb) * track.getWidth());
-            g.setColour(p.barTrack);
-            g.fillRoundedRectangle(track, 1.0f);
-            // from -6 dB on, the track tinted with 22 % amber over the well, round at its right end only
-            juce::Path tint;
-            tint.addRoundedRectangle(track.getX() + x6, track.getY(), track.getWidth() - x6, track.getHeight(), 1.0f, 1.0f, false, true, false, true);
-            g.setColour(p.well.interpolatedWith(p.barAmber, barTintShare));
-            g.fillPath(tint);
-            if (! laid.crowded)
-            {
-                g.setColour(p.barMark);
-                g.fillRect(track.getX() + x6, a.getY() + markTop, 1.0f, markHeight);
-            }
-        }
-        if (laid.crowded)
-        {
-            letter(g, fittedTo(chipFont(), c.shown, a.getWidth() - 6.0f), ink, c.shown, a.getX() + 3.0f, a.getY() + shortNameMiddle, a.getWidth() - 6.0f, juce::Justification::centred);
-            if (c.block.missing.isNotEmpty())
-            {
-                g.setColour(p.alarmOnDark);
-                g.fillEllipse(a.getRight() - 7.0f, a.getY() + 3.0f, 4.0f, 4.0f);
-                kit::noteDrawn("mark", { a.getRight() - 7.0f, a.getY() + 3.0f, 4.0f, 4.0f }, "missing");
-            }
-            return;
-        }
-        // 0.13.0 (D560): the chip keeps the size the old lettering measured; a wider name is drawn smaller to fit it
-        letter(g, fittedTo(chipFont(), c.shown, a.getWidth() - 16.0f), ink, c.shown, a.getX() + 8.0f, a.getY() + chipNameMiddle, a.getWidth() - 16.0f);
-        // a missing file keeps its "! Missing" in the red: it says why the stage is silent
-        const auto line = silent && c.block.missing.isEmpty() ? silentWord : c.detail;
-        if (line.isNotEmpty())
-        {
-            const auto lineInk = c.block.missing.isNotEmpty() ? p.alarmOnDark : silent ? p.wellDim : isChosen ? p.wellInk : p.wellDim;
-            letter(g, chipLineFont(), lineInk, line, a.getX() + 8.0f, a.getY() + chipLineMiddle, a.getWidth() - 16.0f);
+            const juce::Rectangle<float> spot { a.getRight() - 7.0f, a.getY() + 3.0f, 4.0f, 4.0f };
+            g.setColour(p.alarmOnDark);
+            g.fillEllipse(spot);
+            kit::noteDrawn("mark", spot, "missing");
         }
     }
 
     void PlayStrip::paintJoin(juce::Graphics& g, const Join& j) const
     {
-        // a "+" or an arrow between chips (600 12, 11 crowded; ink on Ice, dim on Fresh); "→ Out" and "A + B →" in the
-        // small words, dim
+        // 0.25.0 (D604): a chevron (6 by 10, 1.5 round, the ink) in the middle of the link; down between a master
+        // column's chips; a combined source's bridge (his M0 0 H12 L20 12 L12 24 H0 Z) across the link, 24 high, in the
+        // sources' colour, its mode's word upright on its body (Inter SemiBold 9 in the well's dark), read from the foot
         const auto& p = skin().colours;
-        const auto ink = p.labelTabs ? p.ink : p.dim;
-        const float middle = j.area.getCentreY();
-        if (j.kind == 0 && j.text != "+") // a combine mode's word (WP34): 600 11, 10 crowded, no arrow
-            letter(g, kit::cssFont(kit::Face::label, j.small ? 10.0f : 11.0f), ink, j.text, j.area.getX(), middle, j.area.getWidth(), juce::Justification::centred);
-        else if (j.kind == 0)
-            letter(g, kit::cssFont(kit::Face::label, j.small ? 11.0f : 12.0f), ink, j.text, j.area.getX(), middle, j.area.getWidth(), juce::Justification::centred);
-        else if (j.kind == 1)
+        const auto c = kit::topCard::coloursOf(p);
+        if (j.kind == 0)
         {
-            const float length = std::min(arrowLength, j.area.getWidth() - 4.0f);
-            arrowAt(g, ink, j.area.getCentreX() - length * 0.5f, middle, length);
+            const auto bridge = j.area.withSizeKeepingCentre(j.area.getWidth(), 24.0f);
+            kit::topCard::drawBridge(g, p.source, bridge);
+            const float point = std::min(8.0f, bridge.getWidth() * 0.5f);
+            const auto body = bridge.withWidth(bridge.getWidth() - point);
+            juce::Graphics::ScopedSaveState s(g);
+            const auto centre = body.getCentre();
+            g.addTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, centre.x, centre.y));
+            const auto font = fittedTo(bridgeFont(), j.text, bridge.getHeight() - 2.0f);
+            letter(g, font, c.wellGround, j.text, centre.x - bridge.getHeight() * 0.5f, centre.y, bridge.getHeight(), juce::Justification::centred);
         }
-        else if (j.kind == 2) // "→ Out"
+        else if (j.kind == 2)
         {
-            arrowAt(g, p.dim, j.area.getX(), middle, arrowLength);
-            letter(g, type::silk(), p.dim, j.text, j.area.getX() + arrowLength + widthOf(type::silk(), " "), middle); // the drawing's "→ Out"
+            // D605 (picks-2026-12-19/sources.html): a plain pair's "+", Inter SemiBold 14 in the dim ink, in the middle of
+            // the link, no wider than a chevron's 12
+            letter(g, fittedTo(plusFont(), j.text, linkMark), p.dim, j.text, j.area.getX(), j.area.getCentreY(), j.area.getWidth(), juce::Justification::centred);
         }
-        else // "A + B →"
-        {
-            const auto words = j.text + " ";
-            letter(g, type::silk(), p.dim, words, j.area.getX(), middle);
-            arrowAt(g, p.dim, j.area.getX() + widthOf(type::silk(), words), middle, arrowLength);
-        }
+        else
+            kit::topCard::drawChevron(g, c.chevron, j.area.getCentre(), j.kind == 4);
     }
 
     void PlayStrip::paintChain(juce::Graphics& g) const
     {
         const auto& p = skin().colours;
         const int tab = synth.getViewState().tab;
-        // the layer letters, the one in view in ink (and the master's M on the crowded third line)
+        // the layer letters, the one in view in ink (0.25.0: two rows only, the master's in the columns after the bracket)
         for (int r = 0; r < 2; ++r)
         {
-            const float y = laid.crowded ? crowdYs[static_cast<std::size_t>(r)] : (r == 0 ? rowA : rowB);
-            const float h = laid.crowded ? crowdH : rowH;
-            letter(g, rowLetterFont(), tab == r ? p.ink : p.dim, r == 0 ? "A" : "B", letterX, y + h * 0.5f, letterW, juce::Justification::centred);
+            const float y = r == 0 ? rowA : rowB;
+            letter(g, rowLetterFont(), tab == r ? p.ink : p.dim, r == 0 ? "A" : "B", letterX, y + rowH * 0.5f, letterW, juce::Justification::centred);
         }
-        if (laid.crowded && ! picture.effects.empty())
-            letter(g, rowLetterFont(), p.dim, "M", letterX, crowdYs[2] + crowdH * 0.5f, letterW, juce::Justification::centred);
         // an empty layer: the dashed box with its words; layer B's holds the opening's words while they show (0.9.5)
+        const float room = scopeX - 14.0f - chipsX;
         for (int r = 0; r < 2; ++r)
         {
             if (! laid.empty[static_cast<std::size_t>(r)])
                 continue;
-            const float y = laid.crowded ? crowdYs[static_cast<std::size_t>(r)] : (r == 0 ? rowA : rowB);
-            const float h = laid.crowded ? crowdH : rowH;
+            const float y = r == 0 ? rowA : rowB;
+            const float h = rowH;
             if (r == 1 && openingLineShown)
             {
                 // its amber lead, then 6 after it the rest in ink, in the chip's lettering, the small words if too long
                 const auto lead = openingLead(), rest = openingRest();
                 auto font = chipFont();
-                if (widthOf(font, lead) + 6.0f + widthOf(font, rest) > chainW)
+                if (widthOf(font, lead) + 6.0f + widthOf(font, rest) > room)
                     font = type::silk();
-                letter(g, font, p.amber, lead, chainX, y + h * 0.5f);
-                letter(g, font, p.ink, rest, chainX + widthOf(font, lead) + 6.0f, y + h * 0.5f, chainW - widthOf(font, lead) - 6.0f);
+                letter(g, font, p.amber, lead, chipsX, y + h * 0.5f);
+                letter(g, font, p.ink, rest, chipsX + widthOf(font, lead) + 6.0f, y + h * 0.5f, room - widthOf(font, lead) - 6.0f);
                 continue;
             }
-            if (laid.crowded)
-                continue; // the drawing's crowded lines leave an empty layer's line bare
-            const juce::Rectangle<float> box { chainX, y, emptyBoxW, h };
+            const juce::Rectangle<float> box { chipsX, y, emptyBoxW, h };
             juce::Path edge;
             edge.addRoundedRectangle(box.reduced(0.5f), 5.5f);
             juce::Path dashed;
@@ -3757,125 +3754,170 @@ namespace coolsynth::panel
         }
         for (const auto& j : laid.joins)
             paintJoin(g, j);
-        // the bracket from both rows to the master's line: M0 0 H6 V48 H0 M6 24 H12 at (bx, rowA + 20)
-        if (laid.bracketX >= 0.0f && ! laid.crowded)
+        // the bracket (0.25.0, picks-2026-12-19/master.html): an arm from each row's last chip at its middle to the
+        // upright line, the line between them, and from its middle (the columns' middle) out to the link
+        if (laid.bracketX >= 0.0f)
         {
-            const float x = laid.bracketX, y = rowA + rowH * 0.5f, span = rowB - rowA;
+            const float x = laid.bracketX, both = rowA + (rowB + rowH - rowA) * 0.5f;
+            float top = both, bottom = both;
             juce::Path bracket;
-            bracket.startNewSubPath(x, y);
-            bracket.lineTo(x + 6.0f, y);
-            bracket.lineTo(x + 6.0f, y + span);
-            bracket.lineTo(x, y + span);
-            bracket.startNewSubPath(x + 6.0f, y + span * 0.5f);
-            bracket.lineTo(x + 12.0f, y + span * 0.5f);
-            g.setColour(p.labelTabs ? p.ink : p.dim);
-            g.strokePath(bracket, juce::PathStrokeType(1.4f));
-            kit::noteDrawn("mark", bracket.getBounds().expanded(0.7f), "bracket");
+            for (int r = 0; r < 2; ++r)
+                if (const float end = laid.ends[static_cast<std::size_t>(r)]; end >= 0.0f)
+                {
+                    const float y = (r == 0 ? rowA : rowB) + rowH * 0.5f;
+                    bracket.startNewSubPath(end, y);
+                    bracket.lineTo(x, y);
+                    top = std::min(top, y);
+                    bottom = std::max(bottom, y);
+                }
+            bracket.startNewSubPath(x, top);
+            bracket.lineTo(x, bottom);
+            bracket.startNewSubPath(x, both);
+            bracket.lineTo(x + bracketW * 0.5f, both);
+            g.setColour(kit::topCard::coloursOf(p).chevron);
+            g.strokePath(bracket, juce::PathStrokeType(1.5f, juce::PathStrokeType::mitered, juce::PathStrokeType::rounded));
+            kit::noteDrawn("mark", bracket.getBounds().expanded(0.75f), "bracket");
         }
         for (std::size_t i = 0; i < laid.chips.size(); ++i)
             paintChip(g, laid.chips[i], i < 64 && (silentShown >> i & 1u) != 0u);
-        // a muted layer (U6): its row under the plate's own colour at 60 %, "Muted" under its letter (after its row on the
-        // crowded lines), dim
+        // a muted layer (U6): its row under the plate's own colour at 60 %, "Muted" under its letter, dim
         if (picture.muted == 0 || picture.muted == 1)
         {
             const auto m = static_cast<std::size_t>(picture.muted);
-            const float y = laid.crowded ? crowdYs[m] : (m == 0 ? rowA : rowB);
-            const float h = laid.crowded ? crowdH : rowH;
+            const float y = m == 0 ? rowA : rowB;
+            const float h = rowH;
             if (laid.ends[m] >= 0.0f)
             {
                 g.setColour(p.strip.withAlpha(0.6f));
                 g.fillRect(juce::Rectangle<float>(chainX - 2.0f, y - 1.0f, laid.ends[m] - chainX + 4.0f, h + 2.0f));
             }
             const auto font = kit::cssFont(kit::Face::labelBold, 8.0f);
-            if (laid.crowded)
-                letter(g, font, p.dim, "Muted", std::max(laid.ends[m], chainX) + 8.0f, y + h * 0.5f);
-            else
-            {
-                const float w = widthOf(font, "Muted");
-                letter(g, font, p.dim, "Muted", std::max(plate1X + 3.0f, letterX + letterW * 0.5f - w * 0.5f), y + h * 0.5f + 13.0f);
-            }
+            const float w = widthOf(font, "Muted");
+            letter(g, font, p.dim, "Muted", std::max(chainPlate.getX() + 3.0f, letterX + letterW * 0.5f - w * 0.5f), y + h * 0.5f + 13.0f);
+        }
+    }
+
+    void PlayStrip::paintTopBar(juce::Graphics& g) const
+    {
+        // 0.25.0 (D604, the designer's header): the logo; TAP in the app; the tempo in its dark well; Undo and Redo his
+        // joined pair of icons, each at .4 with nothing to take; the Arp button with its lamp; at the right Panic and the
+        // gear. The voices and the CPU reading are live (Readouts).
+        const auto& p = skin().colours;
+        paintTitle(g);
+        if (tapShown)
+            tap.paintStill(g, tapArea());
+        kit::drawWell(g, skin(), tempoArea(tapShown), 4.0f, p.nameWell);
+        for (const auto* b : { &undoCap, &redoCap })
+        {
+            const bool isRedo = b == &redoCap;
+            const auto area = isRedo ? redoArea(tapShown) : undoArea(tapShown);
+            kit::noteDrawn("cap", area, isRedo ? "redo" : "undo");
+            g.setColour(p.topButton);
+            g.fillPath(kit::bar::part(area, ! isRedo, isRedo));
+            kit::bar::undoIcon(g, p.topInk.withMultipliedAlpha(b->isEnabled() ? 1.0f : 0.4f), area, isRedo);
+        }
+        {
+            // his .hb with the lamp 12 in (7 across) and the word 7 after it
+            const auto area = arpArea(tapShown);
+            kit::drawTopCap(g, skin(), area);
+            kit::bar::lampDot(g, { area.getX() + 12.0f + 3.5f, area.getCentreY() }, arp.isLit());
+            letterCaps(g, type::cap(), p.topInk, "Arp", area.getX() + 26.0f, area.getCentreY());
+        }
+        panic.paintStill(g, panicArea());
+        kit::drawTopCap(g, skin(), prefsArea());
+        kit::bar::gearIcon(g, p.topInk, prefsArea());
+    }
+
+    void PlayStrip::paintBar(juce::Graphics& g, const Section& row) const
+    {
+        // 0.25.0 (D604, the designer's bar, his lines 140 to 165): two sunken plates; on the middle, the dark group of ‹,
+        // the name and ›, then Save and Revert joined, their words dark while the sound is edited and grey while not; on
+        // the right, his eye and the view switch, on dark, off light. The groups of light buttons carry one shadow each.
+        const auto& p = skin().colours;
+        const auto o = row.getPosition().toFloat();
+        kit::bar::sunkenPlate(g, skin(), topLayout::middlePlate() - o);
+        kit::bar::sunkenPlate(g, skin(), topLayout::rightPlate() - o);
+
+        // ‹, the name, ›: his .hb, joined 1 apart; the name's words are its Readout's
+        const auto arrows = [&](const CapButton& b, juce::Rectangle<float> area, bool first)
+        {
+            kit::noteDrawn("cap", area, b.text());
+            g.setColour(p.topButton);
+            g.fillPath(kit::bar::part(area, first, ! first));
+            letterCaps(g, type::cap(), p.topInk, b.text(), area.getX(), area.getCentreY(), area.getWidth(), juce::Justification::centred);
+        };
+        arrows(previous, previousArea() - o, true);
+        kit::noteDrawn("cap", nameArea() - o, "sound name");
+        g.setColour(p.topButton);
+        g.fillRect(nameArea() - o);
+        arrows(next, nextArea() - o, false);
+
+        // Save and Revert: his .b, one shadow on the pair
+        const auto light = [&](const CapButton& b, juce::Rectangle<float> area, bool first, bool last, juce::Colour fill, juce::Colour ink)
+        {
+            kit::noteDrawn("cap", area, b.text());
+            g.setColour(fill);
+            g.fillPath(kit::bar::part(area, first, last));
+            letterCaps(g, type::cap(), ink, b.text(), area.getX(), area.getCentreY(), area.getWidth(), juce::Justification::centred);
+        };
+        const auto wordsInk = editedShown ? p.buttonInk : kit::bar::colour::notEditedInk(p);
+        kit::bar::groupShadow(g, skin(), (saveArea() - o).getUnion(revertArea() - o));
+        light(saveCap, saveArea() - o, true, false, p.button, wordsInk);
+        light(revert, revertArea() - o, false, true, p.button, wordsInk);
+
+        // the eye, then Controls, Play, Editor, Keys
+        kit::bar::eyeIcon(g, p.ink, eyeArea() - o);
+        kit::bar::groupShadow(g, skin(), (viewArea(0) - o).getUnion(viewArea(3) - o));
+        for (int i = 0; i < 4; ++i)
+        {
+            const auto& v = views[static_cast<std::size_t>(i)];
+            if (v == nullptr)
+                continue;
+            const bool on = viewsShown[static_cast<std::size_t>(i)];
+            light(*v, viewArea(i) - o, i == 0, i == 3, on ? p.tabOn : p.button, on ? p.tabOnInk : p.buttonInk);
         }
     }
 
     void PlayStrip::paintStill(juce::Graphics& g)
     {
-        const auto& p = skin().colours;
         paintPanel(g);
-        // the top bar: the logo, the buttons, the displays' glass
-        paintTitle(g, p, titleX, barMiddle);
-        previous.paintStill(g, previousArea);
-        next.paintStill(g, nextArea);
-        prefs.paintStill(g, prefsArea());
-        panic.paintStill(g, panicArea());
-        undoCap.paintStill(g, undoArea());
-        redoCap.paintStill(g, redoArea());
-        arp.paintStill(g, arpArea(tapShown));
-        saveCap.paintStill(g, saveArea());
-        if (tapShown)
-            tap.paintStill(g, tapArea());
-        if (revertShown)
-            revert.paintStill(g, revertArea());
-        kit::drawWell(g, skin(), nameArea);
-        kit::drawWell(g, skin(), tempoArea());
+        // the top bar (STRIP-MAIN's part, 0.25.0): the logo, the buttons, the tempo's glass
+        paintTopBar(g);
         paintRule(g, 47.0f); // 0.15.0: the face from 48 (the designer's board)
+        // the top card from here (STRIP-CARD's part, 0.25.0)
+        paintCard(g);
+    }
 
-        // the strip's two plates, 10 round (WP29's M.strip)
-        for (const auto plate : { juce::Rectangle<float> { plate1X, stripY, plate1W, stripH }, juce::Rectangle<float> { plate2X, stripY, plate2W, stripH } })
-        {
-            kit::noteDrawn("strip", plate);
-            g.setColour(p.strip);
-            g.fillRoundedRectangle(plate, 10.0f);
-        }
+    void PlayStrip::paintCard(juce::Graphics& g) const
+    {
+        // 0.25.0 (D604): the designer's card, its chain plate and faders plate, the sliders along its foot
+        const auto& p = skin().colours;
+        kit::topCard::drawCard(g, skin(), topLayout::card());
+        kit::topCard::drawPlate(g, skin(), chainPlate);
+        kit::topCard::drawPlate(g, skin(), fadersPlate);
         paintChain(g);
 
-        // the scope (WP32): its head, the stage in its colour (ink on Ice) and who at the right in the dim, its well and
-        // dotted middle line; the trace and the line under the box are the Scope's
+        // the scope's well (the trace, the padlock and its words are the Scope's and the ScopeLock's)
+        kit::noteDrawn("screen", scopeBox, "scope");
+        g.setColour(kit::topCard::coloursOf(p).wellGround);
+        g.fillRoundedRectangle(scopeBox, 6.0f);
+
+        // the faders: each its groove (paintKnobStill), its meter window; no names (the caps are lettered)
+        for (int j = 0; j < 4; ++j)
+            kit::topCard::drawMeterWindow(g, skin(), meterWindowOf(j));
+        for (const auto& k : faders)
+            paintKnobStill(g, *k, k->getPosition().toFloat(), false, false, false);
+
+        // the sliders: each its name in the dim (his Inter Medium 10, #3f4d57) and its groove
+        for (const auto& k : sliders)
         {
-            const auto headInk = p.labelTabs ? p.ink : scopeHue();
-            letter(g, type::silk(), headInk, scopeHead(), scopeX, scopeHeadY + 7.0f, scopeHeadW);
-            letter(g, type::silk(), p.dim, scopeWhoWords(), scopeX + scopeHeadW, scopeHeadY + 7.0f, scopeWhoW, juce::Justification::centredRight);
-            kit::noteDrawn("screen", scopeBox, "scope");
-            g.setColour(p.well);
-            g.fillRoundedRectangle(scopeBox, 6.0f);
-            const float dashes[] { 2.0f, 3.0f };
-            g.setColour(p.wellDim.withMultipliedAlpha(0.5f));
-            g.drawDashedLine({ scopeX + 4.0f, scopeBoxY + scopeBoxH * 0.5f, scopeX + scopeW - 4.0f, scopeBoxY + scopeBoxH * 0.5f }, dashes, 2, 0.6f);
+            const auto at = k->getPosition().toFloat();
+            paintKnobStill(g, *k, at, false, false, false);
+            const auto name = k->nameArea() + at;
+            letter(g, Knob::nameFont(), p.dim, k->name, name.getX(), name.getCentreY(), name.getWidth() + 1.0f);
         }
 
-        // Always: its upright label (on Ice a card-coloured tab), Glide, Brightness and Space, the hairline, the faders
-        {
-            // 0.15.0 (the designer's board): the plate's left 22, its whole height, joined as a lane's label strip (its
-            // left corners the plate's 10, its right edge square on the plate), his labelFill with the label ink
-            const juce::Rectangle<float> label { alwaysX, stripY, alwaysLabelW, stripH };
-            juce::Path tag;
-            tag.addRoundedRectangle(label.getX(), label.getY(), label.getWidth(), label.getHeight(), 10.0f, 10.0f, true, false, true, false);
-            g.setColour(p.labelFill);
-            g.fillPath(tag);
-            kit::noteDrawn("label", label, "Always");
-            letterUpright(g, labelFont(), p.labelInk, "Always", label);
-        }
-        for (const auto& k : always)
-            paintKnobStill(g, *k, k->getPosition().toFloat(), false, k->hasSetting() && k->idle(), true);
-        g.setColour(p.fadersLine);
-        g.fillRect(hairX, stripY + 10.0f, 1.0f, stripH - 20.0f); // the designer's 68, 10 in from the plate's ends
-        kit::noteDrawn("rule", { hairX, stripY + 10.0f, 1.0f, stripH - 20.0f });
-        // each fader's meter (WP32): its two columns beside the track, unlit, and the -6 dB mark beside the right one in
-        // the ink, so amber's start is shown by place (the fills, the ticks and the top cell are the Meter's)
-        for (int j = 0; j < 4; ++j)
-        {
-            const float x = faderX(j) + meterDx;
-            g.setColour(p.meterTrack);
-            for (int c = 0; c < 2; ++c)
-                g.fillRect(x + meterColumnStep * static_cast<float>(c), faderTop + meterColumnTop, meterColumnW, meterColumnH);
-            kit::noteDrawn("meter", { x, faderTop + meterColumnTop, meterColumnStep + meterColumnW, meterColumnH }, "columns");
-            const juce::Rectangle<float> mark { faderX(j) + meterMarkDx, faderTop + static_cast<float>(meterRowOf(levels::hardDb)), meterMarkW, 1.0f };
-            g.setColour(p.ink);
-            g.fillRect(mark);
-            kit::noteDrawn("mark", mark, "-6 dB");
-        }
-        for (const auto& k : faders)
-            paintKnobStill(g, *k, k->getPosition().toFloat(), false, k->hasSetting() && k->idle(), true);
-        // K11 (D467 B): the controller's marks over the Always knobs and the faders that hold its controls
+        // K11 (D467 B): the controller's marks beside the sliders and under the faders that hold its controls
         for (int i = 8; i < static_cast<int>(marksShown.size()); ++i)
             if (const auto& marks = marksShown[static_cast<std::size_t>(i)]; ! marks.isEmpty())
             {
@@ -3948,8 +3990,8 @@ namespace coolsynth::panel
     void PlayStrip::paintMacroStrip(juce::Graphics& g, const Section& section) const
     {
         // WP29's macroStrip(): the plate, 8 round, its upright label, then the eight places. WP40 (D566), the lid open:
-        // the designer's Pinned bar, 88 high 10 down, its label strip 22 wide joined at its left as a lane's, a box from
-        // 44 to 1258 (6 in), each place its own plate
+        // the designer's Pinned bar, 88 high 10 down, each place its own plate. 0.25.0 (D604): his pinned row, no
+        // label, his card 6 in round the places
         const auto& p = skin().colours;
         const bool bar = barShown;
         const auto& P = placesOf(bar);
@@ -3961,16 +4003,10 @@ namespace coolsynth::panel
         kit::drawLaneGround(g, skin(), plate, bar ? 10.0f : 8.0f, p.strip, section.boardOrigin());
         if (bar)
         {
-            // the lanes' name strip (WP37's laneLabel): 22 wide, joined at the bar's left, its left corners the bar's
-            const juce::Rectangle<float> label { 16.0f, pinnedBarTop, 22.0f, barPlateHeight };
-            juce::Path tag;
-            tag.addRoundedRectangle(label.getX(), label.getY(), label.getWidth(), label.getHeight(), 10.0f, 10.0f, true, false, true, false);
-            g.setColour(p.labelFill);
-            g.fillPath(tag);
-            letterUpright(g, labelFont(), p.labelInk, "Pinned", label.withTrimmedLeft(5.0f).withWidth(12.0f));
-            kit::noteDrawn("label", label, "Pinned");
-            const juce::Rectangle<float> box { pinnedBoxX, pinnedBarTop + 6.0f, pinnedBoxRight - pinnedBoxX, barPlateHeight - 12.0f };
-            kit::noteDrawn("pinned box", box);
+            // 0.25.0 (D604): no label strip; his card 6 in, 8 round, the card's shadow and light line
+            const auto card = plate.reduced(pinnedCardInset);
+            kit::drawPlate(g, skin(), card, false, false, std::nullopt, 8.0f);
+            kit::noteDrawn("pinned box", card);
         }
         else
         {
@@ -3990,11 +4026,11 @@ namespace coolsynth::panel
             const bool free = kind == coolsynth::ui::InterfaceModel::KnobKind::free;
             const bool macro = kind == coolsynth::ui::InterfaceModel::KnobKind::macro;
             const float px = P.x(i), wx = P.text(i);
-            if (bar) // WP40: each place its own plate, the small buttons' fill, 6 round
+            if (bar) // WP40: each place its own plate; 0.25.0 (D604): his place colour, 8 round
             {
                 const juce::Rectangle<float> place { px, y, P.width, P.height };
-                g.setColour(p.smallFill);
-                g.fillRoundedRectangle(place, 6.0f);
+                g.setColour(p.pinnedPlace);
+                g.fillRoundedRectangle(place, placeCorner);
                 kit::noteDrawn("place", place, juce::String(i + 1));
             }
             // q1's lit place (0.11.0 repair): pick mode's knob, or a free "+" the pointer rests on; the ink at 10 % (Fresh),
@@ -4006,29 +4042,29 @@ namespace coolsynth::panel
                 const auto place = placeArea(i + 1);
                 const auto hue = p.macro[static_cast<std::size_t>(i)];
                 g.setColour(hue.withAlpha(p.light ? 0.14f : 0.10f));
-                g.fillRoundedRectangle(place, 6.0f);
+                g.fillRoundedRectangle(place, placeCorner);
                 g.setColour(hue);
-                g.drawRoundedRectangle(place.reduced(0.75f), 5.25f, 1.5f);
+                g.drawRoundedRectangle(place.reduced(0.75f), placeCorner - 0.75f, 1.5f);
                 kit::noteDrawn("macro selected", place, juce::String(i + 1));
             }
             if (lit)
             {
                 const auto place = placeArea(i + 1);
                 g.setColour(p.ink.withAlpha(p.light ? 0.14f : 0.10f));
-                g.fillRoundedRectangle(place, 6.0f);
+                g.fillRoundedRectangle(place, placeCorner);
                 g.setColour(p.ink);
-                g.drawRoundedRectangle(place.reduced(0.75f), 5.25f, 1.5f);
+                g.drawRoundedRectangle(place.reduced(0.75f), placeCorner - 0.75f, 1.5f);
                 kit::noteDrawn("pick place", place, juce::String(i + 1));
             }
             // the place's number: the lid closed at its top left; open (WP40), the designer's badge on the knob's middle,
-            // 18 across in the chosen tab's colours, the digit in JetBrains Mono Medium 10
+            // 18 across in the chosen tab's colours, the digit in JetBrains Mono Medium 10 (0.25.0: his white digit, badgeInk)
             const auto badge = [&]
             {
                 const auto centre = k.getPosition().toFloat() + k.centre();
                 const auto disc = juce::Rectangle<float>(18.0f, 18.0f).withCentre(centre);
-                g.setColour(lit ? p.tabOnInk : p.tabOn);
+                g.setColour(lit ? p.badgeInk : p.tabOn);
                 g.fillEllipse(disc);
-                letter(g, kit::cssFont(kit::Face::monoBold, 10.0f), lit ? p.tabOn : p.tabOnInk, juce::String(i + 1), disc.getX(), disc.getCentreY(),
+                letter(g, kit::cssFont(kit::Face::monoBold, 10.0f), lit ? p.tabOn : p.badgeInk, juce::String(i + 1), disc.getX(), disc.getCentreY(),
                        disc.getWidth(), juce::Justification::centred);
                 kit::noteDrawn("number", disc, juce::String(i + 1));
             };
@@ -4037,11 +4073,14 @@ namespace coolsynth::panel
             if (free && bar)
             {
                 // WP40 (D566): an empty place, the designer's dotted ring 48 round the knob's middle, 2 wide in the dim
-                // ink, and its number; lit, the ring whole in the ink. No name, no "Free".
+                // ink, and its number; lit, the ring whole in the ink. No name, no "Free". 0.25.0 (D604): the ring
+                // filled in his empty colour, its dots his #7f909b
                 const auto centre = k.getPosition().toFloat() + k.centre();
                 const auto ring = juce::Rectangle<float>(48.0f, 48.0f).withCentre(centre).reduced(1.0f);
                 kit::noteDrawn("free ring", ring);
-                g.setColour(lit ? p.ink : p.dim);
+                g.setColour(p.pinnedEmptyFill);
+                g.fillEllipse(ring.expanded(1.0f));
+                g.setColour(lit ? p.ink : p.pinnedEmptyDots);
                 if (lit)
                     g.drawEllipse(ring, 2.0f);
                 else
@@ -4095,13 +4134,15 @@ namespace coolsynth::panel
             const bool armed = macro && armedPlace == i + 1;
             auto tagWords = armed ? juce::String("Armed") : macroTags[static_cast<std::size_t>(i)];
             // WP40: the open bar's place has 72 for the words; a macro's "Macro · 3 settings" is "Macro · 3" there
-            if (bar && macro && ! armed && std::ceil(widthOf(macroTagFont(), tagWords)) + 12.0f > P.room())
+            // 0.25.0 (D604): his tag's padding 1 4, the words 4 in each side; "Macro · 3 settings" is cut likewise
+            const float tagPad = bar ? 4.0f : 5.0f;
+            if (bar && macro && ! armed && std::ceil(widthOf(macroTagFont(), tagWords)) + 2.0f * tagPad > P.room())
                 tagWords = tagWords.upToLastOccurrenceOf(" setting", false, false);
             if (const auto tag = tagWords; tag.isNotEmpty())
             {
                 const auto font = macroTagFont();
                 const float room = P.room(); // WP40: the open bar's tag over the name, 14 high (the designer's)
-                const juce::Rectangle<float> box { wx, y + P.tagTop, std::min(room, std::ceil(widthOf(font, tag)) + 12.0f), P.tagHeight };
+                const juce::Rectangle<float> box { wx, y + P.tagTop, std::min(room, std::ceil(widthOf(font, tag)) + 2.0f * tagPad), P.tagHeight };
                 kit::noteDrawn(armed ? "tag armed" : "tag", box, tag);
                 const auto inner = box.reduced(0.5f);
                 if (armed)
@@ -4111,7 +4152,16 @@ namespace coolsynth::panel
                     g.fillRoundedRectangle(box, 3.0f);
                     g.setColour(p.light ? p.ink : hue);
                     g.drawRoundedRectangle(inner, 3.0f, 1.0f);
-                    letter(g, font, p.light ? juce::Colours::white : p.desk, tag, box.getX() + 5.0f, box.getCentreY(), box.getWidth() - 10.0f);
+                    letter(g, font, p.light ? juce::Colours::white : p.desk, tag, box.getX() + tagPad, box.getCentreY(), box.getWidth() - 2.0f * tagPad);
+                }
+                else if (bar && kind != coolsynth::ui::InterfaceModel::KnobKind::defaultPin)
+                {
+                    // 0.25.0 (D604): his tag, #141b20 in both looks, 3 round, no edge, the words in the target's hue (a
+                    // macro's in its own colour)
+                    g.setColour(kit::bar::colour::tagGround());
+                    g.fillRoundedRectangle(box, 3.0f);
+                    const auto ink = macro ? p.macro[static_cast<std::size_t>(i)] : tagHues[static_cast<std::size_t>(i)];
+                    letter(g, font, ink, tag, box.getX() + tagPad, box.getCentreY(), box.getWidth() - 2.0f * tagPad);
                 }
                 else if (kind == coolsynth::ui::InterfaceModel::KnobKind::defaultPin)
                 {
@@ -4121,7 +4171,7 @@ namespace coolsynth::panel
                     juce::PathStrokeType(1.0f).createDashedStroke(dashed, edge, dashes, 2);
                     g.setColour(p.dim);
                     g.fillPath(dashed);
-                    letter(g, font, p.dim, tag, box.getX() + 5.0f, box.getCentreY(), box.getWidth() - 10.0f);
+                    letter(g, font, p.dim, tag, box.getX() + tagPad, box.getCentreY(), box.getWidth() - 2.0f * tagPad);
                 }
                 else
                 {
@@ -4132,7 +4182,7 @@ namespace coolsynth::panel
                     g.setColour(edge);
                     g.drawRoundedRectangle(inner, 3.0f, 1.0f);
                     const auto ink = macro ? p.wellInk : hue;
-                    letter(g, font, ink, tag, box.getX() + 5.0f, box.getCentreY(), box.getWidth() - 10.0f);
+                    letter(g, font, ink, tag, box.getX() + tagPad, box.getCentreY(), box.getWidth() - 2.0f * tagPad);
                 }
             }
             if (const auto& marks = marksShown[static_cast<std::size_t>(i)]; ! marks.isEmpty())

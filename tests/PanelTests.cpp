@@ -211,6 +211,8 @@ public:
         beginTest("The mouse rests on a row that a click makes anew: no crash, and the hint line lets the old row's words go");
         {
             auto& model = synth->getInterfaceModel();
+            if (! board.soundListOpen())
+                board.openBrowser(); // 0.25.0 (D604): the list is the popup under the sound's name
             model.openHomeFor(0);
             model.back(); // the rooms
             frame();
@@ -233,6 +235,7 @@ public:
                 frame();
                 expect(board.hintLine().says() != words, "the deleted row's words are gone: " + board.hintLine().says());
             }
+            (void) board.closeSoundList();
         }
 
         beginTest("A click on a row, a button or the panel's ground leaves the computer's keys with the editor, not the search field");
@@ -243,7 +246,7 @@ public:
             auto* search = board.map().find("search");
             expect(search != nullptr);
             expect(board.map().find("list.row.1") != nullptr && board.map().find("list.row.1") == board.map().find("row.1"), "list.row.1, row.1 its second name (WP10)");
-            for (const char* nameText : { "row.1", "list.byRoom", "sound.next", "prefs", "lid", "keys.fold", "keyboard", "soundList", "playStrip", "hintLine", "keysRow" })
+            for (const char* nameText : { "row.1", "list.byRoom", "sound.next", "prefs", "lid", "view.keys", "view.play", "keyboard", "soundList", "playStrip", "hintLine", "keysRow" })
             {
                 auto* c = board.map().find(nameText);
                 expect(c != nullptr, juce::String(nameText) + " is in the map");
@@ -464,6 +467,11 @@ public:
         expect(panel != nullptr);
         if (panel == nullptr)
             return;
+        // 0.25.0 (D604): the closed lid's face is the Editor view hidden with Play shown; "lid" (view.editor) shows it
+        auto& view = synth->getViewState();
+        view.lidOpen = false;
+        view.playOpen = true;
+        panel->board().viewChanged();
         panel->frameNow();
         views(*panel);
         places(*panel);
@@ -477,7 +485,11 @@ public:
         const auto click = [panel](const juce::String& nameText) { const auto said = panel->clickForMcp(nameText); panel->frameNow(); return said; };
         beginTest("Every named control has words in the list's grammar, in each view");
         {
-            everyNameHasWords(*panel, "lid closed");
+            everyNameHasWords(*panel, "Editor hidden, Play shown");
+            expect(click("sound.name").startsWith("Clicked"), "the sound list's popup (D604)");
+            expect(panel->board().soundListOpen(), "the popup open");
+            everyNameHasWords(*panel, "the sound list's popup open");
+            (void) click("sound.name");
             expect(click("lid").startsWith("Clicked"));
             everyNameHasWords(*panel, "layer A");
             expect(click("source.lfo1").startsWith("Clicked"), "a chip: the modulator row");
@@ -526,14 +538,22 @@ public:
             }
             if (auto* load = board.map().find("load"))
                 expect(load->getHelpText().startsWith("CPU load: ") && load->getHelpText().endsWith(" %" + dot + "click: Preferences"), load->getHelpText());
-            if (auto* fold = board.map().find("keys.fold"))
-                expectEquals(fold->getHelpText(), "Hide the keys" + dot + "click", "as printed (D403)");
+            // 0.25.0 (D604): the keys' fold became the view switch's Keys, the designer's tip
+            auto* keysView = board.map().find("view.keys");
+            expect(keysView != nullptr, "view.keys in the map");
+            if (keysView != nullptr)
+                expectEquals(keysView->getHelpText(), "Hide keys" + dot + "click", "as printed (D403; D604)");
             // the list's rows above the rooms print what their hint says (D403)
-            // back one level: the rooms, with the rows above them; the list clicked first, whose keys Escape is since 0.9.5 (U5)
+            // back one level: the rooms, with the rows above them; the list clicked first, whose keys work it since 0.9.5
+            // (U5); D604: its popup open, Backspace goes back a level (Escape closes the popup)
+            if (! board.soundListOpen())
+                board.openBrowser();
             board.noteListClick(&board.soundList());
-            (void) click("escape");
+            expect(static_cast<juce::Component&>(*panel).keyPressed(juce::KeyPress(juce::KeyPress::backspaceKey)), "Backspace in the popup");
+            panel->frameNow();
             if (auto* row = board.map().find("row.1"))
                 expectEquals(row->getHelpText(), "Clear layer B" + dot + "click", "the first row above the rooms: Supersaw fills B, so B (WP14)");
+            (void) board.closeSoundList();
             expect(click("lid").startsWith("Clicked"));
             if (auto* cutoff = dynamic_cast<Knob*>(board.map().find("card.A.P2.knob.1")))
             {
@@ -560,7 +580,9 @@ public:
             auto& hint = panel->board().hintLine();
             const auto font = coolsynth::panel::type::hint();
             const float room = hint.room();
-            expectEquals(room, 1128.0f, "the hint line's room");
+            // 0.25.0 (D604): the keys' fold left the line's right: the words from 17 to the panel's right line, 1263
+            // (HintLine::groupLeft and placeLine)
+            expectEquals(room, 1246.0f, "the hint line's room");
             juce::StringArray sources;
             for (int i = 1; i <= 40; ++i)
                 sources.add("Macro " + juce::String(i) + " -" + juce::String(i) + " %");
@@ -679,7 +701,15 @@ public:
         expect(panel != nullptr);
         if (panel == nullptr)
             return;
+        // 0.25.0 (D604): the closed lid's height and over: Play and Keys shown, Controls and Editor hidden (590)
+        auto& view = synth->getViewState();
+        view.lidOpen = false;
+        view.macrosOpen = false;
+        view.playOpen = true;
+        view.keysFolded = false;
+        panel->board().viewChanged();
         panel->frameNow();
+        expectEquals(panel->board().getHeight(), 590, "Play and Keys");
         views(*panel, *synth);
         controls(*panel, *synth, *editor);
         cpuClick(*panel);
@@ -692,7 +722,8 @@ public:
         const juce::StringArray hostLeft { "Sound", "MIDI controller", "Keyboard size", "Reset" };
         const juce::StringArray hostRight { "Multicore", "Velocity curve", "Theme", "Knob value arcs", "Window size" };
         // 0.10.1: in the app the Window size row makes two columns too tall for the closed lid's 592 (0.15.0): three, Window size
-        // under Knob value arcs (WP22 pick 1 A), the foot's lines in the head
+        // under Knob value arcs (WP22 pick 1 A), the foot's lines in the head; 0.25.0 (D604): the same at 590, Play and
+        // Keys shown (two columns need 592 and the shadow's 11)
         const std::vector<juce::StringArray> three { { "Sound", "Audio and MIDI", "MIDI controller", "Keyboard size" },
                                                      { "Reset", "Multicore", "Velocity curve" },
                                                      { "Theme", "Knob value arcs", "Window size", "MCP server" } };
@@ -739,18 +770,22 @@ public:
             expect(prefs.confirmingReset(), "Reset asks");
             checkLayout(panel, "in the app, the longest lines, Reset asking", three);
             shoot(panel, "longest");
-            // 0.10.1: the lid closed with the keys hidden (524) and the Macros strip too (426): three columns as well
+            // 0.10.1: lower boards, three columns as well; 0.25.0 (D604): Keys hidden (522), then Play hidden and Controls
+            // shown (418, the lowest that holds the three columns' 365 and the shadow's 11 with a view shown)
             board.toggleKeys();
-            expectEquals(board.getHeight(), 524, "the keys hidden");
-            checkLayout(panel, "the same, the keys hidden", three);
+            expectEquals(board.getHeight(), 522, "Keys hidden");
+            checkLayout(panel, "the same, Keys hidden", three);
             shoot(panel, "longest-keys-hidden");
+            board.togglePlay();
             board.toggleMacros();
-            expectEquals(board.getHeight(), 426, "and the Macros strip hidden");
-            checkLayout(panel, "the same, the keys and the Macros strip hidden", three);
-            shoot(panel, "longest-426");
+            expectEquals(board.getHeight(), 418, "Play hidden, Controls shown");
+            checkLayout(panel, "the same, Controls alone and Keys hidden", three);
+            shoot(panel, "longest-418");
             board.toggleMacros();
+            board.togglePlay();
             board.toggleKeys();
-            checkLayout(panel, "the keys and the Macros strip back", three);
+            expectEquals(board.getHeight(), 590, "Play and Keys back");
+            checkLayout(panel, "Play and Keys back", three);
             prefs.hide();
             prefs.words = realWords;
             synth.showAudioSettings = nullptr;
@@ -945,6 +980,14 @@ public:
         if (panel == nullptr)
             return;
         shownEditor = editor.get();
+        // 0.25.0 (D604): the closed lid's face: Editor hidden, Controls (the macro knobs the menus open on) and Play shown,
+        // Keys shown (688)
+        auto& view = synth->getViewState();
+        view.lidOpen = false;
+        view.macrosOpen = true;
+        view.playOpen = true;
+        view.keysFolded = false;
+        panel->board().viewChanged();
         panel->frameNow();
         for (int theme = 0; theme < 2; ++theme)
         {
@@ -975,7 +1018,7 @@ public:
         auto& menu = board.menu();
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         const juce::String ellipsis(juce::CharPointer_UTF8("\xe2\x80\xa6"));
-        beginTest("The knob menu (WP11): its rows, the place as its head, Escape, a click outside; inside the closed window");
+        beginTest("The knob menu (WP11): its rows, the place as its head, Escape, a click outside; inside the window with the Editor hidden");
         auto* macro = dynamic_cast<Knob*>(board.map().find("macro.1"));
         auto* glide = dynamic_cast<Knob*>(board.map().find("glide"));
         expect(macro != nullptr && glide != nullptr && macro->onMenu != nullptr);
@@ -992,17 +1035,18 @@ public:
         expectEquals(menu.heads().joinIntoString(" | "), "Macro 1" + dot + macro->name, "the place as its head (D448)");
         expectEquals(menu.spec().mapName, juce::String("macro.1.menu"), "its name for the MCP");
         expect(menu.opener() == macro, "it remembers what opened it (WP12)");
-        inside(panel, "learn, the window 592");
+        expectEquals(board.getHeight(), 688, "Controls, Play and Keys (D604: 280 + 98 + 202 + 39 + 69)");
+        inside(panel, "learn, the window 688");
         shoot(panel, "learn");
         expect(menu.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && ! menu.showing(), "Escape closes it");
         board.toggleKeys();
-        expectEquals(board.getHeight(), 524);
+        expectEquals(board.getHeight(), 620, "Keys hidden (D604: Controls and Play, 280 + 98 + 202 + 39 + 1)");
         glide->onMenu();
         // WP31: a setting's knob adds Pin to knob › after Enter value…
         expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), rows.replace("Enter value" + ellipsis, "Enter value" + ellipsis + " | Pin to knob"),
                      "every other knob the same menu, without Rename");
         expectEquals(menu.heads().joinIntoString(""), juce::String("Glide A")); // both layers play: GLIDE names its layer (WP27)
-        inside(panel, "learn, the window 524");
+        inside(panel, "learn, the window 620");
         menu.mouseDown(mouseAt(menu, { 2.0f, 2.0f }, juce::ModifierKeys::leftButtonModifier));
         expect(! menu.showing(), "a click outside closes it");
         board.toggleKeys();
@@ -1043,7 +1087,7 @@ public:
         auto& menu = board.menu();
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         beginTest("A card knob's menu (WP11): its place as the head, Host with a made-up host's rows beside it, Shift+F10, by name");
-        if (! panel.describeForMcp(false).contains("the lid open"))
+        if (! synth.getViewState().lidOpen) // 0.25.0 (D604): the Editor view ("lid" its old name)
             (void) panel.clickForMcp("lid");
         (void) panel.clickForMcp("tab.layerA");
         panel.frameNow();
@@ -1157,7 +1201,7 @@ public:
             panel.frameNow();
         };
         beginTest("The slot menu (WP11 bundle 2): its rows, Paste dim and lit, Change type and Swap with beside it, by name");
-        if (! panel.describeForMcp(false).contains("the lid open"))
+        if (! synth.getViewState().lidOpen) // 0.25.0 (D604): the Editor view ("lid" its old name)
             (void) panel.clickForMcp("lid");
         (void) panel.clickForMcp("tab.layerA");
         setType("pA.p2", "Ladder");
@@ -1266,7 +1310,7 @@ public:
         auto& menu = board.menu();
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         beginTest("Lock through sound changes from the knob menu (WP11 bundle 3): a padlock on its cap (WP15 bundle 6), its value text kept");
-        if (! panel.describeForMcp(false).contains("the lid open"))
+        if (! synth.getViewState().lidOpen) // 0.25.0 (D604): the Editor view ("lid" its old name)
             (void) panel.clickForMcp("lid");
         (void) panel.clickForMcp("tab.layerA");
         panel.frameNow();
@@ -1315,7 +1359,7 @@ public:
         auto& board = panel.board();
         auto& menu = board.menu();
         beginTest("A slot's type: the types, Off last, the slot's lit; a pick by the mouse and by the keys");
-        if (! panel.describeForMcp(false).contains("the lid open"))
+        if (! synth.getViewState().lidOpen) // 0.25.0 (D604): the Editor view ("lid" its old name)
             (void) panel.clickForMcp("lid");
         (void) panel.clickForMcp("tab.layerA");
         panel.frameNow();
@@ -1490,7 +1534,7 @@ public:
 static PanelMenusTests panelMenusTests;
 
 // The MIDI controller setup card in the etched look (D411): its rows in two columns as the page has them, nothing cut,
-// at full size in the closed window and with the keys hidden; every function of the old card (D211): the MiniLab
+// at full size in the low window (0.25.0: Play and Keys shown) and with the keys hidden; every function of the old card (D211): the MiniLab
 // driver, a known controller loaded, Remove all with its asking step, the guided setup's 17 steps in the page's words (WP11 bundle 4).
 // Pictures beside the test program: controller-card, controller-card-longest, controller-step, controller-step-heard,
 // each also -silver.
@@ -1554,6 +1598,17 @@ public:
             return;
         auto& board = panel->board();
         auto& card = board.controllerCard();
+        // 0.25.0 (D604): the closed lid's low window, Play and Keys shown, Controls and Editor hidden (590; 522 with Keys
+        // hidden, 2 lower than the old 524)
+        // 0.25.0: check on the first run
+        auto& view = synth->getViewState();
+        view.lidOpen = false;
+        view.macrosOpen = false;
+        view.playOpen = true;
+        view.keysFolded = false;
+        board.viewChanged();
+        panel->frameNow();
+        expectEquals(board.getHeight(), 590, "Play and Keys");
         panel->showControllerSetup();
         expect(card.showing() && ! card.stepping());
         expect(board.map().find("controller.close") != nullptr, "its close button named");

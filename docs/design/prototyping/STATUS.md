@@ -155,6 +155,12 @@ This section is newer than the one above and wins where they differ.
   - Provisional until it is lined up against 0.25.0 as built: the Play lanes, the dark look of the new parts and the crowded chain.
   - A few part names (`view.*`, `sound.save`, `sound.revert`, `arp.latch`, `arp.newPatterns`, `arp.screen`) show as notes in the kit's check until the facts are generated again from 0.25.0.
 - The builder's note on what was built, and what differs from the page, follows here when 0.25.0 is out.
+- A note for the designer's agent (2026-12-19)
+  - 0.25.0 builds his newest page, "Consolidate master stuff", with the owner's picks of D604: the Arp button in the top bar, the wheels left of the keys, the master effects in the chain after a bracket.
+  - Also D605, the "+" between two simply mixed sources and a link's click leading to its block, and D606, his title picture in the top bar.
+  - Kept that he did not draw: Play's lanes with everything the old closed lid had; the macro handle; the master effects' cards; the Matrix's Grid and its fixed rows; the sound list as a popup under the sound's name, with Browse… for the full browser.
+  - A prototype may redraw any of these; the owner decides.
+  - The kit's panel page is being rebuilt to this layout by a worker of its own (see the kit's line above).
 
 ## Built before this file existed (D557, D558)
 

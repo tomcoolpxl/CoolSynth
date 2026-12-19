@@ -84,7 +84,9 @@ namespace oneRing
             put(synth, 0, 3, i, inserts[i]);
     }
 
-    /** Supersaw with the typical layer A, the lid open on layer A's tab, the Pinned strip shown; no panel: null. */
+    /** Supersaw with the typical layer A, the lid open on layer A's tab, the Pinned strip shown; no panel: null.
+        0.25.0 (D604): "lid" is an alias of view.editor and "pinned" of view.controls; both shown at first, clicked only
+        when hidden. */
     std::unique_ptr<Opened> open(int look = 1)
     {
         auto o = std::make_unique<Opened>();
@@ -1696,6 +1698,9 @@ private:
             savePicture(*this, crop(board, area, 2.0f), "pinned", look);
         }
         (void) panel.clickForMcp("lid");
+        // 0.25.0 (D604): the closed lid became the Editor view hidden with the Play view's lanes shown
+        if (! o->synth->getViewState().playOpen)
+            (void) panel.clickForMcp("view.play");
         savePicture(*this, snapshot(panel), "closed", look);
     }
 };

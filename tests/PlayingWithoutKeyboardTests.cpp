@@ -228,7 +228,9 @@ public:
         logMessage("the hint words' room " + juce::String(hint.room()) + ", the group from " + juce::String(hint.groupLeft()));
         // WP29's sentence case makes the group narrower than the old drawing's 867; the words' room still ends 8 before it
         expectWithinAbsoluteError(hint.room(), hint.groupLeft() - 8.0f - 17.0f, 1.0f, "the hint words' room ends 8 before the group");
-        expect(hint.groupLeft() >= 840.0f && hint.groupLeft() <= 1000.0f, "the group at the line's right: " + juce::String(hint.groupLeft()));
+        // 0.25.0 (D604): the keys' fold left the line's right end (the bar's view switch), so the group ends on the panel's
+        // right line, HintLine::groupEnd 1263 (it ended at 1145): its old 840 to 1000 is 118 further right
+        expect(hint.groupLeft() >= 958.0f && hint.groupLeft() <= 1118.0f, "the group at the line's right: " + juce::String(hint.groupLeft()));
         {
             const juce::String worst = "A \xc2\xb7 P2 Ladder \xc2\xb7 Cutoff: 12.0 kHz \xc2\xb7 drag \xc2\xb7 Shift: fine \xc2\xb7 double-click: reset \xc2\xb7 right-click: menu";
             const auto text = juce::String(juce::CharPointer_UTF8(worst.toRawUTF8()));
@@ -410,6 +412,10 @@ public:
         beginTest("Ctrl+F: the search field takes every key while it has the focus");
         us.down(Keys::placeF, ctrl);
         us.up(Keys::placeF);
+        // 0.25.0 (D604): the sound list is the name's popup; open for the search field and its rows below
+        if (! board.soundListOpen())
+            board.openBrowser();
+        panel->frameNow();
         auto& search = board.soundList().searchField();
         coolsynth::panel::focus::moveTo(search);
         us.down(Keys::placeA);
@@ -480,7 +486,8 @@ public:
         expect(! us.down(Keys::placeSpace), "Space is the host's");
         us.up(Keys::placeSpace);
         expect(! synth->getInterfaceModel().holdOn(), "no Hold");
-        expectWithinAbsoluteError(panel->board().hintLine().room(), 1128.0f, 1.0f, "the hint line's room as before");
+        // 0.25.0 (D604): with no group, the words from 17 to the panel's right line, HintLine::lineEnd 1263 (no fold there now)
+        expectWithinAbsoluteError(panel->board().hintLine().room(), coolsynth::panel::HintLine::lineEnd - 17.0f, 1.0f, "the hint line's room to the right line");
         if (auto* keys = panel->board().map().find("keys.computer"))
             expect(! keys->isShowing() && ! keys->getParentComponent()->isVisible(), "no group");
         expect(panel->board().keysRow().letterOnKey(60).isEmpty(), "no letters");
@@ -538,6 +545,10 @@ public:
         (void) us.pressed(juce::KeyPress(juce::KeyPress::downKey));
         expectEquals(model.list().cursor, cursor, "a click on the keys, then Down: the list stays");
         expectEquals(synth->getPatchName(), sound, "no sound loaded");
+        // 0.25.0 (D604): the list is the sound's name's popup; its rows take a click only while it is open
+        if (! board.soundListOpen())
+            board.openBrowser();
+        panel->frameNow();
         if (auto* row = board.map().find("row.1"))
         {
             static_cast<juce::Component&>(board).mouseDown(mouseAt(*row, row->getLocalBounds().toFloat().getCentre(), 1));

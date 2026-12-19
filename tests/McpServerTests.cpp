@@ -18,12 +18,15 @@
 #include "midi/ControllerSetup.h"
 #include "mcp/McpServer.h"
 #include "interface/PartNames.h"
+#include "interface/ViewState.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "plugin/PanelEditor.h"
 #include "plugin/SampleChoices.h"
+#include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Browser.h"
+#include "plugin/panel/ClosedLid.h"
 #include "plugin/panel/ComputerKeys.h"
 #include "plugin/panel/Controller.h"
 #include "plugin/panel/Focus.h"
@@ -318,14 +321,20 @@ public:
             panel->frameNow();
             expect(readScreen().contains("= " + macro->getCurrentValueAsText()));
 
-            // the keys' fold arrow folds the keys, and the panel's height follows ViewState
+            // the view switch's Keys hides the keys (0.25.0, D604: keys.fold went with the fold arrow), and the panel's
+            // height follows ViewState; the views shown at the start are this computer's, so the heights are taken from them
+            if (synth->getViewState().keysFolded)
+                (void) call(R"({"name":"click","arguments":{"name":"view.keys"}})");
             const int tall = editor->getHeight();
-            expect(firstText(call(R"({"name":"click","arguments":{"name":"keys.fold"}})")).startsWith("Clicked keys.fold"));
+            const int keysShownHeight = synth->getViewState().designHeight();
+            expect(! synth->getViewState().keysFolded, "the keys shown");
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"view.keys"}})")).startsWith("Clicked view.keys"));
             expect(synth->getViewState().keysFolded);
             expectEquals(panel->board().getHeight(), synth->getViewState().designHeight());
-            expectEquals(panel->board().getHeight(), 524, "592 less the keys' 68 (0.15.0)");
-            expectEquals(editor->getHeight(), juce::roundToInt(static_cast<double>(tall) * 524 / 592), "the window keeps its scale");
-            (void) call(R"({"name":"click","arguments":{"name":"keys.fold"}})");
+            const int keysHiddenHeight = keysShownHeight - juce::roundToInt(coolsynth::ui::designHeights::keys - coolsynth::ui::designHeights::keysHidden);
+            expectEquals(panel->board().getHeight(), keysHiddenHeight, "the keys' 69 less the frame's edge, 68 (D604)");
+            expectEquals(editor->getHeight(), juce::roundToInt(static_cast<double>(tall) * keysHiddenHeight / keysShownHeight), "the window keeps its scale");
+            (void) call(R"({"name":"click","arguments":{"name":"view.keys"}})");
             expect(! synth->getViewState().keysFolded);
             expectEquals(editor->getHeight(), tall);
 
@@ -390,7 +399,7 @@ public:
                    "the Shape section on layer A's P1, for the MiniLab's knobs");
             expect(firstText(call(R"({"name":"click","arguments":{"name":"layer.A"}})")).startsWith("Clicked layer.A"));
             expect(model.view() == coolsynth::ui::InterfaceModel::View::home && model.part() == 0, "Home on layer A");
-            // 0.10.0: chain.A.P1 is the chain's chip now, its click opens the lid; closed again, the macros in view
+            // 0.10.0: chain.A.P1 is the chain's chip now, its click shows the Editor (0.25.0, D604: the lid's heir); hidden again
             if (synth->getViewState().lidOpen)
                 (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
             panel->frameNow();
@@ -441,11 +450,14 @@ public:
             for (const auto& e : panel->board().map().all())
                 if (e.name.startsWith("chain."))
                 {
-                    // 0.10.2 (WP32): "→ Out" after the master's effects is a button, the rest chips
-                    expect(lineOf(screenNow, "  " + e.name + ": ").contains(e.name == "chain.out" ? ": button, " : ": chip, "), e.name + " read as a chip");
+                    // 0.25.0 (D604): "→ Out" left the chain (a click on the scope shows the output); D605: a link between two
+                    // sources (chain.X.Y.join) reads as a link, the rest chips
+                    const auto chainLine = lineOf(screenNow, "  " + e.name + ": ");
+                    expect(e.name.endsWith(".join") ? chainLine.contains("link between ") : chainLine.contains(": chip, "), e.name + " read as a chip or a link: " + chainLine);
                     (void) isPicture(e.name);
                 }
             expect(screenNow.contains("  chain.A.G1: chip, A") && screenNow.contains("  chain.A.amp: chip, A"), "layer A's first source and its Amp");
+            expect(! screenNow.contains("  chain.out: "), "chain.out gone (D604)");
             expect(lineOf(screenNow, "  the chain: ").contains("off, left out: none"), lineOf(screenNow, "  the chain: "));
 
             // a filter's mode after its name (D442 view 2), set through the MCP: the block and the picture's line say it
@@ -504,21 +516,28 @@ public:
             (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
 
             // D443, WP10 chunk 7, WP30: the top bar's Arp cap and the Arp and Chord lanes, each name read, clicked and
-            // pictured, what a click changed undone; the three lanes pictured whole
+            // pictured, what a click changed undone; the three lanes pictured whole. 0.25.0 (D604): the lanes are the Play
+            // view's, shown by view.play here and hidden again at the end
             {
                 panel->frameNow();
                 if (synth->getViewState().lidOpen)
                     (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
-                // 0.12.0 (WP38, Q6 B): the Arp off is narrow, its knobs and switches out of view; on, six knobs; its bigger
-                // arrow (closed.arp.grow, WP39) opens all fourteen, its smaller arrow (closed.arp.shrink) closes them. Switched on for the names here, off again at the end
+                const bool playWasShown = synth->getViewState().playOpen;
+                if (! playWasShown)
+                    expect(firstText(call(R"({"name":"click","arguments":{"name":"view.play"}})")).startsWith("Clicked view.play"), "the Play view shown");
+                panel->frameNow();
+                expect(synth->getViewState().playOpen && panel->board().arpBox().isVisible(), "the Play lanes in view");
+                // 0.25.0 (D604): the narrow Arp and its two arrows (closed.arp.grow, closed.arp.shrink) went; all fourteen
+                // knobs always in view, pale while the arp is off. Switched on for the names here, off again at the end
                 screenNow = readScreen();
-                expect(lineOf(screenNow, "  arpBox: ").contains("the Arp off, narrow"), lineOf(screenNow, "  arpBox: "));
+                expect(lineOf(screenNow, "  arpBox: ").contains("the Arp off, its knobs pale"), lineOf(screenNow, "  arpBox: "));
                 auto* arpOn = synth->getValueTreeState().getParameter("arpEnabled");
                 arpOn->setValueNotifyingHost(1.0f);
                 panel->frameNow();
                 screenNow = readScreen();
-                expect(screenNow.contains("ARP AND CHORD: Arp"), lineOf(screenNow, "ARP AND CHORD: "));
-                expect(lineOf(screenNow, "  arpBox: ").contains("on, six settings in view"), lineOf(screenNow, "  arpBox: "));
+                expect(screenNow.contains("PLAY: Arp"), lineOf(screenNow, "PLAY: "));
+                expect(lineOf(screenNow, "  arpBox: ").contains("the Arp on"), lineOf(screenNow, "  arpBox: "));
+                expect(! screenNow.contains("  closed.arp.grow: ") && ! screenNow.contains("  closed.arp.shrink: "), "the Arp's arrows gone (D604)");
                 for (const char* switchName : { "play.arp", "arp.on", "arp.latch", "arp.newPatterns", "chord.learn", "chord.on" })
                 {
                     const juce::String nameText(switchName);
@@ -533,8 +552,6 @@ public:
                     panel->frameNow();
                     expectEquals(lineOf(readScreen(), "  " + nameText + ": "), before, nameText + " undone");
                 }
-                expect(firstText(call(R"({"name":"click","arguments":{"name":"closed.arp.grow"}})")).startsWith("Clicked closed.arp.grow"), "the whole Arp opened");
-                panel->frameNow();
                 for (const char* knobName : { "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing", "arp.chance", "arp.ratchet",
                                               "arp.ratchetChance", "arp.accentEvery", "arp.accent", "arp.rhythm", "arp.pulses", "arp.steps",
                                               "arp.rotation", "chord.type", "chord.strum" })
@@ -557,38 +574,51 @@ public:
                     expectWithinAbsoluteError(p->getValue(), valueBefore, 1.0e-4f, nameText + " back");
                     panel->frameNow();
                 }
-                for (const char* nameText : { "arpBox", "lane.sounds", "lane.arp", "lane.chord", "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing",
+                for (const char* nameText : { "arpBox", "lane.voices", "lane.arp", "lane.chord", "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing",
                                               "arp.newPatterns", "arp.chance", "arp.ratchet", "arp.ratchetChance", "arp.accentEvery", "arp.accent",
                                               "arp.rhythm", "arp.pulses", "arp.steps", "arp.rotation", "chord.type", "chord.strum" })
                     (void) isPicture(nameText);
-                (void) call(R"({"name":"click","arguments":{"name":"closed.arp.shrink"}})"); // the whole Arp closed again by the smaller arrow (WP39: the bigger no longer closes it)
                 panel->frameNow();
                 const auto pictureText = [&](const juce::String& area)
                 { return call(R"({"name":"screenshot","arguments":{"area":")" + area + R"(","zoom":1}})")["result"]["content"][1]["text"].toString(); };
-                // 0.10.1 (WP30): the lanes always open, nothing folds; arp.more gone. The drawing's 837 and 403 are 829 and 411 here:
-                // the lanes follow the Macros button, which JUCE's text puts at 1095, not the drawing's 1087. 0.10.3: the
-                // Pinned button, the wider of "Pinned (8) ▾" and "▴", at 1082: the Chord 13 wider, the Sounds 13 narrower
-                // 0.12.0 (WP38): with the arp on, the Arp 400 wide (422 to 822), the Voices lane and the Chord after it
-                // 0.18.0 (WP42): the Arp (270 to 670), the Chord and the Voices lanes to 1124; the Sounds lane 16 to 260
-                expect(pictureText("arpBox").contains("854 x 192"), "the Arp, Voices and Chord lanes, " + pictureText("arpBox"));
-                expect(pictureText("lane.arp").contains("400 x 192"), "the Arp lane, " + pictureText("lane.arp"));
-                expect(pictureText("lane.sounds").contains("244 x 192"), "the Sounds lane, " + pictureText("lane.sounds"));
+                const auto sizeOf = [](juce::Rectangle<float> r) { return juce::String(juce::roundToInt(r.getWidth())) + " x " + juce::String(juce::roundToInt(r.getHeight())); };
+                // 0.25.0 (D604, ClosedLid.h): the three lanes across the panel from 16 to 1264, 192 high: the Arp 794 (16 to
+                // 810), the Chord 190, the Voices 244; the Sounds lane went (the sound list is the name's popup)
+                namespace lanes = coolsynth::panel::closedLid;
+                const auto arpBoxSize = sizeOf({ lanes::left, 0.0f, lanes::right - lanes::left, lanes::laneHeight });
+                expect(pictureText("arpBox").contains(arpBoxSize), "the Arp, Chord and Voices lanes " + arpBoxSize + ", " + pictureText("arpBox"));
+                expect(pictureText("lane.arp").contains(sizeOf(lanes::arpLane(lanes::lanesTop))), "the Arp lane, " + pictureText("lane.arp"));
+                expect(pictureText("lane.chord").contains(sizeOf(lanes::chordLane(lanes::lanesTop))), "the Chord lane, " + pictureText("lane.chord"));
+                expect(pictureText("lane.voices").contains(sizeOf(lanes::voicesLane(lanes::lanesTop))), "the Voices lane, " + pictureText("lane.voices"));
                 screenNow = readScreen();
                 expect(lineOf(screenNow, "  lane.arp: ").contains("lane, Arp"), lineOf(screenNow, "  lane.arp: "));
                 expect(lineOf(screenNow, "  lane.chord: ").contains("lane, Chord"), lineOf(screenNow, "  lane.chord: "));
-                expect(lineOf(screenNow, "  lane.sounds: ").contains("lane, Sounds"), lineOf(screenNow, "  lane.sounds: "));
-                // 0.10.1 bundle 2: the scroll mark pictured and read (read only), the rows' pills read
+                expect(lineOf(screenNow, "  lane.voices: ").contains("lane, Voices"), lineOf(screenNow, "  lane.voices: "));
+                expect(! screenNow.contains("  lane.sounds: "), "the Sounds lane gone (D604)");
+                // 0.10.1 bundle 2: the scroll mark pictured and read (read only), the rows' pills read; 0.25.0 (D604): in the
+                // sound list's popup, opened by the sound's name for its picture
+                if (! panel->board().soundListOpen())
+                    expect(firstText(call(R"({"name":"click","arguments":{"name":"sound.name"}})")).startsWith("Clicked sound.name"), "the sound list's popup opened");
+                panel->frameNow();
+                expect(panel->board().soundListOpen(), "the popup open");
+                // 0.25.0: check on the first run (the popup's well is still 148 high, SoundList::plateHeight; the mark 136 as in WP42)
                 expect(pictureText("list.scroll").contains("3 x 136"), "the scroll mark (WP42: the list's well 148), " + pictureText("list.scroll"));
+                (void) panel->board().closeSoundList();
+                panel->frameNow();
                 expect(lineOf(screenNow, "  list.scroll: ").contains("rows ") && lineOf(screenNow, "  list.scroll: ").contains(" in view"), lineOf(screenNow, "  list.scroll: "));
                 // 0.10.1 bundles 3 and 4: the pattern screen and the Chord's keys pictured and read; the zone lines read
-                expect(pictureText("arp.screen").contains("188 x 141"), "the narrow pattern screen (WP38), " + pictureText("arp.screen"));
+                // (0.25.0, D604: the screen 244 by 141 at every arp state, ArpBox.cpp's screenW and screenH)
+                expect(pictureText("arp.screen").contains("244 x 141"), "the pattern screen, " + pictureText("arp.screen"));
                 expect(lineOf(screenNow, "  arp.screen: ").contains("pattern screen: "), lineOf(screenNow, "  arp.screen: "));
                 expect(pictureText("chord.keys").contains("142 x 38"), "the Chord's keys (WP42: the card 160 wide), " + pictureText("chord.keys"));
                 expect(lineOf(screenNow, "  chord.keys: ").contains("chord keys: "), lineOf(screenNow, "  chord.keys: "));
                 expect(lineOf(screenNow, "  keys.zones: ").contains("zone lines"), lineOf(screenNow, "  keys.zones: "));
                 expect(! screenNow.contains("  arp.more: "), "arp.more gone");
-                expect(lineOf(screenNow, "ARP AND CHORD: ").contains("in view with six") && lineOf(screenNow, "ARP AND CHORD: ").contains("Chance "), lineOf(screenNow, "ARP AND CHORD: ")); // WP38: the six
+                expect(lineOf(screenNow, "PLAY: ").contains("all 14 settings in view") && lineOf(screenNow, "PLAY: ").contains("Chance "), lineOf(screenNow, "PLAY: ")); // D604: all fourteen
                 arpOn->setValueNotifyingHost(0.0f);
+                panel->frameNow();
+                if (! playWasShown)
+                    (void) call(R"({"name":"click","arguments":{"name":"view.play"}})");
                 panel->frameNow();
             }
 
@@ -652,6 +682,10 @@ public:
                 panel->frameNow();
                 if (synth->getViewState().lidOpen)
                     (void) call(R"({"name":"click","arguments":{"name":"lid"}})");
+                // 0.25.0 (D604): the sound list is the sound name's popup; opened for its rows' pictures, closed at the end
+                if (! panel->board().soundListOpen())
+                    (void) clickNamed("sound.name");
+                expect(panel->board().soundListOpen(), "the sound list's popup open");
                 (void) clickNamed("search", "Mcp"); // typed into the list's search field: the two found
 
                 // the row's menu opener: read, pictured, clicked; the menu open under the same name, each row named
@@ -813,20 +847,30 @@ public:
                 expect(model.searchText().isEmpty() && ! menu.showing(), "back from what the search found");
                 panel->typeSearch({});
 
-                // Revert: hidden on a sound as loaded; an edit shows it after the name; a click loads it as loaded; the list's
-                // Undo row takes it back
+                // Revert: grey and inert on a sound as loaded (0.25.0, D604: the bar's Save and Revert always shown); an edit
+                // makes its words dark; a click loads it as loaded; the list's Undo row takes it back
+                (void) panel->board().closeSoundList(); // the popup opened for the rows above
                 expect(firstText(call(R"({"name":"load_preset","arguments":{"name":"Supersaw"}})")).contains("Supersaw"));
                 panel->frameNow();
                 expect(! synth->isPatchDirty(), "as loaded");
-                expect(lineOf(readScreen(), "  play.revert: ").contains("shown only while"), lineOf(readScreen(), "  play.revert: "));
+                expect(lineOf(readScreen(), "  play.revert: ").contains("words grey: nothing to revert, a click does nothing"), lineOf(readScreen(), "  play.revert: "));
+                if (auto* revert = panel->board().map().find("play.revert"))
+                    expectEquals(revert->getHelpText(), juce::String("Nothing to revert: no edits yet"), "its hint while idle");
+                (void) isPicture("play.revert"); // shown while idle too
+                {
+                    const auto recalledBefore = synth->hasEditRecall() ? synth->editRecallName() : juce::String();
+                    (void) clickNamed("play.revert");
+                    expect(! synth->isPatchDirty() && (synth->hasEditRecall() ? synth->editRecallName() : juce::String()) == recalledBefore,
+                           "a click on the idle Revert changes nothing");
+                }
                 const float loadedAt = macro->getValue();
                 (void) call(R"({"name":"click","arguments":{"name":"macro.1","value":0.8}})");
                 panel->frameNow();
                 const float editedAt = macro->getValue();
                 expect(synth->isPatchDirty(), "edited");
                 screenNow = readScreen();
-                expect(lineOf(screenNow, "  sound.name: ").contains("(edited), Revert shown after it"), lineOf(screenNow, "  sound.name: "));
-                expect(! lineOf(screenNow, "  play.revert: ").contains("shown only while"), lineOf(screenNow, "  play.revert: "));
+                expect(lineOf(screenNow, "  sound.name: ").contains("(edited)"), lineOf(screenNow, "  sound.name: "));
+                expect(lineOf(screenNow, "  play.revert: ").contains("words dark"), lineOf(screenNow, "  play.revert: "));
                 if (auto* revert = panel->board().map().find("play.revert"))
                     expectEquals(revert->getHelpText(), "Revert: back to Supersaw as loaded" + dot + "click", "WP11's hint");
                 (void) isPicture("play.revert");
@@ -834,7 +878,7 @@ public:
                 (void) clickNamed("play.revert");
                 expect(! synth->isPatchDirty(), "back as loaded");
                 expectWithinAbsoluteError(macro->getValue(), loadedAt, 1.0e-4f, "the macro as loaded");
-                expect(lineOf(readScreen(), "  play.revert: ").contains("shown only while"), "hidden again");
+                expect(lineOf(readScreen(), "  play.revert: ").contains("words grey"), "idle again");
                 expect(synth->hasEditRecall() && synth->editRecallName() == "Supersaw", "the list's Undo row: " + synth->editRecallName());
                 expect(synth->restoreEditRecall(), "the list's Undo row taken");
                 expectWithinAbsoluteError(macro->getValue(), editedAt, 1.0e-4f, "the edit back");
@@ -937,9 +981,20 @@ private:
                 arguments->setProperty("name", nameText);
             return tool("read_access", arguments);
         };
+        // 0.25.0 (D604): the sound list is the name's popup and the Arp the Play view's, each in the tree while shown
+        if (! panel.board().soundListOpen())
+            panel.board().openBrowser();
+        const bool playWasShown = synth.getViewState().playOpen;
+        if (! playWasShown)
+            (void) panel.clickForMcp("view.play");
+        panel.frameNow();
         const auto whole = firstText(access({}));
         expect(whole.startsWith("The panel as a screen reader gets it"), whole.upToFirstOccurrenceOf("\n", false, false));
         expect(whole.contains("\"Previous sound\"") && whole.contains("\"Sound list\"") && whole.contains("\"Arp\""), "the regions and names in the tree");
+        (void) panel.board().closeSoundList();
+        if (! playWasShown)
+            (void) panel.clickForMcp("view.play");
+        panel.frameNow();
         const auto knob = firstText(access("macro.1"));
         expect(knob.startsWith("macro.1 as a screen reader gets it"), knob.upToFirstOccurrenceOf("\n", false, false));
         expect(knob.contains("slider") && knob.contains("["), knob);
@@ -1065,7 +1120,7 @@ private:
         map.link(cm::Place::knob2, { cm::ControlId::Kind::cc, 2, 22 }, cm::Encoding::absolute);
         map.link(cm::Place::page, { cm::ControlId::Kind::note, 10, 40 }, cm::Encoding::absolute);
         setup.useForTesting(map); // nothing written to this computer's setup
-        if (! panel.describeForMcp(false).contains("the lid open"))
+        if (! synth.getViewState().lidOpen) // 0.25.0 (D604): the Editor view, the lid's heir ("Editor shown" in read_screen)
             (void) panel.clickForMcp("lid");
         (void) clickNamed("tab.layerA");
         (void) clickNamed("card.A.G1");
@@ -1141,8 +1196,9 @@ private:
     }
 
     /** WP15 bundle 6 (D443): a text typed through the keys tool that says no value is refused, its words in read_screen's
-        HINT LINE; a locked knob's line gives its value and the padlock on its cap; the lid's Balance, Detune and Spread
-        open the knob menu by '.menu', its rows by their words, Lock clicked by name. */
+        HINT LINE; a locked knob's line gives its value and the padlock on its cap; Balance, Detune and Spread (0.25.0,
+        D604: the top card's sliders, their tab.* names kept) open the knob menu by '.menu', its rows by their words, Lock
+        clicked by name. */
     MCP_TEST_APART void knobPolishByMcp(SynthAudioProcessor& synth, PanelEditor& panel, coolsynth::mcp::Server& server)
     {
         const auto tool = [&](const juce::String& toolName, juce::DynamicObject* arguments)
@@ -1210,10 +1266,11 @@ private:
         (void) keys({ "Escape" }, "card.A.P2.knob.1");
         expect(cutoffKnob != nullptr && ! cutoffKnob->typing(), "Escape from the knob closed it");
         expectEquals(lineOf(readScreen(), "card.A.P2.knob.1"), before, "the value kept");
-        // a value that reads: set, the box closed; the lid's Balance takes "A 20"
+        // a value that reads: set, the box closed; Balance (the top card's slider, D604) takes "A 20"
         expect(typeInto("card.A.P2.knob.1", "1.2 kHz").startsWith("Clicked card.A.P2.knob.1"), "1.2 kHz typed");
         expect(lineOf(readScreen(), "card.A.P2.knob.1").contains("1.20 kHz"), lineOf(readScreen(), "card.A.P2.knob.1"));
         expect(typeInto("tab.balance", "A 20").startsWith("Clicked tab.balance"), "A 20 typed on Balance");
+        // 0.25.0: check on the first run (Balance is the top card's slider now, D604: its value as the Knob words it)
         expect(lineOf(readScreen(), "tab.balance").contains("Balance = A 20 %"), lineOf(readScreen(), "tab.balance"));
         expect(typeInto("tab.detune", "wide").startsWith("Refused: Detune: \"wide\" is not a value"), "Detune refuses a word");
         (void) keys({ "Escape" }, "tab.detune");
@@ -1233,11 +1290,12 @@ private:
         synth.clearLocks();
         panel.frameNow();
 
-        // the lid's settings: the knob menu by name, Lock and MIDI learn among its rows, Lock clicked
+        // the layer settings, the top card's sliders (0.25.0, D604): the knob menu by name, Lock and MIDI learn among its
+        // rows, Lock clicked
         for (const auto* nameText : { "tab.balance", "tab.detune", "tab.spread" })
         {
             const juce::String n(nameText);
-            expect(lineOf(readScreen(), n).contains(".menu"), lineOf(readScreen(), n));
+            expect(lineOf(readScreen(), n).contains("setting, ") && lineOf(readScreen(), n).contains("(a slider on the top card)"), lineOf(readScreen(), n));
             (void) clickNamed(n + ".menu");
             screen = readScreen();
             expect(screen.contains("  " + n + ".menu.MIDI learn: ") && screen.contains("  " + n + ".menu.Lock through sound changes: "), n + ": its rows in read_screen");
@@ -1324,8 +1382,8 @@ private:
         with its own number, and load_preset loads by those numbers as 0.9.0 did (K17); read_screen's SOUND LIST names
         the Atelier the first room, the Workshop the second. */
     /** 0.9.2, K10 and K11 (D467, D443): read_screen's CONTROLLER MARKS line says the badges the Play strip draws, the free
-        macros' hand-off and the learned settings; hidden with no controller; the CONTROLLER line names knobs 5 to 8 by
-        the Always knobs they turn. */
+        macros' hand-off and the learned settings; hidden with no controller; the CONTROLLER line names knobs 5 to 8
+        (Free since WP40). */
     MCP_TEST_APART void controllerMarksByMcp(SynthAudioProcessor& synth, PanelEditor& panel, coolsynth::mcp::Server& server)
     {
         namespace cm = coolsynth::midi;
@@ -1431,7 +1489,8 @@ private:
             expectEquals(atelier.size(), 62, "one room's list");
         }
 
-        // the sound list is on the panel with the lid closed
+        // the sound list's rows (0.25.0, D604: read_screen gives them whether its popup shows or not; the Editor hidden as
+        // the lid was closed before)
         const bool lidWasOpen = synth.getViewState().lidOpen;
         if (lidWasOpen)
             (void) panel.clickForMcp("lid");
@@ -1446,6 +1505,8 @@ private:
         {
             if (line.startsWith("SOUND LIST: "))
                 inList = true;
+            else if (inList && line.startsWith("the list ")) // 0.25.0 (D604): the popup's state on the first line, the list's head on the next
+                continue;
             else if (inList && line.startsWith("  "))
                 listed.add(line.trim().trimCharactersAtStart("> ").upToFirstOccurrenceOf("   ", false, false));
             else if (inList)
@@ -1919,14 +1980,23 @@ private:
         model.setLoadLayer(0);
         panel.frameNow();
 
-        // the sound's name opens the browser (D427); its picture is the browser's
-        expect(lineOf(readScreen(), "  sound.name: ").contains("a click opens the browser"), lineOf(readScreen(), "  sound.name: "));
-        (void) clickNamed("sound.name");
+        // the sound's name opens the sound list's popup, its Browse… the browser (0.25.0, D604; D427 before: the name
+        // opened the browser); the browser's picture is its own
+        const auto openBrowserByName = [&]
+        {
+            (void) clickNamed("sound.name");
+            expect(board.soundListOpen(), "the name's click opens the sound list's popup");
+            (void) clickNamed("list.browse");
+            expect(! board.soundListOpen(), "Browse… closes the popup");
+        };
+        expect(lineOf(readScreen(), "  sound.name: ").contains("a click opens or closes the sound list's popup"), lineOf(readScreen(), "  sound.name: "));
+        expect(lineOf(readScreen(), "  list.browse: ").contains("the full browser"), lineOf(readScreen(), "  list.browse: "));
+        openBrowserByName();
         expect(browser.showing(), "open");
         dialogPictured("browser", browser.plateSection(), [&] { (void) clickNamed("browser.close"); });
         expect(! browser.showing(), "Close closed it");
         expect(! readScreen().contains("BROWSER ("), "and read_screen no longer has it");
-        (void) clickNamed("sound.name");
+        openBrowserByName();
 
         // every name read, and each part in view pictured (the table's rows past the second only read)
         auto screen = readScreen();
@@ -1938,18 +2008,26 @@ private:
             expect(screen.contains("  " + juce::String(nameText) + ": "), juce::String("read_screen lacks ") + nameText);
         expect(screen.contains("  browser.undo: ") == synth.hasEditRecall(), "Undo named exactly while an edit is kept");
         expect(! screen.contains("  browser.showFolder: "), "Show folder only on an empty My sounds");
-        juce::StringArray names;
+        juce::StringArray names, beyond;
         for (const auto& e : map.all())
             if (e.name == "browser" || e.name.startsWith("browser."))
             {
                 expect(screen.contains("  " + e.name + ": "), "read_screen lacks " + e.name);
                 const auto rest = e.name.fromFirstOccurrenceOf("browser.row.", false, false);
                 if (inView(e.component) && (! e.name.startsWith("browser.row.") || rest.getIntValue() <= 2))
-                    names.add(e.name);
+                {
+                    // 0.25.0 (D604): the window with the Editor hidden is 486 high; a part below its foot is read, not
+                    // pictured, and listed (for the builder: the browser's lists in the short window)
+                    if (! board.getLocalBounds().contains(board.getLocalArea(e.component->getParentComponent(), e.component->getBounds())))
+                        beyond.add(e.name);
+                    else
+                        names.add(e.name);
+                }
             }
         for (const auto& n : names)
             (void) isPicture(n);
-        logMessage(juce::String(names.size()) + " browser parts pictured");
+        logMessage(juce::String(names.size()) + " browser parts pictured; below the window's foot, read only: "
+                   + (beyond.isEmpty() ? juce::String("none") : beyond.joinIntoString(", ")));
 
         // the tabs: My sounds (no Room column; empty: Show folder read and pictured, never clicked); Samples is chunk 11's
         (void) clickNamed("browser.tab.mine");
@@ -2111,7 +2189,7 @@ private:
         expect(synth.saveMySound("Mcp Browse One", false) == SynthAudioProcessor::SaveResult::saved);
         expect(synth.saveMySound("Mcp Browse Two", false) == SynthAudioProcessor::SaveResult::saved);
         (void) clickNamed("browser.close");
-        (void) clickNamed("sound.name"); // the folder read again as it opens
+        openBrowserByName(); // the folder read again as it opens
         (void) clickNamed("browser.tab.mine");
         expectEquals(browser.namesShown().joinIntoString("|"), juce::String("Mcp Browse One|Mcp Browse Two"));
         const juce::String opener = "browser.row.1.menu";
@@ -2469,7 +2547,9 @@ private:
         model.setLoadLayer(0);
         if (synth.getViewState().lidOpen)
             (void) clickNamed("lid");
-        (void) clickNamed("sound.name");
+        (void) clickNamed("sound.name"); // 0.25.0 (D604): the sound list's popup, its Browse… the browser
+        (void) clickNamed("list.browse");
+        expect(browser.showing() && ! board.soundListOpen(), "the sound's browser open, the popup closed");
         (void) clickNamed("browser.tab.samples");
         browser.scrollTo(0);
         panel.frameNow();
@@ -2602,7 +2682,9 @@ public:
             const auto screen = readScreen();
             expect(lineOf(screen, "  picture.A: ").containsIgnoreCase("muted"), lineOf(screen, "  picture.A: "));
             expect(lineOf(screen, "  picture.B: ").containsIgnoreCase("solo"), lineOf(screen, "  picture.B: "));
-            expect(lineOf(screen, "  sound.room: ").contains("Solo B"), lineOf(screen, "  sound.room: "));
+            // 0.25.0 (D604): sound.room went; the room words, Solo B with them, are read in sound.name's line (the popup's head)
+            expect(lineOf(screen, "  sound.name: ").contains("Solo B"), lineOf(screen, "  sound.name: "));
+            expect(! screen.contains("  sound.room: "), "sound.room gone");
             expect(lineOf(screen, "  the chain: ").contains("(muted, layer B solo)"), lineOf(screen, "  the chain: "));
             isPicture("picture.A");
             synth->setSoloLayer(-1);
@@ -2664,7 +2746,7 @@ public:
             synth->processBlock(buffer, midi);
             synth->flushMappedControllerEventsSync();
         };
-        if (! panel->describeForMcp(false).contains("the lid open"))
+        if (! synth->getViewState().lidOpen) // 0.25.0 (D604): the Editor view, the lid's heir
             click("lid");
         click("tab.layerA");
         synth->getInterfaceModel().openSlot(0, 1, 0);
@@ -2750,7 +2832,7 @@ public:
             expect(answer.startsWith("Clicked " + nameText), answer.substring(0, 160));
             panel->frameNow();
         };
-        if (! panel->describeForMcp(false).contains("the lid open"))
+        if (! synth->getViewState().lidOpen) // 0.25.0 (D604): the Editor view, the lid's heir
             click("lid");
         click("tab.layerA");
         synth->getInterfaceModel().openSlot(0, 1, 0);
@@ -2804,7 +2886,7 @@ public:
             juce::Component* shown = editor.get();
             coolsynth::mcp::Server server("CoolSynth", "test", coolsynth::mcp::coolSynthTools(*synth, [shown] { return shown; }, nullptr), nullptr);
             auto call = [&](const juce::String& arguments) { return server.handleMessage(request(32, "tools/call", json(arguments))); };
-            panel->board().openBrowser();
+            panel->board().openFullBrowser(); // 0.25.0 (D604): openBrowser() is the sound list's popup now
             panel->frameNow();
             expect(firstText(call(R"({"name":"click","arguments":{"name":"browser.tab.mine"}})")).startsWith("Clicked"), "My sounds by name");
             panel->frameNow();
@@ -2987,6 +3069,16 @@ public:
         (void) call(R"({"name":"hover","arguments":{"name":"nothing"}})");
         const auto screen = firstText(call(R"({"name":"read_screen","arguments":{}})"));
         expect(screen.contains("  play.save: button, opens Save sound"), "Save by name");
+        // 0.25.0 (D604): Save always in the bar, grey and inert while the sound is not edited; an edit makes it open the box
+        if (! synth->dirtyInWork())
+        {
+            expect(screen.contains("words grey: nothing to save, a click does nothing"), "Save idle as loaded");
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"play.save"}})")).startsWith("Clicked"), "the idle Save clicked by name");
+            expect(! panel->board().saveSound().showing(), "the idle Save opens nothing");
+            (void) call(R"({"name":"click","arguments":{"name":"macro.1","value":0.8}})");
+            panel->frameNow();
+        }
+        expect(synth->dirtyInWork(), "edited");
         expect(firstText(call(R"({"name":"click","arguments":{"name":"play.save"}})")).startsWith("Clicked"), "Save clicked by name");
         expect(panel->board().saveSound().showing(), "the box open");
         expect(firstText(call(R"({"name":"read_screen","arguments":{}})")).contains("SAVE SOUND"), "read_screen says it");
@@ -3156,7 +3248,8 @@ public:
 static McpLevelBarTests mcpLevelBarTests;
 
 /* 0.10.2 (WP32 bundle 3): read_screen on the scope gives the stage, who, the note, its frequency and synced or free; the
-   scope and "→ Out" pictured by name, Out clicked by name (the scope itself takes no click). The record made up. */
+   scope pictured by name. 0.25.0 (D604): "→ Out" (chain.out) left the chain; a click on the scope shows the output. The
+   record made up. */
 class McpScopeTests final : public juce::UnitTest
 {
 public:
@@ -3166,7 +3259,7 @@ public:
     {
         namespace sv3 = coolsynth::synth::v3;
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("read_screen on scope: stage, who, note, frequency, synced or free; scope and chain.out pictured; Out clicked");
+        beginTest("read_screen on scope: stage, who, note, frequency, synced or free; scope pictured; a click on it shows the output");
         auto synth = std::make_unique<SynthAudioProcessor>();
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
             if (coolsynth::presets::getFactoryPreset(i).name == "Supersaw")
@@ -3182,7 +3275,7 @@ public:
         auto readScreen = [&] { return firstText(call(R"({"name":"read_screen","arguments":{}})")); };
         const auto lineOf = [](const juce::String& screen, const juce::String& start)
         { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
-        // a master effect, so the chain prints "→ Out"
+        // a master effect, so the chain has its bracket (it printed "→ Out" until 0.25.0)
         auto& model = synth->getInterfaceModel();
         {
             const auto slots = model.slotsOf(3, 0);
@@ -3212,19 +3305,18 @@ public:
         line = lineOf(readScreen(), "  scope: ");
         for (const auto* part : { "Scope \xc2\xb7 A \xc2\xb7 Amp", "Newest voice", "stage code 6", "note E4 (64)", "frequency 329.6 Hz", "synced to its pitch", "its trace moving" })
             expect(line.contains(juce::String(juce::CharPointer_UTF8(part))), juce::String(juce::CharPointer_UTF8(part)) + " in: " + line);
-        // pictured and clicked by name
-        for (const auto* name : { "scope", "chain.out" })
+        // pictured and clicked by name; chain.out gone (D604)
         {
-            const auto shot = call(R"({"name":"screenshot","arguments":{"area":")" + juce::String(name) + R"(","zoom":2}})");
-            expect(shot["result"]["content"][0]["type"].toString() == "image", juce::String(name) + " pictured: " + shot["result"]["content"][0]["text"].toString());
+            const auto shot = call(R"({"name":"screenshot","arguments":{"area":"scope","zoom":2}})");
+            expect(shot["result"]["content"][0]["type"].toString() == "image", "scope pictured: " + shot["result"]["content"][0]["text"].toString());
         }
-        expect(firstText(call(R"({"name":"click","arguments":{"name":"chain.out"}})")).startsWith("Clicked chain.out"), "Out clicked by name");
+        expect(! readScreen().contains("  chain.out: "), "chain.out gone");
+        expect(firstText(call(R"({"name":"click","arguments":{"name":"scope"}})")).startsWith("Clicked scope"), "the scope clicked by name (D604: Out's heir)");
         panel->frameNow();
         const auto screen = readScreen();
         expect(lineOf(screen, "  scope: ").contains(juce::String(juce::CharPointer_UTF8("Scope \xc2\xb7 Output, All voices"))), lineOf(screen, "  scope: "));
         expect(lineOf(screen, "  scope: ").contains("asked code 48"), lineOf(screen, "  scope: "));
-        expect(lineOf(screen, "  chain.out: ").contains("chosen"), lineOf(screen, "  chain.out: "));
-        expect(firstText(call(R"({"name":"click","arguments":{"name":"scope"}})")).startsWith("Not clicked"), "the scope takes no click");
+        expect(lineOf(screen, "  scope: ").contains("(the main output, chosen by a click on the scope)"), lineOf(screen, "  scope: "));
         panel->board().showLive(sv3::LiveFrame {}, 310.0);
         while (synth->undo())
             ;
@@ -3281,11 +3373,12 @@ public:
         panel->board().showLive(f, now);
         {
             const auto screen = readScreen();
-            expect(lineOf(screen, "  fader.layerA: ").contains("meter left 1.0 dB, right -3.0 dB, peak 1.0 dB and -3.0 dB, over 0 dBFS: its triangle amber"),
+            // 0.25.0 (D604): the meter's lamp no longer drawn (its triangle and red cell went); still held and said
+            expect(lineOf(screen, "  fader.layerA: ").contains("meter left 1.0 dB, right -3.0 dB, peak 1.0 dB and -3.0 dB, over 0 dBFS (held 1.5 s)"),
                    lineOf(screen, "  fader.layerA: "));
             expect(lineOf(screen, "  fader.layerB: ").contains("meter left -18.0 dB, right -19.0 dB, peak -18.0 dB and -19.0 dB, not over"), lineOf(screen, "  fader.layerB: "));
             expect(lineOf(screen, "  fader.effects: ").contains("meter left -24.0 dB, right -26.0 dB, peak -24.0 dB and -26.0 dB, not over"), lineOf(screen, "  fader.effects: "));
-            expect(lineOf(screen, "  fader.volume: ").contains("meter left -1.0 dB, right -1.0 dB, peak -1.0 dB and -1.0 dB, clipped: its cell red, Clip in its value line"),
+            expect(lineOf(screen, "  fader.volume: ").contains("meter left -1.0 dB, right -1.0 dB, peak -1.0 dB and -1.0 dB, clipped: Clip in its value line"),
                    lineOf(screen, "  fader.volume: "));
             expect(lineOf(screen, "  meter.out: ").contains("left -1.0 dB, right -1.0 dB") && lineOf(screen, "  meter.out: ").contains("clipped"), lineOf(screen, "  meter.out: "));
         }
@@ -3379,6 +3472,10 @@ public:
 
         beginTest("read_screen on arp.screen: the notes held and the step playing, from the record; pictured and clicked by name");
         expect(firstText(call(R"({"name":"click","arguments":{"name":"lid"}})")).startsWith("Clicked"), "the lid closed");
+        // 0.25.0 (D604): the pattern screen is the Play view's; hidden again at the end
+        const bool playWasShown = synth->getViewState().playOpen;
+        if (! playWasShown)
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"view.play"}})")).startsWith("Clicked view.play"), "the Play view shown");
         if (auto* p = state.getParameter(ids::arpOfLayer(ids::soundArp, ids::arpEnabled)))
             p->setValueNotifyingHost(1.0f);
         if (auto* p = state.getParameter(ids::arpOfLayer(ids::soundArp, ids::arpOctaveRange)))
@@ -3405,6 +3502,8 @@ public:
         panel->board().showLive(sv3::LiveFrame {}, now += 0.1);
         line = lineOf(readScreen(), "  arp.screen: ");
         expect(line.contains("no notes held"), "the arp's record off: " + line);
+        if (! playWasShown)
+            (void) call(R"({"name":"click","arguments":{"name":"view.play"}})");
         while (synth->undo())
             ;
         editor.reset();
@@ -3449,15 +3548,17 @@ public:
             expect(click("pinned").startsWith("Clicked"), "the Pinned button by its new name");
         panel->frameNow();
         expect(synth->getViewState().macrosOpen, "the Pinned strip open");
-        const auto button = lineOf("pinned:");
+        // 0.25.0 (D604): the view switch's Controls is the Pinned button's heir ("pinned" and "macros" its second names);
+        // on (dark) while the pinned row shows, off when hidden
+        const auto button = lineOf("view.controls:");
         logMessage(button);
-        // 0.14.0 (WP40): with the lid open and the bar shown the button reads Hide pinned; hidden, Pinned (N)
-        expect(button.contains("\"Hide pinned\""), "the button's words with the bar shown: " + button);
-        expect(click("pinned").startsWith("Clicked"), "Hide pinned");
+        expect(button.contains("button, Controls, on"), "the switch's words with the row shown: " + button);
+        expect(click("pinned").startsWith("Clicked"), "Controls hidden by the old name");
         panel->frameNow();
-        expect(lineOf("pinned:").contains("\"Pinned (" + juce::String(model.pinnedCount()) + ")"), "the button's words with N: " + lineOf("pinned:"));
+        expect(! synth->getViewState().macrosOpen && lineOf("view.controls:").contains("button, Controls, off"), "the switch's words with the row hidden: " + lineOf("view.controls:"));
         expect(click("pinned").startsWith("Clicked"), "Pinned shown again");
         panel->frameNow();
+        expect(synth->getViewState().macrosOpen, "the pinned row back");
         expect(panel->board().map().find("macros") != nullptr, "macros kept as its second name");
         // knob 5, free on this sound or not, is a default or a macro; a default reads its Glide
         logMessage(lineOf("PINNED:"));

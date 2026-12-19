@@ -808,13 +808,21 @@ private:
         (void) panel.clickForMcp("matrix.list");
         egint181::savePicture(*this, panel, "matrix-list", look);
         (void) panel.clickForMcp("tab.layerA");
+        // 0.25.0 (D604): the closed lid is the Editor hidden with the Play lanes shown (the Arp, Chord and Voices lanes)
         (void) panel.clickForMcp("lid");
+        if (! o->synth->getViewState().playOpen)
+            panel.board().togglePlay();
         egint181::savePicture(*this, panel, "closed", look);
-        { // the closed lid's search: "Search sounds" whole in the field, with the Arp on (the Sounds lane 244 wide)
+        { // the sound list's search (0.25.0: a popup from the sound's name): "Search sounds" whole in the field
+            if (! panel.board().soundListOpen())
+                panel.board().openBrowser();
+            panel.frameNow();
             auto& field = panel.board().soundList().searchField();
             const float words = coolsynth::kit::shapedWidth(field.getFont(), field.getTextToShowWhenEmpty());
             const float room = static_cast<float>(field.getWidth() - field.getLeftIndent() - field.getBorder().getLeftAndRight());
             expect(words <= room, "\"Search sounds\" whole: " + juce::String(words, 1) + " in " + juce::String(room, 1));
+            (void) panel.board().closeSoundList();
+            panel.frameNow();
         }
         // 0.18.4: the Arp's and the Chord's strips grey while off, in their colour while on
         const auto idleStrips = [&panel]

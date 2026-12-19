@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.24.0.
+Version 0.25.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -13,7 +13,7 @@ After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and comm
   - restKnobs: the knobs behind a card's arrow, in order; shown: a setting's words at its lowest and highest value.
   - sourceExtras: the settings every source slot has besides its type's knobs.
 - parts.json: the panel's named parts, the names the app's MCP server reads and clicks, with kind, the setting each moves and its bounds in the 1280-wide panel's pixels.
-  - Three states: the lid closed (closed), the lid open on layer A (layerA), the Matrix tab (matrix); the sound Supersaw, the Ice look.
+  - Three states of the bar's view switch: Controls, Play and Keys shown with the Editor hidden (play), Controls, the Editor on layer A and Keys, as the panel first opens (layerA), the Matrix tab (matrix); the sound Supersaw, the Ice look.
 - looks.json: the two looks, Ice and Fresh, every colour by the code's name; the fonts with their files and sizes; the panel's named measures.
 - FACTS.md: this page, the same facts in short lines.
 
@@ -74,11 +74,11 @@ Units:
 - filter slots (p1, p2, p3): 9 types, Off included.
 - effect slots (i1, i2, i3, i4, i5, i6): 15 types, Off included.
 - masterEffect slots (f1, f2, f3, f4, f5, f6): 15 types, Off included.
-- Parts: 292 names in all.
-  - closed: 97
-  - layerA: 226
-  - matrix: 133
-- Panel: 1280 wide, 592 high with the lid closed, 950 open.
+- Parts: 288 names in all.
+  - play: 109
+  - layerA: 219
+  - matrix: 134
+- Panel: 1280 wide, 688 high in the play state, 1008 as it first opens.
 
 ## Module types and their knobs
 
@@ -489,7 +489,7 @@ have the same fields as the first.
 ## The fonts
 
 - label: Inter Medium, weight 500, Inter-Medium.ttf
-  - sizes used (px): type::silk 10, type::wellNameUnit 10, type::item 12, type::itemKind 10, type::glassName 10, Knob::nameFont 9.5
+  - sizes used (px): type::silk 10, type::wellNameUnit 10, type::item 12, type::itemKind 10, type::glassName 10, Knob::nameFont 10
 - labelBold: Inter SemiBold, weight 600, Inter-SemiBold.ttf
   - sizes used (px): type::cap 11, type::capBig 12, type::glassLetter 11, type::glassTag 8
 - title: Archivo ExtraBold, weight 800, Archivo-ExtraBold.ttf
@@ -506,106 +506,102 @@ have the same fields as the first.
 
 Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 
-### closed
+### play
 
-- arp: arp.on
+- arp: arp.accent, arp.accentEvery, arp.chance, arp.gate, arp.latch, arp.newPatterns, arp.octaves, arp.on, arp.pattern, arp.pulses, arp.ratchet, arp.ratchetChance, arp.rate, arp.rhythm, arp.rotation, arp.screen, arp.steps, arp.swing
 - arpBox: arpBox
 - brightness: brightness
-- chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2, chain.out
+- chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2
 - chord: chord.keys, chord.learn, chord.on, chord.strum, chord.type
 - closed: closed.voices.accent, closed.voices.bend, closed.voices.glide, closed.voices.layerA, closed.voices.layerB, closed.voices.mode, closed.voices.slide, closed.voices.threshold, closed.voices.voices
+- editor: editor
 - fader: fader.effects, fader.layerA, fader.layerB, fader.volume
 - glide: glide
 - hint: hint
 - hintLine: hintLine
 - keyboard: keyboard
-- keys: keys.fold, keys.mod, keys.pitch
+- keys: keys.mod, keys.pitch
 - keysRow: keysRow
-- lane: lane.arp, lane.chord, lane.sounds, lane.voices
-- lid: lid
-- list: list.byKind, list.byRoom, list.row.1, list.row.2, list.row.2.menu, list.row.3, list.row.3.menu, list.row.4, list.row.4.menu, list.row.5, list.row.5.menu, list.scroll
+- lane: lane.arp, lane.chord, lane.voices
 - load: load
 - macro: macro.1, macro.1.handle, macro.1.name, macro.2, macro.2.handle, macro.2.name, macro.3, macro.3.handle, macro.3.name, macro.4, macro.4.handle, macro.4.name, macro.5, macro.5.pick, macro.6, macro.6.pick, macro.7, macro.7.pick, macro.8, macro.8.pick
 - meter: meter.out
 - picture: picture.A, picture.B
-- pinned: pinned
-- play: play.arp, play.panic, play.save
+- play: play.arp, play.panic, play.revert, play.save
 - playStrip: playStrip
 - prefs: prefs
 - redo: redo
-- scope: scope
-- search: search
-- sound: sound.name, sound.next, sound.previous, sound.room
-- soundList: soundList
+- scope: scope, scope.lock
+- sound: sound.name, sound.next, sound.previous
 - space: space
+- tab: tab.balance, tab.copy, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.ownArp, tab.spread
 - tempo: tempo
 - undo: undo
+- view: view.controls, view.editor, view.keys, view.play
 - voices: voices
 
 ### layerA
 
 - add: add.A.effects, add.A.filters, add.A.sources, add.master
 - brightness: brightness
-- card: card.A.AMPEG, card.A.AMPEG.grow, card.A.AMPEG.knob.1, card.A.AMPEG.knob.1.name, card.A.AMPEG.knob.2, card.A.AMPEG.knob.2.name, card.A.AMPEG.knob.3, card.A.AMPEG.knob.3.name, card.A.AMPEG.knob.4, card.A.AMPEG.knob.4.name, card.A.AMPEG.shrink, card.A.EG, card.A.EG.grow, card.A.EG.knob.1, card.A.EG.knob.1.name, card.A.EG.knob.2, card.A.EG.knob.2.name, card.A.EG.knob.3, card.A.EG.knob.3.name, card.A.EG.knob.4, card.A.EG.knob.4.name, card.A.EG.shrink, card.A.G1, card.A.G1.clear, card.A.G1.drag, card.A.G1.fold, card.A.G1.grow, card.A.G1.knob.1, card.A.G1.knob.1.name, card.A.G1.knob.2, card.A.G1.knob.2.name, card.A.G1.knob.3, card.A.G1.knob.3.name, card.A.G1.knob.4, card.A.G1.knob.4.name, card.A.G1.knob.5, card.A.G1.knob.5.name, card.A.G1.knob.6, card.A.G1.knob.6.name, card.A.G1.knob.7, card.A.G1.knob.7.name, card.A.G1.knob.8, card.A.G1.knob.8.mod, card.A.G1.knob.8.name, card.A.G1.knob.9, card.A.G1.knob.9.name, card.A.G1.knob.10, card.A.G1.knob.10.name, card.A.G1.knob.11, card.A.G1.knob.11.name, card.A.G1.knob.12, card.A.G1.knob.12.name, card.A.G1.knob.13, card.A.G1.knob.13.name, card.A.G1.lamp, card.A.G1.shrink, card.A.G1.type, card.A.P1, card.A.P1.clear, card.A.P1.drag, card.A.P1.fold, card.A.P1.grow, card.A.P1.knob.1, card.A.P1.knob.1.name, card.A.P1.knob.2, card.A.P1.knob.2.name, card.A.P1.knob.3, card.A.P1.knob.3.name, card.A.P1.knob.4, card.A.P1.knob.4.name, card.A.P1.knob.5, card.A.P1.knob.5.name, card.A.P1.lamp, card.A.P1.shrink, card.A.P1.type, card.A.P2, card.A.P2.clear, card.A.P2.drag, card.A.P2.fold, card.A.P2.grow, card.A.P2.knob.1, card.A.P2.knob.1.mod, card.A.P2.knob.1.name, card.A.P2.knob.2, card.A.P2.knob.2.name, card.A.P2.knob.3, card.A.P2.knob.3.name, card.A.P2.knob.4, card.A.P2.knob.4.name, card.A.P2.knob.5, card.A.P2.knob.5.name, card.A.P2.lamp, card.A.P2.shrink, card.A.P2.type, card.M.F1, card.M.F1.clear, card.M.F1.drag, card.M.F1.fold, card.M.F1.grow, card.M.F1.keep, card.M.F1.knob.1, card.M.F1.knob.1.name, card.M.F1.knob.2, card.M.F1.knob.2.mod, card.M.F1.knob.2.name, card.M.F1.lamp, card.M.F1.shrink, card.M.F1.type, card.M.F2, card.M.F2.drag, card.M.F2.grow, card.M.F2.grow.dot, card.M.F2.keep, card.M.F2.lamp, card.M.F2.shrink
-- chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2, chain.out
+- card: card.A.AMPEG, card.A.AMPEG.grow, card.A.AMPEG.knob.1, card.A.AMPEG.knob.1.name, card.A.AMPEG.knob.2, card.A.AMPEG.knob.2.name, card.A.AMPEG.knob.3, card.A.AMPEG.knob.3.name, card.A.AMPEG.knob.4, card.A.AMPEG.knob.4.name, card.A.EG, card.A.EG.grow, card.A.EG.knob.1, card.A.EG.knob.1.name, card.A.EG.knob.2, card.A.EG.knob.2.name, card.A.EG.knob.3, card.A.EG.knob.3.name, card.A.EG.knob.4, card.A.EG.knob.4.name, card.A.G1, card.A.G1.clear, card.A.G1.drag, card.A.G1.fold, card.A.G1.grow, card.A.G1.knob.1, card.A.G1.knob.1.name, card.A.G1.knob.2, card.A.G1.knob.2.name, card.A.G1.knob.3, card.A.G1.knob.3.name, card.A.G1.knob.4, card.A.G1.knob.4.name, card.A.G1.knob.5, card.A.G1.knob.5.name, card.A.G1.knob.6, card.A.G1.knob.6.name, card.A.G1.knob.7, card.A.G1.knob.7.name, card.A.G1.knob.8, card.A.G1.knob.8.mod, card.A.G1.knob.8.name, card.A.G1.knob.9, card.A.G1.knob.9.name, card.A.G1.knob.10, card.A.G1.knob.10.name, card.A.G1.knob.11, card.A.G1.knob.11.name, card.A.G1.knob.12, card.A.G1.knob.12.name, card.A.G1.knob.13, card.A.G1.knob.13.name, card.A.G1.lamp, card.A.G1.type, card.A.P1, card.A.P1.clear, card.A.P1.drag, card.A.P1.fold, card.A.P1.grow, card.A.P1.knob.1, card.A.P1.knob.1.name, card.A.P1.knob.2, card.A.P1.knob.2.name, card.A.P1.knob.3, card.A.P1.knob.3.name, card.A.P1.knob.4, card.A.P1.knob.4.name, card.A.P1.knob.5, card.A.P1.knob.5.name, card.A.P1.lamp, card.A.P1.type, card.A.P2, card.A.P2.clear, card.A.P2.drag, card.A.P2.fold, card.A.P2.grow, card.A.P2.knob.1, card.A.P2.knob.1.mod, card.A.P2.knob.1.name, card.A.P2.knob.2, card.A.P2.knob.2.name, card.A.P2.knob.3, card.A.P2.knob.3.name, card.A.P2.knob.4, card.A.P2.knob.4.name, card.A.P2.knob.5, card.A.P2.knob.5.name, card.A.P2.lamp, card.A.P2.type, card.M.F1, card.M.F1.clear, card.M.F1.drag, card.M.F1.fold, card.M.F1.grow, card.M.F1.keep, card.M.F1.knob.1, card.M.F1.knob.1.name, card.M.F1.knob.2, card.M.F1.knob.2.mod, card.M.F1.knob.2.name, card.M.F1.lamp, card.M.F1.type, card.M.F2, card.M.F2.drag, card.M.F2.grow, card.M.F2.grow.dot, card.M.F2.keep, card.M.F2.lamp
+- chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2
 - editor: editor
 - fader: fader.effects, fader.layerA, fader.layerB, fader.volume
 - glide: glide
 - hint: hint
 - hintLine: hintLine
 - keyboard: keyboard
-- keys: keys.fold, keys.mod, keys.pitch
+- keys: keys.mod, keys.pitch
 - keysRow: keysRow
-- lid: lid
 - load: load
 - macro: macro.1, macro.1.handle, macro.1.name, macro.2, macro.2.handle, macro.2.name, macro.3, macro.3.handle, macro.3.name, macro.4, macro.4.handle, macro.4.name, macro.5, macro.5.pick, macro.6, macro.6.pick, macro.7, macro.7.pick, macro.8, macro.8.pick
 - meter: meter.out
-- modrow: modrow, modrow.amount, modrow.delay, modrow.delay.name, modrow.division, modrow.division.name, modrow.fade, modrow.fade.name, modrow.fold, modrow.matrix, modrow.oneShot, modrow.oneShot.name, modrow.phase, modrow.phase.name, modrow.rate, modrow.rate.mod, modrow.rate.name, modrow.retrigger, modrow.retrigger.name, modrow.shape, modrow.shape.name, modrow.sync, modrow.sync.name, modrow.wheelToLfo1, modrow.wheelToLfo1.name
+- modrow: modrow, modrow.amount, modrow.delay, modrow.delay.name, modrow.division, modrow.division.name, modrow.dot, modrow.fade, modrow.fade.name, modrow.fold, modrow.matrix, modrow.oneShot, modrow.oneShot.name, modrow.phase, modrow.phase.name, modrow.rate, modrow.rate.mod, modrow.rate.name, modrow.retrigger, modrow.retrigger.name, modrow.shape, modrow.shape.name, modrow.sync, modrow.sync.name, modrow.wheelToLfo1, modrow.wheelToLfo1.name
 - picture: picture.A, picture.B
-- pinned: pinned
-- play: play.arp, play.panic, play.save
+- play: play.arp, play.panic, play.revert, play.save
 - playStrip: playStrip
 - prefs: prefs
 - rack: rack, rack.A.effects, rack.A.filters, rack.A.sources, rack.M.effects
 - redo: redo
-- scope: scope
-- sound: sound.name, sound.next, sound.previous, sound.room
+- scope: scope, scope.lock
+- sound: sound.name, sound.next, sound.previous
 - source: source.add, source.bend, source.lfo1, source.velocity
 - space: space
-- tab: tab.balance, tab.copy, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.other, tab.ownArp, tab.spread
+- tab: tab.balance, tab.copy, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.spread
 - tempo: tempo
 - undo: undo
+- view: view.controls, view.editor, view.keys, view.play
 - voices: voices
 
 ### matrix
 
 - brightness: brightness
-- chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2, chain.out
+- chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2
 - editor: editor
 - fader: fader.effects, fader.layerA, fader.layerB, fader.volume
 - glide: glide
 - hint: hint
 - hintLine: hintLine
 - keyboard: keyboard
-- keys: keys.fold, keys.mod, keys.pitch
+- keys: keys.mod, keys.pitch
 - keysRow: keysRow
-- lid: lid
 - load: load
 - macro: macro.1, macro.1.handle, macro.1.name, macro.2, macro.2.handle, macro.2.name, macro.3, macro.3.handle, macro.3.name, macro.4, macro.4.handle, macro.4.name, macro.5, macro.5.pick, macro.6, macro.6.pick, macro.7, macro.7.pick, macro.8, macro.8.pick
 - matrix: matrix, matrix.cell.Tail.A.AMP.Pitch, matrix.cell.Tail.A.ENV.Env1.Times, matrix.cell.Tail.A.G1.VA.Detune, matrix.cell.Tail.A.LFO.VoiceLFO1.Rate, matrix.cell.Tail.A.P2.Ladder.Cutoff, matrix.cell.Thickness.A.AMP.Pitch, matrix.cell.Thickness.A.ENV.Env1.Times, matrix.cell.Thickness.A.G1.VA.Detune, matrix.cell.Thickness.A.LFO.VoiceLFO1.Rate, matrix.cell.Thickness.A.P2.Ladder.Cutoff, matrix.cell.Vibrato.A.AMP.Pitch, matrix.cell.Vibrato.A.ENV.Env1.Times, matrix.cell.Vibrato.A.G1.VA.Detune, matrix.cell.Vibrato.A.LFO.VoiceLFO1.Rate, matrix.cell.Vibrato.A.P2.Ladder.Cutoff, matrix.cell.VoiceLFO1.A.AMP.Pitch, matrix.cell.VoiceLFO1.A.ENV.Env1.Times, matrix.cell.VoiceLFO1.A.G1.VA.Detune, matrix.cell.VoiceLFO1.A.LFO.VoiceLFO1.Rate, matrix.cell.VoiceLFO1.A.P2.Ladder.Cutoff, matrix.cell.Warmth.A.AMP.Pitch, matrix.cell.Warmth.A.ENV.Env1.Times, matrix.cell.Warmth.A.G1.VA.Detune, matrix.cell.Warmth.A.LFO.VoiceLFO1.Rate, matrix.cell.Warmth.A.P2.Ladder.Cutoff, matrix.cells, matrix.fixed.A, matrix.fixed.B, matrix.grid, matrix.list, matrix.rows
 - meter: meter.out
-- modrow: modrow, modrow.amount, modrow.delay, modrow.delay.name, modrow.division, modrow.division.name, modrow.fade, modrow.fade.name, modrow.fold, modrow.matrix, modrow.oneShot, modrow.oneShot.name, modrow.phase, modrow.phase.name, modrow.rate, modrow.rate.mod, modrow.rate.name, modrow.retrigger, modrow.retrigger.name, modrow.shape, modrow.shape.name, modrow.sync, modrow.sync.name, modrow.wheelToLfo1, modrow.wheelToLfo1.name
+- modrow: modrow, modrow.amount, modrow.delay, modrow.delay.name, modrow.division, modrow.division.name, modrow.dot, modrow.fade, modrow.fade.name, modrow.fold, modrow.matrix, modrow.oneShot, modrow.oneShot.name, modrow.phase, modrow.phase.name, modrow.rate, modrow.rate.mod, modrow.rate.name, modrow.retrigger, modrow.retrigger.name, modrow.shape, modrow.shape.name, modrow.sync, modrow.sync.name, modrow.wheelToLfo1, modrow.wheelToLfo1.name
 - picture: picture.A, picture.B
-- pinned: pinned
-- play: play.arp, play.panic, play.save
+- play: play.arp, play.panic, play.revert, play.save
 - playStrip: playStrip
 - prefs: prefs
 - redo: redo
-- scope: scope
-- sound: sound.name, sound.next, sound.previous, sound.room
+- scope: scope, scope.lock
+- sound: sound.name, sound.next, sound.previous
 - source: source.add, source.bend, source.lfo1, source.velocity
 - space: space
-- tab: tab.balance, tab.copy, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.ownArp, tab.spread
+- tab: tab.balance, tab.copy, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.spread
 - tempo: tempo
 - undo: undo
+- view: view.controls, view.editor, view.keys, view.play
 - voices: voices

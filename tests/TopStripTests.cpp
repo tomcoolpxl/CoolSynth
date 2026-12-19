@@ -1,6 +1,9 @@
 // The top strip of 0.10.0 (WP29 bundle 2, docs/design/interface-packages/WP29-redesign-release-1-lid-open.md): the
 // chain of chips per layer and the master's, the scope, the Always plate with Glide, Brightness and Space and the four
 // faders, the OUT meter on Volume's fader, the Macros strip behind its button, the lid's button at the tab row's end.
+// 0.25.0 (D604, TopLayout.h): the top card (the chain's rows at 80 and 132, the master in columns after a bracket, the
+// scope 180 by 94 at 808, 80), the faders plate's four lettered faders with their meter windows, the six sliders under
+// them, the bar's view switch (Controls, Play, Editor, Keys) in place of the lid's and the Pinned buttons.
 // Read through the map and the MCP's calls, as an agent reads the panel. Groups "Top strip (0.10.0): ...". The
 // processors and editors live on the heap (MSVC Debug frames).
 
@@ -43,7 +46,8 @@ namespace
         PanelEditor* panel = nullptr;
     };
 
-    /** The editor on Supersaw, the lid closed; no panel: null. */
+    /** The editor on Supersaw, the Editor view hidden (was the lid closed), Controls and Keys shown, Play hidden; no
+        panel: null. */
     Open openOnSupersaw()
     {
         Open o;
@@ -53,8 +57,15 @@ namespace
         o.panel = dynamic_cast<PanelEditor*>(o.editor.get());
         if (o.panel != nullptr)
         {
-            if (o.synth->getViewState().lidOpen)
-                (void) o.panel->clickForMcp("lid");
+            const auto& view = o.synth->getViewState();
+            if (view.lidOpen)
+                (void) o.panel->clickForMcp("lid"); // 0.25.0: view.editor's second name
+            if (view.playOpen)
+                (void) o.panel->clickForMcp("view.play");
+            if (! view.macrosOpen)
+                (void) o.panel->clickForMcp("view.controls");
+            if (view.keysFolded)
+                (void) o.panel->clickForMcp("view.keys");
             o.panel->frameNow();
         }
         return o;
@@ -139,7 +150,9 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("The typical sound: a chip per stage on rows A and B at 75 and 127, the master's at 101, no glass (0.15.0)");
+        // 0.25.0 (D604, PlayStrip::layOutChain): the rows A and B 42 high at 80 and 132, centred in the chain plate (64 to
+        // 191); one master effect a column alone, centred on both rows (106); chips 104 wide while a row has five or fewer
+        beginTest("The typical sound: a chip per stage on rows A and B at 80 and 132, the master's at 106, 104 wide, no glass (0.25.0)");
         auto o = openOnSupersaw();
         expect(o.panel != nullptr);
         if (o.panel == nullptr)
@@ -159,11 +172,13 @@ public:
             if (chip == nullptr)
                 continue;
             const auto at = board.getLocalArea(chip, chip->getLocalBounds());
-            const int row = juce::String(name).startsWith("chain.A") ? 75 : juce::String(name).startsWith("chain.B") ? 127 : 101;
+            const int row = juce::String(name).startsWith("chain.A") ? 80 : juce::String(name).startsWith("chain.B") ? 132 : 106;
             expectEquals(at.getY(), row, juce::String(name) + " on its row");
             expectEquals(at.getHeight(), 42, juce::String(name) + ": 42 high");
-            expect(at.getWidth() >= 36, juce::String(name) + ": 36 wide or more");
+            expectEquals(at.getWidth(), juce::roundToInt(coolsynth::panel::PlayStrip::chipFullWidth), juce::String(name) + ": full width, 104");
+            expect(at.getRight() <= juce::roundToInt(coolsynth::panel::PlayStrip::scopeBoxArea().getX()), juce::String(name) + " before the scope: " + at.toString());
         }
+        expect(board.playStrip().pictureSays().contains("chips full width"), board.playStrip().pictureSays());
         expect(map.find("glass.A.G1") == nullptr, "no glass");
         expect(lineOf(map, "chain.A.G1").contains("VA"), "read_screen names the chip: " + lineOf(map, "chain.A.G1"));
         expect(lineOf(map, "chain.A.P1").contains("Ladder"), lineOf(map, "chain.A.P1"));
@@ -172,14 +187,14 @@ public:
         expect(board.playStrip().pictureSays().contains("A: VA"), board.playStrip().pictureSays()); // by its name (0.11.0, WP34 bundle 3)
         logMessage("the typical chain: " + board.playStrip().pictureSays());
 
-        beginTest("Nothing chosen: the scope on the newest voice after A's Amp (WP32); a chip clicked with the lid closed opens it on its layer, the scope and the card in hand follow");
+        beginTest("Nothing chosen: the scope on the newest voice after A's Amp (WP32); a chip clicked with the Editor hidden shows it on its layer, the scope and the card in hand follow");
         expect(map.find("scope") != nullptr, "the scope by name");
         expect(lineOf(map, "scope").contains(juce::String(juce::CharPointer_UTF8("Scope \xc2\xb7 A \xc2\xb7 Amp, Newest voice"))), "nothing chosen: " + lineOf(map, "scope"));
-        expect(! view.lidOpen, "the lid closed");
+        expect(! view.lidOpen, "the Editor hidden");
         const auto said = panel.clickForMcp("chain.B.P1");
         expect(said.startsWith("Clicked"), said);
         panel.frameNow();
-        expect(view.lidOpen, "the lid open");
+        expect(view.lidOpen, "the Editor shown");
         expectEquals(view.tab, 1, "on layer B's tab");
         expect(lineOf(map, "scope").contains(juce::String(juce::CharPointer_UTF8("Scope \xc2\xb7 B \xc2\xb7 SVF"))), "the scope names B's SVF: " + lineOf(map, "scope"));
         expectEquals(synth.getInterfaceModel().openSlotOf(1, 1), 0, "B's P1 the card in hand");
@@ -212,20 +227,30 @@ public:
         (void) panel.clickForMcp("lid");
         panel.frameNow();
 
-        beginTest("The crowded chain: three lines of 28 with short names, the master after A + B (0.15.0)");
+        // 0.25.0 (D604): no third line; every chip narrows alike, the rows stay at 80 and 132, the master's six in three
+        // columns of two after the bracket (F1 on row A's line, F2 under it on row B's), all before the scope at 808
+        beginTest("The narrowed chain: every chip one width, the rows at 80 and 132 and 42 high, the master in columns of two, short names (0.25.0)");
         crowded(synth);
         panel.frameNow();
-        expect(board.playStrip().pictureSays().contains("crowded"), board.playStrip().pictureSays());
-        for (const auto& [name, row] : { std::pair<const char*, int> { "chain.A.G1", 70 }, { "chain.B.G1", 106 }, { "chain.master.F1", 142 } })
+        expect(board.playStrip().pictureSays().contains("narrowed: chips "), board.playStrip().pictureSays());
+        const auto& laid = board.playStrip().chainShown();
+        expect(laid.crowded && laid.chipWidth < coolsynth::panel::PlayStrip::chipFullWidth, "narrower than in full: " + juce::String(laid.chipWidth));
+        expect(laid.chipWidth >= 32.0f, "never under 32 (three letters): " + juce::String(laid.chipWidth));
+        const int scopeLeft = juce::roundToInt(coolsynth::panel::PlayStrip::scopeBoxArea().getX());
+        for (const auto& [name, row] : { std::pair<const char*, int> { "chain.A.G1", 80 }, { "chain.B.G1", 132 }, { "chain.master.F1", 80 }, { "chain.master.F2", 132 } })
             if (auto* chip = map.find(name))
             {
                 const auto at = board.getLocalArea(chip, chip->getLocalBounds());
                 expectEquals(at.getY(), row, juce::String(name) + " on its line");
-                expectEquals(at.getHeight(), 28, juce::String(name) + ": 28 high");
-                expect(at.getRight() <= 590, juce::String(name) + " inside the chain's 546, 12 before the scope: " + at.toString());
+                expectEquals(at.getHeight(), 42, juce::String(name) + ": 42 high");
+                expectEquals(at.getWidth(), juce::roundToInt(laid.chipWidth), juce::String(name) + ": the chain's one width");
+                expect(at.getRight() <= scopeLeft, juce::String(name) + " before the scope at " + juce::String(scopeLeft) + ": " + at.toString());
             }
             else
                 expect(false, juce::String(name) + " shown");
+        if (auto* f1 = map.find("chain.master.F1"); f1 != nullptr && map.find("chain.A.I6") != nullptr)
+            expect(board.getLocalArea(f1, f1->getLocalBounds()).getX() > board.getLocalArea(map.find("chain.A.I6"), map.find("chain.A.I6")->getLocalBounds()).getRight(),
+                   "the master after the rows");
         expect(lineOf(map, "chain.A.G1").contains("WT"), "Wavetable's short name: " + lineOf(map, "chain.A.G1"));
         logMessage("the crowded chain: " + board.playStrip().pictureSays());
 
@@ -257,7 +282,10 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("Four faders by name, the old names kept; Always' knobs on one line, the faders' names on another");
+        // 0.25.0 (D604): the faders plate (1006 to 1258): four columns of 48 from 1018, 60 apart; each fader's box 5 in (its
+        // groove's middle 16 in), its value under the box at 74 + 91 + 3; no names under them (lettered caps). The six
+        // sliders on the row under the plates, 22 high on its middle (197 to 225): their middle at 211
+        beginTest("Four faders by name, the old names kept; the six sliders on one line, the faders' values on another");
         auto o = openOnSupersaw();
         expect(o.panel != nullptr);
         if (o.panel == nullptr)
@@ -277,15 +305,17 @@ public:
             if (fader == nullptr)
                 continue;
             const auto c = board.getLocalPoint(fader, fader->centre());
-            expectWithinAbsoluteError(c.x, std::round(824.0f + 238.7f + 55.4f * static_cast<float>(i)), 0.51f, juce::String(faders[i]) + "'s track, the designer's pitch of 55.4");
-            const auto nameBox = board.getLocalArea(fader, fader->nameArea());
-            expectWithinAbsoluteError(nameBox.getY(), 147.0f, 0.51f, juce::String(faders[i]) + "'s name line, the designer's 147");
+            expectWithinAbsoluteError(c.x, 1034.0f + 60.0f * static_cast<float>(i), 0.51f, juce::String(faders[i]) + "'s groove, the designer's columns 60 apart");
+            expectWithinAbsoluteError(c.y, 119.5f, 0.51f, juce::String(faders[i]) + "'s groove's middle, its box 74 to 165");
+            const auto valueBox = board.getLocalArea(fader, fader->numberArea());
+            expectWithinAbsoluteError(valueBox.getY(), 168.0f, 0.51f, juce::String(faders[i]) + "'s value line, 3 under its box");
+            expect(fader->nameArea().isEmpty(), juce::String(faders[i]) + ": no name drawn (its cap lettered " + fader->lettered + ")");
         }
-        for (const auto* name : { "glide", "brightness", "space" })
+        for (const auto* name : { "tab.balance", "tab.detune", "tab.spread", "glide", "brightness", "space" })
             if (auto* k = dynamic_cast<Knob*>(map.find(name)))
-                expectWithinAbsoluteError(board.getLocalPoint(k, k->centre()).y, 104.5f, 0.51f, juce::String(name) + " on the knobs' line, the designer's dial from 84");
+                expectWithinAbsoluteError(board.getLocalPoint(k, k->centre()).y, 211.0f, 0.51f, juce::String(name) + " on the sliders' line, the row's middle");
             else
-                expect(false, juce::String(name) + " a knob");
+                expect(false, juce::String(name) + " a slider");
 
         auto* volume = dynamic_cast<Knob*>(map.find("fader.volume"));
         auto* layerA = dynamic_cast<Knob*>(map.find("fader.layerA"));
@@ -338,11 +368,12 @@ public:
             expect(meterA != nullptr, "Layer A's meter");
             if (meterA != nullptr)
             {
-                // about cx + 12.5: the meter's second column, where it takes the mouse
+                // 0.25.0 (D604): the meter's bars in their window 5 after the fader's box, from the groove's middle + 18
+                // to + 25; cx + 23.5 is on its second column, where it takes the mouse
                 const auto cx = board.getLocalPoint(layerA, layerA->centre());
-                const auto onMeter = meterA->getLocalPoint(&board, cx.translated(12.5f, 0.0f));
+                const auto onMeter = meterA->getLocalPoint(&board, cx.translated(23.5f, 0.0f));
                 expect(meterA->hitTest(juce::roundToInt(onMeter.x), juce::roundToInt(onMeter.y)), "the meter takes the mouse there");
-                expect(board.getComponentAt(cx.translated(12.5f, 0.0f).roundToInt()) == meterA, "the meter is what the mouse finds");
+                expect(board.getComponentAt(cx.translated(23.5f, 0.0f).roundToInt()) == meterA, "the meter is what the mouse finds");
                 const auto dragOn = [&](juce::Component& c, juce::Point<float> at)
                 {
                     c.mouseDown(mouseOn(c, at, at));
@@ -377,16 +408,18 @@ public:
             }
         }
 
-        beginTest("The OUT meter on Volume's fader: its columns 7 and 11 after the track, a clip held 1.5 s, Clip in Volume's value line");
+        // 0.25.0 (D604): the designer's meter window (11 by 91) 5 after the fader's box (22 wide, the groove's middle 16
+        // in), the bars 2 inside it: from the groove's middle + 18, from 76, 87 high
+        beginTest("The OUT meter on Volume's fader: its bars in the window after the fader's box, a clip held 1.5 s, Clip in Volume's value line");
         auto* meter = map.find("meter.out");
         expect(meter != nullptr, "meter.out");
         if (meter == nullptr)
             return;
         const auto vc = board.getLocalPoint(volume, volume->centre());
         const auto meterAt = board.getLocalArea(meter, meter->getLocalBounds());
-        expectWithinAbsoluteError(static_cast<float>(meterAt.getX()), vc.x + 7.0f, 1.0f, "the meter's first column 7 after Volume's track");
-        expectEquals(meterAt.getY(), 68, "from the track's top, the designer's 68 (0.15.0)");
-        expectEquals(meterAt.getHeight(), 76, "as high as the track, 76");
+        expectWithinAbsoluteError(static_cast<float>(meterAt.getX()), vc.x + 18.0f, 1.0f, "the meter's first column 18 after Volume's groove");
+        expectEquals(meterAt.getY(), 76, "2 inside the window's top at 74");
+        expectEquals(meterAt.getHeight(), 87, "the window's 91 less 2 each end");
         sv3::LiveFrame f {};
         f.outputPeakLeft = f.outputPeakRight = 1.1f;
         f.outputClipped = 1;
@@ -418,7 +451,10 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("The lid closed (WP30): the lanes under the strip, the buttons at their open-lid places, the Macros strip above the hint line; its height");
+        // 0.25.0 (D604): no lid; the bar's view switch (Controls, Play, Editor, Keys) in its right plate (996 to 1264),
+        // 28 high from 247: the eye 5 + 5 in, 18, then 8; Controls 70, Play 47, Editor 56, Keys 51, 1 apart. "lid" is
+        // view.editor's second name, "pinned" and "macros" view.controls'
+        beginTest("Editor hidden (was the lid closed): the view switch in the bar, the pinned row under it; the height 486");
         auto o = openOnSupersaw();
         expect(o.panel != nullptr);
         if (o.panel == nullptr)
@@ -433,68 +469,77 @@ public:
             return c == nullptr ? juce::Rectangle<int>() : board.getLocalArea(c, c->getLocalBounds());
         };
 
-        logMessage("the lid closed: " + juce::String(panel.designHeight()) + " high");
-        expectEquals(panel.designHeight(), 592, "the lid closed: 184 + the Pinned bar 98 + the lanes 10 and 192 + 13 + the hint line and the keys 95 (0.18.0)");
-        auto lid = areaOf("lid");
-        // 0.18.0 (WP42): the designer's column of 130 at the right, from the lanes' top 292: the lid's button 40 high, the
-        // Pinned button 10 under it; the open lid's Pinned bar under the band (its plate at 194)
-        expectEquals(lid.getY(), 292, "the lid's button at the lanes' top, 292");
-        expectEquals(lid.getHeight(), 40, "40 high");
-        expectEquals(lid.getRight(), 1264, "16 from the right");
-        expect(map.find("macro.1") != nullptr && shownOn(map.find("macro.1"), &board), "the Macros strip shows with the lid closed");
-        expect(shownOn(map.find("macros"), &board), "the Macros button with the lid closed too (WP30)");
-        expectEquals(areaOf("macros").getY(), lid.getBottom() + 10, "the Pinned button 10 under the lid's button");
-        expectEquals(areaOf("macros").getRight(), 1264, "on the right line too");
+        logMessage("Editor hidden: " + juce::String(panel.designHeight()) + " high");
+        expectEquals(panel.designHeight(), 486, "Controls and Keys: 232 + the bar 48 + the pinned row 98 + 13 + the hint line 26 + the keys 69 (0.25.0)");
+        const auto editorView = areaOf("view.editor");
+        expectEquals(editorView.getX(), 1151, "Editor after the eye, Controls and Play");
+        expectEquals(editorView.getY(), 247, "the bar's buttons from 247");
+        expectEquals(editorView.getHeight(), 28, "28 high");
+        expectEquals(areaOf("view.keys").getRight(), 1259, "Keys ends 5 inside the plate's 1264");
+        expect(areaOf("lid") == editorView, "lid names view.editor");
+        expect(areaOf("macros") == areaOf("view.controls") && areaOf("pinned") == areaOf("view.controls"), "macros and pinned name view.controls");
+        expectEquals(areaOf("view.controls").getX(), 1032, "Controls 8 after the eye");
+        expect(lineOf(map, "view.editor").contains("off (a click shows editor)"), lineOf(map, "view.editor"));
+        expect(map.find("macro.1") != nullptr && shownOn(map.find("macro.1"), &board), "the pinned row shows with Editor hidden");
         if (auto* m1 = dynamic_cast<Knob*>(map.find("macro.1")))
         {
+            // the pinned row's section from 280 (the bar's foot), its places 148 by 64 at 22 from 28; the knob 36 in, on
+            // the place's middle
             const auto c = board.getLocalPoint(m1, m1->centre());
-            expectWithinAbsoluteError(c.x, 50.0f + 36.0f, 0.51f, "macro 1's knob 36 into its place at 50, as the open bar's");
-            expectWithinAbsoluteError(c.y, 194.0f + 12.0f + 32.0f, 0.51f, "the open bar's line: the plate at 194, the place 12 down, the knob 32");
+            expectWithinAbsoluteError(c.x, 28.0f + 36.0f, 0.51f, "macro 1's knob 36 into its place at 28");
+            expectWithinAbsoluteError(c.y, 280.0f + 22.0f + 32.0f, 0.51f, "the place 22 down the row at 280, the knob on its middle 32 down");
         }
 
-        beginTest("The lid open (WP40): the tab row at 194, Hide pinned and the lid's button at its right end, the Pinned bar under it");
+        beginTest("Editor shown: 1008; the layer tabs in the bar's left plate, clear of the middle plate; the pinned row shown");
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
         panel.frameNow();
-        logMessage("the lid open: " + juce::String(panel.designHeight()) + " high");
-        expectEquals(panel.designHeight(), 950, "the lid open, nothing folded: the designer's 950 with the Pinned bar (0.15.0)");
-        expectEquals(areaOf("tab.layerA").getY(), 194, "the tabs at 194, 10 under the band");
-        lid = areaOf("lid");
-        const auto macros = areaOf("macros");
-        expectEquals(lid.getY(), 194, "the lid's button in the tab row");
-        expectEquals(lid.getRight(), 1264, "16 from the right");
-        expectEquals(macros.getRight(), lid.getX() - 8, "Macros 8 before it");
-        expectEquals(macros.getY(), 194, "in the row");
-        expect(areaOf("tab.other").getRight() <= macros.getX() - 10, "the other layer's box ends 10 before Macros");
-        expect(shownOn(map.find("macro.1"), &board), "the Pinned bar shown (WP40: by default)");
+        logMessage("Editor shown: " + juce::String(panel.designHeight()) + " high");
+        expectEquals(panel.designHeight(), 1008, "Controls, Editor and Keys, nothing folded: 1008 (0.25.0)");
+        expectEquals(areaOf("tab.layerA").getY(), 247, "the tabs in the bar, from 247");
+        expectEquals(areaOf("tab.layerA").getX(), 21, "5 inside the left plate at 16");
+        expect(areaOf("view.editor") == editorView, "the view switch where it was");
+        expect(lineOf(map, "view.editor").contains("on (a click hides editor)"), lineOf(map, "view.editor"));
+        expect(areaOf("tab.copy").getRight() <= areaOf("sound.previous").getX() - 10, "the left plate's last button ends 10 before the middle plate's first");
+        expect(shownOn(map.find("macro.1"), &board), "the pinned row shown (by default)");
         const int rowTop = board.rack().row(0).getY();
         logMessage("the sources row's component at " + juce::String(rowTop));
 
-        beginTest("Hide pinned hides the bar, the lanes 98 up; again shows it (WP40)");
-        expect(lineOf(map, "pinned").contains("Pinned bar shown"), lineOf(map, "pinned")); // WP31: macros its second name
-        expect(panel.clickForMcp("macros").startsWith("Clicked"));
+        beginTest("Controls off hides the pinned row, the lanes 98 up; again shows it (0.25.0; was Hide pinned)");
+        expect(lineOf(map, "view.controls").contains("on (a click hides controls)"), lineOf(map, "view.controls"));
+        expect(panel.clickForMcp("macros").startsWith("Clicked")); // its old name
         panel.frameNow();
         expect(! shownOn(map.find("macro.1"), &board), "macro.1 hidden");
-        expectEquals(panel.designHeight(), 950 - 98, "98 lower");
+        expectEquals(panel.designHeight(), 1008 - 98, "98 lower");
         expectEquals(board.rack().row(0).getY(), rowTop - 98, "the lanes 98 up");
-        expect(lineOf(map, "pinned").contains("Pinned bar hidden"), lineOf(map, "pinned"));
-        expect(panel.clickForMcp("macros").startsWith("Clicked"));
+        expect(lineOf(map, "view.controls").contains("off (a click shows controls)"), lineOf(map, "view.controls"));
+        expect(panel.clickForMcp("view.controls").startsWith("Clicked"));
         panel.frameNow();
-        expect(panel.designHeight() == 950 && shownOn(map.find("macro.1"), &board), "shown again");
+        expect(panel.designHeight() == 1008 && shownOn(map.find("macro.1"), &board), "shown again");
 
         beginTest("Every new name read, clicked and pictured; the old ones still there");
         const auto screen = panel.describeForMcp();
-        for (const auto* name : { "scope", "fader.layerA", "fader.layerB", "fader.effects", "fader.volume", "pinned", "lid", "meter.out",
-                                  "macro.1", "macro.8", "macro.1.name", "glide", "brightness", "space", "chain.A.G1", "chain.A.amp" })
+        for (const auto* name : { "scope", "fader.layerA", "fader.layerB", "fader.effects", "fader.volume", "view.controls", "view.play", "view.editor",
+                                  "view.keys", "meter.out", "macro.1", "macro.8", "macro.1.name", "tab.balance", "tab.detune", "tab.spread", "glide",
+                                  "brightness", "space", "chain.A.G1", "chain.A.amp" })
         {
             expect(screen.contains("  " + juce::String(name) + ": "), juce::String(name) + " in read_screen");
             juce::String error;
             const auto image = panel.pictureForMcp(name, 2.0f, error);
             expect(image.isValid(), juce::String(name) + " pictured: " + error);
         }
+        for (const auto* name : { "lid", "pinned", "macros" })
+        {
+            juce::String error;
+            expect(panel.pictureForMcp(name, 2.0f, error).isValid(), juce::String(name) + ", an old name, pictured: " + error);
+        }
         expect(panel.clickForMcp("fader.volume", 0.5).startsWith("Clicked"), "a fader takes a value");
         expect(panel.clickForMcp("volume", 0.6).startsWith("Clicked"), "by its old name too");
-        expect(panel.clickForMcp("scope").startsWith("Not clicked"), "the scope is read only");
+        // 0.25.0 (D604): "→ Out" went; a click on the scope puts the main output on it
+        expect(panel.clickForMcp("scope").startsWith("Clicked"), "the scope takes a click");
+        panel.frameNow();
+        expect(board.playStrip().chosenStage() == coolsynth::panel::PlayStrip::outputCard, "the main output on the scope: " + board.playStrip().chosenStage());
+        expect(lineOf(map, "scope").contains(juce::String(juce::CharPointer_UTF8("Scope \xc2\xb7 Output"))), lineOf(map, "scope"));
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
 

@@ -113,14 +113,15 @@ public:
         rig.panel->frameNow();
         expectEquals(glide->name, juce::String("Glide"), "one layer heard: no letter");
 
-        beginTest("read_screen: SOLO and MUTED on the EDITOR line, the hint line's kind, the CPU's band");
+        // 0.25.0 (D604): the tabs are the bar's, read_screen's BAR line (was "EDITOR (the lid open)")
+        beginTest("read_screen: SOLO and MUTED on the BAR line, the hint line's kind, the CPU's band");
         auto screen = rig.screen();
-        expect(lineOf(screen, "EDITOR (the lid open)").contains("Solo on layer B, Muted on layer A"), lineOf(screen, "EDITOR (the lid open)"));
+        expect(lineOf(screen, "BAR: the tab ").contains("Solo on layer B, Muted on layer A"), lineOf(screen, "BAR: the tab "));
         expect(lineOf(screen, "HINT LINE: ").endsWith(")"), lineOf(screen, "HINT LINE: "));
         expect(lineOf(screen, "PLAY STRIP: ").contains("(plain, under 60 %)"), lineOf(screen, "PLAY STRIP: "));
         expect(rig.click("tab.layerB.menu") && rig.click("tab.layerB.menu.Solo"), "solo off");
         rig.panel->frameNow();
-        expect(lineOf(rig.screen(), "EDITOR (the lid open)").contains("no layer soloed or muted"), lineOf(rig.screen(), "EDITOR (the lid open)"));
+        expect(lineOf(rig.screen(), "BAR: the tab ").contains("no layer soloed or muted"), lineOf(rig.screen(), "BAR: the tab "));
         board.setNotice("A notice", 6000);
         expect(lineOf(rig.screen(), "HINT LINE: ").contains("A notice (a notice for 6 s)"), lineOf(rig.screen(), "HINT LINE: "));
         board.setNotice({}, 1);
@@ -266,18 +267,20 @@ public:
         const auto nothing = [] {};
         std::vector<State> states {
             // the window
-            { "Lid open", [&rig] { rig.lid(false); return rig.click("lid"); }, "the lid open on", nothing },
-            { "The tab LAYER B", click("tab.layerB"), "the lid open on Layer B", [&rig] { (void) rig.click("tab.layerA"); } },
+            // 0.25.0 (D604): the lid is the Editor view (view.editor), the keys' fold the view switch's Keys (view.keys)
+            { "Editor shown", [&rig] { rig.lid(false); return rig.click("view.editor"); }, "Editor shown on", nothing },
+            { "The tab LAYER B", click("tab.layerB"), "Editor shown on Layer B", [&rig] { (void) rig.click("tab.layerA"); } },
             { "The tab MATRIX", click("tab.matrix"), "MATRIX: ", [&rig] { (void) rig.click("tab.layerA"); } },
             { "The Matrix as a grid", clicks({ "tab.matrix", "matrix.grid" }), "as a grid", [&rig] { (void) rig.click("matrix.list"); (void) rig.click("tab.layerA"); } },
-            { "Keys folded", click("keys.fold"), "the keys folded", [&rig] { (void) rig.click("keys.fold"); } },
+            { "Keys hidden", click("view.keys"), "Keys hidden", [&rig] { (void) rig.click("view.keys"); } },
             // 0.12.0 (WP39): the effects row no longer folds to a line; a lane's strip folds every card of its lane
             { "A lane folded", click("rack.A.sources"), "every card folded", [&rig] { (void) rig.click("rack.A.sources"); } },
             { "Value arcs off", clicks({ "prefs", "prefs.valueArcs.off" }), "no value marks on knobs", [&rig] { (void) rig.click("prefs.valueArcs.on"); (void) rig.click("escape"); } },
             { "Theme Ice", clicks({ "prefs", "prefs.theme.silver" }), ", ice.", [&rig] { (void) rig.click("prefs.theme.graphite"); (void) rig.click("escape"); } },
             // a sound
             { "Edited", [&rig] { return rig.panel->clickForMcp("card.A.P1.knob.1", 0.3).startsWith("Clicked"); }, "(edited)", nothing },
-            { "The browser open", click("sound.name"), "BROWSER (over the panel", [&rig] { (void) rig.click("escape"); } },
+            // 0.25.0 (D604): the name opens the sound list's popup, its Browse… the browser
+            { "The browser open", clicks({ "sound.name", "list.browse" }), "BROWSER (over the panel", [&rig] { (void) rig.click("escape"); } },
             { "Save sound open", click("play.save"), "SAVE SOUND (over the panel", [&rig] { (void) rig.click("escape"); } },
             { "Preferences open", click("prefs"), "A card covers the panel: Preferences", [&rig] { (void) rig.click("escape"); } },
             // playing

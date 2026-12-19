@@ -35,6 +35,9 @@ namespace coolsynth::panel
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
 
         juce::Font whoFont() { return kit::cssFont(kit::Face::labelBold, 12.0f, 0.0f); }   // the row's name: .silk at 12
+        // 0.25.0 (D604, the designer's card head): the power dot 12 across at the head's left, the name 6 after it (the
+        // fold's triangle there went)
+        constexpr float headDotSize = 12.0f, headDotGap = 6.0f, headNameX = headDotSize + headDotGap;
 
         // A chip's picture (.chip svg): inside its 1 px edge, 40 high; the page's heights inside it
         constexpr float pictureTop = 6.0f, pictureFoot = 36.0f, middle = 20.0f;
@@ -43,17 +46,18 @@ namespace coolsynth::panel
 
         juce::Rectangle<int> whole(juce::Rectangle<float> r) { return r.getSmallestIntegerContainer(); }
 
-        juce::Colour familyColour(const kit::Skin& skin, sources::Family f)
-        {
-            const auto& p = skin.colours;
-            return f == sources::Family::envelope ? p.envelope : f == sources::Family::lfo ? p.lfo : p.ink;
-        }
+        /** 0.25.0 (D604, the designer's seq): Step seq, Chaos and Drift, and Random, drawn in his yellow. */
+        bool seqSource(const sources::Source& s) { return s.key == "step" || s.key == "chaos" || s.key == "drift" || s.key == "random"; }
 
-        /** WP37: a family's colour as words on the modulator's pale plate: Ice's darker shade of its hue (4.5 to 1). */
-        juce::Colour familyWordsColour(const kit::Skin& skin, sources::Family f)
+        /** A source's colour on the modulator's knobs, dot and picture: 0.25.0 (D604) an envelope his envelope arc, the
+            seq sources his seq, an LFO the LFO's, the playing sources the ink. */
+        juce::Colour familyColour(const kit::Skin& skin, const sources::Source& s)
         {
             const auto& p = skin.colours;
-            return f == sources::Family::envelope ? p.envelopeOnPlate : f == sources::Family::lfo ? p.lfoOnPlate : p.ink;
+            if (seqSource(s))
+                return p.seqHue;
+            const auto f = s.family;
+            return f == sources::Family::envelope ? p.envelopeArc : f == sources::Family::lfo ? p.lfo : p.ink;
         }
 
         float valueOf(juce::AudioProcessorValueTreeState& state, const juce::String& id)
@@ -610,11 +614,15 @@ namespace coolsynth::panel
     namespace
     {
         /** A chip's line in its well (WP29's MOD_KIND): an envelope's and an LFO's colour; a playing source's the well's
-            lettering (the drawing's perf). */
-        juce::Colour chipHue(const kit::Skin& skin, sources::Family f)
+            lettering (the drawing's perf). 0.25.0 (D604): an envelope his envelope arc, Step seq, Chaos and Drift his
+            seq, a playing source his #f4f8fa (amp). */
+        juce::Colour chipHue(const kit::Skin& skin, const sources::Source& s)
         {
             const auto& p = skin.colours;
-            return f == sources::Family::envelope ? p.envelope : f == sources::Family::lfo ? p.lfo : p.wellInk;
+            if (s.key == "step" || s.key == "chaos" || s.key == "drift")
+                return p.seqHue;
+            const auto f = s.family;
+            return f == sources::Family::envelope ? p.envelopeArc : f == sources::Family::lfo ? p.lfo : p.amp;
         }
 
         /** A kept chip whose source moves nothing now: its picture at this share of its colour, its name in the well's
@@ -638,7 +646,7 @@ namespace coolsynth::panel
             getProperties().set(modSourceKey(), source.id); // what it moves outlined while it is hovered (WP15 E14)
             marker.fill = [this] { return strip.skin().colours.wellInk; };
             marker.edge = [this] { return strip.skin().colours.well; };
-            marker.lineColour = [this] { return lit() ? chipHue(strip.skin(), source.family) : chipHue(strip.skin(), source.family).withMultipliedAlpha(unusedAlpha); };
+            marker.lineColour = [this] { return lit() ? chipHue(strip.skin(), source) : chipHue(strip.skin(), source).withMultipliedAlpha(unusedAlpha); };
             // a press that moves 5 drags the source onto a knob (WP09); one that does not stays a click
             press.begin = [this] { strip.rack.startDrag(source.id, *this); };
             press.move = [this](const juce::MouseEvent& e) { strip.rack.moveDrag(e); };
@@ -712,7 +720,7 @@ namespace coolsynth::panel
         {
             juce::Graphics::ScopedSaveState s(g);
             g.reduceClipRegion(whole(juce::Rectangle<float>(pictureWidth(), 40.0f).transformedBy(toHere())));
-            const auto hue = chipHue(strip.skin(), source.family);
+            const auto hue = chipHue(strip.skin(), source);
             drawShape(g, strip.skin(), shape, pictureWidth(), toHere(), lit() ? hue : hue.withMultipliedAlpha(unusedAlpha), used, false);
         }
 
@@ -1119,22 +1127,36 @@ namespace coolsynth::panel
         const juce::Rectangle<float> lane { laneX, top, laneWidth, laneHeight };
         paintLane(g, lane, 10.0f, p.laneModulation); // 0.16.1: the designer's 10
         kit::noteDrawn("lane", lane);
-        // WP37: the layout draft's blue, the strip joined to the lane's left edge, 22 wide, the lane's full height
-        Rack::paintLaneLabel(g, skin, "Modulation", { laneX, top, stripWidth, laneHeight }, p.laneModulationHue, p.laneModulationHue, true);
+        // WP37: the layout draft's blue, the strip joined to the lane's left edge, 22 wide, the lane's full height.
+        // 0.25.0 (D604): the designer's "Layer A modulation" (93 wide in Inter 600 10; the lane 158 high, 86 with the
+        // modulator row folded, where "Modulation", 54, stands in for it)
+        const auto layerWords = "Layer " + juce::String(rack.layer() == 1 ? "B" : "A") + " modulation";
+        const bool fits = widthOf(kit::cssFont(kit::Face::labelBold, 10.0f, 0.0f), layerWords) + 16.0f <= laneHeight;
+        Rack::paintLaneLabel(g, skin, fits ? layerWords : juce::String("Modulation"), { laneX, top, stripWidth, laneHeight }, p.laneModulationHue, p.laneModulationHue, true);
         for (const auto& chip : chips)
         {
             if (! chip->isVisible())
                 continue;
-            const auto hue = chipHue(skin, chip->source.family);
+            const auto hue = chipHue(skin, chip->source);
             const bool chosen = chip->source.key == shownChosen;
             const auto& a = chip->area;
-            // a well, 8 round; the chosen one filled in its colour with a 2 px edge in it, as the chain's chosen chip
-            g.setColour(chosen ? p.well.interpolatedWith(hue, p.chosenFill) : p.well);
-            g.fillRoundedRectangle(a, 8.0f);
+            // 0.25.0 (D604, the designer's tile, Consolidate.dc.html line 355): 6 round, his screens' glass (135 degrees,
+            // #46586a, #1c262e at 40 %, #05080a); the chosen one a 2 px edge in its colour inside and a 2 px ring outside
+            // in the dot's ring (his #1f2a31)
+            {
+                const float len = (a.getWidth() + a.getHeight()) * 0.70710678f * 0.5f * 0.70710678f;
+                juce::ColourGradient glass(juce::Colour(0xff46586a), a.getCentre() - juce::Point<float>(len, len), juce::Colour(0xff05080a),
+                                           a.getCentre() + juce::Point<float>(len, len), false);
+                glass.addColour(0.4, juce::Colour(0xff1c262e));
+                g.setGradientFill(glass);
+                g.fillRoundedRectangle(a, 6.0f);
+            }
             if (chosen)
             {
                 g.setColour(hue);
-                g.drawRoundedRectangle(a.reduced(1.0f), 7.0f, 2.0f);
+                g.drawRoundedRectangle(a.reduced(1.0f), 5.0f, 2.0f);
+                g.setColour(p.dotRing);
+                g.drawRoundedRectangle(a.expanded(1.0f), 7.0f, 2.0f);
             }
             const auto name = sources::lettered(chip->source);
             kit::noteDrawn("chip", a, name);
@@ -1145,9 +1167,10 @@ namespace coolsynth::panel
         if (adder->isVisible())
         {
             // the dashed tile (WP29's plusTile): the envelope's colour on Fresh, the lettering's ink on Ice
-            Rack::paintDashedTile(g, addArea, p.labelTabs ? p.ink : p.laneModulationHue); // WP37: Fresh in the lane's blue
+            // 0.25.0 (D604): the designer's "+" place, filled in plusFill, dashed in plusDash, lettered in plusInk
+            Rack::paintDashedTile(g, addArea, p.plusDash, p.plusFill);
             kit::noteDrawn("add", addArea, "+ Add modulator");
-            letter(g, Rack::tileFont(), p.ink, "+ Add modulator", addArea.getX(), addArea.getCentreY() - 1.0f, addArea.getWidth(), juce::Justification::centred);
+            letter(g, Rack::tileFont(), p.plusInk, "+ Add modulator", addArea.getX(), addArea.getCentreY() - 1.0f, addArea.getWidth(), juce::Justification::centred);
         }
     }
 
@@ -1252,7 +1275,7 @@ namespace coolsynth::panel
         [[nodiscard]] juce::Colour colour() const
         {
             const auto& p = row.skin().colours;
-            return source == nullptr || source->family == sources::Family::hands ? p.screenInk : familyColour(row.skin(), source->family);
+            return source == nullptr || source->family == sources::Family::hands ? p.screenInk : familyColour(row.skin(), *source);
         }
 
         void showLive(const coolsynth::synth::v3::LiveLayer& live)
@@ -1726,7 +1749,7 @@ namespace coolsynth::panel
             const float half = t.getWidth() * 0.5f, mid = t.getCentreX(), a = juce::jlimit(-1.0f, 1.0f, shownAmount);
             if (! none && a != 0.0f)
             {
-                g.setColour(row.shown != nullptr ? familyColour(skin, row.shown->family) : p.lfo);
+                g.setColour(row.shown != nullptr ? familyColour(skin, *row.shown) : p.lfo);
                 g.fillRoundedRectangle(juce::Rectangle<float>(std::min(mid, mid + a * half), t.getY(), std::abs(a) * half, t.getHeight()), t.getHeight() * 0.5f);
             }
             g.setColour(p.ink);
@@ -2000,6 +2023,18 @@ namespace coolsynth::panel
         foldLine->setTitle("Modulator row");
         picture->setAccessible(false); // it only moves (WP12)
         rack.map().add("modrow.fold", *arrow, [this] { return juce::String("fold, the modulator row ") + (folded ? "folded to its line (a click shows it)" : "shown (a click folds it)"); });
+        // 0.25.0 (D604): the head's power dot, drawn in the kept image; read only, no mouse
+        powerDot = std::make_unique<juce::Component>();
+        powerDot->setInterceptsMouseClicks(false, false);
+        powerDot->setAccessible(false);
+        addChildComponent(*powerDot);
+        rack.map().add("modrow.dot", *powerDot, [this]
+        {
+            if (shown == nullptr || folded)
+                return juce::String("power dot, not drawn (no card shown)");
+            return juce::String("power dot, ") + (sourceMoves() ? "lit: " + shown->name + " moves something in the layer" : "off: " + shown->name + " moves nothing in the layer")
+                   + " (read only)";
+        });
         // the Matrix button (0.16.0, the designer's board): the small buttons' fill, "Matrix" in Inter 9 semibold, as Fold
         matrix = std::make_unique<Spot>(true);
         addChildComponent(*matrix);
@@ -2105,6 +2140,16 @@ namespace coolsynth::panel
         return contentX + (shown != nullptr && shown->kind == sources::Kind::step ? stepKnobsX : knobsX) - 1.0f;
     }
 
+    bool ModulatorRow::sourceMoves() const
+    {
+        if (shown == nullptr)
+            return false;
+        for (const auto& r : rack.routings().rows())
+            if (r.layer == shownLayer && r.source == shown->id && ! r.bypassed)
+                return true;
+        return false;
+    }
+
     juce::StringArray ModulatorRow::unusedWords() const
     {
         // 0.22.0 (D591): no Matrix connection and no effect route, so no bar; Velocity and the Mod wheel move what their
@@ -2163,6 +2208,7 @@ namespace coolsynth::panel
         rack.map().remove(*this);
         rack.map().remove(*arrow);
         rack.map().remove(*foldLine);
+        rack.map().remove(*powerDot);
         rack.map().remove(*matrix);
         rack.map().remove(*amount);
         rack.map().remove(*amountName);
@@ -2256,8 +2302,9 @@ namespace coolsynth::panel
         juce::String barNow;
         if (now != nullptr)
             for (const auto& row : rack.routings().rows())
-                if (row.layer == layer && row.source == now->id && row.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
-                    barNow << static_cast<int>(row.kind) << ":" << row.index << ":" << row.targetName << (row.slotEmpty ? "!" : "") << "|";
+                if (row.layer == layer && row.source == now->id)
+                    // 0.25.0 (D604): the fixed connections and each row's bypass too, which light the head's power dot
+                    barNow << static_cast<int>(row.kind) << ":" << row.index << ":" << row.targetName << (row.slotEmpty ? "!" : "") << (row.bypassed ? "~" : "") << "|";
         if (! force && now == shown && layer == shownLayer && movesNow == movesText && barNow == barKey)
         {
             // the same source: its picture and its knobs' values
@@ -2395,12 +2442,16 @@ namespace coolsynth::panel
         arrow->setVisible(open);
         foldLine->setVisible(folded);
         foldLine->setBounds(whole({ plateX, top, plateWidth, foldHeight }));
+        // 0.25.0 (D604): the name folds the row (the triangle before it went); the power dot before it, read only
         if (shown != nullptr)
-            arrow->setBounds(whole({ contentX - 2.0f, top + headMiddle - 8.5f, widthOf(whoFont(), " " + shown->name) + 12.0f, 17.0f }));
+            arrow->setBounds(whole({ contentX + headNameX - 2.0f, top + headMiddle - 8.5f, widthOf(whoFont(), shown->name) + 4.0f, 17.0f }));
+        powerDot->setVisible(open && shown != nullptr);
+        powerDot->setBounds(whole(juce::Rectangle<float>(headDotSize, headDotSize).withCentre({ contentX + headDotSize * 0.5f, top + headMiddle })));
         while (pool.size() < settings.size())
         {
             pool.push_back(std::make_unique<Knob>(rack.skin(), rack.model(), rack.repaints(), 44.0f, false));
             pool.back()->wearRings(); // WP09
+            pool.back()->raisedCap = true; // 0.25.0 (D604): the designer's modulation knobs wear the small raised cap
             // 0.11.0 bundle 3: an LFO's "Smooth Random" (78 wide in mono 10) cut in its 56; printed as u-he's word for
             // it, "rand glide" (Hive 2 and Diva user guides), in WP30's short form ("Rnd walk"), 54 wide. The DAW, the
             // hint and read_screen keep "Smooth Random"
@@ -2437,7 +2488,7 @@ namespace coolsynth::panel
             k.place(whole(box.withSizeKeepingCentre(56.0f, box.getHeight())));
             const Place place { settings[i], where };
             // WP37: the knobs' arcs in the source's own colour, as the layout draft draws its display (was the cards' pink)
-            rack.bindKnob(k, place, shown != nullptr ? std::optional<juce::Colour>(familyColour(rack.skin(), shown->family)) : std::nullopt);
+            rack.bindKnob(k, place, shown != nullptr ? std::optional<juce::Colour>(familyColour(rack.skin(), *shown)) : std::nullopt);
             // 0.15.0 (the designer's board): Sync, Retrigger and One shot, two stops each, are upright switches in the
             // knob's place: the pill 14 by 38, 10 into the knob's box of 52 and 3 under its dial's top; the name and the
             // value on the knob's lines
@@ -2471,7 +2522,7 @@ namespace coolsynth::panel
         matrix->setVisible(open && shown != nullptr);
         if (shown != nullptr)
         {
-            const float nameEnd = contentX + 0.66f * 12.0f + widthOf(whoFont(), " " + shown->name);
+            const float nameEnd = contentX + headNameX + widthOf(whoFont(), shown->name);
             matrix->setBounds(whole(isStep ? juce::Rectangle<float> { std::ceil(nameEnd + 10.0f), top + headMiddle - 7.0f, matrixWidth, matrixHeight }
                                            : juce::Rectangle<float> { contentX + pictureX, top + matrixTop, matrixWidth, matrixHeight }));
             matrix->setHelpText(shown->name + dot + "Matrix" + dot + "click: its modulations in the Matrix tab");
@@ -2593,10 +2644,10 @@ namespace coolsynth::panel
 
     juce::Rectangle<float> ModulatorRow::whoArea() const
     {
-        // 0.15.0: the head line as paintStill letters it, the triangle, the name and its words, 16 high on its middle
+        // 0.15.0: the head line as paintStill letters it, the power dot (0.25.0), the name and its words, 16 high on its middle
         if (shown == nullptr)
             return {};
-        const float w = 0.66f * 12.0f + widthOf(whoFont(), " " + shown->name) + (wordsAfterKnobs() ? 0.0f : 10.0f + widthOf(type::silk(), headWords()));
+        const float w = headNameX + widthOf(whoFont(), shown->name) + (wordsAfterKnobs() ? 0.0f : 10.0f + widthOf(type::silk(), headWords()));
         return { contentX, top + headMiddle - 8.0f, std::min(w, cardWidth - 18.0f), 16.0f };
     }
 
@@ -2623,7 +2674,7 @@ namespace coolsynth::panel
             right = std::max(right, knobX(i) - 2.0f + 52.0f - contentX);
         if (shown != nullptr)
         {
-            right = std::max(right, 0.66f * 12.0f + widthOf(whoFont(), " " + shown->name));
+            right = std::max(right, headNameX + widthOf(whoFont(), shown->name));
             if (hasAmount()) // 0.18.1: the bar and its words; 0.22.0: none on Pitch bend's card
                 right = std::max(right, amountLeft() - contentX + amountWidth + amountWordsOver);
             if (shown->kind == sources::Kind::level && used == 0)
@@ -2666,12 +2717,13 @@ namespace coolsynth::panel
             return;
         juce::Graphics::ScopedSaveState s(g);
         g.reduceClipRegion(whole(plate.reduced(1.0f)));
-        // the head line, its middle 14 down: the fold's triangle 9 in, the name in its family's colour (Inter 600 12), then
-        // 10 after it what it moves and the page's sentence in the small words, dim, on a card without knobs
+        // the head line, its middle 14 down: 0.25.0 (D604, the designer's card head) the power dot 9 in, lit while the
+        // source moves something, then 6 after it the name in the ink (Inter 600 12; his page's #1f2a31, Fresh #e4ebef; was
+        // its family's colour, WP37), the dot alone in the family's colour; the fold's triangle went
         const float head = top + headMiddle;
-        const auto colour = familyWordsColour(skin, shown->family); // WP37: on Ice the hue darkened to read on the plate
-        triangle(g, colour, { contentX + 0.66f * 12.0f * 0.5f, head }, 12.0f, true);
-        letter(g, whoFont(), colour, " " + shown->name, contentX + 0.66f * 12.0f, head);
+        kit::drawPowerDot(g, skin, { contentX + headDotSize * 0.5f, head }, sourceMoves(), familyColour(skin, *shown));
+        kit::noteDrawn("dot", juce::Rectangle<float>(headDotSize, headDotSize).withCentre({ contentX + headDotSize * 0.5f, head }));
+        letter(g, whoFont(), p.ink, shown->name, contentX + headNameX, head);
         // 0.22.0 (D591): no bar without a Matrix connection or an effect route, only the "not used" words in its column,
         // on the 13.3 line pitch centred down the picture's 44
         if (const auto unused = unusedWords(); ! unused.isEmpty())
@@ -2691,7 +2743,11 @@ namespace coolsynth::panel
             const auto& k = *pool[static_cast<std::size_t>(i)];
             const auto at = k.getBounds().toFloat();
             if (! k.pill)
-                kit::drawKnobStill(g, skin, at.getPosition() + k.centre(), k.look());
+            {
+                auto look = k.look();
+                look.raised = look.raised || k.raisedCap; // 0.25.0 (D604): the raised cap (Knob::look ors it in too once it reads raisedCap)
+                kit::drawKnobStill(g, skin, at.getPosition() + k.centre(), look);
+            }
             kit::wordInk(g, p.ink);
             g.setFont(Knob::nameFont());
             if (kit::listingDrawnParts()) // for the tests, as a card's (0.18.1's overlap check)

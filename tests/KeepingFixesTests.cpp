@@ -121,7 +121,7 @@ public:
         {
             auto& board = panel->board();
             auto& browser = board.browser();
-            board.openBrowser();
+            board.openFullBrowser(); // 0.25.0 (D604): openBrowser() is the sound list's popup
             browser.chooseTab(coolsynth::panel::Browser::Tab::mine);
             panel->frameNow();
             const auto names = browser.namesShown();
@@ -140,8 +140,10 @@ public:
             shootBothLooks(*panel, "mine-greyed");
             browser.hide();
 
-            // the closed lid's list greys the row too (0.9.6, TODO 62), and says why
+            // the sound list greys the row too (0.9.6, TODO 62), and says why; 0.25.0 (D604): the name's popup
             auto& model = synth->getInterfaceModel();
+            if (! board.soundListOpen())
+                board.openBrowser();
             model.setSearch("Steinway");
             panel->frameNow();
             const auto lidSays = board.soundList().says();
@@ -154,7 +156,7 @@ public:
             expect(lidRow.contains("(greyed: Steinway Grand is not installed)"), "read_screen's row: " + lidRow);
             shootBothLooks(*panel, "lid-greyed");
             model.setSearch({});
-            board.openBrowser();
+            board.openFullBrowser();
             browser.chooseTab(coolsynth::panel::Browser::Tab::mine);
             panel->frameNow();
             library.setRoot(root);
@@ -305,7 +307,8 @@ public:
         synth->setUserFile(0, 1, nameText);
         expectEquals(synth->missingUserFile(0, 1), path.getFullPathName(), "the processor names the path");
         synth->followMissingFiles(true); // the processor's once-a-second look, as its timer makes it
-        (void) panel->clickForMcp("lid");
+        if (! synth->getViewState().lidOpen) // 0.25.0 (D604): the Editor view shown, not toggled
+            (void) panel->clickForMcp("lid");
         (void) panel->clickForMcp("tab.layerA");
         panel->frameNow();
 
@@ -338,11 +341,12 @@ public:
         auto* glass = map.find("chain.A.G1");
         expect(glass != nullptr && glass->getHelpText().contains(path.getFullPathName() + " (file missing)"), glass != nullptr ? glass->getHelpText() : juce::String("no chip"));
         const auto glassSaid = map.describe().fromFirstOccurrenceOf("chain.A.G1: ", false, false).upToFirstOccurrenceOf("\n", false, false);
-        expect(glassSaid.contains("Missing shown in the red, " + path.getFullPathName() + " (file missing)"), "chain.A.G1: " + glassSaid);
+        // 0.25.0 (D604): the designer's chip marks it with a red dot at its top right, no word on it
+        expect(glassSaid.contains("a red dot at its top right, " + path.getFullPathName() + " (file missing)"), "chain.A.G1: " + glassSaid);
         const float onGlass = coolsynth::kit::contrastRatio(c.alarmOnDark, c.well);
         logMessage("Missing's red on the chip's well: " + juce::String(onGlass, 2) + " to 1; chain.A.G1 says " + glassSaid);
         expect(onGlass >= 4.5f, juce::String(onGlass, 2));
-        expect(panel->describeForMcp().contains("Missing under it in the red, " + path.getFullPathName() + " (file missing))"), "read_screen's chain line");
+        expect(panel->describeForMcp().contains("(a red dot, " + path.getFullPathName() + " (file missing))"), "read_screen's chain line");
         shootBothLooks(*panel, "k15-missing");
 
         // put back: its name again
@@ -395,6 +399,9 @@ public:
         auto& board = panel->board();
         auto& model = synth->getInterfaceModel();
         {
+            // 0.25.0 (D604): the sound list is the name's popup, open for its rows
+            if (! board.soundListOpen())
+                board.openBrowser();
             model.setSearch("Supersaw");
             panel->frameNow();
             juce::Component* row = nullptr;
@@ -418,6 +425,7 @@ public:
                 focus::moveTo(*panel, focus::How::mouse);
             }
             model.setSearch({});
+            (void) board.closeSoundList();
             panel->frameNow();
         }
 
@@ -456,7 +464,8 @@ public:
 
             // the card's screen reads them: P1 an SVF at SID 8580, its cutoff at the top
             auto& rack = board.rack();
-            (void) panel->clickForMcp("lid");
+            if (! synth->getViewState().lidOpen) // 0.25.0 (D604): the Editor view shown, not toggled
+                (void) panel->clickForMcp("lid");
             (void) panel->clickForMcp("tab.layerA");
             const auto p1 = model.slotsOf(1, 0)[0]; // a copy: slotsOf gives a new list
             if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth->getValueTreeState().getParameter(p1.typeId)))
@@ -536,7 +545,8 @@ public:
                     pv3::typeParameterId({ pv3::Part::a, pv3::SlotKind::generator, 1 }))))
                 type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(type->choices.indexOf(typeName))));
         };
-        (void) panel->clickForMcp("lid");
+        if (! synth->getViewState().lidOpen) // 0.25.0 (D604): the Editor view shown, not toggled
+            (void) panel->clickForMcp("lid");
         (void) panel->clickForMcp("tab.layerA");
 
         {

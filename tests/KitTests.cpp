@@ -327,7 +327,7 @@ namespace
                     { "ink", C(0xffe4ebef), C(0xff1f2a31) }, { "dim", C(0xff9aabb6), C(0xff3f4d57) }, { "off", C(0xff74858f), C(0xff53626c) },
                     { "wellInk", C(0xffdfe7eb), C(0xffdfe7eb) }, { "wellDim", C(0xff9fb0ba), C(0xff9fb0ba) }, { "topInk", C(0xffdfe7eb), C(0xffdfe7eb) },
                     { "topDim", C(0xff9fb0ba), C(0xff9fb0ba) }, { "topBtn", C(0xff1a2127), C(0xff1a2127) }, { "btn", C(0xff2a343b), C(0xffdce5ea) },
-                    { "btnInk", C(0xffe4ebef), C(0xff1f2a31) }, { "tabOn", C(0xffe4ebef), C(0xff1f2a31) }, { "tabOnInk", C(0xff161c21), C(0xfff4f8fa) },
+                    { "btnInk", C(0xffe4ebef), C(0xff1f2a31) }, { "tabOn", C(0xffe4ebef), C(0xff1f2a31) }, { "tabOnInk", C(0xff141b20), C(0xfff4f8fa) }, // 0.25.0 (D604): Fresh's from DraftDark
                     { "track", C(0xff0e1317), C(0xff2b3740) }, { "cap", C(0xff525f69), C(0xffe9eff2) }, { "pointer", C(0xffe4ebef), C(0xff2b363f) },
                     { "hair", C(0xff3c4953), C(0xffb4c0c8) }, { "src", C(0xffff3d7a), C(0xffff3d7a) }, { "flt", C(0xffff8a1f), C(0xffff8a1f) },
                     { "amp", C(0xfff4f8fa), C(0xfff4f8fa) }, { "fx", C(0xff19d3a2), C(0xff19d3a2) }, { "env", C(0xff9d8cff), C(0xff9d8cff) },

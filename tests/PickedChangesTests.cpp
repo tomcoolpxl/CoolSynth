@@ -4,6 +4,11 @@
 // side tab (Q6 B). Groups "WP38: ..." and the pictures "PanelSnapshot (0.12.0, WP38)" (panel-wp38-*.png beside the
 // test program, Ice first, then -fresh). Processors and editors on the heap, each check in a member function of its own
 // (MSVC Debug frames).
+// 0.25.0 (D604, the designer's "Consolidate master stuff"): no lid. The closed lid's lanes are the Play view's (Arp,
+// Chord, Voices across the panel, all fourteen Arp knobs always in view, pale while the arp is off; the narrow Arp, its
+// side tab and the raised whole Arp went); the tab row is the bar's left plate (Layer A and B, Matrix, Copy to B; Balance,
+// Detune and Spread are the top card's sliders, Own arp is in the Arp's head, the other layer's box went). "The lid
+// closed" in this file is the Play view shown with the Editor hidden.
 
 #include <algorithm>
 #include <cmath>
@@ -25,11 +30,11 @@
 #include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Board.h"
 #include "plugin/panel/ClosedLid.h"
+#include "plugin/panel/Editor.h"
 #include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/Menu.h"
-#include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
-#include "plugin/panel/SoundList.h"
+#include "plugin/panel/TopLayout.h"
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "ui/controls/Knob.h"
@@ -92,7 +97,8 @@ namespace picked
         effects(synth, true, 2);
     }
 
-    /** A sound in a panel of the look (1 Ice, 0 Fresh), the lid open on layer A's tab (`lidOpen`) or closed. */
+    /** A sound in a panel of the look (1 Ice, 0 Fresh), Controls shown, and the Editor on layer A's tab with Play hidden
+        (`lidOpen`) or Play shown with the Editor hidden (0.25.0, D604: the closed lid's lanes are the Play view's). */
     std::unique_ptr<Opened> open(int look, const juce::String& sound, bool lidOpen, bool withTypical)
     {
         auto o = std::make_unique<Opened>();
@@ -102,14 +108,18 @@ namespace picked
         o->panel = dynamic_cast<PanelEditor*>(o->editor.get());
         if (o->panel != nullptr)
         {
-            o->panel->board().setSkin(look, true);
+            auto& board = o->panel->board();
+            const auto& view = o->synth->getViewState();
+            board.setSkin(look, true);
             if (withTypical)
                 typical(*o->synth);
-            if (! o->synth->getViewState().lidOpen)
-                (void) o->panel->clickForMcp("lid");
-            (void) o->panel->clickForMcp("tab.layerA");
-            if (! lidOpen)
-                (void) o->panel->clickForMcp("lid");
+            if (! view.macrosShown())
+                board.toggleMacros();
+            (void) o->panel->clickForMcp("tab.layerA"); // shows the Editor on layer A when it is hidden
+            if (view.lidOpen != lidOpen)
+                board.toggleLid();
+            if (view.playOpen == lidOpen)
+                board.togglePlay();
             o->panel->frameNow();
         }
         return o;
@@ -182,19 +192,12 @@ namespace picked
         return screen.fromFirstOccurrenceOf("  " + name + ": ", false, false).upToFirstOccurrenceOf("\n", false, false);
     }
 
-    juce::MouseEvent mouseAt(juce::Component& target, juce::Point<float> at)
-    {
-        auto source = juce::Desktop::getInstance().getMainMouseSource();
-        const auto now = juce::Time::getCurrentTime();
-        return juce::MouseEvent(source, at, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &target, &target, now, at, now, 1, false);
-    }
-
     juce::RangedAudioParameter* soundArpSwitch(SynthAudioProcessor& synth)
     {
         return synth.getValueTreeState().getParameter(ids::arpOfLayer(ids::soundArp, ids::arpEnabled));
     }
 
-    /** The arp the closed lid shows switched by the host, as a DAW's automation does. */
+    /** The arp the Play view's lanes show switched by the host, as a DAW's automation does. */
     void hostSwitchesArp(SynthAudioProcessor& synth, bool on)
     {
         auto* p = synth.getValueTreeState().getParameter(ids::arpOfLayer(coolsynth::panel::arpInView(synth), ids::arpEnabled));
@@ -215,7 +218,11 @@ namespace picked
 
     const char* const arpNames[] { "rate", "pattern", "octaves", "gate", "swing", "chance", "ratchet", "ratchetChance",
                                    "accentEvery", "accent", "rhythm", "pulses", "steps", "rotation" };
-    const char* const sixNames[] { "rate", "pattern", "octaves", "gate", "ratchet", "chance" };
+    /** Each one's place in the Arp card's two rows of seven (ArpBox.cpp's table): 0 to 6 the upper, 7 to 13 the lower. */
+    const int arpPlaces[] { 0, 1, 2, 3, 4, 7, 5, 6, 8, 9, 10, 11, 12, 13 };
+
+    /** The Play lanes' top with Controls shown: 10 under the pinned row (388). */
+    constexpr float playTop = coolsynth::panel::closedLid::lanesTop;
 } // namespace picked
 } // namespace
 
@@ -589,42 +596,59 @@ public:
         auto& panel = *o->panel;
         auto& board = panel.board();
 
-        beginTest("No tab.mode, tab.voices, tab.glide, tab.bend; Own arp 14 after Spread; the Layer B box to 10 before the Macros button");
-        for (const char* gone : { "tab.mode", "tab.voices", "tab.glide", "tab.bend" })
+        // 0.25.0 (D604): the tab row is the bar's left plate, Layer A and B joined 1 apart, Matrix 8 after, Copy to B 8 after
+        // that (94 wide); Balance, Detune and Spread went to the top card's sliders, Own arp to the Arp lane's head, the
+        // other layer's box went (Editor.h)
+        beginTest("No tab.mode, tab.voices, tab.glide, tab.bend, tab.other; the left plate's four in a row, the plate before the middle one");
+        for (const char* gone : { "tab.mode", "tab.voices", "tab.glide", "tab.bend", "tab.other" })
             expect(board.map().find(gone) == nullptr, juce::String(gone) + " gone");
         expect(panel.clickForMcp("tab.mode", 0.5).startsWith("Nothing called"), "the MCP says so");
-        const auto spread = areaOf(board, "tab.spread"), own = areaOf(board, "tab.ownArp"), other = areaOf(board, "tab.other");
-        logMessage("Spread " + spread.toString() + ", Own arp " + own.toString() + ", Layer B box " + other.toString());
-        expect(std::abs(own.getX() - (spread.getRight() + 14)) <= 1, "Own arp 14 after Spread");
-        expect(other.getX() > own.getRight(), "the box after Own arp");
-        expect(std::abs(other.getRight() - (juce::roundToInt(coolsynth::panel::PlayStrip::macrosButtonArea(true).getX()) - 10)) <= 1, "the box to 10 before the Pinned button");
-        expect(other.getWidth() > 280, "the box grew by the wells' room (WP40: Copy to B's room kept): " + juce::String(other.getWidth()));
-        rowClear(board, "the row");
+        const auto a = areaOf(board, "tab.layerA"), b = areaOf(board, "tab.layerB"), matrix = areaOf(board, "tab.matrix"), copy = areaOf(board, "tab.copy");
+        logMessage("Layer A " + a.toString() + ", Layer B " + b.toString() + ", Matrix " + matrix.toString() + ", Copy " + copy.toString());
+        namespace tl = coolsynth::panel::topLayout;
+        expectEquals(a.getX(), juce::roundToInt(tl::left + tl::barPad), "Layer A 5 into the plate");
+        expectEquals(b.getX(), a.getRight() + 1, "Layer B joined to Layer A, 1 apart");
+        expectEquals(matrix.getX(), b.getRight() + 8, "Matrix 8 after Layer B");
+        expectEquals(copy.getX(), matrix.getRight() + 8, "Copy to B 8 after Matrix");
+        expectEquals(copy.getWidth(), 94, "Copy to B 94 wide");
+        for (const auto& r : { a, b, matrix, copy })
+        {
+            expectEquals(r.getY(), juce::roundToInt(tl::buttonTop), "on the bar's button line: " + r.toString());
+            expectEquals(r.getHeight(), juce::roundToInt(tl::buttonHeight), "28 high: " + r.toString());
+        }
+        plateClear(board, "the row");
+        // the three sliders that left the row: on the top card's sliders' row, over the bar
+        for (const char* n : { "tab.balance", "tab.detune", "tab.spread" })
+        {
+            const auto r = areaOf(board, n);
+            expect(! r.isEmpty() && r.getBottom() <= juce::roundToInt(tl::barTop) && r.getY() >= juce::roundToInt(tl::platesBottom),
+                   juce::String(n) + " on the top card's sliders' row: " + r.toString());
+        }
 
-        beginTest("Solo on layer A and a long sound name in layer B: nothing overlaps, the name inside its box");
+        // the other layer's box and its sound's name went (D604): Solo's tag stays inside its tab and the plate
+        beginTest("Solo on layer A: the tags inside their tabs, nothing overlaps, the plate before the middle one");
         expect(panel.clickForMcp("tab.layerA.menu").startsWith("Clicked"));
         expect(panel.clickForMcp("tab.layerA.menu.Solo").startsWith("Clicked"));
-        int longest = 0;
-        for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
-            if (coolsynth::presets::getFactoryPreset(i).name.length() > coolsynth::presets::getFactoryPreset(longest).name.length())
-                longest = i;
-        o->synth->getInterfaceModel().loadSoundInto(longest, 1);
         panel.frameNow();
         panel.frameNow();
-        rowClear(board, "Solo, " + coolsynth::presets::getFactoryPreset(longest).name + " in B");
-        const auto box = areaOf(board, "tab.other").toFloat();
-        for (const auto& p : drawnOnBoard(board))
-            if (p.kind == "text" && box.contains(p.area.getCentre()))
-                expect(box.contains(p.area), "\"" + p.text + "\" inside the box " + box.toString() + ": " + p.area.toString());
+        plateClear(board, "Solo on A");
+        const auto parts = drawnOnBoard(board);
+        const auto solo = drawn(parts, "tag", "Solo"), muted = drawn(parts, "tag", "Muted");
+        expect(solo.has_value() && areaOf(board, "tab.layerA").toFloat().contains(*solo), "Solo inside Layer A's tab");
+        expect(muted.has_value() && areaOf(board, "tab.layerB").toFloat().contains(*muted), "Muted inside Layer B's tab");
+        expect(panel.clickForMcp("tab.layerA.menu").startsWith("Clicked"));
+        expect(panel.clickForMcp("tab.layerA.menu.Solo").startsWith("Clicked"), "Solo off again");
+        panel.frameNow();
     }
 
 private:
-    void rowClear(coolsynth::panel::Board& board, const juce::String& when)
+    void plateClear(coolsynth::panel::Board& board, const juce::String& when)
     {
         using namespace picked;
+        namespace tl = coolsynth::panel::topLayout;
         juce::Array<juce::Rectangle<int>> all;
         juce::StringArray named;
-        for (const char* n : { "tab.layerA", "tab.layerB", "tab.matrix", "tab.balance", "tab.detune", "tab.spread", "tab.ownArp", "tab.other" })
+        for (const char* n : { "tab.layerA", "tab.layerB", "tab.matrix", "tab.copy" })
         {
             all.add(areaOf(board, n));
             named.add(n);
@@ -632,6 +656,14 @@ private:
         for (int i = 0; i < all.size(); ++i)
             for (int j = i + 1; j < all.size(); ++j)
                 expect(! all[i].intersects(all[j]), when + ": " + named[i] + " " + all[i].toString() + " and " + named[j] + " " + all[j].toString());
+        // the plate as drawn (the editor's section starts at the strip's foot): its buttons inside, its right before the
+        // middle plate's left
+        auto& editor = board.editor();
+        const auto plate = editor.plateArea() + editor.getPosition().toFloat();
+        for (int i = 0; i < all.size(); ++i)
+            expect(plate.contains(all[i].toFloat()), when + ": " + named[i] + " inside the plate " + plate.toString());
+        expect(plate.getRight() < tl::middlePlate().getX(), when + ": the plate " + plate.toString() + " before the middle plate at "
+               + juce::String(tl::middlePlate().getX()));
     }
 };
 
@@ -642,7 +674,7 @@ static PickedTabRowTests pickedTabRowTests;
 class PickedVoicesLaneTests final : public juce::UnitTest
 {
 public:
-    PickedVoicesLaneTests() : juce::UnitTest("WP38: the Voices lane on the closed lid", "Interface") {}
+    PickedVoicesLaneTests() : juce::UnitTest("WP38: the Voices lane on the closed lid", "Interface") {} // 0.25.0: the Play view's
 
     void runTest() override
     {
@@ -663,18 +695,20 @@ private:
     {
         using namespace picked;
         auto& board = o.panel->board();
-        // 0.18.0 (WP42): his order, the Arp, the Chord, then the Voices, 10 apart from 292; the buttons' column after it
-        beginTest("The lane 880 to 1124 after the Chord, its four 54 apart from the card's 27 on the Arp's upper knob line");
+        // 0.18.0 (WP42): his order, the Arp, the Chord, then the Voices, 10 apart; 0.25.0 (D604): the Play view's lanes
+        // across the panel, the Voices lane ending on 1264, 10 under the pinned row (388)
+        beginTest("The lane 1020 to 1264 after the Chord, its four 54 apart from the card's 27 on the Arp's upper knob line");
         const auto lane = areaOf(board, "lane.voices");
-        expect(lane == juce::Rectangle<int>(880, 292, 244, 192), "the lane: " + lane.toString());
+        const int top = juce::roundToInt(playTop);
+        expect(lane == juce::Rectangle<int>(1020, top, 244, 192), "the lane: " + lane.toString());
         expectEquals(areaOf(board, "lane.chord").getRight() + 10, lane.getX(), "10 after the Chord");
         expectEquals(areaOf(board, "lane.arp").getRight() + 10, areaOf(board, "lane.chord").getX(), "the Chord 10 after the Arp");
         const char* four[] { "mode", "voices", "glide", "bend" };
         for (int i = 0; i < 4; ++i)
         {
             const auto c = centreOf(board, "closed.voices." + juce::String(four[i]));
-            expectWithinAbsoluteError(c.x, 904.0f + 27.0f + 54.0f * static_cast<float>(i), 0.51f, juce::String(four[i]) + "'s x");
-            expectWithinAbsoluteError(c.y, 298.0f + 58.0f, 0.51f, juce::String(four[i]) + "'s y");
+            expectWithinAbsoluteError(c.x, 1044.0f + 27.0f + 54.0f * static_cast<float>(i), 0.51f, juce::String(four[i]) + "'s x");
+            expectWithinAbsoluteError(c.y, playTop + 6.0f + 58.0f, 0.51f, juce::String(four[i]) + "'s y");
         }
         beginTest("Their values printed as the parameters say them; Mode stepped over its choices, Voices and Bend whole numbers, Glide smooth");
         auto& state = o.synth->getValueTreeState();
@@ -703,7 +737,7 @@ private:
         auto& panel = *o.panel;
         auto& board = panel.board();
         auto& state = o.synth->getValueTreeState();
-        beginTest("A | B: B shows layer B's four and a knob sets layer B's setting; the open lid's tab stays");
+        beginTest("A | B: B shows layer B's four and a knob sets layer B's setting; the Editor's tab stays");
         const auto tabBefore = o.synth->getViewState().tab;
         const auto glideA = pv::voiceParameterId(pv::Part::a, "glide"), glideB = pv::voiceParameterId(pv::Part::b, "glide");
         const float aBefore = state.getParameter(glideA)->getValue();
@@ -759,6 +793,7 @@ static PickedVoicesLaneTests pickedVoicesLaneTests;
 class PickedArpTests final : public juce::UnitTest
 {
 public:
+    // 0.25.0 (D604): the Play view's Arp, all fourteen in view; the narrow Arp, the six and the side tab went
     PickedArpTests() : juce::UnitTest("WP38: the Arp on the closed lid, narrow off, six on, all fourteen behind its side tab", "Interface") {}
 
     void runTest() override
@@ -771,39 +806,34 @@ public:
         if (o->panel == nullptr)
             return;
         onAndOff(*o);
-        opened(*o);
+        noSideTab(*o);
         loads(*o);
     }
 
 private:
-    void lanesAddUp(coolsynth::panel::Board& board, bool on, const juce::String& when)
+    /** 0.25.0 (D604): the Arp from 16 to 810 whatever the arp does, the Chord (190) and the Voices (244) 10 apart after it,
+        to 1264; the Sounds lane and the buttons' column went (the sound list is a popup under the sound's name). */
+    void lanesAddUp(coolsynth::panel::Board& board, const juce::String& when)
     {
         using namespace picked;
-        const auto sounds = areaOf(board, "lane.sounds"), arp = areaOf(board, "lane.arp"), voices = areaOf(board, "lane.voices"), chord = areaOf(board, "lane.chord");
-        expectEquals(arp.getWidth(), on ? 400 : 120, when + ": the Arp lane's width");
-        expectEquals(sounds.getX(), 16, when + ": Sounds from 16");
-        // 0.18.0 (WP42): Sounds, the Arp, the Chord (190), the Voices (244) 10 apart, to the buttons' column at 1134
-        expectEquals(sounds.getWidth(), on ? 244 : 524, when + ": the Sounds lane's width");
-        expect(sounds.getWidth() >= 244, when + ": Sounds not narrower than 244");
-        expectEquals(sounds.getRight() + 10, arp.getX(), when + ": the Arp 10 after Sounds");
+        const auto arp = areaOf(board, "lane.arp"), voices = areaOf(board, "lane.voices"), chord = areaOf(board, "lane.chord");
+        expectEquals(arp.getX(), 16, when + ": the Arp from 16");
+        expectEquals(arp.getWidth(), 794, when + ": the Arp lane's width");
+        expectEquals(arp.getY(), juce::roundToInt(playTop), when + ": the lanes 10 under the pinned row");
+        expectEquals(chord.getWidth(), 190, when + ": the Chord lane's width");
+        expectEquals(voices.getWidth(), 244, when + ": the Voices lane's width");
         expectEquals(arp.getRight() + 10, chord.getX(), when + ": the Chord 10 after the Arp");
         expectEquals(chord.getRight() + 10, voices.getX(), when + ": Voices 10 after the Chord");
-        expectEquals(voices.getRight(), 1124, when + ": to 1124, 10 before the buttons' column");
-        expectEquals(juce::roundToInt(board.soundList().laneArea().getWidth()), sounds.getWidth(), when + ": the list's own lane");
+        expectEquals(voices.getRight(), 1264, when + ": to 1264, the right line");
     }
 
-    void sixInView(coolsynth::panel::Board& board, bool on, const juce::String& when)
+    /** All fourteen in view, on or off (D604: pale while the arp is off), and Latch with them. */
+    void allInView(coolsynth::panel::Board& board, const juce::String& when)
     {
         using namespace picked;
         for (const char* n : arpNames)
-        {
-            const bool six = std::find_if(std::begin(sixNames), std::end(sixNames), [n](const char* s) { return juce::String(s) == n; }) != std::end(sixNames);
-            expect(shownOn(board.map().find("arp." + juce::String(n)), &board) == (on && six), when + ": arp." + n + (on && six ? " in view" : " hidden"));
-        }
-        expect(shownOn(board.map().find("arp.latch"), &board) == on, when + ": Latch");
-        // WP39: the side tab is two arrows, the bigger (closed.arp.grow, alias closed.arp.more) and the smaller
-        expect(shownOn(board.map().find("closed.arp.grow"), &board) == on, when + ": the bigger arrow");
-        expect(shownOn(board.map().find("closed.arp.shrink"), &board) == on, when + ": the smaller arrow");
+            expect(shownOn(board.map().find("arp." + juce::String(n)), &board), when + ": arp." + n + " in view");
+        expect(shownOn(board.map().find("arp.latch"), &board), when + ": Latch");
     }
 
     void onAndOff(picked::Opened& o)
@@ -811,121 +841,60 @@ private:
         using namespace picked;
         auto& panel = *o.panel;
         auto& board = panel.board();
-        auto& model = o.synth->getInterfaceModel();
-        beginTest("Basic Arp: the arp on, the lane 400 with six knobs in two rows of three, Rate first");
+        beginTest("Basic Arp: the arp on, the lane 794 with all fourteen knobs in two rows of seven, Rate first");
         expect(board.arpBox().arpOnShown(), "the arp on");
-        lanesAddUp(board, true, "on");
-        sixInView(board, true, "on");
-        const auto rate = centreOf(board, "arp.rate"), octaves = centreOf(board, "arp.octaves"), gate = centreOf(board, "arp.gate"), chance = centreOf(board, "arp.chance");
-        expectWithinAbsoluteError(octaves.x - rate.x, 108.0f, 0.51f, "three a row, 54 apart");
-        expectWithinAbsoluteError(gate.x, rate.x, 0.51f, "Gate under Rate");
-        expectWithinAbsoluteError(chance.x, octaves.x, 0.51f, "Chance under Octaves");
-        expectWithinAbsoluteError(gate.y - rate.y, 72.0f, 0.51f, "the rows 72 apart");
+        lanesAddUp(board, "on");
+        allInView(board, "on");
+        // ArpBox.cpp: the card 24 into the lane and 6 down, the knobs from its x 279, 54 apart, on its y 58 and 130
+        const auto lane = areaOf(board, "lane.arp").toFloat();
+        const float x0 = lane.getX() + 24.0f + 279.0f, row1 = lane.getY() + 6.0f + 58.0f, row2 = lane.getY() + 6.0f + 130.0f;
+        for (int i = 0; i < 14; ++i)
+        {
+            const auto c = centreOf(board, "arp." + juce::String(arpNames[i]));
+            expectWithinAbsoluteError(c.x, x0 + 54.0f * static_cast<float>(arpPlaces[i] % 7), 0.51f, juce::String("arp.") + arpNames[i] + "'s x");
+            expectWithinAbsoluteError(c.y, arpPlaces[i] < 7 ? row1 : row2, 0.51f, juce::String("arp.") + arpNames[i] + "'s y");
+        }
+        const auto rate = centreOf(board, "arp.rate"), chance = centreOf(board, "arp.chance"), rotation = centreOf(board, "arp.rotation");
+        expectWithinAbsoluteError(chance.x, rate.x, 0.51f, "Chance under Rate");
+        expectWithinAbsoluteError(chance.y - rate.y, 72.0f, 0.51f, "the rows 72 apart");
+        expect(rotation.x + 22.0f <= lane.getRight() - 6.0f, "the seventh ring inside the card: " + juce::String(rotation.x));
         const auto screenArea = areaOf(board, "arp.screen");
-        expectEquals(screenArea.getWidth(), 188, "the narrower screen");
+        expectEquals(screenArea.getWidth(), 244, "the screen at its full width");
         expect(screenArea.getRight() < rate.x - 19.0f, "the screen before the first ring");
-        // WP39: the side column's two arrows, their spots 14 by 20, the smaller under the bigger, at the card's right
-        const auto tab = areaOf(board, "closed.arp.grow"), less = areaOf(board, "closed.arp.shrink"), card = areaOf(board, "lane.arp");
-        expectEquals(tab.getRight(), card.getRight() - 6, "the bigger arrow at the card's right (WP42: 6 in from the lane's)");
-        expectEquals(tab.getWidth(), 14, "14 wide");
-        expectEquals(tab.getHeight(), 20, "20 high");
-        expect(less.getX() == tab.getX() && less.getWidth() == 14 && less.getHeight() == 20 && less.getY() == tab.getBottom(),
-               "the smaller's spot under it: " + less.toString() + " under " + tab.toString());
 
-        beginTest("Switched off (a click): the lane 120, Off alone; Sounds wider; the list keeps its selection and scroll place");
-        const auto before = model.browserList();
-        juce::StringArray inView;
-        for (int i = 1; i <= before.rows.size(); ++i)
-            if (! lineOf(panel.describeForMcp(true), "list.row." + juce::String(i)).contains("scrolled out of view"))
-                inView.add(before.rows[i - 1]);
+        // the lane keeps its width and its knobs, pale (D604); the sound list is no lane beside it now, so nothing of it moves
+        beginTest("Switched off (a click): the lanes as they were, all fourteen in view, pale");
         expect(panel.clickForMcp("arp.on").startsWith("Clicked"));
         panel.frameNow();
         expect(! board.arpBox().arpOnShown(), "the arp off");
-        lanesAddUp(board, false, "off");
-        sixInView(board, false, "off");
-        const auto after = model.browserList();
-        expectEquals(after.cursor, before.cursor, "the cursor kept");
-        juce::StringArray inViewAfter;
-        for (int i = 1; i <= after.rows.size(); ++i)
-            if (! lineOf(panel.describeForMcp(true), "list.row." + juce::String(i)).contains("scrolled out of view"))
-                inViewAfter.add(after.rows[i - 1]);
-        expectEquals(inViewAfter.joinIntoString("|"), inView.joinIntoString("|"), "the same rows in view");
-        expect(panel.clickForMcp("arp.swing", 0.5).startsWith("Not set"), "a hidden arp knob says where it is");
+        lanesAddUp(board, "off");
+        allInView(board, "off");
+        expect(board.arpBox().says().contains("pale (the arp off)"), "the PLAY line says the knobs are pale");
+        expect(panel.describeForMcp(true).contains("pale (the arp off)"), "read_screen's PLAY line says it");
 
         beginTest("Switched by the host: on, then off, each in one pass");
         hostSwitchesArp(*o.synth, true);
         panel.frameNow();
-        lanesAddUp(board, true, "the host on");
-        sixInView(board, true, "the host on");
+        expect(board.arpBox().arpOnShown(), "the host on");
+        lanesAddUp(board, "the host on");
+        allInView(board, "the host on");
         hostSwitchesArp(*o.synth, false);
         panel.frameNow();
-        lanesAddUp(board, false, "the host off");
+        expect(! board.arpBox().arpOnShown(), "the host off");
+        lanesAddUp(board, "the host off");
         hostSwitchesArp(*o.synth, true);
         panel.frameNow();
     }
 
-    void allFourteen(coolsynth::panel::Board& board, const juce::String& when)
+    /** 0.25.0 (D604): the narrow Arp's side tab and the raised whole Arp went; their names left the map. */
+    void noSideTab(picked::Opened& o)
     {
-        using namespace picked;
-        const auto plate = board.arpBox().openedPlate() + board.arpBox().getPosition().toFloat();
-        for (const char* n : arpNames)
-        {
-            const auto a = areaOf(board, "arp." + juce::String(n)).toFloat();
-            expect(! a.isEmpty() && plate.contains(board.getLocalPoint(dynamic_cast<Knob*>(board.map().find("arp." + juce::String(n))),
-                                                                         dynamic_cast<Knob*>(board.map().find("arp." + juce::String(n)))->centre())),
-                   when + ": arp." + n + " on the raised card " + plate.toString());
-        }
-        expectEquals(areaOf(board, "arp.screen").getWidth(), 244, when + ": the screen at its full width");
-    }
-
-    void opened(picked::Opened& o)
-    {
-        using namespace picked;
         auto& panel = *o.panel;
         auto& board = panel.board();
-        auto& arps = board.arpBox();
-        // WP39: the bigger arrow opens it (closed.arp.more its alias); a second click on it, dimmed, does nothing; the
-        // smaller arrow closes it
-        beginTest("The bigger arrow opens all fourteen raised over the lanes, 638 by 180, its right on the card's; the smaller closes it");
-        expect(panel.clickForMcp("closed.arp.more").startsWith("Clicked"));
-        panel.frameNow();
-        expect(arps.isOpened(), "open");
-        const auto plate = arps.openedPlate() + arps.getPosition().toFloat();
-        expect(plate == juce::Rectangle<float>(26.0f, 298.0f, 638.0f, 180.0f), "the raised card (WP42: the card 294 to 664): " + plate.toString());
-        allFourteen(board, "open");
-        expect(panel.describeForMcp(true).contains("open (all 14 settings"), "read_screen says it is open");
-        expect(panel.clickForMcp("arp.swing", 0.3).startsWith("Clicked"), "a knob behind the arrows works while open");
-        (void) panel.clickForMcp("closed.arp.more");
-        panel.frameNow();
-        expect(arps.isOpened(), "the dimmed bigger arrow leaves it open");
-        expect(panel.clickForMcp("closed.arp.shrink").startsWith("Clicked"));
-        panel.frameNow();
-        expect(! arps.isOpened(), "the smaller arrow closes it");
-        sixInView(board, true, "closed again");
-
-        beginTest("Escape closes it");
-        (void) panel.clickForMcp("closed.arp.grow");
-        expect(arps.isOpened());
-        (void) panel.clickForMcp("escape");
-        panel.frameNow();
-        expect(! arps.isOpened(), "Escape closed it");
-
-        beginTest("A click outside closes it; a click on it does not");
-        (void) panel.clickForMcp("closed.arp.more");
-        panel.frameNow();
-        auto* rate = board.map().find("arp.rate");
-        board.mouseDown(mouseAt(*rate, { 3.0f, 3.0f }));
-        expect(arps.isOpened(), "a press on a knob of it keeps it open");
-        auto* voices = board.map().find("closed.voices.mode");
-        board.mouseDown(mouseAt(*voices, { 3.0f, 3.0f }));
-        panel.frameNow();
-        expect(! arps.isOpened(), "a press on the Voices lane closed it");
-        (void) panel.clickForMcp("closed.arp.more");
-        hostSwitchesArp(*o.synth, false);
-        panel.frameNow();
-        expect(! arps.isOpened(), "the arp switched off closes it");
-        hostSwitchesArp(*o.synth, true);
-        panel.frameNow();
+        beginTest("No side tab: closed.arp.grow, .more and .shrink gone");
+        for (const char* gone : { "closed.arp.grow", "closed.arp.more", "closed.arp.shrink" })
+            expect(board.map().find(gone) == nullptr, juce::String(gone) + " gone");
+        expect(panel.clickForMcp("closed.arp.more").startsWith("Nothing called"), "the MCP says so");
     }
 
     void loads(picked::Opened& o)
@@ -945,7 +914,8 @@ private:
             ++(plays ? on : off);
             const auto name = coolsynth::presets::getFactoryPreset(i).name;
             expect(board.arpBox().arpOnShown() == plays, name + ": the lane follows the arp");
-            lanesAddUp(board, plays, name);
+            lanesAddUp(board, name);
+            allInView(board, name);
         }
         logMessage("Loaded " + juce::String(on) + " sounds with the arp on, " + juce::String(off) + " with it off");
         expect(on >= 10, "the factory's arp sounds found: " + juce::String(on));
@@ -980,29 +950,32 @@ private:
         if (o->panel == nullptr)
             return;
         auto& board = o->panel->board();
-        beginTest(which + ": the closed lid's lanes share their top, their strips, their cards' top and the upper knob line");
+        beginTest(which + ": the Play view's lanes share their top, their strips, their cards' top and the upper knob line");
         const auto parts = drawnOnBoard(board);
+        // 0.25.0 (D604): the Play view's lanes, 10 under the pinned row (388) and 192 high
+        const float top = playTop, bottom = playTop + coolsynth::panel::closedLid::laneHeight;
         std::vector<juce::Rectangle<float>> labels, lanes;
         for (const auto& p : parts)
         {
-            if (p.kind == "label" && p.area.getY() >= 290.0f && p.area.getBottom() <= 486.0f)
+            if (p.kind == "label" && p.area.getY() >= top && p.area.getBottom() <= bottom)
                 labels.push_back(p.area);
-            if (p.kind == "lane" && p.area.getY() >= 290.0f && p.area.getBottom() <= 486.0f)
+            if (p.kind == "lane" && p.area.getY() >= top && p.area.getBottom() <= bottom)
                 lanes.push_back(p.area);
         }
         juce::StringArray said;
         for (const auto& l : labels)
             said.add(l.toString());
         logMessage(which + ": the strips " + said.joinIntoString(" | "));
-        // 0.18.0 (WP42): the Arp lane from 270, the Voices from 880
-        const auto voicesLabel = std::find_if(labels.begin(), labels.end(), [](const auto& a) { return a.getX() > 878.0f && a.getX() < 890.0f; });
-        const auto arpLabel = std::find_if(labels.begin(), labels.end(), [](const auto& a) { return a.getX() > 268.0f && a.getX() < 280.0f; });
+        // 0.25.0 (D604): the Arp lane from 16, the Voices from 1020
+        const float arpX = coolsynth::panel::closedLid::arpLane(top).getX(), voicesX = coolsynth::panel::closedLid::voicesLane(top).getX();
+        const auto voicesLabel = std::find_if(labels.begin(), labels.end(), [voicesX](const auto& a) { return a.getX() > voicesX - 2.0f && a.getX() < voicesX + 10.0f; });
+        const auto arpLabel = std::find_if(labels.begin(), labels.end(), [arpX](const auto& a) { return a.getX() > arpX - 2.0f && a.getX() < arpX + 10.0f; });
         expect(voicesLabel != labels.end() && arpLabel != labels.end(), which + ": the Voices and Arp strips drawn");
         if (voicesLabel != labels.end() && arpLabel != labels.end())
         {
             expectEquals(voicesLabel->getY(), arpLabel->getY(), which + ": the strips' top");
             expectEquals(voicesLabel->getHeight(), arpLabel->getHeight(), which + ": the strips' height");
-            expectEquals(voicesLabel->getX() - 880.0f, arpLabel->getX() - 270.0f, which + ": each strip as far into its lane");
+            expectEquals(voicesLabel->getX() - voicesX, arpLabel->getX() - arpX, which + ": each strip as far into its lane");
         }
         const auto rate = centreOf(board, "arp.rate"), mode = centreOf(board, "closed.voices.mode");
         expectWithinAbsoluteError(mode.y, rate.y, 0.01f, which + ": Voices' knobs on the Arp's upper knob line");
@@ -1070,16 +1043,91 @@ private:
     {
         using namespace picked;
         beginTest("panel-wp38-open-2x and -closed-on-2x, the README's pictures");
-        // 0.17.0 (TODO 68): Supersaw as it loads, its chain in the uncrowded two rows; the typical edits' layer effects
-        // crowd it into three lines
-        if (auto o = open(look, "Supersaw", true, false); o->panel != nullptr)
+        // 0.25.0 (D604): open-2x is the main screen as the designer drew it (Controls, Editor and Keys shown): layer A two
+        // VAs, the second on FM from the first, into a Ladder and LoFi, layer B a VA, the master's Reverb, three settings
+        // pinned (as Release0250Tests' main picture); closed-on-2x, the closed lid's heir: Basic Arp with Play shown and
+        // the Editor hidden. Each from a panel that has drawn nothing yet, its views set by the view switch's buttons
+        const auto put = [](SynthAudioProcessor& synth, int layer, int section, int slot, const juce::String& type)
+        {
+            auto& model = synth.getInterfaceModel();
+            const auto slots = model.slotsOf(section, layer);
+            if (slot >= static_cast<int>(slots.size()))
+                return;
+            if (auto* choice = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(slots[static_cast<std::size_t>(slot)].typeId)))
+                model.setSlotType(layer, section, slot, juce::jmax(0, type.isEmpty() ? 0 : choice->choices.indexOf(type)));
+        };
+        const auto make = [&](const juce::String& sound, bool main, bool play, bool editor)
+        {
+            auto o = std::make_unique<Opened>();
+            o->synth = std::make_unique<SynthAudioProcessor>();
+            o->synth->setCurrentProgram(juce::jmax(0, soundNamed(sound)));
+            auto& view = o->synth->getViewState();
+            view.cardSizes.clear();
+            view.pinnedCards.clear();
+            view.touchedCards.clear();
+            view.modulatorRowFolded = false;
+            view.macrosOpen = true;
+            view.playOpen = play;
+            view.lidOpen = editor;
+            view.keysFolded = false;
+            view.showTab(0);
+            if (main)
+            {
+                auto& synth = *o->synth;
+                const juce::StringArray sourcesA { "VA", "VA", "" }, shapersA { "Ladder", "", "" }, sourcesB { "VA", "", "" };
+                for (int i = 0; i < 3; ++i)
+                {
+                    put(synth, 0, 0, i, sourcesA[i]);
+                    put(synth, 0, 1, i, shapersA[i]);
+                    put(synth, 1, 0, i, sourcesB[i]);
+                    put(synth, 1, 1, i, {});
+                }
+                for (int i = 0; i < 6; ++i)
+                {
+                    put(synth, 0, 3, i, i == 0 ? juce::String("LoFi") : juce::String());
+                    put(synth, 1, 3, i, {});
+                    put(synth, 0, 3, 6 + i, i == 0 ? juce::String("Reverb") : juce::String());
+                }
+                if (auto* combine = dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter("pA.g2.combine")))
+                    combine->setValueNotifyingHost(combine->convertTo0to1(static_cast<float>(juce::jmax(0, combine->choices.indexOf("FM")))));
+                if (auto* amount = synth.getValueTreeState().getParameter("pA.g2.amount"))
+                    amount->setValueNotifyingHost(0.5f);
+                int knob = 0;
+                for (const auto* id : { "pA.p1.p1", "pA.p1.p2", "pA.i1.p1" })
+                    if (synth.canPin(id))
+                        synth.pinToKnob(id, knob++);
+            }
+            o->editor.reset(o->synth->createEditorAndMakeActive());
+            o->panel = dynamic_cast<PanelEditor*>(o->editor.get());
+            if (o->panel != nullptr)
+            {
+                o->panel->board().setSkin(look, true);
+                const auto toggle = [&o](bool shown, bool wanted, const char* name)
+                {
+                    if (shown != wanted)
+                        (void) o->panel->clickForMcp(name);
+                };
+                toggle(view.macrosOpen, true, "view.controls");
+                toggle(view.playOpen, play, "view.play");
+                toggle(view.lidOpen, editor, "view.editor");
+                toggle(! view.keysFolded, true, "view.keys");
+                if (editor)
+                    (void) o->panel->clickForMcp("tab.layerA");
+                o->panel->board().pointAtForTesting(nullptr);
+            }
+            return o;
+        };
+        if (auto o = make("Basic Saw", true, false, true); o->panel != nullptr)
         {
             running(*o);
-            savePicture(*this, whole(*o->panel, 2.0f), "open-2x", look);
+            const auto image = whole(*o->panel, 2.0f);
+            expectEquals(image.getWidth(), 2560, "the main screen 2560 wide");
+            savePicture(*this, image, "open-2x", look);
         }
-        if (auto o = open(look, "Basic Arp", false, false); o->panel != nullptr)
+        if (auto o = make("Basic Arp", false, true, false); o->panel != nullptr)
         {
             running(*o);
+            expect(o->synth->getViewState().playOpen && ! o->synth->getViewState().lidOpen, "Play shown, the Editor hidden");
             savePicture(*this, whole(*o->panel, 2.0f), "closed-on-2x", look);
         }
     }
@@ -1125,16 +1173,14 @@ private:
     void lidClosed(int look)
     {
         using namespace picked;
-        beginTest("panel-wp38-closed-off, -closed-on, -arp-open, -voices (2x, layer A and B)");
+        // 0.25.0 (D604): the Play view with the Editor hidden; -arp-open went with the raised whole Arp
+        beginTest("panel-wp38-closed-off, -closed-on, -voices (2x, layer A and B)");
         auto o = open(look, "Basic Arp", false, false);
         if (o->panel == nullptr)
             return;
         auto& panel = *o->panel;
         auto& board = panel.board();
         savePicture(*this, whole(panel), "closed-on", look);
-        (void) panel.clickForMcp("closed.arp.more");
-        savePicture(*this, whole(panel), "arp-open", look);
-        (void) panel.clickForMcp("escape");
         const auto lane = areaOf(board, "lane.voices").expanded(4);
         panel.frameNow();
         savePicture(*this, board.createComponentSnapshot(lane, true, 2.0f), "voices-a", look);

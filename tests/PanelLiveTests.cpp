@@ -31,11 +31,14 @@
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/Screens.h"
 #include "plugin/panel/Sources.h"
+#include "plugin/panel/TopLayout.h"
 #include "presets/FactoryPresets.h"
 #include "presets/PatchState.h"
 #include "synth/v3/Modulation.h"
 #include "ui/controls/Knob.h"
+#include "ui/kit/Fonts.h"
 #include "ui/kit/Skin.h"
+#include "ui/kit/TopCard.h"
 
 namespace
 {
@@ -164,7 +167,10 @@ public:
         if (panel == nullptr)
             return;
         auto& board = panel->board();
-        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        // 0.25.0 (D604): the Editor view (the old lid) may start shown; shown, the cards are there
+        if (! synth->getViewState().lidOpen)
+            expect(panel->clickForMcp("view.editor").startsWith("Clicked"));
+        expect(synth->getViewState().lidOpen, "the Editor view shown");
         firstMeasure(*synth, *panel);
 
         beginTest("The heights: the strip 10 under the effects, two lines of chips (122), the modulator row 8 under it; each chip in its place, every name fits");
@@ -200,27 +206,30 @@ public:
         beginTest("A saved sound of another version clicked in the list: its words on the hint line, the sound in work untouched");
         refusedSound(*synth, *panel);
 
-        // WP39: compact went; the smaller arrow folds, the bigger unfolds (the " · click: ..." ending is gone)
-        beginTest("A card's arrows say what a click does now: fold, then unfold");
+        // WP39: compact went; Fold folds, the strip unfolds (the " · click: ..." ending is gone). 0.25.0 (D604): the
+        // smaller arrow went, ".shrink" answers as Fold (under the picture, not drawn on a folded card); one "›" strip
+        beginTest("A card's Fold and its strip say what a click does now: fold, then unfold");
         {
             auto& map = panel->board().map();
-            auto* shrink = map.find("card.A.G1.shrink");
+            auto* fold = map.find("card.A.G1.fold");
             auto* grow = map.find("card.A.G1.grow");
-            expect(shrink != nullptr && grow != nullptr);
-            if (shrink != nullptr && grow != nullptr)
+            expect(fold != nullptr && grow != nullptr);
+            expect(map.find("card.A.G1.shrink") == fold, "the smaller arrow's name answers as Fold");
+            if (fold != nullptr && grow != nullptr)
             {
                 const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
                 // 0.11.0 (WP34 bundle 3): the card by its name, no "G1"
-                expect(shrink->getHelpText().startsWith("A" + dot) && ! shrink->getHelpText().contains(dot + "G1 ") && shrink->getHelpText().endsWith(dot + "Fold"),
-                       shrink->getHelpText());
+                expect(fold->getHelpText().startsWith("A" + dot) && ! fold->getHelpText().contains(dot + "G1 ") && fold->getHelpText().contains(dot + "Fold"),
+                       fold->getHelpText());
                 expect(grow->getHelpText().contains(dot + "All settings" + dot), grow->getHelpText());
-                expect(panel->clickForMcp("card.A.G1.shrink").startsWith("Clicked"));
+                expect(panel->clickForMcp("card.A.G1.fold").startsWith("Clicked"));
                 panel->frameNow();
-                expect(shrink->getHelpText().endsWith(dot + "Fold (folded)"), "folded: its smaller arrow folds no further: " + shrink->getHelpText());
-                expect(grow->getHelpText().contains(dot + "Unfold"), "folded: its bigger arrow unfolds it: " + grow->getHelpText());
+                expect(! fold->isVisible(), "folded: no Fold on the folded card (it folds no further)");
+                expect(grow->getHelpText().contains(dot + "Unfold"), "folded: its strip unfolds it: " + grow->getHelpText());
                 expect(panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"));
                 panel->frameNow();
-                expect(shrink->getHelpText().endsWith(dot + "Fold") && grow->getHelpText().contains(dot + "All settings" + dot), "normal again: " + shrink->getHelpText());
+                expect(fold->isVisible() && fold->getHelpText().contains(dot + "Fold") && grow->getHelpText().contains(dot + "All settings" + dot),
+                       "normal again: " + fold->getHelpText());
             }
         }
 
@@ -291,7 +300,7 @@ public:
 
         synth->getViewState().selectedModulator = "env1";
         synth->getViewState().modulatorRowFolded = false;
-        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        // 0.25.0 (D604): the Editor view left shown, as the start has it (the old lid was closed again here)
         editor.reset();
         juce::ignoreUnused(board);
     }
@@ -303,10 +312,12 @@ public:
         panel.frameNow();
         const int editorTop = board.rack().editorTop();
         // a chip's mark at the strip's left, a knob's dot at the effects row's far right end, the "Out" meter's cells
-        // 0.15.0: the modulation lane's tiles at 381 + 6, the effects lane at 549 (158 and 10 under it; the Pinned bar shown)
-        const juce::Rectangle<int> chip { 44, editorTop + 381 + 6, 104, 44 };
-        const juce::Rectangle<int> knob { 1205, editorTop + 549 + 16, 50, 50 };
-        const juce::Rectangle<int> meterCells { 1063, 68, 45, 76 };
+        // 0.15.0: the modulation lane's tiles 6 in, the effects lane 158 and 10 under it. 0.25.0 (D604): the editor's top
+        // is the foot of the views over it (the Controls view's pinned row), the lanes from 10 under it: the modulation
+        // lane at 245, the effects at 413 (Rack::measures); Volume's meter window in the top card's faders plate
+        const juce::Rectangle<int> chip { 44, editorTop + 245 + 6, 104, 44 };
+        const juce::Rectangle<int> knob { 1205, editorTop + 413 + 16, 50, 50 };
+        const auto meterCells = board.getLocalArea(&board.playStrip(), board.playStrip().meterOf(3).area);
         juce::RectangleList<int> three;
         three.add(chip);
         three.add(knob);
@@ -338,15 +349,27 @@ public:
     {
         auto& board = panel.board();
         auto& rack = board.rack();
-        const int editorTop = rack.editorTop();
         const auto m = rack.measures();
-        // 0.15.0 (the designer's): the tab row 38 and 10, the Pinned bar 98, two lanes of 109 8 apart, the modulation lane 9
-        // under the Filters lane, the effects 10 under it
-        expectWithinAbsoluteError(m.stripTop, 381.0f, 0.01f, "the modulation lane 9 under the Filters lane (two lanes of 109 from 146), as the lanes (D406)");
-        expectWithinAbsoluteError(m.modulatorTop, 437.0f, 0.01f, "the settings card 6 under the tiles' 44, 6 in the lane (0.15.0)");
-        expectWithinAbsoluteError(m.effectsTop, 549.0f, 0.01f, "the effects lane 10 under the modulation lane's 158");
+        // 0.15.0 (the designer's): two lanes of 109 8 apart, the modulation lane 9 under the Filters lane, the effects 10
+        // under it. 0.25.0 (D604): no tab row; the first lane 10 under the editor's top (the foot of the views over it)
+        expectWithinAbsoluteError(m.stripTop, 245.0f, 0.01f, "the modulation lane 9 under the Filters lane (two lanes of 109 from 10), as the lanes (D406)");
+        expectWithinAbsoluteError(m.modulatorTop, 301.0f, 0.01f, "the settings card 6 under the tiles' 44, 6 in the lane (0.15.0)");
+        expectWithinAbsoluteError(m.effectsTop, 413.0f, 0.01f, "the effects lane 10 under the modulation lane's 158");
         expectWithinAbsoluteError(m.laneHeight, 158.0f, 0.01f, "the lane 158 high: 6, the tiles' 44, 6, the card's 96 and 6");
-        expectEquals(board.getHeight(), 950, "the open lid (0.15.0)");
+        // 0.25.0 (D604): the start's views, Controls, Editor and Keys shown, Play hidden: 1008 (was the open lid's 950)
+        auto& view = synth.getViewState();
+        if (view.playOpen)
+            expect(panel.clickForMcp("view.play").startsWith("Clicked"));
+        if (! view.macrosOpen)
+            expect(panel.clickForMcp("view.controls").startsWith("Clicked"));
+        if (view.keysFolded)
+            expect(panel.clickForMcp("view.keys").startsWith("Clicked"));
+        panel.frameNow();
+        const int whole = 1008;
+        expectEquals(board.getHeight(), whole, "Controls, Editor and Keys shown (0.25.0)");
+        // the editor's top: the bar's foot (280) and the pinned row's 10 and 88
+        const int editorTop = rack.editorTop();
+        expectEquals(editorTop, 280 + 98, "the editor's top under the pinned row"); // 0.25.0: check on the first run
         auto& strip = rack.strip();
         expectEquals(strip.chipCount(), 19, "nineteen chips, those shown in the lane");
         int column = 0;
@@ -357,7 +380,7 @@ public:
             auto& chip = strip.chip(i);
             const auto inBoard = board.getLocalArea(&chip, chip.getLocalBounds());
             expectEquals(inBoard.getX(), 44 + 110 * column, "tile " + juce::String(i) + "'s place across (0.15.0: 104 wide, 6 apart, from 44)");
-            expectEquals(inBoard.getY(), editorTop + 381 + 6, "chip " + juce::String(i) + "'s line");
+            expectEquals(inBoard.getY(), editorTop + 245 + 6, "chip " + juce::String(i) + "'s line");
             expect(strip.getBounds().contains(inBoard), "inside the strip: " + inBoard.toString());
             ++column;
         }
@@ -369,13 +392,12 @@ public:
             expect(w <= coolsynth::panel::SourceStrip::chipMin - 16.0f, nameText + " fits the narrowest chip: " + juce::String(w, 1));
         }
         // the row folded: its line of 24, the window 72 lower (0.15.0), and back
-        auto& view = synth.getViewState();
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
         expect(view.modulatorRowFolded, "folded");
-        expectEquals(board.getHeight(), 950 - 72, "folded, 72 lower");
+        expectEquals(board.getHeight(), whole - 72, "folded, 72 lower");
         expectEquals(rack.modulatorRow().getHeight(), 4 + 24 + 6, "the card's line of 24, 4 over it and the lane's 6 under it");
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
-        expect(! view.modulatorRowFolded && board.getHeight() == 950, "shown again");
+        expect(! view.modulatorRowFolded && board.getHeight() == whole, "shown again");
     }
 
     void usedAndOff(SynthAudioProcessor& synth, PanelEditor& panel)
@@ -641,13 +663,15 @@ public:
         auto& board = panel.board();
         auto& play = board.playStrip();
         sv3::LiveFrame f {};
-        // 0.10.2 (WP32): the straight scale, -60 to 0 dB, amber from -6 dB; 0.15.0: over the 70 rows from 6 to 76 (the fader's 76), amber from row 13
-        f.outputPeakLeft = 0.52f; // -5.7 dB: just past -6 dB, row 6 + 70 x 5.7 / 60 = 12.65, so 13, amber from row 13
-        f.outputPeakRight = 0.1f; // -20 dB: row 6 + 70 x 20 / 60 = 29.3, so 29
+        // 0.10.2 (WP32): the straight scale, -60 to 0 dB, -6 dB marked; 0.25.0 (D604): over the designer's window's inside,
+        // 87 rows from 0 (its 91 less 2 a side), -6 dB at row 87 x 6 / 60 = 8.7, so 9 (a place: his bars are one colour)
+        f.outputPeakLeft = 0.52f; // -5.68 dB: just past -6 dB, row 87 x 5.68 / 60 = 8.24, so 8
+        f.outputPeakRight = 0.1f; // -20 dB: row 87 x 20 / 60 = 29
         board.showLive(f, 30.0);
-        expectEquals(play.meterOf(3).fillTop[0], 13, "left at -5.7 dB: filled to row 13, in the amber");
+        expectEquals(play.meterOf(3).foot, 87, "the bars' foot: the window's inside, 87");
+        expectEquals(play.meterOf(3).fillTop[0], 8, "left at -5.7 dB: filled to row 8, past -6 dB");
         expectEquals(play.meterOf(3).fillTop[1], 29, "right at -20 dB: filled to row 29");
-        expectEquals(play.meterOf(3).amberFrom, 13, "amber from -6 dB, row 13");
+        expectEquals(play.meterOf(3).amberFrom, 9, "-6 dB at row 9");
         expect(! play.meterClipLit(), "no clip: the clip cell dark");
         f.outputClipped = 1;
         board.showLive(f, 30.05);
@@ -659,9 +683,9 @@ public:
         expect(play.meterClipLit(), "a clip's red held 1.5 s (0.9.7): still red 0.85 s on");
         expect(play.meterSays().contains("Out (on Volume's fader):"), play.meterSays());
         expect(panel.describeForMcp().contains("meter, Out (on Volume's fader):"), "read_screen says the meter");
-        f.outputPeakLeft = 0.98f; // -0.18 dB: row 6 + 70 x 0.18 / 60 = 6.2, the top (0.15.0: -0.45 dB is 6.5 on 70 rows)
+        f.outputPeakLeft = 0.98f; // -0.18 dB: row 87 x 0.18 / 60 = 0.25, the top (0.25.0: the bars from row 0)
         board.showLive(f, 31.0);
-        expectEquals(play.meterOf(3).fillTop[0], 6, "at -0.18 dB: to the top row");
+        expectEquals(play.meterOf(3).fillTop[0], 0, "at -0.18 dB: to the top row");
         f = {};
         board.showLive(f, 41.0);
         expectEquals(play.meterOf(3).fillTop[0], -1, "fallen to nothing");
@@ -1403,31 +1427,42 @@ public:
         for (const auto& t : { "VA", "Noise", "SVF", "Comb", "Drive", "LoFi", "EQ", "Pump", "Grain", "Room", "Pitch", "Amp" })
             expectEquals(PlayStrip::shortNameOf(t), juce::String(t), juce::String(t) + " stays whole");
 
-        // the fullest case: 13 chips a layer and 6 master effects, on the three short lines; the chain's room ends at 590 (0.15.0),
-        // the scope starts at 624
-        const auto font = coolsynth::panel::type::cap();
-        float widest = 0.0f;
+        // the fullest case: 13 chips a layer and 6 master effects. 0.25.0 (D604): the rows A and B, the master's three
+        // columns of two after the bracket, every chip narrowed alike (to 32, the links 1 a side); the chain's room ends
+        // where the scope starts, 808 (the chain plate's 1000 less 12 and the scope's 180); the chips lettered in Inter
+        // SemiBold 10 (the designer's)
+        const auto font = coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 10.0f);
+        constexpr float scopeX = 808.0f;
+        float widest = 0.0f, smallest = font.getHeight();
         juce::StringArray codesOnly;
         const auto check = [&](const PlayStrip::Chain& chain, const juce::String& what)
         {
             expect(chain.crowded, what + ": crowded");
             expectEquals(static_cast<int>(chain.chips.size()), 32, what + ": every chip");
+            expect(chain.bracketX > 0.0f, what + ": the bracket before the master's columns");
             for (const auto& c : chain.chips)
             {
-                expect(coolsynth::panel::widthOf(font, c.shown) <= c.area.getWidth() - 6.0f + 0.01f,
-                       what + ": " + c.card + " " + c.shown + " inside its chip, " + juce::String(coolsynth::panel::widthOf(font, c.shown), 1) + " in " + juce::String(c.area.getWidth(), 1));
-                expect(c.area.getRight() <= 590.0f + 0.01f, what + ": " + c.card + " inside the chain's room, to " + juce::String(c.area.getRight(), 1));
+                // 0.25.0 (D604): measured in the font as drawn: the chip's line made smaller where it must, to its room
+                // (its width less the 2 edge and the pad each side, 3 on a narrowed chip)
+                const float pad = 2.0f + (c.area.getWidth() > 70.0f ? 8.0f : 3.0f);
+                const auto drawn = coolsynth::panel::fittedTo(font, c.shown, c.area.getWidth() - 2.0f * pad);
+                smallest = std::min(smallest, drawn.getHeight());
+                expect(coolsynth::panel::widthOf(drawn, c.shown) <= c.area.getWidth() - 6.0f + 0.01f,
+                       what + ": " + c.card + " " + c.shown + " inside its chip, " + juce::String(coolsynth::panel::widthOf(drawn, c.shown), 1) + " in " + juce::String(c.area.getWidth(), 1));
+                expect(c.area.getRight() <= scopeX + 0.01f, what + ": " + c.card + " inside the chain's room, to " + juce::String(c.area.getRight(), 1));
+                if (c.row == 2)
+                    expect(c.area.getX() > chain.bracketX, what + ": " + c.card + " after the bracket");
                 // 0.11.0 (WP34 bundle 3): by its short name, or where that still does not fit its first three letters;
-                // never its slot's code
+                // never its slot's code (0.25.0: its whole name where that fits)
                 const auto full = c.block.code.isEmpty() ? juce::String("Amp") : c.block.word.isNotEmpty() ? c.block.word : c.block.name;
-                expect(c.shown == PlayStrip::shortNameOf(full) || c.shown == full.substring(0, 3), what + ": " + c.card + " by its short name or three letters: " + c.shown);
+                expect(c.shown == full || c.shown == PlayStrip::shortNameOf(full) || c.shown == full.substring(0, 3),
+                       what + ": " + c.card + " by its short name or three letters: " + c.shown);
                 expect(c.block.code.isEmpty() || c.shown != c.block.code, what + ": " + c.card + " not by its code");
                 if (c.shown == full.substring(0, 3) && c.shown != PlayStrip::shortNameOf(full))
                     codesOnly.addIfNotAlreadyThere(c.card + " " + full);
                 widest = std::max(widest, c.area.getRight());
             }
-            expect(chain.right <= 590.0f + 0.01f, what + ": the chain's end " + juce::String(chain.right, 1) + " before the scope");
-            expect(chain.bracketX < 0.0f, what + ": no bracket on the crowded lines");
+            expect(chain.right <= scopeX + 0.01f, what + ": the chain's end " + juce::String(chain.right, 1) + " at the scope");
         };
         for (const auto& t : sources)
             check(PlayStrip::layOutChain(fullest(t, "Ladder", "Compressor")), "the fullest case, G1 " + t);
@@ -1435,7 +1470,8 @@ public:
             check(PlayStrip::layOutChain(fullest("Wavetable", t, "Compressor")), "the fullest case, P1 " + t);
         for (const auto& t : effects)
             check(PlayStrip::layOutChain(fullest("Wavetable", "Ladder", t)), "the fullest case, I1 and F1 " + t);
-        logMessage("the fullest case: the widest line to " + juce::String(widest, 1) + "; by three letters: " + codesOnly.joinIntoString(", "));
+        logMessage("the fullest case: the widest line to " + juce::String(widest, 1) + "; the smallest lettering drawn " + juce::String(smallest, 2) + " of "
+                   + juce::String(font.getHeight(), 2) + "; by three letters: " + codesOnly.joinIntoString(", "));
 
         // the drawn case (two rows, WP29's typical sound) is not crowded, every name whole, the master after the bracket
         PlayStrip::Picture typical;
@@ -1443,7 +1479,8 @@ public:
         typical.layers[1] = { { "G1", "Wavetable", 0, 0 }, { "P1", "SVF", 1, 3 }, { {}, "Amp", 3, sv3::liveTraceAmp } };
         typical.effects = { { "F1", "Delay", 2, 0 }, { "F2", "Reverb", 2, 1 } };
         const auto two = PlayStrip::layOutChain(typical);
-        expect(! two.crowded && two.bracketX > 0.0f && two.right <= 590.0f, "the typical sound on two rows, to " + juce::String(two.right, 1));
+        expect(! two.crowded && two.bracketX > 0.0f && two.right <= scopeX + 0.01f, "the typical sound on two rows, to " + juce::String(two.right, 1));
+        expectWithinAbsoluteError(two.chipWidth, PlayStrip::chipFullWidth, 0.01f, "the typical sound's chips full width");
         for (const auto& c : two.chips)
             expect(c.shown == (c.block.code.isEmpty() ? juce::String("Amp") : c.block.name), c.card + " by its whole name: " + c.shown);
     }
@@ -1501,7 +1538,8 @@ public:
         expect(strip.pictureShown().layers[1].empty(), "layer B empty");
         expect(strip.chainShown().empty[1] && ! strip.chainShown().empty[0], "B empty, A not");
         expect(strip.chainShown().ends[1] < 0.0f && strip.chainShown().ends[0] > 0.0f, "A's row, none in B");
-        expect(strip.chainShown().bracketX < 0.0f || strip.chainShown().bracketX >= 44.0f + 300.0f + 4.0f,
+        // 0.25.0 (D604): the box from the chips' start, 50, 300 wide; the bracket 3 after it
+        expect(strip.chainShown().bracketX < 0.0f || strip.chainShown().bracketX >= 50.0f + 300.0f + 3.0f,
                "the bracket after B's dashed box, not over it: " + juce::String(strip.chainShown().bracketX, 1));
         for (const auto& c : strip.chainShown().chips)
             expect(c.row != 1, "no chip on B's row");
@@ -1528,8 +1566,8 @@ public:
             if (p.kind == "box" && p.text == "empty")
             {
                 ++boxes;
-                expectWithinAbsoluteError(p.area.getY(), 127.0f, 0.01f, "the box on B's row (127, 0.15.0)");
-                expectWithinAbsoluteError(p.area.getX(), 44.0f, 0.01f, "from the chain's start");
+                expectWithinAbsoluteError(p.area.getY(), 132.0f, 0.01f, "the box on B's row (132, 0.25.0)");
+                expectWithinAbsoluteError(p.area.getX(), 50.0f, 0.01f, "from the chips' start (50, after the row's letter)");
             }
         }
         expect(letterA >= 1 && letterB >= 1, "A and B printed: " + juce::String(letterA) + " and " + juce::String(letterB));
@@ -1559,10 +1597,11 @@ public:
         synth.setCurrentProgram(presetIndex("Supersaw"));
         view.cardSizes.clear(); // WP39: no card folded by hand (compactCards went)
         board.viewChanged();
+        // 0.25.0 (D604): the Editor view (the old lid) hidden; a chip's click shows it on its card
         if (view.lidOpen)
-            expect(panel.clickForMcp("lid").startsWith("Clicked"));
+            expect(panel.clickForMcp("view.editor").startsWith("Clicked"));
         panel.frameNow();
-        expect(! view.lidOpen, "the lid closed");
+        expect(! view.lidOpen, "the Editor hidden");
         struct Case
         {
             const char* chip;
@@ -1579,7 +1618,7 @@ public:
             const auto said = panel.clickForMcp(c.chip);
             expect(said.startsWith("Clicked"), said);
             panel.frameNow();
-            expect(view.lidOpen, juce::String(c.chip) + ": the lid open");
+            expect(view.lidOpen, juce::String(c.chip) + ": the Editor shown");
             expectEquals(view.tab, c.tab, juce::String(c.chip) + ": its layer's tab (a master effect's: the layer in view)");
             expectEquals(strip.chosenStage(), juce::String(c.card).fromFirstOccurrenceOf("card.", false, false), juce::String(c.chip) + ": chosen for the scope");
             const auto card = valueOf(board, cardName);
@@ -1594,9 +1633,9 @@ public:
         panel.frameNow();
         expectEquals(strip.chosenStage(), juce::String("A.G1"), "clicked twice: still chosen");
         expect(! valueOf(board, "card.A.G1").contains("(all settings"), "clicked twice: not opened");
-        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        expect(panel.clickForMcp("view.editor").startsWith("Clicked"));
         panel.frameNow();
-        expect(! view.lidOpen);
+        expect(! view.lidOpen, "the Editor hidden again");
     }
 
     /** A made-up waveform: two cycles of a sine, its swing `swing` of 127, the trace's peak `peak`. */
@@ -1679,7 +1718,7 @@ public:
         for (const auto p : strip.tracePeaks())
             expectWithinAbsoluteError(p, 0.0f, 0.001f, "silent: the flat line");
         if (synth.getViewState().lidOpen)
-            expect(panel.clickForMcp("lid").startsWith("Clicked"));
+            expect(panel.clickForMcp("view.editor").startsWith("Clicked")); // 0.25.0 (D604): the Editor view, the old lid
         panel.frameNow();
     }
 
@@ -1703,6 +1742,7 @@ public:
         auto& strip = board.playStrip();
         auto& model = synth.getInterfaceModel();
         const auto font = coolsynth::kit::cssFont(coolsynth::kit::Face::mono, 10.0f);
+        const auto chipFont = coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 10.0f); // 0.25.0: the chip's one line
         // the drawn sound (coolsynth-etched-questions-10.html, S2.drawn): A G1 VA, P1 SVF in HP, P2 Ladder in LP24, Amp;
         // B G1 VA, Amp; the master's F1 Delay, F2 Reverb
         setLayer(synth, 0, { "VA", "", "" }, { "SVF", "Ladder", "" }, { "", "", "", "", "", "" });
@@ -1723,18 +1763,22 @@ public:
         expect(p1 != nullptr && p2 != nullptr, "P1 and P2 on the chain");
         if (p1 == nullptr || p2 == nullptr)
             return;
-        expectEquals(p1->shown, juce::String("SVF"), "P1's name");
-        expectEquals(p1->detail, juce::String("HP"), "P1's mode under it");
-        expectEquals(p2->detail, juce::String("LP24"), "P2's mode under it");
+        // 0.25.0 (D604): the designer's one-line chip, its name and its mode on the one line ("SVF · HP")
+        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+        expectEquals(p1->shown, "SVF" + dot + "HP", "P1's name and mode");
+        expectEquals(p1->detail, juce::String("HP"), "P1's mode");
+        expectEquals(p2->detail, juce::String("LP24"), "P2's mode");
+        expectEquals(p2->shown, "Ladder" + dot + "LP24", "P2's name and mode");
         for (const auto& c : strip.chainShown().chips)
         {
-            expect(coolsynth::panel::widthOf(font, c.detail) <= c.area.getWidth() - 16.0f + 0.01f, c.card + "'s line inside its chip: " + c.detail);
-            const bool withMode = c.block.name == "SVF" || c.block.name == "Ladder" || c.block.name == "VA";
-            expect(withMode == c.detail.isNotEmpty(), c.card + " " + c.block.name + ": a second line only for the SVF, the Ladder and the VA (" + c.detail + ")");
+            expect(coolsynth::panel::widthOf(chipFont, c.shown) <= c.area.getWidth() - 16.0f + 0.01f, c.card + "'s line inside its chip: " + c.shown);
+            // 0.25.0 (D604): a source chip is its numbered name alone ("VA 1"), as his page; no shape word
+            const bool withMode = c.block.name == "SVF" || c.block.name == "Ladder";
+            expect(withMode == c.detail.isNotEmpty(), c.card + " " + c.block.name + ": a mode only for the SVF and the Ladder (" + c.detail + ")");
         }
         const auto says = strip.pictureSays();
-        // 0.11.0 (WP34 bundle 3): the chips by their names, no codes
-        expect(says.contains("SVF (HP under it)") && says.contains("Ladder (LP24 under it)") && ! says.contains("P1 SVF"), "read_screen says the modes: " + says);
+        // 0.11.0 (WP34 bundle 3): the chips by their names, no codes; 0.25.0: the mode in brackets
+        expect(says.contains("SVF (HP)") && says.contains("Ladder (LP24)") && ! says.contains("P1 SVF"), "read_screen says the modes: " + says);
         logMessage("the drawn sound: " + says);
 
         // the mode follows the slot's setting
@@ -1876,7 +1920,9 @@ public:
         auto& rack = board.rack();
         auto& strip = rack.strip();
         auto& state = synth->getValueTreeState();
-        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        // 0.25.0 (D604): the Editor view (the old lid) shown, as it may start
+        if (! synth->getViewState().lidOpen)
+            expect(panel->clickForMcp("view.editor").startsWith("Clicked"));
         // Env 1, Env 3 and the global envelope with every stage 200 ms, a delay and a hold to move through (each a fifth of
         // the four fifths the times share: 13 px or more on a chip, 9 on the Amp EG's glass); Env 3 and the global one used.
         // 0.11.0 (WP34): Env 1 has no chip (its mark is the Amp EG card's screen, below); the chips' rule on Env 3's chip
@@ -1964,7 +2010,6 @@ public:
         else
             expect(false, "the Amp card's mark while held");
 
-        expect(panel->clickForMcp("lid").startsWith("Clicked"));
         while (synth->undo())
             ;
         editor.reset();
@@ -2080,8 +2125,15 @@ public:
             expectBar(card, State::rest, 0.0f, juce::String(card) != "B.AMP" && juce::String(card) != "B.I1");
         if (const auto p1 = strip.barOf("A.P1"))
             expectWithinAbsoluteError(p1->peakDb, -1.0f, 0.1f, "the Ladder's peak held at -1 dB");
-        // 0.11.0 (WP34 bundle 3): G2 by its name, the second VA in A, "VA 2"
-        expect(strip.pictureSays().contains("VA 2 (silent: Silent under it, dimmed) "), strip.pictureSays());
+        // 0.11.0 (WP34 bundle 3): G2 by its name, the second VA in A, "VA 2"; 0.25.0 (D604): one line, no "Silent" word,
+        // its name dimmed; the only silent stage
+        {
+            const auto says = strip.pictureSays();
+            const juce::String silentWords("(silent: dimmed)");
+            expect(says.fromFirstOccurrenceOf("VA 2", false, false).upToFirstOccurrenceOf("Ladder", false, false).contains(silentWords)
+                       && says.indexOf(silentWords) == says.lastIndexOf(silentWords),
+                   says);
+        }
         {
             const auto screen = panel->describeForMcp();
             const auto lineOf = [&](const juce::String& start) { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
@@ -2137,7 +2189,8 @@ public:
                 if (c->getParentComponent() != &strip)
                     continue;
                 asked.add(c->getTitle());
-                expect(area.getHeight() <= 8 && area.getY() >= 30, c->getTitle() + ": its bar's rows only, " + area.toString());
+                // 0.25.0 (D604): the bar at 29, 4 high, its rows 2 more each way
+                expect(area.getHeight() <= 8 && area.getY() >= 27, c->getTitle() + ": its bar's rows only, " + area.toString());
             }
             expectEquals(asked.size(), 2, "the two chips that moved: " + asked.joinIntoString(", "));
             a[0] = voiceAt(-13.0f);
@@ -2167,23 +2220,21 @@ public:
                 expect(r->state == State::rest, "rest with no record");
         }
 
-        beginTest("A chip is at least as wide as \"Silent\" and 16 (WP32: 52), the word inside it; the bar 6 in, at 34, 4 high (0.15.0: the designer's 42 high chip)");
+        // 0.25.0 (D604): the designer's one-line chip has no "Silent" word (the name dims), so no chip is sized by it
+        beginTest("The typical chain's chips full width (104); the bar inside the 2 px edge and the 8 of padding, at 29, 4 high (0.25.0: the designer's 42 high chip)");
         {
-            const auto lineFont = coolsynth::kit::cssFont(coolsynth::kit::Face::mono, 10.0f);
-            const float silentWidth = coolsynth::panel::widthOf(lineFont, "Silent");
-            logMessage("\"Silent\" is " + juce::String(silentWidth, 2) + " wide in the chip's second line");
             for (const auto& c : strip.chainShown().chips)
             {
-                expect(c.area.getWidth() >= std::ceil(silentWidth) + 16.0f - 0.01f, c.card + ": " + juce::String(c.area.getWidth(), 1) + " wide");
+                expectWithinAbsoluteError(c.area.getWidth(), PlayStrip::chipFullWidth, 0.01f, c.card + ": " + juce::String(c.area.getWidth(), 1) + " wide");
                 const auto bar = PlayStrip::barTrackArea(c.area, false);
-                expectWithinAbsoluteError(bar.getY() - c.area.getY(), 34.0f, 0.01f, c.card + "'s bar at 34");
+                expectWithinAbsoluteError(bar.getY() - c.area.getY(), 29.0f, 0.01f, c.card + "'s bar at 29");
                 expectWithinAbsoluteError(bar.getHeight(), 4.0f, 0.01f, "4 high");
-                expectWithinAbsoluteError(bar.getX() - c.area.getX(), 6.0f, 0.01f, "6 in");
-                expectWithinAbsoluteError(c.area.getRight() - bar.getRight(), 6.0f, 0.01f, "and 6 from its right");
+                expectWithinAbsoluteError(bar.getX() - c.area.getX(), 10.0f, 0.01f, "10 in");
+                expectWithinAbsoluteError(c.area.getRight() - bar.getRight(), 10.0f, 0.01f, "and 10 from its right");
             }
         }
 
-        beginTest("The crowded chain's short chips: the bar at 19, 3 high, 4 in; their states read the same");
+        beginTest("The crowded chain's narrowed chips: the bar at 29, 4 high, 5 in (the edge and 3 of padding); their states read the same");
         {
             setLayer(*synth, 0, { "Wavetable", "FM4", "Noise" }, { "Ladder", "Formant", "Folder" }, { "Compressor", "Flanger", "Phaser", "Chorus", "Delay", "Reverb" });
             setLayer(*synth, 1, { "Sample", "Grain", "Chip" }, { "SVF", "Comb", "Crusher" }, { "Drive", "LoFi", "Stutter", "Pitch", "Room", "Compressor" });
@@ -2206,13 +2257,14 @@ public:
             expectBar("B.P1", State::hard, -2.0f, true);
             expectBar("M.F6", State::hard, -3.0f, false);
             expectBar("A.I3", State::lit, -14.0f, false);
-            expect(strip.pictureSays().contains("(silent: its bar dotted)"), strip.pictureSays());
+            expect(strip.pictureSays().contains("(silent: dimmed)"), strip.pictureSays()); // 0.25.0: no dotted bar, the name dims
             for (const auto& chip : strip.chainShown().chips)
             {
                 const auto bar = PlayStrip::barTrackArea(chip.area, true);
-                expect(std::abs(bar.getY() - chip.area.getY() - 19.0f) < 0.01f && std::abs(bar.getHeight() - 3.0f) < 0.01f
-                           && std::abs(bar.getX() - chip.area.getX() - 4.0f) < 0.01f,
-                       chip.card + "'s short bar: " + bar.toString());
+                expect(chip.area.getWidth() <= 70.0f, chip.card + " narrowed: " + juce::String(chip.area.getWidth(), 1));
+                expect(std::abs(bar.getY() - chip.area.getY() - 29.0f) < 0.01f && std::abs(bar.getHeight() - 4.0f) < 0.01f
+                           && std::abs(bar.getX() - chip.area.getX() - 5.0f) < 0.01f,
+                       chip.card + "'s narrowed bar: " + bar.toString());
             }
             board.showLive(sv3::LiveFrame {}, now += 10.0);
         }
@@ -2222,7 +2274,6 @@ public:
         {
             const auto p = ice ? coolsynth::kit::ice() : coolsynth::kit::fresh();
             const auto look = juce::String(ice ? "Ice" : "Fresh");
-            const auto tint = p.well.interpolatedWith(p.barAmber, 0.22f);
             juce::StringArray said;
             const auto pair = [&](const juce::String& what, juce::Colour fg, juce::Colour bg, float least = 3.0f)
             {
@@ -2230,20 +2281,14 @@ public:
                 said.add(what + " " + juce::String(r, 2));
                 expect(r >= least, look + ": " + what + " " + juce::String(r, 2) + " to 1");
             };
-            const std::array<std::pair<const char*, juce::Colour>, 4> hues { { { "source", p.source }, { "filter", p.filter }, { "effect", p.effect }, { "amp", p.amp } } };
-            for (const auto& [kind, hue] : hues)
-            {
-                pair(juce::String("the fill (") + kind + ") on its track", hue, p.barTrack);
-                pair(juce::String("the notch on a chosen ") + kind + " chip", p.barAmber, p.well.interpolatedWith(hue, p.chosenFill));
-            }
-            pair("amber past -6 dB on its tinted zone", p.barAmber, tint);
-            pair("the notch on the chip", p.barAmber, p.well);
+            // 0.25.0 (D604, the designer's chip): the fill grey (levelFill), all of it amber past -6 dB, the peak 2 wide in
+            // the tick's white, on the track; the chip's ground the top card's well; no notch, no tinted zone, no -6 dB
+            // mark, no silent dots, no "Silent" word (a silent stage's name dims)
+            const auto chipGround = coolsynth::kit::topCard::coloursOf(p).wellGround;
+            pair("the fill on its track", p.levelFill, p.barTrack);         // 0.25.0: check on the first run
+            pair("amber past -6 dB on its track", p.barAmber, p.barTrack);  // 0.25.0: check on the first run
             pair("the peak tick on the track", p.barTick, p.barTrack);
-            pair("the peak tick on the tinted zone", p.barTick, tint);
-            pair("the -6 dB mark in the track", p.barMark, p.barTrack);
-            pair("the -6 dB mark on the chip", p.barMark, p.well);
-            pair("the silent dots on the chip", p.wellDim, p.well);
-            pair("\"Silent\" and a silent name on the chip (text)", p.wellDim, p.well, 4.5f);
+            pair("a silent name on the chip (text)", p.wellDim, chipGround, 4.5f); // 0.25.0: check on the first run
             logMessage(look + ": " + said.joinIntoString(", "));
         }
 
@@ -2346,16 +2391,17 @@ public:
         setLayer(*synth, 1, { "VA", "", "" }, { "SVF", "", "" }, { "Chorus", "", "", "", "", "" });
         setMaster(*synth, { "Delay", "Reverb", "", "", "", "" });
         panel->frameNow();
+        // 0.25.0 (D604): the Editor view (the old lid) hidden; a tab shows it, as the lid opened
         const auto lidShut = [&]
         {
             if (view.lidOpen)
-                expect(panel->clickForMcp("lid").startsWith("Clicked"));
+                expect(panel->clickForMcp("view.editor").startsWith("Clicked"));
             panel->frameNow();
         };
         const auto toTab = [&](const char* tab)
         {
             if (! view.lidOpen)
-                expect(panel->clickForMcp("lid").startsWith("Clicked"));
+                expect(panel->clickForMcp("view.editor").startsWith("Clicked"));
             expect(panel->clickForMcp(tab).startsWith("Clicked"), tab);
             lidShut();
         };
@@ -2376,7 +2422,7 @@ public:
             toTab("tab.layerA");
         }
 
-        beginTest("A chip chosen asks for its stage: layer x 16 + G1 .. I6, 32 + the master slot; \"Out\" the main output, 48");
+        beginTest("A chip chosen asks for its stage: layer x 16 + G1 .. I6, 32 + the master slot; a click on the scope the main output, 48");
         {
             struct Case
             {
@@ -2397,33 +2443,58 @@ public:
                 expectEquals(r.asked, c.code, juce::String(c.name) + " asks");
                 expectEquals(r.head, "Scope" + dot + juce::String(juce::CharPointer_UTF8(c.stage)), juce::String(c.name) + "'s head");
                 expectEquals(r.whoWords, juce::String(c.who), juce::String(c.name) + "'s who");
-                logMessage(juce::String(c.name) + ": " + r.head + ", " + r.whoWords + ", " + juce::String(coolsynth::panel::widthOf(coolsynth::panel::type::silk(), r.head), 1)
-                           + " of its 128 wide");
-                expect(coolsynth::panel::widthOf(coolsynth::panel::type::silk(), r.head) <= 128.0f, r.head + " fits its 128");
+                // 0.25.0 (D604): the head is no longer drawn (its words on the hint line), so no width to fit
+                logMessage(juce::String(c.name) + ": " + r.head + ", " + r.whoWords);
             }
             lidShut();
-            auto* out = map.find("chain.out");
-            expect(out != nullptr && out->isVisible(), "Out on the chain, after the master's effects");
-            expect(panel->clickForMcp("chain.out").startsWith("Clicked"), "Out clicked");
+            // 0.25.0 (D604): "→ Out" left the chain; a click on the scope shows the main output
+            expect(map.find("chain.out") == nullptr, "no Out on the chain");
+            auto* scope = map.find("scope");
+            expect(scope != nullptr && scope->isVisible(), "the scope, its click the output");
+            expect(panel->clickForMcp("scope").startsWith("Clicked"), "the scope clicked");
             panel->frameNow();
             const auto r = strip.scopeShown();
-            expectEquals(r.asked, sv3::liveScopeOutput, "Out asks for the main output");
+            expectEquals(r.asked, sv3::liveScopeOutput, "the scope's click asks for the main output");
             expectEquals(strip.chosenStage(), PlayStrip::outputCard);
             expectEquals(r.head, "Scope" + dot + "Output");
             expectEquals(r.whoWords, juce::String("All voices"));
-            expect(! view.lidOpen, "Out opens no card");
-            expect(valueOf(board, "chain.out").contains("chosen"), valueOf(board, "chain.out"));
-            // the master's effects gone: no "Out" printed, its spot hidden and the default again
+            expect(! view.lidOpen, "the scope's click opens no card");
+            expect(valueOf(board, "scope").contains("chosen by a click on the scope"), valueOf(board, "scope"));
+            // the master's effects gone: the scope's click is always there, the output stays chosen
             setMaster(*synth, { "", "", "", "", "", "" });
             panel->frameNow();
-            expect(out == nullptr || ! out->isVisible(), "no master effects: Out not printed, its spot hidden");
-            expect(strip.chosenStage().isEmpty(), "the choice goes with its words");
-            expectEquals(strip.scopeShown().asked, -1, "the default again");
+            expectEquals(strip.chosenStage(), PlayStrip::outputCard, "no master effects: the output stays chosen");
+            expectEquals(strip.scopeShown().asked, sv3::liveScopeOutput, "still the main output");
             setMaster(*synth, { "Delay", "Reverb", "", "", "", "" });
             panel->frameNow();
+            // the padlock (D604): locked, a click on the scope changes nothing and a record leaves the trace standing
+            expect(map.find("scope.lock") != nullptr, "the scope's padlock");
+            expect(panel->clickForMcp("chain.A.P1").startsWith("Clicked"));
+            lidShut();
+            expect(panel->clickForMcp("scope.lock").startsWith("Clicked"));
+            panel->frameNow();
+            expect(strip.scopeLocked(), "locked");
+            const auto chosenBefore = strip.chosenStage();
+            expect(chosenBefore.isNotEmpty() && chosenBefore != PlayStrip::outputCard, "A's P1 chosen: " + chosenBefore);
+            expect(panel->clickForMcp("scope").startsWith("Clicked"));
+            panel->frameNow();
+            expectEquals(strip.chosenStage(), chosenBefore, "locked: the scope's click chooses nothing");
+            expect(valueOf(board, "scope").contains("Locked to A" + dot + "Ladder"), valueOf(board, "scope"));
+            const int repaintsLocked = strip.traceRepaints();
+            {
+                sv3::LiveFrame f {};
+                f.scope = scopeOf(3, 1, 64, 329.63f, 120);
+                board.showLive(f, 290.0);
+            }
+            expectEquals(strip.traceRepaints(), repaintsLocked, "locked: a record leaves the trace standing");
+            expect(panel->clickForMcp("scope.lock").startsWith("Clicked"));
+            panel->frameNow();
+            expect(! strip.scopeLocked(), "unlocked");
+            board.showLive(sv3::LiveFrame {}, 290.5);
         }
 
-        beginTest("The words under the box: the note and its frequency, synced or free-running; \"on\" for all voices; at rest \"No note\"");
+        // 0.25.0 (D604): no line under the box; its words on the scope's hint line
+        beginTest("The scope's words (its hint line): the note and its frequency, synced or free-running; \"on\" for all voices; at rest \"No note\"");
         {
             expect(panel->clickForMcp("chain.A.P1").startsWith("Clicked"));
             lidShut();
@@ -2434,6 +2505,8 @@ public:
             auto r = strip.scopeShown();
             expect(! r.resting, "playing");
             expectEquals(r.noteWords, "E4" + dot + "329.6 Hz");
+            if (auto* scope = map.find("scope"))
+                expect(scope->getHelpText().contains("E4" + dot + "329.6 Hz, synced to its pitch"), "on the hint line: " + scope->getHelpText());
             expectEquals(r.syncWords, juce::String("synced to its pitch"));
             expectEquals(r.stage, 3);
             expectEquals(r.who, 1);
@@ -2466,11 +2539,12 @@ public:
             expect(strip.tracePeaks()[0] > 0.9f, "heard: drawn at the window's peak");
         }
 
-        beginTest("192 columns, a pixel each from the box's left + 4 (centred in its 200), each the record's min and max over the swing of 28");
+        // 0.25.0 (D604): the designer's box, 180 by 94 at the chain plate's right, 12 in (808, 80); the columns over its 176
+        // from 2 in; no line under it (scopeLineArea went)
+        beginTest("192 columns over the box's 176 from its left + 2 (the box 180 by 94 at 808, 80), each the record's min and max over the swing");
         {
-            expectEquals(static_cast<int>(PlayStrip::scopeColumnsFrom + 192.0f + PlayStrip::scopeColumnsFrom), 200, "4 + 192 + 4");
-            expect(PlayStrip::scopeBoxArea() == juce::Rectangle<float>(602.0f, 84.0f, 200.0f, 80.0f), PlayStrip::scopeBoxArea().toString());
-            expect(PlayStrip::scopeLineArea() == juce::Rectangle<float>(602.0f, 165.0f, 200.0f, 11.0f), PlayStrip::scopeLineArea().toString());
+            expectEquals(static_cast<int>(PlayStrip::scopeBoxArea().getWidth() - 2.0f * PlayStrip::scopeColumnsFrom), 176, "180 less 2 each side");
+            expect(PlayStrip::scopeBoxArea() == juce::Rectangle<float>(808.0f, 80.0f, 180.0f, 94.0f), PlayStrip::scopeBoxArea().toString());
             sv3::LiveFrame f {};
             f.scope = scopeOf(3, 1, 64, 329.63f, 127);
             board.showLive(f, 400.0);
@@ -2484,11 +2558,11 @@ public:
             if (scope != nullptr)
             {
                 const auto at = board.getLocalArea(scope, scope->getLocalBounds());
-                expect(at.getY() == 66 && at.getBottom() == 176 && at.getX() == 602 && at.getWidth() == 200, "the scope's head to the line under its box: " + at.toString());
+                expect(at == juce::Rectangle<int>(808, 80, 180, 94), "the scope's box alone (no head, no line under it): " + at.toString());
             }
         }
 
-        beginTest("Only the scope's box and the line under it repaint, each when it changed");
+        beginTest("Only the scope's box repaints, when its trace moved; the note's words on the hint line repaint nothing there");
         {
             auto& repaints = board.repaints();
             auto* scope = map.find("scope");
@@ -2513,15 +2587,15 @@ public:
             auto areas = scopeAreas();
             expectEquals(areas.size(), 1, "the trace moved: one repaint");
             if (scope != nullptr && areas.size() == 1)
-                expect(board.getLocalArea(scope, areas[0]) == juce::Rectangle<int>(602, 84, 200, 80), "the box only: " + board.getLocalArea(scope, areas[0]).toString());
+                expect(board.getLocalArea(scope, areas[0]) == juce::Rectangle<int>(808, 80, 180, 94), "the box only: " + board.getLocalArea(scope, areas[0]).toString());
             repaints.forget();
             f.scope.note = 67;
             f.scope.hz = 392.0f;
             board.showLive(f, now += 0.04);
             areas = scopeAreas();
-            expectEquals(areas.size(), 1, "the note changed, the trace not: one repaint");
-            if (scope != nullptr && areas.size() == 1)
-                expect(board.getLocalArea(scope, areas[0]) == juce::Rectangle<int>(602, 165, 200, 11), "the line under the box only: " + board.getLocalArea(scope, areas[0]).toString());
+            expectEquals(areas.size(), 0, "the note changed, the trace not: nothing repainted (0.25.0: no line under the box)");
+            if (scope != nullptr)
+                expect(scope->getHelpText().contains("G4" + dot + "392.0 Hz"), "the note's words on the hint line: " + scope->getHelpText());
             for (const auto* c : repaints.since())
                 expect(c != &strip, "the strip's kept image not made again");
         }
@@ -2540,9 +2614,13 @@ public:
             expect(valueOf(board, "scope").contains("no pitch, free-running"), valueOf(board, "scope"));
             board.showLive(sv3::LiveFrame {}, 600.08);
             expect(valueOf(board, "scope").contains("nothing playing"), valueOf(board, "scope"));
-            expect(panel->describeForMcp().contains("  chain.out: "), "chain.out in read_screen");
+            expect(valueOf(board, "scope").contains("not locked"), valueOf(board, "scope"));
+            expect(panel->describeForMcp().contains("  scope.lock: "), "scope.lock in read_screen (0.25.0: chain.out went)");
         }
 
+        // 0.25.0 (D604): the scope's ground the top card's well; the output's and the default's trace the designer's light
+        // trace, a chip's its chip's lettering colour (the Amp's the well's ink); no head, no words under the box, no
+        // "Play a note" on it (all on the hint line); "Locked to ..." beside the padlock
         beginTest("The scope's colours on the well: each trace at 3 to 1, its words at 4.5 to 1, both looks");
         for (const bool ice : { false, true })
         {
@@ -2555,13 +2633,12 @@ public:
                 said.add(what + " " + juce::String(ratio, 2));
                 expect(ratio >= least, look + ": " + what + " " + juce::String(ratio, 2) + " to 1");
             };
+            const auto tc = coolsynth::kit::topCard::coloursOf(p);
             for (const auto& [kind, hue] : std::array<std::pair<const char*, juce::Colour>, 5> { { { "source", p.source }, { "filter", p.filter }, { "effect", p.effect },
-                                                                                                     { "amp", p.amp }, { "output", p.lfo } } })
-                pair(juce::String("the trace (") + kind + ") on the well", hue, p.well, 3.0f);
-            pair("the flat line on the well", p.wellDim, p.well, 3.0f);
-            pair("\"Play a note\" on the well", p.wellDim, p.well, 4.5f);
-            pair("the words under the box on the plate", p.dim, p.strip, 4.5f);
-            pair("who in the head on the plate", p.dim, p.strip, 4.5f);
+                                                                                                     { "amp", p.wellInk }, { "output", p.scopeTrace } } })
+                pair(juce::String("the trace (") + kind + ") on the well", hue, tc.wellGround, 3.0f); // 0.25.0: check on the first run
+            pair("the flat line on the well", p.wellDim, tc.wellGround, 3.0f);                         // 0.25.0: check on the first run
+            pair("\"Locked to\" beside the padlock", tc.lockShut, tc.wellGround, 4.5f);              // 0.25.0: check on the first run
             logMessage(look + ": " + said.joinIntoString(", "));
         }
 
@@ -2830,7 +2907,9 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("Each fader's meter: two columns 3 wide at cx + 7 and cx + 11, from ty + 6 to ty + 64, the top cell 7 by 4 at ty");
+        // 0.25.0 (D604): each meter in the designer's window (11 by 91) 5 after its fader's box (22 wide, the groove's centre
+        // 11 in it): the bars inside the window's 1 edge and 1 padding, 7 by 87, at cx + 18 and the box's top + 2
+        beginTest("Each fader's meter: two bars 3 wide, 1 apart, 7 by 87 at cx + 18 and the fader's top + 2 (76)");
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetIndex("Supersaw"));
         std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
@@ -2849,21 +2928,23 @@ public:
             p->setValueNotifyingHost(0.92f);
         panel->frameNow();
         const auto faders = strip.knobs();
-        expectEquals(static_cast<int>(faders.size()), 15, "8 macros, 3 Always knobs, 4 faders");
-        if (faders.size() != 15)
+        // 0.25.0 (D604): 8 macros, the 6 sliders under the plates (the Always plate's knobs gone), the 4 faders at 14 to 17
+        expectEquals(static_cast<int>(faders.size()), 18, "8 macros, 6 sliders, 4 faders");
+        if (faders.size() != 18)
             return;
         for (int j = 0; j < 4; ++j)
         {
-            const auto* k = faders[static_cast<std::size_t>(11 + j)];
+            const auto* k = faders[static_cast<std::size_t>(14 + j)];
+            expect(k->fader, k->name + " a fader");
             const auto cx = board.getLocalPoint(k, k->centre()).x;
             const auto m = strip.meterOf(j);
             const auto area = board.getLocalArea(&strip, m.area);
-            expectWithinAbsoluteError(static_cast<float>(area.getX()), cx + 7.0f, 1.0f, k->name + "'s meter 7 after its track's centre");
-            expectEquals(area.getY(), 68, k->name + "'s top cell at the track's top");
-            expectEquals(area.getWidth(), 7, "7 wide: two columns of 3, 1 apart");
-            expectEquals(area.getHeight(), 76, "as high as the track (76, 0.15.0)");
-            expectEquals(m.foot, 76, "the columns to the track's foot");
-            expectEquals(m.amberFrom, 13, "-6 dB at row 13 (ty + 6 + 70 x 6 / 60)");
+            expectWithinAbsoluteError(static_cast<float>(area.getX()), cx + 18.0f, 1.0f, k->name + "'s meter 18 after its groove's centre");
+            expectEquals(area.getY(), 76, k->name + "'s bars from the window's inside top");
+            expectEquals(area.getWidth(), 7, "7 wide: two bars of 3, 1 apart");
+            expectEquals(area.getHeight(), 87, "the window's inside (91 less 2 each end)");
+            expectEquals(m.foot, 87, "the bars to the window's inside foot");
+            expectEquals(m.amberFrom, 9, "-6 dB at row 9 (87 x 6 / 60)");
         }
 
         beginTest("The sources: Layer A and B after their faders, Effects the effects' bus, Volume the output after the soft clip; -60 to 0 dB straight");
@@ -2872,16 +2953,18 @@ public:
         f.meters.layerFader[1] = { at(-19.0f), at(-18.0f) };
         f.meters.effects = { at(-26.0f), at(-24.0f) };
         f.outputPeakLeft = at(-9.0f);
-        f.outputPeakRight = at(-10.0f);
+        // 0.25.0 (D604): -10.5, not -10: on the 87 rows -10 dB lies on a half row (14.5), where float rounding picks
+        // either neighbour; -10.5 is 15.2
+        f.outputPeakRight = at(-10.5f);
         double now = 600.0;
         board.showLive(f, now);
-        const std::array<std::array<float, 2>, 4> wanted { { { -12.0f, -13.0f }, { -19.0f, -18.0f }, { -26.0f, -24.0f }, { -9.0f, -10.0f } } };
+        const std::array<std::array<float, 2>, 4> wanted { { { -12.0f, -13.0f }, { -19.0f, -18.0f }, { -26.0f, -24.0f }, { -9.0f, -10.5f } } };
         for (int j = 0; j < 4; ++j)
             for (std::size_t c = 0; c < 2; ++c)
             {
                 const auto m = strip.meterOf(j);
                 expectWithinAbsoluteError(m.levelDb[c], wanted[static_cast<std::size_t>(j)][c], 0.01f, "meter " + juce::String(j) + " column " + juce::String(static_cast<int>(c)));
-                expectEquals(m.fillTop[c], juce::roundToInt(6.0f + 70.0f * -wanted[static_cast<std::size_t>(j)][c] / 60.0f), "its fill's top row, straight in dB");
+                expectEquals(m.fillTop[c], juce::roundToInt(87.0f * -wanted[static_cast<std::size_t>(j)][c] / 60.0f), "its fill's top row, straight in dB (0.25.0: over the 87)");
                 expect(! m.lamp, "nothing over, nothing clipped");
             }
 
@@ -2894,8 +2977,8 @@ public:
             auto m = strip.meterOf(0);
             expectWithinAbsoluteError(m.levelDb[0], -4.0f, 0.01f, "the level at once at -4 dB");
             expectWithinAbsoluteError(m.peakDb[0], -2.0f, 0.01f, "the peak held at -2 dB");
-            expect(m.fillTop[0] < m.amberFrom, "amber above the -6 dB mark: fill to row " + juce::String(m.fillTop[0]));
-            expectEquals(m.tickTop[0], juce::roundToInt(6.0f + 58.0f * 2.0f / 60.0f) - 1, "the tick 1.5 high on -2 dB");
+            expect(m.fillTop[0] < m.amberFrom, "above the -6 dB row (0.25.0: one colour, the row a place): fill to row " + juce::String(m.fillTop[0]));
+            expectEquals(m.tickTop[0], juce::roundToInt(87.0f * 2.0f / 60.0f) - 1, "the tick on -2 dB (0.25.0: the 87 rows, a row above the level's)");
             f.meters.layerFader[0] = { at(-30.0f), at(-30.0f) };
             board.showLive(f, now += 0.6); // 0.9 s after the peak: held
             m = strip.meterOf(0);
@@ -2908,7 +2991,8 @@ public:
                 expect(strip.meterOf(j).tickTop[0] >= 0, "a peak tick on every meter: " + juce::String(j));
         }
 
-        beginTest("A layer over 0 dBFS: its triangle filled amber for 1.5 s, and nothing red (nothing clips there)");
+        // 0.25.0 (D604): the designer's meter draws no triangle; the over is held 1.5 s and said (hint line, read_screen)
+        beginTest("A layer over 0 dBFS: its over held 1.5 s and said, and nothing red (nothing clips there)");
         {
             const auto p = board.skin().colours;
             f.meters.layerFader[0] = { at(1.0f), at(-1.0f) };
@@ -2916,12 +3000,14 @@ public:
             board.showLive(f, now += 0.1);
             const double overAt = now;
             panel->frameNow();
-            expect(strip.meterOf(0).lamp, "Layer A over: its triangle filled");
-            expect(strip.meterOf(2).lamp, "Effects over: its triangle filled");
-            expect(! strip.meterOf(1).lamp, "Layer B not over: hollow");
-            expect(! strip.meterClipLit(), "Volume's clip cell dark");
-            expectEquals(strip.meterOf(0).fillTop[0], 6, "over 0 dB: the fill to the top row");
-            const auto shot = board.createComponentSnapshot({ 824, 58, 440, 126 }, true, 1.0f);
+            expect(strip.meterOf(0).lamp, "Layer A over: held");
+            expect(strip.meterOf(2).lamp, "Effects over: held");
+            expect(! strip.meterOf(1).lamp, "Layer B not over");
+            expect(! strip.meterClipLit(), "Volume not clipped");
+            expectEquals(strip.meterOf(0).fillTop[0], 0, "over 0 dB: the fill to the top row (0.25.0: row 0)");
+            // 0.25.0 (D604): the Always plate is gone; nothing red on the faders plate, where the meters are
+            const auto fadersArea = board.getLocalArea(&strip, coolsynth::panel::topLayout::fadersPlate().toNearestInt());
+            const auto shot = board.createComponentSnapshot(fadersArea, true, 1.0f);
             int reds = 0;
             for (int y = 0; y < shot.getHeight(); ++y)
                 for (int x = 0; x < shot.getWidth(); ++x)
@@ -2929,37 +3015,34 @@ public:
                     const auto c = shot.getPixelAt(x, y);
                     reds += std::abs(c.getRed() - p.red.getRed()) < 14 && std::abs(c.getGreen() - p.red.getGreen()) < 14 && std::abs(c.getBlue() - p.red.getBlue()) < 14 ? 1 : 0;
                 }
-            expectEquals(reds, 0, "no red pixel on the Always plate");
-            const auto cell = board.getLocalArea(&strip, strip.meterOf(0).area);
-            const auto inTriangle = shot.getPixelAt(cell.getX() + 3 - 824, cell.getY() + 3 - 58);
-            expect(inTriangle == p.meterOver, "the triangle in the over colour: " + inTriangle.toDisplayString(false));
+            expectEquals(reds, 0, "no red pixel on the faders plate");
             const auto map0 = panel->describeForMcp();
-            expect(map0.fromFirstOccurrenceOf("  fader.layerA: ", false, false).upToFirstOccurrenceOf("\n", false, false).contains("over 0 dBFS: its triangle amber"),
+            expect(map0.fromFirstOccurrenceOf("  fader.layerA: ", false, false).upToFirstOccurrenceOf("\n", false, false).contains("over 0 dBFS (held 1.5 s)"),
                    "read_screen says the over");
-            // Layer B's thumb lies over its columns: the meter leaves it alone
+            // Layer B's cap high: 0.25.0 (D604) its meter is a window of its own, 5 after the fader's box, so no cap lies
+            // on it and its bars are painted whole
             f.meters.layerFader[1] = { at(-1.0f), at(-1.0f) };
             board.showLive(f, now += 0.03);
             panel->frameNow();
-            const auto* kb = faders[12];
-            const auto thumb = coolsynth::kit::faderThumb(kb->placement->track + board.getLocalPoint(kb, juce::Point<int> {}).toFloat(), kb->value());
-            const auto box = thumb.getSmallestIntegerContainer().withTrimmedRight(-12); // 0.13.0: the meter beside it too
-            const auto shot2 = board.createComponentSnapshot(box, true, 1.0f);
-            // 0.22.0 (D597): the designer's block, 20 wide, lies over the first column (cx + 7 to cx + 10); the meter is left
-            // out under it only, so the second column just past its edge (cx + 11) is still painted
-            const auto onThumb = shot2.getPixelAt(juce::roundToInt(thumb.getRight()) + 1 - box.getX(), shot2.getHeight() / 2);
-            expect(onThumb.getAlpha() > 0 && onThumb != p.thumb, "Layer B's meter whole beside its block thumb: " + onThumb.toDisplayString(true) + ", thumb " + thumb.toString());
-            // the triangle held 1.5 s
+            const auto* kb = faders[15];
+            const auto cap = coolsynth::kit::topCard::faderCap(kb->placement->track + board.getLocalPoint(kb, juce::Point<int> {}).toFloat(), kb->value());
+            const auto barsB = board.getLocalArea(&strip, strip.meterOf(1).area);
+            expect(cap.getRight() < static_cast<float>(barsB.getX()), "Layer B's cap clear of its meter: cap " + cap.toString() + ", bars " + barsB.toString());
+            const auto shot2 = board.createComponentSnapshot(barsB, true, 1.0f);
+            const auto onBars = shot2.getPixelAt(1, juce::jlimit(0, shot2.getHeight() - 1, strip.meterOf(1).fillTop[0] + 2));
+            expect(onBars.getAlpha() > 0 && onBars != p.thumb, "Layer B's bar painted at -1 dB: " + onBars.toDisplayString(true));
+            // the over held 1.5 s
             f.meters.layerFader[0] = { at(-20.0f), at(-20.0f) };
             f.meters.effects = { at(-20.0f), at(-20.0f) };
             board.showLive(f, now = overAt + 1.4);
-            expect(strip.meterOf(0).lamp && strip.meterOf(2).lamp, "still filled 1.4 s on");
+            expect(strip.meterOf(0).lamp && strip.meterOf(2).lamp, "still held 1.4 s on");
             board.showLive(f, now = overAt + 1.55);
-            expect(! strip.meterOf(0).lamp && ! strip.meterOf(2).lamp, "hollow after 1.5 s");
+            expect(! strip.meterOf(0).lamp && ! strip.meterOf(2).lamp, "let go after 1.5 s");
             if (auto* pb = synth->getValueTreeState().getParameter("volumeB"))
                 pb->setValueNotifyingHost(0.5f);
         }
 
-        beginTest("Volume: the output past the soft clip's knee, its cell red and Clip in its value line for 1.5 s");
+        beginTest("Volume: the output past the soft clip's knee, Clip in its value line for 1.5 s (0.25.0: no cell drawn)");
         {
             f.outputPeakLeft = at(-1.0f);
             f.outputPeakRight = at(-1.5f);
@@ -3038,14 +3121,22 @@ public:
                 said.add(what + " " + juce::String(r, 2));
                 expect(r >= 3.0f, look + ": " + what + " " + juce::String(r, 2) + " to 1");
             };
-            pair("the meter's fill on its column", p.meterFill, p.meterTrack);
-            pair("amber on the column", p.meterAmber, p.meterTrack);
-            pair("the peak tick on the column", p.meterTick, p.meterTrack);
-            pair("the -6 dB mark on the plate", p.ink, p.strip);
-            pair("the clip cell on the plate", p.red, p.strip);
-            pair("the over triangle on the plate", p.meterOver, p.strip);
-            logMessage(look + ": " + said.joinIntoString(", ") + "; the tick on the fill (not a pair WP32 sets) "
-                       + juce::String(coolsynth::kit::contrastRatio(p.meterTick, p.meterFill), 2));
+            // 0.25.0 (D604): the designer's meter window, its 135 degree glass (each of its three stops, the worst counts):
+            // the bars in one colour (Volume's green, the others' grey) and the 1 px peak mark; no amber, no -6 dB mark, no
+            // clip cell, no over triangle
+            const auto tc = coolsynth::kit::topCard::coloursOf(p);
+            const auto onGlass = [&](const juce::String& what, juce::Colour fg)
+            {
+                for (const auto& [stop, glass] : std::array<std::pair<const char*, juce::Colour>, 3> { { { "lit", tc.meterLit }, { "middle", tc.meterMiddle }, { "dark", tc.meterDark } } })
+                    pair(what + " on the glass (" + stop + ")", fg, glass); // 0.25.0: check on the first run
+            };
+            onGlass("a bar's fill", tc.meterFill);
+            onGlass("Volume's fill", p.volumeFill);
+            onGlass("the peak mark", tc.meterPeak);
+            if (ice)
+                expect(tc.meterPeak == juce::Colour(0xfff4f8fa), "Ice: the peak mark his #f4f8fa: " + tc.meterPeak.toDisplayString(false));
+            logMessage(look + ": " + said.joinIntoString(", ") + "; the mark on a bar's fill (not a pair WP32 sets) "
+                       + juce::String(coolsynth::kit::contrastRatio(tc.meterPeak, tc.meterFill), 2));
         }
 
         board.showLive(sv3::LiveFrame {}, now += 10.0);
@@ -3083,7 +3174,7 @@ public:
         auto& model = synth->getInterfaceModel();
         auto& state = synth->getValueTreeState();
         if (! synth->getViewState().lidOpen)
-            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            expect(panel->clickForMcp("view.editor").startsWith("Clicked")); // 0.25.0 (D604): the Editor view, the old lid
         expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
         const auto put = [&](int slot, const juce::String& type) -> juce::String
         {
@@ -3271,7 +3362,7 @@ public:
         auto& state = synth->getValueTreeState();
         auto& repaints = board.repaints();
         if (! synth->getViewState().lidOpen)
-            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            expect(panel->clickForMcp("view.editor").startsWith("Clicked")); // 0.25.0 (D604): the Editor view, the old lid
         expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
         {
             const auto slots = model.slotsOf(3, 0);
@@ -3363,7 +3454,12 @@ public:
             buffer.clear();
             synth->processBlock(buffer, midi);
         }
-        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        // 0.25.0 (D604): the Editor view hidden; the arp's box lies in the Play view, shown for its screen to follow
+        expect(panel->clickForMcp("view.editor").startsWith("Clicked"));
+        expect(! synth->getViewState().lidOpen, "the Editor hidden");
+        if (! synth->getViewState().playOpen)
+            expect(panel->clickForMcp("view.play").startsWith("Clicked"));
+        expect(synth->getViewState().playOpen, "the Play view shown, the arp's box in it");
         namespace ids = coolsynth::parameters::ids;
         if (auto* p = state.getParameter(ids::arpOfLayer(ids::soundArp, ids::arpEnabled)))
             p->setValueNotifyingHost(1.0f);

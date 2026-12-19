@@ -127,7 +127,7 @@ public:
             return;
         auto& board = panel->board();
         auto& model = synth->getInterfaceModel();
-        if (! panel->describeForMcp(false).contains("the lid open"))
+        if (! synth->getViewState().lidOpen) // 0.25.0 (D604): the Editor view; read_screen no longer says "the lid open"
             (void) panel->clickForMcp("lid");
         (void) panel->clickForMcp("tab.layerA");
         panel->frameNow();
@@ -160,20 +160,23 @@ public:
         if (undoButton == nullptr || redoButton == nullptr)
             return;
         auto* panic = board.map().find("play.panic");
-        auto* load = board.map().find("load");
-        if (panic != nullptr && load != nullptr)
+        auto* tempo = board.map().find("tempo");
+        auto* arp = board.map().find("play.arp");
+        expect(panic != nullptr && tempo != nullptr && arp != nullptr, "Panic, the tempo and the Arp button, by name");
+        if (panic != nullptr && tempo != nullptr && arp != nullptr)
         {
-            // before Panic on the bar's line and height, the bar's 8 between each two (D406), as Serum 2 has them at the
-            // header's right
+            // 0.25.0 (D604, the designer's header): on the bar's line and height, a joined pair of 28 square icon caps
+            // 1 apart, the bar's 10 after the tempo, the Arp button the bar's 10 after Redo (the owner's pick)
             expectEquals(undoButton->getY(), panic->getY(), "on the bar's line");
             expectEquals(undoButton->getHeight(), panic->getHeight(), "the bar's height");
             expectEquals(redoButton->getY(), panic->getY());
             expectEquals(undoButton->getWidth(), redoButton->getWidth());
-            expectEquals(redoButton->getX() - undoButton->getRight(), 10, "the bar's gap between them (0.15.0: 10)");
-            expectEquals(panic->getX() - redoButton->getRight(), 10, "and before Panic");
-            expect(undoButton->getX() - load->getRight() >= 8, "after the CPU reading, the bar's gap on");
-            logMessage("Undo " + undoButton->getBounds().toString() + ", Redo " + redoButton->getBounds().toString() + ", Panic "
-                       + panic->getBounds().toString() + ", CPU " + load->getBounds().toString());
+            expectEquals(undoButton->getWidth(), undoButton->getHeight(), "square (28)");
+            expectEquals(redoButton->getX() - undoButton->getRight(), 1, "joined, 1 apart");
+            expectEquals(undoButton->getX() - tempo->getRight(), 10, "the bar's gap after the tempo");
+            expectEquals(arp->getX() - redoButton->getRight(), 10, "and before the Arp button");
+            logMessage("Undo " + undoButton->getBounds().toString() + ", Redo " + redoButton->getBounds().toString() + ", tempo "
+                       + tempo->getBounds().toString() + ", Arp " + arp->getBounds().toString());
         }
         expect(undoButton->getHelpText().contains("Undo: B" + dot + "Ladder" + dot + "Cutoff"), "Undo names its step on hover: " + undoButton->getHelpText());
         const float before = cutoff->getValue();
@@ -273,7 +276,7 @@ public:
         if (panel == nullptr)
             return;
         auto& board = panel->board();
-        if (! panel->describeForMcp(false).contains("the lid open"))
+        if (! synth->getViewState().lidOpen) // 0.25.0 (D604): the Editor view; read_screen no longer says "the lid open"
             (void) panel->clickForMcp("lid");
         (void) panel->clickForMcp("tab.layerA");
         panel->frameNow();
@@ -403,7 +406,7 @@ public:
         expect(panel != nullptr);
         if (panel == nullptr)
             return;
-        if (! panel->describeForMcp(false).contains("the lid open"))
+        if (! synth->getViewState().lidOpen) // 0.25.0 (D604): the Editor view; read_screen no longer says "the lid open"
             (void) panel->clickForMcp("lid");
         (void) panel->clickForMcp("tab.matrix");
         (void) panel->clickForMcp("matrix.list");
