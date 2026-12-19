@@ -26,7 +26,7 @@ From here on you do everything yourself: clone, branch, commit, push, pull reque
 
 ## The synth in short
 
-CoolSynth is a two-layer software synth (a standalone app, a VST3 and a CLAP plugin), version 0.25.0 in these facts.
+CoolSynth is a two-layer software synth (a standalone app, a VST3 and a CLAP plugin), version 0.25.1 in these facts.
 
 - Two layers, A and B, each a full synth voice; the sound mixes them.
   - Between them: a play mode (Poly, Mono, Legato, Unison, per layer), Balance, Detune and Spread.
@@ -64,11 +64,11 @@ The panel, from the top:
 
 The panel is 1280 pixels wide, and its height follows the views shown:
 
-- 996 with Controls, Editor and Keys, as the app first opens.
-- 1198 with all four, 676 with Controls, Play and Keys, 474 with Controls and Keys, 320 with none.
-- Controls adds 86, Play 202, the Editor 522 and the keys 68.
+- 994 with Controls, Editor and Keys, as the app first opens.
+- 1196 with all four, 673 with Controls, Play and Keys, 471 with Controls and Keys, 323 with none.
+- Controls adds 86, Play 202, the Editor 523 and the keys 62.
 - The face sits 10 in from the window's sides; the top card, the bar and the pinned row run from 20 to 1260.
-- kit/panel.html keeps the designer's keys, which add 62 to the app's 68, so it is 994 high where the app is 996.
+- The keys are the designer's since 0.25.1: 48 white keys 24 wide, from C1 to A7, and kit/panel.html draws the same.
 - The window can be made smaller, down to half this size; the panel is the same, scaled.
 
 ## Read next
