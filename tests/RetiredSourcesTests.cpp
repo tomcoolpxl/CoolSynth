@@ -471,7 +471,7 @@ private:
         for (const int i : p::factoryShownOrder())
             expect(! p::getFactoryPreset(i).retired, "no retired place in the lists");
         expectEquals(static_cast<int>(p::factoryShownOrder().size()), p::getFactorySoundCount());
-        expectEquals(p::getFactorySoundCount(), 207, "the bank's 207 sounds");
+        expectEquals(p::getFactorySoundCount(), 220, "the bank's 220 sounds (207, and 0.24.0's 13 in the Museum)");
         const int acid = retired::soundNamed("Acid"), succession = retired::soundNamed("Succession 808");
         expectEquals(acid, 108, "Acid keeps its place");
         expectEquals(succession, 135, "Succession 808 keeps its place");

@@ -1305,7 +1305,7 @@
 1304|pB.step.accent15|8|bool|2|11|0.000000|01|0.000000 1.000000 1.000000 1.000000 0.000000 0.000000 1.000000 1.000000 1.000000
 1305|pB.step.accent16|8|bool|2|11|0.000000|01|0.000000 1.000000 1.000000 1.000000 0.000000 0.000000 1.000000 1.000000 1.000000
 1306|soundOwnTempo|2|bool|2|11|0.000000|01|0.000000 1.000000 1.000000 1.000000 0.000000 0.000000 1.000000 1.000000 1.000000
-programs|210
+programs|223
 program|0|Workshop: Basic Saw
 program|1|Workshop: Basic Pulse
 program|2|Workshop: Basic Sine
@@ -1515,4 +1515,17 @@ program|205|Night Bus: Sea Pad
 program|206|Night Bus: Cut-Up Chords
 program|207|Night Bus: Wheel Stutter
 program|208|Night Bus: Glitch Pad
-program|209|My sounds
+program|209|Museum: Odyssey Chameleon Bass
+program|210|Museum: Odyssey Sync Lead
+program|211|Museum: 2600 Sample & Hold
+program|212|Museum: ARP String Ensemble
+program|213|Museum: 2600 Ring Bell
+program|214|Museum: 2600 Three-VCO Lead
+program|215|Museum: OB-Xa Jump
+program|216|Museum: OB-X Stabs
+program|217|Museum: SEM Notch Pad
+program|218|Museum: SEM Bass
+program|219|Museum: OB-Xa Unison Lead
+program|220|Museum: OB-8 Pad
+program|221|Museum: Alpha Juno Hoover
+program|222|My sounds

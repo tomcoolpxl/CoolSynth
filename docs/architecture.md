@@ -231,7 +231,7 @@ no corner where a fade begins or ends.
 
 ## Sounds, and how they are checked
 
-There are 207 factory presets in 15 rooms, as the panel lists them: Atelier, Workshop, Bedroom, Arcade, Outrun,
+There are 220 factory presets in 15 rooms, as the panel lists them: Atelier, Workshop, Bedroom, Arcade, Outrun,
 Observatory, Greenhouse, Basement, Studio 1982, Main Stage, Engine Room, Clock Tower, Conservatory, Museum and
 Night Bus. The player's own sounds appear as one more room, My Sounds, first in the browser.
 The host's program list keeps the bank's order, the Workshop first, so 0.9.0's program numbers never move
@@ -241,12 +241,15 @@ The host's program list keeps the bank's order, the Workshop first, so 0.9.0's p
   libraries: 2,213 lossless recordings, every recorded pitch, dynamic layer and take, at full length, in stereo.
   They play through the Sample generator, so a piano or a cello section sits in a slot like any oscillator.
   A key struck again while it sounds plays at its own velocity, its layer and its level (D430).
+  A looped recording crosses its loop's seam with gains set by how alike the two ends are, measured once at
+  load, so the level holds through the seam (0.24.0).
   The recordings are not in this repository; they are downloaded separately into
   `C:\ProgramData\CoolSynth\Library`.
 - **The Museum** holds classic synth sounds rebuilt from the instruments' own patch data (DX7 voice data,
   Prophet-5 factory programs, a 1974 Minimoog sound chart, the TX81Z preset table), or from a record when no
   data exists. A sound is admitted only after a side-by-side listening test against a recording of the real
-  instrument.
+  instrument. Since 0.24.0 it also holds ARP and Oberheim sounds and an Alpha Juno hoover built in the manner
+  of those instruments from published descriptions, without that test.
 
 Every module has unit tests. Sounds are measured against recordings (harmonic levels, band levels, envelopes,
 pitch) before they are judged by ear. Every factory preset is levelled to one loudness offline, and a click

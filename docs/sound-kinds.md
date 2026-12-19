@@ -27,6 +27,8 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 - DX7 BASS 1 (Museum)
 - Minimoog Fat Bass (Museum)
 - TX81Z LatelyBass (Museum)
+- Odyssey Chameleon Bass (Museum)
+- SEM Bass (Museum)
 - Buzz Drop (Night Bus)
 - Square Grit (Night Bus)
 
@@ -57,6 +59,10 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 - Hyper Lead (Main Stage)
 - Prophet-5 Sync II (Museum)
 - Minimoog Trilogy Lead (Museum)
+- Odyssey Sync Lead (Museum)
+- 2600 Three-VCO Lead (Museum)
+- OB-Xa Unison Lead (Museum)
+- Alpha Juno Hoover (Museum)
 - Fizz Melody (Night Bus)
 - Trance Glass (Night Bus)
 - Stepped Lead (Night Bus)
@@ -89,6 +95,8 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 - Contact Opening I (Museum)
 - Contact Opening II (Museum)
 - Contact (Museum)
+- SEM Notch Pad (Museum)
+- OB-8 Pad (Museum)
 - Vocal Mask (Night Bus)
 - Sea Pad (Night Bus)
 - Glitch Pad (Night Bus)
@@ -163,6 +171,7 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 - Tubular Glock (Conservatory)
 - Hand Chimes (Conservatory)
 - Wine Glasses (Conservatory)
+- 2600 Ring Bell (Museum)
 
 ## Strings
 
@@ -179,6 +188,7 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 - Cellos (Conservatory)
 - Double Bass (Conservatory)
 - Solo Violin (Conservatory)
+- ARP String Ensemble (Museum)
 - Bowed Haze (Night Bus)
 
 ## Brass & Winds
@@ -201,6 +211,8 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 - Harmonica (Conservatory)
 - Didgeridoo (Conservatory)
 - Prophet-5 Brass (Museum)
+- OB-Xa Jump (Museum)
+- OB-X Stabs (Museum)
 
 ## Drums & Hits
 
@@ -221,6 +233,7 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 - Step Filter (Clock Tower)
 - Random Walk (Clock Tower)
 - Chord Trigger (Clock Tower)
+- 2600 Sample & Hold (Museum)
 - Stutter Chords (Night Bus)
 - Spiral FM (Night Bus)
 - Cut-Up Chords (Night Bus)
