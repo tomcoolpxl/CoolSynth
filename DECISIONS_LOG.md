@@ -12555,3 +12555,20 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - The cause: each program prints its shard's share "of 209 sounds", a total taken from the host's program list, which since 0.21.0 holds the two entries that load nothing (Basic Kit, 808 Kit). The click detector and the levelling tool go over the 207 real sounds, all of them; determinism goes over the host's 209.
 - Taken by the lead, the owner asleep: 0.21.0 is tagged on this run. D473 asks for green sound runs before a sound release's tag; every check of the sound is green here and the red line is the counter. The other way: repair the counter first and run the 40 minutes again, with the builder's 0.22.0 test run stopped a second time for it. Not taken: it checks nothing more of the sound.
 - The counter is repaired in 0.22.0 (the total becomes the size of the list a run goes over; determinism skips the two entries), so 0.23.0's sound runs can be green as a whole.
+
+## D601. 0.21.0 released; 0.22.0 as built and tagged, and the calls made in it (2026-12-19, the night's run of D597)
+
+- 0.21.0 is published with 17 files.
+- 0.22.0 (b0be7ec9, 2761f84b, 2ef3b7a0), an interface release, no sound change: eight factory sounds render the same sample for sample as before 0.21.0's build. Tagged without sound runs, as a release that touches no sound is (D473).
+- In it:
+  - The Matrix tab shows the modulation section under its list (D591). The lead had held it for some hours in the night (D599) and let it in again: it is the owner's own pick, and the designer's newer board keeps the section under the list as well. A rule that ran across the window between the two lanes was found on the lead's look at the picture and removed.
+  - The amount bar's repairs (D591): no bar without a connection, the count in the bar's name, a Range knob on Pitch bend, the fixed amounts of Velocity and the Mod wheel as knobs, the two lines of words gone.
+  - The fader handle is the designer's block (D599).
+  - Repairs: the window after the lid; controller screens say EG and FX send; a notice when a copy leaves routes out past eight; the Env 2 target from the Matrix; the wheel row listed at 0; no heading for an effects group without routes; "Voice LFO 1" and "Voice LFO 2" for a note's own LFOs, a host's lane names unchanged; a sound's kind from the browser's row menu; a program change at the app's own input.
+  - Tests and tools: a crash in a test group is caught in a child copy and the later groups still run; a group without a test name fails; the sound runs' count goes over the 207 real sounds (D600); dead panel code out; the kit shoots every page with one command.
+- Checks the owner asked for (D596), results: the three settings under fast automation stay within their bounds; velocity by mouse height exists and the hint says so; the window fits a 1080 screen at 100, 125 and 150 %; the room line fits; no pale arc on Brightness at 0 %; a card's cross shows only under the pointer; a layer tab's frame costs 2.68 ms in the software renderer; the guided setup's two points were already done in 0.9.6.
+- Left out, with TODO lines, each with its reason: Compare (it needs rules for saving, editing and Undo while comparing: the owner's to set); CLAP preset discovery (the CLAP library in use, clap-juce-extensions 0.26, has no preset-discovery factory).
+- Still held (D599): the status file for the designer's agent, the kit's copy of the panel, the check of the app against his drawing.
+- Calls the builder made, with the other way: the fader's block lies over the first meter column, so the meter is left out under it (the other way: a narrower block than his); the padlock on a locked fader takes the darker of ink and card colour; the program-change test loads program 128.
+- The builder's slips: three test-program rebuilds beyond the one repair build, after a timing test caught a picture taken at the wrong scale; several shell-rule slips of the known kind.
+- 0.23.0's builder is started, alone in the checkout, with the sound release of D597.
