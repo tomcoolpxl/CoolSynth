@@ -959,6 +959,7 @@
         el.dataset.type = labelOf(c); el.dataset.detail = ''; el.dataset.inline = '1';
         if (!c.level) el.setAttribute('level', '0.6');
         el.style.setProperty('--cs-chip-pad', pad + 'px');
+        if (chip < 70) el.dataset.narrow = '1'; // a narrow chip centres its name, as the app's crowded chain does
         this.append(at(el, x, y, chip, CHIP_H));
       };
       const leads = (layer, c) => {
@@ -979,8 +980,8 @@
         this.append(at(h('span', { class: 'cs-layer', text: layer }), 0, y + MID - 7, 12));
         const row = rows[layer];
         if (!row.length) {
-          this.append(at(h('span', { class: 'cs-add', part: `add.${layer}.sources`, hint: `Add a source to start Layer ${layer}` }, [`+ Add a source to start Layer ${layer}`]), LETTER, y, n * chip + (n - 1) * LINK, CHIP_H));
-          ends[layer] = LETTER + n * chip + (n - 1) * LINK;
+          // an empty layer: the app's dashed box, 300 wide, and no arm from it into the bracket
+          this.append(at(h('span', { class: 'cs-add', part: `add.${layer}.sources`, hint: `Add a source to start Layer ${layer}` }, [`+ Add a source to start Layer ${layer}`]), LETTER, y, Math.min(300, n * chip + (n - 1) * LINK), CHIP_H));
           continue;
         }
         row.forEach((c, i) => {
@@ -1012,15 +1013,19 @@
       const longest = Math.max(ends.A || 0, ends.B || 0), bx = longest + 3 + 4.5, both = (MID + ROW_B + MID) / 2;
       const br = sv('svg', { class: 'cs-bracket-line', width: bx + 5, height: ROW_B + CHIP_H, viewBox: `0 0 ${bx + 5} ${ROW_B + CHIP_H}` });
       br.style.cssText = 'position:absolute;left:0;top:0;overflow:visible;pointer-events:none';
-      const d = [['A', MID], ['B', ROW_B + MID]].filter(([l]) => ends[l]).map(([l, y]) => `M${ends[l] + 1} ${y} H${bx}`).join(' ') + ` M${bx} ${MID} V${ROW_B + MID} M${bx} ${both} H${bx + 4.5}`;
+      // the upright runs from the arms to the middle: with one layer empty, from the other's arm to the middle only
+      const arms = [['A', MID], ['B', ROW_B + MID]].filter(([l]) => ends[l]), ys = [both, ...arms.map(a => a[1])];
+      const d = arms.map(([l, y]) => `M${ends[l] + 1} ${y} H${bx}`).join(' ') + ` M${bx} ${Math.min(...ys)} V${Math.max(...ys)} M${bx} ${both} H${bx + 4.5}`;
       br.append(sv('path', { d, fill: 'none', 'stroke-width': 1.5, style: 'stroke:var(--cs-chain-mark, var(--cs-ink))' }));
       this.append(br);
       let x = bx + 4.5 + LINK;
       this.append(chevron(x - LINK / 2, both));
       for (let j = 0; j < m; j++) {
         if (j) this.append(chevron(x - LINK / 2, both));
-        makeChip(master[2 * j], 'M', x, 0);
-        if (master[2 * j + 1]) { this.append(chevron(x + chip / 2, both, true)); makeChip(master[2 * j + 1], 'M', x, ROW_B); }
+        // a column of two: one at each row, a down chevron between; a column of one sits in the middle, as the app's
+        if (master[2 * j + 1]) { makeChip(master[2 * j], 'M', x, 0); this.append(chevron(x + chip / 2, both, true)); makeChip(master[2 * j + 1], 'M', x, ROW_B); }
+        else makeChip(master[2 * j], 'M', x, both - MID);
+
         x += chip + LINK;
       }
       const out = chevron(x - LINK / 2, both);
@@ -1177,6 +1182,7 @@
     lettered() {
       const f = this.norm, lv = num(this, 'level', 0);
       this.textContent = '';
+      if (this.getAttribute('hue')) this.style.setProperty('--cs-hue', colourCss(this.getAttribute('hue'))); // its meter's bars (Volume's green)
       const groove = h('span', { class: 'cs-groove' }, [h('i', { style: `height:${(f * 79).toFixed(1)}px` + (this.hasAttribute('boost') ? ';background:linear-gradient(to top, var(--cs-groove-fill) 0 63px, var(--cs-groove-boost) 63px 79px);background-size:4px 79px;background-position:left bottom' : '') }), h('b')]);
       const ticks = [22, 38, 53, 69].map((y, i) => h('span', { class: 'cs-tick' + (i === 0 && this.hasAttribute('boost') ? ' cs-zero' : ''), style: `top:${y}px` }));
       const cap = h('span', { class: 'cs-cap', text: this.getAttribute('letter') || this.label.slice(0, 3), style: `top:${(6 + (1 - f) * 79 - 6).toFixed(1)}px` });
@@ -1858,11 +1864,14 @@
       const x0 = num(this, 'keys-x', wheels ? 107 : 16), x1 = num(this, 'keys-right', 1261), whites = num(this, 'whites', oct * 7 + 1), kw = (x1 - x0) / whites;
       const gap = lookMeasure(this, 'whiteKeyGap', 1.5), bw = lookMeasure(this, 'blackKeyWidth', kw * 0.6); // a look's key gap and black key width
       const names = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
-      for (let i = 0; i < whites; i++) this.append(h('span', { class: 'cs-white', lit: lit.has(names[i % 7] + (from + Math.floor(i / 7))), style: `left:${(x0 + i * kw + (gap === 1.5 ? 0.5 : 0)).toFixed(2)}px;width:${(kw - gap).toFixed(2)}px` }));
+      // the key bed: the keys' ground, from the first key to the last, rounded as the look says
+      const bed = h('span', { class: 'cs-keybed', style: `left:${x0}px;width:${(x1 - x0).toFixed(2)}px` });
+      this.append(bed);
+      for (let i = 0; i < whites; i++) bed.append(h('span', { class: 'cs-white', lit: lit.has(names[i % 7] + (from + Math.floor(i / 7))), style: `left:${(i * kw + (gap === 1.5 ? 0.5 : 0)).toFixed(2)}px;width:${(kw - gap).toFixed(2)}px` }));
       for (let i = 0; i < whites - 1; i++) {
         const nm = names[i % 7];
         if (nm === 'E' || nm === 'B') continue;
-        this.append(h('span', { class: 'cs-black', lit: lit.has(nm + '#' + (from + Math.floor(i / 7))), style: `left:${(x0 + (i + 1) * kw - bw / 2).toFixed(2)}px;width:${bw.toFixed(2)}px` }));
+        bed.append(h('span', { class: 'cs-black', lit: lit.has(nm + '#' + (from + Math.floor(i / 7))), style: `left:${((i + 1) * kw - bw / 2).toFixed(2)}px;width:${bw.toFixed(2)}px` }));
       }
     }
   }

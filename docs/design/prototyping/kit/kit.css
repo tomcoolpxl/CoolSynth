@@ -487,12 +487,13 @@ cs-hint { display: flex; align-items: center; height: var(--cs-hint-height); pad
   color: var(--cs-hint-ink, var(--cs-top-ink)); font: var(--cs-hint-weight, var(--cs-weight-body)) var(--cs-hint-size, 12px)/1 var(--cs-font-body); white-space: nowrap; }
 cs-hint .cs-text { flex: 1; overflow: hidden; }
 cs-hint .cs-right { font: var(--cs-hint-right-weight, var(--cs-weight-label-bold)) 10px/1 var(--cs-hint-right-font, var(--cs-font-label)); cursor: pointer; }
-cs-keys { display: block; position: relative; height: var(--cs-keys-height); margin-top: var(--cs-keys-gap, 4px); margin-bottom: var(--cs-keys-below, 0); background: var(--cs-keys-ground);
-  border-radius: var(--cs-keys-radius, 0); overflow: var(--cs-keys-overflow, visible); }
+cs-keys { display: block; position: relative; height: var(--cs-keys-height); margin-top: var(--cs-keys-gap, 4px); margin-bottom: var(--cs-keys-below, 0); }
+cs-keys .cs-keybed { position: absolute; top: 0; bottom: 0; background: var(--cs-keys-ground); border-radius: var(--cs-keys-radius, 0); overflow: var(--cs-keys-overflow, visible); }
 cs-panel[keys="hidden"] cs-keys { display: none; }
-cs-keys .cs-wheel { position: absolute; top: 0; width: 22px; height: 56px; border-radius: 4px; background: var(--cs-wheel, #1a2127); }
-cs-keys .cs-wheel b { position: absolute; left: 2px; right: 2px; height: 6px; border-radius: 2px; background: #3a454e; }
-cs-keys .cs-wheel-name { position: absolute; top: 18px; width: 12px; writing-mode: vertical-rl; transform: rotate(180deg); font: var(--cs-weight-label) 9px/12px var(--cs-font-label); color: #4a5863; }
+/* the wheels as the app draws them (0.25.0): a dark well, a light handle */
+cs-keys .cs-wheel { position: absolute; top: 0; width: 22px; height: 56px; border-radius: 4px; background: var(--cs-wheel, #141b20); }
+cs-keys .cs-wheel b { position: absolute; left: 2px; right: 2px; height: 6px; border-radius: 3px; background: var(--cs-wheel-handle, #e4ebef); }
+cs-keys .cs-wheel-name { position: absolute; top: 18px; width: 12px; writing-mode: vertical-rl; transform: rotate(180deg); font: var(--cs-weight-label) 9px/12px var(--cs-font-label); color: var(--cs-wheel-ink, #9fb0ba); }
 cs-keys .cs-white { position: absolute; top: var(--cs-keys-top, 3px); height: var(--cs-white-key-h, 50px); border-radius: var(--cs-key-radius, 0 0 3px 3px); background: var(--cs-white-key-top); }
 cs-keys .cs-black { position: absolute; top: var(--cs-keys-top, 3px); height: var(--cs-black-key-h, 32px); border-radius: var(--cs-key-radius, 0 0 3px 3px); background: var(--cs-black-key); }
 cs-keys [lit] { background: var(--cs-key-range) !important; }
@@ -525,6 +526,7 @@ cs-chain[variant="line"] .cs-layer { font: var(--cs-weight-label-bold) 12px/14px
 cs-chain[variant="line"] cs-chip { border: 2px solid transparent; box-shadow: none !important; }
 cs-chain[variant="line"] cs-chip[chosen] { border-color: var(--cs-hue); }
 cs-chain[variant="line"] cs-chip .cs-name { left: var(--cs-chip-pad, 8px); top: 7px; right: var(--cs-chip-pad, 8px); overflow: hidden; }
+cs-chain[variant="line"] cs-chip[data-narrow] .cs-name { text-align: center; }
 cs-chain[variant="line"] cs-chip .cs-bar { left: var(--cs-chip-pad, 8px); right: var(--cs-chip-pad, 8px); bottom: 7px;
  height: 4px; border-radius: 2px; background: var(--cs-chain-bar-track, var(--cs-bar-track)); }
 cs-chain[variant="line"] cs-chip .cs-bar i { background: var(--cs-chain-bar-fill, #9fb0ba); }
@@ -535,8 +537,9 @@ cs-chain .cs-flag svg { position: absolute; left: 0; top: 0; }
 cs-chain .cs-flag b { position: absolute; left: 0; top: 0; width: 12px; height: 24px; display: flex; align-items: center; justify-content: center;
   writing-mode: vertical-rl; transform: rotate(180deg); font: var(--cs-weight-label) 9px/12px var(--cs-font-label); color: #141b20; white-space: nowrap; }
 cs-chain .cs-plus { font: var(--cs-weight-label-bold) 12px/14px var(--cs-font-label); color: var(--cs-chain-plus, #3a4852); text-align: center; cursor: pointer; }
-cs-chain[variant="line"] .cs-add { display: flex; align-items: center; justify-content: center; border: 1px dashed var(--cs-add-edge, #5d6d78); border-radius: 6px;
-  font: var(--cs-weight-label) 11px/1 var(--cs-font-label); color: var(--cs-add-ink, #3a4852); }
+/* an empty layer's row, as the app draws it: dashed in the sources' colour, its words in the ink */
+cs-chain[variant="line"] .cs-add { display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 1px dashed var(--cs-tag-source, #ff3d7a); border-radius: 6px;
+  font: var(--cs-weight-label-bold) 11px/1 var(--cs-font-label); color: var(--cs-ink); cursor: pointer; }
 cs-combine[lit] { outline: 2px solid var(--cs-hue); outline-offset: 2px; transition: outline-color .3s; }
 
 /* the scope with its padlock */
@@ -560,10 +563,11 @@ cs-fader .cs-groove i { position: absolute; left: 0; right: 0; bottom: 0; backgr
 cs-fader .cs-groove b, cs-slider .cs-groove b { position: absolute; inset: 0; border-radius: 2px; box-shadow: var(--cs-groove-shade, inset 0 1px 2px rgba(31,42,49,.55), inset 0 0 0 .5px rgba(31,42,49,.25)); }
 cs-fader .cs-tick { position: absolute; left: 9px; width: 4px; height: 1px; background: var(--cs-groove-tick, #7e8c95); }
 cs-fader .cs-tick.cs-zero, cs-slider .cs-tick.cs-zero { background: var(--cs-groove-zero, #1f2a31); }
-cs-fader .cs-cap, cs-slider .cs-cap { position: absolute; box-sizing: border-box; border: 1px solid var(--cs-cap-edge, #05080a); border-radius: 3px;
+cs-fader .cs-cap, cs-slider .cs-cap { position: absolute; box-sizing: border-box; border: 1px solid var(--cs-fader-cap-edge, #05080a);
+ border-radius: 3px;
   background: var(--cs-cap-fill-dark, linear-gradient(to bottom, #3b4954 0%, #1f2a31 48%, #141b20 100%));
   box-shadow: var(--cs-cap-lift, inset 0 1px 0 rgba(255,255,255,.22), 0 2px 3px rgba(31,42,49,.45), 0 5px 7px rgba(31,42,49,.2)); }
-cs-fader .cs-cap { left: 0; width: 22px; height: 12px; font: 700 8.5px/10px var(--cs-font-label); color: var(--cs-cap-ink, #f4f8fa); text-align: center; }
+cs-fader .cs-cap { left: 0; width: 22px; height: 12px; font: 700 8.5px/10px var(--cs-font-label); color: var(--cs-fader-cap-ink, #f4f8fa); text-align: center; }
 cs-fader .cs-window { position: relative; display: flex; gap: 1px; width: 11px; height: 91px; padding: 1px; border: 1px solid #05080a; border-radius: 3px;
   background: linear-gradient(135deg, #46586a 0%, #1c262e 40%, #05080a 100%); }
 cs-fader .cs-mbar { position: relative; width: 3px; height: 100%; display: flex; align-items: flex-end; }
@@ -579,7 +583,8 @@ cs-slider .cs-groove { left: 6px; top: 9px; width: 64px; height: 4px; }
 cs-slider .cs-groove i { position: absolute; top: 0; bottom: 0; background: var(--cs-groove-fill, #ffffff); }
 cs-slider .cs-tick { position: absolute; top: 9px; width: 1px; height: 4px; background: var(--cs-groove-tick, #7e8c95); }
 cs-slider .cs-cap { top: 0; width: 12px; height: 22px; }
-cs-slider .cs-cap::after { content: ""; position: absolute; left: 4.25px; top: 4px; width: 1.5px; height: 12px; background: var(--cs-cap-ink, #f4f8fa); }
+cs-slider .cs-cap::after { content: ""; position: absolute; left: 4.25px; top: 4px; width: 1.5px; height: 12px; background: var(--cs-fader-cap-ink, #f4f8fa); }
+
 cs-slider .cs-value { font: var(--cs-weight-mono) 10px/1 var(--cs-font-mono); color: var(--cs-ink); white-space: nowrap; }
 
 /* the bar: the sound's name in its dark well with its menu arrow, the eye before the view switch */

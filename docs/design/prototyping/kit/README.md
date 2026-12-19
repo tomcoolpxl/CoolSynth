@@ -17,7 +17,7 @@ The kit is new for 0.12.2 and shares nothing with the older mock-up pages under 
 - panel.html, the panel as 0.25.0 lays it out, drawn with the kit from the designer's newest page and the owner's picks of 2026-12-19: the short top bar with the Arp button, the top card, the bar with the view switch, the pinned row, the Play view, the editor (layer A, layer B's sources and filter, the Matrix tab) and the keys with the wheels, in Ice or Fresh. Open it to see the kit at work.
   - The view switch's four buttons are states, each on or off: ?controls=, ?play=, ?editor=, ?keys=. ?layer=B, ?tab=matrix and ?chain=master or ?chain=full (the master effects, the fullest chain the app takes) open it there.
   - An old address opens its nearest: ?lid=closed the Play view without the editor, ?lid=open the editor, ?pinned=hidden the controls off, ?keys=hidden the keys off.
-  - The Play view's lanes are provisional: built from the app's sources and the designer's parts until the app's own pictures of 0.25.0 are in.
+  - The Play view's lanes follow the app's own pictures of 0.25.0, as the designer did not draw them: the Arp, Chord and Voices lanes, their flat head switches that say Off while the lane is off (?arp=on, ?chord=on), the arp's empty screen with "Arp off".
 - panel-title.png, the title: the designer's own picture of the word, cut to the word with a small margin.
   - The kit draws the panel only: not the sound browser, Preferences, Save sound, the knob's box or the other boxes and dialogs. Their shapes are in WP41 (`../../interface-packages/WP41-screens-around-the-panel.md`); the kit's `cs-menu` is the menus' shape.
 - panel-looks.js and its two grain pictures, the looks panel.html names: the app's Ice and Fresh with the outside designer's sizes and drawing, which the app has followed since 0.14.0. ?look=panel-fresh opens panel.html in Fresh.
@@ -577,6 +577,7 @@ The hint line under the panel. The kit writes into it what is under the pointer,
 ### cs-keys
 
 The keyboard: five octaves from C2, the pitch and mod wheels.
+The wheels are drawn as the app's 0.25.0 draws them, a dark well 22 by 56 with a light handle, at 32 and 75; the keys sit on their own bed from keys-x to keys-right, which takes the look's keys ground, corner and overflow.
 
 - octaves=, from= ("C2")
 - lit="C4 E4 G4" lights keys
@@ -634,7 +635,8 @@ These are a look's parts:
   - cardDotEdge and dotRing, the rings of the cards' and the combine's dots; screenDrawShift moves a card picture's drawing back onto a bordered screen ("-1px -1px")
   - the finer parts, each a --cs- property with the old drawing as its default; the names say the part:
     - the top bar: topbarRadius, panelRadius, title (titleFont, titleSize, titleWeight, titleSpacing, titleInk, titleMargin, titleTransform, titleFill, titleFillInk, titleShadow, titleFilter; with a title image titleWidth, titleHeight, titleImageSize, titleImageAt, titleImageMargin), topControlHeight, topGap, topSquareWidth, topWideWidth, topPrefsWidth, soundWidth, tempoWidth, topRead and topUnit words, facePad
-    - 0.25.0's parts: insetShadow (the inset plates), groove, grooveFill, grooveLip, grooveShade, grooveTick, grooveZero (the faders' and sliders' grooves), capFillDark, capEdge, capInk, capLift (their caps), chainMark, chainPlus, chainBarFill (the line chain), lampOn, lampOff (the Arp lamp), buttonDimInk (Save and Revert while nothing is edited)
+    - 0.25.0's parts: insetShadow (the inset plates), groove, grooveFill, grooveLip, grooveShade, grooveTick, grooveZero (the faders' and sliders' grooves), capFillDark, faderCapEdge, faderCapInk, capLift (their caps; the fader names keep them apart from the knobs' capEdge and capInk in the facts), chainMark, chainPlus, chainBarFill (the line chain), lampOn, lampOff (the Arp lamp), buttonDimInk (Save and Revert while nothing is edited), playPill, playPillRing, playPillInk (the Play lanes' head switches, as the app draws them)
+
     - buttons and tabs: buttonHeight, weightButton, fontButton, small (smallHeight, smallFill, smallFont, smallSize, smallWeight, smallShadow), tabPad
     - the chain and tiles: chain (chainFont, chainEntryGap, chainJoinGap, chainWordSize), chipName and chipBar parts, barHot, tile (tileWidth, tileHeight, tileRadius, tileBorder, tileInk, tileChosenRing, tileName and tilePic parts), tileAdd parts
     - knobs, faders and pills: knobNameY, knobValueY, fontKnobName, weightKnobName, fader (faderWidth, faderTrack, faderTrackFill, faderThumbShadow, faderMeterX, faderMeterW, faderMeterRadius), fadersLine parts, pill (pillFill, pillFont, pillWeight, pillLine, pillOnInk, pillOffInk, pillOffOpacity, pillShadow), readout (readoutH, readoutPad, readoutRadius, readoutSize, readoutMark), amountBarY and amountTick parts

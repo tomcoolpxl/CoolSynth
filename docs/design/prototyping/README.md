@@ -26,7 +26,7 @@ From here on you do everything yourself: clone, branch, commit, push, pull reque
 
 ## The synth in short
 
-CoolSynth is a two-layer software synth (a standalone app, a VST3 and a CLAP plugin), version 0.21.0 in these facts.
+CoolSynth is a two-layer software synth (a standalone app, a VST3 and a CLAP plugin), version 0.25.0 in these facts.
 
 - Two layers, A and B, each a full synth voice; the sound mixes them.
   - Between them: a play mode (Poly, Mono, Legato, Unison, per layer), Balance, Detune and Spread.
@@ -40,14 +40,34 @@ CoolSynth is a two-layer software synth (a standalone app, a VST3 and a CLAP plu
 - Modulators, per layer: 3 envelopes (the first is the amp envelope), 2 LFOs per voice, 2 layer LFOs, a layer envelope, a 16-step sequencer and a chaos source.
 - The modulation matrix: 24 rows per layer (source, destination, amount, via, curve) and 8 routes to the effects; 30 sources, Off included.
 - 8 macros for the whole sound.
-- The Pinned strip: 8 knobs shown with the lid closed; each is a macro, one pinned setting, or for 5 to 8 a default (Glide, Brightness, Space, Volume).
+- The Pinned row: 8 knobs for the whole sound; each is a macro, one pinned setting, or free.
 - The arpeggiator: one for the sound, or a layer's own (Own arp): rate 1/4 to 1/32, 11 patterns, 1 to 3 octaves, gate, swing, chance, ratchets, accents, a Euclidean rhythm, latch.
+  - The Arp button in the top bar, right of Undo and Redo, switches it on and off; its lamp lights while the arp is on.
 - The chord: one for the sound or a layer's own, 13 chord types besides Off, strum, and up to 5 learned notes.
 - Master: Brightness, Space, the faders Layer A, Layer B, FX send and Volume, and a Master Boost.
-- 1264 settings in all, each with an id, a range, a unit and a default.
+- 1307 settings in all, each with an id, a range, a unit and a default.
 - Two looks: Ice (light, the default) and Fresh (dark).
-- The panel is 1280 pixels wide: 539 high with the lid closed, 869 with the lid open.
-  - The lid closed shows the sounds, the arp, the chord and the Pinned strip above the keys; the lid open shows a layer's lanes of cards, or the Matrix.
+
+The panel, from the top:
+
+- The top bar, 48 high: the title, the tempo, Undo and Redo, the Arp button; voices and CPU, Panic and the gear for Preferences at the right.
+- The top card: the chain, the scope with its padlock and the four faders, with six sliders under them (Balance, Detune, Spread, Glide, Brightness, Space).
+  - The chain draws each layer as a row of chips, the sources first, then filters, Amp and effects, a chevron between two chips.
+  - Between two sources a plus sign when they are mixed, or the designer's pink flag lettered with the link (FM, Sync, Ring, AM, Live); a click on it opens the editor at that pair.
+  - The master effects come after a bracket that joins both rows, in columns of two; one alone sits between the rows.
+  - With many modules the chips narrow alike, all one width, and their names shorten down to three letters; an empty layer shows a dashed box "+ Add a source to start Layer B".
+- The bar: the tabs Layer A, Layer B, Matrix and Copy to B; the sound's name between its arrows, Save and Revert; the view switch.
+- The view switch: four buttons, Controls, Play, Editor and Keys, each on or off by itself.
+  - Controls shows the Pinned row, Play the Arp, Chord and Voices lanes, the Editor a layer's rows of cards (or the Matrix), Keys the keys.
+  - The pitch and mod wheels sit left of the keys.
+- The hint line, then the keys.
+
+The panel is 1280 pixels wide, and its height follows the views shown:
+
+- 1008 with Controls, Editor and Keys, as the app first opens.
+- 1210 with all four, 688 with Controls, Play and Keys, 486 with Controls and Keys, 320 with none.
+- Controls adds 98, Play 202, the Editor 522 and the keys 68.
+- The window can be made smaller, down to half this size; the panel is the same, scaled.
 
 ## Read next
 
@@ -55,10 +75,11 @@ CoolSynth is a two-layer software synth (a standalone app, a VST3 and a CLAP plu
 - [facts/FACTS.md](facts/FACTS.md): every setting id, every module type and its knobs, the fonts, the panel's named parts. The same facts as JSON are in facts/.
 - [kit/panel.html](kit/panel.html): the current panel drawn with the kit. Start from it.
 - The real app, in three pictures at the top of the repository:
-  - screenshot.png, the lid closed in Ice
-  - screenshot-lid.png, the lid open on layer A in Ice
-  - screenshot-fresh.png, the lid open in Fresh
+  - screenshot.png, Controls, Editor and Keys on layer A in Ice, as the app first opens
+  - screenshot-lid.png, Controls, Play and Keys in Ice, the Editor off
+  - screenshot-fresh.png, as the first, in Fresh
   - They are 2560 wide, twice the panel's size; a prototype is drawn at 1280.
+- kit/panel.html keeps the designer's own sizes where the designer drew them, so it can differ from the app by a few pixels; the parts the designer did not draw (the Play lanes, the wheels, a crowded or empty chain) follow the app.
 - [docs/interface-v3.md](../../interface-v3.md): how the panel behaves, for depth.
 
 ## Making a prototype
@@ -98,7 +119,8 @@ For a folder that passes, it lists each file with script of its own and its numb
 
 ## Screenshots
 
-- python docs/design/prototyping/kit/shot.py <page.html or prototype folder> writes a PNG per page next to the page; --look NAME, --state lid=open (any state of the page, repeatable), --scale 2 and --out DIR change what it shoots and where.
+- python docs/design/prototyping/kit/shot.py <page.html or prototype folder> writes a PNG per page next to the page; --look NAME, --state play=on (any state of the page, repeatable)
+, --scale 2 and --out DIR change what it shoots and where.
 - It is how an agent looks at its own pages, with no clicking.
 - Pictures may be committed with the folder, but need not be.
 - The details are in kit/README.md, under "Screenshots".

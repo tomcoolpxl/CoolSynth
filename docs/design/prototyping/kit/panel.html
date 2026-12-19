@@ -68,15 +68,29 @@
   cs-panel cs-pin .cs-tag { color: var(--cs-hue); }
   /* the cards' + tiles: dashed in the lane's colour, on the lane's own ground */
   cs-add { --cs-add-edge: var(--cs-tag-hue); --cs-add-fill: transparent; }
-  /* the hint line and the keys: his 16 in, the keys 56 high, 12 under them */
-  cs-hint { padding: 8px 16px 6px; height: auto; }
-  cs-keys { margin: 0 16px 12px; }
-  /* the Play view's three lanes (provisional): Arp wide, Chord 190, Voices 244 */
+  /* the hint line and the keys: his 8 above the line, 6 under it, the keys 56 high, 16 in at the right, 12 under them;
+     the wheels as the app draws them, the keys from the app's 108 on, at his 24 a white key */
+  cs-hint { padding: 8px 16px 12px; height: auto; line-height: normal; }
+  cs-keys { margin: -6px 0 12px; }
+  /* the Play view's three lanes as the app draws them: Arp wide, Chord 190, Voices 244 */
   cs-closed { height: auto; gap: 8px; }
+  /* the Play lanes' head switches: flat, 20 high, a 10 ring, 6 apart */
+  cs-closed cs-card .cs-head-slot { gap: 6px; }
+  cs-closed cs-card .cs-head-slot cs-switch:not([variant]) { height: 20px; padding: 0 9px 0 7px; gap: 6px; border-radius: 5px; box-shadow: none; font-size: 11px;
+    background: var(--cs-play-pill); color: var(--cs-play-pill-ink); }
+  cs-closed cs-card .cs-head-slot cs-switch:not([variant]) .cs-lamp { width: 10px; height: 10px; border-width: 1.5px; border-color: var(--cs-play-pill-ring); }
+  cs-closed cs-card .cs-head-slot cs-switch:not([variant])[on] { background: var(--cs-tab-on); color: var(--cs-tab-on-ink); }
+  cs-closed cs-card .cs-head-slot cs-switch:not([variant])[on] .cs-lamp { border-color: currentColor; }
+  /* the arp's screen while the arp is off: empty, "Arp off" in its middle, as the app draws it */
+  cs-panel[arp="off"] cs-card[kind="arp"] .cs-screen { position: relative; }
+  cs-panel[arp="off"] cs-card[kind="arp"] .cs-screen rect, cs-panel[arp="off"] cs-card[kind="arp"] .cs-screen text { display: none; }
+  cs-panel[arp="off"] cs-card[kind="arp"] .cs-screen::after { content: "Arp off"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font: 500 11px var(--cs-font-label); color: var(--cs-well-ink); }
+
 </style>
 </head>
 <body>
-<cs-panel look="panel-ice" layer="A" tab="layer" arp="off" controls="on" play="off" editor="on" keys="on" chain="plain">
+<cs-panel look="panel-ice" layer="A" tab="layer" arp="off" chord="off" controls="on" play="off" editor="on" keys="on" chain="plain">
 
   <cs-topbar tempo="110.0" voices="14/16 voices" cpu="CPU 18%" items="logo tempo history arplamp | load panic gear"></cs-topbar>
 
@@ -87,6 +101,8 @@
         <cs-plate class="chainplate">
           <cs-chain variant="line" width="752" when="chain:plain" a="VA 1 FM VA 2 > Ladder:LP12 > Amp > LoFi" b="VA 1 + VA 2 > Ladder:LP24@0.92 > Amp > LoFi"></cs-chain>
           <cs-chain variant="line" width="752" when="chain:master" a="VA 1 FM VA 2 > Ladder:LP12 > Amp > LoFi" b="VA 1 + VA 2 > Ladder:LP24@0.92 > Amp > LoFi" master="Reverb > Delay"></cs-chain>
+          <!-- layer B empty, as the app draws it (the designer did not draw it) -->
+          <cs-chain variant="line" width="752" when="chain:emptyb" a="VA 1 FM VA 2 > Ladder:LP24 > Amp > LoFi" b="" master="Reverb"></cs-chain>
           <!-- the fullest chain the app takes: three sources, three filters, Amp and six effects a row, six master effects -->
           <cs-chain variant="line" width="752" when="chain:full" a="VA 1 FM VA 2 + Noise > Ladder:LP24 > SVF:BP > Comb > Amp > LoFi > Chorus > Phaser > Flanger > Delay > Reverb"
                     b="VA 1 + VA 2 > Ladder:LP24 > Amp > LoFi" master="Compressor > EQ > Delay > Reverb > Chorus > Pump"></cs-chain>
@@ -95,9 +111,9 @@
         <cs-plate class="faderplate">
           <cs-faders variant="lettered">
             <cs-fader variant="lettered" letter="A" setting="volumeA" name="Layer A" part="fader.layerA" value="-5.6" text="-5.6 dB" norm="0.85" level="0.52"></cs-fader>
-            <cs-fader variant="lettered" letter="B" setting="volumeB" name="Layer B" part="fader.layerB" value="0" text="0.0 dB" norm="1" level="0.70"></cs-fader>
+            <cs-fader variant="lettered" letter="B" setting="volumeB" name="Layer B" part="fader.layerB" value="0" text="0.0 dB" norm="1" level="0.70" idle-when="chain:emptyb" idle="Layer B is empty"></cs-fader>
             <cs-fader variant="lettered" letter="Fx" setting="volumeFx" name="FX send" part="fader.effects" value="0" text="0.0 dB" norm="1" level="0" when="chain:plain" idle="No master effect is on, so FX send has nothing to feed" hint="FX send: no master effect is on, so it has nothing to feed"></cs-fader>
-            <cs-fader variant="lettered" letter="Fx" setting="volumeFx" name="FX send" part="fader.effects" value="0" text="0.0 dB" norm="1" level="0.58" when="chain:master|full"></cs-fader>
+            <cs-fader variant="lettered" letter="Fx" setting="volumeFx" name="FX send" part="fader.effects" value="0" text="0.0 dB" norm="1" level="0.58" when="chain:master|full|emptyb"></cs-fader>
             <cs-fader variant="lettered" letter="Vol" setting="volumeMaster" name="Volume" part="fader.volume" value="0" text="0.0 dB" norm="0.8" level="0.62" boost hue="#19d3a2"></cs-fader>
           </cs-faders>
         </cs-plate>
@@ -132,8 +148,8 @@
           <cs-button part="sound.next" class="cs-arrowkey" hint="The sound after">›</cs-button>
         </span>
         <span class="cs-seg raised">
-          <cs-button part="sound.save" class="cs-plain" hint="Save the sound">Save</cs-button>
-          <cs-button part="sound.revert" class="cs-plain" hint="Revert: back to the sound as it was loaded">Revert</cs-button>
+          <cs-button part="play.save" class="cs-plain" hint="Save the sound">Save</cs-button>
+          <cs-button part="play.revert" class="cs-plain" hint="Revert: back to the sound as it was loaded">Revert</cs-button>
         </span>
       </cs-plate>
       <span class="spring"></span>
@@ -177,15 +193,18 @@
       </cs-box>
     </cs-pinned>
 
-    <!-- the Play view (provisional): the arp with everything the app's has, the chord, the voices -->
+    <!-- the Play view as the app draws it (the designer did not draw it): the arp with everything the app's has, the chord, the voices;
+         a lane's On switch says Off while it is off, and its tab goes grey -->
     <cs-closed when="play:on">
       <cs-lane kind="arp" part="lane.arp" idle-when="arp:off" style="flex:1; width:auto; min-width:0">
-        <cs-card kind="arp" nodot noclose nochoose picture="arp" picture-x="9" picture-y="35" picture-w="244" picture-h="141" part="arp.screen"
-                 knob-x="306" knob-y="58" pitch="54" rows="2" row-step="72" across="7" arrows="none" width="756" height="184">
-          <cs-switch slot="head" setting="arpEnabled" part="arp.on" toggles="arp:off|on" hint="Arp: on or off">On</cs-switch>
+        <cs-card kind="arp" idle-when="arp:off" nodot noclose nochoose picture="arp" picture-x="9" picture-y="35" picture-w="244" picture-h="141" part="arp.screen"
+                 knob-x="279" knob-y="58" pitch="54" rows="2" row-step="72" across="7" arrows="none" width="756" height="184">
+          <cs-switch slot="head" setting="arpEnabled" part="arp.on" toggles="arp:off|on" when="arp:off" hint="Arp: on or off">Off</cs-switch>
+          <cs-switch slot="head" setting="arpEnabled" part="arp.on" toggles="arp:off|on" when="arp:on" on hint="Arp: on or off">On</cs-switch>
           <cs-switch slot="head" setting="arpLatch" part="arp.latch">Latch</cs-switch>
           <cs-switch slot="head" setting="arpNewPatterns" part="arp.newPatterns">New patterns</cs-switch>
           <cs-switch slot="head" setting="pA.ownArp" part="tab.ownArp">Own arp</cs-switch>
+          <span slot="head" class="cs-note" style="margin-left:auto; margin-right:4px">Sets both layers</span>
           <cs-knob setting="arpRateDivision" name="Rate"></cs-knob>
           <cs-knob setting="arpPattern" name="Pattern"></cs-knob>
           <cs-knob setting="arpOctaveRange" name="Octaves"></cs-knob>
@@ -202,12 +221,13 @@
           <cs-knob setting="arpEuclideanRotation" name="Rotation"></cs-knob>
         </cs-card>
       </cs-lane>
-      <cs-lane kind="chord" part="lane.chord" style="width:190px; flex:none">
-        <cs-card kind="chord" nodot noclose nochoose picture="keys" picture-w="136" picture-h="38" picture-x="9" picture-y="32" knob-x="50" knob-y="110" arrows="none" width="160" height="184">
-          <cs-switch slot="head" part="chord.on" on>On</cs-switch>
+      <cs-lane kind="chord" part="lane.chord" idle-when="chord:off" style="width:190px; flex:none">
+        <cs-card kind="chord" nodot noclose nochoose picture="keys" picture-w="142" picture-h="36" picture-x="9" picture-y="32" knob-x="53" knob-y="130" arrows="none" width="160" height="184">
+          <cs-switch slot="head" part="chord.on" toggles="chord:off|on" when="chord:off" hint="Chord: on or off">Off</cs-switch>
+          <cs-switch slot="head" part="chord.on" toggles="chord:off|on" when="chord:on" on hint="Chord: on or off">On</cs-switch>
           <cs-switch slot="head" setting="chord.learn" part="chord.learn" style="margin-left:auto">Learn</cs-switch>
           <cs-knob setting="chord.type" part="chord.type" value="Major"></cs-knob>
-          <cs-knob setting="chord.strum" name="Strum" part="chord.strum"></cs-knob>
+          <cs-knob setting="chord.strum" name="Strum" part="chord.strum" idle-when="chord:off"></cs-knob>
         </cs-card>
       </cs-lane>
       <cs-lane kind="voices" name="Voices · Layer A" part="lane.voices" style="width:244px; flex:none">
@@ -219,7 +239,7 @@
           <cs-knob setting="pA.play.bendRange" name="Bend" part="closed.voices.bend" value="2"></cs-knob>
           <cs-knob setting="pA.voice.accent" name="Accent" part="closed.voices.accent" value="0" text="0 %"></cs-knob>
           <cs-knob setting="pA.voice.accentThreshold" name="Threshold" part="closed.voices.threshold" value="100" text="100" idle="Accent 0 %"></cs-knob>
-          <cs-knob setting="pA.voice.slide" name="Slide" part="closed.voices.slide" value="0" text="0 ms"></cs-knob>
+          <cs-knob setting="pA.voice.slide" name="Slide" part="closed.voices.slide" value="0" text="0.0 ms"></cs-knob>
         </cs-card>
       </cs-lane>
     </cs-closed>
@@ -312,7 +332,8 @@
       </cs-lane>
       <cs-lane kind="master" name="Master effects" part="rack.M.effects" style="width:358px; flex:none">
         <cs-add part="add.master" words="+ Add a master effect" width="272" when="chain:plain"></cs-add>
-        <cs-card type="Reverb" slot="M.F1" knobs="1" width="155" values="Size=0.63" when="chain:master|full"></cs-card>
+        <cs-card type="Reverb" slot="M.F1" knobs="1" width="155" values="Size=0.63" when="chain:master|full|emptyb"></cs-card>
+
         <cs-card type="Delay" slot="M.F2" knobs="1" width="155" values="Time=375" when="chain:master|full"></cs-card>
       </cs-lane>
     </cs-lanes>
@@ -337,12 +358,12 @@
   </cs-face>
 
   <cs-hint part="hintLine" text="Point at a control to see what it does. Click a knob to pin it." right=""></cs-hint>
-  <cs-keys part="keyboard" when="keys:on"></cs-keys>
+  <cs-keys part="keyboard" when="keys:on" keys-x="108" keys-right="1264" whites="48"></cs-keys>
 
   <!-- for this page only: the look, and how full the chain is -->
   <cs-switch variant="pair" state="look" options="panel-ice|panel-fresh" labels="Ice|Fresh" new="Look: the app's Ice or Fresh, for this page only"
              style="position:absolute; right:16px; bottom:-27px"></cs-switch>
-  <cs-switch variant="pair" state="chain" options="plain|master|full" labels="Two layers|Master effects|Fullest chain" new="Chain: the designer's, with master effects, or the fullest the app takes, for this page only"
+  <cs-switch variant="pair" state="chain" options="plain|master|full|emptyb" labels="Two layers|Master effects|Fullest chain|B empty" new="Chain: the designer's, with master effects, the fullest the app takes, or layer B empty, for this page only"
              style="position:absolute; right:140px; bottom:-27px"></cs-switch>
 </cs-panel>
 </body>

@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <title>Prototype: name it here</title>
 <!-- A prototype page: copy this folder (prototypes/_template) to prototypes/<yyyy-mm-dd>-<short-name>/ and change it.
-     kit/README.md says how. This example is the current panel with the lid open on layer A, and one changed card:
-     VA 1 has a new Drift knob and a new Sync switch, marked new= because the engine does not have them yet. -->
+     kit/README.md says how; kit/panel.html is the whole panel of 0.25.0 to start from. This small example is the editor on
+     layer A under a simple top strip, the view switch's four buttons, and one changed card: VA 1 has a new Drift knob
+     and a new Sync switch, marked new= because the engine does not have them yet. -->
 <script src="../../kit/facts.js"></script>
 <script src="../../kit/kit.js"></script>
 <script src="look.js"></script>
@@ -14,7 +15,7 @@
 </style>
 </head>
 <body>
-<cs-panel look="mine" lid="open" layer="A" tab="layer">
+<cs-panel look="mine" layer="A" tab="layer" controls="on" play="off" editor="on" keys="on">
 
   <cs-topbar sound="Supersaw" edited room="Main Stage · Lead · Stack" tempo="120.0"></cs-topbar>
 
@@ -48,11 +49,13 @@
       <cs-readout setting="part.spread" name="Spread" part="tab.spread" width="50" style="margin-left:4px"></cs-readout>
       <cs-switch setting="pA.ownArp" part="tab.ownArp" style="margin-left:4px; width:72px">Own arp</cs-switch>
       <span class="cs-spring"></span>
-      <cs-button part="pinned" style="width:83px">Pinned (4) ▾</cs-button>
-      <cs-button part="lid" style="width:91px">Close the lid ▴</cs-button>
+      <cs-button part="view.controls" toggles="controls:on|off" follows="controls:on">Controls</cs-button>
+      <cs-button part="view.play" toggles="play:on|off" follows="play:on">Play</cs-button>
+      <cs-button part="view.editor" toggles="editor:on|off" follows="editor:on">Editor</cs-button>
+      <cs-button part="view.keys" toggles="keys:on|off" follows="keys:on">Keys</cs-button>
     </cs-tabrow>
 
-    <cs-lanes>
+    <cs-lanes when="editor:on">
       <cs-lane kind="sources">
         <!-- the changed card: VA 1 with two new controls after its own five -->
         <cs-card type="VA" slot="A.G1" values="Shape=Saw; Level=0.85">
@@ -104,7 +107,8 @@
   </cs-face>
 
   <cs-hint></cs-hint>
-  <cs-keys></cs-keys>
+  <cs-keys when="keys:on"></cs-keys>
+
 </cs-panel>
 </body>
 </html>

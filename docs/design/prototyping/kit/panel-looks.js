@@ -112,7 +112,9 @@ looks["panel-ice"] = {
 
     // the hint line and the keys
     hintInk: "#9fb0ba", hintSize: "11px", hintWeight: 400, hintPad: "0 22px 0 16px", hintRightWeight: 500,
-    keysGap: "6px", keysBelow: "12px", keysRadius: "6px", keysOverflow: "hidden", keysTop: "0px", whiteKeyH: "56px", blackKeyH: "32.5px", keyRadius: "0"
+    keysGap: "6px", keysBelow: "12px", keysRadius: "6px", keysOverflow: "hidden", keysTop: "0px", whiteKeyH: "56px", blackKeyH: "32.5px", keyRadius: "0",
+    // the Play lanes' head switches, flat, as the app draws them (0.25.0; the designer did not draw them)
+    playPill: "#c3cfd6", playPillRing: "#3f4d57", playPillInk: "#1f2a31"
   },
 
   measures: {
@@ -187,8 +189,13 @@ const darkStyles = {
     insetShadow: "inset 0 1px 2px rgba(0,0,0,.5)",
     groove: "#0e1317", grooveFill: "#9fb0ba", grooveLip: "0 1px 0 rgba(255,255,255,.07)", grooveShade: "inset 0 1px 2px rgba(0,0,0,.6)",
     grooveTick: "#5d6d78", grooveZero: "#e4ebef",
-    capFillDark: "#dfe7eb", capEdge: "#0b0f12", capInk: "#141b20", capLift: "0 1px 2px rgba(0,0,0,.5)",
-    chainPlus: "#9aabb6", chainMark: "#9aabb6", buttonDimInk: "#74858f"
+    capFillDark: "#dfe7eb", faderCapEdge: "#0b0f12",
+ faderCapInk: "#141b20", capLift
+: "0 1px 2px rgba(0,0,0,.5)",
+    chainPlus: "#9aabb6", chainMark: "#9aabb6", buttonDimInk: "#74858f",
+    // the Play lanes' head switches as the app's Fresh pictures show them
+    playPill: "#36424b", playPillRing: "#9aabb6", playPillInk: "#c7ced4"
+
 };
 const darkKnob = {
     capFill: "linear-gradient(135deg, #313b43 0%, #525f69 50%, #7b8892 100%)",
