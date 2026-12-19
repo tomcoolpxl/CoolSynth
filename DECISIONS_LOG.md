@@ -12879,3 +12879,27 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - "Load without Panic", a load into layer B: layer A's sound ended on GitHub and played on in the local build. The cause: the engine compared its settings with memcmp, padding included; the padding is whatever the copies left, and in the Release build it differed across the load, so layer A counted as changed and the whole sound faded. A fault in the app since 0.23.0's layer change (D596, D597), so the released builds ended layer A's notes. Repaired in the engine (b84f772): the settings structs compare value by value (defaulted `operator==`), in `onlyLayerChanged` and in the same-sound check. The test is unchanged.
 - One optimised Debug build; one Release build of the app test program in `build/fix0260-release`, where Load without Panic, red on GitHub before, passes with the same numbers as Debug. Green in Debug: Load without Panic (both groups), V3 bank files, V3 matrix in bank files, Levels (0.10.2), Factory bank (0.12.1), Hosted VST3, and the engine's "V3 never clicks on its own: layers and stopping" with its new test of the padding.
 - The release note says layer B's load keeps layer A's notes and names the five sounds levelled again.
+
+## D624. 0.27.0: the owner's two picks, the lead's call on auval, what the preparation settled (2026-12-19)
+
+- The preparation for 0.27.0 (D622) is `build/research/prep-0270.md`: read only, with the pages it read named per claim. It left three questions.
+- The envelope follower, what it listens to. The options as put to the owner:
+  - This layer or the other layer, a switch on each follower (recommended): ducking between the layers and a layer following its own loudness; nothing changes for hosts; eight new settings at the end of the host's list.
+  - The same plus audio from the host (a side-chain): a kick on another track pumps the synth; the synth gets an audio input, which some hosts handle badly for instruments; the most work and host testing.
+  - The other layer only: ducking, six settings, a layer cannot follow itself.
+  - Postpone: the follower leaves 0.27.0.
+  - The owner picked the first.
+- The quality setting, where it lives. The options as put to the owner:
+  - A Preferences line for this computer, playing and bouncing alike (recommended): what is heard is what is bounced; no sound file, project or host setting changes.
+  - Saved with each sound, a knob on the Voices card: one more host setting; a load can change the latency.
+  - Standard while playing, High by itself when the host renders offline: the bounce differs from what was heard; not every host says when it renders.
+  - Postpone: the setting leaves 0.27.0.
+  - The owner picked the first.
+- The lead's call, not asked: a failing auval at a tag stops the release, as any failed Mac job already does (D549). The other options were a warning in the log only, and auval only in the by-hand Mac workflow, which by D550 is not run before a tag.
+- Settled by the preparation and taken over as written:
+  - Audio Unit: AUv2, instrument type, unsigned, in the user's `~/Library/Audio/Plug-Ins/Components` as a ticked choice of the Mac installer (D234); not marked sandbox-safe; its zip is the release's eighteenth file; a Windows test that no two parameter IDs share a hash, since JUCE makes the AU's parameter numbers from them and checks a clash only in Debug. All edits lie outside the Mac-only source blocks.
+  - Follower: one per layer, layer-wide, reading the layer's voices before its effects; Input, Attack, Release, Gain on its settings card; a tile under Envelopes named "Env follower"; the source's number after Macro 8; state 27 to 28, saved sound 26 to 27. While a routing uses a follower the layers render in frame-sized pieces, so the host's block size does not change the sound; with none in use nothing changes and old sounds play bit for bit.
+  - Quality: Standard (today, bit for bit, the default) and High (the voices at twice today's rate, the Drive effect at 4x). No step below Standard and no 8x; a lower step is parked. The voice cap stays priced at Standard, so both steps play the same notes. Each step reports its own latency. The sound runs stay at Standard; a small High test group on a handful of sounds stands in for a bank-wide High pass.
+- Order in the build: the quality setting, then the follower (both touch the engine's layer rendering), the Audio Unit beside them. A sound release: the whole app test program locally and one green Sound runs before the tag.
+- Not checkable before the tag, open points for the owner's Mac: whether Logic and GarageBand list the unsigned Audio Unit; auval on GitHub's runner is seen first at the tag.
+- No 0.27.0 build starts before 0.26.0 is tagged.
