@@ -345,8 +345,14 @@ namespace coolsynth::panel
 
         /** In the board's order: the three rows, the source strip, the modulator row, the unfolded card, the knob's box. */
         [[nodiscard]] std::vector<Section*> sections() const;
-        /** Lays the rows out under the editor's tab row (`editorTop` in the board), shown or hidden. */
-        void layOut(int editorTop, bool shown);
+        /** Lays the rows out under the editor's tab row (`editorTop` in the board), shown or hidden. 0.22.0 (D591):
+            `modulationOnly`, the Matrix tab: the rows hidden, the modulation lane (the tiles and the settings card of the
+            layer last opened) shown at the editor's foot, 13 over the hint line, as the layer tab's effects lane ends. */
+        void layOut(int editorTop, bool shown, bool modulationOnly = false);
+        /** 0.22.0: the modulation lane shows on the Matrix tab, the rows hidden. */
+        [[nodiscard]] bool modulationOnly() const noexcept { return onlyModulation; }
+        /** 0.22.0 (D591): the Pinned bar, the only place a tile dragged on the Matrix tab lands. */
+        void setPinnedBar(juce::Component* bar) { pinnedBar = bar; }
         /** Tells the view which slots of each layer are filled (the board, on "look again"). */
         void noteFilled();
         /** The board's mouse down: a click outside the knob's box closes it, outside the unfolded card folds it. */
@@ -392,6 +398,8 @@ namespace coolsynth::panel
         [[nodiscard]] int layer() const;
         /** The rack as text for the MCP's read_screen. */
         [[nodiscard]] juce::String says() const;
+        /** 0.22.0: the modulation section alone (the tiles, the settings card, the knob's box), for the Matrix tab. */
+        [[nodiscard]] juce::String modulationSays() const;
 
         // What the cards call
         void selectSlot(const CardView&);
@@ -740,6 +748,8 @@ namespace coolsynth::panel
         int top = 324, bottom = 979;
         double liveNow = 0.0;   // the board's clock at the last live pass
         bool shownNow = false;
+        bool onlyModulation = false; // 0.22.0: the Matrix tab's modulation lane
+        juce::Component::SafePointer<juce::Component> pinnedBar;
         bool layingOut = false; // in layOut: a change of the chips' lines waits for the board's layout to end
 
         // What the effects' slots held at the last frame, to see what changed from outside: the layers' I1 to I6 and

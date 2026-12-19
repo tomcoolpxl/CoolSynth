@@ -81,7 +81,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
 
 The window has a lid.
 - Closed, it shows what you play with: the eight Pinned knobs, the sound list, the arpeggiator, the chord mode and the voice settings.
-- Open, it shows the whole sound for editing, one layer at a time, as rows of cards that fold and expand, with the modulators and the Matrix.
+- Open, it shows the whole sound for editing, one layer at a time, as rows of cards that fold and expand, with the modulators and the Matrix; the Matrix tab keeps the modulation section under its list.
 - Copy to B and Copy to A copy a layer, or one card, to the other layer.
 
 The signal chain of both layers runs along the top.

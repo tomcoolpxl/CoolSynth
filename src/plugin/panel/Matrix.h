@@ -44,6 +44,10 @@ namespace coolsynth::panel
         Matrix(Context, SynthAudioProcessor&, UiMap&, std::function<void()> changed);
         ~Matrix() override;
 
+        /** 0.22.0 (D591): the section's rule at its foot, over the hint line; off when the modulation lane lies under the
+            Matrix on its tab (the lanes apart by their gap alone). */
+        void setFootRule(bool on);
+
         void paintStill(juce::Graphics&) override;
         void lookAgain() override;
         void readValues() override;
@@ -314,6 +318,7 @@ namespace coolsynth::panel
         int contentHeight = 0;
         int scroll = 0, gridScrollX = 0, gridScrollY = 0;
         bool shownGrid = false;
+        bool footRule = true;
         int selected = -1;
         juce::String selectedKey;
         float wheelSum = 0.0f;

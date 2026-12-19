@@ -622,6 +622,7 @@ namespace coolsynth::panel
                                                        [this](juce::Component& knob, const juce::String& head) { if (host.knobMenu) host.knobMenu(knob, head, 0); },
                                                        [this](const juce::String& text) { setNotice(text, 5000, true); } });
         cards->noteFilled();
+        cards->setPinnedBar(&play->macroStrip()); // 0.22.0 (D591): where a tile lands on the Matrix tab
         hint =std::make_unique<HintLine>(context, synth.getViewState(), names, [this] { toggleKeys(); });
         saying = std::make_unique<Announcer>(*this);
         hint->onNotice = [this](const juce::String& words, bool important) { saying->say(words, important); }; // WP12: every notice said
@@ -855,9 +856,13 @@ namespace coolsynth::panel
         list->setBounds(0, y, designWidth, body);
         lidFace->setBounds(0, y, designWidth, body);
         const int matrixTop = Editor::tabRowHeight + (open && view.macrosOpen ? PlayStrip::pinnedBarHeight : 0);
-        routings->setBounds(0, y + matrixTop, designWidth, body - matrixTop);
         cards->setEditorBottom(y + body);
-        cards->layOut(y, open && view.tab < 2);
+        cards->layOut(y, open && view.tab < 2, open && view.tab == 2);
+        // 0.22.0 (D591): on the Matrix tab the modulation lane lies at the editor's foot; the Matrix takes the height over
+        // it, its lane's foot 13 in, so 9 of ground between the two lanes as between the layer tab's
+        const int matrixBottom = open && view.tab == 2 ? cards->strip().getY() : y + body;
+        routings->setBounds(0, y + matrixTop, designWidth, std::max(0, matrixBottom - (y + matrixTop)));
+        routings->setFootRule(! (open && view.tab == 2)); // the lanes apart by their gap alone, no rule between them
         lidFace->covered.clear();
         if (open)
         {
@@ -865,12 +870,12 @@ namespace coolsynth::panel
             if (macrosShown)
                 lidFace->covered.add(macroStrip.getBounds().translated(0, -y));
         }
-        if (open && view.tab < 2)
+        if (open)
         {
             for (int r = 0; r < 3; ++r)
                 if (cards->row(r).isVisible())
                     lidFace->covered.add(cards->row(r).getBounds().translated(0, -y)); // the rows lie over the editor's ground
-            lidFace->covered.add(cards->strip().getBounds().translated(0, -y));
+            lidFace->covered.add(cards->strip().getBounds().translated(0, -y)); // 0.22.0: on the Matrix tab too
             lidFace->covered.add(cards->modulatorRow().getBounds().translated(0, -y));
         }
         y += body;

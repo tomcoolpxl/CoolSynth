@@ -816,6 +816,17 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
             panelBoard->catchUp();
             return true;
         }
+        // 0.22.0 (D591): on the Matrix tab, where the modulation section shows too, Delete removes the selected Matrix line
+        // (one undo step, as its x); a fixed connection has none
+        if (view.lidOpen && view.tab == 2 && panelBoard->armedMacro() == 0 && ! panelBoard->menu().showing() && ! typing && ! panelBoard->modalShowing()
+            && ! synth.gestureHeld())
+            if (auto& m = panelBoard->matrix(); juce::isPositiveAndBelow(m.selection(), static_cast<int>(m.lines().size()))
+                                                && ! m.lines()[static_cast<std::size_t>(m.selection())].fixed)
+            {
+                m.removeLine(m.selection());
+                panelBoard->catchUp();
+                return true;
+            }
         if (view.lidOpen)
             return false;
     }
@@ -1545,7 +1556,10 @@ juce::String PanelEditor::describeForMcp(bool withNames)
                 + (solo >= 0 ? "; Solo on layer " + juce::String(solo == 1 ? "B" : "A") + ", Muted on layer " + juce::String(solo == 1 ? "A" : "B")
                              : juce::String("; no layer soloed or muted")));
         if (view.tab == 2)
+        {
             out.add("MATRIX: " + board.matrix().says().trimStart());
+            out.add("MODULATION: " + board.rack().modulationSays()); // 0.22.0 (D591): under the Matrix list
+        }
         else
         {
             const auto followed = model.controllerCard();

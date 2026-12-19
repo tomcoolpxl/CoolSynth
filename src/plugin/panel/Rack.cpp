@@ -5381,12 +5381,22 @@ namespace coolsynth::panel
         return m;
     }
 
-    void Rack::layOut(int editorTopInBoard, bool shown)
+    void Rack::layOut(int editorTopInBoard, bool shown, bool modulationAlone)
     {
         top = editorTopInBoard;
-        const bool was = shownNow;
+        const bool was = shownNow, wasOnly = onlyModulation;
         shownNow = shown;
-        const auto m = measures();
+        onlyModulation = modulationAlone && ! shown;
+        auto m = measures();
+        if (onlyModulation)
+        {
+            // 0.22.0 (D591, the designer's Matrix tab): the modulation lane at the editor's foot, 13 over the hint line as
+            // the effects lane ends on a layer tab; the Matrix list takes the height over it
+            namespace h = coolsynth::ui::designHeights;
+            const float shift = static_cast<float>(bottom - top) - static_cast<float>(h::effectsToHint) - m.laneHeight - m.stripTop;
+            m.stripTop += shift;
+            m.modulatorTop += shift;
+        }
         const std::array<std::pair<float, float>, 3> spans { std::pair { m.sourcesTop, m.sourcesHeight }, std::pair { m.filtersTop, m.filtersHeight },
                                                              std::pair { m.effectsTop, m.effectsHeight } };
         for (int r = 0; r < 3; ++r)
@@ -5410,17 +5420,20 @@ namespace coolsynth::panel
         modRow->setBounds(rowX, rowY, rowRightEdge - rowX, laneBottom - rowY);
         sourceStrip->covered.clear();
         sourceStrip->covered.add(modRow->getBounds().translated(0, -(laneY - 4)));
+        const bool laneShown = shown || onlyModulation;
         for (auto* s : std::initializer_list<Section*> { sourceStrip.get(), modRow.get() })
-            s->setVisible(shown);
+            s->setVisible(laneShown);
         rows[2]->setVisible(shown);
-        if (shown)
+        if (laneShown)
         {
             const juce::ScopedValueSetter<bool> laying(layingOut, true);
             sourceStrip->place(4.0f, m.laneHeight);
             modRow->place(4.0f, viewState.modulatorRowFolded);
             sourceStrip->lookAgain();
         }
-        if (! shown || ! was)
+        // closed when hidden, and when the rows come into view or leave it (0.22.0: the Matrix tab keeps the knob's box of
+        // a settings card's knob while the lane is laid out again)
+        if (! laneShown || shown != was || onlyModulation != wasOnly)
             closeAll();
         if (floating->source() != nullptr)
             floating->show(floating->source()); // over its card, which may have moved
@@ -5667,6 +5680,13 @@ namespace coolsynth::panel
         return out.joinIntoString("\n");
     }
 
+    juce::String Rack::modulationSays() const
+    {
+        // 0.22.0 (D591): the Matrix tab's modulation section, the layer last opened
+        return "the modulation section of layer " + juce::String(layer() == 1 ? "B" : "A") + " (under the Matrix):\n  the knob's box: " + knobBox->says()
+               + "\n  " + sourceStrip->says() + "\n  " + modRow->says();
+    }
+
     void Rack::chooseSource(const juce::String& key)
     {
         if (sources::find(key) == nullptr)
@@ -5733,12 +5753,14 @@ namespace coolsynth::panel
     void Rack::showLive(const coolsynth::synth::v3::LiveFrame& frame, double secondsNow)
     {
         liveNow = secondsNow;
-        if (! shownNow)
+        if (! shownNow && ! onlyModulation)
             return;
         const auto& live = frame.layers[static_cast<std::size_t>(layer())];
-        sourceStrip->showLive(live);
+        sourceStrip->showLive(live); // 0.22.0 (D591): the tiles' pictures run on the Matrix tab too
         modRow->showLive(live);
         modRow->showKnobsLive(frame); // WP09: LFO 1 and 2 Rate in use
+        if (! shownNow)
+            return;
         for (auto& r : rows)
             r->showLive(frame);
         floating->showLive(frame);
@@ -7499,6 +7521,9 @@ namespace coolsynth::panel
         if (board == nullptr || ! board->getLocalBounds().toFloat().contains(tip))
             return nullptr;
         auto* under = board->getComponentAt(tip.roundToInt());
+        // 0.22.0 (D591): on the Matrix tab a tile lands only on the Pinned bar's knobs
+        if (onlyModulation && (pinnedBar == nullptr || under == nullptr || ! pinnedBar->isParentOf(under)))
+            return nullptr;
         for (auto* at = under; at != nullptr && at != board; at = at->getParentComponent())
         {
             if (dynamic_cast<Knob*>(at) != nullptr || dynamic_cast<RackBar*>(at) != nullptr)
@@ -7559,6 +7584,8 @@ namespace coolsynth::panel
     {
         // WP36: with `knobsOut` a knob that passes is listed there (its own marks show it: its dashed track, its span),
         // never ringed; a very narrow card's small knobs each on their own one band
+        if (onlyModulation)
+            return {}; // 0.22.0 (D591): the Matrix tab's tiles land on the Pinned bar only, which never lights
         if (knobsOut != nullptr)
         {
             std::vector<DragLayer::Lit> parts;

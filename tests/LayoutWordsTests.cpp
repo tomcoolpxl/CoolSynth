@@ -907,7 +907,7 @@ public:
         }
         logMessage("the grid's tags: " + gridTags.joinIntoString(", "));
 
-        const auto checkDrawnTags = [&](const juce::String& view)
+        const auto checkDrawnTags = [&](const juce::String& view, const juce::String& wanted)
         {
             const auto shot = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
             const auto& c = board.skin().colours;
@@ -960,12 +960,25 @@ public:
                                                + " (the tag " + d.area.toString() + ", the Matrix " + matrix.getBounds().toString() + ")");
             }
             logMessage(view + "'s drawn tags: " + tags.joinIntoString(", "));
-            expect(tags.contains("VA 2"), view + ": VA 2's tag drawn");
-            expect(tags.contains("Ladder 1"), view + ": Ladder 1's tag drawn");
-            if (masterRoute)
-                expect(tags.contains("Reverb 2"), view + ": Reverb 2's tag drawn");
+            expect(tags.contains(wanted), view + ": " + wanted + "'s tag drawn");
         };
-        checkDrawnTags("the grid");
+        // 0.22.0 (D591): on the Matrix tab the modulation section lies under the grid, whose rows' window shows fewer rows;
+        // each routing's row is brought into view first, its tag drawn there
+        for (const auto& [id, tag] : { std::pair { va2, juce::String("VA 2") }, std::pair { ladder, juce::String("Ladder 1") }, std::pair { reverb2, juce::String("Reverb 2") } })
+        {
+            if (id == reverb2 && ! masterRoute)
+                continue;
+            int line = -1;
+            for (int i = 0; i < static_cast<int>(matrix.lines().size()) && line < 0; ++i)
+                if (matrix.lines()[static_cast<std::size_t>(i)].row.targetId == id)
+                    line = i;
+            expect(line >= 0, tag + "'s routing in the Matrix");
+            if (line < 0)
+                continue;
+            matrix.bringIntoView(line);
+            panel.frameNow();
+            checkDrawnTags("the grid, " + tag + " in view", tag);
+        }
 
         beginTest("The box head of a selected routing: \"Master · Reverb 2\", not \"M · F2 Reverb\"");
         if (masterRoute)

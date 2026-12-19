@@ -2967,7 +2967,16 @@ namespace coolsynth::panel
             paintGrid(g);
         else
             paintList(g);
-        paintRule(g, static_cast<float>(getHeight()) - 1.0f);
+        if (footRule)
+            paintRule(g, static_cast<float>(getHeight()) - 1.0f);
+    }
+
+    void Matrix::setFootRule(bool on)
+    {
+        if (footRule == on)
+            return;
+        footRule = on;
+        remake();
     }
 
     void Matrix::paintList(juce::Graphics& g)
