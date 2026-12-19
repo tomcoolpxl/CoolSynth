@@ -83,10 +83,10 @@ namespace coolsynth::panel
         /** The top bar and the top card (0.25.0, D604: the card from 58 to 231 with its chain plate, faders plate and
             sliders' row, one pixel of ground under it; topLayout::stripHeight). */
         static constexpr int height = topLayout::stripHeight;
-        /** The pinned row's section (0.25.0, D604): 10 of ground and the designer's lane, 88 high. */
-        static constexpr int pinnedBarHeight = 98;
+        /** The pinned row's section (0.25.0, D604): 10 of ground and the designer's card, 76 high. */
+        static constexpr int pinnedBarHeight = topLayout::sectionGap + topLayout::pinnedLaneHeight; // 86
         /** 0.25.0 (D604): where the board lays lidRow(), the bar's middle and right plates (the sound's name group, Save
-            and Revert; the eye and the view switch): from 2 left of the middle plate to 1264, from the strip's foot (232),
+            and Revert; the eye and the view switch): from 2 left of the middle plate to 1260, from the strip's foot (232),
             48 high (topLayout::barHeight: its 10 of ground and the plates' 38). The left plate is the board's. */
         [[nodiscard]] static juce::Rectangle<int> barRowBounds();
         /** The two sections the board lays out (Board::layOut): the bar's middle and right plates, and the pinned row. */
@@ -311,7 +311,7 @@ namespace coolsynth::panel
         {
             std::vector<Chip> chips;
             std::vector<Join> joins;
-            bool crowded = false;           // 0.25.0: the chips narrower than in full (more than five a row, or more master columns)
+            bool crowded = false;           // 0.25.0: the chips narrowed (six or more a row, under 104); five or fewer never
             float chipWidth = 0.0f;         // every chip's width
             float link = 0.0f;              // the room between two chips (a chevron's or a bridge's)
             float bracketX = -1.0f;         // the bracket's upright line, from both rows to the master's columns, or -1
@@ -320,12 +320,18 @@ namespace coolsynth::panel
             float right = 0.0f;             // the chain's right end (the last chevron's, into the scope)
         };
         /** The chain laid out for a picture (0.25.0, D604): the rows A and B, 42 high, 10 apart, their letters first;
-            the master effects after a bracket, in columns of two; a chevron into the scope. The chips keep their full
-            width while the longer row has five or fewer and one master column; beyond, every chip narrows alike, the
-            links tighten from 4 to 1 a side before a name would drop under three letters. */
+            the master effects after a bracket, in columns of two; a chevron into the scope. While the longer row has
+            five or fewer, the chips share the designer's rows' column evenly up to chipFullWidth; from the sixth chip,
+            every chip at most 104 and narrowing alike to the scope, the links tightening from 4 to 1 a side before a name
+            would drop under three letters. */
         [[nodiscard]] static Chain layOutChain(const Picture&);
-        /** A chip's full width: five a row, the bracket and one master column fill the chain to the scope. */
-        static constexpr float chipFullWidth = 104.0f;
+        /** A chip's full width (D604, the designer's flex): five a row with their links fill his rows' column, the chain
+            plate's inside (12 of padding) less the scope (180) and its gap (14), from the chips' start (the letter's 12
+            and 4); whole pixels. 132 on today's plate. A shorter longer row keeps it; with master effects the chips
+            share the same room, the bracket (3 + 9) and the columns counted, at most this (PlayStrip.cpp, layOutChain). */
+        static constexpr float chipFullWidth = static_cast<float>(static_cast<int>(
+            ((topLayout::right - topLayout::cardPad - topLayout::fadersWidth - topLayout::platesGap - 12.0f - 180.0f - 14.0f)
+             - (topLayout::left + topLayout::cardPad + 12.0f + 12.0f + 4.0f) - 4.0f * 20.0f) / 5.0f));
         /** A type's short name from the approved list (WP10 chunk 2, D412, D413), the type itself where it has none. */
         [[nodiscard]] static juce::String shortNameOf(const juce::String& type);
 

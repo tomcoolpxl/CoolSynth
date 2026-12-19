@@ -10,6 +10,7 @@
 #include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/Screens.h"
+#include "plugin/panel/TopLayout.h"
 #include "synth/v3/LiveTap.h"
 #include "ui/controls/Knob.h"
 
@@ -169,9 +170,11 @@ namespace coolsynth::panel
         // lane's top, 44 high, 104 wide and 6 apart, narrowing to 88 where they and the 150 wide "+ Add modulator" would
         // pass the lane's 1216 of room; past that a second line 50 lower. A tile's picture 16 high 5 under its top, 7 in;
         // its name 12 high 27 under it.
-        static constexpr float laneX = 16.0f, laneWidth = 1248.0f, labelX = 20.0f, labelWidth = 16.0f;
-        static constexpr float stripWidth = 22.0f; // WP37: the name strip joined to the lane, 16 to 38, the lane's height
-        static constexpr float chipsX = 44.0f, room = 1216.0f, chipWidth = 104.0f, chipMin = 88.0f, chipGap = 6.0f, chipHeight = 44.0f;
+        // 0.25.0 (D604): on the designer's content, 20 to 1260 (TopLayout.h): the lane 1240 wide, the tiles from 48, their
+        // room 1208
+        static constexpr float laneX = topLayout::left, laneWidth = topLayout::right - topLayout::left, labelX = laneX + 4.0f, labelWidth = 16.0f;
+        static constexpr float stripWidth = 22.0f; // WP37: the name strip joined to the lane, 20 to 42, the lane's height
+        static constexpr float chipsX = laneX + 28.0f, room = laneWidth - 32.0f, chipWidth = 104.0f, chipMin = 88.0f, chipGap = 6.0f, chipHeight = 44.0f;
         static constexpr float addWidth = 150.0f, lineStep = 50.0f, chipPad = 6.0f;
         /** The chips' width and how many go on a line, for `count` chips (WP29's modLane()). */
         [[nodiscard]] static float chipWidthFor(int count);
@@ -247,8 +250,9 @@ namespace coolsynth::panel
         // 9, 26; the knobs' boxes 52 wide from 127, 54 apart, their dials 44 across 10 down; between the drawn settings and the rest a hair line in 17
         // (the knobs after it 15 further on); the step sequencer's 16 bars 22 wide, 3 apart, from 9, 24 down, 70 high
         // with their numbers. A switch (Sync, Retrigger, One shot) a pill 14 by 38 in a knob's place.
-        static constexpr float boardX = 38.0f; // the section's left on the board (WP37: from the joined strip's right, 38)
-        static constexpr float plateHeight = 96.0f, foldHeight = 24.0f, plateX = 44.0f - boardX, plateWidth = 1216.0f;
+        // 0.25.0 (D604): the section from 42 and the card at the tiles' 48, at most 1208 wide (the lane's room)
+        static constexpr float boardX = SourceStrip::laneX + SourceStrip::stripWidth; // the section's left on the board (WP37: from the joined strip's right, 42)
+        static constexpr float plateHeight = 96.0f, foldHeight = 24.0f, plateX = SourceStrip::chipsX - boardX, plateWidth = SourceStrip::room;
         static constexpr float contentX = plateX + 9.0f, headMiddle = 14.0f, whoWidth = 104.0f;
         static constexpr float pictureX = 0.0f, pictureTop = 26.0f, pictureWidth = 104.0f, pictureHeight = 44.0f;
         static constexpr float knobsX = 127.0f - 9.0f, knobStep = 54.0f, sepShift = 15.0f, knobTop = 10.0f, rightPad = 9.0f;

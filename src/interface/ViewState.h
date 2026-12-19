@@ -66,12 +66,12 @@ namespace coolsynth::ui
 
         // 0.25.0 (D604, the designer's page "Consolidate master stuff"): no lid; four views a player shows and hides,
         // stacked under the bar (plugin/panel/TopLayout.h). The top bar and the strip to 232; the bar's 10 of ground and
-        // its plates' 38 (48); then each section shown 10 under the one before: Controls (the pinned row, 88: 98), Play
+        // its plates' 38 (48); then each section shown 10 under the one before: Controls (the pinned row, his card 76: 86), Play
         // (the Arp, Chord and Voices lanes, 192: 202), Editor (the lanes from the first one 10 under the bar to the
         // effects' foot, as the open lid's sum less its tab row: 10 + 109 + 8 + 109 + 9 + 158 + 10 + 109 = 522, a second
         // line of tiles 50 more, the settings card folded 72 less); the hint line 13 under the last section and 26 high;
         // the keys 69, or 1 (the frame's edge) with Keys off.
-        inline constexpr double stripTop = 232.0, bar = 48.0, sectionGap = 10.0, controls = 88.0, play = 192.0;
+        inline constexpr double stripTop = 232.0, bar = 48.0, sectionGap = 10.0, controls = 76.0, play = 192.0;
         inline constexpr double editorLanes = underTabs + lane + sourcesToFilters + lane + filtersToModulation + modulationLane
                                               + modulationToEffects + lane;
         inline constexpr double hintLine = 26.0, keys = 69.0, keysHidden = 1.0;
@@ -175,7 +175,7 @@ namespace coolsynth::ui
             // 0.25.0 (D604): the stack under the bar, each section shown 10 under the one before (see designHeights)
             double height = h::stripTop + h::bar;
             if (macrosOpen)
-                height += h::sectionGap + h::controls;   // 98
+                height += h::sectionGap + h::controls;   // 86
             if (playOpen)
                 height += h::sectionGap + h::play;       // 202
             if (lidOpen)
@@ -189,8 +189,8 @@ namespace coolsynth::ui
             }
             height += h::effectsToHint + h::hintLine;    // 13 and 26
             height += keysFolded ? h::keysHidden : h::keys;
-            // all four shown 1210; Controls, Editor and Keys (the start) 1008; Controls and Keys 486; Play alone 522;
-            // none 320
+            // all four shown 1198; Controls, Editor and Keys (the start) 996; Controls and Keys 474; Play alone 522;
+            // none 320 (the pinned row 76 since his card has no plate round it: 12 less wherever Controls shows)
             return height;
         }
     };

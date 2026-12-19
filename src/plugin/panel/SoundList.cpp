@@ -10,7 +10,8 @@
     Layout (0.25.0, D604): a popup under the bar's middle plate, as wide (453), 4 under it; in the section's coordinates
     the plate starts 40 in and 32 down (its soft shadow's room). In the plate, 8 of padding: the room line (16 high), 6 under it the
     head (the search well, By room and By kind, 28 high), 4 under it the display (a well, 148 high: five rows of 28 inside
-    4 of padding, the row's box 4 in), 6 under it the foot (Browse… at its right, 28 high).
+    4 of padding, the row's box 4 in; fewer rows on a short board, rowsOn), 6 under it the foot (Browse… at its right,
+    28 high).
 */
 namespace coolsynth::panel
 {
@@ -23,9 +24,14 @@ namespace coolsynth::panel
         constexpr float headHeight = screen::control, headGap = screen::tabGap;
         /** WP30's capW: the words, 12 each side; measured in Inter since WP41. */
         float capWidth(const juce::String& text) { return screen::buttonWidth(text); }
-        // WP42: the list's well 4 under the head, 148 high: five rows of 28 inside 4 of padding, as before
-        juce::Rectangle<float> listAreaOf(juce::Rectangle<float> lane) { return { laneIn(lane), headTop(lane) + headHeight + 4.0f, listRight(lane) - laneIn(lane), 148.0f }; }
         constexpr float rowHeight = 28.0f, listPad = 4.0f, rowInset = 4.0f;
+        /** The list's well: `rows` rows of 28 inside 4 of padding, 148 with five (WP42). */
+        float wellHeightFor(int rows) { return 2.0f * listPad + rowHeight * static_cast<float>(rows); }
+        // WP42: the list's well 4 under the head, 148 high with five rows; D604: fewer rows on a short board (rowsOn)
+        juce::Rectangle<float> listAreaOf(juce::Rectangle<float> lane, int rows)
+        {
+            return { laneIn(lane), headTop(lane) + headHeight + 4.0f, listRight(lane) - laneIn(lane), wellHeightFor(rows) };
+        }
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
         /** F.tag: the pills' 700 9px. */
         juce::Font pillFont() { return kit::cssFont(kit::Face::labelBold, 9.0f); }
@@ -302,11 +308,11 @@ namespace coolsynth::panel
 
         void show(int firstRow, int count)
         {
+            setVisible(count > owner.shownRows); // the rows the display holds may change with the board (D604)
             if (firstRow == first && count == n)
                 return;
             first = firstRow;
             n = count;
-            setVisible(n > visibleRows);
             repaint();
         }
 
@@ -317,7 +323,7 @@ namespace coolsynth::panel
             if (n <= 0)
                 return {};
             return { 0.0f, h * static_cast<float>(first) / static_cast<float>(n), static_cast<float>(getWidth()),
-                     h * static_cast<float>(juce::jmin(visibleRows, n)) / static_cast<float>(n) };
+                     h * static_cast<float>(juce::jmin(owner.shownRows, n)) / static_cast<float>(n) };
         }
 
         void paint(juce::Graphics& g) override
@@ -331,9 +337,9 @@ namespace coolsynth::panel
 
         [[nodiscard]] juce::String says() const
         {
-            if (n <= visibleRows)
+            if (n <= owner.shownRows)
                 return "no scroll mark: all " + juce::String(n) + (n == 1 ? " row" : " rows") + " in view";
-            return "scroll mark (read only), rows " + juce::String(first + 1) + " to " + juce::String(juce::jmin(n, first + visibleRows)) + " of "
+            return "scroll mark (read only), rows " + juce::String(first + 1) + " to " + juce::String(juce::jmin(n, first + owner.shownRows)) + " of "
                    + juce::String(n) + " in view";
         }
 
@@ -524,25 +530,63 @@ namespace coolsynth::panel
 
     float SoundList::rowWidth() const
     {
-        return listArea().getWidth() - 2.0f * rowInset - (static_cast<int>(rows.size()) > visibleRows ? 6.0f : 0.0f);
+        return listArea().getWidth() - 2.0f * rowInset - (static_cast<int>(rows.size()) > shownRows ? 6.0f : 0.0f);
     }
 
     juce::Rectangle<float> SoundList::plateArea() const
     {
-        return { shadowLeft, shadowTop, topLayout::middlePlateWidth, plateHeight };
+        return { shadowLeft, shadowTop, topLayout::middlePlateWidth, plateHeightFor(shownRows) };
     }
 
-    juce::Rectangle<float> SoundList::listArea() const { return listAreaOf(plateArea()); }
+    juce::Rectangle<float> SoundList::listArea() const { return listAreaOf(plateArea(), shownRows); }
+
+    float SoundList::plateHeightFor(int rows)
+    {
+        return platePad + roomLineHeight + 6.0f + headHeight + 4.0f + wellHeightFor(rows) + 6.0f + footHeight + platePad;
+    }
+
+    int SoundList::rowsOn(int boardHeight)
+    {
+        // D604: the popup never runs past the window's foot and never grows it; its display holds fewer rows, which
+        // scroll, where the board is short (486 with Controls and Keys: three rows under the name)
+        const float foot = static_cast<float>(boardHeight) - 4.0f;
+        const float under = foot - (topLayout::middlePlate().getBottom() + 4.0f);
+        for (int r = visibleRows; r >= fewestRowsUnder; --r)
+            if (plateHeightFor(r) <= under)
+                return r;
+        const float over = foot - topLayout::topBarHeight; // not even three under the name: over the bar
+        for (int r = visibleRows; r > 1; --r)
+            if (plateHeightFor(r) <= over)
+                return r;
+        return 1;
+    }
 
     juce::Rectangle<int> SoundList::boundsOn(int boardHeight)
     {
-        // D604: 4 under the middle plate; on a board too short for it (the views mostly hidden), moved up to end 4 over
-        // the board's foot, never above the top bar's foot
+        // D604: 4 under the middle plate, as many rows as fit there (rowsOn); on a board too short for three (the views
+        // mostly hidden), moved up to end 4 over the board's foot, never above the top bar's foot. The shadow's room
+        // under the plate is cut at the board's foot, where the board clips it anyway: the whole popup inside the board.
         const auto middle = topLayout::middlePlate();
+        const float height = plateHeightFor(rowsOn(boardHeight));
         float top = middle.getBottom() + 4.0f;
-        top = juce::jmax(topLayout::topBarHeight, juce::jmin(top, static_cast<float>(boardHeight) - 4.0f - plateHeight));
-        const juce::Rectangle<float> plate { middle.getX(), top, topLayout::middlePlateWidth, plateHeight };
-        return kit::softShadowArea(plate).getSmallestIntegerContainer();
+        top = juce::jmax(topLayout::topBarHeight, juce::jmin(top, static_cast<float>(boardHeight) - 4.0f - height));
+        const juce::Rectangle<float> plate { middle.getX(), top, topLayout::middlePlateWidth, height };
+        const auto bounds = kit::softShadowArea(plate).getSmallestIntegerContainer();
+        return bounds.withBottom(juce::jmax(bounds.getY(), juce::jmin(bounds.getBottom(), boardHeight)));
+    }
+
+    void SoundList::fitTo(int boardHeight)
+    {
+        const int now = rowsOn(boardHeight);
+        const bool changedRows = now != shownRows;
+        shownRows = now;
+        setBounds(boundsOn(boardHeight));
+        if (changedRows)
+        {
+            placeLane(); // the display, the scroll mark and Browse… for the rows it holds now
+            placeRows();
+            remake();
+        }
     }
 
     void SoundList::placeLane()
@@ -814,12 +858,27 @@ namespace coolsynth::panel
             h->notifyAccessibilityEvent(juce::AccessibilityEvent::titleChanged);
     }
 
+    void SoundList::showRow(int row)
+    {
+        const int n = static_cast<int>(rows.size());
+        if (row < 0 || row >= n)
+            return;
+        const int first = firstShown();
+        if (row >= first && row < first + shownRows)
+            return; // already in view
+        scrolledTo = juce::jlimit(0, juce::jmax(0, n - shownRows), row < first ? row : row - shownRows + 1);
+        placeRows();
+        rove();
+        if (changed)
+            changed();
+    }
+
     int SoundList::firstShown() const
     {
         // As many rows as the plate holds, around the cursor, as the old screen scrolled its list; where the wheel
         // scrolled them, from there (WP27 pick 1 A)
         const int n = static_cast<int>(rows.size());
-        return juce::jlimit(0, juce::jmax(0, n - visibleRows), scrolledTo >= 0 ? scrolledTo : shownCursor - visibleRows / 2);
+        return juce::jlimit(0, juce::jmax(0, n - shownRows), scrolledTo >= 0 ? scrolledTo : shownCursor - shownRows / 2);
     }
 
     void SoundList::placeRows()
@@ -829,8 +888,8 @@ namespace coolsynth::panel
         for (int i = 0; i < n; ++i)
         {
             auto& row = *rows[static_cast<std::size_t>(i)];
-            const bool shown = i >= first && i < first + visibleRows;
-            const bool last = i == juce::jmin(n, first + visibleRows) - 1;
+            const bool shown = i >= first && i < first + shownRows;
+            const bool last = i == juce::jmin(n, first + shownRows) - 1;
             if (shown) // in the rows' box, 4 in from the display's sides; 6 narrower with the scroll mark beside them
                 row.setBounds(juce::Rectangle<float>(0.0f, rowHeight * static_cast<float>(i - first),
                                                      rowWidth(), rowHeight)
@@ -945,8 +1004,8 @@ namespace coolsynth::panel
         int steps = 0;
         if (code == juce::KeyPress::upKey) steps = -1;
         else if (code == juce::KeyPress::downKey) steps = 1;
-        else if (code == juce::KeyPress::pageUpKey) steps = -visibleRows;
-        else if (code == juce::KeyPress::pageDownKey) steps = visibleRows;
+        else if (code == juce::KeyPress::pageUpKey) steps = -shownRows;
+        else if (code == juce::KeyPress::pageDownKey) steps = shownRows;
         else if (code == juce::KeyPress::homeKey) steps = -10000;
         else if (code == juce::KeyPress::endKey) steps = 10000;
         if (steps != 0)
@@ -1016,7 +1075,7 @@ namespace coolsynth::panel
         out.add("the list " + shownTitle + (model.searchText().isNotEmpty() ? ", searched for \"" + model.searchText() + "\"" : juce::String())
                 + (model.listedByKind() ? ", by kind" : ", by room")
                 + (rows.empty() ? juce::String() : ", rows " + juce::String(firstShown() + 1) + " to "
-                                                   + juce::String(juce::jmin(static_cast<int>(rows.size()), firstShown() + visibleRows)) + " in view")
+                                                   + juce::String(juce::jmin(static_cast<int>(rows.size()), firstShown() + shownRows)) + " in view")
                 + (scrolledTo >= 0 ? juce::String(" (scrolled by the wheel)") : juce::String()) + ":");
         for (const auto& r : rows)
             out.add("  " + juce::String(r->cursor ? "> " : "  ") + r->text + (r->marks.isNotEmpty() ? "   [loaded in " + r->marks + "]" : juce::String())
@@ -1050,7 +1109,7 @@ namespace coolsynth::panel
             return;
         const int n = static_cast<int>(rows.size());
         const int first = firstShown();
-        scrolledTo = juce::jlimit(0, juce::jmax(0, n - visibleRows), first - steps);
+        scrolledTo = juce::jlimit(0, juce::jmax(0, n - shownRows), first - steps);
         if (scrolledTo == first)
             return; // at an end
         placeRows();

@@ -449,9 +449,14 @@ private:
         const int envTop = areaOf(board, "rack.A.sources").getY();
         if (p.labelTabs)
         {
-            expect(distance(image.getPixelAt(19, modTop + 12), p.laneModulationHue) <= 2, which + "the Modulation strip: " + image.getPixelAt(19, modTop + 12).toDisplayString(false));
-            expect(distance(image.getPixelAt(925, envTop + 12), p.laneEnvelopeHue) <= 2, which + "the Amp env strip: " + image.getPixelAt(925, envTop + 12).toDisplayString(false));
-            expect(distance(image.getPixelAt(925, filters.getY() + 12), p.laneEnvelopeHue) <= 2, which + "the Filter env strip");
+            // 0.25.0 (D604): the strips 22 wide at the lanes' left edges, the left lane's at the content's left (20, was
+            // 16) and the right lane's at 902 (1260 - 358, was 906); read 3 into the left strip and 19 into the right one
+            // (3 before its right edge), as before
+            namespace tl = coolsynth::panel::topLayout;
+            const int modX = static_cast<int>(tl::left) + 3, envX = static_cast<int>(tl::right - 358.0f) + 19; // 23 and 921
+            expect(distance(image.getPixelAt(modX, modTop + 12), p.laneModulationHue) <= 2, which + "the Modulation strip: " + image.getPixelAt(modX, modTop + 12).toDisplayString(false));
+            expect(distance(image.getPixelAt(envX, envTop + 12), p.laneEnvelopeHue) <= 2, which + "the Amp env strip: " + image.getPixelAt(envX, envTop + 12).toDisplayString(false));
+            expect(distance(image.getPixelAt(envX, filters.getY() + 12), p.laneEnvelopeHue) <= 2, which + "the Filter env strip: " + image.getPixelAt(envX, filters.getY() + 12).toDisplayString(false));
         }
         for (auto* k : board.rack().modulatorRow().knobs())
             if (k != nullptr && k->isVisible() && board.rack().modulatorRow().source() != nullptr)
@@ -539,19 +544,20 @@ private:
                    which + label + ": the ground left of the lane (or the tag's shadow on it): " + left.toDisplayString(false));
         }
 
-        // 0.14.0 (WP40, D566): the designer's lanes, 109 high, the cards 6 after the strips; the right lane at 906
+        // 0.14.0 (WP40, D566): the designer's lanes, 109 high, the cards 6 after the strips; the right lane at 906.
+        // 0.25.0 (D604): on his content from 20: the strips at 20 and 902, the cards at 48 and 930
         beginTest(which + "the alignment: the cards 6 after the strips; the right lane where WP40 puts it");
         const auto sourcesStrip = areaOf(board, "rack.A.sources");
-        expect(sourcesStrip.getX() == 16 && sourcesStrip.getWidth() == 22 && sourcesStrip.getHeight() == 109, which + "the Sources strip 16 to 38, 109 high: " + sourcesStrip.toString());
-        expectEquals(areaOf(board, "card.A.G1").getX(), 44, which + "the first source card at 44");
-        expectEquals(areaOf(board, "card.A.P1").getX(), 44, which + "the first filter card at 44");
-        expectEquals(areaOf(board, "card.A.I1").getX(), 44, which + "the first effect card at 44");
-        expectEquals(areaOf(board, "card.A.AMPEG").getX(), 934, which + "Amp EG at 934, 6 after the strip at 906 to 928");
+        expect(sourcesStrip.getX() == 20 && sourcesStrip.getWidth() == 22 && sourcesStrip.getHeight() == 109, which + "the Sources strip 20 to 42, 109 high: " + sourcesStrip.toString());
+        expectEquals(areaOf(board, "card.A.G1").getX(), 48, which + "the first source card at 48");
+        expectEquals(areaOf(board, "card.A.P1").getX(), 48, which + "the first filter card at 48");
+        expectEquals(areaOf(board, "card.A.I1").getX(), 48, which + "the first effect card at 48");
+        expectEquals(areaOf(board, "card.A.AMPEG").getX(), 930, which + "Amp EG at 930, 6 after the strip at 902 to 924");
         expect(areaOf(board, "source.add").getX() >= 40, which + "the chips from 40");
         auto& modRow = board.rack().modulatorRow();
-        expectEquals(board.getLocalArea(modRow.getParentComponent(), modRow.getBounds()).getX(), 38, which + "the modulator row from the strip's right, 38");
+        expectEquals(board.getLocalArea(modRow.getParentComponent(), modRow.getBounds()).getX(), 42, which + "the modulator row from the strip's right, 42");
         if (const auto amp = drawn(parts, "label", "Amp env"))
-            expectWithinAbsoluteError(amp->getX(), 906.0f, 0.01f, which + "the Amp env strip at the right lane's 906");
+            expectWithinAbsoluteError(amp->getX(), 902.0f, 0.01f, which + "the Amp env strip at the right lane's 902");
         if (const auto chip = drawn(drawnOnBoard(board), "chip", "LFO 1"))
             expect(chip->getX() >= 40.0f, which + "the first chip from 40");
     }

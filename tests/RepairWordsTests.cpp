@@ -50,9 +50,9 @@ namespace
         using coolsynth::panel::PlayStrip;
 
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        // 0.25.0 (D604): the chain ends at the scope's left, 808 (PlayStrip.cpp: the chain plate's right 1000, less 12 and
-        // the scope's 180); was 590 (chainX 44 + chainW 546, 0.15.0)
-        constexpr float chainEnd = 808.0f;
+        // 0.25.0 (D604): the chain ends at the scope's left, 804 (PlayStrip.cpp: the chain plate's right 996 in his card of
+        // 20 to 1260, less 12 and the scope's 180); was 590 (chainX 44 + chainW 546, 0.15.0)
+        constexpr float chainEnd = 804.0f;
 
         int soundNamed(const juce::String& wanted)
         {
@@ -273,7 +273,7 @@ namespace
             return { "Ring", "AM" };
         }
 
-        /** What a laid chain breaks of the rule: a type read two ways on one line, a line past the scope's 808 (0.25.0), a chip
+        /** What a laid chain breaks of the rule: a type read two ways on one line, a line past the scope's 804 (0.25.0), a chip
             by its code or, narrowed, by a word that is neither its whole name (with its mode), its short word nor its first
             three letters (0.25.0: a narrowed chip keeps its whole name where it fits). Empty when it keeps the rule. */
         struct LineFaults
@@ -322,7 +322,7 @@ namespace
                     if (std::abs(j.area.getY() - rowY) < 0.5f)
                         right = std::max(right, j.area.getRight());
                 if (right > chainEnd + 0.5f)
-                    out.faults.add("line " + juce::String(row) + " ends at " + juce::String(right, 1) + ", past the scope's 808");
+                    out.faults.add("line " + juce::String(row) + " ends at " + juce::String(right, 1) + ", past the scope's 804");
                 for (const auto& [word, shown] : shownBy)
                     if (shown.size() > 1)
                         out.faults.add("line " + juce::String(row) + ": " + word + " reads " + shown.joinIntoString(" and "));

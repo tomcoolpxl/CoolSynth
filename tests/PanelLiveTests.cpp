@@ -46,6 +46,20 @@ namespace
     namespace sv3 = coolsynth::synth::v3;
     using coolsynth::controls::Knob;
 
+    /** A chain chip's width while the longer row has five or fewer (D604), as the designer's page sizes it: his rows'
+        column (the chain plate's inside, 12 of padding, less the scope's 180 and the 14 before it) holds the chips from
+        the letter's 12 and 4, links of 20; with master effects the bracket's 3 + 9, a link, the columns (a link between
+        two) and a link into the scope count in it too; the even share in whole pixels, at most five a row's. */
+    float liveChipShare(int longest, int masterColumns)
+    {
+        const auto plate = coolsynth::panel::topLayout::chainPlate();
+        const float column = (plate.getRight() - 12.0f - 180.0f - 14.0f) - (plate.getX() + 12.0f);
+        const float n = static_cast<float>(longest), m = static_cast<float>(masterColumns);
+        const float full = std::floor((column - 4.0f * 4.0f) / 5.0f - 16.0f);
+        const float tail = masterColumns > 0 ? 3.0f + 9.0f + 20.0f + (m - 1.0f) * 20.0f + 20.0f : 0.0f;
+        return std::min(full, std::floor((column - 16.0f - (n - 1.0f) * 20.0f - tail) / (n + m)));
+    }
+
     int presetIndex(const juce::String& wanted)
     {
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
@@ -315,8 +329,8 @@ public:
         // 0.15.0: the modulation lane's tiles 6 in, the effects lane 158 and 10 under it. 0.25.0 (D604): the editor's top
         // is the foot of the views over it (the Controls view's pinned row), the lanes from 10 under it: the modulation
         // lane at 245, the effects at 413 (Rack::measures); Volume's meter window in the top card's faders plate
-        const juce::Rectangle<int> chip { 44, editorTop + 245 + 6, 104, 44 };
-        const juce::Rectangle<int> knob { 1205, editorTop + 413 + 16, 50, 50 };
+        const juce::Rectangle<int> chip { 48, editorTop + 245 + 6, 104, 44 };
+        const juce::Rectangle<int> knob { 1201, editorTop + 413 + 16, 50, 50 };
         const auto meterCells = board.getLocalArea(&board.playStrip(), board.playStrip().meterOf(3).area);
         juce::RectangleList<int> three;
         three.add(chip);
@@ -356,7 +370,7 @@ public:
         expectWithinAbsoluteError(m.modulatorTop, 301.0f, 0.01f, "the settings card 6 under the tiles' 44, 6 in the lane (0.15.0)");
         expectWithinAbsoluteError(m.effectsTop, 413.0f, 0.01f, "the effects lane 10 under the modulation lane's 158");
         expectWithinAbsoluteError(m.laneHeight, 158.0f, 0.01f, "the lane 158 high: 6, the tiles' 44, 6, the card's 96 and 6");
-        // 0.25.0 (D604): the start's views, Controls, Editor and Keys shown, Play hidden: 1008 (was the open lid's 950)
+        // 0.25.0 (D604): the start's views, Controls, Editor and Keys shown, Play hidden: 996 (was the open lid's 950)
         auto& view = synth.getViewState();
         if (view.playOpen)
             expect(panel.clickForMcp("view.play").startsWith("Clicked"));
@@ -365,11 +379,11 @@ public:
         if (view.keysFolded)
             expect(panel.clickForMcp("view.keys").startsWith("Clicked"));
         panel.frameNow();
-        const int whole = 1008;
+        const int whole = 996;
         expectEquals(board.getHeight(), whole, "Controls, Editor and Keys shown (0.25.0)");
-        // the editor's top: the bar's foot (280) and the pinned row's 10 and 88
+        // the editor's top: the bar's foot (280) and the pinned row's 10 and 76 (his card)
         const int editorTop = rack.editorTop();
-        expectEquals(editorTop, 280 + 98, "the editor's top under the pinned row"); // 0.25.0: check on the first run
+        expectEquals(editorTop, 280 + 86, "the editor's top under the pinned row"); // 0.25.0: check on the first run
         auto& strip = rack.strip();
         expectEquals(strip.chipCount(), 19, "nineteen chips, those shown in the lane");
         int column = 0;
@@ -379,7 +393,7 @@ public:
                 continue;
             auto& chip = strip.chip(i);
             const auto inBoard = board.getLocalArea(&chip, chip.getLocalBounds());
-            expectEquals(inBoard.getX(), 44 + 110 * column, "tile " + juce::String(i) + "'s place across (0.15.0: 104 wide, 6 apart, from 44)");
+            expectEquals(inBoard.getX(), 48 + 110 * column, "tile " + juce::String(i) + "'s place across (0.15.0: 104 wide, 6 apart; 0.25.0: from 48)");
             expectEquals(inBoard.getY(), editorTop + 245 + 6, "chip " + juce::String(i) + "'s line");
             expect(strip.getBounds().contains(inBoard), "inside the strip: " + inBoard.toString());
             ++column;
@@ -1429,10 +1443,10 @@ public:
 
         // the fullest case: 13 chips a layer and 6 master effects. 0.25.0 (D604): the rows A and B, the master's three
         // columns of two after the bracket, every chip narrowed alike (to 32, the links 1 a side); the chain's room ends
-        // where the scope starts, 808 (the chain plate's 1000 less 12 and the scope's 180); the chips lettered in Inter
+        // where the scope starts, 804 (the chain plate's 996 less 12 and the scope's 180); the chips lettered in Inter
         // SemiBold 10 (the designer's)
         const auto font = coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 10.0f);
-        constexpr float scopeX = 808.0f;
+        constexpr float scopeX = 804.0f;
         float widest = 0.0f, smallest = font.getHeight();
         juce::StringArray codesOnly;
         const auto check = [&](const PlayStrip::Chain& chain, const juce::String& what)
@@ -1480,7 +1494,8 @@ public:
         typical.effects = { { "F1", "Delay", 2, 0 }, { "F2", "Reverb", 2, 1 } };
         const auto two = PlayStrip::layOutChain(typical);
         expect(! two.crowded && two.bracketX > 0.0f && two.right <= scopeX + 0.01f, "the typical sound on two rows, to " + juce::String(two.right, 1));
-        expectWithinAbsoluteError(two.chipWidth, PlayStrip::chipFullWidth, 0.01f, "the typical sound's chips full width");
+        // D604: four a row on A and one master column share the designer's column evenly
+        expectWithinAbsoluteError(two.chipWidth, liveChipShare(4, 1), 0.01f, "the typical sound's chips the rows' even share: " + juce::String(two.chipWidth, 1));
         for (const auto& c : two.chips)
             expect(c.shown == (c.block.code.isEmpty() ? juce::String("Amp") : c.block.name), c.card + " by its whole name: " + c.shown);
     }
@@ -1538,8 +1553,10 @@ public:
         expect(strip.pictureShown().layers[1].empty(), "layer B empty");
         expect(strip.chainShown().empty[1] && ! strip.chainShown().empty[0], "B empty, A not");
         expect(strip.chainShown().ends[1] < 0.0f && strip.chainShown().ends[0] > 0.0f, "A's row, none in B");
-        // 0.25.0 (D604): the box from the chips' start, 50, 300 wide; the bracket 3 after it
-        expect(strip.chainShown().bracketX < 0.0f || strip.chainShown().bracketX >= 50.0f + 300.0f + 3.0f,
+        // 0.25.0 (D604): the box from the chips' start, 300 wide; the bracket 3 after it. The chips' start: the chain plate
+        // (the face's content edge plus the card's 6) plus its 12, the row's letter 12 and 4: 54 with the face 10 in
+        const float chipsStart = coolsynth::panel::topLayout::left + coolsynth::panel::topLayout::cardPad + 12.0f + 12.0f + 4.0f;
+        expect(strip.chainShown().bracketX < 0.0f || strip.chainShown().bracketX >= chipsStart + 300.0f + 3.0f,
                "the bracket after B's dashed box, not over it: " + juce::String(strip.chainShown().bracketX, 1));
         for (const auto& c : strip.chainShown().chips)
             expect(c.row != 1, "no chip on B's row");
@@ -1556,7 +1573,7 @@ public:
         int letterA = 0, letterB = 0, boxes = 0;
         for (const auto& p : list)
         {
-            if (p.kind == "text" && p.area.getCentreX() < 44.0f && p.area.getY() > 52.0f)
+            if (p.kind == "text" && p.area.getCentreX() < chipsStart - 6.0f && p.area.getY() > 52.0f) // the row's letter, before the chips
             {
                 if (p.text == "A")
                     ++letterA;
@@ -1567,7 +1584,7 @@ public:
             {
                 ++boxes;
                 expectWithinAbsoluteError(p.area.getY(), 132.0f, 0.01f, "the box on B's row (132, 0.25.0)");
-                expectWithinAbsoluteError(p.area.getX(), 50.0f, 0.01f, "from the chips' start (50, after the row's letter)");
+                expectWithinAbsoluteError(p.area.getX(), chipsStart, 0.01f, "from the chips' start (54, after the row's letter)");
             }
         }
         expect(letterA >= 1 && letterB >= 1, "A and B printed: " + juce::String(letterA) + " and " + juce::String(letterB));
@@ -2221,11 +2238,11 @@ public:
         }
 
         // 0.25.0 (D604): the designer's one-line chip has no "Silent" word (the name dims), so no chip is sized by it
-        beginTest("The typical chain's chips full width (104); the bar inside the 2 px edge and the 8 of padding, at 29, 4 high (0.25.0: the designer's 42 high chip)");
+        beginTest("The typical chain's chips the rows' even share (D604: five on A and one master column); the bar inside the 2 px edge and the 8 of padding, at 29, 4 high (0.25.0: the designer's 42 high chip)");
         {
             for (const auto& c : strip.chainShown().chips)
             {
-                expectWithinAbsoluteError(c.area.getWidth(), PlayStrip::chipFullWidth, 0.01f, c.card + ": " + juce::String(c.area.getWidth(), 1) + " wide");
+                expectWithinAbsoluteError(c.area.getWidth(), liveChipShare(5, 1), 0.01f, c.card + ": " + juce::String(c.area.getWidth(), 1) + " wide");
                 const auto bar = PlayStrip::barTrackArea(c.area, false);
                 expectWithinAbsoluteError(bar.getY() - c.area.getY(), 29.0f, 0.01f, c.card + "'s bar at 29");
                 expectWithinAbsoluteError(bar.getHeight(), 4.0f, 0.01f, "4 high");
@@ -2539,12 +2556,12 @@ public:
             expect(strip.tracePeaks()[0] > 0.9f, "heard: drawn at the window's peak");
         }
 
-        // 0.25.0 (D604): the designer's box, 180 by 94 at the chain plate's right, 12 in (808, 80); the columns over its 176
-        // from 2 in; no line under it (scopeLineArea went)
-        beginTest("192 columns over the box's 176 from its left + 2 (the box 180 by 94 at 808, 80), each the record's min and max over the swing");
+        // 0.25.0 (D604): the designer's box, 180 by 94 at the chain plate's right (996, his card 20 to 1260), 12 in (804,
+        // 80); the columns over its 176 from 2 in; no line under it (scopeLineArea went)
+        beginTest("192 columns over the box's 176 from its left + 2 (the box 180 by 94 at 804, 80), each the record's min and max over the swing");
         {
             expectEquals(static_cast<int>(PlayStrip::scopeBoxArea().getWidth() - 2.0f * PlayStrip::scopeColumnsFrom), 176, "180 less 2 each side");
-            expect(PlayStrip::scopeBoxArea() == juce::Rectangle<float>(808.0f, 80.0f, 180.0f, 94.0f), PlayStrip::scopeBoxArea().toString());
+            expect(PlayStrip::scopeBoxArea() == juce::Rectangle<float>(804.0f, 80.0f, 180.0f, 94.0f), PlayStrip::scopeBoxArea().toString());
             sv3::LiveFrame f {};
             f.scope = scopeOf(3, 1, 64, 329.63f, 127);
             board.showLive(f, 400.0);
@@ -2558,7 +2575,9 @@ public:
             if (scope != nullptr)
             {
                 const auto at = board.getLocalArea(scope, scope->getLocalBounds());
-                expect(at == juce::Rectangle<int>(808, 80, 180, 94), "the scope's box alone (no head, no line under it): " + at.toString());
+                // 0.25.0 (D604): the chain plate's right (the face's content edge less the faders' plate and the gaps)
+                // less its 12 and the scope's 180: 804 with the face 10 in
+                expect(at == juce::Rectangle<int>(804, 80, 180, 94), "the scope's box alone (no head, no line under it): " + at.toString());
             }
         }
 
@@ -2587,7 +2606,7 @@ public:
             auto areas = scopeAreas();
             expectEquals(areas.size(), 1, "the trace moved: one repaint");
             if (scope != nullptr && areas.size() == 1)
-                expect(board.getLocalArea(scope, areas[0]) == juce::Rectangle<int>(808, 80, 180, 94), "the box only: " + board.getLocalArea(scope, areas[0]).toString());
+                expect(board.getLocalArea(scope, areas[0]) == juce::Rectangle<int>(804, 80, 180, 94), "the box only: " + board.getLocalArea(scope, areas[0]).toString());
             repaints.forget();
             f.scope.note = 67;
             f.scope.hz = 392.0f;

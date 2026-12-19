@@ -142,11 +142,13 @@ namespace coolsynth::panel
         constexpr float scopeW = 180.0f, scopeBoxH = rowH * 2.0f + rowGap;
         const float scopeX = chainPlate.getRight() - 12.0f - scopeW, scopeBoxY = rowA;
         const float chainX = chainPlate.getX() + 12.0f; // the chain's left; it ends 14 before the scope
+        const float chainEnd = scopeX - 14.0f;          // his rows' column ends there (his gap of 14 before the scope)
         const float letterX = chainX;
         constexpr float letterW = 12.0f, linkGap = 4.0f, linkMark = 12.0f, emptyBoxW = 300.0f;
         constexpr float bracketGap = 3.0f, bracketW = 9.0f;
         const float chipsX = letterX + letterW + 4.0f; // 50: the first chip, after the row's letter
         constexpr float leastChip = 32.0f;             // a narrowed chip's least width: three letters inside its edge and padding
+        constexpr float crowdedChipMost = 104.0f;      // from the sixth chip a row: a chip's most, as built before the even share
         const juce::Rectangle<float> scopeBox { scopeX, scopeBoxY, scopeW, scopeBoxH };
         // the trace (his path 1.8 wide over a stretched 240 by 50): the 192 columns over the box's 176 from 2 in, 1.6 wide
         constexpr float scopeTraceWidth = 1.6f;
@@ -179,9 +181,10 @@ namespace coolsynth::panel
         // words from 69: the tag at 10 (14 high; his 9.5 on whole pixels), the name at 27 (14), the value at 39 (12); a
         // free place's dotted ring 48 round the knob's middle with its number. His x on a pinned place since 0.16.1 (the
         // knob's menu unpins, as before).
-        // 0.25.0 (D604, the designer's newest page, line 170 to 188): no label strip; his lane (16 to 1264, 88 high 10
-        // down, 10 round, the grain) holds his card 6 in (22 to 1258, 16 to 92, 8 round) round eight places 6 apart: 148
-        // by 64 at 22, from 28 on 153.75 (whole pixels), each 8 round in his place colour. In a place (his padding 8 10 8
+        // 0.25.0 (D604, the designer's newest page, line 170 to 188): no label strip; his card alone, 10 down, on his
+        // content's width (20 to 1260, 10 to 86: his .lane holds the .card with no margin, so no inset and no grained
+        // plate round it), 8 round, 6 of padding round eight places 6 apart: 148 by 64 at 16, from 26 on 154.25 (his
+        // 1228 of room less 7 gaps, by 8; whole pixels), each 8 round in his place colour. In a place (his padding 8 10 8
         // 12, 9 apart): the knob's ring 48 at 12 (its middle 36 in), the words from 69 to 10 from the right, their column
         // centred: the tag at 9 (14 high), the name at 28 (14), the value at 42 (13); the x 16 square 3 from the right
         // and the foot.
@@ -194,8 +197,9 @@ namespace coolsynth::panel
             [[nodiscard]] float room() const { return width - textX - rightPad; } // a name's or a tag's most width
         };
         constexpr PinPlaces closedPlaces { macroPlateTop, macroPlateH, macroX0, macroPlace, macroPlace - 2.0f, 24.0f, 48.0f, 52.0f, 10.0f, 14.0f, 25.0f, 13.0f, 40.0f, 15.0f, 9.0f, 32.0f, 4.0f };
-        constexpr PinPlaces openPlaces { 22.0f, 64.0f, 28.0f, 153.75f, 148.0f, 36.0f, 48.0f, 69.0f, 28.0f, 14.0f, 42.0f, 13.0f, 9.0f, 14.0f, 27.0f, 48.0f, 10.0f };
-        constexpr float pinnedBarTop = 10.0f, barPlateHeight = 88.0f, pinnedCardInset = 6.0f, placeCorner = 8.0f, crossSize = 16.0f, crossInset = 3.0f;
+        constexpr PinPlaces openPlaces { 16.0f, 64.0f, 26.0f, 154.25f, 148.0f, 36.0f, 48.0f, 69.0f, 28.0f, 14.0f, 42.0f, 13.0f, 9.0f, 14.0f, 27.0f, 48.0f, 10.0f };
+        constexpr float pinnedBarTop = static_cast<float>(topLayout::sectionGap), barPlateHeight = static_cast<float>(topLayout::pinnedLaneHeight);
+        constexpr float placeCorner = 8.0f, crossSize = 16.0f, crossInset = 3.0f;
         const PinPlaces& placesOf(bool open) { return open ? openPlaces : closedPlaces; }
         // WP42 (0.18.0): the designer's closed lid has the open lid's Pinned bar; the strip's places are kept for the record
         constexpr bool barShown = true;
@@ -1182,7 +1186,7 @@ namespace coolsynth::panel
 
     juce::Rectangle<int> PlayStrip::barRowBounds()
     {
-        // 0.25.0 (D604): 2 of ground left of the middle plate, to the frame's 1264; from the strip's foot, its 10 of ground
+        // 0.25.0 (D604): 2 of ground left of the middle plate, to the frame's 1260; from the strip's foot, its 10 of ground
         // and the plates' 38
         const int left = juce::roundToInt(topLayout::middlePlate().getX()) - 2;
         return { left, topLayout::stripHeight, juce::roundToInt(topLayout::right) - left, topLayout::barHeight };
@@ -2854,9 +2858,12 @@ namespace coolsynth::panel
         // word, or (D605) a "+" between two sources simply mixed, each in the same room. After the longer row, 3 on, the
         // bracket (9) joins both rows; a link; the master effects in columns of two (a down chevron between a column's
         // chips, a link between columns); a link into the scope. No master effects: no
-        // bracket and nothing after the rows. Every chip is one width: 104 while the longer row has five or fewer and
-        // there is at most one master column; beyond, all narrow alike to fit the chain to the scope, the links tightening
-        // from 4 to 1 a side before a chip drops under 32 (three letters inside its edge and padding).
+        // bracket and nothing after the rows. Every chip is one width. While the longer row has five or fewer (D604, the
+        // designer's flex: each chip with its link "flex: 1" in his rows' column, which ends 14 before the scope), the
+        // chips share that room evenly, the bracket and the master columns counted, up to his width: five a row filling
+        // it (chipFullWidth). From the sixth chip a row on, as built before: at most 104, all narrowing alike to fit the
+        // chain to the scope, the links tightening from 4 to 1 a side before a chip drops under 32 (three letters inside
+        // its edge and padding).
         // a chip's word: its type as shown, "Saturator", "Distortion" (0.11.0, WP34 bundle 3); Lo-Fi as the designer
         // letters it, "LoFi" (display only)
         const auto nameOf = [](const Block& b)
@@ -2886,22 +2893,30 @@ namespace coolsynth::panel
             const float rows = rowsEndFor(chip, link);
             return columns == 0 ? rows : rows + bracketGap + bracketW + link + m * chip + (m - 1.0f) * link + link;
         };
-        float chip = chipFullWidth, link = 2.0f * linkGap + linkMark;
-        if (endFor(chip, link) > scopeX)
+        // five or fewer a row: the even share of his rows' column, at most his width (five a row with links of 20
+        // filling it); from the sixth on, as built: at most 104, fitted to the scope
+        const bool few = longest <= 5;
+        const float fullWidth = std::floor((chainEnd - chipsX - 4.0f * (2.0f * linkGap + linkMark)) / 5.0f);
+        jassert (juce::approximatelyEqual(fullWidth, chipFullWidth)); // the header's sum, from the same plate
+        const float most = few ? fullWidth : crowdedChipMost;
+        const float limit = few ? chainEnd : scopeX;
+        float chip = most, link = 2.0f * linkGap + linkMark;
+        if (endFor(chip, link) > limit)
             for (float gap = linkGap; gap >= 1.0f; gap -= 1.0f)
             {
                 link = 2.0f * gap + linkMark;
                 // the widest whole width that fits, the box of an empty layer counted
                 const float fixed = (longest > 0 ? (n - 1.0f) * link : 0.0f) + (columns == 0 ? 0.0f : bracketGap + bracketW + link + (m - 1.0f) * link + link);
-                chip = std::min(chipFullWidth, std::floor((scopeX - chipsX - fixed) / std::max(1.0f, n + m)));
-                while (chip > 1.0f && endFor(chip, link) > scopeX)
+                chip = std::min(most, std::floor((limit - chipsX - fixed) / std::max(1.0f, n + m)));
+                while (chip > 1.0f && endFor(chip, link) > limit)
                     chip -= 1.0f;
                 if (chip >= leastChip)
                     break;
             }
         out.chipWidth = chip;
         out.link = link;
-        out.crowded = chip < chipFullWidth;
+        // narrowed: from the sixth chip a row, under the 104 of then (five or fewer always take their even share)
+        out.crowded = ! few && chip < crowdedChipMost;
 
         // a chip's one line: its name and mode ("Ladder · LP12") where they fit, else its name, else its short name
         // (the approved list), else its first three letters; one type reads alike on the chain (D524)
@@ -3406,7 +3421,7 @@ namespace coolsynth::panel
         lines.add("links: " + (links.isEmpty() ? juce::String("none") : links.joinIntoString(", ") + " (a click on one goes to its combine block)"));
         lines.add("off, left out: " + (picture.off.isEmpty() ? juce::String("none") : picture.off.joinIntoString(", ")));
         lines.add(laid.crowded ? "narrowed: chips " + juce::String(juce::roundToInt(laid.chipWidth)) + " wide, links " + juce::String(juce::roundToInt(laid.link))
-                               : juce::String("chips full width"));
+                               : "chips full width, " + juce::String(juce::roundToInt(laid.chipWidth)) + " wide (the rows' even share)");
         if (chosen.isNotEmpty())
             lines.add("chosen " + chosen);
         return lines.joinIntoString("; ");
@@ -3991,25 +4006,24 @@ namespace coolsynth::panel
     {
         // WP29's macroStrip(): the plate, 8 round, its upright label, then the eight places. WP40 (D566), the lid open:
         // the designer's Pinned bar, 88 high 10 down, each place its own plate. 0.25.0 (D604): his pinned row, no
-        // label, his card 6 in round the places
+        // label, his card alone on the content's width round the places (no grained plate, no inset)
         const auto& p = skin().colours;
         const bool bar = barShown;
         const auto& P = placesOf(bar);
         const float y = P.top;
-        const juce::Rectangle<float> plate = bar ? juce::Rectangle<float> { 16.0f, pinnedBarTop, 1248.0f, barPlateHeight }
-                                                 : juce::Rectangle<float> { 16.0f, y, 1248.0f, macroPlateH };
+        const juce::Rectangle<float> plate = bar ? juce::Rectangle<float> { topLayout::left, pinnedBarTop, topLayout::right - topLayout::left, barPlateHeight }
+                                                 : juce::Rectangle<float> { topLayout::left, y, topLayout::right - topLayout::left, macroPlateH };
         kit::noteDrawn("strip", plate); // the open bar's too (WP40)
-        // 0.13.0 (D560): the designer's grain on the Pinned strip, and its plain tag as Always's
-        kit::drawLaneGround(g, skin(), plate, bar ? 10.0f : 8.0f, p.strip, section.boardOrigin());
         if (bar)
         {
-            // 0.25.0 (D604): no label strip; his card 6 in, 8 round, the card's shadow and light line
-            const auto card = plate.reduced(pinnedCardInset);
-            kit::drawPlate(g, skin(), card, false, false, std::nullopt, 8.0f);
-            kit::noteDrawn("pinned box", card);
+            // 0.25.0 (D604): no label strip; his card, 8 round, the card's shadow and light line, the row's whole box
+            kit::drawPlate(g, skin(), plate, false, false, std::nullopt, 8.0f);
+            kit::noteDrawn("pinned box", plate);
         }
         else
         {
+            // 0.13.0 (D560): the designer's grain on the Pinned strip, and its plain tag as Always's
+            kit::drawLaneGround(g, skin(), plate, 8.0f, p.strip, section.boardOrigin());
             const juce::Rectangle<float> label { 20.0f, y + 4.0f, 16.0f, macroPlateH - 8.0f };
             juce::Path tag;
             tag.addRoundedRectangle(label, 4.0f);

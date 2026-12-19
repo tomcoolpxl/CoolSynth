@@ -16,8 +16,9 @@ From the top: the top bar, the top card, the bar, then the sections the view swi
 - Keys: the keys with the pitch and mod wheels.
 
 It is 1280 wide at its design size.
-- Its height follows the sections shown: 1008 with Controls, Editor and Keys, as a new install starts; 1210 with all four; 320 with none.
-- Controls adds 98, Play 202, the Editor 522 and the keys 68.
+- Its height follows the sections shown: 996 with Controls, Editor and Keys, as a new install starts; 1198 with all four; 320 with none.
+- Controls adds 86, Play 202, the Editor 522 and the keys 68.
+- Everything sits 20 in from the window's sides.
 - When the modulation tiles take a second line the Editor is 50 higher; a folded settings card makes it 72 shorter. Folded cards do not: a lane keeps its height.
 - The Matrix tab is as tall as the layer tab shown last, so changing tab never changes the window's height.
 
@@ -50,7 +51,8 @@ A card under the top bar with two plates side by side, the chain and the scope o
 
 The chain, on the left plate: layer A's row at the top, layer B's at the bottom, each row's chips in the order the sound passes through them.
 - The sources, the filters and shapers, then the Amp, with chevrons between them; then a bracket joins both rows and the master effects follow in columns of two, before the scope.
-- In a full chain every chip narrows alike, to short words (Sat, Dist, Comp) where needed, so the chain never reaches the scope.
+- With five chips or fewer on the longer row the chips share the row, up to 132 wide each.
+- In a fuller chain every chip narrows alike, to short words (Sat, Dist, Comp) where needed, so the chain never reaches the scope.
 - Between two sources: a `+` while they are simply mixed; a pink flag with the combine mode's word (Sync, Ring, FM, AM, Live) while the mode is on and the sources play it.
 - A click on the `+` or the flag goes to its block: that layer's tab, the Editor shown if it was hidden, and the combine block between the two source cards as the card in hand. Nothing in the sound changes. Its hint reads as `Link between VA 1 and VA 2: FM · click: go to its block`.
 - A slot switched off is left out; a muted layer and an empty layer B are drawn faint.
@@ -122,7 +124,7 @@ A right click on a layer's tab: `Copy to layer B`, `Swap A and B`, `Double`, `Ot
 ## The Pinned row
 
 Eight knobs for the whole sound, shared by both layers, in the Pinned row that Controls shows, under the bar.
-- Eight places, each its own small plate, its knob with the place's number on its cap, then the tag, the name and the value. With Controls off the panel is 98 shorter.
+- Eight places, each its own small plate, its knob with the place's number on its cap, then the tag, the name and the value. With Controls off the panel is 86 shorter.
 - A knob is a pin, a macro or free.
 - A pinned knob shows an × in its place's corner: a click unpins it, as `Unpin` in its menu does, one undo step.
 - A pin is one setting, both ways: `Pin to knob ›` in any setting's knob menu (not the eight, the Matrix's amounts or Scaled by), one undo step, one setting on one knob. Its tag says where the setting lives, as `A · Ladder`, in its section's colour; the setting's own knob wears the knob's number on its cap, white in a dark circle, its pointer showing past the circle. `Unpin from knob N` in the setting's menu or `Unpin Cutoff` in the row knob's menu lets it go.
@@ -224,7 +226,7 @@ A card is one slot.
 A card has three sizes, in the Sources, Filters and both effects lanes.
 - Folded: 58 wide, its on/off dot at the top, its name upright, no knobs. A click on it, or its strip, unfolds it.
 - Normal: its head, its screen and the knobs its lane has room for.
-- All settings: the › strip on a card that hides settings raises it over the lanes below, all its settings in rows of up to 14, with a soft shadow as the knob's box, the Matrix's box and the menus have. It grows right and moves left to stay in its lane; Amp EG and EG grow left. Its ‹ strip, Escape or a click outside closes it. One card opens at a time.
+- All settings: the › strip on a card that hides settings raises it over the lanes below, all its settings in rows of up to 13, with a soft shadow as the knob's box, the Matrix's box and the menus have. It grows right and moves left to stay in its lane; Amp EG and EG grow left. Its ‹ strip, Escape or a click outside closes it. One card opens at a time.
 - `‹ Fold` under its screen folds a normal card. Amp EG and EG never fold and have no Fold; a folded card has none either.
 - Delete or Backspace clears the card in hand, as its ×: one undo step, with the notice and Undo. Not while a macro is armed, a menu or a text box is open.
 The card the controller's knobs follow wears a 2 px dark outline inside its edge, and its knobs their numbers in small rounded squares at their top right, the opened card's too. A click on a card makes it the card in hand, Amp EG and EG included.

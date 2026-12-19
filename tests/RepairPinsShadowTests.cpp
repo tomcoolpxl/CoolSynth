@@ -1252,7 +1252,7 @@ private:
         for (const auto& t : texts)
             expect(std::abs(t.area.getCentreY() - middle) <= 0.5f, when + ": \"" + t.text + "\" on the row's middle " + juce::String(middle) + ": " + t.area.toString());
         // in order, none over the next, the view switch's Keys ending 5 inside the right plate, whose edge is the panel's
-        // right line, 1264 (D604: the lid's button ended on it before), nothing past it
+        // right line, 1260 (D604: his face's content, 10 in and 10 of padding), nothing past it
         std::vector<Drawn> all = boxes;
         all.insert(all.end(), wells.begin(), wells.end());
         std::sort(all.begin(), all.end(), byX);
@@ -1265,7 +1265,7 @@ private:
                    when + ": Keys ends at " + juce::String(tl::right - tl::barPad) + ": " + boxes.back().area.toString());
         for (const auto& t : texts)
         {
-            expect(t.area.getRight() <= 1264.0f, when + ": \"" + t.text + "\" inside 1264");
+            expect(t.area.getRight() <= 1260.0f, when + ": \"" + t.text + "\" inside 1260");
             // words wholly inside a box or well, or clear of it (a name past its box's edge is caught here, where its
             // middle may lie outside every box)
             for (const auto& b : all)

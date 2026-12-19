@@ -58,6 +58,8 @@ public:
     [[nodiscard]] juce::String describeForMcp(bool withNames = true);
     [[nodiscard]] juce::String clickForMcp(const juce::String& name, std::optional<double> value = {}, const juce::String& choice = {});
     [[nodiscard]] juce::Image pictureForMcp(const juce::String& area, float zoom, juce::String& error);
+    /** A sound list row asked for by name ("list.row.N...") scrolled into the popup's view first (0.25.0, D604). */
+    void bringListRowIntoView(const juce::String& name);
     /** A source dragged onto a knob (WP09, D443): `from` a chip (source.env2) or a macro's name (macro.1.name), `onto`
         a knob's or a bar's name or "nothing"; `drop` false leaves it in the air over its target (read_screen and
         screenshot show it; the next drag or "escape" ends it). `from` a knob's ring (card.A.P2.knob.1.ring.1) with

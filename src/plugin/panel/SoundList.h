@@ -37,16 +37,29 @@ namespace coolsynth::panel
         bool keyPressed(const juce::KeyPress&) override;
         /** Only its plate takes the mouse: its soft shadow round it is see-through. */
         bool hitTest(int x, int y) override;
-        /** The popup's plate in its coordinates: the middle plate's width (453) and plateHeight high. */
+        /** The popup's plate in its coordinates: the middle plate's width (457) and plateHeightFor(rowsShown()) high. */
         [[nodiscard]] juce::Rectangle<float> plateArea() const;
         /** The display (a well) under the head, in its coordinates. */
         [[nodiscard]] juce::Rectangle<float> listArea() const;
-        /** Its bounds on a board `boardHeight` high: the plate 4 under the bar's middle plate and as wide, moved up so
-            that it ends 4 over the board's foot where the board is shorter (D604); its shadow's room round it. */
+        /** Its bounds on a board `boardHeight` high: the plate 4 under the bar's middle plate and as wide, with the rows
+            rowsOn gives, ending 4 or more over the board's foot; moved up over the bar only where not even three rows
+            fit under it (D604); its shadow's room round it, cut at the board's foot (never past the window's foot). */
         [[nodiscard]] static juce::Rectangle<int> boundsOn(int boardHeight);
-        /** The plate: 8 of padding, the room line 16, 6, the head 28, 4, the list's well 148, 6, the foot 28, 8. */
+        /** The rows its display holds on a board `boardHeight` high: five (visibleRows) where they fit under the bar's
+            middle plate, else as many as fit there down to fewestRowsUnder (two on the 474 high board of Controls
+            and Keys), else as many as fit, five at most, between the top bar's foot and the board's (D604: the popup
+            never runs past the window's foot and never grows it; the rows scroll inside the display). */
+        [[nodiscard]] static int rowsOn(int boardHeight);
+        /** The plate's height with `rows` rows in its display: 252 with five, 196 with three. */
+        [[nodiscard]] static float plateHeightFor(int rows);
+        /** Laid out for a board `boardHeight` high (the board's layOut and openBrowser): its rows (rowsOn), its bounds
+            (boundsOn), and the display, the rows and the foot placed again where the rows changed. */
+        void fitTo(int boardHeight);
+        /** The rows its display holds now (rowsOn of the board it was fitted to). */
+        [[nodiscard]] int rowsShown() const noexcept { return shownRows; }
+        /** The plate: 8 of padding, the room line 16, 6, the head 28, 4, the list's well 148 (five rows), 6, the foot 28, 8. */
         static constexpr float platePad = 8.0f, roomLineHeight = 16.0f, footHeight = 28.0f;
-        static constexpr float plateHeight = platePad + roomLineHeight + 6.0f + 28.0f + 4.0f + 148.0f + 6.0f + footHeight + platePad; // 252
+        static constexpr float plateHeight = platePad + roomLineHeight + 6.0f + 28.0f + 4.0f + 148.0f + 6.0f + footHeight + platePad; // 252, five rows
         /** The soft shadow's room left of and over the plate (kit::softShadowArea: 40 round it, 8 down). */
         static constexpr float shadowLeft = 40.0f, shadowTop = 32.0f;
 
@@ -65,7 +78,11 @@ namespace coolsynth::panel
         /** The list as text: its title, its rows with the cursor and what plays. */
         [[nodiscard]] juce::String says() const;
 
+        /** The most rows the display shows (WP42's five), on a board with room for them under the name; fewer on a
+            shorter board (rowsOn, rowsShown). */
         static constexpr int visibleRows = 5;
+        /** The fewest rows the popup shows under the name; with less room it moves up over the bar instead. */
+        static constexpr int fewestRowsUnder = 2;
 
         class Row;
         class SearchField;
@@ -83,6 +100,9 @@ namespace coolsynth::panel
         /** A sound row's menu (WP10 chunk 6, D402 look B): opened by a right-click on the row, or the MCP's click on
             "list.row.N.menu"; at the row's middle, 16 after its name's end (coolsynth-etched-questions-7.html?q=6). */
         void openMenu(int row);
+        /** Brings a row (0 the first listed) into the display's view, as the wheel would, when it lies outside it: the
+            MCP's picture or click of "list.row.N" on a short window (D604: every row reachable, the display scrolls). */
+        void showRow(int row);
         /** The list's plate in the board, the small boxes' middle (D427). */
         [[nodiscard]] juce::Rectangle<float> listOnBoard() const;
 
@@ -130,6 +150,7 @@ namespace coolsynth::panel
         int shownCursor = -2, shownUsed = -2;
         float wheelSum = 0.0f;
         int scrolledTo = -1; // the first row in view after the wheel scrolled (WP27 pick 1 A); -1: around the cursor
+        int shownRows = visibleRows; // the rows the display holds on the board it was fitted to (rowsOn)
         [[nodiscard]] int firstShown() const;
     };
 }

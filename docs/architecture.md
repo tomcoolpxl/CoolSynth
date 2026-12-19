@@ -337,6 +337,8 @@ Three things drive the same model and read it back:
   panel's names of the global LFOs.
   In 0.25.0 (D604 to D606) the lid goes and the board follows the designer's newest page. `src/plugin/panel/TopLayout.h`
   holds its places from the top: the top bar, the top card, the bar, then the sections shown.
+  The face sits 10 in from the window's sides with 10 of padding, so the content runs from 20 to 1260; the panel's two
+  lower corners are 12 round on the page's #050708, and the hint line and keys sit on the panel's #0d1114 with no rule.
   The top card's parts (the card and its plates, the faders' lettered caps and meter windows, the six lying sliders,
   the chain's chevrons, the link between sources and the bracket, the scope's padlock) are drawn by `src/ui/kit/TopCard.h`;
   `PlayStrip` places them and the master effects in the chain.
@@ -344,8 +346,13 @@ Three things drive the same model and read it back:
   the bar holds the layer tabs, the sound's name with Save and Revert, and the view switch.
   `ViewState` has four views, Controls (`macrosOpen`), Play (`playOpen`), Editor (`lidOpen`) and Keys (`! keysFolded`),
   kept per computer as `view.controlsShown`, `view.playShown`, `view.editorShown` and `view.keysFolded`; the window's
-  height is their sum.
-  The sound list (`SoundList.h`) is a popup under the sound's name, its Browse… opening the browser; Play's lanes are
+  height is their sum: 996 with Controls, Editor and Keys, 1198 with all four, 474 with Controls and Keys.
+  The pinned row is the designer's card, 76 high, 10 under the bar, with no plate round it.
+  An opened card holds at most 13 knobs a row, what the left lane's 840 of card room takes at the 54 pitch.
+  The chain's chips share the row up to his width, 132 today, while the longer row has five or fewer; from the sixth
+  they narrow alike as before.
+  The sound list (`SoundList.h`) is a popup under the sound's name, its Browse… opening the browser; on a short window
+  it shows fewer rows (five down to two) and scrolls, never past the window's foot (`SoundList::fitTo`); Play's lanes are
   `ArpBox.h`, Own arp in the Arp's head; a click on a link in the chain takes its combine block in hand (D605).
   The title is the designer's picture, `resources/look/title.png` (D606).
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin

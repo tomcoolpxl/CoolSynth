@@ -14,12 +14,12 @@
 /*
     Layout (WP30 "The measures", docs/design/mockups/coolsynth-redesign-r2.html arpCard and chordCard; 0.25.0, D604: the
     Play view's lanes across the panel, ClosedLid.h), in the section's own coordinates: the section from the left line
-    (16) to the right one (1264), the lanes' top to their foot. The Arp lane 794 wide (16 to 810), its card 24 in and 764
+    (20) to the right one (1260), the lanes' top to their foot. The Arp lane 786 wide (20 to 806), its card 24 in and 756
     wide: its head's switches 20 high at the card's y 4 from its x 8, 6 apart (On, Latch, New patterns, Own arp), whose
     arp it is at the right 8 in; the pattern screen 244 by 141 at (9, 35); the fourteen knobs from x 279 at the cards' 54
     pitch, seven a row, their lines at the card's y 58 and 130; all of it pale while the arp is off. The Chord lane 190
-    wide (820 to 1010): On at the left of its head as the Arp's (0.13.2), Learn at its right, the keys at (9, 32), Chord
-    and Strum 54 apart about the card's middle on the Arp's lower knob line. The Voices lane 244 wide (1020 to 1264), its
+    wide (816 to 1006): On at the left of its head as the Arp's (0.13.2), Learn at its right, the keys at (9, 32), Chord
+    and Strum 54 apart about the card's middle on the Arp's lower knob line. The Voices lane 244 wide (1016 to 1260), its
     card 214 wide: "Voices" and the A | B switch in its head, Mode, Voices, Glide and Bend 54 apart from the card's x 27
     on the upper knob line, Accent, Threshold and Slide on the lower.
 */

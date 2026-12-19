@@ -99,11 +99,11 @@ public:
         auto& matrix = board.matrix();
         auto& map = board.map();
 
-        // 0.25.0 (D604): 280 for the strip and the bar, the pinned row 98, the Editor's lanes 522, the hint line 13 and 26,
-        // the keys 69 (1 with Keys hidden, 68 less)
-        beginTest("The Editor (the lid's old name): a click hides it, 486 high, the window keeps its scale; a second shows it, 1008; with the keys hidden 418 and 940");
+        // 0.25.0 (D604): 280 for the strip and the bar, the pinned row 86 (its 10 and 76), the Editor's lanes 522, the hint
+        // line 13 and 26, the keys 69 (1 with Keys hidden, 68 less)
+        beginTest("The Editor (the lid's old name): a click hides it, 474 high, the window keeps its scale; a second shows it, 996; with the keys hidden 406 and 928");
         {
-            editor->setSize(640, 504); // half the design size, 1008 / 2
+            editor->setSize(640, 498); // half the design size, 996 / 2
             const double halfScale = 0.5;
             auto* lid = dynamic_cast<coolsynth::panel::CapButton*>(map.find("lid"));
             expect(lid != nullptr, "the Editor's button is in the map as lid");
@@ -115,40 +115,40 @@ public:
                 expect(board.rack().row(0).isVisible(), "the rack's rows shown");
                 lid->click();
                 expect(! view.lidOpen, "hidden");
-                expectEquals(board.getHeight(), 486);
-                expectEquals(editor->getHeight(), juce::roundToInt(halfScale * 486), "the window keeps its scale");
+                expectEquals(board.getHeight(), 474);
+                expectEquals(editor->getHeight(), juce::roundToInt(halfScale * 474), "the window keeps its scale");
                 expect(! lid->isLit() && lid->text() == "Editor", "hidden: " + lid->text());
                 expect(! board.rack().row(0).isVisible() && board.editor().isVisible(), "the rack's rows gone, the bar's left plate kept");
                 lid->click();
                 expect(view.lidOpen);
                 expectEquals(view.tab, 0, "on the tab it had");
-                expectEquals(board.getHeight(), 1008);
-                expectEquals(editor->getHeight(), 504);
+                expectEquals(board.getHeight(), 996);
+                expectEquals(editor->getHeight(), 498);
                 board.toggleKeys();
-                expectEquals(board.getHeight(), 940);
+                expectEquals(board.getHeight(), 928);
                 lid->click();
-                expectEquals(board.getHeight(), 418, "hidden with the keys hidden");
-                expectEquals(editor->getHeight(), juce::roundToInt(halfScale * 418)); // the player's scale kept: a fitted size's whole pixels do not change it (0.10.0)
+                expectEquals(board.getHeight(), 406, "hidden with the keys hidden");
+                expectEquals(editor->getHeight(), juce::roundToInt(halfScale * 406)); // the player's scale kept: a fitted size's whole pixels do not change it (0.10.0)
                 lid->click();
-                expectEquals(board.getHeight(), 940);
+                expectEquals(board.getHeight(), 928);
                 board.toggleKeys();
-                expectEquals(board.getHeight(), 1008);
+                expectEquals(board.getHeight(), 996);
             }
         }
 
         beginTest("The window asked to open taller than the screen lowers its scale and is no taller than the screen");
         {
-            (void) clickOn(*panel, "lid"); // the Editor hidden: 486
+            (void) clickOn(*panel, "lid"); // the Editor hidden: 474
             const int screen = panel->screenHeight();
-            const double scale = 0.95 * screen / 486.0; // the Editor hidden, it fits; shown, at that scale it would not
-            editor->setSize(juce::roundToInt(1280.0 * scale), juce::roundToInt(486.0 * scale));
-            expect(scale * 1008.0 > screen, "the test's scale is large enough: " + juce::String(scale, 3));
+            const double scale = 0.95 * screen / 474.0; // the Editor hidden, it fits; shown, at that scale it would not
+            editor->setSize(juce::roundToInt(1280.0 * scale), juce::roundToInt(474.0 * scale));
+            expect(scale * 996.0 > screen, "the test's scale is large enough: " + juce::String(scale, 3));
             (void) clickOn(*panel, "lid");
             logMessage("the Editor shown at a scale of " + juce::String(scale, 3) + ": the window " + juce::String(editor->getWidth()) + " x "
                        + juce::String(editor->getHeight()) + " on a screen " + juce::String(screen) + " high");
             expect(editor->getHeight() <= screen, "no taller than the screen");
-            expectWithinAbsoluteError(static_cast<double>(editor->getWidth()) / editor->getHeight(), 1280.0 / 1008.0, 0.01, "the shape kept");
-            editor->setSize(1280, 1008);
+            expectWithinAbsoluteError(static_cast<double>(editor->getWidth()) / editor->getHeight(), 1280.0 / 996.0, 0.01, "the shape kept");
+            editor->setSize(1280, 996);
         }
 
         beginTest("Layer A, Layer B and the Matrix have the same height; switching between them asks for no new window size");
@@ -160,7 +160,7 @@ public:
             for (const char* tab : { "tab.matrix", "tab.layerB", "tab.matrix", "tab.layerA", "tab.matrix" })
             {
                 expect(clickOn(*panel, tab).startsWith("Clicked"), tab);
-                expectEquals(board.getHeight(), 1008, tab);
+                expectEquals(board.getHeight(), 996, tab);
             }
             expectEquals(watch.changes, 0, "no change of the window's size");
             expect(editor->getBounds() == bounds);
@@ -1049,7 +1049,7 @@ static PanelMatrixCurveWordTests panelMatrixCurveWordTests;
 /* The window's heights of 0.10.0 (WP29 "The totals", bundle 5): 869 with the lid open, 941 with the Macros strip, 923
    and 995 when the modulator chips take a second line (more than 11 sources in use), 539 with the lid closed (0.10.1, WP30; before, 599; earlier
    1082 and 614). The board follows each.
-   0.25.0 (D604): the four views stacked under the strip and the bar (280): Controls 98, Play 202, the Editor 522 (50 more
+   0.25.0 (D604): the four views stacked under the strip and the bar (280): Controls 86, Play 202, the Editor 522 (50 more
    with a second line of tiles), the hint line 13 and 26, the keys 69. */
 class PanelHeightsTests final : public juce::UnitTest
 {
@@ -1058,7 +1058,7 @@ public:
 
     void runTest() override
     {
-        beginTest("910 with the Editor, 1008 with Controls, 960 and 1058 with a second line of tiles, 388 the Editor hidden, 590 with Play (0.25.0)");
+        beginTest("910 with the Editor, 996 with Controls, 960 and 1046 with a second line of tiles, 388 the Editor hidden, 590 with Play (0.25.0)");
         const juce::ScopedJuceInitialiser_GUI gui;
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetIndex("Supersaw"));
@@ -1087,7 +1087,7 @@ public:
         expect(clickOn(*panel, "tab.layerA").startsWith("Clicked"));
         height(910, "the Editor shown");
         expect(clickOn(*panel, "macros").startsWith("Clicked"));
-        height(1008, "Controls shown");
+        height(996, "Controls shown");
         expect(clickOn(*panel, "macros").startsWith("Clicked"));
         height(910, "hidden again");
         // more than 11 sources in use: routings onto layer A's card knobs until a second line of chips shows
@@ -1118,7 +1118,7 @@ public:
         expect(chipsShown() > 11, "more than 11 chips");
         height(960, "a second line of chips");
         expect(clickOn(*panel, "macros").startsWith("Clicked"));
-        height(1058, "and Controls");
+        height(1046, "and Controls");
         expect(clickOn(*panel, "macros").startsWith("Clicked"));
         expect(clickOn(*panel, "lid").startsWith("Clicked"));
         height(388, "the Editor hidden again");

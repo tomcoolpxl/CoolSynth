@@ -36,6 +36,17 @@ namespace
 {
     const juce::String dotWord(juce::CharPointer_UTF8(" \xc2\xb7 "));
 
+    /** D604: the widest width the shape allows within `maxHeight`: the width there rounded to the nearest, one less while
+        its own height (rounded) would pass the room. 785 of room with 996 high gives 1009 x 785, the room filled; the
+        floor (1008) lost a row, and a width rounded up without the check let a height past the room through. */
+    int widestWithin(int maxHeight, int designWidth, int designH)
+    {
+        int width = juce::roundToInt(static_cast<double>(maxHeight) * designWidth / designH);
+        while (width > designWidth / 2 && juce::roundToInt(static_cast<double>(width) * designH / designWidth) > maxHeight)
+            --width;
+        return juce::jmax(designWidth / 2, width);
+    }
+
     /** A control as WP11 writes it: "CC 74 ch 1". */
     juce::String shortControl(const coolsynth::midi::ControlId& control) { return control.describe().replace(", channel ", " ch "); }
 
@@ -265,9 +276,11 @@ void PanelEditor::fitToDesign()
     if (auto* limits = getConstrainer())
     {
         limits->setFixedAspectRatio(static_cast<double>(designWidth) / h);
-        // the widest the shape allows at the screen's height, rounded up: 0.25.0's 1008 at 150 % on a 1356 room gives
-        // 1721.9, and the floor (1721) cut the fitted 1722 x 1356 to 1721 x 1355, off whole screen pixels (D579)
-        limits->setSizeLimits(designWidth / 2, h / 2, juce::jmax(designWidth / 2, (maxHeight * designWidth + h - 1) / h), juce::jmax(h / 2, maxHeight));
+        // the widest the shape allows at the screen's height, its own height inside the room (widestWithin; D604: 1008 at 150 % on a 1356 room
+        // gives 1721.9; rounded up, it let 1722 x 1356 through, a window that does not land on whole screen pixels: read
+        // back a pixel taller, it stood 1.5 px over the work area's top); wholePixelSize
+        // keeps the size asked inside these limits, so they never cut it off whole screen pixels (D579)
+        limits->setSizeLimits(designWidth / 2, h / 2, widestWithin(maxHeight, designWidth, h), juce::jmax(h / 2, maxHeight));
     }
     int height = juce::roundToInt(scale * h);
     if (height > maxHeight)
@@ -307,8 +320,11 @@ void PanelEditor::fitToDesign()
     else
     {
         // the size the window gave, a pixel off the one asked, is laid out as the asked one would be: not taken as a
-        // screen too small for it, nor kept as the player's scale
-        const juce::ScopedValueSetter<bool> guard(fitting, fitting || width != getWidth() || height != getHeight());
+        // screen too small for it, nor kept as the player's scale. D604: nor the size asked itself, the editor's already:
+        // kept, the whole-pixel size's scale became the player's and the next fit started from it (at 1.25, window size
+        // 125 %: 1.25 gave 1587 x 1235, the closed lid then 1604 x 594 kept as 1.2531, the open lid 1619 x 1260 kept as
+        // 1.2648); only the player's own resizing (a corner drag, a host's size) keeps a scale
+        const juce::ScopedValueSetter<bool> guard(fitting, true);
         resized();
     }
     // the app's own window, grown: painted whole at once, not at the next screen refresh (the system's colour showed
@@ -354,9 +370,19 @@ juce::Point<int> PanelEditor::fittedSize() const
 
 juce::Point<int> PanelEditor::wholePixelSize(int width, int height, int designH, int maxHeight) const
 {
+    if (designH <= 0)
+        return { width, height };
+    // D604: never wider than the shape allows at the screen's height (fitToDesign's limits, rounded down): the plain
+    // width there, rounded to the nearest (1722 for 1721.9), was cut by the limits to 1721 x 1355
+    const int maxWidth = widestWithin(maxHeight, designWidth, designH);
+    if (width > maxWidth)
+    {
+        width = maxWidth;
+        height = juce::jmin(maxHeight, juce::roundToInt(static_cast<double>(width) * designH / designWidth));
+    }
     auto* window = ownWindow();
     auto* peer = window != nullptr && window->isOnDesktop() ? window->getPeer() : nullptr;
-    if (peer == nullptr || designH <= 0)
+    if (peer == nullptr)
         return { width, height };
     // what the window holds round the editor (its title bar and border): the window's size is the editor's and that
     const auto inWindow = window->getLocalArea(this, getLocalBounds());
@@ -367,6 +393,10 @@ juce::Point<int> PanelEditor::wholePixelSize(int width, int height, int designH,
     // JUCE's own steps (juce_ScalingHelpers.h, the Windows peer's setBounds): the size times the global scale rounded,
     // that times the system's scale rounded to screen pixels, and back. A size lands when it comes back the same and the
     // window's painting, its size times both scales, reaches the last screen pixel
+    // D604: the way back is the Windows peer's getBounds, which rounds the screen pixels over the system's scale UP to
+    // the next whole pixel (getSmallestIntegerContainer), not to the nearest: at 1.00 (a global 0.571 on the system's
+    // 1.75) the window asked 1276 x 1031 held 1276 x 1031 screen pixels, read back as a peer of 730 x 590 (729.1 and
+    // 589.1 rounded up) and so a window of 1278 x 1032, its content 2 x 1 larger than the editor
     const float global = window->getDesktopScaleFactor();
     const auto platform = static_cast<float>(peer->getPlatformScaleFactor());
     const bool scaled = std::abs(global - 1.0f) > 1.0e-5f;
@@ -374,7 +404,7 @@ juce::Point<int> PanelEditor::wholePixelSize(int width, int height, int designH,
     {
         const int unscaled = scaled ? juce::roundToInt(static_cast<float>(size) * global) : size;
         const int pixels = juce::roundToInt(static_cast<float>(unscaled) * platform);
-        const int back = juce::roundToInt(static_cast<float>(pixels) / platform);
+        const int back = static_cast<int>(std::ceil(static_cast<float>(pixels) / platform));
         const int again = scaled ? juce::roundToInt(static_cast<float>(back) / global) : back;
         return again == size && static_cast<double>(size) * global * platform >= static_cast<double>(pixels) - 0.01;
     };
@@ -388,6 +418,8 @@ juce::Point<int> PanelEditor::wholePixelSize(int width, int height, int designH,
             if (tryHeight < designH / 2 || tryHeight > maxHeight)
                 continue;
             const int tryWidth = step == 0 ? width : juce::roundToInt(static_cast<double>(tryHeight) * designWidth / designH);
+            if (tryWidth > maxWidth)
+                continue; // the screen's room in width too (D604)
             // and a size the window's fixed shape keeps: its width from the height and its height from the width both come
             // back the same, well away from a half (at 125 % a height whose width was 1607.5 gave the window 1608 and the
             // editor 1607, a logical pixel of the window's ground at its right)
@@ -2034,9 +2066,24 @@ juce::String PanelEditor::dragForMcp(const juce::String& from, const juce::Strin
     return "Dragged " + from + " onto " + (onto.isEmpty() ? juce::String("nothing") : onto) + ": " + said;
 }
 
+void PanelEditor::bringListRowIntoView(const juce::String& name)
+{
+    // 0.25.0 (D604): on a short window the sound list's popup shows fewer rows and scrolls; a row asked for by name
+    // ("list.row.N", "list.row.N.menu" and its menu's rows) is brought into the display's view first, as the wheel would
+    if (! panelBoard->soundListOpen() || ! name.startsWith("list.row."))
+        return;
+    const int row = name.fromFirstOccurrenceOf("list.row.", false, false).getIntValue();
+    if (row > 0)
+    {
+        panelBoard->soundList().showRow(row - 1);
+        panelBoard->catchUp();
+    }
+}
+
 juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<double> value, const juce::String& choice)
 {
     panelBoard->catchUp();
+    bringListRowIntoView(name.trim());
     if (auto* part = panelBoard->map().find(name); part != nullptr && panelBoard->isParentOf(part))
         panelBoard->noteListClick(part); // as the mouse's click: the list's arrows follow it (U5)
     const auto clicked = [&](const juce::String& extra = {})
@@ -2366,6 +2413,7 @@ juce::Image PanelEditor::pictureForMcp(const juce::String& name, float zoom, juc
     auto& board = *panelBoard;
     juce::Rectangle<int> area;
     const auto key = name.trim();
+    bringListRowIntoView(key);
     const auto inView = [&board](juce::Component* c)
     {
         for (auto* at = c; at != nullptr && at != &board; at = at->getParentComponent())

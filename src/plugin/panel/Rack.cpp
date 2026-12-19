@@ -19,6 +19,7 @@
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Screens.h"
 #include "plugin/panel/Sources.h"
+#include "plugin/panel/TopLayout.h"
 #include "synth/Compressor.h"
 #include "synth/SynthParameters.h"
 #include "synth/v3/LiveTap.h"
@@ -54,12 +55,16 @@ namespace coolsynth::panel
         // strip 22 wide joined at its left, the cards 6 after it at 44. Sources, Filters and the layer's effects a left
         // lane 882 wide (to 898, the cards' room to 892); Amp EG, EG and the master's effects a right lane 358 wide at 906
         // (to 1264), their cards from 934, the room to 1258.
-        constexpr float laneLeft = 16.0f, lanePad = 6.0f, laneLabelX = 20.0f, cardsX = 44.0f;
+        // 0.25.0 (D604): the designer's content from 20 to 1260 (TopLayout.h), his grid 1fr and 358, 8 apart: the left lane
+        // 874 wide from 20 (to 894, the cards from 48, their room to 888), the right lane 358 at 902 (to 1260), its cards
+        // from 930, the room to 1254
+        constexpr float laneLeft = topLayout::left, lanePad = 6.0f, laneLabelX = laneLeft + 4.0f, cardsX = laneLeft + 28.0f;
         // WP37 (the layout draft): a lane's name strip joined to its lane, at its left edge, 22 wide, its left corners
         // the lane's 8; the Master effects lane's too (WP38). 0.16.1: the designer's 10
         constexpr float stripWidth = 22.0f, laneCorner = 10.0f;
-        constexpr float leftLaneWidth = 882.0f, leftCardsRoom = 848.0f, rightLaneX = 906.0f, rightLaneWidth = 358.0f, rightCardX = 934.0f;
-        constexpr float rowLeft = laneLeft, rowRight = 1264.0f, effectsRight = 1258.0f, gap = 6.0f; // WP40: the cards 6 apart
+        constexpr float rightLaneWidth = 358.0f, lanesGap = 8.0f, rightLaneX = topLayout::right - rightLaneWidth; // 902
+        constexpr float leftLaneWidth = rightLaneX - lanesGap - laneLeft, leftCardsRoom = leftLaneWidth - 28.0f - lanePad, rightCardX = rightLaneX + 28.0f;
+        constexpr float rowLeft = laneLeft, rowRight = topLayout::right, effectsRight = rowRight - lanePad, gap = 6.0f; // WP40: the cards 6 apart
         // WP40: the tile between two sources 60 wide, 6 from each card
         constexpr float combineWidth = 60.0f, combineBefore = 6.0f, combineAfter = 6.0f;
         // WP40: a card 97 high; Amp EG and EG 316 wide (4 knobs). A "+" 22 wide; an empty group of effects' wide "+" 176.
@@ -71,10 +76,15 @@ namespace coolsynth::panel
         const juce::Rectangle<float> screenArea { 8.0f, 26.0f, 52.0f, 44.0f }; // his 25.5 on whole pixels
         const juce::Rectangle<float> foldArea { 8.0f, 74.0f, 52.0f, 14.0f };
         constexpr float knobX = 82.75f, knobStep = 54.0f, knobY = 14.3f, knobSize = 44.0f, fixedKnobShift = -10.0f; // WP36: 54 apart
-        // The opened card (WP34, q7 C): every setting in rows of at most 14 (WP36; 15 at 52), the rows balanced; a row's knobs 76 under the
+        // The opened card (WP34, q7 C): every setting in rows of at most mostAcross (WP36's 14; 13 since 0.25.0), the rows balanced; a row's knobs 76 under the
         // one before, the second 8 lower again, a hair line at the card's foot between
         constexpr float sepY = cardHeight - 1.0f, moreRowStep = 76.0f, secondRowExtra = 8.0f;
-        constexpr int mostAcross = 14; // 80 + 54 x 14 + 21 = 857 from 44: to 901, raised over the gap before the right lane
+        // 0.25.0 (D604): as many as the left lane's card room holds at the 54 pitch, the card's 80 and its side column's 21
+        // with them: (840 - 80 - 21) / 54, 13 (80 + 54 x 13 + 21 = 803, from 48 to 851); WP36's 14 (857) passed the room
+        // once his margin made it 840
+        constexpr int mostAcross = static_cast<int>((leftCardsRoom - effectsRow::base - effectsRow::tabWidth) / effectsRow::pitch);
+        static_assert(mostAcross >= 1 && effectsRow::base + effectsRow::pitch * mostAcross + effectsRow::tabWidth <= leftCardsRoom,
+                      "the opened card inside the left lane's card room");
         // WP40: the side column 21 wide (a hair line and 20) by the card's height at its right; the modulation dot's
         // middle at 84
         constexpr float sideTabWidth = 21.0f, tabSignY = 36.3f, tabDotY = 84.0f;

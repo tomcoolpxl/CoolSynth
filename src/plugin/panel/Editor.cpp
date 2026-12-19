@@ -13,7 +13,7 @@
 /*
     Layout (0.25.0, D604): the designer's page "Consolidate master stuff" (docs/design/mockups/simplified-layout-4/
     Consolidate.dc.html), the bar under the strip. The section starts at the strip's foot (topLayout::stripHeight, 232);
-    the left plate 10 under it (topLayout::barTop), 38 high, from 16; in it the buttons 5 in, 28 high: Layer A and Layer B
+    the left plate 10 under it (topLayout::barTop), 38 high, from 20 (topLayout::left); in it the buttons 5 in, 28 high: Layer A and Layer B
     joined (his .seg, 1 apart, the outer corners 6 round), Matrix 8 after them, Copy to B 8 after that, 94 wide.
 */
 namespace coolsynth::panel
@@ -449,6 +449,7 @@ namespace coolsynth::panel
             drawCopyGlyph(g, p.capInk, p.capTop, glyph.getPosition());
             letterCaps(g, type::cap(), p.capInk, words, x + glyphWidth + glyphGap, middle);
         }
-        paintRule(g, static_cast<float>(getHeight()) - 1.0f);
+        // 0.25.0 (D604): no light rule over the hint line (the line at 912 in the main view): his face ends on the
+        // footer's dark ground with nothing between
     }
 }
