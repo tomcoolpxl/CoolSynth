@@ -12868,3 +12868,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - The owner picked the first. 0.27.0 is the Audio Unit, the envelope follower and the quality setting, and nothing else.
 - Not part of 0.27.0 by this pick: the loose ends of 0.26.0 (the three click faults, the block-of-1 steps, the Sample card's small things), the drawable LFO, MPE, microtuning, parallel filters, resynthesis. They stay in TODO.md.
 - Order of work (the owner's rule, questions before the build): a preparation pass first, with online sources, on what the follower follows, where the quality setting lives and which factors it offers, and what the Audio Unit needs in the build, the installer and GitHub's Mac job. Its open points go to the owner as pick lists before a builder starts. No build before 0.26.0 is tagged.
+
+## D623. 0.26.0's two red Sound runs findings repaired: five levels, and a load into layer B in a Release build (2026-12-19)
+
+- Claimed; the entry follows with the repair.
