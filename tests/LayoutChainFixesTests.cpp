@@ -44,7 +44,7 @@ namespace
 
     /** A chip in full (D604), as the designer's page sizes it: his rows' column (the chain plate's inside, 12 of padding,
         less the scope's 180 and the 14 before it) holds a row's chips, each "flex: 1" with its 12 wide link mark and 4
-        before the chip, 4 between them; five a row: (column - 4 x 4) / 5 - 16, in whole pixels (132 on today's plate). */
+        before the chip, 4 between them; five a row: (column - 4 x 4) / 5 - 16, in whole pixels (131 on today's face, as on his page). */
     float fixesFullChip()
     {
         const auto plate = coolsynth::panel::topLayout::chainPlate();
@@ -670,7 +670,7 @@ public:
             }
         panel.frameNow();
 
-        beginTest("Both rows 13 chips, both links of each a flag, six master effects: chips 32, links 14, the last chip ends 784, the scope at 808");
+        beginTest("Both rows 13 chips, both links of each a flag, six master effects: chips 32, links 14, the chain taking the 14 before the scope (the last chip ends a link short of it)");
         {
             const auto& chain = strip.chainShown();
             const auto scope = PlayStrip::scopeBoxArea();

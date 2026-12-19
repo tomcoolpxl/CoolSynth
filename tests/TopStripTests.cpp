@@ -152,7 +152,7 @@ public:
         const juce::ScopedJuceInitialiser_GUI gui;
         // 0.25.0 (D604, PlayStrip::layOutChain): the rows A and B 42 high at 80 and 132, centred in the chain plate (64 to
         // 191); one master effect a column alone, centred on both rows (106); three a row and one master column fit at the
-        // designer's full width (five a row filling his rows' column: its 760 less 4 x 4, by 5, less 16; 132)
+        // designer's full width (five a row filling his rows' column: its 752 less 4 x 4, by 5, less 16; 131)
         beginTest("The typical sound: a chip per stage on rows A and B at 80 and 132, the master's at 106, the designer's full width, no glass (0.25.0)");
         const auto chainPlate = coolsynth::panel::topLayout::chainPlate();
         const float hisColumn = (chainPlate.getRight() - 12.0f - 180.0f - 14.0f) - (chainPlate.getX() + 12.0f);

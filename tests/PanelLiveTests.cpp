@@ -46,10 +46,11 @@ namespace
     namespace sv3 = coolsynth::synth::v3;
     using coolsynth::controls::Knob;
 
-    /** A chain chip's width while the longer row has five or fewer (D604), as the designer's page sizes it: his rows'
-        column (the chain plate's inside, 12 of padding, less the scope's 180 and the 14 before it) holds the chips from
-        the letter's 12 and 4, links of 20; with master effects the bracket's 3 + 9, a link, the columns (a link between
-        two) and a link into the scope count in it too; the even share in whole pixels, at most five a row's. */
+    /** A chain chip's width while the links stay 20 (D604, the share over 70), as the designer's page sizes it: his
+        rows' column (the chain plate's inside, 12 of padding, less the scope's 180 and the 14 before it) holds the chips
+        from the letter's 12 and 4, links of 20; with master effects the bracket's 3 + 9, a link, the columns (a link
+        between two) and a link into the scope count in it too; the even share in whole pixels, at most five a row's
+        (liveChipShare(5, 0), the full width). */
     float liveChipShare(int longest, int masterColumns)
     {
         const auto plate = coolsynth::panel::topLayout::chainPlate();
@@ -1487,13 +1488,16 @@ public:
         logMessage("the fullest case: the widest line to " + juce::String(widest, 1) + "; the smallest lettering drawn " + juce::String(smallest, 2) + " of "
                    + juce::String(font.getHeight(), 2) + "; by three letters: " + codesOnly.joinIntoString(", "));
 
-        // the drawn case (two rows, WP29's typical sound) is not crowded, every name whole, the master after the bracket
+        // the drawn case (two rows, WP29's typical sound): every name whole, the master after the bracket
         PlayStrip::Picture typical;
         typical.layers[0] = { { "G1", "VA", 0, 0 }, { "G2", "Noise", 0, 1 }, { "P1", "Ladder", 1, 3 }, { {}, "Amp", 3, sv3::liveTraceAmp } };
         typical.layers[1] = { { "G1", "Wavetable", 0, 0 }, { "P1", "SVF", 1, 3 }, { {}, "Amp", 3, sv3::liveTraceAmp } };
         typical.effects = { { "F1", "Delay", 2, 0 }, { "F2", "Reverb", 2, 1 } };
         const auto two = PlayStrip::layOutChain(typical);
-        expect(! two.crowded && two.bracketX > 0.0f && two.right <= scopeX + 0.01f, "the typical sound on two rows, to " + juce::String(two.right, 1));
+        // D604: crowded means under the full width; four a row and a master column share the room below it
+        expect(liveChipShare(4, 1) < liveChipShare(5, 0) && two.crowded, "the typical sound narrowed below the full width " + juce::String(liveChipShare(5, 0), 0));
+        expect(two.bracketX > 0.0f && two.right <= scopeX + 0.01f, "the typical sound on two rows, to " + juce::String(two.right, 1));
+        expectWithinAbsoluteError(two.link, 20.0f, 0.01f, "links of 20 while the chips stay over 70");
         // D604: four a row on A and one master column share the designer's column evenly
         expectWithinAbsoluteError(two.chipWidth, liveChipShare(4, 1), 0.01f, "the typical sound's chips the rows' even share: " + juce::String(two.chipWidth, 1));
         for (const auto& c : two.chips)
@@ -1774,7 +1778,9 @@ public:
         choose(*svf, "HP");
         choose(*ladder, "LP24");
         panel.frameNow();
-        expect(! strip.chainShown().crowded, "the drawn sound on two rows");
+        // D604: four on A and a master column share the designer's column, under the full width (crowded), links of 20
+        expectWithinAbsoluteError(strip.chainShown().chipWidth, liveChipShare(4, 1), 0.01f, "the drawn sound's chips the rows' even share");
+        expect(strip.chainShown().crowded == (liveChipShare(4, 1) < liveChipShare(5, 0)), "the drawn sound on two rows, narrowed below the full width");
         const auto* p1 = chipOf(strip, "A.P1");
         const auto* p2 = chipOf(strip, "A.P2");
         expect(p1 != nullptr && p2 != nullptr, "P1 and P2 on the chain");
@@ -2100,7 +2106,9 @@ public:
         setLayer(*synth, 1, { "VA", "", "" }, { "SVF", "", "" }, { "Chorus", "", "", "", "", "" });
         setMaster(*synth, { "Delay", "Reverb", "", "", "", "" });
         panel->frameNow();
-        expect(! strip.chainShown().crowded, "the typical chain on two rows: " + strip.pictureSays());
+        // D604: five on A and a master column, under the full width: crowded, the chips over 70 (8 of padding)
+        expect(strip.chainShown().crowded == (liveChipShare(5, 1) < liveChipShare(5, 0)) && strip.chainShown().chipWidth > 70.0f,
+               "the typical chain on two rows: " + strip.pictureSays());
 
         beginTest("A known sound: each chip reads its stage's state; voice stages in voice units, from the Amp on dBFS");
         // A plays; G1 at -13 dB a voice, G2 quiet, the Ladder at -1 then -3 (hot), the Amp at -12 dBFS, LoFi at -13; the

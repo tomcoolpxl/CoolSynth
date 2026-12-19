@@ -218,8 +218,9 @@ public:
         expectEquals(g1.getY(), sourcesTop + 6, "the cards 6 under the lane's top (WP40; 0.25.0: 376 + 6)");
         // 0.11.0 (WP34): the room 878 (WP36: 870), each card keeping 14 for its side tab
         // 0.11.0 (WP34 bundle 2): the combine block between them, 5 + 44 + 3: five knobs each (WP36: 836 of 870)
-        // 0.25.0 (D604): the room 840: 840 - 28 - 72 = 740, the even share (740 - 6) / 2 = 367, floor((367 - 101) / 54) = 4
-        expectEquals(g1.getWidth(), 80 + 54 * 4 + 21, "two VAs in 840 with the combine block: four knobs each and the side column (0.25.0)");
+        // 0.25.0 (D604, as the designer drew it): the room 840, his row 2 x 371 + 72 + 28 = 842 with the sources' "+" 2 into
+        // the lane's margin (his CSS): five knobs each
+        expectEquals(g1.getWidth(), 80 + 54 * 5 + 21, "two VAs in 840 with the combine block: five knobs each and the side column (0.25.0, as drawn)");
         expectEquals(g2.getX(), g1.getRight() + 6 + 60 + 6, "G2 after G1's combine block (WP40: 6, 60, 6)");
         expectEquals(g2.getWidth(), g1.getWidth(), "every card of a row the same knobs");
         expectEquals(p1.getX(), 48, "P1 at 48 (0.25.0)");
@@ -665,7 +666,9 @@ public:
                     const bool effects = part.contains(".I") || part.contains(".M.") || part.endsWith("effects") || part == "add.master";
                     // WP40: the right lane's cards from 934, the effects to 1258, the left lane's cards to 892;
                     // 0.25.0 (D604): from 930, to 1254 and to 888, the left lane's cards from 48
-                    const int end = right || effects ? 1254 : 888;
+                    // 0.25.0 (D604, the designer's CSS: 842 in his 840): the sources' "+" alone 2 into the lane's margin, to 890
+                    const bool sourcesPlus = part == "add.A.sources" || part == "add.B.sources";
+                    const int end = right || effects ? 1254 : (sourcesPlus ? 890 : 888);
                     if (a.getX() < (right ? 930 : 48) || a.getRight() > end)
                     {
                         ++misplaced;
