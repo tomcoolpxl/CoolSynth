@@ -12856,3 +12856,15 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - During the whole run a test made an empty `Documents/CoolSynth/My Samples` in the owner's Documents (OneDrive); the builder removed it. The test program now points My Samples at a folder of its own for every group (`UserLibrary::setDefaultFolderForTesting`); the rerun left the owner's Documents untouched.
 - No tag and no workflow run; the whole-bank sound runs are the lead's.
 
+
+## D622. 0.27.0's list, the owner's pick: Audio Unit, an envelope follower, a quality setting (2026-12-19)
+
+- The owner asked what 0.27.0 is and whether it was decided. It was not. The question went to him as a pick list built on the day's comparison with the reference synths (D620, `build/research/gaps-2026-12-19.md`).
+- The options, as put to him:
+  - The three without new panel parts (recommended): Audio Unit for the Mac (chosen in D234, never built; Logic and GarageBand cannot load CoolSynth), an envelope follower as a modulator, a quality setting with higher oversampling. No drawing from the designer needed; new settings at the end of the host's list, so the whole app test program and the sound runs are needed; the Audio Unit is checked on the Mac only.
+  - Drawable LFO shapes or an MSEG: the largest addition to sound design, and the slowest, since its editor has to be drawn and picked first.
+  - MPE and microtuning: the voice handling changes for every sound; the owner's MiniLab 3 sends no MPE, so no hands-on check; MTS-ESP's licence to be read first.
+  - Postpone: nothing new built after 0.26.0, only checks and the owed look questions.
+- The owner picked the first. 0.27.0 is the Audio Unit, the envelope follower and the quality setting, and nothing else.
+- Not part of 0.27.0 by this pick: the loose ends of 0.26.0 (the three click faults, the block-of-1 steps, the Sample card's small things), the drawable LFO, MPE, microtuning, parallel filters, resynthesis. They stay in TODO.md.
+- Order of work (the owner's rule, questions before the build): a preparation pass first, with online sources, on what the follower follows, where the quality setting lives and which factors it offers, and what the Audio Unit needs in the build, the installer and GitHub's Mac job. Its open points go to the owner as pick lists before a builder starts. No build before 0.26.0 is tagged.
