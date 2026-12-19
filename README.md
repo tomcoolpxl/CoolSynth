@@ -69,7 +69,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
   - granular, pitch shifter, stutter
 - Sounds
   - 220 in 15 rooms, all loudness-matched
-  - init sounds, synthwave, techno, ambient, lo-fi, recreations of classic synths, among them ARP and Oberheim sounds and a hoover
+  - init sounds, synthwave, techno, ambient, lo-fi, recreations of classic synths
   - 40 sampled acoustic instruments
 - Controllers
   - MIDI learn and a setup wizard
