@@ -12786,3 +12786,19 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - A note name's octave: C4 is middle C, as the app names its keys. Serum 2 and Logic call it C3; reading their packs is parked.
   - Not in 0.26.0, parked in TODO.md: a drop on the Wavetable card and on a source's "+" tile (the owner decided Sample and Grain cards); Tune Auto for each file of a folder.
 - Unverified until the build: the pitch finder's thresholds against its own test signals; whether choosing a file stays one undo step with the Tune and Files changes a new load makes.
+
+## D617. 0.25.0 as built and tagged (2026-12-19)
+
+- 0.25.0 is tagged `v0.25.0` on 22d2c105: the designer's newest page ("Consolidate master stuff", his export and the owner's screenshots of 2026-12-19) in Ice and Fresh, with the view switch Controls, Play, Editor and Keys. No setting added or changed; engine unchanged at 72ece19.
+- Built as the designer drew it, in two repair rounds after the first commit (1d87a75b, f137bd45, 22d2c105):
+  - The face 10 in from the window's sides; the pinned row 76 high without a plate, everything below 12 higher.
+  - The chain's chips share their row as his page does, at most 131 wide, never capped at 104 (that cap was the lead's instruction and wrong against his page); under 70 wide the links narrow from 20 to 14.
+  - Two neighbouring sources with the combine block show five knobs each, the sources' "+" 2 px into the margin as his page has it.
+  - The footer band stays #0d1114, his own value; the app's dark edge round the face and the rule at 912 are gone.
+- Repaired in the code: the sound list in the small window stays inside it and scrolls; the window's size at 1.75 and 1.50 screens; a size the program asked for is no longer stored as the player's scale; a sound-list row named to the MCP server is brought into view first.
+- Brightness and Space greyed in the fullest-chain picture is the standing rule (no Ladder, SVF or Diode; no Delay, Reverb or Room in that sound), as in 0.24.0.
+- The test record. The whole app test program ran on build 8, alone on the machine: exit 1, two groups, 86 checks. Latency failed one check on a 16 ms timer step and passed alone on the same build. Lanes and cards failed 85 checks on one expectation that the sources' "+" ends by 888; as drawn it ends at 890, and the expectation was set to that for the sources' "+" only. Build 9 rebuilt the test program for that line alone and its five groups pass. The lead's call: that is a tested build, tagged at once. Other way: a second whole run on build 9, which differs from build 8 in one test line.
+- The builder's own calls kept: numbered source chip names dropping the number on crowded rows; knob names that cannot fit at 10 drawn at 9.5; an opened card's rows of at most 13 knobs; the Fresh slider fill #5d6d78.
+- Left different from his drawing on purpose, the owner's to choose: the keys (32 wide and 35 white keys; his 24 wide would show about 48), the Fresh fader caps, the Matrix tab opening on its grid.
+- Not measured: the chip widths at 6, 8 and 10 chips (computed); "Ladder · LP24" on a chip 100 wide. Not done: the lead's own check in the running app.
+- Open lines are in TODO.md, "Left open by 0.25.0".
