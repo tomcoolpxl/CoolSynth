@@ -12633,3 +12633,25 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - The sound runs. Run 1 (50466381097, on e4c76204) passed all but one check: click 220 of 220 sounds over its four shards, determinism 220, the app's 384 groups, the engine and timing green, the counting script reading the shards rightly; Harmonica read -20.3 LUFS, since its loop's join no longer rises, and the levelling tool asked for master 0 to 0.5 dB (the same reading on this computer). The lead set it (7730f8e8); the click guard's row for Harmonica allows 3 dB. Run 2 (50469942818, on 7730f8e8) is green in all 17 jobs. v0.24.0 is tagged on 7730f8e8. Other way for run 1: tag on it, as with 0.23.0; not taken, since this time the red mark was a real level and D602 said this run has to be green.
 - A slip of the lead's: the levelling tool started with an option it does not have, which began a whole-bank measurement; stopped, no file changed (it writes only with its apply option).
 - The night's run of D597 ends here: 0.20.0, 0.21.0, 0.22.0, 0.23.0 and 0.24.0. Open for the owner: the upload of the repaired instrument packs, then the installers' switch; the picks on the designer's newest board, before any layout work.
+
+## D604. The designer's newest page is the target: the owner's three picks, and the points taken from the drawing (2026-12-19)
+
+- 0.24.0 is published with 17 files (tag on 7730f8e8). The night's run of D597 is done.
+- The owner, 2026-12-19, with two screenshots of his own: the light page ("Consolidate master stuff", the board's newest, export of 19 December) "is for new widgets and actual colors and lines and all other subtle things"; the dark page (the first version) "is just for colors", its sliders "not finished": "we can just reuse the ones from the white one and convert it". He named the dark page's knob shading and rings as wanted.
+- State against the export of 19 December, told to the owner: the knobs, most colours and the fonts match; none of the light page's new widgets or its layout is built (the six sliders, the lettered fader caps with groove, fill and meter windows, the sound picker and the Save and Revert group in the bar, the view switch, the sunken plates, the short top bar, the chain's chevrons and FM bridge, the scope's padlock, the pinned row without tab); 28 colours or shadows differ in the light look, 30 in the dark one.
+- The owner's picks, each asked alone with a page of its options (docs/design/mockups/picks-2026-12-19, not committed):
+  - The Arp switch: an Arp button with its lamp in the top bar, right of redo. Not taken: a lamp on the Play button; nothing outside Play, as drawn.
+  - The pitch and mod wheels stay left of the keys and hide with them. Not taken: no wheels, as drawn.
+  - The master effects stay in the chain, after a bracket that joins both layers, before the scope; the layer chips narrow to make room. Not taken (the lead's recommendation): the layers only, as drawn.
+- Taken without a question, from the drawing, its code and earlier picks, and told to the owner before the picks:
+  - The view switch is four separate on/off buttons, Controls, Play, Editor, Keys, as the drawing shows three on at once. It replaces Hide pinned, Close the lid and Hide the keys; this supersedes the two fixed views of the older design.
+  - Play shows Arp, Chord and Voices with everything the closed lid has today (Ratchet, New patterns, the pattern screen, the key display, Accent, Threshold, Slide, the layer choice), in his style ("Keep all, in his style", the owner's earlier pick). Own arp moves into Play.
+  - The sound list opens from the sound's name, with the app's search, rooms and kinds. A list that stays open in Play is not built; it is on the revisit list.
+  - The room line and the Layer B line leave the main screen; the room shows in the sound list.
+  - The macro handles and the master effects' cards stay, in his style.
+  - The dark look: the light page's widgets in the first version's colours, with its stronger shading on knobs, cards, buttons and the power dot.
+  - The logo keeps the app's approximation of his word mark (the owner's earlier pick).
+  - The sliders take fine drag and double-click as the knobs do.
+  - The window's height follows the sections that are shown, and the view switch's state is kept per computer, as Hide pinned and the lid are today.
+- Open in the spec, to be shown as a crop before the build: the chain with more than two master effects.
+- Online check for the picks, the reference set of 2026-12-11 only: FabFilter Twin 3 has an Arpeggiator button in its main bar that opens the arp's panel (fabfilter.com/help/twin/using/arpeggiator); guides place Pigments' Seq button in its top bar; Serum 2's and Alchemy's arp switches sit inside the arp's own section; a Hive 2 player asks for a global arp switch (kvraudio.com/forum/viewtopic.php?p=7495091). On wheels beside an on-screen keyboard and on master effects in a signal overview nothing was found in the manuals read; those two recommendations rested on the app as it is.
