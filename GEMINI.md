@@ -194,7 +194,8 @@ the current state.
   - A release that changes sound needs a green "Sound runs" on the commit to be tagged: started by hand once the
     tree is final, one run after the last change, `gh workflow run sound-runs.yml --ref main -f ref=main`. About an
     hour; its summary says the whole bank and every group ran.
-  - A UI release needs none (D473).
+  - A UI release needs none (D473). A release that changes the recorded instruments' download changes sound and
+    needs the run (D625: 0.25.1 went out without one, and three instruments were off their level until 0.26.0).
 - Keep terminal commands profile-free (PowerShell `-NoProfile`) to avoid profile noise.
 - Never use heredocs (`<<'EOF'`, `<<EOF`, PowerShell here-strings) in shell commands. Write scripts, test snippets
   and commit messages to a file first and pass the file by path (`python script.py`, `git commit -F message.txt`).

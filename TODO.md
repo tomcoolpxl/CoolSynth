@@ -19,6 +19,22 @@ Found while 0.26.0 was made (D621), not built:
 - Acid's second phrase keeps bursts above 15 kHz (-51 to -59 dB) from its resonant Diode with accent, before and
   after the 0.26.0 high-pass.
 
+Left open by 0.26.0's runs (D623, D625):
+- Two interface checks miss now and then on GitHub's machine and pass on a rerun and locally, both in
+  `tests/RepairPinsShadowTests.cpp`: "the warm first paint under 30 ms" measured 30.6 ms (20.4 on the rerun), a
+  fixed time on a shared machine; and after a macro's click the hint line showed its idle text in place of
+  "Warmth moves 3 settings" (the notice lasts 5 s, so something cleared it: find what).
+- The app test program runs in GitHub's Release build only inside the Sound runs; a UI release runs none, so a
+  fault that only that build has (D623's filler bytes, in releases from 0.23.0 to 0.25.1) is seen late. An idea for
+  the owner: the four app parts alone on GitHub before a UI release's tag, about 8 minutes each.
+- The test program's exit prints the C runtime's leak dump: 9 blocks of 24 bytes without names, chained like
+  JUCE's own per-thread list; not proven, and not known since when.
+
+0.27.0, named by the owner (D622, D624), not built yet: the Audio Unit for the Mac, an envelope follower on each
+layer (its own layer or the other one), Quality as a Preferences line (Standard, High). The preparation is
+`build/research/prep-0270.md`. Open after its tag, for the owner's Mac: whether Logic and GarageBand list the
+unsigned Audio Unit.
+
 Left open by 0.25.0 (D617):
 - The older prototype `prototypes/2026-12-13-simplified-layout` carries 11 part names that no longer exist.
 - An opened card has rows of at most 13 knobs: check against the designer's next drawing.
