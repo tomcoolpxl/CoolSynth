@@ -117,6 +117,40 @@ This list is for the designer as much as for the owner: it says what of the desi
 - The owner's decisions behind this are in DECISIONS_LOG.md, D566: two fixed views and not one view with on/off buttons; all left-out parts kept; empty Pinned places stay empty; the app's arrows plus Fold.
 - Nothing of the planned parts has a date; the owner names each release's list.
 
+## The newest board, "Consolidate master stuff": going into the app with 0.25.0 (D604, 2026-12-19)
+
+This section is newer than the one above and wins where they differ.
+
+- What it is measured against: the board's export of 19 December 2026 and the owner's own screenshots of that day. The board changes; a later export is not covered here.
+- The owner named the light page as the target for widgets, colours, lines and shadows, and the dark first version as the source of the dark look's colours and shading only.
+- In the app since the section above was written, up to 0.24.0
+  - The EG card with EG int and the Target switch (Cutoff, Pitch, Pitch 2, and a fourth stop, Cutoff + Pitch 2), the amount bar on a modulator's card, Wheel on a layer LFO, the Matrix section under the list.
+  - The fader's handle as the designer's block, in place of the round one. The round blue handle in the kit's light look file was a copying mistake of the first rebuild, never his design.
+  - The knobs, the fonts and most colours match the newest page value for value.
+- Being built for 0.25.0, the whole page in both looks
+  - The short top bar: logo, tempo, undo, redo; voices and CPU, Panic, a gear.
+  - The top card: the chain with one-line chips, chevrons and the FM bridge; the scope with its padlock; the four faders with lettered caps, groove, fill and meter windows; the six sliders under them.
+  - The bar: Layer A and B joined, Matrix, Copy to B; the sound's name with its arrows, Save and Revert; the eye with Controls, Play, Editor and Keys.
+  - The pinned row without its side tab, with the cross on each place.
+  - Every colour, shadow and font size that still differed.
+- The view switch is four separate on/off buttons, as the page shows three on at once. It replaces Hide pinned, Close the lid and Hide the keys. The closed lid's own screen goes.
+- Decided by the owner where the page leaves a part of the app out (pick lists, 2026-12-19)
+  - The Arp button with its lamp stays, in the top bar right of redo. The page has Arp only inside Play.
+  - The pitch and mod wheels stay left of the keys. The page has none.
+  - The master effects stay in the chain, after a bracket that joins both layers. The page's chain shows the layers only.
+- Kept without a question, from the page's own code or earlier decisions
+  - Play shows Arp, Chord and Voices with everything the closed lid had (Latch, New patterns, the pattern screen, Ratchet, the key display, Accent, Threshold, Slide, the layer choice, Own arp).
+  - The sound list opens from the sound's name, with search, rooms and kinds. The room line and the other layer's line leave the main screen.
+  - The macro handles on pinned macros and full cards for the master effects.
+  - The Matrix's Grid view, its sections and its fixed rows.
+  - The title stays the redrawn approximation.
+- Not drawn by the designer, so built in the page's style from its code; a prototype can change each
+  - The Play lanes.
+  - The dark look of everything that is new on the light page.
+  - The chain with more chips than the page shows. The engine allows 13 a row and six master effects; of the 220 factory sounds, 136 have at most 5 chips in their longer row and 201 have no master effect.
+- The kit lags behind: `kit/panel.html` still shows the panel of 0.16.0. It is rebuilt to the new layout after 0.25.0.
+- The builder's note on what was built, and what differs from the page, follows here when 0.25.0 is out.
+
 ## Built before this file existed (D557, D558)
 
 - From the lead and its workers, pushed to `main` without a pull request: the facts (bbe273e), the kit and the template (ece5972), the entry file, the hand-over note and the check (2a69d50), the kit as a release download and the doc lines (e308e01).
