@@ -181,7 +181,7 @@ c.text(24, 50, [R("CoolSynth V3", w=700, f="ink", s=30), R("engine architecture"
 c.text(24, 76, "Signal flow of one patch, left to right. Every slot takes any module of its kind; "
                "the choices are listed underneath.", size=13, fill="ink2")
 c.text(1576, 44, "2 layers · 16 voices · 3 generator + 3 processor slots per voice · "
-                 "24 modulation routings per layer · 207 factory presets",
+                 "24 modulation routings per layer · 220 factory presets",
        size=12.5, weight=600, fill="ink", anchor="end")
 
 legend = [("note", "notes"), ("audio", "audio"), ("mod", "modulation"), ("planned", "planned, not built yet")]
@@ -584,6 +584,8 @@ cards = [
         [B("Ten so far:"), R("DX7 E.PIANO 1 and BASS 1 · Prophet-5 Sync II and Brass · Minimoog Fat Bass and "
                              "the Trilogy lead · TX81Z LatelyBass · and the two synths that open a 1981 record, "
                              "rebuilt from the record alone (the second also in a rougher version).")],
+        [B("Since 0.24.0:"), R("twelve ARP and Oberheim sounds and an Alpha Juno hoover, built in the "
+                               "instruments’ manner from published descriptions, without the listening test.")],
         [B("Method:"), R("start from the instrument’s own patch data (DX7 voice data, Prophet-5 factory "
                          "programs, a 1974 Minimoog sound chart, the TX81Z preset table read from its "
                          "firmware), convert the numbers to this engine’s units, and compare with a reference "
@@ -623,7 +625,7 @@ for cd in cards:
 
 # =============================================================== the rooms
 ROOM_Y = CARD_Y + card_h + 30
-c.text(24, ROOM_Y, [R("207 FACTORY PRESETS IN 15 ROOMS", w=700, f="ink", ls=0.8),
+c.text(24, ROOM_Y, [R("220 FACTORY PRESETS IN 15 ROOMS", w=700, f="ink", ls=0.8),
                     R("Workshop · Atelier · Bedroom · Arcade · Outrun · Observatory · Greenhouse · Basement · Studio 1982 · "
                       "Main Stage · Engine Room · Clock Tower · Conservatory · Museum · Night Bus", f="ink2", dx=12)],
        size=11.5, maxw=1552)

@@ -400,3 +400,369 @@ mod = src=lfo1 dst=pitch amount=0.004 via=macro4
 mod = src=macro4 dst=lfo1.rate amount=0.36
 # Effect routes of the macros (drafted 2026-11-15 for the user's review, D179)
 fx = src=macro2 dst=i1.amount amount=0.04
+
+# The ARP and Oberheim sounds and the hoover below (0.24.0) are built in the manner of those
+# instruments, from published descriptions of how their sounds are made; no patch data and no
+# one's presets. They have not been through a side-by-side against a recording, as the sounds
+# above have. Two use a chorus, because the instrument's sound is its chorus.
+
+[Odyssey Chameleon Bass]
+room = Museum
+kind = Bass
+# Inspired by the ARP Odyssey bass of Herbie Hancock's Chameleon. Two sawtooth oscillators a few
+# cents apart into a 12 dB low-pass with its resonance high and driven, one note at a time with the
+# lowest key winning, as the Odyssey's keyboard did. The filter is closed under the note and its
+# envelope throws it open for a moment at each key, about an octave in the first forty
+# milliseconds, then settles back over a quarter of a second: the wet, vocal quack. A
+# sample-and-hold stepping slowly keeps the cutoff from sitting still; Dirt makes it plain.
+g1 = VA shape=saw level=0.8
+g2 = VA shape=saw fine=6 level=0.8
+p1 = SVF mode=lp cutoff=320 res=0.7 drive=6 key=0.5
+env1 = attack=4 decay=100 sustain=1 release=110 velocity=0.3
+env2 = attack=14 decay=260 sustain=0.08 release=110 decayCurve=-0.5 releaseCurve=-1
+lfo2 = shape=s&h rate=18 retrigger=off
+mod = src=lfo2 dst=p1.cutoff amount=0.012
+mod = src=wheel dst=p1.cutoff amount=0.15
+voice = env2ToP1=0.42 velToP1=0.08 drift=1
+play = mode=mono priority=low
+mix = level=-12.5
+master = 0
+# Macros (drafted 2026-12-19 for the user's review, D177): Bright, Quack, Decay, Dirt
+macros = names=Bright,Quack,Decay,Dirt
+mod = src=macro1 dst=p1.cutoff amount=0.12
+mod = src=macro2 dst=p1.res amount=0.2
+mod = src=macro3 dst=env2.time amount=0.3
+mod = src=lfo2 dst=p1.cutoff amount=0.05 via=macro4
+
+[Odyssey Sync Lead]
+room = Museum
+kind = Lead
+# Inspired by the ARP Odyssey's hard-sync lead. The second oscillator is synced to the first and an
+# envelope sweeps its pitch down at each note: it starts about fourteen semitones above the first
+# at a soft touch and eighteen at a hard one, and falls to five or six within a third of a second,
+# the tearing yowl at the front of each note. Both oscillators are sawtooths, the filter mostly
+# open, one note at a time with the highest key winning; the wheel adds vibrato. Sync moves where
+# the sweep comes to rest.
+g1 = VA shape=saw level=0.5
+g2 = VA shape=saw combine=sync level=0.7
+p1 = Ladder cutoff=2400 res=0.15 key=0.5 drive=0 bass=0
+env1 = attack=2 decay=300 sustain=1 release=180 velocity=0.3
+env2 = attack=2 decay=900 sustain=0.5 release=200 decayCurve=-1 releaseCurve=-1
+env3 = attack=1 decay=700 sustain=0.3 release=200 decayCurve=-1 releaseCurve=-1
+mod = src=env3 dst=g2.pitch amount=0.3
+mod = src=env3 dst=g2.pitch amount=0.12 via=velocity
+lfo1 = shape=triangle rate=5.5 retrigger=off
+mod = src=lfo1 dst=pitch amount=0.008 via=wheel
+voice = env2ToP1=0.15 velToP1=0.05 drift=1
+play = mode=legato priority=high
+mix = level=1.5
+master = 0
+# Macros (drafted 2026-12-19 for the user's review, D177): Sync, Sweep, Bright, Vibrato
+macros = names=Sync,Sweep,Bright,Vibrato
+mod = src=macro1 dst=g2.pitch amount=0.15
+mod = src=macro2 dst=env3.time amount=0.3
+mod = src=macro3 dst=p1.cutoff amount=0.12
+mod = src=lfo1 dst=pitch amount=0.008 via=macro4
+
+[2600 Sample & Hold]
+room = Museum
+kind = Arp & Sequence
+# Inspired by the ARP 2600's best-known patch: noise into the sample-and-hold, clocked by the
+# LFO, the held voltage into the cutoff of a resonant four-pole low-pass. Every sixteenth note of
+# the tempo the filter jumps to a new random place, so a held chord bubbles; each key starts the
+# clock again, so a new note lands on a step of its own. Three oscillators,
+# two sawtooths a few cents apart and a square an octave down; the wheel and Depth make the
+# jumps wider.
+g1 = VA shape=saw level=0.7
+g2 = VA shape=pulse pw=0.5 oct=-1 level=0.5
+g3 = VA shape=saw fine=-7 level=0.5
+p1 = Ladder cutoff=900 res=0.72 key=0.5 drive=3 bass=0
+env1 = attack=5 decay=300 sustain=1 release=400 velocity=0.3
+lfo1 = shape=s&h sync=on division=1/16 retrigger=on
+mod = src=lfo1 dst=p1.cutoff amount=0.22
+mod = src=lfo1 dst=p1.cutoff amount=0.1 via=wheel
+voice = env2ToP1=0 velToP1=0.1 drift=1
+play = mode=poly voices=6
+mix = level=-7
+master = 0
+# Macros (drafted 2026-12-19 for the user's review, D177): Bright, Emphasis, Depth, Release
+macros = names=Bright,Emphasis,Depth,Release
+mod = src=macro1 dst=p1.cutoff amount=0.12
+mod = src=macro2 dst=p1.res amount=0.2
+mod = src=lfo1 dst=p1.cutoff amount=0.12 via=macro3
+mod = src=macro4 dst=env1.time amount=0.3
+
+[ARP String Ensemble]
+room = Museum
+kind = Strings
+# Inspired by the ARP String Ensemble (the Solina). Two narrow pulses, the second an octave up,
+# every key sounding, a gentle low-pass near 6 kHz and a high-pass at 200 Hz that keeps it thin.
+# The sound is its ensemble: a slow, deep chorus and a fast, shallow one on top, as the
+# instrument's three delay lines swept by two LFOs. The note swells in in about a fifth of a
+# second and fades in three quarters. The wheel deepens the fast chorus; Violins brings up the
+# upper octave.
+g1 = VA shape=pulse pw=0.12 level=0.7
+g2 = VA shape=pulse pw=0.18 oct=1 level=0.6
+p1 = SVF mode=lp cutoff=6000 res=0 key=0
+p2 = SVF mode=hp cutoff=200 res=0 key=0
+env1 = attack=180 decay=1000 sustain=1 release=900 velocity=0.2
+voice = env2ToP1=0 velToP1=0
+play = mode=poly voices=16
+i1 = Chorus rate=0.6 depth=0.7 mix=0.5
+i2 = Chorus rate=6 depth=0.15 mix=0.5
+mix = level=-9.5
+master = 0
+# Macros (drafted 2026-12-19 for the user's review, D177): Bright, Ensemble, Attack, Violins
+macros = names=Bright,Ensemble,Attack,Violins
+mod = src=macro1 dst=p1.cutoff amount=0.1
+mod = src=macro3 dst=env1.time amount=0.3
+mod = src=macro4 dst=g2.level amount=0.3
+# Effect routes of the macros and the wheel (drafted 2026-12-19 for the user's review, D179)
+fx = src=macro2 dst=i1.depth amount=0.3
+fx = src=wheel dst=i2.depth amount=0.3
+
+[2600 Ring Bell]
+room = Museum
+kind = Pluck & Bell
+# Inspired by the ARP 2600's ring modulator bells. A sine at the key and a triangle an octave and
+# a tritone up, a little sharp, multiplied: only their sum and difference sound, so the partials
+# are not the note's harmonics and it rings like struck metal. It decays over about two seconds,
+# the upper partials first. Clang moves the triangle and with it every partial; Ring brings the
+# plain triangle back under the clang.
+g1 = VA shape=sine level=0
+g2 = VA shape=triangle oct=1 semi=6 fine=20 combine=ring amount=1 level=0.8
+p1 = Ladder cutoff=4000 res=0.1 key=1 drive=0 bass=0
+env1 = attack=1 decay=1800 sustain=0 release=1200 decayCurve=-1 releaseCurve=-1 velocity=0.6
+env2 = attack=1 decay=900 sustain=0 release=900 decayCurve=-1 releaseCurve=-1 velocity=0.5
+lfo1 = shape=triangle rate=5 retrigger=off
+mod = src=lfo1 dst=pitch amount=0.006 via=wheel
+voice = env2ToP1=0.2 velToP1=0.1
+play = mode=poly voices=8
+mix = level=3.5
+master = 0
+# Macros (drafted 2026-12-19 for the user's review, D177): Clang, Decay, Bright, Ring
+macros = names=Clang,Decay,Bright,Ring
+mod = src=macro1 dst=g2.pitch amount=0.1
+mod = src=macro2 dst=env1.time amount=0.3
+mod = src=macro3 dst=p1.cutoff amount=0.12
+mod = src=macro4 dst=g2.amount amount=-0.5
+
+[2600 Three-VCO Lead]
+room = Museum
+kind = Lead
+# Inspired by the ARP 2600 played as a lead with all three oscillators: two sawtooths a few cents
+# apart and a pulse an octave down into the four-pole low-pass, a little resonance and drive, an
+# envelope opening the filter at each note. One note at a time with a short glide; a light
+# vibrato comes in on a held note after a third of a second, and the wheel adds more.
+g1 = VA shape=saw level=0.6
+g2 = VA shape=saw fine=8 level=0.6
+g3 = VA shape=pulse pw=0.35 oct=-1 level=0.4
+p1 = Ladder cutoff=1500 res=0.3 key=0.6 drive=2 bass=0
+env1 = attack=3 decay=400 sustain=1 release=200 velocity=0.3
+env2 = attack=5 decay=600 sustain=0.4 release=250 decayCurve=-1 releaseCurve=-1
+lfo1 = shape=sine rate=5.5 delay=350 fade=500 retrigger=on
+mod = src=lfo1 dst=pitch amount=0.004
+mod = src=lfo1 dst=pitch amount=0.008 via=wheel
+voice = env2ToP1=0.25 velToP1=0.08 drift=1 glide=40
+play = mode=legato priority=last
+mix = level=0
+master = 0
+# Macros (drafted 2026-12-19 for the user's review, D177): Bright, Emphasis, Glide, Vibrato
+macros = names=Bright,Emphasis,Glide,Vibrato
+mod = src=macro1 dst=p1.cutoff amount=0.12
+mod = src=macro2 dst=p1.res amount=0.25
+mod = src=macro3 dst=slide amount=0.3
+mod = src=lfo1 dst=pitch amount=0.006 via=macro4
+
+[OB-Xa Jump]
+room = Museum
+kind = Brass & Winds
+# Inspired by the Oberheim OB-Xa chords of Van Halen's Jump. Two sawtooths per voice, detuned a
+# few cents, through a 12 dB low-pass left mostly open, little resonance. No sustain: a chord
+# starts at once and dies away slowly, about 4 dB a second, so the stabs stay bright and the
+# held chords fade. Each voice is tuned and placed a little differently, as an OB-Xa's eight
+# voice cards were. The wheel adds vibrato; Detune widens the pair.
+g1 = VA shape=saw level=0.8
+g2 = VA shape=saw fine=7 level=0.8
+p1 = SVF mode=lp cutoff=2600 res=0.15 key=0.5
+env1 = attack=2 decay=10000 sustain=0 release=120 decayCurve=-0.6 releaseCurve=-1 velocity=0.2
+env2 = attack=5 decay=600 sustain=0.5 release=200 decayCurve=-1 releaseCurve=-1
+lfo1 = shape=triangle rate=5 retrigger=off
+mod = src=lfo1 dst=pitch amount=0.008 via=wheel
+voice = env2ToP1=0.15 velToP1=0.06 drift=1
+play = mode=poly voices=8 voiceSpread=0.6
+mix = level=-15
+master = 0
+# Macros (drafted 2026-12-19 for the user's review, D177): Bright, Detune, Decay, Vibrato
+macros = names=Bright,Detune,Decay,Vibrato
+mod = src=macro1 dst=p1.cutoff amount=0.1
+mod = src=macro2 dst=g2.pitch amount=0.002
+mod = src=macro3 dst=env1.time amount=0.3
+mod = src=lfo1 dst=pitch amount=0.008 via=macro4
+
+[OB-X Stabs]
+room = Museum
+kind = Brass & Winds
+# Inspired by the Oberheim OB-X brass stabs of early-eighties funk and pop. Two sawtooths per
+# voice into a 12 dB low-pass that sits low and follows the keys; its envelope opens it about an
+# octave in the first thirty-five milliseconds and lets it fall back over a few tenths, the blare
+# at the front of each stab, harder with a harder touch. Punch deepens that blare; Length
+# stretches the note.
+g1 = VA shape=saw level=0.8
+g2 = VA shape=saw fine=-6 level=0.8
+p1 = SVF mode=lp cutoff=160 res=0.15 key=1
+env1 = attack=6 decay=900 sustain=0.7 release=220 decayCurve=-1 releaseCurve=-1 velocity=0.3
+env2 = attack=35 decay=700 sustain=0.35 release=250 decayCurve=-1 releaseCurve=-1
+lfo1 = shape=triangle rate=5 retrigger=off
+mod = src=lfo1 dst=pitch amount=0.008 via=wheel
+voice = env2ToP1=0.5 velToP1=0.12 drift=1
+play = mode=poly voices=8 voiceSpread=0.6
+mix = level=-13
+master = 0
+# Macros (drafted 2026-12-19 for the user's review, D177): Bright, Punch, Length, Vibrato
+macros = names=Bright,Punch,Length,Vibrato
+mod = src=macro1 dst=p1.cutoff amount=0.1
+mod = src=env2 dst=p1.cutoff amount=0.12 via=macro2
+mod = src=macro3 dst=env1.time amount=0.3
+mod = src=lfo1 dst=pitch amount=0.008 via=macro4
+
+[SEM Notch Pad]
+room = Museum
+kind = Pad
+# Inspired by the Oberheim SEM's state-variable filter, whose one knob sweeps from low-pass
+# through notch to high-pass. Here it sits at the notch: a hollow cut in the middle of a sawtooth
+# and a pulse whose width moves slowly. A slower LFO drifts the filter between low-pass and
+# high-pass, so the hole wanders; the wheel pushes it towards high-pass. A slow swell of about a
+# second and a release of over a second.
+g1 = VA shape=saw level=0.7
+g2 = VA shape=pulse pw=0.4 fine=5 level=0.7
+p1 = SVF mode=lp>hp morph=0.5 cutoff=900 res=0.35 key=0.5
+env1 = attack=600 decay=1000 sustain=1 release=1500 velocity=0.2
+lfo1 = shape=triangle rate=0.4 retrigger=off
+lfo2 = shape=triangle rate=0.12 retrigger=off
+mod = src=lfo1 dst=g2.pw amount=0.25
+mod = src=lfo2 dst=p1.morph amount=0.2
+mod = src=wheel dst=p1.morph amount=0.3
+voice = env2ToP1=0 velToP1=0.08 drift=1
+play = mode=poly voices=8 voiceSpread=0.5
+mix = level=-16.5
+master = 0
+# Macros (drafted 2026-12-19 for the user's review, D177): Bright, Notch, Sweep, Attack
+macros = names=Bright,Notch,Sweep,Attack
+mod = src=macro1 dst=p1.cutoff amount=0.12
+mod = src=macro2 dst=p1.morph amount=-0.5
+mod = src=macro3 dst=lfo2.rate amount=0.5
+mod = src=macro4 dst=env1.time amount=0.3
+
+[SEM Bass]
+room = Museum
+kind = Bass
+# Inspired by the Oberheim SEM played as a bass: a sawtooth and a square an octave down into the
+# state-variable filter at low-pass, resonant and a little driven, an envelope plucking it open at
+# each note. The wheel and Notch sweep the filter towards its notch and high-pass, the SEM's own
+# trick, and hollow the note out.
+g1 = VA shape=saw level=0.8
+g2 = VA shape=pulse pw=0.5 oct=-1 level=0.6
+p1 = SVF mode=lp>hp morph=0 cutoff=260 res=0.4 key=0.5 drive=3
+env1 = attack=1 decay=400 sustain=0.8 release=120 velocity=0.3
+env2 = attack=1 decay=300 sustain=0.15 release=120 decayCurve=-1 releaseCurve=-1
+mod = src=wheel dst=p1.morph amount=0.5
+voice = env2ToP1=0.3 velToP1=0.08 drift=1
+play = mode=mono priority=last
+mix = level=-9.5
+master = 0
+# Macros (drafted 2026-12-19 for the user's review, D177): Bright, Notch, Decay, Emphasis
+macros = names=Bright,Notch,Decay,Emphasis
+mod = src=macro1 dst=p1.cutoff amount=0.12
+mod = src=macro2 dst=p1.morph amount=0.5
+mod = src=macro3 dst=env2.time amount=0.3
+mod = src=macro4 dst=p1.res amount=0.25
+
+[OB-Xa Unison Lead]
+room = Museum
+kind = Lead
+# Inspired by the Oberheim OB-Xa with every voice on one key: six voices of two sawtooths, each
+# tuned a little apart and spread across the stereo field, a thick, beating lead through the
+# 12 dB low-pass. An envelope opens the filter at each note, a short glide joins the notes, and
+# the wheel adds vibrato.
+g1 = VA shape=saw level=0.7
+g2 = VA shape=saw fine=5 level=0.7
+p1 = SVF mode=lp cutoff=1800 res=0.2 key=0.5
+env1 = attack=3 decay=500 sustain=1 release=250 velocity=0.2
+env2 = attack=10 decay=700 sustain=0.5 release=250 decayCurve=-1 releaseCurve=-1
+lfo1 = shape=triangle rate=5.5 retrigger=off
+mod = src=lfo1 dst=pitch amount=0.008 via=wheel
+voice = env2ToP1=0.18 velToP1=0.06 drift=1 glide=30
+play = mode=unison unison=6 unisonDetune=10 unisonSpread=0.6 priority=last
+mix = level=-22
+master = 0
+# Macros (drafted 2026-12-19 for the user's review, D177): Bright, Detune, Glide, Vibrato
+macros = names=Bright,Detune,Glide,Vibrato
+mod = src=macro1 dst=p1.cutoff amount=0.1
+mod = src=macro2 dst=g2.pitch amount=0.003
+mod = src=macro3 dst=slide amount=0.3
+mod = src=lfo1 dst=pitch amount=0.008 via=macro4
+
+[OB-8 Pad]
+room = Museum
+kind = Pad
+# Inspired by the warm polyphonic pads of the Oberheim OB-8. Two sawtooths per voice, detuned, the
+# voices spread and each a little different; the 12 dB low-pass opens slowly as the note swells,
+# about three quarters of a second to full level and nearly a second for the filter, and both
+# fall away over a second and a half after the key. Swell stretches it all; the wheel adds
+# vibrato.
+g1 = VA shape=saw level=0.7
+g2 = VA shape=saw fine=-8 level=0.7
+p1 = SVF mode=lp cutoff=1100 res=0.12 key=0.4
+env1 = attack=350 decay=1000 sustain=1 release=1800 velocity=0.2
+env2 = attack=900 decay=2500 sustain=0.5 release=1800 decayCurve=-1 releaseCurve=-1
+lfo1 = shape=triangle rate=5 retrigger=off
+mod = src=lfo1 dst=pitch amount=0.006 via=wheel
+voice = env2ToP1=0.2 velToP1=0.06 drift=1
+play = mode=poly voices=8 voiceSpread=0.7
+mix = level=-15
+master = 0
+# Macros (drafted 2026-12-19 for the user's review, D177): Bright, Detune, Swell, Vibrato
+macros = names=Bright,Detune,Swell,Vibrato
+mod = src=macro1 dst=p1.cutoff amount=0.1
+mod = src=macro2 dst=g2.pitch amount=-0.002
+mod = src=macro3 dst=env1.time amount=0.3
+mod = src=macro3 dst=env2.time amount=0.3
+mod = src=lfo1 dst=pitch amount=0.006 via=macro4
+
+[Alpha Juno Hoover]
+room = Museum
+kind = Lead
+# Inspired by the Roland Alpha Juno's hoover, the "What the" sound of early-nineties rave. A
+# pulse-width-modulated sawtooth (a sawtooth gated by a pulse whose width an LFO moves), a pulse
+# under it, and a square an octave down with a sine sub two octaves down. Each note swoops up
+# from an octave below: it passes the key in thirty milliseconds, overshoots by nearly three
+# semitones and settles on pitch within a fifth of a second; when the key is let go it dives back
+# down. Two choruses, slow and deep and fast and shallow, make the swirl; a high-pass at 25 Hz
+# keeps the swoop's start from thumping. Dive changes how long the swoop takes; Swirl moves the
+# pulse width further.
+g1 = VA shape=pulse pw=0.6 oct=-1 rand=0 level=0.3
+g2 = VA shape=saw oct=-1 rand=0 combine=am amount=1 level=0.8
+g3 = VA shape=pulse pw=0.5 oct=-2 rand=0 sub=0.4 level=0.5
+p1 = Ladder cutoff=5000 res=0.2 key=0.3 drive=0 bass=0
+p2 = SVF mode=hp cutoff=25 res=0 key=0
+env1 = attack=3 decay=300 sustain=0.9 release=350 velocity=0.3
+env3 = attack=35 decay=180 sustain=0.8 release=450 attackCurve=0 decayCurve=-0.6 releaseCurve=0
+mod = src=env3 dst=pitch amount=0.3125
+lfo1 = shape=triangle rate=4.5 retrigger=off
+mod = src=lfo1 dst=g1.pw amount=0.25
+lfo2 = shape=sine rate=6 retrigger=off
+mod = src=lfo2 dst=pitch amount=0.004 via=wheel
+voice = env2ToP1=0 velToP1=0.08
+play = mode=poly voices=6
+i1 = Chorus rate=0.9 depth=0.85 mix=0.5
+i2 = Chorus rate=5 depth=0.2 mix=0.35
+mix = level=-1.5
+master = 0
+# Macros (drafted 2026-12-19 for the user's review, D177): Bright, Swirl, Dive, Chorus
+macros = names=Bright,Swirl,Dive,Chorus
+mod = src=macro1 dst=p1.cutoff amount=0.1
+mod = src=lfo1 dst=g1.pw amount=0.15 via=macro2
+mod = src=macro3 dst=env3.time amount=0.3
+# Effect routes of the macros (drafted 2026-12-19 for the user's review, D179)
+fx = src=macro4 dst=i1.depth amount=0.15

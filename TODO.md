@@ -28,9 +28,28 @@ Found in 0.23.0 (D596, D597), not built:
   LdrInitializeThunk, the loader lock. Seen once in four runs; the supervisor waits for ever. A timeout in
   superviseGroups, and the thread started at exit found.
 
-0.24.0, sounds:
-- The Museum's ARP and Oberheim set and the hoover, inspired sounds and our own, not copies.
-- The recorded instruments repacked and ready (level lost in mono, the one-shots' ends, Tuba's seam, the file packed twice, stale size lines); the upload is the owner's.
+The recorded instruments' new packs are ready in `build/library-0.24.0/upload` (never clean that folder). The owner
+uploads them with the command in `build/library-0.24.0/HANDOVER.md`; after that, and not before, the installers,
+download scripts, README size lines and `release.yml` switch to them as HANDOVER.md lists.
+
+Found in 0.24.0 (D596, D597), not built:
+- The host's program list puts a sound added since 0.9.0 after 0.9.0's 209, by bank file name, then file order. A
+  sound added later to a room file that sorts before `13-museum.csbank` would land before 0.24.0's thirteen and move
+  their program numbers. New sounds should go into the last file, or the order list grow past 0.9.0's.
+- The 13 new Museum sounds have had no side-by-side against a recording, as the older Museum sounds have; the owner's
+  ear first, and a fit against a recording where one is approved.
+- The levelling tool clamps a master at +6 dB: four of the new sounds needed 10.6 to 13.5 dB, put into their mix
+  level instead (the Museum keeps master 0). A clamped ask reads as a plain "6.0" in its output.
+- Tuba's low note (29, velocity 100) still rises 0.9 dB through its loop's join under the new crossfade (1.5 before);
+  the other seven looped zones measured are within 0.71 dB either way.
+- A resonant SVF swept open in 2 to 5 ms by its envelope (Odyssey Chameleon Bass at Resonance 0.7) flags as a click
+  at the note's start; 14 ms is clean. An aside for the engine's click work, not a fault of the sound as written.
+- The engine test "a reader still never sees half a record" (V3LiveTapTests) wants more than 10 reads in 300 ms
+  while a writer publishes without pause; here it read 8 and 9 in two runs of five (20 the others), so it fails
+  by timing on a busy machine. Its count wants a floor that does not hang on the scheduler, or a writer that yields.
+- A synced S&H on a free-running clock steps the filter at the very moment a stolen voice fades on a beat (2600
+  Sample & Hold, 1.58x in the stolen-voice check): the sound starts its clock at each key since. An LFO lag (the
+  2600's own lag processor) would let a free-running S&H stay; the engine has none.
 
 Postponed, kept:
 - F1 help and a manual link; beat sync in the app; the MiniLab's knob move arriving twice.
@@ -145,14 +164,15 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
 5. Next from the research on the user's reference artists (`docs/research/sound-references.md`): the Pitch effect's
    Tune mode and formant control. The stutter effect is built (D220); its three draft presets in Night Bus (Cut-Up
    Chords, Wheel Stutter, Glitch Pad) passed the user's ear on 2026-11-20.
-6. The Museum: the hoover's source is found (D223): the Alpha Juno's factory tone "What the", decoded from Roland's
-   bulk dump with the manual's table (`resources/museum-candidates/sources/alpha-juno-what-the.txt`). Next: the
-   candidate, converted from these numbers (D104), then the user's side-by-side. The Juno-106 patches still have no
+6. The Museum: a hoover of our own is in since 0.24.0 (Alpha Juno Hoover, from published descriptions). The
+   factory tone "What the" is decoded from Roland's bulk dump with the manual's table
+   (`resources/museum-candidates/sources/alpha-juno-what-the.txt`); a candidate converted from these numbers (D104)
+   and the user's side-by-side are still open. The Juno-106 patches still have no
    free factory data (Roland sells its 128 for its own plugin; the dump format is documented, ST-Log, June 1989).
 7. The wine glasses as a source for the Grain generator.
-21. The ARP and Oberheim sounds (D229): the SVF's SEM morph is built (D233). Left: the Museum set (OB-Xa Jump, OB-X
-    stabs, an SEM notch pad, the Odyssey's Chameleon bass, an Odyssey sync lead), made as every Museum sound is,
-    fitted against reference recordings the user approves; how is in `docs/overnight-2026-11-20.md`.
+21. The ARP and Oberheim sounds (D229): the SVF's SEM morph is built (D233), and 0.24.0 has twelve of our own in the
+    Museum, built from published descriptions. Left: fitting them against reference recordings the user approves, as
+    every older Museum sound was; how is in `docs/overnight-2026-11-20.md`.
 22. Six deep presets in the rooms (D229), made with the user one at a time (D235): I propose a sound with its idea
     and settings, the user hears it, we adjust, then the next.
 
@@ -854,8 +874,9 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
       played (with the manifest gains) 389 one-shots end above -60 dBFS, not 90; 51 other styles show the same
       channel delay (Old Upright, Yamaha Upright, Steinway, Folk Harp worst). Then pack, measure, keep the old
       packs aside, and an upload by the user (`tools/release/package_library.py`).
-    - Asides from that agent: the equal-power loop crossfade swells +1 to +2.4 dB through Tuba's loop seams
-      (correlated material); Old Upright's 005.flac is in two manifest rows and is packed twice.
+    - Asides from that agent: ~~the equal-power loop crossfade swells +1 to +2.4 dB through Tuba's loop seams
+      (correlated material)~~ (the crossfade follows the windows' correlation since 0.24.0); Old Upright's 005.flac
+      is in two manifest rows and is packed twice.
     - The library release (the lead's asides, 2026-12-11; the paper is
       `docs/design/sound-work/library-release-questions.md`):
       - Every app update's installer downloads the whole library again: there is no version stamp per family. A stamp

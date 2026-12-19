@@ -576,7 +576,8 @@ public:
             // four sounds of its own, not a shard of the bank: the first shard runs it. The group still names a test,
             // or the supervisor fails it as one that named none (0.23.0's sound runs).
             beginTest("not in this shard: the first sound shard plays the four sounds");
-            logMessage(coolsynth::diag::Shard::ofSounds().note(0, 4));
+            // plain words: scripts/ci/Common.ps1 reads a "sound shard k/n: X of N sounds" line as the shard's count
+            logMessage("not in this shard: the four sounds play in the first");
             return;
         }
         for (const char* nameText : { "Vibraphone", "Granular Sky", "Steinway Grand", "Glockenspiel" })
@@ -1054,27 +1055,27 @@ public:
                 { "Flemish Harpsichord", 1, -87.8, 0.0 },
                 { "Italian Harpsichord", 2, -85.8, 0.0 },
                 { "FM Keys", 2, -86.8, 0.0 },
-                { "Violins", 1, -85.1, 0.0 },
-                { "Violas", 1, -85.6, 0.0 },
-                { "Cellos", 1, -83.6, 0.0 },
-                { "Double Bass", 1, -88.6, 0.0 },
-                { "Solo Violin", 1, -86.1, 0.0 },
+                { "Violins", 7, -83.1, 0.0 },
+                { "Violas", 7, -83.6, 0.0 },
+                { "Cellos", 7, -81.6, 0.0 },
+                { "Double Bass", 3, -86.6, 0.0 },
+                { "Solo Violin", 7, -84.1, 0.0 },
                 { "Folk Harp", 2, -82.1, 0.0 },
                 { "Dan Tranh", 2, -79.1, 0.0 },
                 { "Kalimba", 2, -82.6, 0.0 },
-                { "Horn", 1, -86.9, 0.0 },
-                { "Trumpet", 1, -86.4, 0.0 },
-                { "Tuba", 1, -83.9, 0.0 },
-                { "Trombone", 1, -84.9, 0.0 },
-                { "Old Trombone", 1, -80.4, 0.0 },
-                { "Flute", 1, -86.7, 0.0 },
-                { "Clarinet", 1, -87.7, 0.0 },
-                { "Bassoon", 1, -88.7, 0.0 },
-                { "Saxello", 1, -85.7, 0.0 },
-                { "Tenor Sax", 1, -84.7, 0.0 },
-                { "Ocarina", 1, -88.2, 0.0 },
-                { "Harmonica", 1, -87.7, 0.0 },
-                { "Didgeridoo", 1, -78.7, 0.0 },
+                { "Horn", 6, -84.9, 0.0 },
+                { "Trumpet", 6, -84.4, 0.0 },
+                { "Tuba", 7, -81.9, 0.0 },
+                { "Trombone", 7, -82.9, 0.0 },
+                { "Old Trombone", 8, -78.4, 0.0 },
+                { "Flute", 6, -84.7, 0.0 },
+                { "Clarinet", 6, -85.7, 0.0 },
+                { "Bassoon", 3, -86.7, 0.0 },
+                { "Saxello", 7, -83.7, 0.0 },
+                { "Tenor Sax", 7, -82.7, 0.0 },
+                { "Ocarina", 4, -86.2, 0.0 },
+                { "Harmonica", 4, -86.8, 0.0 },
+                { "Didgeridoo", 8, -76.7, 0.0 },
                 { "Marimba", 2, -81.4, 0.0 },
                 { "Vibraphone", 2, -86.4, 0.0 },
                 { "Xylophone", 2, -80.4, 0.0 },
@@ -1083,7 +1084,7 @@ public:
                 { "Tubular Bells", 2, -83.4, 0.0 },
                 { "Tubular Glock", 2, -82.4, 0.0 },
                 { "Hand Chimes", 2, -82.9, 0.0 },
-                { "Wine Glasses", 1, -82.4, 0.0 },
+                { "Wine Glasses", 7, -80.4, 0.0 },
                 { "Timpani", 2, -82.4, 0.0 },
                 { "DX7 BASS 1", 0, -300.0, 8.7 },
                 { "Prophet-5 Sync II", 0, -300.0, 13.3 },
@@ -1099,6 +1100,18 @@ public:
                 { "Pirate Radio", 0, -300.0, 4.6 },
                 { "Cut-Up Chords", 0, -300.0, 3.2 },
                 { "Glitch Pad", 1, -79.4, 0.0 },
+                // 0.24.0 (D596, D597): the loop's crossfade evened by the windows' likeness. On the test library's
+                // stand-in recordings the later notes' 2 ms rise now flags as the first note's did (the loudest within
+                // 2 dB of the first note's; nothing at a loop's join), so the looped stand-ins above count every note's start, and
+                // these two flag where they did not
+                { "Recorders", 2, -87.2, 0.0 },
+                { "Pipe Organ", 2, -87.2, 0.0 },
+                // 0.24.0: the ARP, Oberheim and Alpha Juno sounds whose first 20 ms sit off centre (their low
+                // saws and the hoover's swoop up from an octave below, under a 25 Hz high-pass)
+                { "2600 Sample & Hold", 0, -300.0, 2.5 },
+                { "2600 Three-VCO Lead", 0, -300.0, 2.8 },
+                { "SEM Bass", 0, -300.0, 4.2 },
+                { "Alpha Juno Hoover", 0, -300.0, 3.0 },
             };
             // two sounds may share a name (Kalimba): the larger of each
             const auto ownOf = [](const juce::String& nameText) -> std::optional<Own>
