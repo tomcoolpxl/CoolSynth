@@ -477,16 +477,18 @@ namespace coolsynth::kit
     {
         // WP29: the frame flat in its colour, and the face over it (the board's skin.face, 12 round, 4 above the hint
         // line); no grain, no edge. `area` is the whole board in the caller's pixels.
+        // 0.25.0 (D604): as his page draws it (Consolidate.dc.html lines 60 and 61): the panel, top bar, face's gutters,
+        // hint line and keys, on the desk (#0d1114), its two lower corners 12 round on the page's ground (his body,
+        // #050708); no band of the page's ground round the face
         const auto& p = skin.colours;
-        g.setColour(p.desk);
+        g.setColour(p.page);
         g.fillRect(area);
+        juce::Path panel;
+        panel.addRoundedRectangle(area.getX(), area.getY(), area.getWidth(), area.getHeight(), 12.0f, 12.0f, false, false, true, true);
+        g.setColour(p.desk);
+        g.fillPath(panel);
         if (p.panel != p.desk && ! skin.face.isEmpty())
         {
-            // 0.25.0 (D604): between the top bar and the hint line the page's ground (his body, #050708) round the face,
-            // its gutters and corners; the top bar, the hint line and the keys keep the desk
-            const auto f = skin.face.translated(area.getX(), area.getY());
-            g.setColour(p.page);
-            g.fillRect(juce::Rectangle<float>(area.getX(), f.getY(), area.getWidth(), f.getHeight() + 4.0f).getIntersection(area));
             g.setColour(p.panel);
             g.fillRoundedRectangle(skin.face.translated(area.getX(), area.getY()), 12.0f);
         }

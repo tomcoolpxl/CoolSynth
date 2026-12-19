@@ -35,10 +35,22 @@ namespace
     namespace pv = coolsynth::parameters::v3;
     using coolsynth::panel::PlayStrip;
 
-    // the chain's measures (PlayStrip.cpp, 0.25.0): the chips 42 high from 50, a link 4 + 12 + 4 at full size and 1 +
-    // 12 + 1 at its tightest, a chip 104 in full and never under 32; the scope's box from 808
-    constexpr float rowHeight = 42.0f, chipsFrom = 50.0f, fullLink = 20.0f, tightestLink = 14.0f, fullChip = 104.0f, leastChip = 32.0f;
+    // the chain's measures (PlayStrip.cpp, 0.25.0): the chips 42 high from 54 (the chain plate's x, 26, its 12 of
+    // padding, the row letter's 12 and 4), a link 4 + 12 + 4 at full size and 1 + 12 + 1 at its tightest, never under
+    // 32; the scope's box from 804
+    constexpr float rowHeight = 42.0f, fullLink = 20.0f, tightestLink = 14.0f, leastChip = 32.0f;
+    constexpr float chipsFrom = coolsynth::panel::topLayout::left + coolsynth::panel::topLayout::cardPad + 12.0f + 12.0f + 4.0f;
     constexpr float linkMark = 12.0f;
+
+    /** A chip in full (D604), as the designer's page sizes it: his rows' column (the chain plate's inside, 12 of padding,
+        less the scope's 180 and the 14 before it) holds a row's chips, each "flex: 1" with its 12 wide link mark and 4
+        before the chip, 4 between them; five a row: (column - 4 x 4) / 5 - 16, in whole pixels (132 on today's plate). */
+    float fixesFullChip()
+    {
+        const auto plate = coolsynth::panel::topLayout::chainPlate();
+        const float column = (plate.getRight() - 12.0f - 180.0f - 14.0f) - (plate.getX() + 12.0f);
+        return std::floor((column - 4.0f * 4.0f) / 5.0f - 16.0f);
+    }
     const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
 
     int fixesSoundNamed(const juce::String& wanted)
@@ -357,7 +369,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("A short chain at full size: three VAs into a Ladder, one-line chips 104 wide, links 20");
+        beginTest("A short chain at full size: three VAs into a Ladder, one-line chips the designer's full width (five a row fill his column), links 20");
         auto o = fixesOpenLid();
         expect(o.panel != nullptr);
         if (o.panel == nullptr)
@@ -374,11 +386,16 @@ public:
         {
             const auto& chain = strip.chainShown();
             expect(! chain.crowded, "the short chain at full size");
-            expectWithinAbsoluteError(chain.chipWidth, fullChip, 0.01f, "chips 104");
+            expectWithinAbsoluteError(chain.chipWidth, fixesFullChip(), 0.01f, "chips " + juce::String(fixesFullChip(), 0) + ": " + juce::String(chain.chipWidth, 1));
+            // five chips and four links of 20 end 14 before the scope, within the pixel the whole width leaves
+            const auto* last = fixesChipOf(chain, "A.AMP");
+            expect(last != nullptr && last->area.getRight() <= PlayStrip::scopeBoxArea().getX() - 14.0f + 0.01f
+                       && last->area.getRight() > PlayStrip::scopeBoxArea().getX() - 14.0f - 5.0f,
+                   "the row fills his column: the Amp ends " + (last != nullptr ? juce::String(last->area.getRight(), 1) : juce::String("nowhere")));
             expectWithinAbsoluteError(chain.link, fullLink, 0.01f, "links 4 + 12 + 4");
             expectEquals(static_cast<int>(chain.chips.size()), 5, "VA 1, VA 2, VA 3, Ladder, Amp");
             const auto* g1 = fixesChipOf(chain, "A.G1");
-            expect(g1 != nullptr && std::abs(g1->area.getX() - chipsFrom) < 0.5f, "the first chip at 50");
+            expect(g1 != nullptr && std::abs(g1->area.getX() - chipsFrom) < 0.5f, "the first chip at 54: " + (g1 != nullptr ? juce::String(g1->area.getX(), 1) : juce::String("none")));
             for (const auto& c : chain.chips)
             {
                 expectWithinAbsoluteError(c.area.getHeight(), rowHeight, 0.01f, c.card + ": one line, 42 high");

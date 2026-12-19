@@ -1764,8 +1764,8 @@ public:
                 expectEquals(view.designHeight(), wanted, state);
                 expectEquals(board.getHeight(), view.designHeight(), state + ": the board");
             };
-            // 0.25.0 (D604): the start's views, Controls, Editor and Keys: 232 + 48 + 98 + 522 + 13 + 26 + 69 (was 950)
-            constexpr int startHeight = 1008;
+            // 0.25.0 (D604): the start's views, Controls, Editor and Keys: 232 + 48 + 86 + 522 + 13 + 26 + 69 (was 950)
+            constexpr int startHeight = 996;
             heightIs(startHeight, "normal");
             // WP29: G1 alone in its lane shows every knob it has; with G2 and G3 filled it is a card of four with the
             // rest to unfold
@@ -1798,11 +1798,12 @@ public:
             const auto firstOfRest = "card.A.G1.knob." + juce::String(shown + 1);
             expect(map.find(firstOfRest) != nullptr && map.find(firstOfRest) == map.find("card.A.G1.opened.knob." + juce::String(shown + 1)),
                    "the first of the rest: " + firstOfRest);
-            expectEquals(rack.unfolded().knobsAcrossNow(), 14, "VA's 14 in one row (rows of at most 15)");
+            // 0.25.0 (D604): rows of at most 13 (the left lane's 840), so VA's 14 are two rows of 7
+            expectEquals(rack.unfolded().knobsAcrossNow(), 7, "VA's 14 in two rows of 7 (rows of at most 13)");
             heightIs(startHeight, "opened: over the lanes, the window's height kept");
-            // 0.11.0 (WP34): one row of 14 is a card's height, on its card's top, so it stays over its own lane (the
-            // unfolded card grew down over the filters)
-            expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 97, "one row: 97 high (WP40)");
+            // 0.11.0 (WP34): one row of 14 was a card's height; 0.25.0: two rows, 97 + 76 + 8, raised over the Filters
+            // lane under it, on its card's top
+            expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 181, "two rows: 181 high");
             if (auto* g1 = map.find("card.A.G1"))
                 expectEquals(rack.unfolded().getY(), board.getLocalArea(g1, g1->getLocalBounds()).getY(), "on its card's top");
             // a click elsewhere folds it, as the two-faces mock-up has it
@@ -2354,7 +2355,8 @@ public:
         // the master's six do not fit even very narrow (6 x 58 + 40 = 388 in its 314): all very narrow, sharing it.
         // Was: eight very narrow, F6, F5, I4, I2, I1, I6, I3 and F4
         // 0.14.0 (WP40): the layer's six at one knob are 6 x 155 = 930 in its 818 (848 less five gaps of 6); one folded
-        // 833, still too wide; two folded, Flanger (I4) and LoFi (I2), touched longest ago, 736
+        // 833, still too wide; two folded, Flanger (I4) and LoFi (I2), touched longest ago, 736. 0.25.0 (D604): the same
+        // in its 810 (840 less the gaps)
         const std::vector<const char*> twelveSlim { "F6", "F5", "F4", "F3", "F2", "F1", "I4", "I2" };
         // 0.12.0 (WP38): the master's room is 314, 266 less the gap and its "+": two at one knob with the tab are 312, so
         // the one touched longer ago, Delay (F1), is very narrow (218) and Reverb keeps one knob; three are all very
@@ -2364,7 +2366,7 @@ public:
         return {
             { "two", { { "F1", "Delay" }, { "F2", "Reverb" } }, { "F2", "F1" }, {}, { "F1" } },
             { "three", { { "I2", "Chorus" }, { "F1", "Delay" }, { "F2", "Reverb" } }, { "I2", "F2", "F1" }, {}, { "F1" } },
-            // 0.14.0 (WP40): the master's room is 324 (934 to 1258), 284 less the gaps and its "+": three at one knob are
+            // 0.14.0 (WP40): the master's room is 324 (934 to 1258; 0.25.0: 930 to 1254), 284 less the gaps and its "+": three at one knob are
             // 465, one folded 368, two folded 271: Reverb, the newest, keeps a knob (kept Delay keeps it in "five-kept")
             { "five", { { "I1", "Drive" }, { "I2", "Chorus" }, { "F1", "Delay" }, { "F2", "Reverb" }, { "F3", "EQ" } },
               { "F2", "I2", "F3", "F1", "I1" }, {}, { "F1", "F3" } },
@@ -2485,7 +2487,7 @@ public:
         beginTest("What touches a card: a setting changed from outside, not a routing; a sound loaded starts every card whole");
         touches(*synth, *panel);
 
-        beginTest("An effect's card with all settings: every setting in rows of at most 14, its width, on its card's top; its smaller arrow closes it, its names back");
+        beginTest("An effect's card with all settings: every setting in rows of at most 13, its width, on its card's top; its smaller arrow closes it, its names back");
         unfoldedEffect(*synth, *panel);
 
         beginTest("The frame time of a layer tab with twelve effects, two of them automated in turn");
@@ -2620,8 +2622,9 @@ public:
                 expectEquals(w, i < 6 ? 58 : masterSlimWidth, what + ": " + code + " " + size);
             else // WP39: the side column's 14 whether it hides settings or not
                 expectEquals(w, 80 + 54 * knobs + 21, what + ": " + code + " " + size + (hides ? ", hiding settings," : ", showing all,") + " wide");
-            // 0.14.0 (WP40): each in its own lane, the layer's 44 to 892, the master's 934 to 1258
-            expect(at.getX() >= (i < 6 ? 44 : 934) && at.getRight() <= (i < 6 ? 892 : 1258), what + ": " + code + " in its lane: " + at.toString());
+            // 0.14.0 (WP40): each in its own lane, the layer's 44 to 892, the master's 934 to 1258; 0.25.0 (D604): 48 to
+            // 888 and 930 to 1254
+            expect(at.getX() >= (i < 6 ? 48 : 930) && at.getRight() <= (i < 6 ? 888 : 1254), what + ": " + code + " in its lane: " + at.toString());
             for (const auto& other : placed)
                 expect(! other.expanded(5, 0).intersects(at), what + ": " + code + " 6 from the next");
             placed.add(at);
@@ -2639,7 +2642,7 @@ public:
             // 0.12.0 (WP38, Q7 B): the layer's lane (0, to 910) and the master's (1, to 1260) each by the rule: the most
             // knobs and the lane's end per lane (was one lane to 1260)
             const auto laneOf = [](const char* code) { return juce::String(code).startsWith("F") ? 1 : 0; };
-            const int laneEnd[2] { 892, 1258 }; // WP40
+            const int laneEnd[2] { 888, 1254 }; // 0.25.0 (D604; WP40's 892 and 1258)
             int most[2] {};
             for (const auto& [code, type] : row.filled)
                 most[laneOf(code)] = juce::jmax(most[laneOf(code)], knobsOf(map, code));
@@ -2664,10 +2667,10 @@ public:
             }
             checkLane(synth, panel, row.name);
             const int right = rowRight(map, panel.board(), 0), masterRight = rowRight(map, panel.board(), 1);
-            expect(right <= 892, juce::String(row.name) + ": the layer's lane ends at " + juce::String(right));
-            expect(masterRight <= 1258, juce::String(row.name) + ": the master's lane ends at " + juce::String(masterRight));
-            logMessage(juce::String(row.name) + ": " + said.joinIntoString(", ") + "; the lanes end at " + juce::String(right) + " of 892 and "
-                       + juce::String(masterRight) + " of 1258");
+            expect(right <= 888, juce::String(row.name) + ": the layer's lane ends at " + juce::String(right));
+            expect(masterRight <= 1254, juce::String(row.name) + ": the master's lane ends at " + juce::String(masterRight));
+            logMessage(juce::String(row.name) + ": " + said.joinIntoString(", ") + "; the lanes end at " + juce::String(right) + " of 888 and "
+                       + juce::String(masterRight) + " of 1254");
         }
     }
 
@@ -2692,10 +2695,10 @@ public:
                 const int right = rowRight(panel.board().map(), panel.board(), 0), masterRight = rowRight(panel.board().map(), panel.board(), 1);
                 widest = juce::jmax(widest, right);
                 widestMaster = juce::jmax(widestMaster, masterRight);
-                expect(right <= 892, juce::String(filled) + " filled from type " + juce::String(shift + 1) + ": the layer's lane ends at " + juce::String(right));
-                expect(masterRight <= 1258, juce::String(filled) + " filled from type " + juce::String(shift + 1) + ": the master's lane ends at " + juce::String(masterRight));
+                expect(right <= 888, juce::String(filled) + " filled from type " + juce::String(shift + 1) + ": the layer's lane ends at " + juce::String(right));
+                expect(masterRight <= 1254, juce::String(filled) + " filled from type " + juce::String(shift + 1) + ": the master's lane ends at " + juce::String(masterRight));
             }
-        logMessage("every count of every type: the layer's lane's farthest right " + juce::String(widest) + " of 892, the master's " + juce::String(widestMaster) + " of 1258");
+        logMessage("every count of every type: the layer's lane's farthest right " + juce::String(widest) + " of 888, the master's " + juce::String(widestMaster) + " of 1254");
     }
 
     void everyType(SynthAudioProcessor& synth, PanelEditor& panel)
@@ -2773,7 +2776,7 @@ public:
         // lane, the rest with a knob; the master's six all folded in their own lane, whatever is touched, so the clicks
         // below are on the layer's cards (were Drive, I1, and Stutter, F6, of eight very narrow in one lane)
         build(synth, panel, pageRows()[5]);
-        // 0.14.0 (WP40): two folded in the layer's 848, Flanger and LoFi; Drive (I1) the normal card touched longest ago
+        // 0.14.0 (WP40): two folded in the layer's 848 (0.25.0: 840), Flanger and LoFi; Drive (I1) the normal card touched longest ago
         expectEquals(sizeOf(map, "I4"), juce::String("folded by the lane"), "Flanger, touched long ago");
         expectEquals(sizeOf(map, "I2"), juce::String("folded by the lane"), "LoFi too (WP40)");
         expect(knobsOf(map, "I1") >= 1, "Drive normal before the click: " + sizeOf(map, "I1"));
@@ -2864,7 +2867,7 @@ public:
         const auto frame = [&] { now += 1.0 / 60.0; board.frame(now); };
         frame();
         expectEquals(sizeOf(map, "I4"), juce::String("folded by the lane"), "Flanger, touched longest ago in its lane");
-        // 0.14.0 (WP40): LoFi (I2) folded too in the layer's 848; Drive (I1) the normal card touched longest ago
+        // 0.14.0 (WP40): LoFi (I2) folded too in the layer's 848 (0.25.0: 840); Drive (I1) the normal card touched longest ago
         expect(knobsOf(map, "I1") >= 1, "Drive normal before: " + sizeOf(map, "I1"));
         // a setting changed from outside (a controller, the host): its card is touched and unfolds; the normal card
         // touched longest ago in its lane gives way (0.12.0, WP38: LoFi, I2; was EQ, F3)
@@ -2962,13 +2965,14 @@ public:
         // 0.11.0 (WP34, q7 C): every setting in rows of at most 14 (WP36; was 15), balanced, at least as many across as the
         // card shows; 84 + 54 a knob (WP36; was 52) + 14 for its tab wide; 114 high, 76 + 8 more for a second row; on its
         // card's top, from its card's x, moved left to end by 1260 (was: the card's own width, rows of its knob count under it)
-        const int rows = (places + 13) / 14;
+        // 0.25.0 (D604): rows of at most 13, what the left lane's 840 holds
+        const int rows = (places + 12) / 13;
         const int across = juce::jmax(n, (places + rows - 1) / rows);
         const int width = 80 + 54 * across + 21; // WP40
         const int height = 97 + 76 * (rows - 1) + (rows > 1 ? 8 : 0);
         expectEquals(unfolded.getWidth(), width, "its width: " + juce::String(across) + " across");
         expectEquals(juce::roundToInt(unfolded.cardHeight()), height, "its height: " + juce::String(rows) + " rows");
-        expectEquals(unfolded.getX(), juce::jmax(44, juce::jmin(cardArea.getX(), 1258 - width)), "from its card's x, within the lane (WP40)");
+        expectEquals(unfolded.getX(), juce::jmax(48, juce::jmin(cardArea.getX(), 1254 - width)), "from its card's x, within the lane (0.25.0: 48 to 1254)");
         expectEquals(unfolded.getY(), cardArea.getY(), "on its card's top");
         expect(sizeOf(map, "F1") == "all settings", sizeOf(map, "F1")); // WP39: was "opened"
         expect(valueOf(map, "card.M.F1.opened").contains(juce::String(across) + " across, " + juce::String(rows) + (rows == 1 ? " row" : " rows")),
@@ -3065,7 +3069,7 @@ public:
         // leave the two one normal place (was A.I2, A.I3 and M.F2 kept in the shared lane). WP39: unchanged, every card
         // of one knob here hides settings and had the 14 already
         auto& view = synth.getViewState();
-        // 0.14.0 (WP40): four of one knob and two folded fit the layer's 848 (five and one do not): three kept leave the
+        // 0.14.0 (WP40): four of one knob and two folded fit the layer's 848 (0.25.0: 840; five and one do not): three kept leave the
         // two one normal place (was four kept, of five places)
         for (const char* code : { "A.I2", "A.I3", "A.I5" })
         {

@@ -137,13 +137,14 @@ private:
     void heights()
     {
         // 0.25.0 (D604): the four views stacked under the bar (ViewState::exactDesignHeight): Controls, Editor and Keys
-        // 1008; Controls hidden 98 less; the Editor hidden too 388; the old closed lid's picture (Play shown) 590
-        beginTest("Controls, Editor and Keys 1008; Controls hidden 910; the Editor hidden too 388; Play shown 590 (0.25.0)");
+        // 996 (the pinned row 76); Controls hidden 86 less; the Editor hidden too 388; the old closed lid's picture (Play
+        // shown) 590
+        beginTest("Controls, Editor and Keys 996; Controls hidden 910; the Editor hidden too 388; Play shown 590 (0.25.0)");
         auto o = board40::open(1, true);
         if (o->panel == nullptr)
             return;
         auto& board = o->panel->board();
-        expectEquals(board.designHeight(), 1008, "Controls, Editor, Keys");
+        expectEquals(board.designHeight(), 996, "Controls, Editor, Keys");
         (void) o->panel->clickForMcp("view.controls");
         o->panel->frameNow();
         expectEquals(board.designHeight(), 910, "Controls hidden");
@@ -158,10 +159,10 @@ private:
     void tabRow()
     {
         // 0.25.0 (D604, TopLayout.h): the bar's plates 10 under the strip (242), 38 high, their buttons 5 in (247), 28 high.
-        // The left plate from 16: Layer A and B joined 1 apart, Matrix 8 after, Copy to B 8 after that, 94 wide. The right
-        // plate ending on 1264: the eye, then Controls, Play, Editor, Keys joined, Keys 5 in from its right. Balance is
-        // the top card's first slider now, 6 into the sliders' row
-        beginTest("the bar's buttons at 247, 28 high; the tabs from 21; the view switch ending on 1259; Balance in the sliders' row");
+        // The left plate from 20 (his content, 20 to 1260): Layer A and B joined 1 apart, Matrix 8 after, Copy to B 8 after
+        // that, 94 wide. The right plate ending on 1260: the eye, then Controls, Play, Editor, Keys joined, Keys 5 in from
+        // its right. Balance is the top card's first slider now, 6 into the sliders' row
+        beginTest("the bar's buttons at 247, 28 high; the tabs from 25; the view switch ending on 1255; Balance in the sliders' row");
         auto o = board40::open(1, true);
         if (o->panel == nullptr)
             return;
@@ -169,7 +170,7 @@ private:
         namespace tl = coolsynth::panel::topLayout;
         const int buttonTop = static_cast<int>(tl::buttonTop), buttonHeight = static_cast<int>(tl::buttonHeight);
         const auto a = board40::areaOf(board, "tab.layerA"), b = board40::areaOf(board, "tab.layerB"), m = board40::areaOf(board, "tab.matrix");
-        expect(a.getX() == 16 + 5 && a.getY() == buttonTop && a.getHeight() == buttonHeight, "Layer A at 21, 247: " + board40::said(a));
+        expect(a.getX() == 20 + 5 && a.getY() == buttonTop && a.getHeight() == buttonHeight, "Layer A at 25, 247: " + board40::said(a));
         expect(b.getX() == a.getRight() + 1 && b.getY() == buttonTop, "Layer B joined 1 after A: " + board40::said(b));
         expect(m.getX() == b.getRight() + 8 && m.getY() == buttonTop, "Matrix 8 after: " + board40::said(m));
         expect(std::abs(a.getWidth() - 65) <= 1 && std::abs(b.getWidth() - 64) <= 1 && std::abs(m.getWidth() - 58) <= 1,
@@ -186,7 +187,7 @@ private:
                 expect(v.getX() == before.getRight() + 1, views[i] + " joined 1 after the one before: " + board40::said(v));
             before = v;
         }
-        expectEquals(before.getRight(), 1264 - 5, "Keys 5 in from the right plate's end");
+        expectEquals(before.getRight(), 1260 - 5, "Keys 5 in from the right plate's end");
         expect(board40::areaOf(board, "pinned") == board40::areaOf(board, "view.controls"), "\"pinned\" names Controls");
         expect(board40::areaOf(board, "lid") == board40::areaOf(board, "view.editor"), "\"lid\" names Editor");
         const auto balance = board40::areaOf(board, "tab.balance");
@@ -198,8 +199,8 @@ private:
 
     void lanes()
     {
-        // 0.25.0 (D604): the Editor's first lane 10 under the pinned row (its 10 and 88 under the bar), or 10 under the bar
-        beginTest("the lanes from 388 (290 with Controls hidden), the cards 97 high from 44, Amp EG 316 wide at 934; the places 148 by 64");
+        // 0.25.0 (D604): the Editor's first lane 10 under the pinned row (its 10 and 76 under the bar), or 10 under the bar
+        beginTest("the lanes from 376 (290 with Controls hidden), the cards 97 high from 48, Amp EG 316 wide at 930; the places 148 by 64");
         namespace tl = coolsynth::panel::topLayout;
         for (const bool pinnedShown : { true, false })
         {
@@ -210,24 +211,25 @@ private:
             const int barFoot = tl::stripHeight + tl::barHeight; // 280
             const int lanesTop = barFoot + (pinnedShown ? tl::sectionGap + tl::pinnedLaneHeight : 0) + tl::sectionGap;
             const auto g1 = board40::areaOf(board, "card.A.G1");
-            expect(g1.getX() == 44 && g1.getY() == lanesTop + 6 && g1.getHeight() == 97, "Src 1 at 44, 6 into its lane, 97 high: " + board40::said(g1));
+            expect(g1.getX() == 48 && g1.getY() == lanesTop + 6 && g1.getHeight() == 97, "Src 1 at 48, 6 into its lane, 97 high: " + board40::said(g1));
             const auto amp = board40::areaOf(board, "card.A.AMPEG");
-            expect(amp.getX() == 934 && amp.getWidth() == 316 && amp.getY() == lanesTop + 6, "Amp EG at 934, 316 wide: " + board40::said(amp));
+            expect(amp.getX() == 930 && amp.getWidth() == 316 && amp.getY() == lanesTop + 6, "Amp EG at 930, 316 wide: " + board40::said(amp));
             const auto p1 = board40::areaOf(board, "card.A.P1");
             expect(p1.getY() == lanesTop + 109 + 8 + 6, "Filters 8 under Sources: " + board40::said(p1));
             const auto eg = board40::areaOf(board, "card.A.EG");
-            expect(eg.getX() == 934 && eg.getY() == p1.getY(), "EG under Amp EG: " + board40::said(eg));
+            expect(eg.getX() == 930 && eg.getY() == p1.getY(), "EG under Amp EG: " + board40::said(eg));
             if (pinnedShown)
             {
                 const auto one = board40::areaOf(board, "macro.1");
-                // the knob's part runs from the section's top to the place's foot: 22 in, 64 high; 0.25.0 (D604): the
-                // places 148 wide at 28 + 153.75 i, the section under the bar (280)
-                expect(one.getX() == 28 && one.getY() == barFoot && one.getBottom() == barFoot + 22 + 64 && one.getWidth() == 148,
-                       "place 1 at 28, 22 into the pinned row's section, 64 high, 148 wide: " + board40::said(one));
+                // the knob's part runs from the section's top to the place's foot: 16 in (296 on the board), 64 high;
+                // 0.25.0 (D604): the places 148 wide at 26 + 154.25 i in his card (20 to 1260, 6 of padding), the section
+                // under the bar (280)
+                expect(one.getX() == 26 && one.getY() == barFoot && one.getBottom() == barFoot + 16 + 64 && one.getWidth() == 148,
+                       "place 1 at 26, 16 into the pinned row's section, 64 high, 148 wide: " + board40::said(one));
                 const auto two = board40::areaOf(board, "macro.2");
-                expect(two.getX() - one.getX() == 154, "the second place at round(28 + 153.75): " + board40::said(two));
+                expect(two.getX() - one.getX() == 154, "the second place at round(26 + 154.25): " + board40::said(two));
                 const auto eight = board40::areaOf(board, "macro.8");
-                expectEquals(eight.getX(), juce::roundToInt(28.0f + 153.75f * 7.0f), "the eighth place");
+                expectEquals(eight.getX(), 1106, "the eighth place, round(26 + 154.25 x 7), ending on 1254");
             }
             else
                 expect(board40::areaOf(board, "macro.1").isEmpty(), "no place while the bar is hidden");
@@ -301,7 +303,7 @@ private:
     void hide()
     {
         // 0.25.0 (D604): the view switch's Controls (was Hide pinned and Pinned (N)): on while the pinned row shows
-        beginTest("Controls hides the pinned row, the panel 98 shorter, the switch off; a second click shows it again");
+        beginTest("Controls hides the pinned row, the panel 86 shorter, the switch off; a second click shows it again");
         auto o = board40::open(1, true);
         if (o->panel == nullptr)
             return;
@@ -313,7 +315,7 @@ private:
         (void) panel.clickForMcp("view.controls");
         panel.frameNow();
         expect(! o->synth->getViewState().macrosOpen, "hidden");
-        expect(before - panel.board().designHeight() == 98, "98 shorter: " + juce::String(before - panel.board().designHeight()));
+        expect(before - panel.board().designHeight() == 86, "86 shorter (its 10 and his 76): " + juce::String(before - panel.board().designHeight()));
         expect(button != nullptr && ! button->isLit(), "hidden: Controls off");
         expect(button != nullptr && button->getHelpText().startsWith("Show controls"), "its hint: " + (button != nullptr ? button->getHelpText() : juce::String()));
         (void) panel.clickForMcp("view.controls");

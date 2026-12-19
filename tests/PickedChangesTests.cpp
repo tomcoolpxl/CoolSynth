@@ -221,7 +221,7 @@ namespace picked
     /** Each one's place in the Arp card's two rows of seven (ArpBox.cpp's table): 0 to 6 the upper, 7 to 13 the lower. */
     const int arpPlaces[] { 0, 1, 2, 3, 4, 7, 5, 6, 8, 9, 10, 11, 12, 13 };
 
-    /** The Play lanes' top with Controls shown: 10 under the pinned row (388). */
+    /** The Play lanes' top with Controls shown: 10 under the pinned row (376). */
     constexpr float playTop = coolsynth::panel::closedLid::lanesTop;
 } // namespace picked
 } // namespace
@@ -451,13 +451,13 @@ private:
     {
         using namespace picked;
         auto& board = o.panel->board();
-        // 0.14.0 (WP40, D566): the cards 6 after the strips, the right lane at 906
-        beginTest("The layer's effects from 44, the master's from 934 under Filter env, the strips at 16 and 906");
+        // 0.14.0 (WP40, D566): the cards 6 after the strips, the right lane at 906; 0.25.0 (D604): the strips at 20 and 902
+        beginTest("The layer's effects from 48, the master's from 930 under Filter env, the strips at 20 and 902");
         effects(*o.synth, false, 2);
         effects(*o.synth, true, 2);
         o.panel->frameNow();
-        expectEquals(areaOf(board, "card.A.I1").getX(), 44, "I1 at 44");
-        expectEquals(areaOf(board, "card.M.F1").getX(), 934, "F1 at 934");
+        expectEquals(areaOf(board, "card.A.I1").getX(), 48, "I1 at 48");
+        expectEquals(areaOf(board, "card.M.F1").getX(), 930, "F1 at 930");
         expectEquals(areaOf(board, "card.M.F1").getY(), areaOf(board, "card.A.I1").getY(), "on the layer's cards' top");
         const auto eg = areaOf(board, "card.A.EG");
         expectEquals(areaOf(board, "card.M.F1").getX(), eg.getX(), "under the EG card's x");
@@ -466,7 +466,7 @@ private:
         expect(master.has_value(), "the Master effects strip drawn");
         if (master.has_value())
         {
-            expectEquals(master->getX(), 906.0f, "the strip at 906");
+            expectEquals(master->getX(), 902.0f, "the strip at 902");
             expectEquals(master->getWidth(), 22.0f, "22 wide, joined");
             expectEquals(master->getY(), static_cast<float>(areaOf(board, "card.A.I1").getY() - 6), "the lane's top, 6 over the cards");
         }
@@ -482,7 +482,7 @@ private:
         o.panel->frameNow();
         const juce::String lane = master ? "the master's lane" : "the layer's lane";
         beginTest(lane + " with " + juce::String(count) + " effects: inside the lane, 6 apart, the \"+\" after them");
-        const float left = master ? 934.0f : 44.0f, right = master ? 1258.0f : 892.0f; // WP40
+        const float left = master ? 930.0f : 48.0f, right = master ? 1254.0f : 888.0f; // 0.25.0 (D604)
         juce::Array<int> knobs;
         juce::StringArray widths;
         int lastRight = -1;
@@ -510,7 +510,8 @@ private:
         logMessage(lane + ", " + juce::String(count) + ": widths " + widths.joinIntoString(", "));
         // the four fixed cases (the brief's): two layer effects 6 and 5, three 3 each; two master effects one with a
         // knob and one very narrow, three all very narrow (WP39: "folded by the lane"; the counts hold with the side
-        // column on every card: 422 + 8 + 368 = 798 of 822, 3 x 260 + 16 = 796 of 822)
+        // column on every card: 422 + 8 + 368 = 798 of 822, 3 x 260 + 16 = 796 of 822; 0.25.0 (D604): 425 + 6 + 371 = 802
+        // and 3 x 263 + 12 = 801 of 812, the layer's 840 less its "+")
         auto sorted = knobs;
         sorted.sort();
         juce::StringArray said;
@@ -538,7 +539,7 @@ private:
         auto parts = drawnOnBoard(board);
         expect(drawn(parts, "label idle", "Master effects").has_value(), "grey with none");
         const auto plus = areaOf(board, "add.master");
-        expectEquals(plus.getX(), 934, "\"+ Add a master effect\" at the lane's card place");
+        expectEquals(plus.getX(), 930, "\"+ Add a master effect\" at the lane's card place");
         effects(*o.synth, true, 1);
         o.panel->frameNow();
         parts = drawnOnBoard(board);
@@ -696,18 +697,18 @@ private:
         using namespace picked;
         auto& board = o.panel->board();
         // 0.18.0 (WP42): his order, the Arp, the Chord, then the Voices, 10 apart; 0.25.0 (D604): the Play view's lanes
-        // across the panel, the Voices lane ending on 1264, 10 under the pinned row (388)
-        beginTest("The lane 1020 to 1264 after the Chord, its four 54 apart from the card's 27 on the Arp's upper knob line");
+        // across the panel, the Voices lane ending on 1260, 10 under the pinned row (376)
+        beginTest("The lane 1016 to 1260 after the Chord, its four 54 apart from the card's 27 on the Arp's upper knob line");
         const auto lane = areaOf(board, "lane.voices");
         const int top = juce::roundToInt(playTop);
-        expect(lane == juce::Rectangle<int>(1020, top, 244, 192), "the lane: " + lane.toString());
+        expect(lane == juce::Rectangle<int>(1016, top, 244, 192), "the lane: " + lane.toString());
         expectEquals(areaOf(board, "lane.chord").getRight() + 10, lane.getX(), "10 after the Chord");
         expectEquals(areaOf(board, "lane.arp").getRight() + 10, areaOf(board, "lane.chord").getX(), "the Chord 10 after the Arp");
         const char* four[] { "mode", "voices", "glide", "bend" };
         for (int i = 0; i < 4; ++i)
         {
             const auto c = centreOf(board, "closed.voices." + juce::String(four[i]));
-            expectWithinAbsoluteError(c.x, 1044.0f + 27.0f + 54.0f * static_cast<float>(i), 0.51f, juce::String(four[i]) + "'s x");
+            expectWithinAbsoluteError(c.x, 1040.0f + 27.0f + 54.0f * static_cast<float>(i), 0.51f, juce::String(four[i]) + "'s x"); // the card at 1016 + 24
             expectWithinAbsoluteError(c.y, playTop + 6.0f + 58.0f, 0.51f, juce::String(four[i]) + "'s y");
         }
         beginTest("Their values printed as the parameters say them; Mode stepped over its choices, Voices and Bend whole numbers, Glide smooth");
@@ -811,20 +812,20 @@ public:
     }
 
 private:
-    /** 0.25.0 (D604): the Arp from 16 to 810 whatever the arp does, the Chord (190) and the Voices (244) 10 apart after it,
-        to 1264; the Sounds lane and the buttons' column went (the sound list is a popup under the sound's name). */
+    /** 0.25.0 (D604): the Arp from 20 to 806 whatever the arp does, the Chord (190) and the Voices (244) 10 apart after it,
+        to 1260; the Sounds lane and the buttons' column went (the sound list is a popup under the sound's name). */
     void lanesAddUp(coolsynth::panel::Board& board, const juce::String& when)
     {
         using namespace picked;
         const auto arp = areaOf(board, "lane.arp"), voices = areaOf(board, "lane.voices"), chord = areaOf(board, "lane.chord");
-        expectEquals(arp.getX(), 16, when + ": the Arp from 16");
-        expectEquals(arp.getWidth(), 794, when + ": the Arp lane's width");
+        expectEquals(arp.getX(), 20, when + ": the Arp from 20");
+        expectEquals(arp.getWidth(), 786, when + ": the Arp lane's width");
         expectEquals(arp.getY(), juce::roundToInt(playTop), when + ": the lanes 10 under the pinned row");
         expectEquals(chord.getWidth(), 190, when + ": the Chord lane's width");
         expectEquals(voices.getWidth(), 244, when + ": the Voices lane's width");
         expectEquals(arp.getRight() + 10, chord.getX(), when + ": the Chord 10 after the Arp");
         expectEquals(chord.getRight() + 10, voices.getX(), when + ": Voices 10 after the Chord");
-        expectEquals(voices.getRight(), 1264, when + ": to 1264, the right line");
+        expectEquals(voices.getRight(), 1260, when + ": to 1260, the right line");
     }
 
     /** All fourteen in view, on or off (D604: pale while the arp is off), and Latch with them. */
@@ -841,7 +842,7 @@ private:
         using namespace picked;
         auto& panel = *o.panel;
         auto& board = panel.board();
-        beginTest("Basic Arp: the arp on, the lane 794 with all fourteen knobs in two rows of seven, Rate first");
+        beginTest("Basic Arp: the arp on, the lane 786 with all fourteen knobs in two rows of seven, Rate first");
         expect(board.arpBox().arpOnShown(), "the arp on");
         lanesAddUp(board, "on");
         allInView(board, "on");
@@ -952,7 +953,7 @@ private:
         auto& board = o->panel->board();
         beginTest(which + ": the Play view's lanes share their top, their strips, their cards' top and the upper knob line");
         const auto parts = drawnOnBoard(board);
-        // 0.25.0 (D604): the Play view's lanes, 10 under the pinned row (388) and 192 high
+        // 0.25.0 (D604): the Play view's lanes, 10 under the pinned row (376) and 192 high
         const float top = playTop, bottom = playTop + coolsynth::panel::closedLid::laneHeight;
         std::vector<juce::Rectangle<float>> labels, lanes;
         for (const auto& p : parts)
@@ -966,7 +967,7 @@ private:
         for (const auto& l : labels)
             said.add(l.toString());
         logMessage(which + ": the strips " + said.joinIntoString(" | "));
-        // 0.25.0 (D604): the Arp lane from 16, the Voices from 1020
+        // 0.25.0 (D604): the Arp lane from 20, the Voices from 1016
         const float arpX = coolsynth::panel::closedLid::arpLane(top).getX(), voicesX = coolsynth::panel::closedLid::voicesLane(top).getX();
         const auto voicesLabel = std::find_if(labels.begin(), labels.end(), [voicesX](const auto& a) { return a.getX() > voicesX - 2.0f && a.getX() < voicesX + 10.0f; });
         const auto arpLabel = std::find_if(labels.begin(), labels.end(), [arpX](const auto& a) { return a.getX() > arpX - 2.0f && a.getX() < arpX + 10.0f; });
@@ -999,7 +1000,7 @@ private:
         const auto master = drawn(parts, "label", "Master effects");
         std::optional<juce::Rectangle<float>> layerStrip;
         for (const auto& p : parts)
-            if (p.kind == "label" && p.area.getX() == 16.0f && std::abs(p.area.getY() - static_cast<float>(i1.getY() - 6)) < 0.6f) // WP40: the cards 6 in
+            if (p.kind == "label" && p.area.getX() == 20.0f && std::abs(p.area.getY() - static_cast<float>(i1.getY() - 6)) < 0.6f) // WP40: the cards 6 in; 0.25.0: the strip at 20
                 layerStrip = p.area;
         expect(master.has_value() && layerStrip.has_value(), which + ": both strips drawn");
         if (master.has_value() && layerStrip.has_value())

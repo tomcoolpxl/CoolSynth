@@ -15,6 +15,7 @@
 #include "plugin/panel/MainKnobs.h"
 #include "plugin/panel/Menu.h"
 #include "plugin/panel/Rack.h"
+#include "plugin/panel/TopLayout.h"
 #include "synth/v3/ModMatrix.h"
 #include "synth/v3/Modulation.h"
 #include "ui/controls/Knob.h"
@@ -44,10 +45,12 @@ namespace coolsynth::panel
 
         // WP42 (0.18.0), the designer's Matrix lane: 10 under the tab row (or the Pinned bar), to 13 over the hint line as
         // the layer tab's lanes; its strip 22 wide joined at its left; his box 28 in from the lane's left and 6 from its
-        // other edges, a card's plate 8 round; inside it 14 each side (the content 58 to 1244) and 12 down his head line
-        constexpr float laneX = 16.0f, laneTop = 10.0f, laneWidth = 1248.0f, laneFoot = 13.0f, stripWidth = 22.0f;
-        constexpr float boxX = 44.0f, boxTop = 16.0f, boxRight = 1258.0f, boxFoot = laneFoot + 6.0f;
-        constexpr float contentX = 58.0f, rightEdge = 1244.0f, headsMiddle = boxTop + 12.0f + 8.0f;
+        // other edges, a card's plate 8 round; inside it 14 each side (the content 58 to 1244; 62 to 1240 since 0.25.0) and 12 down his head line
+        // 0.25.0 (D604): on the designer's content, 20 to 1260 (TopLayout.h): the lane from 20, 1240 wide, the box 48 to
+        // 1254, the content 62 to 1240
+        constexpr float laneX = topLayout::left, laneTop = 10.0f, laneWidth = topLayout::right - topLayout::left, laneFoot = 13.0f, stripWidth = 22.0f;
+        constexpr float boxX = laneX + 28.0f, boxTop = 16.0f, boxRight = laneX + laneWidth - 6.0f, boxFoot = laneFoot + 6.0f;
+        constexpr float contentX = boxX + 14.0f, rightEdge = boxRight - 14.0f, headsMiddle = boxTop + 12.0f + 8.0f;
         constexpr float matrixDial = 30.8f; // WP36: the grid knob's ring as before (its track's outer edge), the new look
         // The foot line, 6 over the box's foot: his note at the left, Grid and List (WP41's buttons, 28 high) at the right
         constexpr float footControl = 28.0f, footInset = 6.0f;
@@ -57,10 +60,11 @@ namespace coolsynth::panel
         constexpr int rowX = static_cast<int>(contentX) - 6, rowWidth = static_cast<int>(rightEdge - contentX) + 12, rowHeight = 30, rowPitch = 36;
         constexpr int groupGap = 12, headHeight = 10, headGap = 4;
         // In a row (its own pixels, from rowX): his source well 150 by 28, the amount's track 220 at his 162 and its value
-        // well at his 394, the target at his 474; the app's Scaled by at 974 on the board, the curve's word ending 28
-        // before the content's right, his × 16 wide at its end (its click 24 square)
+        // well at his 394, the target at his 474; the app's Scaled by at 970 on the board, the curve's word ending 28
+        // before the content's right, his × 16 wide at its end (its click 24 square). 0.25.0 (D604): the row 8 narrower
+        // on his content (1190), Scaled by, the curve and the × 8 further left
         constexpr float numberX = 6.0f, nameX = 26.0f, sourceX = 6.0f, sourceWidth = 150.0f, amountX = 168.0f, targetX = 480.0f,
-                        viaX = 922.0f, curveRight = 1164.0f, removeMiddle = 1184.0f;
+                        viaX = 914.0f, curveRight = static_cast<float>(rowWidth) - 6.0f - 28.0f, removeMiddle = static_cast<float>(rowWidth) - 6.0f - 8.0f;
         const std::array<float, 4> headX { contentX, contentX + 160.0f, contentX + 470.0f, contentX + viaX - sourceX };
         const char* const headWords[] { "Modulator", "Amount", "Moves", "Scaled by" }; // 0.25.0 (D604): his "Modulator" (was "Source"); Scaled by kept (D591)
         juce::Font wellWordsFont() { return kit::cssFont(kit::Face::labelBold, 11.0f); } // his source well: Inter 11 SemiBold

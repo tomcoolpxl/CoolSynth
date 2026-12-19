@@ -78,7 +78,7 @@ Units:
   - play: 109
   - layerA: 219
   - matrix: 134
-- Panel: 1280 wide, 688 high in the play state, 1008 as it first opens.
+- Panel: 1280 wide, 676 high in the play state, 996 as it first opens.
 
 ## Module types and their knobs
 

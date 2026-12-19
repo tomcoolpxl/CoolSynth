@@ -163,7 +163,7 @@ public:
 
     PICK_TEST_APART void gridFirstAndLaidOut()
     {
-        beginTest("The grid first, Grid's button before List's; WP42's measures: Grid and List at the box's foot, cells from 254, 70 a column, rows from 64, a row 40, the knob's middle 20 down it");
+        beginTest("The grid first, Grid's button before List's; WP42's measures: Grid and List at the box's foot, cells from 258, 70 a column, rows from 64, a row 40, the knob's middle 20 down it");
         Rig rig("Supersaw");
         expect(rig.panel != nullptr);
         if (rig.panel == nullptr)
@@ -175,8 +175,8 @@ public:
         auto* gridButton = rig.map().find("matrix.grid");
         auto* listButton = rig.map().find("matrix.list");
         expect(gridButton != nullptr && listButton != nullptr && gridButton->getX() < listButton->getX(), "Grid first, at the left");
-        // 0.18.0 (WP42): Grid, then List 8 after it, List ending on the content's right line 1244
-        expectEquals(listButton != nullptr ? listButton->getRight() : -1, 1244, "List's right edge on the content's right line");
+        // 0.18.0 (WP42): Grid, then List 8 after it, List ending on the content's right line 1244 (0.25.0, D604: 1240)
+        expectEquals(listButton != nullptr ? listButton->getRight() : -1, 1240, "List's right edge on the content's right line");
         expectEquals(gridButton != nullptr && listButton != nullptr ? listButton->getX() - gridButton->getRight() : -1, 8, "Grid 8 before List");
         // the columns: the sources in use, the source menu's order (the macros first)
         expect(m.gridColumns().size() > 0 && m.gridColumns()[0] == "Warmth", "Warmth first: " + m.gridColumns().joinIntoString(", "));
@@ -191,7 +191,7 @@ public:
             const auto& c = m.gridCells()[i];
             const auto box = m.cellBox(static_cast<int>(i));
             const auto& r = rows[static_cast<std::size_t>(c.row)];
-            expectEquals(box.getX(), static_cast<float>(254 + 70 * c.column + 13 - m.gridScroll().x), "a cell's knob box 13 into its 70 column");
+            expectEquals(box.getX(), static_cast<float>(258 + 70 * c.column + 13 - m.gridScroll().x), "a cell's knob box 13 into its 70 column");
             expectEquals(box.getCentreY(), static_cast<float>(64 + r.y + 20 - m.gridScroll().y), "its middle 20 down its row");
             if (c.part != nullptr && c.part->isVisible())
             {
@@ -218,8 +218,8 @@ public:
         }
         else
             expect(false, "Warmth's knob");
-        // 14 columns in view (990 / 70, WP42: 254 to the content's right 1244)
-        expectEquals((1244 - G::cellsX) / G::columnWidth, 14, "14 columns in view");
+        // 14 columns in view (990 / 70, WP42: 254 to the content's right 1244; 0.25.0, D604: 258 to 1240, 982 / 70)
+        expectEquals((1240 - G::cellsX) / G::columnWidth, 14, "14 columns in view");
     }
 
     PICK_TEST_APART void socketsAdd()
@@ -683,8 +683,8 @@ public:
         // 0.11.0 (WP34 bundle 3): one line, the tag the slot's name beside the setting
         expect(m.says().contains("; drawn as the tag \"" + coolsynth::ui::names::nameOf(rig.synth->getValueTreeState(), "pA.g3") + "\" beside \""),
                m.says().fromFirstOccurrenceOf("the grid:", true, false).substring(0, 600));
-        expectEquals(G::cellsX, 254, "the cells at x 254 (WP42)");
-        expectEquals((1244 - G::cellsX) / G::columnWidth, 14, "14 columns in view");
+        expectEquals(G::cellsX, 258, "the cells at x 258, 196 after the content's left 62 (WP42; 0.25.0, D604)");
+        expectEquals((1240 - G::cellsX) / G::columnWidth, 14, "14 columns in view (to the content's right, 1240 since 0.25.0)");
     }
 
     PICK_TEST_APART void silverGroupNumber()

@@ -1001,8 +1001,10 @@ private:
         auto& routings = board.rack().routings();
         // 0.12.0 (WP38): the two VAs at the even share show Shape, Semitone, Fine, Octave and Level now: Pulse Width (p2)
         // and Unison (p3) hide behind their side tabs, so the macro moves the two Levels, in view
-        (void) routings.add(0, source, "pA.g2.level", 0.4f);
-        (void) routings.add(0, source, "pA.g1.level", -0.3f);
+        // 0.25.0 (D604): in the left lane's 840 the two VAs with their combine block and the "+" show four knobs each
+        // (LayoutCombineTests): Level hides too, so the macro moves the two Shapes (p1, knob 1), in view
+        (void) routings.add(0, source, "pA.g2.p1", 0.4f);
+        (void) routings.add(0, source, "pA.g1.p1", -0.3f);
         panel.frameNow();
         (void) panel.clickForMcp("macro." + juce::String(macro));
         panel.frameNow();
@@ -1509,7 +1511,12 @@ private:
             o->synth->pinToKnob(id(5), freeKnob - 1);
             o->synth->pinToKnob(id(6), freeKnob - 2);
         }
-        o->synth->setLocked("pA.g2.p1", true);
+        // 0.25.0 (D604): VA 2 at four knobs (the left lane's 840) has one knob that takes modulation, its Shape (knob 1):
+        // the one-source cell; the lock on its second knob, Semitone
+        if (auto* second = knobNamed(board, "card.A.G2.knob.2"); second != nullptr && second->parameter() != nullptr)
+            o->synth->setLocked(second->parameter()->getParameterID(), true);
+        else
+            expect(false, "VA 2's second knob shown, to lock");
         // panel-look-knobs (WP36 repair): a row of real knobs, one per state, each cut from the board at 2x
         std::vector<std::pair<juce::String, juce::Image>> cells;
         const auto cutOut = [&](const juce::String& state, Knob* k)
@@ -1529,8 +1536,11 @@ private:
         // 0.12.0 (WP38): VA 1 at the even share shows Shape, Semitone, Fine, Octave and Level now; of those only Shape
         // and Level take modulation (Fine and Octave were Detune and Level): one source on Shape (knob 1, its plain
         // cell already cut), several on Level (knob 5)
-        auto* level = knobNamed(board, "card.A.G1.knob.1");
-        auto* detune = knobNamed(board, "card.A.G1.knob.5");
+        // 0.25.0 (D604): at four knobs a VA shows Shape, Semitone, Fine and Octave; Level hides (the left lane's 840, the
+        // combine block and the "+"; LayoutCombineTests). One source on VA 2's Shape, several on VA 1's (knob 1, its
+        // plain cell cut above, before any routing on it)
+        auto* level = knobNamed(board, "card.A.G2.knob.1");
+        auto* detune = knobNamed(board, "card.A.G1.knob.1");
         if (const auto levelId = idOf(level); levelId.isNotEmpty() && rowsOf(routings, levelId).empty())
             expect(routings.add(0, env2, levelId, 0.3f) >= 0, "one source on " + levelId);
         if (const auto detuneId = idOf(detune); detuneId.isNotEmpty())
@@ -1584,7 +1594,7 @@ private:
         cutOut("pinned, modulated", pinnedMoved);
         (void) panel.clickForMcp("escape");
         panel.frameNow();
-        cell("locked", "card.A.G2.knob.1");
+        cell("locked", "card.A.G2.knob.2"); // 0.25.0: the lock on VA 2's Semitone (knob 1, Shape, the one-source cell)
         (void) panel.clickForMcp("card.A.G2.lamp");
         (void) panel.clickForMcp("card.A.G1");
         panel.frameNow();
@@ -1615,7 +1625,7 @@ private:
             // a selected source's span
             (void) panel.clickForMcp("macro." + juce::String(macro));
             panel.frameNow();
-            cell("selected source's span", "card.A.G1.knob.5"); // 0.12.0 (WP38): the several-sources knob is Level, knob 5
+            cell("selected source's span", "card.A.G1.knob.1"); // 0.25.0: the several-sources knob is VA 1's Shape, knob 1
             (void) panel.clickForMcp("escape");
             panel.frameNow();
         }
@@ -1646,7 +1656,7 @@ private:
             (void) panel.clickForMcp("escape");
         }
         // the pointer on the knob with three sources
-        (void) panel.hoverForMcp("card.A.G1.knob.5"); // 0.12.0 (WP38): Level, knob 5 (was Detune, knob 3)
+        (void) panel.hoverForMcp("card.A.G1.knob.1"); // 0.25.0: VA 1's Shape, knob 1 (was Level, knob 5; Detune, knob 3)
         savePicture(*this, crop(board, areaOf(board, "card.A.G1").expanded(8), 2.0f), "hover", look);
         (void) panel.hoverForMcp("nothing");
         if (macro > 0)

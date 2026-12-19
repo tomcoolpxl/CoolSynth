@@ -8,7 +8,7 @@
 // 0.11.0 (WP34, q4 C and q6 A): the lane 8 under the Filters lane (its top 466), the effects lane 8 under it; no Env 1
 // or Env 2 chip (they are the Amp EG and EG cards); the chosen chip by default the first one shown.
 // 0.15.0 (WP40, the designer's board): the lane 158, tiles 104 by 44 from x 44, one settings card 96 high for the chosen
-// tile, Sync, Retrigger and One shot as upright switches.
+// tile, Sync, Retrigger and One shot as upright switches. 0.25.0 (D604): the lane from 20, 1240 wide, the tiles from 48.
 // 0.25.0 (D604, the designer's page "Consolidate master stuff"): no lid; the Editor view's first lane 10 under the bar
 // (232 + 48), Controls and Play hidden here, so the modulation lane at 525 and the window 910 (ViewState::designHeight);
 // the lane's label "Layer A modulation".
@@ -222,7 +222,7 @@ public:
         // 0.14.0 (WP40, D566): the designer's gaps, 9 over the lane and 10 under it; the Pinned bar hidden here
         // 0.15.0 (WP40, the designer's board): the top band 184, the lane 158
         // 0.25.0 (D604): the strip 232 and the bar 48 over the Editor view, Controls and Play hidden
-        beginTest("The lane: 9 under the Filters lane, 158 high, its label upright at x 16; the window 910 high");
+        beginTest("The lane: 9 under the Filters lane, 158 high, its label upright at x 20; the window 910 high");
         // 0.11.2 (WP37): a lane's label is its strip, joined to the lane: from its top to its foot
         const auto filtersLabel = area("rack.A.filters");
         const int laneTop = filtersLabel.getBottom() + 9;
@@ -232,7 +232,7 @@ public:
         const auto strip = drawnBy(board.rack().strip());
         if (const auto label = firstOf(strip, "label", "Layer A modulation")) // 0.25.0 (D604): the designer's words
         {
-            expectWithinAbsoluteError(label->getX(), 16.0f, 0.01f, "the strip at the lane's left, x 16, as every lane's");
+            expectWithinAbsoluteError(label->getX(), 20.0f, 0.01f, "the strip at the lane's left, x 20 (0.25.0), as every lane's");
             expectWithinAbsoluteError(label->getWidth(), 22.0f, 0.01f, "22 wide");
             expectWithinAbsoluteError(label->getY(), static_cast<float>(laneTop), 0.01f, "from the lane's top");
             expectWithinAbsoluteError(label->getHeight(), 158.0f, 0.01f, "the lane's 158");
@@ -244,8 +244,8 @@ public:
             if (p.kind == "lane" && std::abs(p.area.getY() - static_cast<float>(laneTop)) < 0.01f)
             {
                 laneDrawn = true;
-                expectWithinAbsoluteError(p.area.getX(), 16.0f, 0.01f, "the lane from x 16");
-                expectWithinAbsoluteError(p.area.getWidth(), 1248.0f, 0.01f, "across the width");
+                expectWithinAbsoluteError(p.area.getX(), 20.0f, 0.01f, "the lane from x 20 (0.25.0)");
+                expectWithinAbsoluteError(p.area.getWidth(), 1240.0f, 0.01f, "across the width, 20 to 1260");
                 expectWithinAbsoluteError(p.area.getHeight(), 158.0f, 0.01f, "158 high");
             }
         expect(laneDrawn, "the lane drawn");
@@ -256,9 +256,9 @@ public:
         expectEquals(panel.designHeight(), 910, "the Editor view: 910, Controls and Play hidden (0.25.0: 232 + 48 + 522 + 13 + 26 + 69)");
         expectEquals(board.hintLine().getY(), effectsLabel.getBottom() + 13, "the hint line 13 under the effects lane, the last (WP40)");
 
-        beginTest("The tiles 104 by 44 from x 44, 6 apart; \"+ Add modulator\" 150 wide after them (0.15.0)");
+        beginTest("The tiles 104 by 44 from x 48, 6 apart; \"+ Add modulator\" 150 wide after them (0.15.0; 0.25.0: from 48)");
         const auto chips = shownChips(board);
-        int x = 44;
+        int x = 48;
         juce::Rectangle<int> last;
         for (const auto& key : chips)
         {
@@ -276,12 +276,12 @@ public:
         expectEquals(add.getWidth(), 150, "150 wide");
         expectEquals(add.getHeight(), 44, "44 high");
 
-        beginTest("The settings card under the tiles: 96 high from x 44, its picture 104 by 44 at 9, 26, its knobs' boxes from 230 after the amount bar (0.18.1)");
+        beginTest("The settings card under the tiles: 96 high from x 48, its picture 104 by 44 at 9, 26, its knobs' boxes from 230 after the amount bar (0.18.1)");
         const auto row = drawnBy(board.rack().modulatorRow());
         const auto rowKnobs = board.rack().modulatorRow().knobs();
         if (const auto plate = firstOf(row, "plate"))
         {
-            expectWithinAbsoluteError(plate->getX(), 44.0f, 0.01f, "the card at the tiles' x");
+            expectWithinAbsoluteError(plate->getX(), 48.0f, 0.01f, "the card at the tiles' x");
             expectWithinAbsoluteError(plate->getY(), static_cast<float>(laneTop + 6 + 44 + 6), 0.01f, "6 under the tiles");
             expectWithinAbsoluteError(plate->getHeight(), 96.0f, 0.01f, "96 high");
             expectWithinAbsoluteError(plate->getBottom() + 6.0f, static_cast<float>(laneTop + 158), 0.01f, "6 above the lane's foot");
@@ -571,16 +571,17 @@ public:
                 const auto a = area("source." + chips[i]);
                 expectEquals(a.getWidth(), 88, chips[i] + " 88 wide");
                 expectEquals(a.getY(), i < 11 ? top : top + 50, chips[i] + (i < 11 ? " on the first line" : " on the second"));
-                expectEquals(a.getX(), 44 + 94 * (i < 11 ? i : i - 11), chips[i] + " x");
+                // 0.25.0 (D604): from 48; the room 1208 still holds eleven of 88 (1058 / 94)
+                expectEquals(a.getX(), 48 + 94 * (i < 11 ? i : i - 11), chips[i] + " x");
             }
             const auto add = area("source.add");
             expectEquals(add.getY(), top + 50, "the tile on the second line");
-            expectEquals(add.getX(), 44 + 94 * 2, "after the second line's chips");
+            expectEquals(add.getX(), 48 + 94 * 2, "after the second line's chips");
             expectEquals(panel.designHeight(), 960, "0.25.0: 910 and 50");
             expectEquals(board.getHeight(), 960, "the board follows");
             expect(panel.clickForMcp("macros").startsWith("Clicked")); // 0.25.0: an alias of view.controls
             panel.frameNow();
-            expectEquals(panel.designHeight(), 1058, "with the Controls view (the pinned row, 10 and 88): 1058");
+            expectEquals(panel.designHeight(), 1046, "with the Controls view (the pinned row, 10 and 76): 1046");
             expect(panel.clickForMcp("macros").startsWith("Clicked"));
             panel.frameNow();
             const auto row = drawnBy(board.rack().modulatorRow());

@@ -97,9 +97,9 @@ namespace coolsynth::panel
             number 36 down it. */
         struct Grid
         {
-            // WP42: in the designer's box: the heads 8 under its top, the cells from 254 (196 after the content's left) to the
-            // content's right, the rows' window to 6 over the foot line
-            static constexpr int headsTop = 24, headsHeight = 39, cellsX = 254, columnWidth = 70, top = 64, bottomGap = 59;
+            // WP42: in the designer's box: the heads 8 under its top, the cells from 258 (196 after the content's left, 62
+            // since 0.25.0's frame of 20 to 1260) to the content's right, the rows' window to 6 over the foot line
+            static constexpr int headsTop = 24, headsHeight = 39, cellsX = 258, columnWidth = 70, top = 64, bottomGap = 59;
             static constexpr int groupGap = 8, headHeight = 10, headGap = 4, rowHeight = 40, knobMiddle = 20, knob = 44;
             static constexpr float numberTop = 36.0f, numberHeight = 11.5f;
             static constexpr float socketRadius = 11.0f, printedRadius = 13.7f, dotRadius = 2.2f, ringRadius = 20.0f;

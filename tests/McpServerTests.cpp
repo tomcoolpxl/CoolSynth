@@ -582,8 +582,8 @@ public:
                 const auto pictureText = [&](const juce::String& area)
                 { return call(R"({"name":"screenshot","arguments":{"area":")" + area + R"(","zoom":1}})")["result"]["content"][1]["text"].toString(); };
                 const auto sizeOf = [](juce::Rectangle<float> r) { return juce::String(juce::roundToInt(r.getWidth())) + " x " + juce::String(juce::roundToInt(r.getHeight())); };
-                // 0.25.0 (D604, ClosedLid.h): the three lanes across the panel from 16 to 1264, 192 high: the Arp 794 (16 to
-                // 810), the Chord 190, the Voices 244; the Sounds lane went (the sound list is the name's popup)
+                // 0.25.0 (D604, ClosedLid.h): the three lanes across the panel from 20 to 1260, 192 high: the Arp 786 (20 to
+                // 806), the Chord 190, the Voices 244; the Sounds lane went (the sound list is the name's popup)
                 namespace lanes = coolsynth::panel::closedLid;
                 const auto arpBoxSize = sizeOf({ lanes::left, 0.0f, lanes::right - lanes::left, lanes::laneHeight });
                 expect(pictureText("arpBox").contains(arpBoxSize), "the Arp, Chord and Voices lanes " + arpBoxSize + ", " + pictureText("arpBox"));
@@ -2008,7 +2008,7 @@ private:
             expect(screen.contains("  " + juce::String(nameText) + ": "), juce::String("read_screen lacks ") + nameText);
         expect(screen.contains("  browser.undo: ") == synth.hasEditRecall(), "Undo named exactly while an edit is kept");
         expect(! screen.contains("  browser.showFolder: "), "Show folder only on an empty My sounds");
-        juce::StringArray names, beyond;
+        juce::StringArray names, beyond, scrolledOut;
         for (const auto& e : map.all())
             if (e.name == "browser" || e.name.startsWith("browser."))
             {
@@ -2016,18 +2016,25 @@ private:
                 const auto rest = e.name.fromFirstOccurrenceOf("browser.row.", false, false);
                 if (inView(e.component) && (! e.name.startsWith("browser.row.") || rest.getIntValue() <= 2))
                 {
-                    // 0.25.0 (D604): the window with the Editor hidden is 486 high; a part below its foot is read, not
-                    // pictured, and listed (for the builder: the browser's lists in the short window)
-                    if (! board.getLocalBounds().contains(board.getLocalArea(e.component->getParentComponent(), e.component->getBounds())))
-                        beyond.add(e.name);
-                    else
-                        names.add(e.name);
+                    // 0.25.0 (D604): the window with the Editor hidden is 474 high; every part in view lies inside it (the
+                    // filter columns scroll inside their lists, never past the window's foot), and is pictured
+                    const auto at = board.getLocalArea(e.component->getParentComponent(), e.component->getBounds());
+                    if (! board.getLocalBounds().contains(at))
+                        beyond.add(e.name + " " + at.toString());
+                    names.add(e.name);
+                }
+                else if (e.name.startsWith("browser.room.") || e.name.startsWith("browser.kind.") || e.name.startsWith("browser.madeWith."))
+                {
+                    // a filter row scrolled out of its column's view says so (read, not pictured)
+                    expect(lineOf(screen, "  " + e.name + ": ").contains("(scrolled out of view)"), lineOf(screen, "  " + e.name + ": "));
+                    scrolledOut.add(e.name.fromFirstOccurrenceOf("browser.", false, false));
                 }
             }
+        expect(beyond.isEmpty(), "browser parts past the window's foot (" + juce::String(board.getHeight()) + " high): " + beyond.joinIntoString(", "));
         for (const auto& n : names)
             (void) isPicture(n);
-        logMessage(juce::String(names.size()) + " browser parts pictured; below the window's foot, read only: "
-                   + (beyond.isEmpty() ? juce::String("none") : beyond.joinIntoString(", ")));
+        logMessage(juce::String(names.size()) + " browser parts pictured in a board " + juce::String(board.getHeight()) + " high; filter rows scrolled out, read only: "
+                   + (scrolledOut.isEmpty() ? juce::String("none") : scrolledOut.joinIntoString(", ")));
 
         // the tabs: My sounds (no Room column; empty: Show folder read and pictured, never clicked); Samples is chunk 11's
         (void) clickNamed("browser.tab.mine");

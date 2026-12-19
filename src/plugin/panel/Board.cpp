@@ -841,7 +841,7 @@ namespace coolsynth::panel
     void Board::layOut()
     {
         // 0.25.0 (D604, TopLayout.h): the top bar and the top card 0 to 232 (the strip); the bar 10 under it, its plates
-        // 38 high; then each view shown 10 under what is above it: Controls (the pinned row, 88), Play (the Arp, Chord and
+        // 38 high; then each view shown 10 under what is above it: Controls (the pinned row, 76), Play (the Arp, Chord and
         // Voices lanes, 192), Editor (the layer tabs' lanes or the Matrix); the hint line 13 under the last, 26; the keys,
         // 69, or the frame's edge alone with Keys hidden. The editor's section is the ground from the strip to the hint
         // line in every view, its top 48 the bar's left plate; the rest of the bar, the pinned row and the lanes lie over it.
@@ -859,7 +859,7 @@ namespace coolsynth::panel
         // the bar's middle and right plates (the sound's name, Save and Revert; the eye and the view switch): the strip's
         lidRow.setBounds(PlayStrip::barRowBounds());
         y += topLayout::barHeight;
-        // Controls: the pinned row's section (its 10 and 88)
+        // Controls: the pinned row's section (its 10 and 76)
         if (macrosShown)
         {
             macroStrip.setBounds(0, y, designWidth, topLayout::sectionGap + topLayout::pinnedLaneHeight);
@@ -895,8 +895,11 @@ namespace coolsynth::panel
             lidFace->covered.add(cards->modulatorRow().getBounds().translated(0, -groundTop));
         }
         y = hintTop;
-        // WP29: Ice's pale face from under the top bar (48, 0.15.0) to 4 above the hint line, 6 in from each side
-        if (const juce::Rectangle<float> face { 6.0f, 48.0f, static_cast<float>(designWidth) - 12.0f, static_cast<float>(y) - 4.0f - 48.0f }; face != look.face)
+        // WP29: Ice's pale face from under the top bar (48, 0.15.0) to 4 above the hint line; 0.25.0 (D604): 10 in from
+        // each side, his margin 0 10px (was 6)
+        if (const juce::Rectangle<float> face { topLayout::faceMargin, 48.0f, static_cast<float>(designWidth) - 2.0f * topLayout::faceMargin,
+                                                static_cast<float>(y) - 4.0f - 48.0f };
+            face != look.face)
         {
             look.face = face;
             for (auto* s : sections())
@@ -919,8 +922,9 @@ namespace coolsynth::panel
         show(*arps, view.playOpen);
         show(*lidFace, true); // the bar's left plate and the ground, in every view (D604)
         show(*routings, open && view.tab == 2);
-        // the sound list's popup keeps its place under the name, inside the board as tall as it is now
-        list->setBounds(SoundList::boundsOn(designHeight()));
+        // the sound list's popup keeps its place under the name, inside the board as tall as it is now: fewer rows, which
+        // scroll, on a short board (D604, SoundList::rowsOn)
+        list->fitTo(designHeight());
         show(*keys, ! folded);
         cards->dragLayer().setBounds(getLocalBounds());
         pinBadges->setBounds(getLocalBounds());
@@ -1667,7 +1671,7 @@ namespace coolsynth::panel
             return;
         cards->closeAll();
         menus->close(0);
-        list->setBounds(SoundList::boundsOn(getHeight()));
+        list->fitTo(getHeight());
         list->setVisible(true);
         list->lookAgain();
         list->toFront(false); // over every section, under the dialogs and the menus that lie over it

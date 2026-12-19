@@ -129,13 +129,13 @@ public:
         // (was: one Arp lane 652 wide with all fourteen)
         // 0.18.0 (WP42, the designer's closed lid): the lanes 10 under the Pinned bar (292), 10 apart: the Arp, the Chord
         // 190, the Voices lane 244, then his buttons' column 130 to the right line; the cards 24 in, 6 from the other edges
-        // 0.25.0 (D604, ClosedLid.h): the Play view's lanes 10 under the pinned row (388), 10 apart across the panel: the
-        // Arp from the left line (16 to 810, 794 wide, the arp on or off), the Chord 190 (820), the Voices lane 244 (1020 to
-        // the right line 1264); the box from 16 to 1264; the cards 24 in, 6 from the other edges; nothing folds
+        // 0.25.0 (D604, ClosedLid.h): the Play view's lanes 10 under the pinned row (376: the row 76 high), 10 apart across
+        // the panel: the Arp from the left line (20 to 806, 786 wide, the arp on or off), the Chord 190 (816), the Voices
+        // lane 244 (1016 to the right line 1260); the box from 20 to 1260; the cards 24 in, 6 from the other edges; nothing folds
         auto& board = panel.board();
         auto& box = board.arpBox();
-        const float top = 388.0f, left = 16.0f;
-        const float arpW = 794.0f, chordW = 190.0f, chordLeft = 820.0f, voicesX = 1020.0f;
+        const float top = 376.0f, left = 20.0f;
+        const float arpW = 786.0f, chordW = 190.0f, chordLeft = 816.0f, voicesX = 1016.0f;
         const juce::String soundOn(ids::arpOfLayer(ids::soundArp, ids::arpEnabled));
         const float onWas = valueOf(synth, soundOn);
         expect(box.isVisible(), "shown with the Play view");
@@ -486,7 +486,7 @@ public:
     {
         // 0.25.0 (D604): the closed lid became the Play view with the Editor hidden; one Controls view (the closed lid's own
         // Macros memory went with the lid); the lid's and the Pinned buttons became the bar's view switch
-        beginTest("Play shown, the Editor hidden (D604): 688 high, 590 with Controls hidden, 620 with the keys hidden, 522 with both; the view switch in the bar's right plate");
+        beginTest("Play shown, the Editor hidden (D604): 676 high, 590 with Controls hidden, 608 with the keys hidden, 522 with both; the view switch in the bar's right plate");
         auto& board = panel.board();
         auto& view = synth.getViewState();
         auto& map = board.map();
@@ -505,7 +505,7 @@ public:
                     return false;
             return c == &board;
         };
-        // the view switch (D604, topLayout): Controls, Play, Editor, Keys in the bar's right plate (996 to 1264, 242 to
+        // the view switch (D604, topLayout): Controls, Play, Editor, Keys in the bar's right plate (992 to 1260, 242 to
         // 280), 28 high at 247, in every view; "lid" and "macros" lead to Editor and Controls
         const auto buttons = [&](const juce::String& state)
         {
@@ -518,15 +518,16 @@ public:
             }
             expect(map.find("lid") == map.find("view.editor") && map.find("macros") == map.find("view.controls"), state + ": lid and macros lead to Editor and Controls");
         };
-        // 280 (the strip and the bar), the pinned row 98, the lanes 202, the hint line 13 and 26, the keys 69
-        expectEquals(board.getHeight(), 688, "Controls, Play and Keys shown, the Editor hidden");
+        // 280 (the strip and the bar), the pinned row 86 (0.25.0: 76 high and 10), the lanes 202, the hint line 13 and 26,
+        // the keys 69
+        expectEquals(board.getHeight(), 676, "Controls, Play and Keys shown, the Editor hidden");
         buttons("Play shown");
         auto& strip = board.playStrip().macroStrip();
-        // the pinned row under the bar (280, its section 98 high); the lanes 10 under it (388) to 580, the hint line 13 under
+        // the pinned row under the bar (280, its section 86 high); the lanes 10 under it (376) to 568, the hint line 13 under
         // them (his ground)
-        expect(strip.isVisible() && strip.getY() == 280 && strip.getHeight() == 98, "the pinned row under the bar: " + strip.getBounds().toString());
-        expectEquals(box.getY(), 388, "the lanes 10 under the pinned row");
-        expectEquals(board.hintLine().getY(), 593, "the hint line 13 under the lanes");
+        expect(strip.isVisible() && strip.getY() == 280 && strip.getHeight() == 86, "the pinned row under the bar: " + strip.getBounds().toString());
+        expectEquals(box.getY(), 376, "the lanes 10 under the pinned row");
+        expectEquals(board.hintLine().getY(), 581, "the hint line 13 under the lanes");
         insideSections(panel, "Play shown");
 
         // Controls (the view switch's, "macros" its old name) hides the pinned row; the lanes move up under the bar
@@ -548,16 +549,16 @@ public:
         expect(view.macrosOpen, "shown again");
         board.toggleKeys();
         panel.frameNow();
-        expectEquals(board.getHeight(), 620, "the keys hidden, Controls shown");
+        expectEquals(board.getHeight(), 608, "the keys hidden, Controls shown");
         board.toggleKeys();
         panel.frameNow();
 
-        // the Editor under the lanes: 1210 with all four views, 1112 with Controls hidden
+        // the Editor under the lanes: 1198 with all four views, 1112 with Controls hidden
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
         expect(view.lidOpen && view.playOpen && view.macrosOpen, "the Editor shown, Play and Controls kept");
-        expectEquals(board.getHeight(), 1210, "all four views");
-        expect(box.isVisible() && box.getY() == 388, "the lanes stay under the pinned row: " + box.getBounds().toString());
+        expectEquals(board.getHeight(), 1198, "all four views");
+        expect(box.isVisible() && box.getY() == 376, "the lanes stay under the pinned row: " + box.getBounds().toString());
         buttons("all four");
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         panel.frameNow();
@@ -565,7 +566,7 @@ public:
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(board.getHeight(), 688, "the Editor hidden again at 688");
+        expectEquals(board.getHeight(), 676, "the Editor hidden again at 676");
 
         // the four views kept per computer, each its own
         {

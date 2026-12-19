@@ -317,7 +317,7 @@ namespace r250
     }
 
     /** The board's height for these views: the stack's sum from TopLayout and ViewState's designHeights (the top bar and
-        card 232, the bar 48, Controls 10 + 88, Play 10 + 192, Editor 522 with its second line of tiles and its folded
+        card 232, the bar 48, Controls 10 + 76, Play 10 + 192, Editor 522 with its second line of tiles and its folded
         settings card as the view has them, the hint line 13 + 26, the keys 69 or the frame's edge 1). */
     int stackHeight(bool controls, bool play, bool editor, bool keys, const coolsynth::ui::ViewState& view)
     {
@@ -383,10 +383,10 @@ public:
 private:
     R250_TEST_APART void defaults()
     {
-        beginTest("Defaults: Controls, Editor and Keys shown, Play hidden; 1008 high");
+        beginTest("Defaults: Controls, Editor and Keys shown, Play hidden; 996 high");
         coolsynth::ui::ViewState fresh;
         expect(fresh.macrosOpen && fresh.lidOpen && ! fresh.keysFolded && ! fresh.playOpen, "a new view state");
-        expectEquals(fresh.designHeight(), 1008, "the start's height");
+        expectEquals(fresh.designHeight(), 996, "the start's height (the pinned row 76, his card with no plate round it)");
         expectEquals(fresh.designHeight(), r250::stackHeight(true, false, true, true, fresh), "the stack's sum");
         // a computer with nothing kept
         const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("coolsynth-0250-views-empty.settings");
@@ -491,10 +491,10 @@ private:
                 lastBottom = r.getBottom();
             }
         }
-        beginTest("The heights named in ViewState: all 1210, the start 1008, Controls and Keys 486, Play alone 522, none 320");
-        expectEquals(r250::stackHeight(true, true, true, true, view), 1210 + (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 72 : 0));
-        expectEquals(r250::stackHeight(true, false, true, true, view), 1008 + (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 72 : 0));
-        expectEquals(r250::stackHeight(true, false, false, true, view), 486);
+        beginTest("The heights named in ViewState: all 1198, the start 996, Controls and Keys 474, Play alone 522, none 320");
+        expectEquals(r250::stackHeight(true, true, true, true, view), 1198 + (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 72 : 0));
+        expectEquals(r250::stackHeight(true, false, true, true, view), 996 + (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 72 : 0));
+        expectEquals(r250::stackHeight(true, false, false, true, view), 474);
         expectEquals(r250::stackHeight(false, true, false, false, view), 522);
         expectEquals(r250::stackHeight(false, false, false, false, view), 320);
     }
@@ -1177,6 +1177,7 @@ public:
         {
             views(look);
             tabs(look);
+            soundListSmall(look);
             chains(look);
             sliders(look);
             smallest(look);
@@ -1240,6 +1241,111 @@ private:
             expect(o->panel->board().soundListOpen(), "the sound list's popup open");
             r250::savePicture(*this, r250::whole(*o->panel), "sound-list", look);
         }
+    }
+
+    R250_TEST_APART void soundListSmall(int look)
+    {
+        // D604: with the Editor hidden (Controls and Keys, 474 high) the sound list's popup and the browser opened by its
+        // Browse… lie inside the board; their long lists (the popup's rows, the browser's rooms, kinds and rows) scroll
+        // inside them, and the window never grows for them. Each row in view pictured by its name, a row scrolled out
+        // brought into view by its click
+        beginTest("panel-0250-sound-list-small: the popup and the browser inside the 474 high board" + lookWords(look));
+        using coolsynth::panel::SoundList;
+        auto o = r250::open(look, true, false, false, true);
+        if (o->panel == nullptr)
+            return expect(false, "the panel");
+        auto& board = o->panel->board();
+        const int boardHeight = board.getHeight();
+        expectEquals(boardHeight, 474, "Controls and Keys: 474 high (the pinned row 76)");
+        expectEquals(boardHeight, o->synth->getViewState().designHeight(), "the board as high as its views");
+        expect(o->panel->clickForMcp("sound.name").startsWith("Clicked"), "sound.name");
+        o->panel->frameNow();
+        expect(board.soundListOpen(), "the sound list's popup open");
+        expectEquals(board.getHeight(), boardHeight, "the window not grown for the popup");
+        auto& list = board.soundList();
+        const auto bounds = list.getBounds();
+        const auto plate = list.plateArea() + list.getPosition().toFloat();
+        const auto well = list.listArea() + list.getPosition().toFloat();
+        const int listed = o->synth->getInterfaceModel().browserList().rows.size();
+        const int shown = list.rowsShown();
+        const float visibleHeight = 28.0f * static_cast<float>(juce::jmin(shown, listed)), fullHeight = 28.0f * static_cast<float>(listed);
+        expect(bounds.getBottom() <= boardHeight, "the popup's bounds " + bounds.toString() + " end on or over the board's foot " + juce::String(boardHeight));
+        expect(plate.getBottom() <= static_cast<float>(boardHeight) - 4.0f, "its plate " + r250::box(plate) + " ends 4 or more over the board's foot");
+        expect(plate.getY() >= top::middlePlate().getBottom(), "its plate under the bar's middle plate: the sound's name not covered, " + r250::box(plate));
+        expect(well.getBottom() <= plate.getBottom() - SoundList::footHeight, "the rows' well over the foot, " + r250::box(well));
+        expectEquals(shown, SoundList::rowsOn(boardHeight), "the rows the board has room for");
+        // 474: 186 under the name (470 less 284), three rows take 196 (112 + 28 x 3): two under the name, once
+        // SoundList::fewestRowsUnder is 2 (with 3 the popup goes over the bar and covers the name)
+        expectEquals(shown, 2, "two rows under the name in the 474 high board"); // 0.25.0: check on the first run
+        expect(shown >= 1 && shown <= SoundList::visibleRows, "one to five rows");
+        // every row in view pictured by its name and inside the board; the rest read as scrolled
+        int pictured = 0;
+        for (const auto& e : board.map().all())
+            if (e.name.startsWith("list.row.") && ! e.name.endsWith(".menu"))
+                if (const auto at = r250::areaOf(board, e.name); at.has_value())
+                {
+                    expect(board.getLocalBounds().toFloat().contains(*at), e.name + " inside the board, " + r250::box(*at));
+                    juce::String error;
+                    expect(o->panel->pictureForMcp(e.name, 1.0f, error).isValid(), e.name + " pictured: " + error);
+                    ++pictured;
+                }
+        expectEquals(pictured, juce::jmin(shown, listed), "the rows in view pictured");
+        logMessage("the sound list's popup" + lookWords(look) + ": bounds " + bounds.toString() + ", plate " + r250::box(plate) + ", the board "
+                   + juce::String(boardHeight) + " high, the plate's bottom " + juce::String(plate.getBottom(), 1) + " <= the board's foot less 4 "
+                   + juce::String(boardHeight - 4) + "; the rows' well " + r250::box(well) + ", " + juce::String(shown) + " rows in view, "
+                   + juce::String(visibleHeight, 0) + " of the rows' full " + juce::String(fullHeight, 0) + " (" + juce::String(listed) + " rows)");
+        r250::savePicture(*this, r250::whole(*o->panel), "sound-list-small", look);
+
+        // the browser by Browse…: the whole plate inside the board, every part in view inside it
+        expect(o->panel->clickForMcp("list.browse").startsWith("Clicked"), "list.browse");
+        o->panel->frameNow();
+        auto& browser = board.browser();
+        expect(browser.showing(), "the browser open");
+        expectEquals(board.getHeight(), boardHeight, "the window not grown for the browser");
+        const auto browserPlate = browser.plateArea();
+        expect(browserPlate.getBottom() <= static_cast<float>(boardHeight), "the browser's plate " + r250::box(browserPlate) + " inside the board");
+        juce::StringArray outside, rooms;
+        int roomsShown = 0;
+        float roomTop = 1.0e6f, roomBottom = 0.0f;
+        for (const auto& e : board.map().all())
+            if (e.name == "browser" || e.name.startsWith("browser."))
+            {
+                if (e.name.startsWith("browser.room."))
+                    rooms.add(e.name);
+                if (const auto at = r250::areaOf(board, e.name); at.has_value())
+                {
+                    if (! board.getLocalBounds().toFloat().contains(*at))
+                        outside.add(e.name + " " + r250::box(*at));
+                    if (e.name.startsWith("browser.room."))
+                    {
+                        ++roomsShown;
+                        roomTop = juce::jmin(roomTop, at->getY());
+                        roomBottom = juce::jmax(roomBottom, at->getBottom());
+                    }
+                }
+            }
+        expect(outside.isEmpty(), "browser parts past the board's foot: " + outside.joinIntoString(", "));
+        expect(roomsShown > 0 && roomsShown < rooms.size(), "the Room column scrolls: " + juce::String(roomsShown) + " of " + juce::String(rooms.size()) + " rows in view");
+        logMessage("the browser" + lookWords(look) + ": plate " + r250::box(browserPlate) + " in the board " + juce::String(boardHeight) + " high; Room "
+                   + juce::String(roomsShown) + " of " + juce::String(rooms.size()) + " rows in view, from " + juce::String(roomTop, 0) + " to "
+                   + juce::String(roomBottom, 0) + " of its full " + juce::String(28 * rooms.size()) + "; " + juce::String(browser.rowsInView())
+                   + " table rows in view of " + juce::String(browser.listSize()));
+        // the last room, scrolled out, clicked by its name: chosen, brought into its column's view, pictured
+        if (! rooms.isEmpty())
+        {
+            const auto last = rooms[rooms.size() - 1];
+            expect(! r250::areaOf(board, last).has_value(), last + " scrolled out of view at the opening");
+            expect(o->panel->clickForMcp(last).startsWith("Clicked"), last);
+            o->panel->frameNow();
+            const auto at = r250::areaOf(board, last);
+            expect(at.has_value() && board.getLocalBounds().toFloat().contains(*at), last + ": in view inside the board after its click");
+            juce::String error;
+            expect(o->panel->pictureForMcp(last, 1.0f, error).isValid(), last + " pictured: " + error);
+            (void) o->panel->clickForMcp("browser.room.All rooms");
+        }
+        (void) o->panel->clickForMcp("browser.close");
+        o->panel->frameNow();
+        expect(! browser.showing(), "the browser closed");
     }
 
     R250_TEST_APART void chains(int look)

@@ -287,30 +287,33 @@ public:
             expect(false, "Amount a knob");
         expectEquals(parameterOf(board, "card.A.G2.combine.amount"), amountId(2), "Amount is G2's Combine Amount");
 
-        beginTest("The lane's rule with the block: two sources 5 and 5 (848 less the + 28, the side columns 21, the block 60 + 6 + 6)");
-        // WP40 (the room 848): 2 x (80 + 54 x 5 + 21) + 72 + 28 = 842 of 848; 6 knobs would be 2 x 425 + 72 + 28 = 950
-        expectEquals(g1.getX(), 44, "G1 at 44");
-        expectEquals(g1.getWidth(), 80 + 54 * 5 + 21, "VA 1: five knobs and its side column");
-        expectEquals(g2.getWidth(), 80 + 54 * 5 + 21, "VA 2: five knobs and its side column");
-        expect(lineOf(map, "card.A.G1").contains("5 knobs"), lineOf(map, "card.A.G1"));
-        expect(lineOf(map, "card.A.G2").contains("5 knobs"), lineOf(map, "card.A.G2"));
+        beginTest("The lane's rule with the block: two sources 4 and 4 (840 less the + 28, the side columns 21, the block 60 + 6 + 6)");
+        // WP40 (the room 848): 2 x (80 + 54 x 5 + 21) + 72 + 28 = 842 of 848; 6 knobs would be 2 x 425 + 72 + 28 = 950.
+        // 0.25.0 (D604, the room 840): 842 is past it; the even share (840 - 28 - 72 - 6) / 2 = 367 gives
+        // floor((367 - 101) / 54) = 4: 2 x 317 + 72 + 28 = 734 of 840
+        expectEquals(g1.getX(), 48, "G1 at 48");
+        expectEquals(g1.getWidth(), 80 + 54 * 4 + 21, "VA 1: four knobs and its side column");
+        expectEquals(g2.getWidth(), 80 + 54 * 4 + 21, "VA 2: four knobs and its side column");
+        expect(lineOf(map, "card.A.G1").contains("4 knobs"), lineOf(map, "card.A.G1"));
+        expect(lineOf(map, "card.A.G2").contains("4 knobs"), lineOf(map, "card.A.G2"));
         const auto plus = area("add.A.sources");
         expectEquals(plus.getX(), g2.getRight() + 6, "the + 6 after VA 2");
-        expect(plus.getRight() <= 892, "the + inside 892: " + plus.toString());
+        expect(plus.getRight() <= 888, "the + inside 888: " + plus.toString());
         logMessage("two sources: G1 " + g1.toString() + ", block " + block.toString() + ", G2 " + g2.toString() + ", + " + plus.toString());
 
-        beginTest("Combine and Amount left VA 2's card: its places as VA 1's, its hidden count, the opened card in one row");
+        beginTest("Combine and Amount left VA 2's card: its places as VA 1's, its hidden count, the opened card in two rows of 7");
         for (int k = 1; k <= 16; ++k)
         {
             const auto id = parameterOf(board, "card.A.G2.knob." + juce::String(k));
             expect(id != combineId(2) && id != amountId(2), "VA 2's knob " + juce::String(k) + " is not Combine or Amount: " + id);
         }
-        expect(lineOf(map, "card.A.G2.grow").contains("9 hidden"), "VA 2 hides 14 - 5: " + lineOf(map, "card.A.G2.grow"));
-        expect(lineOf(map, "card.A.G1.grow").contains("9 hidden"), "VA 1 the same: " + lineOf(map, "card.A.G1.grow"));
+        expect(lineOf(map, "card.A.G2.grow").contains("10 hidden"), "VA 2 hides 14 - 4 (0.25.0): " + lineOf(map, "card.A.G2.grow"));
+        expect(lineOf(map, "card.A.G1.grow").contains("10 hidden"), "VA 1 the same: " + lineOf(map, "card.A.G1.grow"));
         expect(panel.clickForMcp("card.A.G2.grow").startsWith("Clicked"), "VA 2's bigger arrow");
         panel.frameNow();
-        expect(lineOf(map, "card.A.G2.opened").contains("14 across, 1 row"), "14 places, one row: " + lineOf(map, "card.A.G2.opened"));
-        expectEquals(area("card.A.G2.opened").getWidth(), 80 + 54 * 14 + 21, "857 wide, as VA 1's (WP40)");
+        // 0.25.0 (D604): rows of at most 13 in the left lane's 840, so 14 places are two balanced rows of 7
+        expect(lineOf(map, "card.A.G2.opened").contains("7 across, 2 rows"), "14 places, two rows of 7: " + lineOf(map, "card.A.G2.opened"));
+        expectEquals(area("card.A.G2.opened").getWidth(), 80 + 54 * 7 + 21, "479 wide, as VA 1's");
         for (int k = 1; k <= 16; ++k)
         {
             const auto id = parameterOf(board, "card.A.G2.opened.knob." + juce::String(k));
@@ -329,8 +332,8 @@ public:
 
         // WP36: 2 at the 54 pitch (3 at 52): 3 x (84 + 54 x 3 + 14) + 2 x 52 = 884 is past the 870, so each card shows two
         // and the rest behind its bigger arrow; 3 x 206 + 2 x 52 = 722 of 870
-        // WP40: 3 x (80 + 54 x 3 + 21) + 2 x 72 = 933 is past the 848: two each, 3 x 209 + 2 x 72 = 771
-        beginTest("The worst case with two blocks: 2, 2, 2 (3 x 209 + 2 x 72 = 771 of 848)");
+        // WP40: 3 x (80 + 54 x 3 + 21) + 2 x 72 = 933 is past the 848: two each, 3 x 209 + 2 x 72 = 771 (0.25.0: of 840)
+        beginTest("The worst case with two blocks: 2, 2, 2 (3 x 209 + 2 x 72 = 771 of 840)");
         worst(synth);
         setMode(synth, 2, "Sync");
         setMode(synth, 3, "Ring");
@@ -343,13 +346,13 @@ public:
             expect(lineOf(map, name).contains("2 knobs"), name + ": " + lineOf(map, name));
             expect(! area(name + ".grow").isEmpty(), name + " has its bigger arrow");
         }
-        expectEquals(w1.getX(), 44, "G1 at 44");
+        expectEquals(w1.getX(), 48, "G1 at 48");
         expectEquals(w1.getWidth(), 209, "80 + 54 x 2 + 21");
-        expectEquals(b2.getX(), 259, "G2's block 6 after G1");
-        expectEquals(w2.getX(), 325, "G2 6 after its block");
-        expectEquals(b3.getX(), 540, "G3's block 6 after G2");
-        expectEquals(w3.getX(), 606, "G3 6 after its block");
-        expectEquals(w3.getRight(), 815, "the lane ends at 815, inside 892");
+        expectEquals(b2.getX(), 263, "G2's block 6 after G1");
+        expectEquals(w2.getX(), 329, "G2 6 after its block");
+        expectEquals(b3.getX(), 544, "G3's block 6 after G2");
+        expectEquals(w3.getX(), 610, "G3 6 after its block");
+        expectEquals(w3.getRight(), 819, "the lane ends at 819, inside 888");
         expect(area("add.A.sources").isEmpty(), "no + with three sources");
         expect(panel.clickForMcp("card.A.G3.grow").startsWith("Clicked"), "the Sample's bigger arrow");
         panel.frameNow();

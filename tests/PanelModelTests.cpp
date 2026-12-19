@@ -552,18 +552,18 @@ public:
 
         beginTest("The view's heights are the whole-window drawing's");
         {
-            // 0.25.0 (D604): the four views stacked under the bar (designHeights): the bar 280, Controls 98, Play 202,
-            // Editor 522, the hint line 39, the keys 69 or the frame's edge 1.
+            // 0.25.0 (D604): the four views stacked under the bar (designHeights): the bar 280, Controls 86 (10 and his
+            // pinned card's 76), Play 202, Editor 522, the hint line 39, the keys 69 or the frame's edge 1.
             coolsynth::ui::ViewState view;
-            expectEquals(view.designHeight(), 1008, "at first: Controls, Editor and Keys on layer A (D604)");
+            expectEquals(view.designHeight(), 996, "at first: Controls, Editor and Keys on layer A (D604)");
             view.playOpen = true;
-            expectEquals(view.designHeight(), 1210, "all four views shown");
+            expectEquals(view.designHeight(), 1198, "all four views shown");
             view.playOpen = false;
             // the Matrix is as tall as the layer tab last in view (D377); the drawing's 1028 and 974 are its example's
             view.showTab(2);
-            expectEquals(view.designHeight(), 1008, "the Matrix as a list, nothing folded");
+            expectEquals(view.designHeight(), 996, "the Matrix as a list, nothing folded");
             view.matrixAsGrid = true;
-            expectEquals(view.designHeight(), 1008, "the Matrix as a grid, nothing folded");
+            expectEquals(view.designHeight(), 996, "the Matrix as a grid, nothing folded");
             // WP39: compact went and the effects row no longer folds to a line; a card folded (cardSizes 2) leaves its
             // lane's height alone, so only the modulator row and the keys take height off. The drawing's layer A: G1, P1
             // and P2 filled, the master's F1 and F2, every one folded
@@ -573,19 +573,19 @@ public:
             view.modulatorRowFolded = view.keysFolded = true;
             for (const auto& card : { "A.G1", "A.P1", "A.P2", "M.F1", "M.F2" })
                 view.cardSizes[card] = 2;
-            expectEquals(view.designHeight(), 868, "cards folded, the settings card folded and Keys off: 1008 less 72 and 68; the lanes keep their 109 (0.25.0)");
+            expectEquals(view.designHeight(), 856, "cards folded, the settings card folded and Keys off: 996 less 72 and 68; the lanes keep their 109 (0.25.0)");
             view.showTab(2);
-            expectEquals(view.designHeight(), 868, "the Matrix after layer A: layer A's height");
+            expectEquals(view.designHeight(), 856, "the Matrix after layer A: layer A's height");
             // layer B's lanes the same height (WP39: no layer is lower for its cards' sizes), and the Matrix after it
             view.showTab(1);
-            expectEquals(view.designHeight(), 868, "layer B: the same height");
+            expectEquals(view.designHeight(), 856, "layer B: the same height");
             view.showTab(2);
-            expectEquals(view.designHeight(), 868, "the Matrix after layer B");
+            expectEquals(view.designHeight(), 856, "the Matrix after layer B");
             expectEquals(view.lastLayerTab, 1);
             view.lidOpen = false;
-            expectEquals(view.designHeight(), 418, "Editor off, Controls on, Keys off (D604)");
+            expectEquals(view.designHeight(), 406, "Editor off, Controls on, Keys off (D604)");
             view.keysFolded = false;
-            expectEquals(view.designHeight(), 486, "Controls and Keys only (D604)");
+            expectEquals(view.designHeight(), 474, "Controls and Keys only (D604)");
             view.macrosOpen = false;
             view.keysFolded = true;
             expectEquals(view.designHeight(), 320, "no view shown (D604)");

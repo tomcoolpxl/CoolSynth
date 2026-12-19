@@ -381,7 +381,7 @@ public:
         // every card's knob names, as Rack.cpp places them (0.25.0, D604; was main four 52 apart from 105 and the rest
         // in rows of four 51.33 apart, before WP34 and WP36): the card's four knobs' middles at 104.75 + 54k, the little
         // screen's right edge at 60 (8 + 52), the plate 80 + 54 x 4; the unfolded card every setting, the four first, in
-        // rows of at most 14, the rows balanced (openedShapeOf), at the same places, its plate 80 + 54 across; each name
+        // rows of at most 13 (0.25.0; 14 before), the rows balanced (openedShapeOf), at the same places, its plate 80 + 54 across; each name
         // as Rack letters it (its short name where it has one, Rack::cardLettering) centred under its knob; it meets its
         // neighbour when it comes within 1.95 of it, of the screen (the first row) or of the plate's edge
         constexpr float firstMiddle = 104.75f, step = 54.0f, screenRight = 60.0f, plateLeft = 9.0f, clear = 1.95f;
@@ -433,9 +433,10 @@ public:
                     }
                 };
                 row(std::vector<mk::Setting>(settings.main.begin(), settings.main.end()), 4, true);
-                // the unfolded card (Rack.cpp's openedShapeOf: rows of at most 14, balanced, at least the card's 4 across)
+                // the unfolded card (Rack.cpp's openedShapeOf: rows of at most 13 since 0.25.0, D604, what the left lane's
+                // 840 holds; WP36's 14 before; balanced, at least the card's 4 across)
                 const int count = juce::jmax(1, static_cast<int>(all.size()));
-                const int rows = (count + 13) / 14;
+                const int rows = (count + 12) / 13;
                 row(all, juce::jmax(4, (count + rows - 1) / rows), false);
             }
         };

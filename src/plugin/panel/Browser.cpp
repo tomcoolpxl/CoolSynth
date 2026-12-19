@@ -1399,7 +1399,11 @@ namespace coolsynth::panel
                 return; // Source has no "All" row
             endPreview();
             filter[column] = value;
-            filters[static_cast<std::size_t>(column)]->choose(value);
+            auto& f = *filters[static_cast<std::size_t>(column)];
+            f.choose(value);
+            // D604: the chosen row in its column's view, scrolled only as far as needed: a row chosen while scrolled out
+            // (the MCP's click by name, the window's 486 with the Editor hidden holding nine of Room's sixteen) shows
+            f.keepInView(f.chosenIndex());
             table->first = 0;
             relist();
             keepInView(cursorRow());

@@ -415,7 +415,7 @@ public:
             {
                 board.setSkin(t, true);
                 panel->frameNow();
-                auto image = board.createComponentSnapshot({ 0, 388, 1280, 260 }, true, 1.0f); // 0.25.0: the rows under the pinned row (D604)
+                auto image = board.createComponentSnapshot({ 0, 376, 1280, 260 }, true, 1.0f); // 0.25.0: the rows under the pinned row (D604, its card 76)
                 const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
                                       .getChildFile(juce::String("panel-knobs-card") + (t == 0 ? "" : "-ice") + ".png");
                 file.deleteFile();
@@ -441,7 +441,7 @@ public:
                     {
                         board.setSkin(t, true);
                         panel->frameNow();
-                        auto image = board.createComponentSnapshot({ 0, 378, 1280, 420 }, true, 1.0f); // 0.25.0 (D604)
+                        auto image = board.createComponentSnapshot({ 0, 366, 1280, 420 }, true, 1.0f); // 0.25.0 (D604): from the editor's top, under the pinned card's 76
                         const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
                                               .getChildFile(nameText + (t == 0 ? "" : "-ice") + ".png");
                         file.deleteFile();

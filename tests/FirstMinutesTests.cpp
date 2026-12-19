@@ -245,7 +245,7 @@ public:
     {
         const juce::ScopedJuceInitialiser_GUI gui;
         // 0.25.0 (D604): the lid is the Editor view, shown at first; these start with it hidden (Controls and Keys
-        // shown: 486, ViewState::designHeight) and show it (1008)
+        // shown: 474, ViewState::designHeight) and show it (996)
         beginTest("The Editor view shown on a small screen: hidden again, the window is back at the player's size, and that size is kept");
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
@@ -426,15 +426,15 @@ public:
     {
         const juce::ScopedJuceInitialiser_GUI gui;
         const auto screenWas = PanelEditor::screenForEveryEditorForTesting;
-        // 0.25.0 (D604): "closed" is the Editor view hidden with Controls and Keys shown, 486 (ViewState::designHeight);
-        // "open" the Editor shown, 1008: at 785, 200 % (972) is too large and the open view fitted; at 1001 every size
-        // fits closed, and the open view (1008) is fitted still
+        // 0.25.0 (D604): "closed" is the Editor view hidden with Controls and Keys shown, 474 (ViewState::designHeight);
+        // "open" the Editor shown, 996: at 785, 200 % (948) is too large and the open view fitted; at 1001 every size
+        // fits closed, and the open view (996, the pinned row 76) fits too: nothing said
         beginTest("At 125 % Windows scaling (785): closed at 100 % fits, the Editor view fitted, 100 % back; 200 too large");
         PanelEditor::screenForEveryEditorForTesting = 785;
         onScreen(785, "Too large here: 200. The open lid is fitted.");
-        beginTest("At 100 % Windows scaling (1001): closed, every size fits; the Editor view fitted (1008)");
+        beginTest("At 100 % Windows scaling (1001): closed, every size fits; the Editor view fits too (996)");
         PanelEditor::screenForEveryEditorForTesting = 1001;
-        onScreen(1001, "The open lid is fitted.");
+        onScreen(1001, {});
         PanelEditor::screenForEveryEditorForTesting = screenWas;
     }
 
@@ -455,7 +455,7 @@ private:
         synth->getViewState().keysFolded = false;
         synth->getViewState().macrosOpen = true; // 0.25.0: the Controls view (was the closed lid's Macros strip)
         synth->getViewState().playOpen = false;
-        const int closed = synth->getViewState().designHeight(); // 486
+        const int closed = synth->getViewState().designHeight(); // 474
         const juce::String closedSize = "1280 x " + juce::String(closed);
         std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
         auto* panel = dynamic_cast<PanelEditor*>(editor.get());
@@ -466,7 +466,7 @@ private:
         auto& board = panel->board();
         const auto size = [&editor] { return juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()); };
         logMessage(juce::String(room) + " of room, opened: " + size());
-        expectEquals(closed, 486, "the Editor view hidden, Controls and Keys shown: 486");
+        expectEquals(closed, 474, "the Editor view hidden, Controls and Keys shown: 474");
         expectEquals(size(), closedSize, "opens closed at full size");
         board.toggleLid();
         const int open = synth->getViewState().designHeight();
@@ -494,6 +494,8 @@ private:
         logMessage("the row's words: " + line);
         expect(line.contains("In per cent. New windows open at it."), line);
         expect(line.contains(tooLarge), "names the sizes too large here: " + line);
+        if (tooLarge.isEmpty())
+            expect(! line.contains("Too large") && ! line.contains("fitted"), "nothing too large, nothing fitted: " + line);
 
         expect(panel->clickForMcp("prefs.windowSize.125").startsWith("Clicked"), "125 clicked");
         panel->frameNow();

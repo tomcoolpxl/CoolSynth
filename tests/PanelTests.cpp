@@ -778,7 +778,7 @@ public:
             shoot(panel, "longest-keys-hidden");
             board.togglePlay();
             board.toggleMacros();
-            expectEquals(board.getHeight(), 418, "Play hidden, Controls shown");
+            expectEquals(board.getHeight(), 406, "Play hidden, Controls shown"); // 0.25.0: the pinned row 76 as drawn (was 418)
             checkLayout(panel, "the same, Controls alone and Keys hidden", three);
             shoot(panel, "longest-418");
             board.toggleMacros();
@@ -981,7 +981,7 @@ public:
             return;
         shownEditor = editor.get();
         // 0.25.0 (D604): the closed lid's face: Editor hidden, Controls (the macro knobs the menus open on) and Play shown,
-        // Keys shown (688)
+        // Keys shown (676)
         auto& view = synth->getViewState();
         view.lidOpen = false;
         view.macrosOpen = true;
@@ -1035,18 +1035,18 @@ public:
         expectEquals(menu.heads().joinIntoString(" | "), "Macro 1" + dot + macro->name, "the place as its head (D448)");
         expectEquals(menu.spec().mapName, juce::String("macro.1.menu"), "its name for the MCP");
         expect(menu.opener() == macro, "it remembers what opened it (WP12)");
-        expectEquals(board.getHeight(), 688, "Controls, Play and Keys (D604: 280 + 98 + 202 + 39 + 69)");
-        inside(panel, "learn, the window 688");
+        expectEquals(board.getHeight(), 676, "Controls, Play and Keys (D604: 280 + 86 + 202 + 39 + 69)");
+        inside(panel, "learn, the window 676");
         shoot(panel, "learn");
         expect(menu.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)) && ! menu.showing(), "Escape closes it");
         board.toggleKeys();
-        expectEquals(board.getHeight(), 620, "Keys hidden (D604: Controls and Play, 280 + 98 + 202 + 39 + 1)");
+        expectEquals(board.getHeight(), 608, "Keys hidden (D604: Controls and Play, 280 + 86 + 202 + 39 + 1)");
         glide->onMenu();
         // WP31: a setting's knob adds Pin to knob › after Enter value…
         expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), rows.replace("Enter value" + ellipsis, "Enter value" + ellipsis + " | Pin to knob"),
                      "every other knob the same menu, without Rename");
         expectEquals(menu.heads().joinIntoString(""), juce::String("Glide A")); // both layers play: GLIDE names its layer (WP27)
-        inside(panel, "learn, the window 620");
+        inside(panel, "learn, the window 608");
         menu.mouseDown(mouseAt(menu, { 2.0f, 2.0f }, juce::ModifierKeys::leftButtonModifier));
         expect(! menu.showing(), "a click outside closes it");
         board.toggleKeys();
