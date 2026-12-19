@@ -13,8 +13,9 @@ Your own recordings, for 0.26.0 (D615, D616), written and not built (`build/soun
   for each file of a folder; reading note names of packs that call middle C "C3" (Serum 2, Logic).
 
 Left open by 0.25.0 (D617):
-- The keys at the designer's 24 px are the owner's choice: the keyboard would go from 35 to about 48 white keys,
-  which touches `firstKey`, `shownKeySpan`, the `/ 35` divisions in `KeysRow.cpp` and five tests.
+- The keys at the designer's 24 px, decided by the owner for 0.25.1 (D618): the keyboard goes from 35 to about 48
+  white keys, which touches `firstKey`, `shownKeySpan`, the `/ 35` divisions in `KeysRow.cpp` and five tests; the
+  range is to be chosen with how others place it (one reading: C1 to A7).
 - The Latency test failed twice in a whole run on a 16 ms timer step and passed alone: its timing should allow for a
   timer that fires late.
 - An opened card has rows of at most 13 knobs: check against the designer's next drawing.
