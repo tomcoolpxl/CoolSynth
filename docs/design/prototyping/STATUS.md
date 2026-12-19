@@ -150,17 +150,21 @@ This section is newer than the one above and wins where they differ.
   - The Play lanes.
   - The dark look of everything that is new on the light page.
   - The chain with more chips than the page shows. The engine allows 13 a row and six master effects; of the 220 factory sounds, 136 have at most 5 chips in their longer row and 201 have no master effect.
-- The kit: `kit/panel.html` shows the new layout since 2026-12-19, rebuilt from the board's export of that day with the owner's picks (D606). It is ahead of the released app until 0.25.0 is out.
-  - New in the kit: the Arp button with its lamp, undo and redo joined, the chain with chevrons, a plus and the link flag, the master effects in the chain, the scope's padlock, the lettered faders, the six sliders, the bar's sunken plates, the pinned row, and the view switch as four states (`controls`, `play`, `editor`, `keys`) reachable by the page's address. The kit's README says how each is written.
-  - Provisional until it is lined up against 0.25.0 as built: the Play lanes, the dark look of the new parts and the crowded chain.
-  - A few part names (`view.*`, `sound.save`, `sound.revert`, `arp.latch`, `arp.newPatterns`, `arp.screen`) show as notes in the kit's check until the facts are generated again from 0.25.0.
-- The builder's note on what was built, and what differs from the page, follows here when 0.25.0 is out.
+- The kit: `kit/panel.html` matches 0.25.0 as released (v0.25.0, 22d2c105), lined up on 2026-12-19 against the app's own pictures of the final build; the facts are those of 0.25.0.
+  - In the kit: the Arp button with its lamp, undo and redo joined, the chain with chevrons, a plus and the link flag, the master effects in the chain, the scope's padlock, the lettered faders, the six sliders, the bar's sunken plates, the pinned row, the Play lanes, and the view switch as four states (`controls`, `play`, `editor`, `keys`) reachable by the page's address. The kit's README says how each is written.
+  - The last pass set the kit to his values where it had drifted: the band #0d1114 beside the face and under the keys, the lanes 8 apart in both directions, the bar's plates 8 apart inside, Layer A and B 1 apart, the two linked sources 371 wide, the chain's chips at most 131 with links of 14 below 70, the Play lanes 10 apart.
+  - Within 1 pixel of the app from the top card to the lanes, both looks; the fullest chain is the app's to the pixel. Its check: no problems, no notes, nothing unbound, in every state of the page.
+  - Still different from the app by a few pixels, each the app's or his and not the kit's: the page is 994 high to the app's 996 (his keys add 62, the app's 68); the view buttons sit 3 further right (the app rounds each word's width up); the Balance and Brightness sliders' values are 6 wider in the app (his 36 and 30); the app draws a light line under the top bar that his page has not; with the keys off the hint band is 34 high to the app's 30.
+- Three differences of the app from his page, kept on purpose in 0.25.0 (D617)
+  - The keys: the app's white keys are 32 wide, 35 of them; his are 24 wide, and the kit draws his. Decided by the owner (D618): the app takes his 24 in 0.25.1; the range is not chosen yet.
+  - Open for the owner: the Fresh look's fader caps; the app's are dark with white letters.
+  - Open for the owner: the Matrix tab; the app opens it on its grid.
 - A note for the designer's agent (2026-12-19)
   - 0.25.0 builds his newest page, "Consolidate master stuff", with the owner's picks of D604: the Arp button in the top bar, the wheels left of the keys, the master effects in the chain after a bracket.
   - Also D605, the "+" between two simply mixed sources and a link's click leading to its block, and D606, his title picture in the top bar.
   - Kept that he did not draw: Play's lanes with everything the old closed lid had; the macro handle; the master effects' cards; the Matrix's Grid and its fixed rows; the sound list as a popup under the sound's name, with Browse… for the full browser.
   - A prototype may redraw any of these; the owner decides.
-  - The kit's panel page is being rebuilt to this layout by a worker of its own (see the kit's line above).
+  - The kit's panel page shows this layout as 0.25.0 has it (see the kit's line above).
 
 ## Built before this file existed (D557, D558)
 
