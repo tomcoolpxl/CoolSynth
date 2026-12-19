@@ -1988,7 +1988,7 @@ chaos = rate=0.5
 arp = tempo=110
 f1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.16
 f2 = Reverb size=0.7 damping=0.4 mix=0.22 predelay=20 lowcut=200
-master = 6
+master = 5.5
 macros = names=Steps,Kalimba,Marimba,Dark,Length,Echo,Space,Width
 mod = src=step dst=p1.cutoff amount=0.35 via=macro1
 b.mod = src=macro2 dst=g1.level amount=0.45

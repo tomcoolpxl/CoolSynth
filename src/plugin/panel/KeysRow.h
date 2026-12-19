@@ -130,6 +130,7 @@ namespace coolsynth::panel
         juce::uint32 noticeUntil = 0;
         bool noticeRefusal = false; // the notice a refusal, said over what is being said (read_screen, WP27)
         int noticeLength = 0;       // its time in ms, 0: until replaced
+        bool noticeUnseen = false;  // set and not yet through a frame: its time starts at the first frame (0.23.0 repair)
     };
 
     class KeysRow final : public Section

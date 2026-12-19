@@ -509,6 +509,7 @@ namespace coolsynth::panel
         noticeRefusal = important;
         noticeLength = milliseconds;
         noticeUntil = text.isNotEmpty() && milliseconds > 0 ? now() + static_cast<juce::uint32>(milliseconds) : 0;
+        noticeUnseen = noticeUntil != 0;
         line.refresh();
         placeUndo();
         // said to a screen reader without the ending, as a live notice: "Cleared A · Ladder: 2 modulations removed. Undo
@@ -686,6 +687,15 @@ namespace coolsynth::panel
 
     void HintLine::poll()
     {
+        // A timed notice stands its whole time from the first frame that shows it, not from the moment it was set: a
+        // frame held up by heavy work (a slow machine, a first layout) must not use up its time before anyone sees it
+        // (0.23.0's sound runs: a socket's 5 s words gone by the next frame on a slow runner).
+        if (noticeUnseen)
+        {
+            noticeUnseen = false;
+            if (noticeUntil != 0)
+                noticeUntil = juce::jmax(noticeUntil, now() + static_cast<juce::uint32>(juce::jmax(0, noticeLength)));
+        }
         if (undoShown())
         {
             // the pointer on the button keeps it a second past where it leaves; a new undo step (a knob turned, a load,

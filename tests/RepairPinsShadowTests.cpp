@@ -1599,6 +1599,11 @@ private:
             return;
         const auto how = "Drag up or down to add a modulation" + dot + "double-click: add at +25 %";
         expectEquals(coolsynth::panel::Matrix::socketHowWords(), how);
+        // the hint line's notices on a clock of the test's own: the checks below read at a known moment, whatever the
+        // machine's speed (0.23.0's sound runs: the 5 s words gone on a slow runner before the check)
+        auto& hint = board.hintLine();
+        juce::uint32 fake = 2000000;
+        hint.clock = [&fake] { return fake; };
         const int before = matrix.groupCount(0) + matrix.groupCount(1) + matrix.groupCount(2) + matrix.groupCount(3) + matrix.groupCount(4);
         const auto answer = panel.clickForMcp(cell);
         logMessage(cell + ": " + answer.upToFirstOccurrenceOf("\n", false, false));
@@ -1608,6 +1613,21 @@ private:
         expectEquals(board.hintLine().says(), how, "the hint line says how");
         expectEquals(lastSaid(board), how, "SAID");
         expect(panel.describeForMcp(true).contains("  " + cell + ": socket, empty: "), "the socket's map line");
+
+        // a frame held up after the click (6 s of heavy work before the next frame): the words still stand their whole
+        // 5 s from the first frame that shows them, then the line rests
+        expect(matrix.saySocketClick(matrix.socketCellOf(board.map().find(cell))), "the socket's words again");
+        fake += 6000;
+        panel.frameNow();
+        expectEquals(hint.says(), how, "after a frame held up 6 s: the words still there");
+        fake += 4900;
+        panel.frameNow();
+        expectEquals(hint.says(), how, "4.9 s after the first frame that showed them: still there");
+        fake += 200;
+        panel.frameNow();
+        expect(hint.says() != how, "5.1 s after: gone, " + hint.says());
+        hint.clock = nullptr;
+
         expect(panel.clickForMcp(cell, std::nullopt, "double-click").startsWith("Clicked " + cell + " (double-click: a routing added"), "double-clicked");
         panel.frameNow();
         expectEquals(matrix.groupCount(0) + matrix.groupCount(1) + matrix.groupCount(2) + matrix.groupCount(3) + matrix.groupCount(4), before + 1, "one routing added");

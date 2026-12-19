@@ -572,7 +572,13 @@ public:
     void runTest() override
     {
         if (! coolsynth::diag::Shard::ofSounds().first())
-            return; // four sounds of its own, not a shard of the bank: the first shard runs it
+        {
+            // four sounds of its own, not a shard of the bank: the first shard runs it. The group still names a test,
+            // or the supervisor fails it as one that named none (0.23.0's sound runs).
+            beginTest("not in this shard: the first sound shard plays the four sounds");
+            logMessage(coolsynth::diag::Shard::ofSounds().note(0, 4));
+            return;
+        }
         for (const char* nameText : { "Vibraphone", "Granular Sky", "Steinway Grand", "Glockenspiel" })
         {
             int index = -1;
