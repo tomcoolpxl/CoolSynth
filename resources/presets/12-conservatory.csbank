@@ -548,7 +548,7 @@ env1 = attack=2 decay=1 sustain=1 release=100 velocity=0
 voice = env2ToP1=0
 i1 = Reverb size=0.45 damping=0.5 mix=0.16
 mix = level=-7.5
-master = 0
+master = 0.5
 # Macros (drafted 2026-11-15 for the user's review, D177): (none), Loose, Linger, Flutter
 macros = names=-,Loose,Linger,Flutter
 mod = src=random dst=pitch amount=0.003 via=macro2
