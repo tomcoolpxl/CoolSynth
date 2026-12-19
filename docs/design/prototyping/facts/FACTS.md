@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.21.0.
+Version 0.22.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -9,6 +9,8 @@ After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and comm
 - settings.json: every parameter of the plugin, in the host's order: id, the name a DAW shows, group, layer, kind, range, default, unit, choices.
 - modules.json: every module type per slot kind (sources, filters and shapers, a layer's effects, master effects) with its knobs, as the engine describes them and the panel names them.
   - cardKnobs: the knobs a card shows at normal size, in the card's order.
+  - firstSlotCardKnobs: a filter's card in P1, the Env knob second; firstSlotEnv is the setting Env moves (layer A's id).
+  - restKnobs: the knobs behind a card's arrow, in order; shown: a setting's words at its lowest and highest value.
   - sourceExtras: the settings every source slot has besides its type's knobs.
 - parts.json: the panel's named parts, the names the app's MCP server reads and clicks, with kind, the setting each moves and its bounds in the 1280-wide panel's pixels.
   - Three states: the lid closed (closed), the lid open on layer A (layerA), the Matrix tab (matrix); the sound Supersaw, the Ice look.
@@ -72,10 +74,10 @@ Units:
 - filter slots (p1, p2, p3): 9 types, Off included.
 - effect slots (i1, i2, i3, i4, i5, i6): 15 types, Off included.
 - masterEffect slots (f1, f2, f3, f4, f5, f6): 15 types, Off included.
-- Parts: 307 names in all.
+- Parts: 292 names in all.
   - closed: 97
   - layerA: 226
-  - matrix: 119
+  - matrix: 133
 - Panel: 1280 wide, 592 high with the lid closed, 950 open.
 
 ## Module types and their knobs
@@ -88,44 +90,65 @@ A sub-line gives the card's knobs at normal size, in the card's order.
 - Off (index 0): no knobs
 - VA (index 1): Shape, Pulse Width, Unison, Detune, Spread, Mix, Phase Rand, Sub
   - card: Shape, Semitone, Fine, Octave
+  - behind the arrow: Level, Pan, Unison, Detune, Pulse Width, Spread, Mix, Phase Rand, Sub, Key Track
 - Noise (index 2): Type, Tone, Resonance, Chip Mode, Clock, Width
   - card: Type, Tone, Resonance, Level
+  - behind the arrow: Chip Mode, Clock, Width, Pan, Octave, Fine, Semitone, Key Track
 - FM2 (index 3): Ratio, Fine, Index, Feedback, Carrier, Mix
   - card: Ratio, Index, Feedback, Level
+  - behind the arrow: Fine, Carrier, Mix, Pan, Octave, Fine, Semitone, Key Track
 - FM4 (index 4): Algorithm, Op 2 Ratio, Op 3 Ratio, Op 4 Ratio, Op 2 Level, Op 3 Level, Op 4 Level, Feedback, Op 1 Wave, Op 2 Wave, Op 3 Wave, Op 4 Wave
   - card: Algorithm, Op 2 Level, Feedback, Level
+  - behind the arrow: Op 2 Ratio, Op 3 Ratio, Op 4 Ratio, Op 3 Level, Op 4 Level, Op 1 Wave, Op 2 Wave, Op 3 Wave, Op 4 Wave, Pan, Octave, Fine, Semitone, Key Track
 - Wavetable (index 5): Table, Position, Unison, Detune, Spread, Phase Rand
   - card: Table, Position, Detune, Level
+  - behind the arrow: Unison, Spread, Phase Rand, Pan, Octave, Fine, Semitone, Key Track
 - String (index 6): Decay, Damping, Pick, Pick Position, Release Damp, Excitation
   - card: Decay, Damping, Pick Position, Level
+  - behind the arrow: Pick, Release Damp, Excitation, Pan, Octave, Fine, Semitone, Key Track
 - Modal (index 7): Material, Decay, Hardness, Strike Pos, Damping, Release Damp
   - card: Material, Decay, Hardness, Level
+  - behind the arrow: Strike Pos, Damping, Release Damp, Pan, Octave, Fine, Semitone, Key Track
 - Sample (index 8): Sample, Start, Loop, Loop Start, Loop End, Loop Fade, Reverse, Style, Slices, Count, Sensitivity, First Key
   - card: Sample, Start, Loop, Level
+  - behind the arrow: Loop Start, Loop End, Loop Fade, Reverse, Style, Slices, Count, Sensitivity, First Key, Pan, Octave, Fine, Semitone, Key Track, Normalize
 - Grain (index 9): Sample, Position, Scan, Size, Density, Spray, Pitch Spray, Spread
   - card: Sample, Position, Size, Level
+  - behind the arrow: Scan, Density, Spray, Pitch Spray, Spread, Pan, Octave, Fine, Semitone, Key Track, Normalize
 - Chip (index 10): Chip, Wave, Duty, Table, Sequence, Speed, Depth, Decay, Sweep, Frame, Output, Raw
   - card: Chip, Wave, Duty, Level
+  - behind the arrow: Table, Sequence, Speed, Depth, Decay, Sweep, Frame, Output, Raw, Pan, Octave, Fine, Semitone, Key Track
 
 ### Filters and shapers (filter: p1, p2, p3)
 
 - Off (index 0): no knobs
 - Ladder (index 1): Cutoff, Resonance, Drive, Key Track, Mode, Bass, Source 3 To Cutoff, Leak
   - card: Cutoff, Resonance, Mode, Drive
+  - behind the arrow: Key Track, Bass, Source 3 To Cutoff, Leak
+  - card in P1: Cutoff, Env, Resonance, Mode (Env is pA.voice.env2ToP1)
 - SVF (index 2): Cutoff, Resonance, Drive, Key Track, Mode, Morph, Character, Curve
   - card: Cutoff, Resonance, Mode, Drive
+  - behind the arrow: Key Track, Morph, Character, Curve
+  - card in P1: Cutoff, Env, Resonance, Mode (Env is pA.voice.env2ToP1)
 - Crusher (index 3): Bits, Rate, Mix
   - card: Bits, Rate, Mix
+  - card in P1: Bits, Env, Rate, Mix (Env is pA.voice.env2ToP1)
 - Folder (index 4): Drive, Symmetry, Mix
   - card: Drive, Symmetry, Mix
+  - card in P1: Drive, Env, Symmetry, Mix (Env is pA.voice.env2ToP1)
 - Drive, shown as Saturator (index 5): Drive, Curve, Tone, Mix
   - card: Drive, Curve, Tone, Mix
+  - card in P1: Drive, Env, Curve, Tone (Env is pA.voice.env2ToP1)
 - Formant (index 6): Vowel, Size, Resonance, Mix
   - card: Vowel, Size, Resonance, Mix
+  - card in P1: Vowel, Env, Size, Resonance (Env is pA.voice.env2ToP1)
 - Comb (index 7): Tune, Feedback, Damping, Key Track, Polarity, Mix
   - card: Tune, Feedback, Damping, Mix
+  - behind the arrow: Key Track, Polarity
+  - card in P1: Tune, Env, Feedback, Damping (Env is pA.voice.env2ToP1)
 - Diode (index 8): Cutoff, Resonance, Drive, Key Track
   - card: Cutoff, Resonance, Drive, Key Track
+  - card in P1: Cutoff, Env, Resonance, Drive (Env is pA.voice.env2ToP1)
 
 ### A layer's effects (effect: i1, i2, i3, i4, i5, i6)
 
@@ -134,6 +157,7 @@ A sub-line gives the card's knobs at normal size, in the card's order.
   - card: Amount, Mix
 - LoFi (index 2): Wow, Flutter, Hiss, Crackle, Bandwidth, Bits, Rate, Mix
   - card: Wow, Bandwidth, Bits, Mix
+  - behind the arrow: Flutter, Hiss, Crackle, Rate
 - Phaser (index 3): Rate, Depth
   - card: Rate, Depth
 - Flanger (index 4): Rate, Depth, Feedback, Mix
@@ -142,8 +166,11 @@ A sub-line gives the card's knobs at normal size, in the card's order.
   - card: Rate, Depth, Mix
 - Delay (index 6): Time, Feedback, Mix, Sync, Division, Mode
   - card: Time, Feedback, Mix, Mode
+  - behind the arrow: Sync, Division
 - Reverb (index 7): Size, Damping, Mix, Pre-Delay, Low Cut, Modulation, Shimmer
   - card: Size, Damping, Mix, Shimmer
+  - behind the arrow: Pre-Delay, Low Cut, Modulation
+  - Size reads 1.6 s to 43 s
 - Compressor (index 8): Amount, Mix
   - card: Amount, Mix
 - EQ (index 9): Low, Tilt, High
@@ -152,12 +179,16 @@ A sub-line gives the card's knobs at normal size, in the card's order.
   - card: Depth, Division, Release
 - Grain (index 11): Size, Density, Position, Spray, Pitch, Spread, Freeze, Mix
   - card: Size, Density, Pitch, Mix
+  - behind the arrow: Position, Spray, Spread, Freeze
 - Room (index 12): Size, Damping, Width, Mix
   - card: Size, Damping, Width, Mix
+  - Size reads 0.10 s to 1.2 s
 - Pitch (index 13): Pitch, Fine, Spread, Mix, Delay, Sync, Division, Feedback, Mode, Window, Character
   - card: Pitch, Fine, Spread, Mix
+  - behind the arrow: Delay, Sync, Division, Feedback, Mode, Window, Character
 - Stutter (index 14): Interval, Offset, Chance, Hold, Grid, Gate, Variation, Roll, Pitch, Decay, Reverse, Mode
   - card: Interval, Chance, Roll, Mode
+  - behind the arrow: Offset, Hold, Grid, Gate, Variation, Pitch, Decay, Reverse
 
 ### Master effects (masterEffect: f1, f2, f3, f4, f5, f6)
 
@@ -543,8 +574,9 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - lid: lid
 - load: load
 - macro: macro.1, macro.1.handle, macro.1.name, macro.2, macro.2.handle, macro.2.name, macro.3, macro.3.handle, macro.3.name, macro.4, macro.4.handle, macro.4.name, macro.5, macro.5.pick, macro.6, macro.6.pick, macro.7, macro.7.pick, macro.8, macro.8.pick
-- matrix: matrix, matrix.cell.LFO1.A.AMP.Pitch, matrix.cell.LFO1.A.ENV.Env1.Times, matrix.cell.LFO1.A.G1.VA.Detune, matrix.cell.LFO1.A.LFO.LFO1.Rate, matrix.cell.LFO1.A.P2.Ladder.Cutoff, matrix.cell.LFO1.B.ENV.Env1.Times, matrix.cell.LFO1.B.G1.VA.Shape, matrix.cell.LFO1.M.F2.Reverb.Damping, matrix.cell.Tail.A.AMP.Pitch, matrix.cell.Tail.A.ENV.Env1.Times, matrix.cell.Tail.A.G1.VA.Detune, matrix.cell.Tail.A.LFO.LFO1.Rate, matrix.cell.Tail.A.P2.Ladder.Cutoff, matrix.cell.Tail.B.ENV.Env1.Times, matrix.cell.Tail.B.G1.VA.Shape, matrix.cell.Tail.M.F2.Reverb.Damping, matrix.cell.Thickness.A.AMP.Pitch, matrix.cell.Thickness.A.ENV.Env1.Times, matrix.cell.Thickness.A.G1.VA.Detune, matrix.cell.Thickness.A.LFO.LFO1.Rate, matrix.cell.Thickness.A.P2.Ladder.Cutoff, matrix.cell.Thickness.B.ENV.Env1.Times, matrix.cell.Thickness.B.G1.VA.Shape, matrix.cell.Thickness.M.F2.Reverb.Damping, matrix.cell.Vibrato.A.AMP.Pitch, matrix.cell.Vibrato.A.ENV.Env1.Times, matrix.cell.Vibrato.A.G1.VA.Detune, matrix.cell.Vibrato.A.LFO.LFO1.Rate, matrix.cell.Vibrato.A.P2.Ladder.Cutoff, matrix.cell.Vibrato.B.ENV.Env1.Times, matrix.cell.Vibrato.B.G1.VA.Shape, matrix.cell.Vibrato.M.F2.Reverb.Damping, matrix.cell.Warmth.A.AMP.Pitch, matrix.cell.Warmth.A.ENV.Env1.Times, matrix.cell.Warmth.A.G1.VA.Detune, matrix.cell.Warmth.A.LFO.LFO1.Rate, matrix.cell.Warmth.A.P2.Ladder.Cutoff, matrix.cell.Warmth.B.ENV.Env1.Times, matrix.cell.Warmth.B.G1.VA.Shape, matrix.cell.Warmth.M.F2.Reverb.Damping, matrix.cells, matrix.fixed.A, matrix.fixed.B, matrix.grid, matrix.list, matrix.rows
+- matrix: matrix, matrix.cell.Tail.A.AMP.Pitch, matrix.cell.Tail.A.ENV.Env1.Times, matrix.cell.Tail.A.G1.VA.Detune, matrix.cell.Tail.A.LFO.VoiceLFO1.Rate, matrix.cell.Tail.A.P2.Ladder.Cutoff, matrix.cell.Thickness.A.AMP.Pitch, matrix.cell.Thickness.A.ENV.Env1.Times, matrix.cell.Thickness.A.G1.VA.Detune, matrix.cell.Thickness.A.LFO.VoiceLFO1.Rate, matrix.cell.Thickness.A.P2.Ladder.Cutoff, matrix.cell.Vibrato.A.AMP.Pitch, matrix.cell.Vibrato.A.ENV.Env1.Times, matrix.cell.Vibrato.A.G1.VA.Detune, matrix.cell.Vibrato.A.LFO.VoiceLFO1.Rate, matrix.cell.Vibrato.A.P2.Ladder.Cutoff, matrix.cell.VoiceLFO1.A.AMP.Pitch, matrix.cell.VoiceLFO1.A.ENV.Env1.Times, matrix.cell.VoiceLFO1.A.G1.VA.Detune, matrix.cell.VoiceLFO1.A.LFO.VoiceLFO1.Rate, matrix.cell.VoiceLFO1.A.P2.Ladder.Cutoff, matrix.cell.Warmth.A.AMP.Pitch, matrix.cell.Warmth.A.ENV.Env1.Times, matrix.cell.Warmth.A.G1.VA.Detune, matrix.cell.Warmth.A.LFO.VoiceLFO1.Rate, matrix.cell.Warmth.A.P2.Ladder.Cutoff, matrix.cells, matrix.fixed.A, matrix.fixed.B, matrix.grid, matrix.list, matrix.rows
 - meter: meter.out
+- modrow: modrow, modrow.amount, modrow.delay, modrow.delay.name, modrow.division, modrow.division.name, modrow.fade, modrow.fade.name, modrow.fold, modrow.matrix, modrow.oneShot, modrow.oneShot.name, modrow.phase, modrow.phase.name, modrow.rate, modrow.rate.mod, modrow.rate.name, modrow.retrigger, modrow.retrigger.name, modrow.shape, modrow.shape.name, modrow.sync, modrow.sync.name, modrow.wheelToLfo1, modrow.wheelToLfo1.name
 - picture: picture.A, picture.B
 - pinned: pinned
 - play: play.arp, play.panic, play.save
@@ -553,6 +585,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - redo: redo
 - scope: scope
 - sound: sound.name, sound.next, sound.previous, sound.room
+- source: source.add, source.bend, source.lfo1, source.velocity
 - space: space
 - tab: tab.balance, tab.copy, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.ownArp, tab.spread
 - tempo: tempo

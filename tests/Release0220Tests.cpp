@@ -128,11 +128,12 @@ namespace r220
 class Release0220Tests final : public juce::UnitTest
 {
 public:
-    Release0220Tests() : juce::UnitTest("0.22.0: the amount bar's repairs and the small repairs", "Interface") {}
+    Release0220Tests() : juce::UnitTest("0.22.0: the Matrix tab's modulation section, the amount bar's repairs and the small repairs", "Interface") {}
 
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
+        matrixTab();
         cards();
         count();
         env2Target();
@@ -181,6 +182,52 @@ private:
             expect(false, "the panel");
         editor.reset();
         PanelEditor::screenForEveryEditorForTesting = screenWas;
+    }
+
+    void matrixTab()
+    {
+        beginTest("the Matrix tab: the list above, the modulation section of the layer last opened under it; Delete removes the selected line");
+        auto o = r220::open(1);
+        if (o->panel == nullptr)
+            return;
+        auto& panel = *o->panel;
+        auto& board = panel.board();
+        (void) panel.clickForMcp("tab.layerB");
+        (void) panel.clickForMcp("tab.matrix");
+        panel.frameNow();
+        auto& rack = board.rack();
+        expect(rack.modulationOnly(), "the rack shows its modulation section alone");
+        expect(r220::shownOn(&rack.strip(), &board) && r220::shownOn(&rack.modulatorRow(), &board), "the tiles and the settings card show");
+        expect(rack.layer() == 1, "of layer B, the layer last opened");
+        const auto list = board.getLocalArea(board.matrix().getParentComponent(), board.matrix().getBounds());
+        const auto strip = board.getLocalArea(rack.strip().getParentComponent(), rack.strip().getBounds());
+        expect(list.getBottom() <= strip.getY(), "the list ends above the tiles: " + list.toString() + ", " + strip.toString());
+        expect(panel.describeForMcp().contains("MODULATION: "), "read_screen says the section");
+        // a line selected and Delete
+        auto& matrix = board.matrix();
+        int line = -1;
+        for (int i = 0; i < static_cast<int>(matrix.lines().size()) && line < 0; ++i)
+            if (! matrix.lines()[static_cast<std::size_t>(i)].fixed)
+                line = i;
+        if (line < 0)
+        {
+            (void) o->synth->getModRoutings().add(1, static_cast<int>(coolsynth::synth::v3::ModSource::lfo1), "pB.p1.p1", 0.3f);
+            panel.frameNow();
+            for (int i = 0; i < static_cast<int>(matrix.lines().size()) && line < 0; ++i)
+                if (! matrix.lines()[static_cast<std::size_t>(i)].fixed)
+                    line = i;
+        }
+        expect(line >= 0, "a line to remove");
+        if (line < 0)
+            return;
+        const auto before = matrix.lines().size();
+        matrix.select(line);
+        expect(panel.keyPressed(juce::KeyPress(juce::KeyPress::deleteKey)), "Delete taken");
+        panel.frameNow();
+        expect(matrix.lines().size() + 1 == before, "one line fewer: " + juce::String(static_cast<int>(matrix.lines().size())));
+        (void) panel.clickForMcp("tab.layerA");
+        panel.frameNow();
+        expect(! rack.modulationOnly(), "a layer tab shows the whole rack again");
     }
 
     void cards()
@@ -346,7 +393,7 @@ static Release0220Tests release0220Tests;
 class Release0220SnapshotTests final : public juce::UnitTest
 {
 public:
-    Release0220SnapshotTests() : juce::UnitTest("PanelSnapshot (0.22.0): the cards, the faders and the checks", "CoolSynth") {}
+    Release0220SnapshotTests() : juce::UnitTest("PanelSnapshot (0.22.0): the Matrix tab, the cards, the faders and the checks", "CoolSynth") {}
 
     void runTest() override
     {
@@ -400,7 +447,7 @@ private:
 
     void pictures(int look)
     {
-        beginTest("panel-0220-bend, -velocity, -wheel, -unused, -bar-several");
+        beginTest("panel-0220-matrix-tab, -bend, -velocity, -wheel, -unused, -bar-several");
         auto o = r220::open(look, "Supersaw");
         if (o->panel == nullptr)
             return;
@@ -420,6 +467,10 @@ private:
         (void) rack.routings().add(0, glfo2, "pA.p1.p1", -1.0f);
         (void) rack.routings().add(0, glfo2, "pA.mix.level", 0.0f);
         r220::savePicture(*this, panel, "bar-several", look);
+        (void) panel.clickForMcp("tab.matrix");
+        r220::savePicture(*this, panel, "matrix-tab", look);
+        (void) panel.clickForMcp("matrix.list");
+        r220::savePicture(*this, panel, "matrix-tab-list", look);
         checks(look);
     }
 

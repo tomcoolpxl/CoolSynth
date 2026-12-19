@@ -22,6 +22,7 @@
 #include "plugin/panel/Matrix.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/PlayStrip.h"
+#include "plugin/panel/Rack.h"
 #include "plugin/panel/SoundList.h"
 #include "plugin/panel/Sources.h"
 #include "ui/controls/Knob.h"
@@ -157,7 +158,23 @@ public:
             editor->removeComponentListener(&watch);
             expectEquals(view.tab, 2);
             expect(matrix.isVisible() && board.editor().isVisible(), "the Matrix shows under the tabs");
-            expectEquals(matrix.getBottom(), board.editor().getBottom(), "down to the hint line");
+            // 0.22.0 (D591): the modulation lane at the editor's foot, its own foot 13 over the hint line as the effects
+            // lane's on a layer tab; the Matrix down to the modulation section, the two lanes apart by their gap alone
+            const auto modulation = board.rack().strip().getBounds();
+            expectEquals(modulation.getBottom() - 4, board.editor().getBottom() - juce::roundToInt(coolsynth::ui::designHeights::effectsToHint),
+                         "the modulation lane's foot 13 over the hint line");
+            expectEquals(matrix.getBottom(), modulation.getY(), "the Matrix down to the modulation section");
+            {
+                // at 175 %, the scale the cost step below draws at: a section keeps its image at the scale of its first
+                // paint while the window counts as resizing, and one at 100 % here would be stretched in every frame there
+                constexpr float scale = 1.75f;
+                const auto shot = board.createComponentSnapshot(board.getLocalBounds(), true, scale);
+                const auto at = [&](int y) { return shot.getPixelAt(3, juce::roundToInt(static_cast<float>(y) * scale)); };
+                const auto margin = at(matrix.getBottom() - 20);
+                for (int y = matrix.getBottom() - 4; y <= modulation.getY() + 4; ++y)
+                    expect(at(y) == margin, "no rule between the Matrix and the modulation lane, in the margin at y " + juce::String(y) + ": "
+                                                + at(y).toDisplayString(false));
+            }
             // WP16: the grid shows first, its button lit; the list's tests below run on the list
             expect(view.matrixAsGrid && matrix.showsGrid(), "the grid first (WP16)");
             expect(clickOn(*panel, "matrix.list").startsWith("Clicked"));

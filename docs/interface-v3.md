@@ -11,7 +11,7 @@ The panel is lettered in sentence case; words, menu rows and lists are written h
 
 The window has two faces.
 - With the lid closed: the top bar, the band, the Pinned bar, four lanes (Sounds, Arp, Chord and Voices) with "Open the lid" and the Pinned button in a column at their right, the hint line and the keys.
-- With the lid open: the same top bar and band, the tab row, the Pinned bar, then a layer's rows, its modulation section and the effects, or the Matrix; the hint line and the keys.
+- With the lid open: the same top bar and band, the tab row, the Pinned bar, then a layer's rows, its modulation section and the effects, or the Matrix over the modulation section; the hint line and the keys.
 
 It is 1280 wide at its design size.
 - Lid closed it is 592 high, 494 with the Pinned bar hidden, 524 with the keys folded, 426 with both.
@@ -346,7 +346,9 @@ Hovering a tile, a macro's name or the settings card shows that source's span on
 
 ## The Matrix
 
-The Matrix tab lists every modulation of the sound, in the Matrix lane: its name on a blue strip at the left, a card holding the list or the grid, down to the hint line.
+The Matrix tab lists every modulation of the sound, in the Matrix lane: its name on a blue strip at the left, a card holding the list or the grid, down to the modulation section.
+- Under it, since 0.22.0, the modulation section of the layer opened last, at the editor's foot as the effects lane on a layer tab: its tiles and settings card. The Matrix takes the height that is left and scrolls; a tile dragged onto a Pinned knob makes a connection there.
+- With a line selected, Delete removes it. read_screen's MODULATION line names the section's layer and tiles.
 - At the card's foot `New modulation: drag a source onto a knob.` at the left, Grid and List at the right, the grid first and shown at first.
 
 As a list: the head line Source, Amount, Moves and Scaled by, and the count of the layer shown last at its right (`3 of 24`); groups for layer A (`01 Layer A 3 of 24`), layer B, each layer's own effects (`Layer A effects`, `Layer B effects`) and the master effects. An effects group without routes has no heading.
