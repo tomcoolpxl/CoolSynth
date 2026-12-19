@@ -12,6 +12,17 @@ Your own recordings, for 0.26.0 (D615, D616), written and not built (`build/soun
 - Parked from the writer's spec, not in 0.26.0: a drop on the Wavetable card and on a source's "+" tile; Tune Auto
   for each file of a folder; reading note names of packs that call middle C "C3" (Serum 2, Logic).
 
+Left open by 0.25.0 (D617):
+- The keys at the designer's 24 px are the owner's choice: the keyboard would go from 35 to about 48 white keys,
+  which touches `firstKey`, `shownKeySpan`, the `/ 35` divisions in `KeysRow.cpp` and five tests.
+- The Latency test failed twice in a whole run on a 16 ms timer step and passed alone: its timing should allow for a
+  timer that fires late.
+- An opened card has rows of at most 13 knobs: check against the designer's next drawing.
+- At 13 chips a row and three master effects the chain gives up its 14 px gap before the scope: ask the designer
+  whether the gap or the 32 px chips give way.
+- "Ladder · LP24" on a chip 100 wide (five chips and one master effect) was not measured; the chip widths at 6, 8
+  and 10 chips are computed, not measured.
+
 Found in 0.23.0 (D596, D597), not built:
 - Acid's first 20 ms sit 13 % off centre (under 20 Hz -14 dB of its first 100 ms; Basic Saw -31). Without its Diode
   it reads -22 dB, at Resonance 0 -21, so the resonant Diode adds most of it. The TB-303 has its coupling
