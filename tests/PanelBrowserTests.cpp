@@ -837,8 +837,8 @@ private:
         for (const auto& r : menu.rows())
             if (r.text.isNotEmpty())
                 texts.add(r.text + (r.enabled ? "" : " (dim)"));
-        expectEquals(texts.joinIntoString("|"), "Load into layer A|Load into layer B|Rename" + dots + " (dim)|Delete" + dots + " (dim)|Show in folder (dim)",
-                     "a factory sound of one layer: no Back, Rename, Delete and Show in folder dim");
+        expectEquals(texts.joinIntoString("|"), "Load into layer A|Load into layer B|Rename" + dots + " (dim)|Kind (dim)|Delete" + dots + " (dim)|Show in folder (dim)",
+                     "a factory sound of one layer: no Back, Rename, Kind (0.22.0), Delete and Show in folder dim");
         const auto rowAt = onBoard(panel, row);
         const float nameEnd = 12.0f + 14.0f + 10.0f + 26.0f + 10.0f + coolsynth::panel::widthOf(coolsynth::panel::type::item(), what);
         const auto plate = menu.plateArea();
@@ -1134,7 +1134,7 @@ private:
         for (const auto& r : menu.rows())
             if (r.text.isNotEmpty())
                 texts.add(r.text + (r.enabled ? "" : " (dim)"));
-        expectEquals(texts.joinIntoString("|"), "Load into layer A|Load into layer B|Rename" + dots + "|Delete" + dots + "|Show in folder", "no Back (D415)");
+        expectEquals(texts.joinIntoString("|"), "Load into layer A|Load into layer B|Rename" + dots + "|Kind|Delete" + dots + "|Show in folder", "no Back (D415); Kind (0.22.0)");
         expect(Ratings::setStars(Ratings::mineKey("Browse A"), 3));
         expect(panel.clickForMcp(opener + ".Rename" + dots).startsWith("Clicked"));
         expect(box.showing() && box.mode() == Mode::rename, "the Rename box");

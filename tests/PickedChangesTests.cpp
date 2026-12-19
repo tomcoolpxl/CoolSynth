@@ -1073,9 +1073,33 @@ private:
         // 0.17.0 (TODO 68): Supersaw as it loads, its chain in the uncrowded two rows; the typical edits' layer effects
         // crowd it into three lines
         if (auto o = open(look, "Supersaw", true, false); o->panel != nullptr)
+        {
+            running(*o);
             savePicture(*this, whole(*o->panel, 2.0f), "open-2x", look);
+        }
         if (auto o = open(look, "Basic Arp", false, false); o->panel != nullptr)
+        {
+            running(*o);
             savePicture(*this, whole(*o->panel, 2.0f), "closed-on-2x", look);
+        }
+    }
+
+    /** 0.22.0: a few blocks of audio first, so that the top bar reads the voices the sound allows ("0/16 voices"), as
+        in the running app, and not the "0/0 voices" of a processor that has played nothing. */
+    void running(picked::Opened& o)
+    {
+        constexpr double rate = 48000.0;
+        constexpr int block = 128;
+        o.synth->setPlayConfigDetails(0, 2, rate, block);
+        o.synth->prepareToPlay(rate, block);
+        juce::AudioBuffer<float> buffer(2, block);
+        juce::MidiBuffer midi;
+        for (int b = 0; b < 8; ++b)
+        {
+            buffer.clear();
+            o.synth->processBlock(buffer, midi);
+        }
+        expect(o.synth->voiceLimit() > 0, "the voices the sound allows, after a few blocks: " + juce::String(o.synth->voiceLimit()));
     }
 
     juce::Image whole(PanelEditor& panel, float scale = 1.0f)

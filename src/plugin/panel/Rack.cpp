@@ -3132,19 +3132,10 @@ namespace coolsynth::panel
             if (! lit)
                 return;
             const auto& skin = row.rack.skin();
-            const auto o = getPosition().toFloat();
             if (master)
             {
                 laneLabel(g, skin, "Master effects", getLocalBounds().toFloat(), row.rack.sectionColour(mainKnobs::Kind::effect), skin.colours.ink, true, true,
                           ! row.anyOn(6, 12));
-                return;
-            }
-            if (row.which == 2 && row.shownFolded)
-            {
-                // the folded effects' line, as RackRow::paintStill letters it
-                const auto text = " " + row.shownFold;
-                triangle(g, skin.colours.ink, juce::Point<float>(28.0f + arrowAdvance(9.5f) * 0.5f, row.rowTop + 12.0f) - o, 9.5f, false);
-                letter(g, laneFont(), skin.colours.ink, text, 28.0f + arrowAdvance(9.5f) - o.x, row.rowTop + 12.0f - o.y);
                 return;
             }
             laneLabel(g, skin, row.shownLabel, getLocalBounds().toFloat(), row.rack.sectionColour(row.which == 0 ? mainKnobs::Kind::source : row.which == 1 ? mainKnobs::Kind::filter : mainKnobs::Kind::effect),
@@ -3267,7 +3258,6 @@ namespace coolsynth::panel
         ~Combine() override { forget(); }
 
         juce::Rectangle<float> area; // in its row
-        bool shownCompact = false;
         CardView view;               // the card after it: G2 or G3
         juce::String before;         // the card before it, as its head names it: "VA 1"
         int skinShown = -1;          // the skin's revision Amount was bound under
@@ -3298,25 +3288,19 @@ namespace coolsynth::panel
             return true;
         }
 
-        /** Its place in the row; `compact`: the head alone, 54 high, Amount hidden. True when it moved. */
-        bool layOut(juce::Rectangle<float> where, bool compact)
+        /** Its place in the row. True when it moved. 0.22.0: its compact form (the head alone, Amount hidden), unused
+            since WP39, went. */
+        bool layOut(juce::Rectangle<float> where)
         {
-            const bool changed = where != area || compact != shownCompact || ! isVisible();
+            const bool changed = where != area || ! isVisible();
             area = where;
-            shownCompact = compact;
             setBounds(whole(area));
             const auto o = area.getPosition() - getPosition().toFloat();
             power->setBounds(whole(juce::Rectangle<float>(12.0f, 18.0f).withCentre(dotCentre) + o));
             mode->setBounds(whole(wellArea + o));
             amount->place(whole(cardKnobBox({ (combineWidth - knobSize) * 0.5f, amountY }) + o)); // WP36: its rest dot's .mod placed by the knob
-            amount->setVisible(! compact);
-            if (compact)
-            {
-                rack.map().remove(*amount);
-                for (auto& part : amount->parts)
-                    rack.map().remove(*part);
-            }
-            else if (named && rack.map().find(nameBase() + ".amount") != amount.get())
+            amount->setVisible(true);
+            if (named && rack.map().find(nameBase() + ".amount") != amount.get())
                 nameAmount();
             setVisible(true);
             return changed;
@@ -3632,8 +3616,7 @@ namespace coolsynth::panel
                        + " (a click steps to " + stepped(shownMode, true) + "; the wheel steps; a right click opens its menu; or a choice by name: "
                        + choicesNow().joinIntoString(", ") + ")";
             });
-            if (amount->isVisible() || ! shownCompact)
-                nameAmount();
+            nameAmount();
         }
 
         void nameAmount() { rack.nameMarks(nameBase() + ".amount", *amount, amountPlace(), nullptr); }
@@ -3707,14 +3690,14 @@ namespace coolsynth::panel
         cards.clear();
     }
 
-    void RackRow::place(float top, float height, bool folded)
+    void RackRow::place(float top, float height)
     {
         // WP29: the lane from the row's top, `height` high; its cards (`top`) 4 under it; its label 16 wide at x 20.
-        // WP39: compact went; a lane keeps its height whatever its cards' sizes
+        // WP39: compact went; a lane keeps its height whatever its cards' sizes. 0.22.0: the effects row's fold to a
+        // line, unreachable since WP39, went
         rowTop = top;
         rowHeight = height;
-        bool changed = folded != shownFolded;
-        shownFolded = folded;
+        bool changed = false;
         const int layer = rack.layer();
         const juce::String l = layer == 1 ? "B" : "A";
         const auto laneHint = [this](bool master)
@@ -3725,7 +3708,7 @@ namespace coolsynth::panel
         if (which == 2)
         {
             // WP37: the strip joined to the lane, its whole height, is the label's click spot
-            label->setBounds(folded ? whole({ laneLabelX, top, effectsRight - laneLabelX, 24.0f }) : whole({ laneLeft, top - lanePad, stripWidth, height }));
+            label->setBounds(whole({ laneLeft, top - lanePad, stripWidth, height }));
             label->setHelpText("Layer " + l + " effects" + dot + laneHint(false));
             masterLabel->setHelpText("Master effects: shared by both layers" + dot + laneHint(true));
         }
@@ -3788,25 +3771,6 @@ namespace coolsynth::panel
                 }
         };
 
-        if (which == 2 && folded)
-        {
-            for (auto& card : cards)
-                card->setVisible(false);
-            masterLabel->setVisible(false);
-            hideAdds();
-            juce::StringArray effects;
-            for (auto& card : cards)
-                if (! card->view.empty)
-                    effects.add(card->view.label.isNotEmpty() ? card->view.label : card->view.typeName);
-            auto words = "Effects: " + (effects.isEmpty() ? juce::String("none") : effects.joinIntoString(", "));
-            changed = changed || words != shownFold;
-            shownFold = words;
-            label->setHelpText(shownFold + dot + "click: expand");
-            if (changed)
-                remake();
-            return;
-        }
-
         if (which < 2)
         {
             // WP29: only the loaded modules, packed left from x 40, 8 apart, each at the lane's knob count (sizeLane);
@@ -3855,7 +3819,7 @@ namespace coolsynth::panel
                 {
                     const float bx = x - gap + combineBefore;
                     changed = b->show(card.view, filled[i - 1]->view.label.isNotEmpty() ? filled[i - 1]->view.label : filled[i - 1]->view.typeName) || changed;
-                    changed = b->layOut({ bx, top, combineWidth, cardHeight }, false) || changed;
+                    changed = b->layOut({ bx, top, combineWidth, cardHeight }) || changed;
                     x = bx + combineWidth + combineAfter;
                 }
                 const auto fit = fits[i];
@@ -3991,11 +3955,7 @@ namespace coolsynth::panel
         for (auto& card : cards)
             changed = card->readKnobs() || changed; // a controller's knobs moved to another card (D406)
         const auto m = rack.measures();
-        const auto& view = rack.view();
-        if (which == 2)
-            place(lanePad, m.effectsHeight, view.effectsFolded);
-        else
-            place(lanePad, which == 0 ? m.sourcesHeight : m.filtersHeight, false);
+        place(lanePad, which == 2 ? m.effectsHeight : which == 0 ? m.sourcesHeight : m.filtersHeight);
         if (changed)
             remake();
         readValues();
@@ -4074,17 +4034,6 @@ namespace coolsynth::panel
         const auto& p = skin.colours;
         paintPanel(g);
         const float laneTop = rowTop - lanePad;
-        if (which == 2 && shownFolded)
-        {
-            // folded: the lane 32 high, its line of words 24 high in it (no dashed edge: a dashed edge is a "+")
-            paintLane(g, { laneLeft, laneTop, effectsRight + lanePad - laneLeft, rowHeight }, 8.0f, p.laneEffects);
-            kit::noteDrawn("lane", { laneLeft, laneTop, effectsRight + lanePad - laneLeft, rowHeight });
-            const auto text = " " + shownFold;
-            const auto ink = p.labelTabs ? p.ink : p.effect;
-            triangle(g, ink, { 28.0f + arrowAdvance(9.5f) * 0.5f, rowTop + 12.0f }, 9.5f, false);
-            letter(g, laneFont(), ink, text, 28.0f + arrowAdvance(9.5f), rowTop + 12.0f);
-            return;
-        }
         const auto hue = which == 0 ? p.source : which == 1 ? p.filter : p.effect;
         const auto tint = which == 0 ? p.laneSources : which == 1 ? p.laneFilters : p.laneEffects;
         // WP38: the layer's effects in the left lane as the Sources and Filters, the master's in the right column
@@ -4146,8 +4095,6 @@ namespace coolsynth::panel
     juce::String RackRow::says() const
     {
         static const char* const rowNames[] { "Sources", "Filters", "Effects" };
-        if (which == 2 && shownFolded)
-            return juce::String(rowNames[which]) + ", folded to a line: " + shownFold;
         juce::StringArray parts;
         for (const auto& card : cards)
         {
@@ -7189,7 +7136,7 @@ namespace coolsynth::panel
         for (int i = 0; i < effects.cardCount(); ++i)
             views.push_back(effects.card(i).view);
         if (effectFits(views) != effects.shownFits) // the cards as they are, placed again
-            effects.place(lanePad, measures().effectsHeight, viewState.effectsFolded);
+            effects.place(lanePad, measures().effectsHeight);
         if (! button)
             ownPress = false; // the let-go laid out: later touches from outside wait again while the pointer rests
         // an opened effect card whose card turned very narrow closes (WP34: it holds every setting, whatever the card

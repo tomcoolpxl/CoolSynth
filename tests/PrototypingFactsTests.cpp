@@ -278,6 +278,7 @@ namespace prototypingFacts
         juce::String slot, id, name, lettered, unit, skew;
         double min = 0.0, max = 1.0, def = 0.0;
         juce::StringArray choices;
+        juce::StringArray shown; // 0.22.0: the slot's text at its lowest and highest value, with the type set (Reverb's Size)
     };
 
     struct TypeFact
@@ -288,6 +289,10 @@ namespace prototypingFacts
         std::vector<KnobFact> knobs;
         bool hasCard = false;
         juce::StringArray cardKnobs;
+        // 0.22.0: a filter's card in the first slot, P1, shows the Env knob second (pX.voice.env2ToP1, WP34 bundle 2)
+        juce::StringArray firstSlotCardKnobs;
+        juce::String firstSlotEnvId;
+        juce::StringArray restKnobs; // 0.22.0: behind the card's arrow, in order (VA's Level, Pan, Unison, Detune...)
     };
 
     struct KindFact
@@ -606,6 +611,17 @@ namespace prototypingFacts
                         for (const auto& one : shown.main)
                             if (one.id.isNotEmpty())
                                 type.cardKnobs.add(one.name);
+                    if (type.hasCard)
+                        for (const auto& one : shown.rest)
+                            if (one.id.isNotEmpty())
+                                type.restKnobs.add(one.name);
+                    if (type.hasCard && spec.cardKind == mk::Kind::filter)
+                    {
+                        for (const auto& one : mk::withEnvKnob(shown, 0).main)
+                            if (one.id.isNotEmpty())
+                                type.firstSlotCardKnobs.add(one.name);
+                        type.firstSlotEnvId = mk::egIntId(0);
+                    }
                 }
                 for (int k = 0; k < d.usedParams; ++k)
                 {
@@ -627,6 +643,12 @@ namespace prototypingFacts
                     knob.skew = skewWord(p.skew);
                     if (p.options != nullptr)
                         knob.choices = juce::StringArray::fromTokens(utf8(p.options), "|", {});
+                    else if (auto* slotParameter = state.getParameter(juce::String(spec.probe) + "." + knob.slot); slotParameter != nullptr && typeParameter != nullptr)
+                    {
+                        const auto low = slotParameter->getText(0.0f, 128), high = slotParameter->getText(1.0f, 128);
+                        if (! textShows(low, knob.min) || ! textShows(high, knob.max))
+                            knob.shown.addArray(juce::StringArray { low, high });
+                    }
                     type.knobs.push_back(knob);
                 }
                 kind.types.push_back(type);
@@ -793,7 +815,7 @@ namespace prototypingFacts
     X(wellDim) X(offInk) X(amp) X(track) X(knobCap) X(hair) X(floatGround) X(raisedInner) X(raisedOuter) X(sideTabPlate)   \
     X(sideTabEdge) X(topInk) X(topDim) X(topButton) X(button) X(buttonInk) X(buttonEdge) X(tabOn) X(tabOnInk)             \
     X(ringEnvelope) X(ringLfo) X(amber) X(amberInk) X(red) X(logoSecond) X(laneSources) X(laneFilters) X(laneEffects)     \
-    X(laneAmp) X(laneModulation) X(labelInk) X(keyRange) X(thumb) X(amberOnWell) X(keyOffWell) X(barTrack) X(barAmber)    \
+    X(laneAmp) X(laneModulation) X(labelInk) X(keyRange) X(thumb) X(thumbEdge) X(amberOnWell) X(keyOffWell) X(barTrack) X(barAmber)    \
     X(barTick) X(barMark) X(meterTrack) X(meterFill) X(meterAmber) X(meterTick) X(meterOver) X(laneModulationHue)         \
     X(laneEnvelopeHue) X(laneIdle) X(laneIdleInk) X(lfoOnPlate) X(envelopeOnPlate) X(labelFill) X(levelFill) X(shadowInk)  \
     X(dotRing) X(optionOffInk) X(fadersLine) X(smallFill) X(combineFill) X(combineOffFill) X(offArc) X(envelopeArc)
@@ -1055,6 +1077,8 @@ namespace prototypingFacts
             .set("skew", Json::str(k.skew));
         if (! k.choices.isEmpty())
             one.set("choices", Json::strings(k.choices));
+        if (! k.shown.isEmpty())
+            one.set("shown", Json::strings(k.shown));
         return one;
     }
 
@@ -1084,6 +1108,10 @@ namespace prototypingFacts
                 one.set("knobs", knobs);
                 if (t.hasCard)
                     one.set("cardKnobs", Json::strings(t.cardKnobs));
+                if (! t.restKnobs.isEmpty())
+                    one.set("restKnobs", Json::strings(t.restKnobs));
+                if (! t.firstSlotCardKnobs.isEmpty())
+                    one.set("firstSlotCardKnobs", Json::strings(t.firstSlotCardKnobs)).set("firstSlotEnv", Json::str(t.firstSlotEnvId));
                 types.add(one);
             }
             auto one = Json::object();
@@ -1204,6 +1232,8 @@ namespace prototypingFacts
         line("- settings.json: every parameter of the plugin, in the host's order: id, the name a DAW shows, group, layer, kind, range, default, unit, choices.");
         line("- modules.json: every module type per slot kind (sources, filters and shapers, a layer's effects, master effects) with its knobs, as the engine describes them and the panel names them.");
         line("  - cardKnobs: the knobs a card shows at normal size, in the card's order.");
+        line("  - firstSlotCardKnobs: a filter's card in P1, the Env knob second; firstSlotEnv is the setting Env moves (layer A's id).");
+        line("  - restKnobs: the knobs behind a card's arrow, in order; shown: a setting's words at its lowest and highest value.");
         line("  - sourceExtras: the settings every source slot has besides its type's knobs.");
         line("- parts.json: the panel's named parts, the names the app's MCP server reads and clicks, with kind, the setting each moves and its bounds in the 1280-wide panel's pixels.");
         line("  - Three states: the lid closed (closed), the lid open on layer A (layerA), the Matrix tab (matrix); the sound " + md(panel.sound) + ", the Ice look.");
@@ -1276,6 +1306,13 @@ namespace prototypingFacts
                 line(head + (knobNames.isEmpty() ? ": no knobs" : ": " + md(knobNames.joinIntoString(", "))));
                 if (t.hasCard && ! t.cardKnobs.isEmpty())
                     line("  - card: " + md(t.cardKnobs.joinIntoString(", ")));
+                if (! t.restKnobs.isEmpty())
+                    line("  - behind the arrow: " + md(t.restKnobs.joinIntoString(", ")));
+                for (const auto& knob : t.knobs)
+                    if (! knob.shown.isEmpty())
+                        line("  - " + md(knob.name) + " reads " + md(knob.shown.joinIntoString(" to ")));
+                if (! t.firstSlotCardKnobs.isEmpty())
+                    line("  - card in P1: " + md(t.firstSlotCardKnobs.joinIntoString(", ")) + " (Env is " + md(t.firstSlotEnvId) + ")");
             }
         }
         line("");

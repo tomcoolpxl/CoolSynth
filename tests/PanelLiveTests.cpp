@@ -443,7 +443,8 @@ public:
         expect(chooseSource(panel, "chaos").startsWith("Clicked"));
         expectEquals(static_cast<int>(row.knobs().size()), 1, "Chaos's one");
         expect(panel.clickForMcp("source.velocity").startsWith("Clicked"));
-        expect(row.knobs().empty() && row.says().contains("nothing to set"), row.says());
+        // 0.22.0 (D591): Velocity's fixed amounts as its knobs
+        expect(row.knobs().size() == 2 && row.says().contains("Loudness") && row.says().contains("Cutoff"), row.says());
         // a knob of the row turns its setting, one undo step; its name opens the knob's box (0.11.0, WP34: on Env 3, Env 2
         // has no chip now, it is the EG card)
         expect(chooseSource(panel, "env3").startsWith("Clicked"));
@@ -718,7 +719,6 @@ public:
         const int folded = board.getHeight();
         expect(panel.clickForMcp("rack.A.effects").startsWith("Clicked"));
         panel.frameNow();
-        expect(! view.effectsFolded, "the effects row not folded to a line (WP39)");
         expectEquals(board.getHeight(), folded, "the effects lane keeps its height");
         expect(chooseSource(panel, "lfo2").startsWith("Clicked"));
         expect(! view.modulatorRowFolded, "the row unfolds");
@@ -1557,7 +1557,6 @@ public:
         auto& strip = board.playStrip();
         auto& view = synth.getViewState();
         synth.setCurrentProgram(presetIndex("Supersaw"));
-        view.effectsFolded = false;
         view.cardSizes.clear(); // WP39: no card folded by hand (compactCards went)
         board.viewChanged();
         if (view.lidOpen)
@@ -2945,9 +2944,10 @@ public:
             const auto thumb = coolsynth::kit::faderThumb(kb->placement->track + board.getLocalPoint(kb, juce::Point<int> {}).toFloat(), kb->value());
             const auto box = thumb.getSmallestIntegerContainer().withTrimmedRight(-12); // 0.13.0: the meter beside it too
             const auto shot2 = board.createComponentSnapshot(box, true, 1.0f);
-            const auto onThumb = shot2.getPixelAt(board.getLocalArea(&strip, strip.meterOf(1).area).getX() + 1 - box.getX(), shot2.getHeight() / 2);
-            // 0.13.0 (D560): the designer's round thumb, 15 across, ends before the meter beside it, which stays whole
-            expect(onThumb.getAlpha() > 0 && onThumb != p.thumb, "Layer B's meter whole beside its round thumb: " + onThumb.toDisplayString(true) + ", thumb " + thumb.toString());
+            // 0.22.0 (D597): the designer's block, 20 wide, lies over the first column (cx + 7 to cx + 10); the meter is left
+            // out under it only, so the second column just past its edge (cx + 11) is still painted
+            const auto onThumb = shot2.getPixelAt(juce::roundToInt(thumb.getRight()) + 1 - box.getX(), shot2.getHeight() / 2);
+            expect(onThumb.getAlpha() > 0 && onThumb != p.thumb, "Layer B's meter whole beside its block thumb: " + onThumb.toDisplayString(true) + ", thumb " + thumb.toString());
             // the triangle held 1.5 s
             f.meters.layerFader[0] = { at(-20.0f), at(-20.0f) };
             f.meters.effects = { at(-20.0f), at(-20.0f) };

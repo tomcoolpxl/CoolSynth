@@ -13,6 +13,7 @@
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "plugin/panel/MainKnobs.h"
+#include "presets/BankFile.h"
 #include "presets/FactoryPresets.h"
 #include "presets/MySounds.h"
 #include "presets/Ratings.h"
@@ -501,6 +502,42 @@ namespace coolsynth::ui
         return FileResult::done;
     }
 
+    juce::String InterfaceModel::kindOfSound(int sound) const
+    {
+        const auto file = soundFile(sound);
+        if (file == juce::File())
+            return {};
+        const auto root = juce::parseXML(file);
+        return root != nullptr ? root->getStringAttribute("kind") : juce::String();
+    }
+
+    bool InterfaceModel::setSoundKind(int sound, const juce::String& kind)
+    {
+        // 0.22.0 (D596): the kind outside the Save box, in the file's own "kind" (as Save sound writes it, D415)
+        const auto file = soundFile(sound);
+        if (file == juce::File() || (kind.isNotEmpty() && ! coolsynth::presets::soundKinds().contains(kind)))
+            return false;
+        const auto root = juce::parseXML(file);
+        if (root == nullptr)
+            return false;
+        root->setAttribute("kind", kind);
+        if (! root->writeTo(file))
+        {
+            notice = "Could not write the kind into \"" + soundName(sound) + "\".";
+            importantNotice = false;
+            ++notices;
+            return false;
+        }
+        if (synth.playingMySound() == file)
+            synth.setSoundKind(kind);
+        refreshMySounds();
+        notice = "\"" + soundName(sound) + "\" is now " + (kind.isEmpty() ? juce::String("without a kind") : "a " + kind) + ".";
+        importantNotice = false;
+        ++notices;
+        touched();
+        return true;
+    }
+
     bool InterfaceModel::deleteSound(int sound)
     {
         const auto file = soundFile(sound);
@@ -811,7 +848,8 @@ namespace coolsynth::ui
                 break;
             case 2:
             {
-                static const juce::StringArray envelopeNames { "Amp env", "Filter env", "Mod env" };
+                // 0.22.0: the panel's words, the cards Amp EG and EG and the chip Env 3 (were Amp env, Filter env, Mod env)
+                static const juce::StringArray envelopeNames { "Amp EG", "EG", "Env 3" };
                 for (int i = 1; i <= pv::partEnvelopes; ++i)
                 {
                     auto id = [&](const char* field) { return pv::envelopeParameterId(part, i, field); };
@@ -829,7 +867,7 @@ namespace coolsynth::ui
                 {
                     const juce::String lfo = "lfo" + juce::String(i);
                     auto id = [&](const char* field) { return pv::lfoParameterId(part, lfo, field); };
-                    slots.push_back({ "L" + juce::String(i), "LFO " + juce::String(i), {}, "LFO", false,
+                    slots.push_back({ "L" + juce::String(i), "Voice LFO " + juce::String(i), {}, "LFO", false, // 0.22.0 (D597)
                                       { { "LFO", { id("shape"), id("rate"), id("delay"), id("fade") },
                                                  { "Shape", "Rate", "Delay", "Fade" } },
                                         { "Sync", { id("sync"), id("division"), id("phase"), id("retrigger") },
@@ -907,22 +945,30 @@ namespace coolsynth::ui
         const int x = clampInt(layer, 0, 1);
         const juce::String a = x == 0 ? "A" : "B", b = x == 0 ? "B" : "A";
         const auto text = [this](const char* id) { auto* p = parameter(id); return p != nullptr ? p->getCurrentValueAsText() : juce::String(); };
-        switch (action)
+        const auto said = [&]() -> juce::String
         {
-            case 0: return "Copied layer " + a + " to layer " + b;
-            case 1: return "Copied layer " + b + " to layer " + a;
-            case 2: return "Swapped layers A and B";
-            case 3:
+            switch (action)
             {
-                // Spread as the lid's knob shows it, "50 %"
-                auto* spread = parameter(pv::layerSpreadParameterId);
-                const auto spreadText = spread != nullptr ? juce::String(juce::roundToInt(100.0f * spread->convertFrom0to1(spread->getValue()))) + " %" : juce::String();
-                return "Doubled " + a + " onto " + b + ": Detune " + text(pv::layerDetuneParameterId) + ", Spread " + spreadText + ", both levels 3 dB down";
+                case 0: return "Copied layer " + a + " to layer " + b;
+                case 1: return "Copied layer " + b + " to layer " + a;
+                case 2: return "Swapped layers A and B";
+                case 3:
+                {
+                    // Spread as the lid's knob shows it, "50 %"
+                    auto* spread = parameter(pv::layerSpreadParameterId);
+                    const auto spreadText = spread != nullptr ? juce::String(juce::roundToInt(100.0f * spread->convertFrom0to1(spread->getValue()))) + " %" : juce::String();
+                    return "Doubled " + a + " onto " + b + ": Detune " + text(pv::layerDetuneParameterId) + ", Spread " + spreadText + ", both levels 3 dB down";
+                }
+                case 4: return "Copied " + a + " to " + b + " an octave down, its level 6 dB down";
+                case 5: return "Copied " + a + " to " + b + " an octave up, its level 6 dB down";
+                default: return {};
             }
-            case 4: return "Copied " + a + " to " + b + " an octave down, its level 6 dB down";
-            case 5: return "Copied " + a + " to " + b + " an octave up, its level 6 dB down";
-            default: return {};
-        }
+        }();
+        // 0.22.0: a copy onto a layer whose route rows its own master-effect routes hold leaves the rest out, and says so
+        if (const int out = synth.lastCopyRoutesLeftOut(); out > 0 && (action == 0 || action == 1 || action == 3 || action == 4 || action == 5))
+            return said + ". " + juce::String(out) + (out == 1 ? " effect route was" : " effect routes were") + " left out: layer "
+                   + (action == 1 ? a : b) + " has no free route row";
+        return said;
     }
 
     int InterfaceModel::soloLayer() const noexcept { return synth.soloLayer(); }
@@ -1383,7 +1429,7 @@ namespace coolsynth::ui
 
     juce::String InterfaceModel::faderName(int fader) const
     {
-        static const juce::StringArray names { "Layer A", "Layer B", "Effects", "Master" };
+        static const juce::StringArray names { "Layer A", "Layer B", "FX send", "Volume" }; // 0.22.0: the faders' own words
         return names[clampInt(fader, 0, 3)];
     }
 
@@ -2195,7 +2241,7 @@ namespace coolsynth::ui
         if (slot.startsWith("env"))
             return { layer + dot + "Env " + number, Section::modulation };
         if (slot.startsWith("lfo"))
-            return { layer + dot + "LFO " + number, Section::modulation };
+            return { layer + dot + "Voice LFO " + number, Section::modulation }; // 0.22.0 (D597)
         if (! layered)
             return { "Always", Section::amp };
         if (slot.startsWith("voice") || slot.startsWith("play"))

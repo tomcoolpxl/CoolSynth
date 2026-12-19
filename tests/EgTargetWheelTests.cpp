@@ -404,7 +404,7 @@ private:
 
     EGTW_TEST_APART void matrixRow()
     {
-        beginTest("the Matrix lists wheel to Layer LFO 1's depth only while set (a sound without it as before); its amount is the setting");
+        beginTest("the Matrix lists wheel to Layer LFO 1's depth, at 0 too since 0.22.0; its amount is the setting");
         auto o = egtw::open(1);
         if (o->panel == nullptr)
             return;
@@ -421,12 +421,12 @@ private:
             return std::nullopt;
         };
         const auto before = rack.routings().rows().size();
-        expect(! rowOf().has_value(), "none at 0");
+        expect(rowOf().has_value() && std::abs(rowOf()->amount) < 1.0e-6f, "listed at 0 too (0.22.0), so it can be found");
         wheel->setValueNotifyingHost(0.5f);
         o->panel->frameNow();
         const auto r = rowOf();
         expect(r.has_value() && std::abs(r->amount - 0.5f) < 1.0e-3f && r->targetName.contains("Layer LFO 1"), "a fixed row at 50 %");
-        expectEquals(static_cast<int>(rack.routings().rows().size()), static_cast<int>(before) + 1, "one more row");
+        expectEquals(static_cast<int>(rack.routings().rows().size()), static_cast<int>(before), "the same row, no new one");
         if (r.has_value())
         {
             rack.routings().setAmount(*r, 0.25f); // the Matrix's bar on the row writes the setting
@@ -435,7 +435,7 @@ private:
         }
         wheel->setValueNotifyingHost(0.0f);
         o->panel->frameNow();
-        expect(! rowOf().has_value(), "gone at 0");
+        expect(rowOf().has_value(), "still listed at 0");
     }
 };
 

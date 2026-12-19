@@ -1645,9 +1645,9 @@ private:
 
         beginTest("The knob menu's Remove and Remove all modulation end the same way");
         expect(panel.clickForMcp("card.A.P1.knob.1.menu").startsWith("Clicked"));
-        expect(panel.clickForMcp("card.A.P1.knob.1.menu.Remove LFO 1").startsWith("Clicked"), "Remove LFO 1");
+        expect(panel.clickForMcp("card.A.P1.knob.1.menu.Remove Voice LFO 1").startsWith("Clicked"), "Remove LFO 1");
         panel.frameNow();
-        expect(board.hintLine().says().startsWith("Modulation removed: LFO 1") && board.hintLine().says().endsWith(closing), board.hintLine().says());
+        expect(board.hintLine().says().startsWith("Modulation removed: Voice LFO 1") && board.hintLine().says().endsWith(closing), board.hintLine().says());
         expect(synth.undo());
         panel.frameNow();
         expect(panel.clickForMcp("card.A.P1.knob.1.menu").startsWith("Clicked"));
@@ -1973,7 +1973,7 @@ private:
         (void) synth.undo();
         twoOnCutoff();
         expect(panel.clickForMcp("card.A.P1.knob.1.menu").startsWith("Clicked"));
-        expect(panel.clickForMcp("card.A.P1.knob.1.menu.Remove LFO 1").startsWith("Clicked"));
+        expect(panel.clickForMcp("card.A.P1.knob.1.menu.Remove Voice LFO 1").startsWith("Clicked"));
         shownAfter("the knob menu's Remove");
         twoOnCutoff(); // LFO 2 and LFO 1 again: two, so the menu offers Remove all
         expect(panel.clickForMcp("card.A.P1.knob.1.menu").startsWith("Clicked"));

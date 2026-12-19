@@ -967,11 +967,11 @@ private:
             };
             (void) click("card.A.P2.knob.1.menu.Modulate with");
             const auto opened = firstText(tool("read_screen", new juce::DynamicObject()));
-            expect(opened.contains("  card.A.P2.knob.1.menu.Modulate with.LFO 1: "), "its rows by name in read_screen");
-            (void) click("card.A.P2.knob.1.menu.Modulate with.LFO 1");
+            expect(opened.contains("  card.A.P2.knob.1.menu.Modulate with.Voice LFO 1: "), "its rows by name in read_screen");
+            (void) click("card.A.P2.knob.1.menu.Modulate with.Voice LFO 1");
             expectEquals(static_cast<int>(routings.movers(id).size()), static_cast<int>(before) + 1, "a routing made");
             const auto screenText = firstText(tool("read_screen", new juce::DynamicObject()));
-            expect(screenText.contains("SAID (the last") && screenText.contains("Modulation added: LFO 1"), screenText.fromFirstOccurrenceOf("SAID", true, false).substring(0, 240));
+            expect(screenText.contains("SAID (the last") && screenText.contains("Modulation added: Voice LFO 1"), screenText.fromFirstOccurrenceOf("SAID", true, false).substring(0, 240));
             (void) keys({ "Escape" }, {});
             // TODO 56: the knob's description names what moves it; the Matrix's rows a list of list items, the arrows by
             // the keys tool, its lenses named with their amounts
@@ -982,7 +982,7 @@ private:
                 auto* a = new juce::DynamicObject();
                 a->setProperty("name", "source.lfo1");
                 const auto hovered = firstText(tool("hover", a));
-                expect(hovered.startsWith("Hovered source.lfo1") && hovered.contains("OUTLINE: LFO 1 moves ") && hovered.contains("card.A.P2.knob.1"),
+                expect(hovered.startsWith("Hovered source.lfo1") && hovered.contains("OUTLINE: Voice LFO 1 moves ") && hovered.contains("card.A.P2.knob.1"),
                        hovered.upToFirstOccurrenceOf("\n", false, false));
                 auto* off = new juce::DynamicObject();
                 off->setProperty("name", "nothing");
@@ -992,15 +992,15 @@ private:
             // WP15 E13: the knob menu's Remove rows by name, as its other rows
             answer = keys({ "Shift+F10" }, "card.A.P2.knob.1");
             const auto menuScreen = firstText(tool("read_screen", new juce::DynamicObject()));
-            expect(menuScreen.contains("  card.A.P2.knob.1.menu.Remove LFO 1: "), "the Remove row in read_screen");
-            (void) click("card.A.P2.knob.1.menu.Remove LFO 1");
+            expect(menuScreen.contains("  card.A.P2.knob.1.menu.Remove Voice LFO 1: "), "the Remove row in read_screen");
+            (void) click("card.A.P2.knob.1.menu.Remove Voice LFO 1");
             expectEquals(static_cast<int>(routings.movers(id).size()), static_cast<int>(before), "removed by name");
             synth.undo(); // the routing back for the Matrix's checks
             panel.frameNow();
             (void) click("tab.matrix");
             (void) click("matrix.list"); // WP16: the grid shows first
             const auto rows = firstText(access("matrix.rows"));
-            expect(rows.contains("list \"") && rows.contains("routing") && rows.contains("listItem \"LFO 1 ") && rows.contains(", 1 of "), rows);
+            expect(rows.contains("list \"") && rows.contains("routing") && rows.contains("listItem \"Voice LFO 1 ") && rows.contains(", 1 of "), rows);
             answer = keys({ "Down" }, "matrix.row.1");
             expect(answer.contains("Down: matrix.row.") && answer.contains(": listItem"), answer);
             (void) click("matrix.grid");
@@ -1752,7 +1752,7 @@ private:
                    && ! lineOf(screen, knob).contains("count +"),
                lineOf(screen, knob));
         // its rest dot, .mod, names all three; .ring.1, .ring.2 and .count are gone
-        expect(lineOf(screen, knob + ".mod").startsWith("rest dot, modulated by LFO 1") && lineOf(screen, knob + ".mod").contains("Env 1")
+        expect(lineOf(screen, knob + ".mod").startsWith("rest dot, modulated by Voice LFO 1") && lineOf(screen, knob + ".mod").contains("Env 1")
                    && lineOf(screen, knob + ".mod").contains("Key"),
                lineOf(screen, knob + ".mod"));
         for (const auto& gone : { knob + ".ring.1", knob + ".ring.2", knob + ".count" })

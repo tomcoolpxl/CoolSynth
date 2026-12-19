@@ -106,7 +106,7 @@ namespace coolsynth::kit
         (Volume's 0 dB: 5 by 1.5 in ink, 9 left of the middle). */
     void drawFaderStill(juce::Graphics&, const Skin&, juce::Rectangle<float> track, float mark = -1.0f);
     /** Its moving part: the fill from the bottom to `value` in ink at 55 %, and the thumb, 20 by 10 and 3 round, on
-        `value` (Fresh ink; Ice the pale thumb with a 1 px ink edge). */
+        `value` (0.22.0: Fresh pale, no edge; Ice paler with a 1 px edge). */
     void drawFaderMoving(juce::Graphics&, const Skin&, juce::Rectangle<float> track, float value);
     /** Where the thumb lies for `value`. */
     [[nodiscard]] juce::Rectangle<float> faderThumb(juce::Rectangle<float> track, float value);

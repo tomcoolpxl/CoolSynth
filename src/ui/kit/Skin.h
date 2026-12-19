@@ -91,7 +91,8 @@ namespace coolsynth::kit
         bool labelTabs = false;                     // Ice: the lane labels filled in their section's colour
         juce::Colour keyRange;                      // the keyboard's range line and held keys
         float chosenFill = 0.26f;                   // a chosen chip's fill in its colour (26 % Fresh, 30 % Ice)
-        juce::Colour thumb;                         // a fader's thumb (Ice: pale with an ink edge)
+        juce::Colour thumb;                         // a fader's block handle (0.22.0, the designer's first version)
+        juce::Colour thumbEdge;                     // its 1 px edge (Ice), transparent for none (Fresh)
         // 0.10.1 (WP30's palettes, new): the Arp's step playing on its screen (fed from 0.10.2 on), an unlit key on the
         // Chord's keyboard; both on a well
         juce::Colour amberOnWell, keyOffWell;

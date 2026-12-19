@@ -747,7 +747,7 @@ int main(int argc, char* argv[])
         int taken = 0;
         for (int i = 0; i < presetCount; ++i)
             taken += selected(i) ? 1 : 0;
-        std::cout << kShard.note(taken, presetCount) << "\n";
+        std::cout << kShard.note(taken, coolsynth::presets::getFactorySoundCount()) << "\n"; // 0.22.0: the sounds walked, as click and determinism
     }
 
     // How many presets can reach each common loudness, and the ones that hold it lowest.

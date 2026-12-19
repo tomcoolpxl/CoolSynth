@@ -448,13 +448,13 @@ namespace coolsynth::panel
         {
             const auto& p = strip.skin().colours;
             // the fader's thumb lies over the meter (the drawing draws it after): not painted over. 0.13.0 (D560): the
-            // designer's round thumb, so only its circle is left out and the meter beside it stays whole
+            // designer's thumb, so only its shape is left out and the meter beside it stays whole (0.22.0: his block, 3 round)
             if (const auto* k = strip.faders[static_cast<std::size_t>(fader)].get(); k != nullptr && k->placement.has_value())
             {
                 const auto thumb = kit::faderThumb(k->placement->track + k->getPosition().toFloat(), k->value()) - getPosition().toFloat();
                 juce::Path kept;
                 kept.addRectangle(getLocalBounds().toFloat().expanded(2.0f));
-                kept.addEllipse(thumb);
+                kept.addRoundedRectangle(thumb, 3.0f);
                 kept.setUsingNonZeroWinding(false);
                 g.reduceClipRegion(kept);
             }

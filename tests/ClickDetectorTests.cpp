@@ -1150,7 +1150,7 @@ public:
             }
             logMessage(juce::String(sounds) + " sounds; their own, as written: " + (named.isEmpty() ? juce::String("none") : named.joinIntoString(", ")));
             if (coolsynth::diag::Shard::ofSounds().set)
-                logMessage(coolsynth::diag::Shard::ofSounds().note(sounds, presets));
+                logMessage(coolsynth::diag::Shard::ofSounds().note(sounds, coolsynth::presets::getFactorySoundCount())); // 0.22.0: of the sounds walked, not the program list's stand-ins
             if (! failed.isEmpty() || juce::SystemStats::getEnvironmentVariable("COOLSYNTH_GUARD_TABLE", {}).isNotEmpty())
                 logMessage("every sound with a flag of its own, as the table above writes it:\n" + table.joinIntoString("\n"));
             expect(failed.isEmpty(), "more than the sound's own:\n" + failed.joinIntoString("\n"));
@@ -1372,7 +1372,10 @@ public:
         const auto nameText = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_RENDER_PRESET", {});
         const auto out = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_RENDER_OUT", {});
         if (nameText.isEmpty() || out.isEmpty())
+        {
+            beginTest("not asked for (COOLSYNTH_RENDER_PRESET and COOLSYNTH_RENDER_OUT unset)"); // 0.22.0: a group names a test
             return;
+        }
         beginTest("render " + nameText);
         int index = -1;
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && index < 0; ++i)

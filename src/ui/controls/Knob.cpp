@@ -740,7 +740,9 @@ namespace coolsynth::controls
         else
             coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), marks());
         if (lockedNow)
-            drawPadlock(g, padlockArea(), fader ? skin.colours.plate : skin.colours.number); // a fader's on its thumb, the handle in the ink (0.13.0)
+            // a fader's on its pale block handle (0.22.0): in whichever of ink and card is darker, so Ice's dark ink and Fresh's dark card
+            drawPadlock(g, padlockArea(), fader ? (skin.colours.ink.getPerceivedBrightness() < skin.colours.plate.getPerceivedBrightness() ? skin.colours.ink : skin.colours.plate)
+                                                : skin.colours.number);
         endPale();
         // WP36: no learn ring and no box ring on a knob (the amber Learn tag stays); a fader keeps its outline round its
         // track and the thumb's travel (0.10.0), as it has no ring

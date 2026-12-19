@@ -821,7 +821,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("Velocity chosen: \"No settings.\" and \"Modulates: ...\" in one small type, 13.3 apart, at x 510");
+        beginTest("Velocity chosen: \"No Matrix use.\" and \"Drag onto a knob.\" in one small type, 13.3 apart (0.22.0: its knobs beside them)");
         auto rig = openOnLayerA();
         expect(rig.panel != nullptr);
         if (rig.panel == nullptr)
@@ -842,10 +842,10 @@ public:
         if (! shownOn(row, &board))
             return;
         const auto parts = drawnOn(board, row);
-        const auto none = ofKind(parts, "text", [](const Drawn& d) { return d.text == "No settings."; });
-        const auto moves = ofKind(parts, "text", [](const Drawn& d) { return d.text.startsWith("Modulates: ") || d.text == "Not used."; });
-        expectEquals(static_cast<int>(none.size()), 1, "\"No settings.\"");
-        expectEquals(static_cast<int>(moves.size()), 1, "what it modulates");
+        const auto none = ofKind(parts, "text", [](const Drawn& d) { return d.text == "No Matrix use."; });
+        const auto moves = ofKind(parts, "text", [](const Drawn& d) { return d.text == "Drag onto a knob."; });
+        expectEquals(static_cast<int>(none.size()), 1, "\"No Matrix use.\"");
+        expectEquals(static_cast<int>(moves.size()), 1, "how to make one");
         if (none.empty() || moves.empty())
             return;
         logMessage("\"" + none[0].text + "\" " + none[0].area.toString() + ", \"" + moves[0].text + "\" " + moves[0].area.toString());

@@ -177,7 +177,7 @@ public:
             return;
         auto& view = synth->getViewState();
         view.keysFolded = false;
-        view.effectsFolded = view.modulatorRowFolded = false;
+        view.modulatorRowFolded = false;
         view.cardSizes.clear(); // WP39: no card folded by hand (compactCards went)
         panel->board().viewChanged();
         panel->frameNow();

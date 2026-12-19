@@ -119,7 +119,7 @@ public:
             (void) panel->clickForMcp("tab.layerA");
             expect(panel->clickForMcp("source.lfo1").startsWith("Clicked"), "LFO 1 chosen by a click");
             panel->frameNow();
-            expect(board.rack().strip().says().contains("the chosen one LFO 1"), board.rack().strip().says());
+            expect(board.rack().strip().says().contains("the chosen one Voice LFO 1"), board.rack().strip().says());
             shootBothLooks(*panel, "098-chosen-chip");
         }
 

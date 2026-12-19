@@ -223,7 +223,7 @@ public:
         expectEquals(matrix.groupCount(2), 1, "Layer A effects' count");
         expectEquals(matrix.groupCount(4), 3, "Master effects' count");
         const auto screen = panel.describeForMcp(true);
-        expect(screen.contains("03 Layer A effects, 1:") && screen.contains("04 Layer B effects, 0:") && screen.contains("05 Master effects, 3:"),
+        expect(screen.contains("03 Layer A effects, 1:") && ! screen.contains("Layer B effects, 0:") && screen.contains("Master effects, 3:") /* 0.22.0: no heading without routes */,
                screen.fromFirstOccurrenceOf("MATRIX: ", true, false).substring(0, 600));
     }
 };

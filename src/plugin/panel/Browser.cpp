@@ -1455,8 +1455,25 @@ namespace coolsynth::panel
             spec.head = name;
             spec.mapName = "browser.row." + juce::String(row.slot + 1) + ".menu";
             Menu::Column column;
+            // 0.22.0 (D596): a saved sound's kind set here as well as in Save sound; a choice of the bank's kinds and None
+            auto kindRow = item("Kind", 0, saved);
+            kindRow.choice = true;
+            kindRow.name = "kind";
+            {
+                const auto& kinds = coolsynth::presets::soundKinds();
+                const auto now = saved ? model.kindOfSound(sound) : juce::String();
+                for (int k = 0; k < kinds.size(); ++k)
+                {
+                    auto one = item(kinds[k], 100 + k, true);
+                    one.ticked = kinds[k] == now;
+                    kindRow.children.push_back(one);
+                }
+                auto none = item("None", 99, true);
+                none.ticked = now.isEmpty();
+                kindRow.children.push_back(none);
+            }
             column.items = { item("Load into layer A", 1, ! both), item("Load into layer B", 2, ! both), rule,
-                             item("Rename" + ellipsis, 3, saved), item("Delete" + ellipsis, 4, saved), item("Show in folder", 5, saved) };
+                             item("Rename" + ellipsis, 3, saved), kindRow, item("Delete" + ellipsis, 4, saved), item("Show in folder", 5, saved) };
             spec.columns.push_back(std::move(column));
             const auto at = board->getLocalPoint(&row, juce::Point<float>(row.nameEnd() + 16.0f, static_cast<float>(row.getHeight()) * 0.5f));
             // the Rename box under its row, its left 13 before the name, 4 below the row (questions-3.html ?q=7)
@@ -1493,7 +1510,15 @@ namespace coolsynth::panel
                         }
                         break;
                     case 5: model.showSoundInFolder(sound); break;
-                    default: return; // closed, nothing picked
+                    default:
+                        if (id == 99 || juce::isPositiveAndBelow(id - 100, coolsynth::presets::soundKinds().size()))
+                        {
+                            // 0.22.0 (D596): Kind ›, written into the file; the list reads its saved sounds again
+                            (void) model.setSoundKind(sound, id == 99 ? juce::String() : coolsynth::presets::soundKinds()[id - 100]);
+                            plate.mineFiles.clear();
+                            break;
+                        }
+                        return; // closed, nothing picked
                 }
                 plate.changed();
             });

@@ -302,8 +302,6 @@ namespace coolsynth::panel
             sentence) centred down the picture's 44: the dials reach up into the head line. */
         [[nodiscard]] bool wordsAfterKnobs() const;
         [[nodiscard]] float wordsColumnX() const;
-        /** A source without settings: what it modulates, in the knobs' place. */
-        [[nodiscard]] juce::String levelWords() const;
         /** The card's width for what it holds now (cardWidth). */
         void fitCard();
         std::vector<mainKnobs::Setting> settings; // in the row's order
@@ -327,7 +325,11 @@ namespace coolsynth::panel
         std::vector<coolsynth::ui::RoutingRow> barRows;
         int barShown = -1;
         juce::String barKey; // the rows it can show, to see them change
-        [[nodiscard]] bool hasAmount() const noexcept { return shown != nullptr; }
+        /** The bar's column (0.22.0, D591): every card but Pitch bend's, whose card has its Range knob only. The bar shows
+            in it while the source has a Matrix connection or an effect route; with none, the "not used" words. */
+        [[nodiscard]] bool hasAmount() const noexcept { return shown != nullptr && shown->key != "bend"; }
+        /** The "not used" words in the bar's column, empty while the bar shows. */
+        [[nodiscard]] juce::StringArray unusedWords() const;
         [[nodiscard]] float amountLeft() const; // the bar's left in the section
         [[nodiscard]] juce::String amountKeyOf() const; // the view's key: "A glfo1"
         void readAmountRows();

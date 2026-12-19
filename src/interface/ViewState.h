@@ -70,9 +70,9 @@ namespace coolsynth::ui
         bool lidOpen = false;
         int tab = 0;                              // 0 layer A, 1 layer B, 2 Matrix
         int lastLayerTab = 0;                     // the layer tab last in view: the Matrix takes its height (D377)
-        // effectsFolded: the effects row folded to its line, gone with WP39 (the lane's strip folds its cards); a
-        // saved one reads as open
-        bool effectsFolded = false, modulatorRowFolded = false, keysFolded = false;
+        // the effects row's fold to a line went with WP39 (the lane's strip folds its cards), its flag in 0.22.0; a
+        // saved "view.effectsFolded" is not read
+        bool modulatorRowFolded = false, keysFolded = false;
         juce::String selectedModulator { "env1" };
         // 0.18.1: which of a modulator's modulations its settings card's amount bar shows, by "A glfo1" (the layer and
         // the source's key) to "m3" or "e2" (a matrix row or an effect route, from 1); a view setting, never saved
@@ -174,7 +174,7 @@ namespace coolsynth::ui
     /** The folded rows and the cards' sizes, into this computer's options and back (the lid and the tab stay out). */
     inline void storeViewState(const ViewState& view, juce::PropertiesFile& options)
     {
-        options.setValue("view.effectsFolded", false); // WP39: the effects row no longer folds to a line
+        options.removeValue("view.effectsFolded"); // WP39: the effects row no longer folds to a line
         options.setValue("view.modulatorRowFolded", view.modulatorRowFolded);
         options.setValue("view.keysFolded", view.keysFolded);
         options.setValue("view.pinnedOpen", view.macrosOpen); // WP40: a key of its own, so every computer starts with the bar shown once
@@ -195,7 +195,6 @@ namespace coolsynth::ui
 
     inline void restoreViewState(ViewState& view, const juce::PropertiesFile& options)
     {
-        view.effectsFolded = false; // WP39: a saved effects row folded to its line reads as open
         view.modulatorRowFolded = options.getBoolValue("view.modulatorRowFolded", false);
         view.keysFolded = options.getBoolValue("view.keysFolded", false);
         view.macrosOpen = options.getBoolValue("view.pinnedOpen", true);

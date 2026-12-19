@@ -524,7 +524,11 @@ void PanelEditor::resized()
     const float scale = juce::jmin(static_cast<float>(getWidth()) / w, static_cast<float>(getHeight()) / h);
     // kept with the project: the window opens at it again (the keeping paper); but not a size the screen forced, where
     // the player's larger one would not fit (U4, as Serum 2 and Pigments keep a chosen size apart from the window's)
-    const bool forced = getHeight() >= screenHeight() - 1 && synth.keptEditorScale() * h > static_cast<double>(getHeight()) + 1.0;
+    // 0.22.0 (TODO's lead finding with 0.18.4): "the screen's height" is the fitted size's, which whole screen pixels may
+    // put a few pixels under the screen (wholePixelSize); a resize at that size, handed back by the window, was taken as
+    // the player's scale, so the closed lid stayed at the fitted size and the width moved 2 px on every toggle
+    const int screenFit = juce::jmin(screenHeight(), fittedSize().y);
+    const bool forced = getHeight() >= screenFit - 1 && synth.keptEditorScale() * h > static_cast<double>(getHeight()) + 1.0;
     // nor a size fitToDesign asked at the kept scale: its whole pixels would round the scale down a little at each
     // change of height (0.10.0: the lid's 869, an odd height, at 50 % came back 1 px smaller each time)
     if (scale > 0.0f && ! forced && ! fitting)
@@ -2143,9 +2147,10 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
                 return "Not set: " + name + ": " + error + ".";
             return clicked(" to " + juce::String(*value, 3) + " (" + matrix.amountText(line) + ")");
         }
-        if (part == "source" || part == "via" || part == "curve")
+        if (part == "source" || part == "via" || part == "curve" || part == "target")
         {
-            const auto menu = part == "source" ? Matrix::Menu::source : part == "via" ? Matrix::Menu::via : Matrix::Menu::curve;
+            // 0.22.0: "target", the fixed Env 2 row's (the EG card's Target)
+            const auto menu = part == "source" ? Matrix::Menu::source : part == "via" ? Matrix::Menu::via : part == "target" ? Matrix::Menu::target : Matrix::Menu::curve;
             if (choice.isEmpty())
                 return "Not set: " + name + " takes a choice by name, one of: " + matrix.choicesFor(line, menu).joinIntoString(", ") + ".";
             if (! matrix.choose(line, menu, choice, error))

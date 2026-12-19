@@ -374,6 +374,11 @@ namespace coolsynth::ui
             replace, that one goes to the Recycle Bin. The list follows. */
         enum class FileResult { done, taken, failed };
         FileResult renameSound(int sound, const juce::String& newName, bool replace);
+        /** 0.22.0 (D596): the browser row menu's Kind ›: a saved sound's kind (one of soundKinds(), empty for none) set
+            in its file; the sound playing from that file takes it too. False when the file could not be written. */
+        bool setSoundKind(int sound, const juce::String& kind);
+        /** A saved sound's kind as its file holds it, empty for none or a factory sound. */
+        [[nodiscard]] juce::String kindOfSound(int sound) const;
         /** Would `newName` take the name of another saved sound than `sound`'s (the Rename box's "Name already in use")? */
         [[nodiscard]] bool nameTakenFor(int sound, const juce::String& newName) const;
         /** The row menu's Delete… (D425): to the Recycle Bin; false and the hint line's notice when it could not. */

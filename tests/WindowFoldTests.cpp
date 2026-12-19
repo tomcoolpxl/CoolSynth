@@ -389,6 +389,39 @@ private:
         placedAndCovered(*o, where);
         for (const auto* card : { "card.A.G1", "card.A.P1", "card.A.I1", "card.M.F1" })
             cardRound(*o, card, where);
+        lidRound(*o, percent, where);
+    }
+
+    /** 0.22.0 (the lead's finding with 0.18.4, at 175 % and window size 125 %): with the lid opened and closed again the
+        closed window came back at the open lid's fitted size, not the chosen one, and its width moved 2 px on each
+        toggle. Closed, opened and closed twice: each closed window the same size, the chosen size kept. */
+    void lidRound(foldwin::Opened& o, int percent, const juce::String& where)
+    {
+        auto& panel = *o.panel;
+        const auto toggle = [&o, &panel]
+        {
+            (void) panel.clickForMcp("lid");
+            panel.frameNow();
+            (void) foldwin::settle();
+            panel.frameNow();
+            (void) foldwin::settle();
+            return o.recorder->take("after the lid");
+        };
+        const auto closed = toggle();
+        const auto open1 = toggle();
+        const auto closedAgain = toggle();
+        const auto open2 = toggle();
+        const auto closedLast = toggle();
+        logMessage("at " + where + ": the lid closed " + closed.physical.window.toString() + ", open " + open1.physical.window.toString() + ", closed "
+                   + closedAgain.physical.window.toString() + ", open " + open2.physical.window.toString() + ", closed " + closedLast.physical.window.toString()
+                   + "; the kept scale " + juce::String(o.synth->keptEditorScale(), 4) + " (chosen " + juce::String(percent) + " %)");
+        expect(closed.physical.window.getWidth() == closedAgain.physical.window.getWidth() && closed.physical.window.getHeight() == closedAgain.physical.window.getHeight()
+                   && closed.physical.window.getWidth() == closedLast.physical.window.getWidth(),
+               "at " + where + ": the closed window the same size after each opening");
+        expect(open1.physical.window.getWidth() == open2.physical.window.getWidth() && open1.physical.window.getHeight() == open2.physical.window.getHeight(),
+               "at " + where + ": the open window the same size each time");
+        expect(std::abs(o.synth->keptEditorScale() - percent / 100.0) < 0.01,
+               "at " + where + ": the chosen size kept (" + juce::String(o.synth->keptEditorScale(), 4) + ")");
     }
 
     /** 0.18.4: the window inside the screen's work area, and its own painting reaching its last pixel row and column

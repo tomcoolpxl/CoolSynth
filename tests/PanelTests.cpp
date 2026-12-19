@@ -1235,7 +1235,7 @@ public:
         panel.frameNow();
         expect(panel.clickForMcp("modrow.menu").startsWith("Clicked"), "opened by its name");
         expect(menu.showing() && menu.spec().mapName == "modrow.menu", menu.spec().mapName);
-        expectEquals(menu.heads().joinIntoString(""), "A" + dot + "LFO 1");
+        expectEquals(menu.heads().joinIntoString(""), "A" + dot + "Voice LFO 1"); // 0.22.0
         expectEquals(textsOf(menu.rows(), true).joinIntoString(" | "), juce::String("Copy | Paste (dim) | Reset"), "the clipboard holds a filter");
         shoot(panel, "modrow");
         pickByMouse(menu, "Copy");

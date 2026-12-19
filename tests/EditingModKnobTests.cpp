@@ -275,15 +275,15 @@ public:
             texts.add(r.text + (r.right.isNotEmpty() ? " | " + r.right : juce::String()));
         logMessage("the knob menu: " + texts.joinIntoString("; "));
         expect(texts.contains("Remove Env 2 | +40 %"), "E13: Env 2 with its amount and Remove");
-        expect(texts.contains("Remove LFO 1 | +25 %"), "E13: LFO 1 too");
+        expect(texts.contains("Remove Voice LFO 1 | +25 %"), "E13: LFO 1 too");
         expect(texts.contains("Remove all modulation"), "E13: Remove all modulation");
         const auto screen = o.panel->describeForMcp(true);
-        expect(screen.contains("  card.A.G1.knob.8.menu.Remove LFO 1: "), "read_screen names the row");
-        expect(o.panel->clickForMcp("card.A.G1.knob.8.menu.Remove LFO 1").startsWith("Clicked"), "picked by name");
+        expect(screen.contains("  card.A.G1.knob.8.menu.Remove Voice LFO 1: "), "read_screen names the row");
+        expect(o.panel->clickForMcp("card.A.G1.knob.8.menu.Remove Voice LFO 1").startsWith("Clicked"), "picked by name");
         o.panel->frameNow();
         expect(! rowFrom(routings, id, src(sv3::ModSource::lfo1)).has_value(), "LFO 1 removed");
         expect(rowFrom(routings, id, src(sv3::ModSource::env2)).has_value(), "Env 2 kept");
-        expect(board.hintLine().says().contains("Modulation removed: LFO 1" + arrow + target), "the notice: " + board.hintLine().says());
+        expect(board.hintLine().says().contains("Modulation removed: Voice LFO 1" + arrow + target), "the notice: " + board.hintLine().says());
         expect(o.synth->getUndoLabel().contains("LFO 1") && o.synth->getUndoLabel().contains(target), "the step named: " + o.synth->getUndoLabel());
         expect(o.synth->undo(), "one undo step");
         o.panel->frameNow();
@@ -487,7 +487,7 @@ public:
         expectEquals(static_cast<int>(rack.dragLayer().outlineParts().size()), rack.outlinedNames().size() - static_cast<int>(spanned.size()),
                      "an outline part for each outlined thing that is no knob");
         expect(rack.dragLayer().outlineColour() == rack.sourceColour(src(sv3::ModSource::lfo1)), "in the source's colour");
-        expect(o.panel->describeForMcp(false).contains("OUTLINE: LFO 1"), "read_screen says it");
+        expect(o.panel->describeForMcp(false).contains("OUTLINE: Voice LFO 1"), "read_screen says it");
 
         // its picture, both looks: the sources row and the strip
         const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();

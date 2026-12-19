@@ -1207,7 +1207,6 @@ namespace coolsynth::panel
         const auto& view = synth.getViewState();
         const juce::StringArray now {
             view.keysFolded ? "Keys hidden" : "Keys shown",
-            view.effectsFolded ? "Effects row closed" : "Effects row open",
             view.modulatorRowFolded ? "Modulators closed" : "Modulators open",
             view.fixedRowsOpen[0] ? "Layer A fixed routings open" : "Layer A fixed routings closed",
             view.fixedRowsOpen[1] ? "Layer B fixed routings open" : "Layer B fixed routings closed" };
