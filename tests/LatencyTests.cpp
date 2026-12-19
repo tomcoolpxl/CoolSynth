@@ -18,6 +18,15 @@ namespace
 {
     constexpr float kHeard = 1.0e-4f; // -80 dBFS
 
+    /** Waits `ms` by the high-resolution clock, yielding meanwhile (0.25.1): Thread::sleep(1) lasts a whole timer step on
+        Windows, 15.6 ms by default, longer than a block, and JUCE's MIDI collector then squeezes a message's place. */
+    void waitMs(double ms)
+    {
+        const double until = juce::Time::getMillisecondCounterHiRes() + ms;
+        while (juce::Time::getMillisecondCounterHiRes() < until)
+            juce::Thread::yield();
+    }
+
     int presetNamed(const juce::String& name)
     {
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
@@ -372,14 +381,16 @@ public:
                 for (int i = 0; i < block; ++i)
                     out.push_back(std::max(std::abs(outputs.getSample(0, i)), std::abs(outputs.getSample(1, i))));
             };
+            // waits of 1 ms by the clock, never a sleep (0.25.1): a sleep on Windows' 16 ms timer step left more than a
+            // block between two callbacks, the collector squeezed the message's place and the check read "one block late"
             for (int b = 0; b < 4; ++b)
             {
                 callback();
-                juce::Thread::sleep(1);
+                waitMs(1.0);
             }
             const double queued = juce::Time::getMillisecondCounterHiRes();
             player.getMidiMessageCollector().addMessageToQueue(juce::MidiMessage::noteOn(1, 60, static_cast<juce::uint8>(100)).withTimeStamp(queued * 0.001));
-            juce::Thread::sleep(1);
+            waitMs(1.0);
             const auto next = callbackStart.size();
             for (int b = 0; b < 8; ++b)
                 callback();

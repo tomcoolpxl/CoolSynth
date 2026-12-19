@@ -11,6 +11,7 @@
 #include <array>
 #include <cmath>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -317,8 +318,8 @@ namespace r250
     }
 
     /** The board's height for these views: the stack's sum from TopLayout and ViewState's designHeights (the top bar and
-        card 232, the bar 48, Controls 10 + 76, Play 10 + 192, Editor 522 with its second line of tiles and its folded
-        settings card as the view has them, the hint line 13 + 26, the keys 69 or the frame's edge 1). */
+        card 232, the bar 47, Controls 10 + 76, Play 10 + 192, Editor 523 with its second line of tiles and its folded
+        settings card as the view has them, the hint line 12 + 26, the keys 68 or the band's 6; 0.25.1). */
     int stackHeight(bool controls, bool play, bool editor, bool keys, const coolsynth::ui::ViewState& view)
     {
         namespace h = coolsynth::ui::designHeights;
@@ -383,10 +384,10 @@ public:
 private:
     R250_TEST_APART void defaults()
     {
-        beginTest("Defaults: Controls, Editor and Keys shown, Play hidden; 996 high");
+        beginTest("Defaults: Controls, Editor and Keys shown, Play hidden; 994 high");
         coolsynth::ui::ViewState fresh;
         expect(fresh.macrosOpen && fresh.lidOpen && ! fresh.keysFolded && ! fresh.playOpen, "a new view state");
-        expectEquals(fresh.designHeight(), 996, "the start's height (the pinned row 76, his card with no plate round it)");
+        expectEquals(fresh.designHeight(), 994, "the start's height (the pinned row 76, his card with no plate round it; 0.25.1 his page's 994)");
         expectEquals(fresh.designHeight(), r250::stackHeight(true, false, true, true, fresh), "the stack's sum");
         // a computer with nothing kept
         const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("coolsynth-0250-views-empty.settings");
@@ -491,12 +492,12 @@ private:
                 lastBottom = r.getBottom();
             }
         }
-        beginTest("The heights named in ViewState: all 1198, the start 996, Controls and Keys 474, Play alone 522, none 320");
-        expectEquals(r250::stackHeight(true, true, true, true, view), 1198 + (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 72 : 0));
-        expectEquals(r250::stackHeight(true, false, true, true, view), 996 + (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 72 : 0));
-        expectEquals(r250::stackHeight(true, false, false, true, view), 474);
-        expectEquals(r250::stackHeight(false, true, false, false, view), 522);
-        expectEquals(r250::stackHeight(false, false, false, false, view), 320);
+        beginTest("The heights named in ViewState: all 1196, the start 994, Controls and Keys 471, Play alone 525, none 323 (0.25.1)");
+        expectEquals(r250::stackHeight(true, true, true, true, view), 1196 + (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 72 : 0));
+        expectEquals(r250::stackHeight(true, false, true, true, view), 994 + (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 72 : 0));
+        expectEquals(r250::stackHeight(true, false, false, true, view), 471);
+        expectEquals(r250::stackHeight(false, true, false, false, view), 525);
+        expectEquals(r250::stackHeight(false, false, false, false, view), 323);
     }
 
     R250_TEST_APART void keptPerComputer()
@@ -1245,18 +1246,18 @@ private:
 
     R250_TEST_APART void soundListSmall(int look)
     {
-        // D604: with the Editor hidden (Controls and Keys, 474 high) the sound list's popup and the browser opened by its
+        // D604: with the Editor hidden (Controls and Keys, 471 high since 0.25.1) the sound list's popup and the browser opened by its
         // Browse… lie inside the board; their long lists (the popup's rows, the browser's rooms, kinds and rows) scroll
         // inside them, and the window never grows for them. Each row in view pictured by its name, a row scrolled out
         // brought into view by its click
-        beginTest("panel-0250-sound-list-small: the popup and the browser inside the 474 high board" + lookWords(look));
+        beginTest("panel-0250-sound-list-small: the popup and the browser inside the 471 high board" + lookWords(look));
         using coolsynth::panel::SoundList;
         auto o = r250::open(look, true, false, false, true);
         if (o->panel == nullptr)
             return expect(false, "the panel");
         auto& board = o->panel->board();
         const int boardHeight = board.getHeight();
-        expectEquals(boardHeight, 474, "Controls and Keys: 474 high (the pinned row 76)");
+        expectEquals(boardHeight, 471, "Controls and Keys: 471 high (the pinned row 76; 0.25.1)");
         expectEquals(boardHeight, o->synth->getViewState().designHeight(), "the board as high as its views");
         expect(o->panel->clickForMcp("sound.name").startsWith("Clicked"), "sound.name");
         o->panel->frameNow();
@@ -1274,9 +1275,9 @@ private:
         expect(plate.getY() >= top::middlePlate().getBottom(), "its plate under the bar's middle plate: the sound's name not covered, " + r250::box(plate));
         expect(well.getBottom() <= plate.getBottom() - SoundList::footHeight, "the rows' well over the foot, " + r250::box(well));
         expectEquals(shown, SoundList::rowsOn(boardHeight), "the rows the board has room for");
-        // 474: 186 under the name (470 less 284), three rows take 196 (112 + 28 x 3): two under the name, once
+        // 471 (474 before 0.25.1, the same rows): 186 under the name (470 less 284), three rows take 196 (112 + 28 x 3): two under the name, once
         // SoundList::fewestRowsUnder is 2 (with 3 the popup goes over the bar and covers the name)
-        expectEquals(shown, 2, "two rows under the name in the 474 high board"); // 0.25.0: check on the first run
+        expectEquals(shown, 2, "two rows under the name in the 471 high board");
         expect(shown >= 1 && shown <= SoundList::visibleRows, "one to five rows");
         // every row in view pictured by its name and inside the board; the rest read as scrolled
         int pictured = 0;
@@ -1413,3 +1414,106 @@ private:
 };
 
 static Snapshots0250Tests snapshots0250Tests;
+
+// ---- 0.25.1: the chain's chips measured in pictures ----------------------------------------------------------------
+
+/** 0.25.1 (D617, D619): the chip widths at 6, 8 and 10 chips in the longer row, and five chips with one master effect
+    showing "Ladder · LP24", read from the pictures (panel-0251-*.png beside the test program, Ice, then -fresh): each
+    chip's width is the run of its own fill across the picture's row 4 under the chip's top (the first run against the
+    plate took the FM flag joined to VA 1 as part of it). Logged with the chain's own measure; the pictures are the
+    evidence. */
+class Snapshots0251Tests final : public juce::UnitTest
+{
+public:
+    Snapshots0251Tests() : juce::UnitTest("Panel snapshots (0.25.1): the chain's chips", "CoolSynth") {}
+
+    void runTest() override
+    {
+        beginTest("Setup"); // before the first expect: the group may run alone (0.18.4)
+        const juce::ScopedJuceInitialiser_GUI gui;
+        for (int look = 1; look >= 0; --look)
+        {
+            shoot(look, "chain-6", 6, false);
+            shoot(look, "chain-8", 8, false);
+            shoot(look, "chain-10", 10, false);
+            shoot(look, "chain-5-ladder", 5, true);
+        }
+    }
+
+private:
+    static juce::String lookWords(int look) { return look == 0 ? " (Fresh)" : " (Ice)"; }
+
+    R250_TEST_APART void shoot(int look, const juce::String& name, int chips, bool ladderAlone)
+    {
+        beginTest("panel-0251-" + name + lookWords(look));
+        auto o = r250::open(look, true, false, true, true);
+        if (o->panel == nullptr)
+            return expect(false, "the panel");
+        auto& synth = *o->synth;
+        // layer A the longer row: sources, filters, the Amp and inserts adding up to `chips`; layer B a VA and the Amp;
+        // the master's one Reverb
+        const std::map<int, std::array<int, 3>> split { { 5, { 2, 1, 1 } }, { 6, { 2, 1, 2 } }, { 8, { 3, 2, 2 } }, { 10, { 3, 3, 3 } } };
+        const auto counts = split.at(chips);
+        juce::StringArray sources { "", "", "" }, shapers { "", "", "" }, inserts { "", "", "", "", "", "" };
+        for (int i = 0; i < counts[0]; ++i)
+            sources.set(i, "VA");
+        for (int i = 0; i < counts[1]; ++i)
+            shapers.set(i, "Ladder");
+        for (int i = 0; i < counts[2]; ++i)
+            inserts.set(i, "LoFi");
+        r250::layerOf(synth, 0, sources, shapers, inserts);
+        r250::layerOf(synth, 1, { "VA", "", "" }, { "", "", "" }, { "", "", "", "", "", "" });
+        r250::masterOf(synth, { "Reverb", "", "", "", "", "" });
+        o->panel->frameNow();
+        auto& board = o->panel->board();
+        auto& strip = board.playStrip();
+        const auto& chain = strip.chainShown();
+        int inRow[3] {};
+        for (const auto& c : chain.chips)
+            ++inRow[juce::jlimit(0, 2, c.row)];
+        expectEquals(inRow[0], chips, "row A's chips");
+        expectEquals(inRow[2], 1, "one master effect");
+        const auto image = r250::whole(*o->panel);
+        const auto origin = board.getLocalPoint(&strip, juce::Point<int>());
+        const auto pixel = [&](float x, float y) { return image.getPixelAt(juce::roundToInt(x) + origin.x, juce::roundToInt(y) + origin.y); };
+        const auto differs = [](juce::Colour a, juce::Colour b)
+        { return std::abs(a.getRed() - b.getRed()) + std::abs(a.getGreen() - b.getGreen()) + std::abs(a.getBlue() - b.getBlue()) > 12; };
+        juce::StringArray read;
+        float least = 1.0e6f, most = 0.0f;
+        for (const auto& c : chain.chips)
+        {
+            if (c.row != 0)
+                continue;
+            // the chip's own fill in its row 4 under its top, over its words: the run of that fill (a link's flag joined to
+            // a chip, the pink FM between two sources, is not the chip's colour)
+            const float y = c.area.getY() + 4.0f;
+            const auto fill = pixel(c.area.getCentreX(), y);
+            int left = juce::roundToInt(c.area.getCentreX()), right = left;
+            while (left > 0 && ! differs(pixel(static_cast<float>(left - 1), y), fill))
+                --left;
+            while (right < 1279 && ! differs(pixel(static_cast<float>(right + 1), y), fill))
+                ++right;
+            const float measured = static_cast<float>(right - left + 1);
+            least = juce::jmin(least, measured);
+            most = juce::jmax(most, measured);
+            read.add(c.card + " \"" + c.shown + "\" " + juce::String(measured, 0) + " (the chain's " + juce::String(c.area.getWidth(), 2) + ")");
+            expect(std::abs(measured - c.area.getWidth()) <= 2.0f, c.card + ": the picture's width " + juce::String(measured, 0) + " near the chain's " + juce::String(c.area.getWidth(), 2));
+            if (ladderAlone && c.card == "A.P1")
+            {
+                const juce::String whole(juce::CharPointer_UTF8("Ladder \xc2\xb7 LP24"));
+                logMessage("the Ladder's chip" + lookWords(look) + ": " + juce::String(measured, 0) + " wide in the picture, it reads \"" + c.shown
+                           + "\"" + (c.shown == whole ? ", the whole name" : ", not the whole name"));
+            }
+        }
+        logMessage(juce::String(chips) + " chips in row A" + lookWords(look) + ", widths in the picture " + juce::String(least, 0) + " to "
+                   + juce::String(most, 0) + ": " + read.joinIntoString("; "));
+        const auto folder = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory();
+        const auto file = folder.getChildFile("panel-0251-" + name + (look == 0 ? juce::String("-fresh") : juce::String()) + ".png");
+        file.deleteFile();
+        juce::FileOutputStream out(file);
+        juce::PNGImageFormat().writeImageToStream(image, out);
+        expect(image.isValid(), name);
+    }
+};
+
+static Snapshots0251Tests snapshots0251Tests;

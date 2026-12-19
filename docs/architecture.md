@@ -346,7 +346,8 @@ Three things drive the same model and read it back:
   the bar holds the layer tabs, the sound's name with Save and Revert, and the view switch.
   `ViewState` has four views, Controls (`macrosOpen`), Play (`playOpen`), Editor (`lidOpen`) and Keys (`! keysFolded`),
   kept per computer as `view.controlsShown`, `view.playShown`, `view.editorShown` and `view.keysFolded`; the window's
-  height is their sum: 996 with Controls, Editor and Keys, 1198 with all four, 474 with Controls and Keys.
+  height is their sum: 994 with Controls, Editor and Keys, 1196 with all four, 471 with Controls and Keys (0.25.1:
+  the bar 10 under the card and the designer's keys, 48 white keys from C1 to A7, 56 high).
   The pinned row is the designer's card, 76 high, 10 under the bar, with no plate round it.
   An opened card holds at most 13 knobs a row, what the left lane's 840 of card room takes at the 54 pitch.
   The chain's chips share the row up to his width, 132 today, while the longer row has five or fewer; from the sixth

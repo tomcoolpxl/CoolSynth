@@ -7,6 +7,8 @@
     Layout: coolsynth-etched-window.html, state "Lid closed": the hint line (.hintline) 26 high, its words at 16 in
     from the edge (0.25.0, D604: "Hide the keys" at its right went to the bar's view switch); the keys (.keys) 1246 wide and 56 high on their dark
     ground, 12 above the frame's edge. Both sit 0.34 higher than the drawing's (see PlayStrip.cpp).
+    0.25.1 (D618, D619): the designer's keys, 48 white keys C1 to A7 from 108 to 1264, 56 high, 12 above the window's
+    foot (no edge under them); the hint line's words 25 under the effects' foot, the keys 38 under it (his page).
 */
 namespace coolsynth::panel
 {
@@ -20,9 +22,15 @@ namespace coolsynth::panel
         constexpr float pitchLabelX = 17.0f, pitchX = pitchLabelX + stripLabelWidth + stripGap, modLabelX = pitchX + stripWidth + stripGap,
                         modX = modLabelX + stripLabelWidth + stripGap;
         juce::Font stripFont() { return kit::cssFont(kit::Face::labelBold, 8.0f, 0.0f); } // .wlab
-        // The keys: their ground in the row from 8 after the strips to 1263, 3 of it round the keys
-        const juce::Rectangle<float> groundArea { modX + stripWidth + 8.0f, 0.0f, 1263.0f - (modX + stripWidth + 8.0f), 56.0f };
-        constexpr int firstKey = 36, shownKeySpan = 59; // C2 to B6: the drawing's 35 white keys (the old panel showed 36)
+        // The keys (0.25.1, D618, D619): the designer's key bed, 11 after the strips from 108 to 1264 and 56 high, the
+        // keys filling it, white keys 24.08 apart (his 24), 2 apart, the black ones 14 wide and 32.5 long
+        const juce::Rectangle<float> groundArea { 108.0f, 0.0f, 1264.0f - 108.0f, 56.0f };
+        constexpr int whiteKeys = 48;
+        constexpr float whiteGap = 2.0f, blackWidth = 14.0f, blackLength = 32.5f;
+        // C1 to A7: his 48 white keys from C1 beside the wheels to his right edge (D619)
+        constexpr int firstKey = 24, shownKeySpan = 81;
+        // the octave's limits: the keys move by whole octaves, so the first key stays a C (C-1 to C2)
+        constexpr int lastStart = (127 - shownKeySpan) / 12 * 12;
 
         /** The old panel's flat keys (D191), coloured as the drawing's: white keys light at the top, 2 apart on the
             dark ground, black keys flat and short. */
@@ -64,8 +72,9 @@ namespace coolsynth::panel
 
             void drawWhiteNote(int note, juce::Graphics& g, juce::Rectangle<float> area, bool isDown, bool isOver, juce::Colour, juce::Colour) override
             {
-                // .keys .w: 2 apart, a gradient from #fbfaf6 to #e6e2d8, 2 round at the bottom
-                const auto key = area.reduced(1.0f, 0.0f);
+                // .keys .w: 2 apart, a gradient from #fbfaf6 to #e6e2d8, 2 round at the bottom; 0.25.1: the gap at the
+                // key's right, as the designer's keys stand from the bed's left
+                const auto key = area.withTrimmedRight(whiteGap);
                 juce::Path shape;
                 shape.addRoundedRectangle(key.getX(), key.getY(), key.getWidth(), key.getHeight(), 2.0f, 2.0f, false, false, true, true);
                 // held: in the sources' colour (WP29), a touch lighter at the top as before (D394)
@@ -928,12 +937,12 @@ namespace coolsynth::panel
         flat->setMouseClickGrabsKeyboardFocus(false);
         flat->setScrollButtonsVisible(false);
         flat->setAvailableRange(firstKey, firstKey + shownKeySpan);
-        // the keys inside their ground: 3 round them, less the 1 each white key keeps to its side
-        const auto keysArea = groundArea.reduced(2.0f, 3.0f);
+        // the keys fill their ground (0.25.1: the designer's keys 56 high on a bed of 56)
+        const auto keysArea = groundArea;
         flat->setBounds(keysArea.toNearestInt());
-        flat->setKeyWidth(keysArea.getWidth() / 35.0f);
-        flat->setBlackNoteLengthProportion(32.0f / 50.0f);
-        flat->setBlackNoteWidthProportion((keysArea.getWidth() - 2.0f) * 0.019f / (keysArea.getWidth() / 35.0f));
+        flat->setKeyWidth(keysArea.getWidth() / static_cast<float>(whiteKeys));
+        flat->setBlackNoteLengthProportion(blackLength / keysArea.getHeight());
+        flat->setBlackNoteWidthProportion(blackWidth / (keysArea.getWidth() / static_cast<float>(whiteKeys)));
         flat->setTitle("Keys");
         flat->setAccessible(false); // WP12: a blind player plays from a controller or the DAW
         // 0.22.0 (U9): JUCE's keyboard takes the velocity from how far down the key is clicked; the hint says so
@@ -1010,14 +1019,14 @@ namespace coolsynth::panel
 
     void KeysRow::poll()
     {
-        // Five octaves. Without a MiniLab the octave shifts them; with one they move, by whole octaves, only as far as
-        // needed to keep its 25 keys in sight (the old panel's D192)
-        int start = juce::jlimit(0, 127 - shownKeySpan, firstKey + 12 * model.octaveShift());
+        // C1 to A7 (0.25.1). Without a MiniLab the octave shifts them; with one they move, by whole octaves, only as far
+        // as needed to keep its 25 keys in sight (the old panel's D192); the first key a C, from C-1 to C2
+        int start = juce::jlimit(0, lastStart, firstKey + 12 * model.octaveShift());
         if (model.hardwareConnected())
         {
             const int low = model.keyboardLowKey(), high = low + model.keyboardKeySpan();
             start = firstKey;
-            while (high > start + shownKeySpan && start + 12 <= 127 - shownKeySpan)
+            while (high > start + shownKeySpan && start + 12 <= lastStart)
                 start += 12;
             while (low < start && start >= 12)
                 start -= 12;
@@ -1026,7 +1035,7 @@ namespace coolsynth::panel
         {
             shownStart = start;
             keys->setAvailableRange(start, start + shownKeySpan);
-            keys->setKeyWidth(static_cast<float>(keys->getWidth()) / 35.0f);
+            keys->setKeyWidth(static_cast<float>(keys->getWidth()) / static_cast<float>(whiteKeys));
             remake();
         }
         if (model.keyboardLowKey() != shownLow || model.keyboardKeys() != shownKeys)

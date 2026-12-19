@@ -6,6 +6,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "plugin/panel/Parts.h"
+#include "plugin/panel/TopLayout.h"
 #include "plugin/panel/UiMap.h"
 
 namespace coolsynth::ui { class InterfaceModel; struct ViewState; }
@@ -34,9 +35,9 @@ namespace coolsynth::panel
         void lookAgain() override;
         void poll() override;
 
-        /** The bar (D604, topLayout::barHeight): its 10 of ground and the plates' 38. The first section under it starts 10
-            lower. */
-        static constexpr int tabRowHeight = 48;
+        /** The bar (D604, topLayout::barHeight): its 9 of ground (0.25.1; 10 before) and the plates' 38. The first section
+            under it starts 10 lower. */
+        static constexpr int tabRowHeight = topLayout::barHeight;
 
         /** "Layer A", "Layer B" or "Matrix", the tab shown. */
         [[nodiscard]] juce::String says() const;

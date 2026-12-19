@@ -113,6 +113,7 @@ public:
                    knobRowRename /* a macro's Rename… (WP15 E16) */,
                    knobRowWake /* an idle knob's first row, its step done ("Turn on Arp", WP26 pick 2 A) */,
                    knobRowPin /* Pin to knob › (WP31) */, knobRowUnpin /* Unpin from knob N, the strip's Unpin Cutoff */, knobRowClear /* a macro's Clear (after 0.11.0) */,
+                   knobRowRemoveModulation /* Remove modulation, greyed or with its rows (0.25.1, D619) */,
                    knobRowPinFirst = 20 /* Pin to knob ›'s rows: 20 plus the knob, 0 to 7 */,
                    knobRowHostFirst = 100,
                    knobRowRemoveFirst = 200 /* a modulation's Remove (WP15 E13): 200 plus its place in the list */,

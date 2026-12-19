@@ -367,9 +367,9 @@ public:
         const auto m = rack.measures();
         // 0.15.0 (the designer's): two lanes of 109 8 apart, the modulation lane 9 under the Filters lane, the effects 10
         // under it. 0.25.0 (D604): no tab row; the first lane 10 under the editor's top (the foot of the views over it)
-        expectWithinAbsoluteError(m.stripTop, 245.0f, 0.01f, "the modulation lane 9 under the Filters lane (two lanes of 109 from 10), as the lanes (D406)");
-        expectWithinAbsoluteError(m.modulatorTop, 301.0f, 0.01f, "the settings card 6 under the tiles' 44, 6 in the lane (0.15.0)");
-        expectWithinAbsoluteError(m.effectsTop, 413.0f, 0.01f, "the effects lane 10 under the modulation lane's 158");
+        expectWithinAbsoluteError(m.stripTop, 246.0f, 0.01f, "the modulation lane 10 under the Filters lane (two lanes of 109 from 10), as the lanes (D406; 0.25.1 his 10)");
+        expectWithinAbsoluteError(m.modulatorTop, 302.0f, 0.01f, "the settings card 6 under the tiles' 44, 6 in the lane (0.15.0)");
+        expectWithinAbsoluteError(m.effectsTop, 414.0f, 0.01f, "the effects lane 10 under the modulation lane's 158");
         expectWithinAbsoluteError(m.laneHeight, 158.0f, 0.01f, "the lane 158 high: 6, the tiles' 44, 6, the card's 96 and 6");
         // 0.25.0 (D604): the start's views, Controls, Editor and Keys shown, Play hidden: 996 (was the open lid's 950)
         auto& view = synth.getViewState();
@@ -380,11 +380,11 @@ public:
         if (view.keysFolded)
             expect(panel.clickForMcp("view.keys").startsWith("Clicked"));
         panel.frameNow();
-        const int whole = 996;
-        expectEquals(board.getHeight(), whole, "Controls, Editor and Keys shown (0.25.0)");
-        // the editor's top: the bar's foot (280) and the pinned row's 10 and 76 (his card)
+        const int whole = 994;
+        expectEquals(board.getHeight(), whole, "Controls, Editor and Keys shown (0.25.1)");
+        // the editor's top: the bar's foot (279 since 0.25.1) and the pinned row's 10 and 76 (his card)
         const int editorTop = rack.editorTop();
-        expectEquals(editorTop, 280 + 86, "the editor's top under the pinned row"); // 0.25.0: check on the first run
+        expectEquals(editorTop, 279 + 86, "the editor's top under the pinned row");
         auto& strip = rack.strip();
         expectEquals(strip.chipCount(), 19, "nineteen chips, those shown in the lane");
         int column = 0;
@@ -395,7 +395,7 @@ public:
             auto& chip = strip.chip(i);
             const auto inBoard = board.getLocalArea(&chip, chip.getLocalBounds());
             expectEquals(inBoard.getX(), 48 + 110 * column, "tile " + juce::String(i) + "'s place across (0.15.0: 104 wide, 6 apart; 0.25.0: from 48)");
-            expectEquals(inBoard.getY(), editorTop + 245 + 6, "chip " + juce::String(i) + "'s line");
+            expectEquals(inBoard.getY(), editorTop + 246 + 6, "chip " + juce::String(i) + "'s line");
             expect(strip.getBounds().contains(inBoard), "inside the strip: " + inBoard.toString());
             ++column;
         }

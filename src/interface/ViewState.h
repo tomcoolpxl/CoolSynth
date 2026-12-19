@@ -45,8 +45,11 @@ namespace coolsynth::ui
         // it shows; Sources and Filters 109 each, 8 apart; the modulation lane 9 under Filters; the effects 10 under it,
         // 109; the hint line 13 under the effects, 26; the keys 69. 0.15.0: the top 184 and the modulation lane 158
         // (its tiles 44 and the settings card 96, 6 round each): 852, 950 with the Pinned bar.
-        inline constexpr double tabRow = 38.0, underTabs = 10.0, lane = 109.0, sourcesToFilters = 8.0, filtersToModulation = 9.0,
-                                modulationLane = 158.0, modulationToEffects = 10.0, effectsToHint = 13.0, pinnedBar = 98.0;
+        inline constexpr double tabRow = 38.0, underTabs = 10.0, lane = 109.0, sourcesToFilters = 8.0, filtersToModulation = 10.0,
+                                modulationLane = 158.0, modulationToEffects = 10.0, effectsToHint = 12.0, pinnedBar = 98.0;
+        // 0.25.1 (the designer's page): the modulation lane 10 under Filters (was 9) and the hint line 12 under the
+        // effects (was 13), as the bar went 1 up (10 under the card): the lanes from the modulation lane down keep their
+        // places, everything from the bar to Filters is 1 higher
         inline constexpr double laneGap = 8.0; // the closed lid's and the Matrix's notes keep it
         inline constexpr double layerOpen = topStrip + tabRow + underTabs + lane + sourcesToFilters + lane + filtersToModulation + modulationLane
                                             + modulationToEffects + lane + effectsToHint + 26.0 + 69.0;
@@ -71,10 +74,13 @@ namespace coolsynth::ui
         // effects' foot, as the open lid's sum less its tab row: 10 + 109 + 8 + 109 + 9 + 158 + 10 + 109 = 522, a second
         // line of tiles 50 more, the settings card folded 72 less); the hint line 13 under the last section and 26 high;
         // the keys 69, or 1 (the frame's edge) with Keys off.
-        inline constexpr double stripTop = 232.0, bar = 48.0, sectionGap = 10.0, controls = 76.0, play = 192.0;
+        // 0.25.1 (D619, the designer's page): the bar 47 (9 under the strip's foot, 10 under the card), the editor 523 (the
+        // modulation lane 10 under Filters), the hint line 12 under the last section, the keys 68 (56 and his 12 under
+        // them, no frame's edge) or, hidden, 6 of band under the line (his hint band 34 from the face's foot).
+        inline constexpr double stripTop = 232.0, bar = 47.0, sectionGap = 10.0, controls = 76.0, play = 192.0;
         inline constexpr double editorLanes = underTabs + lane + sourcesToFilters + lane + filtersToModulation + modulationLane
                                               + modulationToEffects + lane;
-        inline constexpr double hintLine = 26.0, keys = 69.0, keysHidden = 1.0;
+        inline constexpr double hintLine = 26.0, keys = 68.0, keysHidden = 6.0;
     }
 
     struct ViewState
@@ -181,16 +187,16 @@ namespace coolsynth::ui
             if (lidOpen)
             {
                 // the Matrix is as tall as the layer tab last in view, so a change of tab never resizes the window (D377)
-                height += h::editorLanes;                // 522: its first lane 10 under the section above
+                height += h::editorLanes;                // 523: its first lane 10 under the section above
                 if (modulatorLines >= 2)
                     height += h::modulatorLine;
                 if (modulatorRowFolded)
                     height -= h::modulatorRowFolded;
             }
-            height += h::effectsToHint + h::hintLine;    // 13 and 26
+            height += h::effectsToHint + h::hintLine;    // 12 and 26
             height += keysFolded ? h::keysHidden : h::keys;
-            // all four shown 1198; Controls, Editor and Keys (the start) 996; Controls and Keys 474; Play alone 522;
-            // none 320 (the pinned row 76 since his card has no plate round it: 12 less wherever Controls shows)
+            // 0.25.1: all four shown 1196; Controls, Editor and Keys (the start) 994, the designer's page; Controls and
+            // Keys 471; Play alone 525; none 323 (0.25.0: 1198, 996, 474, 522, 320)
             return height;
         }
     };

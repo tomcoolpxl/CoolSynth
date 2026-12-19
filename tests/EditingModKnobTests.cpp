@@ -274,12 +274,19 @@ public:
         for (const auto& r : menu.rows())
             texts.add(r.text + (r.right.isNotEmpty() ? " | " + r.right : juce::String()));
         logMessage("the knob menu: " + texts.joinIntoString("; "));
-        expect(texts.contains("Remove Env 2 | +40 %"), "E13: Env 2 with its amount and Remove");
-        expect(texts.contains("Remove Voice LFO 1 | +25 %"), "E13: LFO 1 too");
-        expect(texts.contains("Remove all modulation"), "E13: Remove all modulation");
+        // 0.25.1 (D619): one row, Remove modulation ›, its rows each source with its amount, then All
+        expect(texts.contains(juce::String("Remove modulation | ") + juce::String(juce::CharPointer_UTF8("\xe2\x80\xba"))),"Remove modulation with its rows: " + texts.joinIntoString("; "));
+        expect(o.panel->clickForMcp("card.A.G1.knob.8.menu.Remove modulation").startsWith("Clicked"), "its rows opened");
+        juce::StringArray subTexts;
+        for (const auto& r : menu.subRows())
+            subTexts.add(r.text + (r.right.isNotEmpty() ? " | " + r.right : juce::String()));
+        logMessage("Remove modulation's rows: " + subTexts.joinIntoString("; "));
+        expect(subTexts.contains("Env 2 | +40 %"), "E13: Env 2 with its amount");
+        expect(subTexts.contains("Voice LFO 1 | +25 %"), "E13: LFO 1 too");
+        expect(subTexts.size() > 0 && subTexts[subTexts.size() - 1] == "All", "All last");
         const auto screen = o.panel->describeForMcp(true);
-        expect(screen.contains("  card.A.G1.knob.8.menu.Remove Voice LFO 1: "), "read_screen names the row");
-        expect(o.panel->clickForMcp("card.A.G1.knob.8.menu.Remove Voice LFO 1").startsWith("Clicked"), "picked by name");
+        expect(screen.contains("  card.A.G1.knob.8.menu.Remove modulation.Voice LFO 1: "), "read_screen names the row");
+        expect(o.panel->clickForMcp("card.A.G1.knob.8.menu.Remove modulation.Voice LFO 1").startsWith("Clicked"), "picked by name");
         o.panel->frameNow();
         expect(! rowFrom(routings, id, src(sv3::ModSource::lfo1)).has_value(), "LFO 1 removed");
         expect(rowFrom(routings, id, src(sv3::ModSource::env2)).has_value(), "Env 2 kept");
@@ -290,7 +297,8 @@ public:
         expect(rowFrom(routings, id, src(sv3::ModSource::lfo1)).has_value(), "LFO 1 back");
 
         expect(o.panel->clickForMcp("card.A.G1.knob.8.menu").startsWith("Clicked"));
-        expect(o.panel->clickForMcp("card.A.G1.knob.8.menu.Remove all modulation").startsWith("Clicked"), "Remove all by name");
+        expect(o.panel->clickForMcp("card.A.G1.knob.8.menu.Remove modulation").startsWith("Clicked"));
+        expect(o.panel->clickForMcp("card.A.G1.knob.8.menu.Remove modulation.All").startsWith("Clicked"), "All by name");
         o.panel->frameNow();
         expect(! rowFrom(routings, id, src(sv3::ModSource::lfo1)).has_value() && ! rowFrom(routings, id, src(sv3::ModSource::env2)).has_value(), "both removed");
         expect(board.hintLine().says().contains("2 modulations removed"), "the notice: " + board.hintLine().says());

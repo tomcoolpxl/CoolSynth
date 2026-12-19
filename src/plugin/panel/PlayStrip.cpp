@@ -106,8 +106,14 @@ namespace coolsynth::panel
         // 5 further in, 18 by 12; 8 after it Controls, Play, Editor, Keys joined, 1 apart, each its words (45.4, 22.8,
         // 31.4, 26.8) and 12 each side. topLayout's middlePlateWidth and rightPlateWidth are these sums.
         constexpr float platePad = 5.0f, groupGap = 8.0f, arrowWidth = 28.0f, nameWidth = 270.0f, saveWidth = 51.0f, revertWidth = 59.0f;
-        constexpr float eyeInset = 5.0f, eyeWidth = 18.0f, eyeHeight = 12.0f;
-        constexpr std::array<float, 4> viewWidths { 70.0f, 47.0f, 56.0f, 51.0f };
+        // 0.25.1: the eye 6 in (his plate at 992.86 with 5 of padding and the eye's 5 of margin: 1002.86, on the pixel
+        // 1003), so the view switch starts 10 after it as his (the eye's 2 of margin and his gap of 8)
+        constexpr float eyeInset = 6.0f, eyeWidth = 18.0f, eyeHeight = 12.0f;
+        // 0.25.1: his buttons' places, joined from the plate's right inside its 5, each edge on the whole pixel nearest
+        // his (the kit's measure of his page: Controls 1030.86, 69.17 wide; Play 1101.03, 46.59; Editor 1148.63, 55.25;
+        // Keys 1204.88, 50.13): 1031, 1101, 1149 and 1205; 0.25.0 rounded each word up (70, 47, 56, 51) and so began
+        // 3 left of his
+        constexpr std::array<float, 4> viewWidths { 69.0f, 47.0f, 55.0f, 50.0f };
         const std::array<const char*, 4> viewWords { "Controls", "Play", "Editor", "Keys" };
         // the name in its button: Mono 12 from 10 in, his ▾ (18, a triangle 7.2 wide) 10 from the right, 8 after the name
         constexpr float nameInset = 10.0f, nameArrowEm = 18.0f, nameArrowGap = 8.0f;
@@ -126,9 +132,9 @@ namespace coolsynth::panel
         }
         juce::Rectangle<float> viewArea(int i)
         {
-            float x = eyeArea().getRight() + groupGap;
-            for (int j = 0; j < i; ++j)
-                x += viewWidths[static_cast<std::size_t>(j)] + joinGap;
+            float x = topLayout::rightPlate().getRight() - platePad;
+            for (int j = 3; j >= juce::jlimit(0, 3, i); --j)
+                x -= viewWidths[static_cast<std::size_t>(j)] + (j < 3 ? joinGap : 0.0f);
             return { x, topLayout::buttonTop, viewWidths[static_cast<std::size_t>(juce::jlimit(0, 3, i))], topLayout::buttonHeight };
         }
         // The top card (0.25.0, D604: the designer's "Consolidate master stuff", topLayout). The chain plate (22 to 1000,
@@ -2407,7 +2413,9 @@ namespace coolsynth::panel
         // width, or the widest value it prints when that is wider (sampled over its travel, as the old tab row did)
         const auto row = topLayout::slidersRow();
         const float left = row.getX() + 6.0f, right = row.getRight() - 6.0f;
-        std::array<float, 6> nameW {}, valueW {}, itemW {};
+        // 0.25.1: spread by his value fields (36, 46, 30, 40, 30, 42), as his page sets them; a value printed wider
+        // runs on to its right inside the gap (0.25.0 spread them by the widest, Balance and Brightness 6 wider)
+        std::array<float, 6> nameW {}, valueW {}, itemW {}, drawnW {};
         float total = 0.0f;
         for (std::size_t j = 0; j < sliders.size(); ++j)
         {
@@ -2424,7 +2432,8 @@ namespace coolsynth::panel
                     widest = std::max(widest, std::ceil(widthOf(Knob::numberFont(), text)));
                 }
             valueW[j] = widest;
-            itemW[j] = nameW[j] + sliderGap + sliderW + sliderGap + valueW[j];
+            itemW[j] = nameW[j] + sliderGap + sliderW + sliderGap + sliderValueMin[j];
+            drawnW[j] = nameW[j] + sliderGap + sliderW + sliderGap + valueW[j];
             total += itemW[j];
         }
         const float between = std::max(0.0f, (right - left - total) / static_cast<float>(sliders.size() - 1));
@@ -2434,7 +2443,7 @@ namespace coolsynth::panel
         {
             auto& k = *sliders[j];
             // 8 more under the item for the handle's two shadows (his 0 5px 7px), clicks only on the item
-            k.setBounds(whole({ std::round(x), y, itemW[j], sliderH + 8.0f }));
+            k.setBounds(whole({ std::round(x), y, std::max(itemW[j], drawnW[j]), sliderH + 8.0f }));
             Knob::Placement at;
             at.name = { 0.0f, 0.0f, nameW[j], sliderH };
             at.track = { nameW[j] + sliderGap + 6.0f, 9.0f, sliderW - 12.0f, 4.0f }; // his groove 64 by 4 at 6, 9
@@ -3901,7 +3910,7 @@ namespace coolsynth::panel
         paintPanel(g);
         // the top bar (STRIP-MAIN's part, 0.25.0): the logo, the buttons, the tempo's glass
         paintTopBar(g);
-        paintRule(g, 47.0f); // 0.15.0: the face from 48 (the designer's board)
+        // 0.25.1: no rule at 47 under the top bar, as the designer's page has none (0.15.0 drew one there)
         // the top card from here (STRIP-CARD's part, 0.25.0)
         paintCard(g);
     }

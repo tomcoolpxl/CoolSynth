@@ -18,7 +18,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
   - It needs 64-bit Windows 10 or 11.
   - Windows may warn that the publisher is unknown, because the installer isn't code-signed: click More info, then Run anyway.
   - It installs the VST3 to `C:\Program Files\Common Files\VST3`, the CLAP to `C:\Program Files\Common Files\CLAP` and adds the app to the Start menu.
-  - It can also download the sampled instruments from the [instrument library](https://huggingface.co/datasets/tomccargo/coolsynth-instruments), 2.6 GB in total.
+  - It can also download the sampled instruments from the [instrument library](https://huggingface.co/datasets/tomccargo/coolsynth-instruments), 1.4 GB in total.
 - Mac
   - It needs Apple silicon and macOS 13 or later.
   - macOS blocks it at first, because the installer isn't signed: try to open it, then click Open Anyway in System Settings > Privacy & Security.

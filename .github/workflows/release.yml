@@ -200,7 +200,7 @@ jobs:
           body: |
             ## Install
 
-            Download **CoolSynth-Setup-${{ github.ref_name }}.exe** below and run it. It installs the VST3 and CLAP plugins for your music software, the standalone app, and the recorded instruments you tick, which it downloads from the [CoolSynth instrument library](https://huggingface.co/datasets/tomccargo/coolsynth-instruments) (2.6 GB for all of them).
+            Download **CoolSynth-Setup-${{ github.ref_name }}.exe** below and run it. It installs the VST3 and CLAP plugins for your music software, the standalone app, and the recorded instruments you tick, which it downloads from the [CoolSynth instrument library](https://huggingface.co/datasets/tomccargo/coolsynth-instruments) (1.4 GB for all of them).
 
             Windows may warn that the installer comes from an unknown publisher, because it is not code-signed: choose **More info**, then **Run anyway**.
 

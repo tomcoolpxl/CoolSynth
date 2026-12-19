@@ -1859,7 +1859,7 @@
     say(t) { this._text.textContent = t || this._idle; }
   }
 
-  /* cs-keys: the keys: five octaves from C2 (octaves=, from=), the pitch and mod wheels (wheels="none" leaves them out);
+  /* cs-keys: the keys: five octaves from C2 (octaves=, from=; panel.html: the app's 48 white keys from C1, whites="48" from="1"), the pitch and mod wheels (wheels="none" leaves them out);
      lit="C4 E4 G4" lights keys. */
   class Keys extends Base {
     render() {

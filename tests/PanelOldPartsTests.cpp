@@ -336,7 +336,7 @@ public:
             {
                 expect(pitch->getParentComponent() == &keysRow && pitch->getRight() < keysRow.keyboard().getX() && mod->getRight() < keysRow.keyboard().getX(),
                        "left of the keys, in their row");
-                expectEquals(pitch->getHeight(), keysRow.keyboard().getHeight() + 6, "as high as the keys' ground");
+                expectEquals(pitch->getHeight(), keysRow.keyboard().getHeight(), "as high as the keys (0.25.1: the designer's 56 each, the keys fill their ground)");
                 expectEquals(pitch->getHelpText(), juce::String("Pitch bend: 0"));
                 const auto at = [](juce::Component& c, float y) { return juce::Point<float>(static_cast<float>(c.getWidth()) * 0.5f, y); };
                 const auto mouse = [](juce::Component& c, juce::Point<float> p, bool dragged)

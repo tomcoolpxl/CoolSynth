@@ -78,6 +78,9 @@ namespace coolsynth::panel
         static constexpr float lineEnd = 1263.0f, groupEnd = lineEnd;
 
         static constexpr int height = 26;
+        /** With the keys hidden, the band under the line (0.25.1): the designer's hint band 34 high, from 2 under the
+            face's foot (his 8 over the words, 12 under them). */
+        static constexpr int bandBelow = 6;
 
         // The Undo button (after 0.11.0, q13 A): a notice that offers Undo (undoNotice::offers) letters its words without
         // the " · Undo brings it back" ending, then a button "Undo" 12 after them: the top bar's button ground and ink,
@@ -141,8 +144,8 @@ namespace coolsynth::panel
         void poll() override;
         void lookAgain() override { poll(); }
 
-        /** The keys with their margin under them and the frame's edge: the drawing's 56 and 12, and the 1 of the edge. */
-        static constexpr int height = 69;
+        /** The keys with their margin under them: the designer's 56 and 12 (0.25.1; 69 with a frame's edge before). */
+        static constexpr int height = 68;
 
         [[nodiscard]] juce::Component& keyboard() noexcept;
         [[nodiscard]] juce::String says() const;

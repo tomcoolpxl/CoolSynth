@@ -408,8 +408,10 @@ juce::Point<int> PanelEditor::wholePixelSize(int width, int height, int designH,
         const int again = scaled ? juce::roundToInt(static_cast<float>(back) / global) : back;
         return again == size && static_cast<double>(size) * global * platform >= static_cast<double>(pixels) - 0.01;
     };
-    // the nearest height that lands with its width, the smaller first; never over the screen's room
-    for (int step = 0; step <= 12; ++step)
+    // the nearest height that lands with its width, the smaller first; never over the screen's room. 0.25.1: up to 16
+    // away (the 994 high start at 150 % on 1.75 with a scale of 1.00 lands first 14 lower, 1902 x 1477; within 12 none
+    // landed, and the plain 1920 x 1491 gave the window 1926 x 1494 round an editor of 1924)
+    for (int step = 0; step <= 16; ++step)
         for (const int sign : { -1, 1 })
         {
             if (step == 0 && sign == 1)
@@ -1105,6 +1107,41 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
             column.items.push_back(std::move(modulate));
         }
     }
+    // Remove modulation (0.25.1, D619), right under Modulate with as Serum 2's knob menu keeps its sources and removes
+    // together: with one modulation a plain row that removes it, its source and amount at the right; with several, its
+    // rows, each source with its amount, then All; greyed with none. The engine's fixed connections are not listed.
+    std::vector<coolsynth::ui::RoutingRow> removable;
+    if (parameterId.isNotEmpty() && rack.placeOf(*knob).has_value())
+    {
+        auto& routings = rack.routings();
+        for (const auto& r : routings.movers(parameterId))
+            if (r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
+                removable.push_back(r);
+        const auto wordsOf = [&removable, &routings](std::size_t i)
+        {
+            const auto& r = removable[i];
+            auto words = routings.sourceName(r.layer, r.source);
+            // a master effect's setting moved by both layers' same source: "LFO 1 (A)", "LFO 1 (B)"
+            for (std::size_t j = 0; j < removable.size(); ++j)
+                if (j != i && removable[j].source == r.source && removable[j].layer != r.layer)
+                    words << (r.layer == 1 ? " (B)" : " (A)");
+            return words;
+        };
+        const bool offered = column.items.back().id == knobRowModulate;
+        if (removable.size() == 1)
+            column.items.push_back(row(knobRowRemoveFirst, "Remove modulation", wordsOf(0) + " " + coolsynth::panel::Rack::amountWords(removable[0].amount)));
+        else if (removable.size() >= 2)
+        {
+            auto remove = row(knobRowRemoveModulation, "Remove modulation");
+            for (std::size_t i = 0; i < removable.size(); ++i)
+                remove.children.push_back(row(knobRowRemoveFirst + static_cast<int>(i), wordsOf(i), coolsynth::panel::Rack::amountWords(removable[i].amount)));
+            remove.children.push_back(rule);
+            remove.children.push_back(row(knobRowRemoveAll, "All"));
+            column.items.push_back(std::move(remove));
+        }
+        else if (offered)
+            column.items.push_back(row(knobRowRemoveModulation, "Remove modulation", {}, false));
+    }
     // Pin to knob › (WP31, Fork 1 A): on every setting with a knob but the eight themselves, the Matrix's amounts and
     // "Scaled by"; its eight rows by what each knob holds now, then "Unpin from knob N" while it is pinned
     int pinnedOn = 0;
@@ -1126,30 +1163,6 @@ void PanelEditor::showKnobMenu(juce::Component& near, const juce::String& head, 
             unpin.name = "unpin";
             column.items.push_back(std::move(unpin));
         }
-    }
-    // its modulations (WP15 E13, as Surge XT's and Serum 2's knob menus list them): "Remove LFO 1" with its amount at the
-    // right, then Remove all modulation where there are two or more; the engine's fixed connections are not listed
-    std::vector<coolsynth::ui::RoutingRow> removable;
-    if (parameterId.isNotEmpty() && rack.placeOf(*knob).has_value())
-        for (const auto& r : rack.routings().movers(parameterId))
-            if (r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
-                removable.push_back(r);
-    if (! removable.empty())
-    {
-        auto& routings = rack.routings();
-        column.items.push_back(rule);
-        for (std::size_t i = 0; i < removable.size(); ++i)
-        {
-            const auto& r = removable[i];
-            auto words = routings.sourceName(r.layer, r.source);
-            // a master effect's setting moved by both layers' same source: "LFO 1 (A)", "LFO 1 (B)"
-            for (std::size_t j = 0; j < removable.size(); ++j)
-                if (j != i && removable[j].source == r.source && removable[j].layer != r.layer)
-                    words << (r.layer == 1 ? " (B)" : " (A)");
-            column.items.push_back(row(knobRowRemoveFirst + static_cast<int>(i), "Remove " + words, coolsynth::panel::Rack::amountWords(r.amount)));
-        }
-        if (removable.size() >= 2)
-            column.items.push_back(row(knobRowRemoveAll, "Remove all modulation"));
     }
     for (auto& r : std::vector<Item> { rule,
                                        row(knobRowLearn, "MIDI learn", mapped.has_value() ? mappingWords(*mapped) : juce::String(), learnable),

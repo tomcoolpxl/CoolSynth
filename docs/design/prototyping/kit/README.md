@@ -14,7 +14,7 @@ The kit is new for 0.12.2 and shares nothing with the older mock-up pages under 
 - kit.css, its styles. kit.js adds it to the page by itself.
 - facts.js, the engine's and the panel's facts in one script: every setting, every module type and its knobs, the app's two looks, the panel's parts and measures.
 - fonts/, the app's own fonts, and Inter and JetBrains Mono for a look to name, with their licences (SIL Open Font License).
-- panel.html, the panel as 0.25.0 lays it out, drawn with the kit from the designer's newest page and the owner's picks of 2026-12-19: the short top bar with the Arp button, the top card, the bar with the view switch, the pinned row, the Play view, the editor (layer A, layer B's sources and filter, the Matrix tab) and the keys with the wheels, in Ice or Fresh. Open it to see the kit at work.
+- panel.html, the panel as 0.25.1 lays it out, drawn with the kit from the designer's newest page and the owner's picks of 2026-12-19: the short top bar with the Arp button, the top card, the bar with the view switch, the pinned row, the Play view, the editor (layer A, layer B's sources and filter, the Matrix tab) and the keys with the wheels, in Ice or Fresh. Open it to see the kit at work.
   - The view switch's four buttons are states, each on or off: ?controls=, ?play=, ?editor=, ?keys=. ?layer=B, ?tab=matrix and ?chain=master or ?chain=full (the master effects, the fullest chain the app takes) open it there.
   - An old address opens its nearest: ?lid=closed the Play view without the editor, ?lid=open the editor, ?pinned=hidden the controls off, ?keys=hidden the keys off.
   - The Play view's lanes follow the app's own pictures of 0.25.0, as the designer did not draw them: the Arp, Chord and Voices lanes, their flat head switches that say Off while the lane is off (?arp=on, ?chord=on), the arp's empty screen with "Arp off".
@@ -577,10 +577,10 @@ The hint line under the panel. The kit writes into it what is under the pointer,
 
 ### cs-keys
 
-The keyboard: five octaves from C2, the pitch and mod wheels.
+The keyboard: five octaves from C2 unless told otherwise, the pitch and mod wheels. The app since 0.25.1 shows the designer's 48 white keys from C1 to A7, 108 to 1264, as panel.html draws them (whites="48" from="1").
 The wheels are drawn as the app's 0.25.0 draws them, a dark well 22 by 56 with a light handle, at 32 and 75; the keys sit on their own bed from keys-x to keys-right, which takes the look's keys ground, corner and overflow.
 
-- octaves=, from= ("C2")
+- octaves=, from= (2, for C2; 1 for C1)
 - lit="C4 E4 G4" lights keys
 - wheels="none" leaves the wheels out
 - keys-x=, keys-right= the keys' left and right edges
@@ -682,9 +682,9 @@ A page in a fallback font is wider or narrower than the panel: check that the ki
 
 ## True size
 
-The panel is 1280 pixels wide; its height follows the views shown, 996 in the app with Controls, Editor and Keys (the start page lists them all).
+The panel is 1280 pixels wide; its height follows the views shown, 994 in the app with Controls, Editor and Keys (the start page lists them all).
 
-panel.html draws the designer's own sizes and comes out within a few pixels of the app: 994 at that view, as his keys add 62 (56 high, 6 under the hint line) where the app's add 68.
+panel.html draws the designer's own sizes, and since 0.25.1 the app takes them: 994 at that view, 932 with the keys hidden (his keys add 62, 56 high and 6 under the hint line). The app puts the view switch's buttons on the whole pixels nearest his (1031, 1101, 1149, 1205; his 1030.86, 1101.03, 1148.63, 1204.88).
 
 The kit draws at that size and never scales: one CSS pixel is one panel pixel.
 

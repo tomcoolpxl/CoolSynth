@@ -1044,14 +1044,62 @@ private:
                 const auto away = firstText(tool("hover", off));
                 expect(! away.contains("OUTLINE:"), "the pointer away: no outline");
             }
-            // WP15 E13: the knob menu's Remove rows by name, as its other rows
+            // WP15 E13, 0.25.1 (D619): the knob menu's Remove modulation by name, as its other rows: plain with one
+            // modulation, its rows beside it with several
             answer = keys({ "Shift+F10" }, "card.A.P2.knob.1");
             const auto menuScreen = firstText(tool("read_screen", new juce::DynamicObject()));
-            expect(menuScreen.contains("  card.A.P2.knob.1.menu.Remove Voice LFO 1: "), "the Remove row in read_screen");
-            (void) click("card.A.P2.knob.1.menu.Remove Voice LFO 1");
+            expect(menuScreen.contains("  card.A.P2.knob.1.menu.Remove modulation: "), "the Remove modulation row in read_screen");
+            (void) click("card.A.P2.knob.1.menu.Remove modulation");
+            if (routings.movers(id).size() != before) // several: its rows opened beside it
+            {
+                const auto sub = firstText(tool("read_screen", new juce::DynamicObject()));
+                expect(sub.contains("  card.A.P2.knob.1.menu.Remove modulation.Voice LFO 1: ") && sub.contains("  card.A.P2.knob.1.menu.Remove modulation.All: "),
+                       "its rows by name, All last");
+                (void) click("card.A.P2.knob.1.menu.Remove modulation.Voice LFO 1");
+            }
             expectEquals(static_cast<int>(routings.movers(id).size()), static_cast<int>(before), "removed by name");
             synth.undo(); // the routing back for the Matrix's checks
             panel.frameNow();
+            // two on the knob: Remove modulation › lists each source and All; All removes both, one undo step
+            {
+                const int added = routings.add(0, static_cast<int>(coolsynth::synth::v3::ModSource::lfo2), id, 0.3f);
+                expect(added >= 0, "Voice LFO 2 added");
+                panel.frameNow();
+                answer = keys({ "Shift+F10" }, "card.A.P2.knob.1");
+                (void) click("card.A.P2.knob.1.menu.Remove modulation");
+                const auto sub = firstText(tool("read_screen", new juce::DynamicObject()));
+                expect(sub.contains("  card.A.P2.knob.1.menu.Remove modulation.Voice LFO 1: ") && sub.contains("  card.A.P2.knob.1.menu.Remove modulation.Voice LFO 2: ")
+                           && sub.contains("  card.A.P2.knob.1.menu.Remove modulation.All: "),
+                       "each source and All by name");
+                (void) click("card.A.P2.knob.1.menu.Remove modulation.All");
+                int left = 0;
+                for (const auto& r : routings.movers(id))
+                    if (r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
+                        ++left;
+                expectEquals(left, 0, "All removes every modulation on the knob");
+                synth.undo(); // one step: both back
+                panel.frameNow();
+                expectEquals(static_cast<int>(routings.movers(id).size()), static_cast<int>(before) + 2, "one undo step brings both back");
+                synth.undo(); // Voice LFO 2's add, its own step
+                panel.frameNow();
+            }
+            // and with none: the row greyed
+            const auto lineOf = [](const juce::String& screen, const juce::String& start)
+            { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
+            if (auto* bare = dynamic_cast<coolsynth::controls::Knob*>(panel.board().map().find("card.A.P2.knob.2")); bare != nullptr && bare->parameter() != nullptr)
+            {
+                int on = 0;
+                for (const auto& r : routings.movers(bare->parameter()->getParameterID()))
+                    if (r.kind != coolsynth::ui::RoutingRow::Kind::builtIn)
+                        ++on;
+                answer = keys({ "Shift+F10" }, "card.A.P2.knob.2");
+                const auto bareScreen = firstText(tool("read_screen", new juce::DynamicObject()));
+                if (on == 0)
+                    expect(bareScreen.contains("  card.A.P2.knob.2.menu.Remove modulation: ") && lineOf(bareScreen, "  card.A.P2.knob.2.menu.Remove modulation: ").contains("dim"),
+                           "Remove modulation greyed with none: " + lineOf(bareScreen, "  card.A.P2.knob.2.menu.Remove modulation: "));
+                (void) keys({ "Escape" }, {});
+            }
+            expectEquals(static_cast<int>(routings.movers(id).size()), static_cast<int>(before) + 1, "LFO 1 alone added, for the Matrix's checks");
             (void) click("tab.matrix");
             (void) click("matrix.list"); // WP16: the grid shows first
             const auto rows = firstText(access("matrix.rows"));

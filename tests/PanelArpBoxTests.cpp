@@ -134,7 +134,7 @@ public:
         // lane 244 (1016 to the right line 1260); the box from 20 to 1260; the cards 24 in, 6 from the other edges; nothing folds
         auto& board = panel.board();
         auto& box = board.arpBox();
-        const float top = 376.0f, left = 20.0f;
+        const float top = 375.0f, left = 20.0f; // 0.25.1: the bar 47 (the designer's 10 under the card), the lanes at 375
         const float arpW = 786.0f, chordW = 190.0f, chordLeft = 816.0f, voicesX = 1016.0f;
         const juce::String soundOn(ids::arpOfLayer(ids::soundArp, ids::arpEnabled));
         const float onWas = valueOf(synth, soundOn);
@@ -486,7 +486,7 @@ public:
     {
         // 0.25.0 (D604): the closed lid became the Play view with the Editor hidden; one Controls view (the closed lid's own
         // Macros memory went with the lid); the lid's and the Pinned buttons became the bar's view switch
-        beginTest("Play shown, the Editor hidden (D604): 676 high, 590 with Controls hidden, 608 with the keys hidden, 522 with both; the view switch in the bar's right plate");
+        beginTest("Play shown, the Editor hidden (D604): 673 high, 587 with Controls hidden, 611 with the keys hidden, 525 with both; the view switch in the bar's right plate");
         auto& board = panel.board();
         auto& view = synth.getViewState();
         auto& map = board.map();
@@ -505,43 +505,43 @@ public:
                     return false;
             return c == &board;
         };
-        // the view switch (D604, topLayout): Controls, Play, Editor, Keys in the bar's right plate (992 to 1260, 242 to
-        // 280), 28 high at 247, in every view; "lid" and "macros" lead to Editor and Controls
+        // the view switch (D604, topLayout): Controls, Play, Editor, Keys in the bar's right plate (992 to 1260, 241 to
+        // 279; 0.25.1), 28 high at 246, in every view; "lid" and "macros" lead to Editor and Controls
         const auto buttons = [&](const juce::String& state)
         {
             const auto plate = coolsynth::panel::topLayout::rightPlate().toNearestInt();
             for (const char* what : { "view.controls", "view.play", "view.editor", "view.keys" })
             {
                 const auto at = onBoard(map.find(what));
-                expect(shownOnBoard(map.find(what)) && plate.contains(at) && at.getY() == 247 && at.getHeight() == 28,
+                expect(shownOnBoard(map.find(what)) && plate.contains(at) && at.getY() == 246 && at.getHeight() == 28,
                        state + ": " + what + " in the right plate: " + at.toString());
             }
             expect(map.find("lid") == map.find("view.editor") && map.find("macros") == map.find("view.controls"), state + ": lid and macros lead to Editor and Controls");
         };
-        // 280 (the strip and the bar), the pinned row 86 (0.25.0: 76 high and 10), the lanes 202, the hint line 13 and 26,
-        // the keys 69
-        expectEquals(board.getHeight(), 676, "Controls, Play and Keys shown, the Editor hidden");
+        // 279 (the strip and the bar), the pinned row 86 (0.25.0: 76 high and 10), the lanes 202, the hint line 12 and 26,
+        // the keys 68
+        expectEquals(board.getHeight(), 673, "Controls, Play and Keys shown, the Editor hidden");
         buttons("Play shown");
         auto& strip = board.playStrip().macroStrip();
-        // the pinned row under the bar (280, its section 86 high); the lanes 10 under it (376) to 568, the hint line 13 under
+        // the pinned row under the bar (279, its section 86 high); the lanes 10 under it (375) to 567, the hint line 12 under
         // them (his ground)
-        expect(strip.isVisible() && strip.getY() == 280 && strip.getHeight() == 86, "the pinned row under the bar: " + strip.getBounds().toString());
-        expectEquals(box.getY(), 376, "the lanes 10 under the pinned row");
-        expectEquals(board.hintLine().getY(), 581, "the hint line 13 under the lanes");
+        expect(strip.isVisible() && strip.getY() == 279 && strip.getHeight() == 86, "the pinned row under the bar: " + strip.getBounds().toString());
+        expectEquals(box.getY(), 375, "the lanes 10 under the pinned row");
+        expectEquals(board.hintLine().getY(), 579, "the hint line 12 under the lanes");
         insideSections(panel, "Play shown");
 
         // Controls (the view switch's, "macros" its old name) hides the pinned row; the lanes move up under the bar
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         panel.frameNow();
         expect(! view.macrosOpen && view.playOpen && ! view.lidOpen, "Controls hidden, the rest as it was");
-        expectEquals(board.getHeight(), 590, "Controls hidden");
+        expectEquals(board.getHeight(), 587, "Controls hidden");
         expect(! strip.isVisible(), "the pinned row gone");
-        expectEquals(box.getY(), 290, "the lanes 10 under the bar");
-        expectEquals(board.hintLine().getY(), 495, "the hint line 13 under the lanes, from 290 to 482");
+        expectEquals(box.getY(), 289, "the lanes 10 under the bar");
+        expectEquals(board.hintLine().getY(), 493, "the hint line 12 under the lanes, from 289 to 481");
         buttons("Controls hidden");
         board.toggleKeys();
         panel.frameNow();
-        expectEquals(board.getHeight(), 522, "and the keys hidden: Play alone");
+        expectEquals(board.getHeight(), 525, "and the keys hidden: Play alone");
         board.toggleKeys();
         panel.frameNow();
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
@@ -549,24 +549,24 @@ public:
         expect(view.macrosOpen, "shown again");
         board.toggleKeys();
         panel.frameNow();
-        expectEquals(board.getHeight(), 608, "the keys hidden, Controls shown");
+        expectEquals(board.getHeight(), 611, "the keys hidden, Controls shown");
         board.toggleKeys();
         panel.frameNow();
 
-        // the Editor under the lanes: 1198 with all four views, 1112 with Controls hidden
+        // the Editor under the lanes: 1196 with all four views, 1110 with Controls hidden
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
         expect(view.lidOpen && view.playOpen && view.macrosOpen, "the Editor shown, Play and Controls kept");
-        expectEquals(board.getHeight(), 1198, "all four views");
-        expect(box.isVisible() && box.getY() == 376, "the lanes stay under the pinned row: " + box.getBounds().toString());
+        expectEquals(board.getHeight(), 1196, "all four views");
+        expect(box.isVisible() && box.getY() == 375, "the lanes stay under the pinned row: " + box.getBounds().toString());
         buttons("all four");
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(board.getHeight(), 1112, "Controls hidden, the Editor shown");
+        expectEquals(board.getHeight(), 1110, "Controls hidden, the Editor shown");
         expect(panel.clickForMcp("macros").startsWith("Clicked"));
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(board.getHeight(), 676, "the Editor hidden again at 676");
+        expectEquals(board.getHeight(), 673, "the Editor hidden again at 673");
 
         // the four views kept per computer, each its own
         {
@@ -1034,19 +1034,19 @@ private:
         expectEquals(row->splitNote(), 60, "the split note: layer B's lowest key, C4");
         expect(valueOfName(board, "keys.zones").contains("A C-1 to B3, B C4 to G9; split at C4"), valueOfName(board, "keys.zones"));
         const float split = row->keyLeft(60);
-        logMessage("the split at x " + juce::String(split, 2) + " in the row (the drawing's 568.2)");
-        expect(std::abs(split - 568.2f) < 1.0f, "C4's left within 1 of the drawing's 568.2: " + juce::String(split, 2));
+        logMessage("the split at x " + juce::String(split, 2) + " in the row (the drawing's 613.75)");
+        expect(std::abs(split - 613.75f) < 1.0f, "C4's left within 1 of the drawing's 613.75: " + juce::String(split, 2));
         if (lines.size() == 2)
         {
             expectEquals(lines[0].letter, juce::String("A"));
-            expectEquals(lines[0].letterX, 105.0f, "A's letter at the keys' ground's left");
+            expectEquals(lines[0].letterX, 108.0f, "A's letter at the keys' ground's left");
             expect(std::abs(lines[0].right - (split - 2.0f)) < 0.01f, "A's line ends 2 before the split");
             expectEquals(lines[1].letter, juce::String("B"));
             expect(std::abs(lines[1].letterX - (split + 2.0f)) < 0.01f, "B's letter 2 after the split");
-            expectEquals(lines[1].right, 1263.0f, "B's line to the ground's right");
+            expectEquals(lines[1].right, 1264.0f, "B's line to the ground's right");
         }
         const auto foot = zoneLines->getBounds();
-        expectEquals(foot.toString(), juce::Rectangle<int>(105, 56, 1158, 7).toString(), "the 7 under the keys");
+        expectEquals(foot.toString(), juce::Rectangle<int>(108, 56, 1156, 7).toString(), "the 7 under the keys");
         // a layer's own range: B from C5 moves the split
         setPlain(synth, pv::mixParameterId(pv::Part::b, "keyLow"), 72.0f);
         panel.frameNow();
