@@ -145,12 +145,12 @@ This section is newer than the one above and wins where they differ.
   - The sound list opens from the sound's name, with search, rooms and kinds. The room line and the other layer's line leave the main screen.
   - The macro handles on pinned macros and full cards for the master effects.
   - The Matrix's Grid view, its sections and its fixed rows.
-  - The title stays the redrawn approximation.
+  - The title is the designer's own picture of it from 0.25.0 on (D606, the owner: the designer holds a paid licence for the font). Only the picture is in the repository, not the font file. It replaces the redrawn approximation.
 - Not drawn by the designer, so built in the page's style from its code; a prototype can change each
   - The Play lanes.
   - The dark look of everything that is new on the light page.
   - The chain with more chips than the page shows. The engine allows 13 a row and six master effects; of the 220 factory sounds, 136 have at most 5 chips in their longer row and 201 have no master effect.
-- The kit lags behind: `kit/panel.html` was last brought up to date with 0.20.0 and shows the old layout. It is rebuilt to the new layout after 0.25.0.
+- The kit lags behind: `kit/panel.html` was last brought up to date with 0.20.0 and shows the old layout. It is rebuilt after 0.25.0, starting from the board's export of 19 December and written new where today's kit does not fit (D606).
 - The builder's note on what was built, and what differs from the page, follows here when 0.25.0 is out.
 
 ## Built before this file existed (D557, D558)
