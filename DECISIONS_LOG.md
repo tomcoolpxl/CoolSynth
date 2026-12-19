@@ -12918,3 +12918,16 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 ## D626. 0.27.0 as built: the quality setting, the envelope follower, the Audio Unit's words (2026-12-19)
 
 - Claimed by the 0.27.0 builder; filled in when the build is done.
+
+## D627. After 0.26.0: the release made by hand, a silence that was a fader, the owner's rule on hardware faders, End on the Sample card (2026-12-20)
+
+- v0.26.0's three builds on GitHub succeeded; the step that creates the release was refused twice with a 403 ("Resource not accessible by integration"). The lead published the release by hand from that run's built files with the owner's `gh` sign-in: the tag's own notes, the same title, the 17 file names checked against v0.25.1's. Likely cause, not proven: commits pushed to main between the tag and the publish step, one of them changing the workflow files (softprops/action-gh-release issue 411 reports a 403 for a commit that is no longer the newest). Rule from now on: nothing is pushed to main between a tag and its published release.
+- The owner tried the released 0.26.0 program with a dropped file and heard nothing. The lead first told him 0.26.0 had a fault in dropped files. That was wrong. The app's log and a reproduction in a clean copy of v0.26.0 (Debug and Release, the same numbers) show: the dropped file plays at -21.8 dB with Tune Auto finding its note, also with Tune off, Normalize off, loop off and a 44.1 kHz stereo file. The silence was Layer A's Volume at -63.7 dB, taken there by the MiniLab's fader 1; at -60 dB or lower the engine switches a layer off (`silentLevelDb`).
+- The owner's rule (2026-12-20): a hardware fader has precedence over the screen; its first touch takes the setting to the fader's place. That is right, not a fault. The lead's parked idea of a fader that only picks up when it passes the value is dropped.
+- End on the Sample card. The owner asked whether a sample's beginning and end can be edited. Today: Start, Loop with Loop Start, Loop End and Loop Fade, Reverse, Slices; marks on the card's wave; no End, no editor view. What synths that are not samplers do, as read: Serum 2 sets a sample's start and end and the loop's, both modulated (its web manual's sections and What's New); Pigments has handles for start and end on its wave (a forum answer and a guide; Arturia's own page not found); Phase Plant has offset and loop points and no sample editor (Kilohearts' docs). None changes the file. The options as put to the owner:
+  - Add End, after 0.27.0 (recommended): one setting beside Start with its mark on the wave; probably six settings at the end of the host's list; old sounds at 100 %, bit for bit.
+  - End plus dragging the marks on the card's wave: more interface work, and the handles need the designer's look or the owner's picks first.
+  - Keep it as it is: cut files outside (D615's rule).
+  - Postpone.
+  - The owner picked the first. End goes into the release after 0.27.0; 0.27.0's list (D622) stays as named. No editor view and no dragging on the wave.
+- Found on the way, in TODO.md: the own-recordings test group plays dropped files only with Tune off; a test instance with its own settings file seems to write the player's `plugin.options` all the same.
