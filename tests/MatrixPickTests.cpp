@@ -86,7 +86,8 @@ namespace
             panel = dynamic_cast<PanelEditor*>(editor.get());
             if (panel == nullptr)
                 return;
-            (void) panel->clickForMcp("lid");
+            if (! synth->getViewState().lidOpen) // 0.25.0 (D604): "lid" toggles the Editor view, shown at first
+                (void) panel->clickForMcp("lid");
             (void) panel->clickForMcp("tab.matrix");
             panel->frameNow();
         }

@@ -161,7 +161,7 @@ namespace coolsynth::panel
         inline constexpr float tabGap = 8.0f;       // between tabs and buttons of a group (his tab row)
         inline constexpr float wellCorner = 6.0f;   // his top bar's wells
         inline constexpr float listCorner = 8.0f;   // a list's plate: his cards' 8
-        inline juce::Font title() { return kit::cssFont(kit::Face::labelBold, 12.0f); }  // a dialog's title: his card names, Inter 12 SemiBold
+        inline juce::Font title() { return kit::cssFont(kit::Face::labelBold, 14.0f); }  // a dialog's title: Inter 14 SemiBold (0.25.0, D604: his dialogs)
         inline juce::Font sentence() { return kit::cssFont(kit::Face::body, 11.0f); }    // a line of words: his hint line, Inter 11 Regular
         /** A button's width from Inter itself: the words in Inter 11 SemiBold and 12 each side, on a whole pixel. */
         inline float buttonWidth(const juce::String& words) { return std::ceil(widthOf(type::cap(), words) + 2.0f * buttonPad); }

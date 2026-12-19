@@ -117,11 +117,11 @@ public:
         if (tap == nullptr || tempo == nullptr)
             return;
         logMessage("TAP at " + tap->getBounds().toString() + ", the tempo at " + tempo->getBounds().toString());
-        expect(tap->getX() > 640 && tap->getX() < 900, "TAP in the top bar's right half (WP29's type moved it from the old drawing's 799): " + juce::String(tap->getX()));
+        // 0.25.0 (D604): the row after the designer's logo starts at 201, TAP first (PlayStrip.cpp's rowStart)
+        expectEquals(tap->getX(), 201, "TAP first after the logo, at 201: " + juce::String(tap->getX()));
         expectEquals(tap->getWidth(), static_cast<int>(std::ceil(coolsynth::panel::widthOf(coolsynth::panel::type::cap(), "TAP") + 24.0f)), "Inter's TAP and 12 each side (0.15.0)");
         expectEquals(tempo->getX() - tap->getRight(), 10, "10 before the tempo (0.15.0)");
-        if (auto* room = map.find("sound.room"))
-            logMessage("the room line " + juce::String(room->getWidth()));
+        // 0.25.0: the room line left the top bar (the sound list's popup letters it); no sound.room
         expect(tempo->getHelpText().contains("drag") && tempo->getHelpText().contains("double-click"), tempo->getHelpText());
 
         synth->chooseAppTempo(97.0);

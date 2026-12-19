@@ -120,6 +120,7 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     };
     prefs.words.windowSize = [this]
     {
+        // D604: the Editor view hidden and shown, the other three views as they are
         auto closed = synth.getViewState(), open = closed;
         closed.lidOpen = false;
         open.lidOpen = true;
@@ -155,8 +156,8 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     setTitle("CoolSynth");
     setFocusContainerType(FocusContainerType::focusContainer);
     shownHeight = designHeight();
-    coolsynth::panel::trace("editor made, of processor " + juce::String::toHexString(reinterpret_cast<juce::pointer_sized_int>(&synth)) + ", the lid "
-                            + (synth.getViewState().lidOpen ? "open" : "closed") + ", design height " + juce::String(shownHeight));
+    coolsynth::panel::trace("editor made, of processor " + juce::String::toHexString(reinterpret_cast<juce::pointer_sized_int>(&synth)) + ", the Editor view "
+                            + (synth.getViewState().lidOpen ? "shown" : "hidden") + ", design height " + juce::String(shownHeight));
     // at the scale the project kept (the keeping paper), 1 for a new one; the screen still limits it
     const double kept = synth.keptEditorScale();
     setSize(juce::roundToInt(designWidth * kept), juce::roundToInt(shownHeight * kept));
@@ -264,7 +265,9 @@ void PanelEditor::fitToDesign()
     if (auto* limits = getConstrainer())
     {
         limits->setFixedAspectRatio(static_cast<double>(designWidth) / h);
-        limits->setSizeLimits(designWidth / 2, h / 2, juce::jmax(designWidth / 2, maxHeight * designWidth / h), juce::jmax(h / 2, maxHeight));
+        // the widest the shape allows at the screen's height, rounded up: 0.25.0's 1008 at 150 % on a 1356 room gives
+        // 1721.9, and the floor (1721) cut the fitted 1722 x 1356 to 1721 x 1355, off whole screen pixels (D579)
+        limits->setSizeLimits(designWidth / 2, h / 2, juce::jmax(designWidth / 2, (maxHeight * designWidth + h - 1) / h), juce::jmax(h / 2, maxHeight));
     }
     int height = juce::roundToInt(scale * h);
     if (height > maxHeight)
@@ -404,7 +407,8 @@ juce::ResizableWindow* PanelEditor::ownWindow() const
     return static_cast<const juce::Component*>(window) != static_cast<const juce::Component*>(this) ? window : nullptr;
 }
 
-juce::Colour PanelEditor::windowGround() const { return panelBoard->skin().colours.desk; }
+// 0.25.0 (D604): the designer's page ground (#050708) round the board
+juce::Colour PanelEditor::windowGround() const { return panelBoard->skin().colours.page; }
 
 std::optional<juce::Colour> PanelEditor::followWindowGround()
 {
@@ -476,7 +480,7 @@ void PanelEditor::keepOnScreen()
 void PanelEditor::paint(juce::Graphics& g)
 {
     // round the board when a host gives a size of another shape (the board is centred in it)
-    g.fillAll(panelBoard->skin().colours.desk);
+    g.fillAll(panelBoard->skin().colours.page);
 }
 
 void PanelEditor::parentSizeChanged()
@@ -726,11 +730,8 @@ bool PanelEditor::closeCards()
         rack.fold();
         return true;
     }
-    if (auto& arps = panelBoard->arpBox(); arps.isOpened()) // the whole Arp raised over the lid closed's lanes (WP38)
-    {
-        arps.setOpened(false);
+    if (panelBoard->closeSoundList()) // the sound list's popup (D604), after the menu and the small box it opens
         return true;
-    }
     if (auto& box = panelBoard->saveSound(); box.showing())
     {
         box.pressCancel(); // its Replace step back to the name first, as its Cancel (D429)
@@ -827,7 +828,7 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
                 panelBoard->catchUp();
                 return true;
             }
-        if (view.lidOpen)
+        if (! panelBoard->soundListOpen()) // D604: Backspace goes back a level in the sound list's popup alone
             return false;
     }
     // Ctrl+S (K12, 0.9.5): Save sound, in the app; a host keeps it for saving its project
@@ -887,14 +888,15 @@ bool PanelEditor::keyPressed(const juce::KeyPress& key)
             return true;
         }
     // The sound list: up and down move through it, Page Up and Down five rows, Home and End to its ends, Enter loads
-    // the row, Escape and Backspace go back one level (D181). The pad numbers are gone with the pads. With the lid
-    // closed they work the list whatever a controller's knobs are on (D404). Only from the editor itself (WP12): a key a
-    // focused control does not use is never taken by the list (Up on a focused button does not move the list). With
-    // the lid open the list is under it and the keys are no one's: the old screen's main knob they once turned is gone.
+    // the row, Backspace goes back one level (D181; Escape closes the popup since D604). The pad numbers are gone with
+    // the pads. While its popup is open they work the list whatever a controller's knobs are on (D404). Only from the
+    // editor itself (WP12): a key a focused control does not use is never taken by the list (Up on a focused button does
+    // not move the list). With the popup closed the keys are no one's.
     if (auto* f = focus::current(); f != nullptr && f != this && f != panelBoard.get() && isParentOf(f)
                                      && dynamic_cast<coolsynth::panel::Section*>(f) == nullptr)
         return false;
-    if (synth.getViewState().lidOpen)
+    // D604: the list is a popup under the sound's name; its keys work while it is open
+    if (! panelBoard->soundListOpen())
         return false;
     // Only once the list was clicked: an arrow meant for the host never loads a sound (the keeping paper), and in the
     // app an arrow after a click on a knob or the keys never loads one by a focus nobody sees (U5, 0.9.5)
@@ -1509,12 +1511,15 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     juce::StringArray out;
     const auto& view = synth.getViewState();
     static const char* const tabWords[] { "Layer A", "Layer B", "the Matrix" };
-    const auto lid = view.lidOpen ? "the lid open on " + juce::String(tabWords[juce::jlimit(0, 2, view.tab)])
-                                        + (view.tab == 2 ? (view.matrixAsGrid ? " as a grid" : " as a list") : juce::String())
-                                  : juce::String("the lid closed");
-    out.add("CoolSynth's panel: " + juce::String(designWidth) + " x " + juce::String(designHeight()) + " design pixels, " + lid
-            + (view.keysFolded ? ", the keys folded" : "") + ", " + (synth.panelTheme() == 1 ? "ice" : "fresh")
-            + (synth.panelValueMarks() ? "" : ", no value marks on knobs") + ".");
+    // 0.25.0 (D604): the four views of the bar's switch, each shown or hidden
+    const auto tabNow = juce::String(tabWords[juce::jlimit(0, 2, view.tab)])
+                        + (view.tab == 2 ? (view.matrixAsGrid ? " as a grid" : " as a list") : juce::String());
+    const auto views = "views: Controls " + juce::String(view.macrosOpen ? "shown" : "hidden") + ", Play " + (view.playOpen ? "shown" : "hidden")
+                       // "the lid open" stays in the words while the Editor shows: scripts and HostNamesTests read it
+                       + ", Editor " + (view.lidOpen ? "shown on " + tabNow + " (the lid open)" : "hidden (the bar's tab " + tabNow + ")") + ", Keys "
+                       + (view.keysFolded ? "hidden" : "shown") + " (view.controls, view.play, view.editor, view.keys)";
+    out.add("CoolSynth's panel: " + juce::String(designWidth) + " x " + juce::String(designHeight()) + " design pixels, " + views + ", "
+            + (synth.panelTheme() == 1 ? "ice" : "fresh") + (synth.panelValueMarks() ? "" : ", no value marks on knobs") + ".");
     const bool prefsShown = panelBoard->prefs().showing();
     if (prefsShown || panelBoard->controllerCard().showing())
         out.add("A card covers the panel: " + juce::String(prefsShown ? "Preferences" : "the controller setup")
@@ -1539,22 +1544,23 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     out.add("PLAY STRIP: " + board.playStrip().says());
     out.add("  the chain: " + board.playStrip().pictureSays());
     out.add("  " + board.playStrip().scopeSays());
-    out.add("  the Macros strip: " + juce::String(view.lidOpen ? (view.macrosOpen ? "open under the tab row" : "closed (its button: macros)")
-                                                          : (view.closedMacrosShown ? "shown above the hint line (its button: macros)"
-                                                                                    : "hidden (its button: macros)")));
-    if (! view.lidOpen)
+    out.add("  the pinned row: " + juce::String(view.macrosOpen ? "shown under the bar (Controls; its button: view.controls)"
+                                                                : "hidden (Controls; its button: view.controls)"));
+    // D604: the sound list is a popup under the sound's name (sound.name opens it, sound.list is its state)
+    out.add("SOUND LIST: " + board.soundList().says().trimStart());
+    // WP27's read_screen repair: the tabs' Solo and Muted, in every view (the tabs are the bar's)
+    const int solo = model.soloLayer();
+    out.add("BAR: the tab " + board.editor().says()
+            + (solo >= 0 ? "; Solo on layer " + juce::String(solo == 1 ? "B" : "A") + ", Muted on layer " + juce::String(solo == 1 ? "A" : "B")
+                         : juce::String("; no layer soloed or muted")));
+    if (view.playOpen)
     {
-        out.add("SOUND LIST: " + board.soundList().says().trimStart());
-        out.add("ARP AND CHORD: " + board.arpBox().says()); // WP30: the lanes beside the Sounds lane
-        out.add("VOICES: " + board.arpBox().voicesSays()); // WP38: the Voices lane between the Arp and the Chord
+        out.add("PLAY: " + board.arpBox().says()); // the Arp and Chord lanes (WP30, D604)
+        out.add("VOICES: " + board.arpBox().voicesSays()); // WP38: the Voices lane at the right
     }
-    else
+    if (view.lidOpen)
     {
-        // WP27's read_screen repair: the tabs' Solo and Muted; the card the controller's knobs follow, outlined
-        const int solo = model.soloLayer();
-        out.add("EDITOR (the lid open): the tab " + board.editor().says()
-                + (solo >= 0 ? "; Solo on layer " + juce::String(solo == 1 ? "B" : "A") + ", Muted on layer " + juce::String(solo == 1 ? "A" : "B")
-                             : juce::String("; no layer soloed or muted")));
+        // the card the controller's knobs follow, outlined
         if (view.tab == 2)
         {
             out.add("MATRIX: " + board.matrix().says().trimStart());
@@ -1564,9 +1570,9 @@ juce::String PanelEditor::describeForMcp(bool withNames)
         {
             const auto followed = model.controllerCard();
             const bool outlined = model.controllerSetUp() && ! followed.none() && followed.layer == view.tab;
-            // D522: the Voices card is no card on the panel (WP38: its settings are the closed lid's Voices lane): nothing outlined
+            // D522: the Voices card is no card on the panel (WP38: its settings are the Play view's Voices lane): nothing outlined
             out.add("RACK: " + board.rack().says() // WP06: each card with its type and its four values
-                    + (outlined && followed.voices ? "; no card outlined (the controller's knobs hold " + model.cardWhere(followed) + ": the closed lid's Voices lane, Mode, Voices, Glide, Bend)"
+                    + (outlined && followed.voices ? "; no card outlined (the controller's knobs hold " + model.cardWhere(followed) + ": the Play view's Voices lane, Mode, Voices, Glide, Bend)"
                        : outlined ? "; outlined in ink: " + model.panelWhere(followed) + ", the card the controller's knobs follow" // names (0.11.0, WP34 bundle 3)
                                   : juce::String("; no card outlined")));
         }
@@ -1626,10 +1632,10 @@ juce::String PanelEditor::describeForMcp(bool withNames)
     out.add("  (a knob takes a value from 0 to 1 with click, set as one drag; so does a routing's matrix.row.N.amount, 0.5 its "
             "middle, none, and a grid knob's matrix.cell.* name; matrix.row.N.source, .via and .curve, and the knob's box's matrix.box.via and "
             ".curve, take a choice by its name; a row, a grid knob (it opens its box), an empty socket (it adds the routing at +25 %), a "
-            "tab, a fold (matrix.fixed.A), a button or keys.fold is clicked; on a layer's tab a card's .knob.N and .bar.N and the box's "
+            "tab, a fold (matrix.fixed.A), a button or a view (view.controls, view.play, view.editor, view.keys) is clicked; on a layer's tab a card's .knob.N and .bar.N and the box's "
             "box.row.N.amount take a value, a card's .type a type by name, and a card, its .grow (.arrow, .more), .shrink, .clear, .knob.N.name, a row's "
             "rack.A.sources, .filters, .effects and box.close, box.matrix, box.reset are clicked; a knob's .ring.1 and .ring.2 (its two "
-            "largest modulations) are read and pictured, its .count (\"+2\", the rest) is clicked and opens its box as its name does; with the lid closed the Arp and Chord "
+            "largest modulations) are read and pictured, its .count (\"+2\", the rest) is clicked and opens its box as its name does; with Play shown the Arp and Chord "
             "lanes' arp.rate and the other arp.* knobs, chord.type and chord.strum take a value, and play.arp, arp.on, arp.latch, "
             "arp.newPatterns, arp.screen (the next page), chord.learn and chord.on are clicked; in the browser browser.search and in Save sound saveSound.name take "
             "their text as a choice, saveSound.kind a kind by name, and the rest of browser.* and saveSound.* are clicked)");
@@ -2303,11 +2309,9 @@ juce::String PanelEditor::clickForMcp(const juce::String& name, std::optional<do
     {
         if (! knob->hasSetting())
             return "Not set: " + name + " has no setting.";
-        // WP38: an Arp knob not in view: behind the side tab while six show, or the arp off (its lane narrow)
-        if (name.startsWith("arp.") && ! knob->isVisible())
-            return panelBoard->arpBox().arpOnShown()
-                       ? "Not set: " + name + " is hidden: click closed.arp.grow (the Arp's bigger arrow) to open all 14 settings."
-                       : "Not set: " + name + " is not in view: the arp is off (arp.on switches it on).";
+        // D604: the Arp's 14 knobs always show in the Play view; hidden with it
+        if (name.startsWith("arp.") && ! panelBoard->arpBox().isVisible())
+            return "Not set: " + name + " is not in view: the Play view is hidden (view.play shows it).";
         if (! value.has_value() && knob->drawsNothing && knob->onClick) // the Pinned strip's free "+" (WP31): its click
         {
             knob->onClick(); // pick mode (0.11.0, WP34 bundle 4)
@@ -2381,7 +2385,7 @@ juce::Image PanelEditor::pictureForMcp(const juce::String& name, float zoom, juc
     area = area.getIntersection(board.getLocalBounds());
     if (area.isEmpty())
     {
-        error = "No part called '" + name + "' in view: a section (playStrip, soundList and arpBox with the lid closed, editor and matrix with it open, "
+        error = "No part called '" + name + "' in view: a section (playStrip, editor (the bar), soundList while its popup is open, arpBox with Play shown, matrix on its tab with Editor shown, "
                 "hintLine, keysRow; browser and saveSound while open), any name read_screen lists, "
                 "or x,y,w,h in the " + juce::String(designWidth) + " x " + juce::String(designHeight()) + " panel.";
         return {};

@@ -283,3 +283,8 @@ Add a line whenever something is settled for now; take it out when it has been l
 - At the bigger knob one source alone shows 13 knobs (a lone VA hides Key), three sources 2 each, the first of two filters 5. Look again with the card contents (the draft's first five on a VA).
 - The cap's shadow is not drawn over the value arc (about 12 % of the board's paint). Look again if the arc looks flat beside the draft.
 - Fresh's new screens read less well than the flat ones (curves 5.2 to 1 at the lightest glass, 7.5 and up before), and on Ice the pink curve is 2.16 to 1 at the glass's lightest corner. Look again at first try on a real screen.
+
+## The designer's newest page (0.25.0, D604)
+
+- The chain with more than two master effects: built in columns of two after the bracket, the layer chips narrowing to make room; no factory sound has more than three. Look again when a sound with six is on screen.
+- The Arp button in the designer's nearly empty top bar: the owner's pick over his Arp inside Play only. Look again when the designer draws the top bar again, or if the button looks lost there.

@@ -108,9 +108,11 @@ public:
             expect(panel != nullptr);
             if (panel != nullptr)
             {
-                if (synth->getViewState().lidOpen)
-                    (void) panel->clickForMcp("lid");
+                // 0.25.0 (D604): the sound list is a popup under the sound's name (no lane beside a closed lid): opened
+                if (! panel->board().soundListOpen())
+                    panel->board().openBrowser();
                 panel->frameNow();
+                expect(panel->board().soundListOpen(), "the sound list's popup open");
                 menuRows(*panel, *synth);
                 boxKeys(*panel, *synth);
                 aligned(*panel, *synth);
@@ -588,7 +590,8 @@ private:
         if (auto* del = map.find("delete.Delete"))
         {
             const auto delOn = board.getLocalArea(del->getParentComponent(), del->getBounds());
-            const float nameEnd = plate.getX() + 13.0f + coolsynth::panel::widthOf(coolsynth::panel::screen::title(), "Box One"); // WP41: Inter 12 SemiBold
+            // WP41: Inter 12 SemiBold (SmallBox's bigFont; 0.25.0's screen::title is the dialogs' 14, D604)
+            const float nameEnd = plate.getX() + 13.0f + coolsynth::panel::widthOf(coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 12.0f), "Box One");
             logMessage("Delete box: plate " + plate.toString() + ", Delete " + delOn.toString() + ", the name ending at " + juce::String(nameEnd, 1));
             expectWithinAbsoluteError(static_cast<float>(delOn.getX()) - nameEnd, 16.0f, 1.0f, "16 after the name");
         }
@@ -596,34 +599,36 @@ private:
             expect(false, "the Delete button's name");
         box.cancel();
 
-        beginTest("Lines: Revert on the bar's caps' line, 10 after the next sound's cap, the room line 10 after it (0.15.0)");
+        beginTest("Lines: Save and Revert on the bar's caps' line, Save 8 after the next sound's cap, Revert joined 1 after it; the room line in the popup's head (0.25.0, D604)");
         synth.setCurrentProgram(presetIndex("Supersaw"));
         gestured(synth, "pA.g1.p1", otherThan(valueOf(synth, "pA.g1.p1")));
         panel.frameNow();
         auto* revert = map.find("play.revert");
         auto* next = map.find("sound.next");
-        auto* room = map.find("sound.room");
-        expect(revert != nullptr && next != nullptr && room != nullptr);
-        if (revert != nullptr && next != nullptr && room != nullptr)
+        auto* save = map.find("play.save");
+        expect(revert != nullptr && next != nullptr && save != nullptr);
+        if (revert != nullptr && next != nullptr && save != nullptr)
         {
-            logMessage("Revert at " + revert->getBounds().toString() + ", the next sound's cap at " + next->getBounds().toString() + ", the room line at "
-                       + room->getBounds().toString());
+            logMessage("Revert at " + revert->getBounds().toString() + ", Save at " + save->getBounds().toString() + ", the next sound's cap at "
+                       + next->getBounds().toString());
             expectEquals(revert->getY(), next->getY(), "the caps' top line");
             expectEquals(revert->getHeight(), next->getHeight(), "and height");
-            // SAVE between them since 0.9.5 (K12): Revert 10 after it (0.15.0: the designer's gaps of 10)
-            auto* save = map.find("play.save");
-            expect(save != nullptr && std::abs(save->getX() - next->getRight() - 10) <= 1, "SAVE 10 after the next sound's cap");
-            if (save != nullptr)
-                expect(std::abs(revert->getX() - save->getRight() - 10) <= 1, "Revert 10 after SAVE: " + juce::String(revert->getX() - save->getRight()));
-            expect(std::abs(room->getX() - revert->getRight() - 10) <= 1, "the room line 10 after Revert");
+            expectEquals(save->getY(), next->getY(), "Save on the same line");
+            // the designer's bar (PlayStrip.cpp: groupGap 8, joinGap 1)
+            expect(std::abs(save->getX() - next->getRight() - 8) <= 1, "Save 8 after the next sound's cap: " + juce::String(save->getX() - next->getRight()));
+            expect(std::abs(revert->getX() - save->getRight() - 1) <= 1, "Revert joined 1 after Save: " + juce::String(revert->getX() - save->getRight()));
         }
+        // the room line left the bar (sound.room went): the popup's head letters it, as the board words it
+        const auto roomLine = board.roomLine();
+        expect(roomLine.isNotEmpty(), "a room to letter");
+        expect(board.soundList().says().contains("room line \"" + roomLine + "\""), "the popup's head: " + board.soundList().says().upToFirstOccurrenceOf("\n", false, false));
         synth.setCurrentProgram(presetIndex("Supersaw"));
         panel.frameNow();
     }
 
     LIST_TEST_APART void revertShown(PanelEditor& panel, SynthAudioProcessor& synth)
     {
-        beginTest("Revert in the top bar (D430): shown only while the sound reads (edited), a click loads it as loaded, WP11's hint");
+        beginTest("Revert in the top bar (D430; 0.25.0, D604): always shown, grey and idle while the sound is as loaded; edited, a click loads it as loaded, WP11's hint");
         auto& map = panel.board().map();
         synth.setCurrentProgram(presetIndex("Supersaw"));
         panel.frameNow();
@@ -631,15 +636,30 @@ private:
         expect(revert != nullptr);
         if (revert == nullptr)
             return;
-        expect(! revert->isVisible(), "a sound as loaded: hidden");
+        const auto revertWords = [&map]
+        {
+            for (const auto& e : map.all())
+                if (e.name == "play.revert")
+                    return e.valueText ? e.valueText() : juce::String();
+            return juce::String();
+        };
+        expect(revert->isVisible(), "a sound as loaded: shown");
+        expect(revertWords().contains("words grey: nothing to revert"), "grey and idle: " + revertWords());
+        expectEquals(revert->getHelpText(), juce::String("Nothing to revert: no edits yet"));
         const float loaded = valueOf(synth, "pA.g1.p1");
+        expect(panel.clickForMcp("play.revert").startsWith("Clicked play.revert"));
+        panel.frameNow();
+        expect(! synth.isPatchDirty(), "idle: a click does nothing");
+        expectWithinAbsoluteError(valueOf(synth, "pA.g1.p1"), loaded, 1.0e-4f, "nothing moved");
         gestured(synth, "pA.g1.p1", otherThan(loaded));
         panel.frameNow();
         expect(revert->isVisible(), "edited: shown");
+        expect(revertWords().contains("words dark"), "in the ink: " + revertWords());
         expectEquals(revert->getHelpText(), "Revert: back to Supersaw as loaded" + dot + "click");
         expect(panel.clickForMcp("play.revert").startsWith("Clicked play.revert"));
         panel.frameNow();
-        expect(! synth.isPatchDirty() && ! revert->isVisible(), "as loaded, hidden again");
+        expect(! synth.isPatchDirty() && revert->isVisible(), "as loaded, shown, grey again");
+        expect(revertWords().contains("words grey"), revertWords());
         expectWithinAbsoluteError(valueOf(synth, "pA.g1.p1"), loaded, 1.0e-4f);
     }
 };
@@ -659,7 +679,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("The panel opens on Supersaw, the lid closed");
+        beginTest("The panel opens on Supersaw, the sound list's popup open (0.25.0, D604)");
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetIndex("Supersaw"));
         std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
@@ -667,9 +687,10 @@ public:
         expect(panel != nullptr);
         if (panel == nullptr)
             return;
-        if (synth->getViewState().lidOpen)
-            (void) panel->clickForMcp("lid");
+        if (! panel->board().soundListOpen())
+            panel->board().openBrowser();
         panel->frameNow();
+        expect(panel->board().soundListOpen(), "the popup open");
         scrollMark(*panel, *synth);
         noHit(*panel, *synth);
         clearCross(*panel, *synth);

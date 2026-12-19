@@ -190,8 +190,9 @@ public:
             std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
             if (auto* panel = dynamic_cast<PanelEditor*>(editor.get()))
             {
-                if (synth->getViewState().lidOpen)
-                    (void) panel->clickForMcp("lid");
+                // 0.25.0 (D604): the list is the sound list's popup under the name (was the closed lid's lane)
+                if (! panel->board().soundListOpen())
+                    panel->board().openBrowser();
                 synth->getInterfaceModel().setLoadLayer(0);
                 panel->frameNow();
                 doubleClicks(*panel, *synth);
@@ -492,11 +493,14 @@ private:
         auto& board = panel.board();
         auto& model = synth.getInterfaceModel();
 
-        beginTest("F7: a double-click on a room in the closed window's list opens it and its second click loads the sound that comes under the pointer");
+        beginTest("F7: a double-click on a room in the sound list's popup opens it and its second click loads the sound that comes under the pointer");
         synth.setCurrentProgram(presetIndex("Reese"));
         while (model.inCategory())
             model.browserBack();
+        if (! board.soundListOpen())
+            board.openBrowser(); // 0.25.0 (D604): the popup holds the list
         panel.frameNow();
+        expect(board.soundListOpen(), "the sound list's popup open");
         juce::Component* roomRow = nullptr;
         for (const auto& e : board.map().all())
             if (e.name.startsWith("list.row.") && ! e.name.endsWith(".menu") && e.component->isVisible())
@@ -533,9 +537,13 @@ private:
             expect(model.inCategory(), "F7: and leaves the room open");
         }
 
-        beginTest("A double-click on the sound's name: its second click lands on the browser it opened");
+        // 0.25.0 (D604): the name's click opens the sound list's popup under the name (was the browser over it); the
+        // second click lands on the name again
+        beginTest("A double-click on the sound's name: its second click lands on what it opened, the sound unchanged");
         while (model.inCategory())
             model.browserBack();
+        (void) board.closeSoundList();
+        panel.frameNow();
         auto* nameCap = board.map().find("sound.name");
         expect(nameCap != nullptr);
         if (nameCap != nullptr)
@@ -544,8 +552,9 @@ private:
             const auto before = synth.getPatchName();
             expect(panel.clickForMcp("sound.name").startsWith("Clicked"));
             panel.frameNow();
+            expect(board.soundListOpen(), "the name's click opens the popup");
             auto* under = board.getComponentAt(onBoard);
-            logMessage("the browser open, under the name's middle: " + namedAt(board, under) + " \"" + (under != nullptr ? under->getTitle() : juce::String()) + "\"");
+            logMessage("the popup open, under the name's middle: " + namedAt(board, under) + " \"" + (under != nullptr ? under->getTitle() : juce::String()) + "\"");
             if (under != nullptr)
             {
                 const auto at = under->getLocalPoint(&board, onBoard).toFloat();
@@ -554,9 +563,10 @@ private:
                 under->mouseDoubleClick(mouseAt(*under, at, 2));
             }
             panel.frameNow();
-            logMessage("after the second click: the browser " + juce::String(board.browser().showing() ? "open" : "closed") + ", tab "
-                       + juce::String(board.browser().tab() == coolsynth::panel::Browser::Tab::sounds ? "Sounds" : "other") + ", the sound " + synth.getPatchName());
+            logMessage("after the second click: the popup " + juce::String(board.soundListOpen() ? "open" : "closed") + ", the browser "
+                       + juce::String(board.browser().showing() ? "open" : "closed") + ", the sound " + synth.getPatchName());
             expectEquals(synth.getPatchName(), before, "the sound unchanged");
+            (void) board.closeSoundList();
             board.browser().hide();
         }
     }
@@ -569,7 +579,7 @@ private:
         auto& model = synth.getInterfaceModel();
         synth.setCurrentProgram(presetIndex("Reese"));
         model.setLoadLayer(0);
-        board.openBrowser();
+        board.openFullBrowser(); // 0.25.0 (D604): openBrowser() is the sound list's popup now
         model.setLoadTarget(0); // Load into A: a sound of both layers takes B too, and says so (a whole load asked for both)
         browser.chooseTab(coolsynth::panel::Browser::Tab::sounds);
         for (int c = 0; c < 3; ++c)
@@ -598,7 +608,7 @@ private:
 
     REVIEW_TEST_APART void sameGesture(PanelEditor& panel, SynthAudioProcessor& synth)
     {
-        beginTest("One click on the loaded sound's row does nothing, in the browser and the closed window's list alike: the edit stays (WP14)");
+        beginTest("One click on the loaded sound's row does nothing, in the browser and the sound list alike: the edit stays (WP14)");
         auto& board = panel.board();
         auto& browser = board.browser();
         auto& model = synth.getInterfaceModel();
@@ -607,7 +617,7 @@ private:
         model.setLoadLayer(0);
         gestured(synth, "pA.g1.p1", otherThan(valueOf(synth, "pA.g1.p1")));
         expect(synth.isPatchDirty());
-        board.openBrowser();
+        board.openFullBrowser(); // 0.25.0 (D604): openBrowser() is the sound list's popup now
         browser.typeSearch("Reese");
         panel.frameNow();
         int slot = browser.namesShown().indexOf("Reese");
@@ -901,8 +911,7 @@ public:
         expect(panel != nullptr);
         if (panel == nullptr)
             return;
-        if (synth->getViewState().lidOpen)
-            (void) panel->clickForMcp("lid");
+        // 0.25.0 (D604): no lid to close for the list; the sound list is the popup under the name, opened where used
         synth->getInterfaceModel().setLoadLayer(0);
         panel->frameNow();
         headAndMarks(*panel, *synth);
@@ -935,7 +944,7 @@ private:
         auto& model = synth.getInterfaceModel();
         const int bell = presetIndex("Glass Bell");
         model.loadSoundInto(bell, 1);
-        board.openBrowser();
+        board.openFullBrowser(); // 0.25.0 (D604): openBrowser() is the sound list's popup now
         browser.chooseTab(coolsynth::panel::Browser::Tab::sounds);
         panel.frameNow();
         const auto bellRoom = SynthAudioProcessor::roomOf(bell);
@@ -965,13 +974,16 @@ private:
         browser.typeSearch({});
         browser.hide();
 
-        // the closed window's list, in Main Stage
+        // the sound list's popup (0.25.0, D604; was the closed window's list), in Main Stage
         while (model.inCategory())
             model.browserBack();
         model.clickBrowserRow(model.browserList().rows.indexOf("Main Stage"));
+        if (! board.soundListOpen())
+            board.openBrowser();
         board.soundList().lookAgain();
         panel.frameNow();
         expect(board.soundList().says().contains("Reese   [loaded in A]"), board.soundList().says());
+        (void) board.closeSoundList();
         expect(synth.revertToLoaded(), "Revert the edit");
     }
 
@@ -980,7 +992,7 @@ private:
         beginTest("▶ auditions: the top bar, the head, the foot and the loaded marks stay on the sound loaded; the pointer leaving goes on; Escape ends it");
         auto& board = panel.board();
         auto& browser = board.browser();
-        board.openBrowser();
+        board.openFullBrowser();
         browser.typeSearch("Supersaw");
         panel.frameNow();
         const auto row = rowOf(browser, "Supersaw");
@@ -1009,11 +1021,11 @@ private:
 
     REVIEW_TEST_APART void clicks(PanelEditor& panel, SynthAudioProcessor& synth)
     {
-        beginTest("A double-click on a row loads it and closes the browser; the closed list's wheel moves the cursor and loads nothing");
+        beginTest("A double-click on a row loads it and closes the browser; the sound list's wheel moves the cursor and loads nothing");
         auto& board = panel.board();
         auto& browser = board.browser();
         auto& model = synth.getInterfaceModel();
-        board.openBrowser();
+        board.openFullBrowser();
         browser.typeSearch("Moog Bass");
         panel.frameNow();
         if (auto* r = board.map().find(rowOf(browser, "Moog Bass")))
@@ -1035,6 +1047,8 @@ private:
         while (model.inCategory())
             model.browserBack();
         model.clickBrowserRow(model.browserList().rows.indexOf("Main Stage"));
+        if (! board.soundListOpen())
+            board.openBrowser(); // 0.25.0 (D604): the list's rows are the popup's
         panel.frameNow();
         const auto before = synth.getPatchName();
         const int cursor = model.browserList().cursor;
@@ -1048,23 +1062,25 @@ private:
         // WP27 pick 1 A: the wheel scrolls; the cursor, the lit row, stays on the sound playing
         expectEquals(model.browserList().cursor, cursor, "the cursor stayed");
         expectEquals(synth.getPatchName(), before, "nothing loaded");
+        (void) board.closeSoundList();
         while (model.inCategory())
             model.browserBack();
     }
 
     REVIEW_TEST_APART void loadingWords(PanelEditor& panel, SynthAudioProcessor& synth)
     {
-        beginTest("\"Loading …\" stands on the open browser's line and the top bar's room line; Revert's hint names what it brings back");
+        // 0.25.0 (D604): the room line is the sound list popup's head (Board::roomLine), no longer on the top bar
+        beginTest("\"Loading …\" stands on the open browser's line and the room line; Revert's hint names what it brings back");
         auto& board = panel.board();
         auto& browser = board.browser();
         auto& model = synth.getInterfaceModel();
         const juce::String loading = "Loading Grand Piano" + juce::String(juce::CharPointer_UTF8("\xe2\x80\xa6"));
-        board.openBrowser();
+        board.openFullBrowser();
         board.setNotice({}, 0); // an earlier load's notice stands over "Loading …" for its 6 seconds
         model.standInLoadingForTesting(juce::String("Grand Piano"));
         panel.frameNow();
         expect(browser.hintText().startsWith("Loading Grand Piano"), "the browser's line: " + browser.hintText());
-        expectEquals(valueOfName(board, "sound.room"), "display, " + loading, "the top bar");
+        expectEquals(board.roomLine(), loading, "the room line");
         model.standInLoadingForTesting(std::nullopt);
         panel.frameNow();
         expect(! browser.hintText().startsWith("Loading"), "gone when it is in: " + browser.hintText());
@@ -1103,8 +1119,7 @@ public:
         expect(panel != nullptr);
         if (panel == nullptr)
             return;
-        if (synth->getViewState().lidOpen)
-            (void) panel->clickForMcp("lid");
+        // 0.25.0 (D604): no lid to close; the browser opens with Board::openFullBrowser (openBrowser is the popup)
         synth->getInterfaceModel().setLoadLayer(0);
         panel->frameNow();
         wholeByDefault(*panel, *synth);
@@ -1142,7 +1157,7 @@ private:
         auto& browser = board.browser();
         auto& model = synth.getInterfaceModel();
         twoLayers(synth);
-        board.openBrowser();
+        board.openFullBrowser();
         browser.chooseTab(coolsynth::panel::Browser::Tab::sounds);
         panel.frameNow();
         expectEquals(model.loadTarget(), -1, "Whole at the opening");
@@ -1173,7 +1188,7 @@ private:
         browser.typeSearch({});
         browser.hide();
         expectEquals(model.loadTarget(), -1, "closing goes back to Whole");
-        board.openBrowser();
+        board.openFullBrowser();
         panel.frameNow();
         expect(valueOfName(board, "browser.intoWhole").endsWith(": lit"), "Whole lit at the next opening");
         browser.hide();
@@ -1202,21 +1217,23 @@ private:
 
     REVIEW_TEST_APART void roomsPerLayer(PanelEditor& panel, SynthAudioProcessor& synth)
     {
-        beginTest("Each layer reads its own room on the top bar's room line; one sound, its room and kind (WP14)");
+        // 0.25.0 (D604): the room line is the sound list popup's head (Board::roomLine), lettered over the popup's plate
+        // less its padding each side
+        beginTest("Each layer reads its own room on the room line; one sound, its room and kind (WP14)");
         auto& board = panel.board();
         twoLayers(synth);
         panel.frameNow();
         const auto bellRoom = SynthAudioProcessor::roomOf(presetIndex("Glass Bell"));
-        const auto line = valueOfName(board, "sound.room");
+        const auto line = board.roomLine();
         expect(line.contains("A Main Stage" + dot + "B " + bellRoom), "two sounds, two rooms: " + line);
         synth.setCurrentProgram(presetIndex("Reese"));
         panel.frameNow();
-        expect(valueOfName(board, "sound.room").contains("Main Stage" + dot + "Bass") && ! valueOfName(board, "sound.room").contains("A Main"),
-               "one sound: its room and kind: " + valueOfName(board, "sound.room"));
+        expect(board.roomLine().contains("Main Stage" + dot + "Bass") && ! board.roomLine().contains("A Main"),
+               "one sound: its room and kind: " + board.roomLine());
         synth.emptyLayer(0);
         synth.loadSoundIntoLayer(presetIndex("Glass Bell"), 1);
         panel.frameNow();
-        expect(valueOfName(board, "sound.room").contains(bellRoom), "layer B alone names its own room: " + valueOfName(board, "sound.room"));
+        expect(board.roomLine().contains(bellRoom), "layer B alone names its own room: " + board.roomLine());
 
         // the worst case measured against the line's room: the two longest rooms and the longest layer mode (D406)
         juce::String longestRoom;
@@ -1225,14 +1242,14 @@ private:
                 coolsynth::panel::widthOf(coolsynth::panel::type::silk(), r) > coolsynth::panel::widthOf(coolsynth::panel::type::silk(), longestRoom))
                 longestRoom = r;
         const auto worst = ("A " + longestRoom + dot + "B " + longestRoom + dot + "Velocity split 127");
-        if (auto* room = board.map().find("sound.room"))
         {
+            const float room = board.soundList().plateArea().getWidth() - 2.0f * coolsynth::panel::SoundList::platePad;
             const float words = coolsynth::panel::widthOf(coolsynth::panel::type::silk(), worst);
-            logMessage("the room line's worst case \"" + worst + "\": " + juce::String(words, 1) + " in a room of " + juce::String(room->getWidth()));
+            logMessage("the room line's worst case \"" + worst + "\": " + juce::String(words, 1) + " in a room of " + juce::String(room, 1));
             // since 0.9.5's SAVE (K12) the worst no longer fits whole: it is cut with an ellipsis, its words on the hint line
-            const auto drawn = coolsynth::panel::PlayStrip::roomFitted(worst, static_cast<float>(room->getWidth()));
-            expect(coolsynth::panel::widthOf(coolsynth::panel::type::silk(), drawn) <= static_cast<float>(room->getWidth()),
-                   "the worst room line fits, cut if it must: " + drawn + " (" + juce::String(words, 1) + " of " + juce::String(room->getWidth()) + ")");
+            const auto drawn = coolsynth::panel::PlayStrip::roomFitted(worst, room);
+            expect(coolsynth::panel::widthOf(coolsynth::panel::type::silk(), drawn) <= room,
+                   "the worst room line fits, cut if it must: " + drawn + " (" + juce::String(words, 1) + " of " + juce::String(room, 1) + ")");
         }
         synth.setCurrentProgram(presetIndex("Reese"));
         panel.frameNow();
@@ -1245,7 +1262,7 @@ private:
         auto& browser = board.browser();
         auto& model = synth.getInterfaceModel();
         synth.setCurrentProgram(presetIndex("Reese"));
-        board.openBrowser();
+        board.openFullBrowser();
         browser.chooseTab(coolsynth::panel::Browser::Tab::samples);
         panel.frameNow();
         const auto label = valueOfName(board, "browser.for");
@@ -1281,7 +1298,7 @@ private:
         const int steinway = presetIndex("Steinway Grand");
         expectEquals(SynthAudioProcessor::missingInstrumentOf(steinway), juce::String("Steinway Grand"), "the instrument named");
         expectEquals(SynthAudioProcessor::missingInstrumentOf(presetIndex("Reese")), juce::String(), "a sound with no instrument");
-        board.openBrowser();
+        board.openFullBrowser();
         browser.chooseTab(coolsynth::panel::Browser::Tab::sounds);
         browser.typeSearch("Steinway Grand");
         panel.frameNow();
@@ -1311,7 +1328,7 @@ private:
         auto& board = panel.board();
         auto& browser = board.browser();
         synth.setCurrentProgram(presetIndex("Reese"));
-        board.openBrowser();
+        board.openFullBrowser();
         panel.frameNow();
         expect(valueOfName(board, "browser.locks").contains("nothing locked"), valueOfName(board, "browser.locks"));
         const juce::String id = "pA.g1.p1";
@@ -1797,21 +1814,25 @@ private:
         expect(synth->canRedo() && panel->keyPressed(ctrlY), "and one to redo");
         expect(! panel->keyPressed(ctrlY), "nothing more to redo: the host's again");
 
-        beginTest("In a host, the closed lid's list takes the arrows only once it was clicked");
+        // 0.25.0 (D604): the list is the sound list's popup (was the closed lid's lane). Closed, its keys are no one's;
+        // the click on the sound's name that opens it is a click on the list, so its arrows work at once (Board::openBrowser)
+        beginTest("In a host, the sound list's popup takes the arrows only once it was clicked");
         auto& model = synth->getInterfaceModel();
         auto& board = panel->board();
+        (void) board.closeSoundList();
         panel->frameNow();
-        expect(! synth->getViewState().lidOpen, "the lid closed");
         const int before = model.list().cursor;
         const juce::KeyPress down(juce::KeyPress::downKey);
-        expect(! panel->keyPressed(down), "Down goes to the host");
+        expect(! panel->keyPressed(down), "the popup closed: Down goes to the host");
         expectEquals(model.list().cursor, before, "and loads nothing");
+        board.openBrowser(); // the name's click
+        panel->frameNow();
+        expect(board.soundListOpen(), "the sound list's popup open");
         auto* row = board.map().find("row.1");
         expect(row != nullptr, "a row of the list");
         if (row == nullptr)
             return;
-        static_cast<juce::Component&>(board).mouseDown(mouseAt(*row, row->getLocalBounds().toFloat().getCentre(), 1));
-        expect(panel->keyPressed(down), "the list clicked: Down works it");
+        expect(panel->keyPressed(down), "opened by the name's click: Down works it");
         expectEquals(model.list().cursor, before + 1, "one row down");
         auto* knob = board.map().find("brightness");
         expect(knob != nullptr, "a knob of the Play strip");
@@ -1821,6 +1842,13 @@ private:
         expectEquals(model.list().cursor, before + 1, "the list stays");
         panel->inHostForTesting = false;
         expect(! panel->keyPressed(down), "the app too since 0.9.5 (U5): a knob clicked last, Down is not the list's");
+        if (! board.soundListOpen())
+            board.openBrowser(); // a click outside the popup may have closed it (D604)
+        panel->frameNow();
+        row = board.map().find("row.1"); // the popup's rows, as they are now
+        expect(row != nullptr, "a row of the list again");
+        if (row == nullptr)
+            return;
         static_cast<juce::Component&>(board).mouseDown(mouseAt(*row, row->getLocalBounds().toFloat().getCentre(), 1));
         expect(panel->keyPressed(down), "the list clicked: Down works it in the app");
     }
@@ -1830,21 +1858,24 @@ private:
         beginTest("The lid, the tab, Into and the window's scale are kept with the project, and the window opens so");
         auto synth = std::make_unique<SynthAudioProcessor>();
         juce::MemoryBlock saved;
+        // 0.25.0 (D604): the lid is the Editor view, shown at first; the project keeps it as the player left it, here
+        // turned from what it was
+        const bool lidAtFirst = synth->getViewState().lidOpen;
         {
             std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
             auto* panel = dynamic_cast<PanelEditor*>(editor.get());
             expect(panel != nullptr);
             if (panel == nullptr)
                 return;
+            panel->board().showTab(1); // first: a tab shown with the Editor view hidden shows it (D604)
             panel->board().toggleLid();
-            panel->board().showTab(1);
             panel->setSize(960, juce::roundToInt(0.75 * panel->designHeight())); // three quarters
             synth->getInterfaceModel().setLoadTarget(1); // the browser's Load into on B (0.9.6, TODO 62)
             saved = stateOf(*synth);
         }
         if (const auto xml = juce::AudioProcessor::getXmlFromBinary(saved.getData(), static_cast<int>(saved.getSize())))
         {
-            expect(xml->getBoolAttribute("panelLid", false), "the lid open in the project");
+            expect(xml->hasAttribute("panelLid") && xml->getBoolAttribute("panelLid", lidAtFirst) == ! lidAtFirst, "the lid as the player left it in the project");
             expectEquals(xml->getIntAttribute("panelTab", -1), 1, "on layer B");
             expectWithinAbsoluteError(xml->getDoubleAttribute("panelScale", 0.0), 0.75, 0.01, "at three quarters");
             expectEquals(xml->getIntAttribute("panelInto", -9), 1, "Into B in the project (0.9.6)");
@@ -1855,7 +1886,7 @@ private:
 
         auto opened = std::make_unique<SynthAudioProcessor>();
         restore(*opened, saved);
-        expect(opened->getViewState().lidOpen, "the project opens with the lid open");
+        expect(opened->getViewState().lidOpen == ! lidAtFirst, "the project opens with the lid as it was left");
         expectEquals(opened->getViewState().tab, 1, "on layer B");
         expectEquals(opened->getInterfaceModel().loadTarget(), 1, "Into B as the project left it");
         {
@@ -1870,20 +1901,24 @@ private:
 
         beginTest("An open window keeps what it shows; 0.9.0's projects open as before");
         auto shown = std::make_unique<SynthAudioProcessor>();
+        shown->getViewState().lidOpen = lidAtFirst; // the other way from the project's
         {
             std::unique_ptr<juce::AudioProcessorEditor> editor(shown->createEditorAndMakeActive());
             restore(*shown, saved);
-            expect(! shown->getViewState().lidOpen, "an open window's lid stays as the player has it");
+            expect(shown->getViewState().lidOpen == lidAtFirst, "an open window's lid stays as the player has it");
         }
         for (const juce::String nameText : { "kalimba-conservatory.xml", "reese-glass-bell-edited.xml" })
             if (const auto file = juce::parseXML(juce::File(COOLSYNTH_SOURCE_DIR).getChildFile("tests/data/loading-0.9.0").getChildFile(nameText)))
             {
                 auto old = std::make_unique<SynthAudioProcessor>();
+                // 0.25.0 (D604): a 0.9.0 project holds no lid, so the Editor view stays as this computer had it (it
+                // opened closed then, when the lid started closed)
+                const bool lidBefore = old->getViewState().lidOpen;
                 juce::MemoryBlock block;
                 juce::AudioProcessor::copyXmlToBinary(*file, block);
                 restore(*old, block);
                 expect(old->takeStateNotice().isEmpty() && old->getPatchName().isNotEmpty(), nameText + " loads: " + old->getPatchName());
-                expect(! old->getViewState().lidOpen, nameText + ": the lid closed, as 0.9.0 opened it");
+                expect(old->getViewState().lidOpen == lidBefore, nameText + ": the Editor view as it was, the project holding no lid");
                 expectWithinAbsoluteError(old->keptEditorScale(), 1.0, 1.0e-9, nameText + ": scale 1");
                 expectEquals(old->getInterfaceModel().loadTarget(), -1, nameText + ": no Into in it, Whole");
             }

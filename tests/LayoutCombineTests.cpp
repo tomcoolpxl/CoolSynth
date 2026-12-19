@@ -2,6 +2,8 @@
 // cards, 5 after the left card's side column and 3 before the next card, with the on/off dot, the mode in a well and Amount as a
 // 44 knob; Combine and Amount leave G2's and G3's cards and the Sources lane's rule takes the blocks' widths. Read
 // through the map and the MCP's calls, as an agent reads the panel, so these fail at run time before the block exists.
+// 0.25.0 (D604): the designer's newest block, 60 by 97, the dot at (14, 15), Amount a 39 dial, the mode on its dark foot;
+// a link of the chain puts it in hand (D605, LayoutChainFixesTests' "Chain links (D605)").
 // Groups "Layout (0.11.0 b2): the combine block ...", and the pictures "PanelSnapshot (0.11.0 b2): the combine block".
 // The processors and editors live on the heap (MSVC Debug frames).
 
@@ -264,23 +266,25 @@ public:
         expect(area("card.A.G1.combine").isEmpty(), "G1 has no block");
         expect(lineOf(map, "card.A.G2.combine").startsWith("combine block, "), lineOf(map, "card.A.G2.combine"));
 
-        // 0.14.0 (WP40): the designer's tile: the dot on the head's middle at (14, 13), the mode's word beside it in a well
-        // 29 by 16 at (25, 5), Amount under them, its dial at 26 (the cards' at 14.3)
-        beginTest("Its parts: the dot at (14, 13), the mode's well 29 by 16 at (25, 5), Amount under them");
+        // 0.25.0 (D604, the designer's newest block): the power dot's middle at (14, 15), Amount's 39 dial on the block's
+        // middle from 23 down (its middle at 42.5), the dark foot the bottom 20 with the mode and its arrow ("Sync →")
+        beginTest("Its parts: the dot at (14, 15), Amount's 39 dial in the middle, the mode on the dark foot (0, 77, 60, 20)");
         const auto power = area("card.A.G2.combine.power"), mode = area("card.A.G2.combine.mode"), amount = area("card.A.G2.combine.amount");
         expect(! power.isEmpty() && ! mode.isEmpty() && ! amount.isEmpty(), "the dot, the mode and Amount named and shown");
-        expect(std::abs(power.getCentreX() - (block.getX() + 14)) <= 1 && std::abs(power.getCentreY() - (block.getY() + 13)) <= 1,
-               "the dot's middle at (14, 13) of the block: " + power.toString() + " in " + block.toString());
-        expectEquals(mode.getX() - block.getX(), 25, "the well at x 25");
-        expectEquals(mode.getY() - block.getY(), 5, "the well at y 5");
-        expectEquals(mode.getWidth(), 29, "the well 29 wide");
-        expectEquals(mode.getHeight(), 16, "the well 16 high");
-        expect(std::abs(amount.getCentreX() - (block.getX() + 30)) <= 1, "Amount centred on the block: " + amount.toString());
-        const auto cardKnob = area("card.A.G2.knob.1");
-        expect(! cardKnob.isEmpty(), "VA 2's first knob");
-        expect(std::abs(amount.getCentreY() - cardKnob.getCentreY() - 12) <= 1, "Amount's middle 11.7 under the cards' knob row: "
-               + amount.toString() + " against " + cardKnob.toString());
-        expect(std::abs(amount.getHeight() - cardKnob.getHeight()) <= 1, "the same knob box as the cards' (a pixel's rounding)");
+        expect(std::abs(power.getCentreX() - (block.getX() + 14)) <= 1 && std::abs(power.getCentreY() - (block.getY() + 15)) <= 1,
+               "the dot's middle at (14, 15) of the block: " + power.toString() + " in " + block.toString());
+        expectEquals(mode.getX() - block.getX(), 0, "the foot from the block's left");
+        expectEquals(mode.getY() - block.getY(), 77, "the foot the bottom 20");
+        expectEquals(mode.getWidth(), 60, "the foot the block's width");
+        expectEquals(mode.getHeight(), 20, "the foot 20 high");
+        if (auto* k = dynamic_cast<Knob*>(map.find("card.A.G2.combine.amount")))
+        {
+            const auto middle = board.getLocalPoint(k, k->centre());
+            expect(std::abs(middle.x - (static_cast<float>(block.getX()) + 30.0f)) <= 1.0f && std::abs(middle.y - (static_cast<float>(block.getY()) + 42.5f)) <= 1.0f,
+                   "Amount's dial middle at (30, 42.5) of the block: " + middle.toString());
+        }
+        else
+            expect(false, "Amount a knob");
         expectEquals(parameterOf(board, "card.A.G2.combine.amount"), amountId(2), "Amount is G2's Combine Amount");
 
         beginTest("The lane's rule with the block: two sources 5 and 5 (848 less the + 28, the side columns 21, the block 60 + 6 + 6)");

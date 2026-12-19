@@ -56,7 +56,7 @@ namespace coolsynth::panel
             /** A knob's menu (WP11, D402, D448): `knob` a Knob, `head` its place ("A · P2 Ladder · Cutoff"), `place` the
                 controller place its MIDI learn takes (9 the Master fader, 10 to 12 faders 1 to 3), 0 for its setting. */
             std::function<void(juce::Component& knob, const juce::String& head, int place)> knobMenu;
-            std::function<void()> heightChanged;                       // the keys folded or shown, the lid opened or closed
+            std::function<void()> heightChanged;                       // a view shown or hidden (D604)
             std::function<void()> onFrame;                             // the editor's own per-frame work (a learn taken over)
             std::function<void()> takeKeys;                            // the computer's keys go to the editor (the list's keys, undo)
             std::function<void()> cancelLearn;                         // pick mode starts: a waiting MIDI learn stops (WP34 bundle 4)
@@ -111,17 +111,22 @@ namespace coolsynth::panel
         void hintDrag();
         void focusSearch();
         void typeSearch(const juce::String& text);
+        // 0.25.0 (D604): the bar's view switch, four views shown or hidden, each kept per computer; the window takes the
+        // new height through heightChanged, the screen reader hears "Play shown", "Editor hidden"
+        /** Keys: the keys and the wheels left of them shown or hidden (the hint line stays). */
         void toggleKeys();
-        /** The lid's button (WP05): the lid opens on the tab it had last, or closes; the window takes the new height
-            through the same path as the keys' fold. */
+        /** Editor (the old lid): the layer tabs' lanes or the Matrix under the bar, on the tab they had last. */
         void toggleLid();
-        /** The Macros button (0.10.0): the Macros strip under the tab row shown or hidden, kept with the view. */
+        /** Controls: the pinned row under the bar. */
         void toggleMacros();
+        /** Play: the Arp, Chord and Voices lanes. */
+        void togglePlay();
         /** A tab (0 layer A, 1 layer B, 2 Matrix): every tab is as tall as the layer tab last in view, so no tab asks
-            for a new window size (D377). */
+            for a new window size (D377). With the Editor view hidden, it shows it (D604). */
         void showTab(int tab);
         /** A block of the glass clicked (D415): the lid open on the layer's tab (0 A, 1 B), the card unfolded; `card` is
-            its name after "card.", "A.G1", "B.AMP", "M.F2". */
+            its name after "card.", "A.G1", "B.AMP", "M.F2". D605: a link of the chain, "A.G2.combine": the combine
+            block before G2 the card in hand (Rack::takeCombine), G2 the model's card; nothing set. */
         void openCard(int layer, const juce::String& card);
 
         [[nodiscard]] PlayStrip& playStrip() noexcept { return *play; }
@@ -149,7 +154,7 @@ namespace coolsynth::panel
         std::function<bool(const juce::KeyPress&)> keysPlay;
         [[nodiscard]] bool playsKey(const juce::KeyPress& key) const { return keysPlay && keysPlay(key); }
         [[nodiscard]] Rack& rack() noexcept { return *cards; }
-        /** The Arp and Chord box beside the sound list (WP10 chunk 7), shown with the lid closed. */
+        /** The Play view's Arp, Chord and Voices lanes (D604; before, beside the sound list with the lid closed). */
         [[nodiscard]] ArpBox& arpBox() noexcept { return *arps; }
         /** Preferences (D399), over everything when shown. */
         [[nodiscard]] Prefs& prefs() noexcept { return *preferences; }
@@ -164,8 +169,17 @@ namespace coolsynth::panel
         [[nodiscard]] Browser& browser() noexcept { return *sounds; }
         /** Save sound (WP10 chunk 8), over the browser. */
         [[nodiscard]] SaveSound& saveSound() noexcept { return *saving; }
-        /** A click on the sound's name (D427): the browser opens, the unfolded card and an open menu closed. */
+        /** A click on the sound's name (D604): the sound list's popup opens under it, or closes when it is open. */
         void openBrowser();
+        /** The popup closed (Escape, a click outside it, the name's second click); false when it was not open. */
+        bool closeSoundList();
+        [[nodiscard]] bool soundListOpen() const;
+        /** The full browser (D427; the name's click until 0.25.0, now the popup's Browse…): the popup, the unfolded card
+            and an open menu closed. */
+        void openFullBrowser();
+        /** The room of the sound playing, as the top bar words it ("Workshop · Lead", "A Main Stage · B Conservatory"):
+            the popup's head line. */
+        [[nodiscard]] juce::String roomLine() const;
         /** A Sample or Grain card's sample clicked (D442, WP10 chunk 11): the browser opens on Samples as that card's;
             `layer` 0 A or 1 B, `slot` 1 to 3. */
         void openSamples(int layer, int slot);
@@ -316,7 +330,9 @@ namespace coolsynth::panel
         [[nodiscard]] juce::String armStandingWords() const;
     private:
         double preparedMs = 0.0;
-        double lidClickedAt = 0.0; // the lid's click, for the trace of its first paint at the new size (0 none waiting)
+        double lidClickedAt = 0.0; // a view's click, for the trace of its first paint at the new size (0 none waiting)
+        /** A view shown or hidden (D604): laid out, kept per computer, the window's height following, `said` said. */
+        void viewsMoved(const juce::String& said);
         int armKnob = 0;
         std::uint32_t armLoads = 0;      // the loads made when it was armed: a new load ends it
         class ArmCover;

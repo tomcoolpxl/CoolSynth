@@ -70,8 +70,11 @@ public:
         auto& model = synth->getInterfaceModel();
 
         {
-            if (synth->getViewState().lidOpen)
-                (void) panel->clickForMcp("lid");
+            // 0.25.0 (D604): the sound list is a popup the sound's name opens, no longer the closed lid's lane
+            if (! board.soundListOpen())
+                board.openBrowser();
+            panel->frameNow();
+            expect(board.soundListOpen(), "the sound list's popup open");
             while (model.inCategory())
                 model.browserBack();
             const int room = model.browserList().rows.indexOf("Main Stage");
@@ -115,7 +118,10 @@ public:
 
         beginTest("Pick 2 A: the chosen chip filled in its own colour; the 2 px ink outline left to the controller's card");
         {
-            (void) panel->clickForMcp("lid");
+            // 0.25.0 (D604): the popup closed, the Editor view shown (the old lid opened)
+            (void) board.closeSoundList();
+            if (! synth->getViewState().lidOpen)
+                (void) panel->clickForMcp("view.editor");
             (void) panel->clickForMcp("tab.layerA");
             expect(panel->clickForMcp("source.lfo1").startsWith("Clicked"), "LFO 1 chosen by a click");
             panel->frameNow();

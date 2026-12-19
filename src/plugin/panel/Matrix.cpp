@@ -62,7 +62,7 @@ namespace coolsynth::panel
         constexpr float numberX = 6.0f, nameX = 26.0f, sourceX = 6.0f, sourceWidth = 150.0f, amountX = 168.0f, targetX = 480.0f,
                         viaX = 922.0f, curveRight = 1164.0f, removeMiddle = 1184.0f;
         const std::array<float, 4> headX { contentX, contentX + 160.0f, contentX + 470.0f, contentX + viaX - sourceX };
-        const char* const headWords[] { "Source", "Amount", "Moves", "Scaled by" };
+        const char* const headWords[] { "Modulator", "Amount", "Moves", "Scaled by" }; // 0.25.0 (D604): his "Modulator" (was "Source"); Scaled by kept (D591)
         juce::Font wellWordsFont() { return kit::cssFont(kit::Face::labelBold, 11.0f); } // his source well: Inter 11 SemiBold
         juce::Font targetFont() { return kit::cssFont(kit::Face::label, 12.0f); }        // his target: Inter 12 Medium
         using G = Matrix::Grid;
@@ -957,7 +957,8 @@ namespace coolsynth::panel
     void Matrix::AmountBar::paint(juce::Graphics& g)
     {
         // WP42, the designer's slider: the fill from the track's middle in the source's colour, as high as the track, 3
-        // round, no handle (at 0 a dot of 6, so the place shows); the value in its well, JetBrains Mono 11, centred
+        // round, no handle (at 0 a dot of 6, so the place shows); the value JetBrains Mono 11 (0.25.0, D604: his newest
+        // list's, plain on the card in the ink from the left of its 68, no well)
         const auto& p = owner.skin().colours;
         const float half = groundWidth * 0.5f, middle = groundX + half, a = juce::jlimit(-1.0f, 1.0f, value);
         const float from = std::min(middle, middle + a * half), length = std::abs(a) * half;
@@ -966,9 +967,9 @@ namespace coolsynth::panel
         g.fillRoundedRectangle(juce::Rectangle<float>(x, groundY, drawn, groundHeight), groundHeight * 0.5f);
         if (typingBox == nullptr)
         {
-            kit::wordInk(g, p.wellInk);
+            kit::wordInk(g, p.ink);
             g.setFont(kit::cssFont(kit::Face::mono, 11.0f));
-            kit::shapedText(g, text(), numberArea(), juce::Justification::centred, false);
+            kit::shapedText(g, text(), numberArea(), juce::Justification::centredLeft, false);
         }
     }
 
@@ -2962,7 +2963,7 @@ namespace coolsynth::panel
         // the foot line: his note at the left, Grid and List at the right
         gridButton.paintStill(g, gridCap);
         listButton.paintStill(g, listCap);
-        letter(g, type::silk(), p.dim, juce::String("New modulation: drag a source onto a knob."), contentX, listCap.getCentreY());
+        letter(g, type::silk(), p.dim, juce::String("New modulation: drag a modulator onto a knob."), contentX, listCap.getCentreY()); // 0.25.0 (D604): his words
         if (shownGrid)
             paintGrid(g);
         else
@@ -3078,31 +3079,29 @@ namespace coolsynth::panel
             g.setColour(p.source);
             g.fillRect(plate.withWidth(3.0f));
         }
-        // WP42, the designer's row: no stripes; the source in a well (150 by 28, 1 down, 6 round), Inter 11 SemiBold in
-        // the source's colour, centred (a fixed row's in the dim ink)
+        // WP42, the designer's row: no stripes; the source in a well, Inter 11 SemiBold in the source's colour (a fixed
+        // row's in the dim ink). 0.25.0 (D604, his newest list, Consolidate.dc.html line 333): the well 150 by 22 on the
+        // row's middle (his padding 4 by 8 round a line of 11), 6 round, the name 8 in from its left
         const auto colour = sourceColour(l.row.source);
         {
-            const juce::Rectangle<float> well { x + sourceX, y + 1.0f, sourceWidth, 28.0f };
+            const juce::Rectangle<float> well { x + sourceX, middle - 11.0f, sourceWidth, 22.0f };
             g.setColour(p.well);
-            g.fillRoundedRectangle(well, screen::wellCorner);
+            g.fillRoundedRectangle(well, 6.0f);
             kit::noteDrawn("well", well, l.source);
-            const auto font = fittedTo(wellWordsFont(), l.source, sourceWidth - 12.0f);
+            const auto font = fittedTo(wellWordsFont(), l.source, sourceWidth - 16.0f);
             kit::wordInk(g, l.fixed ? p.wellDim : wellWordsColour(l.row.source));
             g.setFont(font);
-            kit::shapedText(g, l.source, well, juce::Justification::centred, false);
+            kit::shapedText(g, l.source, well.reduced(8.0f, 0.0f), juce::Justification::centredLeft, false);
         }
         if (l.fixed)
             letter(g, silk, p.dim, juce::String("Fixed"), x + amountX, middle);
         else
         {
-            // his track (220 by 6, 12 down, 3 round, the bar's track colour) and his value well (68 by 20, 5 down)
+            // his track (220 by 6, 12 down, 3 round, the bar's track colour); 0.25.0 (D604): his value plain on the card,
+            // its well went (the bar letters it)
             const juce::Rectangle<float> track { x + amountX + AmountBar::groundX, y + AmountBar::groundY, AmountBar::groundWidth, AmountBar::groundHeight };
             g.setColour(p.barTrack);
             g.fillRoundedRectangle(track, AmountBar::groundHeight * 0.5f);
-            const juce::Rectangle<float> value { x + amountX + AmountBar::wellX, y + AmountBar::wellY, AmountBar::wellWidth, AmountBar::wellHeight };
-            g.setColour(p.well);
-            g.fillRoundedRectangle(value, screen::wellCorner);
-            kit::noteDrawn("well", value, "amount");
         }
         // a row with no destination (only a host or a file makes one) has no target to print; its place stays empty
         if (const auto& tag = l.row.targetTag; tag.isNotEmpty())

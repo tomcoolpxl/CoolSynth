@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "CoolSynth builds for Apple Silicon only (D234)")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "The oldest macOS CoolSynth runs on (D234)")
 
-project(CoolSynth VERSION 0.24.0 LANGUAGES C CXX) # C as well: JUCE 9 builds zlib, libpng, libjpeg and libflac as C
+project(CoolSynth VERSION 0.25.0 LANGUAGES C CXX) # C as well: JUCE 9 builds zlib, libpng, libjpeg and libflac as C
 
 # The build settings every CoolSynth program shares come with the engine (D265).
 include(external/coolsynth-engine/cmake/CoolSynthFlags.cmake)
@@ -24,7 +24,8 @@ juce_add_binary_data(CoolSynthImages
         resources/icon/coolsynth-icon-512.png) # the icon beside the version in Preferences
 
 # The interface's typefaces (D375, WP01; 0.13.0, D560): the outside designer's Inter and JetBrains Mono, made from the
-# prototyping kit's files (Inter's variable font instanced at 400, 500 and 600), and Archivo ExtraBold for the title;
+# prototyping kit's files (Inter's variable font instanced at 400, 500 and 600), and Archivo ExtraBold (the title until
+# 0.25.0, now the designer's picture, D606; still the kit's title face);
 # Archivo SemiCondensed SemiBold and Bold only measure the widths parts take from their words. All SIL OFL 1.1. With them the
 # designer's two grain pictures (resources/look), the kit's other files.
 juce_add_binary_data(CoolSynthKitFonts
@@ -40,7 +41,8 @@ juce_add_binary_data(CoolSynthKitFonts
         resources/fonts/ArchivoSemiCondensed-Bold.ttf
         resources/fonts/Archivo-ExtraBold.ttf
         resources/look/patternLight.png
-        resources/look/patternDark.png)
+        resources/look/patternDark.png
+        resources/look/title.png) # the designer's own picture of the title (D606)
 
 # The new interface's kit (D375, WP01): fonts, shaped text, kept images, the skin, the drawing of each primitive.
 # Since WP04 the panel draws with it: it is part of the shared sources below.
@@ -48,7 +50,8 @@ set(COOLSYNTH_KIT_SOURCES
     src/ui/kit/Fonts.cpp
     src/ui/kit/KeptImages.cpp
     src/ui/kit/Skin.cpp
-    src/ui/kit/Draw.cpp)
+    src/ui/kit/Draw.cpp
+    src/ui/kit/TopCard.cpp)
 
 include(CTest)
 # The engine (D265), its own repository as a submodule: its sources, its data and its own test program.
@@ -314,6 +317,7 @@ if(BUILD_TESTING)
             tests/PanelD2DTimingTests.cpp
             tests/Release0220Tests.cpp
             tests/Release0230Tests.cpp
+            tests/Release0250Tests.cpp
             tests/TempoClockSaveTests.cpp
             tests/GraphicsDeviceLoss.cpp
             ${COOLSYNTH_SHARED_SOURCES})

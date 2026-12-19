@@ -64,7 +64,8 @@ namespace asd
         PanelEditor* panel = nullptr;
     };
 
-    /** Basic Arp in a panel of the look (1 Ice, 0 Fresh), its first filter the Diode when asked; the lid open or closed. */
+    /** Basic Arp in a panel of the look (1 Ice, 0 Fresh), its first filter the Diode when asked; the Editor view shown,
+        or (0.25.0, D604: the closed lid's place) the Editor hidden and the Play view with the Voices lane shown. */
     std::unique_ptr<Opened> open(int look, bool lidOpen, bool diode)
     {
         auto o = std::make_unique<Opened>();
@@ -74,6 +75,7 @@ namespace asd
             if (auto* type = dynamic_cast<juce::AudioParameterChoice*>(parameterOf(*o->synth, "pA.p1.type")))
                 type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(type->choices.indexOf("Diode"))));
         o->synth->getViewState().macrosOpen = true;
+        o->synth->getViewState().playOpen = ! lidOpen; // 0.25.0 (D604): the Voices lane is the Play view's
         o->editor.reset(o->synth->createEditorAndMakeActive());
         o->panel = dynamic_cast<PanelEditor*>(o->editor.get());
         if (o->panel != nullptr)

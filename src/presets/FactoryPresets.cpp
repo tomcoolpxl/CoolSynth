@@ -22,6 +22,25 @@ namespace coolsynth::presets
         // 0.9.0's sounds that left the bank (D590, 0.21.0: the drum kits, on the 808 kit sources that left): each keeps
         // its place as a stand-in (K17; TODO's rule: a sound that has to go keeps its place with a stand-in)
         const char* const retired090[] = { "Workshop/Basic Kit", "Studio 1982/808 Kit" };
+        // 0.25.0: the sounds added since 0.9.0, "Room/Name", in the places 0.24.0 gave them (programs 209 to 221, as
+        // tests/data/host-parameters-0.9.5.txt pins them). Fixed like 0.9.0's list: a sound added later to a room file
+        // that sorts before 13-museum.csbank still goes after these and moves none of their numbers. Never reorder or
+        // shorten it; a release that adds sounds may add their keys at its end.
+        const char* const orderSince090[] = {
+            "Museum/Odyssey Chameleon Bass",
+            "Museum/Odyssey Sync Lead",
+            "Museum/2600 Sample & Hold",
+            "Museum/ARP String Ensemble",
+            "Museum/2600 Ring Bell",
+            "Museum/2600 Three-VCO Lead",
+            "Museum/OB-Xa Jump",
+            "Museum/OB-X Stabs",
+            "Museum/SEM Notch Pad",
+            "Museum/SEM Bass",
+            "Museum/OB-Xa Unison Lead",
+            "Museum/OB-8 Pad",
+            "Museum/Alpha Juno Hoover",
+        };
 
         struct Bank
         {
@@ -57,6 +76,16 @@ namespace coolsynth::presets
                 std::vector<FactoryPreset> ordered;
                 std::vector<bool> taken(result.presets.size(), false);
                 ordered.reserve(result.presets.size());
+                const auto place = [&](const juce::String& room, const juce::String& name)
+                {
+                    for (std::size_t i = 0; i < result.presets.size(); ++i)
+                        if (! taken[i] && result.presets[i].category == room && result.presets[i].name == name)
+                        {
+                            taken[i] = true;
+                            ordered.push_back(std::move(result.presets[i]));
+                            break;
+                        }
+                };
                 for (const char* key : order090)
                 {
                     const auto k = juce::String::fromUTF8(key);
@@ -71,13 +100,13 @@ namespace coolsynth::presets
                         ordered.push_back(std::move(standIn));
                         continue;
                     }
-                    for (std::size_t i = 0; i < result.presets.size(); ++i)
-                        if (! taken[i] && result.presets[i].category == room && result.presets[i].name == name)
-                        {
-                            taken[i] = true;
-                            ordered.push_back(std::move(result.presets[i]));
-                            break;
-                        }
+                    place(room, name);
+                }
+                // then the sounds added since, in their fixed places (0.25.0), then any newer, in bank file order
+                for (const char* key : orderSince090)
+                {
+                    const auto k = juce::String::fromUTF8(key);
+                    place(k.upToFirstOccurrenceOf("/", false, false), k.fromFirstOccurrenceOf("/", false, false));
                 }
                 for (std::size_t i = 0; i < result.presets.size(); ++i)
                     if (! taken[i])

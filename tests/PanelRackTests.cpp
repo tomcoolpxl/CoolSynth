@@ -128,7 +128,10 @@ public:
         auto& map = board.map();
         auto& view = synth->getViewState();
         auto& model = synth->getInterfaceModel();
-        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        // 0.25.0 (D604): the Editor view ("lid" an alias of view.editor) is shown at first; shown here whatever this
+        // computer kept
+        if (! view.lidOpen)
+            expect(panel->clickForMcp("lid").startsWith("Clicked"));
         expect(view.lidOpen && view.tab == 0);
 
         beginTest("A layer's cards are InterfaceModel::slotsOf, for three factory sounds: the same types in the same slots, the empty slots empty");
@@ -600,7 +603,8 @@ public:
         auto& model = synth->getInterfaceModel();
         auto& routings = synth->getModRoutings();
         auto& state = synth->getValueTreeState();
-        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        if (! view.lidOpen) // 0.25.0 (D604): the Editor view, shown at first
+            expect(panel->clickForMcp("lid").startsWith("Clicked"));
         {
             // 0.12.0 (WP38, Q4 B): the VA's order is Shape, Semitone, Fine, Octave, Level, Pan, Unison, Detune, ...: Detune
             // is G1's eighth knob (was its third); G1 alone shows 13
@@ -1760,7 +1764,9 @@ public:
                 expectEquals(view.designHeight(), wanted, state);
                 expectEquals(board.getHeight(), view.designHeight(), state + ": the board");
             };
-            heightIs(950, "normal");
+            // 0.25.0 (D604): the start's views, Controls, Editor and Keys: 232 + 48 + 98 + 522 + 13 + 26 + 69 (was 950)
+            constexpr int startHeight = 1008;
+            heightIs(startHeight, "normal");
             // WP29: G1 alone in its lane shows every knob it has; with G2 and G3 filled it is a card of four with the
             // rest to unfold
             {
@@ -1777,13 +1783,15 @@ public:
             expect(shown >= 1 && shown < 14, "G1 shows some of its 14: " + juce::String(shown));
             // WP39: its bigger arrow (card.A.G1.grow; ".more" and ".arrow" answer as it) opens all settings; the opened
             // card's own arrows are inside its outline: its smaller (card.A.G1.opened.shrink) goes back, its bigger dimmed
-            // (was the side tab's "opened", before that "Less" on the unfolded card's head)
+            // (was the side tab's "opened", before that "Less" on the unfolded card's head). 0.25.0 (D604): the opened
+            // card's strip has one "‹"; its bigger arrow went, ".opened.grow" answers as ".opened.shrink"
             expect(map.find("card.A.G1.more") == map.find("card.A.G1.grow") && map.find("card.A.G1.arrow") == map.find("card.A.G1.grow"),
                    ".more and .arrow answer as .grow");
             expect(panel->clickForMcp("card.A.G1.more").startsWith("Clicked"));
             expect(rack.unfolded().source() != nullptr && rack.unfolded().isVisible(), "opened");
             expect(valueOf(map, "card.A.G1.opened.shrink").contains("a click goes back to the normal card"), valueOf(map, "card.A.G1.opened.shrink"));
-            expect(valueOf(map, "card.A.G1.opened.grow").contains("dimmed"), valueOf(map, "card.A.G1.opened.grow"));
+            expect(map.find("card.A.G1.opened.grow") != nullptr && map.find("card.A.G1.opened.grow") == map.find("card.A.G1.opened.shrink"),
+                   ".opened.grow answers as .opened.shrink");
             expect(valueOf(map, "card.A.G1").contains("(all settings"), valueOf(map, "card.A.G1"));
             // the first of the rest is the one after those the card shows: the card's name for it leads to the opened
             // card's knob (0.11.0, WP34: card.A.G1.knob.N is card.A.G1.opened.knob.N while open)
@@ -1791,7 +1799,7 @@ public:
             expect(map.find(firstOfRest) != nullptr && map.find(firstOfRest) == map.find("card.A.G1.opened.knob." + juce::String(shown + 1)),
                    "the first of the rest: " + firstOfRest);
             expectEquals(rack.unfolded().knobsAcrossNow(), 14, "VA's 14 in one row (rows of at most 15)");
-            heightIs(950, "opened: over the lanes, the window's height kept");
+            heightIs(startHeight, "opened: over the lanes, the window's height kept");
             // 0.11.0 (WP34): one row of 14 is a card's height, on its card's top, so it stays over its own lane (the
             // unfolded card grew down over the filters)
             expectEquals(juce::roundToInt(rack.unfolded().cardHeight()), 97, "one row: 97 high (WP40)");
@@ -1818,7 +1826,7 @@ public:
             const int sourcesHeight = rack.row(0).getHeight(), filtersHeight = rack.row(1).getHeight();
             expect(panel->clickForMcp("card.A.G1.shrink").startsWith("Clicked"));
             panel->frameNow();
-            heightIs(950, "G1 folded: the window's height kept");
+            heightIs(startHeight, "G1 folded: the window's height kept");
             expectEquals(rack.row(0).getHeight(), sourcesHeight, "G1 folded: the lane's height kept");
             expect(valueOf(map, "card.A.G1").contains("(folded"), valueOf(map, "card.A.G1"));
             if (auto* g1 = map.find("card.A.G1"))
@@ -1826,9 +1834,12 @@ public:
             expect(map.find("card.A.G1.knob.1") == nullptr, "folded: no knob");
             expect(view.cardSizes.count("A.G1") == 1 && view.cardSizes.find("A.G1")->second == 2, "folded by the player (its size 2)");
             expect(rack.laneFolded(0, false), "G1 alone in the lane: the lane folded");
-            // Amp EG and EG never fold: their smaller arrow dimmed and refused (0.11.0, WP34: Amp EG, was card.A.AMP)
+            // Amp EG and EG never fold: their smaller arrow dimmed and refused (0.11.0, WP34: Amp EG, was card.A.AMP).
+            // 0.25.0 (D604): the smaller arrow went; Amp EG and EG have no Fold, so no ".fold" nor ".shrink" to click
+            expect(map.find("card.A.AMPEG.shrink") == nullptr && map.find("card.A.AMPEG.fold") == nullptr
+                       && map.find("card.A.EG.shrink") == nullptr && map.find("card.A.EG.fold") == nullptr, "Amp EG and EG: nothing that folds");
             const auto ampFold = panel->clickForMcp("card.A.AMPEG.shrink");
-            expect(ampFold.startsWith("Not clicked: Amp EG and EG do not fold (card.A.AMPEG's smaller arrow is dimmed)"), ampFold);
+            expect(ampFold.startsWith("Nothing called"), ampFold);
             // WP39: compact went, its bars with it (a bar dragged, one undo step); covered by SideColumnTests (WP39: the three sizes on a source, a filter, a layer effect and a master effect)
             // the Filters' strip folds every card of the lane; the lanes and the window keep their height
             expect(! rack.laneFolded(1, false), "the filters not folded");
@@ -1837,13 +1848,13 @@ public:
             panel->frameNow();
             expect(rack.laneFolded(1, false), "the filters' strip folds every card of the lane");
             expect(valueOf(map, "rack.A.filters").startsWith("lane strip, a button: every card folded (a click unfolds them all)"), valueOf(map, "rack.A.filters"));
-            heightIs(950, "both lanes folded: the window's height kept");
+            heightIs(startHeight, "both lanes folded: the window's height kept");
             expectEquals(rack.row(1).getHeight(), filtersHeight, "the filters' lane keeps its height");
             // the effects row no longer folds to a line (WP39): the Master effects strip folds its lane's cards
             expect(panel->clickForMcp("rack.M.effects").startsWith("Clicked"));
             panel->frameNow();
             expect(rack.laneFolded(2, true), "the master's Delay and Reverb folded");
-            heightIs(950, "and the master's effects folded");
+            heightIs(startHeight, "and the master's effects folded");
             // a type chosen into an empty slot of a folded lane: its new card normal, the lane no longer all folded, the
             // window's height kept (it grew while the row was compact)
             if (auto* g2 = dynamic_cast<coolsynth::panel::Choosable*>(map.find("card.A.G2.type")))
@@ -1851,7 +1862,7 @@ public:
                 juce::String said;
                 expect(g2->choose("Noise", said), said);
                 panel->frameNow();
-                heightIs(950, "G2 filled: the window's height kept");
+                heightIs(startHeight, "G2 filled: the window's height kept");
                 expect(valueOf(map, "card.A.G2").contains("(normal, "), valueOf(map, "card.A.G2"));
                 expect(! rack.laneFolded(0, false), "G2 normal: the sources not all folded");
                 expect(synth->undo());
@@ -1862,7 +1873,7 @@ public:
             expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
             expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"), "the sources' strip, every card folded, unfolds them");
             panel->frameNow();
-            heightIs(950, "normal again");
+            heightIs(startHeight, "normal again");
             expect(valueOf(map, "card.A.G1").contains("(normal, "), valueOf(map, "card.A.G1"));
             expect(! rack.laneFolded(0, false) && ! rack.laneFolded(1, false), "the sources and filters unfolded");
             for (const char* key : { "A.G1", "A.P1", "A.P2", "A.P3", "M.F1", "M.F2" })
@@ -2152,7 +2163,9 @@ public:
         auto readScreen = [&] { return firstTextOf(call(R"({"name":"read_screen","arguments":{}})")); };
         auto& state = synth->getValueTreeState();
 
-        expect(click(R"({"name":"lid"})").startsWith("Clicked lid"));
+        // 0.25.0 (D604): "lid" is an alias of view.editor, the Editor view shown at first
+        if (! synth->getViewState().lidOpen)
+            expect(click(R"({"name":"lid"})").startsWith("Clicked lid"));
         auto screen = readScreen();
         expect(screen.contains("RACK: the rack of layer A:"), "the rack as text");
         // WP29: a card says its size and knob count; G1 alone in its lane shows every knob it has, its first values first
@@ -2164,12 +2177,13 @@ public:
         expect(f1Line.startsWith("card, Delay (normal, ") && f1Line.contains("): Time 375 ms"), "the master's F1, its size in a word (WP29 effects lane): " + f1Line);
         // WP39: the side column's two arrows are card.X.Y.grow and card.X.Y.shrink (".arrow" and ".more" aliases of
         // .grow, not listed; ".compact" and the bars gone); the Amp card is Amp EG, card.A.AMPEG (".AMP" an alias); the
-        // Notes card's place is the EG card, card.A.EG; the Master effects strip rack.M.effects
-        for (const char* nameText : { "card.A.G1", "card.A.G1.type", "card.A.G1.grow", "card.A.G1.shrink", "card.A.G1.knob.1", "card.A.G1.knob.1.name",
+        // Notes card's place is the EG card, card.A.EG; the Master effects strip rack.M.effects. 0.25.0 (D604): the side
+        // column's one "›" is .grow; the smaller arrow went, ".shrink" an alias of Fold under the picture (.fold), not listed
+        for (const char* nameText : { "card.A.G1", "card.A.G1.type", "card.A.G1.grow", "card.A.G1.fold", "card.A.G1.knob.1", "card.A.G1.knob.1.name",
                                   "card.A.G2", "card.A.G2.type", "card.A.AMPEG", "card.A.EG.knob.2", "card.M.F1.knob.1", "card.A.I1",
                                   "rack.A.sources", "rack.A.filters", "rack.A.effects", "rack.M.effects", "box", "box.close", "box.matrix", "box.reset" })
             expect(screen.contains("  " + juce::String(nameText) + ": "), juce::String("read_screen lacks ") + nameText);
-        for (const char* gone : { "card.A.G1.arrow: ", "card.A.G1.more: ", "card.A.G1.compact: ", "card.A.G1.bar.1: " })
+        for (const char* gone : { "card.A.G1.arrow: ", "card.A.G1.more: ", "card.A.G1.shrink: ", "card.A.G1.compact: ", "card.A.G1.bar.1: " })
             expect(! screen.contains("  " + juce::String(gone)), juce::String("read_screen lists ") + gone);
         expect(! screen.contains("  card.A.NOTES"), "no Notes card");
         expect(screen.contains("Amp env: Amp EG (Env 1, ") && screen.contains("Envelope: EG (Env 2, "), "the Amp env and Envelope lines");
@@ -2195,10 +2209,13 @@ public:
         expect(click(R"({"name":"box.row.1.amount"})").startsWith("Not set"), "an amount wants a value");
         expect(click(R"({"name":"box.close"})").startsWith("Clicked"));
         // WP39: folded by name (compact and its bars went): the smaller arrow folds G1, a second click is refused (dimmed),
-        // the bigger arrow unfolds it
+        // the bigger arrow unfolds it. 0.25.0 (D604): ".shrink" is Fold (.fold); on a folded card it does nothing and its
+        // line says "folded already"
         expect(click(R"({"name":"card.A.G1.shrink"})").startsWith("Clicked"));
         expect(readScreen().contains("card, VA (folded"), "G1 folded");
-        expect(click(R"({"name":"card.A.G1.shrink"})").startsWith("Not clicked: folded already (card.A.G1's smaller arrow is dimmed)"), "folded already");
+        expect(valueOf(panel->board().map(), "card.A.G1.fold").contains("(folded already)"), "folded already: " + valueOf(panel->board().map(), "card.A.G1.fold"));
+        (void) click(R"({"name":"card.A.G1.shrink"})");
+        expect(readScreen().contains("card, VA (folded"), "a second Fold changes nothing");
         expect(click(R"({"name":"card.A.G1.grow"})").startsWith("Clicked"));
         expect(readScreen().contains("card, VA (normal, "), "G1 normal again");
         // the effects row no longer folds to a line (WP39): the Master effects strip folds its cards and unfolds them
@@ -2449,7 +2466,8 @@ public:
         expect(panel != nullptr);
         if (panel == nullptr)
             return;
-        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        if (! synth->getViewState().lidOpen) // 0.25.0 (D604): the Editor view, shown at first
+            expect(panel->clickForMcp("lid").startsWith("Clicked"));
 
         beginTest("The page's seven rows: which card the lane folds, every card 84 + 54 a knob + 14, every row within the lane");
         pageRowsInThePanel(*synth, *panel);
@@ -2713,22 +2731,24 @@ public:
             // WP39 (D545): no small knobs (they were 18 across, from x 30), none named
             for (int k = 1; k <= 4; ++k)
                 expect(map.find("card.M.F1.knob." + juce::String(k)) == nullptr, type + ": no knob " + juce::String(k) + " on a folded card");
-            // both arrows at its right edge, their spots 21 by 20 from y 28 and 48 (WP40; the smaller dimmed: folded already)
-            for (const char* part : { "grow", "shrink" })
-                if (auto* spot = map.find("card.M.F1." + juce::String(part)))
-                {
-                    const auto at = card->getLocalArea(spot, spot->getLocalBounds());
-                    expect(spot->isVisible() && box.contains(at), type + ": its " + part + " arrow in its card: " + at.toString());
-                    expect(at.getRight() == box.getRight() && at.getWidth() == 21 && at.getHeight() == 20, type + ": its " + part + " arrow at its right edge: " + at.toString());
-                    expectEquals(at.getY(), juce::String(part) == "grow" ? 28 : 48, type + ": its " + part + " arrow's top");
-                    for (const auto& other : parts)
-                        expect(! other.intersects(at), type + ": its " + part + " arrow on another part");
-                    parts.add(at);
-                }
-                else
-                    expect(false, type + ": card.M.F1." + part);
+            // both arrows at its right edge, their spots 21 by 20 from y 28 and 48 (WP40; the smaller dimmed: folded already).
+            // 0.25.0 (D604): the designer's strip, one "›", its spot the whole side column, 21 wide and the card's height;
+            // the smaller arrow went (".shrink" is Fold under the picture, which a folded card does not show)
+            if (auto* spot = map.find("card.M.F1.grow"))
+            {
+                const auto at = card->getLocalArea(spot, spot->getLocalBounds());
+                expect(spot->isVisible() && box.contains(at), type + ": its strip in its card: " + at.toString());
+                expect(at.getRight() == box.getRight() && at.getWidth() == 21 && at.getY() == 0 && at.getHeight() == box.getHeight(),
+                       type + ": its strip the whole side column at its right edge: " + at.toString());
+                for (const auto& other : parts)
+                    expect(! other.intersects(at), type + ": its strip on another part");
+                parts.add(at);
+            }
+            else
+                expect(false, type + ": card.M.F1.grow");
+            expect(! shownWithin(map.find("card.M.F1.fold"), card), type + ": no Fold on a folded card");
             expect(valueOf(map, "card.M.F1.grow").contains("folded (a click unfolds the card)"), valueOf(map, "card.M.F1.grow"));
-            expect(valueOf(map, "card.M.F1.shrink").contains("dimmed: folded (folded already)"), valueOf(map, "card.M.F1.shrink"));
+            expect(valueOf(map, "card.M.F1.fold").contains("(folded already)"), valueOf(map, "card.M.F1.fold"));
             expect(map.find("card.M.F1.pin") == nullptr, type + ": no pin (WP29: Keep this size in the head's menu)");
             if (auto* lamp = map.find("card.M.F1.lamp"))
             {
@@ -2772,8 +2792,11 @@ public:
         panel.frameNow();
         expectEquals(sizeOf(map, "I6"), juce::String("folded"), "the smaller arrow: folded by the player");
         expectEquals(view.cardSizes["A.I6"], 2, "by hand");
-        const auto again = panel.clickForMcp("card.A.I6.shrink");
-        expect(again.startsWith("Not clicked: folded already (card.A.I6's smaller arrow is dimmed)"), again);
+        // 0.25.0 (D604): ".shrink" is Fold under the picture (the smaller arrow went); on a folded card it does nothing
+        expect(valueOf(map, "card.A.I6.fold").contains("(folded already)"), valueOf(map, "card.A.I6.fold"));
+        (void) panel.clickForMcp("card.A.I6.shrink");
+        panel.frameNow();
+        expectEquals(sizeOf(map, "I6"), juce::String("folded"), "a second Fold: still folded by the player");
         // a click on a folded card unfolds it and touches it. 0.12.0 (WP38): the layer's Drive (I1), where a normal card
         // fits (was the master's Stutter, F6, which stays folded among the master's six now)
         expect(panel.clickForMcp("card.A.I6").startsWith("Clicked"));
@@ -2967,12 +2990,11 @@ public:
         }
         expect(map.find("card.M.F1.opened.knob." + juce::String(places + 1)) == nullptr, "no knob past its places");
         // WP39: its arrows inside its outline: its bigger (card.M.F1.opened.grow, alias .opened.arrow) dimmed and refused,
-        // its smaller (card.M.F1.opened.shrink) closes it (was its side tab, before that "Less")
-        expect(map.find("card.M.F1.opened.arrow") == map.find("card.M.F1.opened.grow"), "card.M.F1.opened.arrow is card.M.F1.opened.grow");
-        expect(valueOf(map, "card.M.F1.opened.grow").contains("dimmed: all settings shown"), valueOf(map, "card.M.F1.opened.grow"));
-        const auto refused = panel.clickForMcp("card.M.F1.opened.grow");
-        expect(refused.startsWith("Not clicked: all settings shown (card.M.F1.opened's bigger arrow is dimmed)"), refused);
-        expect(unfolded.source() != nullptr, "still open after the refused click");
+        // its smaller (card.M.F1.opened.shrink) closes it (was its side tab, before that "Less"). 0.25.0 (D604): the
+        // designer's strip has one "‹"; the bigger arrow went, ".opened.grow" and ".opened.arrow" answer as ".opened.shrink"
+        expect(map.find("card.M.F1.opened.shrink") != nullptr && map.find("card.M.F1.opened.arrow") == map.find("card.M.F1.opened.shrink")
+                   && map.find("card.M.F1.opened.grow") == map.find("card.M.F1.opened.shrink"),
+               "card.M.F1.opened.arrow and card.M.F1.opened.grow are card.M.F1.opened.shrink");
         expect(valueOf(map, "card.M.F1.opened.shrink").contains("a click goes back to the normal card"), valueOf(map, "card.M.F1.opened.shrink"));
         expect(panel.clickForMcp("card.M.F1.opened.shrink").startsWith("Clicked"));
         panel.frameNow();
@@ -3178,7 +3200,8 @@ public:
         auto& state = synth->getValueTreeState();
         const auto& colours = rack.skin().colours;
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        if (! view.lidOpen) // 0.25.0 (D604): the Editor view, shown at first
+            expect(panel->clickForMcp("lid").startsWith("Clicked"));
         panel->frameNow();
         for (const char* nameText : { "card.A.G1.lamp", "card.A.P2.lamp", "card.M.F1.lamp", "card.M.F2.lamp" })
             expect(map.find(nameText) != nullptr && shownWithin(map.find(nameText), &board), juce::String(nameText) + " shown");

@@ -517,8 +517,9 @@ public:
             return;
         auto& board = panel->board();
         auto& state = synth->getValueTreeState();
-        if (synth->getViewState().lidOpen)
-            (void) panel->clickForMcp("lid");
+        // 0.25.0 (D604): the arp's knobs are the Play view's Arp lane (were the closed lid's)
+        if (! synth->getViewState().playOpen)
+            board.togglePlay();
         if (auto* arp = state.getParameter("arpEnabled"))
             arp->setValueNotifyingHost(0.0f);
         panel->frameNow();

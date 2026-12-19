@@ -6,11 +6,16 @@
 #include "parameters/TextToValue.h"
 #include "ui/kit/Fonts.h"
 #include "ui/kit/Text.h"
+#include "ui/kit/TopCard.h"
 
 namespace coolsynth::controls
 {
     namespace
     {
+        /** 0.25.0 (D604): a fader whose track lies wider than high is one of the top card's sliders (Balance to Space):
+            it is drawn lying and dragged left and right. */
+        bool lying(const std::optional<Knob::Placement>& at) { return at.has_value() && at->track.getWidth() > at->track.getHeight(); }
+
         // The drawing's .kb: the knob, then its name (.kn, a line of 10.35) and its number (.kv, a line of 11.5), 1 apart
         constexpr float nameLine = 10.35f, numberLine = 11.5f, gap = 1.0f;
 
@@ -294,8 +299,10 @@ namespace coolsynth::controls
 
     FocusOutline Knob::focusOutline() const
     {
-        if (fader && placement.has_value()) // round its track and thumb's travel
-            return { placement->track.withSizeKeepingCentre(24.0f, placement->track.getHeight() + 12.0f), 4.0f, false };
+        if (fader && lying(placement)) // 0.25.0: round the slider's groove and its handle's travel
+            return { placement->track.withSizeKeepingCentre(placement->track.getWidth() + 16.0f, 26.0f), 4.0f, false };
+        if (fader && placement.has_value()) // round its track and thumb's travel (0.25.0: the cap 22 by 12)
+            return { placement->track.withSizeKeepingCentre(28.0f, placement->track.getHeight() + 16.0f), 4.0f, false };
         if (pill && placement.has_value()) // 0.15.0: round the switch, its On and Off, its name and value
             return { pillWordsArea().getUnion(placement->track).expanded(3.0f).getUnion(nameArea().getUnion(numberArea())), 6.0f, false };
         const auto geo = coolsynth::kit::knobGeometry(look());
@@ -357,7 +364,7 @@ namespace coolsynth::controls
         return text;
     }
 
-    coolsynth::kit::KnobLook Knob::look() const noexcept { return { size, value(), band, macro, bandFrom, dial, ground == Ground::strip }; }
+    coolsynth::kit::KnobLook Knob::look() const noexcept { return { size, value(), band, macro, bandFrom, dial, ground == Ground::strip || raisedCap }; }
 
     juce::Font Knob::nameFont() { return coolsynth::kit::cssFont(coolsynth::kit::Face::label, nameSize, nameTracking); }
     juce::Font Knob::numberFont() { return coolsynth::kit::cssFont(coolsynth::kit::Face::mono, numberSize, 0.0f); }
@@ -571,8 +578,10 @@ namespace coolsynth::controls
     {
         // on the cap's middle, every size (WP15 bundle 6): beside the value it cut 2,246 of 10,127 slot values on the
         // card's 56 line, Cutoff's "12.00 kHz" among them; on the cap the value keeps its whole line
-        if (fader && placement.has_value()) // on the thumb, which moves with the value
-            return juce::Rectangle<float>(padlockWidth, 9.0f).withCentre(coolsynth::kit::faderThumb(placement->track, value()).getCentre());
+        if (fader && lying(placement)) // 0.25.0: on the slider's handle
+            return juce::Rectangle<float>(padlockWidth, 9.0f).withCentre(coolsynth::kit::topCard::sliderHandle(placement->track, value()).getCentre());
+        if (fader && placement.has_value()) // on the cap, which moves with the value
+            return juce::Rectangle<float>(padlockWidth, 9.0f).withCentre(coolsynth::kit::topCard::faderCap(placement->track, value()).getCentre());
         return juce::Rectangle<float>(padlockWidth, 9.0f).withCentre(centre());
     }
 
@@ -733,22 +742,30 @@ namespace coolsynth::controls
         const auto endPale = [&] { if (idle()) g.endTransparencyLayer(); };
         // WP36 (D535): one ring, its value arc, the spans on demand, the dashed empty track, the rest dot, the live dot, the
         // pin number; locked, the padlock on its cap, its value lettered as unlocked (WP15 bundle 6)
-        if (fader && placement.has_value())
-            coolsynth::kit::drawFaderMoving(g, skin, placement->track, value());
+        // 0.25.0 (D604): the top card's fader, its dark cap lettered ("A", "B", "Fx", "Vol": `lettered`; Volume the one
+        // with its own turn), the padlock in the letter's place while locked; a lying one the card's slider
+        if (fader && lying(placement))
+            coolsynth::kit::topCard::drawSliderMoving(g, skin, placement->track, value(), bandFrom >= 0.5f);
+        else if (fader && placement.has_value())
+            coolsynth::kit::topCard::drawFaderMoving(g, skin, placement->track, value(), travel.has_value(), lockedNow ? juce::String() : lettered);
         else if (pill && placement.has_value())
             paintPill(g);
         else
             coolsynth::kit::drawKnobMoving(g, skin, centre(), look(), marks());
         if (lockedNow)
-            // a fader's on its pale block handle (0.22.0): in whichever of ink and card is darker, so Ice's dark ink and Fresh's dark card
-            drawPadlock(g, padlockArea(), fader ? (skin.colours.ink.getPerceivedBrightness() < skin.colours.plate.getPerceivedBrightness() ? skin.colours.ink : skin.colours.plate)
-                                                : skin.colours.number);
+            // a fader's and a slider's on their dark cap (0.25.0, D604): in the cap's light ink, both looks
+            drawPadlock(g, padlockArea(), fader ? coolsynth::kit::topCard::coloursOf(skin.colours).capInk : skin.colours.number);
         endPale();
         // WP36: no learn ring and no box ring on a knob (the amber Learn tag stays); a fader keeps its outline round its
         // track and the thumb's travel (0.10.0), as it has no ring
         if ((learningNow || boxOpenNow) && fader && placement.has_value())
         {
-            const auto outline = placement->track.withSizeKeepingCentre(26.0f, placement->track.getHeight() + 14.0f);
+            // 0.25.0 (D604): a lying slider's round its groove, 9 past either end, the slider's whole height less 1
+            // above and below: inside its own bounds, where it is drawn (the card's row leaves no room outside them)
+            const auto bounds = getLocalBounds().toFloat();
+            const auto outline = lying(placement) ? juce::Rectangle<float>(placement->track.getCentreX() - (placement->track.getWidth() + 18.0f) * 0.5f, bounds.getY() + 1.0f,
+                                                                           placement->track.getWidth() + 18.0f, bounds.getHeight() - 2.0f)
+                                                  : placement->track.withSizeKeepingCentre(30.0f, placement->track.getHeight() + 18.0f);
             g.setColour(learningNow ? skin.colours.amber : skin.colours.ink);
             g.drawRoundedRectangle(outline.reduced(markRingWidth * 0.5f), 4.0f, markRingWidth);
             coolsynth::kit::noteDrawn(learningNow ? "learn ring" : "box ring", outline);
@@ -848,7 +865,8 @@ namespace coolsynth::controls
             });
         }
         dragging = false;
-        lastY = e.position.y;
+        // 0.25.0: a lying slider is dragged left and right; its last x is kept where an upright one keeps its y
+        lastY = fader && lying(placement) ? e.position.x : e.position.y;
         // WP36: a press on the rest dot, let go without a drag, opens the knob's box
         pressOnDot = onRestDot && restDot().has_value() && restDotArea().expanded(3.0f).contains(e.position);
         // a press on a shown span takes its modulation (WP09, WP36), one on the body turns the knob
@@ -882,8 +900,9 @@ namespace coolsynth::controls
             ringHandler.set(heldRing, ringAmount);
             return;
         }
-        const float dy = lastY - e.position.y;
-        lastY = e.position.y;
+        const bool sideways = fader && lying(placement); // 0.25.0: a slider, right is up
+        const float dy = sideways ? e.position.x - lastY : lastY - e.position.y;
+        lastY = sideways ? e.position.x : e.position.y;
         if (dy == 0.0f)
             return;
         if (! dragging)

@@ -105,7 +105,7 @@ namespace coolsynth::controls
             from the drawing's 9 px at 0.03 em (WP15 bundle 7) as far as every card's names hold: at 9.5 px FM4's
             Algorithm meets the card's screen. The numbers stay at 10 px: the widest that fit, "12.00 kHz", fill 54 of
             their 56 line, which starts at the screen's edge (docs/design/REVISIT.md). */
-        static constexpr float nameSize = 9.5f, numberSize = 10.0f, nameTracking = -0.02f; // WP29 F.knob and F.val; 0.13.0 (D560): Inter at 9.5, -0.02 em, within the 54 pitch
+        static constexpr float nameSize = 10.0f, numberSize = 10.0f, nameTracking = 0.0f; // WP29 F.knob and F.val; 0.13.0 (D560): Inter at 9.5, -0.02 em; 0.25.0 (D604): his .kl, Inter 10 Medium, no spacing
         /** The typing box of D394 (look A of coolsynth-etched-states.html): the well, the number in the lettering's ink,
             selected in the panel's orange at 50 %, the caret after it. Its text, place and keys are the caller's; the
             Matrix's amounts type in it too. */
@@ -167,6 +167,7 @@ namespace coolsynth::controls
         float dial = 0.0f;                         // WP36: its ring's outer diameter, 0 for its size's (kit::knobGeometry)
         enum class Ground { plate, strip, floating };
         Ground ground = Ground::plate;              // WP36: the plate under it (the dashed track's gaps): a card's, a strip's, the menus'
+        bool raisedCap = false;                    // 0.25.0 (D604): the designer's small raised cap off the strip (the modulation knobs); look() ors it in
         /** What moves it (WP06: a card's knob, ModRoutings::movers; WP36: every modulation not at 0 %, largest first, each
             with its source and whether it moves it now). None is drawn as a ring any more: the rest dot says it is
             modulated, a span shows one on demand (spansShown). */

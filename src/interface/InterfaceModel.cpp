@@ -2335,7 +2335,7 @@ namespace coolsynth::ui
     InterfaceModel::KnobsCard InterfaceModel::controllerCard() const
     {
         if (! synth.getViewState().lidOpen)
-            return {}; // the lid closed: the 8 macros
+            return {}; // the Editor hidden (the closed lid before 0.25.0, D604): no card in hand, the 8 macros
         return knobsCard();
     }
 
@@ -3009,7 +3009,8 @@ namespace coolsynth::ui
         }
         if (! view.lidOpen)
         {
-            // the lid closed: the browse knob scrolls the sound list (D411), so the screen shows it, as Home's list
+            // the Editor hidden (the closed lid before 0.25.0, D604: no card in hand): the browse knob scrolls the sound
+            // list (D411), so the screen shows it, as Home's list
             const auto l = browserList();
             screen.line1 = loadingInstrument() ? juce::String("Loading...")
                          : pendingChoice.has_value() ? juce::String("Press to load")

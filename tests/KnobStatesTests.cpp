@@ -170,8 +170,8 @@ namespace
 }
 
 /* MIDI learn waiting (D489, WP29): a 34 by 11 amber tag "Learn" in its value line, lettered in the amber's ink (WP36:
-   no amber ring round the knob any more); read_screen says "learning" on the knob's line, on a card's knob and an
-   Always knob alike; Escape takes it away. */
+   no amber ring round the knob any more); read_screen says "learning" on the knob's line, on a card's knob and a top
+   card's slider alike (0.25.0, D604: the Always knobs became sliders); Escape takes it away. */
 class KnobLearnStateTests final : public juce::UnitTest
 {
 public:
@@ -241,7 +241,7 @@ public:
         expect(! lineOf(panel.describeForMcp(true), "  card.A.P1.knob.1:").contains("learning"), "read_screen: no longer learning");
         expect(ofKind(drawnOn(board, cutoff), "tag", [](const Drawn& d) { return d.text == "Learn"; }).empty(), "the Learn tag gone");
 
-        beginTest("An Always knob waiting for MIDI learn: its read_screen line says \"learning\" too");
+        beginTest("A top card's slider (Brightness, 0.25.0; was an Always knob) waiting for MIDI learn: its read_screen line says \"learning\" too");
         {
             auto* brightness = dynamic_cast<Knob*>(board.map().find("brightness"));
             expect(brightness != nullptr, "Brightness");
@@ -423,11 +423,12 @@ public:
     }
 };
 
-/* The tab row (WP29's tabRow()): Layer A, Layer B and Matrix from x 16 at y 172, 26 high, 8 apart, the chosen filled in
-   ink with its lettering in tabOnInk; 20 after them Balance, Detune and Spread, each its label in the dim ink, 6, a
-   dark well 22 high at y 174 (58, 58 and 50 wide) with a 2 px fill line in wellDim at its foot, 14 to the next; the
-   other layer's box 16 after the last well to 10 before Macros, a 1 px hairline, "Layer B", its chain, "Edit" at its
-   right; "Empty" for an empty layer. Solo on a tab moves what follows, the box still ends 10 before Macros. */
+/* The bar's left plate (0.25.0, D604; was WP29's tabRow(), WP40's tab row): Layer A and Layer B as one joined pair (1
+   apart), Matrix 8 after, Copy to B 8 after it (94 wide), each 28 high on the bar's button line (topLayout::buttonTop,
+   247), from the plate's 16 and its padding 5; the plate 38 high at 242, 308 wide as it opens (topLayout::leftPlateWidth),
+   wider with a Solo or Muted tag (at most 397), ending 5 after Copy. The chosen tab filled in tabOn with its lettering in
+   tabOnInk, the others in the cap's colour. Balance, Detune and Spread left the row for the top card's sliders, and the
+   other layer's box went (D604). */
 class TabRowStateTests final : public juce::UnitTest
 {
 public:
@@ -435,10 +436,9 @@ public:
 
     void runTest() override
     {
+        namespace tl = coolsynth::panel::topLayout;
         const juce::ScopedJuceInitialiser_GUI gui;
-        // 0.14.0 (WP40, D566): the designer's tab row: 174, 28 high; Copy to B's room (101) and 18 before the wells; each
-        // label 8 before its well, 24 high at 176
-        beginTest("The tabs at 194, 28 high, from x 16, 8 apart; the wells 67, 67 and 53 wide at 196; the box 10 before Pinned (0.15.0)");
+        beginTest("The bar's left plate: the tabs at 247, 28 high, from x 21, the pair 1 apart, Matrix and Copy 8 after; the plate 308 (0.25.0)");
         auto rig = openOnLayerA();
         expect(rig.panel != nullptr);
         if (rig.panel == nullptr)
@@ -448,100 +448,35 @@ public:
         auto& map = board.map();
         auto& model = rig.synth->getInterfaceModel();
         const auto area = [&](const juce::String& n) { return boardArea(board, map.find(n)); };
+        const auto plateNow = [&] { return board.getLocalArea(&board.editor(), board.editor().plateArea()); };
         const auto measure = [&](const juce::String& when)
         {
-            const auto a = area("tab.layerA"), b = area("tab.layerB"), m = area("tab.matrix");
-            logMessage(when + ": tabs " + a.toString() + ", " + b.toString() + ", " + m.toString());
-            expectEquals(a.getX(), 16.0f, when + ": Layer A at x 16");
-            for (const auto& t : { a, b, m })
+            const auto a = area("tab.layerA"), b = area("tab.layerB"), m = area("tab.matrix"), c = area("tab.copy");
+            const auto plate = plateNow();
+            logMessage(when + ": tabs " + a.toString() + ", " + b.toString() + ", " + m.toString() + ", Copy " + c.toString() + ", the plate " + plate.toString());
+            expectEquals(a.getX(), tl::left + tl::barPad, when + ": Layer A at x 21");
+            for (const auto& t : { a, b, m, c })
             {
-                expectEquals(t.getY(), 194.0f, when + ": a tab at 194");
-                expectEquals(t.getHeight(), 28.0f, when + ": 28 high");
+                expectEquals(t.getY(), tl::buttonTop, when + ": a button at 247");
+                expectEquals(t.getHeight(), tl::buttonHeight, when + ": 28 high");
             }
-            expectEquals(b.getX(), a.getRight() + 8.0f, when + ": Layer B 8 after");
+            expectEquals(b.getX(), a.getRight() + 1.0f, when + ": Layer B joined to A, 1 after");
             expectEquals(m.getX(), b.getRight() + 8.0f, when + ": Matrix 8 after");
+            expectEquals(c.getX(), m.getRight() + 8.0f, when + ": Copy 8 after");
+            expectEquals(c.getWidth(), 94.0f, when + ": Copy 94 wide");
+            expectEquals(plate.getX(), tl::left, when + ": the plate from 16");
+            expectEquals(plate.getY(), tl::barTop, when + ": the plate at 242");
+            expectEquals(plate.getHeight(), tl::barPlateHeight, when + ": 38 high");
+            expectWithinAbsoluteError(plate.getRight(), c.getRight() + tl::barPad, 0.51f, when + ": the plate 5 after Copy");
+            // nothing else of the old row on it: the layer settings are the top card's sliders, the other layer's box gone
             const auto parts = drawnOn(board, &board.editor());
-            const auto wells = ofKind(parts, "well");
-            // 0.11.0 (WP34 q5 A): Balance, Detune, Spread, then the layer's Mode, Voices, Glide and Bend. 0.12.0 (WP38): those
-            // four left for the closed lid's Voices lane, three wells (was seven)
-            expectEquals(static_cast<int>(wells.size()), 3, when + ": three wells");
-            const juce::String names[] { "tab.balance", "tab.detune", "tab.spread" };
-            const float widths[] { 67.0f, 67.0f, 53.0f }; // 0.16.1: each as wide as its widest value
-            float lastRight = m.getRight() + 119.0f - 14.0f; // WP40: Copy to B's 101 and 18
-            for (int i = 0; i < 3 && i < static_cast<int>(wells.size()); ++i)
-            {
-                const auto w = wells[static_cast<std::size_t>(i)].area, c = area(names[i]);
-                logMessage(when + ": " + names[i] + " " + c.toString() + ", its well " + w.toString());
-                expectWithinAbsoluteError(w.getWidth(), widths[i], 0.01f, names[i] + ": the well's width");
-                expectWithinAbsoluteError(w.getHeight(), 24.0f, 0.01f, names[i] + ": 24 high");
-                expectWithinAbsoluteError(w.getY(), 196.0f, 0.01f, names[i] + ": at y 196");
-                expectWithinAbsoluteError(c.getX(), lastRight + 14.0f, 0.51f, names[i] + ": 14 after the one before (119 after the tabs)");
-                expectWithinAbsoluteError(w.getRight(), c.getRight(), 0.51f, names[i] + ": its well ends it");
-                expectEquals(c.getY(), 194.0f, names[i] + " in the row");
-                const auto labels = ofKind(parts, "text", [&](const Drawn& d) { return d.area.getRight() <= w.getX() && d.area.getX() >= c.getX() - 0.5f && d.area.getCentreY() > 194.0f && d.area.getCentreY() < 222.0f; });
-                expect(! labels.empty() && std::abs(w.getX() - labels.back().area.getRight() - 8.0f) <= 1.5f, names[i] + ": its label 8 before its well");
-                lastRight = c.getRight();
-            }
-            const auto other = area("tab.other");
-            const auto macros = coolsynth::panel::PlayStrip::macrosButtonArea(true);
-            logMessage(when + ": the other layer's box " + other.toString() + ", Macros at " + juce::String(macros.getX()));
-            // 0.11.0 (WP34 q5 A): the layer's read-outs and Own arp come between Spread and the box, which takes the rest
-            float wellsEnd = 0.0f;
-            for (const auto& w : wells)
-                wellsEnd = juce::jmax(wellsEnd, w.area.getRight());
-            expect(other.getX() >= wellsEnd + 16.0f - 0.51f, when + ": the box after the last well and Own arp");
-            expectWithinAbsoluteError(other.getRight(), macros.getX() - 10.0f, 0.51f, when + ": 10 before Macros");
-            expectEquals(other.getY(), 194.0f, when + ": the box in the row");
-            expectEquals(other.getHeight(), 28.0f, when + ": 28 high");
+            expect(ofKind(parts, "well").empty(), when + ": no wells on the bar's left plate");
+            expect(map.find("tab.other") == nullptr, when + ": no other layer's box");
         };
         measure("as it opens");
+        expectEquals(plateNow().getWidth(), tl::leftPlateWidth, "as it opens: the plate 308 wide");
 
-        beginTest("The other layer's box: a solid hairline, \"Layer B\", its chain, \"Edit\" at its right; \"Empty\" for an empty layer");
-        {
-            const auto other = area("tab.other");
-            auto parts = drawnOn(board, &board.editor());
-            const auto texts = ofKind(parts, "text", [&](const Drawn& d) { return other.contains(d.area.getCentre()); });
-            juce::StringArray words;
-            for (const auto& t : texts)
-                words.add(t.text);
-            logMessage("in the box: " + words.joinIntoString(" | "));
-            expect(! texts.empty() && texts.front().text == "Layer B", "\"Layer B\" first");
-            expect(! texts.empty() && texts.back().text == "Edit", "\"Edit\" last");
-            if (! texts.empty())
-                expectWithinAbsoluteError(texts.back().area.getRight(), other.getRight() - 10.0f, 1.0f, "Edit 10 in from the right");
-            expect(! words.contains("Click to edit"), "no \"Click to edit\"");
-            for (int look = 0; look < 2; ++look)
-            {
-                board.setSkin(look, true);
-                const auto image = snapshotOf(panel);
-                const auto& p = board.skin().colours;
-                int off = 0, worst = 0;
-                for (int x = juce::roundToInt(other.getX()) + 10; x < juce::roundToInt(other.getRight()) - 10; x += 3)
-                {
-                    const int d = distance(image.getPixelAt(x, 194), p.hair); // WP40: the row at 174; 0.15.0: at 194
-                    worst = juce::jmax(worst, d);
-                    off += d > 24 ? 1 : 0;
-                }
-                expectEquals(off, 0, juce::String(look == 0 ? "Fresh" : "Ice") + ": the top edge a solid hairline (worst " + juce::String(worst) + ")");
-            }
-            board.setSkin(0, true);
-            // layer B empty: "Empty" in place of its chain, no "Edit"
-            model.clearLayer(1);
-            panel.frameNow();
-            parts = drawnOn(board, &board.editor());
-            juce::StringArray emptyWords;
-            for (const auto& t : ofKind(parts, "text", [&](const Drawn& d) { return other.contains(d.area.getCentre()); }))
-                emptyWords.add(t.text);
-            logMessage("layer B empty: " + emptyWords.joinIntoString(" | "));
-            // 0.11.0 (WP34 q5 A, D522): the box of 112 reads "Layer B" and "Edit", an empty layer too, as q5's page.
-            // 0.12.0 (WP38): the box wider with Mode to Bend gone from the row, so "Empty" fits whole between them (was:
-            // no "Empty")
-            expectEquals(emptyWords.joinIntoString(" | "), juce::String("Layer B | Empty | Edit"), "\"Layer B\", \"Empty\" and Edit");
-            expect(rig.synth->undo(), "undone");
-            panel.frameNow();
-        }
-
-        beginTest("The chosen tab filled in ink, its lettering in tabOnInk; the others in the button's colour; both looks");
+        beginTest("The chosen tab filled in tabOn, its lettering in tabOnInk; the others in the cap's colour; both looks");
         for (int look = 0; look < 2; ++look)
         {
             board.setSkin(look, true);
@@ -551,41 +486,11 @@ public:
             const auto a = area("tab.layerA").toNearestInt(), b = area("tab.layerB").toNearestInt();
             expect(distance(image.getPixelAt(a.getX() + 4, a.getCentreY()), p.tabOn) <= 4, which + ": Layer A filled in tabOn");
             expect(nearestIn(image, a.reduced(10, 7), p.tabOnInk) <= 40, which + ": its lettering in tabOnInk");
-            expect(distance(image.getPixelAt(b.getX() + 4, b.getCentreY()), p.button) <= 4, which + ": Layer B in the button's colour");
+            expect(distance(image.getPixelAt(b.getX() + 4, b.getCentreY()), p.capTop) <= 4, which + ": Layer B in the cap's colour");
         }
         board.setSkin(0, true);
 
-        beginTest("The wells: the well's ground, a 2 px fill line in wellDim at the foot; Spread full runs the line across");
-        {
-            auto* spread = rig.synth->getValueTreeState().getParameter(coolsynth::parameters::v3::layerSpreadParameterId);
-            expect(spread != nullptr);
-            if (spread != nullptr)
-                spread->setValueNotifyingHost(1.0f);
-            for (int look = 0; look < 2; ++look)
-            {
-                board.setSkin(look, true);
-                const auto image = snapshotOf(panel);
-                const auto& p = board.skin().colours;
-                const juce::String which = look == 0 ? "Fresh" : "Ice";
-                const auto wells = ofKind(drawnOn(board, &board.editor()), "well");
-                if (wells.size() != 3) // 0.11.0 (WP34 q5 A): three shared and the layer's four; 0.12.0 (WP38): the three shared only
-                {
-                    expect(false, which + ": three wells");
-                    continue;
-                }
-                const auto w = wells[2].area.toNearestInt();
-                expect(distance(image.getPixelAt(w.getX() + 6, w.getY() + 4), p.well) <= 4, which + ": the well's ground");
-                // 0.13.0 (D560): the designer's read-out has no fill line (his readoutMark none): the well's ground there
-                expect(distance(image.getPixelAt(w.getX() + 8, w.getY() + 20), p.well) <= 4, which + ": no fill line at its foot, left");
-                expect(distance(image.getPixelAt(w.getRight() - 6, w.getY() + 20), p.well) <= 4, which + ": nor right, Spread at 100 %");
-            }
-            board.setSkin(0, true);
-            if (spread != nullptr)
-                spread->setValueNotifyingHost(0.0f);
-            panel.frameNow();
-        }
-
-        beginTest("Solo on a tab: its tag drawn; the tabs share one top and bottom; the wells move, the box still ends 10 before Macros");
+        beginTest("Solo on a tab: its tag drawn; the tabs share one top and bottom; the plate wider, at most 397");
         {
             model.doLayerAction(6, 0);
             panel.frameNow();
@@ -593,6 +498,8 @@ public:
             expect(! ofKind(parts, "tag", [](const Drawn& d) { return d.text == "Solo"; }).empty(), "Solo on Layer A");
             expect(! ofKind(parts, "tag", [](const Drawn& d) { return d.text == "Muted"; }).empty(), "Muted on Layer B");
             measure("Solo on A");
+            const auto plate = plateNow();
+            expect(plate.getWidth() > tl::leftPlateWidth && plate.getWidth() <= 397.0f, "Solo on A: the plate wider, at most 397: " + plate.toString());
             model.doLayerAction(6, 0);
             panel.frameNow();
         }
@@ -601,7 +508,8 @@ public:
 };
 
 /* 0.10.1, TODO 66's loose ends of 0.10.0: Balance, Detune and Spread show MIDI learn (the amber ring round the well,
-   which WP36 keeps there though a knob has none now, and the Learn tag, "learning" on read_screen); a modulated knob beside a long neighbour (Cutoff beside Resonance): WP36
+   which WP36 keeps there though a knob has none now, and the Learn tag, "learning" on read_screen; 0.25.0, D604: they
+   are the top card's sliders, the amber outline round the groove, the tag in the value's place); a modulated knob beside a long neighbour (Cutoff beside Resonance): WP36
    has no "+N" count (0.10.1 moved the name left for it), so the rest dot shows and both names stand whole; the type
    list's head names the module; an off card's screen glass at 0.4 over the card (WP36: the glass a gradient, so
    compared with the lit glass at the same spot), so Ice's turns grey; a level source's words in the name column's type. */
@@ -634,22 +542,29 @@ public:
             const auto line = lineOf(panel.describeForMcp(true), "  " + n + ":");
             logMessage(line);
             expect(line.contains("learning"), n + ": read_screen says learning: " + line);
+            // 0.25.0 (D604): a slider on the top card (was a well in the lid's tab row): the amber outline round its
+            // groove, the Learn tag in its value's place
+            auto* slider = dynamic_cast<Knob*>(setting);
+            expect(slider != nullptr && slider->placement.has_value(), n + ": a placed slider");
+            if (slider == nullptr || ! slider->placement.has_value())
+                continue;
             const auto parts = drawnOn(board, setting);
-            const auto wells = ofKind(parts, "well");
             const auto rings = ofKind(parts, "learn ring");
             const auto tags = ofKind(parts, "tag", [](const Drawn& d) { return d.text == "Learn"; });
             expectEquals(static_cast<int>(rings.size()), 1, n + ": one learn ring");
             expectEquals(static_cast<int>(tags.size()), 1, n + ": the Learn tag");
             const auto whole = boardArea(board, setting);
-            if (! rings.empty() && ! wells.empty())
+            const auto groove = board.getLocalArea(slider, slider->placement->track);
+            const auto number = board.getLocalArea(slider, slider->numberArea());
+            if (! rings.empty())
             {
                 expect(whole.contains(rings[0].area.expanded(0.99f)), n + ": the ring and its 2 px stroke inside the setting: " + rings[0].area.toString() + " in " + whole.toString());
-                expectWithinAbsoluteError(rings[0].area.getCentreX(), wells[0].area.getCentreX(), 0.1f, n + ": round the well");
+                expectWithinAbsoluteError(rings[0].area.getCentreX(), groove.getCentreX(), 0.1f, n + ": round the groove");
             }
-            if (! tags.empty() && ! wells.empty())
+            if (! tags.empty())
             {
                 expectWithinAbsoluteError(tags[0].area.getWidth(), 34.0f, 0.1f, n + ": the tag 34 wide, as a knob's");
-                expectWithinAbsoluteError(tags[0].area.getCentreX(), wells[0].area.getCentreX(), 0.6f, n + ": in the value's place");
+                expectWithinAbsoluteError(tags[0].area.getCentreX(), number.getCentreX(), 0.6f, n + ": in the value's place");
             }
             for (int look = 0; look < 2 && ! rings.empty() && ! tags.empty(); ++look)
             {

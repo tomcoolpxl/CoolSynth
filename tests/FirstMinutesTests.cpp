@@ -18,6 +18,7 @@
 #include "plugin/panel/KeysRow.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/Prefs.h"
+#include "plugin/panel/SoundList.h"
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "standalone/StandaloneAudioSupport.h"
@@ -243,9 +244,13 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("The lid opened on a small screen: closed again, the window is back at the player's size, and that size is kept");
+        // 0.25.0 (D604): the lid is the Editor view, shown at first; these start with it hidden (Controls and Keys
+        // shown: 486, ViewState::designHeight) and show it (1008)
+        beginTest("The Editor view shown on a small screen: hidden again, the window is back at the player's size, and that size is kept");
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
+            synth->getViewState().lidOpen = false;
+            const int closed = synth->getViewState().designHeight();
             std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
             auto* panel = dynamic_cast<PanelEditor*>(editor.get());
             expect(panel != nullptr);
@@ -254,7 +259,7 @@ public:
             auto& board = panel->board();
             panel->screenForTesting = 700;
             panel->frameForTesting = 0;
-            editor->setSize(1280, 592);
+            editor->setSize(1280, closed);
             expectWithinAbsoluteError(synth->keptEditorScale(), 1.0, 0.001, "the player's size: 1");
             board.toggleLid();
             logMessage("open on a screen 700 high: " + juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()));
@@ -262,16 +267,16 @@ public:
             expectWithinAbsoluteError(synth->keptEditorScale(), 1.0, 0.001, "the size the screen forced is not kept as the player's");
             board.toggleLid();
             logMessage("closed again: " + juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()));
-            expectEquals(editor->getHeight(), 592, "the closed lid back at the player's size");
+            expectEquals(editor->getHeight(), closed, "the closed lid back at the player's size");
 
-            editor->setSize(1024, juce::roundToInt(592 * 0.8)); // the player's own smaller size
+            editor->setSize(1024, juce::roundToInt(closed * 0.8)); // the player's own smaller size
             expectWithinAbsoluteError(synth->keptEditorScale(), 0.8, 0.01, "the player's choice kept");
             board.toggleLid();
             board.toggleLid();
-            expectWithinAbsoluteError(editor->getHeight(), juce::roundToInt(592 * 0.8), 1, "and come back to after the lid");
+            expectWithinAbsoluteError(editor->getHeight(), juce::roundToInt(closed * 0.8), 1, "and come back to after the lid");
             expectWithinAbsoluteError(synth->keptEditorScale(), 0.8, 0.01, "still the player's");
 
-            editor->setSize(1280, 592);
+            editor->setSize(1280, closed);
             board.toggleLid();
             juce::MemoryBlock state;
             synth->getStateInformation(state);
@@ -283,19 +288,23 @@ public:
         beginTest("The app window's frame is counted: the open window's foot stays above the taskbar");
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
+            synth->getViewState().lidOpen = false; // 0.25.0: the Editor view hidden first, as the closed lid was
+            const int closed = synth->getViewState().designHeight();
             std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
             auto* panel = dynamic_cast<PanelEditor*>(editor.get());
             if (panel == nullptr)
                 return;
             panel->screenForTesting = 700;
             panel->frameForTesting = 26;
-            editor->setSize(1280, 592);
+            editor->setSize(1280, closed);
             panel->board().toggleLid();
             logMessage("open, a frame of 26 on a screen 700 high: " + juce::String(editor->getHeight()));
             expect(editor->getHeight() + 26 <= 700, "the window with its frame fits the work area");
-            panel->screenForTesting = 570;
+            // a screen too small for the closed window with its frame (was 570 for 592 and 26; 22 short, as then)
+            const int small = closed + 26 - 22;
+            panel->screenForTesting = small;
             panel->board().toggleLid(); // the lid closed on a screen too small for the closed window with its frame
-            expect(editor->getHeight() + 26 <= 570, "closed on a screen 570 high: " + juce::String(editor->getHeight()));
+            expect(editor->getHeight() + 26 <= small, "closed on a screen " + juce::String(small) + " high: " + juce::String(editor->getHeight()));
         }
 
         beginTest("The app's window is placed with its frame inside the work area, its title bar in view");
@@ -323,8 +332,11 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("A layer soloed shows on the closed window: the room line says SOLO B, the glass's muted row says so");
+        // 0.25.0 (D604): no closed lid (the Editor view hidden instead); the room line is the sound list popup's head
+        // (Board::roomLine), lettered over the popup's plate less its padding each side
+        beginTest("A layer soloed shows with the Editor view hidden: the room line says SOLO B, the glass's muted row says so");
         auto synth = std::make_unique<SynthAudioProcessor>();
+        synth->getViewState().lidOpen = false;
         int both = -1;
         for (int i = 0; i < coolsynth::presets::getFactoryPresetCount() && both < 0; ++i)
             if (SynthAudioProcessor::isCombination(i))
@@ -333,21 +345,23 @@ public:
         synth->loadSound(both);
         std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
         auto* panel = dynamic_cast<PanelEditor*>(editor.get());
-        expect(panel != nullptr && ! synth->getViewState().lidOpen, "the lid closed");
+        expect(panel != nullptr && ! synth->getViewState().lidOpen, "the Editor view hidden");
         if (panel == nullptr)
             return;
         auto& map = panel->board().map();
+        auto& soundList = panel->board().soundList();
+        const float roomWidth = soundList.plateArea().getWidth() - 2.0f * coolsynth::panel::SoundList::platePad;
         synth->setSoloLayer(1);
         panel->frameNow();
-        const auto room = valueIn(map, "sound.room");
+        const auto room = panel->board().roomLine();
         logMessage("the room line: " + room);
         expect(room.containsIgnoreCase("Solo B"), "the room line says which layer is heard alone");
-        if (auto* line = map.find("sound.room"))
+        expect(valueIn(map, "sound.name").containsIgnoreCase("Solo B"), "read_screen's sound.name says it too: " + valueIn(map, "sound.name"));
         {
-            const float wide = coolsynth::panel::widthOf(coolsynth::panel::type::silk(), room.fromFirstOccurrenceOf("display, ", false, false));
-            expect(wide <= static_cast<float>(line->getWidth()), "and fits its room: " + juce::String(wide, 1) + " of " + juce::String(line->getWidth()));
+            const float wide = coolsynth::panel::widthOf(coolsynth::panel::type::silk(), room);
+            expect(wide <= roomWidth, "and fits its room: " + juce::String(wide, 1) + " of " + juce::String(roomWidth, 1));
         }
-        // the worst case: two sounds from the two widest rooms, a velocity split, solo, and Revert shown (the line shorter)
+        // the worst case: two sounds from the two widest rooms, a velocity split, solo
         {
             const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
             juce::StringArray rooms;
@@ -359,13 +373,12 @@ public:
             if (auto* p = synth->getValueTreeState().getParameter("macro1"))
                 p->setValueNotifyingHost(p->getValue() < 0.5f ? 0.9f : 0.1f);
             panel->frameNow();
-            if (auto* line = map.find("sound.room"))
             {
-                logMessage("the worst room line \"" + worst + "\" is " + juce::String(wideOf(worst), 1) + " wide; its room with Revert shown "
-                           + juce::String(line->getWidth()) + (synth->dirtyInWork() ? " (edited)" : " (not edited)"));
+                logMessage("the worst room line \"" + worst + "\" is " + juce::String(wideOf(worst), 1) + " wide; its room in the popup "
+                           + juce::String(roomWidth, 1) + (synth->dirtyInWork() ? " (edited)" : " (not edited)"));
                 // since 0.9.5's SAVE (K12) it may be cut with an ellipsis, its words on the hint line
-                const auto drawn = coolsynth::panel::PlayStrip::roomFitted(worst, static_cast<float>(line->getWidth()));
-                expect(wideOf(drawn) <= static_cast<float>(line->getWidth()), "the worst case fits, cut if it must: " + drawn);
+                const auto drawn = coolsynth::panel::PlayStrip::roomFitted(worst, roomWidth);
+                expect(wideOf(drawn) <= roomWidth, "the worst case fits, cut if it must: " + drawn);
             }
         }
         // the chain's layer letters by name (picture.A, picture.B; the "chain." names are its chips)
@@ -391,7 +404,7 @@ public:
         synth->loadSound(presetNamed("Reese"));
         expectEquals(synth->soloLayer(), -1, "no layer soloed after a whole load");
         panel->frameNow();
-        expect(! valueIn(map, "sound.room").containsIgnoreCase("solo"), "the room line without it");
+        expect(! panel->board().roomLine().containsIgnoreCase("solo"), "the room line without it");
         synth->setSoloLayer(0);
         synth->setCurrentProgram(both);
         expectEquals(synth->soloLayer(), -1, "a host's program change too");
@@ -413,12 +426,15 @@ public:
     {
         const juce::ScopedJuceInitialiser_GUI gui;
         const auto screenWas = PanelEditor::screenForEveryEditorForTesting;
-        beginTest("At 125 % Windows scaling (785): closed at 100 % fits, the open lid fitted to 90 %, 100 % back; 150 and 200 too large");
+        // 0.25.0 (D604): "closed" is the Editor view hidden with Controls and Keys shown, 486 (ViewState::designHeight);
+        // "open" the Editor shown, 1008: at 785, 200 % (972) is too large and the open view fitted; at 1001 every size
+        // fits closed, and the open view (1008) is fitted still
+        beginTest("At 125 % Windows scaling (785): closed at 100 % fits, the Editor view fitted, 100 % back; 200 too large");
         PanelEditor::screenForEveryEditorForTesting = 785;
-        onScreen(785, "Too large here: 150, 200. The open lid is fitted.");
-        beginTest("At 100 % Windows scaling (1001): the open lid fits at 100 %; 200 too large");
+        onScreen(785, "Too large here: 200. The open lid is fitted.");
+        beginTest("At 100 % Windows scaling (1001): closed, every size fits; the Editor view fitted (1008)");
         PanelEditor::screenForEveryEditorForTesting = 1001;
-        onScreen(1001, "Too large here: 200.");
+        onScreen(1001, "The open lid is fitted.");
         PanelEditor::screenForEveryEditorForTesting = screenWas;
     }
 
@@ -437,7 +453,10 @@ private:
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->getViewState().lidOpen = false;
         synth->getViewState().keysFolded = false;
-        synth->getViewState().closedMacrosShown = true;
+        synth->getViewState().macrosOpen = true; // 0.25.0: the Controls view (was the closed lid's Macros strip)
+        synth->getViewState().playOpen = false;
+        const int closed = synth->getViewState().designHeight(); // 486
+        const juce::String closedSize = "1280 x " + juce::String(closed);
         std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
         auto* panel = dynamic_cast<PanelEditor*>(editor.get());
         expect(panel != nullptr);
@@ -447,7 +466,8 @@ private:
         auto& board = panel->board();
         const auto size = [&editor] { return juce::String(editor->getWidth()) + " x " + juce::String(editor->getHeight()); };
         logMessage(juce::String(room) + " of room, opened: " + size());
-        expectEquals(size(), juce::String("1280 x 592"), "opens closed at full size");
+        expectEquals(closed, 486, "the Editor view hidden, Controls and Keys shown: 486");
+        expectEquals(size(), closedSize, "opens closed at full size");
         board.toggleLid();
         const int open = synth->getViewState().designHeight();
         logMessage("the lid opened (" + juce::String(open) + " at 100 %): " + size());
@@ -460,7 +480,7 @@ private:
             expectEquals(editor->getHeight(), open, "the open lid at 100 %");
         expectWithinAbsoluteError(synth->keptEditorScale(), 1.0, 0.001, "the size chosen kept, not the screen's");
         board.toggleLid();
-        expectEquals(size(), juce::String("1280 x 592"), "closed again: the chosen size back");
+        expectEquals(size(), closedSize, "closed again: the chosen size back");
 
         panel->showPreferences();
         panel->frameNow();
@@ -479,18 +499,18 @@ private:
         panel->frameNow();
         logMessage("at 125: " + size());
         expectWithinAbsoluteError(synth->keptEditorScale(), 1.25, 0.001, "125 kept");
-        expectEquals(editor->getHeight(), juce::jmin(room, juce::roundToInt(592 * 1.25)), "the window at 125 %");
+        expectEquals(editor->getHeight(), juce::jmin(room, juce::roundToInt(closed * 1.25)), "the window at 125 %");
         expect(read(*panel, "prefs.windowSize.125").contains("(chosen)"), read(*panel, "prefs.windowSize.125"));
         expect(! read(*panel, "prefs.windowSize.100").contains("(chosen)"), "100 no longer lit");
 
         expect(panel->clickForMcp("prefs.windowSize.200").startsWith("Clicked"), "200 clicked");
         panel->frameNow();
         logMessage("at 200: " + size());
-        expectEquals(editor->getHeight(), juce::jmin(room, 1078), "200 % fitted to the screen where too large");
+        expectEquals(editor->getHeight(), juce::jmin(room, juce::roundToInt(closed * 2.0)), "200 % fitted to the screen where too large");
         expectWithinAbsoluteError(synth->keptEditorScale(), 2.0, 0.001, "200 kept as the size chosen, though fitted");
         expect(read(*panel, "prefs.windowSize.200").contains("(chosen)"), "200 lit while fitted");
 
-        editor->setSize(1100, juce::roundToInt(1100 * 592.0 / 1280.0)); // the corner dragged
+        editor->setSize(1100, juce::roundToInt(1100 * closed / 1280.0)); // the corner dragged
         panel->frameNow();
         bool anyLit = false;
         for (const int percent : { 75, 100, 125, 150, 200 })
@@ -499,7 +519,7 @@ private:
 
         expect(panel->clickForMcp("prefs.windowSize.100").startsWith("Clicked"), "100 clicked");
         panel->frameNow();
-        expectEquals(size(), juce::String("1280 x 592"), "back at 100 %");
+        expectEquals(size(), closedSize, "back at 100 %");
         panel->board().prefs().hide();
     }
 };

@@ -312,7 +312,12 @@ namespace coolsynth::panel
         std::vector<std::unique_ptr<Spot>> names;
         std::unique_ptr<Picture> picture;
         std::unique_ptr<Steps> steps;
-        std::unique_ptr<Spot> arrow, foldLine;
+        std::unique_ptr<Spot> arrow, foldLine; // arrow: since 0.25.0 the name on the head line (it folds the row)
+        /** 0.25.0 (D604, the designer's card head): the power dot before the name, 12 across in the source's colour;
+            lit while the source moves something in the layer (a Matrix row, an effect route or a fixed connection, not
+            bypassed). Read only: the engine has no switch for a modulator. "modrow.dot" in the map. */
+        std::unique_ptr<juce::Component> powerDot;
+        [[nodiscard]] bool sourceMoves() const;
         /** 0.16.0 (the designer's board): the Matrix button, 104 by 14 under the picture at 9, 74; on the step
             sequencer's card, whose bars stand in the picture's place, on the head line 10 after the name. It opens the
             Matrix tab at the source, as a knob's box's "Show in the matrix" does: its first routing in the layer

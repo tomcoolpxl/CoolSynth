@@ -64,7 +64,8 @@ namespace
         using coolsynth::panel::PlayStrip;
 
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        constexpr float chainEnd = 590.0f; // PlayStrip.cpp: chainX 44 + chainW 546 (0.15.0)
+        // 0.25.0 (D604): the chain ends at the scope's box (its last chevron reaches the box's edge); was 590
+        float chainEnd() { return PlayStrip::scopeBoxArea().getX(); }
 
         int soundNamed(const juce::String& wanted)
         {
@@ -333,11 +334,23 @@ namespace
             return PlayStrip::shortNameOf(type);
         }
 
-        /** A crowded chip's width for its words (PlayStrip's: the words in the chip's 11, + 10, 30 at least). */
+        /** 0.25.0 (D604): a chip's one line in the designer's Inter SemiBold 10 (PlayStrip.cpp's chipFont): the width of
+            `words` in it. Was a crowded chip's width in the 11. */
         float crowdedWidthOf(const juce::String& words)
         {
-            const auto font = coolsynth::kit::cssFont(coolsynth::kit::Face::label, 11.0f);
-            return std::max(30.0f, std::ceil(coolsynth::kit::shapedWidth(font, words)) + 10.0f);
+            const auto font = coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 10.0f);
+            return coolsynth::kit::shapedWidth(font, words);
+        }
+
+        /** 0.25.0 (D604): the room for a chip's line, inside its 2 edge and its padding a side (8, 3 once the chips are 70
+            or narrower), as PlayStrip.cpp's layOutChain gives it. */
+        float chipInnerOf(float chipWidth) { return chipWidth - 2.0f * 2.0f - 2.0f * (chipWidth > 70.0f ? 8.0f : 3.0f); }
+
+        /** A chip's word as the chain shows it (0.25.0): its type as shown, Lo-Fi lettered "LoFi". */
+        juce::String chipWordOf(const juce::String& stored, int kind)
+        {
+            const auto word = shownTypeOf(stored, kind);
+            return word == "Lo-Fi" ? juce::String("LoFi") : word;
         }
 
         juce::String firstThree(const juce::String& name) { return name.substring(0, 3); }
@@ -1294,7 +1307,10 @@ public:
             const auto hint = hintOver(panel, "card.A.G2.knob.1");
             expect(hint.startsWith("A" + dot + "Grain" + dot), "the source's hint: " + hint);
             expect(helpOf(board, "card.A.G2.combine.mode").startsWith("A" + dot + "Grain" + dot + "Combine: Live with VA"), helpOf(board, "card.A.G2.combine.mode"));
-            expectEquals(lineOf(map, "chain.A.G2.join"), juce::String("join, Live (Grain live from VA)"), "the join's words");
+            // 0.25.0 (D605): the link's words, its pink flag and where its click goes
+            expectEquals(lineOf(map, "chain.A.G2.join"),
+                         juce::String("link between VA and Grain: Live, a pink flag lettered Live (Grain live from VA); a click goes to its block, card.A.G2.combine"),
+                         "the link's words");
         }
 
         beginTest("The master's Grain is the master's: \"Master · Grain\"");
@@ -1379,7 +1395,9 @@ public:
         panel.frameNow();
         {
             auto& map = board.map();
-            expectEquals(lineOf(map, "chain.A.G3.join"), juce::String("join, Ring (VA 2 ring-modulated by VA 1)"));
+            // 0.25.0 (D605): Ring's flag lettered "Rng" (PlayStrip::bridgeWordOf)
+            expectEquals(lineOf(map, "chain.A.G3.join"),
+                         juce::String("link between VA 1 and VA 2: Ring, a pink flag lettered Rng (VA 2 ring-modulated by VA 1); a click goes to its block, card.A.G3.combine"));
         }
     }
 };
@@ -1408,74 +1426,85 @@ public:
         float widestLine = 0.0f;
         juce::String widestCase;
         int dropsSeen = 0;
-        // one layout's checks: every line inside 590, nothing over another, no chip by its code, every chip by its whole
-        // word, its crowded word or its first three letters, and the three-letter ones the widest
+        // one layout's checks (0.25.0, D604: every chip one width, narrowed alike; the master's effects in columns of two
+        // after a bracket): the chain inside the scope's left edge, no chip or link over another, no chip by its code,
+        // every chip by the one rule (its word and mode where they fit its line, else its word, else its short name,
+        // else its first three letters), never under three letters' room while the links can still tighten
         const auto check = [&](const juce::String& when, bool mustCrowd)
         {
             panel.frameNow();
             const auto& chain = strip.chainShown();
             if (mustCrowd)
-                expect(chain.crowded, when + ": the three short lines");
-            juce::StringArray dropped;
-            for (int row = 0; row < 3; ++row)
+                expect(chain.crowded, when + ": the chips narrowed");
+            expect(chain.chipWidth >= 32.0f || chain.link <= 2.0f + 12.0f + 0.5f,
+                   when + ": chips " + juce::String(chain.chipWidth, 1) + " wide while the links (" + juce::String(chain.link, 1) + ") could still tighten");
+            std::vector<juce::Rectangle<float>> parts;
+            for (const auto& c : chain.chips)
+                parts.push_back(c.area);
+            for (const auto& j : chain.joins)
+                parts.push_back(j.area);
+            for (std::size_t i = 0; i < parts.size(); ++i)
             {
-                std::vector<juce::Rectangle<float>> parts;
-                float rowY = -1.0f;
-                std::vector<const PlayStrip::Chip*> chips;
-                for (const auto& c : chain.chips)
-                    if (c.row == row)
-                    {
-                        parts.push_back(c.area);
-                        rowY = c.area.getY();
-                        chips.push_back(&c);
-                    }
-                if (chips.empty())
-                    continue;
-                for (const auto& j : chain.joins)
-                    if (std::abs(j.area.getY() - rowY) < 0.5f)
-                        parts.push_back(j.area);
-                std::sort(parts.begin(), parts.end(), [](const auto& a, const auto& b) { return a.getX() < b.getX(); });
-                for (std::size_t i = 1; i < parts.size(); ++i)
-                    expect(parts[i].getX() >= parts[i - 1].getRight() - 0.5f, when + ": line " + juce::String(row) + " overlaps at " + juce::String(parts[i].getX(), 1));
-                const float right = parts.back().getRight();
-                expect(right <= chainEnd + 0.5f, when + ": line " + juce::String(row) + " ends at " + juce::String(right, 1) + ", over 590");
-                if (row == 0 && right > widestLine)
+                expect(parts[i].getRight() <= chainEnd() + 0.5f, when + ": a part ends at " + juce::String(parts[i].getRight(), 1) + ", past the scope's "
+                                                                       + juce::String(chainEnd(), 1));
+                for (std::size_t k = i + 1; k < parts.size(); ++k)
+                    expect(! parts[i].reduced(0.5f).intersects(parts[k].reduced(0.5f)),
+                           when + ": " + parts[i].toString() + " over " + parts[k].toString());
+            }
+            if (chain.ends[0] > widestLine)
+            {
+                widestLine = chain.ends[0];
+                widestCase = when;
+            }
+            juce::StringArray dropped;
+            const float inner = chipInnerOf(chain.chipWidth);
+            for (const auto& chip : chain.chips)
+            {
+                const auto* c = &chip;
+                expectWithinAbsoluteError(c->area.getWidth(), chain.chipWidth, 0.01f, when + ": " + c->card + "'s width");
+                if (c->block.code.isEmpty())
+                    continue; // the Amp
+                const auto stored = storedTypeOfCard(synth, c->card);
+                const int kind = kindOfCode(c->block.code);
+                const auto whole = chipWordOf(stored, kind);
+                juce::String expected;
+                const auto fitsIn = [&](const juce::String& s) { return crowdedWidthOf(s) <= inner; };
+                const auto brief = PlayStrip::shortNameOf(whole);
+                const auto numberOf = [](const juce::String& numbered)
+                { return numbered.length() > 2 && numbered[numbered.length() - 2] == ' ' ? numbered.getLastCharacters(2) : juce::String(); };
+                if (c->block.colour == 0 && c->block.numbered.isNotEmpty())
                 {
-                    widestLine = right;
-                    widestCase = when;
-                }
-                float narrowestDropped = 1.0e9f, widestKept = 0.0f;
-                for (const auto* c : chips)
-                {
-                    if (c->block.code.isEmpty())
-                        continue; // the Amp
-                    const auto stored = storedTypeOfCard(synth, c->card);
-                    const int kind = kindOfCode(c->block.code);
-                    const auto whole = shownTypeOf(stored, kind), crowdedWord = crowdedNameOf(stored, kind), three = firstThree(whole);
-                    expect(c->shown != c->block.code, when + ": " + c->card + " by its code");
-                    expect(c->shown != "Drive", when + ": " + c->card + " reads Drive");
-                    if (! chain.crowded)
+                    // 0.25.0 (D604, his chain's "VA 1"): a source by its numbered name, else its short name with the
+                    // number, each only where every source of its type on the chain fits that form (D524), else three letters
+                    const auto allFit = [&](bool shortForm)
                     {
-                        expect(c->shown == whole, when + ": " + c->card + " reads " + c->shown + ", not " + whole);
-                        continue;
-                    }
-                    expect(c->shown == crowdedWord || c->shown == three, when + ": " + c->card + " reads " + c->shown + ", not " + crowdedWord + " or " + three);
-                    if (c->shown == three && three != crowdedWord)
-                    {
-                        dropped.add(c->card + " " + c->shown);
-                        narrowestDropped = std::min(narrowestDropped, crowdedWidthOf(crowdedWord));
-                    }
-                    else if (crowdedWidthOf(three) < crowdedWidthOf(crowdedWord))
-                        widestKept = std::max(widestKept, crowdedWidthOf(crowdedWord));
+                        for (const auto& other : chain.chips)
+                            if (other.block.colour == 0 && other.block.numbered.isNotEmpty() && other.block.code.isNotEmpty()
+                                && chipWordOf(storedTypeOfCard(synth, other.card), kindOfCode(other.block.code)) == whole)
+                                if (! fitsIn(shortForm ? brief + numberOf(other.block.numbered) : other.block.numbered))
+                                    return false;
+                        return true;
+                    };
+                    expected = allFit(false) ? c->block.numbered : allFit(true) ? brief + numberOf(c->block.numbered) : brief.substring(0, 3);
                 }
-                if (narrowestDropped < 1.0e9f)
-                    expect(narrowestDropped >= widestKept - 0.5f,
-                           when + ": line " + juce::String(row) + ": a chip of " + juce::String(widestKept, 0) + " kept its word while one of "
-                               + juce::String(narrowestDropped, 0) + " lost it (widest first)");
+                else if (c->block.mode.isNotEmpty() && c->block.missing.isEmpty() && fitsIn(whole + dot + c->block.mode))
+                    expected = whole + dot + c->block.mode;
+                else if (fitsIn(whole))
+                    expected = whole;
+                // 0.25.0: a short name only where it fits its chip ("Comp" in a 32 chip is cut to "Com"), never under three
+                else if (brief != whole && fitsIn(brief))
+                    expected = brief;
+                else
+                    expected = firstThree(brief);
+                expect(c->shown != c->block.code, when + ": " + c->card + " by its code");
+                expect(c->shown != "Drive", when + ": " + c->card + " reads Drive");
+                expectEquals(c->shown, expected, when + ": " + c->card + " (" + stored + ") in a line of " + juce::String(inner, 1));
+                if (c->shown == firstThree(whole) && c->shown != whole && c->shown != crowdedNameOf(stored, kind))
+                    dropped.add(c->card + " " + c->shown);
             }
             dropsSeen += dropped.size();
             logMessage(when + ": A ends " + juce::String(chain.ends[0], 1) + ", B ends " + juce::String(chain.ends[1], 1) + ", the right "
-                       + juce::String(chain.right, 1) + (chain.crowded ? ", crowded" : ", full size")
+                       + juce::String(chain.right, 1) + (chain.crowded ? ", narrowed to " + juce::String(chain.chipWidth, 1) + ", links " + juce::String(chain.link, 1) : juce::String(", full size"))
                        + (dropped.isEmpty() ? juce::String() : "; three letters: " + dropped.joinIntoString(", ")));
         };
 
@@ -1527,10 +1556,15 @@ public:
                         put(synth, 0, g.section, g.first + i, type);
                     if (g.section == 0)
                     {
-                        // the widest word a type's join can read
+                        // the widest word a type's link can read (0.25.0: the flag's word, PlayStrip::bridgeWordOf, in
+                        // its Inter SemiBold 9)
+                        const auto flagWidth = [](const juce::String& mode)
+                        {
+                            return coolsynth::kit::shapedWidth(coolsynth::kit::cssFont(coolsynth::kit::Face::labelBold, 9.0f), PlayStrip::bridgeWordOf(mode));
+                        };
                         juce::String widestMode;
                         for (const auto& m : modesOf(type))
-                            if (widestMode.isEmpty() || PlayStrip::joinWidthOf(m, true) > PlayStrip::joinWidthOf(widestMode, true))
+                            if (widestMode.isEmpty() || flagWidth(m) > flagWidth(widestMode))
                                 widestMode = m;
                         choose(synth, "pA.g2.combine", widestMode);
                         choose(synth, "pA.g3.combine", widestMode);
@@ -1538,7 +1572,7 @@ public:
                     check(juce::String(g.name) + " all " + type, false);
                 }
         }
-        logMessage("the fullest crowded line A: " + juce::String(widestLine, 1) + " of 590 (" + widestCase + "); chips at three letters seen: "
+        logMessage("the fullest line A: " + juce::String(widestLine, 1) + " of " + juce::String(chainEnd(), 1) + " (" + widestCase + "); chips at three letters seen: "
                    + juce::String(dropsSeen));
     }
 };
@@ -1607,7 +1641,8 @@ public:
                                                             std::tuple<const char*, const char*, const char*> { "B.P1", "Saturator", "Sat" },
                                                             std::tuple<const char*, const char*, const char*> { "M.F1", "Distortion", "Dist" } })
                 if (const auto* chip = chipOf(chain, card))
-                    expect(chip->shown == (chain.crowded ? juce::String(crowdedWord) : juce::String(whole)), juce::String(card) + " reads " + chip->shown);
+                    // 0.25.0 (D604): a narrowed chip keeps its whole word where it fits its line, else the short one
+                    expect(chip->shown == juce::String(whole) || (chain.crowded && chip->shown == juce::String(crowdedWord)), juce::String(card) + " reads " + chip->shown);
                 else
                     expect(false, juce::String("no chip ") + card);
             const auto follows = strip.followsWords("A.G1", false);
@@ -1707,8 +1742,8 @@ public:
         rack.foldLane(2, false);
         panel.frameNow();
 
-        beginTest("The tab row's Layer B box: its chain says Saturator");
-        expect(helpOf(board, "tab.other").contains("Saturator") && ! helpOf(board, "tab.other").contains("Drive"), helpOf(board, "tab.other"));
+        // 0.25.0 (D604): the tab row's Layer B box (tab.other) is gone with the designer's Editor row; its check went
+        // with it (layer B's Saturator is read on the chain above, B.P1)
 
         beginTest("Pin tags and undo names");
         expectEquals(model.pinTagOf("pA.p2.p1").words, "A" + dot + "Saturator");
@@ -1863,7 +1898,7 @@ public:
         beginTest("The Samples tab with an empty slot as its target: \"For A · Source 3 (empty)\"");
         put(synth, 0, 0, 0, "VA");
         panel.frameNow();
-        board.openBrowser();
+        board.openFullBrowser(); // 0.25.0 (D604): the name's click opens the sound list; the full browser is its Browse…
         browser.chooseTab(coolsynth::panel::Browser::Tab::samples);
         panel.frameNow();
         expectEquals(titleOf(board, "browser.for"), "For A" + dot + "Source 3 (empty)", "was \"For A · G3 (empty)\"");

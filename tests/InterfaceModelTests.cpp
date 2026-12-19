@@ -31,6 +31,7 @@
 #include "plugin/panel/SmallBox.h"
 #include "plugin/panel/SoundList.h"
 #include "plugin/panel/Sources.h"
+#include "plugin/panel/TopLayout.h"
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
@@ -465,6 +466,9 @@ public:
         {
             auto synth = std::make_unique<SynthAudioProcessor>();
             synth->setCurrentProgram(0);
+            // 0.25.0 (D604): the closed lid's face is the Editor hidden; the app now starts with it shown, where the
+            // browse knob steps the cards, so hide it to read Home's list
+            synth->getViewState().lidOpen = false;
             auto model = std::make_unique<InterfaceModel>(*synth); // it opens in Home (D186); Home again would switch the layer
             expect(model->view() == InterfaceModel::View::home);
             expect(model->inCategory());
@@ -1163,10 +1167,13 @@ public:
             panel->board().setSkin(t, true);
             // the README's pictures: PanelReadmeSnapshotTests (0.10.4), from a board of their own with a sound playing
             model.openHomeFor(0);
-            shoot("play"); // as it opens: the Play strip, the sound's room in the list
+            shoot("play"); // as it opens (0.25.0, D604: Controls, Editor and Keys shown)
+            // 0.25.0 (D604): the closed lid became the Editor view hidden; hidden here, as the lid was closed before
+            if (synth->getViewState().lidOpen)
+                expect(panel->clickForMcp("lid").startsWith("Clicked"));
             {
-                // 0.9.2, K10 and K11 (D467): the MiniLab on its driver; the lid closed, its badges on the macros and the
-                // Always knobs, FREE at full strength and "→ GLIDE"; the lid open, the card numbered and F1 to F4 kept
+                // 0.9.2, K10 and K11 (D467): the MiniLab on its driver; the Editor hidden, its badges on the macros and
+                // the six sliders (0.25.0), FREE at full strength and "→ GLIDE"; the Editor shown, the card numbered and F1 to F4 kept
                 model.setHardwareConnected(true);
                 shoot("minilab-closed");
                 expect(panel->clickForMcp("lid").startsWith("Clicked"));
@@ -1255,17 +1262,21 @@ public:
             drawnSound();
             model.openHomeFor(0);
             model.back();
+            if (! panel->board().soundListOpen()) // 0.25.0 (D604): the list's popup
+                expect(panel->clickForMcp("sound.name").startsWith("Clicked"));
             shoot("list"); // the rooms
             panel->typeSearch("pad");
             expectEquals(model.searchText(), juce::String("pad"), "typed in the field, searched in the list");
             shoot("search");
             panel->typeSearch({});
             expect(model.searchText().isEmpty());
+            (void) panel->board().closeSoundList();
             panel->showPreferences(); // in the etched look, two columns (D399)
             shoot("prefs");
             expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)), "Escape closes Preferences");
-            // WP05: the lid open on the empty Layer A tab, the Matrix as a list and as a grid
-            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            // WP05: the lid open on the empty Layer A tab, the Matrix as a list and as a grid (0.25.0: the Editor view shown)
+            if (! synth->getViewState().lidOpen)
+                expect(panel->clickForMcp("lid").startsWith("Clicked"));
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
             shoot("open-a");
             // WP06: the rack. Layer A and B as they open; G1 unfolded; with it the box of P2's Cutoff, as the drawing's
@@ -1273,10 +1284,15 @@ public:
             // folded too; WP39: compact went, the lanes keep their height)
             shoot("layer-a");
             // D431: Own arp on, its lens lit; off again. 0.11.0 (WP34): the Notes card is gone, Own arp is the tab row's
-            // switch (tab.ownArp)
+            // switch (tab.ownArp); 0.25.0 (D604): in the Play view's Arp lane head, so Play shown for it
+            const bool playWasShown = synth->getViewState().playOpen;
+            if (! playWasShown)
+                expect(panel->clickForMcp("view.play").startsWith("Clicked"));
             expect(panel->clickForMcp("tab.ownArp").startsWith("Clicked"));
             shoot("own-arp-on");
             expect(panel->clickForMcp("tab.ownArp").startsWith("Clicked"));
+            if (! playWasShown)
+                expect(panel->clickForMcp("view.play").startsWith("Clicked"));
             expect(panel->clickForMcp("tab.layerB").startsWith("Clicked"));
             shoot("layer-b");
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
@@ -1339,14 +1355,17 @@ public:
                 // WP39: each strip folds its lane's cards (was compact rows and the effects row to its line); the lanes
                 // keep their 122, so only the modulator row's 86 and the keys' 68 come off
                 shoot("lanes-folded");
-                expectEquals(panel->designHeight(), 712 + (view.macrosOpen ? 98 : 0), "lanes folded, the settings card and keys folded: 852 less 72 and 68 (WP39: the lanes keep their height; 0.15.0: 852 open, the Pinned bar 98)");
+                // 0.25.0 (D604): the Editor alone with Keys 910 (280, its lanes 522, 39 to the hint line's foot, the keys
+                // 69); Controls 98 and Play 202 more when shown
+                expectEquals(panel->designHeight(), 770 + (view.macrosOpen ? 98 : 0) + (view.playOpen ? 202 : 0),
+                             "lanes folded, the settings card and keys hidden: 910 less 72 and 68 (WP39: the lanes keep their height)");
                 panel->board().toggleKeys();
                 view.modulatorRowFolded = false;
                 expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
                 expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
                 expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
                 panel->board().viewChanged();
-                expectEquals(panel->designHeight(), 852 + (view.macrosOpen ? 98 : 0), "open again (0.15.0: 852, the Pinned bar 98)");
+                expectEquals(panel->designHeight(), 910 + (view.macrosOpen ? 98 : 0) + (view.playOpen ? 202 : 0), "open again (0.25.0: 910, Controls 98, Play 202)");
             }
             {
                 // D381: the other 26 little screens (31 until the Kick, the TB-303 and the 808s left, D590) at their types' starting settings, three sources, three filters and
@@ -1633,6 +1652,9 @@ public:
             model.clickListRow(at);
         };
         model.back();
+        // 0.25.0 (D604): the list is the popup under the sound's name
+        if (! panel->board().soundListOpen())
+            expect(panel->clickForMcp("sound.name").startsWith("Clicked"));
         panel->frameNow();
         pick(coolsynth::presets::getFactoryPreset(indexOf("Juno Pad")).category);
         panel->frameNow();
@@ -1646,6 +1668,7 @@ public:
         shoot("kinds");
         expect(panel->clickForMcp("list.byRoom").startsWith("Clicked"));
         expect(! model.listedByKind());
+        (void) panel->board().closeSoundList();
     }
 
     /** WP10 chunk 6: a saved sound's row menu in My Sounds (questions-7.html?q=6 way A), the Rename box over the list with
@@ -1676,8 +1699,10 @@ public:
         const auto folder = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("CoolSynth snapshot My Sounds");
         (void) folder.deleteRecursively();
         MySounds::setFolderForTesting(folder);
-        if (synth.getViewState().lidOpen)
-            clicked("lid");
+        // 0.25.0 (D604): the sound list is a popup under the sound's name, no longer a lane of the closed lid
+        if (! board.soundListOpen())
+            clicked("sound.name");
+        expect(board.soundListOpen(), "the sound list's popup open");
 
         // the drawing's saved sounds, each of one layer
         synth.setCurrentProgram(indexOf("Supersaw"));
@@ -1722,7 +1747,8 @@ public:
         panel.typeSearch("x"); // the real folder read again, as the panel opened with it
         panel.typeSearch({});
 
-        // Revert after the name: the room line moved 8 after it, its place logged
+        // Revert after the name, its words dark while edited. 0.25.0 (D604): the room line left the bar for the sound
+        // list's head (Board::roomLine), so no gap to it is measured; the room it names is logged
         const auto lineOf = [](const juce::String& screen, const juce::String& start)
         { return screen.fromFirstOccurrenceOf(start, true, false).upToFirstOccurrenceOf("\n", false, false); };
         const auto edited = [&](const juce::String& state, const juce::String& shown)
@@ -1731,18 +1757,17 @@ public:
                 p->setValueNotifyingHost(p->getValue() > 0.5f ? 0.2f : 0.8f);
             shoot(state);
             auto* revert = map.find("play.revert");
-            auto* roomLine = map.find("sound.room");
             auto* nameText = map.find("sound.name");
             expect(revert != nullptr && revert->isVisible(), state + ": Revert shown");
-            if (revert == nullptr || roomLine == nullptr || nameText == nullptr)
+            if (revert == nullptr || nameText == nullptr)
                 return;
             expectEquals(nameText->getTitle(), "Sound: " + shown.upToLastOccurrenceOf(" (edited)", false, false) + ", edited", state + ": the name (WP12)");
-            const int gap = roomLine->getX() - revert->getRight();
-            expect(std::abs(gap - 10) <= 1, state + ": the room line 10 after Revert (0.15.0), " + juce::String(gap));
+            const auto revertLine = lineOf(panel.describeForMcp(), "  play.revert: ");
+            expect(revertLine.contains("words dark"), state + ": Revert's words dark while edited: " + revertLine);
+            expect(revert->getHelpText().startsWith("Revert: back to "), state + ": its tip names what it brings back: " + revert->getHelpText());
             if (log)
-                logMessage(state + ": \"" + nameText->getTitle() + "\", Revert at " + revert->getBounds().toString() + ", the room line at "
-                           + roomLine->getBounds().toString() + ", " + juce::String(gap) + " after it; "
-                           + lineOf(panel.describeForMcp(), "  sound.room: ").trim());
+                logMessage(state + ": \"" + nameText->getTitle() + "\", Revert at " + revert->getBounds().toString() + ", the sound list's room line \""
+                           + board.roomLine() + "\"");
         };
         synth.setCurrentProgram(indexOf("Supersaw"));
         edited("revert", "Supersaw (edited)");
@@ -1763,7 +1788,22 @@ public:
         }
         synth.setCurrentProgram(indexOf("Supersaw"));
         panel.frameNow();
-        expect(map.find("play.revert") != nullptr && ! map.find("play.revert")->isVisible(), "a sound as loaded: no Revert");
+        // 0.25.0 (D604): Revert always in the bar; a sound as loaded, its words grey and a click does nothing
+        auto* revert = map.find("play.revert");
+        expect(revert != nullptr && revert->isVisible(), "a sound as loaded: Revert still shown");
+        if (revert != nullptr)
+        {
+            expect(lineOf(panel.describeForMcp(), "  play.revert: ").contains("words grey"), "its words grey: " + lineOf(panel.describeForMcp(), "  play.revert: "));
+            expectEquals(revert->getHelpText(), juce::String("Nothing to revert: no edits yet"));
+            const auto name = synth.getPatchName();
+            const bool undoBefore = synth.canUndo();
+            const auto label = synth.getUndoLabel();
+            expect(panel.clickForMcp("play.revert").startsWith("Clicked"));
+            panel.frameNow();
+            expect(synth.getPatchName() == name && ! synth.isPatchDirty() && synth.canUndo() == undoBefore && synth.getUndoLabel() == label,
+                   "a click on the grey Revert does nothing");
+        }
+        (void) board.closeSoundList();
     }
 
     /** WP10 chunks 8 to 10: the browser over the dimmed panel on Sounds, opened from the sound's name (questions-8.html
@@ -1809,8 +1849,13 @@ public:
         model.setLoadLayer(0);
         panel.frameNow();
 
-        // the browser on Sounds, the loaded sound's row in view
+        // the browser on Sounds, the loaded sound's row in view. 0.25.0 (D604): the sound's name opens the sound list's
+        // popup, its foot's Browse… the browser
+        (void) board.closeSoundList();
         clicked("sound.name");
+        expect(board.soundListOpen(), "the sound's name opens the sound list");
+        clicked("list.browse");
+        expect(! board.soundListOpen(), "Browse… closes the list");
         expect(browser.showing() && browser.tab() == Tab::sounds, "the browser on Sounds");
         shoot("browser");
 
@@ -1956,8 +2001,10 @@ public:
         namespace sv3 = coolsynth::synth::v3;
         auto& model = synth.getInterfaceModel();
         auto& list = panel.board().soundList();
-        if (synth.getViewState().lidOpen)
-            expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        // 0.25.0 (D604): the sound list is the popup under the sound's name, opened by a click on it
+        if (! panel.board().soundListOpen())
+            expect(panel.clickForMcp("sound.name").startsWith("Clicked"));
+        expect(panel.board().soundListOpen(), "the sound list's popup open");
         model.openHomeFor(0);
         panel.frameNow();
         shoot("sounds-typical");
@@ -2037,6 +2084,7 @@ public:
                 model.clickBrowserRow(sw);
         }
         model.openHomeFor(0);
+        (void) panel.board().closeSoundList();
         panel.frameNow();
     }
 
@@ -2065,8 +2113,13 @@ public:
         synth.getInterfaceModel().setLoadLayer(0);
         if (synth.getViewState().lidOpen)
             expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        // 0.25.0 (D604): the closed lid's lanes are the Play view's: shown here, hidden again at the end as they were
+        const bool playWasShown = synth.getViewState().playOpen;
+        if (! playWasShown)
+            expect(panel.clickForMcp("view.play").startsWith("Clicked"));
+        expect(panel.board().arpBox().isVisible(), "the Play view's lanes shown");
         auto& box = panel.board().arpBox();
-        // 0.10.1 (WP30): the lanes are always open; the lid closed with the arp off and on
+        // 0.10.1 (WP30): the lanes are always open; the Editor hidden, the Play view shown, with the arp off and on
         setTo(soundOn, 0.0f);
         shoot("closed");
         setTo(soundOn, 1.0f);
@@ -2234,6 +2287,8 @@ public:
         setTo(learnId, learnWas);
         setTo(soundOn, soundWas);
         synth.getInterfaceModel().setLoadLayer(layerWas);
+        if (! playWasShown)
+            expect(panel.clickForMcp("view.play").startsWith("Clicked"));
         panel.frameNow();
     }
 
@@ -2726,8 +2781,8 @@ public:
         const auto shootBoth = [&](const juce::String& nameText)
         {
             shoot(nameText);
-            // the chain's plate twice its size, beside the whole board's picture
-            auto image = board.createComponentSnapshot({ 0, 58, 824, 126 }, true, 2.0f);
+            // the chain's plate twice its size, beside the whole board's picture (0.25.0: TopLayout's chain plate)
+            auto image = board.createComponentSnapshot(coolsynth::panel::topLayout::chainPlate().getSmallestIntegerContainer(), true, 2.0f);
             const auto file = folder.getChildFile("panel-" + nameText + "-chain" + (ice ? "-ice" : "") + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
@@ -2830,7 +2885,7 @@ public:
         columns of two cycles, each the smallest and largest of six points, at the window's peak. */
     /** 0.10.2 (WP32 bundle 4): the four faders' meters at rest, moving (Layer A past -6 dB with its peak held, Effects
         low) and clipped (Volume's cell red and "Clip", Layer A over 0 dBFS with its triangle amber), WP32's levels; each
-        the whole board, and the Always plate twice its size beside it (panel-faders-*-plate.png). */
+        the whole board, and the faders plate (0.25.0; was the Always plate) twice its size beside it (panel-faders-*-plate.png). */
     void faderStates(PanelEditor& panel, const std::function<void(const juce::String&)>& shoot, bool ice)
     {
         namespace sv3 = coolsynth::synth::v3;
@@ -2840,7 +2895,8 @@ public:
         const auto shootBoth = [&](const juce::String& nameText)
         {
             shoot(nameText);
-            auto image = board.createComponentSnapshot({ 824, 58, 440, 126 }, true, 2.0f);
+            // 0.25.0: TopLayout's faders plate
+            auto image = board.createComponentSnapshot(coolsynth::panel::topLayout::fadersPlate().getSmallestIntegerContainer(), true, 2.0f);
             const auto file = folder.getChildFile("panel-" + nameText + "-plate" + (ice ? "-ice" : "") + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
@@ -3101,7 +3157,8 @@ public:
         const auto shootBoth = [&](const juce::String& nameText)
         {
             shoot(nameText);
-            auto image = board.createComponentSnapshot({ 0, 58, 824, 126 }, true, 2.0f);
+            // 0.25.0: TopLayout's chain plate, the scope at its right
+            auto image = board.createComponentSnapshot(coolsynth::panel::topLayout::chainPlate().getSmallestIntegerContainer(), true, 2.0f);
             const auto file = folder.getChildFile("panel-" + nameText + "-chain" + (ice ? "-ice" : "") + ".png");
             file.deleteFile();
             juce::FileOutputStream out(file);
@@ -3244,14 +3301,16 @@ public:
         expectEquals(strip.scopeShown().asked, -1, "the default asked");
         expectScope("Scope \xc2\xb7 A \xc2\xb7 Amp", "Newest voice", "E4 \xc2\xb7 329.6 Hz", synced);
         shootBoth("scope-default");
-        // at rest: the flat line, "Play a note", "No note"
+        // at rest: the flat line, "No note" (0.25.0, D604: on the hint line and in the reading, no longer drawn)
         panel.frameNow();
         board.showLive(sv3::LiveFrame {}, now += 10.0);
         expect(strip.scopeShown().resting, "at rest");
         expectScope("Scope \xc2\xb7 A \xc2\xb7 Amp", "Newest voice", "No note", "");
         shootBoth("scope-rest");
-        // "→ Out": the main output, all voices
-        clickIt("chain.out");
+        // the main output, all voices: 0.25.0 (D604) a click on the scope (was "→ Out", chain.out)
+        expect(! strip.scopeLocked(), "the scope not locked");
+        clickIt("scope");
+        expectEquals(strip.chosenStage(), coolsynth::panel::PlayStrip::outputCard, "the scope's click chose the output");
         expectEquals(strip.scopeShown().asked, sv3::liveScopeOutput, "Out asks for the main output");
         show(scopeOf(48, 2, 64, 329.63f, "busy", 0.4f));
         expectScope("Scope \xc2\xb7 Output", "All voices", "on E4 \xc2\xb7 329.6 Hz", synced);
@@ -3440,7 +3499,9 @@ public:
         master({ "EQ", "Compressor", "Flanger", "Stutter", "Delay", "Reverb" });
         shootLive("top-crowded", record());
         logMessage("the crowded chain: " + panel.board().playStrip().pictureSays());
-        expect(panel.board().playStrip().pictureSays().contains("crowded"), "every slot filled: crowded");
+        // 0.25.0 (D604): "narrowed: chips N wide, links L" (was "crowded: three short lines")
+        expect(panel.board().playStrip().chainShown().crowded && panel.board().playStrip().pictureSays().contains("narrowed: chips "),
+               "every slot filled: narrowed");
         // a muted layer: A soloed, B's row darkened with its tag
         layer(0, { "VA", "", "" }, { "Ladder", "", "" }, { "", "", "", "", "", "" });
         layer(1, { "Wavetable", "", "" }, { "SVF", "", "" }, { "", "", "", "", "", "" });
@@ -3469,8 +3530,8 @@ public:
             synth.setUserFile(0, 2, nameText); // G2: the slots counted from 1
             synth.followMissingFiles(true);
             shootLive("top-missing", record());
-            // 0.11.0 (WP34 bundle 3): the chip by its name, "Sample (! Missing", no code
-            expect(panel.board().playStrip().pictureSays().contains("Sample (! Missing") && ! panel.board().playStrip().pictureSays().contains("G2 Sample"),
+            // 0.11.0 (WP34 bundle 3): the chip by its name, no code; 0.25.0 (D604): marked by the designer's red dot
+            expect(panel.board().playStrip().pictureSays().contains("Sample (a red dot, ") && ! panel.board().playStrip().pictureSays().contains("G2 Sample"),
                    panel.board().playStrip().pictureSays());
             synth.setUserFile(0, 2, {});
             synth.followMissingFiles(true);
@@ -3490,13 +3551,20 @@ public:
             now += 2.0; // past the clip's 1.5 s hold: the pictures after it without it
         }
         // the Macros strip open over the lanes, and the lid closed with its row, the strip and the list
+        // (0.25.0, D604: the Editor view and Controls, "macros" its old name; Controls shown at first now)
         layer(1, { "Wavetable", "", "" }, { "SVF", "", "" }, { "", "", "", "", "", "" });
-        expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        if (! synth.getViewState().lidOpen)
+            expect(panel.clickForMcp("lid").startsWith("Clicked"));
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
-        expect(panel.clickForMcp("macros").startsWith("Clicked"));
+        const bool controlsWereShown = synth.getViewState().macrosShown();
+        if (! controlsWereShown)
+            expect(panel.clickForMcp("macros").startsWith("Clicked"));
+        expect(synth.getViewState().macrosShown(), "Controls shown");
         shootLive("top-macros-open", record());
-        expect(panel.clickForMcp("macros").startsWith("Clicked"));
+        if (! controlsWereShown)
+            expect(panel.clickForMcp("macros").startsWith("Clicked"));
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
+        expect(! synth.getViewState().lidOpen, "the Editor hidden");
         shootLive("top-lid-closed", record());
     }
 
@@ -3694,7 +3762,10 @@ public:
         expectEquals(chips(), 12, "twelve chips");
         (void) panel.clickForMcp("source.env3");
         shoot("mods-13");
-        expectEquals(panel.designHeight(), 852 + 50 + (synth.getViewState().macrosOpen ? 98 : 0), "the second line: 50 taller (0.15.0: 852 open, the Pinned bar 98)");
+        // 0.25.0 (D604): the Editor alone with Keys 910; Controls 98 and Play 202 more when shown
+        expectEquals(panel.designHeight(), 910 + 50 + (synth.getViewState().macrosOpen ? 98 : 0) + (synth.getViewState().playOpen ? 202 : 0)
+                                               - (synth.getViewState().keysFolded ? 68 : 0),
+                     "the second line: 50 taller (0.25.0: 910, Controls 98, Play 202)");
         // 0.11.0 (WP34): the chosen chip back to the default, the first shown (was source.env1's click)
         synth.getViewState().selectedModulator = {};
         board.viewChanged();
@@ -3850,10 +3921,14 @@ public:
                 rack.cancelDrag();
                 board.hintDrag();
             }
-        // the Macros strip open
-        expect(panel.clickForMcp("macros").startsWith("Clicked"));
+        // the Macros strip open (0.25.0, D604: Controls, shown at first now; "macros" its old name)
+        const bool controlsWereShown = synth.getViewState().macrosShown();
+        if (! controlsWereShown)
+            expect(panel.clickForMcp("macros").startsWith("Clicked"));
+        expect(synth.getViewState().macrosShown(), "Controls shown");
         shoot("states-macros");
-        expect(panel.clickForMcp("macros").startsWith("Clicked"));
+        if (! controlsWereShown)
+            expect(panel.clickForMcp("macros").startsWith("Clicked"));
         // Solo on layer A: its tab tagged, Muted on B's; the other layer's box with "Edit"
         model.doLayerAction(6, 0);
         shoot("states-tabs");
@@ -3944,8 +4019,11 @@ public:
             juce::PNGImageFormat().writeImageToStream(image, out);
             expectEquals(image.getWidth(), PanelEditor::designWidth, state + ": 1280 wide at 100 %");
         };
+        // 0.25.0 (D604): the closed lid is the Editor hidden with the Play view's lanes shown
         if (synth->getViewState().lidOpen)
             (void) panel->clickForMcp("lid");
+        if (! synth->getViewState().playOpen)
+            expect(panel->clickForMcp("view.play").startsWith("Clicked"));
         board.frame(now); // the tap wanted
         play(0.1);
         for (const int note : { 60, 64, 67 })
@@ -3954,7 +4032,9 @@ public:
         expect(board.arpBox().patternScreen().position() >= 0, "a step lit: " + board.arpBox().patternScreen().says());
         shoot("closed");
 
-        // the lid open on layer A, the Pinned strip, P1's first knob pinned on knob 1
+        // the lid open on layer A, the Pinned strip, P1's first knob pinned on knob 1 (0.25.0: Play hidden again, the
+        // Editor shown)
+        expect(panel->clickForMcp("view.play").startsWith("Clicked"));
         expect(panel->clickForMcp("lid").startsWith("Clicked"));
         expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
         if (! synth->getViewState().macrosOpen)
@@ -4473,10 +4553,18 @@ public:
         expect(panel != nullptr);
         toHome(model);
         model.back(); // the rooms: a list of thirteen
+        // 0.25.0 (D604): the list is the popup under the sound's name, opened as its click opens it
+        if (panel != nullptr && ! panel->board().soundListOpen())
+            panel->board().openBrowser();
+        expect(panel != nullptr && panel->board().soundListOpen(), "the sound list's popup open");
+        if (panel == nullptr)
+            return;
         panel->frameNow();
         // found through the map of names, never by position among children (WP04)
         juce::Component* row = panel->board().map().find("row.1");
-        expect(row != nullptr && row->isVisible(), "the list's first row");
+        expect(row != nullptr && row->isVisible() && panel->board().soundList().isVisible(), "the list's first row");
+        if (row == nullptr)
+            return;
         const auto centre = row->getLocalBounds().getCentre().toFloat();
         auto source = juce::Desktop::getInstance().getMainMouseSource();
         const auto event = [&](juce::ModifierKeys mods)
@@ -4504,15 +4592,26 @@ public:
             row->mouseDown(event(juce::ModifierKeys(juce::ModifierKeys::rightButtonModifier)));
         expectEquals(model.list().title, juce::String("CATEGORIES"), "a right click went back");
 
-        beginTest("Keys: up and down move through a list, Escape goes back");
-        // the list clicked first: since 0.9.5 (U5) the closed list takes the arrows only then, in the app as in a host
+        beginTest("Keys: up and down move through a list, Backspace goes back, Escape closes the popup");
+        // the list clicked first: since 0.9.5 (U5) the list takes the arrows only then, in the app as in a host; 0.25.0
+        // (D604) only while its popup is open; the Editor hidden, so Backspace cannot clear a card in hand (WP39)
+        if (synth->getViewState().lidOpen)
+            panel->board().toggleLid();
+        if (! panel->board().soundListOpen())
+            panel->board().openBrowser();
         panel->board().noteListClick(&panel->board().soundList());
         const int top = model.list().cursor;
         expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::downKey)));
         expectEquals(model.list().cursor, top + 1);
         model.pressMain();
-        expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)));
+        // 0.25.0 (D604): Escape closes the popup first, so Backspace is the key that goes back a level in it
+        expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::backspaceKey)));
         expectEquals(model.list().title, juce::String("CATEGORIES"));
+        expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)));
+        expect(! panel->board().soundListOpen(), "Escape closed the popup");
+        const int closedCursor = model.list().cursor;
+        (void) editor->keyPressed(juce::KeyPress(juce::KeyPress::downKey));
+        expectEquals(model.list().cursor, closedCursor, "with the popup closed the arrows are no one's");
     }
 };
 

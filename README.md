@@ -2,7 +2,7 @@
 
 A bi-timbral, multi-engine synthesizer for Windows, Mac and Linux: virtual analog, FM, wavetable, granular, physical modelling, samples and sound chips, with an arpeggiator and chords, as a VST3 and CLAP plugin and a standalone app. Free and open source.
 
-![CoolSynth with the lid closed: the chain of both layers with its level bars and the scope, the faders, the eight Pinned knobs, the sound list, the arp playing its pattern, the chord and the Voices lane](screenshot.png)
+![CoolSynth in the Ice look: the top card with the chain of both layers, the scope, the faders and six sliders, the bar with the sound's name and the view switch, the eight Pinned knobs, and layer A's source, filter, envelope, modulation and effect cards](screenshot.png)
 
 Two layers play at once, stacked, split or by velocity.
 
@@ -38,9 +38,9 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
 
 - Open the CoolSynth app, or put CoolSynth on an instrument track in your DAW.
 - Play your MIDI keyboard, the on-screen keyboard, or in the app your computer keyboard: A S D F G H J K L are the white keys from C4.
-- Click a sound in the Sounds list, or step through the sounds with ‹ and › at the top.
-- Switch the Arp on, or click Learn in the Chord lane and play a chord.
-- Turn the eight Pinned knobs. Click Open the lid to edit the whole sound.
+- Click the sound's name to pick a sound from the list, or step through the sounds with ‹ and ›.
+- Switch the Arp on in the top bar. Click Play to see the Arp, Chord and Voices; click Learn in the Chord lane and play a chord.
+- Turn the eight Pinned knobs, or edit the whole sound in the Editor.
 
 ## Features
 
@@ -80,26 +80,24 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
 
 ## Interface
 
-The window has a lid.
-- Closed, it shows what you play with: the eight Pinned knobs, the sound list, the arpeggiator, the chord mode and the voice settings.
-- Open, it shows the whole sound for editing, one layer at a time, as rows of cards that fold and expand, with the modulators and the Matrix; the Matrix tab keeps the modulation section under its list.
-- Copy to B and Copy to A copy a layer, or one card, to the other layer.
-
-The signal chain of both layers runs along the top.
+The top card shows the signal chain of both layers and the master effects.
 - Each module has a level bar that turns amber when it drives the next module hard.
-- Click a module to see its output on the scope, synced to the note's pitch.
+- Click a module to see its output on the scope, synced to the note's pitch; the padlock holds the picture.
+- Beside it are faders with meters for Layer A, Layer B, the FX send and the volume; under them, sliders for Balance, Detune, Spread, Glide, Brightness and Space.
 
-Next to it are Glide, Brightness and Space, and faders with meters for Layer A, Layer B, the FX send and the volume.
-
-The eight Pinned knobs are saved with the sound: each is a macro, or any setting you pin to it. They sit in a bar under the top band that you can hide.
+The bar under it holds the layer tabs, the sound's name with Save and Revert, and the view switch.
+- Controls: the eight Pinned knobs, saved with the sound. Each is a macro, or any setting you pin to it.
+- Play: the arpeggiator, the chord mode and the voice settings.
+- Editor: the whole sound, one layer at a time, as rows of cards that fold and expand, with the modulators and the Matrix. Copy to B and Copy to A copy a layer, or one card, to the other layer.
+- Keys: the on-screen keyboard with the pitch and mod wheels.
 
 A dot under a knob shows that it is modulated; hover over the knob or select the source to see the range.
 
-![CoolSynth with the lid open on layer A: the Pinned bar, the source and filter cards with the Amp EG and EG cards beside them, the modulators and the effects](screenshot-lid.png)
+![CoolSynth with Play shown and the Editor hidden: the arp with its pattern and all its settings, the chord and the Voices lane](screenshot-lid.png)
 
 Two themes are in Preferences: Ice (light, the default) and Fresh (dark).
 
-![The Fresh theme with the lid open: the Pinned bar, the source and filter cards with the Amp EG and EG cards beside them, the modulators and the effects](screenshot-fresh.png)
+![The Fresh theme: the top card, the bar, the Pinned knobs and layer A's cards](screenshot-fresh.png)
 
 ## Documentation
 

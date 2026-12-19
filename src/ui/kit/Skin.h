@@ -113,12 +113,20 @@ namespace coolsynth::kit
         // on/off dot's ring; an upright switch's unlit words; the line between Always's knobs and the faders
         juce::Colour labelFill, levelFill, shadowInk, dotRing, optionOffInk, fadersLine;
         float buttonNear = 0.0f;     // a button's 1 px shadow under it, in shadowInk (light .3, dark .35)
-        float tagShadow = 0.0f;      // a lane's name tag's shadow on the lane, in the desk's colour (light .76, dark none)
+        float tagShadow = 0.0f;      // a lane's name tag's two shadows on the lane, in shadowInk, as a share of his alphas (light 1, dark none)
         float patternOpacity = 1.0f; // the grain on the lanes and the Pinned strip (light 1, dark .75 over the strip)
         // 0.13.2 (D566, the rest of the designer's look files): a button on a card or a box (his smallFill, no shadow);
         // the combine block's fill with its mode on and Off; a switched-off card's arcs (his offArc); the Amp EG and EG
         // cards' arcs (his envelope arc)
         juce::Colour smallFill, combineFill, combineOffFill, offArc, envelopeArc;
+        // 0.25.0 (D604, the designer's newest light page "Consolidate master stuff" and his first dark page): the light
+        // line inside a card's and a button's top (light #f3f7f9, dark white at .07); the window's ground outside the
+        // top bar, the hint line and the keys (his page, #050708 in both); a "+" place's fill, dashed edge and words;
+        // the Pinned row's place, an empty place's ring fill and its dots; a number badge's digit (light white, dark
+        // #141b20); the Step seq, Chaos and Drift modulators' arcs and waves (his seq); the Volume meter's fill; the
+        // sound name's and the tempo's wells (his #1a2127); the scope's output trace
+        juce::Colour plateLine, page, plusFill, plusDash, plusInk, pinnedPlace, pinnedEmptyFill, pinnedEmptyDots, badgeInk,
+                     seqHue, volumeFill, nameWell, scopeTrace;
     };
 
     struct Skin

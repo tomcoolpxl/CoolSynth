@@ -60,6 +60,11 @@ namespace coolsynth::kit
         the caller's pixels, so a lane drawn by two sections shows no seam. Drawn into a section's kept image, so a frame
         never draws it. */
     void drawGrain(juce::Graphics&, const Skin&, juce::Rectangle<float> area, float corner, juce::Point<float> origin);
+    /** The title (0.25.0, D606): the designer's own picture of the word (resources/look/title.png, his 1440 by 1080
+        picture cropped to the word with 8 of margin), filling `area` (its own aspect), the same in both looks. Made down
+        to the screen's pixels with an area average, once per size and scale, kept in JUCE's image cache, and drawn
+        pixel for pixel: clean from 100 to 400 %. */
+    void drawTitle(juce::Graphics&, juce::Rectangle<float> area);
     /** A name tag's shadow (0.13.0, the designer's stripShadow, 3px 0 5.5px -3px rgba(13,17,20,.76) on a tag turned
         half round): `shape` 3 smaller, 3 to the left, blurred, in the desk's colour at tagShadow; it shows left of the
         tag only. Nothing on a look with no tagShadow. Drawn into kept images. */
@@ -106,7 +111,7 @@ namespace coolsynth::kit
         (Volume's 0 dB: 5 by 1.5 in ink, 9 left of the middle). */
     void drawFaderStill(juce::Graphics&, const Skin&, juce::Rectangle<float> track, float mark = -1.0f);
     /** Its moving part: the fill from the bottom to `value` in ink at 55 %, and the thumb, 20 by 10 and 3 round, on
-        `value` (0.22.0: Fresh pale, no edge; Ice paler with a 1 px edge). */
+        `value` (0.22.0: Fresh pale, Ice paler, each with a 1 px edge since 0.25.0). */
     void drawFaderMoving(juce::Graphics&, const Skin&, juce::Rectangle<float> track, float value);
     /** Where the thumb lies for `value`. */
     [[nodiscard]] juce::Rectangle<float> faderThumb(juce::Rectangle<float> track, float value);
@@ -153,7 +158,8 @@ namespace coolsynth::kit
         a card or a box, in smallFill, no shadow, no light line, no edge. */
     void drawCap(juce::Graphics&, const Skin&, juce::Rectangle<float>, bool hot = false, bool small = false);
     /** A display set into the panel (.well): the little screen's dark glass, 3 round, its edge and the crisp glass edge. */
-    void drawWell(juce::Graphics&, const Skin&, juce::Rectangle<float>, float corner = 4.0f); // 6: the designer's top bar wells (WP41)
+    void drawWell(juce::Graphics&, const Skin&, juce::Rectangle<float>, float corner = 4.0f, // 6: the designer's top bar wells (WP41)
+                  std::optional<juce::Colour> ground = {}); // 0.25.0: the sound name's and tempo's wells pass nameWell
     /** A lens (.lens): 7 across; lit, amber with a ring; unlit, the off lamp. */
     void drawLens(juce::Graphics&, const Skin&, juce::Point<float> centre, bool on, std::optional<juce::Colour> ring = {});
     /** An effect card's pin (coolsynth-etched-effects-row.html, WP06 effects row): 13 across, 11 on a very narrow

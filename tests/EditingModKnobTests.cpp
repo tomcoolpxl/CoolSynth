@@ -89,7 +89,7 @@ namespace
         if (o.panel != nullptr)
         {
             o.panel->board().setShowingForTesting(true);
-            if (! o.panel->describeForMcp(false).contains("the lid open"))
+            if (! o.synth->getViewState().lidOpen) // 0.25.0 (D604): the Editor view ("lid" leads to view.editor)
                 (void) o.panel->clickForMcp("lid");
             (void) o.panel->clickForMcp("tab.layerA");
             o.panel->frameNow();
@@ -539,7 +539,8 @@ public:
         expect(rack.outlinedNames().contains("card.A.G1.knob.8"), "the keys on the chip outline its targets");
         coolsynth::panel::focus::moveTo(*o.panel, coolsynth::panel::focus::How::mouse);
         o.panel->frameNow();
-        // 0.10.0: with the lid open the macros' names are in the Macros strip, opened by its button
+        // 0.10.0: with the lid open the macros' names are in the Macros strip, opened by its button; 0.25.0 (D604): the
+        // Controls view's pinned row ("macros" leads to view.controls)
         const bool macrosWereOpen = o.synth->getViewState().macrosOpen;
         if (! macrosWereOpen)
             (void) o.panel->clickForMcp("macros");

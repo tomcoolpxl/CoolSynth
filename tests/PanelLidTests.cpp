@@ -1,6 +1,8 @@
 // The lid and the Matrix tab (D375, interface package WP05): the lid opening the window, the tabs, the Matrix's rows as
 // ModRoutings has them, an amount worked with the mouse, removal, scrolling, frames, names, the cost; and the same
 // through the MCP. Groups "Panel" and "MCP server". The processors and editors live on the heap (MSVC Debug frames).
+// 0.25.0 (D604): the lid is the view switch's Editor ("lid" its old name), shown at first; the closed lid's screen went
+// (the Editor hidden leaves the other views).
 
 #include <algorithm>
 #include <memory>
@@ -80,7 +82,7 @@ public:
 
     void runTest() override
     {
-        beginTest("The panel opens on Supersaw with the lid closed");
+        beginTest("The panel opens on Supersaw with Controls, the Editor and the keys shown, Play hidden (D604; before, the lid closed)");
         const juce::ScopedJuceInitialiser_GUI gui;
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetIndex("Supersaw"));
@@ -91,67 +93,74 @@ public:
             return;
         auto& board = panel->board();
         auto& view = synth->getViewState();
-        expect(! view.lidOpen && board.soundList().isVisible() && ! board.editor().isVisible() && ! board.matrix().isVisible());
+        expect(view.lidOpen && view.macrosOpen && ! view.playOpen && ! view.keysFolded && ! board.soundListOpen() && board.editor().isVisible()
+                   && ! board.matrix().isVisible(),
+               "the views at first; the sound list's popup closed");
         auto& matrix = board.matrix();
         auto& map = board.map();
 
-        beginTest("The lid: a click opens it, 950 high (0.15.0), the window keeps its scale; a second closes it; with the keys folded 882 and 524");
+        // 0.25.0 (D604): 280 for the strip and the bar, the pinned row 98, the Editor's lanes 522, the hint line 13 and 26,
+        // the keys 69 (1 with Keys hidden, 68 less)
+        beginTest("The Editor (the lid's old name): a click hides it, 486 high, the window keeps its scale; a second shows it, 1008; with the keys hidden 418 and 940");
         {
-            editor->setSize(640, 296); // half the design size, 592 / 2
+            editor->setSize(640, 504); // half the design size, 1008 / 2
             const double halfScale = 0.5;
             auto* lid = dynamic_cast<coolsynth::panel::CapButton*>(map.find("lid"));
-            expect(lid != nullptr, "the lid's button is in the map");
+            expect(lid != nullptr, "the Editor's button is in the map as lid");
             if (lid != nullptr)
             {
-                expect(! lid->isLit() && lid->text().startsWith("Open the lid"), "closed: " + lid->text());
-                lid->click();
-                expect(view.lidOpen, "open");
+                expect(lid == map.find("view.editor"), "lid is view.editor");
+                expect(lid->isLit() && lid->text() == "Editor", "shown: " + lid->text());
                 expectEquals(view.tab, 0, "the first time on layer A");
-                expectEquals(board.getHeight(), 950);
-                expectEquals(editor->getHeight(), juce::roundToInt(halfScale * 950), "the window keeps its scale");
-                expect(lid->isLit() && lid->text().startsWith("Close the lid"), "open: " + lid->text());
-                expect(map.find("lid") != nullptr && board.editor().isVisible() && ! board.soundList().isVisible(), "the editor in the list's place");
+                expect(board.rack().row(0).isVisible(), "the rack's rows shown");
                 lid->click();
-                expect(! view.lidOpen);
-                expectEquals(board.getHeight(), 592);
-                expectEquals(editor->getHeight(), 296);
+                expect(! view.lidOpen, "hidden");
+                expectEquals(board.getHeight(), 486);
+                expectEquals(editor->getHeight(), juce::roundToInt(halfScale * 486), "the window keeps its scale");
+                expect(! lid->isLit() && lid->text() == "Editor", "hidden: " + lid->text());
+                expect(! board.rack().row(0).isVisible() && board.editor().isVisible(), "the rack's rows gone, the bar's left plate kept");
+                lid->click();
+                expect(view.lidOpen);
+                expectEquals(view.tab, 0, "on the tab it had");
+                expectEquals(board.getHeight(), 1008);
+                expectEquals(editor->getHeight(), 504);
                 board.toggleKeys();
-                expectEquals(board.getHeight(), 524);
+                expectEquals(board.getHeight(), 940);
                 lid->click();
-                expectEquals(board.getHeight(), 882, "open with the keys folded");
-                expectEquals(editor->getHeight(), juce::roundToInt(halfScale * 882)); // the player's scale kept: a fitted size's whole pixels do not change it (0.10.0)
+                expectEquals(board.getHeight(), 418, "hidden with the keys hidden");
+                expectEquals(editor->getHeight(), juce::roundToInt(halfScale * 418)); // the player's scale kept: a fitted size's whole pixels do not change it (0.10.0)
                 lid->click();
-                expectEquals(board.getHeight(), 524);
+                expectEquals(board.getHeight(), 940);
                 board.toggleKeys();
-                expectEquals(board.getHeight(), 592);
+                expectEquals(board.getHeight(), 1008);
             }
         }
 
         beginTest("The window asked to open taller than the screen lowers its scale and is no taller than the screen");
         {
+            (void) clickOn(*panel, "lid"); // the Editor hidden: 486
             const int screen = panel->screenHeight();
-            const double scale = 0.95 * screen / 592.0; // closed, it fits; open, at that scale it would not
-            editor->setSize(juce::roundToInt(1280.0 * scale), juce::roundToInt(592.0 * scale));
-            expect(scale * 950.0 > screen, "the test's scale is large enough: " + juce::String(scale, 3));
+            const double scale = 0.95 * screen / 486.0; // the Editor hidden, it fits; shown, at that scale it would not
+            editor->setSize(juce::roundToInt(1280.0 * scale), juce::roundToInt(486.0 * scale));
+            expect(scale * 1008.0 > screen, "the test's scale is large enough: " + juce::String(scale, 3));
             (void) clickOn(*panel, "lid");
-            logMessage("open at a scale of " + juce::String(scale, 3) + ": the window " + juce::String(editor->getWidth()) + " x "
+            logMessage("the Editor shown at a scale of " + juce::String(scale, 3) + ": the window " + juce::String(editor->getWidth()) + " x "
                        + juce::String(editor->getHeight()) + " on a screen " + juce::String(screen) + " high");
             expect(editor->getHeight() <= screen, "no taller than the screen");
-            expectWithinAbsoluteError(static_cast<double>(editor->getWidth()) / editor->getHeight(), 1280.0 / 950.0, 0.01, "the shape kept");
-            (void) clickOn(*panel, "lid");
-            editor->setSize(1280, 592);
+            expectWithinAbsoluteError(static_cast<double>(editor->getWidth()) / editor->getHeight(), 1280.0 / 1008.0, 0.01, "the shape kept");
+            editor->setSize(1280, 1008);
         }
 
         beginTest("Layer A, Layer B and the Matrix have the same height; switching between them asks for no new window size");
         {
-            (void) clickOn(*panel, "lid");
+            expect(view.lidOpen, "the Editor shown");
             SizeWatch watch;
             editor->addComponentListener(&watch);
             const auto bounds = editor->getBounds();
             for (const char* tab : { "tab.matrix", "tab.layerB", "tab.matrix", "tab.layerA", "tab.matrix" })
             {
                 expect(clickOn(*panel, tab).startsWith("Clicked"), tab);
-                expectEquals(board.getHeight(), 950, tab);
+                expectEquals(board.getHeight(), 1008, tab);
             }
             expectEquals(watch.changes, 0, "no change of the window's size");
             expect(editor->getBounds() == bounds);
@@ -683,10 +692,17 @@ public:
             };
             (void) clickOn(*panel, "lid");
             expect(! view.lidOpen);
-            check("the lid closed");
+            check("the Editor hidden");
+            // 0.25.0 (D604): the Play view's lanes, where the closed lid's were
+            (void) clickOn(*panel, "view.play");
+            expect(view.playOpen);
+            check("the Editor hidden, Play shown");
             (void) clickOn(*panel, "lid");
+            check("all four views");
+            (void) clickOn(*panel, "view.play");
+            expect(! view.playOpen);
             (void) clickOn(*panel, "tab.layerA");
-            check("the lid open on layer A");
+            check("the Editor shown on layer A");
             (void) clickOn(*panel, "tab.matrix");
             check("the Matrix as a list");
             (void) clickOn(*panel, "matrix.fixed.A");
@@ -800,11 +816,15 @@ public:
         auto firstLine = [&] { return readScreen().upToFirstOccurrenceOf("\n", false, false); };
         auto& matrix = panel->board().matrix();
 
-        expect(firstLine().contains("the lid closed"), firstLine());
+        // 0.25.0 (D604): the first line names the four views; the Editor (the lid) shown at first
+        expect(firstLine().contains("Editor shown on Layer A"), firstLine());
         expect(click(R"({"name":"lid"})").startsWith("Clicked lid"));
-        expect(firstLine().contains("the lid open on Layer A"), firstLine());
-        expect(readScreen().contains("lid: button, the lid open"), "the lid's state in its value");
-        expect(readScreen().contains("  search: text field, empty (not shown now)"), "a name whose part the open lid hides says so");
+        expect(firstLine().contains("Editor hidden"), firstLine());
+        expect(readScreen().contains("view.editor: button, Editor, off"), "the Editor's state in its value");
+        expect(click(R"({"name":"lid"})").startsWith("Clicked lid"));
+        expect(firstLine().contains("Editor shown on Layer A"), firstLine());
+        expect(readScreen().contains("view.editor: button, Editor, on"), "the Editor's state in its value");
+        expect(readScreen().contains("  search: text field, empty (not shown now)"), "a name whose part is hidden says so: the sound list's popup closed");
         {
             // a click answers with what the panel says, not with the list of every name (some 4000 tokens with the Matrix)
             const auto answer = click(R"({"name":"tab.matrix"})");
@@ -815,14 +835,14 @@ public:
         expect(click(R"({"name":"tab.matrix"})").startsWith("Clicked tab.matrix"));
         auto screen = readScreen();
         // WP16: the grid first; its holder, its buttons and the knob's box by name; the list a click away
-        expect(screen.upToFirstOccurrenceOf("\n", false, false).contains("the lid open on the Matrix as a grid"), screen.upToFirstOccurrenceOf("\n", false, false));
+        expect(screen.upToFirstOccurrenceOf("\n", false, false).contains("Editor shown on the Matrix as a grid"), screen.upToFirstOccurrenceOf("\n", false, false));
         for (const char* said : { "matrix.cells: grid, ", "matrix.grid: button, lit", "matrix.list: button, unlit", "matrix.box: section, the knob's box, closed",
                                   "matrix.cell.Thickness.A.P2.Ladder.Cutoff: socket, empty" })
             expect(screen.contains("  " + juce::String(said)), juce::String("read_screen lacks ") + said);
         expect(screen.contains("the grid: ") && screen.contains("sockets"), "the grid as text");
         expect(click(R"({"name":"matrix.list"})").startsWith("Clicked matrix.list"));
         screen = readScreen();
-        expect(screen.upToFirstOccurrenceOf("\n", false, false).contains("the lid open on the Matrix as a list"), screen.upToFirstOccurrenceOf("\n", false, false));
+        expect(screen.upToFirstOccurrenceOf("\n", false, false).contains("Editor shown on the Matrix as a list"), screen.upToFirstOccurrenceOf("\n", false, false));
         expect(screen.contains("MATRIX: "), "the routings as text");
         // 0.11.0 (WP34 bundle 3): the target by its name, "A · Ladder · Cutoff"
         expect(screen.contains(juce::String(juce::CharPointer_UTF8("Warmth \xe2\x86\x92 A \xc2\xb7 Ladder \xc2\xb7 Cutoff   -35 %"))), "Warmth's row: the setting's own text");
@@ -928,10 +948,10 @@ public:
         expect(readScreen().contains("90 %"), "read_screen says it");
         expectWithinAbsoluteError(synth->getValueTreeState().getParameter("pA.mod2.amount")->convertFrom0to1(synth->getValueTreeState().getParameter("pA.mod2.amount")->getValue()), 0.9f, 1.0e-4f, "\"90 %\" is 0.9");
         expect(firstText(call(R"({"name":"set_values","arguments":{"values":{"pA.mod2.amount":"-35"}}})")).contains("pA.mod2.amount = -35 %"), "a bare -35 is -35 %");
-        expect(static_cast<bool>(call(R"({"name":"screenshot","arguments":{"area":"soundList"}})")["result"]["isError"]), "the sound list is not in view with the lid open");
+        expect(static_cast<bool>(call(R"({"name":"screenshot","arguments":{"area":"soundList"}})")["result"]["isError"]), "the sound list's popup is not in view while closed");
 
         expect(click(R"({"name":"lid"})").startsWith("Clicked lid"));
-        expect(firstLine().contains("the lid closed"));
+        expect(firstLine().contains("Editor hidden"), firstLine());
         editor.reset();
     }
 };
@@ -980,7 +1000,7 @@ public:
             return;
         auto& matrix = panel->board().matrix();
         auto& map = panel->board().map();
-        expect(panel->clickForMcp("lid").startsWith("Clicked"));
+        // 0.25.0 (D604): the Editor shown at first; the Matrix tab shows it in any case
         expect(panel->clickForMcp("tab.matrix").startsWith("Clicked"));
         expect(panel->clickForMcp("matrix.list").startsWith("Clicked"));
         // six rows more on layer A, then every row listed a curve, the six in turn, from the last up (as D431's picture)
@@ -1018,7 +1038,6 @@ public:
             for (const juce::String whole : { "Exponential", "Logarithmic" })
                 expect(seen.contains(whole) == wordsShown.contains(whole), whole + ": drawn whole only where it fits");
         }
-        expect(panel->clickForMcp("lid").startsWith("Clicked"));
         while (synth->undo())
             ;
         editor.reset();
@@ -1029,7 +1048,9 @@ static PanelMatrixCurveWordTests panelMatrixCurveWordTests;
 
 /* The window's heights of 0.10.0 (WP29 "The totals", bundle 5): 869 with the lid open, 941 with the Macros strip, 923
    and 995 when the modulator chips take a second line (more than 11 sources in use), 539 with the lid closed (0.10.1, WP30; before, 599; earlier
-   1082 and 614). The board follows each. */
+   1082 and 614). The board follows each.
+   0.25.0 (D604): the four views stacked under the strip and the bar (280): Controls 98, Play 202, the Editor 522 (50 more
+   with a second line of tiles), the hint line 13 and 26, the keys 69. */
 class PanelHeightsTests final : public juce::UnitTest
 {
 public:
@@ -1037,7 +1058,7 @@ public:
 
     void runTest() override
     {
-        beginTest("852 lid open, 950 with the Pinned bar, 902 and 1000 with a second line of tiles, 592 lid closed (0.15.0)");
+        beginTest("910 with the Editor, 1008 with Controls, 960 and 1058 with a second line of tiles, 388 the Editor hidden, 590 with Play (0.25.0)");
         const juce::ScopedJuceInitialiser_GUI gui;
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetIndex("Supersaw"));
@@ -1054,16 +1075,21 @@ public:
             expectEquals(panel->designHeight(), wanted, what);
             expectEquals(board.getHeight(), wanted, what + ": the board");
         };
-        if (synth->getViewState().lidOpen)
-            (void) clickOn(*panel, "lid");
-        height(592, "the lid closed");
+        expect(synth->getViewState().lidOpen && ! synth->getViewState().playOpen, "the Editor shown, Play hidden at first");
+        height(910, "the Editor shown, Controls hidden");
+        expect(clickOn(*panel, "lid").startsWith("Clicked"));
+        height(388, "the Editor hidden: the strip, the bar, the hint line and the keys");
+        expect(clickOn(*panel, "view.play").startsWith("Clicked"));
+        height(590, "Play shown");
+        expect(clickOn(*panel, "view.play").startsWith("Clicked"));
+        height(388, "Play hidden again");
         expect(clickOn(*panel, "lid").startsWith("Clicked"));
         expect(clickOn(*panel, "tab.layerA").startsWith("Clicked"));
-        height(852, "the lid open");
+        height(910, "the Editor shown");
         expect(clickOn(*panel, "macros").startsWith("Clicked"));
-        height(950, "the Pinned bar shown");
+        height(1008, "Controls shown");
         expect(clickOn(*panel, "macros").startsWith("Clicked"));
-        height(852, "hidden again");
+        height(910, "hidden again");
         // more than 11 sources in use: routings onto layer A's card knobs until a second line of chips shows
         const auto chipsShown = [&]
         {
@@ -1090,12 +1116,12 @@ public:
         panel->frameNow();
         logMessage("chips shown: " + juce::String(chipsShown()));
         expect(chipsShown() > 11, "more than 11 chips");
-        height(902, "a second line of chips");
+        height(960, "a second line of chips");
         expect(clickOn(*panel, "macros").startsWith("Clicked"));
-        height(1000, "and the Pinned bar");
+        height(1058, "and Controls");
         expect(clickOn(*panel, "macros").startsWith("Clicked"));
         expect(clickOn(*panel, "lid").startsWith("Clicked"));
-        height(592, "the lid closed again");
+        height(388, "the Editor hidden again");
         editor.reset();
     }
 };

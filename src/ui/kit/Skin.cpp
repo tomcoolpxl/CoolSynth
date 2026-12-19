@@ -109,7 +109,7 @@ namespace coolsynth::kit
         p.buttonInk = C(0xffe4ebef);
         p.buttonEdge = juce::Colours::transparentBlack; // his buttons have no edge, a shadow instead
         p.tabOn = C(0xffe4ebef);
-        p.tabOnInk = C(0xff161c21);
+        p.tabOnInk = C(0xff141b20);    // 0.25.0: his chosen tab's and badges' words (DraftDark line 1130, 299)
         p.track = C(0xff0e1317);
         p.knobCap = C(0xff525f69);     // derived: the middle of his dark cap's gradient
         p.knobEdge = C(0xff525f69);
@@ -141,8 +141,8 @@ namespace coolsynth::kit
         p.blackKey = C(0xff0d1114);
         p.keyRange = C(0xffff8a1f);
         p.chosenFill = 0.30f;
-        p.thumb = C(0xffdfe7eb);       // 0.22.0 (D597): a fader's block handle, the designer's first version, no edge
-        p.thumbEdge = juce::Colours::transparentBlack;
+        p.thumb = C(0xffdfe7eb);       // 0.22.0 (D597): a fader's block handle, the designer's first version
+        p.thumbEdge = C(0xff0b0f12);   // 0.25.0: its 1 px edge (DraftDark line 37)
         p.amberOnWell = C(0xffffb35c);
         p.keyOffWell = C(0xff686d73);
         p.barTrack = C(0xff0e1317);
@@ -156,8 +156,8 @@ namespace coolsynth::kit
         p.meterOver = C(0xffffb35c);
         // the sound's 8 macros as picked (D380), the bright set for a dark card
         p.macro = { C(0xff6db7ff), C(0xff9fd06a), C(0xff7fd3e8), C(0xfff060e8), C(0xffff8496), C(0xffffb890), C(0xfff2ea6a), C(0xff7ef0b4) };
-        p.plateNear = 0.35f;           // his cards: 0 1px 2px rgba(0,0,0,.35)
-        p.buttonNear = 0.35f;
+        p.plateNear = 0.5f;            // 0.25.0: his cards and buttons, 0 1px 2px rgba(0,0,0,.5) (DraftDark line 19, 28)
+        p.buttonNear = 0.5f;
         p.shadowInk = juce::Colours::black;
         p.floatNear = 0.45f;
         p.floatFar = 0.2f;
@@ -184,9 +184,23 @@ namespace coolsynth::kit
         p.patternOpacity = 0.75f;      // patternDark.png at 75 % over #1e262c
         p.smallFill = C(0xff36424b);   // 0.13.2: his smallFill, combineFill, combineOffFill, offArc, envelope arc
         p.combineFill = C(0xff4d2637);
-        p.combineOffFill = C(0xff313b43);
-        p.offArc = C(0xff5d6d78);
+        p.combineOffFill = C(0xff2f3a41); // 0.25.0: DraftDark line 826
+        p.offArc = C(0xff7f909b);      // 0.25.0: his HUE.off (DraftDark line 611)
         p.envelopeArc = C(0xffb9a8ff);
+        // 0.25.0 (D604): the first dark page's values for the parts named in Skin.h
+        p.plateLine = juce::Colours::white.withAlpha(0.07f);
+        p.page = C(0xff050708);
+        p.plusFill = C(0xff1e262c);
+        p.plusDash = C(0xff5d6d78);
+        p.plusInk = C(0xff9aabb6);
+        p.pinnedPlace = C(0xff252d33);
+        p.pinnedEmptyFill = C(0xff3c4953);
+        p.pinnedEmptyDots = C(0xff7f909b);
+        p.badgeInk = C(0xff141b20);
+        p.seqHue = C(0xffffd166);
+        p.volumeFill = C(0xff19d3a2);
+        p.nameWell = C(0xff1a2127);
+        p.scopeTrace = C(0xfff4f8fa);
         sharedParts(p);
         return p;
     }
@@ -252,7 +266,7 @@ namespace coolsynth::kit
         p.keyRange = C(0xffff8a1f);
         p.chosenFill = 0.30f;
         p.thumb = C(0xffeef3f6);       // 0.22.0 (D597): a fader's block handle, the designer's first version (his 12 and 13
-        p.thumbEdge = C(0xff4a5a65);   // Dec light exports), a 1 px edge
+        p.thumbEdge = C(0xff05080a);   // Dec light exports), a 1 px edge; 0.25.0: the newest page's edge (Consolidate line 39)
         p.amberOnWell = C(0xffffb35c);
         p.keyOffWell = C(0xff686d73);
         p.barTrack = C(0xff2b3740);
@@ -262,7 +276,7 @@ namespace coolsynth::kit
         p.meterTrack = C(0xff2b3740);
         p.meterFill = C(0xff9fb0ba);
         p.meterAmber = C(0xffffb35c);
-        p.meterTick = C(0xffffffff);
+        p.meterTick = C(0xfff4f8fa);   // 0.25.0: his peak mark (Consolidate line 115)
         p.meterOver = C(0xff8a4400);
         // the macros darkened for the pale card
         p.macro = { C(0xff1f6fe0), C(0xff1f8a36), C(0xff0a7fa6), C(0xffc81ac0), C(0xffd8304e), C(0xff96582a), C(0xff7d7d00), C(0xff008f66) };
@@ -290,13 +304,27 @@ namespace coolsynth::kit
         p.dotRing = C(0xff1f2a31);
         p.optionOffInk = C(0xff7d8c96);
         p.fadersLine = C(0xff9fb0ba);
-        p.tagShadow = 0.76f;           // 3px 0 5.5px -3px rgba(13,17,20,.76): onto the lane, beside the tag
+        p.tagShadow = 1.0f;            // 0.25.0: his two, 1.5px 0 2px -0.5px rgba(31,42,49,.25) and 4px 0 6px -3px rgba(31,42,49,.45)
         p.patternOpacity = 1.0f;
         p.smallFill = C(0xffc3cfd6);   // 0.13.2: his smallFill, combineFill, combineOffFill, offArc, envelope arc
         p.combineFill = C(0xffe6b9c8);
         p.combineOffFill = C(0xffd3dde3);
         p.offArc = C(0xff7f909b);
         p.envelopeArc = C(0xffb9a8ff);
+        // 0.25.0 (D604): the newest light page's values for the parts named in Skin.h
+        p.plateLine = C(0xfff3f7f9);
+        p.page = C(0xff050708);
+        p.plusFill = C(0xffc0ccd3);
+        p.plusDash = C(0xff5d6d78);
+        p.plusInk = C(0xff3a4852);
+        p.pinnedPlace = C(0xffc0ccd3);
+        p.pinnedEmptyFill = C(0xffbdcbd2);
+        p.pinnedEmptyDots = C(0xff7f909b);
+        p.badgeInk = C(0xffffffff);
+        p.seqHue = C(0xffffd166);
+        p.volumeFill = C(0xff19d3a2);
+        p.nameWell = C(0xff1a2127);
+        p.scopeTrace = C(0xfff4f8fa);
         sharedParts(p);
         return p;
     }

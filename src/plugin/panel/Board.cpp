@@ -3,10 +3,10 @@
 
 #include "plugin/panel/ArpBox.h"
 #include "plugin/panel/Browser.h"
-#include "plugin/panel/ClosedLid.h"
 #include "plugin/panel/Controller.h"
 #include "plugin/panel/Drag.h"
 #include "plugin/panel/SaveSound.h"
+#include "plugin/panel/TopLayout.h"
 #include "presets/MySounds.h"
 #include "interface/InterfaceModel.h"
 #include "interface/ModRoutings.h"
@@ -546,24 +546,35 @@ namespace coolsynth::panel
         look.valueMarks = synth.panelValueMarks();
         const Section::Context context { look, ledger, [this] { return getLocalBounds().toFloat(); }, [this] { return resizing(); } };
         const auto changed = [this] { catchUp(); };
-        play = std::make_unique<PlayStrip>(context, synth, model, names,
-                                           PlayStrip::Actions { [this] { if (host.showPrefs) host.showPrefs(); },
-                                                                [this](int place, juce::Component& near) {
-                                                                    if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(&near); k != nullptr && host.knobMenu)
-                                                                        host.knobMenu(near, k->name, place);
-                                                                },
-                                                                changed, [this] { toggleLid(); }, [this] { toggleMacros(); },
-                                                                [this](const juce::String&, const juce::String& head, juce::Component& near)
-                                                                { if (host.knobMenu) host.knobMenu(near, head, 0); },
-                                                                [this](int layer, const juce::String& card) { openCard(layer, card); },
-                                                                [this] { openBrowser(); },
-                                                                // a macro's name dragged onto a knob (WP09): the rack runs it
-                                                                [this](int source, const juce::Component& from) { cards->startDrag(source, from); },
-                                                                [this](const juce::MouseEvent& e) { cards->moveDrag(e); },
-                                                                [this](const juce::MouseEvent& e) { (void) cards->dropDrag(e); },
-                                                                // Undo and Redo on the top bar (WP15, TODO 53)
-                                                                [this](bool redo) { undoStep(redo); },
-                                                                [this](bool redo) { return stepWords(redo); } });
+        // the strip's actions by name (D604: the view switch's Play and Keys came last)
+        PlayStrip::Actions stripActions;
+        stripActions.showPrefs = [this] { if (host.showPrefs) host.showPrefs(); };
+        stripActions.learnMenu = [this](int place, juce::Component& near)
+        {
+            if (auto* k = dynamic_cast<coolsynth::controls::Knob*>(&near); k != nullptr && host.knobMenu)
+                host.knobMenu(near, k->name, place);
+        };
+        stripActions.changed = changed;
+        // the view switch (D604): Editor, Controls, Play, Keys
+        stripActions.toggleLid = [this] { toggleLid(); };
+        stripActions.toggleMacros = [this] { toggleMacros(); };
+        stripActions.togglePlay = [this] { togglePlay(); };
+        stripActions.toggleKeys = [this] { toggleKeys(); };
+        stripActions.learnSettingMenu = [this](const juce::String&, const juce::String& head, juce::Component& near)
+        {
+            if (host.knobMenu)
+                host.knobMenu(near, head, 0);
+        };
+        stripActions.openCard = [this](int layer, const juce::String& card) { openCard(layer, card); };
+        stripActions.openBrowser = [this] { openBrowser(); }; // D604: the sound list's popup
+        // a macro's name dragged onto a knob (WP09): the rack runs it
+        stripActions.startDrag = [this](int source, const juce::Component& from) { cards->startDrag(source, from); };
+        stripActions.moveDrag = [this](const juce::MouseEvent& e) { cards->moveDrag(e); };
+        stripActions.dropDrag = [this](const juce::MouseEvent& e) { (void) cards->dropDrag(e); };
+        // Undo and Redo on the top bar (WP15, TODO 53)
+        stripActions.undoStep = [this](bool redo) { undoStep(redo); };
+        stripActions.stepWords = [this](bool redo) { return stepWords(redo); };
+        play = std::make_unique<PlayStrip>(context, synth, model, names, std::move(stripActions));
         play->onSave = [this] { saveSound().show(); }; // the top bar's Save (K12, 0.9.5): the box Prefs' row opens
         // a free knob's "+" (0.11.0, WP34 bundle 4): its click pick mode, its drag the rack's pin drag
         play->onPick = [this](int knob) { startPick(knob); };
@@ -591,9 +602,17 @@ namespace coolsynth::panel
             cards->startPinDrag(knob, from);
         };
         list = std::make_unique<SoundList>(context, model, names, changed);
+        // D604: the popup's head line, its Browse… and its Escape
+        list->roomLine = [this] { return roomLine(); };
+        list->onBrowse = [this] { openFullBrowser(); };
+        list->onClose = [this] { (void) closeSoundList(); };
+        names.add("sound.list", *list, [this]
+        {
+            return juce::String("popup, the sound list, ") + (soundListOpen() ? "open under the sound's name (Escape, a click outside or the name's click closes it)"
+                                                                               : "closed (a click on sound.name opens it)");
+        });
         lidFace = std::make_unique<Editor>(context, synth.getViewState(), model, synth.getValueTreeState(), names, [this](int tab) { showTab(tab); }, changed);
         lidFace->notice = [this](const juce::String& text) { setNotice(text, 5000); };
-        lidFace->knobMenu = [this](juce::Component& near, const juce::String& head) { if (host.knobMenu) host.knobMenu(near, head, 0); };
         routings = std::make_unique<Matrix>(context, synth, names, changed);
         routings->onNotice = [this](const juce::String& text) { setNotice(text, 5000); };
         cards = std::make_unique<Rack>(context, synth, names,
@@ -623,7 +642,7 @@ namespace coolsynth::panel
                                                        [this](const juce::String& text) { setNotice(text, 5000, true); } });
         cards->noteFilled();
         cards->setPinnedBar(&play->macroStrip()); // 0.22.0 (D591): where a tile lands on the Matrix tab
-        hint =std::make_unique<HintLine>(context, synth.getViewState(), names, [this] { toggleKeys(); });
+        hint = std::make_unique<HintLine>(context, names);
         saying = std::make_unique<Announcer>(*this);
         hint->onNotice = [this](const juce::String& words, bool important) { saying->say(words, important); }; // WP12: every notice said
         // q13 A (after 0.11.0): the notice's Undo button is the top bar's Undo; a new undo step ends it
@@ -661,14 +680,11 @@ namespace coolsynth::panel
             const auto w = synth.wheelsHeard();
             return std::array<int, 4> { w.bend, w.mod, static_cast<int>(w.bends), static_cast<int>(w.mods) };
         };
-        // the Arp and Chord box (WP10 chunk 7): over the list's panel beside the list, open over the hint line
+        // the Play view's Arp, Chord and Voices lanes (D604; WP10 chunk 7's box, WP30's lanes)
         arps = std::make_unique<ArpBox>(context, synth, model, names,
                                         ArpBox::Actions { [this](const juce::String&, const juce::String& head, juce::Component& near)
                                                           { if (host.knobMenu) host.knobMenu(near, head, 0); },
-                                                          changed,
-                                                          // WP38: the Arp lane's width moved; the Sounds lane follows in the same pass
-                                                          [this](bool arpOn) { if (list != nullptr) list->setArpOn(arpOn); } });
-        list->setArpOn(arps->arpOnShown());
+                                                          changed });
         for (auto* section : sections())
             addChildComponent(*section);
         // the regions a screen reader hears (WP12): each section a named group; the rack's rows name themselves
@@ -676,7 +692,7 @@ namespace coolsynth::panel
         list->nameRegion("Sound list");
         lidFace->nameRegion("Tabs");
         routings->nameRegion("Matrix");
-        arps->nameRegion("Arp");
+        arps->nameRegion("Play");
         hint->nameRegion("Hint line");
         keys->nameRegion("Keys");
         pinBadges = std::make_unique<PinBadges>(look, model);
@@ -691,6 +707,8 @@ namespace coolsynth::panel
         // an armed macro's cover (WP35): with pick mode's, over the drag, under the dialogs and the menus
         armCover = std::make_unique<ArmCover>(*this);
         addChildComponent(*armCover);
+        // D604: the sound list's popup over every section and cover, under the dialogs and the menus added after it
+        list->toFront(false);
         preferences =std::make_unique<Prefs>(context, synth, names); // last: over everything when shown (D399)
         addChildComponent(*preferences);
         // the sound browser (WP10 chunks 8 to 10), over Preferences, under the small boxes it opens and the menus
@@ -791,6 +809,7 @@ namespace coolsynth::panel
         setWanted(false);
         removeMouseListener(this);
         names.remove(*mark);
+        names.remove(*list); // "sound.list", the board's name for the popup
         menus = nullptr;
         boxes = nullptr;
         controllerSetup = nullptr;
@@ -806,79 +825,76 @@ namespace coolsynth::panel
         // in the order they lie on each other: the rack's unfolded card and the knob's box over its rows
         // the lid's row (the lid's button, and the Macros button at the tab row's end) and the Macros strip over the
         // editor's face (0.10.0)
-        std::vector<Section*> all { play.get(), list.get(), lidFace.get(), routings.get(), &play->lidRow(), &play->macroStrip() };
+        // D604: the editor's section (the bar's left plate and the ground to the hint line) under the bar's middle and
+        // right plates (the strip's lid row), the pinned row and the Play lanes; the sound list's popup over all (the
+        // constructor brings it to the front)
+        std::vector<Section*> all { play.get(), lidFace.get(), routings.get(), &play->lidRow(), &play->macroStrip() };
         for (auto* s : cards->sections())
             all.push_back(s);
         all.push_back(hint.get());
         all.push_back(keys.get());
-        all.push_back(arps.get()); // the Arp and Chord box over the hint line when open (D395)
+        all.push_back(arps.get());
+        all.push_back(list.get());
         return all;
     }
 
     void Board::layOut()
     {
-        // WP29's sections, top to bottom: the top bar and the strip 0 to 164. The lid closed (WP30): the lanes Sounds,
-        // Arp and Chord at 172, 192 high, the Macros and the lid's buttons at their open-lid places over the Chord lane,
-        // the Macros strip (72) under the lanes while its button shows it, 8 of ground. The lid open: the editor from 164
-        // to the hint line, its tab row with the lid's row at its right end, the Macros strip under it while its button
-        // has it open (the rack's rows and the Matrix 72 lower then). The hint line, 26; the keys, 69 (none folded).
+        // 0.25.0 (D604, TopLayout.h): the top bar and the top card 0 to 232 (the strip); the bar 10 under it, its plates
+        // 38 high; then each view shown 10 under what is above it: Controls (the pinned row, 88), Play (the Arp, Chord and
+        // Voices lanes, 192), Editor (the layer tabs' lanes or the Matrix); the hint line 13 under the last, 26; the keys,
+        // 69, or the frame's edge alone with Keys hidden. The editor's section is the ground from the strip to the hint
+        // line in every view, its top 48 the bar's left plate; the rest of the bar, the pinned row and the lanes lie over it.
         const auto& view = synth.getViewState();
         const bool folded = view.keysFolded, open = view.lidOpen;
         setSize(designWidth, designHeight());
-        const int body = designHeight() - PlayStrip::height - HintLine::height - (folded ? 1 : KeysRow::height);
+        const int hintTop = designHeight() - HintLine::height - (folded ? 1 : KeysRow::height);
         int y = 0;
-        play->setBounds(0, y, designWidth, PlayStrip::height);
-        y += PlayStrip::height;
+        play->setBounds(0, y, designWidth, topLayout::stripHeight);
+        y += topLayout::stripHeight;
+        const int groundTop = y; // the editor's section from here to the hint line
         auto& lidRow = play->lidRow();
         auto& macroStrip = play->macroStrip();
         const bool macrosShown = view.macrosShown();
+        // the bar's middle and right plates (the sound's name, Save and Revert; the eye and the view switch): the strip's
+        lidRow.setBounds(PlayStrip::barRowBounds());
+        y += topLayout::barHeight;
+        // Controls: the pinned row's section (its 10 and 88)
+        if (macrosShown)
         {
-            // the tab row's right end, from 5 before the Macros button, in both faces (WP30 fork 1 A: the buttons at
-            // their open-lid places with the lid closed too)
-            // WP40: the lid open, the designer's tab row 38 (10 and 28), Hide pinned and Close the lid at its right end
-            // WP42: the lid closed, the designer's column of two buttons at the lanes' right, 5 of ground round it
-            if (open)
-            {
-                const int left = static_cast<int>(std::floor(PlayStrip::macrosButtonArea(open).getX())) - 5;
-                lidRow.setBounds(left, y, designWidth - left, PlayStrip::openLidRowHeight);
-            }
-            else
-                lidRow.setBounds(closedLid::buttonsColumn(macrosShown).getSmallestIntegerContainer().expanded(5, 0).withHeight(
-                    juce::roundToInt(2.0f * PlayStrip::closedButtonHeight + closedLid::gap)));
+            macroStrip.setBounds(0, y, designWidth, topLayout::sectionGap + topLayout::pinnedLaneHeight);
+            y = macroStrip.getBottom();
         }
-        // the Pinned bar (WP40: its 10 and 88): with the lid open under the tab row; closed, under the strip (WP42)
-        if (open)
-            macroStrip.setBounds(0, y + PlayStrip::openLidRowHeight, designWidth, PlayStrip::pinnedBarHeight);
-        else
-            macroStrip.setBounds(0, y, designWidth, PlayStrip::pinnedBarHeight);
-        // the lid closed: the list's section is the lanes' ground from the strip to the hint line, the Sounds lane drawn
-        // in it; the Arp and Chord lanes (ArpBox) and the Macros strip lie over it (WP30)
-        list->setBounds(0, y, designWidth, body);
-        lidFace->setBounds(0, y, designWidth, body);
-        const int matrixTop = Editor::tabRowHeight + (open && view.macrosOpen ? PlayStrip::pinnedBarHeight : 0);
-        cards->setEditorBottom(y + body);
-        cards->layOut(y, open && view.tab < 2, open && view.tab == 2);
+        // Play: the lanes 10 under what is above
+        if (view.playOpen)
+        {
+            arps->setLanesTop(y + topLayout::sectionGap);
+            y += topLayout::sectionGap + topLayout::playLanesHeight;
+        }
+        // Editor: the rack's first lane 10 under what is above (Rack::measures), the Matrix from here; the hint line 13
+        // under the effects' lane
+        const int editorTop = y;
+        lidFace->setBounds(0, groundTop, designWidth, hintTop - groundTop);
+        cards->setEditorBottom(hintTop);
+        cards->layOut(editorTop, open && view.tab < 2, open && view.tab == 2);
         // 0.22.0 (D591): on the Matrix tab the modulation lane lies at the editor's foot; the Matrix takes the height over
         // it, its lane's foot 13 in, so 9 of ground between the two lanes as between the layer tab's
-        const int matrixBottom = open && view.tab == 2 ? cards->strip().getY() : y + body;
-        routings->setBounds(0, y + matrixTop, designWidth, std::max(0, matrixBottom - (y + matrixTop)));
+        const int matrixBottom = open && view.tab == 2 ? cards->strip().getY() : hintTop;
+        routings->setBounds(0, editorTop, designWidth, std::max(0, matrixBottom - editorTop));
         routings->setFootRule(! (open && view.tab == 2)); // the lanes apart by their gap alone, no rule between them
         lidFace->covered.clear();
-        if (open)
-        {
-            lidFace->covered.add(lidRow.getBounds().translated(0, -y));
-            if (macrosShown)
-                lidFace->covered.add(macroStrip.getBounds().translated(0, -y));
-        }
+        lidFace->covered.add(lidRow.getBounds().translated(0, -groundTop));
+        if (macrosShown)
+            lidFace->covered.add(macroStrip.getBounds().translated(0, -groundTop));
         if (open)
         {
             for (int r = 0; r < 3; ++r)
                 if (cards->row(r).isVisible())
-                    lidFace->covered.add(cards->row(r).getBounds().translated(0, -y)); // the rows lie over the editor's ground
-            lidFace->covered.add(cards->strip().getBounds().translated(0, -y)); // 0.22.0: on the Matrix tab too
-            lidFace->covered.add(cards->modulatorRow().getBounds().translated(0, -y));
+                    lidFace->covered.add(cards->row(r).getBounds().translated(0, -groundTop)); // the rows lie over the editor's ground
+            lidFace->covered.add(cards->strip().getBounds().translated(0, -groundTop)); // 0.22.0: on the Matrix tab too
+            lidFace->covered.add(cards->modulatorRow().getBounds().translated(0, -groundTop));
         }
-        y += body;
+        y = hintTop;
         // WP29: Ice's pale face from under the top bar (48, 0.15.0) to 4 above the hint line, 6 in from each side
         if (const juce::Rectangle<float> face { 6.0f, 48.0f, static_cast<float>(designWidth) - 12.0f, static_cast<float>(y) - 4.0f - 48.0f }; face != look.face)
         {
@@ -898,17 +914,13 @@ namespace coolsynth::panel
             if (shown)
                 s.lookAgain();
         };
-        show(*list, ! open);
         show(lidRow, true);
         show(macroStrip, macrosShown);
-        if (open)
-            arps->setOpened(false); // WP38: the whole Arp closes with the lid opening
-        arps->setPinnedShown(macrosShown); // WP42: the lanes 10 under the Pinned bar, or under the strip
-        list->setPinnedShown(macrosShown);
-        arps->setBounds(arps->boundsOnBoard()); // the Arp, Voices and Chord lanes (WP30, WP38)
-        show(*arps, ! open);
-        show(*lidFace, open);
+        show(*arps, view.playOpen);
+        show(*lidFace, true); // the bar's left plate and the ground, in every view (D604)
         show(*routings, open && view.tab == 2);
+        // the sound list's popup keeps its place under the name, inside the board as tall as it is now
+        list->setBounds(SoundList::boundsOn(designHeight()));
         show(*keys, ! folded);
         cards->dragLayer().setBounds(getLocalBounds());
         pinBadges->setBounds(getLocalBounds());
@@ -1210,8 +1222,8 @@ namespace coolsynth::panel
         // JUCE raises no expand-collapse change, so a fold says itself, as the lid does: each by the words of its
         // place, only when the player acted (a sound or a project restoring the view says nothing)
         const auto& view = synth.getViewState();
+        // D604: Keys is a view now; toggleKeys says it with the other three (viewsMoved)
         const juce::StringArray now {
-            view.keysFolded ? "Keys hidden" : "Keys shown",
             view.modulatorRowFolded ? "Modulators closed" : "Modulators open",
             view.fixedRowsOpen[0] ? "Layer A fixed routings open" : "Layer A fixed routings closed",
             view.fixedRowsOpen[1] ? "Layer B fixed routings open" : "Layer B fixed routings closed" };
@@ -1414,7 +1426,7 @@ namespace coolsynth::panel
                 focus::collect(play->lidRow(), all);
             if (focus::shownWithin(&play->macroStrip(), this))
                 focus::collect(play->macroStrip(), all);
-            static const juce::StringArray global { "glide", "brightness", "space" };
+            static const juce::StringArray global { "tab.balance", "tab.detune", "tab.spread", "glide", "brightness", "space" }; // the top card's six sliders (0.25.0, D604)
             const auto regionOf = [&](juce::Component* c)
             {
                 const auto name = names.nameOf(*c);
@@ -1422,9 +1434,10 @@ namespace coolsynth::panel
                        : global.contains(name) || name.startsWith("fader.") ? 3 : 0;
             };
             static const char* const playRegions[] { "Top bar", "Picture", "Pinned", "Global" };
-            // the lid closed (WP30): the top bar, the strip, Sounds, Arp, Chord, then the Macros strip over the keys
-            const bool closed = ! synth.getViewState().lidOpen;
-            for (int r : closed ? std::initializer_list<int> { 0, 1, 3 } : std::initializer_list<int> { 0, 1, 2, 3 })
+            // D604, top to bottom: the top bar, the top card, Global; the sound list's popup while open; the bar (the
+            // tabs and Copy; the strip's view switch is in the top bar's region); the pinned row with Controls shown;
+            // the Play lanes, the Arp's and the Chord's each a region; the editor's lanes
+            for (int r : { 0, 1, 3 })
             {
                 focus::Region region { playRegions[r], {} };
                 for (auto* c : all)
@@ -1433,25 +1446,24 @@ namespace coolsynth::panel
                 if (! region.controls.empty())
                     out.push_back(std::move(region));
             }
-            if (closed)
-            {
+            if (soundListOpen())
                 add("Sound list", { list.get() });
-                // the Arp lane's controls, then the Chord lane's, each a region of its own
-                for (int lane = 0; lane < 2; ++lane)
-                {
-                    std::vector<juce::Component*> laneControls;
-                    if (focus::shownWithin(arps.get(), this))
-                        focus::collect(*arps, laneControls);
-                    focus::Region region { lane == 0 ? "Arp" : "Chord", {} };
-                    for (auto* c : laneControls)
-                        if (names.nameOf(*c).startsWith("chord.") == (lane == 1))
-                            region.controls.push_back(c);
-                    if (! region.controls.empty())
-                        out.push_back(std::move(region));
-                }
-                focus::Region region { playRegions[2], {} };
-                for (auto* c : all)
-                    if (regionOf(c) == 2)
+            add("Tabs", { lidFace.get() });
+            focus::Region pinned { playRegions[2], {} };
+            for (auto* c : all)
+                if (regionOf(c) == 2)
+                    pinned.controls.push_back(c);
+            if (! pinned.controls.empty())
+                out.push_back(std::move(pinned));
+            // the Arp lane's controls (the Voices lane's with them), then the Chord lane's, each a region of its own
+            for (int lane = 0; lane < 2; ++lane)
+            {
+                std::vector<juce::Component*> laneControls;
+                if (focus::shownWithin(arps.get(), this))
+                    focus::collect(*arps, laneControls);
+                focus::Region region { lane == 0 ? "Arp" : "Chord", {} };
+                for (auto* c : laneControls)
+                    if (names.nameOf(*c).startsWith("chord.") == (lane == 1))
                         region.controls.push_back(c);
                 if (! region.controls.empty())
                     out.push_back(std::move(region));
@@ -1460,7 +1472,6 @@ namespace coolsynth::panel
         const auto& view = synth.getViewState();
         if (view.lidOpen)
         {
-            add("Tabs", { lidFace.get() });
             if (view.tab == 2)
             {
                 // the list's cursor row alone, then its own parts; the other rows are reached with the arrows (WP12)
@@ -1644,15 +1655,61 @@ namespace coolsynth::panel
             sounds->focusSearch(); // Ctrl+F reaches the browser's search while it is open (D429)
             return;
         }
+        if (! soundListOpen())
+            openBrowser(); // D604: the list's search is in its popup
         list->focusSearch();
     }
 
     void Board::openBrowser()
     {
+        // D604: the sound's name opens the sound list as a popup under it, a second click closes it
+        if (closeSoundList())
+            return;
+        cards->closeAll();
+        menus->close(0);
+        list->setBounds(SoundList::boundsOn(getHeight()));
+        list->setVisible(true);
+        list->lookAgain();
+        list->toFront(false); // over every section, under the dialogs and the menus that lie over it
+        for (juce::Component* over : { static_cast<juce::Component*>(preferences.get()), static_cast<juce::Component*>(sounds.get()),
+                                       static_cast<juce::Component*>(saving.get()), static_cast<juce::Component*>(controllerSetup.get()),
+                                       static_cast<juce::Component*>(boxes.get()), static_cast<juce::Component*>(mark.get()),
+                                       static_cast<juce::Component*>(menus.get()) })
+            if (over != nullptr)
+                over->toFront(false);
+        listClicked = true; // its arrows, Enter and Backspace work at once (PanelEditor::keyPressed)
+        saying->say("Sound list open");
+        trace("the sound list opened");
+    }
+
+    bool Board::closeSoundList()
+    {
+        if (list == nullptr || ! list->isVisible())
+            return false;
+        const bool hadKeys = list->hasKeyboardFocus(true);
+        list->setVisible(false);
+        if (hadKeys && host.takeKeys)
+            host.takeKeys(); // the keys back to the editor, not to whatever JUCE finds next
+        saying->say("Sound list closed");
+        return true;
+    }
+
+    bool Board::soundListOpen() const { return list != nullptr && list->isVisible(); }
+
+    void Board::openFullBrowser()
+    {
+        (void) closeSoundList();
         cards->closeAll();
         menus->close(0);
         sounds->show();
         trace("the browser opened");
+    }
+
+    juce::String Board::roomLine() const
+    {
+        // the room words the top bar no longer letters (D604), the popup's head: "Workshop · Lead", "A Main Stage · B
+        // Conservatory", "Loading Glockenspiel…"
+        return play != nullptr ? play->roomWords() : juce::String();
     }
 
     void Board::openSamples(int layer, int slot)
@@ -1664,15 +1721,35 @@ namespace coolsynth::panel
     }
     void Board::typeSearch(const juce::String& text) { list->typeSearch(text); }
 
+    void Board::viewsMoved(const juce::String& said)
+    {
+        // D604: kept per computer as the folds are; laid out, every section now in view read before the window changes
+        // (its first frame at the new size is the final one, the green flash after 0.11.0); the switch's state said, as
+        // JUCE raises no expand-collapse change (WP12)
+        synth.rememberViewState();
+        trace(said + ", design height " + juce::String(designHeight()));
+        saying->say(said);
+        layOut();
+        catchUp();
+        lidClickedAt = juce::Time::getMillisecondCounterHiRes();
+        if (host.heightChanged)
+            host.heightChanged();
+    }
+
     void Board::toggleKeys()
     {
         auto& view = synth.getViewState();
         view.keysFolded = ! view.keysFolded;
-        synth.rememberViewState();
-        layOut();
-        catchUp(); // the first frame at the new size is the final one: what shows read before the window changes
-        if (host.heightChanged)
-            host.heightChanged();
+        hint->remake(); // its bottom edge is the frame's while the keys are hidden
+        viewsMoved(view.keysFolded ? "Keys hidden" : "Keys shown");
+    }
+
+    void Board::togglePlay()
+    {
+        cards->closeAll();
+        auto& view = synth.getViewState();
+        view.playOpen = ! view.playOpen;
+        viewsMoved(view.playOpen ? "Play shown" : "Play hidden");
     }
 
     void Board::viewChanged()
@@ -1687,34 +1764,15 @@ namespace coolsynth::panel
         cards->closeAll();
         auto& view = synth.getViewState();
         view.lidOpen = ! view.lidOpen; // it opens on the tab it had last; the first time layer A
-        trace("lid toggled, now " + juce::String(view.lidOpen ? "open" : "closed") + ", design height " + juce::String(designHeight()));
-        saying->say(view.lidOpen ? "Lid open" : "Lid closed"); // WP12: JUCE raises no expand-collapse change
-        layOut();
-        // the button's words and lens, the sections now in view, read before the window grows: the first frame at the
-        // new size is the final one (the green flash, after 0.11.0)
-        catchUp();
-        lidClickedAt = juce::Time::getMillisecondCounterHiRes();
-        if (host.heightChanged)
-            host.heightChanged();
-        trace("lid toggle done, lid " + juce::String(view.lidOpen ? "open" : "closed"));
+        viewsMoved(view.lidOpen ? "Editor shown" : "Editor hidden");
     }
 
     void Board::toggleMacros()
     {
         cards->closeAll();
         auto& view = synth.getViewState();
-        // each face keeps its own (WP30): the open lid's under the tab row, the closed lid's above the hint line
-        if (view.lidOpen)
-            view.macrosOpen = ! view.macrosOpen;
-        else
-            view.closedMacrosShown = ! view.closedMacrosShown;
-        synth.rememberViewState();
-        trace("the Macros strip " + juce::String(view.macrosShown() ? "open" : "closed") + ", design height " + juce::String(designHeight()));
-        saying->say(view.macrosShown() ? "Macros open" : "Macros closed");
-        layOut();
-        catchUp(); // before the window changes: its first frame is the final one
-        if (host.heightChanged)
-            host.heightChanged();
+        view.macrosOpen = ! view.macrosOpen; // D604: one Controls view, whatever else shows
+        viewsMoved(view.macrosOpen ? "Controls shown" : "Controls hidden");
     }
 
     void Board::showTab(int tab)
@@ -1725,6 +1783,14 @@ namespace coolsynth::panel
         view.showTab(tab);
         if (tab == 0 || tab == 1)
             model.followTab(tab); // one layer in view (WP15 E10): the card pressed last, a controller's knobs, GLIDE
+        // D604: a tab of the bar clicked with the Editor view hidden shows it, on that tab
+        if (! view.lidOpen)
+        {
+            view.lidOpen = true;
+            lidFace->poll();
+            viewsMoved("Editor shown");
+            return;
+        }
         layOut();
         lidFace->poll();
         if (designHeight() != before && host.heightChanged) // never as built (D377); kept should a layer's own height differ
@@ -1736,6 +1802,8 @@ namespace coolsynth::panel
         // A chip of the chain clicked (WP29): the lid open on the layer's tab, the chip's card the card in hand, as a
         // click on the card makes it (Rack::selectSlot: the controller follows it); nothing unfolds. The Amp's card is
         // Home's Amp page; a master effect's is the master slot, opened on the layer in view.
+        // D605: a link of the chain ("A.G2.combine") goes to its block: the source card after it is the model's card (its
+        // screen holds Combine and Amount), and the rack takes the combine block before it in hand. Nothing is set.
         using Model = coolsynth::ui::InterfaceModel;
         auto& view = synth.getViewState();
         cards->closeAll();
@@ -1744,7 +1812,8 @@ namespace coolsynth::panel
         if (! view.lidOpen)
             toggleLid();
         catchUp();
-        const auto code = card.fromFirstOccurrenceOf(".", false, false);
+        const bool link = card.endsWith(".combine");
+        const auto code = card.fromFirstOccurrenceOf(".", false, false).upToFirstOccurrenceOf(".", false, false);
         if (code == "AMP")
         {
             if (! (model.view() == Model::View::home && model.part() == layer && model.livePage() == Model::ampPage))
@@ -1769,6 +1838,8 @@ namespace coolsynth::panel
                     }
             }
         }
+        if (link && code.startsWith("G"))
+            cards->takeCombine(layer, code.getTrailingIntValue() - 1);
         catchUp();
         trace("the chain opened card " + card + " as the card in hand");
     }
@@ -2066,11 +2137,12 @@ namespace coolsynth::panel
         (void) endArm(); // pick mode and an armed macro never together (WP35)
         (void) endMacroSelection(); // pick mode's rings in its place
         cards->cancelDrag();
-        // the settings to pick from on screen: the lid open, and the Pinned strip with the lit place in view
+        // the settings to pick from on screen: the Editor view and Controls (the pinned row with the lit place) shown
         if (! synth.getViewState().lidOpen)
             toggleLid();
         if (! synth.getViewState().macrosShown())
             toggleMacros();
+        (void) closeSoundList();
         pickKnob = knob;
         hint->setNotice({}, 0);
         pickCover->setVisible(true);
@@ -2114,9 +2186,10 @@ namespace coolsynth::panel
             if (at == menus.get() || at == boxes.get() || at == sounds.get() || at == saving.get() || at == preferences.get()
                 || at == controllerSetup.get())
                 return true;
-            // the layer tabs, the lid's button, the side tabs (an opened card's "‹" too) and the free places
+            // the layer tabs, the view switch (D604: the lid's button before), the side tabs (an opened card's "‹" too)
+            // and the free places
             const auto name = names.nameOf(*at);
-            if (name == "tab.layerA" || name == "tab.layerB" || name == "lid" || name.endsWith(".grow") || name.endsWith(".shrink")
+            if (name == "tab.layerA" || name == "tab.layerB" || name == "lid" || name.startsWith("view.") || name.endsWith(".grow") || name.endsWith(".shrink")
                 || (name.startsWith("macro.") && name.endsWith(".pick")))
                 return true;
         }
@@ -2284,13 +2357,14 @@ namespace coolsynth::panel
         if (armHeld != nullptr)
             (void) armDragEnd();
         dropArmKeys();
-        // the knobs to set on screen: the lid open on a layer, and the Pinned strip with the place in view
+        // the knobs to set on screen: the Editor view on a layer, and Controls with the place in view (D604)
         if (! synth.getViewState().lidOpen)
             toggleLid();
         if (synth.getViewState().tab == 2)
             showTab(model.part() == 1 ? 1 : 0);
         if (! synth.getViewState().macrosShown())
             toggleMacros();
+        (void) closeSoundList();
         armKnob = knob;
         armLoads = synth.loadsMade();
         macroSelected = knob; // armed is selected too: its outline and its way rings
@@ -2353,7 +2427,7 @@ namespace coolsynth::panel
             // the layer tabs and the Matrix's (which ends it), the lid's button, the side tabs and arrows, the chain's
             // chips, the macros' handles (the armed one's click ends it, another's arms that one)
             const auto name = names.nameOf(*at);
-            if (name == "tab.layerA" || name == "tab.layerB" || name == "tab.matrix" || name == "lid" || name.endsWith(".grow") || name.endsWith(".shrink")
+            if (name == "tab.layerA" || name == "tab.layerB" || name == "tab.matrix" || name == "lid" || name.startsWith("view.") || name.endsWith(".grow") || name.endsWith(".shrink")
                 || name.startsWith("chain.") || (name.startsWith("macro.") && name.endsWith(".handle")))
                 return true;
         }
@@ -2701,11 +2775,22 @@ namespace coolsynth::panel
                     || dynamic_cast<const SaveSound*>(at) != nullptr;
         // pick mode's cover (WP34 bundle 4) took the click as the pick's: nothing under it folds or closes
         // (WP35: nor an armed macro's: a drag there sets an amount, a press on empty ground ends the state only)
-        if (dynamic_cast<const Menu*>(e.eventComponent) == nullptr && ! onBox && e.eventComponent != pickCover.get() && e.eventComponent != armCover.get())
+        bool onMenu = false;
+        for (auto* at = e.eventComponent; at != nullptr && ! onMenu; at = at->getParentComponent())
+            onMenu = dynamic_cast<const Menu*>(at) != nullptr;
+        // D604: a press outside the sound list's popup closes it; the name's own click toggles it (openBrowser), and a
+        // row's menu or the Rename box it opens is the popup's
+        if (soundListOpen() && ! onMenu && ! onBox && e.eventComponent != nullptr && e.eventComponent != list.get()
+            && ! list->isParentOf(e.eventComponent))
         {
-            cards->clickedOn(e.eventComponent);
-            arps->clickedOn(e.eventComponent, e.getEventRelativeTo(this).getPosition()); // WP38: outside the open Arp closes it
+            bool onName = false;
+            for (auto* at = e.eventComponent; at != nullptr && ! onName; at = at->getParentComponent())
+                onName = names.nameOf(*at) == "sound.name";
+            if (! onName)
+                (void) closeSoundList();
         }
+        if (! onMenu && ! onBox && e.eventComponent != pickCover.get() && e.eventComponent != armCover.get())
+            cards->clickedOn(e.eventComponent);
     }
 
     void Board::mouseMove(const juce::MouseEvent& e)

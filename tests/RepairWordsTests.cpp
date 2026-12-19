@@ -50,7 +50,9 @@ namespace
         using coolsynth::panel::PlayStrip;
 
         const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        constexpr float chainEnd = 590.0f; // PlayStrip.cpp: chainX 44 + chainW 546 (0.15.0)
+        // 0.25.0 (D604): the chain ends at the scope's left, 808 (PlayStrip.cpp: the chain plate's right 1000, less 12 and
+        // the scope's 180); was 590 (chainX 44 + chainW 546, 0.15.0)
+        constexpr float chainEnd = 808.0f;
 
         int soundNamed(const juce::String& wanted)
         {
@@ -229,7 +231,8 @@ namespace
             return b.code.isEmpty() ? juce::String("Amp") : b.word.isNotEmpty() ? b.word : b.name;
         }
 
-        /** A crowded chip's width for its words (PlayStrip's: the words in the chip's 11, + 10, 30 at least). */
+        /** A crowded chip's width for its words (0.15.0's rule: the words in the chip's 11, + 10, 30 at least); 0.25.0 narrows
+            every chip alike, and this only picks the type with the longest short word to fill the chain with. */
         float crowdedWidthOf(const juce::String& words)
         {
             const auto font = coolsynth::kit::cssFont(coolsynth::kit::Face::label, 11.0f);
@@ -270,8 +273,9 @@ namespace
             return { "Ring", "AM" };
         }
 
-        /** What a laid chain breaks of the rule: a type read two ways on one line, a line past 590 (0.15.0), a chip by its code or
-            by a word that is neither its short word nor its first three letters. Empty when it keeps the rule. */
+        /** What a laid chain breaks of the rule: a type read two ways on one line, a line past the scope's 808 (0.25.0), a chip
+            by its code or, narrowed, by a word that is neither its whole name (with its mode), its short word nor its first
+            three letters (0.25.0: a narrowed chip keeps its whole name where it fits). Empty when it keeps the rule. */
         struct LineFaults
         {
             juce::StringArray faults;
@@ -295,11 +299,22 @@ namespace
                         if (c.block.code.isEmpty())
                             continue; // the Amp
                         const auto word = wordOf(c.block);
-                        shownBy[word].addIfNotAlreadyThere(c.shown);
+                        // 0.25.0 (D604): a source's chip may carry the panel's number ("VA 1", "Str 1"); its form is read
+                        // without it, and one type keeps one form on a line, the number with it or without
+                        const auto& numbered = c.block.numbered;
+                        const auto number = c.block.colour == 0 && numbered.length() > 2 && numbered[numbered.length() - 2] == ' '
+                                                ? numbered.getLastCharacters(2) : juce::String();
+                        const bool withNumber = number.isNotEmpty() && c.shown.endsWith(number);
+                        const auto form = withNumber ? c.shown.dropLastCharacters(number.length()) : c.shown;
+                        shownBy[word].addIfNotAlreadyThere(form + (withNumber ? " (numbered)" : ""));
                         if (c.shown == c.block.code || hasSlotCode(c.shown))
                             out.faults.add(c.card + " by its code: " + c.shown);
-                        if (chain.crowded && c.shown != PlayStrip::shortNameOf(word) && c.shown != word.substring(0, 3))
-                            out.faults.add(c.card + " reads " + c.shown + ", not " + PlayStrip::shortNameOf(word) + " or " + word.substring(0, 3));
+                        // 0.25.0 (D604, PlayStrip::layOutChain's labelOf): narrowed, a chip reads its name and mode, else
+                        // its name, where they fit; else its short word, else its first three letters ("Lo-Fi" lettered "LoFi")
+                        const auto whole = word == "Lo-Fi" ? juce::String("LoFi") : word;
+                        if (chain.crowded && form != whole && form != whole + dot + c.block.mode && form != PlayStrip::shortNameOf(whole)
+                            && form != whole.substring(0, 3))
+                            out.faults.add(c.card + " reads " + c.shown + ", not " + whole + ", " + PlayStrip::shortNameOf(whole) + " or " + whole.substring(0, 3));
                     }
                 if (rowY < 0.0f)
                     continue;
@@ -307,7 +322,7 @@ namespace
                     if (std::abs(j.area.getY() - rowY) < 0.5f)
                         right = std::max(right, j.area.getRight());
                 if (right > chainEnd + 0.5f)
-                    out.faults.add("line " + juce::String(row) + " ends at " + juce::String(right, 1) + ", past 590");
+                    out.faults.add("line " + juce::String(row) + " ends at " + juce::String(right, 1) + ", past the scope's 808");
                 for (const auto& [word, shown] : shownBy)
                     if (shown.size() > 1)
                         out.faults.add("line " + juce::String(row) + ": " + word + " reads " + shown.joinIntoString(" and "));
@@ -426,7 +441,7 @@ private:
             PlayStrip::Picture p;
             p.layers[0] = lineOfBlocks("VA", "Sync", "SVF", "Compressor");
             const auto chain = PlayStrip::layOutChain(p);
-            expect(chain.crowded, "the line is wider than 568 at full size");
+            expect(chain.crowded, "thirteen chips are wider than the chain at full size (five a row)");
             expectRule(chain, "six Compressors after VA, VA Sync, VA Sync, three SVFs");
         }
 
@@ -504,9 +519,12 @@ private:
                 for (int i = 0; i < g.count; ++i)
                     put(synth, 0, g.section, g.first + i, type);
                 const auto g2 = typeOf(synth, "pA.g2");
+                // 0.25.0 (D604): every link has one room; the widest word a bridge letters (PlayStrip::bridgeWordOf)
+                const auto bridgeWidth = [](const juce::String& mode)
+                { return coolsynth::kit::shapedWidth(coolsynth::kit::cssFont(coolsynth::kit::Face::label, 11.0f), PlayStrip::bridgeWordOf(mode)); };
                 juce::String widestMode;
                 for (const auto& m : modesOf(g2))
-                    if (widestMode.isEmpty() || PlayStrip::joinWidthOf(m, true) > PlayStrip::joinWidthOf(widestMode, true))
+                    if (widestMode.isEmpty() || bridgeWidth(m) > bridgeWidth(widestMode))
                         widestMode = m;
                 choose(synth, "pA.g2.combine", widestMode);
                 choose(synth, "pA.g3.combine", widestMode);

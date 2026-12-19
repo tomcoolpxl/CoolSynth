@@ -504,10 +504,13 @@ private:
         if (auto* p = o->synth->getValueTreeState().getParameter("pA.g1.level"))
             p->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, p->getValue() * 0.9f));
         panel.frameNow();
+        // 0.25.0 (D604): the room line is the sound list popup's head (sound.room went): the popup open for the picture
+        if (! board.soundListOpen())
+            board.openBrowser();
         r220::savePicture(*this, panel, "room-two-edited", look);
-        if (auto* room = board.map().find("sound.room"))
-            logMessage("the room line, two sounds and an edit: \"" + room->getHelpText() + "\" in " + room->getBounds().toString()
-                       + "; the name " + o->synth->getPatchName() + (o->synth->isPatchDirty() ? " (edited)" : ""));
+        logMessage("the room line, two sounds and an edit: \"" + board.roomLine() + "\"; the name " + o->synth->getPatchName()
+                   + (o->synth->isPatchDirty() ? " (edited)" : ""));
+        (void) board.closeSoundList();
     }
 };
 

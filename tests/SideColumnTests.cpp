@@ -4,7 +4,9 @@
 // band at the edge; the x drawn only under the pointer or with the focus, Delete and Backspace clearing the card in
 // hand. Groups "WP39: ..." and the pictures "PanelSnapshot (0.12.0, WP39)" (panel-wp39-*.png beside the test program,
 // Ice first, then -fresh). Processors and editors on the heap, each check in a member function of its own (MSVC Debug
-// frames).
+// frames). 0.25.0 (D604): the two arrows became the designer's one strip ("›", "‹" on the opened card; .arrow and .more
+// its names); Fold under the picture folds (.shrink its second name, none on Amp EG and EG); the closed lid's Arp arrows
+// went with the closed lid (the Play view shows all fourteen).
 
 #include <algorithm>
 #include <cmath>
@@ -290,26 +292,29 @@ private:
     {
         using namespace column;
         auto& board = panel.board();
-        beginTest(card + " normal: 80 + 54 a knob + its column's 21 (WP40); both arrows, the bigger dimmed only when nothing hides");
+        // 0.25.0 (D604): the designer's strip, one "›" the whole column; Fold under the picture folds (the smaller arrow went)
+        beginTest(card + " normal: 80 + 54 a knob + its column's 21 (WP40); one strip, dimmed only when nothing hides; Fold under the picture");
         panel.frameNow();
         expectEquals(sizeOf(panel, card), juce::String("normal"));
         const int n = knobsOf(panel, card), hidden = hiddenOf(panel, card);
         const auto area = areaOf(board, card).toFloat();
         expectEquals(juce::roundToInt(area.getWidth()), 80 + 54 * n + 21, card + " at " + juce::String(n) + " knobs");
         const auto parts = within(drawnOnBoard(board), area);
-        const auto grow = first(parts, "bigger arrow"), shrink = first(parts, "smaller arrow");
-        expect(grow.has_value() && shrink.has_value(), "both arrows drawn");
-        if (grow.has_value() && shrink.has_value())
+        const auto grow = first(parts, "bigger arrow");
+        expect(grow.has_value(), "the strip's arrow drawn");
+        expect(! first(parts, "smaller arrow").has_value(), "no smaller arrow on the card (D604)");
+        if (grow.has_value())
         {
-            expectEquals(grow->text, hidden > 0 ? juce::String() : juce::String("dimmed"), "the bigger: " + juce::String(hidden) + " hidden");
-            expectEquals(shrink->text, juce::String(), "the smaller works");
-            expect(grow->area.getWidth() >= 14.0f && grow->area.getHeight() >= 20.0f, "the bigger's spot 14 by 20: " + grow->area.toString());
-            expect(shrink->area.getWidth() >= 14.0f && shrink->area.getHeight() >= 20.0f, "the smaller's spot 14 by 20: " + shrink->area.toString());
-            expect(grow->area.getY() < shrink->area.getY(), "the bigger above the smaller");
+            expectEquals(grow->text, hidden > 0 ? juce::String() : juce::String("dimmed"), "the strip: " + juce::String(hidden) + " hidden");
+            expect(grow->area.getWidth() >= 20.0f && grow->area.getHeight() >= 20.0f, "the strip's spot the whole column, 21 wide: " + grow->area.toString());
             expectWithinAbsoluteError(grow->area.getRight(), area.getRight(), 0.6f, "at the card's right edge");
+            expectWithinAbsoluteError(grow->area.getHeight(), area.getHeight(), 0.6f, "the card's height");
         }
         expect(areaOf(board, card + ".grow") == areaOf(board, card + ".arrow") && areaOf(board, card + ".grow") == areaOf(board, card + ".more"),
-               ".arrow and .more name the bigger arrow");
+               ".arrow and .more name the strip");
+        const auto fold = areaOf(board, card + ".fold");
+        expect(! fold.isEmpty() && area.contains(fold.toFloat()), "Fold shown inside the card: " + fold.toString());
+        expect(board.map().find(card + ".shrink") == board.map().find(card + ".fold"), ".shrink names Fold");
         expect(board.map().find(card + ".compact") == nullptr, ".compact went");
     }
 
@@ -318,7 +323,7 @@ private:
         using namespace column;
         auto& board = panel.board();
         const auto name = nameOf(panel, card);
-        beginTest(card + " folded by the smaller arrow: 58 wide, the dot at the top, the name upright, no knob; a click on it unfolds it");
+        beginTest(card + " folded by Fold (.shrink): 58 wide, the dot at the top, the name upright, no knob; a click on it unfolds it");
         expect(panel.clickForMcp(card + ".shrink").startsWith("Clicked"));
         panel.frameNow();
         expectEquals(sizeOf(panel, card), juce::String("folded"));
@@ -332,10 +337,14 @@ private:
         for (const auto& p : parts)
             upright = upright || (p.kind == "text" && p.text == name);
         expect(upright, "its name " + name + " lettered");
-        const auto grow = first(parts, "bigger arrow"), shrink = first(parts, "smaller arrow");
-        expect(grow.has_value() && grow->text.isEmpty(), "the bigger arrow works");
-        expect(shrink.has_value() && shrink->text == "dimmed", "the smaller arrow dimmed");
-        expect(panel.clickForMcp(card + ".shrink").startsWith("Not clicked"), "the dimmed arrow refused: " + panel.clickForMcp(card + ".shrink"));
+        const auto grow = first(parts, "bigger arrow");
+        expect(grow.has_value() && grow->text.isEmpty(), "the strip's arrow works");
+        // 0.25.0 (D604): no smaller arrow to dim; Fold is not shown on a folded card, and .shrink folds it no further
+        expect(! first(parts, "smaller arrow").has_value(), "no smaller arrow");
+        expect(areaOf(board, card + ".fold").isEmpty(), "no Fold on the folded card");
+        (void) panel.clickForMcp(card + ".shrink");
+        panel.frameNow();
+        expectEquals(sizeOf(panel, card), juce::String("folded"), ".shrink on the folded card changes nothing");
         expect(cardLine(panel, card).contains("(folded)"), "read_screen: " + cardLine(panel, card));
         if (auto* help = board.map().find(card + ".grow"))
             expect(help->getHelpText().contains("Unfold"), "the bigger's hint: " + help->getHelpText());
@@ -365,7 +374,7 @@ private:
             expect(rack.unfolded().source() == nullptr, "nothing opened");
             return;
         }
-        beginTest(card + " all settings by the bigger arrow: raised, its arrows inside its outline, the smaller and Escape and a click outside close it");
+        beginTest(card + " all settings by the strip: raised, its strip's \"<\" inside its outline; it, Escape and a click outside close it");
         const auto normalWidth = areaOf(board, card).getWidth();
         expect(panel.clickForMcp(card + ".grow").startsWith("Clicked"));
         panel.frameNow();
@@ -374,12 +383,11 @@ private:
         const auto plate = areaOf(board, card + ".opened");
         logMessage(card + " opened: " + plate.toString() + ", normal " + juce::String(normalWidth) + " wide");
         expect(plate.getWidth() > normalWidth, "wider than the normal card");
-        const auto bigger = areaOf(board, card + ".opened.grow"), smaller = areaOf(board, card + ".opened.shrink");
-        expect(plate.contains(bigger) && plate.contains(smaller), "both arrows inside its outline: " + bigger.toString() + ", " + smaller.toString());
-        expect(bigger.getWidth() >= 14 && bigger.getHeight() >= 20 && smaller.getWidth() >= 14 && smaller.getHeight() >= 20, "the spots 14 by 20");
-        expect(panel.clickForMcp(card + ".opened.grow").startsWith("Not clicked: all settings shown"), "the dimmed bigger refused");
-        panel.frameNow();
-        expect(rack.unfolded().source() != nullptr, "still open");
+        // 0.25.0 (D604): one strip, its "‹" the whole column; .opened.grow (the bigger arrow's old name) names it too
+        const auto smaller = areaOf(board, card + ".opened.shrink");
+        expect(plate.contains(smaller), "the strip inside its outline: " + smaller.toString());
+        expect(smaller.getWidth() >= 20 && smaller.getHeight() >= 20, "the strip's spot the column, 21 wide: " + smaller.toString());
+        expect(board.map().find(card + ".opened.grow") == board.map().find(card + ".opened.shrink"), ".opened.grow names the strip");
         if (auto* s = board.map().find(card + ".opened.shrink"))
             expect(s->getHelpText().contains("Fewer settings"), "the smaller's hint: " + s->getHelpText());
         expect(panel.clickForMcp(card + ".opened.shrink").startsWith("Clicked"));
@@ -420,18 +428,23 @@ private:
     void envelopes(PanelEditor& panel)
     {
         using namespace column;
-        beginTest("Amp EG and EG never fold: their smaller arrow dimmed always");
+        // 0.25.0 (D604): no smaller arrow to dim; they have no Fold and no .fold or .shrink name
+        beginTest("Amp EG and EG never fold: no Fold, no .shrink");
         for (const juce::String card : { "card.A.AMPEG", "card.A.EG" })
         {
             if (panel.board().map().find(card) == nullptr)
                 continue;
+            expect(panel.board().map().find(card + ".fold") == nullptr && panel.board().map().find(card + ".shrink") == nullptr, card + ": no .fold or .shrink");
             const auto said = panel.clickForMcp(card + ".shrink");
-            expect(said.startsWith("Not clicked") && said.contains("do not fold"), card + ": " + said);
+            expect(! said.startsWith("Clicked"), card + ": " + said);
             panel.frameNow();
             expectEquals(sizeOf(panel, card), juce::String("normal"));
             const auto parts = within(drawnOnBoard(panel.board()), areaOf(panel.board(), card).toFloat());
-            const auto shrink = first(parts, "smaller arrow");
-            expect(shrink.has_value() && shrink->text == "dimmed", card + "'s smaller arrow dimmed");
+            expect(! first(parts, "smaller arrow").has_value(), card + ": no smaller arrow");
+            bool foldDrawn = false;
+            for (const auto& p : parts)
+                foldDrawn = foldDrawn || (p.kind == "text" && p.text.contains("Fold"));
+            expect(! foldDrawn, card + ": no Fold drawn");
         }
     }
 };
@@ -462,7 +475,7 @@ private:
         auto& panel = *o->panel;
         auto& synth = *o->synth;
         auto& board = panel.board();
-        beginTest(juce::String(look == 1 ? "Ice" : "Fresh") + ": VA hides 9, Detune pinned among them; the column draws two arrows and nothing else");
+        beginTest(juce::String(look == 1 ? "Ice" : "Fresh") + ": VA hides 9, Detune pinned among them; the column draws its strip's arrow (0.25.0: one) and nothing else");
         expectEquals(hiddenOf(panel, "card.A.G1"), 9, "VA at five knobs hides 9: " + cardLine(panel, "card.A.G1"));
         expect(synth.canPin("pA.g1.p4"), "VA's Detune can be pinned");
         synth.pinToKnob("pA.g1.p4", 2);
@@ -486,8 +499,8 @@ private:
         panel.frameNow();
         const auto shot = board.createComponentSnapshot(card.toNearestInt().expanded(4), true, 2.0f);
         savePicture(*this, shot, "edge", look);
-        // WP40: the column's ground away from its hair line, the arrows (28 to 68) and the dot (84), against the plate at
-        // the card's left edge (4 in, left of the screen and Fold), on the same line
+        // WP40: the column's ground away from its hair line, the arrow (0.25.0: one, on the column's middle) and the dot
+        // (84), against the plate at the card's left edge (4 in, left of the screen and Fold), on the same line
         int differing = 0, checked = 0;
         for (const int y : { 8, 14, 20, 24, 72, 76, 92 })
             for (const int x : { 4, 10, 16 })
@@ -634,8 +647,10 @@ public:
             return;
         const auto parts = within(drawnOnBoard(panel.board()), areaOf(panel.board(), laneFolded).toFloat());
         expectEquals(juce::roundToInt(areaOf(panel.board(), laneFolded).toFloat().getWidth()) <= 58 ? 1 : 0, 1, "58 wide or less");
-        const auto shrink = first(parts, "smaller arrow");
-        expect(shrink.has_value() && shrink->text == "dimmed", "its smaller arrow dimmed");
+        // 0.25.0 (D604): no smaller arrow to dim; no Fold on it, its strip unfolds it
+        expect(areaOf(panel.board(), laneFolded + ".fold").isEmpty(), "no Fold on the lane-folded card");
+        const auto grow = first(parts, "bigger arrow");
+        expect(grow.has_value() && grow->text.isEmpty(), "its strip works");
 
         beginTest("Keep this size: the card kept, the lane folds another; the bigger arrow on a lane-folded card unfolds it");
         juce::String kept;
@@ -802,7 +817,7 @@ static SideColumnCrossTests sideColumnCrossTests;
 class SideColumnNamesTests final : public juce::UnitTest
 {
 public:
-    SideColumnNamesTests() : juce::UnitTest("WP39: the way mark on the bigger arrow, the MCP's names and the Arp's arrows", "Interface") {}
+    SideColumnNamesTests() : juce::UnitTest("WP39: the way mark on the bigger arrow, the MCP's names and the Play view's Arp", "Interface") {}
 
     void runTest() override
     {
@@ -844,12 +859,14 @@ private:
         for (const auto& card : fourCards)
         {
             expect(board.map().find(card + ".grow") != nullptr && board.map().find(card + ".shrink") != nullptr, card + ": .grow and .shrink");
+            expect(board.map().find(card + ".shrink") == board.map().find(card + ".fold"), card + ".shrink is .fold (0.25.0)");
             expect(board.map().find(card + ".arrow") == board.map().find(card + ".grow"), card + ".arrow is .grow");
             expect(board.map().find(card + ".more") == board.map().find(card + ".grow"), card + ".more is .grow");
             expect(lineOf(screen, card).contains("(normal"), "read_screen's size: " + lineOf(screen, card));
         }
         expect(lineOf(screen, "card.A.G1.clear").contains("drawn while the pointer is on the card"), lineOf(screen, "card.A.G1.clear"));
-        expect(lineOf(screen, "card.A.G1.shrink").contains("smaller arrow"), lineOf(screen, "card.A.G1.shrink"));
+        // 0.25.0 (D604): .shrink is Fold's second name, read_screen lists Fold
+        expect(lineOf(screen, "card.A.G1.fold").contains("Fold"), lineOf(screen, "card.A.G1.fold"));
         expect(lineOf(screen, "card.A.G1.grow").contains("bigger arrow"), lineOf(screen, "card.A.G1.grow"));
         expect(panel.clickForMcp("card.A.G1.compact").startsWith("Nothing called"), "no .compact: " + panel.clickForMcp("card.A.G1.compact"));
     }
@@ -866,35 +883,28 @@ private:
             return;
         auto& panel = *o->panel;
         auto& board = panel.board();
-        if (o->synth->getViewState().lidOpen)
-            (void) panel.clickForMcp("lid");
+        // 0.25.0 (D604): the closed lid's Arp is the Play view's Arp lane, full width, all fourteen always shown; its two
+        // arrows (closed.arp.grow, .more, .shrink) went with the more and fewer tab
+        const bool playWasShown = o->synth->getViewState().playOpen;
+        if (! playWasShown)
+            (void) panel.clickForMcp("view.play");
         panel.frameNow();
         auto& arps = board.arpBox();
-        beginTest("The closed lid's Arp: two arrows, no band, no number; the bigger opens all fourteen, the smaller closes them");
+        beginTest("The Play view's Arp: no arrows, all fourteen settings shown (0.25.0; the closed lid's two arrows went)");
+        expect(arps.isVisible(), "the Play lanes shown");
         expect(arps.arpOnShown(), "the arp on");
-        const auto grow = areaOf(board, "closed.arp.grow"), shrink = areaOf(board, "closed.arp.shrink");
-        expect(grow.getWidth() >= 14 && grow.getHeight() >= 20 && shrink.getWidth() >= 14 && shrink.getHeight() >= 20, "the spots 14 by 20");
-        expect(grow.getY() < shrink.getY(), "the bigger above");
-        expect(board.map().find("closed.arp.more") == board.map().find("closed.arp.grow"), "closed.arp.more names the bigger");
+        for (const auto* gone : { "closed.arp.grow", "closed.arp.more", "closed.arp.shrink" })
+            expect(board.map().find(gone) == nullptr, juce::String(gone) + " went");
+        const auto knobs = arps.knobs();
+        expect(static_cast<int>(knobs.size()) >= coolsynth::panel::ArpBox::arpKnobCount, "its knobs");
+        for (int i = 0; i < coolsynth::panel::ArpBox::arpKnobCount && i < static_cast<int>(knobs.size()); ++i)
+            expect(shownOn(knobs[static_cast<std::size_t>(i)], &board), "the Arp's knob " + juce::String(i + 1) + " shown");
         const auto card = arps.arpCard() + arps.getPosition().toFloat();
         const juce::Rectangle<float> edgeColumn { card.getRight() - 14.0f, card.getY(), 14.0f, card.getHeight() };
         for (const auto& p : within(drawnOnBoard(board), edgeColumn))
-        {
-            expect(p.kind == "bigger arrow" || p.kind == "smaller arrow" || p.kind == "side column", "only the arrows: " + p.kind + " " + p.text);
-            expect(! p.text.containsAnyOf("0123456789") || p.text.startsWith("arp"), "no digit: " + p.text);
-        }
-        expect(panel.clickForMcp("closed.arp.shrink").startsWith("Clicked"));
-        panel.frameNow();
-        expect(! arps.isOpened(), "the dimmed smaller does nothing");
-        expect(panel.clickForMcp("closed.arp.grow").startsWith("Clicked"));
-        panel.frameNow();
-        expect(arps.isOpened(), "the bigger opened it");
-        expect(panel.clickForMcp("closed.arp.grow").startsWith("Clicked"));
-        panel.frameNow();
-        expect(arps.isOpened(), "the dimmed bigger does nothing");
-        expect(panel.clickForMcp("closed.arp.shrink").startsWith("Clicked"));
-        panel.frameNow();
-        expect(! arps.isOpened(), "the smaller closed it");
+            expect(p.kind != "bigger arrow" && p.kind != "smaller arrow" && p.kind != "side column", "no arrow at the edge: " + p.kind + " " + p.text);
+        if (! playWasShown)
+            (void) panel.clickForMcp("view.play"); // the computer's views as they were
     }
 };
 
@@ -954,7 +964,8 @@ private:
     void arpArrows(int look)
     {
         using namespace column;
-        beginTest("panel-wp39-arp and -arp-open: the closed lid's Arp with its arrows");
+        // 0.25.0 (D604): the Play view's Arp lane, all fourteen shown; -arp-open went with the closed lid's arrows
+        beginTest("panel-wp39-arp: the Play view's Arp lane");
         auto o = std::make_unique<Opened>();
         o->synth = std::make_unique<SynthAudioProcessor>();
         o->synth->setCurrentProgram(juce::jmax(0, soundNamed("Basic Arp")));
@@ -964,12 +975,12 @@ private:
             return;
         auto& panel = *o->panel;
         panel.board().setSkin(look, true);
-        if (o->synth->getViewState().lidOpen)
-            (void) panel.clickForMcp("lid");
+        const bool playWasShown = o->synth->getViewState().playOpen;
+        if (! playWasShown)
+            (void) panel.clickForMcp("view.play");
         savePicture(*this, whole(panel), "arp", look);
-        (void) panel.clickForMcp("closed.arp.grow");
-        savePicture(*this, whole(panel), "arp-open", look);
-        (void) panel.clickForMcp("escape");
+        if (! playWasShown)
+            (void) panel.clickForMcp("view.play"); // the computer's views as they were
     }
 };
 

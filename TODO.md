@@ -25,34 +25,59 @@ Found in 0.23.0 (D596, D597), not built:
   `--only` and four threads each keeps its master (-19.8, -20.2, -20.2 LUFS).
 - The test program's child once hung at its own exit after every test had passed (the bank-wide guard alone, all
   cores busy): the main thread in ExitProcess, two pool threads in LdrShutdownThread, one new thread stuck in
-  LdrInitializeThunk, the loader lock. Seen once in four runs; the supervisor waits for ever. A timeout in
-  superviseGroups, and the thread started at exit found.
+  LdrInitializeThunk, the loader lock. Seen once in four runs. The supervisor's timeout is in 0.25.0 (D604); the
+  thread started at exit is not found yet.
 
-The recorded instruments' new packs are ready in `build/library-0.24.0/upload` (never clean that folder). The owner
-uploads them with the command in `build/library-0.24.0/HANDOVER.md`; after that, and not before, the installers,
-download scripts, README size lines and `release.yml` switch to them as HANDOVER.md lists.
+The recorded instruments' new packs (`build/library-0.24.0/upload`, never clean that folder): the packs are uploaded
+and checked (2026-12-19). Next, in the release after 0.25.0: switch the installers and download scripts to the v0.24.0
+packs as `build/library-0.24.0/HANDOVER.md` says (section "What the builder must change in the checkout"), and run the
+installers once over a 0.3.0 library and once fresh, which has not been done.
 
 Found in 0.24.0 (D596, D597), not built:
-- The host's program list puts a sound added since 0.9.0 after 0.9.0's 209, by bank file name, then file order. A
-  sound added later to a room file that sorts before `13-museum.csbank` would land before 0.24.0's thirteen and move
-  their program numbers. New sounds should go into the last file, or the order list grow past 0.9.0's.
 - The 13 new Museum sounds have had no side-by-side against a recording, as the older Museum sounds have; the owner's
   ear first, and a fit against a recording where one is approved.
-- The levelling tool clamps a master at +6 dB: four of the new sounds needed 10.6 to 13.5 dB, put into their mix
-  level instead (the Museum keeps master 0). A clamped ask reads as a plain "6.0" in its output.
 - Tuba's low note (29, velocity 100) still rises 0.9 dB through its loop's join under the new crossfade (1.5 before);
   the other seven looped zones measured are within 0.71 dB either way.
 - A resonant SVF swept open in 2 to 5 ms by its envelope (Odyssey Chameleon Bass at Resonance 0.7) flags as a click
   at the note's start; 14 ms is clean. An aside for the engine's click work, not a fault of the sound as written.
-- The engine test "a reader still never sees half a record" (V3LiveTapTests) wants more than 10 reads in 300 ms
-  while a writer publishes without pause; here it read 8 and 9 in two runs of five (20 the others), so it fails
-  by timing on a busy machine. Its count wants a floor that does not hang on the scheduler, or a writer that yields.
 - A synced S&H on a free-running clock steps the filter at the very moment a stolen voice fades on a beat (2600
   Sample & Hold, 1.58x in the stolen-voice check): the sound starts its clock at each key since. An LFO lag (the
   2600's own lag processor) would let a free-running S&H stay; the engine has none.
 
+Found while 0.25.0 was made (D604 to D606), not built:
+- The block between two sources (the app's "combine", the designer's pink block): no well-regarded synth checked on
+  2026-12-19 has a free-standing block there. Most put the setting on the source that is changed and name its source
+  in words (Serum's "FM from B", Pigments' modulator switch, Diva's knobs on the oscillator); only FabFilter Twin 3
+  has a button between two oscillators, for ring mod alone. Nothing on ours says which source acts on which, and
+  "combine" is our own word. A design question for the owner and the designer: a control on the second source's
+  card that names the first ("Sync to VA 1"), or his block with a direction on it.
+- The owner's list for the next release after 0.25.0 (2026-12-19): two entries in a knob's right-click menu,
+  "Modulate with" listing the sources and "Remove modulation". The owner, on the step sequencer, found it unclear how
+  to connect a modulator to a knob and how to sever it. Today: drag a tile onto a knob; remove with the × in the
+  knob's box behind its dot, the × in the Matrix, or the amount dragged to 0. Serum 2 offers both from the knob's
+  right-click menu (xferrecords.com/web-manual/serum-2/using-knobs-and-sliders); Phase Plant disconnects by a
+  double-click on the amount (kilohearts.com/docs/modulation).
+- For the next sound release (D607): Succession 808 leaves the factory bank (220 sounds become 219; settle its effect
+  on program numbers and on the tests that name it); Pure Sub takes `rand=0` on its sine; 808 Boom takes env1 attack
+  3 ms, env3 attack 5 ms and decay 52 ms. The Oberheim sounds' stereo width stays as released, the owner's choice.
+  - Open: the Drive effect's tick 4 ms into the first note after a load; Odyssey Chameleon Bass's two bursts above
+    15 kHz; the Hoover tuned against a recording of the original.
+- The designer's title picture in the README: it has white letters on a transparent ground, so it needs a dark band
+  behind it or a dark-lettered version from him; the owner will look whether it suits.
+- A website for CoolSynth, the owner's plan for a later stage; a title wider than about 1,200 pixels there wants a
+  larger or a vector export from the designer.
+- Parked: a sound list that stays open in Play; the kit's light look file still drawing a round blue fader thumb.
+- Failing at 0.25.0's last build, left for the next: the full browser in the 486-high window (Editor hidden) runs past
+  its foot, so its Room list's lower rows cannot be pictured (McpServerTests, `browser.room.Main Stage`); the window
+  group (D579) at a 1.75 screen with the panel at 1.00 (editor 2 by 1 short of the content) and at 1.50 with 150 %
+  (the window 1.5 px over the work area's top, the largest size rounded up in `fitToDesign` to 1722 by 1357).
+- The Latency test's 1 ms sleep took 15 to 16 ms on this computer (Windows' default timer step) and failed "one block
+  late" in one of three runs; nothing of the audio path changed. A wait that does not hang on the timer step.
+
 Postponed, kept:
 - F1 help and a manual link; beat sync in the app; the MiniLab's knob move arriving twice.
+- A help entry as the last line of every right-click menu that opens a small help screen for the thing clicked (the
+  owner's idea, 2026-12-19, parked by him).
 - The hands-only tries; checks in a real DAW; everything for the Mac and Linux.
 - The two timing-test items; profiling the heaviest sound; speed and memory, with kept pictures per tile.
 - The instrument that bounces silent when it never fits the memory plan.
@@ -65,7 +90,7 @@ Ideas worth a look (each with what would settle it):
 - An even share of room between effect cards: a picture of Fizz Melody.
 - No rest dot for the connections the engine always makes: a look at a card.
 - A notice that leaves the words for the control under the pointer: a picture during a notice.
-- A chip click with the lid closed that does not grow the window: the owner's look.
+- A chip click with the Editor hidden that does not grow the window: the owner's look.
 - Endless knobs on a plain keyboard turning lists one step a click: a try with an MPK or a Launchkey.
 - Fewer kept units for quick sound changes: a memory measurement.
 

@@ -13,6 +13,7 @@
 #include "plugin/panel/LevelBar.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/TempoWell.h"
+#include "plugin/panel/TopLayout.h"
 #include "plugin/panel/UiMap.h"
 #include "ui/controls/Knob.h"
 
@@ -29,6 +30,14 @@ namespace coolsynth::midi { enum class Place; }
     Space and the four faders, a meter on each (0.10.2, WP32; Volume's the OUT meter). It owns two sections the board lays out under it: the
     lid's row (the lid's button, and the Macros button while the lid is open, at the tab row's right end) and the Macros
     strip (always with the lid closed, behind its button with the lid open).
+    0.25.0 (D604, the designer's "Consolidate master stuff"): the top bar holds the logo, TAP in the app, the tempo, Undo
+    and Redo, the Arp button with its lamp, and at the right the voices and CPU, Panic and the gear (Prefs). The lid's
+    row is the bar's middle and right plates: the sound's name group with Save and Revert, the eye and the view switch
+    (Controls, Play, Editor, Keys). The Macros strip is the pinned row: his lane and card round eight places, no tab.
+    Under the top bar the top card: the chain plate (the chain of one-line chips with chevrons and bridges, the master
+    effects in columns after a bracket, the scope with its padlock) and the faders plate (four lettered faders, each
+    with its meter window); under them the six sliders, Balance, Detune, Spread, Glide, Brightness, Space. The Always
+    plate is gone.
 */
 namespace coolsynth::panel
 {
@@ -47,7 +56,8 @@ namespace coolsynth::panel
             // is the menu's head, the knob's place
             std::function<void(const juce::String& parameterId, const juce::String& label, juce::Component&)> learnSettingMenu;
             // a chip of the chain clicked (0.10.0): its card the card in hand, the lid open on the layer's tab. `card` is
-            // the card's name after "card.": "A.G1", "B.AMP", "M.F2"; a master effect's layer is the layer in view
+            // the card's name after "card.": "A.G1", "B.AMP", "M.F2"; a master effect's layer is the layer in view. D605:
+            // a link between two sources clicked, "A.G2.combine": the combine block before G2 in hand
             std::function<void(int layer, const juce::String& card)> openCard;
             std::function<void()> openBrowser; // a click on the sound's name: the sound browser (D427, WP10 chunk 8)
             // a macro's name dragged onto a knob (WP09, D389, D420): the drag started from it, moved, let go
@@ -57,6 +67,9 @@ namespace coolsynth::panel
             std::function<void(bool redo)> undoStep;
             // the words for the step either would take now ("Undo: B · P1 Ladder · Cutoff", "Nothing to undo")
             std::function<juce::String(bool redo)> stepWords;
+            // 0.25.0 (D604): the view switch's Play and Keys (Controls is toggleMacros, Editor toggleLid); last, so the
+            // board's list of the ones above still reads in order
+            std::function<void()> togglePlay, toggleKeys;
         };
 
         PlayStrip(Context, SynthAudioProcessor&, coolsynth::ui::InterfaceModel&, UiMap&, Actions);
@@ -67,22 +80,16 @@ namespace coolsynth::panel
         void readValues() override;
         void poll() override;
 
-        /** The top bar and the strip (0.15.0, the designer's board: the strip's plates from 58, 126 high to 184, one short of his
-            127 so that every part under it stays on whole pixels at 125, 150 and 175 % (a multiple of 4, as 164 was)). */
-        static constexpr int height = 184;
-        /** WP40 (D566, the designer's board): with the lid open the tab row stands 10 under the strip, 28 high, and the
-            Pinned bar 10 under it, 88 high (its section 98, the gap included). */
-        static constexpr float openTabRowTop = 194.0f, openTabRowHeight = 28.0f;
-        static constexpr int openLidRowHeight = 38, pinnedBarHeight = 98;
-        /** WP42: the closed lid's two buttons, the designer's 130 by 40. */
-        static constexpr float closedButtonHeight = 40.0f;
-        /** The lid's button and the Pinned button on the board. The lid open (WP40): the designer's Close the lid and Hide
-            pinned, their words in Inter and 12 each side, 8 apart at the tab row's right end (to 1264), 28 high. The lid
-            closed (WP42): his column of 130 at the lanes' right, Open the lid 40 high at the lanes' top and the Pinned
-            button 10 under it; `pinned`: the Pinned bar shows (the lanes' top follows it). */
-        [[nodiscard]] static juce::Rectangle<float> lidButtonArea(bool open, bool pinned = true);
-        [[nodiscard]] static juce::Rectangle<float> macrosButtonArea(bool open = false, bool pinned = true);
-        /** The two sections the board lays out (Board::layOut). */
+        /** The top bar and the top card (0.25.0, D604: the card from 58 to 231 with its chain plate, faders plate and
+            sliders' row, one pixel of ground under it; topLayout::stripHeight). */
+        static constexpr int height = topLayout::stripHeight;
+        /** The pinned row's section (0.25.0, D604): 10 of ground and the designer's lane, 88 high. */
+        static constexpr int pinnedBarHeight = 98;
+        /** 0.25.0 (D604): where the board lays lidRow(), the bar's middle and right plates (the sound's name group, Save
+            and Revert; the eye and the view switch): from 2 left of the middle plate to 1264, from the strip's foot (232),
+            48 high (topLayout::barHeight: its 10 of ground and the plates' 38). The left plate is the board's. */
+        [[nodiscard]] static juce::Rectangle<int> barRowBounds();
+        /** The two sections the board lays out (Board::layOut): the bar's middle and right plates, and the pinned row. */
         [[nodiscard]] Section& lidRow() noexcept;
         [[nodiscard]] Section& macroStrip() noexcept;
 
@@ -98,9 +105,11 @@ namespace coolsynth::panel
         /** Whether Volume's clip cell is red ("Clip" in its value line), held 1.5 s. */
         [[nodiscard]] bool meterClipLit() const;
         /** A fader's meter (0.10.2, WP32; 0 Layer A, 1 Layer B, 2 Effects, 3 Volume) as it shows now: each column's level
-            and held peak in dBFS (levels::floorDb: nothing), where it is drawn in the meter's own rows (its top cell's top
-            0, the columns from 6 to the foot at 64; -1: not drawn), where amber starts, and its lamp (Volume: the clip's
-            cell red; the others: the "over 0 dBFS" triangle filled). `area`: the meter in the strip. */
+            and held peak in dBFS (levels::floorDb: nothing), where it is drawn in the meter's own rows (0.25.0, D604: the
+            bars inside the designer's window, from 0 to the foot at 87; -1: not drawn), where -6 dB lies (amberFrom:
+            his bars are one colour, so it is a place, not drawn), and its lamp (Volume: the output's clip held, "Clip"
+            in its value line; the others: over 0 dBFS held; neither drawn on the meter now). `area`: the bars in the
+            strip. */
         struct MeterReading
         {
             std::array<float, 2> levelDb { levels::floorDb, levels::floorDb }, peakDb { levels::floorDb, levels::floorDb };
@@ -114,7 +123,8 @@ namespace coolsynth::panel
             and -10.0 dB, not over" (Volume's "no clip" or "clipped: ..."). */
         [[nodiscard]] juce::String faderMeterSays(int fader) const;
 
-        /** The 8 macros, then Glide, Brightness, Space, then the faders Layer A, Layer B, Effects and Volume. */
+        /** The 8 macros, then the top card's six sliders (0.25.0, D604: Balance, Detune, Spread, Glide, Brightness,
+            Space), then the faders Layer A, Layer B, Effects and Volume. */
         [[nodiscard]] std::vector<coolsynth::controls::Knob*> knobs() const;
         /** A macro's name, as something to drag (WP09, macro.N.name): its box in the Macros strip, after the handle. */
         [[nodiscard]] juce::Rectangle<float> macroNameArea(int macro) const;
@@ -147,22 +157,26 @@ namespace coolsynth::panel
         [[nodiscard]] float macroNameMiddle(int macro) const;
         /** The CPU reading's colour (D406): the lettering's ink, yellow from 60 %, red from 90 %, darker on silver. */
         [[nodiscard]] static juce::Colour cpuColour(const kit::Palette&, int percent);
-        [[nodiscard]] juce::String says() const;           // the top bar as text: name, room and kind, tempo, load
+        [[nodiscard]] juce::String says() const;           // the top bar as text: name, tempo, load (0.25.0: the room is the sound list's)
+        /** The room line's words (0.25.0, D604: no longer on the main screen; the sound list shows them): "Workshop ·
+            Lead", "A Main Stage · B Conservatory", "Loading Glockenspiel…" while a sampled instrument is read in. */
+        [[nodiscard]] juce::String roomWords() const;
         /** The app owns the tempo (0.9.5, D474 A): TAP shows left of the tempo and the tempo is a value; else (a host)
             the host's tempo is shown and nothing sets it. The editor fills it; none: a host. */
         std::function<bool()> appOwnsTempo;
         /** U8 (0.9.5): " · moves A · P2 Ladder Cutoff +40 %, B · Amp Level -10 %", what a macro (0 to 7) moves now, from
             the routings, the largest first; empty when it moves nothing. */
         [[nodiscard]] juce::String macroMoves(int macro) const;
-        /** The room line as it fits its room (0.9.5: SAVE takes 61 px of it): whole, else cut with an ellipsis, as the
-            hint line cuts; its whole words are on the hint line then. */
+        /** The room line as it fits `room`: whole, else cut with an ellipsis, as the hint line cuts (0.25.0: the sound
+            list may letter it so). */
         [[nodiscard]] static juce::String roomFitted(const juce::String& caps, float room);
         /** The home row's letters as the computer keys' layout prints them ("A S D F G H J K L"); the editor fills it. */
         std::function<juce::String()> homeRow;
         /** The opening's words (0.9.5, WP19 Part 3): its amber lead, then the rest, in the case the player reads them. */
         [[nodiscard]] juce::String openingLead() const { return "Play a note:"; }
         [[nodiscard]] juce::String openingRest() const;
-        /** Save (K12): what the top bar's Save does; the board opens Save sound. */
+        /** Save (K12): what the bar's Save does while the sound is edited (0.25.0: nothing while it is not); the board
+            opens Save sound. */
         std::function<void()> onSave;
         /** Tests: TAP's clock in milliseconds; none: the computer's. */
         std::function<double()> tapClockForTesting;
@@ -179,8 +193,8 @@ namespace coolsynth::panel
         /** The x on a pinned place of the open Pinned bar (0.16.1, the designer's board) clicked: the board unpins knob
             `knob` (1 to 8), one undo step, as the knob menu's Unpin. */
         std::function<void(int knob)> onUnpin;
-        /** Where the pointer rests (the board's hover, or null): a pinned place's x is drawn only while the pointer is on
-            the place or the place's knob or x has the keys' focus, as a card's x (WP39). */
+        /** Where the pointer rests (the board's hover, or null). 0.25.0 (D604): a pinned place's x is always drawn, as the
+            designer's page has it, so the pointer moves nothing here now. */
         void pointerOn(const juce::Component*);
         /** Whether place `knob`'s (1 to 8) x is drawn now. */
         [[nodiscard]] bool unpinCrossDrawn(int knob) const;
@@ -199,40 +213,45 @@ namespace coolsynth::panel
         /** K11: each knob's controller marks as drawn, "Warmth 1, Glide 5, Layer A F1, Volume 8 F4" (none: "none"), and
             K10's free macros' words, "Macro 5 → Glide"; for read_screen and the tests. */
         [[nodiscard]] juce::String controllerMarksSay() const;
-        /** K11: where knob n's first mark is drawn, in its section: a macro's (0-7) after its tag in the Macros strip, an
-            Always knob's (8-10) at its box's top left, a fader's (11-14) at its column's top left, a second one under it. */
+        /** K11: where knob n's first mark is drawn, in its section: a macro's (0-7) after its tag in the Macros strip, a
+            slider's (8-13, 0.25.0) after its value, a fader's (14-17) under its value, a second one after it. */
         [[nodiscard]] juce::Point<float> marksOrigin(int knob) const;
-        /** The chain as text: each layer's chips with the name and second line each shows, the master's, the slots
-            switched off and left out; "crowded" when it takes the three short lines. */
+        /** The chain as text: each layer's chips with the name each shows and its link (a chevron, or the bridge with
+            its combine mode), the master's columns, the slots switched off and left out; "narrowed" with the chips'
+            width when they are narrower than in full; D605: each link between sources, a flag or a "+". */
         [[nodiscard]] juce::String pictureSays() const;
-        /** The scope for read_screen (WP32): its head, the stage, who, the note, its frequency, synced or free-running. */
+        /** The scope for read_screen (WP32): the stage, who, the note, its frequency, synced or free-running; 0.25.0
+            (D604): locked or not. */
         [[nodiscard]] juce::String scopeSays() const;
-        /** The stage the scope shows, as the chip's card ("A.P1", "B.AMP", "M.F2"), outputCard for "→ Out"; empty:
-            nothing chosen (the newest voice after its Amp in the layer in view). */
+        /** The stage the scope shows, as the chip's card ("A.P1", "B.AMP", "M.F2"), outputCard for the main output (a
+            click on the scope, 0.25.0); empty: nothing chosen (the newest voice after its Amp in the layer in view). */
         [[nodiscard]] const juce::String& chosenStage() const noexcept { return chosen; }
-        /** chosenStage() while "→ Out" has chosen the main output for the scope. */
+        /** chosenStage() while the scope's click has chosen the main output. */
         static inline const juce::String outputCard { "OUT" };
+        /** 0.25.0 (D604): the scope's padlock: locked, the trace stands as it was (no record is drawn) and "Locked to
+            A · Ladder" stands beside the padlock; the stage asked for stays. scope.lock in the map. */
+        [[nodiscard]] bool scopeLocked() const noexcept { return lockedScope; }
+        void lockScope(bool locked);
 
         /** The scope as drawn now (0.10.2, WP32): what the strip asks the engine for (LiveTap::askScope's code, -1 the
             default, and the layer in view), the head, and from the newest record the stage, who, the note, the
-            frequency, the words under the box and the 192 columns as drawn (each column's low and high, -1 to 1 of the
-            trace's swing, from the box's left edge + 4, a column a pixel). */
+            frequency, the words the hint line gives and the 192 columns as drawn (each column's low and high, -1 to 1 of
+            the trace's swing; 0.25.0: spread over the box's 176 from its left + 2). */
         struct ScopeReading
         {
             int asked = -1, layer = 0;
             juce::String head, whoWords;   // "Scope · A · Ladder", "Newest voice" or "All voices"
             int stage = -1, who = 0, note = -1;
             float hz = 0.0f, peak = 0.0f;
-            bool resting = true;           // nothing playing: the flat line, "Play a note", "No note"
+            bool resting = true;           // nothing playing: the flat line ("No note" on the hint line)
             juce::String noteWords, syncWords; // "E4 · 329.6 Hz", "synced to its pitch"
             std::array<float, 192> low {}, high {};
         };
         [[nodiscard]] ScopeReading scopeShown() const;
-        /** The scope's places (WP32 "The drawing's measures"), in the strip's coordinates: its box, the line under it,
-            and the first column's left edge (the box's left + 4: the 192 columns centred in its 200). */
+        /** The scope's box (0.25.0, D604: the designer's 180 wide, 94 high, at the chain plate's right, 12 in), in the
+            strip's coordinates; the columns from its left + scopeColumnsFrom over its width less twice that. */
         [[nodiscard]] static juce::Rectangle<float> scopeBoxArea();
-        [[nodiscard]] static juce::Rectangle<float> scopeLineArea();
-        static constexpr float scopeColumnsFrom = 4.0f, scopeSwingPixels = 34.0f; // 0.15.0: the box 80 high
+        static constexpr float scopeColumnsFrom = 2.0f, scopeSwingPixels = 40.0f; // 0.25.0: the box 94 high
         /** The scope's frequency as the line under its box says it: "329.6 Hz". */
         [[nodiscard]] static juce::String hzWords(float hz);
 
@@ -253,6 +272,9 @@ namespace coolsynth::panel
             // 0.11.0 (WP34 bundle 3): its type as shown ("Saturator", "Distortion"; empty: `name`) and its place in
             // words by the one rule ("A · VA 2", "A · Grain FX", "Master · Reverb 2"; empty: from its code)
             juce::String word, place;
+            // 0.25.0 (D604): a source's name as the panel numbers it (sourceNameOf: "VA 1" while the layer holds two
+            // VAs, "VA" while one), its chip's one word; empty for the rest
+            juce::String numbered;
             bool operator==(const Block&) const = default;
         };
         struct Picture
@@ -270,34 +292,40 @@ namespace coolsynth::panel
             Block block;
             int row = 0;                 // 0 layer A, 1 layer B, 2 the master's
             juce::Rectangle<float> area;
-            juce::String shown, detail;  // its name and its second line as printed (crowded: the short name, no line)
+            juce::String shown, detail;  // its one line as printed ("Ladder · LP12", "VA 1", narrowed "Ldr"), the mode in it
             juce::String card;           // "A.P1", "B.AMP", "M.F2"
         };
-        /** A join printed between two chips ("+", the arrow), or a word ("→ Out", "A + B →"). */
+        /** What stands between two chips (0.25.0, D604): a chevron, or the bridge of a source combined with the one
+            before it, its mode's word on it ("FM", "Syn", "Rng"); D605: a "+" between two sources simply mixed. */
         struct Join
         {
-            juce::Rectangle<float> area;
-            juce::String text;
-            int kind = 0;       // 0 a "+" or a combine mode's word (WP34), 1 an arrow (drawn: the faces lack U+2192), 2 an arrow then text, 3 text then an arrow
-            bool small = false; // the crowded lines' 11 for 12
-            juce::String card;  // a join between two sources: the card of the source after it ("A.G2"); else empty
+            juce::Rectangle<float> area; // the room between the two chips (a bridge fills it, 24 high)
+            juce::String text;           // the bridge's word as drawn, "+" for a plain pair; empty for a chevron
+            int kind = 0;                // 0 a bridge, 1 a chevron to the right, 2 a "+" (D605), 4 a chevron down (between a master column's chips)
+            bool small = false;          // unused since 0.25.0
+            juce::String card;           // a link (a bridge or a "+"): the card of the source after it ("A.G2"); else empty
         };
-        /** A join's width before a source (WP34): the "+"'s 14 (10 crowded), or 3 + its mode's word + 3 in Archivo
-            SemiCondensed 600 11 (10 crowded). */
-        [[nodiscard]] static float joinWidthOf(const juce::String& word, bool crowded);
+        /** A combine mode's word as the bridge letters it (the designer's: Sync "Syn", Ring "Rng", the rest whole). */
+        [[nodiscard]] static juce::String bridgeWordOf(const juce::String& mode);
         struct Chain
         {
             std::vector<Chip> chips;
             std::vector<Join> joins;
-            bool crowded = false;
-            float bracketX = -1.0f;         // the bracket from both rows to the master's, or -1
+            bool crowded = false;           // 0.25.0: the chips narrower than in full (more than five a row, or more master columns)
+            float chipWidth = 0.0f;         // every chip's width
+            float link = 0.0f;              // the room between two chips (a chevron's or a bridge's)
+            float bracketX = -1.0f;         // the bracket's upright line, from both rows to the master's columns, or -1
             std::array<bool, 2> empty {};   // a layer with no chips
             std::array<float, 2> ends { -1.0f, -1.0f }; // each layer's row's right end, -1 for none
-            float right = 0.0f;             // the chain's right end ("→ Out"'s)
+            float right = 0.0f;             // the chain's right end (the last chevron's, into the scope)
         };
-        /** The chain laid out for a picture (WP29's topStrip): its two rows of 40 at 64 and 112, the master's at 88 after
-            the bracket; wider than its 568, the three short lines of 26 at 60, 92 and 124. */
+        /** The chain laid out for a picture (0.25.0, D604): the rows A and B, 42 high, 10 apart, their letters first;
+            the master effects after a bracket, in columns of two; a chevron into the scope. The chips keep their full
+            width while the longer row has five or fewer and one master column; beyond, every chip narrows alike, the
+            links tighten from 4 to 1 a side before a name would drop under three letters. */
         [[nodiscard]] static Chain layOutChain(const Picture&);
+        /** A chip's full width: five a row, the bracket and one master column fill the chain to the scope. */
+        static constexpr float chipFullWidth = 104.0f;
         /** A type's short name from the approved list (WP10 chunk 2, D412, D413), the type itself where it has none. */
         [[nodiscard]] static juce::String shortNameOf(const juce::String& type);
 
@@ -312,7 +340,8 @@ namespace coolsynth::panel
             bool voice = false; // a voice stage (G1 to P3, "a voice"), else the bus (dBFS)
         };
         [[nodiscard]] std::optional<BarReading> barOf(const juce::String& card) const;
-        /** Where a chip's bar is drawn (the chip at `area`, full or crowded), in the strip's coordinates: its track. */
+        /** Where a chip's bar is drawn (the chip at `area`; `crowded`: its narrow padding), in the strip's coordinates:
+            its track. */
         [[nodiscard]] static juce::Rectangle<float> barTrackArea(juce::Rectangle<float> area, bool crowded);
         /** The rows the bar repaints (its notch standing out of it included), in the chip's own coordinates. */
         [[nodiscard]] static juce::Rectangle<int> barStripOf(juce::Rectangle<float> area, bool crowded);
@@ -342,7 +371,8 @@ namespace coolsynth::panel
         /** A layer's source as the panel names it (WP34's rule): its type, numbered "VA 2" when the layer's sources hold
             two or more of it, in slot order. */
         [[nodiscard]] juce::String sourceNameOf(int layer, const juce::String& code) const;
-        /** The joins between sources (WP34): each its view, named chain.A.G2.join, its click the chip's after it. */
+        /** The links between sources (WP34; D605: a "+" or a flag): each its view, named chain.A.G2.join; its click goes
+            to the combine block between the two source cards (that layer, the Editor view shown, the block in hand). */
         class JoinView;
         std::vector<std::unique_ptr<JoinView>> joinViews;
         void showJoins();
@@ -351,16 +381,14 @@ namespace coolsynth::panel
         void watchModes();
         void chooseChip(const Chip&);
         void showLetterHints();
-        [[nodiscard]] juce::String roomNow() const;
         /** The sound's name, and " (edited)" after it while it is edited (D421). */
         [[nodiscard]] juce::String nameShown() const;
         void bindKnobs();
-        /** K10, K11: the controller's marks on the macros, the Always knobs and the faders, and each free macro's tag
-            words, as the lid and the page hand the knobs out now; true when any changed (they are in the kept images). */
+        /** K10, K11: the controller's marks on the macros, the sliders and the faders, and each free macro's tag words,
+            as the lid and the page hand the knobs out now; true when any changed (they are in the kept images). */
         bool followController();
-        std::array<juce::StringArray, 15> marksShown; // the 8 macros', then Glide's, Brightness', Space's and the 4 faders'
+        std::array<juce::StringArray, 18> marksShown; // the 8 macros', then the 6 sliders' and the 4 faders' (0.25.0)
         std::array<bool, 8> freeShown {};             // the macros drawn Free
-        int pinnedShownCount = -1;                     // the Pinned button's N as lettered (WP31)
         std::array<int, 8> kindsShown {};             // each knob's InterfaceModel::KnobKind as drawn (WP31)
         std::array<juce::Colour, 8> tagHues {};       // a pin's tag words in its section's colour (WP31)
         /** The voice count 8 before the CPU reading's first letter (D406). */
@@ -368,11 +396,17 @@ namespace coolsynth::panel
         /** Volume's turn (D406): the master volume to its top at four fifths, then the boost to +12 dB, as the old
             Master fader and a controller's fader 4 run (D225, D228). */
         [[nodiscard]] coolsynth::controls::Knob::Travel volumeTravel();
-        /** The lid's button as the lid is: "Open the lid ▾" in the lid's row, or "Close the lid ▴" in the tab row; the
-            Macros button with it. */
-        void showLid(bool open);
-        /** The Macros button as the strip is: "Macros ▾", or "Macros ▴" filled. */
-        void showMacrosButton();
+        /** 0.25.0 (D604): the view switch as the view is (each on or off in the bar's kept image, its words "Hide
+            controls" or "Show play"); the bar made again when one moved. */
+        void followViews();
+        std::array<bool, 4> viewsShown {}; // Controls, Play, Editor, Keys as drawn
+        /** 0.25.0 (D604): Save and Revert as the sound is: their words in the ink while it is edited, grey while not. */
+        void followEdited();
+        bool editedShown = false;
+        /** The top bar's still part (0.25.0: the logo, TAP, the tempo's well, Undo and Redo, Arp, Panic, the gear). */
+        void paintTopBar(juce::Graphics&) const;
+        /** The bar's middle and right plates (0.25.0, D604), into the lid row's kept image (`row`: that section). */
+        void paintBar(juce::Graphics&, const Section& row) const;
         /** The Macros strip's still part, into its section's image. */
         void paintMacroStrip(juce::Graphics&, const Section&) const;
         /** The scope's head and the chosen stage's words. */
@@ -386,56 +420,66 @@ namespace coolsynth::panel
         /** A knob's or a fader's still part, pale or faint as it is, and its name when `nameToo`, at `origin` (its place
             in the section that draws it). */
         void paintKnobStill(juce::Graphics&, const coolsynth::controls::Knob&, juce::Point<float> origin, bool free, bool dimName, bool nameToo) const;
+        /** The top card's still part (0.25.0, D604): the card, its two plates, the chain, the scope's box, the faders'
+            grooves and meter windows, the sliders' names and grooves, the controller's marks on them. */
+        void paintCard(juce::Graphics&) const;
+        /** The six sliders laid along the card's foot (0.25.0): each its name, its slider and its value, the row's ends
+            6 in, the space between them alike; again when a name's width changed (Glide's "Glide A"). */
+        void placeSliders();
         void paintChain(juce::Graphics&) const;
         void paintChip(juce::Graphics&, const Chip&, bool silent) const;
         void paintJoin(juce::Graphics&, const Join&) const;
         int tabShown = -1; // the tab whose layer letter is in ink
-        /** The chip chosen for the scope, or null (nothing chosen, or "→ Out"). */
+        /** The chip chosen for the scope, or null (nothing chosen, or the output). */
         [[nodiscard]] const Chip* chosenChip() const;
         /** The layer in view: the tab's, or the last layer's tab while another tab is up. */
         [[nodiscard]] int layerInView() const;
-        /** What the scope asks the engine for (LiveTap::askScope): the chosen chip's code, 48 for "→ Out", -1 for the
+        /** What the scope asks the engine for (LiveTap::askScope): the chosen chip's code, 48 for the output, -1 for the
             default; and the head's words and colour for it. */
         [[nodiscard]] int scopeCodeNow() const;
         [[nodiscard]] juce::String scopeWhoWords() const;
         /** Nothing chosen and the engine showing the tail on the main output (D563): the head says "Output", "Tail". */
         [[nodiscard]] bool defaultOnTail() const;
         [[nodiscard]] juce::Colour scopeHue() const;
-        /** The ask sent to the engine when it changed (a chip chosen, "→ Out", the layer in view). */
+        /** The ask sent to the engine when it changed (a chip chosen, the output, the layer in view). */
         void followScopeAsk();
         int askedCode = -2, askedLayer = -1;
-        /** "→ Out" clicked: the main output on the scope. */
+        /** The scope clicked while not locked (0.25.0, D604; was "→ Out"): the main output on the scope. */
         void chooseOutput();
-        class OutSpot;
-        std::unique_ptr<OutSpot> outSpot;
-        /** "→ Out"'s spot over its words on the chain, shown while the chain prints them. */
-        void placeOutSpot();
+        /** The scope's padlock (0.25.0, D604): its click locks and unlocks the trace. */
+        class ScopeLock;
+        std::unique_ptr<ScopeLock> scopeLock;
+        bool lockedScope = false;
+        juce::String lockedWords; // "A · Ladder", "Output": what the scope showed when it was locked
+        /** The scope's hint line (0.25.0: the head's and the line's words, gone from the drawing, are said there). */
+        void showScopeHint();
 
         SynthAudioProcessor& synth;
         coolsynth::ui::InterfaceModel& model;
         UiMap& map;
         Actions actions;
 
-        CapButton previous, next, prefs, panic, lid, macrosButton; // Panic (D404) left of Prefs
-        CapButton arp; // the arp the Arp and Chord box edits, on and off (WP10 chunk 7, D415)
-        CapButton tap; // TAP (0.9.5, D474 A): 8 before the tempo in the app, the tempo from the player's taps
+        // ‹ and › in the bar's name group (0.25.0); Panic (D404) left of Prefs, the gear since 0.25.0
+        CapButton previous, next, prefs, panic;
+        CapButton arp; // the arp the Arp and Chord box edits, on and off (WP10 chunk 7, D415); 0.25.0: its lamp pink when on
+        bool arpLampShown = false; // the lamp as drawn in the kept image
+        CapButton tap; // TAP (0.9.5, D474 A): 10 before the tempo in the app, the tempo from the player's taps
         coolsynth::ui::TapTempo taps;
         bool tapShown = false;
-        /** TAP shown or not (the app, or a host): the Arp cap and the room line move by its room, the image made again. */
+        /** TAP shown or not (the app, or a host): the tempo, Undo, Redo and Arp move by its room, the image made again. */
         void showTap(bool shown);
         TextLine openingLine; // the opening's words to a screen reader and the MCP (play.opening); painted in the strip
         bool openingLineShown = false;
-        CapButton revert; // the sound back as loaded, shown only while it reads "(edited)" (WP10 chunk 6, D430)
-        CapButton saveCap; // Save sound (K12, 0.9.5), 8 after the sound's "›", before Revert
-        bool revertShown = false;
-        /** Revert shown or not: the room line after it moves, and the kept image is made again. */
-        void showRevert(bool shown);
-        // Undo and Redo (WP15, TODO 53), curved arrows before Panic as Serum 2 has them at its header's right: dim, not
-        // hidden, with nothing to undo or redo; each names its step on hover
+        CapButton revert; // the sound back as loaded (WP10 chunk 6, D430); 0.25.0: always there, grey and idle while not edited
+        CapButton saveCap; // Save sound (K12, 0.9.5); 0.25.0: joined with Revert in the bar, grey and idle while not edited
+        // 0.25.0 (D604): the view switch in the bar's right plate, Controls, Play, Editor, Keys, each on or off
+        std::array<std::unique_ptr<CapButton>, 4> views;
+        // Undo and Redo (WP15, TODO 53), 0.25.0: the designer's joined pair after the tempo: dim, not hidden, with
+        // nothing to undo or redo; each names its step on hover
         CapButton undoCap, redoCap;
         /** Each lit or dim as there is a step, its words naming it; the kept image made again when one changed. */
         void followSteps();
-        Readout name, room;
+        Readout name;
         TempoWell tempo; // the app's tempo as a value, the host's as a reading (0.9.5)
         Readout voices, load;
         class LidRow;
@@ -457,7 +501,9 @@ namespace coolsynth::panel
         void paintHandle(juce::Graphics&, int macro) const; // q14 A's handle, in the kept image
         void showPlaces(); // the kept picture of the lit and the marked place
         void placeMacroNames();
-        std::array<std::unique_ptr<coolsynth::controls::Knob>, 3> always; // Glide, Brightness, Space
+        // 0.25.0 (D604): the top card's sliders, Balance, Detune, Spread (the sound's, between the layers), Glide (the
+        // layer in view's), Brightness, Space
+        std::array<std::unique_ptr<coolsynth::controls::Knob>, 6> sliders;
         std::array<std::unique_ptr<coolsynth::controls::Knob>, 4> faders; // Layer A, Layer B, Effects, Volume
         std::array<juce::String, 8> macroTags;                            // each macro's tag as printed
         [[nodiscard]] juce::String macroTagOf(int macro) const;
@@ -466,7 +512,6 @@ namespace coolsynth::panel
         juce::String chosen;
         std::array<juce::String, 8> shownNames;
         juce::String shownGlideName { "Glide" }; // Glide with its layer while both play (WP27 repair)
-        bool lidShownOpen = false, macrosShownOpen = false;
         class Meter;
         std::array<std::unique_ptr<Meter>, 4> meters; // each fader's (WP32): Layer A, Layer B, Effects, Volume's "Out"
         // One per chip the chain can show (13 a layer, 6 master effects): its click, its hint and its name in the map;

@@ -33,6 +33,7 @@
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Parts.h"
 #include "plugin/panel/Rack.h"
+#include "plugin/panel/TopLayout.h"
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "ui/controls/Knob.h"
@@ -64,7 +65,8 @@ namespace repairPins
         PanelEditor* panel = nullptr;
     };
 
-    /** The editor on Supersaw as it ships, the lid open on layer A's tab, the Pinned strip hidden; no panel: null. */
+    /** The editor on Supersaw as it ships, the Editor view shown on layer A's tab (0.25.0, D604: "lid" is view.editor's
+        alias), Controls (the pinned row) hidden; no panel: null. */
     std::unique_ptr<Opened> openSupersaw()
     {
         auto o = std::make_unique<Opened>();
@@ -149,7 +151,7 @@ namespace repairPins
         synth.unpinKnob(knob - 1);
     }
 
-    /** The Pinned strip shown in the face in view. */
+    /** The pinned row shown: the Controls view (0.25.0, D604; "pinned" is view.controls' alias). */
     void showPinned(PanelEditor& panel, SynthAudioProcessor& synth)
     {
         if (! synth.getViewState().macrosShown())
@@ -394,8 +396,8 @@ namespace repairPins
         bool knob = false;
     };
 
-    /** Every setting control on screen (a knob, a fader, the tab row's Balance to Bend) whose middle nothing floats over,
-        by its map name. */
+    /** Every setting control on screen (a knob, a fader, the top card's six sliders: 0.25.0, D604) whose middle nothing
+        floats over, by its map name. */
     std::vector<OnScreen> settingsOnScreen(Board& board)
     {
         std::vector<OnScreen> out;
@@ -483,14 +485,14 @@ namespace repairPins
         panel.frameNow();
         t.expect(model.knobKind(4) == Kind::free, "knob 4's place cleared");
 
-        // the lid closed, as the player sees the panel; the "+" starts pick mode
+        // the Editor view hidden ("lid", D604), as the player sees the panel; the "+" starts pick mode, which shows it
         if (view.lidOpen)
             (void) panel.clickForMcp("lid");
         showPinned(panel, synth);
         t.expect(shownOn(map.find(knob + ".pick"), &board), "knob 4's \"+\" shows");
         t.expect(panel.clickForMcp(knob + ".pick").startsWith("Clicked"), "macro.4.pick clicked");
         panel.frameNow();
-        t.expect(board.pickingKnob() == 4 && view.lidOpen, "pick mode for knob 4, the lid opened: " + pickLine(panel));
+        t.expect(board.pickingKnob() == 4 && view.lidOpen, "pick mode for knob 4, the Editor view shown: " + pickLine(panel));
         t.expect(panel.clickForMcp("tab.layerB").startsWith("Clicked"), "Layer B's tab");
         panel.frameNow();
         t.expect(view.tab == 1 && board.pickingKnob() == 4, "Layer B in view, still picking");
@@ -563,17 +565,17 @@ namespace repairPins
         const auto chip = "chain.B." + (code == "AMPEG" ? juce::String("amp") : code);
         const bool hasChip = shownOn(map.find(chip), &board);
         if (! hasChip)
-            t.logMessage(card + " has no chip in the chain (" + chip + "): with the lid closed the way has nothing to ring");
+            t.logMessage(card + " has no chip in the chain (" + chip + "): with the Editor view hidden the way has nothing to ring");
 
-        // the lid closed: knob 4's ring, the chip
+        // the Editor view hidden: knob 4's ring, the chip
         (void) panel.clickForMcp("lid");
         showPinned(panel, synth);
-        t.expect(! view.lidOpen, "the lid closed");
+        t.expect(! view.lidOpen, "the Editor view hidden");
         t.logMessage(panel.hoverForMcp(knob).upToFirstOccurrenceOf("\n", false, false));
         {
             const auto rings = board.hoverRingsShown();
             const auto line = screenLine(panel.describeForMcp(true), "hover ring:");
-            t.logMessage("lid closed: " + rings + " | read_screen: " + line);
+            t.logMessage("Editor hidden: " + rings + " | read_screen: " + line);
             t.expect(rings.contains("knob 4"), "knob 4 ringed: " + rings);
             t.expect(line.isNotEmpty() && line.contains("knob 4"), "read_screen's hover ring line: " + line);
             if (hasChip)
@@ -584,7 +586,7 @@ namespace repairPins
         }
         (void) panel.hoverForMcp("nothing");
 
-        // the lid open, Layer A in view: the Layer B tab
+        // the Editor view shown, Layer A in view: the Layer B tab (in the bar's left plate, D604)
         (void) panel.clickForMcp("lid");
         (void) panel.clickForMcp("tab.layerA");
         showPinned(panel, synth);
@@ -592,7 +594,7 @@ namespace repairPins
         {
             const auto rings = board.hoverRingsShown();
             const auto line = screenLine(panel.describeForMcp(true), "hover ring:");
-            t.logMessage("lid open, Layer A: " + rings + " | read_screen: " + line);
+            t.logMessage("Editor shown, Layer A: " + rings + " | read_screen: " + line);
             t.expect(rings.contains("tab.layerB") && line.contains("tab.layerB"), "Layer B's tab ringed: " + rings);
             if (hasChip)
                 t.expect(rings.contains(chip), "the chip ringed: " + rings);
@@ -608,7 +610,7 @@ namespace repairPins
         (void) panel.hoverForMcp(knob);
         {
             const auto rings = board.hoverRingsShown();
-            t.logMessage("lid open, Layer B: " + rings);
+            t.logMessage("Editor shown, Layer B: " + rings);
             t.expect(rings.contains(card + ".grow"), card + "'s bigger arrow ringed: " + rings);
         }
         (void) panel.hoverForMcp("nothing");
@@ -835,14 +837,14 @@ private:
         board.setSkin(look, true);
         const auto& colours = board.skin().colours;
 
-        // pick mode's lit place, the lid open: the reference
+        // pick mode's lit place, the Editor view shown: the reference
         expect(panel.clickForMcp("macro.3.pick").startsWith("Clicked"), "pick mode");
         const auto picking = snapshot(panel);
         const auto litInPick = ofKind(drawnOn(board), "pick place");
         expectEquals(static_cast<int>(litInPick.size()), 1, which + ": pick mode lights the place");
         (void) panel.clickForMcp("escape");
         panel.frameNow();
-        expect(board.pickingKnob() == 0 && synth.getViewState().lidOpen, which + ": pick mode over, the lid still open");
+        expect(board.pickingKnob() == 0 && synth.getViewState().lidOpen, which + ": pick mode over, the Editor view still shown");
         if (litInPick.empty())
             return;
         const auto place = litInPick[0].area;
@@ -921,7 +923,7 @@ public:
     void runTest() override
     {
         const juce::ScopedJuceInitialiser_GUI gui;
-        beginTest("Supersaw, the lid open on Layer A, LFO 1 in the modulator row: every setting on screen ringed (a knob dashed, WP36) == its menu has Pin to knob");
+        beginTest("Supersaw, the Editor view on Layer A, LFO 1 in the modulator row: every setting on screen ringed (a knob dashed, WP36) == its menu has Pin to knob");
         everyRing();
     }
 
@@ -984,7 +986,7 @@ private:
             logMessage(juce::String(name) + " (" + id + "): ringed " + (ringed.contains(name) ? "yes" : "no") + ", can pin " + (synth.canPin(id) ? "yes" : "no"));
         }
 
-        beginTest("A setting the menu pins that is not a knob (the tab row's Balance to Bend) is picked by pick mode's click");
+        beginTest("A setting the menu pins that is not a knob (0.25.0: the top card's sliders and faders are knobs too) is picked by pick mode's click");
         if (pinsNotKnobs.isEmpty())
         {
             logMessage("no setting on screen outside the knobs has Pin to knob");
@@ -1084,7 +1086,7 @@ private:
         panel.board().setSkin(look, true);
         typical(synth);
         freeKnob(synth, 3);
-        (void) panel.clickForMcp("lid"); // q1 A step 1: the lid closed
+        (void) panel.clickForMcp("lid"); // q1 A step 1: the lid closed, now the Editor view hidden (D604)
         showPinned(panel, synth);
         (void) panel.hoverForMcp("macro.3.pick");
         savePicture(*this, panel, "plus-pointed", look);
@@ -1109,6 +1111,9 @@ private:
 static RepairPinsShadowSnapshotTests repairPinsShadowSnapshotTests;
 
 // ---- 6. The tab row: Own arp as the panel's switches, one top and bottom line (the owner's find after 0.11.0) --------
+// 0.25.0 (D604): the tab row became the bar (its left plate the tabs and Copy, the middle the sound's name group, Save and
+// Revert, the right the eye and the view switch); Own arp moved to the Play view's Arp head beside Latch; Balance, Detune
+// and Spread left the row for the top card's sliders, and the other layer's box went.
 
 class RepairTabRowTests final : public juce::UnitTest
 {
@@ -1173,7 +1178,8 @@ private:
                + juce::String(p.right, 2) + (p.dot ? " (from its dot)" : " (no dot)");
     }
 
-    /** The row's items as drawn, its texts checked against their boxes, its lines; every offset logged. */
+    /** The bar's items as drawn (D604: its three plates' buttons), its texts checked against their boxes, its lines;
+        every offset logged. */
     void checkRow(Board& board, const juce::String& when)
     {
         using namespace repairPins;
@@ -1184,7 +1190,8 @@ private:
             return;
         const float top = row.getY(), bottom = row.getBottom(), middle = row.getCentreY();
         const auto inRow = [&](const juce::Rectangle<float>& a) { return a.getCentreY() > top && a.getCentreY() < bottom; };
-        // the boxes: the three tabs, Own arp, Pinned and the lid's button (caps), the other layer's box; the wells
+        // the boxes (caps): the three tabs and Copy to B; ‹, the sound's name and ›, Save and Revert; Controls, Play,
+        // Editor and Keys. 0.25.0 (D604): no wells left on the row (Balance, Detune and Spread are the top card's sliders)
         std::vector<Drawn> boxes, wells, texts;
         for (const auto& p : parts)
         {
@@ -1201,8 +1208,9 @@ private:
         std::sort(boxes.begin(), boxes.end(), byX);
         std::sort(wells.begin(), wells.end(), byX);
         // 0.17.0: Copy to B (0.16.0) counted, which this check had missed since then
-        expectEquals(static_cast<int>(boxes.size()), 8, when + ": three tabs, Copy to B, Own arp, the other layer's box, Pinned, the lid's button");
-        expectEquals(static_cast<int>(wells.size()), 3, when + ": three wells, Balance, Detune, Spread (0.12.0, WP38: Mode to Bend on the closed lid)");
+        expectEquals(static_cast<int>(boxes.size()), 13, // 0.25.0: check on the first run
+                     when + ": three tabs, Copy to B; previous, the name, next, Save, Revert; Controls, Play, Editor, Keys");
+        expectEquals(static_cast<int>(wells.size()), 0, when + ": no well on the bar (D604: Balance, Detune and Spread left it)");
         juce::StringArray lines;
         for (const auto& b : boxes)
         {
@@ -1243,15 +1251,18 @@ private:
         }
         for (const auto& t : texts)
             expect(std::abs(t.area.getCentreY() - middle) <= 0.5f, when + ": \"" + t.text + "\" on the row's middle " + juce::String(middle) + ": " + t.area.toString());
-        // in order, none over the next, the lid's button ending on the panel's right line, 1264, nothing past it
+        // in order, none over the next, the view switch's Keys ending 5 inside the right plate, whose edge is the panel's
+        // right line, 1264 (D604: the lid's button ended on it before), nothing past it
         std::vector<Drawn> all = boxes;
         all.insert(all.end(), wells.begin(), wells.end());
         std::sort(all.begin(), all.end(), byX);
         for (std::size_t i = 1; i < all.size(); ++i)
             expect(all[i - 1].area.getRight() <= all[i].area.getX() + 0.01f,
                    when + ": " + all[i - 1].kind + " " + all[i - 1].area.toString() + " before " + all[i].kind + " " + all[i].area.toString());
+        namespace tl = coolsynth::panel::topLayout;
         if (! boxes.empty())
-            expect(std::abs(boxes.back().area.getRight() - 1264.0f) < 0.01f, when + ": the lid's button ends at 1264: " + boxes.back().area.toString());
+            expect(std::abs(boxes.back().area.getRight() - (tl::right - tl::barPad)) < 0.01f,
+                   when + ": Keys ends at " + juce::String(tl::right - tl::barPad) + ": " + boxes.back().area.toString());
         for (const auto& t : texts)
         {
             expect(t.area.getRight() <= 1264.0f, when + ": \"" + t.text + "\" inside 1264");
@@ -1263,35 +1274,6 @@ private:
         }
         logMessage(when + ": the row " + juce::String(top) + " to " + juce::String(bottom) + ", its middle " + juce::String(middle) + "\n  "
                    + lines.joinIntoString("\n  "));
-    }
-
-    /** Each of the row's three settings at its widest words (they are lettered in Plex Mono: the longest is the widest). */
-    void widest(Board& board, SynthAudioProcessor& synth)
-    {
-        for (const char* name : { "tab.balance", "tab.detune", "tab.spread" }) // 0.12.0 (WP38): the three left on the row
-        {
-            auto* p = synth.getValueTreeState().getParameter(repairPins::parameterOf(board, name));
-            expect(p != nullptr, juce::String(name) + "'s setting");
-            if (p == nullptr)
-                continue;
-            const int steps = p->getNumSteps() > 1 && p->getNumSteps() < 1000 ? p->getNumSteps() - 1 : 400;
-            float best = 0.0f;
-            int longest = -1;
-            for (int i = 0; i <= steps; ++i)
-            {
-                const float v = static_cast<float>(i) / static_cast<float>(steps);
-                auto text = p->getText(v, 1024);
-                if (text.endsWith("%") && ! text.endsWith(" %"))
-                    text = text.dropLastCharacters(1) + " %";
-                if (text.length() > longest)
-                {
-                    longest = text.length();
-                    best = v;
-                }
-            }
-            p->setValueNotifyingHost(best);
-            logMessage(juce::String(name) + " at its widest: " + p->getCurrentValueAsText());
-        }
     }
 
     void inLook(int look)
@@ -1308,13 +1290,11 @@ private:
         board.setSkin(look, true);
         panel.frameNow();
 
-        beginTest(which + ": the model, Latch and New patterns in the Arp lane (the lid closed)");
-        (void) panel.clickForMcp("lid");
-        panel.frameNow();
-        // 0.12.0 (WP38): Latch and New patterns are in view only with the arp on (Supersaw's is off): on for them, off after
-        const bool arpWasOn = board.arpBox().arpOnShown();
-        if (! arpWasOn)
-            expect(panel.clickForMcp("arp.on").startsWith("Clicked"), which + ": the arp on");
+        // 0.25.0 (D604): the Arp lane is the Play view's, its head's On, Latch, New patterns and Own arp always shown
+        // (before, the lid closed and the arp on for Latch and New patterns)
+        beginTest(which + ": the model, Latch and New patterns in the Arp lane (the Play view)");
+        if (! synth.getViewState().playOpen)
+            expect(panel.clickForMcp("view.play").startsWith("Clicked"), which + ": the Play view shown");
         panel.frameNow();
         Padding latch;
         {
@@ -1328,17 +1308,13 @@ private:
                 expect(std::abs(patterns.left - patterns.right) <= 1.01f && std::abs(latch.left - latch.right) <= 1.01f && patterns.right >= 4.0f,
                        which + ": New patterns padded as Latch (each centred)");
         }
-        if (! arpWasOn)
-            expect(panel.clickForMcp("arp.on").startsWith("Clicked"), which + ": the arp off again");
-        panel.frameNow();
-        (void) panel.clickForMcp("lid");
         (void) panel.clickForMcp("tab.layerA");
         panel.frameNow();
 
         for (int on = 0; on < 2; ++on)
         {
             const juce::String state = on == 1 ? "on" : "off";
-            beginTest(which + ", Own arp " + state + ": its dot and words padded as Latch's, its content centred");
+            beginTest(which + ", Own arp " + state + ": its dot and words padded as Latch's, its content centred, on Latch's top and bottom line");
             const bool isOn = synth.getValueTreeState().getParameter("pA.ownArp")->getValue() >= 0.5f;
             if (isOn != (on == 1))
                 expect(panel.clickForMcp("tab.ownArp").startsWith("Clicked"));
@@ -1353,51 +1329,21 @@ private:
                 expect(own.right >= 4.0f && std::abs(latch.left - latch.right) <= 1.01f,
                        which + ": its right padding 4 or more, Latch centred: " + juce::String(own.right, 2) + " (Latch " + juce::String(latch.left, 2) + " and " + juce::String(latch.right, 2) + ")");
                 expect(std::abs(own.left - own.right) <= 1.01f, which + ": its content centred within 1: " + juce::String(own.left, 2) + " and " + juce::String(own.right, 2));
+                // D604: Own arp in the Arp head beside Latch (the tab row's line before): one top and one bottom line
+                expect(std::abs(own.cap.getY() - latch.cap.getY()) < 0.01f && std::abs(own.cap.getBottom() - latch.cap.getBottom()) < 0.01f,
+                       which + ": Own arp on Latch's top and bottom: " + own.cap.toString() + " against " + latch.cap.toString());
             }
             checkRow(board, which + ", Own arp " + state);
         }
 
-        beginTest(which + ": every setting of the row at its widest words, Own arp on");
-        widest(board, synth);
-        panel.frameNow();
-        panel.frameNow();
-        checkRow(board, which + ", the widest values");
-
-        // the tabs at their widest: Solo on layer A gives A "Solo" and B "Muted" (D406), and the other layer's box less
-        beginTest(which + ": the tabs at their widest (Solo on layer A), the other layer's box narrowed");
+        // the tabs at their widest: Solo on layer A gives A "Solo" and B "Muted" (D406); D604: the left plate widens, the
+        // other layer's box is gone (its two tabs side by side)
+        beginTest(which + ": the tabs at their widest (Solo on layer A)");
         expect(panel.clickForMcp("tab.layerA.menu").startsWith("Clicked"));
         expect(panel.clickForMcp("tab.layerA.menu.Solo").startsWith("Clicked"));
         panel.frameNow();
         panel.frameNow();
         checkRow(board, which + ", Solo on layer A");
-        {
-            // the other layer's box too narrow for its name and 10 a side letters nothing (the owner's pick, after
-            // 0.11.0): its outline stays, its hint still names the layer
-            auto* other = board.map().find("tab.other");
-            expect(other != nullptr && other->isVisible(), which + ": the other layer's box");
-            if (other != nullptr)
-            {
-                const auto area = board.getLocalArea(other, other->getLocalBounds()).toFloat();
-                const auto parts = drawnOn(board);
-                bool outlined = false;
-                juce::StringArray inside;
-                for (const auto& p : parts)
-                {
-                    if (p.kind == "box" && sameArea(p.area, area, 1.0f))
-                        outlined = true;
-                    if (p.kind == "text" && area.contains(p.area.getCentre()))
-                        inside.add(p.text);
-                }
-                const auto name = juce::String("Layer B");
-                const bool fits = area.getWidth() >= 20.0f + coolsynth::panel::widthOf(coolsynth::panel::type::cap(), name);
-                logMessage(which + ", Solo: the other layer's box " + area.toString() + (fits ? " fits" : " is too narrow for") + " its name; words in it: "
-                           + (inside.isEmpty() ? juce::String("none") : inside.joinIntoString(", ")));
-                expect(outlined, which + ": the box keeps its outline");
-                if (! fits)
-                    expect(inside.isEmpty(), which + ": a box too narrow letters nothing: " + inside.joinIntoString(", "));
-                expect(other->getHelpText().startsWith("Layer B"), which + ": its hint names the layer: " + other->getHelpText());
-            }
-        }
         board.setSkin(synth.panelTheme(), synth.panelValueMarks());
     }
 };
@@ -2076,7 +2022,7 @@ private:
         board.pointAtForTesting(nullptr);
         expect(panel.describeForMcp(true).contains("  macro." + juce::String(knob) + ".handle: macro handle, "), "read_screen lists the handle");
 
-        beginTest("Nothing overlaps: the handle clear of the dial, the name, the value and the tag at the longest name, lid open and closed");
+        beginTest("Nothing overlaps: the handle clear of the dial, the name, the value and the tag at the longest name, the Editor view shown and hidden");
         synth.renameMacro(knob - 1, "Wwwwwwwwwwwwwwwwwwww");
         panel.frameNow();
         for (int lid = 0; lid < 2; ++lid)
@@ -2093,7 +2039,7 @@ private:
             for (const auto& p : parts)
                 if ((p.kind == "text" || p.kind == "tag") && p.area.intersects(h) && p.text != juce::String(knob))
                     seen.add(p.kind + " \"" + p.text + "\" " + p.area.toString());
-            const juce::String where = lid == 0 ? "lid open" : "lid closed";
+            const juce::String where = lid == 0 ? "Editor shown" : "Editor hidden";
             logMessage(where + ": handle " + h.toString() + ", dial " + dial.toString() + "; over it: " + (seen.isEmpty() ? juce::String("nothing") : seen.joinIntoString(", ")));
             expect(! h.intersects(dial), where + ": the handle clear of the dial");
             expect(seen.isEmpty(), where + ": nothing lettered under the handle");
@@ -2105,7 +2051,7 @@ private:
         synth.renameMacro(knob - 1, {});
         panel.frameNow();
 
-        beginTest("The handle dragged onto Cutoff assigns the macro at +25 %, its box open; with the lid closed the lid opens");
+        beginTest("The handle dragged onto Cutoff assigns the macro at +25 %, its box open; with the Editor view hidden it shows");
         auto& routings = synth.getModRoutings();
         const int source = static_cast<int>(coolsynth::synth::v3::macroSource(knob - 1));
         const auto onCutoff = [&]
@@ -2125,10 +2071,10 @@ private:
         (void) panel.clickForMcp("escape");
         (void) panel.clickForMcp("lid");
         panel.frameNow();
-        expect(! synth.getViewState().lidOpen, "the lid closed");
+        expect(! synth.getViewState().lidOpen, "the Editor view hidden");
         const auto closed = panel.dragForMcp("macro." + juce::String(knob) + ".handle", "card.A.P1.knob.1");
         logMessage(closed);
-        expect(synth.getViewState().lidOpen, "the handle's drag opened the lid");
+        expect(synth.getViewState().lidOpen, "the handle's drag showed the Editor view");
         expect(onCutoff(), "and assigned the macro");
         expect(synth.undo());
         (void) panel.clickForMcp("escape");
@@ -2167,7 +2113,14 @@ private:
         board.setSkin(look, true);
         panel.frameNow();
         beginTest(which + ": the try pictures");
+        // 0.25.0 (D604): Own arp is in the Play view's Arp head; the Play view shown for its picture, hidden after
+        const bool playWasOpen = synth.getViewState().playOpen;
+        if (! playWasOpen)
+            (void) panel.clickForMcp("view.play");
+        panel.frameNow();
         shoot(panel, "own-arp", look);
+        if (! playWasOpen)
+            (void) panel.clickForMcp("view.play");
         if (! synth.getViewState().macrosShown())
             (void) panel.clickForMcp("pinned");
         panel.frameNow();
@@ -2360,7 +2313,7 @@ private:
         const auto name = model.knobName(knob);
         const auto handleName = "macro." + juce::String(knob) + ".handle";
 
-        beginTest("The handle's hint names its click; with the lid closed its click opens the lid on the open face's strip and arms");
+        beginTest("The handle's hint names its click; with the Editor view hidden its click shows it and arms");
         if (! synth.getViewState().macrosShown())
             (void) panel.clickForMcp("pinned");
         panel.frameNow();
@@ -2375,14 +2328,14 @@ private:
         expectEquals(handle->getTitle(), "Arm " + name);
         (void) panel.clickForMcp("lid");
         panel.frameNow();
-        expect(! synth.getViewState().lidOpen, "the lid closed");
+        expect(! synth.getViewState().lidOpen, "the Editor view hidden");
         if (! synth.getViewState().macrosShown())
-            (void) panel.clickForMcp("pinned"); // the closed lid's strip, where the handle shows
+            (void) panel.clickForMcp("pinned"); // the pinned row (Controls, D604), where the handle shows
         panel.frameNow();
         const auto said = panel.clickForMcp(handleName);
         logMessage(said);
         panel.frameNow();
-        expect(synth.getViewState().lidOpen, "the lid opened");
+        expect(synth.getViewState().lidOpen, "the Editor view shown");
         expect(synth.getViewState().macrosShown(), "the strip shows");
         expectEquals(board.armedMacro(), knob, "armed");
         expectEquals(board.selectedMacro(), knob, "selected too");
@@ -2681,7 +2634,7 @@ private:
             expectEquals(board.armedMacro(), knob, "armed");
         };
 
-        beginTest("Kept armed: the layer tabs, a card's bigger arrow, a chain chip, the lid's button, the keys");
+        beginTest("Kept armed: the layer tabs, a card's bigger arrow, a chain chip, the view switch's Editor (\"lid\", D604), the keys");
         arm();
         for (const char* name : { "tab.layerB", "tab.layerA", "lid", "lid" })
         {
@@ -2736,7 +2689,7 @@ private:
         arm();
         (void) panel.clickForMcp("sound.next");
         panel.frameNow();
-        expectEquals(board.armedMacro(), 0, "a click on the top bar's arrow ends it only (as pick mode's)");
+        expectEquals(board.armedMacro(), 0, "a click on the bar's arrow ends it only (as pick mode's)");
         expect(synth.getCurrentProgram() == repairPins::soundNamed("Supersaw"), "and loads nothing");
         arm();
         synth.setCurrentProgram(synth.getCurrentProgram()); // a load from elsewhere (a controller, the DAW)
@@ -3114,7 +3067,8 @@ private:
 
 static ClearMacroTests clearMacroTests;
 
-/** The green flash (after 0.11.0): the lid opened, the window's first frame at the new size is whole and quick. */
+/** The green flash (after 0.11.0): the lid opened (0.25.0, D604: the Editor view shown), the window's first frame at the
+    new size is whole and quick. */
 class LidFlashTests final : public juce::UnitTest
 {
 public:
@@ -3182,22 +3136,32 @@ private:
     {
         // the test begun before the first expect: the group may run alone (0.18.4)
         const juce::String which = juce::String(look == 1 ? "Ice" : "Fresh") + " at " + juce::String(scale * 100.0f, 1) + " %";
-        beginTest(which + ": the lid opened, its first frame whole (no magenta) and the lid's button in its new words before any frame");
+        // 0.25.0 (D604): the lid is the Editor view; its button the view switch's Editor, filled in the chosen tab's colour
+        // while shown (its words "Editor" either way)
+        beginTest(which + ": the Editor view shown, its first frame whole (no magenta) and the view switch's Editor drawn on before any frame");
         auto o = openClosed(look);
         expect(o->panel != nullptr);
         if (o->panel == nullptr)
             return;
         auto& panel = *o->panel;
+        auto& board = panel.board();
         int magenta = 0;
-        (void) paintAt(panel, scale, magenta); // the closed lid painted once: the screen's scale known
+        (void) paintAt(panel, scale, magenta); // the Editor view hidden, painted once: the screen's scale known
         const int heightBefore = panel.getHeight();
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         expect(panel.getHeight() > heightBefore, "the window grew");
-        // before any frame: the lid's row already says what the open lid's button says
-        bool newWords = false;
-        for (const auto& p : repairPins::drawnOn(panel.board(), &panel.board().playStrip().lidRow()))
-            newWords = newWords || p.text.contains("Close the lid");
-        expect(newWords, "the lid's button reads Close the lid at once");
+        // before any frame: the bar's Editor switch already drawn on (no frameNow: the picture as the window would paint it)
+        if (auto* editorSwitch = board.map().find("view.editor"))
+        {
+            const auto area = board.getLocalArea(editorSwitch, editorSwitch->getLocalBounds());
+            const auto image = board.createComponentSnapshot(board.getLocalBounds(), true, 1.0f);
+            // 3 in from its left edge on its middle: the fill (the segment's corners are square, its words 12 in or more)
+            const auto pixel = image.getPixelAt(area.getX() + 3, area.getCentreY());
+            const int off = repairPins::distance(pixel, board.skin().colours.tabOn);
+            expect(off <= 8, "the view switch's Editor drawn on at once: " + pixel.toDisplayString(false) + ", " + juce::String(off) + " off its on fill");
+        }
+        else
+            expect(false, "view.editor in the map");
         (void) paintAt(panel, scale, magenta);
         expectEquals(magenta, 0, "nothing unpainted");
     }
@@ -3251,7 +3215,8 @@ private:
             logMessage(juce::String(look == 1 ? "Ice" : "Fresh") + ": the window's colour " + window.getBackgroundColour().toDisplayString(true)
                        + ", the ground " + ground.toDisplayString(true));
             expect(window.getBackgroundColour() == ground, "the window's colour the look's ground");
-            expect(ground == juce::Colour(0xff0d1114u), "the frame's colour"); // 0.13.0 (D560): the designer's desk in both looks
+            // 0.13.0 (D560): the designer's desk in both looks; 0.25.0 (D604): his page ground, #050708, in both looks
+            expect(ground == juce::Colour(0xff050708u), "the frame's colour: " + ground.toDisplayString(true));
         }
         window.clearContentComponent();
         panel.ownsWindowForTesting = false;

@@ -536,7 +536,7 @@ namespace coolsynth::mcp
 
         tools.push_back({ "panel",
                           "Works CoolSynth as a controller's knobs do, on the model they drive: turn a knob (1-8: the settings of the "
-                          "card the knobs follow, eight a page, or the 8 macros with the lid closed) or the main knob (the browse knob) by "
+                          "card the knobs follow, eight a page, or the 8 macros with the Editor view hidden) or the main knob (the browse knob) by "
                           "steps, press a knob or the main knob, or 'page': press steps to the card's next page and round, turn steps "
                           "and stops at the ends. The pads do nothing in CoolSynth (D406). What it moves is heard and shows on the "
                           "panel's knobs; the card and page show in read_screen's MINILAB DISPLAY line and its outline's numbers.",
@@ -669,9 +669,9 @@ namespace coolsynth::mcp
                           "A picture of CoolSynth's window as the player sees it now, in its theme, or of one part of the panel, enlarged: "
                           "for checking the drawing itself (text cut off, overlaps, colours). Anything set a moment before is in it. "
                           "read_screen gives what it shows as text.",
-                          objectSchema({ { "area", typeSchema("string", "Optional: a section ('playStrip', 'soundList', 'arpBox' (the Arp, Voices and Chord lanes, "
-                                                                        "lane.sounds, lane.arp, lane.voices, lane.chord), 'editor', 'matrix', "
-                                                                        "'hintLine', 'keysRow'; the lid open shows 'editor' and on its Matrix tab 'matrix'), "
+                          objectSchema({ { "area", typeSchema("string", "Optional: a section ('playStrip', 'soundList' (the sound list's popup while open), 'arpBox' (the Play view's Arp, Voices and Chord lanes, "
+                                                                        "lane.arp, lane.voices, lane.chord), 'editor', 'matrix', "
+                                                                        "'hintLine', 'keysRow'; the Editor view shows 'editor' and on its Matrix tab 'matrix'), "
                                                                         "'browser' and 'saveSound' while open, "
                                                                         "any name read_screen lists ('macro.1', 'list.row.3', 'card.A.G1', 'prefs', a card's 'prefs.theme.silver'), or 'x,y,w,h' in the "
                                                                         "panel's design pixels (1280 wide, as high as read_screen's first line says); "
@@ -728,25 +728,28 @@ namespace coolsynth::mcp
                           } });
 
         tools.push_back({ "read_screen",
-                          "The panel as text, as it is now: its first line says whether the lid is open and which tab shows; the Play "
-                          "strip (the sound's name, room and kind, tempo, load; the chain's chips as printed, each with its second line (a "
-                          "filter's mode, a VA's shape, Missing), the slots switched off and left out, crowded or not; the scope's stage), the sound list with its "
-                          "cursor and what plays and the Arp and Chord box beside it (lid closed) or the tabs and, on a layer's tab, each card with its type and four values (a compressor's card also its screen's input peak and reduction, its dot), on the Matrix, every routing under its group (lid open), "
+                          "The panel as text, as it is now: its first lines say which views show (Controls, Play, Editor, Keys) and which tab; the top "
+                          "card and bar (the sound's name, room and kind, tempo, load; the chain's chips as printed, one line each, narrowed "
+                          "or full width, and the links between them; the slots switched off and left out; the scope's stage, locked or not), the sound list's popup while open with its "
+                          "cursor and what plays, the Play view's Arp, Voices and Chord lanes, the Editor view's tabs and, on a layer's tab, each card with its type and four values (a compressor's card also its screen's input peak and reduction, its dot), on the Matrix, every routing under its group, "
                           "while a source is dragged its DRAG line (what it is over, what lights), "
                           "the hint line, the keys, and every name in the panel's map with what it is and its value (macro.1 to "
-                          "macro.8 in the Pinned strip (each a pin, a default, a macro or free), a macro's name macro.N.name and its handle macro.N.handle (the drag tool takes either; the handle's drag opens a closed lid; a click on the name selects the macro, on the handle arms it: read_screen's \"armed macro:\" line), a free knob's \"+\" macro.N.pick (a click starts pick mode, read_screen's \"pick mode:\" line; the drag tool takes macro.N), the Pinned button pinned (macros its old name), glide, brightness, space, "
+                          "macro.8 in the pinned row of the Controls view (each a pin, a default, a macro or free; macro.N.unpin its x), a macro's name macro.N.name and its handle macro.N.handle (the drag tool takes either; the handle's drag shows the Editor view; a click on the name selects the macro, on the handle arms it: read_screen's \"armed macro:\" line), a free knob's \"+\" macro.N.pick (a click starts pick mode, read_screen's \"pick mode:\" line; the drag tool takes macro.N), the bar's view switch view.controls, view.play, view.editor, view.keys (each on or off; lid is view.editor's old name, pinned and macros view.controls'), "
+                          "the top card's six sliders tab.balance, tab.detune, tab.spread (the layer's settings), glide, brightness, space, "
                           "the faders fader.layerA, fader.layerB, fader.effects, fader.volume (volumeA, volumeB, volumeFx, volume their second names; "
                           "each with its meter's level and peak left and right, over 0 dBFS or not, Volume's clip), "
-                          "meter.out on Volume's fader, the scope (read only), sound.previous, sound.next, prefs, lid, play.arp, the Arp, Voices and Chord "
-                          "lanes arpBox (lane.sounds, lane.arp, lane.voices, lane.chord) with arp.on, arp.latch, arp.newPatterns, the Arp's side column's arrows closed.arp.grow (closed.arp.more its old name) and closed.arp.shrink (WP38, WP39: with the arp on six knobs show, arp.rate, arp.pattern, arp.octaves, arp.gate, arp.ratchet, arp.chance; the bigger arrow opens all fourteen raised over the lanes, the smaller closes them; with the arp off the lane is narrow and shows only arp.on), the knobs arp.rate, arp.pattern, arp.octaves, "
+                          "meter.out on Volume's fader, the scope (a click shows the main output) and its padlock scope.lock, sound.previous, sound.name, sound.next, "
+                          "sound.save and sound.revert (play.save, play.revert; their words grey while nothing is edited), prefs (the gear), undo, redo, play.tap (the app), tempo, play.panic, "
+                          "play.arp (top.arp), the Play view's Arp, Voices and Chord "
+                          "lanes arpBox (lane.arp, lane.voices, lane.chord) with arp.on, arp.latch, arp.newPatterns, tab.ownArp in the Arp's head, all fourteen arp.* knobs in view while Play shows (D604; pale with the arp off), the knobs arp.rate, arp.pattern, arp.octaves, "
                           "arp.gate, arp.swing, arp.chance, arp.ratchet, arp.ratchetChance, arp.accentEvery, arp.accent, arp.rhythm, "
                           "arp.pulses, arp.steps, arp.rotation, the pattern screen arp.screen (its page, the steps, the notes held and the step playing as the arp plays; a click turns the page), chord.type, chord.strum, chord.learn and the Chord's On switch chord.on (0.13.2: Off sets Chord to Off, On brings back the chord it had), the Voices lane's closed.voices.mode, closed.voices.voices, closed.voices.glide, closed.voices.bend and its A | B switch closed.voices.layerA, closed.voices.layerB, the chord's keys chord.keys (the notes lit), the zone lines under the keys keys.zones (the split note), the chain's chips "
-                          "chain.A.G1, chain.A.amp, chain.B.P1, chain.master.F1 and so on, search, list.byRoom, "
+                          "chain.A.G1, chain.A.amp, chain.B.P1, chain.master.F1 and so on, the sound list's popup sound.list (sound.name opens and closes it) with list.browse (Browse, the full browser), search, list.byRoom, "
                           "list.byKind, list.scroll (the scroll mark, read only: the rows in view and the count), list.row.1 and on (row.1 too), a sound row's menu list.row.N.menu (while open its rows by their words, "
-                          "list.row.N.menu.Load into layer A and so on), the top bar's play.revert while the sound reads (edited) and "
-                          "sound.name with (edited) and Revert, the small boxes rename, rename.field, rename.Rename, rename.Cancel, "
+                          "list.row.N.menu.Load into layer A and so on), "
+                          "sound.name with (edited), the small boxes rename, rename.field, rename.Rename, rename.Cancel, "
                           "rename.Name already in use, replace, replace.Replace, replace.Cancel, delete, delete.Delete, delete.Cancel "
-                          "while open, the sound browser while open (sound.name opens it): browser, browser.close, browser.tab.sounds, "
+                          "while open, the sound browser while open (list.browse opens it): browser, browser.close, browser.tab.sounds, "
                           "browser.tab.mine, browser.tab.samples, browser.search, browser.layerA and browser.layerB (the head's names of each "
                           "layer's sound and room, kept on the sound loaded during an audition), browser.locks (the locked settings a load keeps), "
                           "browser.intoWhole, browser.intoA, browser.intoB (Load into: Whole by default and after closing; no Whole on Samples; "
@@ -758,8 +761,8 @@ namespace coolsynth::mcp
                           ".menu (while open its rows browser.row.N.menu.<words>; a sample's row has none), browser.foot.stop, browser.foot.star.K, browser.undo, "
                           "browser.clear (not from a card), browser.hint, browser.showFolder (My sounds empty); Save sound while open (prefs.saveSound "
                           "opens it): saveSound, saveSound.close, saveSound.name, saveSound.kind (its menu saveSound.kind.menu and its "
-                          "rows by their words), saveSound.save, saveSound.replace in its Replace step, saveSound.cancel; keys.fold, tab.layerA, tab.layerB, tab.matrix, matrix.list, matrix.grid, "
-                          "matrix.row.N with .source, .amount, .remove, .via, .curve, matrix.fixed.A and .B, matrix.cell.*, the rack's card.A.G1 (card.<layer>.<slot>, M for a master effect) with .type, .grow (the bigger arrow; .arrow and .more its old names), .shrink (the smaller arrow), .lamp, .knob.N (with each modulation and its amount, its value in use, the span it shows and whether its track is dashed), .knob.N.name, .knob.N.mod (the rest dot under a modulated knob: its sources and amounts), .clear (x on the head, drawn while the pointer is on the card), .drag (the head, for the drag tool), an effect's .keep (Keep this size), the \"+\" tiles add.A.sources, add.A.filters, add.A.effects and add.master (add.B.* on Layer B), rack.A.sources, .filters, .effects and rack.M.effects (the lanes' name strips), the modulation lane's chips source.env1, source.lfo1 and so on (Env 1 and the sources in use; one without a chip is not listed) and source.add (+ Add modulator, its menu's rows source.add.menu.<name>), drag.copy and drag.line while a source is dragged, box.* for a knob's box, the sections), then the MiniLab's display. "
+                          "rows by their words), saveSound.save, saveSound.replace in its Replace step, saveSound.cancel; tab.layerA, tab.layerB, tab.matrix, tab.copy, matrix.list, matrix.grid, "
+                          "matrix.row.N with .source, .amount, .remove, .via, .curve, matrix.fixed.A and .B, matrix.cell.*, the rack's card.A.G1 (card.<layer>.<slot>, M for a master effect) with .type, .grow (the arrow strip at its side; .arrow and .more its old names), .fold (Fold under the picture, on cards that fold; .shrink its old name), .lamp, .knob.N (with each modulation and its amount, its value in use, the span it shows and whether its track is dashed), .knob.N.name, .knob.N.mod (the rest dot under a modulated knob: its sources and amounts), .clear (x on the head, drawn while the pointer is on the card), .drag (the head, for the drag tool), an effect's .keep (Keep this size), the \"+\" tiles add.A.sources, add.A.filters, add.A.effects and add.master (add.B.* on Layer B), rack.A.sources, .filters, .effects and rack.M.effects (the lanes' name strips), the modulation lane's chips source.env1, source.lfo1 and so on (Env 1 and the sources in use; one without a chip is not listed) and source.add (+ Add modulator, its menu's rows source.add.menu.<name>), the modulation row's head with its power dot modrow.dot, drag.copy and drag.line while a source is dragged, box.* for a knob's box, the sections), then the MiniLab's display. "
                           "Use it instead of a screenshot to see what the panel says.",
                           objectSchema({}),
                           [window](const juce::var&)
@@ -772,19 +775,20 @@ namespace coolsynth::mcp
 
         tools.push_back({ "click",
                           "Clicks a part of the panel by the name read_screen gives it, as the mouse does: a row of the sound list "
-                          "(loads the whole sound, as the top bar's sound.previous and sound.next do; opens a room), a chip of the chain ('chain.A.P1' shows its stage on the scope and opens the lid on its card, the card in hand), "
-                          "a button (the sound before or after, Prefs, By room, By kind, the keys' fold "
-                          "arrow, 'lid' opens or closes the lid, 'play.arp' and 'arp.on' switch the arp the Arp lane edits, "
+                          "(loads the whole sound, as the top bar's sound.previous and sound.next do; opens a room), a chip of the chain ('chain.A.P1' shows its stage on the scope and shows the Editor view on its card, the card in hand), "
+                          "a button (the sound before or after, Prefs, By room, By kind, 'sound.name' opens or closes the sound list's popup and its 'list.browse' the browser, "
+                          "'view.controls', 'view.play', 'view.editor' and 'view.keys' show or hide their part of the page ('lid' is view.editor's old name, 'pinned' and 'macros' view.controls'), "
+                          "'scope.lock' locks the scope's trace as it stands and a click on 'scope' shows the main output, 'play.arp' and 'arp.on' switch the arp the Arp lane edits, "
                           "'arp.latch', 'arp.newPatterns', 'chord.learn' and 'chord.on' switch theirs; each "
                           "one undo step), a tab ('tab.layerA', 'tab.layerB', 'tab.matrix'), or sets a knob to a "
                           "value as one drag (one undo step; the lane's arp.rate and the other arp.* knobs, chord.type, chord.strum too). On the Matrix: 'matrix.list' and 'matrix.grid' switch; 'matrix.row.N' "
                           "selects a routing and 'matrix.cell.<source>.<target>' its lens (an empty socket's adds nothing and says how to add, as a single click; with the choice 'double-click' it adds the routing at +25 %, one undo step); 'matrix.row.N.amount' (or a lens's name) takes a value as a knob "
                           "does (0.5 is none); 'matrix.row.N.remove' removes it; 'matrix.row.N.source', '.via' and '.curve' take a choice by name; "
-                          "'matrix.fixed.A' and 'matrix.fixed.B' open or fold the connections the engine always makes. On a layer's tab: 'card.A.G1' opens that slot for the MiniLab, its '.knob.N' takes a value, '.type' a type by its choice, '.grow' (the bigger arrow; '.arrow' and '.more' its old names) unfolds a folded card or opens all settings, '.shrink' (the smaller arrow) folds a normal card or closes all settings (a dimmed arrow is refused; '.compact' and '.bar.N' went with compact cards in 0.12.0; read_screen gives each card's size: folded, folded by the lane, normal or all settings), '.keep' keeps an effect's card at its size (Keep this size in the head's menu), '.clear' empties the slot (one undo step; drawn while the pointer is on the card), 'add.A.sources' and the other \"+\" tiles open the type menu at the \"+\" or take a type by its choice (the group's first empty slot, one undo step), '.lamp' switches the slot on or off (one undo step; an off slot's knobs read 'idle: slot off'), '.grow.dot' is read only (a hidden setting modulated), '.knob.N.name' and '.knob.N.mod' (the rest dot) open its box (box.row.N.amount, .remove, box.matrix, box.reset, box.close); 'rack.A.sources', '.filters', '.effects' and 'rack.M.effects' fold every card of their lane, or unfold them all when all are folded. "
-                          "The lid's 'tab.balance', 'tab.detune', 'tab.spread' take a value ('tab.ownArp' is a switch; since 0.12.0 the names tab.mode, tab.voices, tab.glide and tab.bend are gone: those settings are the closed lid's closed.voices.mode, .voices, .glide and .bend), and their '.menu' (as every knob's '.menu') opens the knob menu: Reset, Enter value, MIDI learn, Lock through sound changes. "
+                          "'matrix.fixed.A' and 'matrix.fixed.B' open or fold the connections the engine always makes. On a layer's tab: 'card.A.G1' opens that slot for the MiniLab, its '.knob.N' takes a value, '.type' a type by its choice, '.grow' (the arrow strip at its side; '.arrow' and '.more' its old names) unfolds a folded card or opens all settings, '.fold' (Fold under the picture; '.shrink' its old name) folds a card that folds, and the opened card's '.shrink' (its strip) closes all settings (a dimmed one is refused; '.compact' and '.bar.N' went with compact cards in 0.12.0; read_screen gives each card's size: folded, folded by the lane, normal or all settings), '.keep' keeps an effect's card at its size (Keep this size in the head's menu), '.clear' empties the slot (one undo step; drawn while the pointer is on the card), 'add.A.sources' and the other \"+\" tiles open the type menu at the \"+\" or take a type by its choice (the group's first empty slot, one undo step), '.lamp' switches the slot on or off (one undo step; an off slot's knobs read 'idle: slot off'), '.grow.dot' is read only (a hidden setting modulated), '.knob.N.name' and '.knob.N.mod' (the rest dot) open its box (box.row.N.amount, .remove, box.matrix, box.reset, box.close); 'rack.A.sources', '.filters', '.effects' and 'rack.M.effects' fold every card of their lane, or unfold them all when all are folded. "
+                          "The top card's sliders 'tab.balance', 'tab.detune', 'tab.spread', 'glide', 'brightness' and 'space' take a value as a knob does ('tab.ownArp' in the Arp lane's head is a switch; the Voices lane's closed.voices.mode, .voices, .glide and .bend take theirs), and their '.menu' (as every knob's '.menu') opens the knob menu: Reset, Enter value, MIDI learn, Lock through sound changes. "
                           "A macro's 'macro.N', 'macro.N.name' or 'macro.N.handle' clicked with no value or choice selects it: what it moves outlined in its colour, the way to what does not show ringed, until a click elsewhere or 'escape' (read_screen's \"selected macro:\" line). "
-                          "A macro's 'macro.N.handle' clicked arms it (again ends it; the lid opens): the answer names the knobs ringed; while armed a ringed or outlined knob or bar clicked with a value 0 to 1 sets how much the macro moves it (0.5 is none, 0 is -100 %, 1 is +100 %; one undo step; a routing made where there is none; at 0.5 it is removed), with the choice 'remove' removes it; a setting that cannot take it says why; a click elsewhere, 'escape', the Matrix tab or a load ends it; the layer tabs, the lid, the side tabs and arrows, the chain's chips and the handles work as ever. "
-                          "A knob, a macro, an Always knob, a fader, an Arp box knob or tab.balance, .detune, .spread clicked with a choice (no value) takes it as typed text, as Enter value then Return: 'A 20' on Balance, '1.2 kHz' on a Cutoff; a text that says no value is refused, the answer and the hint line say '<name>: \"abc\" is not a value', and the box stays open until the keys tool's Escape from that name. "
+                          "A macro's 'macro.N.handle' clicked arms it (again ends it; the Editor view shows): the answer names the knobs ringed; while armed a ringed or outlined knob or bar clicked with a value 0 to 1 sets how much the macro moves it (0.5 is none, 0 is -100 %, 1 is +100 %; one undo step; a routing made where there is none; at 0.5 it is removed), with the choice 'remove' removes it; a setting that cannot take it says why; a click elsewhere, 'escape', the Matrix tab or a load ends it; the layer tabs, the view switch, the side tabs and strips, the chain's chips and the handles work as ever. "
+                          "A knob, a macro, a slider of the top card, a fader or an Arp lane knob clicked with a choice (no value) takes it as typed text, as Enter value then Return: 'A 20' on Balance, '1.2 kHz' on a Cutoff; a text that says no value is refused, the answer and the hint line say '<name>: \"abc\" is not a value', and the box stays open until the keys tool's Escape from that name. "
                           "The sound list: 'list.row.N.menu' opens a sound row's menu as a right-click does, then "
                           "'list.row.N.menu.Load into layer A', '.Load into layer B', '.Rename' and '.Delete' (each with the menu's one-character "
                           "ellipsis U+2026 after it, as read_screen lists them), '.Show in folder' and '.Back' pick "
@@ -795,7 +799,7 @@ namespace coolsynth::mcp
                           "'delete.Cancel' closes it. 'play.revert' loads the edited sound again as it was loaded (Ctrl+Z takes it back). "
                           "'undo' and 'redo' on the top bar take the last step back or do it again, as Ctrl+Z and Ctrl+Y, and name it on "
                           "the hint line; read_screen gives the step each would take, or dim with none. "
-                          "The browser: 'sound.name' opens it; a tab, a filter row ('browser.room.Main Stage', 'browser.kind.Bass', "
+                          "The browser: 'list.browse' in the sound list's popup opens it; a tab, a filter row ('browser.room.Main Stage', 'browser.kind.Bass', "
                           "'browser.madeWith.FM') or 'browser.row.N' loads or chooses as a click does (the whole sound, or into layer A or B "
                           "after 'browser.intoA' or 'browser.intoB', one undo step; the loaded sound's own row does nothing); "
                           "'browser.intoWhole', 'browser.intoA' and 'browser.intoB' set Load into, which goes back to Whole when the browser closes; 'browser.row.N.play' auditions the row's sound with its kind's phrase "
@@ -820,12 +824,12 @@ namespace coolsynth::mcp
                           "layer.A and layer.B open Home on that layer; "
                           "chain.A.<code> puts the MiniLab's knobs on that slot. While Preferences shows, its buttons by their prefs.* names "
                           "(the theme, the value marks, your keyboard...); 'escape' closes a menu, a small box or a card. Answers with what the panel says afterwards, without the list of names (read_screen has it).",
-                          objectSchema({ { "name", typeSchema("string", "e.g. 'list.row.3' (or 'row.3'), 'sound.next', 'list.byKind', 'keys.fold', 'macro.1', "
-                                                                        "'fader.volume', 'pinned', 'lid', 'tab.matrix', 'matrix.row.2.amount', 'layer.B', 'chain.A.P1'") },
+                          objectSchema({ { "name", typeSchema("string", "e.g. 'list.row.3' (or 'row.3'), 'sound.next', 'list.byKind', 'view.keys', 'macro.1', "
+                                                                        "'fader.volume', 'glide', 'view.controls', 'view.editor', 'scope.lock', 'tab.matrix', 'matrix.row.2.amount', 'layer.B', 'chain.A.P1'") },
                                          { "value", typeSchema("number", "For a knob, a card's bar or a routing's amount: 0 to 1 of its travel") },
                                          { "choice", typeSchema("string", "For matrix.row.N.source, .via or .curve, or a card's .type: the choice's name, e.g. 'Vibrato', 'Wavetable', "
                                                                           "'Off', 'Exponential'; saveSound.kind: a kind, e.g. 'Bass'; for a text field (rename.field, search, "
-                                                                          "browser.search, saveSound.name): the text it takes; for a knob or tab.balance, .detune, .spread: a value typed; "
+                                                                          "browser.search, saveSound.name): the text it takes; for a knob, a slider or a fader: a value typed; "
                                                                           "for an empty socket matrix.cell.*: 'double-click'") } },
                                        { "name" }),
                           [window](const juce::var& args)
@@ -855,7 +859,7 @@ namespace coolsynth::mcp
                           "drags up or down from it: the routing made and turned in one move, one undo step. 'from' a card's head ('card.A.G2.drag') "
                           "'onto' another card of its lane ('card.A.G1') swaps the two slots with all their settings, one undo step "
                           "(WP29; the DAW's parameters stay with the places); with drop false the held card dims and the target shows "
-                          "its ink frame and 'Swap'. 'from' a free knob of the Pinned strip ('macro.3', its \"+\" macro.3.pick) 'onto' "
+                          "its ink frame and 'Swap'. 'from' a free knob of the pinned row ('macro.3', its \"+\" macro.3.pick) 'onto' "
                           "a setting pins that setting to the knob, one undo step; only the setting under the pointer lights (0.11.0). "
                           "Answers with what the panel "
                           "says afterwards.",

@@ -402,7 +402,9 @@ public:
         lo::put(synth, 0, 0, 0, "VA");
         lo::setMode(synth, 2, "Sync");
         panel.frameNow();
-        expectEquals(lo::joinBefore(strip.chainShown(), "A.G2"), juce::String("Sync"), "the chain");
+        // 0.25.0 (D604): the bridge letters the designer's word, Sync as "Syn"
+        expectEquals(lo::joinBefore(strip.chainShown(), "A.G2"), coolsynth::panel::PlayStrip::bridgeWordOf("Sync"), "the chain");
+        expectEquals(coolsynth::panel::PlayStrip::bridgeWordOf("Sync"), juce::String("Syn"), "the bridge's word for Sync");
         expect(! lo::wordPale(map, 2), "the word lit: " + lo::lineOf(map, "card.A.G2.combine.mode"));
         expect(! lo::wordHint(map, 2).contains("idle:"), lo::wordHint(map, 2));
         if (auto* k = lo::amountKnob(map, 2))
@@ -433,7 +435,7 @@ public:
                         auto* k = lo::amountKnob(map, 2);
                         const bool acts = lo::engineActs(after, before, mode, 0.5f);
                         juce::StringArray says;
-                        if (chain != (acts ? mode : juce::String("+")))
+                        if (chain != (acts ? coolsynth::panel::PlayStrip::bridgeWordOf(mode) : juce::String("+"))) // 0.25.0: the bridge's word
                             says.add("the chain reads \"" + chain + "\"");
                         if (pale == acts)
                             says.add(pale ? "the word pale" : "the word lit");
@@ -481,7 +483,7 @@ public:
                 logMessage(juce::String(after) + " on FM at Amount 0, the word's hint: " + lo::wordHint(map, 2));
                 lo::setAmount(synth, 2, 0.5f);
                 panel.frameNow();
-                if (lo::joinBefore(strip.chainShown(), "A.G2") != "FM")
+                if (lo::joinBefore(strip.chainShown(), "A.G2") != coolsynth::panel::PlayStrip::bridgeWordOf("FM"))
                     mismatches.add(juce::String(after) + " at 50 %: the chain reads " + lo::joinBefore(strip.chainShown(), "A.G2"));
                 if (lo::wordPale(map, 2))
                     mismatches.add(juce::String(after) + " at 50 %: the word pale");
@@ -578,7 +580,7 @@ public:
         lo::setMode(synth, 2, "Live");
         lo::setMode(synth, 3, "Live");
         panel.frameNow();
-        expectEquals(lo::joinBefore(strip.chainShown(), "A.G2"), juce::String("Live"), "G2 plays the VA live");
+        expectEquals(lo::joinBefore(strip.chainShown(), "A.G2"), coolsynth::panel::PlayStrip::bridgeWordOf("Live"), "G2 plays the VA live");
         expectEquals(lo::joinBefore(strip.chainShown(), "A.G3"), juce::String("+"), "G3's Live gets no recording");
         expect(lo::wordPale(map, 3), "G3's word pale: " + lo::lineOf(map, "card.A.G3.combine.mode"));
         expect(lo::wordHint(map, 3).contains("idle:"), "G3's hint says why: " + lo::wordHint(map, 3));
@@ -903,14 +905,17 @@ public:
             lo::setMode(synth, 3, "Ring");
             lo::setAmount(synth, 3, 0.4f);
             shoot("worst");
-            // the lid closed on the typical sound
+            // the closed lid's picture (0.25.0, D604: the Editor hidden, the Play view's lanes shown) on the typical sound
             synth.setCurrentProgram(juce::jmax(0, lo::soundNamed("Supersaw")));
             lo::typical(synth);
             lo::setMode(synth, 2, "Sync");
-            (void) panel.clickForMcp("lid");
-            expect(! synth.getViewState().lidOpen, "the lid closed");
+            (void) panel.clickForMcp("view.editor");
+            if (! synth.getViewState().playOpen)
+                (void) panel.clickForMcp("view.play");
+            expect(! synth.getViewState().lidOpen && synth.getViewState().playOpen, "the Editor hidden, Play shown");
             shoot("lid-closed");
-            (void) panel.clickForMcp("lid");
+            (void) panel.clickForMcp("view.play");
+            (void) panel.clickForMcp("view.editor");
             (void) panel.clickForMcp("tab.layerA");
         }
         board.setSkin(synth.panelTheme(), synth.panelValueMarks());

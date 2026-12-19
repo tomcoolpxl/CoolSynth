@@ -20,7 +20,7 @@ namespace coolsynth::panel
         constexpr float warnHeight = 9.5f;                    // .silk's line, line height 1
 
         juce::Font wellFont() { return kit::cssFont(kit::Face::labelBold, 12.0f, 0.03f); } // .rbox .well
-        juce::Font bigFont() { return screen::title(); }  // the Delete box's name: Inter 12 SemiBold (WP41)
+        juce::Font bigFont() { return kit::cssFont(kit::Face::labelBold, 12.0f); }  // the Delete box's name: Inter 12 SemiBold (WP41)
         float capWidth(const juce::String& text) { return screen::buttonWidth(text); } // WP41: from Inter, 12 each side
 
         juce::String binWords()

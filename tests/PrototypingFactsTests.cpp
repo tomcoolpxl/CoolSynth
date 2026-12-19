@@ -41,6 +41,7 @@
 #include "plugin/panel/Screens.h"
 #include "plugin/panel/SoundList.h"
 #include "plugin/panel/Sources.h"
+#include "plugin/panel/TopLayout.h"
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
 #include "synth/v3/Inserts.h"
@@ -723,7 +724,9 @@ namespace prototypingFacts
 
     struct PanelFacts
     {
-        int width = 0, heightClosed = 0, heightOpen = 0;
+        // 0.25.0 (D604): no lid; heightPlay the Play view with Controls and Keys (the Editor hidden), heightOpen the panel
+        // as it first opens (Controls, Editor on layer A, Keys)
+        int width = 0, heightPlay = 0, heightOpen = 0;
         juce::String sound;
         std::vector<PartFact> parts;
         std::map<juce::String, int> perState;
@@ -731,7 +734,9 @@ namespace prototypingFacts
 
     const juce::StringArray& stateNames()
     {
-        static const juce::StringArray names { "closed", "layerA", "matrix" };
+        // 0.25.0 (D604): "play" (Controls, Play and Keys shown, the Editor hidden: what the closed lid was), the Editor on
+        // layer A, the Matrix tab
+        static const juce::StringArray names { "play", "layerA", "matrix" };
         return names;
     }
 
@@ -784,9 +789,20 @@ namespace prototypingFacts
                 ++facts.perState[state];
             }
         };
-        collect("closed");
-        facts.heightClosed = panel->designHeight();
-        (void) panel->clickForMcp("lid");
+        // 0.25.0 (D604): the view switch's Play shown and Editor hidden, then Play hidden and the Editor shown on layer A
+        // (a tab's click shows the Editor)
+        {
+            auto& board = panel->board();
+            const auto& view = synth->getViewState();
+            if (! view.playOpen)
+                board.togglePlay();
+            if (view.lidOpen)
+                board.toggleLid();
+        }
+        collect("play");
+        facts.heightPlay = panel->designHeight();
+        if (synth->getViewState().playOpen)
+            panel->board().togglePlay();
         (void) panel->clickForMcp("tab.layerA");
         collect("layerA");
         facts.heightOpen = panel->designHeight();
@@ -818,7 +834,9 @@ namespace prototypingFacts
     X(laneAmp) X(laneModulation) X(labelInk) X(keyRange) X(thumb) X(thumbEdge) X(amberOnWell) X(keyOffWell) X(barTrack) X(barAmber)    \
     X(barTick) X(barMark) X(meterTrack) X(meterFill) X(meterAmber) X(meterTick) X(meterOver) X(laneModulationHue)         \
     X(laneEnvelopeHue) X(laneIdle) X(laneIdleInk) X(lfoOnPlate) X(envelopeOnPlate) X(labelFill) X(levelFill) X(shadowInk)  \
-    X(dotRing) X(optionOffInk) X(fadersLine) X(smallFill) X(combineFill) X(combineOffFill) X(offArc) X(envelopeArc)
+    X(dotRing) X(optionOffInk) X(fadersLine) X(smallFill) X(combineFill) X(combineOffFill) X(offArc) X(envelopeArc)     \
+    X(plateLine) X(page) X(plusFill) X(plusDash) X(plusInk) X(pinnedPlace) X(pinnedEmptyFill) X(pinnedEmptyDots)          \
+    X(badgeInk) X(seqHue) X(volumeFill) X(nameWell) X(scopeTrace)
 
 #define COOLSYNTH_FACT_FLOATS(X) X(brush) X(plateLit) X(plateNear) X(plateFar) X(floatNear) X(floatFar) X(glassLine) X(chosenFill) \
     X(buttonNear) X(tagShadow) X(patternOpacity)
@@ -942,31 +960,61 @@ namespace prototypingFacts
     {
         namespace h = coolsynth::ui::designHeights;
         namespace lid = coolsynth::panel::closedLid;
+        namespace top = coolsynth::panel::topLayout;
         namespace row = coolsynth::panel::effectsRow;
         using coolsynth::panel::Matrix;
         auto m = Json::object();
         const auto put = [&m](const char* name, double v) { m.set(name, Json::num(v)); };
         put("Board::designWidth", coolsynth::panel::Board::designWidth);
-        put("designHeights::topStrip", h::topStrip);
-        put("designHeights::macroStrip", h::macroStrip);
-        put("designHeights::lanesClosed", h::lanesClosed);
-        put("designHeights::groundClosed", h::groundClosed);
-        put("designHeights::lidClosed", h::lidClosed);
-        put("designHeights::tabRow", h::tabRow);
+        // 0.25.0 (D604): the four views' heights (ViewState::exactDesignHeight); the lid's (topStrip, macroStrip,
+        // lanesClosed, groundClosed, lidClosed, tabRow, layerOpen, keysFolded) went with the lid
+        put("designHeights::stripTop", h::stripTop);
+        put("designHeights::bar", h::bar);
+        put("designHeights::sectionGap", h::sectionGap);
+        put("designHeights::controls", h::controls);
+        put("designHeights::play", h::play);
+        put("designHeights::editorLanes", h::editorLanes);
+        put("designHeights::hintLine", h::hintLine);
+        put("designHeights::keys", h::keys);
+        put("designHeights::keysHidden", h::keysHidden);
+        put("designHeights::effectsToHint", h::effectsToHint);
         put("designHeights::laneGap", h::laneGap);
         put("designHeights::lane", h::lane);
         put("designHeights::modulationLane", h::modulationLane);
-        put("designHeights::layerOpen", h::layerOpen);
         put("designHeights::modulatorLine", h::modulatorLine);
-        put("designHeights::keysFolded", h::keysFolded);
         put("designHeights::modulatorRowFolded", h::modulatorRowFolded);
         put("PlayStrip::height", coolsynth::panel::PlayStrip::height);
+        put("PlayStrip::pinnedBarHeight", coolsynth::panel::PlayStrip::pinnedBarHeight);
+        put("PlayStrip::chipFullWidth", coolsynth::panel::PlayStrip::chipFullWidth);
         put("Editor::tabRowHeight", coolsynth::panel::Editor::tabRowHeight);
         put("HintLine::height", coolsynth::panel::HintLine::height);
         put("KeysRow::height", coolsynth::panel::KeysRow::height);
-        put("SoundList::height", coolsynth::panel::SoundList::height);
+        // the top bar, the top card and the bar under it (TopLayout.h)
+        put("topLayout::left", top::left);
+        put("topLayout::right", top::right);
+        put("topLayout::topBarHeight", top::topBarHeight);
+        put("topLayout::cardTop", top::cardTop);
+        put("topLayout::cardBottom", top::cardBottom);
+        put("topLayout::cardPad", top::cardPad);
+        put("topLayout::platesBottom", top::platesBottom);
+        put("topLayout::fadersWidth", top::fadersWidth);
+        put("topLayout::platesGap", top::platesGap);
+        put("topLayout::slidersTop", top::slidersTop);
+        put("topLayout::slidersHeight", top::slidersHeight);
+        put("topLayout::barTop", top::barTop);
+        put("topLayout::barPlateHeight", top::barPlateHeight);
+        put("topLayout::barPad", top::barPad);
+        put("topLayout::buttonHeight", top::buttonHeight);
+        put("topLayout::leftPlateWidth", top::leftPlateWidth);
+        put("topLayout::middlePlateWidth", top::middlePlateWidth);
+        put("topLayout::rightPlateWidth", top::rightPlateWidth);
+        put("topLayout::pinnedLaneHeight", top::pinnedLaneHeight);
+        put("topLayout::playLanesHeight", top::playLanesHeight);
+        // the sound list's popup (D604)
+        put("SoundList::plateHeight", coolsynth::panel::SoundList::plateHeight);
         put("SoundList::visibleRows", coolsynth::panel::SoundList::visibleRows);
-        put("closedLid::lanesTop", lid::lanesTop);
+        // the Play view's lanes (ClosedLid.h keeps its name)
+        put("closedLid::lanesTop (Controls shown)", lid::lanesTop);
         put("closedLid::laneHeight", lid::laneHeight);
         put("closedLid::left", lid::left);
         put("closedLid::right", lid::right);
@@ -977,10 +1025,7 @@ namespace prototypingFacts
         put("closedLid::cardInset", lid::cardInset);
         put("closedLid::cardHeight", lid::cardHeight);
         put("closedLid::chordWidth", lid::chordWidth);
-        put("closedLid::arpWidth", lid::arpWidth);
-        put("closedLid::arpOffWidth", lid::arpOffWidth);
         put("closedLid::voicesWidth", lid::voicesWidth);
-        put("closedLid::buttonsWidth", lid::buttonsWidth);
         put("effectsRow::base (a card's width without knobs)", row::base);
         put("effectsRow::pitch (a card's width per knob)", row::pitch);
         put("effectsRow::gap", row::gap);
@@ -1140,7 +1185,7 @@ namespace prototypingFacts
     {
         auto root = versioned();
         auto size = Json::object();
-        size.set("width", Json::num(panel.width)).set("heightClosed", Json::num(panel.heightClosed)).set("heightOpen", Json::num(panel.heightOpen));
+        size.set("width", Json::num(panel.width)).set("heightPlay", Json::num(panel.heightPlay)).set("heightOpen", Json::num(panel.heightOpen));
         root.set("panel", size);
         root.set("sound", Json::str(panel.sound));
         root.set("look", Json::str("ice"));
@@ -1236,7 +1281,8 @@ namespace prototypingFacts
         line("  - restKnobs: the knobs behind a card's arrow, in order; shown: a setting's words at its lowest and highest value.");
         line("  - sourceExtras: the settings every source slot has besides its type's knobs.");
         line("- parts.json: the panel's named parts, the names the app's MCP server reads and clicks, with kind, the setting each moves and its bounds in the 1280-wide panel's pixels.");
-        line("  - Three states: the lid closed (closed), the lid open on layer A (layerA), the Matrix tab (matrix); the sound " + md(panel.sound) + ", the Ice look.");
+        line("  - Three states of the bar's view switch: Controls, Play and Keys shown with the Editor hidden (play), Controls, the Editor on layer A and Keys, as the panel first opens (layerA), "
+             "the Matrix tab (matrix); the sound " + md(panel.sound) + ", the Ice look.");
         line("- looks.json: the two looks, Ice and Fresh, every colour by the code's name; the fonts with their files and sizes; the panel's named measures.");
         line("- FACTS.md: this page, the same facts in short lines.");
         line("");
@@ -1268,8 +1314,8 @@ namespace prototypingFacts
             const auto found = panel.perState.find(state);
             line("  - " + md(state) + ": " + std::to_string(found != panel.perState.end() ? found->second : 0));
         }
-        line("- Panel: " + std::to_string(panel.width) + " wide, " + std::to_string(panel.heightClosed) + " high with the lid closed, "
-             + std::to_string(panel.heightOpen) + " open.");
+        line("- Panel: " + std::to_string(panel.width) + " wide, " + std::to_string(panel.heightPlay) + " high in the play state, "
+             + std::to_string(panel.heightOpen) + " as it first opens.");
         line("");
         line("## Module types and their knobs");
         line("");

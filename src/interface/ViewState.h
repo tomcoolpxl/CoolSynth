@@ -8,8 +8,8 @@
 
 /*
     What the new panel has open and folded (D375, docs/design/INTERFACE_ARCHITECTURE.md "The window"). Owned by the
-    processor beside InterfaceModel. Folded rows and compact cards are kept per computer; the lid and the tab with a
-    host's project (0.9.2), never in the app.
+    processor beside InterfaceModel. Folded rows, compact cards and (0.25.0, D604) the four views are kept per
+    computer; the tab with a host's project (0.9.2), never in the app.
     Message thread.
 */
 namespace coolsynth::ui
@@ -63,12 +63,29 @@ namespace coolsynth::ui
         inline constexpr double modulatorRowFolded = 72.0;
         // WP39 (0.12.0): compact cards went, and with them the lower Sources and Filters lanes; a lane keeps its
         // height whatever its cards' sizes (folded, normal).
+
+        // 0.25.0 (D604, the designer's page "Consolidate master stuff"): no lid; four views a player shows and hides,
+        // stacked under the bar (plugin/panel/TopLayout.h). The top bar and the strip to 232; the bar's 10 of ground and
+        // its plates' 38 (48); then each section shown 10 under the one before: Controls (the pinned row, 88: 98), Play
+        // (the Arp, Chord and Voices lanes, 192: 202), Editor (the lanes from the first one 10 under the bar to the
+        // effects' foot, as the open lid's sum less its tab row: 10 + 109 + 8 + 109 + 9 + 158 + 10 + 109 = 522, a second
+        // line of tiles 50 more, the settings card folded 72 less); the hint line 13 under the last section and 26 high;
+        // the keys 69, or 1 (the frame's edge) with Keys off.
+        inline constexpr double stripTop = 232.0, bar = 48.0, sectionGap = 10.0, controls = 88.0, play = 192.0;
+        inline constexpr double editorLanes = underTabs + lane + sourcesToFilters + lane + filtersToModulation + modulationLane
+                                              + modulationToEffects + lane;
+        inline constexpr double hintLine = 26.0, keys = 69.0, keysHidden = 1.0;
     }
 
     struct ViewState
     {
-        bool lidOpen = false;
-        int tab = 0;                              // 0 layer A, 1 layer B, 2 Matrix
+        // 0.25.0 (D604): the four views the bar's switch shows and hides. Controls is macrosOpen (the pinned row), Play
+        // playOpen (the Arp, Chord and Voices lanes), Editor lidOpen (the layer tabs' lanes and the Matrix), Keys
+        // ! keysFolded; Controls, Editor and Keys shown at first, Play hidden. All four kept per computer (a host's
+        // project still sets Editor when it holds the old lid, SynthAudioProcessor).
+        bool lidOpen = true;
+        bool playOpen = false;
+        int tab = 0;                             // 0 layer A, 1 layer B, 2 Matrix
         int lastLayerTab = 0;                     // the layer tab last in view: the Matrix takes its height (D377)
         // the effects row's fold to a line went with WP39 (the lane's strip folds its cards), its flag in 0.22.0; a
         // saved "view.effectsFolded" is not read
@@ -78,11 +95,10 @@ namespace coolsynth::ui
         // the source's key) to "m3" or "e2" (a matrix row or an effect route, from 1); a view setting, never saved
         juce::StringPairArray amountBarShows;
         bool matrixAsGrid = true;                 // WP16: the knob grid first, the list a click away
-        bool macrosOpen = true;                   // the Pinned bar under the tab row (the lid open); WP40: shown unless Hide pinned
-        bool closedMacrosShown = true;            // 0.10.1 (WP30): the Macros strip above the hint line with the lid closed,
-                                                  // shown unless its button hid it; kept apart from macrosOpen
-        /** Whether the Macros strip shows in the face in view: the lid open's or the lid closed's own setting. */
-        [[nodiscard]] bool macrosShown() const noexcept { return lidOpen ? macrosOpen : closedMacrosShown; }
+        bool macrosOpen = true;                   // the Controls view: the pinned row under the bar (D604)
+        // 0.25.0 (D604): the closed lid's own Macros setting went with the lid; one Controls view, whatever else shows
+        /** Whether the pinned row shows: the Controls view. */
+        [[nodiscard]] bool macrosShown() const noexcept { return macrosOpen; }
         // The Matrix list's connections the engine always makes, per layer: folded to one line, or open (D378). Kept
         // per computer with the other folds.
         std::array<bool, 2> fixedRowsOpen {};
@@ -156,17 +172,25 @@ namespace coolsynth::ui
         [[nodiscard]] double exactDesignHeight() const
         {
             namespace h = designHeights;
-            const double keys = keysFolded ? h::keysFolded : 0.0;
-            if (! lidOpen)
-                return h::lidClosed - keys - (closedMacrosShown ? 0.0 : h::macroStrip);
-            // the Matrix is as tall as the layer tab last in view, so a change of tab never resizes the window (D377)
-            const int layer = (tab == 2 ? lastLayerTab : tab) == 1 ? 1 : 0;
-            double height = h::layerOpen - keys + (macrosOpen ? h::pinnedBar : 0.0);
-            if (modulatorLines >= 2)
-                height += h::modulatorLine;
-            juce::ignoreUnused(layer);
-            if (modulatorRowFolded)
-                height -= h::modulatorRowFolded;
+            // 0.25.0 (D604): the stack under the bar, each section shown 10 under the one before (see designHeights)
+            double height = h::stripTop + h::bar;
+            if (macrosOpen)
+                height += h::sectionGap + h::controls;   // 98
+            if (playOpen)
+                height += h::sectionGap + h::play;       // 202
+            if (lidOpen)
+            {
+                // the Matrix is as tall as the layer tab last in view, so a change of tab never resizes the window (D377)
+                height += h::editorLanes;                // 522: its first lane 10 under the section above
+                if (modulatorLines >= 2)
+                    height += h::modulatorLine;
+                if (modulatorRowFolded)
+                    height -= h::modulatorRowFolded;
+            }
+            height += h::effectsToHint + h::hintLine;    // 13 and 26
+            height += keysFolded ? h::keysHidden : h::keys;
+            // all four shown 1210; Controls, Editor and Keys (the start) 1008; Controls and Keys 486; Play alone 522;
+            // none 320
             return height;
         }
     };
@@ -177,8 +201,12 @@ namespace coolsynth::ui
         options.removeValue("view.effectsFolded"); // WP39: the effects row no longer folds to a line
         options.setValue("view.modulatorRowFolded", view.modulatorRowFolded);
         options.setValue("view.keysFolded", view.keysFolded);
-        options.setValue("view.pinnedOpen", view.macrosOpen); // WP40: a key of its own, so every computer starts with the bar shown once
-        options.setValue("view.closedMacrosShown", view.closedMacrosShown);
+        // 0.25.0 (D604): the four views; Controls under a key of its own, the lid's two Macros keys read once
+        options.setValue("view.controlsShown", view.macrosOpen);
+        options.setValue("view.playShown", view.playOpen);
+        options.setValue("view.editorShown", view.lidOpen);
+        options.removeValue("view.pinnedOpen");
+        options.removeValue("view.closedMacrosShown");
         options.setValue("view.fixedRowsOpenA", view.fixedRowsOpen[0]);
         options.setValue("view.fixedRowsOpenB", view.fixedRowsOpen[1]);
         options.setValue("view.compactCards", juce::String()); // WP39: read once as folded (restoreViewState), then empty
@@ -197,8 +225,14 @@ namespace coolsynth::ui
     {
         view.modulatorRowFolded = options.getBoolValue("view.modulatorRowFolded", false);
         view.keysFolded = options.getBoolValue("view.keysFolded", false);
-        view.macrosOpen = options.getBoolValue("view.pinnedOpen", true);
-        view.closedMacrosShown = options.getBoolValue("view.closedMacrosShown", true);
+        // 0.25.0 (D604): before the views, a pinned row hidden with the lid open or closed starts with Controls off; the
+        // lid was never kept per computer (the app started it closed), so Editor starts shown; the keys' fold is Keys
+        if (options.containsKey("view.controlsShown"))
+            view.macrosOpen = options.getBoolValue("view.controlsShown", true);
+        else
+            view.macrosOpen = options.getBoolValue("view.pinnedOpen", true) && options.getBoolValue("view.closedMacrosShown", true);
+        view.playOpen = options.getBoolValue("view.playShown", false);
+        view.lidOpen = options.getBoolValue("view.editorShown", true);
         view.fixedRowsOpen = { options.getBoolValue("view.fixedRowsOpenA", false), options.getBoolValue("view.fixedRowsOpenB", false) };
         view.cardSizes.clear();
         for (const auto& entry : juce::StringArray::fromTokens(options.getValue("view.effectSizes"), " ", ""))

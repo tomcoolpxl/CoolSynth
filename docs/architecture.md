@@ -335,6 +335,19 @@ Three things drive the same model and read it back:
   (`Editor::showCopyMenu`, a card through `clip::copyAcross`), the Pinned bar and its empty places (`PlayStrip.cpp`),
   the modulation tiles over one settings card with its Matrix button (`Sources.cpp`), and Layer LFO 1 and 2 as the
   panel's names of the global LFOs.
+  In 0.25.0 (D604 to D606) the lid goes and the board follows the designer's newest page. `src/plugin/panel/TopLayout.h`
+  holds its places from the top: the top bar, the top card, the bar, then the sections shown.
+  The top card's parts (the card and its plates, the faders' lettered caps and meter windows, the six lying sliders,
+  the chain's chevrons, the link between sources and the bracket, the scope's padlock) are drawn by `src/ui/kit/TopCard.h`;
+  `PlayStrip` places them and the master effects in the chain.
+  `src/ui/kit/BarDraw.h` draws the bar's sunken plates and joined groups, the top bar's icons and the Arp button's lamp;
+  the bar holds the layer tabs, the sound's name with Save and Revert, and the view switch.
+  `ViewState` has four views, Controls (`macrosOpen`), Play (`playOpen`), Editor (`lidOpen`) and Keys (`! keysFolded`),
+  kept per computer as `view.controlsShown`, `view.playShown`, `view.editorShown` and `view.keysFolded`; the window's
+  height is their sum.
+  The sound list (`SoundList.h`) is a popup under the sound's name, its Browse… opening the browser; Play's lanes are
+  `ArpBox.h`, Own arp in the Arp's head; a click on a link in the chain takes its combine block in hand (D605).
+  The title is the designer's picture, `resources/look/title.png` (D606).
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
   its screen and pad colours in step with the model. In the app it also passes the keys, bend, wheel and

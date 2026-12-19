@@ -13,8 +13,11 @@ namespace coolsynth::ui { class InterfaceModel; struct ListView; }
     (browserList(), clickBrowserRow, setSearch): the rooms, a room's sounds, the kinds, what a search found, whatever a
     controller's knobs are on (D404). Each row is a
     component and in the map ("list.row.1" is the list's first row, "row.1" too). Up and down, the wheel and a right click work it as
-    the old screen did. A click loads the whole sound (WP14: no hidden Into); a row's menu loads into a layer. The Arp
-    and Chord lanes beside it are ArpBox (0.10.1, WP30).
+    the old screen did. A click loads the whole sound (WP14: no hidden Into); a row's menu loads into a layer.
+    0.25.0 (D604, the designer's page "Consolidate master stuff"): no lane of its own; a popup under the bar's middle
+    plate, over every section as a menu is, opened and closed by a click on the sound's name (Board::openBrowser). Its
+    head names the room of the sound playing; its foot's "Browse…" opens the full browser. Escape, a click outside it
+    and the name's second click close it; a row's click loads and leaves it open.
 */
 namespace coolsynth::panel
 {
@@ -30,18 +33,29 @@ namespace coolsynth::panel
 
         void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
         void mouseDown(const juce::MouseEvent&) override;
-        /** Only the Sounds lane takes the mouse (0.10.1): the section is the lanes' ground from the strip to the hint
-            line, the Arp, Chord and Macros lying over the rest. */
+        /** Escape closes it (onClose). */
+        bool keyPressed(const juce::KeyPress&) override;
+        /** Only its plate takes the mouse: its soft shadow round it is see-through. */
         bool hitTest(int x, int y) override;
-        /** The Sounds lane in its coordinates (WP30: 16, 8, 192 high; WP38: 398 wide with the Arp on, 678 with it off). */
-        [[nodiscard]] juce::Rectangle<float> laneArea() const;
+        /** The popup's plate in its coordinates: the middle plate's width (453) and plateHeight high. */
+        [[nodiscard]] juce::Rectangle<float> plateArea() const;
         /** The display (a well) under the head, in its coordinates. */
         [[nodiscard]] juce::Rectangle<float> listArea() const;
-        /** WP38: the Arp in view on or off; the lane narrows or widens, everything in it placed again at once. */
-        void setArpOn(bool on);
-        /** WP42: the Pinned bar shown or hidden moves the lanes' top; the lane and its parts follow. */
-        void setPinnedShown(bool shown);
-        [[nodiscard]] bool arpOnShown() const noexcept { return arpOn; }
+        /** Its bounds on a board `boardHeight` high: the plate 4 under the bar's middle plate and as wide, moved up so
+            that it ends 4 over the board's foot where the board is shorter (D604); its shadow's room round it. */
+        [[nodiscard]] static juce::Rectangle<int> boundsOn(int boardHeight);
+        /** The plate: 8 of padding, the room line 16, 6, the head 28, 4, the list's well 148, 6, the foot 28, 8. */
+        static constexpr float platePad = 8.0f, roomLineHeight = 16.0f, footHeight = 28.0f;
+        static constexpr float plateHeight = platePad + roomLineHeight + 6.0f + 28.0f + 4.0f + 148.0f + 6.0f + footHeight + platePad; // 252
+        /** The soft shadow's room left of and over the plate (kit::softShadowArea: 40 round it, 8 down). */
+        static constexpr float shadowLeft = 40.0f, shadowTop = 32.0f;
+
+        /** The room of the sound playing, its head's line (the board's; the top bar's room words). */
+        std::function<juce::String()> roomLine;
+        /** "Browse…" in its foot: the full browser ("list.browse"). */
+        std::function<void()> onBrowse;
+        /** Escape in it, or in the empty search: the board closes it. */
+        std::function<void()> onClose;
 
         /** As if typed into the search field, at once. */
         void typeSearch(const juce::String& text);
@@ -51,7 +65,6 @@ namespace coolsynth::panel
         /** The list as text: its title, its rows with the cursor and what plays. */
         [[nodiscard]] juce::String says() const;
 
-        static constexpr int height = 195;
         static constexpr int visibleRows = 5;
 
         class Row;
@@ -94,17 +107,15 @@ namespace coolsynth::panel
         UiMap& map;
         std::function<void()> changed;
         std::unique_ptr<SearchField> search;
-        CapButton byRoom, byKind;
-        /** The head on whole pixels (D406): the search, By room and By kind 8 apart, By kind ending on 487 with the list. */
+        CapButton byRoom, byKind, browse;
+        /** The head on whole pixels (D406): the search, By room and By kind 8 apart, By kind ending with the list. */
         void layOutHead();
-        /** The head, the display and what lies on it, placed in the lane as wide as it is now (WP38). */
+        /** The head, the display and what lies on it, and the foot, placed in the plate. */
         void placeLane();
-        bool arpOn = false; // WP38: the Arp in view on, the lane 244 wide; off, 524 (WP42)
-        bool pinnedShown = true; // WP42: the Pinned bar over the lanes
-        juce::Rectangle<float> searchArea, byRoomArea, byKindArea;
+        juce::Rectangle<float> searchArea, byRoomArea, byKindArea, browseArea;
+        juce::String shownRoom; // the room line as drawn in the kept image
         std::vector<std::unique_ptr<Row>> rows;
         std::unique_ptr<RowsBox> box; // the rows' parent, a list to a screen reader (WP12)
-        std::unique_ptr<juce::Component> laneSpot; // "lane.sounds" for the MCP: no mouse, no keys
         std::unique_ptr<ScrollMark> scrollMark;    // "list.scroll" (WP30): the track and the part in view
         std::unique_ptr<ClearCross> clearCross;    // the search's × while searched
         std::unique_ptr<NoHit> noHit;              // "No sounds found" under ‹ Back

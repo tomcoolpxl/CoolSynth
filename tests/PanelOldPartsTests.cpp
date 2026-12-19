@@ -2,6 +2,8 @@
 // closed lid's list after a card's click, where a sound loads, Panic, a controller's pads, the layer tabs' menu, the
 // loading notice, idle knobs, the sources' names, the menus' columns. Group "Interface". The processors and editors
 // live on the heap (MSVC Debug frames).
+// 0.25.0 (D604): the closed lid's list is the sound list's popup under the sound's name; the Always knobs and the tab
+// row's Balance, Detune and Spread are the top card's sliders; the closed lid's lanes are the Play view's.
 
 #include <array>
 #include <functional>
@@ -28,6 +30,7 @@
 #include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/SoundList.h"
+#include "plugin/panel/TopLayout.h"
 #include "ui/controls/Knob.h"
 #include "presets/FactoryPresets.h"
 
@@ -42,11 +45,12 @@ namespace
         return -1;
     }
 
-    /** The list's rows as read_screen has them, without its title line. */
+    /** The list's rows as read_screen has them, without its title line (0.25.0, D604: and the popup's line before it,
+        open or closed and its room line). */
     juce::StringArray listRows(coolsynth::panel::SoundList& list)
     {
         auto lines = juce::StringArray::fromLines(list.says());
-        lines.remove(0);
+        lines.removeRange(0, 2);
         lines.removeEmptyStrings();
         return lines;
     }
@@ -57,14 +61,15 @@ class PanelOldPartsTests final : public juce::UnitTest
 public:
     PanelOldPartsTests() : juce::UnitTest("Panel: the old panel's parts", "Interface") {}
 
-    /** Always's seven knobs (D404, D406): the three volumes bound to theirs, Volume along the master and its boost. */
+    /** Always's seven knobs (D404, D406): the three volumes bound to theirs, Volume along the master and its boost.
+        0.25.0 (D604): the top card's Glide, Brightness and Space sliders and its four faders, by the same names. */
     #if JUCE_MSVC
     __declspec(noinline)
     #endif
     void alwaysKnobs(coolsynth::panel::Board& board, SynthAudioProcessor& synth)
     {
         using Knob = coolsynth::controls::Knob;
-        beginTest("Always has seven knobs; Volume runs on past 0 dB into the boost, 0 dB at four fifths, one undo step a drag (D406)");
+        beginTest("Glide, Brightness, Space and the four faders (Always's seven, D604: on the top card); Volume runs on past 0 dB into the boost, 0 dB at four fifths, one undo step a drag (D406)");
         auto& map = board.map();
         auto& state = synth.getValueTreeState();
         namespace ids = coolsynth::parameters::ids;
@@ -130,7 +135,8 @@ public:
         auto& model = synth->getInterfaceModel();
         auto& view = synth->getViewState();
 
-        beginTest("After a click on a source, filter or effect card the closed lid's list still shows the sounds (D404's fault)");
+        // 0.25.0 (D604): the list is the popup the sound's name opens; the Editor stays shown
+        beginTest("After a click on a source, filter or effect card the sound list still shows the sounds (D404's fault)");
         {
             // the first filled card of each of layer A's rows: a source, a filter, an effect (an insert or a master one)
             juce::StringArray cards;
@@ -147,14 +153,14 @@ public:
             expectEquals(cards.size(), 3, "Supersaw has a source, a filter and an effect: " + cards.joinIntoString(", "));
             for (const auto& card : cards)
             {
-                if (! view.lidOpen)
-                    expect(panel->clickForMcp("lid").startsWith("Clicked"));
+                (void) board.closeSoundList();
                 expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
                 const auto said = panel->clickForMcp(card);
                 expect(said.startsWith("Clicked"), card + ": " + said);
                 expect(model.view() == coolsynth::ui::InterfaceModel::View::section, card + " puts a controller's knobs on it");
-                expect(panel->clickForMcp("lid").startsWith("Clicked"));
-                expect(! view.lidOpen);
+                if (! board.soundListOpen())
+                    expect(panel->clickForMcp("sound.name").startsWith("Clicked"), "the sound's name opens the list");
+                expect(board.soundListOpen(), card + ": the list's popup open");
                 panel->frameNow();
                 const auto rows = listRows(board.soundList());
                 expect(rows.size() > 2, card + ": the list has rows: " + board.soundList().says());
@@ -172,7 +178,7 @@ public:
                 panel->frameNow();
                 expect(model.inCategory() && listRows(board.soundList()).joinIntoString("\n").contains("Supersaw"));
             }
-            // the computer's keys work the list too, with the lid closed; the cursor loads the sound it lands on (D389)
+            // the computer's keys work the list too, its popup open and clicked last; the cursor loads the sound it lands on (D389)
             const auto before = model.browserList().cursor;
             expect(editor->keyPressed(juce::KeyPress(juce::KeyPress::downKey)));
             expectEquals(model.browserList().cursor, before + 1, "down moves the list's cursor");
@@ -184,13 +190,16 @@ public:
             panel->frameNow();
             expect(! board.hintLine().says().contains("uses both layers"), board.hintLine().says());
             board.setNotice({}, 0);
+            (void) board.closeSoundList();
         }
 
-        beginTest("The closed list loads the whole sound, whichever layer tab was last in view; it has no Into (WP14, was D404)");
+        beginTest("The sound list loads the whole sound, whichever layer tab was last in view; it has no Into (WP14, was D404)");
         {
             const auto loadFromList = [&](const juce::String& sound)
             {
-                // found by the search and clicked in the closed lid's list
+                // found by the search and clicked in the list's popup (0.25.0; the closed lid's list before)
+                if (! board.soundListOpen())
+                    expect(panel->clickForMcp("sound.name").startsWith("Clicked"), "the sound's name opens the list");
                 board.typeSearch(sound);
                 const int row = model.browserList().rows.indexOf(sound);
                 expect(row >= 0, sound + " found");
@@ -202,10 +211,8 @@ public:
                 expect(presetNamed(single) >= 0 && ! SynthAudioProcessor::isCombination(presetNamed(single)), juce::String(single) + " is one layer's sound");
             synth->loadSoundIntoLayer(presetNamed("Glass Bell"), 1); // two layers playing
             expect(! model.layerEmpty(1), "layer B plays");
-            expect(panel->clickForMcp("lid").startsWith("Clicked"));
             expect(panel->clickForMcp("tab.layerB").startsWith("Clicked"));
             expectEquals(model.loadLayer(), 1, "layer B's tab in view");
-            expect(panel->clickForMcp("lid").startsWith("Clicked"));
             loadFromList("Moog Bass");
             expectEquals(synth->layerSound(0).name, juce::String("Moog Bass"), "the whole sound: Moog Bass in layer A");
             expect(model.layerEmpty(1) && synth->layerSound(1).name.isEmpty(), "and layer B empty, as Moog Bass is saved");
@@ -224,6 +231,7 @@ public:
                 expect(words <= room, "\"Search sounds\" is never cut: " + juce::String(words, 1) + " of " + juce::String(room, 1));
             }
 
+            (void) board.closeSoundList();
             // a reset: layer A's tab again
             synth->getViewState().showTab(1);
             expectEquals(model.loadLayer(), 1);
@@ -235,9 +243,10 @@ public:
 
         alwaysKnobs(board, *synth);
 
-        beginTest("The tab row: Balance, Detune and Spread as wells with a position line, dragged; Solo and Muted as tags on the tabs (D406)");
+        // 0.25.0 (D604): Balance, Detune and Spread left the tab row for the top card's sliders (tab.balance, tab.detune,
+        // tab.spread still), in its slider row (197 to 225); the tabs on the bar's left plate, shown in every view
+        beginTest("Balance, Detune and Spread as the top card's sliders, set and undone; Solo and Muted as tags on the tabs (D406, D604)");
         {
-            expect(panel->clickForMcp("lid").startsWith("Clicked"));
             panel->frameNow();
             auto& map = board.map();
             auto& panelEditor = board.editor();
@@ -245,20 +254,23 @@ public:
                                                                                 { "tab.detune", coolsynth::parameters::v3::layerDetuneParameterId },
                                                                                 { "tab.spread", coolsynth::parameters::v3::layerSpreadParameterId } };
             const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+            const auto sliderRow = coolsynth::panel::topLayout::slidersRow().getSmallestIntegerContainer();
             for (const auto& [nameText, id] : settings)
             {
-                auto* c = map.find(nameText);
-                auto* settable = dynamic_cast<coolsynth::panel::Settable*>(c);
+                auto* k = dynamic_cast<coolsynth::controls::Knob*>(map.find(nameText));
                 auto* p = synth->getValueTreeState().getParameter(id);
-                expect(c != nullptr && settable != nullptr && p != nullptr, juce::String(nameText) + " in the map");
-                if (c == nullptr || settable == nullptr || p == nullptr)
+                expect(k != nullptr && p != nullptr && k->parameter() == p, juce::String(nameText) + " in the map, a slider bound to its setting");
+                if (k == nullptr || p == nullptr)
                     continue;
-                expectEquals(c->getHeight(), 28, juce::String(nameText) + ": the row's 28 (WP40)");
-                juce::String said;
-                expect(settable->setFromOutside(0.75f, said) && std::abs(p->getValue() - 0.75f) < 1.0e-4f, juce::String(nameText) + " set from outside: " + said);
+                // its item (name, slider, value) in the row; the component 8 taller for the handle's shadows (placeSliders)
+                const auto at = board.getLocalArea(k, k->getLocalBounds());
+                expect(at.getY() >= sliderRow.getY() && at.getY() + 22 <= sliderRow.getBottom(), juce::String(nameText) + " in the slider row: " + at.toString());
+                k->setFromOutside(0.75f);
+                expect(std::abs(p->getValue() - 0.75f) < 1.0e-4f, juce::String(nameText) + " set from outside");
                 panel->frameNow();
-                expect(c->getHelpText() == c->getTitle() + ": " + p->getCurrentValueAsText().replace("%", " %").replace("  %", " %") + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu",
-                       c->getHelpText());
+                // 0.25.0: the value as the slider prints it, with its space ("B 50 %")
+                expect(k->hint() == k->name + ": " + k->shownValue() + dot + "drag" + dot + "Shift: fine" + dot + "double-click: reset" + dot + "right-click: menu",
+                       k->hint());
                 expect(synth->undo(), "one undo step");
                 expect(std::abs(p->getValue() - p->getDefaultValue()) < 1.0e-4f, juce::String(nameText) + " back");
             }
@@ -291,7 +303,7 @@ public:
                 {
                     board.setSkin(t, true);
                     panel->frameNow();
-                    auto image = board.createComponentSnapshot({ 0, 324, 1280, 46 }, true, 2.0f);
+                    auto image = board.createComponentSnapshot({ 0, 232, 1280, 48 }, true, 2.0f); // 0.25.0: the bar (D604)
                     const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
                                           .getChildFile(juce::String("panel-tabs-solo") + (soloLit ? "-lit" : "") + (t == 0 ? "" : "-ice") + ".png");
                     file.deleteFile();
@@ -305,13 +317,12 @@ public:
             if (layerA != nullptr && layerB != nullptr)
             {
                 expect(layerA->getWidth() > widthBefore, "layer A's tab wider with its tag");
-                expectEquals(layerB->getX() - layerA->getRight(), 8, "the tabs still 8 apart");
+                // 0.25.0 (D604, TopLayout.h): Layer A and Layer B one joined pair, touching 1 apart (was 8 apart)
+                expectEquals(layerB->getX() - layerA->getRight(), 1, "the pair still joined, 1 apart");
             }
             model.doLayerAction(6, 0); // and off
             panel->frameNow();
             expect(panelEditor.tagOf(0).isEmpty() && panelEditor.tagOf(1).isEmpty(), "Solo off: no tags");
-            expect(panel->clickForMcp("lid").startsWith("Clicked"));
-            panel->frameNow();
         }
 
         beginTest("The Pitch and Mod strips left of the keys: Pitch springs back, Mod stays; their hint lines name and value only (D406)");
@@ -378,7 +389,7 @@ public:
             }
         }
 
-        beginTest("The card a controller's knobs are on: outlined with 1 to 8 while a controller is set up; the browse knob steps it with the lid open, scrolls the list with it closed (D406, D411)");
+        beginTest("The card a controller's knobs are on: outlined with 1 to 8 while a controller is set up; the browse knob steps it with the Editor shown, scrolls the list with it hidden (D406, D411, D604)");
         {
             auto& rack = board.rack();
             const auto outlined = [&rack]
@@ -390,7 +401,8 @@ public:
                 return found;
             };
             synth->setCurrentProgram(presetNamed("Supersaw"));
-            expect(panel->clickForMcp("lid").startsWith("Clicked"));
+            if (! view.lidOpen)
+                expect(panel->clickForMcp("lid").startsWith("Clicked"));
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
             panel->frameNow();
             expect(panel->clickForMcp("card.A.G1").startsWith("Clicked"), "a click puts the knobs on G1");
@@ -403,7 +415,7 @@ public:
             {
                 board.setSkin(t, true);
                 panel->frameNow();
-                auto image = board.createComponentSnapshot({ 0, 360, 1280, 260 }, true, 1.0f);
+                auto image = board.createComponentSnapshot({ 0, 388, 1280, 260 }, true, 1.0f); // 0.25.0: the rows under the pinned row (D604)
                 const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
                                       .getChildFile(juce::String("panel-knobs-card") + (t == 0 ? "" : "-ice") + ".png");
                 file.deleteFile();
@@ -429,7 +441,7 @@ public:
                     {
                         board.setSkin(t, true);
                         panel->frameNow();
-                        auto image = board.createComponentSnapshot({ 0, 300, 1280, 420 }, true, 1.0f);
+                        auto image = board.createComponentSnapshot({ 0, 378, 1280, 420 }, true, 1.0f); // 0.25.0 (D604)
                         const auto file = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getParentDirectory()
                                               .getChildFile(nameText + (t == 0 ? "" : "-ice") + ".png");
                         file.deleteFile();
@@ -489,34 +501,36 @@ public:
             model.browseKnob(-7);
             panel->frameNow();
             expect(outlined().startsWith("A.G1 "), "and back to the first: " + outlined());
-            // the lid closed: the list scrolls, the knobs stay where they are
+            // the Editor hidden (the lid closed before): the list scrolls, the knobs stay where they are
             expect(panel->clickForMcp("lid").startsWith("Clicked"));
             panel->frameNow();
+            expect(! view.lidOpen, "the Editor hidden");
             const int cursor = model.browserList().cursor;
             model.browseKnob(1);
-            expectEquals(model.browserList().cursor, cursor + 1, "the lid closed: the sound list one row on");
+            expectEquals(model.browserList().cursor, cursor + 1, "the Editor hidden: the sound list one row on");
             model.browseKnob(-1);
             model.setHardwareConnected(false);
             panel->frameNow();
         }
 
-        beginTest("The top bar: the layer mode ends the room line, the voices sounding of the most allowed, the CPU reading's colours (D406)");
+        // 0.25.0 (D604): the room line left the top bar for the sound list's popup head (Board::roomLine, the same words)
+        beginTest("The room line ends with the layer mode; the top bar: the voices sounding of the most allowed, the CPU reading's colours (D406)");
         {
             panel->frameNow();
             auto& map = board.map();
-            auto* room = dynamic_cast<coolsynth::panel::Readout*>(map.find("sound.room"));
             auto* voices = dynamic_cast<coolsynth::panel::Readout*>(map.find("voices"));
-            expect(room != nullptr && voices != nullptr, "sound.room and voices in the map");
-            if (room != nullptr && voices != nullptr)
+            expect(map.find("sound.room") == nullptr, "sound.room gone from the top bar (D604)");
+            expect(voices != nullptr, "voices in the map");
+            if (voices != nullptr)
             {
                 const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-                expect(room->text().endsWith(dot + "Stack"), "Supersaw's two layers stacked: " + room->text());
+                expect(board.roomLine().endsWith(dot + "Stack"), "Supersaw's two layers stacked: " + board.roomLine());
                 // a sound of one layer: the line ends after its kind (D414)
                 synth->setCurrentProgram(presetNamed("Glass Bell"));
                 panel->frameNow();
                 const auto& bell = coolsynth::presets::getFactoryPreset(presetNamed("Glass Bell"));
                 expect(model.layerEmpty(1) && ! model.layerEmpty(0), "Glass Bell is one layer");
-                expectEquals(room->text(), bell.category + (bell.kind.isNotEmpty() ? dot + bell.kind : juce::String()), "one layer: no \"1 layer\"");
+                expectEquals(board.roomLine(), bell.category + (bell.kind.isNotEmpty() ? dot + bell.kind : juce::String()), "one layer: no \"1 layer\"");
                 synth->setCurrentProgram(presetNamed("Supersaw"));
                 panel->frameNow();
                 expectEquals(voices->text(), juce::String(synth->voicesPlaying()) + "/" + juce::String(synth->voiceLimit()) + " voices");
@@ -550,18 +564,20 @@ public:
             expect(panic->getParentComponent() == prefs->getParentComponent(), "on the Play strip");
             expectEquals(prefs->getX() - panic->getRight(), 10, "the bar's gap of 10 before Prefs (0.15.0, the designer's), on whole pixels (D406)");
             expectEquals(panic->getHeight(), prefs->getHeight());
-            expectWithinAbsoluteError(static_cast<float>(panic->getWidth()),
-                                      static_cast<float>(prefs->getWidth()) - coolsynth::panel::widthOf(coolsynth::panel::type::cap(), "Prefs")
-                                          + coolsynth::panel::widthOf(coolsynth::panel::type::cap(), "Panic"),
-                                      1.0f, "the kit's cap, its padding as Prefs has");
+            // 0.25.0 (D604): Prefs is the designer's gear, 28 square; Panic the kit's cap, its words and 12 each side
+            expectEquals(prefs->getWidth(), 28, "the gear 28 square");
+            expectWithinAbsoluteError(static_cast<float>(panic->getWidth()), coolsynth::panel::widthOf(coolsynth::panel::type::cap(), "Panic") + 24.0f,
+                                      1.0f, "the kit's cap, its padding 12 each side");
 
-            // nothing in the top bar is pushed out or cut, at the widest each part's words can be
+            // nothing in the top bar is pushed out or cut, at the widest each part's words can be; 0.25.0 (D604): the name
+            // group in the bar's middle plate (the lid row's section), its own order
             const auto bounds = [&](const char* nameText) { auto* c = map.find(nameText); return c != nullptr ? c->getBounds() : juce::Rectangle<int>(); };
-            const juce::StringArray order { "sound.previous", "sound.name", "sound.next", "sound.room", "tempo", "load", "play.panic", "prefs" };
-            for (int i = 0; i + 1 < order.size(); ++i)
-                expect(bounds(order[i].toRawUTF8()).getRight() <= bounds(order[i + 1].toRawUTF8()).getX(),
-                       order[i] + " ends before " + order[i + 1] + " starts: " + bounds(order[i].toRawUTF8()).toString() + " and "
-                           + bounds(order[i + 1].toRawUTF8()).toString());
+            for (const auto& order : { juce::StringArray { "sound.previous", "sound.name", "sound.next" },
+                                       juce::StringArray { "tempo", "undo", "redo", "play.arp", "load", "play.panic", "prefs" } })
+                for (int i = 0; i + 1 < order.size(); ++i)
+                    expect(bounds(order[i].toRawUTF8()).getRight() <= bounds(order[i + 1].toRawUTF8()).getX(),
+                           order[i] + " ends before " + order[i + 1] + " starts: " + bounds(order[i].toRawUTF8()).toString() + " and "
+                               + bounds(order[i + 1].toRawUTF8()).toString());
             expect(bounds("prefs").getRight() <= 1280 - 16, "Prefs inside the bar's padding");
             namespace type = coolsynth::panel::type;
             using coolsynth::panel::widthOf;
@@ -578,8 +594,10 @@ public:
                     widestRoomLine = line;
                 }
             }
-            logMessage("the room line's widest: " + widestRoomLine + ", " + juce::String(widestRoom, 1) + " of " + juce::String(bounds("sound.room").getWidth()));
-            expect(widestRoom <= static_cast<float>(bounds("sound.room").getWidth()), "the widest room line fits: " + widestRoomLine);
+            // 0.25.0 (D604): the room line drawn in the popup's head, its plate less its padding each side
+            const float roomWidth = board.soundList().plateArea().getWidth() - 2.0f * coolsynth::panel::SoundList::platePad;
+            logMessage("the room line's widest: " + widestRoomLine + ", " + juce::String(widestRoom, 1) + " of " + juce::String(roomWidth, 1));
+            expect(widestRoom <= roomWidth, "the widest room line fits: " + widestRoomLine);
             const float tempoWords = 11.0f + widthOf(type::wellNumber(), "999.9") + 6.0f + widthOf(type::wellUnit(), "BPM");
             expect(tempoWords <= static_cast<float>(bounds("tempo").getWidth()), "999.9 BPM fits: " + juce::String(tempoWords, 1));
             // 0.13.0 (D560): the wider lettering keeps the old room; a reading that would not fit is drawn smaller, never
@@ -840,13 +858,14 @@ public:
 
             // 0.11.0 (WP34): the Notes card is gone; 0.12.0 (WP38): its Mode and Voices are the closed lid's Voices lane
             // (closed.voices.*, the layer tab last in view's); its arp and chord knobs are on the lid closed's Arp and
-            // Chord lanes only. With the arp off the Arp lane is narrow, its knobs out of view (WP38, Q6 B); Chord and
-            // Mode act.
+            // Chord lanes only. Chord and Mode act. 0.25.0 (D604): the lanes are the Play view's; with the arp off the Arp
+            // lane keeps its width and all 14 knobs in view, pale (before, narrow with its knobs out of view: WP38, Q6 B)
             if (! view.lidOpen)
                 expect(panel->clickForMcp("lid").startsWith("Clicked"));
             expect(panel->clickForMcp("tab.layerA").startsWith("Clicked"));
             panel->frameNow();
-            expect(panel->clickForMcp("lid").startsWith("Clicked"), "the lid closed: the Arp, Voices and Chord lanes");
+            if (! view.playOpen)
+                expect(panel->clickForMcp("view.play").startsWith("Clicked"), "Play shown: the Arp, Voices and Chord lanes");
             panel->frameNow();
             if (auto* mode = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("closed.voices.mode")))
                 expect(mode->hint().startsWith("Layer A") && ! mode->idle(), "Mode acts with the arp off: " + mode->hint());
@@ -856,7 +875,8 @@ public:
             expect(rate != nullptr && rate->name == "Rate", "the Arp lane holds Rate");
             if (rate == nullptr)
                 return;
-            expect(! rate->isVisible(), "the arp off: Rate out of view, the lane narrow");
+            // 0.25.0: check on the first run
+            expect(rate->isVisible() && rate->idle() && rate->idleReason() == "arp off", "the arp off: Rate in view, pale: " + rate->idleReason());
             if (auto* chord = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("chord.type")))
                 expect(! chord->idle(), "Chord acts with the arp off: " + chord->idleReason());
             else
@@ -891,7 +911,7 @@ public:
                 expect(voices->hint().startsWith("Layer A") && voices->idle() && voices->idleReason().contains("solo"), voices->hint() + " / " + voices->idleReason());
             else
                 expect(false, "closed.voices.voices on the Voices lane");
-            expect(panel->clickForMcp("lid").startsWith("Clicked"), "the lid open again");
+            expect(panel->clickForMcp("view.play").startsWith("Clicked") && ! view.playOpen, "Play hidden again");
 
             synth->setSoloLayer(-1);
             if (auto* arp = synth->getValueTreeState().getParameter("arpEnabled"))

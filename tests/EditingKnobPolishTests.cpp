@@ -32,6 +32,7 @@
 #include "ui/controls/Knob.h"
 #include "ui/kit/Draw.h"
 #include "ui/kit/Text.h"
+#include "ui/kit/TopCard.h"
 
 #if JUCE_MSVC
  #define POLISH_TEST_APART __declspec(noinline)
@@ -76,7 +77,7 @@ namespace
         if (o.panel != nullptr)
         {
             o.panel->board().setShowingForTesting(true);
-            if (! o.panel->describeForMcp(false).contains("the lid open"))
+            if (! o.synth->getViewState().lidOpen) // 0.25.0 (D604): the Editor view ("lid" leads to view.editor)
                 (void) o.panel->clickForMcp("lid");
             (void) o.panel->clickForMcp("tab.layerA");
             o.panel->frameNow();
@@ -377,6 +378,9 @@ public:
             synth.setLocked(k->parameter()->getParameterID(), true);
             o.panel->frameNow();
             expect(k->locked(), juce::String(nameText) + " locked");
+            // 0.25.0 (D604): Glide is a top card's slider, its padlock on its handle (Knob::padlockArea), not on a cap
+            const bool slider = k->placement.has_value() && k->placement->track.getWidth() > k->placement->track.getHeight();
+            const auto lockAt = slider ? coolsynth::kit::topCard::sliderHandle(k->placement->track, k->value()).getCentre() : k->centre();
             const auto parts = drawnBy(*k);
             const auto locks = ofKind(parts, "padlock"), texts = ofKind(parts, "text");
             expect(locks.size() == 1, juce::String(nameText) + ": one padlock");
@@ -394,12 +398,12 @@ public:
                         at = t.area;
                 // the value where it stands unlocked, the whole of its line; the padlock on the cap's middle, off the line
                 expect(at == line, juce::String(nameText) + ": the value on its whole line, as unlocked: " + at.toString() + " " + line.toString());
-                expect(lock.getCentre().getDistanceFrom(k->centre()) < 0.01f, juce::String(nameText) + ": the padlock on the cap's middle " + lock.toString());
+                expect(lock.getCentre().getDistanceFrom(lockAt) < 0.01f, juce::String(nameText) + (slider ? ": the padlock on the handle's middle " : ": the padlock on the cap's middle ") + lock.toString());
                 expect(! lock.intersects(line), juce::String(nameText) + ": the padlock off the number's line");
-                logMessage(juce::String(nameText) + ": the line " + line.toString() + ", the padlock " + lock.toString() + " on the cap at " + k->centre().toString()
+                logMessage(juce::String(nameText) + ": the line " + line.toString() + ", the padlock " + lock.toString() + (slider ? " on the handle at " : " on the cap at ") + lockAt.toString()
                            + ", the value \"" + k->valueText() + "\"");
             }
-            expect(lineOf(map, nameText).contains("locked (a padlock on its cap)"), lineOf(map, nameText));
+            expect(lineOf(map, nameText).contains(slider ? "locked (a padlock on its handle)" : "locked (a padlock on its cap)"), lineOf(map, nameText));
             expect(k->hint().contains("locked"), k->hint());
         }
         // the longest values of every slot type's settings against the card knob's number line
@@ -540,9 +544,9 @@ public:
             p->setValueNotifyingHost(p->getDefaultValue());
             o.panel->frameNow();
 
-            // WP29's dark well (bundle 5), no longer a compact card's bar
+            // 0.25.0 (D604): a top card's slider (was WP29's dark well in the lid's tab row): its handle, no well, no bar
             const auto parts = drawnBy(*c);
-            expect(ofKind(parts, "bar").empty() && ofKind(parts, "well").size() == 1, nameText + ": drawn as a well");
+            expect(ofKind(parts, "bar").empty() && ofKind(parts, "well").empty() && ofKind(parts, "thumb").size() == 1, nameText + ": drawn as a slider");
         }
 
         // typing: Detune 12, Balance "A 20", Spread 40
