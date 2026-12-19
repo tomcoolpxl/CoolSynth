@@ -104,9 +104,9 @@ namespace coolsynth::ui
                             continue;
                         // what the row moves, when that is a modulator of the layer
                         Source moved = Source::none;
-                        if (r.targetId == prefix + "lfo1.rate" || (r.targetTag == "LFO" && r.targetType == "LFO 1"))
+                        if (r.targetId == prefix + "lfo1.rate" || (r.targetTag == "LFO" && r.targetType == "Voice LFO 1"))
                             moved = Source::lfo1;
-                        else if (r.targetId == prefix + "lfo2.rate" || (r.targetTag == "LFO" && r.targetType == "LFO 2"))
+                        else if (r.targetId == prefix + "lfo2.rate" || (r.targetTag == "LFO" && r.targetType == "Voice LFO 2"))
                             moved = Source::lfo2;
                         else if (r.targetTag == "LFO" && r.targetType == "Layer LFO 1") // the wheel on its depth (D582)
                             moved = Source::glfo1;

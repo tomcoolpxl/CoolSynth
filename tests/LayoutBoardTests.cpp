@@ -596,7 +596,7 @@ private:
         auto& rack = panel.board().rack();
         expect(rack.routings().sourceName(0, static_cast<int>(sv3::ModSource::glfo1)) == "Layer LFO 1", "the Matrix's source");
         expect(rack.routings().sourceName(0, static_cast<int>(sv3::ModSource::glfo2)) == "Layer LFO 2", "and the second");
-        expect(rack.routings().sourceName(0, static_cast<int>(sv3::ModSource::lfo1)) == "LFO 1", "each voice's LFO 1 keeps its name");
+        expect(rack.routings().sourceName(0, static_cast<int>(sv3::ModSource::lfo1)) == "Voice LFO 1", "each voice's LFO 1 is Voice LFO 1 (0.22.0)");
         const auto* source = coolsynth::panel::sources::find("glfo1");
         expect(source != nullptr && coolsynth::panel::sources::lettered(*source) == "Layer LFO 1", "the tile and the add menu");
         rack.strip().addSource("glfo1");

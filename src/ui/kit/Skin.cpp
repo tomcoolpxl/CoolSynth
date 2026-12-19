@@ -141,7 +141,8 @@ namespace coolsynth::kit
         p.blackKey = C(0xff0d1114);
         p.keyRange = C(0xffff8a1f);
         p.chosenFill = 0.30f;
-        p.thumb = p.ink;               // a fader's round handle in the ink (D560: the board's blue taken for an accident)
+        p.thumb = C(0xffdfe7eb);       // 0.22.0 (D597): a fader's block handle, the designer's first version, no edge
+        p.thumbEdge = juce::Colours::transparentBlack;
         p.amberOnWell = C(0xffffb35c);
         p.keyOffWell = C(0xff686d73);
         p.barTrack = C(0xff0e1317);
@@ -250,7 +251,8 @@ namespace coolsynth::kit
         p.blackKey = C(0xff0d1114);
         p.keyRange = C(0xffff8a1f);
         p.chosenFill = 0.30f;
-        p.thumb = p.ink;               // a fader's round handle in the ink (D560: the board's blue taken for an accident)
+        p.thumb = C(0xffeef3f6);       // 0.22.0 (D597): a fader's block handle, the designer's first version (his 12 and 13
+        p.thumbEdge = C(0xff4a5a65);   // Dec light exports), a 1 px edge
         p.amberOnWell = C(0xffffb35c);
         p.keyOffWell = C(0xff686d73);
         p.barTrack = C(0xff2b3740);

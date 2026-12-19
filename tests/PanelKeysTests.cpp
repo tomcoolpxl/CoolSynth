@@ -559,7 +559,7 @@ private:
         expect(rig.board().rack().box().isOpen(), "the knob's box open");
         stepped("box.row.1.amount");
         if (auto* boxAmount = rig.named("box.row.1.amount"))
-            expect(boxAmount->getTitle() == "LFO 1 amount", "its name: " + boxAmount->getTitle());
+            expect(boxAmount->getTitle() == "Voice LFO 1 amount", "its name: " + boxAmount->getTitle());
         (void) rig.panel->clickForMcp("box.close");
         // the Matrix's (its list: WP16 shows the grid first)
         rig.board().showTab(2);
@@ -570,7 +570,7 @@ private:
         const auto slotName = coolsynth::ui::names::nameOf(rig.synth->getValueTreeState(), coolsynth::ui::names::slotOfParameter(id));
         for (int n = 1; n <= 40 && row.isEmpty(); ++n)
             if (auto* bar = dynamic_cast<coolsynth::panel::Matrix::AmountBar*>(rig.named("matrix.row." + juce::String(n) + ".amount"));
-                bar != nullptr && bar->getTitle().startsWith("LFO 1") && bar->getTitle().contains(slotName) && bar->getTitle().endsWith(knob->name))
+                bar != nullptr && bar->getTitle().startsWith("Voice LFO 1") && bar->getTitle().contains(slotName) && bar->getTitle().endsWith(knob->name))
                 row = "matrix.row." + juce::String(n) + ".amount";
         expect(row.isNotEmpty(), "the routing's row in the Matrix");
         if (row.isNotEmpty())
@@ -1033,7 +1033,7 @@ private:
             if (r.text.isNotEmpty())
                 offered.add(r.text);
         logMessage("offered: " + offered.joinIntoString(", "));
-        expect(offered.contains("LFO 1") && offered.contains("Env 2"), "the sources by the strip's words: " + offered.joinIntoString(", "));
+        expect(offered.contains("Voice LFO 1") && offered.contains("Env 2"), "the sources by the strip's words: " + offered.joinIntoString(", "));
         {
             // 0.9.6 (TODO 57): its groups named for a screen reader, as the Matrix's Source menu has them
             const auto groupOf = [&rig, &base](const char* source)
@@ -1041,26 +1041,26 @@ private:
                 auto* r = rig.named(juce::String(base) + "." + source);
                 return r != nullptr && r->getParentComponent() != nullptr ? r->getParentComponent()->getTitle() : juce::String("(none)");
             };
-            expectEquals(groupOf("LFO 1"), juce::String("LFOs and random"), "LFO 1's group");
+            expectEquals(groupOf("Voice LFO 1"), juce::String("LFOs and random"), "LFO 1's group");
             expectEquals(groupOf("Env 2"), juce::String("Envelopes"), "Env 2's group");
             expectEquals(groupOf("Velocity"), juce::String("Playing"), "Velocity's group");
-            if (auto* lfo = rig.named(juce::String(base) + ".LFO 1"); lfo != nullptr && lfo->getParentComponent() != nullptr)
+            if (auto* lfo = rig.named(juce::String(base) + ".Voice LFO 1"); lfo != nullptr && lfo->getParentComponent() != nullptr)
                 expect(AccessTree::elementOf(*lfo->getParentComponent()).role == juce::AccessibilityRole::group, "a group");
         }
         const auto said = board.announcer().count();
-        expect(rig.panel->clickForMcp(base + juce::String(".LFO 1")).startsWith("Clicked"), base + juce::String(".LFO 1"));
+        expect(rig.panel->clickForMcp(base + juce::String(".Voice LFO 1")).startsWith("Clicked"), base + juce::String(".Voice LFO 1"));
         rig.panel->frameNow();
         expect(! menu.showing(), "the menu closed");
         expectEquals(static_cast<int>(routings.movers(id).size()), static_cast<int>(before) + 1, "one routing added");
         expect(box.isOpen(), "the knob's box open");
         auto* f = focus::current();
-        expect(f != nullptr && box.isParentOf(f) && f->getTitle() == "LFO 1 amount", "the focus on the new amount: " + nameOf(rig, f));
+        expect(f != nullptr && box.isParentOf(f) && f->getTitle() == "Voice LFO 1 amount", "the focus on the new amount: " + nameOf(rig, f));
         if (f != nullptr)
             expectEquals(AccessTree::elementOf(*f).value, juce::String("25 %"), "at 25 %, the box's words (D450)");
         const auto box1 = AccessTree::elementOf(box);
         expect(box1.role == juce::AccessibilityRole::dialogWindow && box1.name.contains(dynamic_cast<coolsynth::controls::Knob*>(knob)->name),
                "the box a dialog named by the knob's place: " + AccessTree::line(box1));
-        expect(board.announcer().count() > said && board.announcer().lines().back().text.startsWith("Modulation added: LFO 1"),
+        expect(board.announcer().count() > said && board.announcer().lines().back().text.startsWith("Modulation added: Voice LFO 1"),
                "the drop's notice said: " + (board.announcer().lines().empty() ? juce::String() : board.announcer().lines().back().text));
         bool inside = true;
         for (int i = 0; i < 8; ++i)
@@ -1075,12 +1075,12 @@ private:
         expect(rig.press("Shift+F10") && rig.panel->clickForMcp(base).startsWith("Clicked"), "the menu again");
         bool ticked = false;
         for (const auto& r : menu.subRows())
-            ticked = ticked || (r.text == "LFO 1" && r.ticked);
+            ticked = ticked || (r.text == "Voice LFO 1" && r.ticked);
         expect(ticked, "LFO 1 ticked now");
-        (void) rig.panel->clickForMcp(base + juce::String(".LFO 1"));
+        (void) rig.panel->clickForMcp(base + juce::String(".Voice LFO 1"));
         rig.panel->frameNow();
         expectEquals(static_cast<int>(routings.movers(id).size()), static_cast<int>(before) + 1, "nothing doubled");
-        expect(box.isOpen() && focus::current() != nullptr && focus::current()->getTitle() == "LFO 1 amount", "the box on its routing");
+        expect(box.isOpen() && focus::current() != nullptr && focus::current()->getTitle() == "Voice LFO 1 amount", "the box on its routing");
         (void) rig.press("Escape");
         // undo said
         (void) rig.press("Ctrl+Z");
@@ -1297,7 +1297,7 @@ private:
     KEYS_TEST_APART void matrix(Rig& rig)
     {
         beginTest("The Matrix: a list of routings, one Tab stop on the cursor's row and then its own parts in order; the arrows move it; the grid's knobs sliders with their amounts, the arrows between its cells");
-        addRouting(rig, "LFO 1");
+        addRouting(rig, "Voice LFO 1");
         addRouting(rig, "Env 2");
         rig.openLid(2);
         (void) rig.panel->clickForMcp("matrix.list"); // WP16: the grid shows first
@@ -1648,7 +1648,7 @@ private:
             rig.focusOn("card.A.P2.knob.1");
             (void) rig.press("Shift+F10");
             (void) rig.panel->clickForMcp("card.A.P2.knob.1.menu.Modulate with");
-            (void) rig.panel->clickForMcp("card.A.P2.knob.1.menu.Modulate with.LFO 1");
+            (void) rig.panel->clickForMcp("card.A.P2.knob.1.menu.Modulate with.Voice LFO 1");
             rig.panel->frameNow();
             (void) rig.press("Escape");
             rig.openLid(2);
@@ -1838,9 +1838,9 @@ private:
         rig.focusOn("card.A.P2.knob.1");
         (void) rig.press("Shift+F10");
         (void) rig.panel->clickForMcp("card.A.P2.knob.1.menu.Modulate with");
-        (void) rig.panel->clickForMcp("card.A.P2.knob.1.menu.Modulate with.LFO 1");
+        (void) rig.panel->clickForMcp("card.A.P2.knob.1.menu.Modulate with.Voice LFO 1");
         rig.panel->frameNow();
-        expected.add("Modulation added: LFO 1*");
+        expected.add("Modulation added: Voice LFO 1*");
         (void) rig.press("Escape"); // the knob's box closed, the focus back on the knob
         coolsynth::ui::clip::setText("not a CoolSynth copy");
         (void) rig.press("Ctrl+V");

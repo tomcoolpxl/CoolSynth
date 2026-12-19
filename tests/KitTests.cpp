@@ -334,7 +334,7 @@ namespace
                     { "lfo", C(0xff7fd4ff), C(0xff7fd4ff) }, { "ringEnv", C(0xff9d8cff), C(0xff5b45c8) }, { "ringLfo", C(0xff7fd4ff), C(0xff0a756d) },
                     { "amber", C(0xffffb020), C(0xff8a4400) }, { "amberInk", C(0xff0d1114), C(0xffffffff) }, { "red", C(0xffff6a58), C(0xff9a1208) },
                     { "logo2", C(0xffffffff), C(0xffffffff) }, { "keysGround", C(0xff0d1114), C(0xff0d1114) }, { "keyWhite", C(0xffe9eff2), C(0xffe9eff2) },
-                    { "keyBlack", C(0xff0d1114), C(0xff0d1114) }, { "range", C(0xffff8a1f), C(0xffff8a1f) }, { "thumb", C(0xffe4ebef), C(0xff1f2a31) },
+                    { "keyBlack", C(0xff0d1114), C(0xff0d1114) }, { "range", C(0xffff8a1f), C(0xffff8a1f) }, { "thumb", C(0xffdfe7eb), C(0xffeef3f6) },
                     { "laneSources", C(0xff1e262c), C(0xffc0ccd3) }, { "laneFilters", C(0xff1e262c), C(0xffc0ccd3) }, { "laneEffects", C(0xff1e262c), C(0xffc0ccd3) },
                     { "laneAmp", C(0xff1e262c), C(0xffc0ccd3) }, { "laneMod", C(0xff1e262c), C(0xffc0ccd3) },
                     { "macro1", C(0xff6db7ff), C(0xff1f6fe0) }, { "macro2", C(0xff9fd06a), C(0xff1f8a36) }, { "macro3", C(0xff7fd3e8), C(0xff0a7fa6) },

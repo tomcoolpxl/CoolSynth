@@ -1029,9 +1029,11 @@ namespace coolsynth::kit
 
     juce::Rectangle<float> faderThumb(juce::Rectangle<float> track, float value)
     {
-        // 0.13.0 (D560): the designer's round handle, 15 across, its middle where the old thumb's was
+        // 0.22.0 (D597): the designer's first-version block, 20 wide and 10 high on the vertical fader, centred on the
+        // track, its middle where the round handle's was (0.13.0 drew the browser's default round thumb from his
+        // exported pictures, which his pages never styled)
         const float v = juce::jlimit(0.0f, 1.0f, value);
-        return { track.getCentreX() - 7.5f, track.getY() + track.getHeight() * (1.0f - v) - 7.5f, 15.0f, 15.0f };
+        return { track.getCentreX() - 10.0f, track.getY() + track.getHeight() * (1.0f - v) - 5.0f, 20.0f, 10.0f };
     }
 
     void drawFaderStill(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> track, float mark)
@@ -1050,12 +1052,18 @@ namespace coolsynth::kit
 
     void drawFaderMoving(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> track, float value)
     {
-        // 0.13.0 (D560): no fill (faderTrackFill transparent); the round handle in the look's ink, no shadow
+        // 0.13.0 (D560): no fill (faderTrackFill transparent), no shadow. 0.22.0 (D597): the handle is the designer's
+        // first-version block, 3 round, in the look's thumb colour; Ice with a 1 px edge inside it, Fresh none
         const auto& p = skin.colours;
         const auto thumb = faderThumb(track, value);
         noteDrawn("thumb", thumb);
         g.setColour(p.thumb);
-        g.fillEllipse(thumb);
+        g.fillRoundedRectangle(thumb, 3.0f);
+        if (! p.thumbEdge.isTransparent())
+        {
+            g.setColour(p.thumbEdge);
+            g.drawRoundedRectangle(thumb.reduced(0.5f), 2.5f, 1.0f);
+        }
     }
 
     void drawBar(juce::Graphics& g, const Skin& skin, juce::Rectangle<float> area, float value, std::optional<Ring> ring,

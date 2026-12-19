@@ -414,6 +414,9 @@ public:
 
     /** The Layers page's actions (D196), each one undo step: the whole layer, its effects and arp included. */
     void copyLayer(int from, int to);
+    /** 0.22.0: how many effect routes the last copy of a layer (Copy, Double, Octave) left out, every row of the layer
+        copied onto being held by its own routes to a master effect; 0 when all fitted. */
+    [[nodiscard]] int lastCopyRoutesLeftOut() const noexcept { return routesLeftOut; }
     void swapLayers();
     /** What a layer plays as a pasted layer names it (WP11, SlotClipboard.h): its factory sound or saved sound, if this
         computer has it, and its name. Inside performUndoableEdit, as copyLayer's own. */
@@ -559,6 +562,12 @@ public:
     /** Message thread, from the timer: tells the host that the program changed since it was last told, so its preset
         field follows a load from the panel (JUCE's ChangeDetails::withProgramChanged). True when it told. */
     bool tellHostOfProgram();
+    /** 0.22.0 (D596): message thread, from the timer: a MIDI program change the app heard at its own input loads that
+        sound of the factory bank, as the host's program list numbers it (setCurrentProgram, one undo step). The
+        standalone and the app's tests only; a plugin's host maps program changes itself. True when it loaded. */
+    bool followProgramChange();
+    /** As a program change heard at the app's input, for tests without a keyboard: `program` 0 to 127. */
+    void hearProgramChange(int program) noexcept { heardProgram.store(program, std::memory_order_release); }
     /** The new panel's theme (0 graphite, 1 silver) and its value marks on knobs, Prefs' two rows (D375, WP04): this
         computer's, kept in the same options file when a host or the app made the CoolSynth. Message thread. */
     [[nodiscard]] int panelTheme() const noexcept { return panelThemeChosen; }
@@ -673,6 +682,7 @@ private:
             owner.followUserFileForms();  // a slot's file levelled again when its slot changes between Sample and Grain
             owner.followMissingFiles();   // a file gone or put back: the card and the glass say so (K15)
             owner.tellHostOfProgram();    // the host's preset field follows a load from the panel
+            owner.followProgramChange();  // 0.22.0: a program change heard at the app's own MIDI input
             // A slot's type changed: its generic parameters have new names, which the host is told (D228; the VST3
             // wrapper sends the titles again, the CLAP's asks the host to rescan them).
             if (owner.parameterNamesChanged.exchange(false, std::memory_order_acq_rel))
@@ -823,8 +833,10 @@ private:
     std::atomic<int> soloLayerValue { -1 };          // D196: the layer heard alone, or -1
     void copyLayerValues(int from, int to);
     /** A layer copy's effect routes (0.12.2): in `target`, the copy of `now`, the routes to a master effect stay as the
-        layer copied onto held them, and every other route of the source is copied. */
-    void keepMasterRoutes(int from, int to, const std::vector<float>& now, std::vector<float>& target) const;
+        layer copied onto held them, and every other route of the source is copied. Returns how many of the source's
+        routes found no free row and were left out (0.22.0). */
+    int keepMasterRoutes(int from, int to, const std::vector<float>& now, std::vector<float>& target) const;
+    int routesLeftOut = 0; // the last layer copy's (0.22.0)
     coolsynth::parameters::v3::MasterEffectPointers masterEffectValues;
 
     // The user's own sounds: one name and one UserLibrary handle per generator slot (part A's three, then B's).
@@ -1150,6 +1162,7 @@ private:
     double editorScale = 1.0;                                      // the window's scale, with the project
     int windowSizeChosen = 100;                                    // Preferences' WINDOW SIZE, this computer's
     int programToldToHost = -1;                                    // the program the host last heard of
+    std::atomic<int> heardProgram { -1 };                          // 0.22.0: a program change at the app's input, -1 none
     juce::String ownNameToldToHost;                                // and the own sound's name it last heard of (0.9.3)
     std::atomic<bool> ownSoundForHost { false };                   // the host's program is the list's last entry (0.9.3)
     juce::SpinLock ownNameLock;                                    // the last entry's name, read by the host's threads

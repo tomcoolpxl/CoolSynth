@@ -140,7 +140,7 @@ namespace coolsynth::panel
         [[nodiscard]] int row() const noexcept { return which; }
 
         /** Places the cards for the row's state; `top` is the row's top in the section (its fraction of a pixel). */
-        void place(float top, float height, bool folded);
+        void place(float top, float height);
         /** The live pass (WP08): its cards' knobs' live dots. */
         void showLive(const coolsynth::synth::v3::LiveFrame&);
         /** No record for a while: its compressors' dots fall (0.10.2). */
@@ -155,7 +155,7 @@ namespace coolsynth::panel
         Rack& rack;
         const int which;
         std::vector<std::unique_ptr<Card>> cards;
-        std::unique_ptr<Label> label, foldLine;
+        std::unique_ptr<Label> label;
         std::array<std::unique_ptr<Add>, 2> adds; // the "+" tiles (WP29): the row's, or the layer's effects' and the master's
         std::array<std::unique_ptr<Combine>, 2> combines; // the Sources row's combine blocks, before G2 and before G3 (WP34)
         std::unique_ptr<Label> masterLabel; // the Master effects lane's strip (WP38); WP39: a click folds the lane's cards
@@ -165,8 +165,7 @@ namespace coolsynth::panel
         /** WP37: the row's lane strip grey (nothing in its lane on): the Sources' or Filters' slots, the layer's effects. */
         [[nodiscard]] bool stripIdle() const;
         float rowTop = 0.0f, rowHeight = 122.0f; // the cards' top in the row (the lane's 4 of padding) and the lane's height
-        bool shownFolded = false;
-        juce::String shownLabel, shownFold;
+        juce::String shownLabel;
         std::vector<effectsRow::Fit> shownFits; // the effects lane's, as laid out
         // the effects row keeps the pictures of its last three layouts (WP08): 2.5 MB each at 200 %
         static constexpr int layoutsKept = 3;

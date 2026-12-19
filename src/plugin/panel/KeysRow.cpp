@@ -982,7 +982,8 @@ namespace coolsynth::panel
         flat->setBlackNoteWidthProportion((keysArea.getWidth() - 2.0f) * 0.019f / (keysArea.getWidth() / 35.0f));
         flat->setTitle("Keys");
         flat->setAccessible(false); // WP12: a blind player plays from a controller or the DAW
-        flat->setHelpText("Keys" + dot + "click: play");
+        // 0.22.0 (U9): JUCE's keyboard takes the velocity from how far down the key is clicked; the hint says so
+        flat->setHelpText("Keys" + dot + "click: play" + dot + "lower on a key: louder");
         keys = std::move(flat);
         addAndMakeVisible(*keys);
         map.add("keysRow", *this);

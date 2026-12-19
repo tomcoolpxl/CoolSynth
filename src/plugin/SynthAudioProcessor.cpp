@@ -1079,6 +1079,15 @@ void SynthAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
                     duplicateNotes.noteTaken(message.getNoteNumber(), time);
                 return;
             }
+            // 0.22.0 (D596): a program change at the app's own MIDI input steps to that sound of the bank, on the
+            // message thread (followProgramChange). A plugin leaves it to its host, which maps it through the VST3
+            // program parameter (setCurrentProgram) or the CLAP host's own preset load
+            if (message.isProgramChange())
+            {
+                if (isApp())
+                    heardProgram.store(message.getProgramChangeNumber(), std::memory_order_release);
+                return;
+            }
             using coolsynth::midi::ControllerSetup;
             if (ControllerSetup::wanted(message))
                 if (const auto event = coolsynth::midi::toControllerEvent(message))
@@ -1339,7 +1348,10 @@ void SynthAudioProcessor::checkBlockTripwires(juce::AudioBuffer<float>& buffer, 
     }
 
     // The MCP's play tool reads the output too (D225): its loudest sample and most voices, and with a file what it
-    // played (D443); with neither it nor the flight log, nothing more to do here
+    // played (D443); with neither it nor the flight log, nothing more to do here. The top bar's voices first, whether
+    // or not either runs (0.22.0: without them a processor read "0/0 voices", as in the README's pictures)
+    voicesNow.store(synthEngine.activeVoiceCount(), std::memory_order_relaxed);
+    voiceLimitNow.store(synthEngine.voiceLimit(), std::memory_order_relaxed);
     const bool flightLog = diag::FlightRecorder::instance().running();
     const bool taking = takeArmed.load(std::memory_order_acquire);
     if (! flightLog && ! taking)
@@ -1384,8 +1396,6 @@ void SynthAudioProcessor::checkBlockTripwires(juce::AudioBuffer<float>& buffer, 
     // once per second of audio: a summary line
     tripwireWorstMs = std::max(tripwireWorstMs, took);
     tripwirePeak = std::max(tripwirePeak, peak);
-    voicesNow.store(synthEngine.activeVoiceCount(), std::memory_order_relaxed);
-    voiceLimitNow.store(synthEngine.voiceLimit(), std::memory_order_relaxed);
     tripwireVoices = std::max(tripwireVoices, synthEngine.activeVoiceCount());
     tripwireClipped += synthEngine.consumeClippedSamples();
     tripwireSamples += n;
@@ -2551,7 +2561,7 @@ bool SynthAudioProcessor::loadMySoundIntoLayer(const juce::File& file, int layer
     return loaded;
 }
 
-void SynthAudioProcessor::keepMasterRoutes(int from, int to, const std::vector<float>& now, std::vector<float>& target) const
+int SynthAudioProcessor::keepMasterRoutes(int from, int to, const std::vector<float>& now, std::vector<float>& target) const
 {
     // 0.12.2 (D554): a copy leaves the master effects as they were. The engine adds each layer's routes to a master
     // effect, so a copied one moved it twice and the Matrix listed it twice. The source layer's routes to a master
@@ -2588,7 +2598,7 @@ void SynthAudioProcessor::keepMasterRoutes(int from, int to, const std::vector<f
         any = any || sourceMaster[static_cast<std::size_t>(r)] || targetMaster[static_cast<std::size_t>(r)];
     }
     if (! any)
-        return; // no master route in either layer: the copy as it was
+        return 0; // no master route in either layer: the copy as it was
     // each target row: -1 kept as its layer held it, 0 emptied, else the source's route (1 to 8) copied there
     std::array<int, count> plan {};
     std::vector<int> waiting;
@@ -2604,13 +2614,20 @@ void SynthAudioProcessor::keepMasterRoutes(int from, int to, const std::vector<f
         else
             plan[k] = r + 1;
     }
+    int leftOut = 0; // 0.22.0: said in the copy's notice
     for (const int route : waiting)
+    {
+        bool placed = false;
         for (auto& row : plan)
             if (row == 0)
             {
                 row = route;
+                placed = true;
                 break;
             }
+        if (! placed)
+            ++leftOut;
+    }
     // a row's settings by their field ("src", "amount"), each layer's
     const auto fieldsOf = [&](pv3::Part part, int route)
     {
@@ -2641,6 +2658,7 @@ void SynthAudioProcessor::keepMasterRoutes(int from, int to, const std::vector<f
                 target[i] = all[index]->getDefaultValue();
         }
     }
+    return leftOut;
 }
 
 void SynthAudioProcessor::copyLayerValues(int from, int to)
@@ -2652,7 +2670,7 @@ void SynthAudioProcessor::copyLayerValues(int from, int to)
     for (std::size_t i = 0; i < now.size(); ++i)
         if (const int twin = otherLayerIndex[i]; twin >= 0 && parameterPart[i] == source)
             target[static_cast<std::size_t>(twin)] = now[i];
-    keepMasterRoutes(from, to, now, target);
+    routesLeftOut = keepMasterRoutes(from, to, now, target);
     writeValues(target);
     // and its own files (WP14 F2)
     restoreUserFiles(filesMoved(userFilesText(), userFilesText(), from == 1 ? "pB_" : "pA_", to == 1 ? "pB_" : "pA_"));
@@ -3534,6 +3552,22 @@ void SynthAudioProcessor::applyLatePinWrites()
                 setEditedParts(editedParts() | part);
         settingMoveCount.fetch_add(1, std::memory_order_relaxed); // as mirrorPins (0.12.2)
     }
+}
+
+bool SynthAudioProcessor::followProgramChange()
+{
+    const int program = heardProgram.exchange(-1, std::memory_order_acq_rel);
+    if (program < 0 || ! isApp())
+        return false;
+    // the factory bank as the host's program list numbers it; a number past its end loads nothing and says so
+    if (program >= coolsynth::presets::getFactoryPresetCount())
+    {
+        stateNotice = "Program change " + juce::String(program + 1) + ": the bank has " + juce::String(coolsynth::presets::getFactoryPresetCount())
+                      + " sounds.";
+        return false;
+    }
+    setCurrentProgram(program); // one undo step, a retired place says so (D590)
+    return true;
 }
 
 bool SynthAudioProcessor::tellHostOfProgram()

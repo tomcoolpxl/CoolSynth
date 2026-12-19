@@ -578,7 +578,8 @@ namespace coolsynth::mcp
                           "channel. Answers with the place or setting it reached by this computer's mapping (the setup card's), what moved "
                           "and to what, and the card and page the knobs follow then. Nothing of it reaches the sound; a message the "
                           "mapping does not have reaches nothing, unless a learn is listening.",
-                          objectSchema({ { "kind", typeSchema("string", "'cc' (the default) or 'note'") },
+                          objectSchema({ { "kind", typeSchema("string", "'cc' (the default), 'note', or 'program': a program change at the app's "
+                                                                        "MIDI input, number 0-127, which loads that factory sound (0.22.0)") },
                                          { "channel", typeSchema("integer", "1-16; 1 by default") },
                                          { "number", typeSchema("integer", "The controller or note number, 0-127") },
                                          { "value", typeSchema("integer", "0-127: a CC's value, or a note's velocity (0 lets it go)") },
@@ -589,6 +590,17 @@ namespace coolsynth::mcp
                           {
                               namespace cm = coolsynth::midi;
                               auto& model = synth.getInterfaceModel();
+                              if (args["kind"].toString() == "program")
+                              {
+                                  // 0.22.0: as a program change heard at the app's own input (followed at once here)
+                                  const int program = static_cast<int>(args["number"]);
+                                  if (program < 0 || program > 127)
+                                      return textResult("Not a program change: number 0-127.", true);
+                                  synth.hearProgramChange(program);
+                                  const bool loaded = synth.followProgramChange();
+                                  return textResult("Sent program change " + juce::String(program) + ". "
+                                                    + (loaded ? "Loaded " + synth.getPatchName() + "." : juce::String("Nothing loaded (outside the app, or past the bank's end).")));
+                              }
                               auto& setup = cm::ControllerSetup::instance();
                               cm::ControllerEvent event;
                               event.note = args["kind"].toString() == "note";

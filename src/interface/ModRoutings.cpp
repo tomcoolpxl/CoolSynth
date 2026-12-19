@@ -122,7 +122,7 @@ namespace coolsynth::ui
             return { id, layerLetter(layer) + dot() + "Amp" + dot() + what, false, "AMP", {}, what };
         }
 
-        Target lfoDepthTarget(int layer) { return { {}, layerLetter(layer) + dot() + "LFO 1" + dot() + "Depth", false, "LFO", "LFO 1", "Depth" }; }
+        Target lfoDepthTarget(int layer) { return { {}, layerLetter(layer) + dot() + "Voice LFO 1" + dot() + "Depth", false, "LFO", "Voice LFO 1", "Depth" }; }
         /** 0.19.0 (D582): Layer LFO 1's depth, which the wheel opens (the engine's Global LFO 1). */
         Target layerLfoDepthTarget(int layer) { return { {}, layerLetter(layer) + dot() + "Layer LFO 1" + dot() + "Depth", false, "LFO", "Layer LFO 1", "Depth" }; }
 
@@ -137,7 +137,7 @@ namespace coolsynth::ui
             {
                 const int lfo = d == md::lfo1Rate ? 1 : 2;
                 return { pv::lfoParameterId(part, "lfo" + juce::String(lfo), "rate"),
-                         layerLetter(layer) + dot() + "LFO " + juce::String(lfo) + dot() + "Rate", false, "LFO", "LFO " + juce::String(lfo), "Rate" };
+                         layerLetter(layer) + dot() + "Voice LFO " + juce::String(lfo) + dot() + "Rate", false, "LFO", "Voice LFO " + juce::String(lfo), "Rate" };
             }
             if (md::isEnvelopeTime(d)) // all of an envelope's times together: no one parameter
             {
@@ -204,6 +204,8 @@ namespace coolsynth::ui
         using S = sv3::ModSource;
         switch (static_cast<S>(source))
         {
+            case S::lfo1: return "Voice LFO 1"; // 0.22.0 (D597): each note's own LFO beside the layer's
+            case S::lfo2: return "Voice LFO 2";
             case S::glfo1: return "Layer LFO 1";
             case S::glfo2: return "Layer LFO 2";
             case S::genv: return "Layer env"; // 0.16.1: the designer's "Layer env"
@@ -336,9 +338,9 @@ namespace coolsynth::ui
             row(sv3::ModSource::velocity, plainOf(state, pv::envelopeParameterId(part, 1, "velocity")), loudness);
             row(sv3::ModSource::velocity, plainOf(state, pv::voiceParameterId(part, "velToP1")), p1);
             row(sv3::ModSource::wheel, plainOf(state, pv::voiceParameterId(part, "wheelToLfo1")), depth);
-            // the wheel on Layer LFO 1 (D582): listed only while set, so the Matrix of a sound without it is as before
-            if (const float glfo = plainOf(state, pv::voiceParameterId(part, "wheelToGlfo1")); glfo != 0.0f)
-                row(sv3::ModSource::wheel, glfo, layerLfoDepthTarget(layer));
+            // the wheel on Layer LFO 1 (D582); 0.22.0: listed at 0 too, as the wheel on LFO 1 is, so it can be found in
+            // the fixed rows (and on the Mod wheel's card) before it is set
+            row(sv3::ModSource::wheel, plainOf(state, pv::voiceParameterId(part, "wheelToGlfo1")), layerLfoDepthTarget(layer));
             row(sv3::ModSource::bend, 1.0f, pitch);
         };
         for (int layer = 0; layer < 2; ++layer)

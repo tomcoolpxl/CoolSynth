@@ -754,7 +754,7 @@ public:
         else
             expect(false, "Amount a knob");
         expect(shownOn(map.find("card.A.G2.combine.amount.mod"), &board), "its rest dot named");
-        expect(lineOf(map, "card.A.G2.combine.amount.mod").startsWith("rest dot, modulated by LFO 1"), lineOf(map, "card.A.G2.combine.amount.mod"));
+        expect(lineOf(map, "card.A.G2.combine.amount.mod").startsWith("rest dot, modulated by Voice LFO 1"), lineOf(map, "card.A.G2.combine.amount.mod"));
         expect(map.find("card.A.G2.combine.amount.ring.1") == nullptr, "no .ring.1 any more");
         expect(panel.clickForMcp("card.A.G2.combine.amount.menu").startsWith("Clicked"), "its knob menu");
         const auto knobMenu = menuWords(board);

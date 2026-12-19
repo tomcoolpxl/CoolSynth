@@ -122,7 +122,7 @@ public:
             {
                 if (only.isNotEmpty() && ! coolsynth::presets::getFactoryPreset(preset).name.containsIgnoreCase(only))
                     continue;
-                if (! shard.takes(preset))
+                if (! shard.takes(preset) || coolsynth::presets::getFactoryPreset(preset).retired) // 0.22.0: the stand-ins load nothing
                     continue;
                 ++taken;
                 // Two fresh processors, then the second again after a reset: a defined start.
@@ -164,7 +164,7 @@ public:
                 }
             }
             if (shard.set && ! offline)
-                logMessage(shard.note(taken, presets));
+                logMessage(shard.note(taken, coolsynth::presets::getFactorySoundCount()));
             logMessage("fresh processors differ: " + juce::String(freshDiffer.size()) + " " + freshDiffer.joinIntoString(", "));
             logMessage("after a reset differ: " + juce::String(resetDiffer.size()) + " " + resetDiffer.joinIntoString(", "));
             logMessage("two resets differ: " + juce::String(resetsDiffer.size()) + " " + resetsDiffer.joinIntoString(", "));

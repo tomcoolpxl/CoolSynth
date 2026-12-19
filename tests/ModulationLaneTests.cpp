@@ -283,9 +283,8 @@ public:
             // LFO 1's ten settings, the hair line after the first four: 0.18.1, after the amount bar, the last box's right
             // 230 + 54 * 9 + 15 + 52 = 783; what it moves and the sentence 15 after it, in two lines; the card 9 past the longer
             expectEquals(static_cast<int>(rowKnobs.size()), 10, "LFO 1's ten settings");
-            const float wordsWide = std::max(coolsynth::panel::widthOf(coolsynth::panel::type::silk(), "1 destination in Layer A"),
-                                             coolsynth::panel::widthOf(coolsynth::panel::type::silk(), "Per voice."));
-            expectWithinAbsoluteError(plate->getWidth(), std::ceil(783.0f + 15.0f + wordsWide + 9.0f), 0.01f, "as wide as what it holds, its words after the knobs");
+            // 0.22.0 (D591): the two lines of words after the knobs went; the card ends 9 past the last box
+            expectWithinAbsoluteError(plate->getWidth(), 783.0f + 9.0f, 0.01f, "as wide as what it holds, 9 past the last knob's box");
             if (const auto picture = firstOf(row, "screen"))
             {
                 expectWithinAbsoluteError(picture->getX(), plate->getX() + 9.0f, 0.01f, "the picture 9 in");
@@ -339,7 +338,8 @@ public:
             panel.frameNow();
             const auto velocityCard = cardOf();
             expect(board.rack().modulatorRow().says().contains("Velocity"), board.rack().modulatorRow().says());
-            expect(board.rack().modulatorRow().knobs().empty(), "Velocity has no settings: no knob on its card");
+            expectEquals(board.rack().modulatorRow().knobs().size() == 2 ? 2 : static_cast<int>(board.rack().modulatorRow().knobs().size()), 2,
+                         "Velocity's card: Loudness and Cutoff (0.22.0)");
             expect(velocityCard.getPosition() == lfoCard.getPosition(), "the card where it was: " + velocityCard.toString());
             expect(velocityCard.getWidth() < lfoCard.getWidth(), "narrower for what it holds");
             expect(map.find("modrow.sync") == nullptr || ! shownOn(map.find("modrow.sync"), &board), "LFO 1's Sync gone with it");
@@ -393,7 +393,8 @@ public:
                     continue;
                 }
                 const auto words = modRow.wordsArea(), plate = modRow.plateArea();
-                expect(plate.reduced(1.0f).contains(words), s.name + ": its words " + words.toString() + " inside the card " + plate.toString());
+                // 0.22.0: most cards have no words now
+                expect(words.isEmpty() || plate.reduced(1.0f).contains(words), s.name + ": its words " + words.toString() + " inside the card " + plate.toString());
                 for (auto* k : modRow.knobs())
                 {
                     if (! k->isVisible())

@@ -173,8 +173,8 @@ public:
             expectEquals(apart("A | Env 1 | Times"), juce::String("ENV/Env 1/Times"));
             expectEquals(apart("A | Amp | Pitch"), juce::String("AMP//Pitch"));
             expectEquals(apart("A | Amp | Level"), juce::String("AMP//Level"));
-            expectEquals(apart("A | LFO 1 | Rate"), juce::String("LFO/LFO 1/Rate"));
-            expectEquals(apart("A | LFO 1 | Depth"), juce::String("LFO/LFO 1/Depth"));
+            expectEquals(apart("A | Voice LFO 1 | Rate"), juce::String("LFO/Voice LFO 1/Rate")); // 0.22.0: Voice LFO
+            expectEquals(apart("A | Voice LFO 1 | Depth"), juce::String("LFO/Voice LFO 1/Depth"));
             expectEquals(apart("Master | Reverb | Damping"), juce::String("F2/Reverb/Damping"));
             expectEquals(apart("B | VA | Shape"), juce::String("G1/VA/Shape"));
             // every row's name is still its owner, the tag and type, the setting
@@ -185,7 +185,7 @@ public:
             expectEquals(routings.sourceName(0, src(sv3::ModSource::macro1)), juce::String("Warmth"), "a macro by its sound's name");
             expectEquals(routings.sourceName(1, src(sv3::ModSource::macro3)), juce::String("Tail"), "the sound's names, in layer B too (D380)");
             expectEquals(routings.sourceName(1, src(sv3::ModSource::macro5)), juce::String("Macro 5"), "a knob without a name: the engine's");
-            expectEquals(routings.sourceName(0, src(sv3::ModSource::lfo1)), juce::String("LFO 1"));
+            expectEquals(routings.sourceName(0, src(sv3::ModSource::lfo1)), juce::String("Voice LFO 1"));
             expectEquals(routings.sourceName(0, src(sv3::ModSource::velocity)), juce::String("Velocity"));
             synth->setCurrentProgram(presetIndex("Basic Saw"));
             expectEquals(routings.sourceName(0, src(sv3::ModSource::macro2)), synth->macroNames()[1].isNotEmpty() ? synth->macroNames()[1] : juce::String("Macro 2"),
@@ -217,9 +217,10 @@ public:
                         lastMatrix = i;
                 }
                 const std::vector<int> expected { src(sv3::ModSource::env1), src(sv3::ModSource::env2), src(sv3::ModSource::velocity),
-                                                  src(sv3::ModSource::velocity), src(sv3::ModSource::wheel), src(sv3::ModSource::bend) };
+                                                  src(sv3::ModSource::velocity), src(sv3::ModSource::wheel), src(sv3::ModSource::wheel), // 0.22.0: Layer LFO 1 at 0 too
+                                                  src(sv3::ModSource::bend) };
                 if (layer == 0)
-                    expect(sources == expected, "envelope 1, envelope 2, velocity twice, the wheel, bend");
+                    expect(sources == expected, "envelope 1, envelope 2, velocity twice, the wheel twice, bend");
                 else
                 {
                     // Reese's layer B is empty: an empty layer makes no sound, so nothing is "always made" in it
@@ -240,7 +241,7 @@ public:
                         expect(! row.stale, "no built-in row to a slot that is Off: " + row.targetName);
                         builtInB += row.layer == 1 ? 1 : 0;
                     }
-                expectEquals(builtInB, 4, "layer B: envelope 1, velocity, the wheel, bend");
+                expectEquals(builtInB, 5, "layer B: envelope 1, velocity, the wheel twice (0.22.0), bend");
             }
             int env2 = 0;
             for (const auto& row : rows)

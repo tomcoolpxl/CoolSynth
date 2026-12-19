@@ -339,7 +339,7 @@ namespace coolsynth::panel
             setMouseClickGrabsKeyboardFocus(false);
             setMouseCursor(juce::MouseCursor::PointingHandCursor);
             // a chooser to a screen reader and the keys (WP12): Return, Space and Alt+Down open its menu
-            setTitle(which == Menu::source ? "Source" : which == Menu::via ? "Scaled by" : "Curve");
+            setTitle(which == Menu::source ? "Source" : which == Menu::via ? "Scaled by" : which == Menu::target ? "Target" : "Curve");
             setWantsKeyboardFocus(true);
         }
 
@@ -380,8 +380,11 @@ namespace coolsynth::panel
     public:
         Row(Matrix& o, int i)
             : owner(o), index(i), bar(o, i), remove(o.skin(), o.repaints(), times, false),
-              source(o, i, Menu::source), via(o, i, Menu::via), curve(o, i, Menu::curve)
+              source(o, i, Menu::source), via(o, i, Menu::via), curve(o, i, Menu::curve), target(o, i, Menu::target)
         {
+            // 0.22.0: over the target's words on the fixed Env 2 row, which the EG card's Target sets
+            target.setBounds(juce::roundToInt(targetX) - 4, 0, juce::roundToInt(viaX - targetX) - 8, rowHeight);
+            addChildComponent(target);
             setMouseClickGrabsKeyboardFocus(false);
             remove.square = true;
             remove.speakAs("Remove routing"); // WP12: "×" named
@@ -431,7 +434,7 @@ namespace coolsynth::panel
         const int index;
         AmountBar bar;
         CapButton remove;
-        MenuCell source, via, curve;
+        MenuCell source, via, curve, target;
     };
 
     /** A layer's connections the engine always makes, folded to one line in the drawing's fold look (.fold: 24 high,
@@ -1455,8 +1458,14 @@ namespace coolsynth::panel
         lineY.clear();
         foldY = { -1, -1 };
         int y = 0; // WP42: the first group's head right under the box's head line
+        bool firstGroup = true;
         for (int g = 0; g < groupTotal; ++g)
         {
+            groupY[static_cast<std::size_t>(g)] = -1;
+            if (! groupShown(g))
+                continue; // 0.22.0: an effects group without routes has no head
+            if (! std::exchange(firstGroup, false))
+                y += groupGap;
             groupY[static_cast<std::size_t>(g)] = y;
             y += headHeight + headGap;
             for (std::size_t i = 0; i < shown.size(); ++i)
@@ -1483,8 +1492,6 @@ namespace coolsynth::panel
                         }
                 }
             }
-            if (g < groupTotal - 1)
-                y += groupGap;
         }
         contentHeight = y;
 
@@ -1501,13 +1508,24 @@ namespace coolsynth::panel
             const auto base = "matrix.row." + juce::String(static_cast<int>(n) + 1);
             const bool present = n < listed.size();
             const bool fixed = present && shown[static_cast<std::size_t>(listed[n])].fixed;
-            for (auto* part : std::initializer_list<juce::Component*> { &row, &row.source, &row.bar, &row.remove, &row.via, &row.curve })
+            for (auto* part : std::initializer_list<juce::Component*> { &row, &row.source, &row.bar, &row.remove, &row.via, &row.curve, &row.target })
                 map.remove(*part);
             for (auto* part : std::initializer_list<juce::Component*> { &row.source, &row.bar, &row.remove, &row.via, &row.curve })
                 part->setVisible(present && ! fixed);
+            // 0.22.0: the fixed Env 2 row's target is the EG card's Target, chosen here too
+            row.target.setVisible(present && targetChoosable(listed[n]));
             if (! present)
                 continue;
             const auto& l = shown[static_cast<std::size_t>(listed[n])];
+            if (row.target.isVisible())
+            {
+                row.target.setHelpText("Target: " + l.target() + dot + "click: change (the EG card's Target)");
+                map.add(base + ".target", row.target, [this, n]
+                {
+                    return "target, " + (n < listed.size() ? shown[static_cast<std::size_t>(listed[n])].target() : juce::String())
+                           + " (the EG card's Target; click with a choice: " + choicesFor(n < listed.size() ? listed[n] : -1, Menu::target).joinIntoString(", ") + ")";
+                });
+            }
             const auto where = [this, &row] { return visibleWithin(row) ? juce::String() : juce::String(" (not in view)"); };
             const auto line = [this, n]() -> const Line* { return n < listed.size() ? &shown[static_cast<std::size_t>(listed[n])] : nullptr; };
             row.setTitle(l.source + arrowWord + l.row.targetName);
@@ -1674,6 +1692,9 @@ namespace coolsynth::panel
         int y = 0;
         for (int g = 0; g < groupTotal; ++g)
         {
+            gridGroupY[static_cast<std::size_t>(g)] = -1;
+            if (! groupShown(g))
+                continue; // 0.22.0: an effects group without routes has no head
             y += G::groupGap;
             gridGroupY[static_cast<std::size_t>(g)] = y;
             y += G::headHeight + G::headGap;
@@ -2501,10 +2522,29 @@ namespace coolsynth::panel
         return true;
     }
 
+    bool Matrix::targetChoosable(int index) const
+    {
+        if (! juce::isPositiveAndBelow(index, static_cast<int>(shown.size())))
+            return false;
+        const auto& l = shown[static_cast<std::size_t>(index)];
+        return l.fixed && l.row.source == static_cast<int>(sv3::ModSource::env2) && targetSetting(l.row.layer) != nullptr;
+    }
+
+    juce::AudioParameterChoice* Matrix::targetSetting(int layer) const
+    {
+        return dynamic_cast<juce::AudioParameterChoice*>(synth.getValueTreeState().getParameter(pv::voiceParameterId(layer == 1 ? pv::Part::b : pv::Part::a, "env2Target")));
+    }
+
     juce::StringArray Matrix::choicesFor(int index, Menu menu) const
     {
         if (menu == Menu::curve)
             return pv::modCurveNames();
+        if (menu == Menu::target)
+        {
+            // 0.22.0: the EG card's Target, by its own words
+            auto* p = targetChoosable(index) ? targetSetting(shown[static_cast<std::size_t>(index)].row.layer) : nullptr;
+            return p != nullptr ? p->choices : juce::StringArray();
+        }
         // the sources by the names the layer gives them; "scaled by" has Off first, a source does not (D378)
         juce::StringArray names;
         const int layer = juce::isPositiveAndBelow(index, static_cast<int>(shown.size())) ? shown[static_cast<std::size_t>(index)].row.layer : 0;
@@ -2515,8 +2555,35 @@ namespace coolsynth::panel
         return names;
     }
 
+    void Matrix::setTarget(int index, int choice)
+    {
+        if (! targetChoosable(index))
+            return;
+        auto* p = targetSetting(shown[static_cast<std::size_t>(index)].row.layer);
+        if (! juce::isPositiveAndBelow(choice, p->choices.size()) || choice == p->getIndex())
+            return;
+        auto& model = synth.getInterfaceModel();
+        model.beginDrag(*p); // one undo step, as the EG card's switch
+        p->setValueNotifyingHost(p->convertTo0to1(static_cast<float>(choice)));
+        model.endDrag(*p);
+        if (changed)
+            changed();
+    }
+
     bool Matrix::choose(int index, Menu menu, const juce::String& choice, juce::String& error)
     {
+        if (menu == Menu::target)
+        {
+            const auto names = choicesFor(index, menu);
+            const int found = names.indexOf(choice.trim(), true);
+            if (names.isEmpty() || found < 0)
+            {
+                error = names.isEmpty() ? juce::String("only the fixed Env 2 row has a target to choose") : "choose one of: " + names.joinIntoString(", ");
+                return false;
+            }
+            setTarget(index, found);
+            return true;
+        }
         if (! juce::isPositiveAndBelow(index, static_cast<int>(shown.size())) || shown[static_cast<std::size_t>(index)].fixed)
         {
             error = "a connection the engine always makes has none";
@@ -2686,6 +2753,28 @@ namespace coolsynth::panel
 
     void Matrix::showMenu(int index, Menu which, juce::Component& near)
     {
+        if (which == Menu::target)
+        {
+            // 0.22.0: the fixed Env 2 row's target, the EG card's Target; `matrix.row.N.target.menu`
+            if (! targetChoosable(index))
+                return;
+            const auto names = choicesFor(index, which);
+            const int current = targetSetting(shown[static_cast<std::size_t>(index)].row.layer)->getIndex();
+            using Etched = coolsynth::panel::Menu;
+            Etched::Spec spec;
+            spec.choice = true;
+            spec.head = "Target";
+            spec.columns.push_back({});
+            for (int i = 0; i < names.size(); ++i)
+                spec.columns.front().items.push_back(Etched::Item { Etched::Item::Kind::row, names[i], {}, i + 1, true, i == current });
+            juce::Component::SafePointer<Matrix> self(this);
+            Etched::showFor(near, std::move(spec), [self, index](int chosen)
+            {
+                if (self != nullptr && chosen > 0)
+                    self->setTarget(index, chosen - 1);
+            });
+            return;
+        }
         if (! juce::isPositiveAndBelow(index, static_cast<int>(shown.size())) || shown[static_cast<std::size_t>(index)].fixed)
             return;
         // the etched menu (D402): a choice, the current one's lens lit
@@ -2759,6 +2848,8 @@ namespace coolsynth::panel
                 + (shownGrid ? juce::String(", or double-click an empty socket (+25 %), or drag up or down from it (adds and turns)") : juce::String()));
         for (int g = 0; g < groupTotal; ++g)
         {
+            if (! groupShown(g))
+                continue; // 0.22.0: an effects group without routes has no head
             out.add("  0" + juce::String(g + 1) + " " + groupName(g) + ", " + juce::String(groupCount(g)) + (g < 2 ? " of 24" : "") + ":");
             bool foldSaid = false;
             for (std::size_t n = 0; n < listed.size(); ++n)
@@ -2897,6 +2988,8 @@ namespace coolsynth::panel
         const auto top = static_cast<float>(area.getY() - scroll);
         for (int group = 0; group < groupTotal; ++group)
         {
+            if (groupY[static_cast<std::size_t>(group)] < 0)
+                continue; // 0.22.0: an empty effects group
             // .mh: its number in --gen, its name, its count, a line to the end
             const float y = top + static_cast<float>(groupY[static_cast<std::size_t>(group)]);
             if (y > static_cast<float>(area.getBottom()) || y + headHeight < static_cast<float>(area.getY()))
@@ -3013,8 +3106,12 @@ namespace coolsynth::panel
                                : after.contains(dot) ? after
                                                      : (tag == "AMP" ? juce::String("Amp") : tag) + dot + after;
             const auto words = juce::String(juce::CharPointer_UTF8("\xe2\x86\x92 ")) + named;
-            const float room = viaX - 12.0f - targetX;
-            letter(g, fittedTo(targetFont(), words, room), p.ink, words, x + targetX, middle);
+            const bool chooser = targetChoosable(listed[static_cast<std::size_t>(place)]); // 0.22.0: Env 2's, a menu
+            const float room = viaX - 12.0f - targetX - (chooser ? 10.0f : 0.0f);
+            const auto font = fittedTo(targetFont(), words, room);
+            letter(g, font, p.ink, words, x + targetX, middle);
+            if (chooser)
+                triangle(g, p.ink, { x + targetX + widthOf(font, words) + 7.0f, middle + 0.5f }, 10.0f, true);
         }
         if (l.via.isNotEmpty())
         {
@@ -3174,6 +3271,8 @@ namespace coolsynth::panel
         const float top = static_cast<float>(area.getY() - gridScrollY);
         for (int group = 0; group < groupTotal; ++group)
         {
+            if (gridGroupY[static_cast<std::size_t>(group)] < 0)
+                continue; // 0.22.0: an empty effects group
             // the group's head as the list's (.mh), its fixed connections folded into its right end ("▸ 6 fixed")
             const float y = top + static_cast<float>(gridGroupY[static_cast<std::size_t>(group)]);
             if (y > static_cast<float>(area.getBottom()) || y + G::headHeight < static_cast<float>(area.getY()))

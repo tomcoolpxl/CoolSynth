@@ -308,7 +308,75 @@ public:
 
 static ProcessorUxTests processorUxTests;
 
-int main()
+namespace
+{
+    constexpr const char* fromArgument = "--groups-from";
+    constexpr const char* groupMark = "TEST GROUP ";
+
+    /** 0.22.0 (D597's test work): the program runs its groups in a child of itself. When a group crashes the child (the
+        quiet failure's exit code 3, or any code but 0, 1 and 4), the crash counts as that group's failure, is said in
+        the log, and a new child goes on from the next group: one crash no longer hides every group after it. */
+    int superviseGroups()
+    {
+        const auto self = juce::File::getSpecialLocation(juce::File::currentExecutableFile);
+        int from = 0, crashes = 0;
+        bool failed = false;
+        for (int round = 0; round < 1000; ++round)
+        {
+            juce::ChildProcess child;
+            if (! child.start(juce::StringArray { self.getFullPathName(), fromArgument, juce::String(from) },
+                              juce::ChildProcess::wantStdOut | juce::ChildProcess::wantStdErr))
+            {
+                std::fputs("The test program could not start its own run of the groups.\n", stderr);
+                return 2;
+            }
+            // its lines as they come, and the last group it began
+            int lastGroup = from - 1;
+            juce::String lastName, pending;
+            char buffer[4096];
+            for (;;)
+            {
+                const int got = child.readProcessOutput(buffer, sizeof(buffer));
+                if (got <= 0)
+                    break;
+                std::fwrite(buffer, 1, static_cast<std::size_t>(got), stdout);
+                std::fflush(stdout);
+                pending += juce::String::fromUTF8(buffer, got);
+                int end = 0;
+                while ((end = pending.indexOfChar('\n')) >= 0)
+                {
+                    const auto line = pending.substring(0, end).trimEnd();
+                    pending = pending.substring(end + 1);
+                    if (line.startsWith(groupMark))
+                    {
+                        lastGroup = line.fromFirstOccurrenceOf(groupMark, false, false).getIntValue();
+                        lastName = line.fromFirstOccurrenceOf(": ", false, false);
+                    }
+                }
+            }
+            (void) child.waitForProcessToFinish(-1);
+            const auto code = static_cast<int>(child.getExitCode());
+            if (code == 0 || code == 1 || code == 4)
+            {
+                failed = failed || code != 0;
+                if (crashes > 0)
+                    std::fprintf(stdout, "\n%d group(s) crashed the test program in this run (each counted as a failure, see CRASHED above).\n", crashes);
+                std::fflush(stdout);
+                return code == 4 ? 4 : (failed ? 1 : 0);
+            }
+            ++crashes;
+            failed = true;
+            const int next = juce::jmax(from, lastGroup) + 1;
+            std::fprintf(stdout, "\nCRASHED: group %d (%s) ended the test program with exit code %d; counted as a failure, the run goes on from group %d.\n",
+                         lastGroup, lastName.toRawUTF8(), code, next);
+            std::fflush(stdout);
+            from = next;
+        }
+        return 1;
+    }
+}
+
+int main(int argc, char* argv[])
 {
     // First of all: no dialog on the desktop when a run goes wrong (an assertion, abort, a crash). Each prints where it
     // happened to stderr and ends the program with a failure (diagnostics/QuietFailures.h).
@@ -318,6 +386,15 @@ int main()
         std::fputs("The test program will not run: a failure could put a dialog on the screen.\n", stderr);
         return 2;
     }
+    // the groups from this one on (the run a crash restarted); without it, this program only watches its children
+    int groupsFrom = -1;
+    for (int a = 1; a + 1 < argc; ++a)
+        if (juce::String(argv[a]) == fromArgument)
+            groupsFrom = juce::jmax(0, juce::String(argv[a + 1]).getIntValue());
+    if (groupsFrom < 0)
+        return superviseGroups();
+    // every line out at once: a crash ends the program with nothing left in a buffer
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
     // and no test writes to this computer's clipboard: Copy and Paste use one kept in this program (WP11)
     coolsynth::ui::clip::keepInProgramForTesting();
     StdoutLogger logger;
@@ -354,9 +431,12 @@ int main()
             if ((only.isEmpty() || matches(test->getName(), only)) && (skip.isEmpty() || ! matches(test->getName(), skip)))
                 if (groupShard.takes(candidates++))
                     chosen.add(test);
-        juce::Logger::writeToLog("Chosen " + juce::String(chosen.size()) + " of " + juce::String(all.size()) + " groups:");
-        for (auto* test : chosen)
-            juce::Logger::writeToLog("  chosen: " + test->getName());
+        if (groupsFrom == 0) // a run restarted after a crash lists them no second time
+        {
+            juce::Logger::writeToLog("Chosen " + juce::String(chosen.size()) + " of " + juce::String(all.size()) + " groups:");
+            for (auto* test : chosen)
+                juce::Logger::writeToLog("  chosen: " + test->getName());
+        }
         if (chosen.isEmpty())
         {
             std::fputs("No test group is chosen (COOLSYNTH_TEST_ONLY, COOLSYNTH_TEST_SKIP, COOLSYNTH_TEST_SHARD): nothing would be tested.\n", stderr);
@@ -369,20 +449,72 @@ int main()
     // of its own forgets the program-wide panel states a group leaves behind (the focus recorded and whether the last
     // input came by the keys, which made a menu opened later light its first row before any key). One run, as before:
     // a group that checks before its first part ("Panel") counts that check with the part before it.
+    // It also marks each group's start for the watching program (its number in the chosen order and its name), and
+    // notes the checks counted so far, so a group that checks before its first beginTest is caught (0.22.0).
+    struct Started
+    {
+        juce::String name;
+        int results = 0, lastPasses = 0, lastFailures = 0;
+    };
     struct KnownStart final : juce::UnitTest
     {
         KnownStart() : juce::UnitTest("(the known start between groups)", "Setup") {}
-        void runTest() override { coolsynth::testing::startFromKnownState(); }
+        void runTest() override
+        {
+            coolsynth::testing::startFromKnownState();
+            if (runner == nullptr || next >= groups.size())
+                return;
+            Started s;
+            s.name = groups[next]->getName();
+            s.results = runner->getNumResults();
+            if (const auto* last = s.results > 0 ? runner->getResult(s.results - 1) : nullptr)
+            {
+                s.lastPasses = last->passes;
+                s.lastFailures = last->failures;
+            }
+            started.push_back(s);
+            std::fprintf(stdout, "%s%d: %s\n", groupMark, first + next, s.name.toRawUTF8());
+            std::fflush(stdout);
+            ++next;
+        }
+        juce::UnitTestRunner* runner = nullptr;
+        juce::Array<juce::UnitTest*> groups;
+        std::vector<Started> started;
+        int first = 0, next = 0;
     } knownStart;
     juce::Array<juce::UnitTest*> run;
-    for (auto* group : chosen)
-        if (group != &knownStart)
+    knownStart.runner = &runner;
+    knownStart.first = groupsFrom;
+    for (int g = groupsFrom; g < chosen.size(); ++g)
+        if (auto* group = chosen[g]; group != &knownStart)
         {
             run.add(&knownStart);
             run.add(group);
+            knownStart.groups.add(group);
         }
     runner.runTests(run);
     coolsynth::testing::removeTestSampleLibrary();
+    // 0.22.0: every group named its test before its first check. A check before it is counted with the test before it
+    // (JUCE's runner adds it to its last result), so the result before the group's own grew while the group ran.
+    int unnamed = 0;
+    for (std::size_t s = 0; s < knownStart.started.size(); ++s)
+    {
+        const auto& at = knownStart.started[s];
+        bool ownResult = false;
+        for (int i = at.results; i < runner.getNumResults(); ++i)
+            if (const auto* r = runner.getResult(i); r != nullptr && r->unitTestName == at.name)
+                ownResult = true;
+        const auto* before = at.results > 0 ? runner.getResult(at.results - 1) : nullptr;
+        const bool grew = before != nullptr && (before->passes != at.lastPasses || before->failures != at.lastFailures)
+                          && (s + 1 >= knownStart.started.size() || knownStart.started[s + 1].results > at.results);
+        if (! ownResult || grew)
+        {
+            ++unnamed;
+            std::fprintf(stdout, "FAILED: the group \"%s\" %s\n", at.name.toRawUTF8(),
+                         ! ownResult ? "named no test (no beginTest): its checks, if any, count for another group"
+                                     : "checked before its first beginTest: those checks counted for the test before it");
+        }
+    }
 
     if (selecting)
     {
@@ -399,7 +531,7 @@ int main()
             juce::Logger::writeToLog("group seconds: " + juce::String(seconds[name], 1) + "  " + name);
     }
 
-    int failures = 0;
+    int failures = unnamed;
     for (int i = 0; i < runner.getNumResults(); ++i)
     {
         if (auto* result = runner.getResult(i))

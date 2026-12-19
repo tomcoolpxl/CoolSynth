@@ -309,8 +309,8 @@ public:
         beginTest("The connections the engine always makes fold to one line per layer, folded at first; a click opens them (D378)");
         {
             const int folded = matrix.rowsListed();
-            expectEquals(matrix.fixedCount(0), 6, "layer A: six");
-            expectEquals(matrix.fixedCount(1), 4, "layer B, whose P1 is Off: four");
+            expectEquals(matrix.fixedCount(0), 7, "layer A: seven (0.22.0: the wheel to Layer LFO 1 at 0 too)");
+            expectEquals(matrix.fixedCount(1), 5, "layer B, whose P1 is Off: five");
             auto* foldA = map.find("matrix.fixed.A");
             auto* foldB = map.find("matrix.fixed.B");
             expect(foldA != nullptr && foldB != nullptr, "both folds in the map");
@@ -321,21 +321,21 @@ public:
                         return e.valueText ? e.valueText() : juce::String();
                 return juce::String();
             };
-            expect(valueOf("matrix.fixed.A").contains("folded: 6 fixed"), valueOf("matrix.fixed.A"));
+            expect(valueOf("matrix.fixed.A").contains("folded: 7 fixed"), valueOf("matrix.fixed.A"));
             auto screen = panel->describeForMcp();
-            expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xb8 6 fixed (matrix.fixed.A, folded)"))), "read_screen prints the fold's line");
-            expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xb8 4 fixed (matrix.fixed.B, folded)"))));
+            expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xb8 7 fixed (matrix.fixed.A, folded)"))), "read_screen prints the fold's line");
+            expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xb8 5 fixed (matrix.fixed.B, folded)"))));
             expect(! screen.contains(juce::String(juce::CharPointer_UTF8("Env 1 \xe2\x86\x92 A \xc2\xb7 Amp \xc2\xb7 Level   always made"))), "and not its rows");
             expect(clickOn(*panel, "matrix.fixed.A").startsWith("Clicked"));
             expect(view.fixedRowsOpen[0] && ! view.fixedRowsOpen[1], "layer A's open, B's folded");
-            expectEquals(matrix.rowsListed(), folded + 6, "six rows more");
-            expect(valueOf("matrix.fixed.A").contains("open: 6"), valueOf("matrix.fixed.A"));
+            expectEquals(matrix.rowsListed(), folded + 7, "seven rows more");
+            expect(valueOf("matrix.fixed.A").contains("open: 7"), valueOf("matrix.fixed.A"));
             screen = panel->describeForMcp();
-            expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xbe 6 fixed (matrix.fixed.A, open)"))));
+            expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xbe 7 fixed (matrix.fixed.A, open)"))));
             expect(screen.contains(juce::String(juce::CharPointer_UTF8("Env 1 \xe2\x86\x92 A \xc2\xb7 Amp \xc2\xb7 Level   fixed"))), "its rows");
             // the rows numbered as shown: layer A's six follow its own five
             for (int n = 0; n < matrix.rowsListed(); ++n)
-                expect(matrix.lines()[static_cast<std::size_t>(matrix.lineAt(n))].fixed == (n >= 5 && n < 11), "row " + juce::String(n + 1));
+                expect(matrix.lines()[static_cast<std::size_t>(matrix.lineAt(n))].fixed == (n >= 5 && n < 12), "row " + juce::String(n + 1));
             // kept per computer with the other folds
             const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("coolsynth-wp05-folds.settings");
             file.deleteFile();
@@ -372,7 +372,7 @@ public:
             const auto rows = routings.rows().size();
             matrix.removeLine(fixed);
             expectEquals(routings.rows().size(), rows, "nothing removed");
-            expect(! matrix.choose(fixed, Matrix::Menu::source, "LFO 2", error), "no source to change");
+            expect(! matrix.choose(fixed, Matrix::Menu::source, "Voice LFO 2", error), "no source to change");
             expect(panel->describeForMcp().contains("always made by the engine"));
             (void) clickOn(*panel, "matrix.fixed.A");
         }
@@ -382,7 +382,7 @@ public:
             const auto first = matrix.lines().front();
             expect(map.find("matrix.row.1.source") != nullptr);
             const auto choices = matrix.choicesFor(0, Matrix::Menu::source);
-            expect(! choices.contains("Off") && choices.contains("LFO 2") && choices.contains("Tail"), choices.joinIntoString(", "));
+            expect(! choices.contains("Off") && choices.contains("Voice LFO 2") && choices.contains("Tail"), choices.joinIntoString(", "));
             expectEquals(choices.size(), sv3::ModSources::count - 1);
             juce::String error;
             expect(matrix.choose(0, Matrix::Menu::source, "Tail", error), error);
@@ -809,7 +809,7 @@ public:
         expect(screen.contains("MATRIX: "), "the routings as text");
         // 0.11.0 (WP34 bundle 3): the target by its name, "A · Ladder · Cutoff"
         expect(screen.contains(juce::String(juce::CharPointer_UTF8("Warmth \xe2\x86\x92 A \xc2\xb7 Ladder \xc2\xb7 Cutoff   -35 %"))), "Warmth's row: the setting's own text");
-        expect(screen.contains("01 Layer A, 5 of 24:") && screen.contains("03 Layer A effects, 0:") && screen.contains("05 Master effects, 3:"), "the groups (0.12.2: a layer's effects their own)");
+        expect(screen.contains("01 Layer A, 5 of 24:") && ! screen.contains("Layer A effects, 0:") && screen.contains("Master effects, 3:"), "the groups (0.12.2: a layer's effects their own; 0.22.0: none without routes)");
         for (const char* nameText : { "tab.layerA", "tab.layerB", "tab.matrix", "matrix", "matrix.list", "matrix.grid", "matrix.row.1", "matrix.row.1.amount",
                                   "matrix.row.1.remove", "matrix.row.1.via", "matrix.row.1.curve", "matrix.cell.Warmth.A.P2.Ladder.Cutoff" })
             expect(screen.contains("  " + juce::String(nameText) + ": "), juce::String("read_screen lacks ") + nameText);
@@ -835,16 +835,16 @@ public:
         expect(click(R"({"name":"matrix.row.1.curve","choice":"Wobbly"})").startsWith("Not set"), "an unknown choice");
         expect(click(R"({"name":"matrix.row.1.curve"})").contains("Linear, Unipolar"), "no choice: the choices");
         // its source, by name (D378)
-        expect(click(R"({"name":"matrix.row.1.source","choice":"LFO 2"})").startsWith("Clicked matrix.row.1.source to LFO 2"));
-        expectEquals(matrix.lines().front().source, juce::String("LFO 2"));
+        expect(click(R"({"name":"matrix.row.1.source","choice":"Voice LFO 2"})").startsWith("Clicked matrix.row.1.source to Voice LFO 2"));
+        expectEquals(matrix.lines().front().source, juce::String("Voice LFO 2"));
         expect(click(R"({"name":"matrix.row.1.source","choice":"Off"})").startsWith("Not set"), "Off is not a source");
         expect(synth->undo(), "one undo");
         panel->frameNow();
         expectEquals(matrix.lines().front().source, juce::String("Warmth"));
         // the connections the engine always makes: folded, opened by name
-        expect(readScreen().contains("matrix.fixed.A: fold, folded: 6 fixed"));
+        expect(readScreen().contains("matrix.fixed.A: fold, folded: 7 fixed"));
         expect(click(R"({"name":"matrix.fixed.A"})").startsWith("Clicked matrix.fixed.A"));
-        expect(readScreen().contains("matrix.fixed.A: fold, open: 6"));
+        expect(readScreen().contains("matrix.fixed.A: fold, open: 7"));
         expect(click(R"({"name":"matrix.fixed.A"})").startsWith("Clicked"));
         // a grid knob takes a value as its row's amount does
         expect(click(R"({"name":"matrix.cell.Warmth.A.P2.Ladder.Cutoff","value":0.75})").startsWith("Clicked matrix.cell.Warmth.A.P2.Ladder.Cutoff to 0.750 (50 %)"));

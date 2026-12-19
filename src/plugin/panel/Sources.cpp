@@ -105,8 +105,8 @@ namespace coolsynth::panel
                 { "env2", "Env 2", static_cast<int>(S::env2), Kind::envelope, Family::envelope, false, 2 },
                 { "env3", "Env 3", static_cast<int>(S::env3), Kind::envelope, Family::envelope, false, 3 },
                 { "genv", "Layer env", static_cast<int>(S::genv), Kind::globalEnvelope, Family::envelope, false, 0 },
-                { "lfo1", "LFO 1", static_cast<int>(S::lfo1), Kind::lfo, Family::lfo, true, 0 },
-                { "lfo2", "LFO 2", static_cast<int>(S::lfo2), Kind::lfo, Family::lfo, true, 1 },
+                { "lfo1", "Voice LFO 1", static_cast<int>(S::lfo1), Kind::lfo, Family::lfo, true, 0 }, // 0.22.0 (D597): each note's own
+                { "lfo2", "Voice LFO 2", static_cast<int>(S::lfo2), Kind::lfo, Family::lfo, true, 1 },
                 { "glfo1", "Layer LFO 1", static_cast<int>(S::glfo1), Kind::globalLfo, Family::lfo, true, 0 },
                 { "glfo2", "Layer LFO 2", static_cast<int>(S::glfo2), Kind::globalLfo, Family::lfo, true, 1 },
                 { "step", "Step Seq", static_cast<int>(S::step), Kind::step, Family::lfo, true, 0 },
@@ -1623,7 +1623,7 @@ namespace coolsynth::panel
         void refresh(bool force)
         {
             const auto now = amountNow();
-            const auto words = text() + "|" + nameLettered().first + "|" + juce::String(row.barRows.size());
+            const auto words = text() + "|" + nameLettered().first + "|" + juce::String(row.barRows.size()) + "|" + juce::String(row.barShown);
             if (! force && now == shownAmount && words == shownWords)
                 return;
             events.changed(*this, painted && now != shownAmount);
@@ -1679,6 +1679,19 @@ namespace coolsynth::panel
                 triangle(g, none ? p.dim : p.ink, { box.getRight() - menuRoom * 0.5f + 1.0f, box.getCentreY() + 0.5f }, 10.0f, true);
             if (typingBox == nullptr && ! none)
                 letter(g, Knob::numberFont(), p.ink, text(), 0.0f, valueLine().getCentreY(), static_cast<float>(getWidth()), juce::Justification::centred);
+            // 0.22.0 (D591): with several, how many, under the value where the name's menu chooses ("1 of 3"); the card's
+            // two lines that counted them went
+            if (row.barRows.size() > 1)
+            {
+                letter(g, type::silk(), p.dim, countWords(), 0.0f, countLine().getCentreY(), static_cast<float>(getWidth()), juce::Justification::centred);
+            }
+        }
+
+        [[nodiscard]] juce::Rectangle<float> countLine() const { return { 0.0f, 68.5f, static_cast<float>(getWidth()), 10.0f }; }
+        /** "1 of 3": the modulation shown and how many the bar can show. */
+        [[nodiscard]] juce::String countWords() const
+        {
+            return juce::String(row.barShown + 1) + " of " + juce::String(static_cast<int>(row.barRows.size()));
         }
 
         void mouseDown(const juce::MouseEvent& e) override
@@ -2029,16 +2042,27 @@ namespace coolsynth::panel
         return contentX + (shown != nullptr && shown->kind == sources::Kind::step ? stepKnobsX : knobsX) - 1.0f;
     }
 
+    juce::StringArray ModulatorRow::unusedWords() const
+    {
+        // 0.22.0 (D591): no Matrix connection and no effect route, so no bar; Velocity and the Mod wheel move what their
+        // knobs say all the same
+        if (folded || ! hasAmount() || ! barRows.empty())
+            return {};
+        const bool fixedOnCard = shown->key == "velocity" || shown->key == "wheel";
+        return juce::StringArray { fixedOnCard ? "No Matrix use." : "Not used.", "Drag onto a knob." };
+    }
+
     void ModulatorRow::placeAmount()
     {
-        const bool on = ! folded && shown != nullptr;
+        const bool on = ! folded && hasAmount() && ! barRows.empty(); // 0.22.0 (D591): no bar without a connection
         amount->setVisible(on);
         rack.map().remove(*amount);
         rack.map().remove(*amountName);
         amountName->setVisible(on && barRows.size() > 1);
         if (! on)
             return;
-        amount->setBounds(whole({ amountLeft() - amountWordsOver, top + knobTop, amountWidth + 2.0f * amountWordsOver, 68.0f }));
+        // 0.22.0: 80 high, the count "1 of 3" on a line under the value with several
+        amount->setBounds(whole({ amountLeft() - amountWordsOver, top + knobTop, amountWidth + 2.0f * amountWordsOver, 80.0f }));
         amount->refresh(true);
         amountName->setBounds(whole(amount->nameBox().expanded(2.0f, 3.0f) + amount->getPosition().toFloat()));
         amountName->setHelpText(shown->name + dot + "click: choose the modulation the bar shows");
@@ -2048,7 +2072,9 @@ namespace coolsynth::panel
             if (r == nullptr)
                 return "amount bar, empty (" + shown->name + " modulates nothing yet; drag its tile onto a knob to make one)";
             return "amount bar, " + shown->name + Amount::arrowWord() + r->targetName + " = " + amount->text() + " (printed \"" + amountNameLettered()
-                   + "\"; a value from 0 to 1 sets it, 0.5 none" + (barRows.size() > 1 ? "; " + juce::String(static_cast<int>(barRows.size())) + " modulations, the name chooses" : juce::String()) + ")";
+                   + "\"; a value from 0 to 1 sets it, 0.5 none"
+                   + (barRows.size() > 1 ? "; " + amount->countWords() + " printed under it, " + juce::String(static_cast<int>(barRows.size())) + " modulations, the name chooses"
+                                         : juce::String()) + ")";
         });
         if (barRows.size() > 1)
             rack.map().add("modrow.amount.name", *amountName, [this]
@@ -2145,7 +2171,9 @@ namespace coolsynth::panel
         bool builtIn = false;
         if (now != nullptr)
             for (const auto& row : rack.routings().rows())
-                if (row.layer == layer && row.source == now->id && ! row.stale && row.targetName.isNotEmpty() && row.amount != 0.0f)
+                // 0.22.0 (D591): a Matrix connection or effect route at 0 counts, as the bar shows it; a fixed one at 0 moves nothing
+                if (row.layer == layer && row.source == now->id && ! row.stale && row.targetName.isNotEmpty()
+                    && (row.amount != 0.0f || row.kind != coolsynth::ui::RoutingRow::Kind::builtIn))
                 {
                     // "A · P1 SVF · Cutoff" as the page writes it: "P1 SVF · Cutoff (fixed)"
                     auto words = row.targetName.fromFirstOccurrenceOf(dot, false, false);
@@ -2259,6 +2287,21 @@ namespace coolsynth::panel
                         add(pv::chaosParameterId(part), "Rate");
                         break;
                     case sources::Kind::level:
+                        // 0.22.0 (D591, the designer's Velocity and Pitch bend cards): the amounts the engine always
+                        // makes become knobs on the card (they stay where they are too); Pitch bend's card its Range, the
+                        // Notes settings' bend range
+                        if (shown->key == "velocity")
+                        {
+                            add(pv::envelopeParameterId(part, 1, "velocity"), "Loudness");
+                            add(pv::voiceParameterId(part, "velToP1"), "Cutoff");
+                        }
+                        else if (shown->key == "wheel")
+                        {
+                            add(pv::voiceParameterId(part, "wheelToLfo1"), "Voice LFO");
+                            add(pv::voiceParameterId(part, "wheelToGlfo1"), "Layer LFO");
+                        }
+                        else if (shown->key == "bend")
+                            add(pv::playParameterId(part, "bendRange"), "Range");
                         break;
                 }
             }
@@ -2492,34 +2535,12 @@ namespace coolsynth::panel
 
     juce::Rectangle<float> ModulatorRow::wordsArea() const
     {
-        if (shown == nullptr)
-            return {};
-        if (! wordsAfterKnobs())
-        {
-            const float x = contentX + 0.66f * 12.0f + widthOf(whoFont(), " " + shown->name) + 10.0f;
-            return { x, top + headMiddle - 8.0f, widthOf(type::silk(), headWords()), 16.0f };
-        }
-        const auto moves = movesWords.joinIntoString(" "), say = sayWords.joinIntoString(" ");
-        const float w = std::max(widthOf(type::silk(), moves), widthOf(type::silk(), say));
-        const int lines = (moves.isEmpty() ? 0 : 1) + (say.isEmpty() ? 0 : 1);
-        const float middleY = top + pictureTop + pictureHeight * 0.5f, high = 13.3f * static_cast<float>(lines);
-        return { wordsColumnX(), middleY - high * 0.5f, w, high };
+        // 0.22.0 (D591): the two lines at the card's end (what it moves, the sentence) went, as on the designer's cards;
+        // the bar's name and its count say where it goes. The hint line and read_screen keep them.
+        return {};
     }
 
-    juce::String ModulatorRow::headWords() const
-    {
-        // what it moves and the sentence, one line after the name on a card without knobs ("1 destination in Layer A · Per voice.")
-        auto words = movesWords.joinIntoString(" ");
-        if (! sayWords.isEmpty())
-            words << dot << sayWords.joinIntoString(" ");
-        return words;
-    }
-
-    juce::String ModulatorRow::levelWords() const
-    {
-        const auto moves = movesText.fromFirstOccurrenceOf("|", false, false);
-        return moves.isEmpty() ? juce::String("Not used.") : "Modulates: " + moves;
-    }
+    juce::String ModulatorRow::headWords() const { return {}; }
 
     void ModulatorRow::fitCard()
     {
@@ -2532,11 +2553,10 @@ namespace coolsynth::panel
         if (shown != nullptr)
         {
             right = std::max(right, 0.66f * 12.0f + widthOf(whoFont(), " " + shown->name));
-            right = std::max(right, amountLeft() - contentX + amountWidth + amountWordsOver); // 0.18.1: the bar and its words
-            const auto words = wordsArea();
-            right = std::max(right, words.getRight() - contentX);
-            if (shown->kind == sources::Kind::level)
-                right = std::max(right, knobsX + amountShift + 2.0f + std::max(widthOf(type::silk(), "No settings."), widthOf(type::silk(), levelWords())));
+            if (hasAmount()) // 0.18.1: the bar and its words; 0.22.0: none on Pitch bend's card
+                right = std::max(right, amountLeft() - contentX + amountWidth + amountWordsOver);
+            if (shown->kind == sources::Kind::level && used == 0)
+                right = std::max(right, knobsX + amountShift + 2.0f + widthOf(type::silk(), "No settings."));
         }
         cardWidth = std::min(plateWidth, std::ceil(9.0f + right + rightPad));
     }
@@ -2581,20 +2601,16 @@ namespace coolsynth::panel
         const auto colour = familyWordsColour(skin, shown->family); // WP37: on Ice the hue darkened to read on the plate
         triangle(g, colour, { contentX + 0.66f * 12.0f * 0.5f, head }, 12.0f, true);
         letter(g, whoFont(), colour, " " + shown->name, contentX + 0.66f * 12.0f, head);
-        const auto words = wordsArea();
-        if (! wordsAfterKnobs())
-            letter(g, type::silk(), p.dim, headWords(), words.getX(), head, std::max(0.0f, plate.getRight() - rightPad - words.getX()));
-        else
+        // 0.22.0 (D591): no bar without a Matrix connection or an effect route, only the "not used" words in its column,
+        // on the 13.3 line pitch centred down the picture's 44
+        if (const auto unused = unusedWords(); ! unused.isEmpty())
         {
-            // the dials reach up into the head line: what it moves and the sentence after the last knob, on the 13.3
-            // line pitch, centred down the picture's 44 as a source without settings letters its words
-            float y = words.getY() + 6.65f;
-            for (const auto& line : { movesWords.joinIntoString(" "), sayWords.joinIntoString(" ") })
-                if (line.isNotEmpty())
-                {
-                    letter(g, type::silk(), p.dim, line, words.getX(), y);
-                    y += 13.3f;
-                }
+            const float x = amountLeft() - amountWordsOver, middleY = top + pictureTop + pictureHeight * 0.5f;
+            for (int i = 0; i < unused.size(); ++i)
+            {
+                const float y = middleY + (static_cast<float>(i) - 0.5f * static_cast<float>(unused.size() - 1)) * 13.3f;
+                letter(g, type::silk(), p.dim, unused[i], x, y);
+            }
         }
         if (shown->kind != sources::Kind::step)
             kit::drawScreen(g, skin, { contentX + pictureX, top + pictureTop, pictureWidth, pictureHeight });
@@ -2631,14 +2647,14 @@ namespace coolsynth::panel
             sepAt(knobX(drawnCount) - 2.0f - 9.0f);
         if (shown->kind == sources::Kind::step)
             sepAt(contentX + stepsWidth + 8.0f);
-        sepAt(amountLeft() + amountSepAt); // 0.18.1: his hair line after the amount bar, 78 after its left (his 78.5)
-        if (shown->kind == sources::Kind::level)
+        if (hasAmount())
+            sepAt(amountLeft() + amountSepAt); // 0.18.1: his hair line after the amount bar, 78 after its left (his 78.5)
+        if (shown->kind == sources::Kind::level && used == 0)
         {
-            // "No settings." and what it modulates, in the knobs' place: in the small type and dim ink, on its 13.3 line
-            // pitch, the two lines centred down the picture's 44
+            // "No settings." in the knobs' place, in the small type and dim ink, on the picture's middle (0.22.0: what it
+            // modulates went with the card's two lines; the bar says it)
             const float x = contentX + knobsX + amountShift + 2.0f, middleY = top + pictureTop + pictureHeight * 0.5f;
-            letter(g, type::silk(), p.dim, "No settings.", x, middleY - 6.65f);
-            letter(g, type::silk(), p.dim, levelWords(), x, middleY + 6.65f);
+            letter(g, type::silk(), p.dim, "No settings.", x, middleY);
         }
     }
 
@@ -2654,7 +2670,8 @@ namespace coolsynth::panel
                + (targets.isEmpty() ? juce::String() : " (" + targets + ")")
                + (values.isEmpty() ? juce::String(", nothing to set") : ": " + values.joinIntoString(", "))
                + (folded ? juce::String() // 0.18.1: the amount bar, "; bar: VA 2 Detune +12 % (1 of 2)"
-                         : amount->routing() == nullptr ? juce::String("; bar: empty")
+                         : ! hasAmount() ? juce::String("; no bar") // 0.22.0 (D591): Pitch bend's card
+                         : amount->routing() == nullptr ? "; no bar: \"" + unusedWords().joinIntoString(" ") + "\""
                                                         : "; bar: " + amountNameLettered() + " " + amount->text()
                                                               + (barRows.size() > 1 ? " (" + juce::String(barShown + 1) + " of " + juce::String(static_cast<int>(barRows.size())) + ")" : juce::String()));
     }

@@ -717,7 +717,10 @@ public:
     {
         const auto path = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_STATE_BLOB", {});
         if (path.isEmpty())
+        {
+            beginTest("not asked for (COOLSYNTH_STATE_BLOB unset)"); // 0.22.0: a group names a test
             return;
+        }
         beginTest("a host's stored state, opened");
         juce::MemoryBlock blob;
         expect(juce::File(path).loadFileAsData(blob), "the file reads");

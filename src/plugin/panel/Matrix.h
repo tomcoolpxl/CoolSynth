@@ -73,6 +73,8 @@ namespace coolsynth::panel
         [[nodiscard]] static constexpr bool effectGroup(int group) noexcept { return group >= 2; }
         /** The number in a group's head: a layer's matrix rows in use, or the effect routes. */
         [[nodiscard]] int groupCount(int group) const;
+        /** 0.22.0: a group's head shows: the layers' always, an effects group only with a route in it. */
+        [[nodiscard]] bool groupShown(int group) const { return ! effectGroup(group) || groupCount(group) > 0; }
         /** The routings as text under their groups, for the MCP's read_screen. */
         [[nodiscard]] juce::String says() const;
         /** A line's amount as its setting reads it ("-35 %"); empty for a connection the engine always makes. */
@@ -166,7 +168,9 @@ namespace coolsynth::panel
         void select(int index);
 
         /** The menus of a row: its source, what scales it, its curve. */
-        enum class Menu { source, via, curve };
+        enum class Menu { source, via, curve, target }; // 0.22.0: target, the fixed Env 2 row's (the EG card's Target)
+        /** 0.22.0: line `index` is a layer's fixed Env 2 row, whose target the EG card's Target chooses (and so its menu). */
+        [[nodiscard]] bool targetChoosable(int index) const;
 
         /** The MCP's ways in, by line: an amount as 0 to 1 of its bar (0.5 none), as a knob's travel, one undo step; a
             source, what scales a row and its curve by the choice's name. False, with the reason, when it cannot. */
@@ -266,6 +270,9 @@ namespace coolsynth::panel
         void showMenu(int index, Menu, juce::Component& near);
         void paintFold(juce::Graphics&, int layer, float y);
         [[nodiscard]] juce::RangedAudioParameter* amountParameter(int index) const;
+        [[nodiscard]] juce::AudioParameterChoice* targetSetting(int layer) const; // 0.22.0: a layer's env2Target
+        /** 0.22.0: the fixed Env 2 row's Target set to choice `choice`, one undo step. */
+        void setTarget(int index, int choice);
         [[nodiscard]] juce::Colour sourceColour(int source) const;
         /** 0.18.1: a source's name on its list well, lifted where it reads faint there (Ice's darker macros). */
         [[nodiscard]] juce::Colour wellWordsColour(int source) const;

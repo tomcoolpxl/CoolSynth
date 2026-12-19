@@ -583,7 +583,7 @@ private:
 
     void empty()
     {
-        beginTest("a modulator with none: the bar dim, \"None\", no value, a hint on how to make one");
+        beginTest("a modulator with none: no bar (0.22.0), \"Not used.\" and how to make one in its place");
         auto o = egint181::open(1, "Supersaw");
         if (o->panel == nullptr)
             return;
@@ -594,14 +594,14 @@ private:
         panel.frameNow();
         expect(row.source() != nullptr && row.source()->key == "chaos", "Chaos on the card");
         expect(row.amountRows().empty(), "Supersaw routes no Chaos");
-        expectEquals(row.amountNameLettered(), juce::String("None"));
+        // 0.22.0 (D591): no bar at all with none, the "not used" words in its place
+        expect(row.amountTrackArea().isEmpty(), "no bar");
         expect(row.amountValueText().isEmpty(), "no value");
         auto* bar = panel.board().map().find("modrow.amount");
-        expect(bar != nullptr && bar->getHelpText().contains("drag its tile onto a knob"), bar != nullptr ? bar->getHelpText() : juce::String("not named"));
-        expect(egint181::lineOf(panel, "modrow.amount").contains("empty"), egint181::lineOf(panel, "modrow.amount"));
+        expect(bar == nullptr || ! egint181::shownOn(bar, &panel.board()), "the bar not shown: " + egint181::lineOf(panel, "modrow.amount"));
         expect(panel.board().map().find("modrow.amount.name") == nullptr || ! egint181::shownOn(panel.board().map().find("modrow.amount.name"), &panel.board()),
                "no menu with none");
-        expect(row.says().contains("bar: empty"), row.says());
+        expect(row.says().contains("no bar: \"Not used. Drag onto a knob.\""), row.says());
     }
 
     void everySource()
@@ -627,7 +627,10 @@ private:
             }
             const auto plate = row.plateArea();
             const auto track = row.amountTrackArea();
-            expect(! track.isEmpty() && plate.contains(track), s.key + ": the bar on its card");
+            // 0.22.0 (D591): the bar only with a Matrix connection or an effect route (this sound has none for most), never on
+            // Pitch bend's card; the knobs after the bar's column all the same
+            const bool barExpected = ! row.amountRows().empty() && s.key != "bend";
+            expect(barExpected ? (! track.isEmpty() && plate.contains(track)) : track.isEmpty(), s.key + ": the bar on its card only with a connection");
             expect(plate.getWidth() <= coolsynth::panel::ModulatorRow::plateWidth, s.key + ": within the lane, " + juce::String(plate.getWidth()));
             for (auto* k : row.knobs())
             {

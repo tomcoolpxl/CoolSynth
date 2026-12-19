@@ -583,7 +583,6 @@ private:
             expect(view.cardSizes.count("A.G1") == 1 && view.cardSizes["A.G1"] == 2, "A.G1 folded");
             expect(view.cardSizes.count("B.P2") == 1 && view.cardSizes["B.P2"] == 2, "B.P2 folded");
             expect(view.cardSizes.count("A.AMP") == 0, "Amp EG never folds");
-            expect(! view.effectsFolded, "the effects row's old fold reads as open");
             coolsynth::ui::storeViewState(view, saved);
             expect(saved.getValue("view.compactCards").isEmpty(), "compact written empty");
             expect(saved.getValue("view.effectSizes").contains("A.G1:2"), "the folded size kept: " + saved.getValue("view.effectSizes"));
