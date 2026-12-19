@@ -12914,3 +12914,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - A lesson with a rule: 0.25.1 was released as an interface release without Sound runs, but it changed the recorded instruments' download. Balafon, Cartridge Balafon and Tuba were off their level from 0.25.1 until this release. GEMINI.md now says that a changed instrument download needs the run. The miss was the lead's.
 - The exit's leak dump (nine 24-byte blocks without names) is recorded in TODO.md as unexplained.
 - Not checked by anyone: a real drag from Explorer onto a Sample card and the Add files window; the owner's hands in the next run of the app.
+
+## D626. 0.27.0 as built: the quality setting, the envelope follower, the Audio Unit's words (2026-12-19)
+
+- Claimed by the 0.27.0 builder; filled in when the build is done.
