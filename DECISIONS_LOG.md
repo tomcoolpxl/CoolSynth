@@ -12826,3 +12826,17 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - "Modulate with" does what a tile dropped on the knob does, as one undo step. "Remove modulation" is plain with one modulation on the knob, lists each source and All with several, and is greyed with none. Other way: always remove all.
   - No whole test run: no setting is added and no card changes; the groups the changes touch run, with the pictures. The owner on the menu entries: "I don't even want to test it."
   - The installers are not run by a worker: an installer asks Windows for administrator rights, which puts a dialog on the owner's screen. The switch is checked by reading, by the packs' addresses answering and by their checksums; the two installer runs stay open for the owner's hands.
+
+## D620. 0.25.1 as built and tagged; the owner's word on 0.26.0; the gap list (2026-12-19)
+
+- 0.25.1 is tagged `v0.25.1` on 29831cd2 (the build is 28dd4177; the commit after it holds the prototyping start page and status only). No setting added or changed; the engine unchanged.
+  - A knob's right-click menu: "Modulate with" was there already (the sources that reach the knob, those on it ticked); the flat "Remove <source>" rows became "Remove modulation" under it, plain with one modulation, a list with each source and All with several, dimmed with none.
+  - The keys: 48 white keys 24 wide from C1 to A7, 108 to 1264, 56 high. The opening view is 994 high, all four views 1196, none 323.
+  - Set to the designer's page: the sliders' value fields, no line under the top bar, the hint band 34 with the keys off, the view switch at his places in whole pixels, the bar 10 under the top card.
+  - The Latency test waits by the clock. The chain's chips measure 83 wide at 6 chips, 66 at 8, 51 at 10, and 100 at five chips with one master effect, where "Ladder · LP24" fits whole.
+  - The installers and download scripts point at the v0.24.0 instrument packs, 1.4 GB in total; the six packs' addresses answer and their checksums match the handover's. The two installer runs are not done.
+  - One repair off the list: the whole-pixel window size search looks 16 steps away, not 12.
+- The test record: 200 groups, those the changes touch, all green; Latency three of three; Hosted VST3 and Prototyping facts green. Not the whole program: no setting is added and no card changes (D619). The README was read against the owner's rules and its three pictures are from this build.
+- The builder reported a message "to adapt the kit" during its run and changed three kit files (the keys from C1 in `panel.html`, a comment in `kit.js`, the kit README's sizes). The lead sent no such message in this session; the changes are read and correct, and they stay.
+- The owner on 0.26.0: "When 0.25.1 is out and nothing else is waiting, then you can start on 0.26." Its list is D619's: the sound work of D607 to D612 and your own recordings (D615, D616).
+- The owner asked which features proper software synths have that CoolSynth lacks. A researcher read the docs and code against Serum 2, Pigments, Phase Plant, Diva, Hive, Twin 3, Alchemy and Ableton's Wavetable; a gap counts with two of them. The clear gaps: Audio Unit on the Mac (chosen in D234, never built), MPE, drawable LFO shapes or an MSEG, parallel filter routing and routing per source, microtuning, spectral or additive resynthesis, a quality setting, an envelope follower. The report is `build/research/gaps-2026-12-19.md`; the list is in TODO.md. Nothing of it is scheduled.
