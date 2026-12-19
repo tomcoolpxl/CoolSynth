@@ -12840,3 +12840,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - The builder reported a message "to adapt the kit" during its run and changed three kit files (the keys from C1 in `panel.html`, a comment in `kit.js`, the kit README's sizes). The lead sent no such message in this session; the changes are read and correct, and they stay.
 - The owner on 0.26.0: "When 0.25.1 is out and nothing else is waiting, then you can start on 0.26." Its list is D619's: the sound work of D607 to D612 and your own recordings (D615, D616).
 - The owner asked which features proper software synths have that CoolSynth lacks. A researcher read the docs and code against Serum 2, Pigments, Phase Plant, Diva, Hive, Twin 3, Alchemy and Ableton's Wavetable; a gap counts with two of them. The clear gaps: Audio Unit on the Mac (chosen in D234, never built), MPE, drawable LFO shapes or an MSEG, parallel filter routing and routing per source, microtuning, spectral or additive resynthesis, a quality setting, an envelope follower. The report is `build/research/gaps-2026-12-19.md`; the list is in TODO.md. Nothing of it is scheduled.
+
+## D621. 0.26.0 as built: Vintage Chorus, the Hoover, the 808 group and Acid, your own recordings (2026-12-19)
+
+- Claimed by the 0.26.0 builder; the entry is filled in with the build.
