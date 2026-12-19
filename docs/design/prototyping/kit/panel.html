@@ -19,9 +19,10 @@
 <script src="panel-looks.js"></script>
 <style>
   body { margin: 0; background: #050708; }
-  cs-panel { will-change: transform; background: #050708; }
+  /* his band #0d1114 round the face and under the keys, its bottom corners rounded 12 on the window's #050708 */
+  cs-panel { will-change: transform; background: #0d1114; border-radius: 0 0 12px 12px; }
   /* the top bar: his short line, 48 high, 16 in, 10 apart; the face 10 in from the window's sides */
-  cs-topbar { height: 48px; padding: 0 16px; gap: 10px; border-radius: 0 0 12px 12px; }
+  cs-topbar { height: 48px; padding: 0 16px; gap: 10px; border-radius: 0; }
 
 
 
@@ -46,7 +47,8 @@
   /* the cards' side column as the app's: a hair line and 20 for the two arrows */
   cs-card:not([arrows]):not([size="folded"]) .cs-arrow { width: 20px; }
   cs-card:not([arrows]):not([size="folded"]) .cs-side-line { display: block !important; right: 20px; }
-  cs-lanes { gap: 10px 8px; }
+  /* his lanes' grid: 8 apart both ways */
+  cs-lanes { gap: 8px; }
   /* the Matrix tab: his list rows */
   .mxl cs-row { flex: none; align-items: center; }
   .mxl .hd { height: 16px; font: 500 10px var(--cs-font-label); color: var(--cs-dim); }
@@ -72,8 +74,9 @@
      the wheels as the app draws them, the keys from the app's 108 on, at his 24 a white key */
   cs-hint { padding: 8px 16px 12px; height: auto; line-height: normal; }
   cs-keys { margin: -6px 0 12px; }
-  /* the Play view's three lanes as the app draws them: Arp wide, Chord 190, Voices 244 */
-  cs-closed { height: auto; gap: 8px; }
+  /* the Play view's three lanes as the app draws them: Arp 20 to 806, Chord 816 to 1006, Voices 1016 to 1260, all 192 high */
+  cs-closed { height: auto; gap: 10px; }
+  cs-closed > cs-lane[kind="chord"] { height: var(--cs-closed-lane-height); }
   /* the Play lanes' head switches: flat, 20 high, a 10 ring, 6 apart */
   cs-closed cs-card .cs-head-slot { gap: 6px; }
   cs-closed cs-card .cs-head-slot cs-switch:not([variant]) { height: 20px; padding: 0 9px 0 7px; gap: 6px; border-radius: 5px; box-shadow: none; font-size: 11px;
@@ -131,7 +134,7 @@
     <!-- the bar: the layer tabs, Matrix and Copy to B; the sound with its arrows, Save and Revert; the eye and the view switch -->
     <cs-row class="bar">
       <cs-plate variant="inset" class="tabs">
-        <span class="cs-seg raised" style="gap:0">
+        <span class="cs-seg raised">
           <cs-tab part="tab.layerA" sets="tab:layer layer:A">Layer A</cs-tab>
           <cs-tab part="tab.layerB" sets="tab:layer layer:B">Layer B</cs-tab>
         </span>
@@ -244,12 +247,13 @@
       </cs-lane>
     </cs-closed>
 
-    <!-- the editor, layer A: Sources and Amp env, Filters and Envelope -->
+    <!-- the editor, layer A: Sources and Amp env, Filters and Envelope; two linked sources 371 wide, five knobs each, so the
+         lane's + ends at 890, 2 into the margin, as his page has it -->
     <cs-lanes when="editor:on tab:layer layer:A">
       <cs-lane kind="sources" part="rack.A.sources">
-        <cs-card type="VA" slot="A.G1" fold-button knobs="5" width="366" values="Shape=Saw; Semitone=0; Fine=0; Octave=0; Level=0.65"></cs-card>
+        <cs-card type="VA" slot="A.G1" fold-button knobs="5" width="371" values="Shape=Saw; Semitone=0; Fine=0; Octave=0; Level=0.65"></cs-card>
         <cs-combine slot="A.G2" on mode="FM" variant="strip"><cs-knob setting="pA.g2.amount" value="0.35" text="35 %"></cs-knob></cs-combine>
-        <cs-card type="VA" slot="A.G2" fold-button knobs="5" width="366" values="Shape=Saw; Semitone=0; Fine=0; Octave=0; Level=0.65"></cs-card>
+        <cs-card type="VA" slot="A.G2" fold-button knobs="5" width="371" values="Shape=Saw; Semitone=0; Fine=0; Octave=0; Level=0.65"></cs-card>
 
         <cs-add part="add.A.sources"></cs-add>
       </cs-lane>

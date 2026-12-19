@@ -908,7 +908,8 @@
        layer and lights the pair's block there (cs-combine slot="A.G2"). master="Reverb > Delay": a bracket joins both
        rows, a link, the master effects in columns of two (a down chevron inside a column), a link into the scope; no
        master effects, nothing after the rows. Every chip is one width: the rows' share of the chain's width, all
-       narrowing alike as master columns come (never under 32). width= the chain's width before the page is laid out. */
+       narrowing alike as master columns come (at most 131; below 70 the links narrow to 14; under 32 the chain takes
+       its 14 gap before the scope). width= the chain's width before the page is laid out. */
     line() {
       this.textContent = '';
       let LINK = 20;
@@ -934,12 +935,18 @@
       const kindOf = c => c.letter === 'AMP' ? 'amp' : { G: 'source', P: 'filter', I: 'effect', F: 'effect' }[c.letter];
       const rows = { A: parse(this.getAttribute('a'), 'A'), B: this.getAttribute('b') === null && this.hasAttribute('one-layer') ? [] : parse(this.getAttribute('b'), 'B') };
       const master = parse(this.getAttribute('master'), 'M').slice(0, 6);
-      const W = this.getBoundingClientRect().width || num(this, 'width', 760);
+      // the chain's width; a chain that took the 14 before the scope on an earlier pass gives it back first
+      const taken = this.dataset.gapTaken ? 14 : 0;
+      const laid = this.getBoundingClientRect().width;
+      let W = laid ? laid - taken : num(this, 'width', 760);
       const n = Math.max(1, rows.A.length, rows.B.length), m = Math.ceil(master.length / 2);
-      // the links tighten from 4 a side to 1 before a chip drops under 32 (the app's rule)
+      // 0.25.0, his flex: the chips share the row, at most 131 wide; below 70 the links narrow from 20 (4 a side) to 14
+      // (1 a side); a chip that would still drop under 32 takes the chain's 14 gap before the scope
       const chipFor = link => (W - LETTER - (n - 1) * link - (m ? 3 + 9 + link + (m - 1) * link + link : 0)) / (n + m);
-      for (let gap = 4; gap >= 1; gap--) { LINK = 12 + 2 * gap; if (chipFor(LINK) >= 32) break; }
-      const chip = Math.max(1, Math.floor(chipFor(LINK)));
+      if (chipFor(LINK) < 70) LINK = 14;
+      if (chipFor(LINK) < 32) { W += 14; this.dataset.gapTaken = '1'; this.style.marginRight = '-14px'; }
+      else if (taken) { delete this.dataset.gapTaken; this.style.marginRight = ''; }
+      const chip = Math.max(1, Math.min(131, Math.floor(chipFor(LINK))));
       // a narrow chip pads 3 a side, not 8, and letters its name and mode where they fit, else its name, else three letters
       const pad = chip < 70 ? 3 : 8, inner = chip - 4 - 2 * pad;
       const ctx = (Chain._ctx = Chain._ctx || document.createElement('canvas').getContext('2d'));

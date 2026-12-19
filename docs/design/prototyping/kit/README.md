@@ -232,7 +232,7 @@ cs-face is the face under the top bar, that holds the strip, the tabs and the la
 
 cs-plate is a flat plate in the strip's colour. cs-box is a card's plate, for a design's own boxes.
 
-cs-plate variant="inset" is the designer's plate set into a card, 5 in, its children in a row 6 apart: the bar's three groups.
+cs-plate variant="inset" is the designer's plate set into a card, 5 in, its children in a row 8 apart: the bar's three groups.
 
 Joined buttons go in a span with class="cs-seg", 1 apart with no rounding between them.
 
@@ -265,7 +265,8 @@ variant="line" is the 0.25.0 chain on the top card, as the designer draws it:
 - his chevron between chips; "+" between two plain sources; his pink flag with the mode's word between two linked ones ("VA 1 FM VA 2")
 - a click on a plus or a flag opens the editor on that layer and lights the pair's block (cs-combine slot="A.G2")
 - master= puts the master effects after a bracket that joins both rows, in columns of two, then a chevron into the scope; no master effects, nothing after the rows
-- the chips narrow alike as master columns come; the links tighten from 4 a side to 1 first; a narrow chip letters its name, then three letters
+- the chips share the row alike, at most 131 wide, narrowing as chips and master columns come; below 70 the links narrow from 20 to 14; a narrow chip letters its name, then three letters
+- at the fullest, 13 chips and three master columns, the chain takes its 14 gap before the scope, so a chip keeps 32
 - width= its width before the page is laid out (752 on the panel)
 
     <cs-chain variant="line" a="VA 1 FM VA 2 > Ladder:LP12 > Amp > LoFi" b="VA 1 + VA 2 > Ladder:LP24 > Amp > LoFi" master="Reverb > Delay"></cs-chain>
@@ -681,7 +682,9 @@ A page in a fallback font is wider or narrower than the panel: check that the ki
 
 ## True size
 
-The panel is 1280 pixels wide, the lid closed 592 high (494 with the Pinned bar hidden) and open 950 (852 with the Pinned bar hidden), at the app's own measures.
+The panel is 1280 pixels wide; its height follows the views shown, 996 in the app with Controls, Editor and Keys (the start page lists them all).
+
+panel.html draws the designer's own sizes and comes out within a few pixels of the app: 994 at that view, as his keys add 62 (56 high, 6 under the hint line) where the app's add 68.
 
 The kit draws at that size and never scales: one CSS pixel is one panel pixel.
 

@@ -64,9 +64,11 @@ The panel, from the top:
 
 The panel is 1280 pixels wide, and its height follows the views shown:
 
-- 1008 with Controls, Editor and Keys, as the app first opens.
-- 1210 with all four, 688 with Controls, Play and Keys, 486 with Controls and Keys, 320 with none.
-- Controls adds 98, Play 202, the Editor 522 and the keys 68.
+- 996 with Controls, Editor and Keys, as the app first opens.
+- 1198 with all four, 676 with Controls, Play and Keys, 474 with Controls and Keys, 320 with none.
+- Controls adds 86, Play 202, the Editor 522 and the keys 68.
+- The face sits 10 in from the window's sides; the top card, the bar and the pinned row run from 20 to 1260.
+- kit/panel.html keeps the designer's keys, which add 62 to the app's 68, so it is 994 high where the app is 996.
 - The window can be made smaller, down to half this size; the panel is the same, scaled.
 
 ## Read next
