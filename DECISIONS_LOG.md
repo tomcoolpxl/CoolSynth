@@ -12903,3 +12903,14 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - Order in the build: the quality setting, then the follower (both touch the engine's layer rendering), the Audio Unit beside them. A sound release: the whole app test program locally and one green Sound runs before the tag.
 - Not checkable before the tag, open points for the owner's Mac: whether Logic and GarageBand list the unsigned Audio Unit; auval on GitHub's runner is seen first at the tag.
 - No 0.27.0 build starts before 0.26.0 is tagged.
+
+## D625. 0.26.0 tagged: the test record, three Sound runs, what the lead decided on the way (2026-12-19)
+
+- Tagged `v0.26.0` on b9bf6306 (engine b84f772): D621's build, D623's repair, and two log entries about 0.27.0 that change no program.
+- The whole app test program, locally, alone on the machine, on D621's build 8bea9a0f: 392 groups, 2052 tests, exit code 0, 44 minutes. The builder's own whole run had been on the build before its last repairs, so the lead had it run once more in full. The owner's Documents were untouched by it.
+- Sound runs on GitHub, first on 8bea9a0f (run 50532685249): red. Five sounds off their level and five checks of Load without Panic. Both repaired in D623; the second was a fault in the app, in every release from 0.23.0 to 0.25.1, that only GitHub's Release build showed.
+- Sound runs on b9bf6306 (run 50540540278): engine, determinism, levelling, click and timing green at the first attempt, and three of the four app parts. "app 1 of 4" missed on "the warm first paint under 30 ms" (30.6 ms), on its rerun on the hint line after a macro's click (the idle text in place of the macro's words; the paint check then read 20.4 ms), and was green on the third attempt.
+- The lead's call: the two misses are taken as timing on a shared machine and not as faults of 0.26.0. Grounds: each passed in the other attempts, in the first run and in the local whole run; 0.26.0 changes no painting; its changes to the hint line use the existing timed notices and share nothing between panels. Both are in TODO.md to be found, not waved off. The other option was to hold the tag and have the cause found first; not taken, since every sound check was green and the owner's rule is that a tested build is tagged at once.
+- A lesson with a rule: 0.25.1 was released as an interface release without Sound runs, but it changed the recorded instruments' download. Balafon, Cartridge Balafon and Tuba were off their level from 0.25.1 until this release. GEMINI.md now says that a changed instrument download needs the run. The miss was the lead's.
+- The exit's leak dump (nine 24-byte blocks without names) is recorded in TODO.md as unexplained.
+- Not checked by anyone: a real drag from Explorer onto a Sample card and the Add files window; the owner's hands in the next run of the app.
