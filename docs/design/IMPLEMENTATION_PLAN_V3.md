@@ -2,7 +2,7 @@
 
 # CoolSynth V3 implementation plan
 
-Done: phases 1 to 8 shipped by 0.3.0; phase 9's UI was first the panel drawn around the MiniLab, then the new panel of D375 (0.9.0). The panel of 0.10.3 is in `docs/interface-v3.md`.
+Done: phases 1 to 8 shipped by 0.3.0; phase 9's UI was first the panel drawn around the MiniLab, then the new panel of D375 (0.9.0). The panel as it is now is in `docs/interface-v3.md`.
 
 Status: 2026-11-12. Builds `DESIGN_V3.md` in the order `REQUIREMENTS_V3.md` section 6 gives, so
 rooms of `SOUND_BANK_V3.md` ship as early as their modules exist. Each chunk is one review

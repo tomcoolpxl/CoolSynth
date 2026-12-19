@@ -1,5 +1,5 @@
 {
-  "version": "0.21.0",
+  "version": "0.22.0",
   "looks": {
     "ice": {
       "colours": {
@@ -114,7 +114,8 @@
         "laneModulation": "#c0ccd3",
         "labelInk": "#0d1114",
         "keyRange": "#ff8a1f",
-        "thumb": "#1f2a31",
+        "thumb": "#eef3f6",
+        "thumbEdge": "#4a5a65",
         "amberOnWell": "#ffb35c",
         "keyOffWell": "#686d73",
         "barTrack": "#2b3740",
@@ -290,7 +291,8 @@
         "laneModulation": "#1e262c",
         "labelInk": "#0d1114",
         "keyRange": "#ff8a1f",
-        "thumb": "#e4ebef",
+        "thumb": "#dfe7eb",
+        "thumbEdge": "#00000000",
         "amberOnWell": "#ffb35c",
         "keyOffWell": "#686d73",
         "barTrack": "#0e1317",

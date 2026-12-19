@@ -1290,11 +1290,20 @@
       if (facts) {
         const knobs = facts.knobs || [];
         const source = this._kind === 'source';
-        const order = (facts.cardKnobs || []).filter(Boolean);
-        const then = source ? (SOURCE_NEXT[facts.type] || ['Level', 'Pan']) : [];
+        // 0.22.0: a filter's card in P1 shows Env second (modules.json firstSlotCardKnobs, the setting firstSlotEnv);
+        // the knobs behind the arrow come from restKnobs where the facts have them
+        const firstSlot = /\.p1$/.test(this._prefix || '') && (facts.firstSlotCardKnobs || []).length;
+        const front = (firstSlot ? facts.firstSlotCardKnobs : facts.cardKnobs || []).filter(Boolean);
+        const order = front.slice();
+        const then = facts.restKnobs ? facts.restKnobs.slice() : source ? (SOURCE_NEXT[facts.type] || ['Level', 'Pan']) : [];
         for (const n of then.concat(knobs.map(k => k.name), source ? ['Key Track'] : [])) if (!order.includes(n)) order.push(n);
-        this._normal = (facts.cardKnobs || []).filter(Boolean).length;
+        this._normal = front.length;
         for (const name of order) {
+          if (firstSlot && name === 'Env' && facts.firstSlotEnv) {
+            const layer = (this._prefix.match(/^p([AB])\./) || [, 'A'])[1];
+            add(facts.firstSlotEnv.replace(/^pA\./, `p${layer}.`), null, 'Env');
+            continue;
+          }
           const k = knobs.find(x => x.name === name || x.lettered === name);
           if (k) { add(`${this._prefix}.${k.slot}`, k, k.name); continue; }
           const x = IX.extras.get(String(name).toLowerCase());
@@ -1816,6 +1825,21 @@
     describeIfAsked();
     // the bottom of the body's children, and of a panel's own children: a part placed under the panel (a look switch) is in the picture
     document.documentElement.setAttribute('data-cs-height', String(Math.ceil(Math.max(0, ...[...document.body.children, ...document.querySelectorAll('cs-panel > *')].map(e => e.getBoundingClientRect().bottom + scrollY)))));
+    // 0.22.0: what shot.py --all shoots: the looks the page registers, and each state with the values its controls set
+    {
+      const states = {};
+      const add = (k, v) => { if (!k || v == null || v === '' || v.startsWith('!')) return; for (const one of v.split('|')) (states[k] = states[k] || new Set()).add(one); };
+      for (const a of ['sets', 'toggles', 'when']) for (const el of document.querySelectorAll(`[${a}]`)) for (const [k, v] of pairs(el.getAttribute(a))) add(k, v);
+      for (const el of document.querySelectorAll('cs-switch[state][options]')) for (const v of el.getAttribute('options').split('|')) add(el.getAttribute('state'), v);
+      // a value the page starts in is its start picture already
+      const start = {};
+      for (const p of panels) Object.assign(start, stateOf(p), p.hasAttribute('look') ? { look: p.getAttribute('look') } : {});
+      delete states.look;
+      const out = {};
+      for (const [k, set] of Object.entries(states)) { const left = [...set].filter(v => start[k] !== v); if (left.length) out[k] = left; }
+      document.documentElement.setAttribute('data-cs-states', JSON.stringify(out));
+      document.documentElement.setAttribute('data-cs-looks', Object.keys(window.CS_LOOKS).filter(n => n !== start.look).join(' '));
+    }
     document.documentElement.setAttribute('data-cs-ready', '1');
     return CS;
   })();

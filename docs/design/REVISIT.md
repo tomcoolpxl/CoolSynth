@@ -8,7 +8,7 @@ Add a line whenever something is settled for now; take it out when it has been l
 - The README's panel chapter and the manual (`docs/drafts/`): drafted before packages 9 and 10.
   - Again after package 9 (drag to modulate) and after package 10 (the glass, the browser, the Arp box).
   - Again before the release, against the app as it is.
-  - Those moments passed with 0.9.0. The drafts were last touched for 0.9.5, before 0.10's panel; `docs/interface-v3.md` describes 0.10.3.
+  - Those moments passed with 0.9.0. The drafts were last touched for 0.9.5, before 0.10's panel; `docs/interface-v3.md` describes the panel as it is now.
 
 ## Open points
 

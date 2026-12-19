@@ -1,6 +1,6 @@
 Alignment review of the built panel: a measured list of everything on the built panel that should share a line, a gap or a middle and does not (D406), at commit c292bba, from the test program's pictures of 2026-12-03 23:42 to 23:43.
 
-The pictures are `build/CoolSynthMidiLearnTests_artefacts/Debug/*.png`, 1280 wide at scale 1.
+The pictures are `build/CoolSynthMidiLearnTests_artefacts/Debug/*.png`, 1280 wide at scale 1. Some of them are gone: `panel-compact` went with compact in 0.12.0, and WP39's tests wrote others under new names.
 A first pass measured the copies of 2026-11-30 01:59 to 02:07 (commit 4f75fdb); the builder rewrote them during the review, and every number below was read again in the new copies.
 The layout code did not change between 4f75fdb and c292bba (only the layer tabs' menu and the menus' lens room).
 All y and x are picture pixels; "a..b" is the first and last pixel row or column of a thing.

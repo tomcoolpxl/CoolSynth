@@ -75,7 +75,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
   - mappings for the Akai MPK mini mk3, Novation Launchkey Mini MK3 and MK4, Arturia KeyLab Essential mk3 and MiniLab 3, NI Komplete Kontrol M32 and A series, and the Novation Circuit and Circuit Tracks
 - MCP server
   - optional, in the app
-  - Claude Code can read and set the sound and play notes
+  - Claude Code can read and set the sound, work the panel by name or by its keys, and play notes
 
 ## Interface
 

@@ -47,6 +47,10 @@ It runs the browser headless from file://, waits for the kit, and writes PAGE.pn
 --scale 2 gives a 2560-wide picture; --out DIR puts the pictures in DIR instead.
 Set CS_BROWSER to a browser's path if shot.py does not find one; the kit writes the page's height into data-cs-height on the html element for it.
 
+python kit/shot.py --all shoots every page at once: kit/panel.html and each prototype's pages (not the template), in Ice and in each look the page registers, at its start and at each value of each state its controls set.
+The pictures are named PAGE-LOOK-STATE-VALUE.png, as index-mine-dark-tab-matrix.png; --out DIR puts them in a folder per page.
+The kit writes what there is to shoot into data-cs-looks and data-cs-states on the html element.
+
 ## Starting a page
 
 Copy the folder prototypes/_template to prototypes/&lt;yyyy-mm-dd&gt;-&lt;short-name&gt;/, for example prototypes/2026-12-20-wide-filters/, and open its index.html.
