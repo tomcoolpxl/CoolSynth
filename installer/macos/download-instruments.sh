@@ -27,6 +27,10 @@ curl --fail --location --silent --show-error --retry 3 --retry-delay 5 --output 
 echo "$SHA256  $work/$NAME" | shasum -a 256 --check --status || { echo "CoolSynth: $NAME is damaged (SHA-256)" >&2; exit 1; }
 
 mkdir -p "$destination"
+# the family's folder emptied first: ditto unpacks over what is there, and an older version's files would stay
+folder="${NAME#CoolSynth-Instruments-}"
+folder="${folder%-v*.zip}"
+rm -rf "${destination:?}/Library/${folder:?}"
 ditto -x -k "$work/$NAME" "$destination"
 if [[ "$(id -u)" -eq 0 ]]; then
     chown -R "$owner" "$destination"

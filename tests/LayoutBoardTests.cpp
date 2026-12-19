@@ -139,21 +139,22 @@ private:
         // 0.25.0 (D604): the four views stacked under the bar (ViewState::exactDesignHeight): Controls, Editor and Keys
         // 996 (the pinned row 76); Controls hidden 86 less; the Editor hidden too 388; the old closed lid's picture (Play
         // shown) 590
-        beginTest("Controls, Editor and Keys 996; Controls hidden 910; the Editor hidden too 388; Play shown 590 (0.25.0)");
+        // 0.25.1 (D619): the bar 47, the Editor 523, the hint line 12 under the last section, the keys 68
+        beginTest("Controls, Editor and Keys 994; Controls hidden 908; the Editor hidden too 385; Play shown 587 (0.25.1)");
         auto o = board40::open(1, true);
         if (o->panel == nullptr)
             return;
         auto& board = o->panel->board();
-        expectEquals(board.designHeight(), 996, "Controls, Editor, Keys");
+        expectEquals(board.designHeight(), 994, "Controls, Editor, Keys");
         (void) o->panel->clickForMcp("view.controls");
         o->panel->frameNow();
-        expectEquals(board.designHeight(), 910, "Controls hidden");
+        expectEquals(board.designHeight(), 908, "Controls hidden");
         (void) o->panel->clickForMcp("view.editor");
         o->panel->frameNow();
-        expectEquals(board.designHeight(), 388, "the Editor hidden too");
+        expectEquals(board.designHeight(), 385, "the Editor hidden too");
         (void) o->panel->clickForMcp("view.play");
         o->panel->frameNow();
-        expectEquals(board.designHeight(), 590, "Play shown");
+        expectEquals(board.designHeight(), 587, "Play shown");
     }
 
     void tabRow()
@@ -176,13 +177,14 @@ private:
         expect(std::abs(a.getWidth() - 65) <= 1 && std::abs(b.getWidth() - 64) <= 1 && std::abs(m.getWidth() - 58) <= 1,
                "Layer A 65, Layer B 64, Matrix 58 (TopLayout's sums): " + board40::said(a) + ", " + board40::said(b) + ", " + board40::said(m));
         const juce::StringArray views { "view.controls", "view.play", "view.editor", "view.keys" };
-        const std::array<int, 4> widths { 70, 47, 56, 51 };
+        // 0.25.1: the designer's places on whole pixels, 1031, 1101, 1149, 1205 (0.25.0: each word rounded up, 70, 47, 56, 51)
+        const std::array<int, 4> widths { 69, 47, 55, 50 };
         juce::Rectangle<int> before;
         for (int i = 0; i < 4; ++i)
         {
             const auto v = board40::areaOf(board, views[i]);
             expect(v.getY() == buttonTop && v.getHeight() == buttonHeight && v.getWidth() == widths[static_cast<std::size_t>(i)],
-                   views[i] + " at 247, 28 high, " + juce::String(widths[static_cast<std::size_t>(i)]) + " wide: " + board40::said(v));
+                   views[i] + " at 246, 28 high, " + juce::String(widths[static_cast<std::size_t>(i)]) + " wide: " + board40::said(v));
             if (i > 0)
                 expect(v.getX() == before.getRight() + 1, views[i] + " joined 1 after the one before: " + board40::said(v));
             before = v;

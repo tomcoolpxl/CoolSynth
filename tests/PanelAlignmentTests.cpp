@@ -327,7 +327,7 @@ public:
             gaps(views, 1.0f, "the view switch joined");
             same(top::right - views.back().area.getRight(), top::barPad, "Keys 5 in from the right plate's end");
             for (const auto& e : ofKind(parts, { "mark" }, [](const Part& p) { return p.text == "eye"; }))
-                same(views.front().area.getX() - e.area.getRight(), 8.0f, "the view switch 8 after the eye"); // 0.25.0: check on the first run
+                same(views.front().area.getX() - e.area.getRight(), 10.0f, "the view switch 10 after the eye"); // 0.25.1: his eye's margin 2 and gap 8
         }
         for (const auto& t : ofKind(parts, { "text" }, [&rowCaps](const Part& p)
                                     {
@@ -913,8 +913,8 @@ public:
             // 0.11.0 (WP34, q4 C): the Modulation lane 8 under the Filters lane, the effects lane 8 under the Modulation
             // lane's foot (its cards 4 in)
             if (! rows[1].empty())
-                same(chips.front().area.getY() - bottomOf(rows[1]), 21.0f, // 0.15.0: 6, 9 and the tiles' 6
-                      what + ": the modulation lane 8 under the Filters lane (the cards and tiles 6 in)");
+                same(chips.front().area.getY() - bottomOf(rows[1]), 22.0f, // 0.15.0: 6, 9 and the tiles' 6; 0.25.1: his 10
+                      what + ": the modulation lane 10 under the Filters lane (the cards and tiles 6 in)");
             const auto& effects = rack.row(2).isVisible() ? rows[2] : std::vector<Part> {};
             const auto modLane = ofKind(parts, { "lane" }, [&chips](const Part& p) { return p.area.contains(chips.front().area.getTopLeft()); });
             expectEquals(static_cast<int>(modLane.size()), 1, what + ": the modulation lane drawn round its chips");

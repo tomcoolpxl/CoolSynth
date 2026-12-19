@@ -11,7 +11,8 @@
     - the top bar, 0 to 48 (his header, 16 in: not this frame);
     - the top card, 20 to 1260 and 58 to 231 (his .card, 6 of padding): the chain plate and the faders plate from 64 to
       191 (his 127), the faders plate 252 wide at the right, 6 apart; the six sliders' row under them, 197 to 225;
-    - the bar, 10 under the card: three sunken plates 38 high (5 of padding round 28 high buttons), 242 to 280. The left
+    - the bar, 10 under the card: three sunken plates 38 high (5 of padding round 28 high buttons), 241 to 279 (0.25.1;
+      242 to 280 before, 11 under the card). The left
       plate (Layer A and B, Matrix, Copy to B) from 20; the right plate (the eye, Controls, Play, Editor, Keys) ending
       on 1260; the middle plate (the sound's name group, Save and Revert) centred between them;
     - then, each 10 under what is above it: the pinned row (76: his card, 6 of padding round places 64 high, with no
@@ -48,11 +49,12 @@ namespace coolsynth::panel::topLayout
     inline constexpr int stripHeight = 232;
 
     // the bar
-    inline constexpr float barGap = 10.0f, barPlateHeight = 38.0f, barPad = 5.0f, buttonHeight = 28.0f;
-    inline constexpr float barTop = static_cast<float>(stripHeight) + barGap;                 // 242
-    inline constexpr float buttonTop = barTop + barPad;                                       // 247
-    /** The bar's section, from the strip's foot: its 10 of ground and the plates' 38. */
-    inline constexpr int barHeight = 48;
+    // 0.25.1: his flex's 10 under the card (231), so 9 under the strip's foot (232; 0.25.0 had 10 there, 11 from the card)
+    inline constexpr float barGap = 9.0f, barPlateHeight = 38.0f, barPad = 5.0f, buttonHeight = 28.0f;
+    inline constexpr float barTop = static_cast<float>(stripHeight) + barGap;                 // 241
+    inline constexpr float buttonTop = barTop + barPad;                                       // 246
+    /** The bar's section, from the strip's foot: its 9 of ground and the plates' 38. */
+    inline constexpr int barHeight = 47;
     /** The plates' widths (his page: the left 5 + 64 + 64 joined + 8 + 60 + 8 + 94 + 5; the middle 5 + 28 + 270 + 28 +
         8 + 128 + 5; the right 5 + 18 + 8 + four segments + 5). D604: the left measured in the app's Inter SemiBold 11,
         each tab its words and 12 each side rounded up: 5 + Layer A 65 + 1 + Layer B 64 + 8 + Matrix 58 + 8 + Copy 94 + 5

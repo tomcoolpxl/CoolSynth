@@ -1764,8 +1764,8 @@ public:
                 expectEquals(view.designHeight(), wanted, state);
                 expectEquals(board.getHeight(), view.designHeight(), state + ": the board");
             };
-            // 0.25.0 (D604): the start's views, Controls, Editor and Keys: 232 + 48 + 86 + 522 + 13 + 26 + 69 (was 950)
-            constexpr int startHeight = 996;
+            // 0.25.0 (D604): the start's views, Controls, Editor and Keys: 232 + 48 + 86 + 522 + 13 + 26 + 69 (was 950); 0.25.1: 232 + 47 + 86 + 523 + 12 + 26 + 68
+            constexpr int startHeight = 994;
             heightIs(startHeight, "normal");
             // WP29: G1 alone in its lane shows every knob it has; with G2 and G3 filled it is a card of four with the
             // rest to unfold

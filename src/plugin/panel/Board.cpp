@@ -843,12 +843,14 @@ namespace coolsynth::panel
         // 0.25.0 (D604, TopLayout.h): the top bar and the top card 0 to 232 (the strip); the bar 10 under it, its plates
         // 38 high; then each view shown 10 under what is above it: Controls (the pinned row, 76), Play (the Arp, Chord and
         // Voices lanes, 192), Editor (the layer tabs' lanes or the Matrix); the hint line 13 under the last, 26; the keys,
-        // 69, or the frame's edge alone with Keys hidden. The editor's section is the ground from the strip to the hint
+        // 69, or the frame's edge alone with Keys hidden. 0.25.1 (the designer's page): the bar 9 under the strip's foot
+        // (10 under the card), the hint line 12 under the last, 26; the keys 68, or 6 of band with Keys hidden. The editor's section is the ground from the strip to the hint
         // line in every view, its top 48 the bar's left plate; the rest of the bar, the pinned row and the lanes lie over it.
         const auto& view = synth.getViewState();
         const bool folded = view.keysFolded, open = view.lidOpen;
         setSize(designWidth, designHeight());
-        const int hintTop = designHeight() - HintLine::height - (folded ? 1 : KeysRow::height);
+        // 0.25.1: the hint line 12 under the last section, the keys 68 (56 and 12) or, hidden, the band's 6 under the line
+        const int hintTop = designHeight() - HintLine::height - (folded ? HintLine::bandBelow : KeysRow::height);
         int y = 0;
         play->setBounds(0, y, designWidth, topLayout::stripHeight);
         y += topLayout::stripHeight;
@@ -896,16 +898,16 @@ namespace coolsynth::panel
         }
         y = hintTop;
         // WP29: Ice's pale face from under the top bar (48, 0.15.0) to 4 above the hint line; 0.25.0 (D604): 10 in from
-        // each side, his margin 0 10px (was 6)
+        // each side, his margin 0 10px (was 6); 0.25.1: to 2 above it, his face's foot 10 under the last section
         if (const juce::Rectangle<float> face { topLayout::faceMargin, 48.0f, static_cast<float>(designWidth) - 2.0f * topLayout::faceMargin,
-                                                static_cast<float>(y) - 4.0f - 48.0f };
+                                                static_cast<float>(y) - 2.0f - 48.0f };
             face != look.face)
         {
             look.face = face;
             for (auto* s : sections())
                 s->remake();
         }
-        hint->setBounds(0, y, designWidth, HintLine::height + (folded ? 1 : 0)); // folded, it carries the frame's edge
+        hint->setBounds(0, y, designWidth, HintLine::height + (folded ? HintLine::bandBelow : 0)); // folded, it carries the band's foot
         y += HintLine::height;
         keys->setBounds(0, y, designWidth, KeysRow::height);
         // a section coming into view looks again: while hidden it skipped the frames

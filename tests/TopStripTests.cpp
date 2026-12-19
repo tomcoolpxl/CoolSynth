@@ -456,9 +456,11 @@ public:
     {
         const juce::ScopedJuceInitialiser_GUI gui;
         // 0.25.0 (D604): no lid; the bar's view switch (Controls, Play, Editor, Keys) in its right plate (992 to 1260),
-        // 28 high from 247: the eye 5 + 5 in, 18, then 8; Controls 70, Play 47, Editor 56, Keys 51, 1 apart. "lid" is
+        // 28 high from 247: the eye 5 + 5 in, 18, then 8; Controls 70, Play 47, Editor 56, Keys 51, 1 apart. 0.25.1: from
+        // 246 (the bar 10 under the card), the eye 5 + 6 in, 18, then 10; Controls 69, Play 47, Editor 55, Keys 50 on the
+        // designer's places (1031, 1101, 1149, 1205). "lid" is
         // view.editor's second name, "pinned" and "macros" view.controls'
-        beginTest("Editor hidden (was the lid closed): the view switch in the bar, the pinned row under it; the height 474");
+        beginTest("Editor hidden (was the lid closed): the view switch in the bar, the pinned row under it; the height 471");
         auto o = openOnSupersaw();
         expect(o.panel != nullptr);
         if (o.panel == nullptr)
@@ -474,33 +476,33 @@ public:
         };
 
         logMessage("Editor hidden: " + juce::String(panel.designHeight()) + " high");
-        expectEquals(panel.designHeight(), 474, "Controls and Keys: 232 + the bar 48 + the pinned row 86 + 13 + the hint line 26 + the keys 69 (0.25.0)");
+        expectEquals(panel.designHeight(), 471, "Controls and Keys: 232 + the bar 47 + the pinned row 86 + 12 + the hint line 26 + the keys 68 (0.25.1)");
         const auto editorView = areaOf("view.editor");
-        expectEquals(editorView.getX(), 1147, "Editor after the eye, Controls and Play");
-        expectEquals(editorView.getY(), 247, "the bar's buttons from 247");
+        expectEquals(editorView.getX(), 1149, "Editor after the eye, Controls and Play");
+        expectEquals(editorView.getY(), 246, "the bar's buttons from 246");
         expectEquals(editorView.getHeight(), 28, "28 high");
         expectEquals(areaOf("view.keys").getRight(), 1255, "Keys ends 5 inside the plate's 1260");
         expect(areaOf("lid") == editorView, "lid names view.editor");
         expect(areaOf("macros") == areaOf("view.controls") && areaOf("pinned") == areaOf("view.controls"), "macros and pinned name view.controls");
-        expectEquals(areaOf("view.controls").getX(), 1028, "Controls 8 after the eye");
+        expectEquals(areaOf("view.controls").getX(), 1031, "Controls 10 after the eye");
         expect(lineOf(map, "view.editor").contains("off (a click shows editor)"), lineOf(map, "view.editor"));
         expect(map.find("macro.1") != nullptr && shownOn(map.find("macro.1"), &board), "the pinned row shows with Editor hidden");
         if (auto* m1 = dynamic_cast<Knob*>(map.find("macro.1")))
         {
-            // the pinned row's section from 280 (the bar's foot), its places 148 by 64 at 16 from 26 (his card 10 down,
+            // the pinned row's section from 279 (the bar's foot), its places 148 by 64 at 16 from 26 (his card 10 down,
             // 6 of padding); the knob 36 in, on the place's middle
             const auto c = board.getLocalPoint(m1, m1->centre());
             expectWithinAbsoluteError(c.x, 26.0f + 36.0f, 0.51f, "macro 1's knob 36 into its place at 26");
-            expectWithinAbsoluteError(c.y, 280.0f + 16.0f + 32.0f, 0.51f, "the place 16 down the row at 280, the knob on its middle 32 down");
+            expectWithinAbsoluteError(c.y, 279.0f + 16.0f + 32.0f, 0.51f, "the place 16 down the row at 279, the knob on its middle 32 down");
         }
 
-        beginTest("Editor shown: 996; the layer tabs in the bar's left plate, clear of the middle plate; the pinned row shown");
+        beginTest("Editor shown: 994; the layer tabs in the bar's left plate, clear of the middle plate; the pinned row shown");
         expect(panel.clickForMcp("lid").startsWith("Clicked"));
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
         panel.frameNow();
         logMessage("Editor shown: " + juce::String(panel.designHeight()) + " high");
-        expectEquals(panel.designHeight(), 996, "Controls, Editor and Keys, nothing folded: 996 (0.25.0)");
-        expectEquals(areaOf("tab.layerA").getY(), 247, "the tabs in the bar, from 247");
+        expectEquals(panel.designHeight(), 994, "Controls, Editor and Keys, nothing folded: 994 (0.25.1)");
+        expectEquals(areaOf("tab.layerA").getY(), 246, "the tabs in the bar, from 246");
         expectEquals(areaOf("tab.layerA").getX(), 25, "5 inside the left plate at 20");
         expect(areaOf("view.editor") == editorView, "the view switch where it was");
         expect(lineOf(map, "view.editor").contains("on (a click hides editor)"), lineOf(map, "view.editor"));
@@ -514,12 +516,12 @@ public:
         expect(panel.clickForMcp("macros").startsWith("Clicked")); // its old name
         panel.frameNow();
         expect(! shownOn(map.find("macro.1"), &board), "macro.1 hidden");
-        expectEquals(panel.designHeight(), 996 - 86, "86 lower");
+        expectEquals(panel.designHeight(), 994 - 86, "86 lower");
         expectEquals(board.rack().row(0).getY(), rowTop - 86, "the lanes 86 up");
         expect(lineOf(map, "view.controls").contains("off (a click shows controls)"), lineOf(map, "view.controls"));
         expect(panel.clickForMcp("view.controls").startsWith("Clicked"));
         panel.frameNow();
-        expect(panel.designHeight() == 996 && shownOn(map.find("macro.1"), &board), "shown again");
+        expect(panel.designHeight() == 994 && shownOn(map.find("macro.1"), &board), "shown again");
 
         beginTest("Every new name read, clicked and pictured; the old ones still there");
         const auto screen = panel.describeForMcp();

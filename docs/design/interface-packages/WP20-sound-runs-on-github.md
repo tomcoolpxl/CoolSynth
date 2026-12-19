@@ -71,7 +71,7 @@ Determinism, two shards of the bank; its short arp test runs in both.
 
 The levelling tool, three shards of the bank, `--threads 4`, with `COOLSYNTH_LIBRARY` at the released library.
 - It needs the real recordings: the sampled sounds would measure silent with none and ask for nonsense levels.
-- The job downloads the seven zips `installer/Instruments.iss` names from the Hugging Face dataset (about 2.7 GB), checks each against the SHA-256 written there, and unpacks them in the installer's order. This is the library players get, the 0.3.0 zips, not the user's local one.
+- The job downloads the seven zips `installer/Instruments.iss` names from the Hugging Face dataset (about 1.4 GB), checks each against the SHA-256 written there, and unpacks them in the installer's order. This is the library players get, the v0.24.0 zips (organs still v0.3.0), not the user's local one.
 - It fails when any sound needs a new level (the tool's own count of presets needing a non-trivial adjustment, more than 0.25 dB); the changes are listed in the summary and in each shard's CSV.
 
 The app's suite, four shards of its groups, with `COOLSYNTH_TEST_SKIP` leaving out what has a run of its own.
@@ -111,7 +111,7 @@ The click run's background read (an instrument read while a sound rings) runs in
 - Whether the Release build passes what the optimised Debug build passed: the guard's allowances (3 dB, one point of the low band) were measured on Debug; Release is `/Ox` with no JUCE assertions.
 - Whether the timing groups meet their limits on the runner at all.
 - "Panel: menus" and "Panel: the hint words" failed only inside 0.9.4's full local suite and passed alone (D478, TODO 62): an earlier group leaves state behind. A shard runs other groups before them, so the trial may pass or fail them differently from the local run; the shard's chosen list shows which groups ran first.
-- How fast the runner downloads 2.7 GB from Hugging Face, and whether the sample memory (half the free memory, locked in RAM) behaves on a runner.
+- How fast the runner downloads 1.4 GB from Hugging Face, and whether the sample memory (half the free memory, locked in RAM) behaves on a runner.
 - Whether the engine's beat sync tests find a loopback gateway on the runner (they skip themselves when none opens; the 0.8.0 pipeline ran them there).
 - The artefact's real size and its upload and download times.
 - Whether artefact storage of a public repository counts against the 500 MB of the free plan: GitHub's pages say the runners are free for public repositories and do not say it for storage. The programs are kept one day, the logs 14, the gathered logs 30.

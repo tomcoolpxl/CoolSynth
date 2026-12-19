@@ -193,11 +193,11 @@ public:
         namespace dh = coolsynth::ui::designHeights;
         namespace tl = coolsynth::panel::topLayout;
         const int editorTop = tl::stripHeight + tl::barHeight + tl::sectionGap + tl::pinnedLaneHeight;
-        const int sourcesTop = editorTop + juce::roundToInt(dh::underTabs);                                          // 376
+        const int sourcesTop = editorTop + juce::roundToInt(dh::underTabs);                                          // 375
         const int filtersTop = sourcesTop + juce::roundToInt(dh::lane + dh::sourcesToFilters);                       // 493
         const int modulationTop = filtersTop + juce::roundToInt(dh::lane + dh::filtersToModulation);                 // 611
         const int effectsTop = modulationTop + juce::roundToInt(dh::modulationLane + dh::modulationToEffects);       // 779
-        expectEquals(sourcesTop, 376, "the first lane at 376 (0.25.0, the pinned row 76 high; was 330)");
+        expectEquals(sourcesTop, 375, "the first lane at 375 (0.25.1, the pinned row 76 high; was 330)");
         expectEquals(area("rack.A.sources").getY(), sourcesTop, "from the lane's top (WP40: under the Pinned bar)");
         expectEquals(area("rack.A.sources").getHeight(), 109, "the lane's height (WP40)");
         expectEquals(area("rack.A.filters").getX(), 20, "the Filters strip at x 20");
@@ -207,7 +207,7 @@ public:
         expectEquals(area("source.add").getY(), modulationTop + 6, "the Modulation lane's tiles 6 under its top, 9 under the Filters' (0.15.0)");
         expectEquals(area("rack.A.effects").getY(), effectsTop, "the effects 10 under the Modulation lane's 158 (0.15.0)");
         // 0.25.0 (D604): Controls, Editor and Keys shown, Play hidden: 280 + 86 + 522 + 13 + 26 + 69
-        expectEquals(panel.designHeight(), 996, "the default views: 996 (0.25.0; was 950 with the Pinned bar)");
+        expectEquals(panel.designHeight(), 994, "the default views: 994 (0.25.1; was 950 with the Pinned bar)");
 
         beginTest("Only loaded modules, packed left: the empty slots are not drawn, the cards 8 apart from x 40");
         expect(area("card.A.G3").isEmpty(), "the empty G3 not drawn");

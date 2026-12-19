@@ -5444,7 +5444,8 @@ namespace coolsynth::panel
         Measures m {};
         // WP40 (D566, the designer's board): the lanes 10 under the tab row, at 212 on the board; the Pinned bar shown,
         // 98 lower (its 10 and 88). A lane 109 high, its cards 6 in. Filters 8 under Sources, the modulation lane 9 under
-        // Filters, the effects 10 under it (his 7.5, 9.5 and 10, on whole pixels). The tops are the lanes' tops.
+        // Filters, the effects 10 under it (his 7.5, 9.5 and 10, on whole pixels). The tops are the lanes' tops. 0.25.1
+        // (his newest page): the modulation lane 10 under Filters.
         constexpr float lane = cardHeight + 2.0f * lanePad;
         // 0.25.0 (D604): the board's editor top is the foot of the last view over the Editor (the bar, the pinned row or
         // the Play lanes), so the first lane lies 10 under it whatever shows

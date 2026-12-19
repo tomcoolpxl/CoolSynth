@@ -1355,17 +1355,17 @@ public:
                 // WP39: each strip folds its lane's cards (was compact rows and the effects row to its line); the lanes
                 // keep their 122, so only the modulator row's 86 and the keys' 68 come off
                 shoot("lanes-folded");
-                // 0.25.0 (D604): the Editor alone with Keys 910 (280, its lanes 522, 39 to the hint line's foot, the keys
-                // 69); Controls 86 (the pinned row 76) and Play 202 more when shown
-                expectEquals(panel->designHeight(), 770 + (view.macrosOpen ? 86 : 0) + (view.playOpen ? 202 : 0),
-                             "lanes folded, the settings card and keys hidden: 910 less 72 and 68 (WP39: the lanes keep their height)");
+                // 0.25.1 (D619): the Editor alone with Keys 908 (279, its lanes 523, 38 to the hint line's foot, the keys
+                // 68, hidden 6); Controls 86 (the pinned row 76) and Play 202 more when shown
+                expectEquals(panel->designHeight(), 774 + (view.macrosOpen ? 86 : 0) + (view.playOpen ? 202 : 0),
+                             "lanes folded, the settings card and keys hidden: 908 less 72 and 62 (WP39: the lanes keep their height)");
                 panel->board().toggleKeys();
                 view.modulatorRowFolded = false;
                 expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
                 expect(panel->clickForMcp("rack.A.filters").startsWith("Clicked"));
                 expect(panel->clickForMcp("rack.A.sources").startsWith("Clicked"));
                 panel->board().viewChanged();
-                expectEquals(panel->designHeight(), 910 + (view.macrosOpen ? 86 : 0) + (view.playOpen ? 202 : 0), "open again (0.25.0: 910, Controls 86, Play 202)");
+                expectEquals(panel->designHeight(), 908 + (view.macrosOpen ? 86 : 0) + (view.playOpen ? 202 : 0), "open again (0.25.1: 908, Controls 86, Play 202)");
             }
             {
                 // D381: the other 26 little screens (31 until the Kick, the TB-303 and the 808s left, D590) at their types' starting settings, three sources, three filters and
@@ -3762,10 +3762,10 @@ public:
         expectEquals(chips(), 12, "twelve chips");
         (void) panel.clickForMcp("source.env3");
         shoot("mods-13");
-        // 0.25.0 (D604): the Editor alone with Keys 910; Controls 86 (the pinned row 76) and Play 202 more when shown
-        expectEquals(panel.designHeight(), 910 + 50 + (synth.getViewState().macrosOpen ? 86 : 0) + (synth.getViewState().playOpen ? 202 : 0)
-                                               - (synth.getViewState().keysFolded ? 68 : 0),
-                     "the second line: 50 taller (0.25.0: 910, Controls 86, Play 202)");
+        // 0.25.1 (D619): the Editor alone with Keys 908; Controls 86 (the pinned row 76) and Play 202 more when shown
+        expectEquals(panel.designHeight(), 908 + 50 + (synth.getViewState().macrosOpen ? 86 : 0) + (synth.getViewState().playOpen ? 202 : 0)
+                                               - (synth.getViewState().keysFolded ? 62 : 0),
+                     "the second line: 50 taller (0.25.1: 908, Controls 86, Play 202)");
         // 0.11.0 (WP34): the chosen chip back to the default, the first shown (was source.env1's click)
         synth.getViewState().selectedModulator = {};
         board.viewChanged();

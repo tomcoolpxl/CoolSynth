@@ -13,21 +13,10 @@ Your own recordings, for 0.26.0 (D615, D616), written and not built (`build/soun
   for each file of a folder; reading note names of packs that call middle C "C3" (Serum 2, Logic).
 
 Left open by 0.25.0 (D617):
-- The keys at the designer's 24 px, decided by the owner for 0.25.1 (D618): the keyboard goes from 35 to about 48
-  white keys, which touches `firstKey`, `shownKeySpan`, the `/ 35` divisions in `KeysRow.cpp` and five tests; the
-  range is to be chosen with how others place it (one reading: C1 to A7).
-- Small differences from the designer's page that the kit's closing pass found in the app (kit 99d092e5), to set as
-  drawn in 0.25.1: the Balance and Brightness sliders' value fields 6 px wider than his 36 and 30; a light line at
-  y 47 under the top bar that his page has not; the hint band 30 high with the keys off where his is 34; the view
-  switch's buttons 3 px left of his, each word's width rounded up; card to bar 11 where his flex gives 10.
 - The older prototype `prototypes/2026-12-13-simplified-layout` carries 11 part names that no longer exist.
-- The Latency test failed twice in a whole run on a 16 ms timer step and passed alone: its timing should allow for a
-  timer that fires late.
 - An opened card has rows of at most 13 knobs: check against the designer's next drawing.
 - At 13 chips a row and three master effects the chain gives up its 14 px gap before the scope: ask the designer
   whether the gap or the 32 px chips give way.
-- "Ladder · LP24" on a chip 100 wide (five chips and one master effect) was not measured; the chip widths at 6, 8
-  and 10 chips are computed, not measured.
 
 Found in 0.23.0 (D596, D597), not built:
 - Acid's first 20 ms sit 13 % off centre (under 20 Hz -14 dB of its first 100 ms; Basic Saw -31). Without its Diode
@@ -52,10 +41,8 @@ Found in 0.23.0 (D596, D597), not built:
   LdrInitializeThunk, the loader lock. Seen once in four runs. The supervisor's timeout is in 0.25.0 (D604); the
   thread started at exit is not found yet.
 
-The recorded instruments' new packs (`build/library-0.24.0/upload`, never clean that folder): the packs are uploaded
-and checked (2026-12-19). Next, in the release after 0.25.0: switch the installers and download scripts to the v0.24.0
-packs as `build/library-0.24.0/HANDOVER.md` says (section "What the builder must change in the checkout"), and run the
-installers once over a 0.3.0 library and once fresh, which has not been done.
+The recorded instruments' new packs (`build/library-0.24.0/upload`, never clean that folder): the installers and
+download scripts take them since 0.25.1. Not done: a run of the installers once over a 0.3.0 library and once fresh.
 
 Found in 0.24.0 (D596, D597), not built:
 - The 13 new Museum sounds have had no side-by-side against a recording, as the older Museum sounds have; the owner's
@@ -75,12 +62,6 @@ Found while 0.25.0 was made (D604 to D606), not built:
   has a button between two oscillators, for ring mod alone. Nothing on ours says which source acts on which, and
   "combine" is our own word. A design question for the owner and the designer: a control on the second source's
   card that names the first ("Sync to VA 1"), or his block with a direction on it.
-- The owner's list for the next release after 0.25.0 (2026-12-19): two entries in a knob's right-click menu,
-  "Modulate with" listing the sources and "Remove modulation". The owner, on the step sequencer, found it unclear how
-  to connect a modulator to a knob and how to sever it. Today: drag a tile onto a knob; remove with the × in the
-  knob's box behind its dot, the × in the Matrix, or the amount dragged to 0. Serum 2 offers both from the knob's
-  right-click menu (xferrecords.com/web-manual/serum-2/using-knobs-and-sliders); Phase Plant disconnects by a
-  double-click on the amount (kilohearts.com/docs/modulation).
 - For the next sound release (D607): Succession 808 leaves the factory bank (220 sounds become 219; settle its effect
   on program numbers and on the tests that name it); Pure Sub takes `rand=0` on its sine; 808 Boom takes env1 attack
   3 ms, env3 attack 5 ms and decay 52 ms. The Oberheim sounds' stereo width stays as released, the owner's choice.
@@ -91,12 +72,6 @@ Found while 0.25.0 was made (D604 to D606), not built:
 - A website for CoolSynth, the owner's plan for a later stage; a title wider than about 1,200 pixels there wants a
   larger or a vector export from the designer.
 - Parked: a sound list that stays open in Play; the kit's light look file still drawing a round blue fader thumb.
-- Failing at 0.25.0's last build, left for the next: the full browser in the 486-high window (Editor hidden) runs past
-  its foot, so its Room list's lower rows cannot be pictured (McpServerTests, `browser.room.Main Stage`); the window
-  group (D579) at a 1.75 screen with the panel at 1.00 (editor 2 by 1 short of the content) and at 1.50 with 150 %
-  (the window 1.5 px over the work area's top, the largest size rounded up in `fitToDesign` to 1722 by 1357).
-- The Latency test's 1 ms sleep took 15 to 16 ms on this computer (Windows' default timer step) and failed "one block
-  late" in one of three runs; nothing of the audio path changed. A wait that does not hang on the timer step.
 
 Postponed, kept:
 - F1 help and a manual link; beat sync in the app; the MiniLab's knob move arriving twice.
@@ -933,7 +908,8 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
       - The 76 middle-C level figures exist only in the untracked `build\wp09\t_b3b_library.log`.
       - `installer/Instruments.iss` must not be committed before the new files are on the dataset: any release tagged
         in between ships an installer pointing at missing files.
-      - Stale size lines: README line 30, `release.yml`, WP20 and the dataset card.
+      - Stale size line: the dataset card (README, `release.yml`, WP20 and the Mac installer's welcome say 1.4 GB
+        since 0.25.1).
 60. Left by the loading builder (WP14's bundles 1 to 4 and the K bundle, 2026-12-06), not done:
     - ~~Saved sounds whose library instrument is not installed are not greyed in My sounds; only factory sounds are
       checked.~~ Greyed and named in 0.9.3; "Keeping (0.9.3)" holds it. The check is made when the rows are listed,

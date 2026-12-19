@@ -16,8 +16,8 @@ From the top: the top bar, the top card, the bar, then the sections the view swi
 - Keys: the keys with the pitch and mod wheels.
 
 It is 1280 wide at its design size.
-- Its height follows the sections shown: 996 with Controls, Editor and Keys, as a new install starts; 1198 with all four; 320 with none.
-- Controls adds 86, Play 202, the Editor 522 and the keys 68.
+- Its height follows the sections shown: 994 with Controls, Editor and Keys, as a new install starts; 1196 with all four; 323 with none.
+- Controls adds 86, Play 202, the Editor 523 and the keys 62.
 - Everything sits 20 in from the window's sides.
 - When the modulation tiles take a second line the Editor is 50 higher; a folded settings card makes it 72 shorter. Folded cards do not: a lane keeps its height.
 - The Matrix tab is as tall as the layer tab shown last, so changing tab never changes the window's height.
@@ -425,7 +425,7 @@ Under the panel, the hint line says what the control under the pointer is, its v
 - A notice stands in its place for a few seconds after something happened, as `Modulation added: Env 2 → A · Ladder · Cutoff: +25 %` or a project from another CoolSynth version that cannot be opened.
 - While a library instrument loads: `Loading <instrument>…`, which the sound list's head line shows too.
 
-The keys, shown by Keys in the view switch: five octaves from C2, played with the mouse, louder the lower on a key the click lands (their hint says so); held keys light.
+The keys, shown by Keys in the view switch: 48 white keys from C1 to A7, played with the mouse, louder the lower on a key the click lands (their hint says so); held keys light.
 - The pitch and mod wheels stand left of the keys and hide with them. Pitch springs back when let go, Mod stays where it is left; both follow a keyboard's bend and mod wheel.
 - In the app, each computer key's letter is printed on the piano key it plays.
 - A line over the keys marks the range of your keyboard, from Preferences' Keyboard size. With a MiniLab 3 the keys move by whole octaves to keep its 25 keys in sight.
@@ -440,8 +440,8 @@ Every knob, on a card, in the Pinned row, a fader or slider of the top card, in 
 - `Enter value…`, with `Ctrl-click` at its right, which opens the typing box on the knob's number; dim on a small knob, which has no number.
 - `Modulate with ›`, on a knob of the Editor's cards: the sources that can reach the setting, the envelopes, the LFOs, the other sources, then the macros by their names; one that moves it already is ticked. A screen reader hears the four groups by name.
   - Picking one adds it at +25 %, as a drop does, and opens the knob's box; picking a ticked one opens the box.
-- Under it, each modulation of the knob as `Remove LFO 1` with its amount at the right, and `Remove all modulation` with two or more.
   - With the layer's 24 modulation slots in use, the rows are dim under a line that says so.
+- `Remove modulation` right under it: with one modulation on the knob it removes that one, its source and amount at the right; with several, `Remove modulation ›` lists each source with its amount, then `All`; dim with none. Each is one undo step.
 - `MIDI learn`, with the control already learned, as `CC 74`, at its right; `Remove MIDI mapping`; `MIDI controller setup…`.
 - `Lock through sound changes`, which reads `Unlock` while the setting is locked.
 - `Pin to knob ›`, with the eight knobs and what each holds now, and `Unpin from knob N` while the setting is pinned (see The Pinned row).
@@ -464,7 +464,7 @@ The sound list's and the layer tab's menus are under their parts above.
 
 - Ctrl+Z and Ctrl+Y: undo and redo, 200 steps. Every load, Clear layer and the list's Undo row is a step; only a project opened by the host starts the steps afresh. A step that brings back another sound ends the sound playing as a load does.
   - The hint line names the step with its layer and part, as "Undo: B · Ladder · Cutoff" or "Undo: Sample into A · Sample", and adds "(in layer B)" when that layer is not in view; "Nothing to undo" with none. A learned chord is a step of its own.
-  - A step that takes something away (a card's ×, Clear, a modulation's Remove, Remove all modulation, the Matrix's Remove, an unpin) says what went, with an Undo button after it on the hint line. It stays about 8 seconds, or until the next click, key or change, a controller's or the DAW's automation included; pointing at it keeps it, and Tab reaches it. A long notice is cut, never the button.
+  - A step that takes something away (a card's ×, Clear, a modulation's Remove, Remove modulation, the Matrix's Remove, an unpin) says what went, with an Undo button after it on the hint line. It stays about 8 seconds, or until the next click, key or change, a controller's or the DAW's automation included; pointing at it keeps it, and Tab reaches it. A long notice is cut, never the button.
   - While a knob is held, Ctrl+Z, Ctrl+Y and Ctrl+V wait: "Let go of the mouse first". A held drag is one step.
   - In a DAW, Ctrl+Z and Ctrl+Y with nothing to undo or redo go to the DAW's own undo.
 - In the app, the computer keys play: A S D F G H J K L ; ' are C4 to F5, W E T Y U O P the black keys, Z and X the octave, C and V the velocity (1, 20, 40 … 120, 127), Space Hold. They go by the key's place, so AZERTY plays Q S D F … M Ù with W and X for the octave. Ctrl and Alt shortcuts, text fields, menus and boxes keep their keys; a key held while the window loses the focus is let go.
