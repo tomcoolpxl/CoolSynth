@@ -287,18 +287,19 @@ public:
             expect(false, "Amount a knob");
         expectEquals(parameterOf(board, "card.A.G2.combine.amount"), amountId(2), "Amount is G2's Combine Amount");
 
-        beginTest("The lane's rule with the block: two sources 4 and 4 (840 less the + 28, the side columns 21, the block 60 + 6 + 6)");
+        beginTest("The lane's rule with the block: two sources 5 and 5 (840 less the + 28, the side columns 21, the block 60 + 6 + 6; the + 2 into the margin)");
         // WP40 (the room 848): 2 x (80 + 54 x 5 + 21) + 72 + 28 = 842 of 848; 6 knobs would be 2 x 425 + 72 + 28 = 950.
-        // 0.25.0 (D604, the room 840): 842 is past it; the even share (840 - 28 - 72 - 6) / 2 = 367 gives
-        // floor((367 - 101) / 54) = 4: 2 x 317 + 72 + 28 = 734 of 840
+        // 0.25.0 (D604, the room 840, as the designer drew it): his row is 842 in his 840, his CSS letting the "+" run 2
+        // into the lane's margin: five knobs each, the + ending at 890 of the lane's 894
         expectEquals(g1.getX(), 48, "G1 at 48");
-        expectEquals(g1.getWidth(), 80 + 54 * 4 + 21, "VA 1: four knobs and its side column");
-        expectEquals(g2.getWidth(), 80 + 54 * 4 + 21, "VA 2: four knobs and its side column");
-        expect(lineOf(map, "card.A.G1").contains("4 knobs"), lineOf(map, "card.A.G1"));
-        expect(lineOf(map, "card.A.G2").contains("4 knobs"), lineOf(map, "card.A.G2"));
+        expectEquals(g1.getWidth(), 80 + 54 * 5 + 21, "VA 1: five knobs and its side column");
+        expectEquals(g2.getWidth(), 80 + 54 * 5 + 21, "VA 2: five knobs and its side column");
+        expect(lineOf(map, "card.A.G1").contains("5 knobs"), lineOf(map, "card.A.G1"));
+        expect(lineOf(map, "card.A.G2").contains("5 knobs"), lineOf(map, "card.A.G2"));
         const auto plus = area("add.A.sources");
         expectEquals(plus.getX(), g2.getRight() + 6, "the + 6 after VA 2");
-        expect(plus.getRight() <= 888, "the + inside 888: " + plus.toString());
+        expect(plus.getRight() <= 890, "the sources' + inside 890 (his 2 into the margin): " + plus.toString());
+        expect(g2.getRight() <= 888, "the cards inside 888: " + g2.toString());
         logMessage("two sources: G1 " + g1.toString() + ", block " + block.toString() + ", G2 " + g2.toString() + ", + " + plus.toString());
 
         beginTest("Combine and Amount left VA 2's card: its places as VA 1's, its hidden count, the opened card in two rows of 7");
@@ -307,8 +308,8 @@ public:
             const auto id = parameterOf(board, "card.A.G2.knob." + juce::String(k));
             expect(id != combineId(2) && id != amountId(2), "VA 2's knob " + juce::String(k) + " is not Combine or Amount: " + id);
         }
-        expect(lineOf(map, "card.A.G2.grow").contains("10 hidden"), "VA 2 hides 14 - 4 (0.25.0): " + lineOf(map, "card.A.G2.grow"));
-        expect(lineOf(map, "card.A.G1.grow").contains("10 hidden"), "VA 1 the same: " + lineOf(map, "card.A.G1.grow"));
+        expect(lineOf(map, "card.A.G2.grow").contains("9 hidden"), "VA 2 hides 14 - 5 (0.25.0, as drawn): " + lineOf(map, "card.A.G2.grow"));
+        expect(lineOf(map, "card.A.G1.grow").contains("9 hidden"), "VA 1 the same: " + lineOf(map, "card.A.G1.grow"));
         expect(panel.clickForMcp("card.A.G2.grow").startsWith("Clicked"), "VA 2's bigger arrow");
         panel.frameNow();
         // 0.25.0 (D604): rows of at most 13 in the left lane's 840, so 14 places are two balanced rows of 7

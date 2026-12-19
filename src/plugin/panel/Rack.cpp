@@ -3871,7 +3871,12 @@ namespace coolsynth::panel
                                 blockBefore[i] = b.get();
                                 blocksRoom += combineBefore + combineWidth + combineAfter - gap;
                             }
-            const auto fits = effectsRow::fit(cells, order, leftCardsRoom - (plus ? plusWidth + gap : 0.0f) - blocksRoom);
+            // 0.25.0 (D604, as the designer drew it): his sources row for two neighbouring sources at five knobs, the pink
+            // block and the "+" is 2 x 371 + 72 + 28 = 842 in his 840 column; his CSS lets the "+" run 2 into the lane's
+            // margin (ending at 890 of 894). Only the sources lane's "+" may stand there; the cards still end by 862
+            constexpr float sourcesPlusOverrun = 2.0f;
+            const float plusRoom = plus ? plusWidth + gap - (which == 0 ? sourcesPlusOverrun : 0.0f) : 0.0f;
+            const auto fits = effectsRow::fit(cells, order, leftCardsRoom - plusRoom - blocksRoom);
             float x = cardsX;
             for (std::size_t i = 0; i < filled.size(); ++i)
             {

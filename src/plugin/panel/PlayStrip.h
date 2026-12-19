@@ -311,7 +311,7 @@ namespace coolsynth::panel
         {
             std::vector<Chip> chips;
             std::vector<Join> joins;
-            bool crowded = false;           // 0.25.0: the chips narrowed (six or more a row, under 104); five or fewer never
+            bool crowded = false;           // 0.25.0: the chips narrowed below the designer's full width (chipFullWidth)
             float chipWidth = 0.0f;         // every chip's width
             float link = 0.0f;              // the room between two chips (a chevron's or a bridge's)
             float bracketX = -1.0f;         // the bracket's upright line, from both rows to the master's columns, or -1
@@ -320,15 +320,14 @@ namespace coolsynth::panel
             float right = 0.0f;             // the chain's right end (the last chevron's, into the scope)
         };
         /** The chain laid out for a picture (0.25.0, D604): the rows A and B, 42 high, 10 apart, their letters first;
-            the master effects after a bracket, in columns of two; a chevron into the scope. While the longer row has
-            five or fewer, the chips share the designer's rows' column evenly up to chipFullWidth; from the sixth chip,
-            every chip at most 104 and narrowing alike to the scope, the links tightening from 4 to 1 a side before a name
-            would drop under three letters. */
+            the master effects after a bracket, in columns of two; a chevron into the scope. Every count: the chips share
+            the designer's rows' column evenly (his flex) up to chipFullWidth; at 70 or less the links tighten from 4 to
+            1 a side; never under 32 (at the engine's limit the chain takes the 14 before the scope). */
         [[nodiscard]] static Chain layOutChain(const Picture&);
         /** A chip's full width (D604, the designer's flex): five a row with their links fill his rows' column, the chain
             plate's inside (12 of padding) less the scope (180) and its gap (14), from the chips' start (the letter's 12
-            and 4); whole pixels. 132 on today's plate. A shorter longer row keeps it; with master effects the chips
-            share the same room, the bracket (3 + 9) and the columns counted, at most this (PlayStrip.cpp, layOutChain). */
+            and 4); whole pixels. 131 on today's face (20 to 1260), as on his page. A shorter longer row keeps it; with
+            more chips or master effects they share the same room, the bracket (3 + 9) and the columns counted. */
         static constexpr float chipFullWidth = static_cast<float>(static_cast<int>(
             ((topLayout::right - topLayout::cardPad - topLayout::fadersWidth - topLayout::platesGap - 12.0f - 180.0f - 14.0f)
              - (topLayout::left + topLayout::cardPad + 12.0f + 12.0f + 4.0f) - 4.0f * 20.0f) / 5.0f));

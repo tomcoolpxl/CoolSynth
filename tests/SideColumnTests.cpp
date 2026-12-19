@@ -475,10 +475,8 @@ private:
         auto& panel = *o->panel;
         auto& synth = *o->synth;
         auto& board = panel.board();
-        // 0.25.0 (D604): in the left lane's 840 the two VAs with their combine block and the "+" show four knobs each, not
-        // five (2 x 371 + 72 + 28 = 842 is past 840; LayoutCombineTests): VA 1 hides 14 - 4 = 10, Detune among them
-        beginTest(juce::String(look == 1 ? "Ice" : "Fresh") + ": VA hides 10, Detune pinned among them; the column draws its strip's arrow (0.25.0: one) and nothing else");
-        expectEquals(hiddenOf(panel, "card.A.G1"), 10, "VA at four knobs hides 10: " + cardLine(panel, "card.A.G1"));
+        beginTest(juce::String(look == 1 ? "Ice" : "Fresh") + ": VA hides 9, Detune pinned among them; the column draws its strip's arrow (0.25.0: one) and nothing else");
+        expectEquals(hiddenOf(panel, "card.A.G1"), 9, "VA at five knobs hides 9: " + cardLine(panel, "card.A.G1"));
         expect(synth.canPin("pA.g1.p4"), "VA's Detune can be pinned");
         synth.pinToKnob("pA.g1.p4", 2);
         panel.frameNow();
@@ -494,7 +492,7 @@ private:
         expect(board.map().find("card.A.G1.arrow.pin") == nullptr, "no pin square");
         if (auto* grow = board.map().find("card.A.G1.grow"))
         {
-            expect(grow->getHelpText().contains("All settings") && grow->getHelpText().contains("10 more"), "the hint says the count, 10: " + grow->getHelpText());
+            expect(grow->getHelpText().contains("All settings") && grow->getHelpText().contains("9 more"), "the hint says the count: " + grow->getHelpText());
             expect(grow->getHelpText().contains("pinned: Detune on knob 3"), "and the pinned name: " + grow->getHelpText());
         }
         beginTest(juce::String(look == 1 ? "Ice" : "Fresh") + ": no band pixel, the column's ground the plate's (2x)");

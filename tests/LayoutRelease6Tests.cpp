@@ -219,14 +219,16 @@ public:
         const auto g1 = area("card.A.G1"), g2 = area("card.A.G2"), p1 = area("card.A.P1");
         expectEquals(g1.getX(), 48, "G1 at 48");
         // WP40: the combine block between them, 6 + 60 + 6: five knobs each (2 x 371 + 72 + 28 = 842 of 848)
-        // 0.25.0 (D604): in 840, 842 does not fit: the even share (840 - 28 - 72 - 6) / 2 = 367 gives four knobs each
-        // (2 x 317 + 72 + 28 = 734 of 840)
-        expectEquals(g1.getWidth(), 80 + 54 * 4 + 21, "two VAs in 840 less the + and the combine block: four knobs each and the side column");
+        // 0.25.0 (D604, as the designer drew it): his row is 842 in his 840; his CSS lets the sources' "+" run 2 into the
+        // lane's margin, so five knobs each, the "+" ending at 890
+        expectEquals(g1.getWidth(), 80 + 54 * 5 + 21, "two VAs in 840 less the + and the combine block: five knobs each and the side column");
+        expectEquals(g2.getWidth(), 80 + 54 * 5 + 21, "VA 2 the same");
         expectEquals(g2.getX(), g1.getRight() + 6 + 60 + 6, "G2 after G1's combine block");
         // 0.11.0 (WP34 bundle 2): the Env knob is a place on P1's card, so nine
         // WP39: every normal card has its 14 side column, also one showing every setting
         expectEquals(p1.getWidth(), 80 + 54 * 9 + 21, "the Ladder alone: all eight and Env, and its side column");
-        expect(area("add.A.sources").getRight() <= 888, "the + inside 888: " + area("add.A.sources").toString());
+        expect(area("add.A.sources").getRight() <= 890, "the sources' + inside 890 (his 2 into the margin): " + area("add.A.sources").toString());
+        expect(g2.getRight() <= 888 && area("add.A.filters").getRight() <= 888, "the cards and the filters' + inside 888: G2 " + g2.toString() + ", + " + area("add.A.filters").toString());
 
         // WP39 (D545): the side tab became the side column, two arrows' spots 14 by 20 from y 38 and 58; no band, no count
         // WP40: the designer's column, 21 wide, its arrows at 40.5 and 56.5: their spots 20 high from 28 and 48

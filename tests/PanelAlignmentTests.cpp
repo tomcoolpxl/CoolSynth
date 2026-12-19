@@ -575,7 +575,6 @@ public:
         setSlots(synth, -1, {}, {}, { "Delay", "Reverb", "", "", "", "" });
         panel.frameNow();
         const auto& laid = strip.chainShown();
-        expect(! laid.crowded, "the typical sound's chips at their full width");
         // D604, the designer's flex: four chips on A (VA, Noise, Ladder, Amp) and one master column share his rows' column
         // (the chain plate's inside less the scope's 180 and the 14 before it; the chips from its letter's 12 and 4): the
         // links of 20, the bracket's 3 + 9 and a link each side of the column counted; at most five a row's width
@@ -584,6 +583,8 @@ public:
         const float fullChip = std::floor((hisColumn - 4.0f * 4.0f) / 5.0f - 16.0f);
         const float sharedChip = std::min(fullChip, std::floor((hisColumn - 16.0f - 3.0f * 20.0f - (3.0f + 9.0f) - 2.0f * 20.0f) / 5.0f));
         same(PlayStrip::chipFullWidth, fullChip, "the full width, five a row filling the designer's column");
+        // crowded means narrowed below the full width; the share stays over 70, so the names keep 8 of padding (10 in)
+        expect(laid.crowded == (sharedChip < fullChip) && sharedChip > 70.0f, "the typical sound's chips at the rows' even share, " + juce::String(sharedChip, 0));
         const auto at = strip.getPosition().toFloat();
         juce::StringArray offsets;
         const auto note = [&offsets](const juce::String& what, float offset) { offsets.add(what + " " + juce::String(offset, 2)); };

@@ -146,9 +146,9 @@ namespace coolsynth::panel
         const float letterX = chainX;
         constexpr float letterW = 12.0f, linkGap = 4.0f, linkMark = 12.0f, emptyBoxW = 300.0f;
         constexpr float bracketGap = 3.0f, bracketW = 9.0f;
-        const float chipsX = letterX + letterW + 4.0f; // 50: the first chip, after the row's letter
+        const float chipsX = letterX + letterW + 4.0f; // the first chip, after the row's letter (54)
         constexpr float leastChip = 32.0f;             // a narrowed chip's least width: three letters inside its edge and padding
-        constexpr float crowdedChipMost = 104.0f;      // from the sixth chip a row: a chip's most, as built before the even share
+        constexpr float narrowChip = 70.0f;            // a chip this wide or narrower pads 3, not 8, and centres its name
         const juce::Rectangle<float> scopeBox { scopeX, scopeBoxY, scopeW, scopeBoxH };
         // the trace (his path 1.8 wide over a stretched 240 by 50): the 192 columns over the box's 176 from 2 in, 1.6 wide
         constexpr float scopeTraceWidth = 1.6f;
@@ -317,7 +317,7 @@ namespace coolsynth::panel
         constexpr float chipNameMiddle = chipEdge + chipPadTop + chipLineH * 0.5f;
         constexpr float chipBarTop = rowH - chipEdge - chipPadTop - chipBarHeight;
         /** A chip's padding a side: his 8, or 3 once the chips narrow under 70 (his tight(): more than seven a row). */
-        float chipPadOf(float chipWidth) { return chipWidth > 70.0f ? 8.0f : 3.0f; }
+        float chipPadOf(float chipWidth) { return chipWidth > narrowChip ? 8.0f : 3.0f; }
 
         /** A level as the hint line says it, in whole dB: "-9 dB", "+2 dB", "-inf dB" for nothing. */
         juce::String wholeDb(float db)
@@ -2858,12 +2858,11 @@ namespace coolsynth::panel
         // word, or (D605) a "+" between two sources simply mixed, each in the same room. After the longer row, 3 on, the
         // bracket (9) joins both rows; a link; the master effects in columns of two (a down chevron between a column's
         // chips, a link between columns); a link into the scope. No master effects: no
-        // bracket and nothing after the rows. Every chip is one width. While the longer row has five or fewer (D604, the
-        // designer's flex: each chip with its link "flex: 1" in his rows' column, which ends 14 before the scope), the
-        // chips share that room evenly, the bracket and the master columns counted, up to his width: five a row filling
-        // it (chipFullWidth). From the sixth chip a row on, as built before: at most 104, all narrowing alike to fit the
-        // chain to the scope, the links tightening from 4 to 1 a side before a chip drops under 32 (three letters inside
-        // its edge and padding).
+        // bracket and nothing after the rows. Every chip is one width (D604, the designer's flex: each chip with its link
+        // "flex: 1" in his rows' column, which ends 14 before the scope): the chips share that room evenly, the bracket
+        // and the master columns counted, up to his width, five a row filling it (chipFullWidth). Where the share is at
+        // the narrow padding (70 or less), the links tighten from 4 to 1 a side; a chip never under 32 (three letters
+        // inside its edge and padding): at the engine's limit the chain takes the 14 before the scope.
         // a chip's word: its type as shown, "Saturator", "Distortion" (0.11.0, WP34 bundle 3); Lo-Fi as the designer
         // letters it, "LoFi" (display only)
         const auto nameOf = [](const Block& b)
@@ -2893,30 +2892,34 @@ namespace coolsynth::panel
             const float rows = rowsEndFor(chip, link);
             return columns == 0 ? rows : rows + bracketGap + bracketW + link + m * chip + (m - 1.0f) * link + link;
         };
-        // five or fewer a row: the even share of his rows' column, at most his width (five a row with links of 20
-        // filling it); from the sixth on, as built: at most 104, fitted to the scope
-        const bool few = longest <= 5;
+        // one rule for every count (D604, the designer's flex): the even share of his rows' column, at most his width
+        // (five a row with links of 20 filling it), the box of an empty layer counted
         const float fullWidth = std::floor((chainEnd - chipsX - 4.0f * (2.0f * linkGap + linkMark)) / 5.0f);
         jassert (juce::approximatelyEqual(fullWidth, chipFullWidth)); // the header's sum, from the same plate
-        const float most = few ? fullWidth : crowdedChipMost;
-        const float limit = few ? chainEnd : scopeX;
-        float chip = most, link = 2.0f * linkGap + linkMark;
-        if (endFor(chip, link) > limit)
-            for (float gap = linkGap; gap >= 1.0f; gap -= 1.0f)
-            {
-                link = 2.0f * gap + linkMark;
-                // the widest whole width that fits, the box of an empty layer counted
-                const float fixed = (longest > 0 ? (n - 1.0f) * link : 0.0f) + (columns == 0 ? 0.0f : bracketGap + bracketW + link + (m - 1.0f) * link + link);
-                chip = std::min(most, std::floor((limit - chipsX - fixed) / std::max(1.0f, n + m)));
-                while (chip > 1.0f && endFor(chip, link) > limit)
-                    chip -= 1.0f;
-                if (chip >= leastChip)
-                    break;
-            }
+        const auto widestFor = [&](float limit, float link)
+        {
+            const float fixed = (longest > 0 ? (n - 1.0f) * link : 0.0f) + (columns == 0 ? 0.0f : bracketGap + bracketW + link + (m - 1.0f) * link + link);
+            float chip = std::min(fullWidth, std::floor((limit - chipsX - fixed) / std::max(1.0f, n + m)));
+            while (chip > 1.0f && endFor(chip, link) > limit)
+                chip -= 1.0f;
+            return chip;
+        };
+        float link = 2.0f * linkGap + linkMark, chip = widestFor(chainEnd, link);
+        // a share at the narrow padding (his page's drop past seven chips): the links tighten from 4 to 1 a side
+        // while the chips stay that narrow
+        for (float gap = linkGap - 1.0f; gap >= 1.0f && chip <= narrowChip; gap -= 1.0f)
+        {
+            link = 2.0f * gap + linkMark;
+            chip = widestFor(chainEnd, link);
+        }
+        // the engine's limit (13 a row, three master columns): under 32 even then, the chain takes the 14 before the
+        // scope, as built before, so a name keeps three letters
+        if (chip < leastChip)
+            chip = widestFor(scopeX, link);
         out.chipWidth = chip;
         out.link = link;
-        // narrowed: from the sixth chip a row, under the 104 of then (five or fewer always take their even share)
-        out.crowded = ! few && chip < crowdedChipMost;
+        // narrowed: under his full width
+        out.crowded = chip < fullWidth;
 
         // a chip's one line: its name and mode ("Ladder · LP12") where they fit, else its name, else its short name
         // (the approved list), else its first three letters; one type reads alike on the chain (D524)
@@ -3421,7 +3424,7 @@ namespace coolsynth::panel
         lines.add("links: " + (links.isEmpty() ? juce::String("none") : links.joinIntoString(", ") + " (a click on one goes to its combine block)"));
         lines.add("off, left out: " + (picture.off.isEmpty() ? juce::String("none") : picture.off.joinIntoString(", ")));
         lines.add(laid.crowded ? "narrowed: chips " + juce::String(juce::roundToInt(laid.chipWidth)) + " wide, links " + juce::String(juce::roundToInt(laid.link))
-                               : "chips full width, " + juce::String(juce::roundToInt(laid.chipWidth)) + " wide (the rows' even share)");
+                               : "chips full width, " + juce::String(juce::roundToInt(laid.chipWidth)) + " wide");
         if (chosen.isNotEmpty())
             lines.add("chosen " + chosen);
         return lines.joinIntoString("; ");
@@ -3687,7 +3690,7 @@ namespace coolsynth::panel
         g.fillRoundedRectangle(track, 2.0f);
         const float pad = chipEdge + chipPadOf(a.getWidth()), room = a.getWidth() - 2.0f * pad;
         letter(g, fittedTo(chipFont(), c.shown, room), ink, c.shown, a.getX() + pad, a.getY() + chipNameMiddle, room,
-               laid.crowded ? juce::Justification::centred : juce::Justification::centredLeft);
+               a.getWidth() <= narrowChip ? juce::Justification::centred : juce::Justification::centredLeft); // a narrow chip's name centred (the kit's)
         if (c.block.missing.isNotEmpty())
         {
             const juce::Rectangle<float> spot { a.getRight() - 7.0f, a.getY() + 3.0f, 4.0f, 4.0f };
