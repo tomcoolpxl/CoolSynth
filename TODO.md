@@ -18,6 +18,24 @@ Left open by 0.25.0 (D617):
 - At 13 chips a row and three master effects the chain gives up its 14 px gap before the scope: ask the designer
   whether the gap or the 32 px chips give way.
 
+Left open by 0.25.1 (D620):
+- The two installer runs (over a 0.3.0 library, and fresh) are not done: an installer asks for administrator
+  rights, the owner's hands.
+- The keys against the designer's page: the key bed's corner is 4 where his is 6, the white keys keep a 2 px
+  rounding, the black keys sit where JUCE places them and he draws them centred. The owner's choice, with a picture.
+- The view switch sits at his places rounded to whole pixels (the alignment tests ask whole pixels).
+- At 1.00 with the window at 150 % on a 1.75 screen the window comes out 1902 by 1477, about 1 % under 150 %.
+- Nobody has played the new keys by hand.
+
+Missing against the reference synths (read 2026-12-19, `build/research/gaps-2026-12-19.md`; at least two of Serum 2,
+Pigments, Phase Plant, Diva, Hive, Twin 3, Alchemy and Ableton's Wavetable have each), nothing scheduled:
+- Audio Unit on the Mac, chosen in D234 and never built: Logic and GarageBand cannot load CoolSynth.
+- MPE; microtuning with scale files and MTS-ESP; an envelope follower as a modulator.
+- Drawable LFO shapes or an MSEG; parallel filter routing and routing per source; spectral or additive resynthesis.
+- A quality setting with higher oversampling for rendering.
+- Simpler here than there: 4 factory wavetables without an editor or warp modes; effects in one row without
+  parallel lanes or sidechain; 16 voices shared by both layers; no free tags or favourites filter in the browser.
+
 Found in 0.23.0 (D596, D597), not built:
 - Acid's first 20 ms sit 13 % off centre (under 20 Hz -14 dB of its first 100 ms; Basic Saw -31). Without its Diode
   it reads -22 dB, at Resonance 0 -21, so the resonant Diode adds most of it. The TB-303 has its coupling
