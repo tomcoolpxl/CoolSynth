@@ -16,6 +16,11 @@ Left open by 0.25.0 (D617):
 - The keys at the designer's 24 px, decided by the owner for 0.25.1 (D618): the keyboard goes from 35 to about 48
   white keys, which touches `firstKey`, `shownKeySpan`, the `/ 35` divisions in `KeysRow.cpp` and five tests; the
   range is to be chosen with how others place it (one reading: C1 to A7).
+- Small differences from the designer's page that the kit's closing pass found in the app (kit 99d092e5), to set as
+  drawn in 0.25.1: the Balance and Brightness sliders' value fields 6 px wider than his 36 and 30; a light line at
+  y 47 under the top bar that his page has not; the hint band 30 high with the keys off where his is 34; the view
+  switch's buttons 3 px left of his, each word's width rounded up; card to bar 11 where his flex gives 10.
+- The older prototype `prototypes/2026-12-13-simplified-layout` carries 11 part names that no longer exist.
 - The Latency test failed twice in a whole run on a 16 ms timer step and passed alone: its timing should allow for a
   timer that fires late.
 - An opened card has rows of at most 13 knobs: check against the designer's next drawing.
