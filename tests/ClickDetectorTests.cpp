@@ -871,6 +871,10 @@ namespace
             synth->setPlayConfigDetails(0, 2, sampleRate, largestBlock);
             synth->prepareToPlay(sampleRate, largestBlock);
             synth->setPlayHead(&transport);
+            // The sound, not how busy the computer is: live, a block that took most of its time lets a released voice go
+            // (D222's emergency). At blocks of 1 a Debug block's fixed work sits near that line, and on a busy computer
+            // the held key's release was cut short at 0.78 s, -89 dB above 3 kHz (the 0.23.0 whole run, D597).
+            synth->ignoreLoadForTesting(true);
         }
 
         ~HostRig() { synth->setPlayHead(nullptr); }
