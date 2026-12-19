@@ -23,6 +23,10 @@ Found in 0.23.0 (D596, D597), not built:
   A mode-aware cost, or 0.9 for all three, after a quiet measurement.
 - The levelling tool's asks (Rain Chime -1, Spiral FM -0.5, Sea Pad +0.5 dB) were void in 0.23.0: alone with
   `--only` and four threads each keeps its master (-19.8, -20.2, -20.2 LUFS).
+- The test program's child once hung at its own exit after every test had passed (the bank-wide guard alone, all
+  cores busy): the main thread in ExitProcess, two pool threads in LdrShutdownThread, one new thread stuck in
+  LdrInitializeThunk, the loader lock. Seen once in four runs; the supervisor waits for ever. A timeout in
+  superviseGroups, and the thread started at exit found.
 
 0.24.0, sounds:
 - The Museum's ARP and Oberheim set and the hoover, inspired sounds and our own, not copies.

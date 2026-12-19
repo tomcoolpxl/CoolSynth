@@ -1452,15 +1452,17 @@ namespace coolsynth::panel
                 const float v = juce::jlimit(-1.0f, 1.0f, shownValue), h = std::abs(v) * 0.46f * (area.getHeight() - 2.0f);
                 g.setColour(shownPlayed ? p.lfo : p.lfo.withMultipliedAlpha(pastLengthAlpha)); // past Length: not played, pale
                 g.fillRoundedRectangle(3.0f, v >= 0.0f ? mid - h : mid, area.getWidth() - 6.0f, h, 2.0f);
+                // both lines in the screens' own ink, the same in both looks: the look's word ink is dark in Ice and did not
+                // show on the bar's dark ground (0.23.0)
                 if (shownSlide)
                 {
-                    kit::wordInk(g, p.ink);
+                    g.setColour(p.screenInk);
                     g.fillRoundedRectangle(3.0f, 3.0f, area.getWidth() - 6.0f, 2.0f, 1.0f);
                 }
                 // 0.23.0: a step accented has the same line across its foot
                 if (shownAccent)
                 {
-                    kit::wordInk(g, p.ink);
+                    g.setColour(p.screenInk);
                     g.fillRoundedRectangle(3.0f, area.getBottom() - 5.0f, area.getWidth() - 6.0f, 2.0f, 1.0f);
                 }
                 kit::wordInk(g, p.dim);
