@@ -156,7 +156,9 @@ This section is newer than the one above and wins where they differ.
   - Within 1 pixel of the app from the top card to the lanes, both looks; the fullest chain is the app's to the pixel. Its check: no problems, no notes, nothing unbound, in every state of the page.
   - Still different from the app by a few pixels, each the app's or his and not the kit's: the page is 994 high to the app's 996 (his keys add 62, the app's 68); the view buttons sit 3 further right (the app rounds each word's width up); the Balance and Brightness sliders' values are 6 wider in the app (his 36 and 30); the app draws a light line under the top bar that his page has not; with the keys off the hint band is 34 high to the app's 30.
 - Three differences of the app from his page, kept on purpose in 0.25.0 (D617)
-  - The keys: the app's white keys are 32 wide, 35 of them; his are 24 wide, and the kit draws his. Decided by the owner (D618): the app takes his 24 in 0.25.1; the range is not chosen yet.
+  - The keys: settled in 0.25.1 (D618, D619). The app has his 24-wide white keys, 48 of them from C1 to A7, and the kit draws the same; the app and the kit's page are both 994 high at the opening view.
+  - Also set to his page in 0.25.1: the sliders' value fields, no line under the top bar, the hint band 34 high with the keys off, the view switch at his places in whole pixels, the bar 10 under the top card.
+  - Left from the keys, small: the key bed's corner is 4 where his is 6, the white keys keep a 2 px rounding, and the black keys sit where a piano has them, not centred as he draws them.
   - Open for the owner: the Fresh look's fader caps; the app's are dark with white letters.
   - Open for the owner: the Matrix tab; the app opens it on its grid.
 - A note for the designer's agent (2026-12-19)
