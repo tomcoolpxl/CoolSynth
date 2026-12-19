@@ -12809,3 +12809,20 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - The owner, by pick list with both widths at true size on a page: the keys take the designer's 24 px white keys, in 0.25.1. Other options shown: keep the 32 px keys; postpone.
   - The keyboard then shows about 48 white keys where it shows 35. The range is not chosen yet: the lead reads how others place it before the build (the builder's one reading: C1 to A7).
 - 0.25.1's list as it stands, the owner's: two entries in a knob's right-click menu, "Modulate with" and "Remove modulation" (D607); the installers and download scripts to the v0.24.0 instrument packs; the keys.
+
+## D619. Two releases: 0.25.1 with the interface work and the installers, then 0.26.0 (2026-12-19)
+
+- The owner, by pick list over an overview of the open work: "Two: 0.25.1 then 0.26.0". Other options shown: one release 0.26.0 with everything (the lead's recommendation, cheapest in builds); three releases; postpone.
+- 0.25.1's list:
+  - Two entries in a knob's right-click menu, "Modulate with" listing the sources and "Remove modulation" (D607).
+  - The keys at the designer's 24 px (D618).
+  - The small differences from his page that the kit's closing pass found: the Balance and Brightness sliders' value fields, the line under the top bar, the hint band's height with the keys off, the view switch's place, the gap from card to bar.
+  - The Latency test's wait made independent of the timer's step.
+  - The chip widths at 6, 8 and 10 chips and "Ladder · LP24" on a chip 100 wide, measured in pictures.
+  - The installers and download scripts switched to the v0.24.0 instrument packs.
+- 0.26.0's list: the sound work of D607 to D612 and your own recordings (D615, D616).
+- The lead's calls for 0.25.1, the other way named:
+  - The keys run from C1 and fill his width, ending on A7. Hardware ranges read on 2026-12-19 (61 keys C2 to C7, 88 keys A0 to C8; MusicRadar, Donner) hold no 48 white keys; his drawing runs the keys to the right edge. Other way: C1 to C7, a 73-key range, leaving 124 px empty.
+  - "Modulate with" does what a tile dropped on the knob does, as one undo step. "Remove modulation" is plain with one modulation on the knob, lists each source and All with several, and is greyed with none. Other way: always remove all.
+  - No whole test run: no setting is added and no card changes; the groups the changes touch run, with the pictures. The owner on the menu entries: "I don't even want to test it."
+  - The installers are not run by a worker: an installer asks Windows for administrator rights, which puts a dialog on the owner's screen. The switch is checked by reading, by the packs' addresses answering and by their checksums; the two installer runs stay open for the owner's hands.
