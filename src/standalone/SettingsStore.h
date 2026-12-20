@@ -63,6 +63,17 @@ namespace coolsynth::standalone
             propertySet.setValue("multiCore", on);
         }
 
+        // Quality (0.27.0): false is Standard, the default; true is High, the voices at twice Standard's rate.
+        bool getHighQuality() const
+        {
+            return propertySet.getIntValue("quality", 0) == 1;
+        }
+
+        void setHighQuality(bool high)
+        {
+            propertySet.setValue("quality", high ? 1 : 0);
+        }
+
         /** The MCP server (D225): off until the player switches it on in Prefs. */
         bool getMcpServer() const
         {

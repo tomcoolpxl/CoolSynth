@@ -327,6 +327,7 @@ namespace prototypingFacts
             "pX.lfo1, pX.lfo2: per-voice LFOs (group lfo); pX.glfo1, pX.glfo2: the layer's global LFOs (group layerLfo)",
             "pX.genv: the layer's global envelope (group layerEnvelope)",
             "pX.step: the step sequencer (group stepSequencer); pX.chaos: the chaos source (group chaos)",
+            "pX.follow: the layer's envelope follower, Input, Attack, Release and Gain (group follower)",
             "pX.voice: glide, drift and the like (group voice); pX.play: mode, voices, unison, bend (group play)",
             "pX.mix: the layer's level, pan, pitch, key and velocity range, effects share (group mix)",
             "pX.mod1-mod24: the modulation matrix's rows; pX.fx1-fx8: the effect routes (both group matrix)",
@@ -385,6 +386,8 @@ namespace prototypingFacts
                 return "stepSequencer";
             if (head == "chaos")
                 return "chaos";
+            if (head == "follow")
+                return "follower"; // 0.27.0
             if (head == "voice")
                 return "voice";
             if (head == "play")

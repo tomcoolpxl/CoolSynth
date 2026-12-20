@@ -1,6 +1,6 @@
 {
-  "version": "0.26.0",
-  "count": 1319,
+  "version": "0.27.0",
+  "count": 1327,
   "idScheme": [
     "pA. / pB.: layer A / layer B (layer \"A\" or \"B\"); an id without either belongs to the whole sound (layer null)",
     "pX.g1-g3: the layer's sources (group source)",
@@ -14,6 +14,7 @@
     "pX.lfo1, pX.lfo2: per-voice LFOs (group lfo); pX.glfo1, pX.glfo2: the layer's global LFOs (group layerLfo)",
     "pX.genv: the layer's global envelope (group layerEnvelope)",
     "pX.step: the step sequencer (group stepSequencer); pX.chaos: the chaos source (group chaos)",
+    "pX.follow: the layer's envelope follower, Input, Attack, Release and Gain (group follower)",
     "pX.voice: glide, drift and the like (group voice); pX.play: mode, voices, unison, bend (group play)",
     "pX.mix: the layer's level, pan, pitch, key and velocity range, effects share (group mix)",
     "pX.mod1-mod24: the modulation matrix's rows; pX.fx1-fx8: the effect routes (both group matrix)",
@@ -1023,13 +1024,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1062,13 +1063,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1090,13 +1091,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1129,13 +1130,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1157,13 +1158,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1196,13 +1197,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1224,13 +1225,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1263,13 +1264,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1291,13 +1292,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1330,13 +1331,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1358,13 +1359,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1397,13 +1398,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1425,13 +1426,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1464,13 +1465,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1492,13 +1493,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1531,13 +1532,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1559,13 +1560,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1598,13 +1599,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1626,13 +1627,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1665,13 +1666,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1693,13 +1694,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1732,13 +1733,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1760,13 +1761,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1799,13 +1800,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1827,13 +1828,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1866,13 +1867,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1894,13 +1895,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1933,13 +1934,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -1961,13 +1962,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2000,13 +2001,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2028,13 +2029,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2067,13 +2068,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2095,13 +2096,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2134,13 +2135,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2162,13 +2163,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2201,13 +2202,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2229,13 +2230,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2268,13 +2269,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2296,13 +2297,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2335,13 +2336,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2363,13 +2364,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2402,13 +2403,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2430,13 +2431,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2469,13 +2470,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2497,13 +2498,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2536,13 +2537,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2564,13 +2565,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2603,13 +2604,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2631,13 +2632,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2676,13 +2677,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2704,13 +2705,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2749,13 +2750,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2777,13 +2778,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2822,13 +2823,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2850,13 +2851,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2895,13 +2896,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2923,13 +2924,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2968,13 +2969,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -2996,13 +2997,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -3041,13 +3042,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -3069,13 +3070,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -3114,13 +3115,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -3142,13 +3143,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -3187,13 +3188,13 @@
       "layer": "A",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -5781,13 +5782,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -5820,13 +5821,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -5848,13 +5849,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -5887,13 +5888,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -5915,13 +5916,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -5954,13 +5955,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -5982,13 +5983,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6021,13 +6022,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6049,13 +6050,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6088,13 +6089,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6116,13 +6117,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6155,13 +6156,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6183,13 +6184,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6222,13 +6223,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6250,13 +6251,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6289,13 +6290,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6317,13 +6318,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6356,13 +6357,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6384,13 +6385,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6423,13 +6424,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6451,13 +6452,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6490,13 +6491,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6518,13 +6519,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6557,13 +6558,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6585,13 +6586,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6624,13 +6625,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6652,13 +6653,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6691,13 +6692,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6719,13 +6720,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6758,13 +6759,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6786,13 +6787,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6825,13 +6826,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6853,13 +6854,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6892,13 +6893,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6920,13 +6921,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6959,13 +6960,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -6987,13 +6988,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7026,13 +7027,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7054,13 +7055,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7093,13 +7094,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7121,13 +7122,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7160,13 +7161,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7188,13 +7189,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7227,13 +7228,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7255,13 +7256,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7294,13 +7295,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7322,13 +7323,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7361,13 +7362,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7389,13 +7390,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7434,13 +7435,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7462,13 +7463,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7507,13 +7508,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7535,13 +7536,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7580,13 +7581,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7608,13 +7609,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7653,13 +7654,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7681,13 +7682,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7726,13 +7727,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7754,13 +7755,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7799,13 +7800,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7827,13 +7828,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7872,13 +7873,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7900,13 +7901,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -7945,13 +7946,13 @@
       "layer": "B",
       "kind": "choice",
       "min": 0,
-      "max": 29,
+      "max": 30,
       "default": 0,
       "unit": "",
       "choices": [
         "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure", "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1",
         "LFO 2", "GLFO 1", "GLFO 2", "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend", "Expression", "Chaos",
-        "Macro 5", "Macro 6", "Macro 7", "Macro 8"
+        "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Env Follower"
       ]
     },
     {
@@ -9214,6 +9215,76 @@
       "default": 0,
       "unit": "",
       "choices": [ "Kit", "Keymap", "Round Robin", "Random" ]
-    }
+    },
+    {
+      "id": "pA.follow.input",
+      "name": "A Follower Input",
+      "group": "follower",
+      "layer": "A",
+      "kind": "choice",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": "",
+      "choices": [ "This layer", "Other layer" ]
+    },
+    {
+      "id": "pA.follow.attack",
+      "name": "A Follower Attack",
+      "group": "follower",
+      "layer": "A",
+      "kind": "float",
+      "min": 0.1,
+      "max": 1000,
+      "default": 10,
+      "unit": "ms"
+    },
+    {
+      "id": "pA.follow.release",
+      "name": "A Follower Release",
+      "group": "follower",
+      "layer": "A",
+      "kind": "float",
+      "min": 1,
+      "max": 5000,
+      "default": 200,
+      "unit": "ms"
+    },
+    { "id": "pA.follow.gain", "name": "A Follower Gain", "group": "follower", "layer": "A", "kind": "float", "min": -24, "max": 24, "default": 0, "unit": "dB" },
+    {
+      "id": "pB.follow.input",
+      "name": "B Follower Input",
+      "group": "follower",
+      "layer": "B",
+      "kind": "choice",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "unit": "",
+      "choices": [ "This layer", "Other layer" ]
+    },
+    {
+      "id": "pB.follow.attack",
+      "name": "B Follower Attack",
+      "group": "follower",
+      "layer": "B",
+      "kind": "float",
+      "min": 0.1,
+      "max": 1000,
+      "default": 10,
+      "unit": "ms"
+    },
+    {
+      "id": "pB.follow.release",
+      "name": "B Follower Release",
+      "group": "follower",
+      "layer": "B",
+      "kind": "float",
+      "min": 1,
+      "max": 5000,
+      "default": 200,
+      "unit": "ms"
+    },
+    { "id": "pB.follow.gain", "name": "B Follower Gain", "group": "follower", "layer": "B", "kind": "float", "min": -24, "max": 24, "default": 0, "unit": "dB" }
   ]
 }

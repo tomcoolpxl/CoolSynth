@@ -159,7 +159,8 @@ namespace
     // (presets/EgIntConversion.h).
     // 27 (0.26.0): each source slot's Tune and Files, optional on load: Off and Kit when absent, the sound it had; a user
     // file's note beside its gain in USER_FILES ("pA_g1_note", "pA_g1_noteBy").
-    inline constexpr int processorStateFormatVersion = 27;
+    // 28 (0.27.0): each layer's envelope follower, optional on load: at its defaults when absent, read by nothing.
+    inline constexpr int processorStateFormatVersion = 28;
     inline constexpr int oldestLoadableStateVersion = 21; // 0.9.0's
     int stateVersionNow = processorStateFormatVersion;    // a later version's number, for tests (K1)
     inline constexpr char processorStateKindProperty[] = "kind";     // the sound's kind (D415), empty when not known
@@ -471,6 +472,9 @@ SynthAudioProcessor::SynthAudioProcessor()
         && juce::SystemStats::getEnvironmentVariable("COOLSYNTH_MULTICORE", "1") != "0")
         if (auto& options = pluginOptions(); options.containsKey("multiCore"))
             setMultiCore(options.getBoolValue("multiCore", true));
+    // So is its Quality (0.27.0): Standard when never chosen
+    if (inDaw())
+        setHighQuality(pluginOptions().getIntValue("quality", 0) == 1);
     // So is its velocity curve (D175): the player's keyboard is the computer's.
     if (inDaw())
         setVelocityCurve(pluginOptions().getIntValue("velocityCurve", normalCurve));
@@ -566,6 +570,33 @@ void SynthAudioProcessor::chooseMultiCore(bool on)
     else
     {
         pluginOptions().setValue("multiCore", on);
+        pluginOptions().saveIfNeeded();
+    }
+}
+
+void SynthAudioProcessor::setHighQuality(bool high)
+{
+    if (highQualityWanted.exchange(high, std::memory_order_relaxed) == high && synthEngine.highQualityPrepared() == high)
+        return;
+    synthEngine.setHighQuality(high);
+    if (! enginePrepared)
+        return; // taken up by the next prepareToPlay
+    // The voices' rate and the Drive's change only in prepare: prepared again at the host's rate and block, the audio
+    // held meanwhile (the wrappers and the app's player output silence while suspended), the new latency told.
+    suspendProcessing(true);
+    synthEngine.prepare(getSampleRate(), getBlockSize(), getTotalNumOutputChannels());
+    setLatencySamples(synthEngine.getLatencySamples());
+    suspendProcessing(false);
+}
+
+void SynthAudioProcessor::chooseHighQuality(bool high)
+{
+    setHighQuality(high);
+    if (rememberHighQuality)
+        rememberHighQuality(high);
+    else if (madeByHostOrApp()) // tests and tools leave the computer's file alone
+    {
+        pluginOptions().setValue("quality", high ? 1 : 0);
         pluginOptions().saveIfNeeded();
     }
 }
@@ -961,8 +992,10 @@ void SynthAudioProcessor::valueTreeRedirected(juce::ValueTree&)
 void SynthAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
     startFlightRecorderIfWanted();
+    synthEngine.setHighQuality(highQualityWanted.load(std::memory_order_relaxed)); // 0.27.0's Quality
     synthEngine.prepare(sampleRate, samplesPerBlock, getTotalNumOutputChannels());
     setLatencySamples(synthEngine.getLatencySamples());
+    enginePrepared = true;
     duplicateNotes.prepare(sampleRate);
     samplesSoFar = 0;
     clockIn.prepare(sampleRate); // 0.23.0: the clock's pulses are timed on samplesSoFar, which starts again here
@@ -976,6 +1009,7 @@ void SynthAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 
 void SynthAudioProcessor::releaseResources()
 {
+    enginePrepared = false;
     synthEngine.releaseResources();
 }
 

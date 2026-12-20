@@ -20,7 +20,8 @@ namespace coolsynth::presets
     // older sound's converted on load so it plays as before (EgIntConversion.h); the settings 0.23.0 adds besides.
     // 26 (0.26.0): each source slot's Tune and Files, optional on load: Off and Kit when absent, the sound it had; a user
     // file's note beside its gain in USER_FILES ("pA_g1_note", "pA_g1_noteBy").
-    inline constexpr int patchFormatVersion = 26;
+    // 27 (0.27.0): each layer's envelope follower, optional on load: at its defaults when absent, read by nothing.
+    inline constexpr int patchFormatVersion = 27;
     inline constexpr int oldestLoadablePatchVersion = 20; // 0.9.0's
     inline constexpr char defaultPatchExtension[] = ".cspatch";
 

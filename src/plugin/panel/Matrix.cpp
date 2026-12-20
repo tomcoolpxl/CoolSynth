@@ -92,7 +92,7 @@ namespace coolsynth::panel
         {
             using S = sv3::ModSource;
             static const S order[] { S::macro1, S::macro2, S::macro3, S::macro4, S::macro5, S::macro6, S::macro7, S::macro8,
-                                     S::env1, S::env2, S::env3, S::genv, S::lfo1, S::lfo2, S::glfo1, S::glfo2, S::step, S::chaos,
+                                     S::env1, S::env2, S::env3, S::genv, S::follower, S::lfo1, S::lfo2, S::glfo1, S::glfo2, S::step, S::chaos,
                                      S::drift, S::noteRandom, S::velocity, S::releaseVelocity, S::key, S::aftertouch, S::wheel,
                                      S::bend, S::expression };
             for (int i = 0; i < static_cast<int>(std::size(order)); ++i)
@@ -1362,7 +1362,7 @@ namespace coolsynth::panel
                 return p.macro[static_cast<std::size_t>(k)];
         switch (static_cast<S>(source))
         {
-            case S::env1: case S::env2: case S::env3: case S::genv: return p.envelope;
+            case S::env1: case S::env2: case S::env3: case S::genv: case S::follower: return p.envelope; // the follower 0.27.0
             case S::lfo1: case S::lfo2: case S::glfo1: case S::glfo2: case S::step: case S::chaos: case S::drift: return p.lfo;
             default: return p.ink;
         }
@@ -2805,7 +2805,7 @@ namespace coolsynth::panel
             using S = sv3::ModSource;
             const std::vector<std::vector<S>> groups {
                 { S::macro1, S::macro2, S::macro3, S::macro4, S::macro5, S::macro6, S::macro7, S::macro8 },
-                { S::env1, S::env2, S::env3, S::genv },
+                { S::env1, S::env2, S::env3, S::genv, S::follower }, // the follower 0.27.0
                 { S::lfo1, S::lfo2, S::glfo1, S::glfo2, S::step, S::chaos, S::drift, S::noteRandom },
                 { S::velocity, S::releaseVelocity, S::key, S::aftertouch, S::wheel, S::bend, S::expression } };
             std::vector<bool> placedAlready(static_cast<std::size_t>(names.size()), false);

@@ -460,6 +460,7 @@ namespace coolsynth::ui
             else if (local.startsWith("genv.")) source = Source::genv;
             else if (local.startsWith("step.")) source = Source::step;
             else if (local.startsWith("chaos.")) source = Source::chaos;
+            else if (local.startsWith("follow.")) source = Source::follower; // 0.27.0
             // Env 2 has no chip to drag since 0.11.0 (WP34): its step is the Env knob on Filter 1's card, or the menu
             if (source == Source::env2 && (sourcesRead(layer) & bit(source)) == 0)
                 return make("not routed", choiceOf(prefix + "p1.type") != 0 ? "turn up Env on " + names::nameOf(state, prefix + "p1")

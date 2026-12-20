@@ -362,5 +362,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout coolsynth::parameters::creat
     }
     // and every source slot's Tune and Files (0.26.0), after it: the last, so nothing before them moves
     layout.add(coolsynth::parameters::v3::makeOwnRecordingsGroup());
+    // and each layer's envelope follower (0.27.0), after them
+    layout.add(coolsynth::parameters::v3::makeFollowerGroup());
     return layout;
 }

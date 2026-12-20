@@ -36,7 +36,7 @@ namespace coolsynth::panel
 
     namespace sources
     {
-        enum class Kind { envelope, globalEnvelope, lfo, globalLfo, step, chaos, level };
+        enum class Kind { envelope, globalEnvelope, lfo, globalLfo, step, chaos, level, follower }; // follower 0.27.0
         enum class Family { envelope, lfo, hands };
 
         /** One source of the strip, in the page's order. */
@@ -118,8 +118,9 @@ namespace coolsynth::panel
         [[nodiscard]] Shape shapeOf(const Source&, const Settings&, float width);
         /** True when a source draws a line at its value now (no shape its settings fix). */
         [[nodiscard]] bool drawsLevel(const Source&, const Settings&);
-        /** The mark from the live record's layer, in the same box. */
-        [[nodiscard]] Mark markOf(const Source&, const Settings&, const coolsynth::synth::v3::LiveLayer&, float width);
+        /** The mark from the live record's layer, in the same box; `follower`: the layer's envelope follower now (0.27.0,
+            LiveFrame::followers, outside the layer's record). */
+        [[nodiscard]] Mark markOf(const Source&, const Settings&, const coolsynth::synth::v3::LiveLayer&, float width, float follower = 0.0f);
     }
 
     /** The source strip, WP29's modulation lane (0.10.0): a section with one kept image (the lane, its upright label, the
@@ -140,8 +141,8 @@ namespace coolsynth::panel
 
         /** The lane at `top` in the section, `laneHeight` high (Rack::Measures), its chips on its lines. */
         void place(float top, float laneHeight);
-        /** The live record: the marks move. */
-        void showLive(const coolsynth::synth::v3::LiveLayer&);
+        /** The live record: the marks move. `follower`: the layer's envelope follower (0.27.0). */
+        void showLive(const coolsynth::synth::v3::LiveLayer&, float follower = 0.0f);
         [[nodiscard]] juce::String says() const;
 
         class Chip;
@@ -200,6 +201,7 @@ namespace coolsynth::panel
         std::vector<std::unique_ptr<Chip>> chips;
         std::unique_ptr<AddTile> adder;
         coolsynth::synth::v3::LiveLayer lastLive {};
+        float lastFollower = 0.0f;
         float top = 4.0f, laneHeight = 170.0f;
         std::vector<bool> shownUsed;
         juce::String shownChosen;
@@ -223,7 +225,7 @@ namespace coolsynth::panel
 
         /** The plate at `top` in the section, 110 high, or its line when folded. */
         void place(float top, bool folded);
-        void showLive(const coolsynth::synth::v3::LiveLayer&);
+        void showLive(const coolsynth::synth::v3::LiveLayer&, float follower = 0.0f);
         [[nodiscard]] juce::String says() const;
         [[nodiscard]] std::vector<coolsynth::controls::Knob*> knobs() const;
         /** The source it shows, or none. */
@@ -238,6 +240,8 @@ namespace coolsynth::panel
         [[nodiscard]] juce::Rectangle<float> wordsArea() const;
         [[nodiscard]] juce::Rectangle<float> plateArea() const { return { plateX, top, cardWidth, plateHeight }; }
         [[nodiscard]] int whoLines() const { return 1 + movesWords.size() + sayWords.size(); }
+        /** The sentence under the name ("Follows a layer's loudness."), or empty: for tests. */
+        [[nodiscard]] juce::String sentence() const { return sayWords.joinIntoString(" "); }
 
         class Picture;
         class Steps;
@@ -300,6 +304,7 @@ namespace coolsynth::panel
         float cardWidth = plateWidth; // 0.15.0: as wide as what the card holds (layOutParts)
         bool folded = false;
         coolsynth::synth::v3::LiveLayer lastLive {};
+        float lastFollower = 0.0f;
         /** The head line's words after the name: what it moves and the sentence, one line. */
         [[nodiscard]] juce::String headWords() const;
         /** With knobs on the card the words go after the last knob's box, 15 on, in two lines (what it moves, the

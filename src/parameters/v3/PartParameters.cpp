@@ -435,7 +435,8 @@ namespace coolsynth::parameters::v3
             juce::StringArray n { "Off", "Velocity", "Release Velocity", "Key", "Note Random", "Aftertouch", "MPE Pressure",
                                   "MPE Slide", "Drift", "Env 1", "Env 2", "Env 3", "LFO 1", "LFO 2", "GLFO 1", "GLFO 2",
                                   "Global Env", "Step", "Macro 1", "Macro 2", "Macro 3", "Macro 4", "Mod Wheel", "Pitch Bend",
-                                  "Expression", "Chaos", "Macro 5", "Macro 6", "Macro 7", "Macro 8" };
+                                  "Expression", "Chaos", "Macro 5", "Macro 6", "Macro 7", "Macro 8",
+                                  "Env Follower" }; // 0.27.0, after the rest: a saved choice keeps its meaning
             jassert(n.size() == sv3::ModSources::count);
             return n;
         }();
@@ -788,6 +789,35 @@ namespace coolsynth::parameters::v3
         return group;
     }
 
+    juce::String followerParameterId(Part part, const char* field) { return partPrefix(part) + ".follow." + field; }
+
+    const juce::StringArray& followerInputNames()
+    {
+        static const juce::StringArray names { "This layer", "Other layer" };
+        return names;
+    }
+
+    std::unique_ptr<juce::AudioProcessorParameterGroup> makeFollowerGroup()
+    {
+        // 0.27.0: each layer's envelope follower, at the very end of the list so nothing before it moves; a state without
+        // them loads them at their defaults, and nothing reads a follower in it
+        auto group = std::make_unique<juce::AudioProcessorParameterGroup>("follower", "Env Follower", "|");
+        const sv3::FollowerSettings d;
+        for (const auto part : { Part::a, Part::b })
+        {
+            group->addChild(std::make_unique<Placed<juce::AudioParameterChoice>>(makeId(followerParameterId(part, "input")), "Follower Input",
+                                                                                  followerInputNames(), d.input));
+            group->addChild(floatParameter(followerParameterId(part, "attack"), "Follower Attack", logRange(0.1f, 1000.0f), 1000.0f * d.attackSeconds, msAttributes()));
+            group->addChild(floatParameter(followerParameterId(part, "release"), "Follower Release", logRange(1.0f, 5000.0f), 1000.0f * d.releaseSeconds, msAttributes()));
+            group->addChild(floatParameter(followerParameterId(part, "gain"), "Follower Gain", { -24.0f, 24.0f }, d.gainDb,
+                                           juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int)
+                                           {
+                                               return (v > 0.05f ? "+" : "") + juce::String(v, 1) + " dB";
+                                           })));
+        }
+        return group;
+    }
+
     std::unique_ptr<juce::AudioProcessorParameterGroup> makeEgTargetWheelGroup()
     {
         // 0.19.0 (D582): the designer's two engine controls. Last, so no parameter before them moves in the host's list
@@ -910,6 +940,10 @@ namespace coolsynth::parameters::v3
             g.stepGlide = state.getRawParameterValue(stepParameterId(part, "glide"));
             g.stepRetrigger = state.getRawParameterValue(stepParameterId(part, "retrigger"));
             g.chaosRate = state.getRawParameterValue(chaosParameterId(part));
+            g.followInput = state.getRawParameterValue(followerParameterId(part, "input"));
+            g.followAttack = state.getRawParameterValue(followerParameterId(part, "attack"));
+            g.followRelease = state.getRawParameterValue(followerParameterId(part, "release"));
+            g.followGain = state.getRawParameterValue(followerParameterId(part, "gain"));
         }
 
         for (int i = 0; i < sv3::matrixSlotCount; ++i)
@@ -1065,6 +1099,11 @@ namespace coolsynth::parameters::v3
             settings.step.glide = load(g.stepGlide, 0.5f);
             settings.step.retrigger = load(g.stepRetrigger, 1.0f) >= 0.5f;
             settings.chaosRateHz = load(g.chaosRate, 0.5f);
+            const sv3::FollowerSettings d; // 0.27.0
+            settings.follower.input = juce::jlimit(0, 1, loadInt(g.followInput, d.input));
+            settings.follower.attackSeconds = 0.001f * load(g.followAttack, 1000.0f * d.attackSeconds);
+            settings.follower.releaseSeconds = 0.001f * load(g.followRelease, 1000.0f * d.releaseSeconds);
+            settings.follower.gainDb = load(g.followGain, d.gainDb);
         }
 
         settings.voice.matrix = {};

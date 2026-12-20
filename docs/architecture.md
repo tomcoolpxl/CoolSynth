@@ -1,6 +1,6 @@
 # CoolSynth architecture
 
-CoolSynth is a polyphonic software synthesizer for Windows, a VST3 and CLAP plugin and a standalone app, written in
+CoolSynth is a polyphonic software synthesizer for Windows, the Mac and Linux, a VST3 and CLAP plugin (and an Audio Unit on the Mac) and a standalone app, written in
 C++20 with JUCE 9.0.5. This page describes how it is built: the engine, its threads, the interface, how sounds are
 stored, and where each part lives in the source.
 
@@ -50,7 +50,11 @@ fit half a block on the development machine, by each module's measured worst cas
 patch alone, the same live and bounced (`src/synth/v3/VoiceCost.h`, D222); the screen shows it. A released voice
 whose one-shot recording has ended frees itself once it has been silent for 100 ms, instead of running out its
 release (`Voice::canEndEarly`). The voices run near 96 kHz: at twice a host's rate up to 48 kHz, at its own from
-88.2 kHz (`Part::oversampleFor`, D258). Live and short of time, the quietest released voice fades out (D222).
+88.2 kHz (`Part::oversampleFor`, D258). Quality High in Preferences (0.27.0, D626), the computer's like Multicore,
+runs them at twice that, near 192 kHz, brought down by two half-band stages (`HalfBandDecimator4x`, the outer one
+wider), and the Drive effect at 4x; Standard is the sound of every version before, bit for bit. The voice cap stays
+priced at Standard, so a patch plays the same notes at both. Measured with the cost report (D626), percent of a 256-sample block at 48 kHz for sixteen voices: a saw through the Ladder 20.5 at Standard and 40.8 at High, FM4 22.1 and 44.4, empty voices 8.1 and 16.0; about twice. Live and short of time, the quietest
+released voice fades out (D222).
 
 In the code a layer is a `Part` (`src/synth/v3/Part.h`), and a whole sound, both layers with their inserts,
 the master slots, the mix and the master gain, is a `SoundUnit` (`src/synth/v3/SoundUnit.h`). The two names
@@ -152,7 +156,12 @@ Per layer, shared by its voices:
 - **A 16-step sequencer** with a slide and an accent per step, 1 to 16 steps, locked to the tempo.
 - **Eight macros**, the sound's (D380: both layers are given the same 8, `macroCount` in `Part.h`; macros 5 to 8
   come after Chaos in `ModSource`, so every saved source number keeps its meaning), **chaos** (a slow random
-  walk), the mod wheel, pitch bend and the expression pedal (CC 11). The macros, Brightness, the wheel, pressure
+  walk), the mod wheel, pitch bend and the expression pedal (CC 11). **An envelope follower** (0.27.0, source 30
+  after Macro 8, `EnvelopeFollower` in `GlobalModulators.h`) follows this layer's or the other layer's voices,
+  after the headroom and before the effects: each frame's peak on a grid of the sound unit's own, then a one-pole
+  Attack and Release and a Gain. While a routing reads it, both layers render in frame-sized pieces, A then B, so a
+  layer can follow the other without a block's delay and the host's block size never changes the sound; with none,
+  a layer renders whole blocks as before. The pieces cost a saw through the Ladder in sixteen voices 22.9 % of a block against 20.5 % whole, so the voice cap counts 0.15 % more a voice while a follower is read (VoiceCost.h). The macros, Brightness, the wheel, pressure
   and the pedal move over 10 ms at any block size, in the voices and on the effects; bend is taken as it comes.
 
 **The matrix** (`src/synth/v3/ModMatrix.h`) has 24 routings per layer. Each routing has a source, a
@@ -169,7 +178,7 @@ MPE, each note with its own bend, pressure and slide, is planned and not built.
 The live tap (`src/synth/v3/LiveTap.h`, D375) is the one way modulation reaches the screen: once per block the playing sound's unit fills a record, per layer the newest sounding voice's sources, what each slot was given, its envelopes and LFOs, the inserts after the effect routes and the peak, and for the whole sound the master effects and its peak.
 - Since D382 the engine publishes it after its sum and soft clip, adding the main output's peak (a sound fading out after a change included) and whether the clip worked; the effects' values are those they are processed with, after Space.
 - Since WP10 it carries each block's waveform for the glass (`src/synth/v3/LiveTrace.h`): two cycles of the lowest note from a rising zero crossing, every voice of the slot summed, 128 points, taken 60 times a second; how far each envelope is through its stage, the global envelope's stage, and the Amp's level and pan in use. 6356 bytes, about 20 us of a 128-sample block with every slot filled.
-- Since 0.10.2 (WP32) three blocks follow, the old fields unmoved: the meters (every stage's peak, voice stages as the loudest single voice, held by the engine until a window takes the record), the scope (two cycles of the newest voice or a bus, period-locked, since 0.10.4 starting at the latest rising crossing when it loses the lock, as under a fast vibrato; 192 min-max columns, its stage asked with `LiveTap::askScope`) and each layer's arp (step, cycle, Euclidean step, notes held). 7152 bytes, about 7 us more a block; with no window showing none of it runs.
+- Since 0.10.2 (WP32) three blocks follow, the old fields unmoved: the meters (every stage's peak, voice stages as the loudest single voice, held by the engine until a window takes the record), the scope (two cycles of the newest voice or a bus, period-locked, since 0.10.4 starting at the latest rising crossing when it loses the lock, as under a fast vibrato; 192 min-max columns, its stage asked with `LiveTap::askScope`) and each layer's arp (step, cycle, Euclidean step, notes held). Each layer's envelope follower after them (0.27.0): 7160 bytes, about 7 us more a block; with no window showing none of it runs.
 - It sits behind a sequence lock for one writer, so a window copies it without the audio ever waiting; `src/plugin/LiveState` owns it and counts the windows showing.
 - The record is the newest block's, so since 0.9.7 `LiveState` also holds the main output's highest peaks and any clip from every block until the window takes them (atomics, from the processor after the engine renders), and the meter's red stays 1.5 s; with no record for 0.25 s the meters and the scope rest.
 - Since 0.9.7 the cards' screens draw from the record too while a note sounds: a source's picture at its values in use, a filter's thin second curve. The Compressor's curve comes from the engine's own `Compressor::staticGainReductionDb` (0.10.4).

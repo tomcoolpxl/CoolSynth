@@ -695,6 +695,7 @@ public:
         coolsynth::midi::ControllerSetup::instance().useForTesting({}); // nothing written to this computer's setup
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->rememberMultiCore = [](bool) {};       // nor to its plugin options
+        synth->rememberHighQuality = [](bool) {};     // (0.27.0's Quality too)
         synth->rememberVelocityCurve = [](int) {};
         std::unique_ptr<juce::AudioProcessorEditor> editor(synth->createEditorAndMakeActive());
         auto* panel = dynamic_cast<PanelEditor*>(editor.get());
@@ -719,13 +720,13 @@ public:
     {
         auto& board = panel.board();
         auto& prefs = board.prefs();
-        const juce::StringArray hostLeft { "Sound", "MIDI controller", "Keyboard size", "Reset" };
+        const juce::StringArray hostLeft { "Sound", "MIDI controller", "Keyboard size", "Reset", "Quality" }; // Quality 0.27.0
         const juce::StringArray hostRight { "Multicore", "Velocity curve", "Theme", "Knob value arcs", "Window size" };
         // 0.10.1: in the app the Window size row makes two columns too tall for the closed lid's 592 (0.15.0): three, Window size
         // under Knob value arcs (WP22 pick 1 A), the foot's lines in the head; 0.25.0 (D604): the same at 590, Play and
         // Keys shown (two columns need 592 and the shadow's 11)
         const std::vector<juce::StringArray> three { { "Sound", "Audio and MIDI", "MIDI controller", "Keyboard size" },
-                                                     { "Reset", "Multicore", "Velocity curve" },
+                                                     { "Reset", "Multicore", "Quality", "Velocity curve" },
                                                      { "Theme", "Knob value arcs", "Window size", "MCP server" } };
         // the longest words: the longest ready controller's name, the MCP's longest line, a computer of 64 cores (the page's)
         juce::String longestController;
@@ -828,6 +829,11 @@ public:
         expectEquals(coolsynth::midi::ControllerSetup::instance().keyboardKeys(), 0);
         expect(click("prefs.multicore.off") && ! synth.multiCore(), "Multicore off");
         expect(click("prefs.multicore.auto") && synth.multiCore(), "and on");
+        // 0.27.0: Quality, High prepares the engine again at once when prepared (here not: taken up at the next prepare)
+        expect(click("prefs.quality.high") && synth.highQuality(), "Quality High");
+        panel.frameNow();
+        expect(panel.describeForMcp().contains("prefs.quality.high: button, High (chosen)"), "its lens lit");
+        expect(click("prefs.quality.standard") && ! synth.highQuality(), "and Standard");
         expect(click("prefs.velocity.hard") && synth.velocityCurve() == SynthAudioProcessor::hardCurve, "a hard curve");
         expect(click("prefs.velocity.soft") && synth.velocityCurve() == SynthAudioProcessor::softCurve, "a soft curve");
         expect(click("prefs.velocity.normal") && synth.velocityCurve() == SynthAudioProcessor::normalCurve, "normal");
@@ -1434,7 +1440,9 @@ public:
             ++counts[static_cast<std::size_t>(juce::jlimit(0, 3, r.column))];
             lit += r.ticked ? 1 : 0;
         }
-        expect(counts[0] == 8 && counts[1] == 4 && counts[2] == 8 && counts[3] == 9, "8, 4, 8 and 9 (Playing with MPE's two)");
+        expect(counts[0] == 8 && counts[1] == 5 && counts[2] == 8 && counts[3] == 9,
+               "8, 5, 8 and 9 (Playing with MPE's two; 0.27.0: the Env follower the fifth envelope): "
+                   + juce::String(counts[0]) + ", " + juce::String(counts[1]) + ", " + juce::String(counts[2]) + ", " + juce::String(counts[3]));
         expectEquals(lit, 1, "the row's source lit");
         expect(rowCalled(menu, "MPE Pressure") != nullptr || rowCalled(menu, "Pressure") != nullptr || counts[3] == 9, "MPE under Playing");
         inside(panel, "source");

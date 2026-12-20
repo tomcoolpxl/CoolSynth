@@ -343,10 +343,16 @@ public:
             expect(firstText(call(R"({"name":"click","arguments":{"name":"prefs"}})")).startsWith("Clicked prefs"));
             auto prefsScreen = readScreen();
             for (const char* nameText : { "prefs.close", "prefs.theme.graphite", "prefs.theme.silver", "prefs.valueArcs.on", "prefs.valueArcs.off",
-                                      "prefs.keyboard.25", "prefs.multicore.auto", "prefs.velocity.soft", "prefs.controller", "prefs.windowSize.75",
+                                      "prefs.keyboard.25", "prefs.multicore.auto", "prefs.quality.standard", "prefs.quality.high",
+                                      "prefs.velocity.soft", "prefs.controller", "prefs.windowSize.75",
                                       "prefs.windowSize.100", "prefs.windowSize.125", "prefs.windowSize.150", "prefs.windowSize.200", "prefs.windowSize.says" })
                 expect(prefsScreen.contains("  " + juce::String(nameText) + ": "), juce::String("read_screen lacks ") + nameText);
             expect(prefsScreen.contains("Not clicked through here"));
+            // 0.27.0: Quality clicked by name, and back (a test program writes no settings file)
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"prefs.quality.high"}})")).startsWith("Clicked prefs.quality.high"));
+            expect(synth->highQuality(), "Quality High through the MCP");
+            expect(firstText(call(R"({"name":"click","arguments":{"name":"prefs.quality.standard"}})")).startsWith("Clicked prefs.quality.standard"));
+            expect(! synth->highQuality(), "and Standard");
             const auto stripGraphite = call(R"({"name":"screenshot","arguments":{"area":"playStrip","zoom":1}})")["result"]["content"][0]["data"].toString();
             expect(firstText(call(R"({"name":"click","arguments":{"name":"prefs.theme.silver"}})")).startsWith("Clicked prefs.theme.silver"));
             expectEquals(synth->panelTheme(), 1);

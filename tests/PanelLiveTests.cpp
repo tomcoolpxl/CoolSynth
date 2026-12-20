@@ -386,7 +386,7 @@ public:
         const int editorTop = rack.editorTop();
         expectEquals(editorTop, 279 + 86, "the editor's top under the pinned row");
         auto& strip = rack.strip();
-        expectEquals(strip.chipCount(), 19, "nineteen chips, those shown in the lane");
+        expectEquals(strip.chipCount(), 20, "twenty chips, those shown in the lane (0.27.0: the Env follower)");
         int column = 0;
         for (int i = 0; i < strip.chipCount(); ++i)
         {
@@ -573,7 +573,7 @@ public:
         int used = 0;
         for (int i = 0; i < strip.chipCount(); ++i)
             used += strip.used(i) ? 1 : 0;
-        expectEquals(used, 19, "every source used");
+        expectEquals(used, 20, "every source used (0.27.0: the Env follower the twentieth)");
         board.showLive(madeUpRecord(), 10.0);
         const auto markOf = [&](const juce::String& key) { return strip.markArea(chipIndex(key)); };
         const auto chipOf = [&](const juce::String& key) { return strip.chip(chipIndex(key)).getBounds(); };

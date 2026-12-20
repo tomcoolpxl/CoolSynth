@@ -297,6 +297,17 @@ public:
     void chooseMultiCore(bool on);
     /** Set by the standalone app: where it keeps the Multi-core choice. Message thread. */
     std::function<void(bool)> rememberMultiCore;
+    /** Quality (0.27.0, D624): Standard, the default and the sound of every version before, or High, the voices at twice
+        Standard's rate and the Drive effect at 4x. The computer's, as Multi-core, for playing and bouncing alike; no host
+        parameter. Applied at once: a prepared engine is prepared again with processing held, and the host told the new
+        latency. Message thread. */
+    void setHighQuality(bool high);
+    [[nodiscard]] bool highQuality() const noexcept { return highQualityWanted.load(std::memory_order_relaxed); }
+    /** As chooseMultiCore: applied now and remembered (rememberHighQuality in the app, else per computer; tests and tools
+        write nothing). */
+    void chooseHighQuality(bool high);
+    /** Set by the standalone app: where it keeps the Quality choice. Message thread. */
+    std::function<void(bool)> rememberHighQuality;
     /** Set by the standalone app: opens its audio and MIDI settings; the panel's Options offers it when set. */
     std::function<void()> showAudioSettings;
     /** Set by the standalone app (U2): why no sound can be heard, "No audio output: no device is open", or empty while a
@@ -923,6 +934,8 @@ private:
     std::atomic<std::uint32_t> soundGeneration { 0 }; // counts presets and states loaded (D158)
     std::atomic<std::uint32_t> loadsCounted { 0 };    // counts every load, changed or not (loadsMade)
     std::atomic<bool> multiCoreWanted { juce::SystemStats::getEnvironmentVariable("COOLSYNTH_MULTICORE", "1") != "0" };
+    std::atomic<bool> highQualityWanted { false }; // 0.27.0's Quality, Standard until chosen
+    bool enginePrepared = false;                   // between prepareToPlay and releaseResources: Quality prepares again
     std::atomic<int> velocityCurveWanted { normalCurve }; // D175
     std::atomic<bool> screenHold { false }; // D184
     bool screenSustainSent = false;         // audio thread

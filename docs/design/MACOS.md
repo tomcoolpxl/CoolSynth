@@ -31,7 +31,7 @@ The engine:
   (`C:\ProgramData\CoolSynth\Library` on Windows); on macOS that is `/Library` or `~/Library/Application Support`.
 
 The plugin and the panel:
-- `CMakeLists.txt`: the formats are Standalone and VST3 (plus the CLAP); AU must be added for Logic and GarageBand.
+- `CMakeLists.txt`: the formats are Standalone, VST3 and AU (plus the CLAP); the AU since 0.27.0.
   The MSVC settings (static runtime, the optimised Debug flags) need macOS equivalents; the user VST3 copy folder is
   Windows' only.
 - `src/interface/MiniLab3Driver.*`: written around Windows MIDI Services sharing the MiniLab's port (Windows 11 24H2).
@@ -102,7 +102,9 @@ Each step ends in something that runs; the research's phases have the detail.
   - Fix what Clang rejects, the three folders, the library in `~/Music/CoolSynth`.
   - Run the test program; give the exact-number tests their Mac references.
   - Play every room against Windows renders.
-- The formats: AU and CLAP; auval, pluginval, clap-validator; Logic, GarageBand, Ableton, FL Studio, Reaper, Bitwig.
+- The formats: AU and CLAP, done (the AU since 0.27.0, auval in the release's Mac job; auval passed on GitHub's runner, macos.yml run 50555272696,
+  aumu Csyn Tcpx; Logic and GarageBand listing it not checked yet); pluginval, clap-validator;
+  Logic, GarageBand, MainStage, Ableton, FL Studio, Reaper, Bitwig.
 - Speed: sse2neon for the SSE paths, the helper threads on macOS joined to the host's audio workgroup, the voice cap's
   costs measured on the Mac.
 - The audio-thread watch ported with fishhook.
