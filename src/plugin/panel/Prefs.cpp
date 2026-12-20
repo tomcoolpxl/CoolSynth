@@ -137,6 +137,8 @@ namespace coolsynth::panel
                 size.push_back(std::move(b));
             }
             choices(multi, { "Auto", "Off" }, [this](int i) { return synth.multiCore() == (i == 0); }, [this](int i) { synth.chooseMultiCore(i == 0); });
+            // 0.27.0: Quality, the computer's, as Multicore
+            choices(quality, { "Standard", "High" }, [this](int i) { return synth.highQuality() == (i == 1); }, [this](int i) { synth.chooseHighQuality(i == 1); });
             choices(curve, { "Soft", "Normal", "Hard" }, [this](int i) { return synth.velocityCurve() == i; }, [this](int i) { synth.chooseVelocityCurve(i); });
             // the looks, Ice first (0.11.0: Ice is the default); the saved numbers stay 0 Fresh, 1 Ice
             choices(theme, { "Ice", "Fresh" }, [this](int i) { return synth.panelTheme() == 1 - i; },
@@ -169,6 +171,7 @@ namespace coolsynth::panel
             });
             resetSays = says(0, [] { return juce::String("Loads the default sound and clears layer B. Continue?"); });
             multiSays = says(1, [this] { return synth.multiCore() ? juce::String("Auto: voices run on several CPU cores.") : juce::String("Off: everything on the audio thread."); });
+            qualitySays = says(1, [this] { return synth.highQuality() ? juce::String("High: cleaner highs, about twice the CPU.") : juce::String("Standard: the usual sound and CPU."); });
             curveSays = says(1, [this]
             {
                 const int c = synth.velocityCurve();
@@ -203,7 +206,7 @@ namespace coolsynth::panel
         std::vector<CapButton*> allCaps()
         {
             std::vector<CapButton*> all { &close, &save, &audio, &controller, &reset, &resetYes, &resetNo };
-            for (auto* set : { &keySize, &multi, &curve, &theme, &arcs, &size, &mcp, &clock })
+            for (auto* set : { &keySize, &multi, &quality, &curve, &theme, &arcs, &size, &mcp, &clock })
                 for (auto& b : *set)
                     all.push_back(b.get());
             return all;
@@ -211,7 +214,7 @@ namespace coolsynth::panel
 
         std::vector<Readout*> allSays()
         {
-            return { audioSays.get(), controllerSays.get(), keysSays.get(), resetSays.get(), multiSays.get(), curveSays.get(), mcpSays.get(),
+            return { audioSays.get(), controllerSays.get(), keysSays.get(), resetSays.get(), multiSays.get(), qualitySays.get(), curveSays.get(), mcpSays.get(),
                      sizeSays.get(), sizeMore.get(), clockSays.get() };
         }
 
@@ -255,6 +258,9 @@ namespace coolsynth::panel
             else
                 all.push_back({ "Reset", { &reset }, nullptr, three ? 1 : 0 });
             all.push_back({ "Multicore", caps(multi), multiSays.get(), 1 });
+            // 0.27.0: in two columns under Reset, the left one (a sixth row on the right is too tall for a host's 587); in
+            // three after Multicore
+            all.push_back({ "Quality", caps(quality), qualitySays.get(), three ? 1 : 0 });
             all.push_back({ "Velocity curve", caps(curve), curveSays.get(), 1 });
             if (withClock && three)
                 all.push_back({ "MIDI clock in", caps(clock), clockSays.get(), 1 });
@@ -430,8 +436,8 @@ namespace coolsynth::panel
         Prefs& owner;
         SynthAudioProcessor& synth;
         CapButton close, save, audio, controller, reset, resetYes, resetNo;
-        std::vector<std::unique_ptr<CapButton>> keySize, multi, curve, theme, arcs, size, mcp, clock;
-        std::unique_ptr<Readout> audioSays, controllerSays, keysSays, resetSays, multiSays, curveSays, mcpSays, sizeSays, sizeMore, clockSays;
+        std::vector<std::unique_ptr<CapButton>> keySize, multi, quality, curve, theme, arcs, size, mcp, clock;
+        std::unique_ptr<Readout> audioSays, controllerSays, keysSays, resetSays, multiSays, qualitySays, curveSays, mcpSays, sizeSays, sizeMore, clockSays;
         Readout cpuLoad, cpuCores;
         std::map<const CapButton*, juce::Rectangle<float>> capAreas;
         std::vector<Item> shown;
@@ -523,6 +529,8 @@ namespace coolsynth::panel
             named.push_back({ "prefs.keyboard." + (sizes[i] == 0 ? juce::String("off") : juce::String(sizes[i])), plate->keySize[i].get() });
         named.push_back({ "prefs.multicore.auto", plate->multi[0].get() });
         named.push_back({ "prefs.multicore.off", plate->multi[1].get() });
+        named.push_back({ "prefs.quality.standard", plate->quality[0].get() }); // 0.27.0
+        named.push_back({ "prefs.quality.high", plate->quality[1].get() });
         named.push_back({ "prefs.velocity.soft", plate->curve[0].get() });
         named.push_back({ "prefs.velocity.normal", plate->curve[1].get() });
         named.push_back({ "prefs.velocity.hard", plate->curve[2].get() });

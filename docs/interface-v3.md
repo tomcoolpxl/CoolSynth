@@ -295,6 +295,7 @@ Under the tiles, one settings card for the chosen tile, 96 high and as wide as w
 - An LFO: Shape, Rate, Delay, Fade, then Sync, Division, Phase, Retrigger and One shot, and Wheel on Voice LFO 1 and on Layer LFO 1. Its Smooth Random shape reads `Rnd glide` under the knob.
 - Sync, Retrigger, One shot, and an envelope's Loop and Trigger are upright switches in a knob's place: a click or Space flips one, one undo step; a drag and the arrow keys work too. Rate stays a knob.
 - The step sequencer: Division, Length, Glide and Retrigger, and 16 steps: drag a step up or down, click its top to slide into it, its foot to accent it (or Accent in its menu).
+- Env follower follows how loud a layer plays, its tile with the envelopes: Input (This layer or Other layer), Attack, Release and Gain. On layer B with Input Other layer it follows A, so B can duck under A.
 - Chaos has Rate; the other playing sources (Key, Aftertouch and the rest) have no settings and say `No settings.`
 - The card folds to one line, `Modulator: click a source to edit`, from the triangle before its name; folded, a click on a tile unfolds it with that source's settings.
 
@@ -505,6 +506,7 @@ Prefs or a click on the CPU reading opens Preferences, two columns with CoolSynt
 - MIDI clock in, in the app only: Off, Tempo (follows a clock's tempo and keeps it when the clock stops), Tempo + Start/Stop. A line under it shows the tempo followed.
 - Reset: Reset sound…, which loads the default sound and clears layer B after asking.
 - Multicore: Auto or Off (voices on several CPU cores, or everything on the audio thread).
+- Quality: Standard or High, for this computer, playing and bouncing alike. High runs the voices at twice the rate and the Drive effect at 4x, for cleaner highs at more CPU; the DAW is told the new latency.
 - Velocity curve: Soft, Normal, Hard.
 - Theme: Ice, Fresh.
 - Knob value arcs: On, Off.

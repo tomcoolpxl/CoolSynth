@@ -262,7 +262,7 @@ c.rect(VX + 6, VY - 6, VW, VH, "surface", "line", rx=8)
 c.rect(VX + 3, VY - 3, VW, VH, "surface", "line", rx=8)
 c.rect(VX, VY, VW, VH, "surface", "line", rx=8, sw=1.3)
 c.text(VX + 18, VY + 19, [R("VOICE", w=700, f="ink", ls=0.8),
-                          R("up to 16 at once · each one computed at 2× the sample rate", f="ink2", dx=10)],
+                          R("up to 16 at once · computed at 2× the sample rate, 4× at Quality High", f="ink2", dx=10)],
        size=11.5, maxw=VW - 30)
 
 
@@ -309,7 +309,7 @@ SX = 1236
 c.arrow([(1192, MIDY), (SX - 11, MIDY)])
 c.circle(SX, MIDY, 11)
 c.text(SX, MIDY + 4.5, "Σ", size=13, weight=700, fill="ink", anchor="middle")
-c.text(SX, MIDY + 27, "2× → 1×", size=10, fill="ink2", anchor="middle")
+c.text(SX, MIDY + 27, "2× (4×) → 1×", size=10, fill="ink2", anchor="middle")
 
 IXS, IW = [1262, 1315, 1368], 42
 c.arrow([(SX + 11, MIDY), (IXS[0], MIDY)], head=7)
@@ -362,7 +362,8 @@ y = MBY + 42
 y = item(572, y, 346, "2 global LFOs", "one phase for all voices; song-position lock")
 y = item(572, y, 346, "Global envelope", "from a phrase’s first key, or from every key")
 y = item(572, y, 346, "16-step sequencer", "slide per step, 1 to 16 steps, tempo-locked")
-y = item(572, y, 346, "8 macros (the sound's) · chaos · wheel · bend · pedal", "(chaos: a slow random walk; pedal: CC 11)")
+y = item(572, y, 346, "8 macros · chaos · follower · wheel · bend · pedal",
+         "(chaos: a slow random walk; follower: a layer's level; pedal: CC 11)")
 pl = "planned: MPE, each note with its own bend, pressure and slide"
 y += 6
 c.rect(566, y - 14, measure(pl, 11, italic=True) + 14, 20, fill=None, stroke="ink3", rx=4, sw=1.1, dash="4 3")
@@ -516,7 +517,7 @@ PROC_ROWS = [
     ("Drive", "Soft, hard or tube curve with tone; anti-aliased."),
 ]
 FX_ROWS = [
-    ("Drive", "saturation, shaped at 2× oversampling"),
+    ("Drive", "saturation, shaped at 2× oversampling, 4× at Quality High"),
     ("Lo-fi", "wow, flutter, hiss, crackle, bandwidth, bit and rate crush"),
     ("Modulation", "phaser · flanger with feedback of either polarity · chorus · Vintage Chorus: two BBD-style "
                    "lines on one triangle, the bass left dry"),
@@ -609,7 +610,8 @@ cards = [
         [R("Instruments load in the background; a note never waits for the disk.")],
     ]),
     dict(x=1196, w=380, title="2× VOICES", sub="and FM that does not fold back", paras=[
-        [R("Every voice is computed at twice the sample rate and brought down once per layer.")],
+        [R("Every voice is computed at twice the sample rate and brought down once per layer; at Quality "
+           "High, four times, in two half-band stages.")],
         [R("FM2 and FM4 also hold the index, note by note, where the first sideband that would fold back into "
            "the audible band stays under −80 dB. Low and middle notes never reach the limit.")],
         [R("Measured: with index 10 asked for on a 2 kHz carrier, the largest alias below 20 kHz sits at "

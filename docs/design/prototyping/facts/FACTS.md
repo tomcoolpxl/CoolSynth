@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.26.0.
+Version 0.27.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -31,6 +31,7 @@ After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and comm
 - pX.lfo1, pX.lfo2: per-voice LFOs (group lfo); pX.glfo1, pX.glfo2: the layer's global LFOs (group layerLfo)
 - pX.genv: the layer's global envelope (group layerEnvelope)
 - pX.step: the step sequencer (group stepSequencer); pX.chaos: the chaos source (group chaos)
+- pX.follow: the layer's envelope follower, Input, Attack, Release and Gain (group follower)
 - pX.voice: glide, drift and the like (group voice); pX.play: mode, voices, unison, bend (group play)
 - pX.mix: the layer's level, pan, pitch, key and velocity range, effects share (group mix)
 - pX.mod1-mod24: the modulation matrix's rows; pX.fx1-fx8: the effect routes (both group matrix)
@@ -51,13 +52,14 @@ Units:
 
 ## Counts
 
-- 1319 settings.
+- 1327 settings.
   - arp: 53
   - chaos: 2
   - chord: 24
   - effect: 168
   - envelope: 84
   - filter: 84
+  - follower: 8
   - layerEnvelope: 26
   - layerLfo: 36
   - lfo: 36
@@ -421,15 +423,15 @@ have the same fields as the first.
 
 ### matrix
 
-- pA.mod1.src: A Mod 1 Source, choice of 30: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 18 more; default Off
+- pA.mod1.src: A Mod 1 Source, choice of 31: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
 - pA.mod1.dst: A Mod 1 Destination, choice of 95: Off, Pitch, VCA, Pan, LFO 1 Rate, LFO 2 Rate, G1 Pitch, G1 Level, G1 Pan, G1 Amount, G1 Param 1, G1 Param 2 and 83 more; default Off
 - pA.mod1.amount: A Mod 1 Amount, -1 to 1 %, default 0
-- pA.mod1.via: A Mod 1 Via, choice of 30: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 18 more; default Off
+- pA.mod1.via: A Mod 1 Via, choice of 31: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
 - pA.mod1.curve: A Mod 1 Curve, choice of 6: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized; default Linear
-- pA.fx1.src: A FX Route 1 Source, choice of 30: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 18 more; default Off
+- pA.fx1.src: A FX Route 1 Source, choice of 31: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
 - pA.fx1.dst: A FX Route 1 Destination, choice of 145: Off, I1 Param 1, I1 Param 2, I1 Param 3, I1 Param 4, I1 Param 5, I1 Param 6, I1 Param 7, I1 Param 8, I1 Param 9, I1 Param 10, I1 Param 11 and 133 more; default Off
 - pA.fx1.amount: A FX Route 1 Amount, -1 to 1 %, default 0
-- pA.fx1.via: A FX Route 1 Via, choice of 30: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 18 more; default Off
+- pA.fx1.via: A FX Route 1 Via, choice of 31: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
 - pA.fx1.curve: A FX Route 1 Curve, choice of 6: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized; default Linear
 - pA.mod1.bypass: A Mod 1 Bypass, off or on, default off
 - pA.fx1.bypass: A FX Route 1 Bypass, off or on, default off
@@ -490,6 +492,13 @@ have the same fields as the first.
 - pA.play.voiceSpread: A Voice Spread, 0 to 1 %, default 0
 - pA.play.bendRange: A Bend Range, 0 to 24, default 2
 - pA.play.glideLegato: A Glide Legato Only, off or on, default off
+
+### follower
+
+- pA.follow.input: A Follower Input, choice of 2: This layer, Other layer; default This layer
+- pA.follow.attack: A Follower Attack, 0.1 to 1000 ms, default 10
+- pA.follow.release: A Follower Release, 1 to 5000 ms, default 200
+- pA.follow.gain: A Follower Gain, -24 to 24 dB, default 0
 
 ## The fonts
 

@@ -29,11 +29,28 @@ Left open by 0.26.0's runs (D623, D625):
   the owner: the four app parts alone on GitHub before a UI release's tag, about 8 minutes each.
 - The test program's exit prints the C runtime's leak dump: 9 blocks of 24 bytes without names, chained like
   JUCE's own per-thread list; not proven, and not known since when.
+- A hardware fader has precedence: its first touch takes the setting to the fader's place (the owner's rule, 2026-12-20). Under -60 dB a layer is switched off while Volume reads a number such as -63.7 dB; reading Off there is an idea, not decided.
+- The own-recordings test group plays dropped files only with Tune Off: add a render with Tune Auto.
+- A test instance started with COOLSYNTH_SETTINGS_FILE still seems to write the player's
+  %APPDATA%/CoolSynth/plugin.options (its file time changed at 23:35 on 2026-12-19 while only such an instance ran):
+  check, and bring it under the same rule.
 
-0.27.0, named by the owner (D622, D624), not built yet: the Audio Unit for the Mac, an envelope follower on each
-layer (its own layer or the other one), Quality as a Preferences line (Standard, High). The preparation is
-`build/research/prep-0270.md`. Open after its tag, for the owner's Mac: whether Logic and GarageBand list the
-unsigned Audio Unit.
+For the release after 0.27.0, decided by the owner (D627): End on the Sample card, one setting beside Start with its mark on the card's wave; a note that does not loop stops there; old sounds at 100 %, bit for bit. No editor view and no dragging on the wave.
+
+Left open by 0.27.0 (D626), built but not tagged:
+- On the Mac the app test program fails in three places, none in the release's files: 'Ctrl+Z undid the load' (Playing without a keyboard (0.9.5), letters with Ctrl); the Prototyping facts' settings.json and FACTS.md read differently than the committed ones; '0.18.2: the faster panel, the same pixels', a Matrix list notch redrawn in place, 9583 pixels differ, three checks. The Mac's tests had not run for weeks.
+- The Audio Unit is built and checked only on GitHub's Mac: auval passed there ("AU VALIDATION SUCCEEDED", aumu Csyn
+  Tcpx; macos.yml run 50555272696 on 524b3ab8). Still the owner's Mac: whether Logic, GarageBand and MainStage list and play the
+  unsigned Audio Unit, its programs in Logic's menu, its automation lanes.
+- Nobody has played Quality High or the envelope follower by ear; the tests measure level, folding and clicks.
+- With a follower moving a filter's cutoff, blocks of 17 and 256 differ in the last bits (under -120 dB), as they
+  already did with a layer LFO on a cutoff: twelve modules restart a cut cell's ramp step from where it stopped
+  (Module.h, rampLength). A step kept per cell would make any block bit for bit, but changes every saved sound's last
+  bits at Standard: the owner's call (D626).
+- FM and the sync lead fold no less at High than at Standard in the test's measure: FM holds its index under folding
+  already, the sync lead's detuned voices sit off the harmonics. A measure that tells them apart is still to find.
+- The Env follower's Input prints "This" and "Other" under its knob (the words are 60 and 66 wide, the knob 56); the
+  hint line, the menu and read_screen keep "This layer" and "Other layer".
 
 Left open by 0.25.0 (D617):
 - The older prototype `prototypes/2026-12-13-simplified-layout` carries 11 part names that no longer exist.
@@ -52,10 +69,8 @@ Left open by 0.25.1 (D620):
 
 Missing against the reference synths (read 2026-12-19, `build/research/gaps-2026-12-19.md`; at least two of Serum 2,
 Pigments, Phase Plant, Diva, Hive, Twin 3, Alchemy and Ableton's Wavetable have each), nothing scheduled:
-- Audio Unit on the Mac, chosen in D234 and never built: Logic and GarageBand cannot load CoolSynth.
-- MPE; microtuning with scale files and MTS-ESP; an envelope follower as a modulator.
+- MPE; microtuning with scale files and MTS-ESP.
 - Drawable LFO shapes or an MSEG; parallel filter routing and routing per source; spectral or additive resynthesis.
-- A quality setting with higher oversampling for rendering.
 - Simpler here than there: 4 factory wavetables without an editor or warp modes; effects in one row without
   parallel lanes or sidechain; 16 voices shared by both layers; no free tags or favourites filter in the browser.
 
@@ -197,8 +212,9 @@ J2. macOS, done by the user in a Claude Code session on their Mac. The plan, the
     (the duplicate filter); its port names must be checked against `ml::isDawPort`.
     Done (D272): the first build (app, VST3, CLAP, both test programs), the three folders and plugin.options, the
     whole test suite passing, the audio-thread watch (fishhook), the unsigned .pkg (`installer/macos/package.py`), CI
-    on every push (`macos.yml`) and the Mac in the release (`release.yml`). Left, in MACOS.md's order: every room
-    against Windows renders; AUv2 and auval; pluginval and clap-validator; Logic, GarageBand, FL Studio, Reaper,
+    on every push (`macos.yml`) and the Mac in the release (`release.yml`). AUv2, with auval in the release's Mac
+    job, since 0.27.0 (D624). Left, in MACOS.md's order: every room
+    against Windows renders; pluginval and clap-validator; Logic, GarageBand, MainStage, FL Studio, Reaper,
     Bitwig (Ableton's VST3 loads, plays and shows its panel); sse2neon and the helper threads in the audio workgroup; the voice cap's costs on the Mac;
     the MiniLab; the knobs' wheel step with a Mac mouse and trackpad; the installer on a clean account.
     Paused on 2026-11-25 (D367) and back the same day (D369): CI on every push again, the Mac in the release, 0.7.0's

@@ -5844,8 +5844,9 @@ namespace coolsynth::panel
         if (! shownNow && ! onlyModulation)
             return;
         const auto& live = frame.layers[static_cast<std::size_t>(layer())];
-        sourceStrip->showLive(live); // 0.22.0 (D591): the tiles' pictures run on the Matrix tab too
-        modRow->showLive(live);
+        const float follower = frame.followers[static_cast<std::size_t>(layer())]; // 0.27.0: outside the layer's record
+        sourceStrip->showLive(live, follower); // 0.22.0 (D591): the tiles' pictures run on the Matrix tab too
+        modRow->showLive(live, follower);
         modRow->showKnobsLive(frame); // WP09: LFO 1 and 2 Rate in use
         if (! shownNow)
             return;
@@ -6480,7 +6481,7 @@ namespace coolsynth::panel
                 return p.macro[static_cast<std::size_t>(k)];
         switch (static_cast<S>(source))
         {
-            case S::env1: case S::env2: case S::env3: case S::genv: return p.ringEnvelope; // on a card: Ice's darker ring colours (WP29)
+            case S::env1: case S::env2: case S::env3: case S::genv: case S::follower: return p.ringEnvelope; // on a card: Ice's darker ring colours (WP29)
             case S::lfo1: case S::lfo2: case S::glfo1: case S::glfo2: case S::step: case S::chaos: case S::drift: return p.ringLfo;
             default: return p.ink;
         }

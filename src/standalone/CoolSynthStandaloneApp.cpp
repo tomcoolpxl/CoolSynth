@@ -54,6 +54,14 @@ public:
                     if (auto* store = coolsynth::standalone::getStandaloneSettingsStore())
                         store->setMultiCore(on);
                 };
+                // Quality (0.27.0) as chosen last time, Standard when never chosen; kept where Multi-core is
+                if (auto* store = coolsynth::standalone::getStandaloneSettingsStore())
+                    synth->setHighQuality(store->getHighQuality());
+                synth->rememberHighQuality = [](bool high)
+                {
+                    if (auto* store = coolsynth::standalone::getStandaloneSettingsStore())
+                        store->setHighQuality(high);
+                };
                 if (auto* store = coolsynth::standalone::getStandaloneSettingsStore())
                     synth->setVelocityCurve(store->getVelocityCurve()); // D175
                 synth->rememberVelocityCurve = [](int curve)

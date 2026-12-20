@@ -180,7 +180,7 @@ namespace coolsynth::presets
             static const std::map<juce::String, juce::String> aliases {
                 { "none", "Off" }, { "wheel", "Mod Wheel" }, { "bend", "Pitch Bend" }, { "genv", "Global Env" },
                 { "random", "Note Random" }, { "vel", "Velocity" }, { "at", "Aftertouch" }, { "pressure", "MPE Pressure" },
-                { "slide", "MPE Slide" }, { "releasevel", "Release Velocity" } };
+                { "slide", "MPE Slide" }, { "releasevel", "Release Velocity" }, { "follower", "Env Follower" }, { "follow", "Env Follower" } };
             const auto key = pv3::normaliseOptionName(token);
             if (const auto found = aliases.find(key); found != aliases.end())
                 return found->second;
@@ -569,7 +569,7 @@ namespace coolsynth::presets
                         if (resolved.isNotEmpty() && resolved != "Off" && ! sv3::isPartWideSource(static_cast<sv3::ModSource>(source)))
                         {
                             error("'" + v + "' belongs to a voice; an effect follows the part: a macro, glfo1, glfo2, genv, step, "
-                                  "chaos, wheel, bend, at or expression");
+                                  "chaos, follower, wheel, bend, at or expression");
                             continue;
                         }
                     }
@@ -596,7 +596,7 @@ namespace coolsynth::presets
                 continue;
             }
 
-            if (key == "genv" || key == "step" || key == "macros" || key == "chaos")
+            if (key == "genv" || key == "step" || key == "macros" || key == "chaos" || key == "follow")
             {
                 for (const auto& token : tokens)
                 {
@@ -675,6 +675,15 @@ namespace coolsynth::presets
                             error("'macros' has no setting '" + k + "'");
                         else
                             add(pv3::macroParameterId(macro), v);
+                    }
+                    else if (key == "follow") // 0.27.0: the layer's envelope follower, "follow input=other attack=5 release=300 gain=6"
+                    {
+                        if (k == "input")
+                            add(pv3::followerParameterId(part, "input"), v == "other" ? juce::String("Other layer") : v == "this" ? juce::String("This layer") : v);
+                        else if (k == "attack" || k == "release" || k == "gain")
+                            add(pv3::followerParameterId(part, k.toRawUTF8()), v);
+                        else
+                            error("'follow' has no setting '" + k + "'");
                     }
                     else if (k == "rate")
                     {

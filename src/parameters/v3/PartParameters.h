@@ -131,6 +131,12 @@ namespace coolsynth::parameters::v3
     /** Every source slot's Tune and Files (0.26.0), "pA.g1.tune", "pA.g1.files" .. "pB.g3.files": one group at the very end
         of the list, after Own Tempo, so nothing before them moves. */
     [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeOwnRecordingsGroup();
+    /** Each layer's envelope follower (0.27.0): "pA.follow.input" (This layer, Other layer), ".attack" (ms), ".release" (ms),
+        ".gain" (dB), then pB's; one group at the very end of the list, after Tune and Files, so nothing before them moves. */
+    [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeFollowerGroup();
+    /** field: "input", "attack", "release" or "gain". */
+    [[nodiscard]] juce::String followerParameterId(Part part, const char* field);
+    [[nodiscard]] const juce::StringArray& followerInputNames();
 
     /** A macro whose host name is the playing sound's name for it, "1 Bite" (D248), or "Macro 1" without one. The
         processor sets the name on the message thread and tells the host (JUCE's parameter-info notice, as D228). */
@@ -255,6 +261,11 @@ namespace coolsynth::parameters::v3
         std::atomic<float>* stepGlide = nullptr;
         std::atomic<float>* stepRetrigger = nullptr;
         std::atomic<float>* chaosRate = nullptr;
+        // 0.27.0: the layer's envelope follower
+        std::atomic<float>* followInput = nullptr;
+        std::atomic<float>* followAttack = nullptr;
+        std::atomic<float>* followRelease = nullptr;
+        std::atomic<float>* followGain = nullptr;
     };
 
     struct ChordPointers

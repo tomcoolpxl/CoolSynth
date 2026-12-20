@@ -155,10 +155,10 @@ private:
 
     OWN_TEST_APART void hostList()
     {
-        beginTest("Tune and Files: twelve settings at the very end of the host's list, Off and Kit");
+        beginTest("Tune and Files: twelve settings at the end of 0.26.0's host list, Off and Kit");
         auto synth = std::make_unique<SynthAudioProcessor>();
         const auto& params = synth->getParameters();
-        const int n = params.size();
+        const int n = params.size() - 8; // 0.27.0: the envelope followers' eight come after them
         expect(n > 13);
         int k = n - 12;
         for (const juce::String layer : { "A", "B" })

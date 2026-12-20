@@ -110,6 +110,8 @@ namespace coolsynth::panel
                 { "env2", "Env 2", static_cast<int>(S::env2), Kind::envelope, Family::envelope, false, 2 },
                 { "env3", "Env 3", static_cast<int>(S::env3), Kind::envelope, Family::envelope, false, 3 },
                 { "genv", "Layer env", static_cast<int>(S::genv), Kind::globalEnvelope, Family::envelope, false, 0 },
+                // 0.27.0: the layer's envelope follower, with the envelopes; its own number after Macro 8
+                { "follower", "Env Follower", static_cast<int>(S::follower), Kind::follower, Family::envelope, false, 0 },
                 { "lfo1", "Voice LFO 1", static_cast<int>(S::lfo1), Kind::lfo, Family::lfo, true, 0 }, // 0.22.0 (D597): each note's own
                 { "lfo2", "Voice LFO 2", static_cast<int>(S::lfo2), Kind::lfo, Family::lfo, true, 1 },
                 { "glfo1", "Layer LFO 1", static_cast<int>(S::glfo1), Kind::globalLfo, Family::lfo, true, 0 },
@@ -150,7 +152,7 @@ namespace coolsynth::panel
         const std::vector<Group>& groups()
         {
             static const std::vector<Group> list {
-                { "Envelopes", { "env1", "env2", "env3", "genv" } },
+                { "Envelopes", { "env1", "env2", "env3", "genv", "follower" } },
                 { "LFOs", { "lfo1", "lfo2", "glfo1", "glfo2" } },
                 { "Sequencers and random", { "step", "chaos", "drift", "random" } },
                 { "Performance", { "velocity", "releaseVelocity", "key", "aftertouch", "wheel", "bend", "expression" } },
@@ -293,7 +295,7 @@ namespace coolsynth::panel
 
         bool drawsLevel(const Source& s, const Settings& settings)
         {
-            return s.kind == Kind::level || s.kind == Kind::chaos || ((s.kind == Kind::lfo || s.kind == Kind::globalLfo) && ! fixedShape(settings.lfoShape));
+            return s.kind == Kind::level || s.kind == Kind::chaos || s.kind == Kind::follower || ((s.kind == Kind::lfo || s.kind == Kind::globalLfo) && ! fixedShape(settings.lfoShape));
         }
 
         Shape shapeOf(const Source& s, const Settings& settings, float width)
@@ -376,16 +378,18 @@ namespace coolsynth::panel
                 }
                 case Kind::chaos:
                 case Kind::level:
+                case Kind::follower:
                     break;
             }
             return shape;
         }
 
-        Mark markOf(const Source& s, const Settings& settings, const sv3::LiveLayer& live, float width)
+        Mark markOf(const Source& s, const Settings& settings, const sv3::LiveLayer& live, float width, float follower)
         {
             Mark m;
             const float x0 = 4.0f, x1 = width - 4.0f;
-            const float value = s.id >= 0 && s.id < static_cast<int>(live.sources.size()) ? live.sources[static_cast<std::size_t>(s.id)] : 0.0f;
+            const float value = s.kind == Kind::follower ? follower // 0.27.0: the frame's, outside the layer's record
+                              : s.id >= 0 && s.id < static_cast<int>(live.sources.size()) ? live.sources[static_cast<std::size_t>(s.id)] : 0.0f;
             if (drawsLevel(s, settings))
             {
                 // the page's level(): from the foot for a source that goes from 0 to 1, about the middle for one both ways
@@ -437,6 +441,7 @@ namespace coolsynth::panel
                     return m;
                 case Kind::chaos:
                 case Kind::level:
+                case Kind::follower:
                     break;
             }
             return m;
@@ -705,9 +710,9 @@ namespace coolsynth::panel
             return true;
         }
 
-        void showLive(const coolsynth::synth::v3::LiveLayer& live)
+        void showLive(const coolsynth::synth::v3::LiveLayer& live, float follower)
         {
-            auto m = sources::markOf(source, settings, live, pictureWidth());
+            auto m = sources::markOf(source, settings, live, pictureWidth(), follower);
             // a kept chip whose source moves nothing has no mark; a line at a value is its picture and stays, pale
             if (! used && m.type != sources::Mark::Type::line)
                 m = {};
@@ -1082,7 +1087,7 @@ namespace coolsynth::panel
             if (chips[i]->refresh(state, layer, nowUsed[i]) || still)
             {
                 // its mark from the last record (a line at a value shows from the start), in its new colour
-                chips[i]->showLive(lastLive);
+                chips[i]->showLive(lastLive, lastFollower);
                 if (chips[i]->marker.isVisible())
                     repaints().ask(chips[i]->marker);
                 repaints().ask(*chips[i]);
@@ -1110,12 +1115,13 @@ namespace coolsynth::panel
         return m.getBounds() + chips[static_cast<std::size_t>(i)]->getPosition();
     }
 
-    void SourceStrip::showLive(const coolsynth::synth::v3::LiveLayer& live)
+    void SourceStrip::showLive(const coolsynth::synth::v3::LiveLayer& live, float follower)
     {
         lastLive = live;
+        lastFollower = follower;
         for (auto& chip : chips)
             if (chip->isVisible())
-                chip->showLive(live);
+                chip->showLive(live, follower);
     }
 
     void SourceStrip::paintStill(juce::Graphics& g)
@@ -1278,11 +1284,11 @@ namespace coolsynth::panel
             return source == nullptr || source->family == sources::Family::hands ? p.screenInk : familyColour(row.skin(), *source);
         }
 
-        void showLive(const coolsynth::synth::v3::LiveLayer& live)
+        void showLive(const coolsynth::synth::v3::LiveLayer& live, float follower)
         {
             if (source == nullptr || source->kind == sources::Kind::step)
                 return;
-            (void) marker.show(sources::markOf(*source, settings, live, static_cast<float>(getWidth())), row.repaints());
+            (void) marker.show(sources::markOf(*source, settings, live, static_cast<float>(getWidth()), follower), row.repaints());
         }
 
         void paint(juce::Graphics& g) override
@@ -2338,6 +2344,7 @@ namespace coolsynth::panel
                 case sources::Kind::lfo: say = "Per voice."; break;
                 case sources::Kind::step: say = "Drag a step up or down. Click its top: slide; its foot: accent."; break; // D398, 0.23.0
                 case sources::Kind::chaos: say = "Slow random movement."; break;
+                case sources::Kind::follower: say = "Follows a layer's loudness."; break; // 0.27.0
                 case sources::Kind::level:
                     say = shown->key == "velocity" ? "Note-on velocity." : shown->key == "releaseVelocity" ? "Note-off velocity." : shown->key == "key" ? "Key tracking."
                         : shown->key == "random" ? "New random value per note." : shown->key == "drift" ? "Slow random movement." : juce::String();
@@ -2395,6 +2402,10 @@ namespace coolsynth::panel
                         break;
                     case sources::Kind::chaos:
                         add(pv::chaosParameterId(part), "Rate");
+                        break;
+                    case sources::Kind::follower: // 0.27.0
+                        add(pv::followerParameterId(part, "input"), "Input"); add(pv::followerParameterId(part, "attack"), "Attack");
+                        add(pv::followerParameterId(part, "release"), "Release"); add(pv::followerParameterId(part, "gain"), "Gain");
                         break;
                     case sources::Kind::level:
                         // 0.22.0 (D591, the designer's Velocity and Pitch bend cards): the amounts the engine always
@@ -2459,6 +2470,9 @@ namespace coolsynth::panel
             // 0.18.1 (the overlap check): Layer env's Trigger, "First Note" and "Every Note" 60 wide in mono 10, past its 56
             pool.back()->shortValues.set("First Note", "1st note");
             pool.back()->shortValues.set("Every Note", "Each note");
+            // 0.27.0: the Env follower's Input, "This layer" and "Other layer" 60 and 66 wide, past its 56
+            pool.back()->shortValues.set("This layer", "This");
+            pool.back()->shortValues.set("Other layer", "Other");
             addChildComponent(*pool.back());
             names.push_back(std::make_unique<Spot>());
             addChildComponent(*names.back());
@@ -2534,7 +2548,7 @@ namespace coolsynth::panel
         picture->shape = {};
         (void) picture->refresh(rack.processor().getValueTreeState(), shownLayer);
         picture->marker.mark = {};
-        picture->showLive(lastLive);
+        picture->showLive(lastLive, lastFollower);
         steps->setVisible(open && isStep);
         // the bars and their numbers (70) under the head line, in the picture's place
         steps->setBounds(whole({ contentX, top + stepsTop, stepsWidth, stepsHeight }));
@@ -2635,11 +2649,12 @@ namespace coolsynth::panel
                 (void) k.setLive(rack.liveValueOf(*k.parameter(), frame));
     }
 
-    void ModulatorRow::showLive(const coolsynth::synth::v3::LiveLayer& live)
+    void ModulatorRow::showLive(const coolsynth::synth::v3::LiveLayer& live, float follower)
     {
         lastLive = live;
+        lastFollower = follower;
         if (picture->isVisible())
-            picture->showLive(live);
+            picture->showLive(live, follower);
     }
 
     juce::Rectangle<float> ModulatorRow::whoArea() const

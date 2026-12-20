@@ -1,6 +1,6 @@
 # CoolSynth
 
-A bi-timbral, multi-engine synthesizer for Windows, Mac and Linux: virtual analog, FM, wavetable, granular, physical modelling, samples and sound chips, with an arpeggiator and chords, as a VST3 and CLAP plugin and a standalone app. Free and open source.
+A bi-timbral, multi-engine synthesizer for Windows, Mac and Linux: virtual analog, FM, wavetable, granular, physical modelling, samples and sound chips, with an arpeggiator and chords, as a VST3, CLAP and Audio Unit plugin and a standalone app. Free and open source.
 
 ![CoolSynth in the Ice look: the top card with the chain of both layers, the scope, the faders and six sliders, the bar with the sound's name and the view switch, the eight Pinned knobs, and layer A's source, filter, envelope, modulation and effect cards](screenshot.png)
 
@@ -22,6 +22,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
 - Mac
   - It needs Apple silicon and macOS 13 or later.
   - macOS blocks it at first, because the installer isn't signed: try to open it, then click Open Anyway in System Settings > Privacy & Security.
+  - It installs the app in Applications in your home folder, and the VST3, CLAP and Audio Unit in `~/Library/Audio/Plug-Ins` (VST3, CLAP, Components). Logic Pro, GarageBand and MainStage use the Audio Unit.
 - Linux
   - It needs a 64-bit PC with glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 36, Arch or newer.
   - The one-line installer installs for your user only, with no administrator password: the app in `~/.local/bin`, the VST3 in `~/.vst3`, the CLAP in `~/.clap` and a menu entry. It checks the download's checksum first.
@@ -32,7 +33,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
   - Without it: unpack the `.tar.gz` and run its `install.sh`; `./install.sh --uninstall` removes it again and keeps your sounds and settings.
   - The `.deb` and `.rpm` install for every user of the computer: the app in `/usr/bin`, the plugins in `/usr/lib/vst3` and `/usr/lib/clap`.
   - The one-line installer asks which sampled instruments to download; run `coolsynth-instruments` any time to get or remove them.
-- The release also has the VST3, the CLAP and the app as zip files for Windows and the Mac, a Linux archive, the full source with everything it needs to build, and checksums.
+- The release also has the VST3, the CLAP and the app as zip files for Windows and the Mac, and the Audio Unit for the Mac, a Linux archive, the full source with everything it needs to build, and checksums.
 
 ## Getting started
 
@@ -53,7 +54,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
   - ladder, diode ladder (LP, BP, HP), and state-variable with the Oberheim SEM's morph and the SID's 6581 and 8580
   - bit crusher, wavefolder, saturator, formant, comb
 - Modulation
-  - envelopes, LFOs and a 16-step sequencer with slide and accent per step
+  - envelopes, LFOs, an envelope follower and a 16-step sequencer with slide and accent per step
   - a 24-slot matrix per layer
 - Arpeggiator and chords
   - Euclidean rhythms, ratchets, chance
@@ -63,6 +64,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
   - the app follows a MIDI clock, and a sound can keep its own tempo
 - Voices
   - poly, mono and legato, glide, and per layer accent and slide
+  - oversampled; a High quality setting doubles it for cleaner highs
 - Effects
   - distortion, lo-fi, compressor, EQ, tempo-synced ducking
   - phaser, flanger, chorus, vintage chorus

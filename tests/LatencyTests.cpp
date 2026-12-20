@@ -12,6 +12,7 @@
 #include "parameters/v3/SlotParameters.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "presets/FactoryPresets.h"
+#include "synth/v3/Part.h"
 #include "synth/v3/Voice.h"
 
 namespace
@@ -46,8 +47,10 @@ namespace
         std::vector<float> out; // the larger magnitude of left and right, sample by sample
         juce::MidiBuffer midi;
 
-        Rig(double sampleRate, int blockSize, const juce::String& sound = "Basic Saw") : rate(sampleRate), block(blockSize), buffer(2, blockSize)
+        Rig(double sampleRate, int blockSize, const juce::String& sound = "Basic Saw", bool high = false)
+            : rate(sampleRate), block(blockSize), buffer(2, blockSize)
         {
+            synth->setHighQuality(high); // 0.27.0's Quality, before the prepare
             synth->setPlayConfigDetails(0, 2, rate, block);
             synth->prepareToPlay(rate, block);
             synth->ignoreLoadForTesting(true);
@@ -127,16 +130,18 @@ namespace
         host at that rate plays them, and the decimator shifts them: the shift that lines this rate's first 32 samples
         up with that render's, fitted to a hundredth of a voice sample. The -80 dB onset falls on the attack's rise
         and so moves with the rate. */
-    double heardDelay(double rate, int block)
+    double heardDelay(double rate, int block, bool high = false)
     {
-        const bool twice = rate < 70000.0;
+        // 0.27.0: at Quality High the voices run at four times a rate under 70 kHz (twice under 140 kHz), two half-band
+        // stages bringing them down; the render at that rate is at Standard, where it plays the voices at its own rate
+        const int factor = coolsynth::synth::v3::Part::oversampleFor(rate, high);
         const long long sent = 4ll * block - 1; // the key at the last sample of the fourth block
-        auto voices = std::make_unique<Rig>(twice ? 2.0 * rate : rate, block);
+        auto voices = std::make_unique<Rig>(factor * rate, block);
         voices->delayOfNoteAt(block - 1);
         const auto first = static_cast<double>(voices->soundFrom(sent) - sent);
-        if (! twice)
+        if (factor == 1)
             return first;
-        auto rig = std::make_unique<Rig>(rate, block);
+        auto rig = std::make_unique<Rig>(rate, block, "Basic Saw", high);
         rig->delayOfNoteAt(block - 1);
         const auto voice = [&](double t) // the voices' output, t voice samples after the key
         {
@@ -147,12 +152,12 @@ namespace
             return (1.0 - f) * voices->out[i] + f * voices->out[i + 1];
         };
         double shift = 0.0, least = 1.0e30;
-        for (int s = 0; s <= 800; ++s)
+        for (int s = 0; s <= 400 * factor; ++s)
         {
             double error = 0.0;
             for (int k = 0; k < 32; ++k)
             {
-                const double d = rig->out[static_cast<std::size_t>(sent + k)] - voice(2.0 * k - 0.01 * s);
+                const double d = rig->out[static_cast<std::size_t>(sent + k)] - voice(static_cast<double>(factor * k) - 0.01 * s);
                 error += d * d;
             }
             if (error < least)
@@ -161,7 +166,7 @@ namespace
                 shift = 0.01 * s;
             }
         }
-        return (first + shift) / 2.0;
+        return (first + shift) / static_cast<double>(factor);
     }
 
     /** A host's play head at a tempo, playing or stopped, at a song position the test moves on. */
@@ -215,21 +220,28 @@ public:
 
     void runTest() override
     {
-        beginTest("the_hosts_path_is_sample_accurate_and_adds_only_the_reported_latency");
+        // 0.27.0: at both Quality steps, each with its own reported latency
+        for (const bool high : { false, true })
+        {
+        beginTest(juce::String("the_hosts_path_is_sample_accurate_and_adds_only_the_reported_latency") + (high ? " (Quality High)" : ""));
         for (const double rate : { 44100.0, 48000.0, 88200.0, 96000.0 })
             for (const int block : { 64, 128, 256, 512 })
             {
-                auto rig = std::make_unique<Rig>(rate, block);
+                auto rig = std::make_unique<Rig>(rate, block, "Basic Saw", high);
                 const int expected = rig->synth->getLatencySamples();
                 if (block == 128)
                 {
-                    const double heard = heardDelay(rate, block);
-                    logMessage(juce::String(rate, 0) + " Hz: heard after " + juce::String(heard, 2) + " samples, reported " + juce::String(expected));
+                    const double heard = heardDelay(rate, block, high);
+                    logMessage(juce::String(rate, 0) + " Hz" + (high ? ", High" : "") + ": heard after " + juce::String(heard, 2) + " samples, reported "
+                               + juce::String(expected));
                     expectEquals(expected, juce::roundToInt(heard), "the reported latency is the heard one to the nearest sample at " + juce::String(rate));
                 }
                 std::vector<long long> delays;
                 for (const int offset : { 0, 1, block / 2, block - 1 })
                     delays.push_back(rig->delayOfNoteAt(offset));
+                // 0.27.0: at High and 96 kHz (the voices at 192 kHz) the saw's first -80 dB sample is 4, two after the
+                // reported 2, which the heard delay above confirms (2.23): the onset's own sample, not the latency
+                const int slack = high ? 2 : 1;
                 const auto [low, high] = std::minmax_element(delays.begin(), delays.end());
                 juce::String text;
                 for (const auto d : delays)
@@ -237,8 +249,8 @@ public:
                 logMessage(juce::String(rate, 0) + " Hz, " + juce::String(block) + " samples: -80 dB onsets at offsets 0, 1, n/2, n-1: " + text
                            + "(reported " + juce::String(expected) + ", " + rig->ms(*high) + ")");
                 expect(*high - *low <= 1, "sample-accurate: the same delay at every offset");
-                expect(*low >= 0 && *high <= expected + 1, "no more than the reported latency");
-                expect(std::abs(*high - expected) <= 1, "the saw's measured delay within a sample of the reported one");
+                expect(*low >= 0 && *high <= expected + slack, "no more than the reported latency");
+                expect(std::abs(*high - expected) <= slack, "the saw's measured delay within a sample of the reported one");
 
                 if (rate == 48000.0)
                 {
@@ -250,6 +262,7 @@ public:
                     expect(drive <= expected + 4, "a Drive adds at most four samples");
                 }
             }
+        }
 
         beginTest("every_generator_type_starts_within_its_limit");
         {
