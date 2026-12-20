@@ -13026,3 +13026,12 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - Postpone, notes passed by hand.
 - The owner picked the first and installed it himself: "Claude" is in his installed apps with CoolSynth as the only selected repository (his own look; the lead's sign-in cannot list installs).
 - Not checked yet: a branch or pull request from the designer's agent. The first one is the proof. The pull-request flow is unchanged (D559): the lead handles and merges it and notes it in STATUS.md.
+
+## D632. 0.28.0 tagged: the Matrix pick, the checks (2026-12-21)
+
+- The way back from the Matrix, the owner's pick from a page with the options drawn on the real panel (`docs/design/mockups/matrix-back-2026-12-20/`, not committed): "Lit button goes back". The other options put to him: a back button on the Matrix's foot line by Grid and List; the Matrix floating over the layer with a cross; postpone; and, on the page only, Escape and a hint. What the references do, as far as found: Pigments and FabFilter Twin 3 show a source's routings in place with the modulators in sight; Ableton Wavetable and Serum 2 (a guide only) use a full tab left by the tab row; none was found with a back button or Escape. Built as picked; its small decisions are in D630.
+- Tagged `v0.28.0` on c10b9c48 (engine a9f3fca). What it holds: D627 (End), D629 (the list), D630 (as built).
+- Tests here, by the builder: engine program 378 groups green; the whole app program once on the final tree, alone, 395 groups, two older checks failed on what End changed under them (a "newer version" number that had become the current one; a card's knob order), corrected and green alone; not run whole a second time. That run left out the click-detector groups, which the Sound runs cover.
+- Sound runs on c10b9c48 (run 50689987581): green at the first try, every part. The two timing checks no longer fail a run (D629).
+- Not checked: the lit button and End by hand or by ear in the running app.
+- Published by the Release workflow itself (run 50693270243), 18 files, Latest; nothing was pushed to main between the tag and the publish.
