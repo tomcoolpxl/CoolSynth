@@ -13006,3 +13006,14 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - Tests: the engine's whole program, 378 groups, exit 0, the new End checks in it (End 25 % forward and reversed, End jumped behind the read and End 50 % on a player's file: the largest step 0.69 to 1.00 times the sound's own). The app's touched groups, 95: 92 green at first; V3 matrix (the destination count), Panel: the Samples tab (the card's setting count) and one check of the new group (a wrong parameter ID in the test) repaired and green on a rerun. Hosted VST3 green. The host list file and the prototyping facts written again, then green without writing. The lid's first-paint group green: warm 24.3 ms, cold 67.0. Not run: the whole app program (after part 3), any bank-wide sound run.
 - Pictures: panel-0280-sample-end-loop-off and -loop-on, Ice and -fresh, beside the test program; the card's labels on one line, nothing cut, End between Start and Loop.
 - Not checked: End by ear; the End mark seen at the card's size (the test proves the screen's line moves with End); End's moving dot on the knob while modulated (End was not added to the live record, so it likely shows none); a drag from Explorer onto a Sample card with End set.
+
+## D631. The designer's cloud agent writes through the Claude GitHub App, installed on the owner's account for CoolSynth only (2026-12-20)
+
+- The designer's agent runs in Claude's cloud. It could read the repository through his account but not push a branch or open a pull request: the cloud writes to GitHub only through the Claude GitHub App, and only on accounts where the app is installed (Anthropic's web quickstart, code.claude.com/docs/en/web-quickstart). It was on his account, not on the owner's. His invitation to the repository does not cover that.
+- The options as put to the owner:
+  - Install the app on the owner's account, CoolSynth only (recommended): the agent can push branches and open pull requests. By Anthropic's pages the app has read and write on contents, pull requests and issues of the selected repositories, possibly Actions and workflows. Main stays protected; the app can be removed in the owner's GitHub settings.
+  - A fork on the designer's account, the pull request opened by hand each time.
+  - The agent on the designer's own computer with `gh`, as the prototyping README describes.
+  - Postpone, notes passed by hand.
+- The owner picked the first and installed it himself: "Claude" is in his installed apps with CoolSynth as the only selected repository (his own look; the lead's sign-in cannot list installs).
+- Not checked yet: a branch or pull request from the designer's agent. The first one is the proof. The pull-request flow is unchanged (D559): the lead handles and merges it and notes it in STATUS.md.
