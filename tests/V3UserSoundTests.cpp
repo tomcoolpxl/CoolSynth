@@ -241,6 +241,21 @@ public:
             library.release(b);
         }
 
+        beginTest("a_file_let_go_while_it_loads_and_taken_again_soon_after_loads");
+        {
+            // 0.27.0's Sound runs: a file let go before its load ended kept "still loading" for good once taken again
+            // within the five seconds a released sound is held (a player picking a file, another, then the first again)
+            writeWav(folder.getChildFile("quick.wav"), sine(48000 * 4, 330.0 / kRate, 0.5f), kRate);
+            const int first = library.acquire("quick.wav");
+            library.release(first); // at once: its load ends with nobody holding it
+            juce::Thread::sleep(1500); // the load has ended; the sound is still held, not dropped
+            const int again = library.acquire("quick.wav");
+            expectEquals(again, first, "the same sound, still held");
+            expect(library.waitUntilLoaded(again, 3000), library.problem(again));
+            expect(library.sample(again) != nullptr);
+            library.release(again);
+        }
+
         beginTest("a_wavetable_slot_plays_the_users_table_at_the_notes_pitch");
         {
             const auto file = folder.getChildFile("cycle.wav");
