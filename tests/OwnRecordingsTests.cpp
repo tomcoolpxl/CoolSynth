@@ -85,7 +85,7 @@ namespace
         {
             auto* next = child->getNextElement();
             const auto id = child->getStringAttribute("id");
-            if (id.endsWith(".tune") || id.endsWith(".files"))
+            if (id.endsWith(".tune") || id.endsWith(".files") || id.endsWith(".end")) // .end: 0.28.0's, not there either
                 e.removeChildElement(child, true);
             else
                 stripNewSettings(*child);
@@ -158,7 +158,7 @@ private:
         beginTest("Tune and Files: twelve settings at the end of 0.26.0's host list, Off and Kit");
         auto synth = std::make_unique<SynthAudioProcessor>();
         const auto& params = synth->getParameters();
-        const int n = params.size() - 8; // 0.27.0: the envelope followers' eight come after them
+        const int n = params.size() - 8 - 6; // 0.27.0's eight envelope followers and 0.28.0's six End come after them
         expect(n > 13);
         int k = n - 12;
         for (const juce::String layer : { "A", "B" })

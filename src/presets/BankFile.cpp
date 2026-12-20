@@ -85,7 +85,7 @@ namespace coolsynth::presets
 
         const juce::StringArray& generatorFixedKeys()
         {
-            static const juce::StringArray keys { "level", "pan", "oct", "semi", "fine", "key", "combine", "amount", "norm", "tune", "files" };
+            static const juce::StringArray keys { "level", "pan", "oct", "semi", "fine", "key", "combine", "amount", "norm", "tune", "files", "end" }; // end: 0.28.0
             return keys;
         }
 

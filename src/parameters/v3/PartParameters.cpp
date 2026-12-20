@@ -470,6 +470,9 @@ namespace coolsynth::parameters::v3
                     n.add("P" + juce::String(p) + " Param " + juce::String(k));
             // 0.23.0: the layer's Accent amount and Slide time
             n.addArray(juce::StringArray { "Accent", "Slide" });
+            // 0.28.0: each source slot's End
+            for (int g = 1; g <= d::generatorSlots; ++g)
+                n.add("G" + juce::String(g) + " End");
             jassert(n.size() == d::count);
             return n;
         }();
@@ -786,6 +789,17 @@ namespace coolsynth::parameters::v3
                 group->addChild(makeSlotTune({ part, SlotKind::generator, i }));
                 group->addChild(makeSlotFiles({ part, SlotKind::generator, i }));
             }
+        return group;
+    }
+
+    std::unique_ptr<juce::AudioProcessorParameterGroup> makeSampleEndGroup()
+    {
+        // 0.28.0: every source slot's End, at the very end of the list so nothing before it moves; a state without them
+        // loads them at 100 %, the sound it had
+        auto group = std::make_unique<juce::AudioProcessorParameterGroup>("slotsEnd", "Sample End", "|");
+        for (const auto part : { Part::a, Part::b })
+            for (int i = 1; i <= partGeneratorSlots; ++i)
+                group->addChild(makeSlotEnd({ part, SlotKind::generator, i }));
         return group;
     }
 

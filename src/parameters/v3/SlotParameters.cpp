@@ -459,6 +459,22 @@ namespace coolsynth::parameters::v3
                                                             juce::StringArray::fromTokens(coolsynth::synth::v3::folderMode::names, "|", ""), 0);
     }
 
+    juce::String endParameterId(const SlotPath& path)
+    {
+        return fixedParameterId(path, "end");
+    }
+
+    std::unique_ptr<juce::AudioParameterFloat> makeSlotEnd(const SlotPath& path)
+    {
+        // "A G1 End" in a host (its place from the ID, K16), "End" on the card; 100 % by default, as Start's text
+        return std::make_unique<Placed<coolsynth::parameters::FloatParameter>>(
+            makeId(endParameterId(path)), "End", juce::NormalisableRange<float>(0.0f, 1.0f), 1.0f,
+            juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int)
+            {
+                return juce::String(static_cast<int>(std::round(v * 100.0f))) + " %";
+            }));
+    }
+
     int parameterCountForKind(SlotKind kind) noexcept
     {
         constexpr int common = 1 + genericParameterCount;
@@ -486,6 +502,7 @@ namespace coolsynth::parameters::v3
             pointers.normalize = state.getRawParameterValue(normalizeParameterId(path));
             pointers.tune = state.getRawParameterValue(tuneParameterId(path));
             pointers.files = state.getRawParameterValue(filesParameterId(path));
+            pointers.end = state.getRawParameterValue(endParameterId(path));
         }
         return pointers;
     }

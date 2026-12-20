@@ -80,10 +80,10 @@ namespace coolsynth::mcp
             }
             if (path.kind == pv3::SlotKind::generator)
             {
-                for (const char* fixed : { "level", "pan", "oct", "fine", "norm", "tune", "files" })
-                    if (auto* p = parameter(synth, pv3::fixedParameterId(path, fixed)))
+                for (const char* fixed : { "level", "pan", "oct", "fine", "norm", "tune", "files", "end" })
+                    if (auto* p = parameter(synth, pv3::fixedParameterId(path, fixed)); p != nullptr && (juce::String(fixed) != "end" || type == "Sample"))
                         values.add(object({ { "id", pv3::fixedParameterId(path, fixed) }, { "name", pv3::settingNameOf(*p) },
-                                            { "value", p->getCurrentValueAsText() } }));
+                                            { "value", p->getCurrentValueAsText() } })); // 0.28.0: End, a Sample's only
                 const auto file = synth.getUserFile(path.part == pv3::Part::a ? 0 : 1, path.index);
                 if (file.isNotEmpty())
                 {

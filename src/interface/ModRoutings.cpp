@@ -145,6 +145,19 @@ namespace coolsynth::ui
                 return { pv::voiceParameterId(part, d == md::accent ? "accent" : "slide"),
                          layerLetter(layer) + dot() + "Voices" + dot() + what, false, "Voices", "Voices", what };
             }
+            if (md::isGeneratorEnd(d)) // 0.28.0: a source slot's End, the Sample card's; stale on any other type
+            {
+                Target t;
+                int type = 0;
+                const pv::SlotPath path { part, pv::SlotKind::generator, d - md::generatorEndBase + 1 };
+                const auto label = slotLabel(state, path, type, t);
+                t.id = pv::endParameterId(path);
+                t.setting = "End";
+                t.name = label + dot() + t.setting;
+                t.stale = type != sv3::generatorType::sample;
+                t.slotEmpty = type == 0;
+                return t;
+            }
             if (md::isEnvelopeTime(d)) // all of an envelope's times together: no one parameter
             {
                 const auto envelope = "Env " + juce::String(d - md::envelopeTimeBase + 1);
@@ -280,7 +293,9 @@ namespace coolsynth::ui
             found = { Kind::effectRoute, ed::insert(slot - 1, k - 1) };
             return effectTarget(state, layer, found.number).id == parameterId;
         }
-        if (k >= 1)
+        if (kind == 'g' && field == "end") // 0.28.0: a Sample's End
+            found = { Kind::matrix, md::generatorEnd(slot - 1) };
+        else if (k >= 1)
             found = { Kind::matrix, kind == 'g' ? md::generatorParameter(slot - 1, k - 1) : md::processorParameter(slot - 1, k - 1) };
         else if (kind == 'g' && (field == "level" || field == "pan" || field == "amount"))
             found = { Kind::matrix, md::generator(slot - 1, field == "level" ? md::generatorField::level

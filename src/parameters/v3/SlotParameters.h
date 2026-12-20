@@ -172,6 +172,7 @@ namespace coolsynth::parameters::v3
         std::atomic<float>* normalize = nullptr; // a source slot's Normalize (D446): "pA.g1.norm", after the switches
         std::atomic<float>* tune = nullptr;  // a source slot's Tune (0.26.0): "pA.g1.tune", Off or Auto, at the end of the list
         std::atomic<float>* files = nullptr; // a source slot's Files (0.26.0): "pA.g1.files", Kit, Keymap, Round Robin or Random
+        std::atomic<float>* end = nullptr;   // a source slot's End (0.28.0): "pA.g1.end", 0 to 1, a Sample's
     };
 
     /** A source slot's Normalize (D446), "pA.g1.norm" .. "pB.g3.norm", "A G1 Normalize" in a host: on by default; off, a
@@ -189,6 +190,13 @@ namespace coolsynth::parameters::v3
         default, as before), Keymap, Round Robin or Random (FolderPlay.h). Beside Tune, in the same group. */
     [[nodiscard]] juce::String filesParameterId(const SlotPath& path);
     [[nodiscard]] std::unique_ptr<juce::AudioParameterChoice> makeSlotFiles(const SlotPath& path);
+
+    /** A source slot's End (0.28.0), "pA.g1.end" .. "pB.g3.end", "A G1 End" in a host: where a Sample stops, 0 to 100 % of
+        the sample in the direction it plays, as Start; 100 % (the default, how every sound saved before plays) its end.
+        Only the Sample source reads it; the Sample card shows it after Start. In one group at the very end of the list, so
+        no parameter before it moves. Modulated as the matrix's "G1 End". */
+    [[nodiscard]] juce::String endParameterId(const SlotPath& path);
+    [[nodiscard]] std::unique_ptr<juce::AudioParameterFloat> makeSlotEnd(const SlotPath& path);
 
     /** A slot's on and off switch (WP10, D390, D415), "pA.g1.on" .. "f6.on": on by default; off, a source is silent
         and a filter, shaper or effect is passed by, its settings kept. Not in the slot's group: every switch is in one

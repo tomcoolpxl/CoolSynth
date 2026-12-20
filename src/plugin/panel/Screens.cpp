@@ -1379,6 +1379,7 @@ namespace coolsynth::panel::screens
                     if (t == "Sample")
                     {
                         mark(out.line, units("Start"));
+                        mark(out.line, units("End")); // 0.28.0: where a note stops, as Start where it begins
                         if (text("Loop") == "On")
                         {
                             mark(out.line, units("Loop Start"));

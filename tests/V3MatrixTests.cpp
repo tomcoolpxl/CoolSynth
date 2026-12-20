@@ -206,10 +206,19 @@ public:
             expectEquals(dst::processorParameter(2, 7), 65);
             expectEquals(dst::envelopeTimeBase, 66);
             expectEquals(dst::generatorParameter(0, 8), 69);
-            // 0.23.0 (D596): Accent and Slide after the last slot value
-            expectEquals(dst::processorParameter(2, maxSlotParameters - 1), dst::count - 3);
-            expectEquals(static_cast<int>(dst::accent), dst::count - 2);
-            expectEquals(static_cast<int>(dst::slide), dst::count - 1);
+            // 0.23.0 (D596): Accent and Slide after the last slot value; 0.28.0 (D630): G1 End to G3 End after them
+            expectEquals(dst::processorParameter(2, maxSlotParameters - 1), dst::count - 6);
+            expectEquals(static_cast<int>(dst::accent), dst::count - 5);
+            expectEquals(static_cast<int>(dst::slide), dst::count - 4);
+            expectEquals(dst::generatorEnd(0), dst::count - 3);
+            expectEquals(dst::generatorEnd(2), dst::count - 1);
+            expectEquals(pv3::modDestinationNames()[dst::generatorEnd(1)], juce::String("G2 End"));
+            {
+                MatrixOffsets ends;
+                ends.clear();
+                addToDestination(dst::generatorEnd(2), -0.25f, ends);
+                expectWithinAbsoluteError(ends.generators[2].end, -0.25f, 1.0e-6f, "G3 End reaches the third source's End");
+            }
             expectEquals(pv3::modDestinationNames()[dst::generatorParameter(1, 8)], juce::String("G2 Param 9"));
             expectEquals(pv3::modDestinationNames()[dst::processorParameter(2, 11)], juce::String("P3 Param 12"));
             MatrixOffsets added;

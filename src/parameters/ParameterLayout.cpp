@@ -364,5 +364,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout coolsynth::parameters::creat
     layout.add(coolsynth::parameters::v3::makeOwnRecordingsGroup());
     // and each layer's envelope follower (0.27.0), after them
     layout.add(coolsynth::parameters::v3::makeFollowerGroup());
+    // and every source slot's End (0.28.0), after them
+    layout.add(coolsynth::parameters::v3::makeSampleEndGroup());
     return layout;
 }

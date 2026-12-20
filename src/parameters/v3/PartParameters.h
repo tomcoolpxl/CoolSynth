@@ -134,6 +134,9 @@ namespace coolsynth::parameters::v3
     /** Each layer's envelope follower (0.27.0): "pA.follow.input" (This layer, Other layer), ".attack" (ms), ".release" (ms),
         ".gain" (dB), then pB's; one group at the very end of the list, after Tune and Files, so nothing before them moves. */
     [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeFollowerGroup();
+    /** Every source slot's End (0.28.0), "pA.g1.end" .. "pB.g3.end": one group at the very end of the list, after the
+        followers, so nothing before them moves. */
+    [[nodiscard]] std::unique_ptr<juce::AudioProcessorParameterGroup> makeSampleEndGroup();
     /** field: "input", "attack", "release" or "gain". */
     [[nodiscard]] juce::String followerParameterId(Part part, const char* field);
     [[nodiscard]] const juce::StringArray& followerInputNames();
