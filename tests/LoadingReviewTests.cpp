@@ -1451,7 +1451,7 @@ private:
         beginTest("K1: a refused project is handed back as it came until a load or an edit, and says it is kept");
         auto source = std::make_unique<SynthAudioProcessor>();
         source->setCurrentProgram(presetIndex("Glass Bell"));
-        for (const int version : { 20, 9, 29 })
+        for (const int version : { 20, 9, SynthAudioProcessor::stateFormatVersion() + 1 }) // the next version, newer than this one (was 29 written out)
         {
             auto xml = xmlOf(stateOf(*source));
             xml->setAttribute("formatVersion", version);

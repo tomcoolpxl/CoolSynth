@@ -341,6 +341,8 @@ namespace coolsynth::panel
             std::function<void(juce::Component& knob, const juce::String& head)> knobMenu;
             /** A refusal (Ctrl+V with a copy that does not fit): a notice a screen reader hears as important (WP12). */
             std::function<void(const juce::String&)> refused;
+            /** 0.28.0 (D630): the modulator card's lit button on the Matrix tab: back to the layer tab last in view. */
+            std::function<void()> backToLayer;
         };
 
         Rack(Section::Context, SynthAudioProcessor&, UiMap&, Actions);
@@ -501,6 +503,7 @@ namespace coolsynth::panel
         [[nodiscard]] juce::StringArray chooserChoices(const Place&) const;
         bool chooseSetting(const Place&, const juce::String& choice, juce::String& said);
         void showRouting(const std::optional<coolsynth::ui::RoutingRow>&);
+        void backToLayer(); // 0.28.0 (D630): Actions::backToLayer
         /** A knob of a card: its setting, its stops, its band's start, its words, its rings; its arc in `band`, the
             card's section's colour (WP29), else the sources'. */
         void bindKnob(coolsynth::controls::Knob&, const Place&, std::optional<juce::Colour> band = {});

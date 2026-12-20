@@ -257,8 +257,17 @@ private:
             expectEquals(four.joinIntoString(","), juce::String("Shape,Semitone,Fine,Octave"));
             expectEquals(then.joinIntoString(","), juce::String("Level,Pan,Unison,Detune"));
         }
+        // 0.28.0 (D630): the Sample line keeps Level after Sample, Start, End, Loop, as VA keeps its Level
+        if (const auto* sample = mk::find(mk::Kind::source, "Sample"); expect(sample != nullptr, "Sample's line"), sample != nullptr)
+        {
+            juce::StringArray then;
+            for (const char* k : sample->then)
+                if (k != nullptr)
+                    then.add(k);
+            expectEquals(then.joinIntoString(","), juce::String("Level"));
+        }
         for (const auto& line : mk::table())
-            if (juce::String(line.type) != "VA")
+            if (juce::String(line.type) != "VA" && juce::String(line.type) != "Sample")
                 for (const char* k : line.then)
                     expect(k == nullptr, juce::String(line.type) + " orders nothing after its four");
         expect(mk::problems().isEmpty(), "the table's names all real: " + mk::problems().joinIntoString("; "));

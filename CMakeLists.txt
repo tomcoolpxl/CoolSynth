@@ -247,6 +247,7 @@ if(BUILD_TESTING)
             tests/OwnRecordingsTests.cpp
             tests/QualityFollowerTests.cpp
             tests/SampleEndTests.cpp
+            tests/MatrixBackTests.cpp
             tests/DeterminismTests.cpp
             tests/V3VoiceCapTests.cpp
             tests/McpServerTests.cpp

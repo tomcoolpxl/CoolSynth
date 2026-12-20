@@ -7146,6 +7146,12 @@ namespace coolsynth::panel
             actions.showRouting(row);
     }
 
+    void Rack::backToLayer()
+    {
+        if (actions.backToLayer)
+            actions.backToLayer();
+    }
+
     // ---- A lane's sizes (WP29's sizeLane; the effects' rule, WP06 effects row, D382, D384) ------------------------------
 
     namespace effectsRow
