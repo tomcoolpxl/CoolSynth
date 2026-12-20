@@ -12983,3 +12983,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - The hint line's check gets a short read of the code first, no builds, because the last check called flaky was a real fault. A cause found is repaired; none found, the check is switched off and the line stays in TODO.md.
   - The other option, a wider limit or a wait in place of switching off, was not taken: the owner's word is to disable.
 - Order of work: End and the two checks are built first; the Matrix part joins before the one final build and the one whole run of the app test program.
+
+## D630. 0.28.0 as built (2026-12-20)
+
+- Claimed by the 0.28.0 builder; filled at the end.
