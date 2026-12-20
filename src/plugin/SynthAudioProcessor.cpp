@@ -160,7 +160,8 @@ namespace
     // 27 (0.26.0): each source slot's Tune and Files, optional on load: Off and Kit when absent, the sound it had; a user
     // file's note beside its gain in USER_FILES ("pA_g1_note", "pA_g1_noteBy").
     // 28 (0.27.0): each layer's envelope follower, optional on load: at its defaults when absent, read by nothing.
-    inline constexpr int processorStateFormatVersion = 28;
+    // 29 (0.28.0): each source slot's End, optional on load: 100 % when absent, the sound it had.
+    inline constexpr int processorStateFormatVersion = 29;
     inline constexpr int oldestLoadableStateVersion = 21; // 0.9.0's
     int stateVersionNow = processorStateFormatVersion;    // a later version's number, for tests (K1)
     inline constexpr char processorStateKindProperty[] = "kind";     // the sound's kind (D415), empty when not known
@@ -5341,6 +5342,8 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
             generator.filesMode = own.files != nullptr
                                     ? juce::jlimit(0, coolsynth::synth::v3::folderMode::count - 1, static_cast<int>(std::lround(own.files->load(std::memory_order_relaxed))))
                                     : 0;
+            // a Sample's End (0.28.0): 100 %, the default, as before
+            generator.end = own.end != nullptr ? juce::jlimit(0.0f, 1.0f, own.end->load(std::memory_order_relaxed)) : 1.0f;
         }
 
     settings.masterGainLinear = juce::Decibels::decibelsToGain(v.masterGainDb->load());

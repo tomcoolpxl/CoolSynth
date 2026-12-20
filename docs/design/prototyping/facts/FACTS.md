@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.27.0.
+Version 0.28.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -52,7 +52,7 @@ Units:
 
 ## Counts
 
-- 1327 settings.
+- 1333 settings.
   - arp: 53
   - chaos: 2
   - chord: 24
@@ -69,7 +69,7 @@ Units:
   - matrix: 384
   - mix: 24
   - play: 18
-  - source: 150
+  - source: 156
   - stepSequencer: 104
   - voice: 24
 - source slots (g1, g2, g3): 11 types, Off included.
@@ -112,8 +112,8 @@ A sub-line gives the card's knobs at normal size, in the card's order.
   - card: Material, Decay, Hardness, Level
   - behind the arrow: Strike Pos, Damping, Release Damp, Pan, Octave, Fine, Semitone, Key Track
 - Sample (index 8): Sample, Start, Loop, Loop Start, Loop End, Loop Fade, Reverse, Style, Slices, Count, Sensitivity, First Key
-  - card: Sample, Start, Loop, Level
-  - behind the arrow: Loop Start, Loop End, Loop Fade, Reverse, Style, Slices, Count, Sensitivity, First Key, Pan, Octave, Fine, Semitone, Key Track, Normalize, Tune, Files
+  - card: Sample, Start, End, Loop
+  - behind the arrow: Level, Loop Start, Loop End, Loop Fade, Reverse, Style, Slices, Count, Sensitivity, First Key, Pan, Octave, Fine, Semitone, Key Track, Normalize, Tune, Files
 - Grain (index 9): Sample, Position, Scan, Size, Density, Spray, Pitch Spray, Spread
   - card: Sample, Position, Size, Level
   - behind the arrow: Scan, Density, Spray, Pitch Spray, Spread, Pan, Octave, Fine, Semitone, Key Track, Normalize, Tune
@@ -214,6 +214,7 @@ A sub-line gives the card's knobs at normal size, in the card's order.
 - norm: Normalize, off or on, default on
 - tune: Tune, choice of 2: Off, Auto; default Off
 - files: Files, choice of 4: Kit, Keymap, Round Robin, Random; default Kit
+- end: End, 0 to 1 %, default 1
 
 ## Settings outside the slots
 
@@ -424,7 +425,7 @@ have the same fields as the first.
 ### matrix
 
 - pA.mod1.src: A Mod 1 Source, choice of 31: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
-- pA.mod1.dst: A Mod 1 Destination, choice of 95: Off, Pitch, VCA, Pan, LFO 1 Rate, LFO 2 Rate, G1 Pitch, G1 Level, G1 Pan, G1 Amount, G1 Param 1, G1 Param 2 and 83 more; default Off
+- pA.mod1.dst: A Mod 1 Destination, choice of 98: Off, Pitch, VCA, Pan, LFO 1 Rate, LFO 2 Rate, G1 Pitch, G1 Level, G1 Pan, G1 Amount, G1 Param 1, G1 Param 2 and 86 more; default Off
 - pA.mod1.amount: A Mod 1 Amount, -1 to 1 %, default 0
 - pA.mod1.via: A Mod 1 Via, choice of 31: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
 - pA.mod1.curve: A Mod 1 Curve, choice of 6: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized; default Linear

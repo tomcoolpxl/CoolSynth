@@ -239,16 +239,17 @@ public:
 private:
     QF_TEST_APART void hostList()
     {
-        beginTest("the follower's eight settings at the very end of the host's list, with their names and defaults");
+        beginTest("the follower's eight settings at the end of the host's list, before 0.28.0's six End, with their names and defaults");
         auto synth = std::make_unique<SynthAudioProcessor>();
         const auto& all = synth->getParameters();
+        constexpr int after = 6; // 0.28.0's End of each source slot, after the followers (D630)
         juce::StringArray last;
-        for (int i = all.size() - 8; i < all.size(); ++i)
+        for (int i = all.size() - after - 8; i < all.size() - after; ++i)
             if (auto* p = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[i]))
                 last.add(p->paramID);
         expectEquals(last.joinIntoString(" "), juce::String("pA.follow.input pA.follow.attack pA.follow.release pA.follow.gain "
                                                             "pB.follow.input pB.follow.attack pB.follow.release pB.follow.gain"));
-        if (auto* before = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[all.size() - 9]))
+        if (auto* before = dynamic_cast<juce::AudioProcessorParameterWithID*>(all[all.size() - after - 9]))
             expectEquals(before->paramID, juce::String("pB.g3.files"), "after 0.26.0's last");
         expectEquals(qf::hostName(*synth, "pA.follow.input"), juce::String("A Follower Input"));
         expectEquals(qf::hostName(*synth, "pB.follow.release"), juce::String("B Follower Release"));
@@ -319,7 +320,7 @@ private:
 
         // the same state as 0.26.0 wrote it: version 27, no follower
         auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
-        expectEquals(root->getIntAttribute("formatVersion"), 28, "this version's");
+        expectEquals(root->getIntAttribute("formatVersion"), 29, "this version's (0.28.0's since D630)");
         root->setAttribute("formatVersion", 27);
         if (auto* parameters = root->getChildByName(source->getParameterStateTypeName()))
         {

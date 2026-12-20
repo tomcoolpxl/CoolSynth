@@ -399,10 +399,10 @@ device, in [minilab3-screen.md](minilab3-screen.md).
 - **Parameters** are a JUCE `AudioProcessorValueTreeState`, laid out in `src/parameters`
   (`ParameterLayout`, and in `src/parameters/v3` the per-layer and per-slot parameters).
 - **The processor state**, which a host saves in its project, is XML with the root `COOLSYNTH_PROCESSOR_STATE`,
-  at format version 23. It holds the parameters, the sound's name, kind and file, each layer's sound, the macros' 8
+  at format version 29 (0.28.0). It holds the parameters, the sound's name, kind and file, each layer's sound, the macros' 8
   names, the pins (`pin1` to `pin8`, 0.10.3) and the player's files a slot uses with their levelling gains. The controller setup is not in it: it is the
   computer's (D211).
-- **A patch file** (`.cspatch`, `src/presets/PatchState.h`) holds one sound, at format version 22, with its 8
+- **A patch file** (`.cspatch`, `src/presets/PatchState.h`) holds one sound, at format version 28 (0.28.0), with its 8
   macro names, its pins and its kind. The player's own sounds are patch files in `Documents\CoolSynth\My Sounds` (`src/presets/MySounds.h`).
 - **The factory presets** are text bank files, `resources/presets/*.csbank`, one per room, read by
   `src/presets/BankFile` and compiled into the binary. 0.9.0's 209 sounds keep their places in the list, which are the

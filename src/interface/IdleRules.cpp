@@ -223,6 +223,28 @@ namespace coolsynth::ui
                 if (field == "files" && ! folder)
                     return make("one file", "load a folder");
             }
+            // 0.28.0: End is the Sample's; a slice or a kit's file plays to its own end (D207), as the loop settings
+            // rest with Loop off
+            if (layer >= 0 && kind == 'g' && field == "end")
+            {
+                auto* first = dynamic_cast<pv::GenericSlotParameter*>(parameter(slotPrefix + ".p1"));
+                if (first == nullptr || juce::String(first->currentDescriptor().name) != "Sample")
+                    return make("not a Sample", "choose the Sample source");
+                if (const auto file = synth.getUserFile(layer, slotIndex); file.isNotEmpty())
+                {
+                    const auto& d = first->currentDescriptor();
+                    const bool folder = coolsynth::synth::v3::UserLibrary::instance().fileFor(file).isDirectory();
+                    constexpr std::size_t slicesAt = 8; // Slices, the ninth: Off, Equal, Attacks (SampleGenerator::slices)
+                    const int slices = static_cast<int>(std::lround(sv3::descriptorToUnits(d.params[slicesAt], value(slotPrefix + ".p9"))));
+                    auto* files = dynamic_cast<juce::AudioParameterChoice*>(parameter(slotPrefix + ".files"));
+                    if (! folder && slices > 0)
+                        return make(juce::String("Slices ") + (slices == 1 ? "Equal" : "Attacks"), "set Slices to Off", "Set Slices to Off",
+                                    { { slotPrefix + ".p9", sv3::unitsToNormalised(d.params[slicesAt], 0.0f) } });
+                    if (folder && files != nullptr && files->getIndex() == 0)
+                        return make("Files Kit", "set Files to Round Robin", "Set Files to Round Robin",
+                                    { { slotPrefix + ".files", files->convertTo0to1(2.0f) } });
+                }
+            }
         }
         // a Free macro (D401, WP15 E16): no name and no routing reads it; a named one nothing reads (WP26 E25). A pin or
         // a default is its setting's own (WP31)

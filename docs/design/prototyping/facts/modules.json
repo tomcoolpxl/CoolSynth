@@ -1,5 +1,5 @@
 {
-  "version": "0.27.0",
+  "version": "0.28.0",
   "unitNotes": [
     "%: stored 0 to 1 and shown times 100 (0.25 is 25 %)",
     "Hz: shown as kHz from 1000; ms: shown as s from 1000",
@@ -313,10 +313,10 @@
               ]
             }
           ],
-          "cardKnobs": [ "Sample", "Start", "Loop", "Level" ],
+          "cardKnobs": [ "Sample", "Start", "End", "Loop" ],
           "restKnobs": [
-            "Loop Start", "Loop End", "Loop Fade", "Reverse", "Style", "Slices", "Count", "Sensitivity", "First Key", "Pan", "Octave", "Fine", "Semitone",
-            "Key Track", "Normalize", "Tune", "Files"
+            "Level", "Loop Start", "Loop End", "Loop Fade", "Reverse", "Style", "Slices", "Count", "Sensitivity", "First Key", "Pan", "Octave", "Fine",
+            "Semitone", "Key Track", "Normalize", "Tune", "Files"
           ]
         },
         {
@@ -1275,6 +1275,7 @@
       "default": 0,
       "unit": "",
       "choices": [ "Kit", "Keymap", "Round Robin", "Random" ]
-    }
+    },
+    { "suffix": "end", "name": "End", "kind": "float", "min": 0, "max": 1, "default": 1, "unit": "%" }
   ]
 }

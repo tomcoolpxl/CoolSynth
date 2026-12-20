@@ -201,15 +201,18 @@ public:
         {
             const auto& all = synth->getParameters();
             auto* last = dynamic_cast<juce::AudioProcessorParameterWithID*>(all.getLast());
-            expect(last != nullptr && last->paramID == "pB.follow.gain", "0.27.0's B Follower Gain last in the host's list, after B G3 Files");
+            expect(last != nullptr && last->paramID == "pB.g3.end", "0.28.0's B G3 End last in the host's list, after B Follower Gain");
             expectEquals(hostName(*synth, "pB.g3.files"), juce::String("B G3 Files"));
             expectEquals(hostName(*synth, "pA.follow.input"), juce::String("A Follower Input"));
             expectEquals(hostName(*synth, "pB.follow.gain"), juce::String("B Follower Gain"));
+            expectEquals(hostName(*synth, "pA.g1.end"), juce::String("A G1 End"));
+            expectEquals(hostName(*synth, "pB.g3.end"), juce::String("B G3 End"));
         }
         if (auto* target = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.voice.env2Target")))
             expectEquals(target->choices.joinIntoString("|"), juce::String("Cutoff|Pitch|Pitch 2|Cutoff + Pitch 2"));
         if (auto* destination = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.mod1.dst")))
-            expectEquals(destination->choices.joinIntoString("|").fromLastOccurrenceOf("P3 Param 12|", false, false), juce::String("Accent|Slide"));
+            expectEquals(destination->choices.joinIntoString("|").fromLastOccurrenceOf("P3 Param 12|", false, false),
+                         juce::String("Accent|Slide|G1 End|G2 End|G3 End")); // 0.28.0's three after 0.23.0's two
         expectEquals(hostName(*synth, "pA.mod1.bypass"), juce::String("A Mod 1 Bypass"), "as it was");
         expectEquals(hostName(*synth, "chord.type"), juce::String("Chord"), "the sound's own chord: no place");
         expectEquals(hostName(*synth, "pA.chord.type"), juce::String("A Chord"), "the layer's");

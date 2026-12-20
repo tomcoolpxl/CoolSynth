@@ -277,7 +277,7 @@ private:
         expectWithinAbsoluteError(asd::plainOf(*opened, "pB.voice.slide"), 60.0f, 0.01f);
 
         auto patch = coolsynth::presets::createWrappedPatchXml(*source->createParameterStateXml(), source->getParameterStateTypeName());
-        expectEquals(patch->getIntAttribute("formatVersion"), 27, "a saved sound: version 27 (0.27.0)");
+        expectEquals(patch->getIntAttribute("formatVersion"), 28, "a saved sound: version 28 (0.28.0)");
         const auto parsed = coolsynth::presets::parseWrappedPatchXml(*patch, source->getParameterStateTypeName());
         auto reader = std::make_unique<SynthAudioProcessor>();
         if (parsed.parameterStateXml != nullptr)

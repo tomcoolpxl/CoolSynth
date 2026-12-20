@@ -28,7 +28,8 @@ namespace coolsynth::panel::mainKnobs
             { Kind::source, "Wavetable", { "Table", "Position", "Detune", "Level" } },
             { Kind::source, "String", { "Decay", "Damping", "Pick Position", "Level" } },
             { Kind::source, "Modal", { "Material", "Decay", "Hardness", "Level" } },
-            { Kind::source, "Sample", { "Sample", "Start", "Loop", "Level" } },
+            // 0.28.0: End directly after Start, Level first behind the four as on the VA card
+            { Kind::source, "Sample", { "Sample", "Start", "End", "Loop" }, { "Level" } },
             { Kind::source, "Grain", { "Sample", "Position", "Size", "Level" } },
             { Kind::source, "Chip", { "Chip", "Wave", "Duty", "Level" } },
             // Filters and shapers
@@ -119,11 +120,17 @@ namespace coolsynth::panel::mainKnobs
                                                          { "Semitone", "semi" }, { "Key Track", "key" }, { "Combine", "combine" },
                                                          { "Amount", "amount" } } };
 
+        // 0.28.0: a source slot's End ("pA.g1.end"), which only the Sample's line names; not in fixedSettings, so no other
+        // source's card gets it
+        constexpr Fixed endSetting { "End", "end" };
+
         const Fixed* fixedNamed(const juce::String& name)
         {
             for (const auto& f : fixedSettings)
                 if (name == f.name)
                     return &f;
+            if (name == endSetting.name)
+                return &endSetting;
             return nullptr;
         }
 
