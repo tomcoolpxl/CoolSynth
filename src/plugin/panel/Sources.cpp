@@ -2045,14 +2045,23 @@ namespace coolsynth::panel
         matrix = std::make_unique<Spot>(true);
         addChildComponent(*matrix);
         matrix->setTitle("Matrix");
-        matrix->onClick = [this] { showInMatrix(); };
+        // 0.28.0 (D630, the owner's "Lit button goes back"): on the Matrix tab it is lit as a small button that is on (the
+        // library row's play: drawCap hot, hotInk), reads "‹ Back to Layer A" and goes back to that layer's tab
+        matrix->onClick = [this]
+        {
+            if (matrixLit())
+                rack.backToLayer();
+            else
+                showInMatrix();
+        };
         matrix->look = [this](juce::Graphics& g)
         {
             const auto& skin = this->skin();
             const auto box = matrix->getLocalBounds().toFloat();
-            kit::drawCap(g, skin, box, false, true);
-            letter(g, kit::cssFont(kit::Face::labelBold, 9.0f, 0.0f), skin.colours.buttonInk, "Matrix", 0.0f, box.getCentreY(), box.getWidth(),
-                   juce::Justification::centred);
+            const bool lit = matrixLit();
+            kit::drawCap(g, skin, box, lit, true);
+            letter(g, kit::cssFont(kit::Face::labelBold, 9.0f, 0.0f), lit ? skin.colours.hotInk : skin.colours.buttonInk, matrixWords(), 0.0f,
+                   box.getCentreY(), box.getWidth(), juce::Justification::centred);
         };
         // 0.18.1: the amount bar and its name, a menu with several modulations (a spot over the name, on top of the bar)
         amount = std::make_unique<Amount>(*this);
@@ -2209,6 +2218,15 @@ namespace coolsynth::panel
 
     juce::Rectangle<int> ModulatorRow::matrixArea() const { return matrix->isVisible() ? matrix->getBounds() : juce::Rectangle<int>(); }
 
+    bool ModulatorRow::matrixLit() const { return rack.modulationOnly(); }
+
+    juce::String ModulatorRow::matrixWords() const
+    {
+        if (! matrixLit())
+            return "Matrix";
+        return juce::String(juce::CharPointer_UTF8("\xe2\x80\xb9 Back to Layer ")) + (rack.view().lastLayerTab == 1 ? "B" : "A");
+    }
+
     ModulatorRow::~ModulatorRow()
     {
         rack.map().remove(*this);
@@ -2258,6 +2276,9 @@ namespace coolsynth::panel
         if (! folded)
             rack.map().add("modrow.matrix", *matrix, [this]
             {
+                if (matrixLit()) // 0.28.0 (D630)
+                    return "button, " + matrixWords() + ", lit (the Matrix tab is open; a click goes back to Layer "
+                           + juce::String(rack.view().lastLayerTab == 1 ? "B" : "A") + ")";
                 return "button, Matrix (a click opens the Matrix tab at " + (shown != nullptr ? shown->name : juce::String("the source"))
                        + ": its first modulation in this layer selected)";
             });
@@ -2539,7 +2560,12 @@ namespace coolsynth::panel
             const float nameEnd = contentX + headNameX + widthOf(whoFont(), shown->name);
             matrix->setBounds(whole(isStep ? juce::Rectangle<float> { std::ceil(nameEnd + 10.0f), top + headMiddle - 7.0f, matrixWidth, matrixHeight }
                                            : juce::Rectangle<float> { contentX + pictureX, top + matrixTop, matrixWidth, matrixHeight }));
-            matrix->setHelpText(shown->name + dot + "Matrix" + dot + "click: its modulations in the Matrix tab");
+            // 0.28.0 (D630): the words and the hint as the click: lit on the Matrix tab, back to the layer
+            matrix->setTitle(matrixWords());
+            matrix->setHelpText(matrixLit() ? shown->name + dot + matrixWords().fromFirstOccurrenceOf(" ", false, false) + dot + "click: back to Layer "
+                                                  + juce::String(rack.view().lastLayerTab == 1 ? "B" : "A") + "'s tab"
+                                            : shown->name + dot + "Matrix" + dot + "click: its modulations in the Matrix tab");
+            matrix->repaint();
         }
         picture->source = isStep ? nullptr : shown;
         picture->setVisible(open && shown != nullptr && ! isStep);

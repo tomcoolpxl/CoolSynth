@@ -641,7 +641,9 @@ namespace coolsynth::panel
                                                        [this](int layer, int slot) { openSamples(layer, slot); },
                                                        [this](const juce::String& text) { setNotice(text, 5000); },
                                                        [this](juce::Component& knob, const juce::String& head) { if (host.knobMenu) host.knobMenu(knob, head, 0); },
-                                                       [this](const juce::String& text) { setNotice(text, 5000, true); } });
+                                                       [this](const juce::String& text) { setNotice(text, 5000, true); },
+                                                       // 0.28.0 (D630): the modulator card's lit button, back to the layer
+                                                       [this] { showTab(synth.getViewState().lastLayerTab); } });
         cards->noteFilled();
         cards->setPinnedBar(&play->macroStrip()); // 0.22.0 (D591): where a tile lands on the Matrix tab
         hint = std::make_unique<HintLine>(context, names);

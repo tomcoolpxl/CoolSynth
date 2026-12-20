@@ -265,6 +265,10 @@ namespace coolsynth::panel
         static constexpr float matrixTop = 74.0f, matrixWidth = 104.0f, matrixHeight = 14.0f;
         /** The Matrix button in the section, for tests; empty while hidden. */
         [[nodiscard]] juce::Rectangle<int> matrixArea() const;
+        /** 0.28.0 (D630, the owner's "Lit button goes back"): on the Matrix tab the button is lit and goes back to the
+            layer tab last in view; elsewhere it reads "Matrix" and opens the Matrix tab. Its state and words, for tests. */
+        [[nodiscard]] bool matrixLit() const;
+        [[nodiscard]] juce::String matrixWords() const;
 
         // 0.18.1 (the designer's cs-amount): the amount bar 68 wide 1 before where the knobs started (his 126 on the card),
         // its track 4 in from each side, 6 high, 18 under the knobs' top, the tick 2 by 12 in its middle; the target's name

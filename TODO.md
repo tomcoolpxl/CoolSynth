@@ -44,8 +44,6 @@ Left open by 0.28.0's End (D630):
 - End's idle rule misses a folder on Keymap whose files name no notes (it plays as Kit, each file to its own end).
 - Nobody has heard End, nor seen its mark on the card's small screen at its own size.
 
-From the owner's hands (2026-12-20), a real fault of the design: a modulator card's small Matrix button opens the Matrix tab over the whole lower panel, and nothing there says how to get back. The way back today is the Layer A or Layer B tab, far from where the click was. For the next release's list: a way back that is in sight where the Matrix opened (what other synths do, then the owner's pick with a picture).
-
 Left open by 0.27.0 (D626), built but not tagged:
 - On the Mac the app test program fails in three places, none in the release's files: 'Ctrl+Z undid the load' (Playing without a keyboard (0.9.5), letters with Ctrl); the Prototyping facts' settings.json and FACTS.md read differently than the committed ones; '0.18.2: the faster panel, the same pixels', a Matrix list notch redrawn in place, 9583 pixels differ, three checks. The Mac's tests had not run for weeks.
 - The Audio Unit is built and checked only on GitHub's Mac: auval passed there ("AU VALIDATION SUCCEEDED", aumu Csyn

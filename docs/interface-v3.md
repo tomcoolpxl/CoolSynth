@@ -292,6 +292,7 @@ Under the tiles, one settings card for the chosen tile, 96 high and as wide as w
 - Pitch bend's card has no bar, only Range, the bend range in semitones.
 - Velocity's card has Loudness and Cutoff, and Mod wheel's Voice LFO and Layer LFO: the amounts of the connections the engine always makes, the same settings as on the Amp EG card, the first filter and the LFOs.
 - `Matrix` opens the Matrix tab at the modulation the bar shows. With none on the bar, its first modulation in the layer is selected, one you made before one the engine always makes; with none at all, the tab alone. On the step sequencer's card, whose steps stand in the picture's place, it sits on the head line after the name.
+- While the Matrix tab is open the same button is lit and reads `‹ Back to Layer A` (or B, the layer tab open last); a click goes back to that tab, whether the Matrix was opened from the card or by its tab.
 - An envelope: Attack, Decay, Sustain, Release, Times, then Delay, Hold, the three curves, Velocity, Key time, Loop and One shot.
 - An LFO: Shape, Rate, Delay, Fade, then Sync, Division, Phase, Retrigger and One shot, and Wheel on Voice LFO 1 and on Layer LFO 1. Its Smooth Random shape reads `Rnd glide` under the knob.
 - Sync, Retrigger, One shot, and an envelope's Loop and Trigger are upright switches in a knob's place: a click or Space flips one, one undo step; a drag and the arrow keys work too. Rate stays a knob.
