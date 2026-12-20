@@ -12970,3 +12970,16 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - The owner's finding in the released 0.26.0 (2026-12-20): a modulator card's small Matrix button opens the Matrix tab over the whole lower panel and nothing there shows the way back (today: the Layer A or Layer B tab). In his words a real design fault. In TODO.md for the next release's list: what other synths do, then his pick with a picture.
 - The shared `build/` folder was re-configured for CMake 4.5 after Scoop's update (its cache named 4.4's module folder).
 - Published by the Release workflow itself (run 50676359265), 18 files with the Audio Unit's zip, Latest. Nothing was pushed to main between the tag and the publish, and the 403 of 0.26.0 did not come back.
+
+## D629. 0.28.0's list, named by the owner (2026-12-20)
+
+- The owner named three things for the next release, 0.28.0, and nothing else:
+  - End on the Sample card (decided in D627).
+  - A way back from the Matrix that is in sight where it opened (his finding, D628). Which way is his pick, with a picture, after a look at what other synths do; built after the pick.
+  - The timing checks that miss on GitHub's runner: "if it's just a few, disable them".
+- It is two checks, not the three the lead had written: the third, the old sound's own recording "still loading", was the real loader fault repaired in 0.27.0 (D628). The two, both in `tests/RepairPinsShadowTests.cpp`: "the warm first paint under 30 ms" (30.6, 31.4 and 30.9 ms on the shared runner) and "the hint line names the count" after a macro's click.
+- The lead's calls on how they are switched off:
+  - The paint time is still measured and printed; it no longer fails a run.
+  - The hint line's check gets a short read of the code first, no builds, because the last check called flaky was a real fault. A cause found is repaired; none found, the check is switched off and the line stays in TODO.md.
+  - The other option, a wider limit or a wait in place of switching off, was not taken: the owner's word is to disable.
+- Order of work: End and the two checks are built first; the Matrix part joins before the one final build and the one whole run of the app test program.
