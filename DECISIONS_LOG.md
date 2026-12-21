@@ -13229,3 +13229,18 @@ The owner looked at Serum 2, Phase Plant and Bitwig's devices (his own screensho
 - Dropped for now: a Layers card. Parked: reordering cards by drag, a narrower and taller window.
 - The owner's wish for the view buttons: separate buttons with a light each (the options page's B), and all such buttons in one place.
 - A starting point, not a specification: one drawing of the whole panel follows, for the owner and the designer. Nothing is built.
+
+## D645: 0.31.0 built (2026-12-22)
+
+The builder's report on D640, D641 and D642, app commits 35328315 and f7a1d7c4, engine b6ff76c.
+
+- The arp's Layers, A, B or A+B: one host parameter `arpLayers`, default A+B, three buttons beside the Arp's switch; `pA.arpLayer`, `pB.arpLayer` and the Voices rows' Arp switch are gone. Old saves convert: A alone to A, B alone to B, both or neither to A+B. Hold's clickable area went from 44 to 36 wide to make room.
+- Loading a sound into one layer: if its arp is on, its arp settings come in and Layers becomes that layer; beside an empty layer with no arp, the arp goes off; else an arp on A+B keeps playing the other layer, an arp on the loaded layer alone goes off, an arp on the other layer alone stays. Layers always names a layer.
+- The designer's ten points of 21 December: switches 8 lower; divider lines 68 long; the effects row in halves from five master effects (D641); a greyed knob's name and value pale; folded cards under their short names; a click on an open card's picture folds it; the Chord's switch alone turns it on, fifteen choices; EG Target Cutoff, Pitch, C + P, Cutoff on every Ladder, SVF and Diode of the layer, Velocity to Cutoff staying on Filter 1; the on-screen keys C0 to A6.
+- The Amp EG's dot: it was drawn against a peak of 1 while a soft key's envelope peaks lower; the engine's live record now carries each layer's envelope peak (7192 bytes) and the dot is scaled to it.
+- EG int now stays when Filter 1 is a shaper, and says "no filter, add a Ladder, SVF or Diode" where the layer has none.
+- D642: the engine skips a note-off when the same key is pressed again later in the block, and the Hosted CLAP arp group expects 16 steps for a repeated chord; a switch's short host name keeps its owner (`Arp On`, `Flt 2 On`); the Matrix's choices read in the panel's words, saved by number, the old codes still parse.
+- State 31, saved sound 30, 1290 host parameters. The kit is at 0.31.0 with no problems reported by its own check, short names under the knobs, card names after the on/off button.
+- Checks: engine tests green; the whole app run once, 414 groups, 24 tests in 16 groups failed, 23 of them old expectations of 0.30.0 and rewritten, one paint-timing check that passes alone; 76 groups run again green; the whole run was not repeated. Pictures `panel-0310-*` read in both looks.
+- Left to change by the owner's pick: Acid 2.2 dB quieter and 8 % brighter, Clav Keys 1.2 dB quieter and 20 % brighter, Tine Clav unchanged; levelling them is parked.
+- Not checked: Bitwig with an older project; the Mac and Linux builds and the sound runs, which run on GitHub before the tag.
