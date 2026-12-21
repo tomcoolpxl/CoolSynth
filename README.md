@@ -19,6 +19,10 @@ Windows 10 or 11, 64-bit: install it with [Scoop](https://scoop.sh), for your us
 scoop bucket add tomcoolpxl https://github.com/tomcoolpxl/scoop-bucket
 scoop install coolsynth
 ```
+To get the latest version later, one line:
+```pwsh
+scoop update coolsynth
+```
 Or run `CoolSynth-Setup` (the `.exe`) from the latest release, which can also download the recorded instruments. Windows may say the publisher is unknown, because it isn't signed: click More info, then Run anyway.
 
 Mac with Apple silicon, macOS 13 or later: paste this in Terminal.
