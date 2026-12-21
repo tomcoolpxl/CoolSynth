@@ -218,7 +218,7 @@ This section is newer than the one above and wins where they differ.
 - For the designer to know before he updates to 0.29.0 (the owner, 2026-12-21, D635)
   - His saved sounds are fine: they keep loading and playing.
   - An older DAW project may be in trouble: the DAW's list of CoolSynth's settings changes in 0.29.0, so automation written on CoolSynth in an older project can point at another setting afterwards. It is reconnected by hand on that lane.
-  - The kit is adapted to the app again with 0.29.0: everything of his note that is built goes into `kit/` and its facts too (the lane names, the folded card, the eye button, the crosses and short tags, the colours, the new Arp and Chord, the Play layout), so the next prototype starts from what the app really has. Until 0.29.0 is out the kit still shows 0.28.0. Pull main before starting the next prototype, and read this file first.
+  - The kit is adapted to the app again with 0.29.0: everything of his note that is built goes into `kit/` and its facts too (the lane names, the folded card, the eye button, the crosses and short tags, the colours, the new Arp and Chord, the Play layout), so the next prototype starts from what the app really has. 0.29.0 is out since 2026-12-21 (D637) and the kit shows it; the kit's panel page was opened in a browser and draws the new lanes, cards and Play row without errors. Pull main before starting the next prototype, and read this file first.
 - Built in 0.29.0 (D634 for the panel part, D636 for the arp, the chords and the Play row)
   - Items 2, 3, 4, 5, 9, 10 and 11, the Mods colour, the step sequencer's lime and the knob rings: see D634.
   - Item 1: the pattern screen is off the panel; its code and tests are kept.
@@ -230,6 +230,10 @@ This section is newer than the one above and wins where they differ.
   - Two departures from his page:
     - The note loop starts at 8 steps and 4 triggers, as the trigger loop, so Euclid switched on in a new sound plays one rhythm; his page has 7 and 3 as the defaults (and shows 4 and 1).
     - Each layer's Arp switch is a pill on the Voices card, after A | B, for the layer shown; his page has no place for it. The Voices card is 48 wider for it. The editor's Notes card has the same switch where Own arp was.
+  - Three points where his note and his screenshots do not say the same, or the app could not follow; for the designer to answer in his next note:
+    - The switches on the Play cards: his note says level with the knobs' middle, his screenshot draws them 8 lower. The app follows the note.
+    - Six folded master effects do not fit at his 68 wide: they get 49 each (five get 54), with the picture and Open narrowed.
+    - Idle knob names keep the app's dim ink; his screenshot 4 draws them paler.
   - The pictures, beside the test program in `build/CoolSynthMidiLearnTests_artefacts/Debug/`, each in Ice and with `-fresh` in Fresh: `panel-0290-play-arp`, `panel-0290-play-euclid-off`, `panel-0290-play-builtin`, `panel-0290-play-learning`, `panel-0290-play-voices-arp-on`, `panel-0290-play-voices-arp-off`, `panel-0290-play-editor`.
 
 ## Built before this file existed (D557, D558)
