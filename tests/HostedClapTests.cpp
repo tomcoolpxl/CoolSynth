@@ -197,7 +197,14 @@ public:
     {
         const auto path = juce::SystemStats::getEnvironmentVariable("COOLSYNTH_CLAP", COOLSYNTH_CLAP_FILE);
         beginTest("the built CLAP loads through its entry and factory");
-        if (! juce::File(path).existsAsFile())
+        // One file on Windows and Linux; on the Mac a bundle, whose library is Contents/MacOS/<name>. The entry still
+        // gets the bundle's path, as the CLAP standard asks.
+        juce::File binary(path);
+       #if JUCE_MAC
+        if (binary.isDirectory())
+            binary = binary.getChildFile("Contents/MacOS/" + binary.getFileNameWithoutExtension());
+       #endif
+        if (! binary.existsAsFile())
         {
             expect(false, "no CLAP at " + path + " (build CoolSynth_CLAP)");
             return;
@@ -207,7 +214,7 @@ public:
 
         // Kept loaded to the program's end: a JUCE plugin's library let go mid-run takes its static objects with it.
         auto* library = new juce::DynamicLibrary();
-        if (! library->open(path))
+        if (! library->open(binary.getFullPathName()))
         {
             expect(false, "the library opens");
             return;

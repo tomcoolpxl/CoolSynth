@@ -32,7 +32,7 @@ concurrency:
 
 jobs:
   # One build of everything the runs call, handed to the test jobs as an artefact (the programs, their .pdb files, the
-  # VST3 and a manifest). About 25 minutes.
+  # VST3, the CLAP and a manifest), which the test jobs unpack at the same paths. About 25 minutes.
   build:
     name: Build
     runs-on: windows-2022
