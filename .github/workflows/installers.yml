@@ -1,0 +1,121 @@
+name: One-line installers
+
+# Proves the one-line installers against the latest published release, by hand only: the Mac's
+# (installer/macos/get.sh, published as install-macos.sh) on GitHub's Apple silicon runner with macOS's own bash 3.2,
+# and Linux's (installer/linux/get.sh, published as install-linux.sh) on Ubuntu, both from this checkout and Linux's
+# also as published. Each installs, checks every file, installs again over itself, uninstalls and checks it is clean.
+# shellcheck lints both scripts first.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      - name: shellcheck
+        shell: bash
+        run: shellcheck installer/macos/get.sh installer/linux/get.sh installer/linux/install.sh
+
+      - name: Install with this checkout's script, piped, then again over it
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/tomcoolpxl/CoolSynth/releases/latest)"
+          tag="${tag##*/}"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          sed "s/@TAG@/$tag/g" installer/linux/get.sh > "$RUNNER_TEMP/install-linux.sh"
+          sh < "$RUNNER_TEMP/install-linux.sh"
+          sh < "$RUNNER_TEMP/install-linux.sh"
+
+      - name: Install as the README shows it
+        shell: bash
+        run: curl -fsSL https://github.com/tomcoolpxl/CoolSynth/releases/latest/download/install-linux.sh | sh
+
+      - name: Check every file landed
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in ~/.local/bin/coolsynth ~/.local/bin/coolsynth-instruments ~/.clap/CoolSynth.clap \
+                   ~/.local/share/applications/coolsynth.desktop ~/.local/share/icons/hicolor/512x512/apps/coolsynth.png; do
+            test -f "$f" || { echo "missing $f"; exit 1; }
+          done
+          test -d ~/.vst3/CoolSynth.vst3 || { echo "missing ~/.vst3/CoolSynth.vst3"; exit 1; }
+          if ls /tmp/tmp.* > /dev/null 2>&1; then echo "left in /tmp:"; ls -d /tmp/tmp.*; exit 1; fi
+
+      - name: Uninstall and check it is clean
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "https://github.com/tomcoolpxl/CoolSynth/releases/download/$TAG/CoolSynth-linux-x64-$TAG.tar.gz"
+          tar -xzf "CoolSynth-linux-x64-$TAG.tar.gz"
+          bash "CoolSynth-$TAG/install.sh" --uninstall
+          for f in ~/.local/bin/coolsynth ~/.local/bin/coolsynth-instruments ~/.clap/CoolSynth.clap ~/.vst3/CoolSynth.vst3 \
+                   ~/.local/share/applications/coolsynth.desktop ~/.local/share/icons/hicolor/512x512/apps/coolsynth.png; do
+            test ! -e "$f" || { echo "still there: $f"; exit 1; }
+          done
+
+  macos:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+
+      # macOS's own bash 3.2, as `curl ... | bash` gets on a Mac without Homebrew's bash first on PATH.
+      - name: Install, piped, then again over it
+        shell: bash
+        run: |
+          set -euo pipefail
+          /bin/bash < installer/macos/get.sh
+          /bin/bash < installer/macos/get.sh
+
+      - name: Check every file landed, signed and without a quarantine mark
+        shell: bash
+        run: |
+          set -euo pipefail
+          for b in ~/Applications/CoolSynth.app ~/Library/Audio/Plug-Ins/VST3/CoolSynth.vst3 \
+                   ~/Library/Audio/Plug-Ins/CLAP/CoolSynth.clap ~/Library/Audio/Plug-Ins/Components/CoolSynth.component; do
+            test -d "$b" || { echo "missing $b"; exit 1; }
+            codesign --verify --strict --verbose=1 "$b"
+            if xattr -r "$b" | grep -q com.apple.quarantine; then echo "quarantined: $b"; exit 1; fi
+          done
+          if ls -d "${TMPDIR:-/tmp}"/tmp.* > /dev/null 2>&1; then echo "left in the temp folder:"; ls -d "${TMPDIR:-/tmp}"/tmp.*; exit 1; fi
+
+      # As BuildAndTestMac.sh --auval: the registrar restarted so it sees the new bundle (on a runner, not in an
+      # installer), an empty library and COOLSYNTH_TEST_HOST so the plugin leaves the MiniLab and the library alone.
+      - name: auval from the user's Components folder
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf ~/Library/Caches/AudioUnitCache
+          killall -9 AudioComponentRegistrar 2> /dev/null || true
+          mkdir -p "$RUNNER_TEMP/empty-library"
+          COOLSYNTH_TEST_HOST=1 COOLSYNTH_LIBRARY="$RUNNER_TEMP/empty-library" auval -v aumu Csyn Tcpx
+
+      - name: Leave out a format, then uninstall and check it is clean
+        shell: bash
+        run: |
+          set -euo pipefail
+          /bin/bash installer/macos/get.sh --uninstall --no-au
+          test -d ~/Library/Audio/Plug-Ins/Components/CoolSynth.component || { echo "--no-au removed the AU"; exit 1; }
+          test ! -e ~/Applications/CoolSynth.app || { echo "the app is still there"; exit 1; }
+          /bin/bash installer/macos/get.sh --uninstall
+          for b in ~/Applications/CoolSynth.app ~/Library/Audio/Plug-Ins/VST3/CoolSynth.vst3 \
+                   ~/Library/Audio/Plug-Ins/CLAP/CoolSynth.clap ~/Library/Audio/Plug-Ins/Components/CoolSynth.component; do
+            test ! -e "$b" || { echo "still there: $b"; exit 1; }
+          done
+
+      - name: Refuse an unknown option
+        shell: bash
+        run: |
+          if /bin/bash installer/macos/get.sh --bogus; then echo "accepted --bogus"; exit 1; fi
+          echo "an unknown option is refused"
