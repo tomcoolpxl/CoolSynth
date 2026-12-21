@@ -13219,3 +13219,13 @@ After the research `docs/design/layout-one-or-two-layers-2026-12-21.md`, the own
 - Open, to be seen before deciding: where the lit layer button sits; a Layers card beside Voices (the research's Way 3).
 - Dynamic sizing of the cards is designed with this, not apart from it.
 - Nothing is built; a page of options is drawn first, for the owner and the designer.
+
+## D644: the panel's direction after 0.31.0, a starting point (2026-12-21)
+
+The owner looked at Serum 2, Phase Plant and Bitwig's devices (his own screenshots) and took this as the starting point, in the lead's words that he quoted back: "keep the rows, as Bitwig-style chains where each card is as wide as its few main knobs need, and let the end of a row be calm empty room. Put all navigation in one lit row at the top, as Serum does. And a card that needs everything opens large over the rows, as Bitwig's expanded view does, with nothing else shifting."
+
+- With D643: layer B on demand, one layer's cards at a time, no colour per layer, no side-by-side columns.
+- Seen in the three references: none fills all its room, each keeps a part that never moves and lets one zone change, many of a kind are shown one at a time by tabs on the part, and a big part opens over the others.
+- Dropped for now: a Layers card. Parked: reordering cards by drag, a narrower and taller window.
+- The owner's wish for the view buttons: separate buttons with a light each (the options page's B), and all such buttons in one place.
+- A starting point, not a specification: one drawing of the whole panel follows, for the owner and the designer. Nothing is built.
