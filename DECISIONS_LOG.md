@@ -13054,3 +13054,13 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 ## D634. 0.29.0 as built: the panel part (2026-12-21)
 
 - Stub: filled in when the panel part is built.
+
+## D635. No care for older DAW projects: nobody uses the software yet (the owner, 2026-12-21)
+
+- For 0.29.0's arp the lead had settled that the 57 host parameters which lose their use stay in the host's list as inert, hidden places, so no automation lane in an older DAW project moves. The owner: "Are you doing this bullshit because you want to be compatible? Nobody is using this software right now. No one." And: "I want a clean break, but on the other hand, my brother will have some sounds created with that thing... his creations ideally will survive. Note that he will not use the weird ARP shit because he wouldn't have thrown it away otherwise. And all the rest is a clean break."
+- The options the lead had put to him: clean lists with old sounds still converted (recommended); a clean break with no conversion at all; keep every promise; postpone. His answer in his own words, read by the lead as:
+  - The host's parameter list is a clean break: unused parameters are deleted for real, choices and new parameters go in the order that reads best. The rule "new ones only at the end, nothing ever moves" is dropped until people use the software. A lane that then points at another setting is reconnected by hand.
+  - Saved sounds keep loading for everything that still exists, so the designer's own sounds survive; the plain arp and chord settings carry over.
+  - No conversion for what was removed on purpose (Ratchet, Accent, New patterns, a layer's own arp and chord): such a sound loads without them.
+  - No bit-for-bit promise where a feature is redesigned; sounds that do not use it still play exactly.
+- This overrules, for now, the parts of GEMINI.md's release rules that protect host lists; the 0.29.0 builder writes the change there. What 0.29.0 does with it is in `build/research/prep-0290-settled.md` and in the builder's entry.
