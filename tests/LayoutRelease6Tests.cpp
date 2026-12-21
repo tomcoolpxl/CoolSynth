@@ -315,13 +315,15 @@ public:
                    + juce::String(whole[1]) + " whole, " + juce::String(slim[1]) + " folded; " + sizes.joinIntoString(", "));
         // WP40: the layer's six of one knob are 6 x 155 + 5 x 6 = 960 in its 848; one folded 863, still too wide; two
         // folded 766 (0.25.0: the same in 840)
-        expectEquals(whole[0], 4, "the layer's lane: four cards of one knob with their side column");
-        expectEquals(slim[0], 2, "and two folded by the lane");
-        // the master's: six folded are 6 x 58 + 30 = 378 in its 324, so all folded, sharing it
-        expectEquals(whole[1], 0, "the master's lane: no card whole");
-        expectEquals(slim[1], 6, "all six folded by the lane");
-        expect(left[0] >= 48 && right[0] <= 888, "the layer's inside 48 to 888: " + juce::String(left[0]) + " to " + juce::String(right[0]));
-        expect(left[1] >= 930 && right[1] <= 1254, "the master's inside 930 to 1254: " + juce::String(left[1]) + " to " + juce::String(right[1]));
+        // 0.31.0 (D641, the designer's point 3): six master effects lay the row out in halves of 616, the cards 48 to 630
+        // and 672 to 1254: in each half the newest card whole and five folded (155 + 5 x 68 + 5 x 6 = 525 of 582). Was:
+        // the layer's four whole and two folded in its 840, the master's six folded sharing its 324
+        expectEquals(whole[0], 1, "the layer's half: one card whole");
+        expectEquals(slim[0], 5, "and five folded by the lane");
+        expectEquals(whole[1], 1, "the master's half: one card whole");
+        expectEquals(slim[1], 5, "and five folded by the lane");
+        expect(left[0] >= 48 && right[0] <= 630, "the layer's inside 48 to 630: " + juce::String(left[0]) + " to " + juce::String(right[0]));
+        expect(left[1] >= 672 && right[1] <= 1254, "the master's inside 672 to 1254: " + juce::String(left[1]) + " to " + juce::String(right[1]));
     }
 };
 

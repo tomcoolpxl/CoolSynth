@@ -1078,13 +1078,14 @@ public:
         const auto idle = [&](const juce::String& id) { return model.idleOf(id); };
         const auto envKnob = pv::voiceParameterId(part, "env2ToP1");
 
-        beginTest("Env with no filter: \"Filter 1 empty · add a filter\"");
+        // 0.31.0: EG int moves every Ladder, SVF and Diode of the layer, so with none it is "no filter" (was "Filter 1 empty")
+        beginTest("Env with no filter: \"no filter · add a Ladder, SVF or Diode\"");
         layerOf(synth, 0, { "VA", "VA", "" }, { "", "", "" }, { "LoFi", "Reverb", "", "", "", "" });
         panel.frameNow();
         {
             const auto i = idle(envKnob);
-            expectEquals(i.reason, juce::String("Filter 1 empty"), "was \"P1 empty\"");
-            expectEquals(i.step, juce::String("add a filter"), "was \"add a filter to P1\"");
+            expectEquals(i.reason, juce::String("no filter"), "was \"Filter 1 empty\", \"P1 empty\" before");
+            expectEquals(i.step, juce::String("add a Ladder, SVF or Diode"), "was \"add a filter\"");
         }
 
         beginTest("Env with its filter off: \"Ladder off · turn it on\"");
@@ -1758,14 +1759,16 @@ public:
             expect(synth.undo());
         }
 
-        beginTest("Code that checks the stored word still works: Env reads 0 % after P1 turns Saturator");
+        // 0.31.0: EG int stays when P1 turns a shaper (it moves every filter with a cutoff); Velocity to P1 still goes
+        beginTest("Code that checks the stored word still works: Velocity to P1 reads 0 after P1 turns Saturator");
         {
-            const auto envId = pv::voiceParameterId(pv::Part::a, "env2ToP1");
-            setTo(synth, envId, 40.0f);
+            const auto velocityId = pv::voiceParameterId(pv::Part::a, "velToP1");
+            put(synth, 0, 1, 0, "Ladder");
+            setTo(synth, velocityId, 0.4f);
             put(synth, 0, 1, 0, "Drive");
             panel.frameNow();
-            if (auto* env = synth.getValueTreeState().getParameter(envId))
-                expectWithinAbsoluteError(env->convertFrom0to1(env->getValue()), 0.0f, 0.5f, "Env at 0 % (" + env->getCurrentValueAsText() + ")");
+            if (auto* velocity = synth.getValueTreeState().getParameter(velocityId))
+                expectWithinAbsoluteError(velocity->convertFrom0to1(velocity->getValue()), 0.0f, 1.0e-3f, "Velocity to P1 at 0 (" + velocity->getCurrentValueAsText() + ")");
         }
 
         beginTest("The MiniLab's screen in the panel's words since 0.30.0: \"Saturator\", no \"P1 Drive\"");

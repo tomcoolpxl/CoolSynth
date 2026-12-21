@@ -230,7 +230,7 @@ public:
                 entries.add(e.parameterId + "=" + e.text);
             expect(entries.contains("pA.g1.type=Wavetable"), entries.joinIntoString(", "));
             expect(entries.contains("pA.g1.p1=vocal"), entries.joinIntoString(", "));
-            expect(entries.contains("pA.mod1.dst=G1 Param 2"), entries.joinIntoString(", "));
+            expect(entries.contains("pA.mod1.dst=Source 1 Param 2"), entries.joinIntoString(", ")); // the panel's words (0.31.0; was "G1 Param 2")
         }
     }
 };

@@ -520,11 +520,13 @@ public:
             return shownOn(c, &board) ? board.getLocalArea(c, c->getLocalBounds()) : juce::Rectangle<int>();
         };
         const juce::StringArray effectCards { "card.A.I1", "card.A.I2", "card.A.I3", "card.A.I4", "card.A.I5", "card.A.I6",
-                                              "card.M.F1", "card.M.F2", "card.M.F3", "card.M.F4", "card.M.F5", "card.M.F6" };
+                                              "card.M.F1", "card.M.F2", "card.M.F3", "card.M.F4" }; // 0.31.0: four master effects
 
-        beginTest("Twelve effects fit: cards lose knobs first, then the least recently touched are folded by the lane");
+        // 0.31.0 (D641): ten, four of them master effects, so the row keeps its two lanes (five or six master effects
+        // lay it out in halves: Release0310Tests and the page's rows in PanelRackTests)
+        beginTest("Ten effects fit: cards lose knobs first, then the least recently touched are folded by the lane");
         layerOf(synth, 0, { "VA", "", "" }, { "Ladder", "", "" }, { "Drive", "LoFi", "Phaser", "Flanger", "Chorus", "Compressor" });
-        masterOf(synth, { "Delay", "Reverb", "EQ", "Room", "Pitch", "Stutter" });
+        masterOf(synth, { "Delay", "Reverb", "EQ", "Room", "", "" });
         panel.frameNow(); // the types set are touches; the order below replaces them
         view.touchedCards = { "M.F2", "M.F1", "A.I5", "M.F3", "M.F4", "A.I3", "A.I6", "A.I1", "A.I2", "A.I4", "M.F5", "M.F6" };
         view.pinnedCards.clear();
@@ -547,7 +549,8 @@ public:
             // 0.12.0 (WP38): six very narrow master cards do not fit at 58 in the master's 314: they share what is left,
             // (314 - 5 x 8) / 6, 45 each
             // 0.29.0 (D634): folded 68 (was 58); the master's six still share 49
-            const int slimWidth = master ? juce::jmin(68, (324 - 5 * 6) / 6) : 68; // WP40: the master's 324, 6 apart: 49
+            // 0.31.0: four, beside the master's "+" (22 and its 6): (324 - 28 - 3 x 6) / 4, 69, so 68
+            const int slimWidth = master ? juce::jmin(68, (324 - 28 - 3 * 6) / 4) : 68;
             if (master)
                 masterSlim += a.getWidth() == slimWidth ? 1 : 0;
             else
@@ -567,11 +570,11 @@ public:
         // 0.25.0 (D604): the same in the layer's 840 (863 still past it, 766 inside). 0.29.0 (D634): folded 68, two
         // folded 4 x 155 + 2 x 68 + 30 = 786, still inside
         expectEquals(slim, 2, "two folded in the layer's lane, no more than needed (WP40)");
-        expectEquals(masterSlim, 6, "the master's six all folded, sharing its 324");
+        expectEquals(masterSlim, 4, "the master's four all folded in its 324 (0.31.0: four; six lay the row out in halves)");
         expectEquals(area("card.A.I4").getWidth(), 68, "the one touched longest ago in the layer's lane folded");
         expectEquals(area("card.A.I2").getWidth(), 68, "and the next oldest (WP40)");
         expect(area("card.A.I5").getWidth() > 68, "the layer's newest kept with its knobs");
-        expect(area("add.A.effects").isEmpty() && area("add.master").isEmpty(), "both groups full: no \"+\"");
+        expect(area("add.A.effects").isEmpty() && ! area("add.master").isEmpty(), "the layer's group full: no \"+\"; the master's with four has its \"+\"");
 
         // 0.12.0 (WP38): in the layer's lane, where a card opened whole can fit (the master's six stay very narrow)
         beginTest("A click on a folded card unfolds it; loading a sound makes every card normal");
