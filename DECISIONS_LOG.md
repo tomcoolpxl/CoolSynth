@@ -13206,3 +13206,7 @@ The owner, after the designer's pull request 4 was merged: "together with the AR
   - A saved sound with Target Pitch 2 loads as Pitch, with Cutoff + Pitch 2 as C + P; no factory sound uses either. Its amount is not converted (D635).
   - With the row in halves, an effect that is added or opened where the section is full opens, and the others in that section fold (his rule for adding, applied to opening by hand too).
 - Parked, not in this release: the arp losing a key ended and struck again on the same sample (TODO.md).
+
+## D642: three parked things join 0.31.0 (2026-12-21)
+
+The owner, by pick list, while the builder had just started: the arp keeps a key ended and struck again on the same sample (the engine fault found from the designer's Bitwig report); a switch's short host name says which switch it is, where 0.30.0 shows `On`; the Matrix's destination and source lists use the panel's words in place of codes such as `G1 Param 3`. Not picked: keeping the list as D641 had it.
