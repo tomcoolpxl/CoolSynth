@@ -249,6 +249,13 @@ This section is newer than the one above and wins where they differ.
   - Learned MIDI controls have no list.
   - On Ice's pale cards the orange, green, pink and blue value arcs are faint.
 
+## The arp's layers: the designer's report from Bitwig (2026-12-21, D640)
+
+- The designer found the arp silent in a sound of his own: the Arp was on, and both layers' Arp switches, in the Voices rows of the Play view, were off. He asked to take the two switches out.
+- The owner's pick: the two switches leave the Voices rows and the Arp row gets one choice, A, B or A+B, beside its On switch. Not built yet; it waits for the owner's release list.
+- For the designer to answer in his next note: where in his Arp row the choice sits and how it looks (three small buttons as the A and B buttons of the Voices row, or his own form).
+- Until then, in 0.30.0: Play view, row "Voices · Layer A", turn Arp on; click B in that row for layer B.
+
 ## Built before this file existed (D557, D558)
 
 - From the lead and its workers, pushed to `main` without a pull request: the facts (bbe273e), the kit and the template (ece5972), the entry file, the hand-over note and the check (2a69d50), the kit as a release download and the doc lines (e308e01).
