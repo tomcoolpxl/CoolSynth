@@ -13053,7 +13053,25 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 
 ## D634. 0.29.0 as built: the panel part (2026-12-21)
 
-- Stub: filled in when the panel part is built.
+- The first builder built the designer's note of 20 December on the panel: points 2, 3, 4, 5, 9, 10 and 11, the Mods colour, the step sequencer's lime and the knob rings (D633). The Play row's lanes, the one arp and the engine are the second builder's.
+- The scope's padlock pins the module shown and the trace keeps moving; chips and a click on the scope change nothing while locked. Small calls, each with the other option:
+  - Locked with nothing chosen: it pins the layer's Amp, or the output while a tail plays on. Other option: refuse to lock with nothing chosen.
+  - A locked module taken out of the sound: the scope goes to the output, still locked. Other option: unlock.
+  - A second click on the chosen chip shows the output (his note). Other option: none taken.
+- The pinned knob under the pointer: its place keeps only the outline, without the darker fill; the numbered circle on the card's knob stays as it is. A free place, in pick mode or its `+` pointed at, keeps its wash, which the note does not touch. Other option: no wash anywhere.
+- The x on every filled place, pinned or macro, a 16 box 3 in from the place's right and top, so its glyph sits where his page draws it (7 from the right, 4 from the top). On a macro it clears it, one undo step, as Clear does; the MCP name `macro.N.unpin`, with `macro.N.x` beside it. Other option: a separate `macro.N.clear` name.
+- The tags always in the designer's short names (Ldr, Wave, Rev and the rest); a tag ends at least 1.5 times the x's edge distance before the glyph. A type the list has no short name for keeps its name and is cut there. Other option: shorten only where it would touch.
+- The card's x half as far from the plate's edges: its spot 14 by 16 at the plate's top right.
+- Lane names Fx, Mods and Master fx; the hints, read_screen and the MCP keep the layer in their words.
+- The folded card, the designer's: 68 wide (his picture's left times two and its width), its on/off button and name on the head line, the name cut at the plate's edge as his screenshot shows, the picture whole and `Open ›` under it. A click on the card's body still opens it. Other option: only Open opens.
+  - One 6 px dot in the on/off button's middle, in its outline colour, while a macro or a modulator moves one of the card's settings: Matrix rows (macro rows included) and effect routes count, the engine's built-in ones and bypassed or zero ones do not, pins do not. Other option: count pins too.
+  - The way to a pinned setting a folded card hides now rings its Open, as there is no side column. Other option: no way mark on a folded card.
+  - A folded card is 10 wider than before, so a crowded effects lane folds one card more by itself than in 0.28.0 (twelve effects: nine folded, not eight; three master effects: all three).
+  - Five or six master effects folded do not fit 68 each: they get 54 or 49, the picture and Open narrower with them (parked in TODO.md). Other option: let the lane scroll.
+- The Mods eye: 44 square at the tile row's start, the tiles 6 after it; hidden, the lane is 56 high and the Editor 102 shorter; a tile click while hidden chooses the source and keeps the card hidden. The old `modrow.fold` name answers for `mods.eye`. Other option: drop the old name.
+- Colours, both looks: Mods #ffcc00 (section, tag, Matrix tab, LFO tiles, knobs, pictures), on Ice's pale card the LFO ring and words #7a6200 (4.6 to 1); the step sequencer, Chaos and Drift #b6e04a, on Ice's card #5a8a1a (3.2 to 1). The Arp and the Chord keep #7fd4ff in a colour of their own. Other option for Ice's card: the plain yellow and lime, 1.4 to 1.
+- Knob rings: the dark track is drawn only where the value arc is not, 0.4 px under an arc's end it meets, so no dark line shows along the coloured arc. Other option: keep the track whole and draw the cap's shadow over it again (some 12 % slower).
+- The prototyping kit follows: lane names, the pin's x and short tags, the card's x, the folded card as the default, the eye in the tile row, the Arp's own blue, the seq lime, the ring track.
 
 ## D635. No care for older DAW projects: nobody uses the software yet (the owner, 2026-12-21)
 

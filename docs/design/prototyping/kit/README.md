@@ -18,6 +18,7 @@ The kit is new for 0.12.2 and shares nothing with the older mock-up pages under 
   - The view switch's four buttons are states, each on or off: ?controls=, ?play=, ?editor=, ?keys=. ?layer=B, ?tab=matrix and ?chain=master or ?chain=full (the master effects, the fullest chain the app takes) open it there.
   - An old address opens its nearest: ?lid=closed the Play view without the editor, ?lid=open the editor, ?pinned=hidden the controls off, ?keys=hidden the keys off.
   - The Play view's lanes follow the app's own pictures of 0.25.0, as the designer did not draw them: the Arp, Chord and Voices lanes, their flat head switches that say Off while the lane is off (?arp=on, ?chord=on), the arp's empty screen with "Arp off".
+  - Since 0.29.0 the lanes' tags read Fx, Master fx and Mods, the Mods lane starts with its eye button (?modcard=hidden leaves the tile row alone), and the Matrix row's modulator is in the Mods yellow.
 - panel-title.png, the title: the designer's own picture of the word, cut to the word with a small margin.
   - The kit draws the panel only: not the sound browser, Preferences, Save sound, the knob's box or the other boxes and dialogs. Their shapes are in WP41 (`../../interface-packages/WP41-screens-around-the-panel.md`); the kit's `cs-menu` is the menus' shape.
 - panel-looks.js and its two grain pictures, the looks panel.html names: the app's Ice and Fresh with the outside designer's sizes and drawing, which the app has followed since 0.14.0. ?look=panel-fresh opens panel.html in Fresh.
@@ -296,6 +297,7 @@ The scope.
     <cs-scope picture="scope" stage="Scope · Output" who="Latest voice" style="left:608px; top:12px"></cs-scope>
 
 variant="lock" is the designer's 0.25.0 scope: the trace alone in a box 180 by 94, a padlock at its top left (a click locks or unlocks it; locked starts it locked), "Locked to" and stage= beside it while locked.
+Since 0.29.0 locking pins the module it shows; its trace stays live.
 
 ### cs-always and cs-faders
 
@@ -333,7 +335,8 @@ A knob, its name and value under it.
 - setting= gives all three; name= changes its name
 - the value attributes, and for a new knob unit=, min=, max=, default=, choices="Sine|Saw|Square", skew=
 - size="small" the small knob without words; diameter= any size
-- hue= its arc's colour: a section's name (source, filter, effect, envelope, amp, modulation) or a colour; by default its card's or lane's
+- hue= its arc's colour: a section's name (source, filter, effect, envelope, amp, modulation, arp, seq) or a colour; by default its card's or lane's
+- its dark track runs only where the coloured arc is not, 0.4 under an end of the arc that meets it, as the app draws it since 0.29.0
 - idle="why" draws it dimmed, as the app draws a control that does nothing at present
 - pin="3" wears pin 3's number on its cap
 - moddot="macro2" a modulation dot under it in that colour
@@ -404,13 +407,13 @@ cs-pinned is the Pinned strip: its name tag and eight cs-pin. variant="slots" se
 cs-pin is one of the eight places.
 
 - n= its number, 1 to 8
-- kind="pin" a pinned setting: setting=, its tag the setting's place ("A · Ladder") in its section's colour, section=
-- kind="macro" a macro: name=, colour= ("macro2"), tag="Macro · 2 settings", a drag handle
+- kind="pin" a pinned setting: setting=, its tag the setting's place ("A · Ladder") in its section's colour, section=; the tag letters the module's short name, as the app does: "A · Ladder" reads "A · Ldr", "A · Reverb" "A · Rev"
+- kind="macro" a macro: name=, colour= ("macro2"), tag="Macro · 2 settings", a drag handle at its bottom right
 - kind="default" one of the defaults that fill 5 to 8: Glide, Brightness, Space, Volume, with a dashed Default tag
 - kind="free" an empty place: a dashed ring with its number
 - tag= the tag's words, name= the name's
 - number="cap" letters its number on the knob's cap instead of at its corner
-- closable adds a × to unpin it
+- closable adds a × to unpin it, at the place's top right, 3 from its edges (the app has it on every filled place, macros too)
 - idle dims it
 - a look's knobVariants.pin draws the pins' knobs
 
@@ -429,7 +432,7 @@ A section of cards with its upright name tag.
 
 - kind= sources, filters, effects, master, ampenv, filterenv, modulation (the lid open's); sounds, arp, voices, chord (the lid closed's)
 - any other kind with section= takes that section's colours: section="filter"
-- name= the tag's words
+- name= the tag's words; by default the app's: Sources, Filters, Fx, Master fx, Amp env, Filter env, Mods
 - idle greys the tag; the kit greys it by itself while no card in the lane is on, as the app does
 
 A click on the tag folds every card in the lane, or unfolds them when all are folded.
@@ -450,6 +453,7 @@ Where it is and what it is:
 Its size:
 
 - size= folded, normal or all
+- folded, as the app since 0.29.0: its on/off button, its name across the head line cut at its right edge, its picture full size and "Open ›" under it; no knobs, no arrows; as wide as the picture with its left margin either side (68 on the panel)
 - knobs= how many controls it shows at normal size
 - width=, height= a fixed size; folded-w= its folded width
 
@@ -472,11 +476,11 @@ Its picture, drawn from its values (an envelope from its Attack, Decay, Sustain 
 Its head and foot:
 
 - children with slot="head" go in its head, after the name; slot="under" under its picture
-- fold-button adds "‹ Fold" under its picture, which folds the card and unfolds it again; unfold-button="Open ›" its words while folded
-- fold="picture" keeps the picture and what is under it when folded, without the arrow
+- fold-button adds "‹ Fold" under its picture, which folds the card and unfolds it again; folded, every card that folds shows it as "Open ›"; unfold-button= its words while folded
+- fold="picture" is how every card folds now; old pages may still write it
 - arrows="two" the app's bigger and smaller arrows at its right edge, "one" a single › after a hair line, "none"; arrow="›" the single arrow's sign
 - more="side" makes the single arrow open its other controls in a panel beside the card instead of growing it; more-note="+4 more" words at the panel's end; more-x=, more-pitch=, more-pad=, more-note-w= place them
-- nodot, nofold, noclose, nochoose leave out its dot, its folding, its ×, its choosing
+- nodot, nofold, noclose, nochoose leave out its dot, its folding, its ×, its choosing; the × sits 12 from the right edge and 2.5 from the top
 - menu="#id" opens that menu from its name
 
 Its states:
@@ -484,7 +488,7 @@ Its states:
 - off its dot is off and it is dimmed
 - idle dims its dials, as a card that does nothing at present
 - chosen the card in hand
-- hidden-mod="macro2" a dot in that colour, for modulation hidden while the card is folded
+- hidden-mod: a macro or a modulator drives one of its settings; folded, the card shows one 6 dot in the middle of its on/off button, in the button's outline colour (the value, as "macro2", no longer colours it)
 - grows-left grows to the left (envelope cards do so by themselves)
 
 The bigger arrow grows a card from folded to normal to all its settings; the smaller shrinks it.
@@ -522,6 +526,10 @@ The dashed + that ends a group. words="+ Add a master effect" makes it a wide on
 ### cs-modchips and cs-modpanel
 
 cs-modchips is the modulation lane's row of tiles (cs-chip kind="mod").
+
+It starts with the Mods eye button (part mods.eye, the app's MCP name; modrow.fold is its old name), a square as high as a tile, the tiles 6 after it.
+A click hides or shows the chosen modulator's card through the panel's state modcard, shown or hidden: an open eye with a small arrow up while the card shows, the eye struck through with the arrow down while it is hidden.
+Hidden, only the tile row stays in the lane; a tile with sets= ("mod:velocity") chooses without showing the card. noeye leaves the button out.
 
 cs-modpanel is the app's modulator panel under the tiles.
 
@@ -619,7 +627,8 @@ These are a look's parts:
 - extends= another look's name: the look starts from it and changes only what it gives
 - light true or false: whether it is a light look; the kit picks its knob style and its shadows by it
 - colours: the app's named colours, each a --cs- property: panel is --cs-panel, plateEdge is --cs-plate-edge. Ice's list is in ../facts/looks.json; the ones the kit uses most are desk (behind the window), panel (the face), strip (the plates and lane grounds), plate (cards), ink, dim, well, wellInk, hair, track, button, buttonInk, tabOn, tabOnInk, topInk, topButton, whiteKeyTop, blackKey, macro1 to macro8
-- sectionColours: each section's colours. A colour alone is its tag's and its arcs' colour; an object gives tag (the name tag), arc (the knobs' arcs), well (on a dark well), ground (the lane's fill) and image (the lane's pattern). The sections are source, filter, effect, envelope, amp, modulation, arp, chord, voices, always, pinned, sounds
+- sectionColours: each section's colours. A colour alone is its tag's and its arcs' colour; an object gives tag (the name tag), arc (the knobs' arcs), well (on a dark well), ground (the lane's fill) and image (the lane's pattern). The sections are source, filter, effect, envelope, amp, modulation, arp, chord, seq, voices, always, pinned, sounds
+  - since 0.29.0 the Mods take the facts' modulation yellow (laneModulationHue), the Arp and the Chord keep the light blue of the colour arp, and seq (the step sequencer, Chaos and Drift) is the lime seqHue on wells and seqOnPlate on a pale card
 - styles: the drawing the colours do not say, each a --cs- property:
   - cardShadow, floatShadow (menus and opened cards), buttonShadow
   - stripShadow, the name tags' shadow
@@ -642,7 +651,7 @@ These are a look's parts:
     - the chain and tiles: chain (chainFont, chainEntryGap, chainJoinGap, chainWordSize), chipName and chipBar parts, barHot, tile (tileWidth, tileHeight, tileRadius, tileBorder, tileInk, tileChosenRing, tileName and tilePic parts), tileAdd parts
     - knobs, faders and pills: knobNameY, knobValueY, fontKnobName, weightKnobName, fader (faderWidth, faderTrack, faderTrackFill, faderThumbShadow, faderMeterX, faderMeterW, faderMeterRadius), fadersLine parts, pill (pillFill, pillFont, pillWeight, pillLine, pillOnInk, pillOffInk, pillOffOpacity, pillShadow), readout (readoutH, readoutPad, readoutRadius, readoutSize, readoutMark), amountBarY and amountTick parts
     - cards: cardDotX, cardDotY, cardGap, cardName (X, Y, Min, Align, NodotX), weightCardName, fontCardName, screenBorder, arrowFont, arrowSize, arrowWeight, offArc, offName, sep (sepTop, sepH, sepLine), moreGround, moreShadow, combine parts (combineOffFill, combineDotX, combineKnobY, combineValueY, combineFoot parts, combineArrowFont and combineArrowWeight for the strip's arrow, and the like)
-    - lanes and pins: labelInset, labelRadius, laneStripGap, modulationGap, add (addEdge, addFont, addInk, addSize, addWeight, addWordsSize), pin (pinHeight, pinKnob, pinText, pinTag, pinName, pinValue, pinNo and pinPlus parts, pinCloseRight, pinCloseBottom)
+    - lanes and pins: labelInset, labelRadius, laneStripGap, modulationGap, add (addEdge, addFont, addInk, addSize, addWeight, addWordsSize), pin (pinHeight, pinKnob, pinText, pinTag, pinName, pinValue, pinNo and pinPlus parts, pinCloseRight, pinCloseTop)
     - the hint and keys: hint (hintPad, hintInk, hintSize, hintWeight, hintRightFont, hintRightWeight), keysGap, keysBelow, keysRadius, keysTop, whiteKeyH, blackKeyH, keyRadius
 - measures: any of the panel's measures by name, in pixels: cardBase, gap, laneHeight and the like (the facts' measures, and --cs- properties of kit.css)
   - the kit also reads these by name: cardPictureX, cardPictureY, cardPictureW, cardPictureH, cardUnderGap, cardKnobX, cardKnobY, cardTail, cardSide; cardMoreX, cardMorePitch, cardMorePad, cardMoreNoteGap; pill2Height, pill3Height, pillInset, pillDot, pillDotX; faderThumbSize, faderNameGap, faderValueGap; tilePictureW, tilePictureH; chipHotLevel; whiteKeyGap, blackKeyWidth

@@ -252,15 +252,19 @@
     envelope: { tag: 'var(--cs-lane-envelope-hue)', arc: 'var(--cs-amp)', well: 'var(--cs-glass-amp, var(--cs-amp))', ground: 'lane-amp' },
     amp: { tag: 'var(--cs-amp)', arc: 'var(--cs-amp)', well: 'var(--cs-glass-amp, var(--cs-amp))', ground: 'lane-amp' },
     modulation: { tag: 'var(--cs-lane-modulation-hue)', arc: 'var(--cs-lane-modulation-hue)', well: 'var(--cs-lane-modulation-hue)', ground: 'lane-modulation' },
-    arp: { tag: 'var(--cs-lane-modulation-hue)', arc: 'var(--cs-lane-modulation-hue)', well: 'var(--cs-lane-modulation-hue)', ground: 'strip' },
-    chord: { tag: 'var(--cs-lane-modulation-hue)', arc: 'var(--cs-lane-modulation-hue)', well: 'var(--cs-lane-modulation-hue)', ground: 'strip' },
+    // the Arp and the Chord keep the light blue (the app's colour arp, 0.29.0), now that the Mods are yellow
+    arp: { tag: 'var(--cs-arp, #7fd4ff)', arc: 'var(--cs-arp, #7fd4ff)', well: 'var(--cs-arp, #7fd4ff)', ground: 'strip' },
+    chord: { tag: 'var(--cs-arp, #7fd4ff)', arc: 'var(--cs-arp, #7fd4ff)', well: 'var(--cs-arp, #7fd4ff)', ground: 'strip' },
+    // the step sequencer, Chaos and Drift: the lime seqHue on a dark well, seqOnPlate on a pale card (Ice's darker green)
+    seq: { tag: 'var(--cs-seq-hue)', arc: 'var(--cs-seq-on-plate, var(--cs-seq-hue))', well: 'var(--cs-seq-hue)', ground: 'lane-modulation' },
     voices: { tag: 'var(--cs-lane-plain-strip)', arc: 'var(--cs-amp)', well: 'var(--cs-amp)', ground: 'strip', plain: true },
     always: { tag: 'var(--cs-lane-plain-strip)', arc: 'var(--cs-amp)', well: 'var(--cs-amp)', ground: 'strip', plain: true },
     pinned: { tag: 'var(--cs-lane-plain-strip)', arc: 'var(--cs-ink)', well: 'var(--cs-well-ink)', ground: 'strip', plain: true },
     sounds: { tag: 'var(--cs-lane-plain-strip)', arc: 'var(--cs-ink)', well: 'var(--cs-well-ink)', ground: 'strip', plain: true }
   };
   const SECTION_ALIAS = { sources: 'source', filters: 'filter', effects: 'effect', master: 'effect', masterEffect: 'effect', envelopes: 'envelope',
-    env: 'envelope', ampenv: 'envelope', filterenv: 'envelope', lfo: 'modulation', mod: 'modulation', layerLfo: 'modulation', layerEnvelope: 'modulation' };
+    env: 'envelope', ampenv: 'envelope', filterenv: 'envelope', lfo: 'modulation', mod: 'modulation', layerLfo: 'modulation', layerEnvelope: 'modulation',
+    sequencer: 'seq', stepSequencer: 'seq', chaos: 'seq', drift: 'seq' };
   const sectionName = s => SECTION_ALIAS[s] || s;
   const tagOf = s => `var(--cs-tag-${sectionName(s)})`;
   const arcOf = s => `var(--cs-arc-${sectionName(s)})`;
@@ -1089,7 +1093,7 @@
       const a = (n, d) => this.getAttribute(n) ?? d;
       this.textContent = '';
       // variant="lock" (0.25.0, the designer's): the trace alone in a box 94 high, a padlock at its top left (locked=
-      // keeps what it shows; a click locks or unlocks it), "Locked to …" beside it while locked
+      // pins the module it shows, its trace still live (0.29.0); a click locks or unlocks it), "Locked to …" beside it while locked
       if (this.getAttribute('variant') === 'lock') {
         const box = h('div', { class: 'cs-box', part: 'scope', hint: 'The scope: what the chosen chip makes, or the output' });
         const g = sv('svg', { viewBox: '0 0 240 50', preserveAspectRatio: 'none', width: '100%', height: '100%' });
@@ -1097,7 +1101,7 @@
           fill: 'none', 'stroke-width': 1.8, 'vector-effect': 'non-scaling-stroke', style: `stroke:${colourCss(this.getAttribute('hue')) || 'var(--cs-well-ink)'}` }));
         box.append(g);
         const locked = this.hasAttribute('locked');
-        const lock = h('span', { class: 'cs-lock', part: 'scope.lock', on: locked, hint: locked ? 'Unlock the big waveform' : 'Lock the big waveform to what it shows now' });
+        const lock = h('span', { class: 'cs-lock', part: 'scope.lock', on: locked, hint: locked ? 'Unlock the scope: a chip chooses what it shows again' : 'Lock the scope to the module it shows; the trace stays live' });
         const p = sv('svg', { width: 12, height: 12, viewBox: '0 0 12 12' });
         p.append(sv('rect', { x: 2, y: 5.5, width: 8, height: 5.5, rx: 1.2, style: 'fill:currentColor' }),
           sv('path', { d: locked ? 'M4 5.5 V4 a2 2 0 0 1 4 0 V5.5' : 'M4 5.5 V3.6 a2 2 0 0 1 4 0', fill: 'none', 'stroke-width': 1.3, 'stroke-linecap': 'round', style: 'stroke:currentColor' }));
@@ -1143,8 +1147,17 @@
       this.textContent = '';
       const dial = h('span', { class: 'cs-dial', style: `width:${size}px;height:${size}px;margin-left:${-size / 2}px` });
       const g = svgBox(size, size);
-      g.append(sv('path', { d: arc(c, (cap - 1 + outer) / 2, 0, 1, sweep), fill: 'none', 'stroke-width': outer - cap + 1, style: `stroke:var(--cs-${kebab(ks.track)})` }));
-      if (Math.abs(f - from) > 0.004) g.append(sv('path', { d: arc(c, mid, from, f, sweep), fill: 'none', 'stroke-width': width, style: `stroke:${hue}` }));
+      // the dark track only where the value arc is not, running 0.4 under an end of the arc that meets it (0.29.0: no
+      // faint dark line along the coloured arc)
+      const tr = (cap - 1 + outer) / 2, len = tr * sweep * Math.PI / 180, lit = Math.abs(f - from) > 0.004;
+      const track = sv('path', { d: arc(c, tr, 0, 1, sweep), fill: 'none', 'stroke-width': outer - cap + 1, style: `stroke:var(--cs-${kebab(ks.track)})` });
+      if (lit) {
+        const a0 = Math.max(0, Math.min(f, from)), b0 = Math.min(1, Math.max(f, from));
+        const lo = a0 <= 0 ? 0 : a0 * len + 0.4, hi = b0 >= 1 ? len : b0 * len - 0.4;
+        if (hi > lo) track.setAttribute('stroke-dasharray', `${lo.toFixed(2)} ${(hi - lo).toFixed(2)} ${(len - hi + 1).toFixed(2)}`);
+      }
+      g.append(track);
+      if (lit) g.append(sv('path', { d: arc(c, mid, from, f, sweep), fill: 'none', 'stroke-width': width, style: `stroke:${hue}` }));
       dial.append(g, h('span', { class: 'cs-cap' + (ks.capImage ? ' cs-image' : ''), style: `left:${c - cap}px;top:${c - cap}px;width:${2 * cap}px;height:${2 * cap}px;font-size:${cap}px` +
         (ks !== base && ks.capFill ? `;background:${ks.capFill}` : '') + (ks !== base && ks.capShadow ? `;box-shadow:${ks.capShadow}` : '') }));
       const p = svgBox(size, size); p.classList.add('cs-pointer');
@@ -1307,7 +1320,17 @@
   /* cs-pin: one of the eight places. kind="pin" (a setting: setting=, its tag the setting's place, as "A · Ladder", in its
      section's colour: section=), "macro" (name=, colour=, tag="Macro · 2 settings", a drag handle), "default" (5 to 8 free:
      Glide, Brightness, Space, Volume, a dashed Default tag) or "free" (a dashed +). number="cap" draws its number on the
-     knob's cap instead of at its corner; closable adds a ×. */
+     knob's cap instead of at its corner; closable adds a × at its top right (0.29.0, the macro's drag handle at its bottom
+     right). The tag letters a module's short name, as the app's pinned row does: "A · Ladder" reads "A · Ldr". */
+  const PIN_SHORT = { 'Wavetable': 'Wave', 'String': 'Str', 'Sample': 'Smpl', 'Ladder': 'Ldr', 'Crusher': 'Crush', 'Folder': 'Fold', 'Saturator': 'Sat',
+    'Formant': 'Form', 'Distortion': 'Dist', 'Phaser': 'Phsr', 'Flanger': 'Flngr', 'Chorus': 'Cho', 'Vintage Chorus': 'V Cho', 'Delay': 'Dly',
+    'Reverb': 'Rev', 'Compressor': 'Comp', 'Stutter': 'Stut', 'Source': 'Src' };
+  function shortTag(tag) {
+    const at = tag.indexOf(' · ');
+    if (at < 0) return tag;
+    const head = tag.slice(0, at + 3), m = /^(.*?)( \d+)?$/.exec(tag.slice(at + 3));
+    return PIN_SHORT[m[1]] ? head + PIN_SHORT[m[1]] + (m[2] || '') : tag;
+  }
   class Pin extends Valued(Base) {
     build() { this.wire(true); }
     get section() {
@@ -1336,7 +1359,7 @@
       const pv = this.panel && this.panel._look && this.panel._look.knobVariants && this.panel._look.knobVariants.pin; // a look's knobVariants.pin draws the eight knobs
       this.append(h('cs-knob', { hue: colour, norm: String(this.norm), pin: onCap ? n : null, idle: this.hasAttribute('idle') ? this.getAttribute('idle') : null, generated: '', variant: pv ? 'pin' : null }));
       if (kind === 'macro') this.append(h('span', { class: 'cs-handle', part: `macro.${n}.handle` }));
-      const tag = this.tag;
+      const tag = shortTag(this.tag);
       if (tag && onCap) this.append(h('span', { class: 'cs-tag cs-tag-top', text: tag }));
       this.append(h('span', { class: 'cs-pname', part: `macro.${n}.name`, text: this.label }), h('span', { class: 'cs-pvalue', text: this.text }));
       if (tag && !onCap) this.append(h('span', { class: 'cs-tag' + (kind === 'default' ? ' cs-dashed' : kind === 'macro' ? ' cs-dark' : ''), text: tag }));
@@ -1359,8 +1382,8 @@
      name= the tag's words. A click on the tag folds every card in it, or unfolds them when all are folded. The tag goes
      grey (the lane's idle colour) while no card in it is on, as the app's. */
   const LANES = {
-    sources: ['Sources', 'source'], filters: ['Filters', 'filter'], effects: ['Layer {layer} effects', 'effect'], master: ['Master effects', 'effect'],
-    ampenv: ['Amp env', 'envelope'], filterenv: ['Filter env', 'envelope'], modulation: ['Modulation', 'modulation'],
+    sources: ['Sources', 'source'], filters: ['Filters', 'filter'], effects: ['Fx', 'effect'], master: ['Master fx', 'effect'],
+    ampenv: ['Amp env', 'envelope'], filterenv: ['Filter env', 'envelope'], modulation: ['Mods', 'modulation'],
     sounds: ['Sounds', 'sounds'], arp: ['Arp', 'arp'], voices: ['Voices', 'voices'], chord: ['Chord', 'chord']
   };
   const CLOSED_LANES = new Set(['sounds', 'arp', 'voices', 'chord']);
@@ -1452,7 +1475,8 @@
       this._items = items;
       this._head = [...this.querySelectorAll(':scope > [slot="head"]')];
       this._under = [...this.querySelectorAll(':scope > [slot="under"]')];
-      if (this.hasAttribute('fold-button')) {
+      // the fold button: "‹ Fold" under the picture with fold-button; folded, every card that folds shows it as "Open ›"
+      if (this.hasAttribute('fold-button') || !(this.hasAttribute('nofold') || isEnv || this.getAttribute('kind') === 'modulation')) {
         this._foldButton = h('cs-button', { small: true, slot: 'under', part: this._prefix ? `card.${this.code()}.shrink` : null }, [this.getAttribute('fold-button') || '‹ Fold']);
         this._foldButton.addEventListener('click', ev => { ev.stopPropagation(); this.size = this.size === 'folded' ? 'normal' : 'folded'; });
         this._under.unshift(this._foldButton);
@@ -1604,8 +1628,9 @@
       const sideMore = this.getAttribute('more') === 'side';
       const controls = this._items.filter(i => i.tagName !== 'CS-SEP');
       const size = this.size;
-      // fold="picture": folded, the card keeps its name, picture and fold button, as wide as they are
-      if (size === 'folded') return { w: num(this, 'folded-w', this.getAttribute('fold') === 'picture' ? px * 2 + pw : measure('effectsRow::slimWidth', 58)), places: [] };
+      // folded (0.29.0): the card keeps its on/off button, its name, its picture and "Open ›" under it, as wide as the
+      // picture with its margin either side (the app's 68); a card with no picture the facts' slim width
+      if (size === 'folded') return { w: num(this, 'folded-w', pic ? px * 2 + pw : measure('effectsRow::slimWidth', 68)), places: [] };
       let shownList;
       if (size === 'all' && !sideMore) shownList = this._items;
       else {
@@ -1650,8 +1675,11 @@
       for (const el of this._items) if (el._built && el.render) el.render();
       if (size !== 'all' || g.extra) this._normalW = g.w;
       this.style.width = (size === 'all' ? this._normalW || g.w : g.w) + 'px';
-      this.toggleAttribute('data-folded-picture', size === 'folded' && this.getAttribute('fold') === 'picture');
-      if (this._foldButton) this._foldButton.textContent = size === 'folded' ? this.getAttribute('unfold-button') || 'Open ›' : this.getAttribute('fold-button') || '‹ Fold';
+      this.toggleAttribute('data-folded-picture', size === 'folded');
+      if (this._foldButton) {
+        this._foldButton.textContent = size === 'folded' ? this.getAttribute('unfold-button') || 'Open ›' : this.getAttribute('fold-button') || '‹ Fold';
+        this._foldButton.hidden = size !== 'folded' && !this.hasAttribute('fold-button');
+      }
       if (this.getAttribute('height')) this.style.height = num(this, 'height', 114) + 'px';
       // the look's rules for a card: Ice letters the name in ink, Fresh in the section's colour (WP29); the on/off dot
       this.style.setProperty('--cs-card-name', 'var(--cs-ink)');
@@ -1665,7 +1693,7 @@
       const kind = this.getAttribute('picture') || PICTURE_OF[String(this.getAttribute('type') || '').toLowerCase()] || (this._kind === 'envelope' ? 'env' : this._kind === 'filter' ? 'lowpass' : 'wave');
       const pw = num(this, 'picture-w', lookMeasure(this, 'cardPictureW', measure('windowMeasure::screenWidth', 68))), ph = num(this, 'picture-h', lookMeasure(this, 'cardPictureH', measure('windowMeasure::screenHeight', 70)));
       const px = num(this, 'picture-x', lookMeasure(this, 'cardPictureX', 9)), py = num(this, 'picture-y', lookMeasure(this, 'cardPictureY', 35));
-      this._pic.hidden = kind === 'none' || (size === 'folded' && this.getAttribute('fold') !== 'picture');
+      this._pic.hidden = kind === 'none';
       Object.assign(this._pic.style, { left: px + 'px', top: py + 'px', width: pw + 'px', height: ph + 'px' });
       this._pic.dataset.w = pw; this._pic.dataset.h = ph;
       if (this._underBox) Object.assign(this._underBox.style, { left: px + 'px', top: (py + ph + lookMeasure(this, 'cardUnderGap', 4)) + 'px', width: pw + 'px' });
@@ -1688,8 +1716,9 @@
       // the arrows
       const arrows = this.getAttribute('arrows') || 'two';
       const nofold = this.hasAttribute('nofold') || this._kind === 'envelope';
-      this._grow.hidden = arrows === 'none' || (arrows === 'one' && size === 'all' && !g.extra) || (size === 'folded' && this.getAttribute('fold') === 'picture');
-      this._shrink.hidden = arrows !== 'two';
+      // folded: no arrows and no side column, "Open ›" opens it
+      this._grow.hidden = arrows === 'none' || (arrows === 'one' && size === 'all' && !g.extra) || size === 'folded';
+      this._shrink.hidden = arrows !== 'two' || size === 'folded';
       this._sideLine.hidden = arrows !== 'one';
       const growDim = g.extra ? false : size === 'all' || (size === 'normal' && g.hidden <= 0 && !this.hasAttribute('grows-always'));
       const shrinkDim = size === 'folded' || (size === 'normal' && nofold);
@@ -1698,10 +1727,12 @@
       this._grow.style.top = (one ? (this.offsetHeight || 114) / 2 - 10 : num(this, 'grow-y', 50) - 10) + 'px';
       this._shrink.style.top = (num(this, 'shrink-y', 66) - 10) + 'px';
       if (one) { this._grow.style.width = g.side + 'px'; this._sideLine.style.right = g.side + 'px'; }
-      this._sideLine.hidden = !one || (size === 'folded' && this.getAttribute('fold') === 'picture');
+      this._sideLine.hidden = !one || size === 'folded';
       this._grow.setAttribute('hint', size === 'folded' ? 'Unfold' : growDim ? 'Shows all its settings' : `All settings · ${g.hidden} more`);
       this._shrink.setAttribute('hint', size === 'all' ? 'Back to its size' : shrinkDim ? (nofold ? 'Never folds' : 'Folded') : 'Fold');
-      if (this.hasAttribute('hidden-mod') && size !== 'all') { this._hiddenMod.style.background = colourCss(this.getAttribute('hidden-mod')) || 'var(--cs-arc-modulation)'; this._in.append(this._hiddenMod); } else this._hiddenMod.remove();
+      // hidden-mod: folded, one dot in the middle of the on/off button, in its outline's colour, while a macro or a
+      // modulator drives any of the card's settings (0.29.0)
+      if (this.hasAttribute('hidden-mod') && size === 'folded' && this._dot) this._in.append(this._hiddenMod); else this._hiddenMod.remove();
       this._in.style.width = g.w + 'px';
       this._in.style.height = size === 'all' && !g.extra ? (114 + g.rowStep * (g.rows - 1) + (g.rows > 1 ? 8 : 0)) + 'px' : '';
       this._in.style.left = '0px';
@@ -1777,8 +1808,25 @@
   /* cs-add: the dashed "+" that ends a group; words="+ Add an effect" makes it wide; width= any width. */
   class Add extends Base { render() { this.textContent = this.getAttribute('words') || '+'; if (this.getAttribute('width')) this.style.width = num(this, 'width', 40) + 'px'; } }
 
-  /* cs-modchips: the modulation lane's row of tiles. */
-  class ModChips extends Base {}
+  /* cs-modchips: the modulation lane's row of tiles, after the eye button (0.29.0, part mods.eye): a square as high as a
+     tile that hides or shows the chosen modulator's card through the panel's state modcard (shown or hidden). An open eye
+     with a small arrow up while the card shows, the eye struck through with the arrow down while it is hidden; hidden,
+     only the tile row stays in the lane, and a tile with sets= chooses without showing the card. noeye leaves it out. */
+  class ModChips extends Base {
+    build() {
+      if (this.hasAttribute('noeye') || this.querySelector(':scope > .cs-mods-eye, :scope > cs-button.eye')) return;
+      const panel = this.panel;
+      if (panel && !panel.getAttribute('modcard')) panel.setAttribute('modcard', 'shown');
+      const eye = sv('svg', { width: 18, height: 12, viewBox: '0 0 18 12', 'aria-hidden': 'true' });
+      eye.append(sv('path', { d: 'M1 6 Q9 -3 17 6 Q9 15 1 6 Z', fill: 'none', 'stroke-width': 1.5, style: 'stroke:currentColor' }),
+        sv('circle', { cx: 9, cy: 6, r: 2.4, style: 'fill:currentColor' }),
+        sv('path', { class: 'cs-slash', d: 'M3 11 L15 1', fill: 'none', 'stroke-width': 1.5, 'stroke-linecap': 'round', style: 'stroke:currentColor' }));
+      const arrow = sv('svg', { width: 8, height: 5, viewBox: '0 0 8 5', 'aria-hidden': 'true' });
+      const chevron = (cls, d) => sv('path', { class: cls, d, fill: 'none', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', style: 'stroke:currentColor' });
+      arrow.append(chevron('cs-up', 'M1 4 L4 1 L7 4'), chevron('cs-down', 'M1 1 L4 4 L7 1'));
+      this.prepend(h('cs-button', { class: 'cs-mods-eye', part: 'mods.eye', toggles: 'modcard:shown|hidden', hint: "Hide or show the chosen modulator's card" }, [eye, arrow]));
+    }
+  }
 
   /* cs-modpanel: the app's modulator panel under the chips: source=, moves= (what it moves), note= (a sentence), shape=,
      and its knobs as children; cs-sep splits groups. (A designer's own settings card is a cs-card.) */
@@ -1918,7 +1966,7 @@
     define('cs-sep', 'a hair line between a card\'s groups', ['width', 'line'], Sep);
     define('cs-combine', 'the block between two sources', ['slot', 'on', 'mode', 'modes', 'setting', 'variant', 'width', 'hue', 'lit'], Combine, true);
     define('cs-add', 'a dashed + tile', ['words', 'width'], Add);
-    define('cs-modchips', 'the modulation lane\'s tiles', [], ModChips);
+    define('cs-modchips', 'the modulation lane\'s tiles', ['noeye'], ModChips);
     define('cs-modpanel', 'the app\'s modulator panel', ['source', 'moves', 'note', 'shape', 'wave', 'hue', 'picture-w', 'picture-h', 'picture-x', 'picture-y', 'knob-x', 'pitch'], ModPanel);
     define('cs-picture', 'a picture on its own', ['kind', 'hue', 'lit', 'foot', 'wave'], Picture);
     define('cs-menu', 'a floating menu', ['open', 'head', 'fixed'], Menu);
