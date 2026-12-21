@@ -13210,3 +13210,12 @@ The owner, after the designer's pull request 4 was merged: "together with the AR
 ## D642: three parked things join 0.31.0 (2026-12-21)
 
 The owner, by pick list, while the builder had just started: the arp keeps a key ended and struck again on the same sample (the engine fault found from the designer's Bitwig report); a switch's short host name says which switch it is, where 0.30.0 shows `On`; the Matrix's destination and source lists use the panel's words in place of codes such as `G1 Param 3`. Not picked: keeping the list as D641 had it.
+
+## D643: one layer or two: the owner's direction (2026-12-21)
+
+After the research `docs/design/layout-one-or-two-layers-2026-12-21.md`, the owner, in his words: "Be on demand, absolutely. And one layer, the strip only shows A, but when B is active, the strip shows both." "Clicking a strip row picks the layer, but also there's a main layer selection button. I don't know where. With a light, like other synths do that." "I don't want to color the label, never." "Definitely not way 4." "Dynamic sizing should be part of this story."
+
+- Settled: layer B on demand; one layer's controls at a time; the layer picked by a click on its strip row and by a lit main layer button; no colour per layer, ever; no side-by-side columns.
+- Open, to be seen before deciding: where the lit layer button sits; a Layers card beside Voices (the research's Way 3).
+- Dynamic sizing of the cards is designed with this, not apart from it.
+- Nothing is built; a page of options is drawn first, for the owner and the designer.
