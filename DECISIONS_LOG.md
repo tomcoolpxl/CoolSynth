@@ -13183,3 +13183,12 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - Scoop, on the owner's word ("Let's start with scoop"): `coolsynth` is in his bucket tomcoolpxl/scoop-bucket (its commit ef2266e), the app with a Start menu entry, the VST3 and CLAP linked into the per-user plugin folders. The bucket's own updater follows new releases. The install was not tried on a machine.
 - Installing on the Mac without signing, the owner's words: "I will not be signing this at all". Looked up: curl sets no quarantine mark, so a one-line script installs without the Gatekeeper dialog; Homebrew quarantines and disables unsigned casks in September 2026; a disk image would not help, the mark passes to the app inside. The owner: the one-line install for the Mac and Linux, a short install section in the README with the details elsewhere, links that follow the latest release, winget postponed.
   - The lead's calls: the Mac script is a release file with a fixed name, like the Linux one (other option: the raw address on main, which would reach users with every push); for 0.30.0 it is attached to the release by hand once GitHub's Mac has run it; the README's section is headed "Install" as the owner called it, and the README rule that allowed only "Download" follows.
+
+## D640: the arp's layers are one choice in the Arp row (2026-12-21)
+
+The designer reported from Bitwig that the arp stayed silent in a sound of his own. The cause: 0.29.0's arp plays a layer only when that layer's own Arp switch is on, the switches are in the Voices rows of the Play view, and loading a sound into one layer can turn them off (`SynthAudioProcessor.cpp:2442-2495`); with both off the Arp button does nothing.
+
+- The owner's pick, by pick list: the two layer switches leave the Voices rows and the Arp row gets one choice, A, B or A+B, beside its On switch.
+- Not picked: no layer choice at all (the designer's wish; three factory sounds arpeggiate one layer under a held one), keeping the switches with a repair on Arp on, postponing.
+- Two host parameters become one; a sound saved with both off loads as A+B (D635: no care for older DAW projects).
+- Not built: it waits for the owner's release list. Also found and parked in TODO.md: the arp loses a key ended and struck again on the same sample, as a DAW clip does.
