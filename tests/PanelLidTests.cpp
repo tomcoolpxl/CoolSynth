@@ -335,7 +335,8 @@ public:
         beginTest("The connections the engine always makes fold to one line per layer, folded at first; a click opens them (D378)");
         {
             const int folded = matrix.rowsListed();
-            expectEquals(matrix.fixedCount(0), 7, "layer A: seven (0.22.0: the wheel to Layer LFO 1 at 0 too)");
+            // 0.31.0: Env 2 to the cutoff of each of Supersaw's two filters, a row each
+            expectEquals(matrix.fixedCount(0), 8, "layer A: eight (0.22.0: the wheel to Layer LFO 1 at 0 too; 0.31.0: EG int on both filters)");
             expectEquals(matrix.fixedCount(1), 5, "layer B, whose P1 is Off: five");
             auto* foldA = map.find("matrix.fixed.A");
             auto* foldB = map.find("matrix.fixed.B");
@@ -347,21 +348,21 @@ public:
                         return e.valueText ? e.valueText() : juce::String();
                 return juce::String();
             };
-            expect(valueOf("matrix.fixed.A").contains("folded: 7 fixed"), valueOf("matrix.fixed.A"));
+            expect(valueOf("matrix.fixed.A").contains("folded: 8 fixed"), valueOf("matrix.fixed.A"));
             auto screen = panel->describeForMcp();
-            expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xb8 7 fixed (matrix.fixed.A, folded)"))), "read_screen prints the fold's line");
+            expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xb8 8 fixed (matrix.fixed.A, folded)"))), "read_screen prints the fold's line");
             expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xb8 5 fixed (matrix.fixed.B, folded)"))));
             expect(! screen.contains(juce::String(juce::CharPointer_UTF8("Env 1 \xe2\x86\x92 A \xc2\xb7 Amp \xc2\xb7 Level   always made"))), "and not its rows");
             expect(clickOn(*panel, "matrix.fixed.A").startsWith("Clicked"));
             expect(view.fixedRowsOpen[0] && ! view.fixedRowsOpen[1], "layer A's open, B's folded");
-            expectEquals(matrix.rowsListed(), folded + 7, "seven rows more");
-            expect(valueOf("matrix.fixed.A").contains("open: 7"), valueOf("matrix.fixed.A"));
+            expectEquals(matrix.rowsListed(), folded + 8, "eight rows more");
+            expect(valueOf("matrix.fixed.A").contains("open: 8"), valueOf("matrix.fixed.A"));
             screen = panel->describeForMcp();
-            expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xbe 7 fixed (matrix.fixed.A, open)"))));
+            expect(screen.contains(juce::String(juce::CharPointer_UTF8("\xe2\x96\xbe 8 fixed (matrix.fixed.A, open)"))));
             expect(screen.contains(juce::String(juce::CharPointer_UTF8("Env 1 \xe2\x86\x92 A \xc2\xb7 Amp \xc2\xb7 Level   fixed"))), "its rows");
-            // the rows numbered as shown: layer A's six follow its own five
+            // the rows numbered as shown: layer A's eight follow its own five
             for (int n = 0; n < matrix.rowsListed(); ++n)
-                expect(matrix.lines()[static_cast<std::size_t>(matrix.lineAt(n))].fixed == (n >= 5 && n < 12), "row " + juce::String(n + 1));
+                expect(matrix.lines()[static_cast<std::size_t>(matrix.lineAt(n))].fixed == (n >= 5 && n < 13), "row " + juce::String(n + 1));
             // kept per computer with the other folds
             const auto file = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("coolsynth-wp05-folds.settings");
             file.deleteFile();
@@ -879,9 +880,9 @@ public:
         panel->frameNow();
         expectEquals(matrix.lines().front().source, juce::String("Warmth"));
         // the connections the engine always makes: folded, opened by name
-        expect(readScreen().contains("matrix.fixed.A: fold, folded: 7 fixed"));
+        expect(readScreen().contains("matrix.fixed.A: fold, folded: 8 fixed")); // 0.31.0: EG int on both of Supersaw's filters
         expect(click(R"({"name":"matrix.fixed.A"})").startsWith("Clicked matrix.fixed.A"));
-        expect(readScreen().contains("matrix.fixed.A: fold, open: 7"));
+        expect(readScreen().contains("matrix.fixed.A: fold, open: 8"));
         expect(click(R"({"name":"matrix.fixed.A"})").startsWith("Clicked"));
         // a grid knob takes a value as its row's amount does
         expect(click(R"({"name":"matrix.cell.Warmth.A.P2.Ladder.Cutoff","value":0.75})").startsWith("Clicked matrix.cell.Warmth.A.P2.Ladder.Cutoff to 0.750 (50 %)"));

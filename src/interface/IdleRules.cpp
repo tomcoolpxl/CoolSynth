@@ -450,11 +450,20 @@ namespace coolsynth::ui
             if (local == "voice.env2ToP1" && egTarget == sv3::env2Target::cutoff)
             {
                 bool filter = false;
+                juce::String firstOff; // a filter there but switched off: its name and "turn it on", as before 0.31.0
                 for (int p = 1; p <= pv::partProcessorSlots; ++p)
                 {
                     const auto slot = prefix + "p" + juce::String(p);
                     const auto type = choiceName(slot + ".type");
-                    filter = filter || ((type == "Ladder" || type == "SVF" || type == "Diode") && isOn(slot + ".on"));
+                    const bool cutoff = type == "Ladder" || type == "SVF" || type == "Diode";
+                    filter = filter || (cutoff && isOn(slot + ".on"));
+                    if (cutoff && firstOff.isEmpty() && ! isOn(slot + ".on"))
+                        firstOff = slot;
+                }
+                if (! filter && firstOff.isNotEmpty())
+                {
+                    const auto name = names::nameOf(state, firstOff);
+                    return make(name + " off", "turn it on", "Turn on " + name, { { firstOff + ".on", 1.0f } });
                 }
                 if (! filter)
                     return make("no filter", "add a Ladder, SVF or Diode");

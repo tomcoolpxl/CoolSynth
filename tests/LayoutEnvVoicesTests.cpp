@@ -435,7 +435,9 @@ public:
         rack.closeAll();
         panel.frameNow();
 
-        beginTest("A shaper in P1: Env reads 0 % after the change (\"Env 2 no longer moves it\"), stays second, names what it moves");
+        // 0.31.0 (the designer's point 8): EG int moves every Ladder, SVF and Diode of the layer, so a shaper in P1 leaves it
+        // as it was, idle while the layer has no filter (was: set to 0, "Env 2 no longer moves it")
+        beginTest("A shaper in P1: Env keeps its 20 %, idle with no filter, stays second, names what it moves");
         for (const auto* shaper : { "Crusher", "Folder", "Drive" })
         {
             const juce::String name(shaper);
@@ -444,12 +446,12 @@ public:
             setPlain(*env, 0.2f);
             put(synth, 0, 1, 0, name);
             panel.frameNow();
-            expectWithinAbsoluteError(plainOf(*env), 0.0f, 1.0e-6f, name + ": Env set to 0 by the change");
+            expectWithinAbsoluteError(plainOf(*env), 0.2f, 1.0e-6f, name + ": Env kept by the change (0.31.0)");
             const auto& words = synth.getInterfaceModel().typeChangeWords();
-            expect(words.contains("Env 2 no longer moves it"), name + ": the notice: " + words);
+            expect(! words.contains("Env 2"), name + ": the notice says nothing of Env 2: " + words);
             expectEquals(parameterOf(board, "card.A.P1.knob.2"), envA, name + ": Env still second");
             const auto line = lineOf(map, "card.A.P1.knob.2");
-            expect(line.startsWith("knob, Env = 0 %"), name + ": " + line);
+            expect(line.startsWith("knob, Env = 20 %") && line.contains("idle: no filter, add a Ladder, SVF or Diode"), name + ": " + line);
             const auto row = envRowOf(rack.routings(), 0);
             juce::String first;
             if (auto* k1 = dynamic_cast<Knob*>(map.find("card.A.P1.knob.1")))

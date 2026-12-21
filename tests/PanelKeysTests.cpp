@@ -1343,7 +1343,7 @@ private:
     {
         beginTest("The Matrix: a list of routings, one Tab stop on the cursor's row and then its own parts in order; the arrows move it; the grid's knobs sliders with their amounts, the arrows between its cells");
         addRouting(rig, "Voice LFO 1");
-        addRouting(rig, "Env 2");
+        addRouting(rig, "Env 3"); // 0.31.0: Env 2 reaches every Ladder's cutoff by EG int already, so Modulate with leaves it out
         rig.openLid(2);
         (void) rig.panel->clickForMcp("matrix.list"); // WP16: the grid shows first
         rig.panel->frameNow();
@@ -1426,8 +1426,9 @@ private:
         if (knob != nullptr)
         {
             const auto e = AccessTree::elementOf(*knob);
-            // Env 2 came by Modulate with on Cutoff at 12 kHz, near its top: -25 % (WP15's polish, the swing kept whole)
-            expect(e.description.contains("Modulated by ") && e.description.contains("LFO 1 25 %") && e.description.contains("Env 2 -25 %"),
+            // Env 3 came by Modulate with on Cutoff at 12 kHz, near its top: -25 % (WP15's polish, the swing kept whole;
+            // 0.31.0: Env 3, as Env 2 reaches the cutoff by EG int)
+            expect(e.description.contains("Modulated by ") && e.description.contains("LFO 1 25 %") && e.description.contains("Env 3 -25 %"),
                    "its movers: " + AccessTree::line(e));
         }
         namespace cm = coolsynth::midi;

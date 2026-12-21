@@ -414,7 +414,7 @@ private:
         type->setValueNotifyingHost(type->convertTo0to1(0.0f));
         panel.frameNow();
         egInt = egint181::knobAt(panel, "card.A.EG.knob.3");
-        expect(egInt != nullptr && egInt->idle() && egInt->idleWords().contains("empty"), "no first filter: " + (egInt != nullptr ? egInt->idleWords() : juce::String()));
+        expect(egInt != nullptr && egInt->idle() && egInt->idleWords().contains("no filter"), "no filter in the layer (0.31.0; was the first filter empty): " + (egInt != nullptr ? egInt->idleWords() : juce::String()));
         type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(typeWas)));
         panel.frameNow();
     }

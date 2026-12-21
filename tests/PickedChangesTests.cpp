@@ -220,7 +220,8 @@ namespace picked
     const char* const arpNames[] { "rate", "pattern", "octaves", "gate", "swing", "chance", "rotation", "steps", "pulses",
                                    "noteSteps", "notePulses" };
     /** Each one's middle on the Arp card (ArpBox.cpp's arpKnobX), its y the card's 27. */
-    const float arpCardX[] { 147.0f, 201.0f, 255.0f, 309.0f, 363.0f, 417.0f, 471.0f, 630.0f, 684.0f, 774.0f, 828.0f };
+    // 0.31.0 (D640): 36 further right, after the Layers' buttons
+    const float arpCardX[] { 183.0f, 237.0f, 291.0f, 345.0f, 399.0f, 453.0f, 507.0f, 666.0f, 720.0f, 810.0f, 864.0f };
 
     /** The Play lanes' top with Controls shown: 10 under the pinned row (376). */
     constexpr float playTop = coolsynth::panel::closedLid::lanesTop;
@@ -492,7 +493,8 @@ private:
         o.panel->frameNow();
         const juce::String lane = master ? "the master's lane" : "the layer's lane";
         beginTest(lane + " with " + juce::String(count) + " effects: inside the lane, 6 apart, the \"+\" after them");
-        const float left = master ? 930.0f : 48.0f, right = master ? 1254.0f : 888.0f; // 0.25.0 (D604)
+        // 0.25.0 (D604); 0.31.0 (D641): five or six master effects lay the row out in halves, the master's from 672
+        const float left = master ? (count > 4 ? 672.0f : 930.0f) : 48.0f, right = master ? 1254.0f : 888.0f;
         juce::Array<int> knobs;
         juce::StringArray widths;
         int lastRight = -1;
@@ -711,17 +713,18 @@ private:
         // across the panel, the Voices lane ending on 1260, 10 under the pinned row (376)
         // 0.29.0 (the designer's note of 20 December): the second row, 10 under the Arp lane, 566 wide; the layer's Arp
         // switch, then Mode, Voices, Glide, Bend, Accent, Threshold and Slide 54 apart from the card's 168
-        beginTest("The lane 20 to 586 under the Arp, its knobs 54 apart from the card's 168 on the card's 27");
+        // 0.31.0 (D640): the Arp switch left the lane: 518 wide, the knobs from the card's 120
+        beginTest("The lane 20 to 538 under the Arp, its knobs 54 apart from the card's 120 on the card's 27");
         const auto lane = areaOf(board, "lane.voices");
         const int top = juce::roundToInt(playTop);
-        expect(lane == juce::Rectangle<int>(20, top + 107, 566, 97), "the lane: " + lane.toString());
+        expect(lane == juce::Rectangle<int>(20, top + 107, 518, 97), "the lane: " + lane.toString());
         expectEquals(areaOf(board, "lane.arp").getBottom() + 10, lane.getY(), "10 under the Arp");
         expectEquals(areaOf(board, "lane.arp").getRight() + 10, areaOf(board, "lane.chord").getX(), "the Chord 10 after the Arp");
         const char* four[] { "mode", "voices", "glide", "bend" };
         for (int i = 0; i < 4; ++i)
         {
             const auto c = centreOf(board, "closed.voices." + juce::String(four[i]));
-            expectWithinAbsoluteError(c.x, 48.0f + 168.0f + 54.0f * static_cast<float>(i), 0.51f, juce::String(four[i]) + "'s x"); // the card at 20 + 28
+            expectWithinAbsoluteError(c.x, 48.0f + 120.0f + 54.0f * static_cast<float>(i), 0.51f, juce::String(four[i]) + "'s x"); // the card at 20 + 28
             expectWithinAbsoluteError(c.y, playTop + 107.0f + 6.0f + 27.0f, 0.51f, juce::String(four[i]) + "'s y");
         }
         beginTest("Their values printed as the parameters say them; Mode stepped over its choices, Voices and Bend whole numbers, Glide smooth");
@@ -826,16 +829,16 @@ public:
 
 private:
     /** 0.29.0: the Arp from 20, 905 wide whatever the arp does, the Chord 272 10 after it; the Voices 566 in the second
-        row, 10 under them. */
+        row, 10 under them. 0.31.0 (D640): the Arp 941 with its Layers, the Voices 518 without its Arp switch. */
     void lanesAddUp(coolsynth::panel::Board& board, const juce::String& when)
     {
         using namespace picked;
         const auto arp = areaOf(board, "lane.arp"), voices = areaOf(board, "lane.voices"), chord = areaOf(board, "lane.chord");
         expectEquals(arp.getX(), 20, when + ": the Arp from 20");
-        expectEquals(arp.getWidth(), 905, when + ": the Arp lane's width");
+        expectEquals(arp.getWidth(), 941, when + ": the Arp lane's width");
         expectEquals(arp.getY(), juce::roundToInt(playTop), when + ": the lanes 10 under the pinned row");
         expectEquals(chord.getWidth(), 272, when + ": the Chord lane's width");
-        expectEquals(voices.getWidth(), 566, when + ": the Voices lane's width");
+        expectEquals(voices.getWidth(), 518, when + ": the Voices lane's width");
         expectEquals(arp.getRight() + 10, chord.getX(), when + ": the Chord 10 after the Arp");
         expectEquals(chord.getY(), arp.getY(), when + ": the Chord on the Arp's row");
         expectEquals(voices.getX(), 20, when + ": the Voices from 20");
@@ -857,7 +860,7 @@ private:
         using namespace picked;
         auto& panel = *o.panel;
         auto& board = panel.board();
-        beginTest("Basic Arp: the arp on, the lane 905 with its eleven knobs in one row, Div first");
+        beginTest("Basic Arp: the arp on, the lane 941 with its eleven knobs in one row, Div first");
         expect(board.arpBox().arpOnShown(), "the arp on");
         lanesAddUp(board, "on");
         allInView(board, "on");

@@ -2797,7 +2797,7 @@ public:
 
         for (const float rate : { 5.5f, 25.0f })
         {
-            const auto vibrato = play({ { "pA.mod1.src", "LFO 1" }, { "pA.mod1.dst", "Pitch" } },
+            const auto vibrato = play({ { "pA.mod1.src", "Voice LFO 1" }, { "pA.mod1.dst", "Amp Pitch" } }, // the panel's words (0.31.0)
                                       { { "pA.mod1.amount", 0.5f / 48.0f }, { "pA.lfo1.rate", rate } });
             logMessage("a vibrato of +-0.5 semitone at " + juce::String(rate, 1) + " Hz: " + juce::String(vibrato.frames) + " frames, the edge from column "
                        + juce::String(vibrato.lowest) + " to " + juce::String(vibrato.highest) + ", moved " + juce::String(vibrato.movement()) + " columns along the cycle"

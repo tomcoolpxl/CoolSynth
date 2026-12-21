@@ -27,6 +27,7 @@
 #include "plugin/panel/Board.h"
 #include "plugin/panel/Focus.h"
 #include "plugin/panel/KeysRow.h"
+#include "plugin/panel/PlayStrip.h"
 #include "plugin/panel/Rack.h"
 #include "plugin/panel/UiMap.h"
 #include "presets/FactoryPresets.h"
@@ -336,10 +337,12 @@ private:
         expect(areaOf(board, card + ".knob.1").isEmpty(), "no knob");
         const auto parts = within(drawnOnBoard(board), area);
         expect(first(parts, "knob").has_value() == false, "no small knob drawn");
+        // 0.31.0 (the designer's point 5): folded, the designer's short name where it has one ("Rev")
+        const auto shortName = coolsynth::panel::PlayStrip::designerShort(name);
         bool headName = false;
         for (const auto& p : parts)
-            headName = headName || ((p.kind == "text" || p.kind == "folded name") && p.text == name && p.area.getY() < area.getY() + 26.0f);
-        expect(headName, "its name " + name + " lettered on the head line");
+            headName = headName || ((p.kind == "text" || p.kind == "folded name") && p.text == shortName && p.area.getY() < area.getY() + 26.0f);
+        expect(headName, "its name " + shortName + " (" + name + ") lettered on the head line");
         // 0.29.0: no side column, so no strip; the button under the picture reads "Open ›"
         expect(! first(parts, "bigger arrow").has_value(), "no strip on a folded card");
         expect(areaOf(board, card + ".grow").isEmpty(), "no .grow shown on a folded card");
