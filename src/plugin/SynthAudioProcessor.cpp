@@ -3764,10 +3764,12 @@ void SynthAudioProcessor::tellPinMoves()
         if (proxy == nullptr)
             continue;
         auto* target = proxy->target();
+        // a host's load under way: the host reads the lane after it, and the load's end counts it as told
+        const bool hostReadsLane = hostLoadingState.load(std::memory_order_acquire);
         if (target == nullptr)
         {
             // no longer a pin: its lane told its own value again, once
-            if (! std::isnan(lastPublished[m].load(std::memory_order_relaxed)))
+            if (! hostReadsLane && ! std::isnan(lastPublished[m].load(std::memory_order_relaxed)))
             {
                 lastPublished[m].store(std::numeric_limits<float>::quiet_NaN(), std::memory_order_relaxed);
                 proxy->sendValueChangedMessageToListeners(proxy->getValue());
@@ -3777,7 +3779,7 @@ void SynthAudioProcessor::tellPinMoves()
         const float value = target->getValue();
         if (informTarget[m].exchange(false, std::memory_order_relaxed))
             target->sendValueChangedMessageToListeners(value); // a block or the fallback set it quietly: its lane hears it now
-        if (value != lastPublished[m].load(std::memory_order_relaxed))
+        if (! hostReadsLane && value != lastPublished[m].load(std::memory_order_relaxed))
         {
             // the setting moved another way (its own knob, its lane, an undo, a load): the knob's lane follows
             lastPublished[m].store(value, std::memory_order_relaxed);
@@ -3947,9 +3949,25 @@ void SynthAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
     // works around the same).
     parameterNamesChanged.store(true, std::memory_order_release);
     structureChanged();
-    const juce::ScopeGuard tellHost { [this]
+    // A host's load (not the Undo row's or an audition's own): the host reads every lane after it, the pinned knobs'
+    // too, so none is told on the pins' thread meanwhile, and each counts as told at the end (D636's repair)
+    const bool hostReadsLanes = pinTeller != nullptr && ! restoringOwnState;
+    if (hostReadsLanes)
+        hostLoadingState.store(true, std::memory_order_release);
+    const juce::ScopeGuard tellHost { [this, hostReadsLanes]
     {
         followMacroNames();
+        if (hostReadsLanes)
+        {
+            for (std::size_t m = 0; m < macroParameters.size(); ++m)
+                if (auto* proxy = macroParameters[m])
+                {
+                    auto* target = proxy->target();
+                    lastPublished[m].store(target != nullptr ? target->getValue() : std::numeric_limits<float>::quiet_NaN(),
+                                           std::memory_order_relaxed);
+                }
+            hostLoadingState.store(false, std::memory_order_release);
+        }
         if (is_clap && juce::MessageManager::existsAndIsCurrentThread()
             && parameterNamesChanged.exchange(false, std::memory_order_acq_rel))
             updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withParameterInfoChanged(true));
