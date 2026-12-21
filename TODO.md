@@ -3,6 +3,17 @@
 Open work only. What is done, and why, is in `DECISIONS_LOG.md` and the git history; decisions taken while the
 owner was away are there too, each with every option.
 
+## UX review of 2026-12-21
+
+From `docs/design/ux-review-2026-12-21.md` (the expert player's seat); nothing is built until the owner names it for a release.
+- Critical: Layer Mode, the split note, Key and Vel ranges and Velocity Split have no control on the panel, only host lanes.
+- Moderate: no CLAP parameter is declared modulatable, so Bitwig's modulators cannot modulate per voice or as an offset.
+- Moderate: host names differ from the panel's (LFO 1 for Voice LFO 1, Global LFO, Global Env, slot codes P2 and G1).
+- Moderate: the Euclid loops' steps and a learned chord's notes are shown nowhere (the screens left with D636).
+- Moderate: Sample Start, End and loop are knobs over a 52 by 44 picture; no wide waveform with markers.
+- Moderate: on small screens the fitted panel shrinks 10 px text; nothing scrolls.
+- Moderate: learned MIDI controls have no list; only a count and Remove all.
+
 ## The owner's selection (D596, D597), the open list's head
 
 Your own recordings are in 0.26.0 (D621). Left open:
