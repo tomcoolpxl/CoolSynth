@@ -13050,3 +13050,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
 - Not asked, the lead's call by the app's standing rule (new parameters and choices at the end): the new divisions are added at the end of the host's list and the panel shows them in his order; Offset is a new parameter and Rotation is converted on load. The other options: a new Div parameter with the old Rate retired; a reorder in place.
 - Releases. Options: two, panel first and then the arp (recommended); everything in one; panel now and the arp not yet named; postpone. Picked: everything in one. 0.29.0 is therefore the whole note: a sound release with the full runs.
 - No decision needed, corrections of parts built differently from his design: the scope's padlock pins the module and the trace keeps moving (point 2); the pinned knob under the pointer (3); the small cross on a card's knob (4); the crosses on the eight slots at the top right, macro slots too (5); the lane names Fx, Mods, Master fx (9); the eye button on Mods (11); Chord beside Arp, Voices as one row for now (13); the Play lanes' cards 6 after the name tag; the knob rings without the dark line.
+
+## D634. 0.29.0 as built: the panel part (2026-12-21)
+
+- Stub: filled in when the panel part is built.
