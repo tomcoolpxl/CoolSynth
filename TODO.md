@@ -21,7 +21,7 @@ Found while 0.30.0 was made (D638), not built:
 - The engine map picture (`tools/site/build_engine_map.py`) does not show the host's modulation yet.
 
 Found on 2026-12-21, from the designer's report that the arp stayed silent in Bitwig, not built:
-- The Arp button does nothing when no layer's Arp switch is on. Loading a sound into one layer while keeping the other sets the switches (`src/plugin/SynthAudioProcessor.cpp:2442-2495`), so two such loads of sounds without an arp leave both off; the switch is on the Voices card in the Play view, far from the Arp button (`ArpBox.cpp:163` flips `arpEnabled` only). The repair is the owner's pick.
+- The Arp button does nothing when no layer's Arp switch is on. Loading a sound into one layer while keeping the other sets the switches (`src/plugin/SynthAudioProcessor.cpp:2442-2495`), so two such loads of sounds without an arp leave both off; the switch is on the Voices card in the Play view, far from the Arp button (`ArpBox.cpp:163` flips `arpEnabled` only). Picked (D640): the layer switches leave the Voices rows, the Arp row gets one choice A, B or A+B; both-off loads as A+B. Waits for a release list.
 - Engine fault: a note ended and struck again on the same sample (a DAW clip repeating a chord, or a note shared by two chords) is lost by the arp, 7 steps where 16 are due; note-ons are taken before a block's steps and note-offs after (`external/coolsynth-engine/src/synth/v3/Part.cpp:444-481`). Proposed: skip a note-off when the same key is pressed again later in the same block. Cannot happen from a keyboard.
 
 ## The owner's selection (D596, D597), the open list's head
