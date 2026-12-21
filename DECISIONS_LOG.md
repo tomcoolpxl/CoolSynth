@@ -13082,3 +13082,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - No conversion for what was removed on purpose (Ratchet, Accent, New patterns, a layer's own arp and chord): such a sound loads without them.
   - No bit-for-bit promise where a feature is redesigned; sounds that do not use it still play exactly.
 - This overrules, for now, the parts of GEMINI.md's release rules that protect host lists; the 0.29.0 builder writes the change there. What 0.29.0 does with it is in `build/research/prep-0290-settled.md` and in the builder's entry.
+
+## D636. 0.29.0 as built: the arp, the chords and the Play row (2026-12-21)
+
+- Filled in when the build is done.
