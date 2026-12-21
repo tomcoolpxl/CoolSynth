@@ -195,8 +195,20 @@ public:
             expectEquals(pv3::modSourceNames()[static_cast<int>(ModSource::macro5)], juce::String("Macro 5"), "5 to 8 after Chaos (D380)");
             expectEquals(pv3::modSourceNames()[static_cast<int>(ModSource::macro8)], juce::String("Macro 8"));
             expectEquals(pv3::modCurveNames().size(), modCurveCount);
-            expectEquals(pv3::modDestinationNames()[dst::generatorParameter(1, 2)], juce::String("G2 Param 3"));
-            expectEquals(pv3::modDestinationNames()[dst::processorParameter(0, 0)], juce::String("P1 Param 1"));
+            // 0.31.0: the choices in the panel's words; the codes before it kept, place for place
+            expectEquals(pv3::modDestinationNames()[dst::generatorParameter(1, 2)], juce::String("Source 2 Param 3"));
+            expectEquals(pv3::modDestinationNames()[dst::processorParameter(0, 0)], juce::String("Filter 1 Param 1"));
+            expectEquals(pv3::modDestinationCodes()[dst::processorParameter(0, 0)], juce::String("P1 Param 1"));
+            expectEquals(pv3::modDestinationNames()[dst::pitch], juce::String("Amp Pitch"));
+            expectEquals(pv3::modDestinationNames()[dst::vca], juce::String("Amp Level"));
+            expectEquals(pv3::modDestinationNames()[dst::lfo1Rate], juce::String("Voice LFO 1 Rate"));
+            expectEquals(pv3::modDestinationNames()[dst::envelopeTimeBase], juce::String("Env 1 Times"));
+            expectEquals(pv3::modDestinationNames()[dst::generator(0, dst::generatorField::level)], juce::String("Source 1 Level"));
+            expectEquals(pv3::effectDestinationNames()[coolsynth::synth::v3::effectDestination::master(1, 2)], juce::String("Master Effect 2 Param 3"));
+            expectEquals(pv3::effectDestinationNames()[coolsynth::synth::v3::effectDestination::insert(0, 0)], juce::String("Effect 1 Param 1"));
+            expectEquals(pv3::modSourceNames()[static_cast<int>(ModSource::lfo1)], juce::String("Voice LFO 1"));
+            expectEquals(pv3::modSourceNames()[static_cast<int>(ModSource::genv)], juce::String("Layer env"));
+            expectEquals(pv3::modSourceCodes()[static_cast<int>(ModSource::glfo1)], juce::String("GLFO 1"));
 
             // Saved patches hold destination numbers: what existed keeps its number, the values a slot
             // gained later (P9 and up) come after everything else.
@@ -212,15 +224,15 @@ public:
             expectEquals(static_cast<int>(dst::slide), dst::count - 4);
             expectEquals(dst::generatorEnd(0), dst::count - 3);
             expectEquals(dst::generatorEnd(2), dst::count - 1);
-            expectEquals(pv3::modDestinationNames()[dst::generatorEnd(1)], juce::String("G2 End"));
+            expectEquals(pv3::modDestinationNames()[dst::generatorEnd(1)], juce::String("Source 2 End"));
             {
                 MatrixOffsets ends;
                 ends.clear();
                 addToDestination(dst::generatorEnd(2), -0.25f, ends);
                 expectWithinAbsoluteError(ends.generators[2].end, -0.25f, 1.0e-6f, "G3 End reaches the third source's End");
             }
-            expectEquals(pv3::modDestinationNames()[dst::generatorParameter(1, 8)], juce::String("G2 Param 9"));
-            expectEquals(pv3::modDestinationNames()[dst::processorParameter(2, 11)], juce::String("P3 Param 12"));
+            expectEquals(pv3::modDestinationNames()[dst::generatorParameter(1, 8)], juce::String("Source 2 Param 9"));
+            expectEquals(pv3::modDestinationNames()[dst::processorParameter(2, 11)], juce::String("Filter 3 Param 12"));
             MatrixOffsets added;
             added.clear();
             addToDestination(dst::generatorParameter(1, 9), 0.25f, added);
@@ -230,7 +242,7 @@ public:
             expectWithinAbsoluteError(added.processors[2].p[11], -0.5f, 1.0e-6f);
             expectWithinAbsoluteError(added.processors[1].p[7], 0.125f, 1.0e-6f);
             expectWithinAbsoluteError(added.generators[0].p[9] + added.processors[0].p[11] + added.envelopeTimeOctaves[0], 0.0f, 1.0e-6f);
-            expectEquals(pv3::modSourceNames()[static_cast<int>(ModSource::glfo2)], juce::String("GLFO 2"));
+            expectEquals(pv3::modSourceNames()[static_cast<int>(ModSource::glfo2)], juce::String("Layer LFO 2"));
             expectEquals(pv3::modSourceNames()[static_cast<int>(ModSource::wheel)], juce::String("Mod Wheel"));
         }
 
@@ -360,9 +372,10 @@ public:
             juce::StringArray entries;
             for (const auto& e : result.presets.front().entries)
                 entries.add(e.parameterId + "=" + e.text);
-            for (const auto* wanted : { "pA.mod1.src=LFO 1", "pA.mod1.dst=G1 Param 2", "pA.mod1.amount=0.3", "pA.mod1.via=Mod Wheel",
-                                        "pA.mod1.curve=unipolar", "pA.mod2.src=Env 3", "pA.mod2.dst=Pitch", "pA.mod5.src=GLFO 1",
-                                        "pA.mod5.dst=P1 Param 1", "pA.mod6.dst=G2 Level" })
+            // 0.31.0: the choices' texts in the panel's words (the bank file's own keys, lfo1 and g1.pw, unchanged)
+            for (const auto* wanted : { "pA.mod1.src=Voice LFO 1", "pA.mod1.dst=Source 1 Param 2", "pA.mod1.amount=0.3", "pA.mod1.via=Mod Wheel",
+                                        "pA.mod1.curve=unipolar", "pA.mod2.src=Env 3", "pA.mod2.dst=Amp Pitch", "pA.mod5.src=Layer LFO 1",
+                                        "pA.mod5.dst=Filter 1 Param 1", "pA.mod6.dst=Source 2 Level" })
                 expect(entries.contains(wanted), juce::String("missing ") + wanted + " in " + entries.joinIntoString(", "));
         }
 

@@ -88,7 +88,7 @@ looks["panel-ice"] = {
     pinPlusX: "12px", pinPlusY: "8px", pinPlusSize: "48px", pinPlusEdge: "2px dotted #7f909b",
 
     // the cards' parts
-    cardNameX: "26px", cardNameY: "5.5px", cardNameMin: "34px", cardNameAlign: "right", cardNameNodotX: "8px",
+    cardNameX: "26px", cardNameY: "5.5px", cardNameMin: "0px", cardNameAlign: "left", cardNameNodotX: "8px",
     cardDotX: "8px", cardDotY: "7px", cardGap: "6px",
     arrowSize: "14px",
     moreShadow: "0 4px 14px rgba(31,42,49,.35)",

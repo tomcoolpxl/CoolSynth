@@ -221,6 +221,91 @@ public:
 static ScreensEnvelopeTests screensEnvelopeTests;
 
 /*
+    The Amp EG's dot (0.31.0, the designer's point 9 of 21 December): a held note with Attack 213 ms, Decay 970 ms and
+    Sustain 29 %, struck softly with Velocity at 100 % (its peak 0.5). 0.30.0 read the level as if the peak were 1: the
+    dot climbed a fifth of the attack, fell under the line through the decay and jumped back at the sustain. The dot,
+    followed sample by sample through attack, decay, sustain and release, stands on the line and never goes back.
+*/
+class ScreensAmpEgDotTests final : public juce::UnitTest
+{
+public:
+    ScreensAmpEgDotTests() : juce::UnitTest("Screens (0.31.0): the Amp EG's dot follows its line under a soft key", "Interface") {}
+
+    void runTest() override
+    {
+        constexpr float x0 = 4.0f, x1 = 108.0f, top = 6.0f, foot = 36.0f;
+        beginTest("Attack 213 ms, Decay 970 ms, Sustain 29 %, velocity 0.5 at Velocity 100 %: on the line, forward, peak and sustain reached");
+        const screens::Envelope s { 0.0f, 0.213f, 0.0f, 0.970f, 0.29f, 0.3f, -0.3f, -0.6f, -0.6f };
+        const auto line = screens::envelope(s, x0, x1, top, foot);
+        auto e = std::make_unique<sv3::Envelope>();
+        e->setSampleRate(48000.0);
+        sv3::Envelope::Parameters p;
+        p.attack = s.attack;
+        p.decay = s.decay;
+        p.sustain = s.sustain;
+        p.release = s.release;
+        p.attackCurve = s.attackCurve;
+        p.decayCurve = s.decayCurve;
+        p.releaseCurve = s.releaseCurve;
+        p.velocitySensitivity = 1.0f;
+        e->setParameters(p);
+        e->noteOn(0.5f);
+        expectWithinAbsoluteError(e->getPeak(), 0.5f, 1.0e-6f, "a soft key: the peak at half");
+        using Stage = sv3::Envelope::Stage;
+        float worstY = 0.0f, lastX = -1.0f, highestAttack = foot, lowestDecay = top;
+        bool backwards = false;
+        std::map<int, int> marksIn;
+        std::optional<juce::Point<float>> sustainMark;
+        const auto follow = [&]
+        {
+            const int stage = static_cast<int>(e->getStage());
+            const auto mark = screens::envelopeMark(s, stage, e->getValue(), e->progress(), x0, x1, top, foot, e->getPeak());
+            if (! mark.has_value())
+                return;
+            ++marksIn[stage];
+            if (mark->x + 1.0e-3f < lastX)
+                backwards = true;
+            lastX = mark->x;
+            if (stage == static_cast<int>(Stage::attack))
+                highestAttack = std::min(highestAttack, mark->y);
+            if (stage == static_cast<int>(Stage::decay))
+                lowestDecay = std::max(lowestDecay, mark->y);
+            if (stage == static_cast<int>(Stage::sustain))
+                sustainMark = mark;
+            if (stage != static_cast<int>(Stage::sustain)) // the sustain's mark stands at the plateau's middle
+                if (const auto y = yAt(line, mark->x))
+                    worstY = std::max(worstY, std::abs(mark->y - *y));
+        };
+        for (int i = 0; i < 48000 * 2; ++i) // attack and decay, then held
+        {
+            (void) e->getNextSample();
+            if (i % 48 == 0)
+                follow();
+        }
+        e->noteOff();
+        for (int i = 0; i < 48000; ++i) // release
+        {
+            (void) e->getNextSample();
+            if (i % 48 == 0)
+                follow();
+        }
+        const float sustainY = foot - s.sustain * (foot - top);
+        logMessage("marks: attack " + juce::String(marksIn[2]) + ", decay " + juce::String(marksIn[4]) + ", sustain " + juce::String(marksIn[5])
+                   + ", release " + juce::String(marksIn[6]) + "; worst " + juce::String(worstY, 2) + " px off the line; the attack up to y "
+                   + juce::String(highestAttack, 2) + " (peak " + juce::String(top, 1) + "), the decay down to " + juce::String(lowestDecay, 2)
+                   + " (sustain " + juce::String(sustainY, 2) + ")");
+        expect(marksIn[2] > 50 && marksIn[4] > 200 && marksIn[5] > 10 && marksIn[6] > 10, "a mark in every stage");
+        expect(worstY < 0.5f, "on the line in attack, decay and release: " + juce::String(worstY, 2) + " px");
+        expect(! backwards, "the dot never goes back");
+        expect(highestAttack < top + 0.5f, "up to the peak during the attack: y " + juce::String(highestAttack, 2));
+        expect(lowestDecay < sustainY + 0.5f, "never under the sustain's line in the decay: y " + juce::String(lowestDecay, 2));
+        expect(sustainMark.has_value() && std::abs(sustainMark->y - sustainY) < 0.5f, "on the flat part while held");
+    }
+};
+
+static ScreensAmpEgDotTests screensAmpEgDotTests;
+
+/*
     The modulation rings (WP23's third fault): a ring reaches as far as the engine really moves the setting. Every kind
     of destination a knob can show a ring on, each moved by the Mod Wheel held at its top, a note playing, against the
     value the live record says the engine uses (Rack::liveValueOf, the knob's live arc).

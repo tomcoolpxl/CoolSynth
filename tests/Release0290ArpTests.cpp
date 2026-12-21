@@ -1,5 +1,5 @@
-// 0.29.0: the arp and the chord, one of each for the sound. A layer's Arp switch (pA.arpLayer, pB.arpLayer) says whether
-// the sound's arp plays it; Div in a new order with triplets and dotted values; Offset in place of Rotation; a note loop
+// 0.29.0: the arp and the chord, one of each for the sound. A layer's Arp switch said whether the sound's arp plays it
+// (0.31.0: one choice of Layers, A, B or A+B, in its place, D640); Div in a new order with triplets and dotted values; Offset in place of Rotation; a note loop
 // beside the trigger loop; Custom 1 to 3 in place of Learned, Learn writing into the custom chord chosen. Ratchet,
 // Accent, New patterns and a layer's own arp and chord are gone. The checks: an older project or saved sound converts;
 // sounds without the arp play bit for bit; the per-layer switch; Learn and its undo step; the bank words; when a knob
@@ -90,10 +90,11 @@ namespace r290a
         return block;
     }
 
-    /** The settings 0.29.0 added, as an older version's state does not have them. */
+    /** The settings 0.29.0 added and the ones after it (0.31.0's Layers and Chord On), as an older version's state does
+        not have them. */
     juce::StringArray addedIn0290()
     {
-        juce::StringArray added { ids::arpOffset, ids::arpNoteSteps, ids::arpNotePulses, ids::arpLayerA, ids::arpLayerB };
+        juce::StringArray added { ids::arpOffset, ids::arpNoteSteps, ids::arpNotePulses, ids::arpLayers, pv3::soundChordParameterId("on") };
         for (int custom = 2; custom <= 3; ++custom)
             for (int note = 1; note <= 5; ++note)
                 added.add(pv3::soundChordParameterId(pv3::customChordNoteField(custom, note)));
@@ -216,8 +217,7 @@ private:
         expectEquals(plainOf(synth, ids::arpNoteSteps), 7, what + ": the note loop is the trigger loop");
         expectEquals(plainOf(synth, ids::arpNotePulses), 3);
         expectEquals(textOf(synth, ids::arpEnabled), juce::String("On"));
-        expectEquals(textOf(synth, ids::arpLayerA), juce::String("On"), what + ": A Arp on");
-        expectEquals(textOf(synth, ids::arpLayerB), juce::String("On"), what + ": B Arp on");
+        expectEquals(textOf(synth, ids::arpLayers), juce::String("A+B"), what + ": the arp on both layers (0.31.0's Layers)");
     }
 
     juce::MemoryBlock oldProject(int rotation, int chordTypeSaved)
@@ -363,7 +363,7 @@ private:
             auto maker = std::make_unique<SynthAudioProcessor>();
             maker->setCurrentProgram(program);
             expectEquals(r290a::textOf(*maker, ids::arpEnabled), juce::String("Off"), sound + ": the arp off");
-            expectEquals(r290a::textOf(*maker, "chord.type"), juce::String("Off"), sound + ": no chord");
+            expectEquals(r290a::textOf(*maker, "chord.on"), juce::String("Off"), sound + ": no chord (0.31.0: the Chord's switch)");
             saved = r290a::stateOf(*maker);
         }
         auto root = juce::AudioProcessor::getXmlFromBinary(saved.getData(), static_cast<int>(saved.getSize()));
@@ -401,7 +401,7 @@ static Arp0290BitForBitTests arp0290BitForBitTests;
 class Arp0290LayerSwitchTests final : public juce::UnitTest
 {
 public:
-    Arp0290LayerSwitchTests() : juce::UnitTest("0.29.0 arp: a layer's Arp switch", "Plugin") {}
+    Arp0290LayerSwitchTests() : juce::UnitTest("0.29.0 arp: the layers it plays (0.31.0: Layers A, B, A+B)", "Plugin") {}
 
     void runTest() override
     {
@@ -412,13 +412,13 @@ public:
 private:
     R290A_TEST_APART void switchPerLayer()
     {
-        beginTest("Arp on, A Arp off: layer A plays its keys as held, layer B arpeggiates; both on, both arpeggiate");
+        beginTest("Arp on, Layers B: layer A plays its keys as held, layer B arpeggiates; A+B, both arpeggiate");
         auto synth = r290a::prepared();
         synth->setCurrentProgram(juce::jmax(0, r290a::soundNamed("Sea Pad"))); // two layers
         r290a::setText(*synth, ids::arpEnabled, "On");
-        r290a::setText(*synth, ids::arpLayerA, "Off");
-        r290a::setText(*synth, ids::arpLayerB, "On");
+        r290a::setText(*synth, ids::arpLayers, "B");
         r290a::setText(*synth, ids::arpRateDivision, "1/8D");
+        r290a::setText(*synth, "chord.on", "On");
         r290a::setText(*synth, "chord.type", "Minor 7");
         {
             const auto& s = synth->engineSettingsForTesting();
@@ -427,37 +427,43 @@ private:
             expect(s.parts[1].arp.rate == coolsynth::parameters::ArpRateChoice::eighthDotted, "Div 1/8D");
             expectEquals(s.parts[0].chord.type, chordType::minor7, "both play the sound's chord");
             expectEquals(s.parts[1].chord.type, chordType::minor7);
+            expect(s.parts[0].chord.enabled && s.parts[1].chord.enabled, "the Chord's switch on in both");
         }
-        r290a::setText(*synth, ids::arpLayerA, "On");
+        r290a::setText(*synth, ids::arpLayers, "A");
         {
             const auto& s = synth->engineSettingsForTesting();
-            expect(s.parts[0].arp.enabled && s.parts[1].arp.enabled, "both on: both arpeggiate");
+            expect(s.parts[0].arp.enabled && ! s.parts[1].arp.enabled, "Layers A: A alone");
+        }
+        r290a::setText(*synth, ids::arpLayers, "A+B");
+        {
+            const auto& s = synth->engineSettingsForTesting();
+            expect(s.parts[0].arp.enabled && s.parts[1].arp.enabled, "A+B: both arpeggiate");
         }
         r290a::setText(*synth, ids::arpEnabled, "Off");
         {
             const auto& s = synth->engineSettingsForTesting();
-            expect(! s.parts[0].arp.enabled && ! s.parts[1].arp.enabled, "Arp off: neither, whatever the switches say");
+            expect(! s.parts[0].arp.enabled && ! s.parts[1].arp.enabled, "Arp off: neither, whatever Layers says");
         }
     }
 
     R290A_TEST_APART void playedThrough()
     {
-        beginTest("A held chord with the arp on and A Arp off: layer A sounds at once, as with the arp off");
-        // a one-layer sound: its layer A's Arp off makes the arp play nothing, the keys sound as held
+        beginTest("A held chord with the arp on Layers B: layer A sounds at once, as with the arp off");
+        // a one-layer sound: the arp on layer B alone plays nothing, the keys of A sound as held
         std::vector<float> renders[2];
         for (const bool arpOn : { false, true })
         {
             auto synth = r290a::prepared();
             synth->setCurrentProgram(juce::jmax(0, r290a::soundNamed("Basic Saw")));
             r290a::setText(*synth, ids::arpEnabled, arpOn ? "On" : "Off");
-            r290a::setText(*synth, ids::arpLayerA, "Off");
+            r290a::setText(*synth, ids::arpLayers, "B");
             renders[arpOn ? 1 : 0] = r290a::play(*synth, 1.0);
         }
         int differ = 0;
         for (std::size_t i = 0; i < std::min(renders[0].size(), renders[1].size()); ++i)
             differ += renders[0][i] != renders[1][i] ? 1 : 0;
-        logMessage("A Arp off, the arp on against off: " + juce::String(differ) + " samples differ");
-        expectEquals(differ, 0, "the arp plays nothing on a layer switched off");
+        logMessage("Layers B, the arp on against off: " + juce::String(differ) + " samples differ");
+        expectEquals(differ, 0, "the arp plays nothing on a layer it does not play");
     }
 };
 
@@ -489,6 +495,7 @@ private:
     {
         beginTest("Chord Custom 2, Learn on, a held chord: Custom 2's notes, Learn off, still Custom 2; one undo takes it back");
         auto synth = r290a::prepared();
+        r290a::setText(*synth, "chord.on", "On"); // 0.31.0: Learn listens with the Chord on
         r290a::setPlain(*synth, "chord.type", static_cast<float>(chordType::custom2));
         r290a::setPlain(*synth, "chord.learn", 1.0f);
         expectEquals(r290a::textOf(*synth, "chord.type"), juce::String("Custom 2"));
@@ -521,6 +528,7 @@ private:
     {
         beginTest("Chord Major with Learn on: Learn goes off, nothing is written");
         auto synth = r290a::prepared();
+        r290a::setText(*synth, "chord.on", "On");
         r290a::setText(*synth, "chord.type", "Major");
         r290a::setPlain(*synth, "chord.learn", 1.0f);
         juce::MidiBuffer down;
@@ -558,10 +566,10 @@ public:
 private:
     R290A_TEST_APART void words()
     {
-        beginTest("arp = ... offset, noteSteps, notePulses, hold; a.arp = off; chord = type=custom2 c2n1=...");
+        beginTest("arp = ... offset, noteSteps, notePulses, hold, layers=b (0.31.0); chord = type=custom2 c2n1=... turns the Chord on");
         const auto parsed = coolsynth::presets::parseBankFile(
-            "[Words]\nparts = stack\narp = on rate=1/16T pattern=up offset=-3 euclid=on steps=7 pulses=3 noteSteps=5 notePulses=2 hold=on\n"
-            "a.arp = off\nb.arp = on\nchord = type=custom2 strum=20 n1=3 c2n1=4 c2n2=7 c3n5=12\n", "words.csbank");
+            "[Words]\nparts = stack\narp = on rate=1/16T pattern=up offset=-3 euclid=on steps=7 pulses=3 noteSteps=5 notePulses=2 hold=on layers=b\n"
+            "chord = type=custom2 strum=20 n1=3 c2n1=4 c2n2=7 c3n5=12\n", "words.csbank");
         expect(parsed.errors.isEmpty(), parsed.errors.joinIntoString("\n"));
         expectEquals(static_cast<int>(parsed.presets.size()), 1);
         if (parsed.presets.empty())
@@ -576,9 +584,16 @@ private:
         expectEquals(r290a::entryText(p, ids::arpNoteSteps), juce::String("5"));
         expectEquals(r290a::entryText(p, ids::arpNotePulses), juce::String("2"));
         expectEquals(r290a::entryText(p, ids::arpLatch), juce::String("on"), "hold is Arp Hold");
-        expectEquals(r290a::entryText(p, ids::arpLayerA), juce::String("off"), "a.arp: layer A's switch");
-        expectEquals(r290a::entryText(p, ids::arpLayerB), juce::String("on"));
+        expectEquals(r290a::entryText(p, ids::arpLayers), juce::String("b"), "layers=b: the arp's Layers");
         expectEquals(r290a::entryText(p, "chord.type"), juce::String("custom2"));
+        expectEquals(r290a::entryText(p, "chord.on"), juce::String("on"), "a chord type turns the Chord on");
+        const auto off = coolsynth::presets::parseBankFile("[Off]\nchord = type=off strum=10\n", "off.csbank");
+        expect(off.errors.isEmpty() && ! off.presets.empty(), off.errors.joinIntoString("\n"));
+        if (! off.presets.empty())
+        {
+            expectEquals(r290a::entryText(off.presets.front(), "chord.on"), juce::String("off"), "type=off: the Chord switch off");
+            expectEquals(r290a::entryText(off.presets.front(), "chord.type"), juce::String("<none>"), "the type at its first choice");
+        }
         expectEquals(r290a::entryText(p, "chord.strum"), juce::String("20"));
         expectEquals(r290a::entryText(p, "chord.n1"), juce::String("3"));
         expectEquals(r290a::entryText(p, "chord.c2.n1"), juce::String("4"));
@@ -590,7 +605,7 @@ private:
     {
         beginTest("Words of what was removed are errors: a layer's chord, a layer's arp settings, ratchet, rotation, c4n1");
         const auto parsed = coolsynth::presets::parseBankFile(
-            "[Wrong]\nparts = stack\na.chord = type=fifth\nb.arp = on rate=1/8\narp = on ratchet=2\narp = on rotation=1\nchord = c4n1=2\n",
+            "[Wrong]\nparts = stack\na.chord = type=fifth\nb.arp = on\narp = on ratchet=2\narp = on rotation=1\nchord = c4n1=2\n",
             "wrong.csbank");
         logMessage(parsed.errors.joinIntoString(" | "));
         expectEquals(parsed.errors.size(), 5, parsed.errors.joinIntoString("\n"));
@@ -636,7 +651,7 @@ public:
 private:
     R290A_TEST_APART void arpReasons()
     {
-        beginTest("Arp off, a layer's switch off, Euclid off, both loops full, Mode Kit");
+        beginTest("Arp off, the arp's layer empty (0.31.0), Euclid off, both loops full, Mode Kit");
         auto synth = r290a::prepared();
         auto& model = synth->getInterfaceModel();
         synth->setCurrentProgram(juce::jmax(0, r290a::soundNamed("Moog Bass"))); // layer B empty
@@ -645,9 +660,10 @@ private:
         expect(model.idleOf(ids::arpEnabled).reason.isEmpty(), "the switch itself acts");
 
         r290a::setText(*synth, ids::arpEnabled, "On");
-        r290a::setText(*synth, ids::arpLayerA, "Off");
-        expectEquals(model.idleOf(ids::arpRateDivision).reason, juce::String("Arp off on layer A"), "the one playing layer's switch off");
-        r290a::setText(*synth, ids::arpLayerA, "On");
+        r290a::setText(*synth, ids::arpLayers, "B");
+        expectEquals(model.idleOf(ids::arpRateDivision).reason, juce::String("layer B empty"), "the arp on the empty layer alone");
+        expect(model.idleOf(ids::arpLayers).reason.isEmpty(), "Layers itself acts");
+        r290a::setText(*synth, ids::arpLayers, "A+B");
         expect(model.idleOf(ids::arpRateDivision).reason.isEmpty(), model.idleOf(ids::arpRateDivision).reason);
 
         r290a::setText(*synth, ids::arpRhythm, "Off");
@@ -663,20 +679,24 @@ private:
         r290a::setText(*synth, pv3::playParameterId(pv3::Part::a, "mode"), "Kit");
         expectEquals(model.idleOf(ids::arpGate).reason, juce::String("Mode Kit"));
 
+        // 0.31.0: with two layers playing, any Layers plays something: no rest
         auto pad = r290a::prepared();
         auto& padModel = pad->getInterfaceModel();
         pad->setCurrentProgram(juce::jmax(0, r290a::soundNamed("Sea Pad"))); // two layers
         r290a::setText(*pad, ids::arpEnabled, "On");
-        r290a::setText(*pad, ids::arpLayerA, "Off");
-        r290a::setText(*pad, ids::arpLayerB, "Off");
-        expectEquals(padModel.idleOf(ids::arpPattern).reason, juce::String("Arp off on both layers"));
+        for (const char* layers : { "A", "B", "A+B" })
+        {
+            r290a::setText(*pad, ids::arpLayers, layers);
+            expect(padModel.idleOf(ids::arpPattern).reason.isEmpty(), juce::String("Layers ") + layers + ": " + padModel.idleOf(ids::arpPattern).reason);
+        }
     }
 
     R290A_TEST_APART void chordReasons()
     {
-        beginTest("A custom chord's notes rest unless it is chosen; Learn rests on a built-in chord; Strum at Chord Off");
+        beginTest("A custom chord's notes rest unless it is chosen; Learn rests on a built-in chord; Strum with the Chord off");
         auto synth = r290a::prepared();
         auto& model = synth->getInterfaceModel();
+        r290a::setText(*synth, "chord.on", "On");
         r290a::setText(*synth, "chord.type", "Major");
         expectEquals(model.idleOf("chord.n1").reason, juce::String("Chord Major"));
         expectEquals(model.idleOf("chord.c2.n1").reason, juce::String("Chord Major"));
@@ -687,8 +707,10 @@ private:
         expectEquals(model.idleOf("chord.n1").reason, juce::String("Chord Custom 2"), "Custom 1's rest");
         expectEquals(model.idleOf("chord.c3.n5").reason, juce::String("Chord Custom 2"));
         expect(model.idleOf("chord.learn").reason.isEmpty(), "Learn acts on a custom chord");
-        r290a::setText(*synth, "chord.type", "Off");
-        expectEquals(model.idleOf("chord.strum").reason, juce::String("Chord Off"));
+        r290a::setText(*synth, "chord.on", "Off"); // 0.31.0: the Chord's switch
+        expectEquals(model.idleOf("chord.strum").reason, juce::String("Chord off"));
+        expectEquals(model.idleOf("chord.type").reason, juce::String("Chord off"), "the Chord knob rests with its switch off");
+        expectEquals(model.idleOf("chord.c2.n1").reason, juce::String("Chord off"));
     }
 };
 
@@ -725,9 +747,8 @@ private:
 
     R290A_TEST_APART void noRemovedIds()
     {
-        beginTest("No layer's arp or chord, no Own arp, Ratchet, Accent, Rotation or New patterns in the list");
+        beginTest("No layer's arp or chord, no Own arp, Ratchet, Accent, Rotation or New patterns in the list; 0.31.0: no layer's Arp switch");
         auto synth = std::make_unique<SynthAudioProcessor>();
-        int arpLayers = 0;
         for (auto* parameter : synth->getParameters())
         {
             auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(parameter);
@@ -735,11 +756,6 @@ private:
             if (withId == nullptr)
                 continue;
             const auto id = withId->paramID;
-            if (id == ids::arpLayerA || id == ids::arpLayerB)
-            {
-                ++arpLayers;
-                continue;
-            }
             expect(! id.startsWith("pA.arp") && ! id.startsWith("pB.arp"), id);
             expect(! id.startsWith("pA.chord.") && ! id.startsWith("pB.chord."), id);
             expect(! id.containsIgnoreCase("ownArp"), id);
@@ -749,8 +765,7 @@ private:
             expect(! id.containsIgnoreCase("rotation"), id);
             expect(! id.containsIgnoreCase("newPatterns"), id);
         }
-        expectEquals(arpLayers, 2, "A Arp and B Arp");
-        for (const char* id : { ids::arpOffset, ids::arpNoteSteps, ids::arpNotePulses, "chord.c2.n1", "chord.c3.n5", "chord.learn" })
+        for (const char* id : { ids::arpOffset, ids::arpNoteSteps, ids::arpNotePulses, ids::arpLayers, "chord.on", "chord.c2.n1", "chord.c3.n5", "chord.learn" })
             expect(r290a::parameterOf(*synth, id) != nullptr, id);
     }
 };

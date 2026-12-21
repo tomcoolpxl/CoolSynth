@@ -72,8 +72,12 @@ namespace coolsynth::panel::screens
     /** Where on that picture an envelope is now, from its stage (the engine's: 1 delay, 2 attack, 3 hold, 4 decay, 5
         sustain, 6 release), its level and its progress through the stage (0 to 1, the live record's); none when idle.
         Attack, decay and release follow the level along their curves; delay and hold move with the progress; while a
-        note is held the mark stands at the middle of the sustain (package 10, D397). */
-    [[nodiscard]] std::optional<juce::Point<float>> envelopeMark(const Envelope&, int stage, float level, float progress, float x0, float x1, float top, float foot);
+        note is held the mark stands at the middle of the sustain (package 10, D397). `peak`: the note's own peak, the
+        level the picture's top stands for (the live record's envelopePeak; below 1 where Velocity scales the envelope):
+        the level is read over it (0.31.0: under a soft key the Amp EG's mark stopped a fifth up the attack, fell under
+        the line through the decay and jumped back at the sustain). */
+    [[nodiscard]] std::optional<juce::Point<float>> envelopeMark(const Envelope&, int stage, float level, float progress, float x0, float x1, float top, float foot,
+                                                                 float peak = 1.0f);
 
     /** Notes: a dash a voice, four in a row 22 apart from x 14 (the drawing's), rows 14 apart from y 14; at most the four
         rows that fit (16 voices, D381). */

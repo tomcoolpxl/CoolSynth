@@ -13,12 +13,16 @@ From `docs/design/ux-review-2026-12-21.md` (the expert player's seat); nothing i
 - Moderate: learned MIDI controls have no list; only a count and Remove all.
 
 Found while 0.30.0 was made (D638), not built:
-- The Matrix's choice texts still use codes: a route's destination reads `G1 Param 3`, `F2 Param 3`, and a source `LFO 1` (host lanes of the routes' Target choices).
-- A host's short name (under the whole name's length, VST3's 8 characters) is now the setting alone: a switch reads `On`, where 0.29.0 read `A G1 On` (D391's short labels).
 - A pinned knob's host name follows its setting's rename; Bitwig and Live at load are said not to follow renames, so its lane may keep the old name until the project is reopened.
 - The panel model's internal slot labels (`Gen 1`, `Shaper 1`, `Insert 1`, `Master 1`) and the type list's title `TYPE G1` still carry the old words; nothing on screen was found to show them.
 - The MCP server's get_sound reply still names slots by their codes in its JSON keys (kept: tools read them).
 - The engine map picture (`tools/site/build_engine_map.py`) does not show the host's modulation yet.
+
+Found while 0.31.0 was made, not built:
+- Acid and Clav Keys sound different since EG Target's Cutoff reaches every Ladder, SVF and Diode: Acid 2.2 dB quieter and brighter (centroid +8 %), Clav Keys 1.2 dB quieter and brighter (+20 %); Tine Clav unchanged. Level them again, or leave them, by the owner's word.
+- A retired Kick in source slot 2 beside another source loads with no pitch drop: Pitch 2, which reached slot 2 alone, is gone (`src/plugin/RetiredSources.cpp`).
+- The live tap's record grew by 32 bytes for the envelope peaks; the engine's "record costs little" timing check read 67 us a block here once against its 60, and passed on the next run (a local timing check; watch it on GitHub).
+- The kit's Mods card hair line is not checked against the app's 68 (the kit draws it from kit.css).
 
 After 0.31.0: the designer's and the owner's wishes from their talk of 2026-12-21 (nothing decided; the owner names the list):
 - Dynamic sizing of the cards: the panel is often half empty (most sounds have an empty layer B, the Voices row stands beside a lot of empty room). A design question of its own: research how other synths size and fill, then the designer's drawing.
@@ -31,15 +35,6 @@ After 0.31.0: the designer's and the owner's wishes from their talk of 2026-12-2
 - The view buttons (the eye, Controls, Play, Editor, Keys) are unclear, the owner: one cannot see which is pressed or what they do; they are drawn as one joined strip, which reads as a choice of one, while each shows or hides a part and several are on at once. And the window grows and shrinks with no feedback. On the options page `docs/design/mockups/layers-2026-12-21/` as its fifth part; the owner's idea for the feedback: the window takes its new size in one step, then the part slides open inside it (closing: slides shut, then the window shrinks), so no host has to animate a resize.
 - Layers: the owner's direction is D643 (B on demand, a lit layer button, no colour per layer, no side by side); the options page above decides the rest.
 - Ranked down by both: MPE (nobody needs it), microtuning (too much work for now), a drawable modulator (later).
-
-From the designer's pull request 4 (2026-12-21, `docs/design/prototyping/STATUS.md`), not built:
-- The kit: `kit/panel.html` reports 7 problems (the VA cards' `values=` name settings the facts no longer have, three Fold buttons have no part); the facts' long setting names ("Source 1 Semitone", "Amp EG Attack") are drawn under the knobs and overlap, where the app draws the short ones; card names sit right in the kit's look, the app starts them after the button.
-- A fault he reports in 0.29.0: the Amp EG picture's dot does not follow the envelope on a held note (Attack 213 ms, Decay 970 ms, Sustain 29 %); the EG card's picture unchecked.
-- His ten points wait for the owner's release list; three need the owner's pick first (effects row in halves, saved sounds with Pitch 2 or Cut+P2, the keys' octave).
-
-Found on 2026-12-21, from the designer's report that the arp stayed silent in Bitwig, not built:
-- The Arp button does nothing when no layer's Arp switch is on. Loading a sound into one layer while keeping the other sets the switches (`src/plugin/SynthAudioProcessor.cpp:2442-2495`), so two such loads of sounds without an arp leave both off; the switch is on the Voices card in the Play view, far from the Arp button (`ArpBox.cpp:163` flips `arpEnabled` only). Picked (D640): the layer switches leave the Voices rows, the Arp row gets one choice A, B or A+B; both-off loads as A+B. Waits for a release list.
-- Engine fault: a note ended and struck again on the same sample (a DAW clip repeating a chord, or a note shared by two chords) is lost by the arp, 7 steps where 16 are due; note-ons are taken before a block's steps and note-offs after (`external/coolsynth-engine/src/synth/v3/Part.cpp:444-481`). Proposed: skip a note-off when the same key is pressed again later in the same block. Cannot happen from a keyboard.
 
 ## The owner's selection (D596, D597), the open list's head
 

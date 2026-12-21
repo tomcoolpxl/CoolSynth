@@ -1300,7 +1300,7 @@ private:
             auto& box = board.arpBox();
             const auto parts = drawnOn(board);
             std::vector<juce::Rectangle<float>> pills;
-            for (const auto* name : { "arp.on", "arp.latch", "arp.rhythm", "chord.on", "closed.voices.arp" })
+            for (const auto* name : { "arp.on", "arp.latch", "arp.rhythm", "chord.on" }) // 0.31.0: the Voices' Arp switch gone
             {
                 auto* b = dynamic_cast<coolsynth::panel::CapButton*>(board.map().find(name));
                 expect(b != nullptr, which + ": " + name + " a switch");
@@ -1314,7 +1314,7 @@ private:
                     drawn = drawn || (p.kind == "switch" && p.area.getCentre().getDistanceFrom(pill.getCentre()) < 1.0f);
                 expect(drawn, which + ": " + name + "'s pill drawn where it takes the clicks");
             }
-            if (pills.size() == 5)
+            if (pills.size() == 4)
                 for (std::size_t i = 1; i < 4; ++i)
                     expect(std::abs(pills[i].getY() - pills[0].getY()) < 0.01f && std::abs(pills[i].getBottom() - pills[0].getBottom()) < 0.01f,
                            which + ": the first row's pills on one top and bottom line");

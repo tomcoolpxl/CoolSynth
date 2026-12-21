@@ -8,8 +8,8 @@
     The Play view's lanes (0.29.0, the designer's note of 20 December items 12 and 13, his page
     docs/design/prototyping/prototypes/2026-12-20-designer-notes; before, 0.25.0's three lanes side by side, D604, and
     the lid closed's lanes of WP30, WP38 and WP42). 10 under the bar, or under the pinned row while Controls shows it, in
-    two rows of lanes from the left line: the Arp 905 wide, then 10 after it the Chord 272; under them, 10 lower, the
-    Voices lane 566 (his 518 and the per-layer Arp pill's 48). A lane: radius 10, its name tag 22 wide joined at its
+    two rows of lanes from the left line: the Arp 941 wide (his 905 and 0.31.0's layer choice, 36), then 10 after it
+    the Chord 272; under them, 10 lower, the Voices lane 518 (his; 0.29.0's per-layer Arp pill went with 0.31.0). A lane: radius 10, its name tag 22 wide joined at its
     left, its card 28 in (the tag and 6, his padding-left 28) and 6 from its other edges, 85 high, so a lane is 97 high.
     In the board's pixels.
 */
@@ -25,8 +25,8 @@ namespace coolsynth::panel::closedLid
     inline constexpr float laneHeight = static_cast<float>(topLayout::playLanesHeight);
     static_assert(2.0f * rowHeight + gap == laneHeight, "the Play view's height is its two rows of lanes");
     inline constexpr float corner = 10.0f;
-    /** His lanes' widths: the Arp 905 (card 871), the Chord 272 (card 238); the Voices 518 and the Arp pill's 48. */
-    inline constexpr float arpWidth = 905.0f, chordWidth = 272.0f, voicesWidth = 566.0f;
+    /** His lanes' widths: the Arp 905 and the layer choice's 36 (card 907), the Chord 272 (card 238); the Voices 518. */
+    inline constexpr float arpWidth = 941.0f, chordWidth = 272.0f, voicesWidth = 518.0f;
     /** The pinned row's room over the lanes while it shows: its 10 and 76. */
     inline constexpr float pinnedRoom = static_cast<float>(topLayout::sectionGap + topLayout::pinnedLaneHeight);
 

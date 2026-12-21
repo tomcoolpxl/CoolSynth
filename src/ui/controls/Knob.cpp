@@ -801,7 +801,7 @@ namespace coolsynth::controls
         {
             if (lockedNow)
                 coolsynth::kit::noteDrawn("text", numberArea(), binding.text);
-            coolsynth::kit::wordInk(g, idle() ? skin.colours.dim : skin.colours.number);
+            coolsynth::kit::wordInk(g, idle() ? paleInk(skin.colours.number) : skin.colours.number); // 0.31.0: pale with the knob
             g.setFont(numberFont());
             coolsynth::kit::shapedText(g, shownValue(), numberArea(), justification, false);
         }
@@ -945,12 +945,14 @@ namespace coolsynth::controls
         }
         if (clicked && pill)
         {
-            // 0.19.0: on a pill of three, a click on a word takes that stop (the designer's); else the next one
-            if (const int n = pillOptions.size(); n >= 2 && binding.parameter != nullptr && placement.has_value()
+            // a pill of two choices: a click on a word takes that one (0.19.0). A pill of three (EG int's Target): a click
+            // anywhere, the switch, its words or its name, goes to the next stop, from the last back to the first (the
+            // designer's point 8 of 21 December 2026; a click on a word took that stop before)
+            if (const int n = pillOptions.size(); n == 2 && binding.parameter != nullptr && placement.has_value()
                                                   && pillWordsArea().expanded(2.0f, 0.0f).contains(e.position))
             {
                 const auto& t = placement->track;
-                const float lineHeight = n >= 4 ? 11.0f : 13.0f;
+                const float lineHeight = 13.0f;
                 const int stop = juce::jlimit(0, n - 1, juce::roundToInt((e.position.y - t.getY() - 0.5f * lineHeight) / ((t.getHeight() - lineHeight) / static_cast<float>(n - 1))));
                 events.byPlayer();
                 setFromOutside(static_cast<float>(stop) / static_cast<float>(n - 1));
@@ -994,10 +996,8 @@ namespace coolsynth::controls
         for (const auto& o : pillOptions) // 0.23.0: a word with a short form (shortValues) is drawn short
             words = juce::jmax(words, std::ceil(juce::GlyphArrangement::getStringWidth(pillFont(), shortValues.getValue(o, o))));
         const float across = 14.0f + 4.0f + words;
-        // 0.23.0: a switch of four stops (EG int's Target with "Cutoff + Pitch 2") takes the dial's whole height, 44, so
-        // its words stand 11 apart, a line of the 9-point face each, in the knob's own place: the card does not grow
-        const bool four = pillOptions.size() >= 4;
-        at.track = { middle.x + shift - across * 0.5f, middle.y - size * 0.5f + (four ? 0.0f : 3.0f), 14.0f, four ? 44.0f : 38.0f };
+        // 38 high, 3 under the dial's top (0.31.0: EG int's Target has three stops again; 0.23.0's four took 44)
+        at.track = { middle.x + shift - across * 0.5f, middle.y - size * 0.5f + 3.0f, 14.0f, 38.0f };
         at.centre = at.track.getCentre();
         placement = at;
         pill = true;

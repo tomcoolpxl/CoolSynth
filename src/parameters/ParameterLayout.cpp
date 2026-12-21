@@ -123,14 +123,15 @@ namespace
                                                                 const juce::String& name,
                                                                 bool defaultValue)
     {
-        return std::make_unique<juce::AudioParameterBool>(
+        // 0.31.0: a switch whose short host name keeps its owner ("Arp On", not "On")
+        return std::make_unique<coolsynth::parameters::v3::SwitchParameter>(
             juce::ParameterID { id, versionHint },
             name,
             defaultValue);
     }
 
     /** The sound's arpeggiator (0.29.0: one for the sound, D380 before it; the layers' own arps of D194 are gone), in the
-        panel's order and words, then each layer's switch for whether the arp plays it. */
+        panel's order and words: Arp, which layers it plays (0.31.0), Hold and the rest. */
     std::unique_ptr<juce::AudioProcessorParameterGroup> makeArpGroup()
     {
         using namespace coolsynth::parameters;
@@ -141,7 +142,10 @@ namespace
         };
 
         auto group = std::make_unique<juce::AudioProcessorParameterGroup>("arp", "Arpeggiator", " / ");
-        group->addChild(makeBoolParameter(arpEnabled, parameterVersionHint, "Arp", false));
+        group->addChild(makeBoolParameter(arpEnabled, parameterVersionHint, "Arp On", false)); // 0.31.0: "Arp" before
+        // Which layers the arp plays (0.31.0, D640): A, B or both, beside the Arp switch; both by default
+        group->addChild(std::make_unique<juce::AudioParameterChoice>(makeV2ParameterId(arpLayers), "Arp Layers",
+                                                                     juce::StringArray { "A", "B", "A+B" }, arpLayerChoice::both));
         group->addChild(makeBoolParameter(arpLatch, parameterVersionHint, "Arp Hold", false));
         // Div: thirteen divisions in the designer's order (0.29.0, his note item 6)
         group->addChild(std::make_unique<juce::AudioParameterChoice>(
@@ -204,9 +208,6 @@ namespace
         // the note loop: 8 and 4 as the trigger loop, so Euclid switched on in a fresh sound plays one rhythm
         group->addChild(intParameter(arpNoteSteps, "Arp Note Loop Length", 1, 16, 8));
         group->addChild(intParameter(arpNotePulses, "Arp Note Loop Triggers", 1, 16, 4));
-        // whether the arp plays layer A, layer B: on by default
-        group->addChild(makeBoolParameter(arpLayerA, parameterVersionHint, "A Arp", true));
-        group->addChild(makeBoolParameter(arpLayerB, parameterVersionHint, "B Arp", true));
         return group;
     }
 
@@ -330,7 +331,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout coolsynth::parameters::creat
     // and the sound's Own Tempo (0.23.0): a sound that brings its tempo (Tempo) to the app, after them
     {
         auto group = std::make_unique<juce::AudioProcessorParameterGroup>("soundTempo", "Sound Tempo", " / ");
-        group->addChild(std::make_unique<juce::AudioParameterBool>(juce::ParameterID { "soundOwnTempo", coolsynth::parameters::ids::parameterVersionHint }, "Own Tempo", false));
+        group->addChild(makeBoolParameter("soundOwnTempo", coolsynth::parameters::ids::parameterVersionHint, "Own Tempo", false)); // 0.31.0: "Own" in 8, no word cut
         layout.add(std::move(group));
     }
     // and every source slot's Tune and Files (0.26.0), after it: the last, so nothing before them moves

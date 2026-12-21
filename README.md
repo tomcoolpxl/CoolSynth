@@ -62,7 +62,7 @@ The release also has the app and the plugins as zip files for Windows and the Ma
   - a 24-slot matrix per layer
   - in a CLAP host, the host's modulators move any continuous setting, a voice's own settings per note
 - Arpeggiator and chords
-  - one arpeggiator for the sound, with a switch per layer
+  - one arpeggiator for the sound, playing layer A, B or both
   - 11 patterns, 13 divisions with triplets and dotted, swing, chance
   - Euclidean rhythms on two loops, one for the triggers and one for the notes, with offset
   - Hold, for sequences of up to 64 steps

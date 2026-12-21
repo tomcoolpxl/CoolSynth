@@ -338,6 +338,10 @@ namespace coolsynth::panel
         /** 0.29.0 (the designer's note of 20 December, item 5): a pinned place's tag as lettered, its module's short name
             from his list where it has one ("A · Ladder" "A · Ldr", "A · Source 2" "A · Src 2"); the tag itself otherwise. */
         [[nodiscard]] static juce::String pinTagShort(const juce::String& tag);
+        /** 0.31.0 (the designer's point 5 of 21 December): a module's name in his short form of 20 December, the slot's
+            number after it kept ("Reverb" "Rev", "Vintage Chorus 2" "V Cho 2"); the name itself where it has none. A
+            folded card's name. */
+        [[nodiscard]] static juce::String designerShort(const juce::String& name);
         /** 0.29.0 (item 5): the x of a pinned place (a pin's or a macro's) at its top right; the most right a tag may
             reach in its place, 1.5 times the x's distance from the place's right before the x. */
         [[nodiscard]] static juce::Rectangle<float> placeCrossArea(float placeRight, float placeTop);

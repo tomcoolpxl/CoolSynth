@@ -39,16 +39,29 @@ namespace coolsynth::parameters::ids
     inline constexpr char arpNoteSteps[] = "arpNoteSteps";             // the note loop's Length
     inline constexpr char arpNotePulses[] = "arpNotePulses";           // the note loop's Triggers
     inline constexpr char arpLatch[] = "arpLatch";                     // Hold
-    // Whether the arp plays layer A, layer B (0.29.0): on, the layer's keys go through the arp; off, it plays them as
-    // they are.
-    inline constexpr char arpLayerA[] = "pA.arpLayer";
-    inline constexpr char arpLayerB[] = "pB.arpLayer";
-    [[nodiscard]] inline const char* arpLayerOf(int layer) noexcept { return layer == 1 ? arpLayerB : arpLayerA; }
+    // Which layers the arp plays (0.31.0, D640; 0.29.0's two per-layer switches before): A, B or A+B. A layer it plays
+    // has its keys go through the arp; the other plays them as they are.
+    inline constexpr char arpLayers[] = "arpLayers";
+    namespace arpLayerChoice
+    {
+        inline constexpr int a = 0;
+        inline constexpr int b = 1;
+        inline constexpr int both = 2;
+        inline constexpr int count = 3;
+    }
+    /** Whether the choice `choice` (arpLayerChoice) has the arp play `layer` (0 A, 1 B). */
+    [[nodiscard]] inline constexpr bool arpPlaysLayer(int choice, int layer) noexcept
+    {
+        return choice == arpLayerChoice::both || choice == (layer == 1 ? arpLayerChoice::b : arpLayerChoice::a);
+    }
+    // 0.29.0's per-layer switches, read only to convert a state or sound saved before 0.31.0
+    inline constexpr char arpLayerABefore0310[] = "pA.arpLayer";
+    inline constexpr char arpLayerBBefore0310[] = "pB.arpLayer";
     // The tempo while no host plays, one for the sound: the arp and the synced effects follow it.
     inline constexpr char arpInternalTempoBpm[] = "arpInternalTempoBpm";
 
     // The sound's arp settings in the host's order, the panel's.
-    inline constexpr auto arpIds = std::to_array<const char*>({ arpEnabled, arpLatch, arpRateDivision, arpPattern, arpOctaveRange,
+    inline constexpr auto arpIds = std::to_array<const char*>({ arpEnabled, arpLayers, arpLatch, arpRateDivision, arpPattern, arpOctaveRange,
                                                                 arpGate, arpSwing, arpChance, arpOffset, arpRhythm, arpEuclideanSteps,
                                                                 arpEuclideanPulses, arpNoteSteps, arpNotePulses });
 
@@ -58,7 +71,7 @@ namespace coolsynth::parameters::ids
     // The sound's chord (D380), one for the sound since 0.29.0: Custom 1's notes are "chord.n1" to "chord.n5" (the
     // Learned chord's before), Custom 2's "chord.c2.n1" on, Custom 3's "chord.c3.n1" on.
     inline constexpr auto soundChordIds = std::to_array<const char*>({
-        "chord.type", "chord.strum", "chord.n1", "chord.n2", "chord.n3", "chord.n4", "chord.n5",
+        "chord.on", "chord.type", "chord.strum", "chord.n1", "chord.n2", "chord.n3", "chord.n4", "chord.n5",
         "chord.c2.n1", "chord.c2.n2", "chord.c2.n3", "chord.c2.n4", "chord.c2.n5",
         "chord.c3.n1", "chord.c3.n2", "chord.c3.n3", "chord.c3.n4", "chord.c3.n5", "chord.learn" });
     inline constexpr char masterGainDb[] = "masterGainDb";
@@ -81,12 +94,10 @@ namespace coolsynth::parameters
 {
     inline constexpr auto allParameterIds = std::to_array<const char*>({
         "macro1", "macro2", "macro3", "macro4", "macro5", "macro6", "macro7", "macro8", // ids::macroIds
-        // the sound's arp (ids::arpIds), the layers' switches, and its chord (ids::soundChordIds)
-        "arpEnabled", "arpLatch", "arpRateDivision", "arpPattern", "arpOctaveRange", "arpGate", "arpSwing", "arpChance",
+        // the sound's arp (ids::arpIds) and its chord (ids::soundChordIds)
+        "arpEnabled", "arpLayers", "arpLatch", "arpRateDivision", "arpPattern", "arpOctaveRange", "arpGate", "arpSwing", "arpChance",
         "arpOffset", "arpRhythm", "arpEuclideanSteps", "arpEuclideanPulses", "arpNoteSteps", "arpNotePulses",
-        ids::arpLayerA,
-        ids::arpLayerB,
-        "chord.type", "chord.strum", "chord.n1", "chord.n2", "chord.n3", "chord.n4", "chord.n5",
+        "chord.on", "chord.type", "chord.strum", "chord.n1", "chord.n2", "chord.n3", "chord.n4", "chord.n5",
         "chord.c2.n1", "chord.c2.n2", "chord.c2.n3", "chord.c2.n4", "chord.c2.n5",
         "chord.c3.n1", "chord.c3.n2", "chord.c3.n3", "chord.c3.n4", "chord.c3.n5", "chord.learn",
         ids::arpInternalTempoBpm,

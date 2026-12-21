@@ -361,7 +361,8 @@ private:
         for (const auto& s : coolsynth::panel::sources::all())
             if (s.key == "lfo1" || s.key == "lfo2")
                 expect(s.name.startsWith("Voice LFO "), s.name);
-        expect(r220::pv::modSourceNames().contains("LFO 1"), "the host's choice names keep LFO 1");
+        // 0.31.0: the host's choices take the panel's words too; the code before it is kept apart
+        expect(r220::pv::modSourceNames().contains("Voice LFO 1") && r220::pv::modSourceCodes().contains("LFO 1"), "the host's choice reads Voice LFO 1");
     }
 
     void kindAndProgram()

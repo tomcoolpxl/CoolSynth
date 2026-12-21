@@ -885,9 +885,9 @@ private:
     std::array<coolsynth::parameters::v3::MacroParameter*, coolsynth::synth::v3::macroCount> macroParameters {}; // D248, D375
     std::array<std::atomic<float>*, coolsynth::synth::v3::macroCount> macroValues {}; // the sound's 8, for both parts
     coolsynth::synth::ArpParameterPointers soundArpValues {};             // the sound's arp (D380), the only one (0.29.0)
-    std::array<std::atomic<float>*, 2> arpLayerValues {};                 // whether it plays layer A, layer B (0.29.0)
+    std::atomic<float>* arpLayersValue = nullptr;                         // which layers it plays: A, B, A+B (0.31.0)
     coolsynth::parameters::v3::ChordPointers soundChordValues {};         // and its chord
-    int chordLearnIndex = -1, chordTypeIndex = -1;                        // Learn checked against the chord (0.29.0)
+    int chordLearnIndex = -1, chordTypeIndex = -1, chordOnIndex = -1;     // Learn checked against the chord (0.29.0; its switch 0.31.0)
     std::atomic<bool> parameterNamesChanged { false }; // set on any thread, told to the host on the message thread
     std::atomic<std::uint32_t> parameterChanges { 0 };  // the parameter epoch (D375)
     std::atomic<std::uint32_t> settingMoveCount { 0 };  // settingMoves(): each setting's move (0.12.2)

@@ -516,8 +516,8 @@ public:
             expectEquals(model->currentPage().ids[0], juce::String(coolsynth::parameters::ids::arpEnabled));
             expectEquals(model->currentPage().ids[1], juce::String(coolsynth::parameters::ids::arpRateDivision));
             expect(model->pageTint() == coolsynth::ui::Tint::perform);
-            synth->getValueTreeState().getParameter(coolsynth::parameters::ids::arpLayerA)->setValueNotifyingHost(0.0f);
-            expectEquals(model->currentPage().ids[0], juce::String(coolsynth::parameters::ids::arpEnabled), "layer A's Arp switch off: the same page");
+            synth->getValueTreeState().getParameter(coolsynth::parameters::ids::arpLayers)->setValueNotifyingHost(0.5f); // B (0.31.0)
+            expectEquals(model->currentPage().ids[0], juce::String(coolsynth::parameters::ids::arpEnabled), "the arp's Layers on B: the same page");
         }
 
         beginTest("Home on a layer is the part the sections edit (D185; no pad switches it since D406)");
@@ -1283,14 +1283,14 @@ public:
             // "A card unfolded, a knob's box"; the lanes' cards folded by their strips (with the modulator row and the keys
             // folded too; WP39: compact went, the lanes keep their height)
             shoot("layer-a");
-            // D431: Own arp on, its lens lit; off again. 0.29.0: Own arp went; the Voices lane's Arp switch of layer A
-            // (closed.voices.arp), switched off for the picture and on again; the Play view shown for it
+            // D431: Own arp on, its lens lit; off again. 0.29.0: Own arp went; 0.31.0: the arp's Layers on B (arp.layers.b)
+            // in the Arp lane, for the picture, and A+B again; the Play view shown for it
             const bool playWasShown = synth->getViewState().playOpen;
             if (! playWasShown)
                 expect(panel->clickForMcp("view.play").startsWith("Clicked"));
-            expect(panel->clickForMcp("closed.voices.arp").startsWith("Clicked"));
-            shoot("layer-arp-off");
-            expect(panel->clickForMcp("closed.voices.arp").startsWith("Clicked"));
+            expect(panel->clickForMcp("arp.layers.b").startsWith("Clicked"));
+            shoot("layer-arp-b");
+            expect(panel->clickForMcp("arp.layers.ab").startsWith("Clicked"));
             if (! playWasShown)
                 expect(panel->clickForMcp("view.play").startsWith("Clicked"));
             expect(panel->clickForMcp("tab.layerB").startsWith("Clicked"));
@@ -2105,7 +2105,7 @@ public:
         //   chord-custom     Custom 1: Learn ready
         //   chord-learn      Custom 1, Learn listening: its lamp lit blue (held lit for the picture)
         //   split            Split on: the zone lines A and B under the keys, the split at C4
-        //   layer-arp-off    layer A's Arp switch off (the Voices lane)
+        //   layer-arp-b      the arp's Layers on B (0.31.0; layer A's Arp switch off before)
         namespace ids = coolsynth::parameters::ids;
         namespace pv = coolsynth::parameters::v3;
         auto& state = synth.getValueTreeState();
@@ -2137,7 +2137,7 @@ public:
         const auto chordId = [](const char* field) { return pv::soundChordParameterId(field); };
         const juce::StringArray touched { juce::String(ids::arpEnabled), ids::arpPattern, ids::arpOctaveRange, ids::arpRhythm, ids::arpEuclideanPulses,
                                           ids::arpEuclideanSteps, ids::arpNotePulses, ids::arpNoteSteps, ids::arpOffset, ids::arpSwing,
-                                          ids::arpRateDivision, ids::arpGate, ids::arpChance, ids::arpLayerA, chordId("type"), chordId("strum"),
+                                          ids::arpRateDivision, ids::arpGate, ids::arpChance, ids::arpLayers, chordId("on"), chordId("type"), chordId("strum"),
                                           chordId("learn"), pv::partModeParameterId };
         std::vector<float> was;
         for (const auto& id : touched)
@@ -2169,14 +2169,17 @@ public:
         setPlain(ids::arpOffset, 8.0f);
         shoot("arp-worst");
 
-        setPlain(chordId("type"), 0.0f);
+        // 0.31.0: the Chord's own switch, its choices without Off (Major 2, Custom 1 12)
+        setPlain(chordId("on"), 0.0f);
+        setPlain(chordId("type"), 12.0f);
         shoot("chord-off");
-        expect(box.learnState() == coolsynth::panel::ArpBox::Learn::dimmed, "Chord off: Learn dimmed");
-        setPlain(chordId("type"), 3.0f);
+        expect(box.learnState() == coolsynth::panel::ArpBox::Learn::dimmed, "Chord off: Learn dimmed, Custom 1 too");
+        setPlain(chordId("on"), 1.0f);
+        setPlain(chordId("type"), 2.0f);
         setPlain(chordId("strum"), -200.0f);
         shoot("chord-major");
         expect(box.learnState() == coolsynth::panel::ArpBox::Learn::dimmed, "Major: Learn dimmed");
-        setPlain(chordId("type"), 13.0f);
+        setPlain(chordId("type"), 12.0f);
         setPlain(chordId("strum"), 35.5f);
         shoot("chord-custom");
         expect(box.learnState() == coolsynth::panel::ArpBox::Learn::ready, "Custom 1: Learn ready");
@@ -2189,8 +2192,8 @@ public:
         setPlain(chordId("learn"), 0.0f);
         setPlain(pv::partModeParameterId, 1.0f);
         shoot("split");
-        setPlain(ids::arpLayerA, 0.0f);
-        shoot("layer-arp-off");
+        setPlain(ids::arpLayers, 1.0f); // 0.31.0: the arp on layer B alone
+        shoot("layer-arp-b");
 
         for (int i = 0; i < touched.size(); ++i)
             setPlain(touched[i], was[static_cast<std::size_t>(i)]);

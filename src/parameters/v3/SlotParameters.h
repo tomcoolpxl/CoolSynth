@@ -3,6 +3,7 @@
 #include <array>
 #include <atomic>
 #include <memory>
+#include <type_traits>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -70,6 +71,24 @@ namespace coolsynth::parameters::v3
         to the room ("Cutoff" for VST3's short title of 8, not "A Filter"). */
     [[nodiscard]] juce::String hostNameOf(const juce::String& parameterId, const juce::String& setting, int maximumStringLength);
 
+    /** A switch's host name (0.31.0): as hostNameOf where the whole name fits; where it does not, a short name that still
+        says whose switch it is, of whole words, the first that fits: the place without its layer ("Filter 2 On"), the
+        place in the usual short words (Src, Flt, FX, MFX: "A Flt 2 On", "Flt 2 On", "MFX 3 On"), then the setting alone
+        ("On" only where nothing longer fits). `name` may start with its place ("A Filter 2 On", D391). */
+    [[nodiscard]] juce::String switchHostNameOf(const juce::String& parameterId, const juce::String& name, int maximumStringLength);
+
+    /** An on/off switch whose name carries its own place ("A Source 1 On", D391) or none ("Arp On"); its short host name
+        keeps its owner (switchHostNameOf, 0.31.0). */
+    class SwitchParameter final : public juce::AudioParameterBool
+    {
+    public:
+        using juce::AudioParameterBool::AudioParameterBool;
+        juce::String getName(int maximumStringLength) const override
+        {
+            return switchHostNameOf(paramID, juce::AudioParameterBool::getName(1024), maximumStringLength);
+        }
+    };
+
     /** A parameter whose host name carries its place: the setting alone, as the panel shows it ("Cutoff"). */
     class PlacedName
     {
@@ -91,7 +110,10 @@ namespace coolsynth::parameters::v3
         using Base::Base;
         juce::String getName(int maximumStringLength) const override
         {
-            return hostNameOf(this->paramID, Base::getName(1024), maximumStringLength);
+            if constexpr (std::is_base_of_v<juce::AudioParameterBool, Base>) // a switch keeps its owner when short (0.31.0)
+                return switchHostNameOf(this->paramID, Base::getName(1024), maximumStringLength);
+            else
+                return hostNameOf(this->paramID, Base::getName(1024), maximumStringLength);
         }
         juce::String settingName() const override { return Base::getName(1024); }
     };

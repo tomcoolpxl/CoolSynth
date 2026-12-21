@@ -69,8 +69,9 @@ namespace retired
     float logPlace(float units, float low, float high) { return std::log(units / low) / std::log(high / low); }
     float squaredPlace(float units, float low, float high) { return std::sqrt((units - low) / (high - low)); }
 
-    int destination(const juce::String& name) { return pv::modDestinationNames().indexOf(name); }
-    int source(const juce::String& name) { return pv::modSourceNames().indexOf(name); }
+    // the codes before 0.31.0 ("G1 Param 2", "LFO 1"), as 0.20.0 knew its rows; the same places as the choices now
+    int destination(const juce::String& name) { return pv::modDestinationCodes().indexOf(name); }
+    int source(const juce::String& name) { return pv::modSourceCodes().indexOf(name); }
 
     /** A saved state's values as 0.20.0 wrote them, by id: units, a choice's place, a switch's 0 or 1. */
     struct OldSound
@@ -300,8 +301,8 @@ private:
         // the rows: Cutoff and Resonance follow to the Diode; Env Mod and Decay bypassed
         const auto rowTo = [&](int row) { return retired::textOf(*synth, "pA.mod" + juce::String(row) + ".dst"); };
         const auto bypassed = [&](int row) { return retired::plainOf(*synth, "pA.mod" + juce::String(row) + ".bypass") > 0.5f; };
-        expectEquals(rowTo(1), juce::String("P1 Param 1"), "Macro 1 on the cutoff goes to the Diode's");
-        expectEquals(rowTo(2), juce::String("P1 Param 2"), "Macro 2 on the resonance goes to the Diode's");
+        expectEquals(rowTo(1), juce::String("Filter 1 Cutoff"), "Macro 1 on the cutoff goes to the Diode's");
+        expectEquals(rowTo(2), juce::String("Filter 1 Resonance"), "Macro 2 on the resonance goes to the Diode's");
         expect(! bypassed(1) && ! bypassed(2) && ! bypassed(5) && ! bypassed(6));
         expect(bypassed(3) && bypassed(4), "Env Mod's and Decay's rows bypassed");
         expectWithinAbsoluteError(retired::plainOf(*synth, "pA.mod1.amount"), 0.3f * std::log(2394.0f / 314.0f) / std::log(1000.0f), 1.0e-3f,
@@ -360,7 +361,7 @@ private:
         logMessage("Succession 808 as 0.20.0 saved it, C3: peak " + juce::String(juce::Decibels::gainToDecibels(peak), 1) + " dBFS");
         expect(peak > 0.01f && peak < 1.5f, "it plays: " + juce::String(peak));
 
-        beginTest("A Kick in G2 beside a VA: Target Pitch 2; Env 2 already in use: the sine alone");
+        beginTest("A Kick in G2 beside a VA: the sine alone (0.31.0: no Pitch 2 to reach it alone); Env 2 already in use: the sine alone");
         auto two = retired::succession();
         two.values.erase("pA.g1.type");
         two.values["pA.g1.type"] = static_cast<float>(sv3::generatorType::va);
@@ -368,8 +369,8 @@ private:
         two.values["pA.g2.p3"] = 24.0f / 48.0f;
         auto second = retired::opened(two, notice);
         expectEquals(retired::textOf(*second, "pA.g2.type"), juce::String("VA"));
-        expectEquals(retired::textOf(*second, "pA.voice.env2Target"), juce::String("Pitch 2"));
-        expectWithinAbsoluteError(retired::plainOf(*second, "pA.voice.env2ToP1"), 0.7071f, 1.0e-3f, "24 semitones of 48, on the curve (0.23.0)");
+        expectEquals(retired::textOf(*second, "pA.g2.p1"), juce::String("Sine"));
+        expectEquals(retired::textOf(*second, "pA.voice.env2Target"), juce::String("Cutoff"), "no Target that would move the VA beside it");
         auto busy = retired::succession();
         busy.values["pA.voice.env2ToP1"] = 0.5f;
         busy.values["pA.voice.env2Target"] = 1.0f; // Env 2 already on the pitch

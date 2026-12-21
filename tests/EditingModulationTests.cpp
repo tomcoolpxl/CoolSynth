@@ -100,7 +100,7 @@ namespace
     {
         const auto part = layer == 1 ? pv::Part::b : pv::Part::a;
         setPlain(synth, pv::effectRouteParameterId(part, route, "src"), static_cast<float>(source));
-        setPlain(synth, pv::effectRouteParameterId(part, route, "dst"), static_cast<float>(pv::effectDestinationNames().indexOf(destination)));
+        setPlain(synth, pv::effectRouteParameterId(part, route, "dst"), static_cast<float>(pv::effectDestinationCodes().indexOf(destination)));
         setPlain(synth, pv::effectRouteParameterId(part, route, "amount"), amount);
     }
 }
@@ -135,11 +135,12 @@ public:
         model.setSlotType(0, 1, 0, svf);
         expectWithinAbsoluteError(plainOf(*synth, pv::voiceParameterId(pv::Part::a, "env2ToP1")), 0.3f, 1.0e-4f, "Ladder to SVF: still a cutoff");
         model.setSlotType(0, 1, 0, drive);
-        expectWithinAbsoluteError(plainOf(*synth, pv::voiceParameterId(pv::Part::a, "env2ToP1")), 0.0f, 1.0e-4f, "E3: Env 2 no longer sweeps the Drive");
+        // 0.31.0 (the designer's point 8): EG int moves every Ladder, SVF and Diode of the layer and passes the Drive by: it stays
+        expectWithinAbsoluteError(plainOf(*synth, pv::voiceParameterId(pv::Part::a, "env2ToP1")), 0.3f, 1.0e-4f, "0.31.0: EG int stays, for the layer's other filters");
         expectWithinAbsoluteError(plainOf(*synth, pv::voiceParameterId(pv::Part::a, "velToP1")), 0.0f, 1.0e-4f, "E3: nor does Velocity");
-        expect(model.typeChangeWords().contains("Env 2"), "E3: the notice says the fixed connections went: " + model.typeChangeWords());
+        expect(model.typeChangeWords().contains("Velocity no longer moves it"), "E3: the notice says the fixed connection went: " + model.typeChangeWords());
         expect(synth->undo(), "one undo step");
-        expectWithinAbsoluteError(plainOf(*synth, pv::voiceParameterId(pv::Part::a, "env2ToP1")), 0.3f, 1.0e-4f, "Undo brings them back");
+        expectWithinAbsoluteError(plainOf(*synth, pv::voiceParameterId(pv::Part::a, "velToP1")), 0.2f, 1.0e-4f, "Undo brings it back");
     }
 
     MODULATION_TEST_APART void pasteAndClearTakeTheRowsAway()

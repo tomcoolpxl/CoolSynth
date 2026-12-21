@@ -352,7 +352,7 @@ namespace r250
     // Chord and Voices (no pattern screen, no chord keys, no Own arp)
     const char* const playParts[] { "lane.arp", "arp.on", "arp.latch", "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing", "arp.chance",
                                     "lane.chord", "chord.on", "chord.learn", "chord.type", "chord.strum",
-                                    "lane.voices", "closed.voices.arp", "closed.voices.mode", "closed.voices.voices", "closed.voices.glide", "closed.voices.bend",
+                                    "arp.layers.a", "arp.layers.b", "arp.layers.ab", "lane.voices", "closed.voices.mode", "closed.voices.voices", "closed.voices.glide", "closed.voices.bend",
                                     "closed.voices.accent", "closed.voices.threshold", "closed.voices.slide", "closed.voices.layerA", "closed.voices.layerB" };
     // Euclid, Offset and the two loops: in the map and in view, pale unless Euclid is on
     const char* const playMore[] { "arp.rhythm", "arp.rotation", "arp.steps", "arp.pulses", "arp.noteSteps", "arp.notePulses" };

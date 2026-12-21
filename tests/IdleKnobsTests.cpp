@@ -339,8 +339,9 @@ namespace
         // E19 and E20: the arp and the chord (0.29.0: one arp for the sound, a switch per layer; Ratchet and Accent gone)
         const auto arpOn = [](const Rig& r) { r.t(ids::arpEnabled, "On"); };
         const auto arpPhrase = held(1.2);
-        add({ "Arp Div with the arp off on layer A", both(arpOn, [](const Rig& r) { r.t(ids::arpLayerA, "Off"); }), ids::arpRateDivision, 0.0f, 1.0f,
-              [](const Rig& r) { r.t(ids::arpLayerA, "On"); }, arpPhrase });
+        // 0.31.0: the arp's Layers on B while B is empty (D640's one choice for the two switches)
+        add({ "Arp Div with the arp on layer B, B empty", both(arpOn, [](const Rig& r) { r.t(ids::arpLayers, "B"); }), ids::arpRateDivision, 0.0f, 1.0f,
+              [](const Rig& r) { r.t(ids::arpLayers, "A"); }, arpPhrase });
         const auto fullLoops = [](const Rig& r)
         {
             r.t(ids::arpRhythm, "On");
@@ -354,11 +355,13 @@ namespace
               [](const Rig& r) { r.plain(ids::arpEuclideanPulses, 3.0f); }, arpPhrase });
         add({ "Arp Gate under Kit", both(arpOn, kit), ids::arpGate, 0.1f, 1.0f, both(mode("Poly"), [](const Rig& r) { r.t(layerA + "g1.type", "VA"); }),
               { { on(0.0, 36), on(0.0, 43) }, 1.2 } });
-        add({ "Custom 1 Note with Chord Major", [](const Rig& r) { r.t("chord.type", "Major"); }, "chord.n1", 0.0f, 1.0f,
+        // 0.31.0: the Chord's own switch (the designer's point 7), its choices without Off
+        const auto chordOn = [](const Rig& r) { r.t("chord.on", "On"); };
+        add({ "Custom 1 Note with Chord Major", both(chordOn, [](const Rig& r) { r.t("chord.type", "Major"); }), "chord.n1", 0.0f, 1.0f,
               [](const Rig& r) { r.t("chord.type", "Custom 1"); } });
-        add({ "Custom 2 Note with Chord Custom 1", [](const Rig& r) { r.t("chord.type", "Custom 1"); }, "chord.c2.n1", 0.0f, 1.0f,
+        add({ "Custom 2 Note with Chord Custom 1", both(chordOn, [](const Rig& r) { r.t("chord.type", "Custom 1"); }), "chord.c2.n1", 0.0f, 1.0f,
               [](const Rig& r) { r.t("chord.type", "Custom 2"); } });
-        add({ "Strum with Chord Off", [](const Rig&) {}, "chord.strum", 0.0f, 1.0f, [](const Rig& r) { r.t("chord.type", "Major"); } });
+        add({ "Strum with Chord off", [](const Rig&) {}, "chord.strum", 0.0f, 1.0f, both(chordOn, [](const Rig& r) { r.t("chord.type", "Major"); }) });
 
         // E21: envelopes at Sustain 100 % (velocity not shaping it)
         const auto flat = [](const Rig& r) { r.n(layerA + "env1.velocity", 0.0f); r.n(layerA + "env1.sustain", 1.0f); };

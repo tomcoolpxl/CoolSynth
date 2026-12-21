@@ -587,7 +587,7 @@ public:
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
                 if (coolsynth::presets::getFactoryPreset(i).name == "Supersaw")
                     source->setCurrentProgram(i);
-            set(*source, "pB.arpLayer", "Off"); // 0.29.0: layer B's Arp switch, on by default
+            set(*source, "arpLayers", "A"); // 0.31.0: the arp's Layers, A+B by default (D640)
             set(*source, "macro4", "40 %"); // a macro's value (a free 5 to 8 is its default's setting since WP31)
             set(*source, "pA.play.mode", "Mono");
             set(*source, "pA.env2.times", "200 %"); // Times (D382), as it reads (D388)
@@ -618,7 +618,7 @@ public:
             auto source = makeSource();
             const auto block = stateOf(*source, 0);
             auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
-            expectEquals(root->getIntAttribute("formatVersion"), 30); // 0.29.0
+            expectEquals(root->getIntAttribute("formatVersion"), 31); // 0.31.0
             auto* parameters = root->getChildByName(source->getParameterStateTypeName());
             int named = 0;
             for (auto* child : parameters->getChildWithTagNameIterator("PARAM"))
@@ -633,8 +633,7 @@ public:
             expect(target->macroNames() == source->macroNames(), "the 8 names");
             expectEquals(target->macroNames()[1], juce::String("Thickness"));
             expect(target->macroNames()[4].isEmpty(), "5 to 8 free");
-            expectEquals(target->getValueTreeState().getParameter("pB.arpLayer")->getCurrentValueAsText(), juce::String("Off"));
-            expectEquals(target->getValueTreeState().getParameter("pA.arpLayer")->getCurrentValueAsText(), juce::String("On"));
+            expectEquals(target->getValueTreeState().getParameter("arpLayers")->getCurrentValueAsText(), juce::String("A"));
             expectEquals(target->getValueTreeState().getRawParameterValue("pA.env2.times")->load(), 2.0f, "Times kept");
             expectEquals(target->getValueTreeState().getRawParameterValue("pB.env3.times")->load(), 0.25f);
             expectEquals(target->getValueTreeState().getRawParameterValue("pA.env1.times")->load(), 1.0f, "an untouched Times at 1");
@@ -654,7 +653,7 @@ public:
         beginTest("a_state_of_version_20_is_refused_and_changes_nothing");
         {
             auto source = makeSource();
-            for (const int version : { 20, 9, 31 })
+            for (const int version : { 20, 9, 32 }) // 0.31.0 writes 31: 32 is newer
             {
                 const auto old = stateOf(*source, version);
                 auto target = std::make_unique<SynthAudioProcessor>();
@@ -678,7 +677,7 @@ public:
             auto source = makeSource();
             auto stateXml = source->createParameterStateXml();
             auto patchXml = coolsynth::presets::createWrappedPatchXml(*stateXml, source->getParameterStateTypeName());
-            expectEquals(patchXml->getIntAttribute("formatVersion"), 29); // 0.29.0
+            expectEquals(patchXml->getIntAttribute("formatVersion"), 30); // 0.31.0
             juce::StringArray names;
             for (const auto& n : source->macroNames())
                 names.add(n);
@@ -691,7 +690,7 @@ public:
             auto target = std::make_unique<SynthAudioProcessor>();
             expect(target->loadMySound(file), "a sound of this version loads");
             expect(target->macroNames() == source->macroNames(), "its 8 names");
-            expectEquals(target->getValueTreeState().getParameter("pB.arpLayer")->getCurrentValueAsText(), juce::String("Off"));
+            expectEquals(target->getValueTreeState().getParameter("arpLayers")->getCurrentValueAsText(), juce::String("A"));
             expectEquals(target->getValueTreeState().getParameter("macro4")->getCurrentValueAsText(), juce::String("40 %"));
             expectEquals(target->getValueTreeState().getRawParameterValue("pA.env2.times")->load(), 2.0f, "the saved sound keeps Times");
             expectEquals(target->getValueTreeState().getRawParameterValue("pB.env3.times")->load(), 0.25f);

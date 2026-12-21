@@ -1,5 +1,5 @@
 {
-  "version": "0.30.0",
+  "version": "0.31.0",
   "looks": {
     "ice": {
       "colours": {
@@ -500,7 +500,7 @@
     "closedLid::cardInset": 28,
     "closedLid::cardHeight": 85,
     "closedLid::chordWidth": 272,
-    "closedLid::voicesWidth": 566,
+    "closedLid::voicesWidth": 518,
     "effectsRow::base (a card's width without knobs)": 80,
     "effectsRow::pitch (a card's width per knob)": 54,
     "effectsRow::gap": 6,

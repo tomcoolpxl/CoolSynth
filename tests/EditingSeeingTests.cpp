@@ -430,7 +430,7 @@ public:
             expect(lineOf(map, "lane.arp").contains("the sound's arp"), lineOf(map, "lane.arp"));
             expectEquals(boundId("arp.rate"), juce::String(ids::arpRateDivision), "the Arp lane's Div is the sound's");
             expectEquals(boundId("chord.type"), pv::soundChordParameterId("type"), "the Chord lane's Chord is the sound's");
-            expect(lineOf(map, "closed.voices.arp").contains("Arp for layer " + juce::String(layer == 1 ? "B" : "A")), lineOf(map, "closed.voices.arp"));
+            expect(lineOf(map, "arp.layers.ab").startsWith("button, Arp layers A+B"), lineOf(map, "arp.layers.ab")); // 0.31.0: the arp's Layers, the same on either tab
         }
         o.synth->getInterfaceModel().setLoadLayer(0);
         o.editor.reset();

@@ -669,10 +669,9 @@ private:
         if (! c.arp)
             expectLessThan(count, 4, format + ", " + c.name + ": a held chord, no steps");
         else if (c.repeatSeconds > 0.0)
-            // A known fault, not repaired (2026-12-21): a note's end and the same key struck again on one sample, as a
-            // clip repeats a chord, takes the key from the arp (the engine's Part.cpp gives the arp note-ons before a
-            // block's steps and note-offs after). Printed, not judged; 16 once it is repaired.
-            logMessage("  known fault: " + juce::String(count) + " of 16 steps when the chord is struck again each beat");
+            // 0.31.0 (item G): a note's end and the same key struck again on one sample, as a clip repeats a chord, keeps
+            // the key in the arp (Part.cpp skips an end the same key's later strike in the block undoes): 16 steps
+            expectWithinAbsoluteError(count, 16, 1, format + ", " + c.name + ": 16 steps, the chord struck again each beat");
         else // 1/16 at 120 BPM: 16 steps in 2 s
             expectGreaterThan(count, 11, format + ", " + c.name + ": the arp steps all through");
     }
@@ -777,8 +776,8 @@ private:
             const auto readBack = [&]
             {
                 juce::String line;
-                for (const auto* id : { coolsynth::parameters::ids::arpEnabled, coolsynth::parameters::ids::arpLayerA,
-                                        coolsynth::parameters::ids::arpLayerB, coolsynth::parameters::ids::arpGate, "pA.env1.release" })
+                for (const auto* id : { coolsynth::parameters::ids::arpEnabled, coolsynth::parameters::ids::arpLayers,
+                                        coolsynth::parameters::ids::arpGate, "pA.env1.release" })
                 {
                     clap_param_info_t info {};
                     double value = -1.0;

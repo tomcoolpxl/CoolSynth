@@ -878,7 +878,7 @@ public:
             // 0.25.0: check on the first run
             expect(rate->isVisible() && rate->idle() && rate->idleReason() == "arp off", "the arp off: Rate in view, pale: " + rate->idleReason());
             if (auto* chord = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("chord.type")))
-                expect(! chord->idle(), "Chord acts with the arp off: " + chord->idleReason());
+                expect(! chord->idleReason().contains("arp"), "Chord acts with the arp off (0.31.0: it rests only with its own switch off): " + chord->idleReason());
             else
                 expect(false, "chord.type on the Chord lane");
 
@@ -970,10 +970,12 @@ public:
                 expectEquals(routings.sourceName(0, s.id), s.name, s.key);
             expectEquals(routings.sourceName(0, static_cast<int>(sv3::ModSource::glfo1)), juce::String("Layer LFO 1"));
             expectEquals(routings.sourceName(1, static_cast<int>(sv3::ModSource::step)), juce::String("Step Seq"));
-            // the host's parameter names do not change
-            expect(routings.sourceNames().contains("GLFO 1") && routings.sourceNames().contains("Note Random")
-                       && routings.sourceNames().contains("Release Velocity") && routings.sourceNames().contains("Step"),
-                   "the engine's names for the host");
+            // 0.31.0: the host's choices in the same words (the codes before it kept apart)
+            expect(routings.sourceNames().contains("Layer LFO 1") && routings.sourceNames().contains("Random")
+                       && routings.sourceNames().contains("Rel Velocity") && routings.sourceNames().contains("Step Seq")
+                       && ! routings.sourceNames().contains("GLFO 1"),
+                   "the host's choices in the strip's names");
+            expect(coolsynth::parameters::v3::modSourceCodes().contains("GLFO 1"), "the codes before 0.31.0 kept");
 
             // the Matrix: a row's source, its Source menu and its Scaled by menu in the strip's names
             if (! view.lidOpen)

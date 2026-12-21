@@ -1768,19 +1768,17 @@ g1 = Modal material=metal decay=2.5 hard=0.55 pos=0.15 damp=0.25 release=0.3 lev
 p1 = SVF mode=lp cutoff=6000 res=0.05 key=0.3
 env1 = attack=0.5 decay=10000 sustain=0 release=1500 velocity=0.6
 voice = env2ToP1=0 drift=2
-a.arp = on
 mod = src=vel dst=g1.hard amount=0.3
 mod = src=random dst=g1.pos amount=0.1
 mod = src=wheel dst=g1.material amount=0.3
 b.g1 = String excite=noise decay=5 damp=0.3 pick=0.5 pos=0.3 release=0.4 level=0.9
 b.p1 = SVF mode=lp cutoff=3500 res=0.05 key=0.3
 b.env1 = attack=0.5 decay=16000 sustain=0 release=2500 velocity=0.5
-b.arp = off
 b.mod = src=vel dst=g1.pick amount=0.3
 b.mod = src=at dst=g1.level amount=0.3
 b.voice = env2ToP1=0 drift=2
 b.mix = level=4
-arp = on rate=1/32 pattern=random octaves=2 gate=0.4 chance=0.55 tempo=100
+arp = on layers=a rate=1/32 pattern=random octaves=2 gate=0.4 chance=0.55 tempo=100
 f1 = Delay sync=on division=1/8. mode=pingpong feedback=0.35 mix=0.15
 f2 = Reverb size=0.75 damping=0.4 mix=0.28 predelay=20 lowcut=150
 master = 1
@@ -1907,7 +1905,6 @@ p1 = SVF mode=lp cutoff=6000 res=0.05 key=0.3
 env1 = attack=0.5 decay=16000 sustain=0 release=1500 velocity=0.5
 lfo1 = shape=sine rate=0.2 retrigger=off
 voice = env2ToP1=0 drift=2
-a.arp = on
 mod = src=lfo1 dst=g2.pos amount=0.15
 mod = src=vel dst=g1.pick amount=0.3
 mod = src=at dst=g2.level amount=0.5
@@ -1915,11 +1912,10 @@ mod = src=wheel dst=g2.size amount=0.3
 b.g1 = Modal material=glass decay=3 hard=0.3 pos=0.25 level=0.5
 b.p1 = Off
 b.env1 = attack=0.5 decay=12000 sustain=0 release=2000 velocity=0.6
-b.arp = off
 b.mod = src=vel dst=g1.level amount=0.25
 b.voice = env2ToP1=0 drift=2
 b.mix = level=-6
-arp = on rate=1/32T pattern=chord octaves=1 gate=0.3 chance=0.65 tempo=100
+arp = on layers=a rate=1/32T pattern=chord octaves=1 gate=0.3 chance=0.65 tempo=100
 f1 = Reverb size=0.75 damping=0.4 mix=0.28 predelay=20 lowcut=150
 master = -2.5
 macros = names=Pick,Cloud,Bars,Damp,Scatter,Body,Shimmer,Space

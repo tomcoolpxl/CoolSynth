@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.30.0.
+Version 0.31.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -35,8 +35,8 @@ After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and comm
 - pX.voice: glide, drift and the like (group voice); pX.play: mode, voices, unison, bend (group play)
 - pX.mix: the layer's level, pan, pitch, key and velocity range, effects share (group mix)
 - pX.mod1-mod24: the modulation matrix's rows; pX.fx1-fx8: the effect routes (both group matrix)
-- chord: the sound's chord, Custom 1 to 3's notes chord.n1-n5, chord.c2.n1-n5, chord.c3.n1-n5 (group chord)
-- arp*: the sound's arpeggiator; pX.arpLayer: whether it plays layer A, layer B (group arp)
+- chord: the sound's chord, chord.on its switch, chord.type its choice, Custom 1 to 3's notes chord.n1-n5, chord.c2.n1-n5, chord.c3.n1-n5 (group chord)
+- arp*: the sound's arpeggiator; arpLayers: the layers it plays, A, B or A+B (group arp)
 - macro1-macro8: the sound's macros (group macro)
 - part.*: between the layers: mode, velocity split, balance, detune, spread (group mix, layer null)
 - masterGainDb, brightness, space, volumeA, volumeB, volumeFx, volumeMaster, masterBoost and arpInternalTempoBpm (the tempo while no host plays): the sound's master settings (group master)
@@ -53,9 +53,9 @@ Units:
 ## Counts
 
 - 1290 settings.
-  - arp: 16
+  - arp: 15
   - chaos: 2
-  - chord: 18
+  - chord: 19
   - effect: 168
   - envelope: 84
   - filter: 84
@@ -76,8 +76,8 @@ Units:
 - filter slots (p1, p2, p3): 9 types, Off included.
 - effect slots (i1, i2, i3, i4, i5, i6): 16 types, Off included.
 - masterEffect slots (f1, f2, f3, f4, f5, f6): 16 types, Off included.
-- Parts: 287 names in all.
-  - play: 108
+- Parts: 289 names in all.
+  - play: 110
   - layerA: 223
   - matrix: 138
 - Panel: 1280 wide, 685 high in the play state, 994 as it first opens.
@@ -241,7 +241,7 @@ have the same fields as the first.
 - pA.voice.glideDown: A Glide Down, 0.25 to 4, default 1
 - pA.voice.drift: A Drift, 0 to 25 ct, default 0
 - pA.voice.wheelToLfo1: A Voice LFO 1 Wheel, 0 to 1 %, default 0
-- pA.voice.env2Target: A EG Target, choice of 4: Cutoff, Pitch, Pitch 2, Cutoff + Pitch 2; default Cutoff
+- pA.voice.env2Target: A EG Target, choice of 3: Cutoff, Pitch, Cutoff + Pitch; default Cutoff
 - pA.voice.wheelToGlfo1: A Layer LFO 1 Wheel, 0 to 1 %, default 0
 - pA.voice.accent: A Accent, 0 to 1 %, default 0
 - pA.voice.accentThreshold: A Accent Threshold, 1 to 127, default 100
@@ -280,7 +280,8 @@ have the same fields as the first.
 
 ### arp
 
-- arpEnabled: Arp, off or on, default off
+- arpEnabled: Arp On, off or on, default off
+- arpLayers: Arp Layers, choice of 3: A, B, A+B; default A+B
 - arpLatch: Arp Hold, off or on, default off
 - arpRateDivision: Arp Div, choice of 13: 1, 1/2, 1/4, 1/8, 1/16, 1/32, 1/4T, 1/8T, 1/16T, 1/32T, 1/4D, 1/8D and 1 more; default 1/16
 - arpPattern: Arp Pattern, choice of 11: Up, Down, Up/Down, As Played, Converge, Diverge, Inside, Outside, Random, Random Walk, Chord; default Up
@@ -294,11 +295,11 @@ have the same fields as the first.
 - arpEuclideanPulses: Arp Trigger Loop Triggers, 1 to 16, default 4
 - arpNoteSteps: Arp Note Loop Length, 1 to 16, default 8
 - arpNotePulses: Arp Note Loop Triggers, 1 to 16, default 4
-- pA.arpLayer: A Arp, off or on, default on
 
 ### chord
 
-- chord.type: Chord, choice of 16: Off, Octave, Fifth, Major, Minor, Sus2, Sus4, Major 7, Minor 7, Dominant 7, Major 9, Minor 9 and 4 more; default Off
+- chord.on: Chord On, off or on, default off
+- chord.type: Chord, choice of 15: Octave, Fifth, Major, Minor, Sus2, Sus4, Major 7, Minor 7, Dominant 7, Major 9, Minor 9, Minor 11 and 3 more; default Octave
 - chord.strum: Chord Strum, -200 to 200 ms, default 0
 - chord.n1: Custom 1 Note 1, 0 to 36, default 0
 - chord.n2: Custom 1 Note 2, 0 to 36, default 0
@@ -406,15 +407,15 @@ have the same fields as the first.
 
 ### matrix
 
-- pA.mod1.src: A Mod 1 Source, choice of 31: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
-- pA.mod1.dst: A Mod 1 Target, choice of 98: Off, Pitch, VCA, Pan, LFO 1 Rate, LFO 2 Rate, G1 Pitch, G1 Level, G1 Pan, G1 Amount, G1 Param 1, G1 Param 2 and 86 more; default Off
+- pA.mod1.src: A Mod 1 Source, choice of 31: Off, Velocity, Rel Velocity, Key, Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
+- pA.mod1.dst: A Mod 1 Target, choice of 98: Off, Amp Pitch, Amp Level, Amp Pan, Voice LFO 1 Rate, Voice LFO 2 Rate, Source 1 Pitch, Source 1 Level, Source 1 Pan, Source 1 Amount, Source 1 Param 1, Source 1 Param 2 and 86 more; default Off
 - pA.mod1.amount: A Mod 1 Amount, -1 to 1 %, default 0
-- pA.mod1.via: A Mod 1 Scaled by, choice of 31: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
+- pA.mod1.via: A Mod 1 Scaled by, choice of 31: Off, Velocity, Rel Velocity, Key, Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
 - pA.mod1.curve: A Mod 1 Curve, choice of 6: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized; default Linear
-- pA.fx1.src: A FX Route 1 Source, choice of 31: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
-- pA.fx1.dst: A FX Route 1 Target, choice of 145: Off, I1 Param 1, I1 Param 2, I1 Param 3, I1 Param 4, I1 Param 5, I1 Param 6, I1 Param 7, I1 Param 8, I1 Param 9, I1 Param 10, I1 Param 11 and 133 more; default Off
+- pA.fx1.src: A FX Route 1 Source, choice of 31: Off, Velocity, Rel Velocity, Key, Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
+- pA.fx1.dst: A FX Route 1 Target, choice of 145: Off, Effect 1 Param 1, Effect 1 Param 2, Effect 1 Param 3, Effect 1 Param 4, Effect 1 Param 5, Effect 1 Param 6, Effect 1 Param 7, Effect 1 Param 8, Effect 1 Param 9, Effect 1 Param 10, Effect 1 Param 11 and 133 more; default Off
 - pA.fx1.amount: A FX Route 1 Amount, -1 to 1 %, default 0
-- pA.fx1.via: A FX Route 1 Scaled by, choice of 31: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
+- pA.fx1.via: A FX Route 1 Scaled by, choice of 31: Off, Velocity, Rel Velocity, Key, Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
 - pA.fx1.curve: A FX Route 1 Curve, choice of 6: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized; default Linear
 - pA.mod1.bypass: A Mod 1 Bypass, off or on, default off
 - pA.fx1.bypass: A FX Route 1 Bypass, off or on, default off
@@ -505,12 +506,12 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 
 ### play
 
-- arp: arp.chance, arp.gate, arp.latch, arp.notePulses, arp.noteSteps, arp.octaves, arp.on, arp.pattern, arp.pulses, arp.rate, arp.rhythm, arp.rotation, arp.steps, arp.swing
+- arp: arp.chance, arp.gate, arp.latch, arp.layers.a, arp.layers.ab, arp.layers.b, arp.notePulses, arp.noteSteps, arp.octaves, arp.on, arp.pattern, arp.pulses, arp.rate, arp.rhythm, arp.rotation, arp.steps, arp.swing
 - arpBox: arpBox
 - brightness: brightness
 - chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2
 - chord: chord.learn, chord.on, chord.strum, chord.type
-- closed: closed.voices.accent, closed.voices.arp, closed.voices.bend, closed.voices.glide, closed.voices.layerA, closed.voices.layerB, closed.voices.mode, closed.voices.slide, closed.voices.threshold, closed.voices.voices
+- closed: closed.voices.accent, closed.voices.bend, closed.voices.glide, closed.voices.layerA, closed.voices.layerB, closed.voices.mode, closed.voices.slide, closed.voices.threshold, closed.voices.voices
 - editor: editor
 - fader: fader.effects, fader.layerA, fader.layerB, fader.volume
 - glide: glide

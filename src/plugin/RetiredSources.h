@@ -18,8 +18,8 @@
     - the TB-303, the layer's only source, with P1 Off, Env 2 unused, Accent and Slide at 0: the Diode on P1 with the
       TB-303's cutoff and resonance, EG int from its Env Mod, Env 2 falling over its Decay, Accent and Slide from its
       own; the Matrix rows on its Cutoff and Resonance follow them to the Diode;
-    - the Kick, with Env 2 unused: its pitch drop through EG int's Target Pitch (the layer's only source) or Pitch 2
-      (in slot 2), over its Punch Time; and while Env 1 holds at full sustain, Env 1 falls over the Kick's Decay.
+    - the Kick, with Env 2 unused: its pitch drop through EG int's Target Pitch when it is the layer's only source
+      (0.31.0: Pitch 2, which reached slot 2 alone, is gone), over its Punch Time; and while Env 1 holds at full sustain, Env 1 falls over the Kick's Decay.
 
     Every other Matrix row on such a slot's own settings is bypassed: its numbers named the old source's settings.
     The state is changed in memory only: loading never writes the file.

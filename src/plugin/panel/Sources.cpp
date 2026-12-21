@@ -414,7 +414,7 @@ namespace coolsynth::panel
                     // where it is now from its stage, level and progress (package 10, D397); with no note sounding (idle) there is none
                     const auto i = static_cast<std::size_t>(juce::jlimit(1, 3, s.index) - 1);
                     if (const auto at = screens::envelopeMark(settings.envelope, live.envelopeStage[i], live.envelopeLevel[i], live.envelopeProgress[i],
-                                                              x0, x1, pictureTop, pictureFoot))
+                                                              x0, x1, pictureTop, pictureFoot, live.envelopePeak[i]))
                     {
                         m.type = Mark::Type::dot;
                         m.at = *at;
@@ -424,7 +424,7 @@ namespace coolsynth::panel
                 case Kind::globalEnvelope:
                     // the record's global envelope stage, level and progress, the same rule as a voice's (package 10, D397)
                     if (const auto at = screens::envelopeMark(settings.envelope, live.globalEnvelopeStage, live.globalEnvelope, live.globalEnvelopeProgress,
-                                                              x0, x1, pictureTop, pictureFoot))
+                                                              x0, x1, pictureTop, pictureFoot, live.globalEnvelopePeak))
                     {
                         m.type = Mark::Type::dot;
                         m.at = *at;
@@ -2917,10 +2917,11 @@ namespace coolsynth::panel
             }
         }
         // the hair line between the drawn settings and the rest: 1 wide in the middle of its 17, from 4 under the dials'
-        // top, 60 long; the step sequencer's between its bars and its settings
+        // top, 68 long, to the foot of the knobs' values (0.31.0, the designer's point 2; 60 before); the step
+        // sequencer's between its bars and its settings
         const auto sepAt = [&](float x)
         {
-            const juce::Rectangle<float> line { x, top + knobTop + 4.0f, 1.0f, 60.0f };
+            const juce::Rectangle<float> line { x, top + knobTop + 4.0f, 1.0f, 68.0f };
             kit::noteDrawn("rule", line);
             g.setColour(p.line);
             g.fillRect(line);

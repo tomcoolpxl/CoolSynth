@@ -168,10 +168,11 @@ Per layer, shared by its voices:
 destination, an amount, a second source that scales it (via) and one of 6 curves; one curve snaps pitch to
 semitones. Destinations are pitch, level and pan, every slot's values, each generator's pitch, level, pan and
 combine amount, the LFO rates and the envelope times. Some connections are always made without a routing:
-envelope 1 to the amplifier, envelope 2 to P1's cutoff, velocity to both, the wheel to LFO 1's depth, bend to
+envelope 1 to the amplifier, envelope 2 to the cutoffs, velocity to both, the wheel to LFO 1's depth, bend to
 pitch, and key tracking per slot.
-Since 0.19.0 envelope 2's Target sends it to every generator's pitch or to the second's in place of the cutoff, and
-the wheel can open the layer's Layer LFO 1 too (in the part, for its voices and effect routes alike).
+Envelope 2's Target (`envTarget` in `Voice.h`, three stops since 0.31.0) sends it to the cutoff of every Ladder, SVF
+and Diode slot, to every generator's pitch, or to both, with P1's Env as its amount; velocity's cutoff connection stays on
+slot 1. The wheel can open the layer's Layer LFO 1 too (in the part, for its voices and effect routes alike).
 
 MPE, each note with its own bend, pressure and slide, is planned and not built.
 
@@ -194,12 +195,12 @@ The live tap (`src/synth/v3/LiveTap.h`, D375) is the one way modulation reaches 
 ## The note layer
 
 Each layer has its own note layer, in this order (`Part.h`). Since 0.29.0 the sound has one chord and one
-arpeggiator's settings, handed to both layers; each layer's Arp switch (`pA.arpLayer`, `pB.arpLayer`) says whether
-the arp plays it. Each layer still runs its own `Arpeggiator` on its own keys, seeded per layer, so with Random or
+arpeggiator's settings, handed to both layers; since 0.31.0 one choice, `arpLayers` (A, B or A+B), says which
+layers the arp plays (`ids::arpPlaysLayer`); the chord has its own switch, `chord.on`. Each layer still runs its own `Arpeggiator` on its own keys, seeded per layer, so with Random or
 Chance the two layers draw apart (as with D380's sound arp before). The layers' own arps and chords (D194, Own arp)
 are gone.
 
-1. **Chord memory** (`src/synth/v3/ChordMemory.h`): one key plays a chord, one of 12 chord types or one of three
+1. **Chord memory** (`src/synth/v3/ChordMemory.h`): while `chord.on` is on, one key plays a chord, one of 12 chord types or one of three
    custom chords (Custom 1 to 3) of up to 6 notes learned from the keys, strummed up or down if wanted. Learn
    writes into the custom slot the type is on, one Undo step; on a built-in type the processor turns Learn off.
    An empty custom slot plays the key alone.
@@ -383,15 +384,15 @@ Three things drive the same model and read it back:
   `ViewState` has four views, Controls (`macrosOpen`), Play (`playOpen`), Editor (`lidOpen`) and Keys (`! keysFolded`),
   kept per computer as `view.controlsShown`, `view.playShown`, `view.editorShown` and `view.keysFolded`; the window's
   height is their sum: 994 with Controls, Editor and Keys, 1208 with all four (1196 before 0.29.0's two-row Play), 471 with Controls and Keys (0.25.1:
-  the bar 10 under the card and the designer's keys, 48 white keys from C1 to A7, 56 high).
+  the bar 10 under the card and the designer's keys, 48 white keys from C0 to A6 since 0.31.0, 56 high).
   The pinned row is the designer's card, 76 high, 10 under the bar, with no plate round it.
   An opened card holds at most 13 knobs a row, what the left lane's 840 of card room takes at the 54 pitch.
   The chain's chips share the row up to his width, 132 today, while the longer row has five or fewer; from the sixth
   they narrow alike as before.
   The sound list (`SoundList.h`) is a popup under the sound's name, its Browse… opening the browser; on a short window
   it shows fewer rows (five down to two) and scrolls, never past the window's foot (`SoundList::fitTo`); Play's lanes are
-  `ArpBox.h`: since 0.29.0 the Arp and the Chord on the first row, Voices as one row under them with the layer's Arp switch
-  after A | B, Learn's lamp beside the Chord knob; a click on a link in the chain takes its combine block in hand (D605).
+  `ArpBox.h`: since 0.29.0 the Arp and the Chord on the first row, Voices as one row under them (since 0.31.0 the arp's
+  Layers A, B and A+B beside the Arp switch, none in Voices), Learn's lamp beside the Chord knob; a click on a link in the chain takes its combine block in hand (D605).
   The title is the designer's picture, `resources/look/title.png` (D606).
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps

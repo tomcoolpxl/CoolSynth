@@ -407,10 +407,11 @@ namespace coolsynth::panel::screens
         return out;
     }
 
-    std::optional<juce::Point<float>> envelopeMark(const Envelope& e, int stage, float level, float progress, float x0, float x1, float top, float foot)
+    std::optional<juce::Point<float>> envelopeMark(const Envelope& e, int stage, float level, float progress, float x0, float x1, float top, float foot, float peak)
     {
         const auto s = stagesOf(e, x0, x1);
-        const float sus = juce::jlimit(0.0f, 1.0f, e.sustain), v = juce::jlimit(0.0f, 1.0f, level);
+        // the level over the note's peak: the picture is drawn to a peak of 1 (0.31.0)
+        const float sus = juce::jlimit(0.0f, 1.0f, e.sustain), v = juce::jlimit(0.0f, 1.0f, peak > 1.0e-6f ? level / peak : level);
         const auto y = [&](float l) { return foot - l * (foot - top); };
         const auto at = [&](int i, float t, float l) { return juce::Point<float>(s.x[i] + (s.x[i + 1] - s.x[i]) * juce::jlimit(0.0f, 1.0f, t), y(l)); };
         switch (stage)

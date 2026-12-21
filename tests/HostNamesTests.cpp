@@ -268,21 +268,92 @@ public:
             expectEquals(hostName(*synth, "pB.g3.end"), juce::String("B Source 3 End"));
         }
         if (auto* target = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.voice.env2Target")))
-            expectEquals(target->choices.joinIntoString("|"), juce::String("Cutoff|Pitch|Pitch 2|Cutoff + Pitch 2"));
+            expectEquals(target->choices.joinIntoString("|"), juce::String("Cutoff|Pitch|Cutoff + Pitch")); // 0.31.0, the designer's point 8
         if (auto* destination = dynamic_cast<juce::AudioParameterChoice*>(state.getParameter("pA.mod1.dst")))
-            expectEquals(destination->choices.joinIntoString("|").fromLastOccurrenceOf("P3 Param 12|", false, false),
-                         juce::String("Accent|Slide|G1 End|G2 End|G3 End")); // 0.28.0's three after 0.23.0's two
+            expectEquals(destination->choices.joinIntoString("|").fromLastOccurrenceOf("Filter 3 Param 12|", false, false),
+                         juce::String("Voices Accent|Voices Slide|Source 1 End|Source 2 End|Source 3 End")); // 0.28.0's three after 0.23.0's two
         expectEquals(hostName(*synth, "pA.mod1.bypass"), juce::String("A Mod 1 Bypass"), "as it was");
         expectEquals(hostName(*synth, "chord.type"), juce::String("Chord"), "the sound's own chord: no place");
         // 0.29.0: one arp for the sound in the panel's words, a switch per layer; no layer has a chord of its own
         expect(state.getParameter("pA.chord.type") == nullptr, "no layer's chord");
-        const std::pair<const char*, const char*> arpNames[] { { "arpEnabled", "Arp" }, { "arpRateDivision", "Arp Div" },
+        // 0.31.0: the switch "Arp On" (H) and one choice of the layers it plays for the two layer switches (D640)
+        expect(state.getParameter("pA.arpLayer") == nullptr && state.getParameter("pB.arpLayer") == nullptr, "no layer's arp switch");
+        const std::pair<const char*, const char*> arpNames[] { { "arpEnabled", "Arp On" }, { "arpLayers", "Arp Layers" }, { "arpRateDivision", "Arp Div" },
                                                                { "arpLatch", "Arp Hold" }, { "arpOctaveRange", "Arp Oct" }, { "arpRhythm", "Arp Euclid" },
                                                                { "arpOffset", "Arp Offset" }, { "arpEuclideanSteps", "Arp Trigger Loop Length" },
                                                                { "arpEuclideanPulses", "Arp Trigger Loop Triggers" }, { "arpNoteSteps", "Arp Note Loop Length" },
-                                                               { "arpNotePulses", "Arp Note Loop Triggers" }, { "pA.arpLayer", "A Arp" }, { "pB.arpLayer", "B Arp" } };
+                                                               { "arpNotePulses", "Arp Note Loop Triggers" }, { "chord.on", "Chord On" } };
         for (const auto& [id, name] : arpNames)
             expectEquals(hostName(*synth, id), juce::String(name), id);
+
+        beginTest("0.31.0: a switch's short name says whose switch it is, \"Arp On\", \"Filter 2 On\", never a word cut");
+        {
+            expectEquals(hostName(*synth, "pA.p2.on"), juce::String("A Filter 2 On"), "the whole name where it fits");
+            expectEquals(hostName(*synth, "pA.p2.on", 12), juce::String("Filter 2 On"));
+            expectEquals(hostName(*synth, "pA.p2.on", 8), juce::String("Flt 2 On"), "VST3's short title");
+            expectEquals(hostName(*synth, "pB.g1.on", 8), juce::String("Src 1 On"));
+            expectEquals(hostName(*synth, "pA.i3.on", 8), juce::String("FX 3 On"));
+            expectEquals(hostName(*synth, "f3.on", 8), juce::String("MFX 3 On"));
+            expectEquals(hostName(*synth, "f3.on", 16), juce::String("MFX 3 On"), "Master Effect 3 On is 18 long");
+            expectEquals(hostName(*synth, "arpEnabled", 8), juce::String("Arp On"));
+            expectEquals(hostName(*synth, "chord.on", 8), juce::String("Chord On"));
+            expectEquals(hostName(*synth, "arpLatch", 8), juce::String("Arp Hold"));
+            expectEquals(hostName(*synth, "pA.g2.norm", 8), juce::String("Src 2"), "whole words only, never \"Normaliz\"");
+            expectEquals(hostName(*synth, "pA.g2.norm", 18), juce::String("Source 2 Normalize"));
+            int cut = 0;
+            for (auto* p : synth->getParameters())
+                if (auto* b = dynamic_cast<juce::AudioParameterBool*>(p))
+                    for (const int room : { 8, 12, 16 })
+                    {
+                        const auto shortName = b->getName(room);
+                        const auto whole = b->getName(1024);
+                        const auto wholeWords = juce::StringArray::fromTokens(whole, " ", "");
+                        bool wordsOfIt = shortName.isNotEmpty() && shortName.length() <= room;
+                        for (const auto& word : juce::StringArray::fromTokens(shortName, " ", ""))
+                            wordsOfIt = wordsOfIt && (wholeWords.contains(word) || juce::StringArray { "Src", "Flt", "FX", "MFX" }.contains(word));
+                        if (! wordsOfIt && ++cut <= 10)
+                            expect(false, "\"" + shortName + "\" for \"" + whole + "\" in " + juce::String(room));
+                        if (whole.endsWith(" On") && room >= 8 && ! shortName.endsWith("On") && ++cut <= 10)
+                            expect(false, "\"" + shortName + "\" loses its On, \"" + whole + "\" in " + juce::String(room));
+                    }
+            expectEquals(cut, 0, "switch names cut or without their On");
+        }
+
+        beginTest("0.31.0: a route's choices in the panel's words, the Target by the slot's setting now; saved by place");
+        {
+            auto* dst = state.getParameter("pA.mod1.dst");
+            auto* src = state.getParameter("pA.mod1.src");
+            auto* fx = state.getParameter("pA.fx1.dst");
+            expect(dst != nullptr && src != nullptr && fx != nullptr);
+            if (dst != nullptr && src != nullptr && fx != nullptr)
+            {
+                namespace md = coolsynth::synth::v3::modDestination;
+                namespace ed = coolsynth::synth::v3::effectDestination;
+                setType(*synth, "pA.p2", 1);
+                const auto ladder = dynamic_cast<pv3::GenericSlotParameter*>(state.getParameter("pA.p2.p1"))->settingName();
+                const auto at = [](juce::RangedAudioParameter& p, int index) { return p.getText(p.convertTo0to1(static_cast<float>(index)), 128); };
+                expectEquals(at(*dst, md::processorParameter(1, 0)), "Filter 2 " + ladder, "the setting's name now");
+                expectEquals(at(*dst, md::generator(0, md::generatorField::level)), juce::String("Source 1 Level"));
+                expectEquals(at(*dst, md::pitch), juce::String("Amp Pitch"));
+                expectEquals(at(*src, static_cast<int>(coolsynth::synth::v3::ModSource::lfo1)), juce::String("Voice LFO 1"));
+                expectEquals(at(*src, static_cast<int>(coolsynth::synth::v3::ModSource::glfo1)), juce::String("Layer LFO 1"));
+                expectEquals(at(*dst, md::processorParameter(2, 6)), juce::String("Filter 3 (unused 7)"), "an unused one, as the host names it");
+                expect(at(*fx, ed::master(0, 0)).startsWith("Master Effect 1 "), at(*fx, ed::master(0, 0)));
+                // a text a host or the MCP server types back: today's words, the code before 0.31.0, the plain words
+                expectEquals(juce::roundToInt(dst->convertFrom0to1(dst->getValueForText("Filter 2 " + ladder))), md::processorParameter(1, 0));
+                expectEquals(juce::roundToInt(dst->convertFrom0to1(dst->getValueForText("P2 Param 1"))), md::processorParameter(1, 0));
+                expectEquals(juce::roundToInt(dst->convertFrom0to1(dst->getValueForText("Filter 2 Param 1"))), md::processorParameter(1, 0));
+                expectEquals(juce::roundToInt(src->convertFrom0to1(src->getValueForText("GLFO 1"))), static_cast<int>(coolsynth::synth::v3::ModSource::glfo1));
+                // a saved sound keeps the place, not the words: the state holds the number
+                dst->setValueNotifyingHost(dst->convertTo0to1(static_cast<float>(md::processorParameter(1, 0))));
+                const auto saved = synth->getValueTreeState().copyState();
+                bool number = false;
+                for (const auto& child : saved)
+                    if (child.getProperty("id").toString() == "pA.mod1.dst")
+                        number = juce::roundToInt(static_cast<float>(child.getProperty("value"))) == md::processorParameter(1, 0);
+                expect(number, "pA.mod1.dst saved as its place");
+            }
+        }
 
         beginTest("Under 12 characters of room the setting alone, cut to the room: \"Cutoff\", not \"A Filter\"");
         expectEquals(hostName(*synth, "pA.p2.p1", 8), juce::String("Cutoff"), "VST3's short title, getName(8)");

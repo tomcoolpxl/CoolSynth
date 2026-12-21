@@ -355,17 +355,20 @@ namespace coolsynth::ui
             };
             // Envelope 1 and bend hold no amount: a fixed row shows none (D425); 1 stands for "fully".
             row(sv3::ModSource::env1, 1.0f, loudness);
-            // Env 2 by EG int to what the EG card's Target names (D582): P1's first value, every source's pitch, source 2's
-            // or both P1's first value and source 2's pitch (0.23.0's "Cutoff + Pitch 2"): two rows of the one amount
+            // Env 2 by EG int to what the EG card's Target names (D582; 0.31.0's three): the cutoff of every filter of the
+            // layer (Ladder, SVF, Diode), a row each, every source's pitch, or both, rows of the one amount
             const int target = choiceOf(state, pv::voiceParameterId(part, "env2Target"));
             const float egInt = plainOf(state, pv::voiceParameterId(part, "env2ToP1"));
-            const bool both = target == sv3::env2Target::cutoffPitch2;
-            row(sv3::ModSource::env2, egInt,
-                target == sv3::env2Target::pitch    ? pitch
-                : target == sv3::env2Target::pitch2 ? generatorFieldTarget(state, { part, pv::SlotKind::generator, 2 }, md::generatorField::pitch)
-                                                    : p1);
-            if (both)
-                row(sv3::ModSource::env2, egInt, generatorFieldTarget(state, { part, pv::SlotKind::generator, 2 }, md::generatorField::pitch));
+            if (target != sv3::env2Target::pitch)
+                for (int slot = 1; slot <= sv3::processorSlotCount; ++slot)
+                {
+                    const pv::SlotPath path { part, pv::SlotKind::processor, slot };
+                    const int type = choiceOf(state, pv::typeParameterId(path));
+                    if (type == sv3::processorType::ladder || type == sv3::processorType::svf || type == sv3::processorType::diode)
+                        row(sv3::ModSource::env2, egInt, slot == 1 ? p1 : genericTarget(state, path, 0));
+                }
+            if (target != sv3::env2Target::cutoff)
+                row(sv3::ModSource::env2, egInt, pitch);
             row(sv3::ModSource::velocity, plainOf(state, pv::envelopeParameterId(part, 1, "velocity")), loudness);
             row(sv3::ModSource::velocity, plainOf(state, pv::voiceParameterId(part, "velToP1")), p1);
             row(sv3::ModSource::wheel, plainOf(state, pv::voiceParameterId(part, "wheelToLfo1")), depth);

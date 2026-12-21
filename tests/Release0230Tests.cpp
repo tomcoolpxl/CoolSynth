@@ -299,8 +299,8 @@ private:
         (void) panel->clickForMcp("tab.layerA");
         panel->board().pointAtForTesting(nullptr);
 
-        // the EG card's Target on its fourth stop
-        r230::setPlain(*synth, "pA.voice.env2Target", 3.0f);
+        // the EG card's Target on its last stop (0.31.0: the third, Cutoff + Pitch; 0.23.0's fourth before)
+        r230::setPlain(*synth, "pA.voice.env2Target", 2.0f);
         r230::setPlain(*synth, "pA.voice.env2ToP1", 0.5f);
         shoot(*panel, "eg-target", look, "card.A.EG");
         const auto line = [&](const juce::String& name)
@@ -311,7 +311,7 @@ private:
             return juce::String("(not in the map)");
         };
         logMessage("card.A.EG.knob.4: " + line("card.A.EG.knob.4"));
-        expect(line("card.A.EG.knob.4").contains("Target = Cutoff + Pitch 2"), line("card.A.EG.knob.4"));
+        expect(line("card.A.EG.knob.4").contains("Target = Cutoff + Pitch"), line("card.A.EG.knob.4"));
 
         // the step sequencer, steps 1, 5 and 9 accented and step 3 sliding
         (void) panel->clickForMcp("source.add", std::nullopt, "Step Seq");

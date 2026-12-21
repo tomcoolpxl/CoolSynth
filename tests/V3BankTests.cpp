@@ -73,7 +73,7 @@ master = -6
             expect(entryText(preset, "arpEnabled") == "on", "'arp' is the sound's (D380)");
             expect(entryText(preset, "arpPattern") == "up/down");
             expect(entryText(preset, "arpRateDivision") == "1/16");
-            expect(entryText(preset, "pA.arpLayer") == "<missing>", "layer A's switch at its default, on");
+            expect(entryText(preset, "arpLayers") == "<missing>", "the arp's Layers at their default, A+B (0.31.0)");
             expect(entryText(preset, "f1.type") == "Drive");
             expect(entryText(preset, "f1.p1") == "0.15");      // amount is the drive's first value
             expect(entryText(preset, "f2.type") == "Reverb");
@@ -150,9 +150,9 @@ fx = src=macro7 dst=f1.mix amount=0.1 via=macro8
             juce::StringArray entries;
             for (const auto& e : parsed.presets.front().entries)
                 entries.add(e.parameterId + "=" + e.text);
-            for (const auto* wanted : { "pA.fx1.src=Macro 2", "pA.fx1.dst=F1 Param 3", "pA.fx1.amount=0.3",
-                                        "pA.fx2.src=GLFO 1", "pA.fx2.dst=I1 Param 2", "pA.fx2.via=Macro 4", "pA.fx2.curve=unipolar",
-                                        "pB.fx1.src=Macro 1", "pB.fx1.dst=F1 Param 1",
+            for (const auto* wanted : { "pA.fx1.src=Macro 2", "pA.fx1.dst=Master Effect 1 Param 3", "pA.fx1.amount=0.3", // 0.31.0: the panel's words
+                                        "pA.fx2.src=Layer LFO 1", "pA.fx2.dst=Effect 1 Param 2", "pA.fx2.via=Macro 4", "pA.fx2.curve=unipolar",
+                                        "pB.fx1.src=Macro 1", "pB.fx1.dst=Master Effect 1 Param 1",
                                         "pA.fx5.src=Macro 7", "pA.fx5.via=Macro 8" }) // 5 to 8 are part-wide too (D380)
                 expect(entries.contains(wanted), juce::String("missing ") + wanted + " in " + entries.joinIntoString(", "));
         }
@@ -473,7 +473,7 @@ public:
             {
                 // the sound's arp and chord, the only ones since 0.29.0
                 arp = arp || (e.parameterId == "arpEnabled" && e.text == "on");
-                chord = chord || (e.parameterId == "chord.type" && e.text != "off");
+                chord = chord || (e.parameterId == "chord.on" && e.text == "on"); // 0.31.0: the Chord's own switch
             }
             if (! arp && ! chord)
                 candidates.push_back(i);

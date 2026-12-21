@@ -150,6 +150,7 @@ public:
             auto part = std::make_unique<Part>();
             part->prepare(kRate, 512, 1);
             auto settings = sinePart();
+            settings.chord.enabled = true; // 0.31.0: the Chord's own switch
             settings.chord.type = chordType::major;
             render(*part, settings, 2400, { event(Type::noteOn, 60) });
             render(*part, settings, 4800, { event(Type::polyPressure, 60, 0.5f) });
