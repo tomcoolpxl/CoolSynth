@@ -450,7 +450,7 @@ private:
     {
         using namespace picked;
         const auto a = areaOf(board, part);
-        if (a.getWidth() == 58)
+        if (a.getWidth() == 68) // 0.29.0 (D634): folded 68 (was 58)
             return 0;
         const int w = a.getWidth() - 80 - 21; // WP40: 80 + 54 a knob + 21
         return w % 54 == 0 ? w / 54 : -1;
@@ -471,7 +471,7 @@ private:
         const auto eg = areaOf(board, "card.A.EG");
         expectEquals(areaOf(board, "card.M.F1").getX(), eg.getX(), "under the EG card's x");
         const auto parts = drawnOnBoard(board);
-        const auto master = drawn(parts, "label", "Master effects");
+        const auto master = drawn(parts, "label", "Master fx");
         expect(master.has_value(), "the Master effects strip drawn");
         if (master.has_value())
         {
@@ -479,7 +479,7 @@ private:
             expectEquals(master->getWidth(), 22.0f, "22 wide, joined");
             expectEquals(master->getY(), static_cast<float>(areaOf(board, "card.A.I1").getY() - 6), "the lane's top, 6 over the cards");
         }
-        expect(! drawn(parts, "label idle", "Master effects").has_value(), "two master effects on: not grey");
+        expect(! drawn(parts, "label idle", "Master fx").has_value(), "two master effects on: not grey");
     }
 
     void fitOf(picked::Opened& o, bool master, int count)
@@ -530,12 +530,13 @@ private:
             expect(sorted == juce::Array<int> { 5, 6 }, "two layer effects: 6 and 5 knobs: " + said.joinIntoString(", "));
         if (! master && count == 3)
             expect(sorted == juce::Array<int> { 3, 3, 3 }, "three layer effects: 3 each: " + said.joinIntoString(", "));
-        // WP40: the master's 324 less its "+" and gaps: two are one folded and one of 2 knobs (58 + 6 + 209 of 296), three
-        // two folded and one of a knob (2 x 58 + 155 + 12 = 283 of 296)
+        // WP40: the master's 324 less its "+" and gaps: two are one folded and one of 2 knobs (0.29.0: 68 + 6 + 209 = 283
+        // of 296). Three: 0.29.0 (D634), folded 68, two folded and one of a knob are 2 x 68 + 155 + 12 = 303, past the
+        // 296, so all three folded (at 58 it was 283: two folded and one of a knob)
         if (master && count == 2)
             expect(sorted == juce::Array<int> { 0, 2 }, "two master effects: one with 2 knobs, one folded by the lane: " + said.joinIntoString(", "));
         if (master && count == 3)
-            expect(sorted == juce::Array<int> { 0, 0, 1 }, "three master effects: two folded by the lane, one with a knob: " + said.joinIntoString(", "));
+            expect(sorted == juce::Array<int> { 0, 0, 0 }, "three master effects: all three folded by the lane (0.29.0): " + said.joinIntoString(", "));
     }
 
     void strip(picked::Opened& o)
@@ -546,16 +547,16 @@ private:
         effects(*o.synth, true, 0);
         o.panel->frameNow();
         auto parts = drawnOnBoard(board);
-        expect(drawn(parts, "label idle", "Master effects").has_value(), "grey with none");
+        expect(drawn(parts, "label idle", "Master fx").has_value(), "grey with none");
         const auto plus = areaOf(board, "add.master");
         expectEquals(plus.getX(), 930, "\"+ Add a master effect\" at the lane's card place");
         effects(*o.synth, true, 1);
         o.panel->frameNow();
         parts = drawnOnBoard(board);
-        expect(! drawn(parts, "label idle", "Master effects").has_value(), "coloured with one on");
+        expect(! drawn(parts, "label idle", "Master fx").has_value(), "coloured with one on");
         int masterLabels = 0;
         for (const auto& p : parts)
-            masterLabels += p.kind == "label" && p.text == "Master effects" ? 1 : 0;
+            masterLabels += p.kind == "label" && p.text == "Master fx" ? 1 : 0;
         expectEquals(masterLabels, 1, "one Master effects strip, no upright tab inside the layer's lane");
         effects(*o.synth, true, 2);
         o.panel->frameNow();
@@ -1006,7 +1007,7 @@ private:
         const auto i1 = areaOf(board, "card.A.I1"), f1 = areaOf(board, "card.M.F1");
         expectEquals(f1.getY(), i1.getY(), which + ": the cards' top");
         expectEquals(f1.getHeight(), i1.getHeight(), which + ": the cards' height");
-        const auto master = drawn(parts, "label", "Master effects");
+        const auto master = drawn(parts, "label", "Master fx");
         std::optional<juce::Rectangle<float>> layerStrip;
         for (const auto& p : parts)
             if (p.kind == "label" && p.area.getX() == 20.0f && std::abs(p.area.getY() - static_cast<float>(i1.getY() - 6)) < 0.6f) // WP40: the cards 6 in; 0.25.0: the strip at 20

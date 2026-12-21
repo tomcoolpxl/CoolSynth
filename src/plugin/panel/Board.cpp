@@ -583,6 +583,13 @@ namespace coolsynth::panel
         // 0.16.1: a pinned place's x in the open Pinned bar unpins, as the knob menu's Unpin: one undo step, the same notice
         play->onUnpin = [this](int knob)
         {
+            // 0.29.0 (the designer's note of 20 December, item 5): a macro's place has the x too: its menu's Clear
+            if (model.knobKind(knob) == coolsynth::ui::InterfaceModel::KnobKind::macro)
+            {
+                if (host.clearMacro)
+                    host.clearMacro(knob);
+                return;
+            }
             const auto name = model.knobName(knob);
             synth.unpinKnob(knob - 1);
             setNotice(undoNotice::of(name + " unpinned from knob " + juce::String(knob)), 4000);
@@ -1254,7 +1261,7 @@ namespace coolsynth::panel
         const auto& view = synth.getViewState();
         // D604: Keys is a view now; toggleKeys says it with the other three (viewsMoved)
         const juce::StringArray now {
-            view.modulatorRowFolded ? "Modulators closed" : "Modulators open",
+            view.modulatorRowFolded ? "Modulator card hidden" : "Modulator card shown", // 0.29.0: the Mods eye (item 11)
             view.fixedRowsOpen[0] ? "Layer A fixed routings open" : "Layer A fixed routings closed",
             view.fixedRowsOpen[1] ? "Layer B fixed routings open" : "Layer B fixed routings closed" };
         const auto cardNow = cards->unfoldedTitle();

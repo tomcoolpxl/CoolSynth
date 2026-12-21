@@ -411,7 +411,7 @@ namespace coolsynth::panel
                 kit::noteDrawn("dot", dotArea, shownLit ? "on" : "off");
                 if (shownLit)
                 {
-                    g.setColour(p.labelTabs ? p.tabOnInk : p.lfo);
+                    g.setColour(p.labelTabs ? p.tabOnInk : p.arp);
                     g.fillEllipse(dotArea);
                 }
                 g.setColour(shownLit ? p.tabOnInk : p.dim);

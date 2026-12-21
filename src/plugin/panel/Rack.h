@@ -74,7 +74,9 @@ namespace coolsynth::panel
         };
 
         // WP40 (the designer's board): 80 + 54 a knob + the side column's 21 (a hair line and 20), the cards 6 apart
-        inline constexpr float base = 80.0f, pitch = 54.0f, gap = 6.0f, slimWidth = 58.0f, tabWidth = 21.0f; // WP36: 54 a knob
+        // 0.29.0 (the designer's note of 20 December, item 10): a folded card as wide as its picture and 8 each side, 68
+        // (his twice the picture's left and its width; was 58, D545)
+        inline constexpr float base = 80.0f, pitch = 54.0f, gap = 6.0f, slimWidth = 68.0f, tabWidth = 21.0f; // WP36: 54 a knob
         [[nodiscard]] inline float widthOf(const Fit& f)
         {
             return f.slim ? slimWidth : base + pitch * static_cast<float>(f.knobs) + (f.tab ? tabWidth : 0.0f);

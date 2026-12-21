@@ -592,7 +592,7 @@ public:
         dragSpan();
         beginTest("A click on the rest dot opens the knob's box (the MCP's .mod); read_screen says the sources and amounts");
         restDotClick();
-        beginTest("The pin number on the cap, inverted while the pointer is on its knob; the controller's square clear of it and of the ring");
+        beginTest("The pin number on the cap, lit but not inverted (0.29.0) while the pointer is on its knob; the controller's square clear of it and of the ring");
         pins();
         beginTest("The on/off dot first in the head, left of the arrow and the name; its click switches the slot");
         headDot();
@@ -1264,7 +1264,19 @@ private:
         (void) panel.hoverForMcp(name);
         panel.frameNow();
         expect(k->pinLit(), "lit with the pointer on it");
-        expect(ofKind(drawnBy(*k), "pin lit").size() == 1, "drawn inverted");
+        expect(ofKind(drawnBy(*k), "pin lit").size() == 1, "drawn lit");
+        {
+            // 0.29.0 (the designer's note of 20 December, item 3): lit, the circle stays dark with its light digit
+            juce::Image image(juce::Image::ARGB, k->getWidth() * 4, k->getHeight() * 4, true, juce::SoftwareImageType());
+            {
+                juce::Graphics g(image);
+                g.addTransform(juce::AffineTransform::scale(4.0f));
+                static_cast<juce::Component&>(*k).paint(g);
+            }
+            const auto c = k->centre();
+            const auto edge = image.getPixelAt(juce::roundToInt((c.x - geo.pin + 1.5f) * 4.0f), juce::roundToInt(c.y * 4.0f));
+            expect(distance(edge, board.skin().colours.tabOn) < 30, "lit, not inverted: the circle's edge " + edge.toDisplayString(false));
+        }
         expectEquals(board.playStrip().placeLit(), freeKnob, "its strip place lit");
         expect(panel.describeForMcp(true).contains("hover"), "read_screen's hover line stays");
         (void) panel.hoverForMcp("nothing");

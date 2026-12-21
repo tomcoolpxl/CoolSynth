@@ -907,7 +907,8 @@ public:
         if (! chips.empty())
         {
             gaps(chips, 6.0f, what + ": the chips' line");
-            same(chips.front().area.getX(), 48.0f, what + ": the tiles start on 48, the cards' line");
+            // 0.29.0 (D634): the eye button 44 square on the cards' line, 48; the tiles 6 after it
+            same(chips.front().area.getX(), 98.0f, what + ": the tiles start on 98, after the eye on the cards' line");
             for (const auto& c : chips)
                 same(c.area.getY(), chips.front().area.getY(), what + ": a chip's top");
             // 0.11.0 (WP34, q4 C): the Modulation lane 8 under the Filters lane, the effects lane 8 under the Modulation
@@ -1174,8 +1175,9 @@ public:
         expect(panel.clickForMcp("source.lfo1").startsWith("Clicked"));
         panel.frameNow();
         {
-            expect(! view.modulatorRowFolded && board.rack().row(2).isVisible(), "unfolded, the effects in their place");
-            rack(board, "the modulator row unfolded by a chip");
+            // 0.29.0 (item 11): the card hidden by the Mods eye stays hidden when a tile is chosen
+            expect(view.modulatorRowFolded && board.rack().row(2).isVisible(), "still hidden, the effects in their place");
+            rack(board, "the modulator card hidden, a tile chosen");
         }
         view.modulatorRowFolded = false;
         board.viewChanged();

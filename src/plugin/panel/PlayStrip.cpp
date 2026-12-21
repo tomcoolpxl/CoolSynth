@@ -645,7 +645,9 @@ namespace coolsynth::panel
             if (chip.row == strip.picture.muted)
                 words << ", muted (layer " << (chip.row == 0 ? "B" : "A") << " solo)";
             if (strip.chosen == chip.card)
-                words << ", chosen: the scope shows it";
+                words << (strip.lockedScope && strip.lockedCard != chip.card ? ", chosen (the scope stays on its lock)" : ", chosen: the scope shows it");
+            else if (strip.lockedScope && strip.lockedCard == chip.card)
+                words << ", the scope locked to it";
             // its bar (WP32): the state, then the level and the held peak on its scale
             words << ", bar " << LevelBar::nameOf(bar.state());
             if (bar.state() == LevelBar::State::silent)
@@ -654,7 +656,7 @@ namespace coolsynth::panel
                 words << ": level " << tenthDb(bar.levelDb()) << (voice ? " a voice" : "") << ", peak " << tenthDb(bar.peakDb());
             else
                 words << " (nothing playing, its track only)";
-            return words + " (a click shows it on the scope and opens the lid on its card)";
+            return words + " (a click shows it on the scope, a second the output, and opens the lid on its card)";
         }
 
     private:
@@ -668,9 +670,9 @@ namespace coolsynth::panel
         spread over the box's 176 from 2 in, each from its smallest to its largest sample joined to the next, in the
         stage's colour (nothing chosen, or the output: the scope's light trace), swinging 40 either side of the middle
         at the window's peak. Nothing playing: a flat line. The note, its frequency and the stage are on the hint line
-        and in read_screen. Locked (its padlock), it takes no record: the trace stands, "Locked to ..." beside the
-        padlock. It repaints only when a column moved half a pixel. A click while not locked shows the main output (was
-        "→ Out" on the chain). */
+        and in read_screen. Locked (its padlock; 0.29.0, item 2), it stays on the stage it was locked to and the trace
+        keeps moving, "Locked to ..." beside the padlock. It repaints only when a column moved half a pixel. A click
+        while not locked shows the main output (was "→ Out" on the chain). */
     class PlayStrip::Scope final : public juce::Component, public Clickable
     {
     public:
@@ -703,8 +705,6 @@ namespace coolsynth::panel
             Asks its own repaints. */
         void show(const coolsynth::synth::v3::LiveScope& s, bool heard)
         {
-            if (strip.lockedScope)
-                return; // 0.25.0: locked, the trace stands as it was
             stage = s.stage;
             who = s.who;
             note = s.note;
@@ -733,11 +733,9 @@ namespace coolsynth::panel
             showDrawn(rest, lo, hi, words, sync);
         }
 
-        /** Nothing to show: at rest (locked: as it was). */
+        /** Nothing to show: at rest. */
         void showRest()
         {
-            if (strip.lockedScope)
-                return;
             showDrawn(true, {}, {}, "No note", {});
             stage = -1;
             who = 0;
@@ -841,7 +839,8 @@ namespace coolsynth::panel
 
     /** The scope's padlock (0.25.0, D604, his lock button): 18 square, 4 round, 4 in from the box's top left; open in
         grey on the well, shut in the light ink on its own dark ground. A click locks the trace as it stands, or lets
-        it go. Its picture is its own (it changes with its state). */
+        it go (0.29.0, item 2: it pins the module the scope shows, the trace stays live). Its picture is its own (it
+        changes with its state). */
     class PlayStrip::ScopeLock final : public juce::Component, public Clickable
     {
     public:
@@ -867,7 +866,9 @@ namespace coolsynth::panel
         /** Its words as the lock is (his lockTip). */
         void follow()
         {
-            const juce::String tip = strip.lockedScope ? "Unlock the big waveform" : "Lock the big waveform to what it shows now";
+            // 0.29.0 (item 2): the lock pins the module, the trace stays live
+            const juce::String tip = strip.lockedScope ? "Unlock the scope: a chip chooses what it shows again"
+                                                       : "Lock the scope to the module it shows; the trace stays live";
             setTitle(tip);
             if (const auto line = tip + dot + "click"; line != getHelpText())
                 setHelpText(line);
@@ -886,8 +887,9 @@ namespace coolsynth::panel
         }
         [[nodiscard]] juce::String says() const
         {
-            return strip.lockedScope ? "button, the scope's padlock, locked: the trace stands as it was, Locked to " + strip.lockedWords + " beside it (a click unlocks it)"
-                                     : juce::String("button, the scope's padlock, open: the trace follows the sound (a click locks it to what it shows now)");
+            return strip.lockedScope ? "button, the scope's padlock, locked to " + strip.lockedWords + " (stage " + strip.lockedCard
+                                           + "), the trace live, Locked to " + strip.lockedWords + " beside it; a chip or a click on the scope does not move it (a click unlocks it)"
+                                     : juce::String("button, the scope's padlock, open: a chip chooses the module (a click locks the scope to the module it shows)");
         }
 
     private:
@@ -1651,6 +1653,7 @@ namespace coolsynth::panel
                        + (k.locked() ? juce::String(", locked (a padlock on its cap)") : juce::String()) // WP15 bundle 6
                        + (k.idle() ? ", idle: " + k.idleWords() : juce::String())
                        + (tag.isNotEmpty() ? ", its tag " + tag : juce::String())
+                       + (letteredTag(i, tag).isNotEmpty() && letteredTag(i, tag) != tag ? " (lettered " + letteredTag(i, tag) + ")" : juce::String())
                        + ", " + kindWords(i)
                        + (markedMacro == i + 1 ? juce::String(", selected (what it moves outlined; a click elsewhere or Esc lets it go)") : juce::String())
                        + (macroPlate->isVisible() ? juce::String() : juce::String(", in the Pinned strip, hidden (the pinned button shows it)"));
@@ -1675,9 +1678,12 @@ namespace coolsynth::panel
             map.add("macro." + juce::String(i + 1) + ".unpin", *unpinCrosses[static_cast<std::size_t>(i)], [this, i]
             {
                 const auto& x = *unpinCrosses[static_cast<std::size_t>(i)];
-                return x.isVisible() ? "button, x: Unpin " + model.knobName(i + 1) + " (knob " + juce::String(i + 1) + " turns free, one undo step)"
-                                     : juce::String("no x (knob ") + juce::String(i + 1) + " is not pinned)";
+                const bool macro = kindsShown[static_cast<std::size_t>(i)] == static_cast<int>(coolsynth::ui::InterfaceModel::KnobKind::macro);
+                return x.isVisible() ? "button, x at the place's top right: " + juce::String(macro ? "Clear " : "Unpin ") + model.knobName(i + 1) + " (knob "
+                                           + juce::String(i + 1) + " turns free, one undo step)"
+                                     : juce::String("no x (knob ") + juce::String(i + 1) + " is free)";
             });
+            map.addAlias("macro." + juce::String(i + 1) + ".x", "macro." + juce::String(i + 1) + ".unpin"); // 0.29.0: a macro's x too
         }
         // the six sliders (0.25.0, D604): the layer settings under the names the lid's tab row had them, the rest as the
         // Always knobs were named
@@ -2013,8 +2019,14 @@ namespace coolsynth::panel
             lockedWords = scopeHead();
             if (lockedWords.startsWith("Scope" + dot))
                 lockedWords = lockedWords.substring(("Scope" + dot).length());
+            // 0.29.0 (item 2): the lock pins the module: nothing chosen (the layer in view's Amp) pins that layer's Amp,
+            // the tail on the output (D563) the output
+            lockedCard = chosen;
+            if (lockedCard.isEmpty())
+                lockedCard = defaultOnTail() ? outputCard : juce::String(layerInView() == 1 ? "B" : "A") + ".AMP";
         }
         lockedScope = locked;
+        followScopeAsk(); // unlocked: the chosen chip again
         if (scopeLock != nullptr)
         {
             scopeLock->follow();
@@ -2587,14 +2599,19 @@ namespace coolsynth::panel
             pick.setBounds(whole(juce::Rectangle<float>(P.pickSize, P.pickSize).withCentre({ P.x(i) + P.centreX, P.top + P.height * 0.5f })));
             pick.setVisible(kindsShown[static_cast<std::size_t>(i)] == static_cast<int>(coolsynth::ui::InterfaceModel::KnobKind::free));
             // 0.16.1: a pinned place's x in the open bar. 0.25.0 (D604): his .x, 16 square, 3 from the place's right and
-            // foot, always drawn on a pinned place (a macro's place has its handle there; Unpin moves only pins)
+            // foot, always drawn on a pinned place. 0.29.0 (the designer's note of 20 December, item 5): at the top right,
+            // 3 from the right and the top, on a macro's place too (its click the menu's Clear, one undo step); a macro's
+            // handle stays at the foot
             if (auto& cross = unpinCrosses[static_cast<std::size_t>(i)]; cross != nullptr)
             {
-                const bool pinned = kindsShown[static_cast<std::size_t>(i)] == static_cast<int>(coolsynth::ui::InterfaceModel::KnobKind::pin);
-                cross->setBounds(whole({ P.x(i) + P.width - crossInset - crossSize, P.top + P.height - crossInset - crossSize, crossSize, crossSize }));
-                cross->setVisible(barShown && pinned);
-                cross->setTitle("Unpin " + model.knobName(i + 1));
-                cross->setHelpText("Unpin " + model.knobName(i + 1) + " from knob " + juce::String(i + 1) + dot + "click");
+                const auto kind = kindsShown[static_cast<std::size_t>(i)];
+                const bool pinned = kind == static_cast<int>(coolsynth::ui::InterfaceModel::KnobKind::pin);
+                const bool macro = kind == static_cast<int>(coolsynth::ui::InterfaceModel::KnobKind::macro);
+                cross->setBounds(whole(placeCrossArea(P.x(i) + P.width, P.top)));
+                cross->setVisible(barShown && (pinned || macro));
+                cross->setTitle((macro ? "Clear " : "Unpin ") + model.knobName(i + 1));
+                cross->setHelpText(macro ? "Clear " + model.knobName(i + 1) + ": knob " + juce::String(i + 1) + " turns free" + dot + "click"
+                                         : "Unpin " + model.knobName(i + 1) + " from knob " + juce::String(i + 1) + dot + "click");
                 if (cross->shown != cross->isVisible())
                 {
                     cross->shown = cross->isVisible();
@@ -3056,6 +3073,55 @@ namespace coolsynth::panel
         return type;
     }
 
+    juce::String PlayStrip::pinTagShort(const juce::String& tag)
+    {
+        // the designer's list (his note of 20 December, "Short names for tags"); unchanged: VA, Noise, FM2, FM4, Modal,
+        // Grain, Chip, SVF, Comb, Diode, Amp, LoFi, EQ, Pump, Room, Pitch, Macro and Default
+        static const std::pair<const char*, const char*> list[] {
+            { "Wavetable", "Wave" }, { "String", "Str" }, { "Sample", "Smpl" }, { "Ladder", "Ldr" }, { "Crusher", "Crush" },
+            { "Folder", "Fold" }, { "Saturator", "Sat" }, { "Formant", "Form" }, { "Distortion", "Dist" }, { "Phaser", "Phsr" },
+            { "Flanger", "Flngr" }, { "Chorus", "Cho" }, { "Vintage Chorus", "V Cho" }, { "Delay", "Dly" }, { "Reverb", "Rev" },
+            { "Compressor", "Comp" }, { "Stutter", "Stut" }, { "Source", "Src" }
+        };
+        const auto head = tag.upToFirstOccurrenceOf(dot, true, false);
+        if (head == tag)
+            return tag;
+        const auto name = tag.substring(head.length());
+        // a slot's number after the type ("Ladder 2", "Source 3")
+        auto type = name, number = juce::String();
+        if (const int space = name.lastIndexOfChar(' '); space > 0 && name.substring(space + 1).containsOnly("0123456789"))
+        {
+            type = name.substring(0, space);
+            number = name.substring(space);
+        }
+        for (const auto& [full, brief] : list)
+            if (type == full)
+                return head + brief + number;
+        return tag;
+    }
+
+    juce::Rectangle<float> PlayStrip::placeCrossArea(float placeRight, float placeTop)
+    {
+        // his .x, 16 square, 3 from the place's right and top: the distances the x had at the foot (D604; his page's 7
+        // from the right and 4 from the top to its glyph)
+        return { placeRight - crossInset - crossSize, placeTop + crossInset, crossSize, crossSize };
+    }
+
+    float PlayStrip::tagRightMost(float placeRight)
+    {
+        // the x's glyph (Inter 14, centred in its square): its distance from the place's right; a tag keeps 1.5 times that
+        // before the glyph
+        const float advance = kit::shapedWidth(kit::cssFont(kit::Face::label, 14.0f), juce::String(juce::CharPointer_UTF8("\xc3\x97")));
+        const float edge = crossInset + (crossSize - advance) * 0.5f;
+        return placeRight - edge - advance - 1.5f * edge;
+    }
+
+    float PlayStrip::crossGlyphLeft(float placeRight)
+    {
+        const float advance = kit::shapedWidth(kit::cssFont(kit::Face::label, 14.0f), juce::String(juce::CharPointer_UTF8("\xc3\x97")));
+        return placeRight - crossInset - (crossSize + advance) * 0.5f;
+    }
+
     void PlayStrip::showPicture(Picture now)
     {
         picture = std::move(now);
@@ -3064,6 +3130,17 @@ namespace coolsynth::panel
         if (chosen != outputCard && chosen.isNotEmpty()
             && std::none_of(laid.chips.begin(), laid.chips.end(), [this](const Chip& c) { return c.card == chosen; }))
             chosen.clear();
+        // 0.29.0 (item 2): the module the lock pins removed: the lock stays, on the output
+        if (lockedScope && lockedCard != outputCard
+            && std::none_of(laid.chips.begin(), laid.chips.end(), [this](const Chip& c) { return c.card == lockedCard; }))
+        {
+            lockedCard = outputCard;
+            lockedWords = "Output";
+            if (scopeLock != nullptr)
+                scopeLock->repaint();
+            if (scope != nullptr)
+                scope->redraw();
+        }
         for (std::size_t i = 0; i < chipViews.size(); ++i)
         {
             auto& v = *chipViews[i];
@@ -3210,7 +3287,9 @@ namespace coolsynth::panel
     {
         // WP29: the chip's stage on the scope, filled; its card the card in hand, the lid open on its layer's tab. A
         // master effect's card is the layer in view's (a master effect has no layer)
-        chosen = c.card;
+        // 0.29.0 (item 2): a second click on the chosen chip shows the output again; locked, the scope stays on its lock
+        // (scopeTarget), the chip still chosen and its card taken
+        chosen = chosen == c.card ? outputCard : c.card;
         trace("the chain's chip " + c.card + " clicked");
         followScopeAsk(); // the engine keeps the picture before until two cycles of the new stage are written (WP32)
         remake();
@@ -3236,10 +3315,11 @@ namespace coolsynth::panel
 
     const PlayStrip::Chip* PlayStrip::chosenChip() const
     {
-        if (chosen.isEmpty() || chosen == outputCard)
+        const auto& target = chosenStage(); // 0.29.0: locked, the lock's stage
+        if (target.isEmpty() || target == outputCard)
             return nullptr;
         for (const auto& c : laid.chips)
-            if (c.card == chosen)
+            if (c.card == target)
                 return &c;
         return nullptr;
     }
@@ -3254,7 +3334,7 @@ namespace coolsynth::panel
     {
         // LiveTap::askScope's codes: a layer's G1 .. I6 at layer x 16 + 0 .. 12, the master's F1 .. F6 at 32 + 0 .. 5, the
         // main output 48; -1 the default, the newest voice after its Amp in the layer in view (WP32's settled default)
-        if (chosen == outputCard)
+        if (chosenStage() == outputCard)
             return coolsynth::synth::v3::liveScopeOutput;
         if (const auto* c = chosenChip(); c != nullptr && c->block.wave >= 0)
             return c->row < 2 ? c->row * 16 + c->block.wave : coolsynth::synth::v3::liveScopeMaster + c->block.wave;
@@ -3295,7 +3375,7 @@ namespace coolsynth::panel
         // meters' (the OUT meter's fill, WP32's mFill); 0.25.0 (D604): the output and nothing chosen take the designer's
         // light trace (scopeTrace #f4f8fa)
         const auto& p = skin().colours;
-        if (chosen == outputCard || defaultOnTail())
+        if (chosenStage() == outputCard || defaultOnTail())
             return p.scopeTrace;
         if (const auto* c = chosenChip())
             return chipHueOf(p, c->block.colour);
@@ -3306,7 +3386,7 @@ namespace coolsynth::panel
     {
         // "Scope · A · Ladder", "Scope · Master · Delay", "Scope · Output"; nothing chosen "Scope · A · Amp", the layer in
         // view's
-        if (chosen == outputCard)
+        if (chosenStage() == outputCard)
             return "Scope" + dot + "Output";
         if (const auto* c = chosenChip())
             return "Scope" + dot + (c->row == 2 ? juce::String("Master") : c->row == 1 ? juce::String("B") : juce::String("A")) + dot
@@ -3323,10 +3403,12 @@ namespace coolsynth::panel
         const int code = scopeCodeNow();
         auto words = "scope, " + scopeHead() + ", " + scopeWhoWords();
         if (lockedScope)
-            words << ", locked: Locked to " << lockedWords << " beside the padlock, the trace standing";
+            words << ", locked: Locked to " << lockedWords << " beside the padlock, the module pinned, the trace live";
         else
             words << ", not locked";
-        if (chosen == outputCard)
+        if (lockedScope)
+            words << " (the stage " << lockedCard << ", locked; the chip chosen " << (chosen.isEmpty() ? juce::String("none") : chosen) << ")";
+        else if (chosen == outputCard)
             words << " (the main output, chosen by a click on the scope)";
         else if (chosen.isNotEmpty())
             words << " (the stage " << chosen << ", chosen)";
@@ -4075,9 +4157,14 @@ namespace coolsynth::panel
             }
             if (lit)
             {
+                // 0.29.0 (the designer's note of 20 December, item 3): a pinned knob or a macro under the pointer keeps the
+                // outline only, its place its own fill; a free place (pick mode, its "+" pointed at) keeps the ink's wash
                 const auto place = placeArea(i + 1);
-                g.setColour(p.ink.withAlpha(p.light ? 0.14f : 0.10f));
-                g.fillRoundedRectangle(place, placeCorner);
+                if (free)
+                {
+                    g.setColour(p.ink.withAlpha(p.light ? 0.14f : 0.10f));
+                    g.fillRoundedRectangle(place, placeCorner);
+                }
                 g.setColour(p.ink);
                 g.drawRoundedRectangle(place.reduced(0.75f), placeCorner - 0.75f, 1.5f);
                 kit::noteDrawn("pick place", place, juce::String(i + 1));
@@ -4088,9 +4175,9 @@ namespace coolsynth::panel
             {
                 const auto centre = k.getPosition().toFloat() + k.centre();
                 const auto disc = juce::Rectangle<float>(18.0f, 18.0f).withCentre(centre);
-                g.setColour(lit ? p.badgeInk : p.tabOn);
+                g.setColour(p.tabOn); // 0.29.0 (item 3): lit, it does not invert
                 g.fillEllipse(disc);
-                letter(g, kit::cssFont(kit::Face::monoBold, 10.0f), lit ? p.tabOn : p.badgeInk, juce::String(i + 1), disc.getX(), disc.getCentreY(),
+                letter(g, kit::cssFont(kit::Face::monoBold, 10.0f), p.badgeInk, juce::String(i + 1), disc.getX(), disc.getCentreY(),
                        disc.getWidth(), juce::Justification::centred);
                 kit::noteDrawn("number", disc, juce::String(i + 1));
             };
@@ -4162,12 +4249,21 @@ namespace coolsynth::panel
             // WP40: the open bar's place has 72 for the words; a macro's "Macro · 3 settings" is "Macro · 3" there
             // 0.25.0 (D604): his tag's padding 1 4, the words 4 in each side; "Macro · 3 settings" is cut likewise
             const float tagPad = bar ? 4.0f : 5.0f;
-            if (bar && macro && ! armed && std::ceil(widthOf(macroTagFont(), tagWords)) + 2.0f * tagPad > P.room())
+            // 0.29.0 (the designer's note of 20 December, item 5): the x at the place's top right, on the tag's line: the
+            // tag ends 1.5 times the x's distance from the right before it, its module by his short name (the owner's
+            // pick: always short); a tag that still does not fit comes nearer, never past 3 before the x's glyph
+            const bool crossed = bar && (macro || kind == coolsynth::ui::InterfaceModel::KnobKind::pin);
+            const float tagRoom = crossed ? tagRightMost(px + P.width) - wx : P.room();
+            if (bar && ! armed)
+                tagWords = pinTagShort(tagWords);
+            if (bar && macro && ! armed && std::ceil(widthOf(macroTagFont(), tagWords)) + 2.0f * tagPad > tagRoom)
                 tagWords = tagWords.upToLastOccurrenceOf(" setting", false, false);
+            tagsLettered[static_cast<std::size_t>(i)] = tagWords;
             if (const auto tag = tagWords; tag.isNotEmpty())
             {
                 const auto font = macroTagFont();
-                const float room = P.room(); // WP40: the open bar's tag over the name, 14 high (the designer's)
+                const float room = crossed ? std::max(tagRoom, std::min(std::ceil(widthOf(font, tag)) + 2.0f * tagPad, crossGlyphLeft(px + P.width) - 3.0f - wx))
+                                           : P.room(); // WP40: the open bar's tag over the name, 14 high (the designer's)
                 const juce::Rectangle<float> box { wx, y + P.tagTop, std::min(room, std::ceil(widthOf(font, tag)) + 2.0f * tagPad), P.tagHeight };
                 kit::noteDrawn(armed ? "tag armed" : "tag", box, tag);
                 const auto inner = box.reduced(0.5f);

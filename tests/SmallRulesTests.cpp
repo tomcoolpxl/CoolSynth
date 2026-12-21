@@ -389,7 +389,7 @@ private:
         namespace kit = coolsynth::kit;
         beginTest("Ice: the draft's blue and purple as drawn; the grey and the words on the plate darkened in their hues");
         const auto ice = kit::ice();
-        expect(ice.laneModulationHue == juce::Colour(0xff7fd4ff), "the Modulation lane #7fd4ff");
+        expect(ice.laneModulationHue == juce::Colour(0xffffcc00), "the Mods lane #ffcc00 (0.29.0, D633; was #7fd4ff)");
         expect(ice.laneEnvelopeHue == juce::Colour(0xff9d8cff), "the envelope lanes #9d8cff");
         const juce::Colour iceLane(0xffc0ccd3);
         expect(ice.strip == iceLane && ice.laneSources == iceLane, "the lane's ground #c0ccd3");
@@ -409,14 +409,14 @@ private:
         expect(greyWords >= 4.5f, "the grey strip's words 4.5:1");
         expect(blueWords >= 4.5f && purpleWords >= 4.5f, "the strips' words 4.5:1");
         expect(lfoText >= 4.5f && envText >= 4.5f, "LFO and envelope words on the card 4.5:1");
-        expect(kit::contrastRatio(ice.lfo, ice.plate) < 3.0f, "the blue as drawn does not read as words on the card");
+        expect(kit::contrastRatio(ice.lfo, ice.plate) < 3.0f, "the yellow as drawn does not read as words on the card");
         expectWithinAbsoluteError(hueOf(ice.laneIdle), hueOf(juce::Colour(0xff9fb0ba)), 3.0f, "the grey in the draft's grey's hue");
-        expectWithinAbsoluteError(hueOf(ice.lfoOnPlate), hueOf(ice.laneModulationHue), 3.0f, "the dark blue in the blue's hue");
+        expectWithinAbsoluteError(hueOf(ice.lfoOnPlate), hueOf(ice.laneModulationHue), 3.0f, "the dark yellow in the yellow's hue");
         expectWithinAbsoluteError(hueOf(ice.envelopeOnPlate), hueOf(ice.laneEnvelopeHue), 3.0f, "the dark purple in the purple's hue");
 
         beginTest("Fresh: the same hues reading on its lanes; the grey words 4.5:1 on every lane");
         const auto fresh = kit::fresh();
-        expectWithinAbsoluteError(hueOf(fresh.laneModulationHue), hueOf(juce::Colour(0xff7fd4ff)), 3.0f, "Fresh's Modulation blue in the draft's hue");
+        expectWithinAbsoluteError(hueOf(fresh.laneModulationHue), hueOf(juce::Colour(0xffffcc00)), 3.0f, "Fresh's Mods yellow in the designer's hue");
         expectWithinAbsoluteError(hueOf(fresh.laneEnvelopeHue), hueOf(juce::Colour(0xff9d8cff)), 3.0f, "Fresh's envelope purple in the draft's hue");
         expectWithinAbsoluteError(hueOf(fresh.laneIdle), hueOf(juce::Colour(0xff9fb0ba)), 3.0f, "Fresh's grey in the draft's grey's hue");
         juce::StringArray said;
@@ -517,7 +517,7 @@ private:
             return std::optional<juce::Rectangle<float>>();
         };
         // 0.25.0 (D604): the modulation lane's strip is the designer's "Layer A modulation"
-        for (const auto* label : { "Sources", "Filters", "Amp env", "Envelope", "Layer A modulation", "Layer A effects" })
+        for (const auto* label : { "Sources", "Filters", "Amp env", "Envelope", "Mods", "Fx" } /* 0.29.0: the designer's tags */)
         {
             const auto strip = drawn(parts, "label", label);
             expect(strip.has_value(), which + label + " drawn");
@@ -586,7 +586,7 @@ private:
         };
 
         beginTest(which + "a strip in its lane's colour while something in the lane is on; grey with nothing on or nothing in it");
-        expect(! idle("Sources") && ! idle("Filters") && ! idle("Layer A effects"), which + "all on: no grey strip");
+        expect(! idle("Sources") && ! idle("Filters") && ! idle("Fx"), which + "all on: no grey strip");
         if (p.labelTabs)
             expect(distance(stripPixel("rack.A.sources"), p.source) <= 2, which + "Sources in its colour");
         expect(lineOf(panel.describeForMcp(true), "rack.A.sources").contains("in the lane's colour"), lineOf(panel.describeForMcp(true), "rack.A.sources"));
@@ -608,7 +608,7 @@ private:
         // the layer's effects off
         (void) panel.clickForMcp("card.A.I1.lamp");
         (void) panel.clickForMcp("card.A.I2.lamp");
-        expect(idle("Layer A effects"), which + "the layer's effects off: grey");
+        expect(idle("Fx"), which + "the layer's effects off: grey");
         // the master effects: off, their own strip grey; the layer's not touched by them
         juce::StringArray masters;
         for (const auto& e : board.map().all())
@@ -616,12 +616,12 @@ private:
                 masters.add(e.name);
         logMessage(which + "master lamps: " + masters.joinIntoString(", "));
         expect(! masters.isEmpty(), which + "Supersaw has master effects");
-        expect(! idle("Master effects"), which + "a master effect on: the Master effects strip in its colour");
+        expect(! idle("Master fx"), which + "a master effect on: the Master effects strip in its colour");
         for (const auto& m : masters)
             (void) panel.clickForMcp(m);
-        expect(idle("Master effects"), which + "the master effects off: grey");
+        expect(idle("Master fx"), which + "the master effects off: grey");
         // the envelope lanes and the Modulation lane are never grey (the draft: Amp EG and EG always play)
-        expect(! idle("Amp env") && ! idle("Filter env") && ! idle("Layer A modulation"), which + "the envelope and Modulation strips keep their colours");
+        expect(! idle("Amp env") && ! idle("Filter env") && ! idle("Mods"), which + "the envelope and Modulation strips keep their colours");
     }
 };
 

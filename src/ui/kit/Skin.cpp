@@ -120,7 +120,8 @@ namespace coolsynth::kit
         p.amp = C(0xfff4f8fa);
         p.effect = C(0xff19d3a2);
         p.envelope = C(0xff9d8cff);
-        p.lfo = C(0xff7fd4ff);
+        p.lfo = C(0xffffcc00);         // 0.29.0 (D633): all of Mods in the designer's #ffcc00 (was #7fd4ff, now the Arp's)
+        p.arp = C(0xff7fd4ff);
         p.ringEnvelope = p.envelope;   // on his dark card the rings in their own colours
         p.ringLfo = p.lfo;
         p.laneSources = p.strip;
@@ -169,7 +170,7 @@ namespace coolsynth::kit
         p.cellDot = p.dim;
         p.cellDotRim = p.well;
         p.socket = juce::Colours::black.withAlpha(0.3f);
-        p.laneModulationHue = C(0xff7fd4ff);
+        p.laneModulationHue = C(0xffffcc00); // 0.29.0 (D633)
         p.laneEnvelopeHue = C(0xff9d8cff);
         p.laneIdle = C(0xff9fb0ba);
         p.laneIdleInk = C(0xff0d1114);
@@ -197,7 +198,9 @@ namespace coolsynth::kit
         p.pinnedEmptyFill = C(0xff3c4953);
         p.pinnedEmptyDots = C(0xff7f909b);
         p.badgeInk = C(0xff141b20);
-        p.seqHue = C(0xffffd166);
+        p.seqHue = C(0xffb6e04a);      // 0.29.0 (D633): the step sequencer's lime, apart from the LFOs' yellow (was #ffd166)
+        p.seqOnPlate = p.seqHue;       // on his dark card in its own colour
+        p.ringSeq = p.seqHue;
         p.volumeFill = C(0xff19d3a2);
         p.nameWell = C(0xff1a2127);
         p.scopeTrace = C(0xfff4f8fa);
@@ -244,9 +247,10 @@ namespace coolsynth::kit
         p.amp = C(0xfff4f8fa);
         p.effect = C(0xff19d3a2);
         p.envelope = C(0xff9d8cff);
-        p.lfo = C(0xff7fd4ff);
+        p.lfo = C(0xffffcc00);          // 0.29.0 (D633): all of Mods in the designer's #ffcc00 (was #7fd4ff, now the Arp's)
+        p.arp = C(0xff7fd4ff);
         p.ringEnvelope = C(0xff5b45c8); // on a pale card the rings are darker (3.21 to 5.25 to 1)
-        p.ringLfo = C(0xff0a756d);
+        p.ringLfo = C(0xff7a6200);      // 0.29.0: the yellow darkened in its hue, as lfoOnPlate (was #0a756d)
         p.laneSources = p.strip;
         p.laneFilters = p.strip;
         p.laneEffects = p.strip;
@@ -293,11 +297,11 @@ namespace coolsynth::kit
         p.cellDot = p.ink;
         p.cellDotRim = p.plate;
         p.socket = juce::Colours::black.withAlpha(0.12f);
-        p.laneModulationHue = C(0xff7fd4ff);
+        p.laneModulationHue = C(0xffffcc00); // 0.29.0 (D633)
         p.laneEnvelopeHue = C(0xff9d8cff);
         p.laneIdle = C(0xff9fb0ba);    // his grey strip with dark words
         p.laneIdleInk = C(0xff0d1114);
-        p.lfoOnPlate = C(0xff006ba2);
+        p.lfoOnPlate = C(0xff7a6200);  // 0.29.0: the yellow's hue darkened, 4.6 to 1 on the card (was #006ba2)
         p.envelopeOnPlate = C(0xff5c3fff);
         p.labelFill = C(0xfff4f8fa);
         p.levelFill = C(0xff9fb0ba);
@@ -321,7 +325,9 @@ namespace coolsynth::kit
         p.pinnedEmptyFill = C(0xffbdcbd2);
         p.pinnedEmptyDots = C(0xff7f909b);
         p.badgeInk = C(0xffffffff);
-        p.seqHue = C(0xffffd166);
+        p.seqHue = C(0xffb6e04a);      // 0.29.0 (D633): the step sequencer's lime on a well (was #ffd166)
+        p.seqOnPlate = C(0xff5a8a1a);  // the lime darkened in its hue, 3.2 to 1 on the card's #dce5ea
+        p.ringSeq = p.seqOnPlate;
         p.volumeFill = C(0xff19d3a2);
         p.nameWell = C(0xff1a2127);
         p.scopeTrace = C(0xfff4f8fa);

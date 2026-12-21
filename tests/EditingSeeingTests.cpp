@@ -307,7 +307,11 @@ public:
         expect(view.modulatorRowFolded);
         expect(o.panel->clickForMcp("source.lfo1").startsWith("Clicked"));
         o.panel->frameNow();
-        expect(! view.modulatorRowFolded, "the row unfolds");
+        // 0.29.0 (item 11): a tile chooses while the card is hidden without showing it; the eye shows it
+        expect(view.modulatorRowFolded, "the card stays hidden");
+        expect(o.panel->clickForMcp("mods.eye").startsWith("Clicked"));
+        o.panel->frameNow();
+        expect(! view.modulatorRowFolded, "the eye shows the card");
         expect(board.rack().row(2).isVisible(), "the effects stay");
         expectEquals(view.selectedModulator, juce::String("lfo1"), "on LFO 1");
         o.editor.reset();

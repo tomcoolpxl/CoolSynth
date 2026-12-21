@@ -969,20 +969,24 @@ public:
         }
         board.pointAtForTesting(nullptr);
 
-        // WP39: compact went; the folded card (its smaller arrow) hides every setting, the ring on its bigger arrow
-        beginTest("VA 2 folded: the ring on its bigger arrow");
+        // WP39: compact went; the folded card (its smaller arrow) hides every setting. 0.29.0 (D634): the ring on its Open
+        // (the .fold part; a folded card has no bigger arrow now)
+        beginTest("VA 2 folded: the ring on its Open");
         expect(panel.clickForMcp("card.B.G2.shrink").startsWith("Clicked"), "VA 2 folded");
         panel.frameNow();
         knob3 = knobNamed(board, "macro.3");
         board.pointAtForTesting(knob3);
         {
             const auto arrows = ringsNamed("arrow");
-            expectEquals(static_cast<int>(arrows.size()), 1, "the folded card's bigger arrow (" + board.hoverRingsShown() + ")");
+            expectEquals(static_cast<int>(arrows.size()), 1, "the folded card's Open (" + board.hoverRingsShown() + ")");
+            const auto open = areaOf(board, "card.B.G2.fold").toFloat();
+            expect(! open.isEmpty(), "the folded card shows its Open");
             if (! arrows.empty())
-                expect(arrows[0].area.intersects(areaOf(board, "card.B.G2.grow").toFloat()), "on card.B.G2.grow: " + arrows[0].area.toString());
+                expect(arrows[0].area.intersects(open), "on card.B.G2.fold: " + arrows[0].area.toString() + " against " + open.toString());
+            expect(board.hoverRingsShown().contains("card.B.G2.fold"), "read_screen: " + board.hoverRingsShown());
         }
         board.pointAtForTesting(nullptr);
-        expect(panel.clickForMcp("card.B.G2.grow").startsWith("Clicked"), "VA 2 unfolded");
+        expect(panel.clickForMcp("card.B.G2.open").startsWith("Clicked"), "VA 2 opened by its Open");
         panel.frameNow();
 
         beginTest("The MCP's hover: read_screen's hover ring line names the way");

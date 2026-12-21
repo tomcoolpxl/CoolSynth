@@ -60,6 +60,7 @@ namespace coolsynth::panel
             std::function<void()> onFrame;                             // the editor's own per-frame work (a learn taken over)
             std::function<void()> takeKeys;                            // the computer's keys go to the editor (the list's keys, undo)
             std::function<void()> cancelLearn;                         // pick mode starts: a waiting MIDI learn stops (WP34 bundle 4)
+            std::function<void(int knob)> clearMacro;                  // 0.29.0: a macro place's x, as its menu's Clear (one undo step)
         };
 
         Board(SynthAudioProcessor&, Host);

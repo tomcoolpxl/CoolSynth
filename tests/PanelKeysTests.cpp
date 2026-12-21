@@ -256,13 +256,14 @@ private:
         rig.panel->frameNow();
         // a card's spot and the knob's box's links, the lid open on layer A
         rig.openLid(0);
-        // WP39 (compact went): the smaller arrow folds the card, the bigger arrow unfolds it
+        // WP39 (compact went): Fold folds the card; 0.29.0 (D634): the same button, "Open ›" on the folded card, opens it
+        // (was the bigger arrow, which a folded card no longer shows)
         const auto cardWords = [&] { return rig.valueOf("card.A.P1"); };
         const auto before = cardWords();
         rig.focusOn("card.A.P1.shrink");
-        expect(rig.press("Return") && cardWords() != before && cardWords().contains("(folded"), "a card's smaller arrow folds it: " + cardWords());
-        rig.focusOn("card.A.P1.grow");
-        expect(rig.press("Space") && cardWords() == before, "and its bigger arrow unfolds it: " + cardWords());
+        expect(rig.press("Return") && cardWords() != before && cardWords().contains("(folded"), "a card's Fold folds it: " + cardWords());
+        rig.focusOn("card.A.P1.open");
+        expect(rig.press("Space") && cardWords() == before, "and its Open opens it: " + cardWords());
         if (auto* nameText = dynamic_cast<coolsynth::panel::Clickable*>(rig.named("card.A.P1.knob.1.name")))
             nameText->click();
         rig.panel->frameNow();

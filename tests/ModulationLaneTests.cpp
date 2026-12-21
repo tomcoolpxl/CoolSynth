@@ -8,7 +8,8 @@
 // 0.11.0 (WP34, q4 C and q6 A): the lane 8 under the Filters lane (its top 466), the effects lane 8 under it; no Env 1
 // or Env 2 chip (they are the Amp EG and EG cards); the chosen chip by default the first one shown.
 // 0.15.0 (WP40, the designer's board): the lane 158, tiles 104 by 44 from x 44, one settings card 96 high for the chosen
-// tile, Sync, Retrigger and One shot as upright switches. 0.25.0 (D604): the lane from 20, 1240 wide, the tiles from 48.
+// tile, Sync, Retrigger and One shot as upright switches. 0.25.0 (D604): the lane from 20, 1240 wide, the tiles from 48; 0.29.0 (D634): the eye
+// button 44 square at 48, the tiles from 98.
 // 0.25.0 (D604, the designer's page "Consolidate master stuff"): no lid; the Editor view's first lane 10 under the bar
 // (232 + 48), Controls and Play hidden here, so the modulation lane at 525 and the window 910 (ViewState::designHeight);
 // the lane's label "Layer A modulation".
@@ -231,7 +232,7 @@ public:
         const auto effectsLabel = area("rack.A.effects");
         expectEquals(effectsLabel.getY(), laneTop + 158 + 10, "the effects lane 10 under the modulation lane");
         const auto strip = drawnBy(board.rack().strip());
-        if (const auto label = firstOf(strip, "label", "Layer A modulation")) // 0.25.0 (D604): the designer's words
+        if (const auto label = firstOf(strip, "label", "Mods")) // 0.29.0: the designer's tag (0.25.0: "Layer A modulation")
         {
             expectWithinAbsoluteError(label->getX(), 20.0f, 0.01f, "the strip at the lane's left, x 20 (0.25.0), as every lane's");
             expectWithinAbsoluteError(label->getWidth(), 22.0f, 0.01f, "22 wide");
@@ -239,7 +240,7 @@ public:
             expectWithinAbsoluteError(label->getHeight(), 158.0f, 0.01f, "the lane's 158");
         }
         else
-            expect(false, "the lane's label \"Layer A modulation\" drawn");
+            expect(false, "the lane's label \"Mods\" drawn");
         bool laneDrawn = false;
         for (const auto& p : strip)
             if (p.kind == "lane" && std::abs(p.area.getY() - static_cast<float>(laneTop)) < 0.01f)
@@ -257,9 +258,9 @@ public:
         expectEquals(panel.designHeight(), 908, "the Editor view: 908, Controls and Play hidden (0.25.1: 232 + 47 + 523 + 12 + 26 + 68)");
         expectEquals(board.hintLine().getY(), effectsLabel.getBottom() + 12, "the hint line 12 under the effects lane, the last (WP40; 0.25.1)");
 
-        beginTest("The tiles 104 by 44 from x 48, 6 apart; \"+ Add modulator\" 150 wide after them (0.15.0; 0.25.0: from 48)");
+        beginTest("The tiles 104 by 44 from x 98, 6 apart; \"+ Add modulator\" 150 wide after them (0.15.0; 0.29.0: from 98, after the eye)");
         const auto chips = shownChips(board);
-        int x = 48;
+        int x = 98; // 0.29.0 (D634): 48 + the eye's 44 + 6
         juce::Rectangle<int> last;
         for (const auto& key : chips)
         {
@@ -326,10 +327,10 @@ public:
         }
         expect(panel.clickForMcp("source." + expected[0]).startsWith("Clicked"), "the first chip chosen again");
 
-        beginTest("The card folded: the lane 72 lower, the tiles kept");
+        beginTest("The card hidden by the Mods eye (0.29.0): the lane 102 lower, the tiles kept");
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(panel.designHeight(), 908 - 72, "folded: 96 becomes 24");
+        expectEquals(panel.designHeight(), 908 - 102, "hidden: the card's 96 and the 6 under it go");
         expectEquals(shownChips(board).joinIntoString(","), expected.joinIntoString(","), "the chips as before");
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
         panel.frameNow();
@@ -559,7 +560,7 @@ public:
             expect(! shownChips(board).contains("glfo2") && ! shownChips(board).contains("chaos"), "and the added ones");
         }
 
-        beginTest("13 sources in use: tiles 88 wide, eleven on the first line, the rest 50 lower; the window 50 taller (0.15.0)");
+        beginTest("13 sources in use: tiles 88 wide, ten on the first line (0.29.0: the eye takes 50), the rest 50 lower; the window 50 taller (0.15.0)");
         {
             useUntil(synth, panel, 13);
             const auto chips = shownChips(board);
@@ -571,13 +572,13 @@ public:
             {
                 const auto a = area("source." + chips[i]);
                 expectEquals(a.getWidth(), 88, chips[i] + " 88 wide");
-                expectEquals(a.getY(), i < 11 ? top : top + 50, chips[i] + (i < 11 ? " on the first line" : " on the second"));
-                // 0.25.0 (D604): from 48; the room 1208 still holds eleven of 88 (1058 / 94)
-                expectEquals(a.getX(), 48 + 94 * (i < 11 ? i : i - 11), chips[i] + " x");
+                expectEquals(a.getY(), i < 10 ? top : top + 50, chips[i] + (i < 10 ? " on the first line" : " on the second"));
+                // 0.29.0 (D634): from 98, after the eye; the line's room 50 less holds ten of 88 (eleven before)
+                expectEquals(a.getX(), 98 + 94 * (i < 10 ? i : i - 10), chips[i] + " x");
             }
             const auto add = area("source.add");
             expectEquals(add.getY(), top + 50, "the tile on the second line");
-            expectEquals(add.getX(), 48 + 94 * 2, "after the second line's chips");
+            expectEquals(add.getX(), 98 + 94 * 3, "after the second line's three chips");
             expectEquals(panel.designHeight(), 958, "0.25.1: 908 and 50");
             expectEquals(board.getHeight(), 958, "the board follows");
             expect(panel.clickForMcp("macros").startsWith("Clicked")); // 0.25.0: an alias of view.controls

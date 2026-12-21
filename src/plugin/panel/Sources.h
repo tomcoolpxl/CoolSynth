@@ -177,6 +177,13 @@ namespace coolsynth::panel
         static constexpr float stripWidth = 22.0f; // WP37: the name strip joined to the lane, 20 to 42, the lane's height
         static constexpr float chipsX = laneX + 28.0f, room = laneWidth - 32.0f, chipWidth = 104.0f, chipMin = 88.0f, chipGap = 6.0f, chipHeight = 44.0f;
         static constexpr float addWidth = 150.0f, lineStep = 50.0f, chipPad = 6.0f;
+        // 0.29.0 (the designer's note of 20 December, item 11): the eye button, a square as high as the tiles at the
+        // start of their row (his 44 by 44); the tiles 6 after it, their room 50 less
+        static constexpr float eyeSize = chipHeight, tilesX = chipsX + eyeSize + chipGap, tilesRoom = room - eyeSize - chipGap;
+        /** The eye button: hides or shows the chosen modulator's card (the view's modulatorRowFolded). */
+        [[nodiscard]] juce::Component& eyeButton();
+        /** True while the card is hidden: the eye struck through, its arrow down, only the tile row in the lane. */
+        [[nodiscard]] bool cardHidden() const;
         /** The chips' width and how many go on a line, for `count` chips (WP29's modLane()). */
         [[nodiscard]] static float chipWidthFor(int count);
         [[nodiscard]] static int perLineFor(int count);
@@ -191,6 +198,7 @@ namespace coolsynth::panel
     private:
         friend class Chip;
         friend class AddTile;
+        class EyeButton;
         /** Reads which sources the layer uses and their settings, which chips show and where; true when the kept image
             must be made again. */
         bool refresh();
@@ -200,6 +208,7 @@ namespace coolsynth::panel
         Rack& rack;
         std::vector<std::unique_ptr<Chip>> chips;
         std::unique_ptr<AddTile> adder;
+        std::unique_ptr<EyeButton> eye;                   // 0.29.0: drawn in the kept image, this takes its clicks
         coolsynth::synth::v3::LiveLayer lastLive {};
         float lastFollower = 0.0f;
         float top = 4.0f, laneHeight = 170.0f;
