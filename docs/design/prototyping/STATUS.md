@@ -168,6 +168,45 @@ This section is newer than the one above and wins where they differ.
   - A prototype may redraw any of these; the owner decides.
   - The kit's panel page shows this layout as 0.25.0 has it (see the kit's line above).
 
+## Pull request 3: the designer's corrections and changes of 20 December 2026 (2026-12-21)
+
+- From the designer's cloud agent, through the Claude GitHub App on the owner's account (D631): the first pull request to come that way.
+- Content: one new folder, `prototypes/2026-12-20-designer-notes/`, with his note `designer-notes-2026-12-20.txt` (13 numbered items), a page (`index.html`, `look.js`, `page.js`, drawn with the kit) and nine screenshots.
+- Check: "prototype check" green on GitHub. One folder added, nothing else changed. The page's two scripts read by the lead: no network calls, nothing kept, no text run as code; `look.js` only sets the Mods colour on the kit's light look.
+- Handled: merged by the lead as 61dc5c94 on 2026-12-21.
+- Evidence
+  - The screenshots: `1-editor-as-it-opens.png`, `2-play-all-off.png`, `3-play-arp-euclid-chord-learning.png`, `4-play-euclid-off-builtin-chord.png`, `5-folded-cards-mods-hidden-scope-locked.png`, `6-mods-velocity-selected.png`, `7-play-and-editor-together.png`, `8-knob-rings-close-up-4x.png`, `9-matrix-tab.png`.
+  - The page was made against the facts of 0.28.0; the note was written from 0.27.0. Nothing between the two touches its items.
+  - Light look only; the page takes the dark look off.
+- Asked by the designer on 21 December, not in the note
+  - Voices as one row for now: the A | B choice, then its seven knobs.
+  - The Play lanes' cards start 6 after the name tag (the app: 2).
+  - The Mods section in #ffcc00 instead of the light blue, the Matrix tab following.
+  - Knob rings without the faint dark line along the coloured arc.
+- What the pull request leaves open
+  - Items 3 and 4 are not drawn.
+  - Item 2's live trace is not shown; the page pins the module with fixed traces.
+  - Item 5's Undo and item 8's chord playing are not shown.
+  - Item 6 is engine work.
+  - Item 12's question for the owner: saved sounds that use Ratchet chance or Accent amount.
+  - Every tag that has a short name came out shortened in the pinned row, so item 5's rule reads as "always short".
+  - Arp and Chord leave 55 px on the page; the note says 49.
+- What the app does today, in short (the code read on 2026-12-21)
+  - Corrections of parts built otherwise than his design: the padlock freezes the picture (item 2; the app took his own page's words for it), the pinned knob's number inverts (3), the knob's × (4, not yet found in the code), the pinned slot's × sits bottom right and macros have none (5), the knob's dark track shows under the arc.
+  - Panel changes with no earlier decision against them: the lane tags (9), the Mods eye button (11; today the card folds to a line), the Play layout (13; all three lanes sit on one row today), Voices in one row, the cards' inset, the Mods colour.
+  - Called corrections in the note, but the owner's picks in the app: the pattern screen and the chord's key display (D604, "Keep all, in his style") and the folded card's 58 strip (D545).
+  - Engine work: the thirteen divisions (6; six today), Offset (7; Rotation runs 0 to 15 today), three custom chords (8; one learned chord of five notes today, fourteen choices becoming sixteen), and the new arp (12), which ends Own arp (D380, D194).
+  - Factory sounds touched by item 12, of 219: Ratchet and its chance in 4 (Dulcimer Rain, Tremolo Garden, Rolling Tines, Ratchet Run), Accent in 1 (Ratchet Run), Own arp in 4 (Dulcimer Rain, Tremolo Garden, Mallet Clocks, Sea Pad), Euclidean in 2 (Mallet Clocks, Euclid Pulse), New patterns, Latch and Rotation in none.
+- Open decisions for the owner
+  - Which items go into the app, and how they are grouped: corrections and panel changes first and the new arp as a later sound release, corrections only, or all at once.
+  - Item 12: what happens to saved sounds that use Ratchet or Accent: kept playing off the panel, reset and the four factory sounds redone, or kept behind the Arp card's arrow.
+  - Item 12: one arp for the sound in place of Own arp (D380, D194): with a switch per layer for which layers it plays, as drawn, or Own arp kept.
+  - Items 6 and 7: how the new divisions and Offset meet saved sounds and host automation: added at the end with the panel in his order, a new parameter in his order, or reordered in place.
+  - Items 1 and 8: the pattern screen and the chord's key display taken out, undoing part of D604, or the screen kept.
+  - Item 10: his folded card with its picture and "Open ›", undoing D545, or the 58 strip kept.
+  - The Mods colour: #ffcc00 on the tag and the Matrix tab only, on the LFOs too, or a question to the designer first, since Step seq's tiles in the same section are #ffd166.
+  - Item 5: short names on every pinned tag that has one, or only where the full name comes too close to the ×.
+
 ## Built before this file existed (D557, D558)
 
 - From the lead and its workers, pushed to `main` without a pull request: the facts (bbe273e), the kit and the template (ece5972), the entry file, the hand-over note and the check (2a69d50), the kit as a release download and the doc lines (e308e01).
