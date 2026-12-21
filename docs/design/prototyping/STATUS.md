@@ -206,6 +206,15 @@ This section is newer than the one above and wins where they differ.
   - Item 10: his folded card with its picture and "Open ›", undoing D545, or the 58 strip kept.
   - The Mods colour: #ffcc00 on the tag and the Matrix tab only, on the LFOs too, or a question to the designer first, since Step seq's tiles in the same section are #ffd166.
   - Item 5: short names on every pinned tag that has one, or only where the full name comes too close to the ×.
+- The owner's answers (2026-12-21, D633), each from a pick list with the thing in the Browser pane
+  - Everything in one release: 0.29.0 holds the whole note.
+  - Item 10: his folded card.
+  - Items 1 and 8: the pattern screen and the chord's keyboard are taken out and their code is kept. The designer is not asked to draw a place for them; the owner parked a possible later view for a player who wants to see chords and the arp.
+  - The Mods colour: all of Mods is #ffcc00, as his page shows. The step sequencer gets a colour of its own so it still differs from the LFOs: lime green, about #b6e04a, the lead's pick on the owner's word; the shade is settled against the real panel.
+  - Item 5: always the short name where one exists.
+  - Item 12: one arp for the sound, with a switch per layer for whether the arp plays that layer. The two switches are not on his page; the lead places them, and the picture goes here when built.
+  - Item 12, his question: Ratchet and Accent are removed from the engine too; a sound that used them loads without them, and Dulcimer Rain, Tremolo Garden, Rolling Tines and Ratchet Run are made again.
+  - Items 6 and 7, the lead's call by the app's standing rule: the new divisions go at the end of the host's list and the panel shows them in his order; Offset is a new parameter and Rotation is converted on load.
 
 ## Built before this file existed (D557, D558)
 

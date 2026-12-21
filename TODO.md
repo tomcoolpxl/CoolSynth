@@ -44,6 +44,8 @@ Left open by 0.28.0's End (D630):
 - End's idle rule misses a folder on Keymap whose files name no notes (it plays as Kit, each file to its own end).
 - Nobody has heard End, nor seen its mark on the card's small screen at its own size.
 
+Parked by the owner (2026-12-21), with the designer's note of 20 December: the arp's pattern screen (`ArpScreen`) and the Chord card's small keyboard leave the panel when his Play row is built, but their code stays in the repository. The designer is not asked to draw a place for them. The owner's idea for later: a view for a player who wants to see chords and the arp's pattern, perhaps a beginner's view, switched on in the settings. Nothing to build until he names it.
+
 Left open by 0.27.0 (D626), built but not tagged:
 - On the Mac the app test program fails in three places, none in the release's files: 'Ctrl+Z undid the load' (Playing without a keyboard (0.9.5), letters with Ctrl); the Prototyping facts' settings.json and FACTS.md read differently than the committed ones; '0.18.2: the faster panel, the same pixels', a Matrix list notch redrawn in place, 9583 pixels differ, three checks. The Mac's tests had not run for weeks.
 - The Audio Unit is built and checked only on GitHub's Mac: auval passed there ("AU VALIDATION SUCCEEDED", aumu Csyn
