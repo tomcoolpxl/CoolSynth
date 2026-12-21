@@ -13192,3 +13192,17 @@ The designer reported from Bitwig that the arp stayed silent in a sound of his o
 - Not picked: no layer choice at all (the designer's wish; three factory sounds arpeggiate one layer under a held one), keeping the switches with a repair on Arp on, postponing.
 - Two host parameters become one; a sound saved with both off loads as A+B (D635: no care for older DAW projects).
 - Not built: it waits for the owner's release list. Also found and parked in TODO.md: the arp loses a key ended and struck again on the same sample, as a DAW clip does.
+
+## D641: 0.31.0's list: the designer's ten points of 21 December and the arp's layer choice (2026-12-21)
+
+The owner, after the designer's pull request 4 was merged: "together with the ARP, the A plus B question ... do all that for the next release". The list is the ten points of `docs/design/prototyping/prototypes/2026-12-21-designer-answers/designer-notes-2026-12-21.txt` and D640.
+
+- The owner's picks, by pick list:
+  - The effects row: Fx and Master fx keep today's widths until Master fx holds more than four effects; then each takes half the row, as the designer drew. Not picked: his halves always, today's widths always, postponing.
+  - EG Target's Cutoff moves the cutoff of every filter of the layer, and the three factory sounds this changes (Acid, Clav Keys, Tine Clav) are left to change. Not picked: holding the three with a route of the opposite amount, the first filter only, postponing.
+- Settled by the lead, small:
+  - The on-screen keys start one octave lower, C0 to A6; the Octave buttons and the computer keys stay as they are.
+  - The arp's layer choice is three small buttons A, B, A+B beside the Arp's On switch, in the form of the Voices row's A and B buttons; the designer may redraw it.
+  - A saved sound with Target Pitch 2 loads as Pitch, with Cutoff + Pitch 2 as C + P; no factory sound uses either. Its amount is not converted (D635).
+  - With the row in halves, an effect that is added or opened where the section is full opens, and the others in that section fold (his rule for adding, applied to opening by hand too).
+- Parked, not in this release: the arp losing a key ended and struck again on the same sample (TODO.md).
