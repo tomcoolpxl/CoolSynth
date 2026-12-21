@@ -332,7 +332,7 @@ private:
 
     void hostNames()
     {
-        beginTest("The DAW's names of Octave and Resonance as in 0.11.1");
+        beginTest("The DAW's names of Octave and Resonance as in 0.11.1, the place in the panel's words since 0.30.0");
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(juce::jmax(0, smallRules::soundNamed("Supersaw")));
         smallRules::typical(*synth);
@@ -347,7 +347,7 @@ private:
         };
         // 0.11.1's names for these parameters (HostNamesTests' rule: the place first, the setting's whole word); Octave a
         // source slot's fixed parameter, pX.gN.oct
-        for (const auto& [id, name] : { std::pair<juce::String, juce::String> { "pA.g1.oct", "A G1 Octave" }, { "pA.g2.oct", "A G2 Octave" }, { "pB.g3.oct", "B G3 Octave" } })
+        for (const auto& [id, name] : { std::pair<juce::String, juce::String> { "pA.g1.oct", "A Source 1 Octave" }, { "pA.g2.oct", "A Source 2 Octave" }, { "pB.g3.oct", "B Source 3 Octave" } })
         {
             auto* p = state.getParameter(id);
             expect(p != nullptr, id + " exists");
@@ -358,11 +358,11 @@ private:
         expect(ladderRes.isNotEmpty(), "the Ladder's Resonance");
         if (auto* p = state.getParameter(ladderRes))
         {
-            expectEquals(p->getName(128), juce::String("A P1 Resonance"));
+            expectEquals(p->getName(128), juce::String("A Filter 1 Resonance"));
             expectEquals(p->getName(8), juce::String("Resonanc"), "VST3's short title: the setting alone, cut to 8");
         }
         if (auto* fx = state.getParameter("volumeFx"))
-            expectEquals(fx->getName(128), juce::String("Effects Volume"), "the third fader's DAW name stays");
+            expectEquals(fx->getName(128), juce::String("FX Send"), "the third fader's DAW name, the panel's word (0.30.0)");
     }
 };
 

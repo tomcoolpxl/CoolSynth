@@ -56,6 +56,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
 - Modulation
   - envelopes, LFOs, an envelope follower and a 16-step sequencer with slide and accent per step
   - a 24-slot matrix per layer
+  - in a CLAP host, the host's modulators move any continuous setting, a voice's own settings per note
 - Arpeggiator and chords
   - one arpeggiator for the sound, with a switch per layer
   - 11 patterns, 13 divisions with triplets and dotted, swing, chance

@@ -1,6 +1,6 @@
 # CoolSynth's facts for prototypes
 
-Version 0.29.0.
+Version 0.30.0.
 Generated from the code by the test group "Prototyping facts" (tests/PrototypingFactsTests.cpp): never edit by hand.
 After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and commit the result; without it the group fails while a file is stale.
 
@@ -235,14 +235,14 @@ have the same fields as the first.
 ### voice
 
 - pA.voice.glide: A Glide, 0 to 5000 ms, default 0
-- pA.voice.env2ToP1: A Env 2 to P1, -1 to 1 %, default 0.2
-- pA.voice.velToP1: A Velocity to P1, -1 to 1 %, default 0
+- pA.voice.env2ToP1: A EG Int, -1 to 1 %, default 0.2
+- pA.voice.velToP1: A Velocity to Cutoff, -1 to 1 %, default 0
 - pA.voice.glideMode: A Glide Mode, choice of 2: Time, Rate; default Time
 - pA.voice.glideDown: A Glide Down, 0.25 to 4, default 1
 - pA.voice.drift: A Drift, 0 to 25 ct, default 0
-- pA.voice.wheelToLfo1: A Wheel to LFO 1, 0 to 1 %, default 0
-- pA.voice.env2Target: A Env 2 Target, choice of 4: Cutoff, Pitch, Pitch 2, Cutoff + Pitch 2; default Cutoff
-- pA.voice.wheelToGlfo1: A Wheel to Global LFO 1, 0 to 1 %, default 0
+- pA.voice.wheelToLfo1: A Voice LFO 1 Wheel, 0 to 1 %, default 0
+- pA.voice.env2Target: A EG Target, choice of 4: Cutoff, Pitch, Pitch 2, Cutoff + Pitch 2; default Cutoff
+- pA.voice.wheelToGlfo1: A Layer LFO 1 Wheel, 0 to 1 %, default 0
 - pA.voice.accent: A Accent, 0 to 1 %, default 0
 - pA.voice.accentThreshold: A Accent Threshold, 1 to 127, default 100
 - pA.voice.slide: A Slide, 0 to 500 ms, default 0
@@ -251,12 +251,12 @@ have the same fields as the first.
 
 - brightness: Brightness, -1 to 1 %, default 0
 - space: Space, -1 to 1 %, default 0
-- volumeMaster: Master Volume, 0 to 1 dB, default 1 (shown off to 0.0 dB)
-- arpInternalTempoBpm: Internal BPM, 40 to 240 BPM, default 120
+- volumeMaster: Volume, 0 to 1 dB, default 1 (shown off to 0.0 dB)
+- arpInternalTempoBpm: Tempo, 40 to 240 BPM, default 120
 - masterGainDb: Master Gain, -60 to 6 dB, default -6
 - volumeA: Layer A Volume, 0 to 1 dB, default 1 (shown off to 0.0 dB)
 - volumeB: Layer B Volume, 0 to 1 dB, default 1 (shown off to 0.0 dB)
-- volumeFx: Effects Volume, 0 to 1 dB, default 1 (shown off to 0.0 dB)
+- volumeFx: FX Send, 0 to 1 dB, default 1 (shown off to 0.0 dB)
 - masterBoost: Master Boost, 0 to 12 dB, default 0
 - soundOwnTempo: Own Tempo, off or on, default off
 
@@ -268,9 +268,9 @@ have the same fields as the first.
 - part.balance: Layer Balance, -1 to 1, default 0 (shown A 100% to B 100%)
 - part.detune: Layer Detune, 0 to 50 ct, default 0
 - part.spread: Layer Spread, 0 to 1 %, default 0
-- pA.mix.level: A Layer Level, -60 to 6 dB, default 0 (shown off to 6.0 dB)
-- pA.mix.pan: A Layer Pan, -1 to 1, default 0
-- pA.mix.transpose: A Layer Transpose, -36 to 36, default 0
+- pA.mix.level: A Amp Level, -60 to 6 dB, default 0 (shown off to 6.0 dB)
+- pA.mix.pan: A Amp Pan, -1 to 1, default 0
+- pA.mix.transpose: A Amp Pitch, -36 to 36, default 0
 - pA.mix.fine: A Layer Fine, -100 to 100 ct, default 0
 - pA.mix.keyLow: A Key Low, 0 to 127, default 0
 - pA.mix.keyHigh: A Key High, 0 to 127, default 59
@@ -290,10 +290,10 @@ have the same fields as the first.
 - arpChance: Arp Chance, 0 to 1 %, default 1
 - arpOffset: Arp Offset, -8 to 8, default 0
 - arpRhythm: Arp Euclid, choice of 2: Off, On; default Off
-- arpEuclideanSteps: Arp Trigger Length, 1 to 16, default 8
-- arpEuclideanPulses: Arp Triggers, 1 to 16, default 4
-- arpNoteSteps: Arp Note Length, 1 to 16, default 8
-- arpNotePulses: Arp Note Triggers, 1 to 16, default 4
+- arpEuclideanSteps: Arp Trigger Loop Length, 1 to 16, default 8
+- arpEuclideanPulses: Arp Trigger Loop Triggers, 1 to 16, default 4
+- arpNoteSteps: Arp Note Loop Length, 1 to 16, default 8
+- arpNotePulses: Arp Note Loop Triggers, 1 to 16, default 4
 - pA.arpLayer: A Arp, off or on, default on
 
 ### chord
@@ -319,32 +319,32 @@ have the same fields as the first.
 
 ### envelope
 
-- pA.env1.delay: A Env 1 Delay, 0 to 5000 ms, default 0
-- pA.env1.attack: A Env 1 Attack, 0.5 to 10000 ms, default 2
-- pA.env1.hold: A Env 1 Hold, 0 to 5000 ms, default 0
-- pA.env1.decay: A Env 1 Decay, 1 to 20000 ms, default 300
-- pA.env1.sustain: A Env 1 Sustain, 0 to 1 %, default 1
-- pA.env1.release: A Env 1 Release, 1 to 20000 ms, default 300
-- pA.env1.attackCurve: A Env 1 Attack Curve, -1 to 1, default -0.3
-- pA.env1.decayCurve: A Env 1 Decay Curve, -1 to 1, default -0.6
-- pA.env1.releaseCurve: A Env 1 Release Curve, -1 to 1, default -0.6
-- pA.env1.velocity: A Env 1 Velocity, 0 to 1 %, default 1
-- pA.env1.keyTime: A Env 1 Key Time, 0 to 1 %, default 0
-- pA.env1.loop: A Env 1 Loop, off or on, default off
-- pA.env1.oneShot: A Env 1 One Shot, off or on, default off
-- pA.env2.delay: A Env 2 Delay, 0 to 5000 ms, default 0
-- pA.env2.attack: A Env 2 Attack, 0.5 to 10000 ms, default 2
-- pA.env2.hold: A Env 2 Hold, 0 to 5000 ms, default 0
-- pA.env2.decay: A Env 2 Decay, 1 to 20000 ms, default 400
-- pA.env2.sustain: A Env 2 Sustain, 0 to 1 %, default 0.3
-- pA.env2.release: A Env 2 Release, 1 to 20000 ms, default 400
-- pA.env2.attackCurve: A Env 2 Attack Curve, -1 to 1, default -0.3
-- pA.env2.decayCurve: A Env 2 Decay Curve, -1 to 1, default -0.6
-- pA.env2.releaseCurve: A Env 2 Release Curve, -1 to 1, default -0.6
-- pA.env2.velocity: A Env 2 Velocity, 0 to 1 %, default 0
-- pA.env2.keyTime: A Env 2 Key Time, 0 to 1 %, default 0
-- pA.env2.loop: A Env 2 Loop, off or on, default off
-- pA.env2.oneShot: A Env 2 One Shot, off or on, default off
+- pA.env1.delay: A Amp EG Delay, 0 to 5000 ms, default 0
+- pA.env1.attack: A Amp EG Attack, 0.5 to 10000 ms, default 2
+- pA.env1.hold: A Amp EG Hold, 0 to 5000 ms, default 0
+- pA.env1.decay: A Amp EG Decay, 1 to 20000 ms, default 300
+- pA.env1.sustain: A Amp EG Sustain, 0 to 1 %, default 1
+- pA.env1.release: A Amp EG Release, 1 to 20000 ms, default 300
+- pA.env1.attackCurve: A Amp EG Attack Curve, -1 to 1, default -0.3
+- pA.env1.decayCurve: A Amp EG Decay Curve, -1 to 1, default -0.6
+- pA.env1.releaseCurve: A Amp EG Release Curve, -1 to 1, default -0.6
+- pA.env1.velocity: A Amp EG Velocity, 0 to 1 %, default 1
+- pA.env1.keyTime: A Amp EG Key Time, 0 to 1 %, default 0
+- pA.env1.loop: A Amp EG Loop, off or on, default off
+- pA.env1.oneShot: A Amp EG One Shot, off or on, default off
+- pA.env2.delay: A EG Delay, 0 to 5000 ms, default 0
+- pA.env2.attack: A EG Attack, 0.5 to 10000 ms, default 2
+- pA.env2.hold: A EG Hold, 0 to 5000 ms, default 0
+- pA.env2.decay: A EG Decay, 1 to 20000 ms, default 400
+- pA.env2.sustain: A EG Sustain, 0 to 1 %, default 0.3
+- pA.env2.release: A EG Release, 1 to 20000 ms, default 400
+- pA.env2.attackCurve: A EG Attack Curve, -1 to 1, default -0.3
+- pA.env2.decayCurve: A EG Decay Curve, -1 to 1, default -0.6
+- pA.env2.releaseCurve: A EG Release Curve, -1 to 1, default -0.6
+- pA.env2.velocity: A EG Velocity, 0 to 1 %, default 0
+- pA.env2.keyTime: A EG Key Time, 0 to 1 %, default 0
+- pA.env2.loop: A EG Loop, off or on, default off
+- pA.env2.oneShot: A EG One Shot, off or on, default off
 - pA.env3.delay: A Env 3 Delay, 0 to 5000 ms, default 0
 - pA.env3.attack: A Env 3 Attack, 0.5 to 10000 ms, default 5
 - pA.env3.hold: A Env 3 Hold, 0 to 5000 ms, default 0
@@ -358,91 +358,91 @@ have the same fields as the first.
 - pA.env3.keyTime: A Env 3 Key Time, 0 to 1 %, default 0
 - pA.env3.loop: A Env 3 Loop, off or on, default off
 - pA.env3.oneShot: A Env 3 One Shot, off or on, default off
-- pA.env1.times: A Env 1 Times, 0.0625 to 16 %, default 1
-- pA.env2.times: A Env 2 Times, 0.0625 to 16 %, default 1
+- pA.env1.times: A Amp EG Times, 0.0625 to 16 %, default 1
+- pA.env2.times: A EG Times, 0.0625 to 16 %, default 1
 - pA.env3.times: A Env 3 Times, 0.0625 to 16 %, default 1
 
 ### lfo
 
-- pA.lfo1.shape: A LFO 1 Shape, choice of 8: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps; default Sine
-- pA.lfo1.rate: A LFO 1 Rate, 0.01 to 50 Hz, default 2
-- pA.lfo1.sync: A LFO 1 Sync, off or on, default off
-- pA.lfo1.division: A LFO 1 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
-- pA.lfo1.phase: A LFO 1 Phase, 0 to 360 °, default 0
-- pA.lfo1.retrigger: A LFO 1 Retrigger, off or on, default on
-- pA.lfo1.delay: A LFO 1 Delay, 0 to 10000 ms, default 0
-- pA.lfo1.fade: A LFO 1 Fade In, 0 to 10000 ms, default 0
-- pA.lfo1.oneShot: A LFO 1 One Shot, off or on, default off
-- pA.lfo2.shape: A LFO 2 Shape, choice of 8: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps; default Sine
-- pA.lfo2.rate: A LFO 2 Rate, 0.01 to 50 Hz, default 2
-- pA.lfo2.sync: A LFO 2 Sync, off or on, default off
-- pA.lfo2.division: A LFO 2 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
-- pA.lfo2.phase: A LFO 2 Phase, 0 to 360 °, default 0
-- pA.lfo2.retrigger: A LFO 2 Retrigger, off or on, default on
-- pA.lfo2.delay: A LFO 2 Delay, 0 to 10000 ms, default 0
-- pA.lfo2.fade: A LFO 2 Fade In, 0 to 10000 ms, default 0
-- pA.lfo2.oneShot: A LFO 2 One Shot, off or on, default off
+- pA.lfo1.shape: A Voice LFO 1 Shape, choice of 8: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps; default Sine
+- pA.lfo1.rate: A Voice LFO 1 Rate, 0.01 to 50 Hz, default 2
+- pA.lfo1.sync: A Voice LFO 1 Sync, off or on, default off
+- pA.lfo1.division: A Voice LFO 1 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
+- pA.lfo1.phase: A Voice LFO 1 Phase, 0 to 360 °, default 0
+- pA.lfo1.retrigger: A Voice LFO 1 Retrigger, off or on, default on
+- pA.lfo1.delay: A Voice LFO 1 Delay, 0 to 10000 ms, default 0
+- pA.lfo1.fade: A Voice LFO 1 Fade, 0 to 10000 ms, default 0
+- pA.lfo1.oneShot: A Voice LFO 1 One Shot, off or on, default off
+- pA.lfo2.shape: A Voice LFO 2 Shape, choice of 8: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps; default Sine
+- pA.lfo2.rate: A Voice LFO 2 Rate, 0.01 to 50 Hz, default 2
+- pA.lfo2.sync: A Voice LFO 2 Sync, off or on, default off
+- pA.lfo2.division: A Voice LFO 2 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
+- pA.lfo2.phase: A Voice LFO 2 Phase, 0 to 360 °, default 0
+- pA.lfo2.retrigger: A Voice LFO 2 Retrigger, off or on, default on
+- pA.lfo2.delay: A Voice LFO 2 Delay, 0 to 10000 ms, default 0
+- pA.lfo2.fade: A Voice LFO 2 Fade, 0 to 10000 ms, default 0
+- pA.lfo2.oneShot: A Voice LFO 2 One Shot, off or on, default off
 
 ### layerLfo
 
-- pA.glfo1.shape: A Global LFO 1 Shape, choice of 8: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps; default Sine
-- pA.glfo1.rate: A Global LFO 1 Rate, 0.01 to 50 Hz, default 2
-- pA.glfo1.sync: A Global LFO 1 Sync, off or on, default on
-- pA.glfo1.division: A Global LFO 1 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
-- pA.glfo1.phase: A Global LFO 1 Phase, 0 to 360 °, default 0
-- pA.glfo1.retrigger: A Global LFO 1 Retrigger, off or on, default off
-- pA.glfo1.delay: A Global LFO 1 Delay, 0 to 10000 ms, default 0
-- pA.glfo1.fade: A Global LFO 1 Fade In, 0 to 10000 ms, default 0
-- pA.glfo1.oneShot: A Global LFO 1 One Shot, off or on, default off
-- pA.glfo2.shape: A Global LFO 2 Shape, choice of 8: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps; default Sine
-- pA.glfo2.rate: A Global LFO 2 Rate, 0.01 to 50 Hz, default 2
-- pA.glfo2.sync: A Global LFO 2 Sync, off or on, default on
-- pA.glfo2.division: A Global LFO 2 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
-- pA.glfo2.phase: A Global LFO 2 Phase, 0 to 360 °, default 0
-- pA.glfo2.retrigger: A Global LFO 2 Retrigger, off or on, default off
-- pA.glfo2.delay: A Global LFO 2 Delay, 0 to 10000 ms, default 0
-- pA.glfo2.fade: A Global LFO 2 Fade In, 0 to 10000 ms, default 0
-- pA.glfo2.oneShot: A Global LFO 2 One Shot, off or on, default off
+- pA.glfo1.shape: A Layer LFO 1 Shape, choice of 8: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps; default Sine
+- pA.glfo1.rate: A Layer LFO 1 Rate, 0.01 to 50 Hz, default 2
+- pA.glfo1.sync: A Layer LFO 1 Sync, off or on, default on
+- pA.glfo1.division: A Layer LFO 1 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
+- pA.glfo1.phase: A Layer LFO 1 Phase, 0 to 360 °, default 0
+- pA.glfo1.retrigger: A Layer LFO 1 Retrigger, off or on, default off
+- pA.glfo1.delay: A Layer LFO 1 Delay, 0 to 10000 ms, default 0
+- pA.glfo1.fade: A Layer LFO 1 Fade, 0 to 10000 ms, default 0
+- pA.glfo1.oneShot: A Layer LFO 1 One Shot, off or on, default off
+- pA.glfo2.shape: A Layer LFO 2 Shape, choice of 8: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Random, Steps; default Sine
+- pA.glfo2.rate: A Layer LFO 2 Rate, 0.01 to 50 Hz, default 2
+- pA.glfo2.sync: A Layer LFO 2 Sync, off or on, default on
+- pA.glfo2.division: A Layer LFO 2 Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/4
+- pA.glfo2.phase: A Layer LFO 2 Phase, 0 to 360 °, default 0
+- pA.glfo2.retrigger: A Layer LFO 2 Retrigger, off or on, default off
+- pA.glfo2.delay: A Layer LFO 2 Delay, 0 to 10000 ms, default 0
+- pA.glfo2.fade: A Layer LFO 2 Fade, 0 to 10000 ms, default 0
+- pA.glfo2.oneShot: A Layer LFO 2 One Shot, off or on, default off
 
 ### matrix
 
 - pA.mod1.src: A Mod 1 Source, choice of 31: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
-- pA.mod1.dst: A Mod 1 Destination, choice of 98: Off, Pitch, VCA, Pan, LFO 1 Rate, LFO 2 Rate, G1 Pitch, G1 Level, G1 Pan, G1 Amount, G1 Param 1, G1 Param 2 and 86 more; default Off
+- pA.mod1.dst: A Mod 1 Target, choice of 98: Off, Pitch, VCA, Pan, LFO 1 Rate, LFO 2 Rate, G1 Pitch, G1 Level, G1 Pan, G1 Amount, G1 Param 1, G1 Param 2 and 86 more; default Off
 - pA.mod1.amount: A Mod 1 Amount, -1 to 1 %, default 0
-- pA.mod1.via: A Mod 1 Via, choice of 31: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
+- pA.mod1.via: A Mod 1 Scaled by, choice of 31: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
 - pA.mod1.curve: A Mod 1 Curve, choice of 6: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized; default Linear
 - pA.fx1.src: A FX Route 1 Source, choice of 31: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
-- pA.fx1.dst: A FX Route 1 Destination, choice of 145: Off, I1 Param 1, I1 Param 2, I1 Param 3, I1 Param 4, I1 Param 5, I1 Param 6, I1 Param 7, I1 Param 8, I1 Param 9, I1 Param 10, I1 Param 11 and 133 more; default Off
+- pA.fx1.dst: A FX Route 1 Target, choice of 145: Off, I1 Param 1, I1 Param 2, I1 Param 3, I1 Param 4, I1 Param 5, I1 Param 6, I1 Param 7, I1 Param 8, I1 Param 9, I1 Param 10, I1 Param 11 and 133 more; default Off
 - pA.fx1.amount: A FX Route 1 Amount, -1 to 1 %, default 0
-- pA.fx1.via: A FX Route 1 Via, choice of 31: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
+- pA.fx1.via: A FX Route 1 Scaled by, choice of 31: Off, Velocity, Release Velocity, Key, Note Random, Aftertouch, MPE Pressure, MPE Slide, Drift, Env 1, Env 2, Env 3 and 19 more; default Off
 - pA.fx1.curve: A FX Route 1 Curve, choice of 6: Linear, Unipolar, Exponential, Logarithmic, S-Curve, Quantized; default Linear
 - pA.mod1.bypass: A Mod 1 Bypass, off or on, default off
 - pA.fx1.bypass: A FX Route 1 Bypass, off or on, default off
 
 ### layerEnvelope
 
-- pA.genv.delay: A GEnv Delay, 0 to 60000 ms, default 0
-- pA.genv.attack: A GEnv Attack, 0.5 to 60000 ms, default 1000
-- pA.genv.hold: A GEnv Hold, 0 to 60000 ms, default 0
-- pA.genv.decay: A GEnv Decay, 1 to 60000 ms, default 1000
-- pA.genv.sustain: A GEnv Sustain, 0 to 1 %, default 1
-- pA.genv.release: A GEnv Release, 1 to 60000 ms, default 1000
-- pA.genv.attackCurve: A GEnv Attack Curve, -1 to 1, default 0
-- pA.genv.decayCurve: A GEnv Decay Curve, -1 to 1, default -0.6
-- pA.genv.releaseCurve: A GEnv Release Curve, -1 to 1, default -0.6
-- pA.genv.loop: A GEnv Loop, off or on, default off
-- pA.genv.sync: A GEnv Sync, off or on, default off
-- pA.genv.trigger: A GEnv Trigger, choice of 2: First Note, Every Note; default First Note
-- pA.genv.times: A GEnv Times, 0.0625 to 16 %, default 1
+- pA.genv.delay: A Layer env Delay, 0 to 60000 ms, default 0
+- pA.genv.attack: A Layer env Attack, 0.5 to 60000 ms, default 1000
+- pA.genv.hold: A Layer env Hold, 0 to 60000 ms, default 0
+- pA.genv.decay: A Layer env Decay, 1 to 60000 ms, default 1000
+- pA.genv.sustain: A Layer env Sustain, 0 to 1 %, default 1
+- pA.genv.release: A Layer env Release, 1 to 60000 ms, default 1000
+- pA.genv.attackCurve: A Layer env Attack Curve, -1 to 1, default 0
+- pA.genv.decayCurve: A Layer env Decay Curve, -1 to 1, default -0.6
+- pA.genv.releaseCurve: A Layer env Release Curve, -1 to 1, default -0.6
+- pA.genv.loop: A Layer env Loop, off or on, default off
+- pA.genv.sync: A Layer env Sync, off or on, default off
+- pA.genv.trigger: A Layer env Trigger, choice of 2: First Note, Every Note; default First Note
+- pA.genv.times: A Layer env Times, 0.0625 to 16 %, default 1
 
 ### stepSequencer
 
 - pA.step.s1: A Step 1, -1 to 1, default 0
 - pA.step.slide1: A Step 1 Slide, off or on, default off
-- pA.step.division: A Step Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/16
-- pA.step.length: A Step Length, 1 to 16, default 16
-- pA.step.glide: A Step Glide, 0 to 1 %, default 0.5
-- pA.step.retrigger: A Step Retrigger, off or on, default on
+- pA.step.division: A Step Seq Division, choice of 16: 8 Bars, 4 Bars, 2 Bars, 1 Bar, 1/2, 1/2T, 1/4., 1/4, 1/4T, 1/8., 1/8, 1/8T and 4 more; default 1/16
+- pA.step.length: A Step Seq Length, 1 to 16, default 16
+- pA.step.glide: A Step Seq Glide, 0 to 1 %, default 0.5
+- pA.step.retrigger: A Step Seq Retrigger, off or on, default on
 - pA.step.accent1: A Step 1 Accent, off or on, default off
 - pA.step.accent2: A Step 2 Accent, off or on, default off
 - pA.step.accent3: A Step 3 Accent, off or on, default off
@@ -478,10 +478,10 @@ have the same fields as the first.
 
 ### follower
 
-- pA.follow.input: A Follower Input, choice of 2: This layer, Other layer; default This layer
-- pA.follow.attack: A Follower Attack, 0.1 to 1000 ms, default 10
-- pA.follow.release: A Follower Release, 1 to 5000 ms, default 200
-- pA.follow.gain: A Follower Gain, -24 to 24 dB, default 0
+- pA.follow.input: A Env Follower Input, choice of 2: This layer, Other layer; default This layer
+- pA.follow.attack: A Env Follower Attack, 0.1 to 1000 ms, default 10
+- pA.follow.release: A Env Follower Release, 1 to 5000 ms, default 200
+- pA.follow.gain: A Env Follower Gain, -24 to 24 dB, default 0
 
 ## The fonts
 

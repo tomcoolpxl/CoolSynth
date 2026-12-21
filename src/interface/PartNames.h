@@ -11,8 +11,9 @@
     "Saturator"; the stored type stays "Drive". A Grain effect in a layer that also holds a Grain source is "Grain FX"
     in words (inWords); its card and its chip keep "Grain".
 
-    Slots by their parameters' common start: "pA.g2", "pB.p1", "pA.i3", "f2" (a master effect). The words of the DAW,
-    of a controller's remote control pages (InterfaceModel::cardWhere) and of the MiniLab's screen keep the codes. */
+    Slots by their parameters' common start: "pA.g2", "pB.p1", "pA.i3", "f2" (a master effect). Since 0.30.0 the
+    controller's remote control pages (InterfaceModel::cardWhere) and the MiniLab's screen use these words too; the DAW
+    names a slot by its place, "A Filter 2" (hostPlaceOf). */
 namespace coolsynth::ui::names
 {
     /** The shown word of a stored type: section 0 a source, 1 a filter or shaper, 3 an effect (a layer's or the

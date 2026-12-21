@@ -7034,7 +7034,7 @@ namespace coolsynth::panel
 
     void Rack::toggleLamp(const CardView& v)
     {
-        // the slot's switch, one undo step named as the host names it ("A G1 On"), as Own arp's
+        // the slot's switch, one undo step named as the host names it ("A Source 1 On"), as Own arp's
         if (auto* on = lampOf(v))
             synth.performUndoableEdit(on->getName(64), [on, value = on->getValue() >= 0.5f ? 0.0f : 1.0f]
             {

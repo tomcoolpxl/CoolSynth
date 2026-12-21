@@ -34,9 +34,9 @@ namespace coolsynth::ui
 
         juce::String withoutPrefix(juce::String name)
         {
-            // "Env 1 Attack" -> "Attack": the slot is shown elsewhere
-            for (const auto* prefix : { "Env 1 ", "Env 2 ", "Env 3 ", "LFO 1 ", "LFO 2 " })
-                if (name.startsWith(prefix))
+            // "Amp EG Attack" -> "Attack": the slot is shown elsewhere
+            for (const auto* prefix : { "Amp EG ", "EG ", "Env 3 ", "Voice LFO 1 ", "Voice LFO 2 " })
+                if (name.startsWith(prefix) && name != "EG Int") // EG Int is the setting's whole name
                     return name.substring(static_cast<int>(std::strlen(prefix)));
             return name;
         }
@@ -2194,13 +2194,13 @@ namespace coolsynth::ui
             return (layered ? layer : juce::String("Master")) + " " + names::nameOf(state, slotPrefix);
         const auto number = slot.retainCharacters("0123456789");
         if (slot.startsWith("genv"))
-            return (layer + " Layer env").trim(); // 0.16.1: the designer's name; the DAW keeps Global Env
+            return (layer + " Layer env").trim(); // 0.16.1: the designer's name; the DAW's too since 0.30.0
         if (slot.startsWith("glfo"))
             return (layer + " Layer LFO " + number).trim();
-        if (slot.startsWith("env"))
-            return (layer + " Env " + number).trim();
+        if (slot.startsWith("env")) // the panel's words (0.30.0): "A Amp EG", "A EG", "A Env 3"
+            return (layer + " " + (number == "1" ? juce::String("Amp EG") : number == "2" ? juce::String("EG") : "Env " + number)).trim();
         if (slot.startsWith("lfo"))
-            return (layer + " LFO " + number).trim();
+            return (layer + " Voice LFO " + number).trim();
         return layer;
     }
 
@@ -2232,16 +2232,15 @@ namespace coolsynth::ui
             const auto section = slot[0] == 'g' ? Section::sources : slot[0] == 'p' ? Section::filters : Section::effects;
             // the slot's name by the one rule, "A · VA 2", "Master · Distortion" (0.11.0, WP34 bundle 3)
             const auto slotPrefix = (layered ? id.substring(0, 3) : juce::String()) + slot;
-            auto* type = parameter(slotPrefix + ".type");
-            return { layer + dot + (type != nullptr ? names::nameOf(state, slotPrefix) : slot.toUpperCase()), section };
+            return { layer + dot + names::nameOf(state, slotPrefix), section }; // "A · Filter 2" when empty, never a code
         }
         const auto number = slot.retainCharacters("0123456789");
         if (slot.startsWith("genv"))
             return { layer + dot + "Layer env", Section::modulation };
         if (slot.startsWith("glfo"))
             return { layer + dot + "Layer LFO " + number, Section::modulation };
-        if (slot.startsWith("env"))
-            return { layer + dot + "Env " + number, Section::modulation };
+        if (slot.startsWith("env")) // the cards' words (0.30.0): "A · Amp EG", "A · EG", "A · Env 3"
+            return { layer + dot + (number == "1" ? juce::String("Amp EG") : number == "2" ? juce::String("EG") : "Env " + number), Section::modulation };
         if (slot.startsWith("lfo"))
             return { layer + dot + "Voice LFO " + number, Section::modulation }; // 0.22.0 (D597)
         if (! layered)
@@ -2395,8 +2394,8 @@ namespace coolsynth::ui
         const auto slots = slotsOf(card.section, card.layer);
         if (card.slot < 0 || card.slot >= static_cast<int>(slots.size()))
             return layer;
-        const auto& slot = slots[static_cast<std::size_t>(card.slot)];
-        return (slot.code.startsWith("F") ? juce::String("Master") : layer) + dot + slot.code + " " + slot.typeName;
+        // the panel's place words, no slot code (0.30.0): "A · Ladder", "A · VA 2", "Master · Reverb", "A · Filter 2"
+        return names::placeOf(state, slots[static_cast<std::size_t>(card.slot)].typeId.upToLastOccurrenceOf(".", false, false));
     }
 
     juce::String InterfaceModel::panelWhere(const KnobsCard& card) const
@@ -3041,7 +3040,8 @@ namespace coolsynth::ui
             {
                 const auto& slot = slots[static_cast<std::size_t>(card.slot)];
                 where = slot.empty ? juce::String("empty") : slot.typeName;
-                slotWords = slot.code + " " + where;
+                // the slot by the panel's name, no code (0.30.0): "VA 2", "Ladder", "Filter 2" when empty
+                slotWords = names::nameOf(state, slot.typeId.upToLastOccurrenceOf(".", false, false));
             }
             where = (card.section == 3 && card.slot >= pv::partInsertSlots ? juce::String("Master") : layer) + dot + where;
         }

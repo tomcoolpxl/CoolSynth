@@ -147,13 +147,13 @@ public:
 
             // Type 0 (Filter): p1 is a logarithmic cutoff, p3 is unused.
             expect(p1->settingName() == "Cutoff");
-            expectEquals(p1->getName(64), juce::String("A G1 Cutoff"), "a host gets its place first (K16)");
+            expectEquals(p1->getName(64), juce::String("A Source 1 Cutoff"), "a host gets its place first (K16), in the panel's words");
             expect(p1->getText(0.5f, 64) == "632.5 Hz");
             expectWithinAbsoluteError(p1->getValueForText("632.5 Hz"), 0.5f, 1.0e-3f);
             expectWithinAbsoluteError(p1->getValueForText("2 kHz"), std::log(100.0f) / std::log(1000.0f), 1.0e-4f);
             expectWithinAbsoluteError(p1->get(), std::log(50.0f) / std::log(1000.0f), 1.0e-5f); // default 1000 Hz
             expect(p2->settingName() == "Resonance");
-            expect(p3->settingName() == "P3");
+            expect(p3->settingName() == "Unused 3", "no bare slot code (0.30.0): " + p3->settingName());
             expect(p3->getText(0.3f, 64) == "-");
             expect(! p3->isUsedByCurrentType());
 

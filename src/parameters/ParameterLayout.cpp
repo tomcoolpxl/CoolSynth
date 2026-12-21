@@ -199,11 +199,11 @@ namespace
             "Arp Euclid",
             juce::StringArray { "Off", "On" },
             static_cast<int>(ArpRhythmChoice::straight)));
-        group->addChild(intParameter(arpEuclideanSteps, "Arp Trigger Length", 1, 16, 8));
-        group->addChild(intParameter(arpEuclideanPulses, "Arp Triggers", 1, 16, 4));
+        group->addChild(intParameter(arpEuclideanSteps, "Arp Trigger Loop Length", 1, 16, 8));
+        group->addChild(intParameter(arpEuclideanPulses, "Arp Trigger Loop Triggers", 1, 16, 4));
         // the note loop: 8 and 4 as the trigger loop, so Euclid switched on in a fresh sound plays one rhythm
-        group->addChild(intParameter(arpNoteSteps, "Arp Note Length", 1, 16, 8));
-        group->addChild(intParameter(arpNotePulses, "Arp Note Triggers", 1, 16, 4));
+        group->addChild(intParameter(arpNoteSteps, "Arp Note Loop Length", 1, 16, 8));
+        group->addChild(intParameter(arpNotePulses, "Arp Note Loop Triggers", 1, 16, 4));
         // whether the arp plays layer A, layer B: on by default
         group->addChild(makeBoolParameter(arpLayerA, parameterVersionHint, "A Arp", true));
         group->addChild(makeBoolParameter(arpLayerB, parameterVersionHint, "B Arp", true));
@@ -217,7 +217,7 @@ namespace
         auto group = std::make_unique<juce::AudioProcessorParameterGroup>("tempo", "Tempo", " / ");
         group->addChild(std::make_unique<coolsynth::parameters::FloatParameter>(
             makeV2ParameterId(arpInternalTempoBpm),
-            "Internal BPM",
+            "Tempo",
             juce::NormalisableRange<float>(40.0f, 240.0f),
             120.0f,
             juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float value, int) { return formatBpm(value); })));
@@ -253,7 +253,7 @@ namespace
 
         // The four faders (D184); the master volume is in the Controls group, first in the list (D216).
         for (const auto& [id, name] : { std::pair { volumeA, "Layer A Volume" }, std::pair { volumeB, "Layer B Volume" },
-                                        std::pair { volumeFx, "Effects Volume" } })
+                                        std::pair { volumeFx, "FX Send" } })
             group->addChild(makeVolume(id, name));
         // Above the Master fader's top (D225): every preset is levelled to -20 LUFS, as gain staging advises; the
         // player can go up to 12 dB louder here, and nothing changes while it is at 0.
@@ -292,7 +292,7 @@ namespace
         group->addChild(pv::makeGlideParameter(pv::Part::a));
         group->addChild(makeCentred(brightness, "Brightness"));
         group->addChild(makeCentred(space, "Space"));
-        group->addChild(makeVolume(volumeMaster, "Master Volume"));
+        group->addChild(makeVolume(volumeMaster, "Volume"));
         return group;
     }
 }
@@ -327,7 +327,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout coolsynth::parameters::creat
                coolsynth::parameters::v3::makeAccentSlideGroup(),
                // and each layer's accent per step (0.23.0), after them
                coolsynth::parameters::v3::makeStepAccentGroup());
-    // and the sound's Own Tempo (0.23.0): a sound that brings its tempo (Internal BPM) to the app, after them
+    // and the sound's Own Tempo (0.23.0): a sound that brings its tempo (Tempo) to the app, after them
     {
         auto group = std::make_unique<juce::AudioProcessorParameterGroup>("soundTempo", "Sound Tempo", " / ");
         group->addChild(std::make_unique<juce::AudioParameterBool>(juce::ParameterID { "soundOwnTempo", coolsynth::parameters::ids::parameterVersionHint }, "Own Tempo", false));

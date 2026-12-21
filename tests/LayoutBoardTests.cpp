@@ -676,7 +676,8 @@ private:
         const auto spot = coolsynth::ui::clip::Spot::ofSource("glfo1", 0);
         expect(spot.has_value() && spot->label() == "A" + juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")) + "Layer LFO 1", "Copy's and Paste's notices");
         if (auto* p = o->synth->getValueTreeState().getParameter("pA.glfo1.rate"))
-            expect(p->getName(100).contains("Global LFO 1"), "the DAW's automation name unchanged: " + p->getName(100));
+            expect(p->getName(100) == "A Layer LFO 1 Rate" && ! p->getName(100).contains("Global LFO"),
+                   "the DAW's automation name in the panel's words (0.30.0): " + p->getName(100));
     }
 
     void matrixButton()
@@ -1048,7 +1049,7 @@ private:
 
     void names()
     {
-        beginTest("The names: the right lane Envelope, the global envelope Layer env in the panel; the DAW's names unchanged");
+        beginTest("The names: the right lane Envelope, the global envelope Layer env in the panel and, since 0.30.0, in the DAW");
         auto o = board40::open(1, false);
         if (o->panel == nullptr)
             return;
@@ -1060,7 +1061,7 @@ private:
         expect(genv != nullptr && genv->name == "Layer env" && coolsynth::panel::sources::lettered(*genv) == "Layer env", "the tile's and the menu's name");
         expect(synth.getModRoutings().sourceName(0, static_cast<int>(coolsynth::synth::v3::ModSource::genv)) == "Layer env", "the Matrix's source");
         if (auto* p = synth.getValueTreeState().getParameter("pA.genv.attack"))
-            expect(p->getName(100).contains("GEnv"), "the DAW's lane keeps its name: " + p->getName(100));
+            expect(p->getName(100) == "A Layer env Attack" && ! p->getName(100).contains("GEnv"), "the DAW's lane in the panel's words: " + p->getName(100));
         // the voices and the CPU reading on one line: the voices' room ends at the reading's first letter
         auto& board = panel.board();
         const auto voices = board40::areaOf(board, "voices"), load = board40::areaOf(board, "load");

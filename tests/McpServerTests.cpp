@@ -3201,9 +3201,9 @@ public:
         auto call = [&](const juce::String& arguments) { return server.handleMessage(request(33, "tools/call", json(arguments))); };
         (void) call(R"({"name":"set_slot_type","arguments":{"slot":"pA.p2","type":"Ladder"}})");
         const auto listed = firstText(call(R"({"name":"list_parameters","arguments":{"prefix":"pA.p2.p1"}})"));
-        expect(listed.startsWith("pA.p2.p1 | Cutoff | ") && listed.contains(" | in a DAW: A P2 Cutoff"), listed);
+        expect(listed.startsWith("pA.p2.p1 | Cutoff | ") && listed.contains(" | in a DAW: A Filter 2 Cutoff"), listed);
         const auto envelope = firstText(call(R"({"name":"list_parameters","arguments":{"prefix":"pB.env1.attack"}})"));
-        expect(envelope.contains(" | in a DAW: B Env 1 Attack"), envelope);
+        expect(envelope.contains(" | in a DAW: B Amp EG Attack"), envelope);
         panel->hostMenuForTesting = [](const juce::RangedAudioParameter&)
         {
             juce::PopupMenu host;
@@ -3218,7 +3218,7 @@ public:
         expect(firstText(call(R"({"name":"click","arguments":{"name":"card.A.P2.knob.1.menu"}})")).startsWith("Clicked"));
         expect(firstText(call(R"({"name":"click","arguments":{"name":"card.A.P2.knob.1.menu.Host"}})")).startsWith("Clicked"));
         const auto screen = firstText(call(R"({"name":"read_screen","arguments":{}})"));
-        expect(screen.contains("In your DAW: A P2 Cutoff") && screen.contains("Automation follows P2, whatever type it holds"), "read_screen says both lines");
+        expect(screen.contains("In your DAW: A Filter 2 Cutoff") && screen.contains("Automation follows Filter 2, whatever type it holds"), "read_screen says both lines");
         (void) call(R"({"name":"click","arguments":{"name":"escape"}})");
         panel->hostMenuForTesting = nullptr;
     }

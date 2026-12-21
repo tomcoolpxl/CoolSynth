@@ -2222,9 +2222,12 @@ namespace coolsynth::panel
     juce::String PlayStrip::pinnedSettingName(const juce::RangedAudioParameter& p)
     {
         auto name = pv::settingNameOf(p);
-        for (const auto* lead : { "Env 1 ", "Env 2 ", "Env 3 ", "LFO 1 ", "LFO 2 " }) // its slot is in its place, as knobName
-            if (name.startsWith(lead))
+        for (const auto* lead : { "Amp EG ", "EG ", "Env 3 ", "Voice LFO 1 ", "Voice LFO 2 " }) // its slot is in its place, as knobName
+            if (name.startsWith(lead) && name != "EG Int") // EG Int is the setting's whole name
+            {
                 name = name.substring(static_cast<int>(std::strlen(lead)));
+                break;
+            }
         return name;
     }
 

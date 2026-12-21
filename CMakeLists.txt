@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.22)
 set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "CoolSynth builds for Apple Silicon only (D234)")
 set(CMAKE_OSX_DEPLOYMENT_TARGET "13.0" CACHE STRING "The oldest macOS CoolSynth runs on (D234)")
 
-project(CoolSynth VERSION 0.29.0 LANGUAGES C CXX) # C as well: JUCE 9 builds zlib, libpng, libjpeg and libflac as C
+project(CoolSynth VERSION 0.30.0 LANGUAGES C CXX) # C as well: JUCE 9 builds zlib, libpng, libjpeg and libflac as C
 
 # The build settings every CoolSynth program shares come with the engine (D265).
 include(external/coolsynth-engine/cmake/CoolSynthFlags.cmake)
@@ -162,6 +162,7 @@ set(COOLSYNTH_SHARED_SOURCES
     src/ui/controls/Knob.cpp
     ${COOLSYNTH_KIT_SOURCES}
     src/plugin/RemoteControlPages.cpp
+    src/plugin/ClapHostModulation.cpp
     src/plugin/LiveState.cpp
     src/plugin/PreviewPhrases.cpp
     src/plugin/SampleChoices.cpp
@@ -257,6 +258,7 @@ if(BUILD_TESTING)
             tests/V3SliceTests.cpp
             tests/V3BankTests.cpp
             tests/HostedPluginTests.cpp
+            tests/HostedClapTests.cpp
             tests/ParameterRoundTripTests.cpp
             tests/KitTests.cpp
             tests/PanelModelTests.cpp
@@ -357,11 +359,16 @@ if(BUILD_TESTING)
             COOLSYNTH_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
             # The test program hosts the built VST3 as a DAW does (D228, tests/HostedPluginTests.cpp).
             JUCE_PLUGINHOST_VST3=1
-            COOLSYNTH_VST3_BUNDLE="${CMAKE_BINARY_DIR}/CoolSynth_artefacts/$<CONFIG>/VST3/CoolSynth.vst3")
+            COOLSYNTH_VST3_BUNDLE="${CMAKE_BINARY_DIR}/CoolSynth_artefacts/$<CONFIG>/VST3/CoolSynth.vst3"
+            # and the built CLAP, as a CLAP host does, for its modulation (0.30.0, tests/HostedClapTests.cpp)
+            COOLSYNTH_CLAP_FILE="${CMAKE_BINARY_DIR}/CoolSynth_artefacts/$<CONFIG>/CLAP/CoolSynth.clap")
 
     add_dependencies(CoolSynthMidiLearnTests UpdateBuildInfo)
     if(TARGET CoolSynth_VST3)
         add_dependencies(CoolSynthMidiLearnTests CoolSynth_VST3) # the plugin it hosts is today's
+    endif()
+    if(TARGET CoolSynth_CLAP)
+        add_dependencies(CoolSynthMidiLearnTests CoolSynth_CLAP)
     endif()
 
     target_link_libraries(CoolSynthMidiLearnTests

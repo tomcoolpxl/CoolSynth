@@ -358,11 +358,11 @@ namespace
 
         // ---- the Ladder's G3 To Cutoff ---------------------------------------------------------------------------------
 
-        /** The Ladder's G3 To Cutoff in layer A's first filter slot, by its DAW name's end. */
+        /** The Ladder's G3 To Cutoff in layer A's first filter slot, by its DAW name's end ("Source 3 To Cutoff" since 0.30.0). */
         juce::String g3ToCutoffId(SynthAudioProcessor& synth)
         {
             for (int k = 1; k <= pv::genericParameterCount; ++k)
-                if (auto* p = synth.getValueTreeState().getParameter("pA.p1.p" + juce::String(k)); p != nullptr && p->getName(100).endsWith("G3 To Cutoff"))
+                if (auto* p = synth.getValueTreeState().getParameter("pA.p1.p" + juce::String(k)); p != nullptr && p->getName(100).endsWith("Source 3 To Cutoff"))
                     return p->getParameterID();
             return {};
         }
@@ -569,8 +569,8 @@ public:
         panel.frameNow();
         inTheMatrix(panel, id);
 
-        beginTest("The DAW's parameter name stays \"A P1 G3 To Cutoff\"");
-        expect(synth.getValueTreeState().getParameter(id)->getName(100).endsWith("G3 To Cutoff"),
+        beginTest("The DAW's parameter name in the panel's words since 0.30.0: \"A Filter 1 Source 3 To Cutoff\"");
+        expectEquals(synth.getValueTreeState().getParameter(id)->getName(100), juce::String("A Filter 1 Source 3 To Cutoff"),
                "the DAW's name: " + synth.getValueTreeState().getParameter(id)->getName(100));
         panel.board().rack().closeAll();
         panel.frameNow();

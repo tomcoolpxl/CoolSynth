@@ -218,7 +218,9 @@ namespace coolsynth::mcp
                           "Every parameter whose id starts with a prefix (e.g. 'pA.play', 'pA.g1', 'f2', 'macro' for the sound's "
                           "8 macros, 'arp' and 'chord.' for the sound's arp and chord (one each since 0.29.0), 'pA.arpLayer' for "
                           "whether the arp plays layer A): id, name and value as the screen shows them, then the name a DAW "
-                          "lists for it ('in a DAW: A P2 Cutoff', the place first).",
+                          "lists for it ('in a DAW: A Filter 2 Cutoff', the place first: a layer's Source 1-3 (id g1-g3), "
+                          "Filter 1-3 (p1-p3), Effect 1-6 (i1-i6), the sound's Master Effect 1-6 (f1-f6), by the slot's number, "
+                          "not its type).",
                           objectSchema({ { "prefix", typeSchema("string", "The start of the ids, e.g. 'pA.mix'; empty lists all.") } }),
                           [&synth](const juce::var& args)
                           {

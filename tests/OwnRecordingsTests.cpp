@@ -169,7 +169,7 @@ private:
                     expect(p != nullptr);
                     if (p == nullptr)
                         continue;
-                    expectEquals(p->getName(64), layer + " G" + juce::String(slot) + " " + what);
+                    expectEquals(p->getName(64), layer + " Source " + juce::String(slot) + " " + what);
                     expectEquals(p->paramID, "p" + layer + ".g" + juce::String(slot) + "." + what.toLowerCase());
                     expectEquals(p->getCurrentValueAsText(), juce::String(what == "Tune" ? "Off" : "Kit"), "the sound it had");
                     if (what == "Files")

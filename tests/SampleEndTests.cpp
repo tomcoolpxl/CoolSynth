@@ -287,8 +287,8 @@ private:
             expectWithinAbsoluteError(p->getDefaultValue(), 1.0f, 1.0e-6f);
             expectEquals(se::pv::settingNameOf(*p), juce::String("End"), "named End on the card");
         }
-        expectEquals(se::parameterOf(*synth, "pA.g1.end")->getName(100), juce::String("A G1 End"));
-        expectEquals(se::parameterOf(*synth, "pB.g2.end")->getName(100), juce::String("B G2 End"));
+        expectEquals(se::parameterOf(*synth, "pA.g1.end")->getName(100), juce::String("A Source 1 End"));
+        expectEquals(se::parameterOf(*synth, "pB.g2.end")->getName(100), juce::String("B Source 2 End"));
         se::setText(*synth, "pA.g2.end", "60 %");
         expectEquals(se::textOf(*synth, "pA.g2.end"), juce::String("60 %"), "a typed value reads back");
         expectWithinAbsoluteError(se::parameterOf(*synth, "pA.g2.end")->getValue(), 0.6f, 0.003f);
@@ -476,7 +476,7 @@ private:
         auto* listArgs = new juce::DynamicObject();
         listArgs->setProperty("prefix", "pA.g1.end");
         const auto listed = se::callTool(server, "list_parameters", listArgs);
-        expect(listed.contains("pA.g1.end | End | 70 % | in a DAW: A G1 End"), listed);
+        expect(listed.contains("pA.g1.end | End | 70 % | in a DAW: A Source 1 End"), listed);
 
         o->panel->frameNow();
         const auto screen = se::callTool(server, "read_screen", new juce::DynamicObject());

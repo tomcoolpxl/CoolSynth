@@ -316,10 +316,11 @@ namespace coolsynth::ui
         [[nodiscard]] KnobsCard controllerCard() const;
         /** A card's pages of 8; the macros' one page for none. */
         [[nodiscard]] std::vector<KnobPage> knobPagesOf(const KnobsCard&) const;
-        /** A card as the panel heads it: "A · P2 Ladder", "B · Amp", "Master · F2 Reverb"; "Macros" for none. */
+        /** A card by the panel's words, for the DAW's remote control pages: "A · Ladder", "A · Amp EG", "Master ·
+            Reverb"; "Macros" for none. No slot code since 0.30.0. */
         [[nodiscard]] juce::String cardWhere(const KnobsCard&) const;
         /** The panel's words for the same card (0.11.0, WP34 bundle 3): a slot by its name, "A · Ladder", "Master ·
-            Reverb 2"; the rest as cardWhere. cardWhere keeps the codes for the DAW's remote control pages. */
+            Reverb 2"; the rest as cardWhere. Since 0.30.0 the same as cardWhere. */
         [[nodiscard]] juce::String panelWhere(const KnobsCard&) const;
         /** The filled cards of a layer in the rack's order (sources, Amp EG, filters, EG, Voices, inserts; none of an
             empty layer's), and the master's filled effects. Voices sits where 0.10.3's Notes card did, after EG (D522). */

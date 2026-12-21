@@ -21,6 +21,8 @@ Add a line whenever something is settled for now; take it out when it has been l
 - The checklist in `docs/try-checklist.md`: tried once the alignment batch was in.
   - Again after each package; add what each package brings.
 - Nothing has been tried in a host since Live and FL at package 5. Bitwig waits (D380).
+  - Since 0.30.0 (D638), in Bitwig: a polyphonic modulator (an LFO or envelope in the Modulators panel) on A Source 1 Level and on A Filter 1 Cutoff, played as a chord, each note moving its own voice; a modulator on Master Gain for the whole sound; the knob staying put and the sound coming back when the modulator is removed; voices ending with no modulator voice hanging (the note-end CoolSynth tells).
+  - And the new names: whether Bitwig lists A Filter 2 Cutoff and the rest, and that a slot's type changed renames its lanes only after the project is reopened (Bitwig is said not to follow renames).
 
 ## Screen readers
 

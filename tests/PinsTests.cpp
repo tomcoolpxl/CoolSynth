@@ -630,7 +630,7 @@ public:
         expect(model.pinTagOf("pA.g1.p1").section == coolsynth::ui::InterfaceModel::Section::sources, "a source's");
         expectEquals(model.pinTagOf(ids::space).words, juce::String("Always"));
         expectEquals(model.pinTagOf(ids::volumeA).words, juce::String("Faders"));
-        expectEquals(model.pinTagOf("pA.env2.attack").words, "A" + dot + "Env 2");
+        expectEquals(model.pinTagOf("pA.env2.attack").words, "A" + dot + "EG", "the card's word (0.30.0)");
         if (model.knobKind(5) == Kind::defaultPin)
             expectEquals(model.knobTag(5), juce::String("Default"), "a default's tag");
         int count = 0;

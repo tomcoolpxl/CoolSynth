@@ -171,9 +171,16 @@ combine amount, the LFO rates and the envelope times. Some connections are alway
 envelope 1 to the amplifier, envelope 2 to P1's cutoff, velocity to both, the wheel to LFO 1's depth, bend to
 pitch, and key tracking per slot.
 Since 0.19.0 envelope 2's Target sends it to every generator's pitch or to the second's in place of the cutoff, and
-the wheel can open the layer's Global LFO 1 too (in the part, for its voices and effect routes alike).
+the wheel can open the layer's Layer LFO 1 too (in the part, for its voices and effect routes alike).
 
 MPE, each note with its own bend, pressure and slide, is planned and not built.
+
+Host modulation (0.30.0, D638): a CLAP host may add an offset to a setting without moving it (CLAP's parameter modulation).
+`src/plugin/ClapHostModulation.h` takes the host's notes with their ids and its offsets straight from the CLAP wrapper.
+An offset for the whole sound is added to the setting's 0..1 in a copy the processor reads instead of the setting, only while any is set, so with none the engine reads exactly what it read before.
+An offset per note goes to the engine's table (`src/synth/v3/HostModulation.h`): each host note has a handle, the voices it starts carry it, and they add its offsets as one more Matrix row, gliding to them over 10 ms.
+Only a voice's own Matrix destinations are per note: the slots' values, a source's level, pan, fine tune, mix amount and End, the envelopes' Times, the Voice LFOs' rates and Accent; every other continuous setting is for the whole sound, and switches, choices and whole numbers are not modulatable.
+When no voice holds a note any more and its key is up, the host is told it ended (CLAP_EVENT_NOTE_END), and the plugin reports its voices through CLAP's voice-info.
 
 The live tap (`src/synth/v3/LiveTap.h`, D375) is the one way modulation reaches the screen: once per block the playing sound's unit fills a record, per layer the newest sounding voice's sources, what each slot was given, its envelopes and LFOs, the inserts after the effect routes and the peak, and for the whole sound the master effects and its peak.
 - Since D382 the engine publishes it after its sum and soft clip, adding the main output's peak (a sound fading out after a change included) and whether the clip worked; the effects' values are those they are processed with, after Space.
@@ -402,8 +409,8 @@ Three things drive the same model and read it back:
 - **In a DAW** (D216, [design/CONTROLLERS.md](design/CONTROLLERS.md)) the host's own mapping comes first: the
   first parameters are the eight knobs of the Pinned strip, then Glide, Brightness, Space and the master volume, and the CLAP
   publishes remote control pages that follow the panel's page (`src/plugin/RemoteControlPages.h`). The eight knobs'
-  host names follow what each one moves, as "1 Cutoff" (`MacroParameter`, D248; pins and defaults since 0.10.3); since 0.10.4 a pinned or default lane's default is its setting's, so a host's reset puts the setting at its own default, and the host is told when the target changes. Every other setting's host name puts its place first,
-  "A P2 Cutoff", and follows the slot's type; the list is held in `tests/data/host-parameters-0.9.5.txt`. IDs and order
+  host names follow what each one moves, as "1 Cutoff" (`MacroParameter`, D248; pins and defaults since 0.10.3); since 0.10.4 a pinned or default lane's default is its setting's, so a host's reset puts the setting at its own default, and the host is told when the target changes. Every other setting's host name puts its place first in the panel's words,
+  "A Filter 2 Cutoff", "A Voice LFO 1 Rate", the slot by its place and number and the setting by the slot's type (0.30.0, D638); the list is held in `tests/data/host-parameters-0.9.5.txt`. IDs and order
   stayed 0.9.5's until 0.29.0, which deleted the arp settings that lost their use and put Div's and Chord's choices in the
   panel's order (D635); an older project's automation on CoolSynth may then point at another setting.
 

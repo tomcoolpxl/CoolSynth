@@ -6,8 +6,8 @@
 // source "Grain FX" in these words (its card and its chip keep "Grain"). q9: the effect Drive shown as "Distortion"
 // ("Dist" crowded), the shaper Drive as "Saturator" ("Sat"); shown words only, the stored "Drive" stays. The crowded
 // chain's last step drops a chip to its first three letters ("Sam", "Wav"), widest first, never to a slot code.
-// Untouched and checked here: cardWhere's words for the DAW's remote control pages, the MiniLab's screen, the DAW's value
-// text of a type, the DAW's parameter names.
+// Untouched and checked here: the DAW's value text of a type. Since 0.30.0 cardWhere's words for the DAW's remote control
+// pages, the MiniLab's screen and the DAW's parameter names use the panel's words too (HostNamesTests).
 // Read through the map, the MCP's calls, the hint line, the menus, the notices, the undo history and the kit's list of
 // drawn parts, so these fail at run time before the words change. Groups "Layout (0.11.0 b3): ...", the pictures
 // "PanelSnapshot (0.11.0 b3): ...". The processors and editors live on the heap (MSVC Debug frames).
@@ -1133,13 +1133,13 @@ public:
             expectEquals(i.step, juce::String("add one"), "was \"add an effect to F1\"");
         }
 
-        beginTest("The Ladder's G3 To Cutoff (its DAW name kept) with G3 empty or off: \"Source 3 empty\", \"Noise off\"");
+        beginTest("The Ladder's G3 To Cutoff (its DAW name the panel's \"Source 3 To Cutoff\" since 0.30.0) with G3 empty or off: \"Source 3 empty\", \"Noise off\"");
         typical(synth);
         panel.frameNow();
         {
             juce::String g3ToCutoff;
             for (int k = 1; k <= 12; ++k)
-                if (auto* p = synth.getValueTreeState().getParameter("pA.p1.p" + juce::String(k)); p != nullptr && p->getName(100).endsWith("G3 To Cutoff"))
+                if (auto* p = synth.getValueTreeState().getParameter("pA.p1.p" + juce::String(k)); p != nullptr && p->getName(100).endsWith("Source 3 To Cutoff"))
                     g3ToCutoff = p->getParameterID();
             expect(g3ToCutoff.isNotEmpty(), "the Ladder's G3 To Cutoff");
             if (g3ToCutoff.isNotEmpty())
@@ -1153,7 +1153,7 @@ public:
                 const auto off = idle(g3ToCutoff);
                 expectEquals(off.reason, juce::String("Noise off"), "was \"G3 off\"");
                 expectEquals(off.step, juce::String("turn it on"), "was \"turn on G3\"");
-                expect(synth.getValueTreeState().getParameter(g3ToCutoff)->getName(100).endsWith("G3 To Cutoff"), "the DAW's name kept");
+                expect(synth.getValueTreeState().getParameter(g3ToCutoff)->getName(100) == "A Filter 1 Source 3 To Cutoff", "the DAW's name in the panel's words");
             }
         }
 
@@ -1768,14 +1768,14 @@ public:
                 expectWithinAbsoluteError(env->convertFrom0to1(env->getValue()), 0.0f, 0.5f, "Env at 0 % (" + env->getCurrentValueAsText() + ")");
         }
 
-        beginTest("The MiniLab's screen words stay: \"P1 Drive\"");
+        beginTest("The MiniLab's screen in the panel's words since 0.30.0: \"Saturator\", no \"P1 Drive\"");
         {
             auto other = std::make_unique<SynthAudioProcessor>();
             auto& mini = other->getInterfaceModel();
             mini.setSlotType(0, 1, 0, typeIndexOf(*other, "pA.p1", "Drive"));
             mini.openSlot(0, 1, 0);
             other->getViewState().lidOpen = true; // the screen shows the card with the lid open (D448); closed, the sound list
-            expectEquals(mini.deviceScreen().line2, juce::String("P1 Drive"), "the MiniLab keeps its words");
+            expectEquals(mini.deviceScreen().line2, juce::String("Saturator"), "the MiniLab names the slot as the card does");
         }
     }
 };
@@ -1913,12 +1913,12 @@ public:
 
 static LayoutWordsBrowserTests layoutWordsBrowserTests;
 
-// ---- The controller's words; cardWhere kept for the DAW -------------------------------------------------------------------------
+// ---- The controller's words; cardWhere for the DAW, the panel's words since 0.30.0 -------------------------------------------------
 
 class LayoutWordsControllerTests final : public juce::UnitTest
 {
 public:
-    LayoutWordsControllerTests() : juce::UnitTest("Layout (0.11.0 b3): the knobs' notice and read_screen's outline; the DAW's pages keep cardWhere", "Interface") {}
+    LayoutWordsControllerTests() : juce::UnitTest("Layout (0.11.0 b3): the knobs' notice and read_screen's outline; the DAW's pages by cardWhere", "Interface") {}
 
     void runTest() override
     {
@@ -1960,8 +1960,8 @@ public:
         const auto outlined = screen.fromFirstOccurrenceOf("outlined in ink: ", false, false).upToFirstOccurrenceOf(",", false, false);
         expectEquals(outlined, "A" + dot + "Ladder", "was \"A · P1 Ladder\"");
 
-        beginTest("cardWhere, for the DAW's remote control pages, keeps its words");
-        expectEquals(model.cardWhere(model.controllerCard()), "A" + dot + "P1 Ladder", "the DAW's page name stays");
+        beginTest("cardWhere, for the DAW's remote control pages, in the panel's words since 0.30.0");
+        expectEquals(model.cardWhere(model.controllerCard()), "A" + dot + "Ladder", "the DAW's page name, no slot code");
 
         setup.setOpenInputs({});
         setup.forgetOpenInputsForTesting();

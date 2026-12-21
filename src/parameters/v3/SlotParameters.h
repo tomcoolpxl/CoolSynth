@@ -6,6 +6,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "parameters/HostModulatable.h"
 #include "synth/v3/Modulation.h"
 #include "synth/v3/Module.h"
 
@@ -60,12 +61,13 @@ namespace coolsynth::parameters::v3
     /** A fine tune in cents with one decimal (WP06): "0.0 ct", "-12.5 ct", never "-0.0 ct". */
     [[nodiscard]] juce::String centsText(float cents);
 
-    /** The place a host's name starts with (K16, 0.9.6), from the ID alone: "A G1", "B P2", "A I3" for a layer's slot,
-        "F1" for a master effect's, "A" or "B" for a layer's other settings, empty for the sound's own. */
+    /** The place a host's name starts with (K16, 0.9.6), from the ID alone, in the panel's words (0.30.0): "A Source 1",
+        "B Filter 2", "A Effect 3" for a layer's slot, "Master Effect 1" for a master effect's, "A" or "B" for a layer's
+        other settings, empty for the sound's own. The slot's number, never its type. */
     [[nodiscard]] juce::String hostPlaceOf(const juce::String& parameterId);
-    /** The name a host lists (K16, the user's option A): the place, then the setting, "A P2 Cutoff"; a name that already
-        starts with its place ("A G1 On", D391) as it was. Under 12 characters of room the setting alone, cut to the room
-        ("Cutoff" for VST3's short title of 8, not "A P2 Cut"). */
+    /** The name a host lists (K16, the user's option A): the place, then the setting, "A Filter 2 Cutoff"; a name that
+        already starts with its place ("A Source 1 On", D391) as it was. Under 12 characters of room the setting alone, cut
+        to the room ("Cutoff" for VST3's short title of 8, not "A Filter"). */
     [[nodiscard]] juce::String hostNameOf(const juce::String& parameterId, const juce::String& setting, int maximumStringLength);
 
     /** A parameter whose host name carries its place: the setting alone, as the panel shows it ("Cutoff"). */
@@ -77,7 +79,7 @@ namespace coolsynth::parameters::v3
     };
 
     /** The setting's name as the panel, the Matrix, the undo list and the MCP show it, without the place a host gets:
-        "Cutoff", "Env 1 Attack", "P7" for a slot's unused one. Any other parameter's own name. */
+        "Cutoff", "Amp EG Attack", "Unused 7" for a slot's unused one. Any other parameter's own name. */
     [[nodiscard]] juce::String settingNameOf(const juce::AudioProcessorParameter& parameter);
 
     /** A layer's or a master effect's parameter of JUCE's kinds whose host name is placed (K16); `Base` keeps its
@@ -109,7 +111,7 @@ namespace coolsynth::parameters::v3
         A generic slot parameter. Stored normalised 0..1; its name and text follow the descriptor
         of the type currently selected in the slot's type parameter.
     */
-    class GenericSlotParameter final : public juce::AudioParameterFloat, public PlacedName
+    class GenericSlotParameter final : public juce::AudioParameterFloat, public PlacedName, public coolsynth::parameters::HostModulatable
     {
     public:
         /** The default value is the default of this parameter for the slot's default type. */
@@ -119,15 +121,19 @@ namespace coolsynth::parameters::v3
                              const juce::AudioParameterChoice& typeParameter,
                              int defaultType = 0);
 
-        /** The host's name (K16): "A P2 Cutoff"; an unused one "A P3 (unused 7)"; under 12 characters the setting alone. */
+        /** The host's name (K16, 0.30.0): "A Filter 2 Cutoff"; an unused one "A Filter 3 (unused 7)"; under 12 characters the
+            setting alone. */
         juce::String getName(int maximumStringLength) const override;
         juce::String getText(float normalisedValue, int maximumStringLength) const override;
         float getValueForText(const juce::String& text) const override;
-        /** The current type's name for it, "Cutoff"; "P7" when the type does not use it. */
+        /** The current type's name for it, "Cutoff"; "Unused 7" when the type does not use it. */
         juce::String settingName() const override;
 
         [[nodiscard]] const coolsynth::synth::v3::ModuleDescriptor& currentDescriptor() const noexcept;
         [[nodiscard]] bool isUsedByCurrentType() const noexcept;
+        /** A host's offset moves it (0.30.0): the current type uses it as a continuous value a Matrix row may move, not a
+            choice. Any thread. */
+        [[nodiscard]] bool takesHostOffset() const noexcept;
 
         /** Text in the current type's units to a normalised value; false if it is not a value or lies outside the range. */
         [[nodiscard]] bool tryNormalisedForText(const juce::String& text, float& normalised) const;
@@ -175,23 +181,23 @@ namespace coolsynth::parameters::v3
         std::atomic<float>* end = nullptr;   // a source slot's End (0.28.0): "pA.g1.end", 0 to 1, a Sample's
     };
 
-    /** A source slot's Normalize (D446), "pA.g1.norm" .. "pB.g3.norm", "A G1 Normalize" in a host: on by default; off, a
+    /** A source slot's Normalize (D446), "pA.g1.norm" .. "pB.g3.norm", "A Source 1 Normalize" in a host: on by default; off, a
         player's own file plays at its own level, without the levelling gain the slot measured for it. The Sample and Grain
         cards show it after Key Track. In one group after the switches, so no parameter before it moves. */
     [[nodiscard]] juce::String normalizeParameterId(const SlotPath& path);
     [[nodiscard]] std::unique_ptr<juce::AudioParameterBool> makeSlotNormalize(const SlotPath& path);
 
-    /** A source slot's Tune (0.26.0), "pA.g1.tune" .. "pB.g3.tune", "A G1 Tune" in a host: Off (the default, how every sound
+    /** A source slot's Tune (0.26.0), "pA.g1.tune" .. "pB.g3.tune", "A Source 1 Tune" in a host: Off (the default, how every sound
         saved before plays) or Auto, the player's one file played from the note found in it when the slot took it. A new
         load turns it to Auto. In one group at the end of the list, so no parameter before it moves. */
     [[nodiscard]] juce::String tuneParameterId(const SlotPath& path);
     [[nodiscard]] std::unique_ptr<juce::AudioParameterChoice> makeSlotTune(const SlotPath& path);
-    /** A source slot's Files (0.26.0), "pA.g1.files", "A G1 Files": how a folder of the player's files plays, Kit (the
+    /** A source slot's Files (0.26.0), "pA.g1.files", "A Source 1 Files": how a folder of the player's files plays, Kit (the
         default, as before), Keymap, Round Robin or Random (FolderPlay.h). Beside Tune, in the same group. */
     [[nodiscard]] juce::String filesParameterId(const SlotPath& path);
     [[nodiscard]] std::unique_ptr<juce::AudioParameterChoice> makeSlotFiles(const SlotPath& path);
 
-    /** A source slot's End (0.28.0), "pA.g1.end" .. "pB.g3.end", "A G1 End" in a host: where a Sample stops, 0 to 100 % of
+    /** A source slot's End (0.28.0), "pA.g1.end" .. "pB.g3.end", "A Source 1 End" in a host: where a Sample stops, 0 to 100 % of
         the sample in the direction it plays, as Start; 100 % (the default, how every sound saved before plays) its end.
         Only the Sample source reads it; the Sample card shows it after Start. In one group at the very end of the list, so
         no parameter before it moves. Modulated as the matrix's "G1 End". */
@@ -204,6 +210,25 @@ namespace coolsynth::parameters::v3
     [[nodiscard]] juce::String onParameterId(const SlotPath& path);
     [[nodiscard]] std::unique_ptr<juce::AudioParameterBool> makeSlotSwitch(const SlotPath& path);
 
+    /** Where the bind functions find each parameter's value (0.30.0): the tree's own, or the processor's host-modulated
+        copy of a setting a CLAP host modulates (src/plugin/HostModulation.h). */
+    struct RawValues
+    {
+        virtual ~RawValues() = default;
+        [[nodiscard]] virtual std::atomic<float>* getRawParameterValue(juce::StringRef parameterId) const = 0;
+    };
+    /** The tree's own values. */
+    struct TreeValues final : RawValues
+    {
+        explicit TreeValues(const juce::AudioProcessorValueTreeState& s) : state(s) {}
+        [[nodiscard]] std::atomic<float>* getRawParameterValue(juce::StringRef parameterId) const override
+        {
+            return state.getRawParameterValue(parameterId);
+        }
+        const juce::AudioProcessorValueTreeState& state;
+    };
+
+    [[nodiscard]] SlotParameterPointers bindSlotPointers(const RawValues& state, const SlotPath& path);
     [[nodiscard]] SlotParameterPointers bindSlotPointers(juce::AudioProcessorValueTreeState& state, const SlotPath& path);
 
     /** What the voice needs from one slot per block, read lock-free from the pointers. */
