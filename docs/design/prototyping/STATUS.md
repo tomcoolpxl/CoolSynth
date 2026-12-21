@@ -236,6 +236,19 @@ This section is newer than the one above and wins where they differ.
     - Idle knob names keep the app's dim ink; his screenshot 4 draws them paler.
   - The pictures, beside the test program in `build/CoolSynthMidiLearnTests_artefacts/Debug/`, each in Ice and with `-fresh` in Fresh: `panel-0290-play-arp`, `panel-0290-play-euclid-off`, `panel-0290-play-builtin`, `panel-0290-play-learning`, `panel-0290-play-voices-arp-on`, `panel-0290-play-voices-arp-off`, `panel-0290-play-editor`.
 
+## A UX review of the 0.29.0 panel (2026-12-21)
+
+- The owner had the 0.29.0 panel reviewed from the seat of the intended player: an experienced software and Eurorack synth player who works in Bitwig. The report is `docs/design/ux-review-2026-12-21.md`. Read it before the next prototype and tell the designer it exists and what it says.
+- It is a review, not a decision. Nothing from it is built until the owner names it for a release, and where it touches the designer's own choices the designer's answer is wanted, in his next note.
+- Being built now, in 0.30.0, with no change to the panel: a CLAP host such as Bitwig can modulate the settings, and the DAW's names of the settings say what the panel says.
+- Findings that would need the designer's drawing if the owner takes them up:
+  - The two layers cannot be split or velocity-layered from the panel: layer mode, the split note and the key and velocity ranges have no control. The review's one blocked task.
+  - The arp's Euclid steps and a custom chord's notes are shown nowhere since his note took the pattern screen and the chord keys out. The review suggests a row of step dots and a line of text, not the old screen.
+  - The Sample card sets Start, End and Loop with knobs over a small waveform, with no markers to drag.
+  - On a small laptop screen the whole panel shrinks, text included, and nothing scrolls.
+  - Learned MIDI controls have no list.
+  - On Ice's pale cards the orange, green, pink and blue value arcs are faint.
+
 ## Built before this file existed (D557, D558)
 
 - From the lead and its workers, pushed to `main` without a pull request: the facts (bbe273e), the kit and the template (ece5972), the entry file, the hand-over note and the check (2a69d50), the kit as a release download and the doc lines (e308e01).
