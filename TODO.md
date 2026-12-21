@@ -33,6 +33,7 @@ Left open by 0.26.0's runs (D623, D625):
   the owner: the four app parts alone on GitHub before a UI release's tag, about 8 minutes each.
 - The test program's exit prints the C runtime's leak dump: 9 blocks of 24 bytes without names, chained like
   JUCE's own per-thread list; not proven, and not known since when.
+- The app test program printed a JUCE leak dump of nine 24-byte blocks at exit in 0.29.0's whole run, not traced: look at it with the next release.
 - A hardware fader has precedence: its first touch takes the setting to the fader's place (the owner's rule, 2026-12-20). Under -60 dB a layer is switched off while Volume reads a number such as -63.7 dB; reading Off there is an idea, not decided.
 - The own-recordings test group plays dropped files only with Tune Off: add a render with Tune Auto.
 - A test instance started with COOLSYNTH_SETTINGS_FILE still seems to write the player's
