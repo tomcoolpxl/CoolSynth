@@ -45,3 +45,14 @@ The EG's Target gets three choices in place of four, in this order:
 "Pitch 2" and "Cut+P2" go.
 
 Clicking is inconsistent today: the names and the pill switch give different results. Instead, a click anywhere in the whole area (the pill switch and the names of the targets) goes to the next choice, in the order above, and from the last back to the first.
+
+## 9. The Amp EG picture's dot does not follow the envelope (a fault, not a design change)
+
+In 0.29.0 the dot on the Amp EG picture does not follow the drawn envelope as it should. Seen on a held note with Attack 213 ms, Decay 970 ms and Sustain 29 % (the picture 7-amp-eg-dot-frames-from-video.png shows frames from my screen recording):
+
+- During the attack the dot climbs only about a fifth of the attack line and never reaches the peak.
+- When the attack ends it jumps straight to the flat sustain part, skipping the peak and the falling curve.
+- During the decay it sinks below the line and hangs there for about the decay time.
+- Then it snaps back onto the line at the corner before the release.
+
+It must follow the line: up to the peak during the attack, down the curve during the decay, on the flat part while the key is held, and down the last slope on release. The EG card's picture was not checked.
