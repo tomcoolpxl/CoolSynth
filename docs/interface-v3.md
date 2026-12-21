@@ -585,7 +585,7 @@ A controller's knob that moves nothing says so on the hint line for 2 s, as `Kno
 ## The MiniLab 3
 
 CoolSynth drives the MiniLab's screen and knobs in the app and in a DAW; the window opened last has it. In a DAW this needs Windows 11 24H2 or later.
-- The installer adds a MiniLab script to Ableton Live, Bitwig Studio and FL Studio, so its pads play no notes there: `docs/minilab.md`.
+- The installer adds a MiniLab script to Ableton Live, Bitwig Studio and FL Studio, so its pads play no notes there.
 - MIDI learn and the guided setup hear it with its driver on.
 - Its knobs and faders work as any set-up controller's, its main knob browses and its press loads, Shift with the main knob turns the pages, Shift with a knob turns it in fine steps.
 - Its screen names the card on its first line, as `A - Ladder`, with `1/2` when the card has two pages; for a moment after a knob turns, its second line shows the setting and value, as `Cutoff 1.20 kHz`, and else the slot, as `P2 Ladder`.
