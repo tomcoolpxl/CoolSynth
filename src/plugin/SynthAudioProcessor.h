@@ -1075,6 +1075,11 @@ private:
     std::array<std::atomic<float>, coolsynth::synth::v3::macroCount> lastPublished;
     std::array<std::atomic<double>, coolsynth::synth::v3::macroCount> pendingSince; // when a write began waiting, ms
     std::array<std::atomic<bool>, coolsynth::synth::v3::macroCount> informTarget;   // a block or the fallback set it quietly: tellPinMoves tells the host
+    /** A host's own state load under way (0.29.0 repair, D636): the host reads every lane after it (VST3's
+        setComponentState, CLAP's rescan of the values), so tellPinMoves tells no knob's lane meanwhile, and the lanes
+        count as told at its end. Told anyway, the value waits in the wrapper and can reach the host after the host's
+        next write to that lane, which it then undoes on the host's side. */
+    std::atomic<bool> hostLoadingState { false };
     /** The table replaced (an edit, a load, an undo): the targets and the host's names follow. */
     void setPins(const Pins& table);
     /** The pins as attributes pin1 to pin8 ("pA.p1.p1=Ladder"), none for a knob without one. */
