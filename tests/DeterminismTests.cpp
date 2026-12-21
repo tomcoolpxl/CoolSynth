@@ -70,28 +70,27 @@ public:
 
     void runTest() override
     {
-        beginTest("a random arp plays the same notes after a defined start, unless New Patterns is on");
+        beginTest("a random arp plays the same notes after a defined start (0.29.0: New Patterns gone)");
         {
             // The notes of 100 blocks, then the same after a reseed (a reset, the transport starting).
-            const auto playTwice = [](bool newPatterns)
+            const auto playTwice = []
             {
-                coolsynth::synth::Arpeggiator arp;
-                arp.prepare(sampleRate, 0x1234u);
+                auto arp = std::make_unique<coolsynth::synth::Arpeggiator>();
+                arp->prepare(sampleRate, 0x1234u);
                 coolsynth::synth::ArpParametersV2 p;
                 p.enabled = true;
                 p.pattern = coolsynth::parameters::ArpPatternChoice::random;
                 p.octaveRange = 3;
-                p.newPatterns = newPatterns;
-                arp.setParameters(p);
+                arp->setParameters(p);
                 for (const int note : { 60, 63, 67, 70 })
-                    arp.onNoteOn(note, 0.8f);
+                    arp->onNoteOn(note, 0.8f);
                 const auto notes = [&arp]
                 {
                     std::vector<int> played;
                     std::array<coolsynth::synth::EngineMidiEvent, coolsynth::synth::maxArpEventsPerBlock> events {};
                     for (int b = 0; b < 1200 && played.size() < 30; ++b) // 1/16 at 120 BPM: a step every 6000 samples
                     {
-                        const int count = arp.generateEventsForBlock(block, sampleRate, events.data(), static_cast<int>(events.size()));
+                        const int count = arp->generateEventsForBlock(block, sampleRate, events.data(), static_cast<int>(events.size()));
                         for (int i = 0; i < count; ++i)
                             if (events[static_cast<std::size_t>(i)].type == coolsynth::synth::EngineMidiEventType::noteOn)
                                 played.push_back(events[static_cast<std::size_t>(i)].noteNumber);
@@ -100,14 +99,12 @@ public:
                     return played;
                 };
                 const auto first = notes();
-                arp.reseed();
+                arp->reseed();
                 return std::make_pair(first, notes());
             };
-            const auto repeated = playTwice(false);
+            const auto repeated = playTwice();
             expect(repeated.first.size() == 30, "the arp played");
             expect(repeated.first == repeated.second, "the same notes again");
-            const auto renewed = playTwice(true);
-            expect(renewed.first != renewed.second, "New Patterns: other notes");
         }
 
         const int presets = coolsynth::presets::getFactoryPresetCount();

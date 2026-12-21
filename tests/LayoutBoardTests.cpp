@@ -140,7 +140,7 @@ private:
         // 996 (the pinned row 76); Controls hidden 86 less; the Editor hidden too 388; the old closed lid's picture (Play
         // shown) 590
         // 0.25.1 (D619): the bar 47, the Editor 523, the hint line 12 under the last section, the keys 68
-        beginTest("Controls, Editor and Keys 994; Controls hidden 908; the Editor hidden too 385; Play shown 587 (0.25.1)");
+        beginTest("Controls, Editor and Keys 994; Controls hidden 908; the Editor hidden too 385; Play shown 599 (0.29.0; 587 before)");
         auto o = board40::open(1, true);
         if (o->panel == nullptr)
             return;
@@ -154,7 +154,7 @@ private:
         expectEquals(board.designHeight(), 385, "the Editor hidden too");
         (void) o->panel->clickForMcp("view.play");
         o->panel->frameNow();
-        expectEquals(board.designHeight(), 587, "Play shown");
+        expectEquals(board.designHeight(), 599, "Play shown (0.29.0: the lanes two rows, 204)");
     }
 
     void tabRow()

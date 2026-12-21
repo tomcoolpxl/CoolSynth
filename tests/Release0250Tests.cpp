@@ -318,7 +318,7 @@ namespace r250
     }
 
     /** The board's height for these views: the stack's sum from TopLayout and ViewState's designHeights (the top bar and
-        card 232, the bar 47, Controls 10 + 76, Play 10 + 192, Editor 523 with its second line of tiles and its folded
+        card 232, the bar 47, Controls 10 + 76, Play 10 + 204 (192 before 0.29.0), Editor 523 with its second line of tiles and its folded
         settings card as the view has them, the hint line 12 + 26, the keys 68 or the band's 6; 0.25.1). */
     int stackHeight(bool controls, bool play, bool editor, bool keys, const coolsynth::ui::ViewState& view)
     {
@@ -348,14 +348,14 @@ namespace r250
         return juce::String(r.getX(), 2) + " " + juce::String(r.getY(), 2) + " " + juce::String(r.getWidth(), 2) + " " + juce::String(r.getHeight(), 2);
     }
 
-    // the Play view's parts: everything the closed lid held (D604)
-    const char* const playParts[] { "lane.arp", "arp.on", "arp.latch", "arp.newPatterns", "arp.screen", "arp.rate", "arp.pattern", "arp.octaves", "arp.gate",
-                                    "arp.ratchet", "arp.chance", "tab.ownArp",
-                                    "lane.chord", "chord.on", "chord.learn", "chord.keys", "chord.type", "chord.strum",
-                                    "lane.voices", "closed.voices.mode", "closed.voices.voices", "closed.voices.glide", "closed.voices.bend", "closed.voices.accent",
-                                    "closed.voices.threshold", "closed.voices.slide", "closed.voices.layerA", "closed.voices.layerB" };
-    // the Euclidean settings and the rest of the arp's fourteen: in the map; their showing follows the Rhythm
-    const char* const playMore[] { "arp.swing", "arp.ratchetChance", "arp.accentEvery", "arp.accent", "arp.rhythm", "arp.pulses", "arp.steps", "arp.rotation" };
+    // the Play view's parts: everything the closed lid held (D604); 0.29.0: the designer's note of 20 December's Arp,
+    // Chord and Voices (no pattern screen, no chord keys, no Own arp)
+    const char* const playParts[] { "lane.arp", "arp.on", "arp.latch", "arp.rate", "arp.pattern", "arp.octaves", "arp.gate", "arp.swing", "arp.chance",
+                                    "lane.chord", "chord.on", "chord.learn", "chord.type", "chord.strum",
+                                    "lane.voices", "closed.voices.arp", "closed.voices.mode", "closed.voices.voices", "closed.voices.glide", "closed.voices.bend",
+                                    "closed.voices.accent", "closed.voices.threshold", "closed.voices.slide", "closed.voices.layerA", "closed.voices.layerB" };
+    // Euclid, Offset and the two loops: in the map and in view, pale unless Euclid is on
+    const char* const playMore[] { "arp.rhythm", "arp.rotation", "arp.steps", "arp.pulses", "arp.noteSteps", "arp.notePulses" };
 } // namespace r250
 
     namespace kit = coolsynth::kit;
@@ -492,11 +492,11 @@ private:
                 lastBottom = r.getBottom();
             }
         }
-        beginTest("The heights named in ViewState: all 1196, the start 994, Controls and Keys 471, Play alone 525, none 323 (0.25.1)");
-        expectEquals(r250::stackHeight(true, true, true, true, view), 1196 + (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 102 : 0)); // 0.29.0: the eye hides 102
+        beginTest("The heights named in ViewState: all 1208, the start 994, Controls and Keys 471, Play alone 537, none 323 (0.29.0: Play 12 higher)");
+        expectEquals(r250::stackHeight(true, true, true, true, view), 1208 + (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 102 : 0)); // 0.29.0: the eye hides 102
         expectEquals(r250::stackHeight(true, false, true, true, view), 994 + (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 102 : 0));
         expectEquals(r250::stackHeight(true, false, false, true, view), 471);
-        expectEquals(r250::stackHeight(false, true, false, false, view), 525);
+        expectEquals(r250::stackHeight(false, true, false, false, view), 537);
         expectEquals(r250::stackHeight(false, false, false, false, view), 323);
     }
 
@@ -608,7 +608,8 @@ private:
             expect(c != nullptr && ! r250::shownOn(c, &board), juce::String(name) + " hidden with Play");
         }
         beginTest("The parts that went with the lid and the old bar are not in the map");
-        for (const auto* name : { "keys.fold", "tab.other", "chain.out", "lane.sounds", "closed.arp.grow", "closed.arp.more", "closed.arp.shrink", "sound.room" })
+        for (const auto* name : { "keys.fold", "tab.other", "chain.out", "lane.sounds", "closed.arp.grow", "closed.arp.more", "closed.arp.shrink", "sound.room",
+                                  "tab.ownArp" }) // Own arp: 0.29.0
         {
             expect(map.find(name) == nullptr, juce::String(name) + " gone");
             expect(o->panel->clickForMcp(name).startsWith("Nothing called"), juce::String(name) + ": nothing to click");

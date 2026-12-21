@@ -66,10 +66,11 @@ public:
             }
 
             // each part: 3 generators x 21, 3 processors x 13, 3 envelopes x 14 (Times since D382), 4 LFOs x 9, 24 matrix
-            // slots x 5, global envelope 13 (Times since D388), step 16 + 16 + 4, chaos 1, 7 voice, 9 play, 8 chord, 9 mix, 6 inserts x 13
-            // (D194), 8 effect routes x 5 (D179); the macros are the sound's since D380, in allParameterIds;
+            // slots x 5, global envelope 13 (Times since D388), step 16 + 16 + 4, chaos 1, 7 voice, 9 play, 9 mix, 6 inserts x 13
+            // (D194), 8 effect routes x 5 (D179); no chord of its own since 0.29.0; the macros, the sound's arp, the layers'
+            // Arp switches and the sound's chord are in allParameterIds;
             // then the layer mode with its velocity split and fade (D190), and the six master effect slots x 13
-            constexpr int onePart = 3 * 21 + 3 * 13 + 3 * 14 + 4 * 9 + 24 * 5 + 13 + 36 + 1 + 7 + 9 + 8 + 9 + 6 * 13 + 8 * 5;
+            constexpr int onePart = 3 * 21 + 3 * 13 + 3 * 14 + 4 * 9 + 24 * 5 + 13 + 36 + 1 + 7 + 9 + 9 + 6 * 13 + 8 * 5;
             constexpr int partParameterCount = 2 * onePart + 6; // mode, velocity split and fade; balance, detune, spread (D196)
             constexpr int masterSlotParameterCount = 6 * 13;
             constexpr int slotSwitchCount = 2 * (3 + 3 + 6) + 6; // every slot's on and off (WP10), last in the list
@@ -586,7 +587,7 @@ public:
             for (int i = 0; i < coolsynth::presets::getFactoryPresetCount(); ++i)
                 if (coolsynth::presets::getFactoryPreset(i).name == "Supersaw")
                     source->setCurrentProgram(i);
-            set(*source, "pB.ownArp", "On");
+            set(*source, "pB.arpLayer", "Off"); // 0.29.0: layer B's Arp switch, on by default
             set(*source, "macro4", "40 %"); // a macro's value (a free 5 to 8 is its default's setting since WP31)
             set(*source, "pA.play.mode", "Mono");
             set(*source, "pA.env2.times", "200 %"); // Times (D382), as it reads (D388)
@@ -617,7 +618,7 @@ public:
             auto source = makeSource();
             const auto block = stateOf(*source, 0);
             auto root = juce::AudioProcessor::getXmlFromBinary(block.getData(), static_cast<int>(block.getSize()));
-            expectEquals(root->getIntAttribute("formatVersion"), 29); // 0.28.0
+            expectEquals(root->getIntAttribute("formatVersion"), 30); // 0.29.0
             auto* parameters = root->getChildByName(source->getParameterStateTypeName());
             int named = 0;
             for (auto* child : parameters->getChildWithTagNameIterator("PARAM"))
@@ -632,8 +633,8 @@ public:
             expect(target->macroNames() == source->macroNames(), "the 8 names");
             expectEquals(target->macroNames()[1], juce::String("Thickness"));
             expect(target->macroNames()[4].isEmpty(), "5 to 8 free");
-            expectEquals(target->getValueTreeState().getParameter("pB.ownArp")->getCurrentValueAsText(), juce::String("On"));
-            expectEquals(target->getValueTreeState().getParameter("pA.ownArp")->getCurrentValueAsText(), juce::String("Off"));
+            expectEquals(target->getValueTreeState().getParameter("pB.arpLayer")->getCurrentValueAsText(), juce::String("Off"));
+            expectEquals(target->getValueTreeState().getParameter("pA.arpLayer")->getCurrentValueAsText(), juce::String("On"));
             expectEquals(target->getValueTreeState().getRawParameterValue("pA.env2.times")->load(), 2.0f, "Times kept");
             expectEquals(target->getValueTreeState().getRawParameterValue("pB.env3.times")->load(), 0.25f);
             expectEquals(target->getValueTreeState().getRawParameterValue("pA.env1.times")->load(), 1.0f, "an untouched Times at 1");
@@ -653,7 +654,7 @@ public:
         beginTest("a_state_of_version_20_is_refused_and_changes_nothing");
         {
             auto source = makeSource();
-            for (const int version : { 20, 9, 30 })
+            for (const int version : { 20, 9, 31 })
             {
                 const auto old = stateOf(*source, version);
                 auto target = std::make_unique<SynthAudioProcessor>();
@@ -677,7 +678,7 @@ public:
             auto source = makeSource();
             auto stateXml = source->createParameterStateXml();
             auto patchXml = coolsynth::presets::createWrappedPatchXml(*stateXml, source->getParameterStateTypeName());
-            expectEquals(patchXml->getIntAttribute("formatVersion"), 28); // 0.28.0
+            expectEquals(patchXml->getIntAttribute("formatVersion"), 29); // 0.29.0
             juce::StringArray names;
             for (const auto& n : source->macroNames())
                 names.add(n);
@@ -690,7 +691,7 @@ public:
             auto target = std::make_unique<SynthAudioProcessor>();
             expect(target->loadMySound(file), "a sound of this version loads");
             expect(target->macroNames() == source->macroNames(), "its 8 names");
-            expectEquals(target->getValueTreeState().getParameter("pB.ownArp")->getCurrentValueAsText(), juce::String("On"));
+            expectEquals(target->getValueTreeState().getParameter("pB.arpLayer")->getCurrentValueAsText(), juce::String("Off"));
             expectEquals(target->getValueTreeState().getParameter("macro4")->getCurrentValueAsText(), juce::String("40 %"));
             expectEquals(target->getValueTreeState().getRawParameterValue("pA.env2.times")->load(), 2.0f, "the saved sound keeps Times");
             expectEquals(target->getValueTreeState().getRawParameterValue("pB.env3.times")->load(), 0.25f);

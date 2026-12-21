@@ -150,6 +150,27 @@ cs-switch[variant="pill"] .cs-name, cs-amount .cs-name { position: absolute; lef
   font: var(--cs-weight-knob-name, var(--cs-weight-label)) 10px/12px var(--cs-font-knob-name, var(--cs-font-label)); color: var(--cs-ink); }
 cs-switch[variant="pill"] .cs-value, cs-amount .cs-value { position: absolute; left: -6px; right: -6px; top: var(--cs-knob-value-y, 57px); height: 12px; text-align: center; white-space: nowrap;
   font: var(--cs-weight-mono) 10px/12px var(--cs-font-mono); color: var(--cs-ink); }
+/* the round lamp button (0.29.0, the Play view's Learn, ArpBox.cpp paintLearn): a column 34 wide, the lamp 22 round in the
+   dot ring's dark with an 8 dot at 7, 7 in the off arc's grey; its name 14 under the lamp; line= the line from the lamp's
+   right at its middle, in the off ink. On (listening): the dot in the arp's blue, blinking every 0.8 s, the line blue.
+   Idle (dimmed): the lamp in the idle lane's grey, its dot in the strip's, the name in the switches' off ink, a hair line;
+   no clicks. */
+cs-switch[variant="lamp"] { display: inline-block; position: relative; width: 34px; height: 48px; flex: none; cursor: pointer; }
+cs-switch[variant="lamp"] .cs-lamp { position: absolute; left: 6px; top: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--cs-dot-ring, #1f2a31);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--cs-shadow-ink, #1f2a31) 35%, transparent); }
+cs-switch[variant="lamp"] .cs-lamp::after { content: ""; position: absolute; left: 7px; top: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--cs-off-arc, var(--cs-option-off-ink, #7f909b)); }
+cs-switch[variant="lamp"] .cs-name { position: absolute; left: -10px; right: -10px; top: 36px; height: 12px; text-align: center; white-space: nowrap;
+  font: var(--cs-weight-knob-name, var(--cs-weight-label)) 10px/12px var(--cs-font-knob-name, var(--cs-font-label)); color: var(--cs-ink); }
+cs-switch[variant="lamp"] .cs-line { position: absolute; left: 28px; top: 11px; height: 1px; background: var(--cs-off-ink); }
+cs-switch[variant="lamp"][on] .cs-lamp::after { background: var(--cs-arp, #7fd4ff); box-shadow: 0 0 5px var(--cs-arp, #7fd4ff); animation: cs-lamp-blink .8s steps(1, end) infinite; }
+cs-switch[variant="lamp"][on] .cs-line { background: var(--cs-arp, #7fd4ff); }
+cs-panel[light] cs-switch[variant="lamp"][on] .cs-line { background: #2f9fd6; }
+cs-switch[variant="lamp"][idle] { opacity: 1; pointer-events: none; }
+cs-switch[variant="lamp"][idle] .cs-lamp { background: var(--cs-lane-idle); box-shadow: none; }
+cs-switch[variant="lamp"][idle] .cs-lamp::after { background: var(--cs-strip); box-shadow: none; animation: none; }
+cs-switch[variant="lamp"][idle] .cs-name { color: var(--cs-option-off-ink, var(--cs-dim)); }
+cs-switch[variant="lamp"][idle] .cs-line { background: var(--cs-hair); }
+@keyframes cs-lamp-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .12; } }
 
 /* ---------------------------------------------------------------------------------------------- the top strip */
 cs-top-strip { display: flex; gap: var(--cs-gap); height: var(--cs-strip-height); }

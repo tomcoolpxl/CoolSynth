@@ -194,14 +194,13 @@ namespace picked
 
     juce::RangedAudioParameter* soundArpSwitch(SynthAudioProcessor& synth)
     {
-        return synth.getValueTreeState().getParameter(ids::arpOfLayer(ids::soundArp, ids::arpEnabled));
+        return synth.getValueTreeState().getParameter(ids::arpEnabled); // 0.29.0: the only arp
     }
 
-    /** The arp the Play view's lanes show switched by the host, as a DAW's automation does. */
+    /** The sound's arp switched by the host, as a DAW's automation does. */
     void hostSwitchesArp(SynthAudioProcessor& synth, bool on)
     {
-        auto* p = synth.getValueTreeState().getParameter(ids::arpOfLayer(coolsynth::panel::arpInView(synth), ids::arpEnabled));
-        if (p != nullptr)
+        if (auto* p = soundArpSwitch(synth))
             p->setValueNotifyingHost(on ? 1.0f : 0.0f);
     }
 
@@ -216,10 +215,12 @@ namespace picked
         t.expect(image.isValid(), name);
     }
 
-    const char* const arpNames[] { "rate", "pattern", "octaves", "gate", "swing", "chance", "ratchet", "ratchetChance",
-                                   "accentEvery", "accent", "rhythm", "pulses", "steps", "rotation" };
-    /** Each one's place in the Arp card's two rows of seven (ArpBox.cpp's table): 0 to 6 the upper, 7 to 13 the lower. */
-    const int arpPlaces[] { 0, 1, 2, 3, 4, 7, 5, 6, 8, 9, 10, 11, 12, 13 };
+    // 0.29.0 (the designer's note of 20 December): the Arp's eleven knobs in one row, Euclid a switch between Offset and
+    // the loops
+    const char* const arpNames[] { "rate", "pattern", "octaves", "gate", "swing", "chance", "rotation", "steps", "pulses",
+                                   "noteSteps", "notePulses" };
+    /** Each one's middle on the Arp card (ArpBox.cpp's arpKnobX), its y the card's 27. */
+    const float arpCardX[] { 147.0f, 201.0f, 255.0f, 309.0f, 363.0f, 417.0f, 471.0f, 630.0f, 684.0f, 774.0f, 828.0f };
 
     /** The Play lanes' top with Controls shown: 10 under the pinned row (376). */
     constexpr float playTop = coolsynth::panel::closedLid::lanesTop;
@@ -708,18 +709,20 @@ private:
         auto& board = o.panel->board();
         // 0.18.0 (WP42): his order, the Arp, the Chord, then the Voices, 10 apart; 0.25.0 (D604): the Play view's lanes
         // across the panel, the Voices lane ending on 1260, 10 under the pinned row (376)
-        beginTest("The lane 1016 to 1260 after the Chord, its four 54 apart from the card's 27 on the Arp's upper knob line");
+        // 0.29.0 (the designer's note of 20 December): the second row, 10 under the Arp lane, 566 wide; the layer's Arp
+        // switch, then Mode, Voices, Glide, Bend, Accent, Threshold and Slide 54 apart from the card's 168
+        beginTest("The lane 20 to 586 under the Arp, its knobs 54 apart from the card's 168 on the card's 27");
         const auto lane = areaOf(board, "lane.voices");
         const int top = juce::roundToInt(playTop);
-        expect(lane == juce::Rectangle<int>(1016, top, 244, 192), "the lane: " + lane.toString());
-        expectEquals(areaOf(board, "lane.chord").getRight() + 10, lane.getX(), "10 after the Chord");
+        expect(lane == juce::Rectangle<int>(20, top + 107, 566, 97), "the lane: " + lane.toString());
+        expectEquals(areaOf(board, "lane.arp").getBottom() + 10, lane.getY(), "10 under the Arp");
         expectEquals(areaOf(board, "lane.arp").getRight() + 10, areaOf(board, "lane.chord").getX(), "the Chord 10 after the Arp");
         const char* four[] { "mode", "voices", "glide", "bend" };
         for (int i = 0; i < 4; ++i)
         {
             const auto c = centreOf(board, "closed.voices." + juce::String(four[i]));
-            expectWithinAbsoluteError(c.x, 1040.0f + 27.0f + 54.0f * static_cast<float>(i), 0.51f, juce::String(four[i]) + "'s x"); // the card at 1016 + 24
-            expectWithinAbsoluteError(c.y, playTop + 6.0f + 58.0f, 0.51f, juce::String(four[i]) + "'s y");
+            expectWithinAbsoluteError(c.x, 48.0f + 168.0f + 54.0f * static_cast<float>(i), 0.51f, juce::String(four[i]) + "'s x"); // the card at 20 + 28
+            expectWithinAbsoluteError(c.y, playTop + 107.0f + 6.0f + 27.0f, 0.51f, juce::String(four[i]) + "'s y");
         }
         beginTest("Their values printed as the parameters say them; Mode stepped over its choices, Voices and Bend whole numbers, Glide smooth");
         auto& state = o.synth->getValueTreeState();
@@ -822,29 +825,31 @@ public:
     }
 
 private:
-    /** 0.25.0 (D604): the Arp from 20 to 806 whatever the arp does, the Chord (190) and the Voices (244) 10 apart after it,
-        to 1260; the Sounds lane and the buttons' column went (the sound list is a popup under the sound's name). */
+    /** 0.29.0: the Arp from 20, 905 wide whatever the arp does, the Chord 272 10 after it; the Voices 566 in the second
+        row, 10 under them. */
     void lanesAddUp(coolsynth::panel::Board& board, const juce::String& when)
     {
         using namespace picked;
         const auto arp = areaOf(board, "lane.arp"), voices = areaOf(board, "lane.voices"), chord = areaOf(board, "lane.chord");
         expectEquals(arp.getX(), 20, when + ": the Arp from 20");
-        expectEquals(arp.getWidth(), 786, when + ": the Arp lane's width");
+        expectEquals(arp.getWidth(), 905, when + ": the Arp lane's width");
         expectEquals(arp.getY(), juce::roundToInt(playTop), when + ": the lanes 10 under the pinned row");
-        expectEquals(chord.getWidth(), 190, when + ": the Chord lane's width");
-        expectEquals(voices.getWidth(), 244, when + ": the Voices lane's width");
+        expectEquals(chord.getWidth(), 272, when + ": the Chord lane's width");
+        expectEquals(voices.getWidth(), 566, when + ": the Voices lane's width");
         expectEquals(arp.getRight() + 10, chord.getX(), when + ": the Chord 10 after the Arp");
-        expectEquals(chord.getRight() + 10, voices.getX(), when + ": Voices 10 after the Chord");
-        expectEquals(voices.getRight(), 1260, when + ": to 1260, the right line");
+        expectEquals(chord.getY(), arp.getY(), when + ": the Chord on the Arp's row");
+        expectEquals(voices.getX(), 20, when + ": the Voices from 20");
+        expectEquals(arp.getBottom() + 10, voices.getY(), when + ": Voices 10 under the Arp");
     }
 
-    /** All fourteen in view, on or off (D604: pale while the arp is off), and Latch with them. */
+    /** All eleven in view, on or off (pale while the arp is off), and Hold and Euclid with them. */
     void allInView(coolsynth::panel::Board& board, const juce::String& when)
     {
         using namespace picked;
         for (const char* n : arpNames)
             expect(shownOn(board.map().find("arp." + juce::String(n)), &board), when + ": arp." + n + " in view");
-        expect(shownOn(board.map().find("arp.latch"), &board), when + ": Latch");
+        expect(shownOn(board.map().find("arp.latch"), &board), when + ": Hold");
+        expect(shownOn(board.map().find("arp.rhythm"), &board), when + ": Euclid");
     }
 
     void onAndOff(picked::Opened& o)
@@ -852,36 +857,32 @@ private:
         using namespace picked;
         auto& panel = *o.panel;
         auto& board = panel.board();
-        beginTest("Basic Arp: the arp on, the lane 786 with all fourteen knobs in two rows of seven, Rate first");
+        beginTest("Basic Arp: the arp on, the lane 905 with its eleven knobs in one row, Div first");
         expect(board.arpBox().arpOnShown(), "the arp on");
         lanesAddUp(board, "on");
         allInView(board, "on");
-        // ArpBox.cpp: the card 24 into the lane and 6 down, the knobs from its x 279, 54 apart, on its y 58 and 130
+        // ArpBox.cpp: the card 28 into the lane and 6 down, the knobs on its arpKnobX, on its y 27
         const auto lane = areaOf(board, "lane.arp").toFloat();
-        const float x0 = lane.getX() + 24.0f + 279.0f, row1 = lane.getY() + 6.0f + 58.0f, row2 = lane.getY() + 6.0f + 130.0f;
-        for (int i = 0; i < 14; ++i)
+        const float x0 = lane.getX() + 28.0f, row = lane.getY() + 6.0f + 27.0f;
+        for (int i = 0; i < 11; ++i)
         {
             const auto c = centreOf(board, "arp." + juce::String(arpNames[i]));
-            expectWithinAbsoluteError(c.x, x0 + 54.0f * static_cast<float>(arpPlaces[i] % 7), 0.51f, juce::String("arp.") + arpNames[i] + "'s x");
-            expectWithinAbsoluteError(c.y, arpPlaces[i] < 7 ? row1 : row2, 0.51f, juce::String("arp.") + arpNames[i] + "'s y");
+            expectWithinAbsoluteError(c.x, x0 + arpCardX[i], 0.51f, juce::String("arp.") + arpNames[i] + "'s x");
+            expectWithinAbsoluteError(c.y, row, 0.51f, juce::String("arp.") + arpNames[i] + "'s y");
         }
-        const auto rate = centreOf(board, "arp.rate"), chance = centreOf(board, "arp.chance"), rotation = centreOf(board, "arp.rotation");
-        expectWithinAbsoluteError(chance.x, rate.x, 0.51f, "Chance under Rate");
-        expectWithinAbsoluteError(chance.y - rate.y, 72.0f, 0.51f, "the rows 72 apart");
-        expect(rotation.x + 22.0f <= lane.getRight() - 6.0f, "the seventh ring inside the card: " + juce::String(rotation.x));
-        const auto screenArea = areaOf(board, "arp.screen");
-        expectEquals(screenArea.getWidth(), 244, "the screen at its full width");
-        expect(screenArea.getRight() < rate.x - 19.0f, "the screen before the first ring");
+        const auto last = centreOf(board, "arp.notePulses");
+        expect(last.x + 22.0f <= lane.getRight() - 6.0f, "the last ring inside the card: " + juce::String(last.x));
+        expect(board.map().find("arp.screen") == nullptr, "the pattern screen gone (0.29.0)");
 
-        // the lane keeps its width and its knobs, pale (D604); the sound list is no lane beside it now, so nothing of it moves
-        beginTest("Switched off (a click): the lanes as they were, all fourteen in view, pale");
+        // the lane keeps its width and its knobs, pale
+        beginTest("Switched off (a click): the lanes as they were, all eleven in view, pale");
         expect(panel.clickForMcp("arp.on").startsWith("Clicked"));
         panel.frameNow();
         expect(! board.arpBox().arpOnShown(), "the arp off");
         lanesAddUp(board, "off");
         allInView(board, "off");
-        expect(board.arpBox().says().contains("pale (the arp off)"), "the PLAY line says the knobs are pale");
-        expect(panel.describeForMcp(true).contains("pale (the arp off)"), "read_screen's PLAY line says it");
+        expect(board.arpBox().says().contains("off, its settings pale"), "the PLAY line says the knobs are pale");
+        expect(panel.describeForMcp(true).contains("off, its settings pale"), "read_screen's PLAY line says it");
 
         beginTest("Switched by the host: on, then off, each in one pass");
         hostSwitchesArp(*o.synth, true);
@@ -919,7 +920,7 @@ private:
         {
             o.synth->setCurrentProgram(i);
             panel.frameNow();
-            const bool plays = coolsynth::panel::arpIsOn(*o.synth, coolsynth::panel::arpInView(*o.synth));
+            const bool plays = coolsynth::panel::arpIsOn(*o.synth);
             if (plays ? on >= 12 : off >= 6)
                 continue;
             ++(plays ? on : off);
@@ -977,20 +978,26 @@ private:
         for (const auto& l : labels)
             said.add(l.toString());
         logMessage(which + ": the strips " + said.joinIntoString(" | "));
-        // 0.25.0 (D604): the Arp lane from 20, the Voices from 1016
-        const float arpX = coolsynth::panel::closedLid::arpLane(top).getX(), voicesX = coolsynth::panel::closedLid::voicesLane(top).getX();
-        const auto voicesLabel = std::find_if(labels.begin(), labels.end(), [voicesX](const auto& a) { return a.getX() > voicesX - 2.0f && a.getX() < voicesX + 10.0f; });
-        const auto arpLabel = std::find_if(labels.begin(), labels.end(), [arpX](const auto& a) { return a.getX() > arpX - 2.0f && a.getX() < arpX + 10.0f; });
-        expect(voicesLabel != labels.end() && arpLabel != labels.end(), which + ": the Voices and Arp strips drawn");
-        if (voicesLabel != labels.end() && arpLabel != labels.end())
+        // 0.29.0: two rows, the Arp lane and under it the Voices, both from 20; the Chord on the Arp's row
+        namespace lid = coolsynth::panel::closedLid;
+        const auto arpLane = lid::arpLane(top), voicesLane = lid::voicesLane(top), chordLane = lid::chordLane(top);
+        const auto labelIn = [&labels](juce::Rectangle<float> lane)
         {
-            expectEquals(voicesLabel->getY(), arpLabel->getY(), which + ": the strips' top");
+            return std::find_if(labels.begin(), labels.end(), [lane](const auto& a) { return lane.expanded(1.0f).contains(a) && a.getX() < lane.getX() + 10.0f; });
+        };
+        const auto voicesLabel = labelIn(voicesLane), arpLabel = labelIn(arpLane), chordLabel = labelIn(chordLane);
+        expect(voicesLabel != labels.end() && arpLabel != labels.end() && chordLabel != labels.end(), which + ": the Voices, Arp and Chord strips drawn");
+        if (voicesLabel != labels.end() && arpLabel != labels.end() && chordLabel != labels.end())
+        {
+            expectEquals(voicesLabel->getY() - voicesLane.getY(), arpLabel->getY() - arpLane.getY(), which + ": each strip as far down its lane");
             expectEquals(voicesLabel->getHeight(), arpLabel->getHeight(), which + ": the strips' height");
-            expectEquals(voicesLabel->getX() - voicesX, arpLabel->getX() - arpX, which + ": each strip as far into its lane");
+            expectEquals(voicesLabel->getX(), arpLabel->getX(), which + ": the Voices strip under the Arp's");
+            expectEquals(chordLabel->getY(), arpLabel->getY(), which + ": the Chord strip on the Arp's line");
+            expectEquals(chordLabel->getX() - chordLane.getX(), arpLabel->getX() - arpLane.getX(), which + ": each strip as far into its lane");
         }
-        const auto rate = centreOf(board, "arp.rate"), mode = centreOf(board, "closed.voices.mode");
-        expectWithinAbsoluteError(mode.y, rate.y, 0.01f, which + ": Voices' knobs on the Arp's upper knob line");
-        expectEquals(areaOf(board, "closed.voices.layerA").getY(), areaOf(board, "arp.on").getY(), which + ": A | B on the Arp head's line");
+        const auto rate = centreOf(board, "arp.rate"), mode = centreOf(board, "closed.voices.mode"), chord = centreOf(board, "chord.type");
+        expectWithinAbsoluteError(mode.y - rate.y, 107.0f, 0.01f, which + ": Voices' knob line a row (97 and 10) under the Arp's");
+        expectWithinAbsoluteError(chord.y, rate.y, 0.01f, which + ": the Chord's knobs on the Arp's line");
         expectEquals(areaOf(board, "closed.voices.layerA").getRight(), areaOf(board, "closed.voices.layerB").getX(), which + ": A and B side by side");
     }
 

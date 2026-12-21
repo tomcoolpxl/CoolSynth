@@ -229,7 +229,7 @@ The kinds were given from the sounds' names, engines and bank notes, not by ear.
 - Table Talk (Atelier)
 - Night Drive (Outrun)
 - Euclid Pulse (Clock Tower)
-- Ratchet Run (Clock Tower)
+- Double Run (Clock Tower)
 - Step Filter (Clock Tower)
 - Random Walk (Clock Tower)
 - Chord Trigger (Clock Tower)

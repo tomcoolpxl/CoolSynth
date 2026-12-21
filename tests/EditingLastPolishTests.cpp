@@ -453,8 +453,7 @@ public:
             model.setSlotType(0, section, 1, 0);
         }
         look("Amp", mk::ampSettings(0));
-        look("Notes", mk::notesSettings(0, false));
-        look("Notes (own arp)", mk::notesSettings(0, true));
+        look("Notes", mk::notesSettings(0)); // 0.29.0: no own arp
         for (int t = 0; t < static_cast<int>(tries.size()); ++t)
         {
             juce::StringArray added; // the unfolded names that meet at this size and not at the drawing's

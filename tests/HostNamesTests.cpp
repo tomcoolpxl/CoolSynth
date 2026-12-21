@@ -215,7 +215,15 @@ public:
                          juce::String("Accent|Slide|G1 End|G2 End|G3 End")); // 0.28.0's three after 0.23.0's two
         expectEquals(hostName(*synth, "pA.mod1.bypass"), juce::String("A Mod 1 Bypass"), "as it was");
         expectEquals(hostName(*synth, "chord.type"), juce::String("Chord"), "the sound's own chord: no place");
-        expectEquals(hostName(*synth, "pA.chord.type"), juce::String("A Chord"), "the layer's");
+        // 0.29.0: one arp for the sound in the panel's words, a switch per layer; no layer has a chord of its own
+        expect(state.getParameter("pA.chord.type") == nullptr, "no layer's chord");
+        const std::pair<const char*, const char*> arpNames[] { { "arpEnabled", "Arp" }, { "arpRateDivision", "Arp Div" },
+                                                               { "arpLatch", "Arp Hold" }, { "arpOctaveRange", "Arp Oct" }, { "arpRhythm", "Arp Euclid" },
+                                                               { "arpOffset", "Arp Offset" }, { "arpEuclideanSteps", "Arp Trigger Length" },
+                                                               { "arpEuclideanPulses", "Arp Triggers" }, { "arpNoteSteps", "Arp Note Length" },
+                                                               { "arpNotePulses", "Arp Note Triggers" }, { "pA.arpLayer", "A Arp" }, { "pB.arpLayer", "B Arp" } };
+        for (const auto& [id, name] : arpNames)
+            expectEquals(hostName(*synth, id), juce::String(name), id);
 
         beginTest("Under 12 characters of room the setting alone, cut to the room: \"Cutoff\", not \"A P2 Cut\"");
         expectEquals(hostName(*synth, "pA.p2.p1", 8), juce::String("Cutoff"), "VST3's short title, getName(8)");

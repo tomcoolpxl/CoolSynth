@@ -22,7 +22,10 @@ namespace coolsynth::presets
     // file's note beside its gain in USER_FILES ("pA_g1_note", "pA_g1_noteBy").
     // 27 (0.27.0): each layer's envelope follower, optional on load: at its defaults when absent, read by nothing.
     // 28 (0.28.0): each source slot's End, optional on load: 100 % when absent, the sound it had.
-    inline constexpr int patchFormatVersion = 28;
+    // 29 (0.29.0): one arp for the sound, its Div in a new order, Offset, the note loop, a switch per layer, Custom 1 to 3;
+    // an older sound's plain arp settings carried over on load, Ratchet, Accent, New patterns and a layer's own arp and
+    // chord not read.
+    inline constexpr int patchFormatVersion = 29;
     inline constexpr int oldestLoadablePatchVersion = 20; // 0.9.0's
     inline constexpr char defaultPatchExtension[] = ".cspatch";
 

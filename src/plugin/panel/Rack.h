@@ -115,7 +115,7 @@ namespace coolsynth::panel
         bool empty = true;
         mainKnobs::Kind kind = mainKnobs::Kind::source;
         mainKnobs::Settings settings;
-        int ownArp = -1;                // the Notes card's Own arp switch (D380): 0 off, 1 on; -1 another card
+        int layerArp = -1;              // the Notes card's Arp switch (0.29.0, pX.arpLayer): 0 off, 1 on; -1 another card
         [[nodiscard]] juce::String where() const;
         /** Its MCP name: "card.A.G1"; the Amp EG card "card.A.AMPEG" (WP34; its code stays "AMP"). */
         [[nodiscard]] juce::String nameBase() const { return "card." + owner + "." + (code == "AMP" ? juce::String("AMPEG") : code); }
@@ -445,8 +445,8 @@ namespace coolsynth::panel
         void sayTypeChange(const CardView&);
         /** WP39: folded by the player (the card's size 2), not by its lane's rule. */
         [[nodiscard]] bool foldedByPlayer(const CardView&) const;
-        /** The Notes card's Own arp switch (D380), one undo step. */
-        void toggleOwnArp(const CardView&);
+        /** The Notes card's Arp switch (0.29.0): whether the sound's arp plays the layer, one undo step. */
+        void toggleLayerArp(const CardView&);
         /** A card's slot switch, its lamp's (WP10): "pA.g1.on" … "pB.i6.on", "f1.on" … "f6.on"; none for an empty slot,
             the Amp and the Notes cards. */
         [[nodiscard]] juce::RangedAudioParameter* lampOf(const CardView&) const;

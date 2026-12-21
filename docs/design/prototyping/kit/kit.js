@@ -412,14 +412,15 @@
   const stateOf = panel => { const o = {}; for (const a of panel.attributes) if (!PANEL_OWN.has(a.name)) o[a.name] = a.value; return o; };
   const pairs = text => String(text || '').trim().split(/\s+/).filter(Boolean).map(p => { const i = p.indexOf(':'); return i < 0 ? [p, null] : [p.slice(0, i), p.slice(i + 1)]; });
 
-  /* "lid:open layer:A|B arp:!on": true while every pair holds on the panel. */
+  /* "lid:open layer:A|B arp:!on": true while every pair holds on the panel; "arp:off or euclid:off" while either side
+     does (0.29.0: the arp's loops are idle unless Arp and Euclid are both on). */
   function holds(panel, text) {
-    return pairs(text).every(([k, v]) => {
+    return String(text || '').split(/\s+or\s+/).some(side => pairs(side).every(([k, v]) => {
       const now = panel.getAttribute(k);
       if (v === null) return now !== null && now !== 'off' && now !== 'false';
       if (v.startsWith('!')) return !v.slice(1).split('|').includes(now ?? '');
       return v.split('|').includes(now ?? '');
-    });
+    }));
   }
   function setState(panel, key, value) {
     if (!panel) return;
@@ -1257,9 +1258,12 @@
     }
   }
 
-  /* cs-switch: a switch. Plain: a lamp and its words (On, Latch, Own arp, Learn), on when lit. variant="pair": options
-     side by side ("A|B"), value= or state="key" (it sets and follows that state). variant="pill": an upright pill of two
-     or three positions (options="On|Off", "Cutoff|Pitch|Pitch 2") with its name and value under it, as a knob's. */
+  /* cs-switch: a switch. Plain: a lamp and its words (On, Hold), on when lit. variant="pair": options side by side
+     ("A|B"), value= or state="key" (it sets and follows that state). variant="pill": an upright pill of two or three
+     positions (options="On|Off", "Cutoff|Pitch|Pitch 2") with its name and value under it, as a knob's; labels= letters
+     the options (state="arp" options="on|off" labels="On|Off"). variant="lamp": the Play view's round Learn button
+     (0.29.0, ArpBox.cpp paintLearn): a 22 lamp with an 8 dot, its name 14 under it; on (listening) lights the dot in the
+     arp's blue, blinking; idle dims it; line="19" draws the line from the lamp's right to the knob it serves. */
   class Switch extends Base {
     build() {
       this._label = this.textContent.trim();
@@ -1281,7 +1285,9 @@
     get options() { const s = this.setting; return (this.getAttribute('options') || (s && s.choices ? s.choices.join('|') : this.getAttribute('variant') === 'pill' ? 'On|Off' : 'A|B')).split('|'); }
     get current() { return this.hasAttribute('state') ? this.panel.getAttribute(this.getAttribute('state')) : this.getAttribute('value') || (this.setting && this.setting.choices ? formatValue(this.setting, this.setting.default) : this.options[0]); }
     get label() { return this.getAttribute('name') || shownName(this.setting) || this._label; }
-    hintText() { const v = this.getAttribute('variant'); return `${this.label}: ${v ? this.current : this.hasAttribute('on') ? 'On' : 'Off'}${this.hasAttribute('new') ? ' · new: ' + this.getAttribute('new') : ''}`; }
+    /* an option's words: labels= in the options' order, else the option itself */
+    shown(o) { const words = (this.getAttribute('labels') || '').split('|'), j = this.options.indexOf(o); return (j >= 0 && words[j]) || o; }
+    hintText() { const v = this.getAttribute('variant'); return `${this.label}: ${v && v !== 'lamp' ? this.shown(this.current) : this.hasAttribute('on') ? 'On' : 'Off'}${this.hasAttribute('new') ? ' · new: ' + this.getAttribute('new') : ''}`; }
     render() {
       const v = this.getAttribute('variant');
       this.textContent = '';
@@ -1297,8 +1303,13 @@
         if (this.getAttribute('hue')) this.style.setProperty('--cs-hue', colourCss(this.getAttribute('hue')));
         else this.style.removeProperty('--cs-hue');
         const pill = h('span', { class: 'cs-pill', style: `height:${hh}px` }, [h('i', { style: `top:${inset + i * (hh - 2 * inset - dot) / (n - 1)}px;left:${lookMeasure(this, 'pillDotX', 2)}px;width:${lookMeasure(this, 'pillDot', 10)}px;height:${lookMeasure(this, 'pillDot', 10)}px` })]);
-        const labels = h('span', { class: 'cs-opts', style: `height:${hh}px` }, opts.map((o, j) => h('span', { 'data-o': o, class: j === i ? 'cs-on' : '', text: o })));
-        this.append(h('span', { class: 'cs-pill-box' }, [pill, labels]), h('span', { class: 'cs-name', text: this.label }), h('span', { class: 'cs-value', text: this.current }));
+        const labels = h('span', { class: 'cs-opts', style: `height:${hh}px` }, opts.map((o, j) => h('span', { 'data-o': o, class: j === i ? 'cs-on' : '', text: this.shown(o) })));
+        this.append(h('span', { class: 'cs-pill-box' }, [pill, labels]), h('span', { class: 'cs-name', text: this.label }), h('span', { class: 'cs-value', text: this.shown(this.current) }));
+        return;
+      }
+      if (v === 'lamp') {
+        const line = num(this, 'line', 0);
+        this.append(h('span', { class: 'cs-lamp' }), h('span', { class: 'cs-name', text: this.label }), line ? h('span', { class: 'cs-line', style: `width:${line}px` }) : null);
         return;
       }
       this.append(h('span', { class: 'cs-lamp' }), document.createTextNode(this._label));
@@ -1311,7 +1322,7 @@
   class Tab extends Base {
     build() { if (this.getAttribute('tag')) this.append(h('span', { class: 'cs-tag', text: this.getAttribute('tag') })); }
   }
-  /* cs-tabrow: the row under the top strip with the lid open: tabs, read-outs, Own arp, the other layer's box, the buttons. */
+  /* cs-tabrow: the row under the top strip with the lid open: tabs, read-outs, the other layer's box, the buttons. */
   class TabRow extends Base {}
 
   /* cs-pinned: the Pinned strip: its name tag and eight cs-pin; variant="slots" sets each on a flat plate of its own. */
@@ -1950,7 +1961,7 @@
     define('cs-knob', 'a knob', VALUE.concat(['size', 'diameter', 'badge', 'moddot', 'pin', 'span', 'generated', 'variant', 'bare']), Knob, true);
     define('cs-readout', 'a value in a dark well', VALUE.concat(['width', 'bare', 'span']), Readout, true);
     define('cs-amount', 'a modulation amount bar', VALUE.concat(['width']), Amount, true);
-    define('cs-switch', 'a switch, a pair or a pill', ['setting', 'name', 'on', 'variant', 'options', 'value', 'state', 'hue', 'idle', 'span', 'labels'], Switch, true);
+    define('cs-switch', 'a switch, a pair, a pill or a lamp', ['setting', 'name', 'on', 'variant', 'options', 'value', 'state', 'hue', 'idle', 'span', 'labels', 'line'], Switch, true);
     define('cs-button', 'a button', ['variant', 'dim', 'small', 'chosen', 'setting'], Button, true);
     define('cs-tab', 'a tab', ['chosen', 'tag', 'setting'], Tab, true);
     define('cs-tabrow', 'the tab row', [], TabRow);

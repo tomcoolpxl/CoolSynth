@@ -869,11 +869,13 @@ private:
     coolsynth::synth::GlobalParameterPointers parameterValues;
     juce::StringArray knownParameterIds; // every parameter, for patch and state validation
     std::vector<bool> slotTypeParameter;           // by index: a slot's type, whose change renames its parameters (D228)
-    std::vector<bool> structureParameter;          // by index: an Own arp or a routing's source, which change what shows (D380)
+    std::vector<bool> structureParameter;          // by index: a routing's source, which changes what shows (D380)
     std::array<coolsynth::parameters::v3::MacroParameter*, coolsynth::synth::v3::macroCount> macroParameters {}; // D248, D375
     std::array<std::atomic<float>*, coolsynth::synth::v3::macroCount> macroValues {}; // the sound's 8, for both parts
-    coolsynth::synth::ArpParameterPointers soundArpValues {};             // the sound's arp (D380)
+    coolsynth::synth::ArpParameterPointers soundArpValues {};             // the sound's arp (D380), the only one (0.29.0)
+    std::array<std::atomic<float>*, 2> arpLayerValues {};                 // whether it plays layer A, layer B (0.29.0)
     coolsynth::parameters::v3::ChordPointers soundChordValues {};         // and its chord
+    int chordLearnIndex = -1, chordTypeIndex = -1;                        // Learn checked against the chord (0.29.0)
     std::atomic<bool> parameterNamesChanged { false }; // set on any thread, told to the host on the message thread
     std::atomic<std::uint32_t> parameterChanges { 0 };  // the parameter epoch (D375)
     std::atomic<std::uint32_t> settingMoveCount { 0 };  // settingMoves(): each setting's move (0.12.2)

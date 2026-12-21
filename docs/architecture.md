@@ -28,8 +28,8 @@ that script, run `python tools/site/build_engine_map.py --png`, and commit `docs
 ## The two layers and the master chain
 
 A sound is two layers, A and B. Each layer is a whole sound of its own: its own patch, note layer, voices,
-modulation and six insert effect slots, I1 to I6. The 8 macros are the sound's, and so are an arpeggiator and a
-chord that each layer plays unless its Own arp is on (D380). After the layers are mixed come six
+modulation and six insert effect slots, I1 to I6. The 8 macros are the sound's, and so are the arpeggiator and
+the chord; a switch per layer says whether the arp plays that layer (0.29.0). After the layers are mixed come six
 master effect slots, F1 to F6, then the master gain. The master chain belongs to the combination; one-layer
 presets keep their effects in layer A and leave the master slots empty.
 
@@ -79,7 +79,7 @@ blocker (D426) and one soft clipper to the output.
 
 Every random number, from the voices' drift to the effects' crackle, comes from a seed of its sound, layer,
 voice and slot, and a reset or the host's transport starting takes them all back to it, with the sampled takes'
-turn and the Chip noise's level (D436): a song plays and bounces the same each time, bit for bit (D222); an arpeggiator's New Patterns switch keeps drawing new ones. Bouncing never lets a sound go for lack of time and waits for
+turn and the Chip noise's level (D436): a song plays and bounces the same each time, bit for bit (D222). Bouncing never lets a sound go for lack of time and waits for
 the sampled instruments and the player's own sounds to load, up to a minute each, as the renderer does (0.9.4).
 
 ## Signal flow
@@ -186,17 +186,29 @@ The live tap (`src/synth/v3/LiveTap.h`, D375) is the one way modulation reaches 
 
 ## The note layer
 
-Each layer has its own note layer, in this order (`Part.h`). A layer whose Own arp is off is handed the sound's
-chord and arpeggiator settings, with it on its own (D380); the engine is given one of each per layer as before.
+Each layer has its own note layer, in this order (`Part.h`). Since 0.29.0 the sound has one chord and one
+arpeggiator's settings, handed to both layers; each layer's Arp switch (`pA.arpLayer`, `pB.arpLayer`) says whether
+the arp plays it. Each layer still runs its own `Arpeggiator` on its own keys, seeded per layer, so with Random or
+Chance the two layers draw apart (as with D380's sound arp before). The layers' own arps and chords (D194, Own arp)
+are gone.
 
-1. **Chord memory** (`src/synth/v3/ChordMemory.h`): one key plays a chord, one of 12 chord types or a chord
-   of up to 6 notes learned from the keys, strummed up or down if wanted.
-2. **The arpeggiator** (`src/synth/Arpeggiator.h`): 11 patterns, Euclidean rhythms
-   (`src/synth/EuclideanRhythm.h`), ratchets of 2 to 4, chance, accent, swing and latch. Under Latch every key
-   press is a step of a line of up to 64, the same key again too; As Played plays the line as pressed, the other
-   patterns each of its notes once (D373). On its own clock the first key after silence starts the clock at its own
-   sample, and no step plays a key before it went down (D416); with a host playing the steps keep to its beat.
-   Swing counts the arp's own steps, so a new chord after silence starts on its key (0.10.4).
+1. **Chord memory** (`src/synth/v3/ChordMemory.h`): one key plays a chord, one of 12 chord types or one of three
+   custom chords (Custom 1 to 3) of up to 6 notes learned from the keys, strummed up or down if wanted. Learn
+   writes into the custom slot the type is on, one Undo step; on a built-in type the processor turns Learn off.
+   An empty custom slot plays the key alone.
+2. **The arpeggiator** (`src/synth/Arpeggiator.h`): 11 patterns, 13 divisions (1 to 1/32, triplets, dotted),
+   chance, swing and Hold. Under Hold every key press is a step of a line of up to 64, the same key again too;
+   As Played plays the line as pressed, the other patterns each of its notes once (D373). On its own clock the
+   first key after silence starts the clock at its own sample, and no step plays a key before it went down
+   (D416); with a host playing the steps keep to its beat.
+   - Euclid runs two loops on the clock's steps (`src/synth/EuclideanRhythm.h`): at step k the trigger loop says
+     whether the current note plays, then the note loop whether the walk moves on to its next note. A note keeps
+     its pitch through its gate; a step Chance drops still lets the note loop move. Offset (-8 to +8) shifts both
+     loops, positive later. With Euclid off every step plays and moves.
+   - The loops count from the first key on the arp's own clock, from the song's start while a host plays (before
+     0.29.0, from each bar).
+   - Swing delays every odd clock step, the first after a start on time (before 0.29.0, every other note played).
+   - Ratchets, accents and New patterns left in 0.29.0; a saved sound that used them loads without them.
 3. **The play mode**: poly, mono, legato, unison (2 to 8 voices on one note, spread in pitch and across the
    stereo field) or kit (one voice struck by every note and let go at once, note-offs ignored; strikes that land
    while the voice's note waits to start wait with it, D252; made for the 808 kit sources, it left the menu with
@@ -322,7 +334,8 @@ Three things drive the same model and read it back:
   names (`Rack.h`; a drag swaps two slots with `clip::swap`), and the modulation lane (`Sources.h`). The heights
   are summed in `src/interface/ViewState.h`. Since 0.10.1 (WP30) the closed lid has three lanes: the Sounds lane
   (`SoundList.h`), and the Arp and Chord lanes (`ArpBox.h`) with the pattern screen (`ArpScreen.h`, drawn from
-  `ArpPattern.h`, a model of the engine's arp walk, its swing from the engine's step count) and the chord's keys (`ChordKeys.h`). Since 0.10.2 (WP32) the
+  `ArpPattern.h`, a model of the engine's arp walk, its swing from the engine's step count) and the chord's keys (`ChordKeys.h`);
+  since 0.29.0 the screen and the keys are kept in the code and its tests for a later view, off the panel (D633). Since 0.10.2 (WP32) the
   scope asks the engine for one stage with `LiveState::askScope` (the chosen chip, "→ Out" or the Amp of the layer in
   view) and draws the record's 192 min-max columns of two cycles synced to the note's pitch. Since 0.10.3 (WP31,
   D502) the strip of eight knobs is the Pinned strip: each knob is a pin (one setting, moved both ways), a macro or
@@ -332,7 +345,7 @@ Three things drive the same model and read it back:
   pointing at a pin or at its setting rings both knobs. Since 0.11.0 (WP34) the right-hand column holds the Amp EG
   and EG cards (Env 1 and Env 2 left the modulation lane), a card's hidden settings sit behind a side tab that opens
   it raised (`Unfolded` in `Rack.cpp`, rows of up to 15), and the tab row (`Editor.cpp`) carries the layer's Mode,
-  Voices, Glide, Bend and Own arp in place of the Notes card. Its second bundle puts the combine block between source
+  Voices, Glide, Bend and Own arp (since 0.29.0 the layer's Arp switch) in place of the Notes card. Its second bundle puts the combine block between source
   cards (`RackRow::Combine` in `Rack.cpp`; each type's modes in `src/interface/CombineModes.h`), the Env knob second on
   the first filter's card and pages (`mainKnobs::withEnvKnob`), the mode's word in the chain, and gives the controller
   and the DAW a Voices card (`KnobsCard::voices`) after EG. Its third and fourth bundles name every part by one rule
@@ -362,7 +375,7 @@ Three things drive the same model and read it back:
   the bar holds the layer tabs, the sound's name with Save and Revert, and the view switch.
   `ViewState` has four views, Controls (`macrosOpen`), Play (`playOpen`), Editor (`lidOpen`) and Keys (`! keysFolded`),
   kept per computer as `view.controlsShown`, `view.playShown`, `view.editorShown` and `view.keysFolded`; the window's
-  height is their sum: 994 with Controls, Editor and Keys, 1196 with all four, 471 with Controls and Keys (0.25.1:
+  height is their sum: 994 with Controls, Editor and Keys, 1208 with all four (1196 before 0.29.0's two-row Play), 471 with Controls and Keys (0.25.1:
   the bar 10 under the card and the designer's keys, 48 white keys from C1 to A7, 56 high).
   The pinned row is the designer's card, 76 high, 10 under the bar, with no plate round it.
   An opened card holds at most 13 knobs a row, what the left lane's 840 of card room takes at the 54 pitch.
@@ -370,7 +383,8 @@ Three things drive the same model and read it back:
   they narrow alike as before.
   The sound list (`SoundList.h`) is a popup under the sound's name, its Browse… opening the browser; on a short window
   it shows fewer rows (five down to two) and scrolls, never past the window's foot (`SoundList::fitTo`); Play's lanes are
-  `ArpBox.h`, Own arp in the Arp's head; a click on a link in the chain takes its combine block in hand (D605).
+  `ArpBox.h`: since 0.29.0 the Arp and the Chord on the first row, Voices as one row under them with the layer's Arp switch
+  after A | B, Learn's lamp beside the Chord knob; a click on a link in the chain takes its combine block in hand (D605).
   The title is the designer's picture, `resources/look/title.png` (D606).
 - **The MiniLab driver**, `MiniLab3Driver` (`src/interface/MiniLab3Driver.h`), in the app and in the plugin
   (D211). It opens the MiniLab's DAW port, turns its knobs, pads and faders into interface actions, and keeps
@@ -389,7 +403,9 @@ Three things drive the same model and read it back:
   first parameters are the eight knobs of the Pinned strip, then Glide, Brightness, Space and the master volume, and the CLAP
   publishes remote control pages that follow the panel's page (`src/plugin/RemoteControlPages.h`). The eight knobs'
   host names follow what each one moves, as "1 Cutoff" (`MacroParameter`, D248; pins and defaults since 0.10.3); since 0.10.4 a pinned or default lane's default is its setting's, so a host's reset puts the setting at its own default, and the host is told when the target changes. Every other setting's host name puts its place first,
-  "A P2 Cutoff", and follows the slot's type; IDs and order stay 0.9.5's (`tests/data/host-parameters-0.9.5.txt`).
+  "A P2 Cutoff", and follows the slot's type; the list is held in `tests/data/host-parameters-0.9.5.txt`. IDs and order
+  stayed 0.9.5's until 0.29.0, which deleted the arp settings that lost their use and put Div's and Chord's choices in the
+  panel's order (D635); an older project's automation on CoolSynth may then point at another setting.
 
 The panel as a player sees it is described in [interface-v3.md](interface-v3.md), and the MiniLab 3 protocol, as tested on the
 device, in [minilab3-screen.md](minilab3-screen.md).
@@ -399,17 +415,20 @@ device, in [minilab3-screen.md](minilab3-screen.md).
 - **Parameters** are a JUCE `AudioProcessorValueTreeState`, laid out in `src/parameters`
   (`ParameterLayout`, and in `src/parameters/v3` the per-layer and per-slot parameters).
 - **The processor state**, which a host saves in its project, is XML with the root `COOLSYNTH_PROCESSOR_STATE`,
-  at format version 29 (0.28.0). It holds the parameters, the sound's name, kind and file, each layer's sound, the macros' 8
+  at format version 30 (0.29.0). It holds the parameters, the sound's name, kind and file, each layer's sound, the macros' 8
   names, the pins (`pin1` to `pin8`, 0.10.3) and the player's files a slot uses with their levelling gains. The controller setup is not in it: it is the
   computer's (D211).
-- **A patch file** (`.cspatch`, `src/presets/PatchState.h`) holds one sound, at format version 28 (0.28.0), with its 8
+- **A patch file** (`.cspatch`, `src/presets/PatchState.h`) holds one sound, at format version 29 (0.29.0), with its 8
   macro names, its pins and its kind. The player's own sounds are patch files in `Documents\CoolSynth\My Sounds` (`src/presets/MySounds.h`).
 - **The factory presets** are text bank files, `resources/presets/*.csbank`, one per room, read by
   `src/presets/BankFile` and compiled into the binary. 0.9.0's 209 sounds keep their places in the list, which are the
   host's program numbers (`src/presets/ProgramOrder090.inc`, K17); a sound added later goes after them. A sound that
   left keeps its place as a stand-in that loads nothing and is in no list (`retired`: Basic Kit and 808 Kit, D590).
 - **Older formats from 0.9.0's on** (state 21, patch 20) load in a later version, a setting they do not name at its
-  default (K1); a state of this version names every setting. Older ones and newer ones are refused, with no migration
+  default (K1); a state of this version names every setting. Since 0.29.0 (D635) settings that lost their use are
+  deleted, not kept; an older state's plain arp and chord settings are carried over on load (Rate to Div, Rotation to
+  Offset, Rhythm to Euclid with the note loop equal to the trigger loop, Latch to Hold, Learned to Custom 1), and what
+  was removed on purpose is not read. Older ones and newer ones are refused, with no migration
   (D375, since WP07): a refused project's state is kept as it came and handed back to the host's next save until the
   player loads or edits, and the hint line says so.
 

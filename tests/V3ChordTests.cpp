@@ -288,7 +288,8 @@ public:
         beginTest("learning_collects_a_chord_and_hands_it_over_once");
         {
             auto chord = makeChord();
-            auto settings = chordOf(chordType::major);
+            // Learn listens on a custom chord only (0.29.0); Custom 2's slot is empty here
+            auto settings = chordOf(chordType::custom2);
             settings.learn = true;
             // While learning, keys play plain notes.
             const auto down = run(*chord, settings, kBlock, { on(55), on(48), on(64, 30), on(52, 60) });
@@ -302,12 +303,27 @@ public:
             expect(unpackLearnedChord(packed) == std::array<int, learnedIntervalCount> { 4, 7, 16, 0, 0 });
             expectEquals(static_cast<int>(chord->consumeLearned()), 0);
 
-            // The learned chord plays on any key; unused and repeated intervals do not count.
+            // A custom chord plays on any key; unused and repeated intervals do not count. Each custom slot is its own.
             ChordSettings learned;
-            learned.type = chordType::learned;
-            learned.learned = { 16, 4, 7, 0, 7 };
+            learned.type = chordType::custom3;
+            learned.custom[2] = { 16, 4, 7, 0, 7 };
+            learned.custom[0] = { 3, 0, 0, 0, 0 };
             expect(notesOf(run(*chord, learned, kBlock, { on(60) }), Type::noteOn) == std::vector<int> { 60, 64, 67, 76 });
             run(*chord, learned, kBlock, { off(60) });
+            learned.type = chordType::custom1;
+            expect(notesOf(run(*chord, learned, kBlock, { on(60) }), Type::noteOn) == std::vector<int> { 60, 63 }, "Custom 1's own notes");
+            run(*chord, learned, kBlock, { off(60) });
+            learned.type = chordType::custom2;
+            expect(notesOf(run(*chord, learned, kBlock, { on(60) }), Type::noteOn) == std::vector<int> { 60 }, "an empty custom slot plays the key alone");
+            run(*chord, learned, kBlock, { off(60) });
+
+            // Learn on a built-in chord collects nothing (0.29.0)
+            auto builtIn = makeChord();
+            auto major = chordOf(chordType::major);
+            major.learn = true;
+            run(*builtIn, major, kBlock, { on(60), on(64) });
+            run(*builtIn, major, kBlock, { off(60), off(64) });
+            expectEquals(static_cast<int>(builtIn->consumeLearned()), 0, "Learn over Major learns nothing");
 
             // More than six notes keep the lowest six; notes over three octaves above the root are left out.
             auto wide = makeChord();
@@ -396,25 +412,24 @@ public:
 
     void runTest() override
     {
-        // Into the chord layer A plays (D380): the sound's while its Own arp is off, its own with it on.
-        for (const bool own : { false, true })
+        // Into the custom chord the sound's Chord is on (0.29.0: one chord for the sound, Custom 1 the Learned place).
         {
-            beginTest(own ? "a_chord_played_while_learn_is_on_becomes_the_layers_own_with_its_own_arp_on"
-                          : "a_chord_played_while_learn_is_on_becomes_the_learned_chord_of_the_sound");
+            beginTest("a_chord_played_while_learn_is_on_becomes_custom_1_of_the_sound");
             namespace pv3 = coolsynth::parameters::v3;
             auto processor = std::make_unique<SynthAudioProcessor>();
             processor->prepareToPlay(48000.0, 256);
             auto& state = processor->getValueTreeState();
-            state.getParameter("pA.ownArp")->setValueNotifyingHost(own ? 1.0f : 0.0f);
-            const auto id = [&](const juce::String& field) { return own ? pv3::chordParameterId(pv3::Part::a, field) : pv3::soundChordParameterId(field); };
+            const auto id = [](const juce::String& field) { return pv3::soundChordParameterId(field); };
             auto plain = [&](const juce::String& field)
             {
                 return state.getRawParameterValue(id(field))->load();
             };
+            auto* type = state.getParameter(id("type"));
             auto* learn = state.getParameter(id("learn"));
-            expect(learn != nullptr);
-            if (learn == nullptr)
+            expect(learn != nullptr && type != nullptr);
+            if (learn == nullptr || type == nullptr)
                 return;
+            type->setValueNotifyingHost(type->convertTo0to1(static_cast<float>(coolsynth::synth::v3::chordType::custom1)));
             learn->setValueNotifyingHost(1.0f);
 
             juce::AudioBuffer<float> buffer(2, 256);
@@ -432,17 +447,14 @@ public:
             processor->flushMappedControllerEventsSync();
 
             expectEquals(plain("learn"), 0.0f);
-            expectEquals(static_cast<int>(plain("type")), static_cast<int>(coolsynth::synth::v3::chordType::learned));
+            expectEquals(static_cast<int>(plain("type")), static_cast<int>(coolsynth::synth::v3::chordType::custom1), "the type stays Custom 1");
             expectEquals(static_cast<int>(plain("n1")), 3);
             expectEquals(static_cast<int>(plain("n2")), 7);
             expectEquals(static_cast<int>(plain("n3")), 10);
             expectEquals(static_cast<int>(plain("n4")), 0);
             expectEquals(static_cast<int>(plain("n5")), 0);
-            const auto other = [&](const juce::String& field)
-            {
-                return state.getRawParameterValue(own ? pv3::soundChordParameterId(field) : pv3::chordParameterId(pv3::Part::a, field))->load();
-            };
-            expectEquals(static_cast<int>(other("type")), 0, "the chord it does not play is left alone");
+            expectEquals(static_cast<int>(plain("c2.n1")), 0, "Custom 2 is left alone");
+            expectEquals(static_cast<int>(plain("c3.n1")), 0, "Custom 3 is left alone");
         }
 
         beginTest("a_bank_preset_can_name_its_chord");
@@ -450,7 +462,11 @@ public:
             namespace pv3 = coolsynth::parameters::v3;
             expectEquals(pv3::chordTypeNames().size(), static_cast<int>(coolsynth::synth::v3::chordType::count));
             expectEquals(pv3::chordTypeNames()[coolsynth::synth::v3::chordType::minor7], juce::String("Minor 7"));
-            expectEquals(pv3::chordParameterId(pv3::Part::a, "strum"), juce::String("pA.chord.strum"));
+            expectEquals(pv3::chordTypeNames()[coolsynth::synth::v3::chordType::custom1], juce::String("Custom 1"));
+            expectEquals(pv3::chordTypeNames()[coolsynth::synth::v3::chordType::custom3], juce::String("Custom 3"));
+            expectEquals(pv3::soundChordParameterId("strum"), juce::String("chord.strum"));
+            expectEquals(pv3::customChordNoteField(1, 1), juce::String("n1"));
+            expectEquals(pv3::customChordNoteField(2, 3), juce::String("c2.n3"));
         }
     }
 };

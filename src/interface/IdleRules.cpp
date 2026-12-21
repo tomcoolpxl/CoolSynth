@@ -22,6 +22,7 @@
 #include "parameters/ParameterIDs.h"
 #include "parameters/v3/PartParameters.h"
 #include "parameters/v3/SlotParameters.h"
+#include "synth/v3/ChordMemory.h"
 #include "plugin/SynthAudioProcessor.h"
 #include "synth/v3/EffectRoutes.h"
 #include "synth/v3/Modulation.h"
@@ -327,76 +328,67 @@ namespace coolsynth::ui
                 return bright ? make("no filter", "add a Ladder or SVF") : make("no delay or reverb", "add a Delay, Reverb or Room");
         }
 
-        // ---- The arps and chords (WP26 E19, E20)
+        // ---- The arp and the chord (WP26 E19, E20; 0.29.0: one arp and one chord for the sound, a switch per layer)
         const bool arpSetting = local.startsWith("arp") && local != ids::arpInternalTempoBpm; // the tempo is the synced effects' too
         const bool chordSetting = local.startsWith("chord.");
-        if (arpSetting || chordSetting)
+        if (arpSetting && layer < 0)
         {
-            const int arp = layer >= 0 ? layer : ids::soundArp;
-            if (layer >= 0 && ! isOn(ids::ownArpOf(layer)))
-                return make("Own arp off", "turn on Own arp", "Turn on Own arp", { { ids::ownArpOf(layer), 1.0f } });
-            if (layer < 0)
+            const auto is = [&local](const char* arpId) { return local == arpId; };
+            if (! is(ids::arpEnabled))
             {
-                // the sound's arp and chord play in the layers whose own arp is off
-                int own = 0, playing = 0, ownLayer = 0;
+                if (! isOn(ids::arpEnabled))
+                    return make("arp off", "turn on Arp", "Turn on Arp", { { ids::arpEnabled, 1.0f } });
+                // every playing layer has its Arp switch off: the arp plays none
+                int playing = 0, fed = 0, offLayer = 0;
                 for (int l = 0; l < 2; ++l)
                     if (! layerEmpty(l))
                     {
                         ++playing;
-                        if (isOn(ids::ownArpOf(l)))
-                        {
-                            ++own;
-                            ownLayer = l;
-                        }
+                        if (isOn(ids::arpLayerOf(l)))
+                            ++fed;
+                        else
+                            offLayer = l;
                     }
-                if (playing > 0 && own == playing)
-                    return playing == 1 ? make(letter(ownLayer) + " plays its own arp", "turn off Own arp", "Turn off Own arp",
-                                               { { ids::ownArpOf(ownLayer), 0.0f } })
-                                        : make("both layers play their own arp", "turn off Own arp");
-            }
-            const auto arpId = [arp](const char* layerAId) { return juce::String(ids::arpOfLayer(arp, layerAId)); };
-            const auto isArp = [&local](const char* layerAId) { return local == juce::String(layerAId).substring(3); };
-            if (arpSetting && ! isArp(ids::arpEnabled))
-            {
-                if (! isOn(arpId(ids::arpEnabled)))
-                    return make("arp off", "turn on Arp", "Turn on Arp", { { arpId(ids::arpEnabled), 1.0f } });
-                // the Euclidean numbers: nothing while Rhythm is Straight (WP10 chunk 7, WP11)
-                if ((isArp(ids::arpEuclideanPulses) || isArp(ids::arpEuclideanSteps) || isArp(ids::arpEuclideanRotation))
-                    && value(arpId(ids::arpRhythm)) < 0.5f)
-                    return make("rhythm straight", "set Rhythm to Euclidean", "Set Rhythm to Euclidean", { { arpId(ids::arpRhythm), 1.0f } });
-                // Rotation and Rhythm itself while the pulses fill every step: every step plays
-                if ((isArp(ids::arpEuclideanRotation) || isArp(ids::arpRhythm))
-                    && plain(arpId(ids::arpEuclideanPulses)) >= plain(arpId(ids::arpEuclideanSteps)))
-                    return make("Pulses fill the Steps", "lower Pulses");
-                if (isArp(ids::arpRatchetChance) && choiceOf(arpId(ids::arpRatchetCount)) == 0)
-                    return make("Ratchet Off", "choose a Ratchet");
-                if (isArp(ids::arpAccentAmount) && choiceOf(arpId(ids::arpAccentEvery)) == 0)
-                    return make("Accent Every Off", "choose Accent Every");
-                // Gate in Kit, where a note's end does nothing (Part.cpp), unless ratchets space the hits
-                if (isArp(ids::arpGate) && choiceOf(arpId(ids::arpRatchetCount)) == 0)
+                if (playing > 0 && fed == 0)
+                    return playing == 1 ? make("Arp off on layer " + letter(offLayer), "turn on Arp on layer " + letter(offLayer),
+                                               "Turn on Arp on layer " + letter(offLayer), { { ids::arpLayerOf(offLayer), 1.0f } })
+                                        : make("Arp off on both layers", "turn on Arp on a layer");
+                // Offset and both loops: nothing while Euclid is off (the designer's page)
+                const bool loopSetting = is(ids::arpOffset) || is(ids::arpEuclideanSteps) || is(ids::arpEuclideanPulses)
+                                      || is(ids::arpNoteSteps) || is(ids::arpNotePulses);
+                if (loopSetting && ! isOn(ids::arpRhythm))
+                    return make("Euclid off", "turn on Euclid", "Turn on Euclid", { { ids::arpRhythm, 1.0f } });
+                // Offset while both loops trigger on every step: every step plays and moves
+                if (is(ids::arpOffset) && plain(ids::arpEuclideanPulses) >= plain(ids::arpEuclideanSteps)
+                    && plain(ids::arpNotePulses) >= plain(ids::arpNoteSteps))
+                    return make("both loops full", "lower Triggers");
+                // Gate in Kit, where a note's end does nothing (Part.cpp)
+                if (is(ids::arpGate))
                 {
-                    bool fed = false, allKit = true;
+                    bool allKit = true;
                     for (int l = 0; l < 2; ++l)
-                        if (! layerEmpty(l) && (arp == ids::soundArp ? ! isOn(ids::ownArpOf(l)) : l == arp))
-                        {
-                            fed = true;
+                        if (! layerEmpty(l) && isOn(ids::arpLayerOf(l)))
                             allKit = allKit && choiceOf(pv::playParameterId(l == 1 ? pv::Part::b : pv::Part::a, "mode")) == 4;
-                        }
-                    if (fed && allKit)
+                    if (allKit)
                         return make("Mode Kit", "set Mode to Poly");
                 }
             }
-            if (chordSetting)
-            {
-                const juce::String chord = layer >= 0 ? prefix + "chord." : juce::String("chord.");
-                const auto type = choiceOf(chord + "type");
-                const int learned = pv::chordTypeNames().size() - 1;
-                const auto notes = local.fromFirstOccurrenceOf("chord.", false, false);
-                if (notes.length() == 2 && notes[0] == 'n' && type != learned)
-                    return make("Chord " + choiceName(chord + "type"), "set Chord to Learned", "Set Chord to Learned", { { chord + "type", 1.0f } });
-                if (notes == "strum" && type == 0)
-                    return make("Chord Off", "choose a Chord");
-            }
+        }
+        if (chordSetting && layer < 0)
+        {
+            const auto type = choiceOf("chord.type");
+            const int lastChoice = pv::chordTypeNames().size() - 1;
+            const auto field = local.fromFirstOccurrenceOf("chord.", false, false);
+            // a custom chord's notes: Custom 1's n1 to n5, Custom 2's c2.n1, Custom 3's c3.n1
+            const int custom = field.startsWith("c2.") ? 2 : field.startsWith("c3.") ? 3 : (field.length() == 2 && field[0] == 'n') ? 1 : 0;
+            const int customType = sv3::chordType::custom1 + custom - 1;
+            if (custom > 0 && type != customType)
+                return make("Chord " + choiceName("chord.type"), "set Chord to Custom " + juce::String(custom),
+                            "Set Chord to Custom " + juce::String(custom), { { "chord.type", static_cast<float>(customType) / static_cast<float>(lastChoice) } });
+            if (field == "learn" && ! sv3::chordType::isCustom(type))
+                return make(type == 0 ? "Chord Off" : "Chord " + choiceName("chord.type"), "choose Custom 1, 2 or 3");
+            if (field == "strum" && type == 0)
+                return make("Chord Off", "choose a Chord");
         }
 
         // ---- A layer's play and voice settings (WP26 E1, E2, E14)

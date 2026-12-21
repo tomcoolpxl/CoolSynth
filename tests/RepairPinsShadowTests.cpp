@@ -1290,51 +1290,37 @@ private:
         board.setSkin(look, true);
         panel.frameNow();
 
-        // 0.25.0 (D604): the Arp lane is the Play view's, its head's On, Latch, New patterns and Own arp always shown
-        // (before, the lid closed and the arp on for Latch and New patterns)
-        beginTest(which + ": the model, Latch and New patterns in the Arp lane (the Play view)");
+        // 0.29.0 (the designer's note of 20 December): Latch, New patterns and Own arp went; the Arp lane's Arp, Hold and
+        // Euclid, the Chord's switch and the Voices lane's Arp are upright pills, each drawn inside its room, on one line
+        beginTest(which + ": the upright switches in the Play view, each pill in its room, the Arp lane's three on one line");
         if (! synth.getViewState().playOpen)
             expect(panel.clickForMcp("view.play").startsWith("Clicked"), which + ": the Play view shown");
         panel.frameNow();
-        Padding latch;
         {
+            auto& box = board.arpBox();
             const auto parts = drawnOn(board);
-            latch = paddingOf(parts, areaOf(board, "arp.latch"), "Latch");
-            const auto patterns = paddingOf(parts, areaOf(board, "arp.newPatterns"), "New patterns");
-            expect(latch.found && latch.dot, which + ": Latch's cap, dot and words");
-            logMessage(which + ": Latch " + said(latch) + "; New patterns " + said(patterns));
-            if (patterns.found)
-                // 0.13.0 (D560): the wider lettering centred in the room the old one measured: each switch's content centred
-                expect(std::abs(patterns.left - patterns.right) <= 1.01f && std::abs(latch.left - latch.right) <= 1.01f && patterns.right >= 4.0f,
-                       which + ": New patterns padded as Latch (each centred)");
+            std::vector<juce::Rectangle<float>> pills;
+            for (const auto* name : { "arp.on", "arp.latch", "arp.rhythm", "chord.on", "closed.voices.arp" })
+            {
+                auto* b = dynamic_cast<coolsynth::panel::CapButton*>(board.map().find(name));
+                expect(b != nullptr, which + ": " + name + " a switch");
+                if (b == nullptr)
+                    continue;
+                const auto pill = box.pillTrack(*b) + box.getPosition().toFloat();
+                pills.push_back(pill);
+                expect(areaOf(board, name).toFloat().contains(pill), which + ": " + name + "'s pill in its room: " + pill.toString());
+                bool drawn = false;
+                for (const auto& p : parts)
+                    drawn = drawn || (p.kind == "switch" && p.area.getCentre().getDistanceFrom(pill.getCentre()) < 1.0f);
+                expect(drawn, which + ": " + name + "'s pill drawn where it takes the clicks");
+            }
+            if (pills.size() == 5)
+                for (std::size_t i = 1; i < 4; ++i)
+                    expect(std::abs(pills[i].getY() - pills[0].getY()) < 0.01f && std::abs(pills[i].getBottom() - pills[0].getBottom()) < 0.01f,
+                           which + ": the first row's pills on one top and bottom line");
         }
         (void) panel.clickForMcp("tab.layerA");
         panel.frameNow();
-
-        for (int on = 0; on < 2; ++on)
-        {
-            const juce::String state = on == 1 ? "on" : "off";
-            beginTest(which + ", Own arp " + state + ": its dot and words padded as Latch's, its content centred, on Latch's top and bottom line");
-            const bool isOn = synth.getValueTreeState().getParameter("pA.ownArp")->getValue() >= 0.5f;
-            if (isOn != (on == 1))
-                expect(panel.clickForMcp("tab.ownArp").startsWith("Clicked"));
-            panel.frameNow();
-            const auto own = paddingOf(drawnOn(board), areaOf(board, "tab.ownArp"), "Own arp");
-            logMessage(which + ", Own arp " + state + ": " + said(own));
-            expect(own.found, which + ": Own arp's cap and words drawn");
-            expect(own.dot, which + ": Own arp has the switches' dot");
-            if (own.found && latch.found)
-            {
-                // 0.13.0 (D560): centred as Latch, in the room the old lettering measured
-                expect(own.right >= 4.0f && std::abs(latch.left - latch.right) <= 1.01f,
-                       which + ": its right padding 4 or more, Latch centred: " + juce::String(own.right, 2) + " (Latch " + juce::String(latch.left, 2) + " and " + juce::String(latch.right, 2) + ")");
-                expect(std::abs(own.left - own.right) <= 1.01f, which + ": its content centred within 1: " + juce::String(own.left, 2) + " and " + juce::String(own.right, 2));
-                // D604: Own arp in the Arp head beside Latch (the tab row's line before): one top and one bottom line
-                expect(std::abs(own.cap.getY() - latch.cap.getY()) < 0.01f && std::abs(own.cap.getBottom() - latch.cap.getBottom()) < 0.01f,
-                       which + ": Own arp on Latch's top and bottom: " + own.cap.toString() + " against " + latch.cap.toString());
-            }
-            checkRow(board, which + ", Own arp " + state);
-        }
 
         // the tabs at their widest: Solo on layer A gives A "Solo" and B "Muted" (D406); D604: the left plate widens, the
         // other layer's box is gone (its two tabs side by side)

@@ -2092,7 +2092,7 @@ namespace coolsynth::panel
             dotPart->setInterceptsMouseClicks(false, false); // the side column's spot over it takes the mouse
             dotPart->setAccessible(false);                   // the side column's spot says it (WP12)
             addChildComponent(*dotPart);
-            own->onClick = [this] { rack.toggleOwnArp(view); };
+            own->onClick = [this] { rack.toggleLayerArp(view); };
             lamp->onClick = [this] { rack.toggleLamp(view); };
             clear->onClick = [this] { rack.clearSlot(view); };
             // the x (WP39, Q2 A): drawn live, only while the pointer is on the card or it has the focus; its room stays
@@ -2124,9 +2124,9 @@ namespace coolsynth::panel
             type->kind = RackSpot::Kind::chooser;
             type->value = [this] { return coolsynth::ui::names::shownType(view.section, view.typeName); };
             more->setTitle("Unfold");
-            own->setTitle("Own arp");
+            own->setTitle("Arp");
             own->kind = RackSpot::Kind::toggle;
-            own->on = [this] { return view.ownArp > 0; };
+            own->on = [this] { return view.layerArp > 0; };
             lamp->setTitle("On");
             lamp->kind = RackSpot::Kind::toggle;
             lamp->on = [this] { return ! shownOff; };
@@ -2453,7 +2453,7 @@ namespace coolsynth::panel
             screen->setUp(view);
             arrowHints();
             type->setHelpText(view.where() + dot + "click: change type");
-            own->setHelpText(view.where() + dot + (view.ownArp == 1 ? "Own arp: on" + dot + "click: off" : "Own arp: off (uses the sound's arp)" + dot + "click: on"));
+            own->setHelpText(view.where() + dot + (view.layerArp == 1 ? "Arp: on" + dot + "click: off" : "Arp: off (the keys play as played)" + dot + "click: on"));
             clear->setHelpText(view.where() + dot + "click: clear (the slot emptied, one undo step)");
             grip->setHelpText(view.where() + dot + "drag onto another card of the lane: swap the two slots");
             lamp->setHelpText(lampWords(view, shownOff));
@@ -2612,7 +2612,7 @@ namespace coolsynth::panel
                 crossShown = false;
             dotPart->setBounds(whole(slim ? juce::Rectangle<float>(foldedDot, foldedDot).withCentre(slimDotCentre()) + o : tabDotArea(column)));
             dotPart->setVisible(dotShown());
-            own->setVisible(false); // WP34 (q5 A): Own arp is on the tab row
+            own->setVisible(false); // WP34 (q5 A); 0.29.0: the layer's Arp switch is on the Play view's Voices card
             arrowHints();
             if (effect())
                 keep->setHelpText(view.where() + dot + (keptNow ? "Keep this size: on" : "Keep this size: off"));
@@ -2633,7 +2633,7 @@ namespace coolsynth::panel
         }
 
         /** The Notes card's switch (D380): its state in words, for read_screen. */
-        [[nodiscard]] static juce::String ownArpWords(const CardView& v) { return v.ownArp == 1 ? "Own arp: on" : "Own arp: off"; }
+        [[nodiscard]] static juce::String layerArpWords(const CardView& v) { return v.layerArp == 1 ? "Arp: on" : "Arp: off"; }
 
         /** Its still parts, into its row's image (in the row's coordinates), and the mark of a controller's knobs. */
         void paintStill(juce::Graphics& g) const
@@ -2939,7 +2939,7 @@ namespace coolsynth::panel
                    + (open ? ", " + juce::String(knobsShown) + (knobsShown == 1 ? " knob" : " knobs") : juce::String())
                    + (open && hidden > 0 ? ", " + juce::String(hidden) + " hidden" : juce::String())
                    + (shownKept ? ", size kept" : "")
-                   + (view.ownArp < 0 ? juce::String() : ", " + ownArpWords(view)) + (shownOff ? ", off" : "") + "): " + values.joinIntoString(", ")
+                   + (view.layerArp < 0 ? juce::String() : ", " + layerArpWords(view)) + (shownOff ? ", off" : "") + "): " + values.joinIntoString(", ")
                    + (screen->liveCurve().has_value() ? "; its screen: the set curve and a thin one in use"
                       : screen->drawsInUse() ? "; its screen: the values in use" : "")
                    + (open ? screen->compressorSays() + screen->envelopeSays() : juce::String()); // WP34: Loop, One Shot
@@ -7014,12 +7014,12 @@ namespace coolsynth::panel
         return true;
     }
 
-    void Rack::toggleOwnArp(const CardView& v)
+    void Rack::toggleLayerArp(const CardView& v)
     {
-        if (v.ownArp < 0)
+        if (v.layerArp < 0)
             return;
-        if (auto* own = synth.getValueTreeState().getParameter(coolsynth::parameters::ids::ownArpOf(v.layer)))
-            synth.performUndoableEdit("Own arp", [own, on = v.ownArp == 0]
+        if (auto* own = synth.getValueTreeState().getParameter(coolsynth::parameters::ids::arpLayerOf(v.layer)))
+            synth.performUndoableEdit("Arp" + dot + "Layer " + juce::String(v.layer == 1 ? "B" : "A"), [own, on = v.layerArp == 0]
             {
                 own->beginChangeGesture();
                 own->setValueNotifyingHost(on ? 1.0f : 0.0f);

@@ -7,8 +7,8 @@
 #include "synth/ArpChoices.h" // the arpeggiator's choices live with the engine (D265)
 
 /*
-    IDs of the parameters outside a V3 part's slot paths: the sound's 8 macros, the sound's arpeggiator and chord and the
-    two layers' own (D194, D380), the tempo and the output. A part's own
+    IDs of the parameters outside a V3 part's slot paths: the sound's 8 macros, the sound's arpeggiator and chord with
+    the layers' switches for the arp (0.29.0), the tempo and the output. A part's own
     parameters (generator and processor slots, envelopes, voice and play settings) and the master
     effect slots F1..F6 ("f1.type", "f1.p1") are built from slot paths in parameters/v3 and are not
     listed here.
@@ -22,98 +22,45 @@ namespace coolsynth::parameters::ids
     inline constexpr int parameterVersionHintV6 = 6;
     inline constexpr int parameterVersionHintV7 = 7;
 
-    // The arpeggiator: the sound's own, which both layers follow (D380), and one per layer, each layer's own (D194, as
-    // Korg's wavestate gives each layer one), played by a layer whose "Own arp" is on. These name layer A's
-    // ("pA.arpEnabled"); arpOfLayer() gives layer B's and the sound's ("arpEnabled").
-    inline constexpr char arpEnabled[] = "pA.arpEnabled";
-    inline constexpr char arpRateDivision[] = "pA.arpRateDivision";
-    inline constexpr char arpPattern[] = "pA.arpPattern";
-    inline constexpr char arpOctaveRange[] = "pA.arpOctaveRange";
-    inline constexpr char arpGate[] = "pA.arpGate";
-    inline constexpr char arpSwing[] = "pA.arpSwing";
-    inline constexpr char arpChance[] = "pA.arpChance";
-    inline constexpr char arpRatchetCount[] = "pA.arpRatchetCount";
-    inline constexpr char arpRatchetChance[] = "pA.arpRatchetChance";
-    inline constexpr char arpAccentEvery[] = "pA.arpAccentEvery";
-    inline constexpr char arpAccentAmount[] = "pA.arpAccentAmount";
-    inline constexpr char arpRhythm[] = "pA.arpRhythm";
-    inline constexpr char arpEuclideanPulses[] = "pA.arpEuclideanPulses";
-    inline constexpr char arpEuclideanSteps[] = "pA.arpEuclideanSteps";
-    inline constexpr char arpEuclideanRotation[] = "pA.arpEuclideanRotation";
-    inline constexpr char arpLatch[] = "pA.arpLatch";
-    // Off, random choices repeat from play to play; on, each play draws new ones (D222).
-    inline constexpr char arpNewPatterns[] = "pA.arpNewPatterns";
-    namespace layerB
-    {
-        inline constexpr char arpEnabled[] = "pB.arpEnabled";
-        inline constexpr char arpRateDivision[] = "pB.arpRateDivision";
-        inline constexpr char arpPattern[] = "pB.arpPattern";
-        inline constexpr char arpOctaveRange[] = "pB.arpOctaveRange";
-        inline constexpr char arpGate[] = "pB.arpGate";
-        inline constexpr char arpSwing[] = "pB.arpSwing";
-        inline constexpr char arpChance[] = "pB.arpChance";
-        inline constexpr char arpRatchetCount[] = "pB.arpRatchetCount";
-        inline constexpr char arpRatchetChance[] = "pB.arpRatchetChance";
-        inline constexpr char arpAccentEvery[] = "pB.arpAccentEvery";
-        inline constexpr char arpAccentAmount[] = "pB.arpAccentAmount";
-        inline constexpr char arpRhythm[] = "pB.arpRhythm";
-        inline constexpr char arpEuclideanPulses[] = "pB.arpEuclideanPulses";
-        inline constexpr char arpEuclideanSteps[] = "pB.arpEuclideanSteps";
-        inline constexpr char arpEuclideanRotation[] = "pB.arpEuclideanRotation";
-        inline constexpr char arpLatch[] = "pB.arpLatch";
-        inline constexpr char arpNewPatterns[] = "pB.arpNewPatterns";
-    }
-    // The tempo while no host plays, one for the sound: the arps and the synced effects follow it.
+    // The arpeggiator, one for the sound (CoolSynth 0.29.0, the designer's note item 12; before, D194 and D380 gave each
+    // layer an own arp too), with a switch per layer for whether it plays that layer. Host names follow the panel's
+    // words: Div, Hold, Euclid, Offset, the trigger loop's Length and Triggers, the note loop's.
+    inline constexpr char arpEnabled[] = "arpEnabled";
+    inline constexpr char arpRateDivision[] = "arpRateDivision"; // Div
+    inline constexpr char arpPattern[] = "arpPattern";
+    inline constexpr char arpOctaveRange[] = "arpOctaveRange";   // Oct
+    inline constexpr char arpGate[] = "arpGate";
+    inline constexpr char arpSwing[] = "arpSwing";
+    inline constexpr char arpChance[] = "arpChance";
+    inline constexpr char arpOffset[] = "arpOffset";             // -8 to +8 steps, both loops
+    inline constexpr char arpRhythm[] = "arpRhythm";             // Euclid: Straight (off) or Euclidean (on)
+    inline constexpr char arpEuclideanSteps[] = "arpEuclideanSteps";   // the trigger loop's Length
+    inline constexpr char arpEuclideanPulses[] = "arpEuclideanPulses"; // the trigger loop's Triggers
+    inline constexpr char arpNoteSteps[] = "arpNoteSteps";             // the note loop's Length
+    inline constexpr char arpNotePulses[] = "arpNotePulses";           // the note loop's Triggers
+    inline constexpr char arpLatch[] = "arpLatch";                     // Hold
+    // Whether the arp plays layer A, layer B (0.29.0): on, the layer's keys go through the arp; off, it plays them as
+    // they are.
+    inline constexpr char arpLayerA[] = "pA.arpLayer";
+    inline constexpr char arpLayerB[] = "pB.arpLayer";
+    [[nodiscard]] inline const char* arpLayerOf(int layer) noexcept { return layer == 1 ? arpLayerB : arpLayerA; }
+    // The tempo while no host plays, one for the sound: the arp and the synced effects follow it.
     inline constexpr char arpInternalTempoBpm[] = "arpInternalTempoBpm";
 
-    inline constexpr std::array<std::pair<const char*, const char*>, 17> arpLayerIds {{
-        { arpEnabled, layerB::arpEnabled },
-        { arpRateDivision, layerB::arpRateDivision },
-        { arpPattern, layerB::arpPattern },
-        { arpOctaveRange, layerB::arpOctaveRange },
-        { arpGate, layerB::arpGate },
-        { arpSwing, layerB::arpSwing },
-        { arpChance, layerB::arpChance },
-        { arpRatchetCount, layerB::arpRatchetCount },
-        { arpRatchetChance, layerB::arpRatchetChance },
-        { arpAccentEvery, layerB::arpAccentEvery },
-        { arpAccentAmount, layerB::arpAccentAmount },
-        { arpRhythm, layerB::arpRhythm },
-        { arpEuclideanPulses, layerB::arpEuclideanPulses },
-        { arpEuclideanSteps, layerB::arpEuclideanSteps },
-        { arpEuclideanRotation, layerB::arpEuclideanRotation },
-        { arpLatch, layerB::arpLatch },
-        { arpNewPatterns, layerB::arpNewPatterns }
-    }};
-
-    /** arpOfLayer's layer for the sound's own arp (D380). */
-    inline constexpr int soundArp = 2;
-
-    /** Layer `layer`'s (0 A, 1 B) arp parameter, or the sound's (soundArp), given layer A's ID. */
-    [[nodiscard]] inline const char* arpOfLayer(int layer, const char* layerAId) noexcept
-    {
-        if (layer == 0)
-            return layerAId;
-        if (layer == soundArp)
-            return std::string_view(layerAId).starts_with("pA.") ? layerAId + 3 : layerAId; // "pA.arpEnabled": "arpEnabled"
-        for (const auto& [a, b] : arpLayerIds)
-            if (std::string_view(a) == layerAId)
-                return b;
-        return layerAId;
-    }
-
-    // A layer's "Own arp" (D380): off, it plays the sound's arp and chord; on, its own.
-    inline constexpr char ownArpA[] = "pA.ownArp";
-    inline constexpr char ownArpB[] = "pB.ownArp";
-    [[nodiscard]] inline const char* ownArpOf(int layer) noexcept { return layer == 1 ? ownArpB : ownArpA; }
+    // The sound's arp settings in the host's order, the panel's.
+    inline constexpr auto arpIds = std::to_array<const char*>({ arpEnabled, arpLatch, arpRateDivision, arpPattern, arpOctaveRange,
+                                                                arpGate, arpSwing, arpChance, arpOffset, arpRhythm, arpEuclideanSteps,
+                                                                arpEuclideanPulses, arpNoteSteps, arpNotePulses });
 
     // The sound's 8 macros (D375, D380), the first eight parameters a host sees (D216).
     inline constexpr std::array<const char*, 8> macroIds { "macro1", "macro2", "macro3", "macro4",
                                                            "macro5", "macro6", "macro7", "macro8" };
-    // The sound's chord (D380): "chord.type" and so on, as a layer's "pA.chord.type".
-    inline constexpr std::array<const char*, 8> soundChordIds { "chord.type", "chord.strum", "chord.n1", "chord.n2",
-                                                                "chord.n3", "chord.n4", "chord.n5", "chord.learn" };
-
+    // The sound's chord (D380), one for the sound since 0.29.0: Custom 1's notes are "chord.n1" to "chord.n5" (the
+    // Learned chord's before), Custom 2's "chord.c2.n1" on, Custom 3's "chord.c3.n1" on.
+    inline constexpr auto soundChordIds = std::to_array<const char*>({
+        "chord.type", "chord.strum", "chord.n1", "chord.n2", "chord.n3", "chord.n4", "chord.n5",
+        "chord.c2.n1", "chord.c2.n2", "chord.c2.n3", "chord.c2.n4", "chord.c2.n5",
+        "chord.c3.n1", "chord.c3.n2", "chord.c3.n3", "chord.c3.n4", "chord.c3.n5", "chord.learn" });
     inline constexpr char masterGainDb[] = "masterGainDb";
     inline constexpr char brightness[] = "brightness"; // knob 7: every filter of the sound, -1..1 (D176)
     inline constexpr char space[] = "space";           // knob 8: every reverb, delay and room, -1..1 (D176)
@@ -134,47 +81,14 @@ namespace coolsynth::parameters
 {
     inline constexpr auto allParameterIds = std::to_array<const char*>({
         "macro1", "macro2", "macro3", "macro4", "macro5", "macro6", "macro7", "macro8", // ids::macroIds
-        // the sound's arp, as arpOfLayer(soundArp, ...) names it, and its chord (ids::soundChordIds)
-        "arpEnabled", "arpRateDivision", "arpPattern", "arpOctaveRange", "arpGate", "arpSwing", "arpChance",
-        "arpRatchetCount", "arpRatchetChance", "arpAccentEvery", "arpAccentAmount", "arpRhythm", "arpEuclideanPulses",
-        "arpEuclideanSteps", "arpEuclideanRotation", "arpLatch", "arpNewPatterns",
-        "chord.type", "chord.strum", "chord.n1", "chord.n2", "chord.n3", "chord.n4", "chord.n5", "chord.learn",
-        ids::ownArpA,
-        ids::ownArpB,
-        ids::arpEnabled,
-        ids::arpRateDivision,
-        ids::arpPattern,
-        ids::arpOctaveRange,
-        ids::arpGate,
-        ids::arpSwing,
-        ids::arpChance,
-        ids::arpRatchetCount,
-        ids::arpRatchetChance,
-        ids::arpAccentEvery,
-        ids::arpAccentAmount,
-        ids::arpRhythm,
-        ids::arpEuclideanPulses,
-        ids::arpEuclideanSteps,
-        ids::arpEuclideanRotation,
-        ids::arpLatch,
-        ids::arpNewPatterns,
-        ids::layerB::arpEnabled,
-        ids::layerB::arpRateDivision,
-        ids::layerB::arpPattern,
-        ids::layerB::arpOctaveRange,
-        ids::layerB::arpGate,
-        ids::layerB::arpSwing,
-        ids::layerB::arpChance,
-        ids::layerB::arpRatchetCount,
-        ids::layerB::arpRatchetChance,
-        ids::layerB::arpAccentEvery,
-        ids::layerB::arpAccentAmount,
-        ids::layerB::arpRhythm,
-        ids::layerB::arpEuclideanPulses,
-        ids::layerB::arpEuclideanSteps,
-        ids::layerB::arpEuclideanRotation,
-        ids::layerB::arpLatch,
-        ids::layerB::arpNewPatterns,
+        // the sound's arp (ids::arpIds), the layers' switches, and its chord (ids::soundChordIds)
+        "arpEnabled", "arpLatch", "arpRateDivision", "arpPattern", "arpOctaveRange", "arpGate", "arpSwing", "arpChance",
+        "arpOffset", "arpRhythm", "arpEuclideanSteps", "arpEuclideanPulses", "arpNoteSteps", "arpNotePulses",
+        ids::arpLayerA,
+        ids::arpLayerB,
+        "chord.type", "chord.strum", "chord.n1", "chord.n2", "chord.n3", "chord.n4", "chord.n5",
+        "chord.c2.n1", "chord.c2.n2", "chord.c2.n3", "chord.c2.n4", "chord.c2.n5",
+        "chord.c3.n1", "chord.c3.n2", "chord.c3.n3", "chord.c3.n4", "chord.c3.n5", "chord.learn",
         ids::arpInternalTempoBpm,
         ids::masterGainDb,
         ids::brightness,

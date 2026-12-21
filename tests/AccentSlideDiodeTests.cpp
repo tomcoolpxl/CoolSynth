@@ -227,7 +227,7 @@ private:
 
     ASD_TEST_APART void voicesCard()
     {
-        beginTest("the Voices card: Accent, Threshold and Slide under Mode, Voices and Glide; whole names in the hints; set by name");
+        beginTest("the Voices card: Accent, Threshold and Slide after Bend in one row (0.29.0); whole names in the hints; set by name");
         auto o = asd::open(1, false, false);
         if (o->panel == nullptr)
             return;
@@ -238,13 +238,14 @@ private:
             auto* c = board.map().find(name);
             return c != nullptr ? board.getLocalArea(c->getParentComponent(), c->getBounds()).toFloat() : juce::Rectangle<float>();
         };
-        const auto mode = areaOf("closed.voices.mode"), voices = areaOf("closed.voices.voices"), glide = areaOf("closed.voices.glide");
+        const auto mode = areaOf("closed.voices.mode"), bend = areaOf("closed.voices.bend");
         const auto accent = areaOf("closed.voices.accent"), threshold = areaOf("closed.voices.threshold"), slide = areaOf("closed.voices.slide");
         expect(! accent.isEmpty() && ! threshold.isEmpty() && ! slide.isEmpty(), "the three knobs in the map");
-        expectWithinAbsoluteError(accent.getCentreX(), mode.getCentreX(), 0.5f, "Accent under Mode");
-        expectWithinAbsoluteError(threshold.getCentreX(), voices.getCentreX(), 0.5f, "Threshold under Voices");
-        expectWithinAbsoluteError(slide.getCentreX(), glide.getCentreX(), 0.5f, "Slide under Glide");
-        expect(slide.getY() > glide.getBottom() - 1.0f, "on the second row");
+        // 0.29.0 (the designer's note, item 13): Voices in one row, the knobs 54 apart
+        expectWithinAbsoluteError(accent.getCentreX() - bend.getCentreX(), 54.0f, 0.5f, "Accent after Bend");
+        expectWithinAbsoluteError(threshold.getCentreX() - accent.getCentreX(), 54.0f, 0.5f, "Threshold after Accent");
+        expectWithinAbsoluteError(slide.getCentreX() - threshold.getCentreX(), 54.0f, 0.5f, "Slide after Threshold");
+        expectWithinAbsoluteError(slide.getCentreY(), mode.getCentreY(), 0.5f, "on Mode's row");
         expect(asd::lineOf(panel, "closed.voices.threshold").startsWith("knob, Layer A Accent Threshold = 100"), asd::lineOf(panel, "closed.voices.threshold"));
         if (auto* k = asd::knobAt(panel, "closed.voices.threshold"))
         {
@@ -277,7 +278,7 @@ private:
         expectWithinAbsoluteError(asd::plainOf(*opened, "pB.voice.slide"), 60.0f, 0.01f);
 
         auto patch = coolsynth::presets::createWrappedPatchXml(*source->createParameterStateXml(), source->getParameterStateTypeName());
-        expectEquals(patch->getIntAttribute("formatVersion"), 28, "a saved sound: version 28 (0.28.0)");
+        expectEquals(patch->getIntAttribute("formatVersion"), 29, "a saved sound: version 29 (0.29.0)");
         const auto parsed = coolsynth::presets::parseWrappedPatchXml(*patch, source->getParameterStateTypeName());
         auto reader = std::make_unique<SynthAudioProcessor>();
         if (parsed.parameterStateXml != nullptr)

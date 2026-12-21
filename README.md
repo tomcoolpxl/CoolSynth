@@ -40,7 +40,7 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
 - Open the CoolSynth app, or put CoolSynth on an instrument track in your DAW.
 - Play your MIDI keyboard, the on-screen keyboard, or in the app your computer keyboard: A S D F G H J K L are the white keys from C4.
 - Click the sound's name to pick a sound from the list, or step through the sounds with ‹ and ›.
-- Switch the Arp on in the top bar. Click Play to see the Arp, Chord and Voices; click Learn in the Chord lane and play a chord.
+- Switch the Arp on in the top bar. Click Play to see the Arp, Chord and Voices; set Chord to Custom 1, click Learn and play a chord.
 - Turn the eight Pinned knobs, or edit the whole sound in the Editor.
 
 ## Features
@@ -57,10 +57,11 @@ Get the `CoolSynth-Setup` installer from the [latest release](https://github.com
   - envelopes, LFOs, an envelope follower and a 16-step sequencer with slide and accent per step
   - a 24-slot matrix per layer
 - Arpeggiator and chords
-  - Euclidean rhythms, ratchets, chance
-  - latched sequences of up to 64 steps
-  - chord memory
-  - one arpeggiator for the sound, or one per layer
+  - one arpeggiator for the sound, with a switch per layer
+  - 11 patterns, 13 divisions with triplets and dotted, swing, chance
+  - Euclidean rhythms on two loops, one for the triggers and one for the notes, with offset
+  - Hold, for sequences of up to 64 steps
+  - chord memory: 12 chords and 3 custom chords you learn from the keys
   - the app follows a MIDI clock, and a sound can keep its own tempo
 - Voices
   - poly, mono and legato, glide, and per layer accent and slide
@@ -96,7 +97,7 @@ The bar under it holds the layer tabs, the sound's name with Save and Revert, an
 
 A dot under a knob shows that it is modulated; hover over the knob or select the source to see the range.
 
-![CoolSynth with Play shown and the Editor hidden: the arp with its pattern and all its settings, the chord and the Voices lane](screenshot-lid.png)
+![CoolSynth with Play shown and the Editor hidden: the arp, the chord and the Voices lane](screenshot-lid.png)
 
 Two themes are in Preferences: Ice (light, the default) and Fresh (dark).
 

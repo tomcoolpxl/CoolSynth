@@ -842,7 +842,7 @@ private:
                     grey.add(d.text);
             return grey;
         };
-        const auto chordOn = [&panel] { return egint181::lineOf(panel, "chord.on").contains("On, filled"); };
+        const auto chordOn = [&panel] { return egint181::lineOf(panel, "chord.on").startsWith("switch, Chord on"); };
         if (! chordOn())
             (void) panel.clickForMcp("chord.on");
         egint181::savePicture(*this, panel, "closed-0184-both-on", look);

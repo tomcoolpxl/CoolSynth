@@ -35,8 +35,8 @@ After a change to the code, run that group with COOLSYNTH_WRITE_FACTS=1 and comm
 - pX.voice: glide, drift and the like (group voice); pX.play: mode, voices, unison, bend (group play)
 - pX.mix: the layer's level, pan, pitch, key and velocity range, effects share (group mix)
 - pX.mod1-mod24: the modulation matrix's rows; pX.fx1-fx8: the effect routes (both group matrix)
-- pX.chord, chord: a layer's chord and the sound's (group chord)
-- pX.arp*, arp*, pX.ownArp: a layer's arpeggiator, the sound's, and whether a layer plays its own (group arp)
+- chord: the sound's chord, Custom 1 to 3's notes chord.n1-n5, chord.c2.n1-n5, chord.c3.n1-n5 (group chord)
+- arp*: the sound's arpeggiator; pX.arpLayer: whether it plays layer A, layer B (group arp)
 - macro1-macro8: the sound's macros (group macro)
 - part.*: between the layers: mode, velocity split, balance, detune, spread (group mix, layer null)
 - masterGainDb, brightness, space, volumeA, volumeB, volumeFx, volumeMaster, masterBoost and arpInternalTempoBpm (the tempo while no host plays): the sound's master settings (group master)
@@ -52,10 +52,10 @@ Units:
 
 ## Counts
 
-- 1333 settings.
-  - arp: 53
+- 1290 settings.
+  - arp: 16
   - chaos: 2
-  - chord: 24
+  - chord: 18
   - effect: 168
   - envelope: 84
   - filter: 84
@@ -76,11 +76,11 @@ Units:
 - filter slots (p1, p2, p3): 9 types, Off included.
 - effect slots (i1, i2, i3, i4, i5, i6): 16 types, Off included.
 - masterEffect slots (f1, f2, f3, f4, f5, f6): 16 types, Off included.
-- Parts: 292 names in all.
-  - play: 113
+- Parts: 287 names in all.
+  - play: 108
   - layerA: 223
   - matrix: 138
-- Panel: 1280 wide, 673 high in the play state, 994 as it first opens.
+- Panel: 1280 wide, 685 high in the play state, 994 as it first opens.
 
 ## Module types and their knobs
 
@@ -281,59 +281,41 @@ have the same fields as the first.
 ### arp
 
 - arpEnabled: Arp, off or on, default off
-- arpRateDivision: Arp Rate, choice of 6: 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32; default 1/16
+- arpLatch: Arp Hold, off or on, default off
+- arpRateDivision: Arp Div, choice of 13: 1, 1/2, 1/4, 1/8, 1/16, 1/32, 1/4T, 1/8T, 1/16T, 1/32T, 1/4D, 1/8D and 1 more; default 1/16
 - arpPattern: Arp Pattern, choice of 11: Up, Down, Up/Down, As Played, Converge, Diverge, Inside, Outside, Random, Random Walk, Chord; default Up
-- arpOctaveRange: Arp Octaves, 1 to 3, default 1
+- arpOctaveRange: Arp Oct, 1 to 3, default 1
 - arpGate: Arp Gate, 0 to 1 %, default 0.5
 - arpSwing: Arp Swing, 0 to 0.75 %, default 0
 - arpChance: Arp Chance, 0 to 1 %, default 1
-- arpRatchetCount: Arp Ratchet, choice of 4: Off, x2, x3, x4; default Off
-- arpRatchetChance: Arp Ratchet Chance, 0 to 1 %, default 0
-- arpAccentEvery: Arp Accent Every, choice of 4: Off, /2, /3, /4; default Off
-- arpAccentAmount: Arp Accent Amount, 0 to 1 %, default 0
-- arpRhythm: Arp Rhythm, choice of 2: Straight, Euclidean; default Straight
-- arpEuclideanPulses: Arp Euclidean Pulses, 1 to 16, default 4
-- arpEuclideanSteps: Arp Euclidean Steps, 1 to 16, default 8
-- arpEuclideanRotation: Arp Euclidean Rotation, 0 to 15, default 0
-- arpLatch: Arp Latch, off or on, default off
-- arpNewPatterns: Arp New Patterns, off or on, default off
-- pA.ownArp: A Own Arp, off or on, default off
-- pA.arpEnabled: A Arp, off or on, default off
-- pA.arpRateDivision: A Arp Rate, choice of 6: 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32; default 1/16
-- pA.arpPattern: A Arp Pattern, choice of 11: Up, Down, Up/Down, As Played, Converge, Diverge, Inside, Outside, Random, Random Walk, Chord; default Up
-- pA.arpOctaveRange: A Arp Octaves, 1 to 3, default 1
-- pA.arpGate: A Arp Gate, 0 to 1 %, default 0.5
-- pA.arpSwing: A Arp Swing, 0 to 0.75 %, default 0
-- pA.arpChance: A Arp Chance, 0 to 1 %, default 1
-- pA.arpRatchetCount: A Arp Ratchet, choice of 4: Off, x2, x3, x4; default Off
-- pA.arpRatchetChance: A Arp Ratchet Chance, 0 to 1 %, default 0
-- pA.arpAccentEvery: A Arp Accent Every, choice of 4: Off, /2, /3, /4; default Off
-- pA.arpAccentAmount: A Arp Accent Amount, 0 to 1 %, default 0
-- pA.arpRhythm: A Arp Rhythm, choice of 2: Straight, Euclidean; default Straight
-- pA.arpEuclideanPulses: A Arp Euclidean Pulses, 1 to 16, default 4
-- pA.arpEuclideanSteps: A Arp Euclidean Steps, 1 to 16, default 8
-- pA.arpEuclideanRotation: A Arp Euclidean Rotation, 0 to 15, default 0
-- pA.arpLatch: A Arp Latch, off or on, default off
-- pA.arpNewPatterns: A Arp New Patterns, off or on, default off
+- arpOffset: Arp Offset, -8 to 8, default 0
+- arpRhythm: Arp Euclid, choice of 2: Off, On; default Off
+- arpEuclideanSteps: Arp Trigger Length, 1 to 16, default 8
+- arpEuclideanPulses: Arp Triggers, 1 to 16, default 4
+- arpNoteSteps: Arp Note Length, 1 to 16, default 8
+- arpNotePulses: Arp Note Triggers, 1 to 16, default 4
+- pA.arpLayer: A Arp, off or on, default on
 
 ### chord
 
-- chord.type: Chord, choice of 14: Off, Octave, Fifth, Major, Minor, Sus2, Sus4, Major 7, Minor 7, Dominant 7, Major 9, Minor 9 and 2 more; default Off
+- chord.type: Chord, choice of 16: Off, Octave, Fifth, Major, Minor, Sus2, Sus4, Major 7, Minor 7, Dominant 7, Major 9, Minor 9 and 4 more; default Off
 - chord.strum: Chord Strum, -200 to 200 ms, default 0
-- chord.n1: Learned Note 1, 0 to 36, default 0
-- chord.n2: Learned Note 2, 0 to 36, default 0
-- chord.n3: Learned Note 3, 0 to 36, default 0
-- chord.n4: Learned Note 4, 0 to 36, default 0
-- chord.n5: Learned Note 5, 0 to 36, default 0
+- chord.n1: Custom 1 Note 1, 0 to 36, default 0
+- chord.n2: Custom 1 Note 2, 0 to 36, default 0
+- chord.n3: Custom 1 Note 3, 0 to 36, default 0
+- chord.n4: Custom 1 Note 4, 0 to 36, default 0
+- chord.n5: Custom 1 Note 5, 0 to 36, default 0
+- chord.c2.n1: Custom 2 Note 1, 0 to 36, default 0
+- chord.c2.n2: Custom 2 Note 2, 0 to 36, default 0
+- chord.c2.n3: Custom 2 Note 3, 0 to 36, default 0
+- chord.c2.n4: Custom 2 Note 4, 0 to 36, default 0
+- chord.c2.n5: Custom 2 Note 5, 0 to 36, default 0
+- chord.c3.n1: Custom 3 Note 1, 0 to 36, default 0
+- chord.c3.n2: Custom 3 Note 2, 0 to 36, default 0
+- chord.c3.n3: Custom 3 Note 3, 0 to 36, default 0
+- chord.c3.n4: Custom 3 Note 4, 0 to 36, default 0
+- chord.c3.n5: Custom 3 Note 5, 0 to 36, default 0
 - chord.learn: Chord Learn, off or on, default off
-- pA.chord.type: A Chord, choice of 14: Off, Octave, Fifth, Major, Minor, Sus2, Sus4, Major 7, Minor 7, Dominant 7, Major 9, Minor 9 and 2 more; default Off
-- pA.chord.strum: A Chord Strum, -200 to 200 ms, default 0
-- pA.chord.n1: A Learned Note 1, 0 to 36, default 0
-- pA.chord.n2: A Learned Note 2, 0 to 36, default 0
-- pA.chord.n3: A Learned Note 3, 0 to 36, default 0
-- pA.chord.n4: A Learned Note 4, 0 to 36, default 0
-- pA.chord.n5: A Learned Note 5, 0 to 36, default 0
-- pA.chord.learn: A Chord Learn, off or on, default off
 
 ### envelope
 
@@ -523,12 +505,12 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 
 ### play
 
-- arp: arp.accent, arp.accentEvery, arp.chance, arp.gate, arp.latch, arp.newPatterns, arp.octaves, arp.on, arp.pattern, arp.pulses, arp.ratchet, arp.ratchetChance, arp.rate, arp.rhythm, arp.rotation, arp.screen, arp.steps, arp.swing
+- arp: arp.chance, arp.gate, arp.latch, arp.notePulses, arp.noteSteps, arp.octaves, arp.on, arp.pattern, arp.pulses, arp.rate, arp.rhythm, arp.rotation, arp.steps, arp.swing
 - arpBox: arpBox
 - brightness: brightness
 - chain: chain.A.amp, chain.A.G1, chain.A.P1, chain.A.P2, chain.B.amp, chain.B.G1, chain.master.F1, chain.master.F2
-- chord: chord.keys, chord.learn, chord.on, chord.strum, chord.type
-- closed: closed.voices.accent, closed.voices.bend, closed.voices.glide, closed.voices.layerA, closed.voices.layerB, closed.voices.mode, closed.voices.slide, closed.voices.threshold, closed.voices.voices
+- chord: chord.learn, chord.on, chord.strum, chord.type
+- closed: closed.voices.accent, closed.voices.arp, closed.voices.bend, closed.voices.glide, closed.voices.layerA, closed.voices.layerB, closed.voices.mode, closed.voices.slide, closed.voices.threshold, closed.voices.voices
 - editor: editor
 - fader: fader.effects, fader.layerA, fader.layerB, fader.volume
 - glide: glide
@@ -549,7 +531,7 @@ Grouped by the name's first part; kinds, settings and bounds are in parts.json.
 - scope: scope, scope.lock
 - sound: sound.name, sound.next, sound.previous
 - space: space
-- tab: tab.balance, tab.copy, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.ownArp, tab.spread
+- tab: tab.balance, tab.copy, tab.detune, tab.layerA, tab.layerB, tab.matrix, tab.spread
 - tempo: tempo
 - undo: undo
 - view: view.controls, view.editor, view.keys, view.play

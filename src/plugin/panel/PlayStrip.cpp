@@ -1305,12 +1305,12 @@ namespace coolsynth::panel
         });
         // a click on the load opens Preferences, as the old screen's did (D191, D399)
         load.setOnClick([this] { if (actions.showPrefs) actions.showPrefs(); });
-        // the Arp cap (WP10 chunk 7, D415): lit while the arp the Arp and Chord box edits plays (the sound's, or the
-        // layer's own while the box reads "Arp · layer A"); a click switches that arp, one undo step
-        arp.lit = [this] { return arpIsOn(synth, arpInView(synth)); };
+        // the Arp cap (WP10 chunk 7, D415): lit while the arp plays (0.29.0: one arp for the sound); a click switches
+        // it, one undo step
+        arp.lit = [this] { return arpIsOn(synth); };
         arp.onClick = [this]
         {
-            toggleArpInView(synth);
+            toggleArp(synth);
             if (actions.changed)
                 actions.changed();
         };
@@ -1635,10 +1635,8 @@ namespace coolsynth::panel
         }
         map.add("play.arp", arp, [this]
         {
-            const int shown = arpInView(synth);
-            return "button, " + arpHeadOf(shown) + (arp.isLit() ? " on, lit (a click switches it off)" : " off, unlit (a click switches it on)")
-                   + (shown == coolsynth::parameters::ids::soundArp ? ", the sound's arp" : ", the layer's own arp")
-                   + (arpLampShown ? ", its lamp pink" : ", its lamp grey");
+            return juce::String("button, Arp") + (arp.isLit() ? " on, lit (a click switches it off)" : " off, unlit (a click switches it on)")
+                   + ", the sound's arp" + (arpLampShown ? ", its lamp pink" : ", its lamp grey");
         });
         map.addAlias("top.arp", "play.arp"); // 0.25.0 (D604)
         for (int i = 0; i < 8; ++i)

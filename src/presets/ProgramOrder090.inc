@@ -137,7 +137,7 @@
 "Engine Room/Fat Analog",
 "Engine Room/Succession 808",
 "Clock Tower/Euclid Pulse",
-"Clock Tower/Ratchet Run",
+"Clock Tower/Double Run", // Ratchet Run until 0.29.0, renamed in its place
 "Clock Tower/Step Filter",
 "Clock Tower/Random Walk",
 "Clock Tower/Polyrhythm Pad",

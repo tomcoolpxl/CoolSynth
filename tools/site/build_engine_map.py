@@ -243,9 +243,9 @@ def notebox(x, w, title, lines):
 
 
 c.text(188, 184, "NOTE LAYER", size=10.5, weight=700, fill="ink2", ls=0.8)
-notebox(188, 118, "Chord memory", ["12 chord types", "+ a learned chord", "of up to 6 notes;", "strum up or down"])
-notebox(320, 126, "Arpeggiator", ["11 patterns", "Euclidean rhythms", "ratchets ×2 to ×4", "chance, accent,",
-                                   "swing, latch"])
+notebox(188, 118, "Chord memory", ["12 chord types", "+ 3 custom chords", "of up to 6 notes;", "strum up or down"])
+notebox(320, 126, "Arpeggiator", ["11 patterns", "13 divisions", "2 Euclidean loops:", "trigger and note",
+                                   "chance, swing, hold"])
 notebox(460, 126, "Play mode", ["poly · mono · legato", "unison: 2 to 8 voices", "glide, key priority",
                                  "voice spread"])
 
@@ -392,7 +392,7 @@ c.text(PX + 16, BLY + 20, [R("LAYER B", w=700, f="ink", ls=0.8),
                              "16 voices, each sure of 8", f="ink2", dx=10)], size=11.5)
 my, mh = BY - 13, 26
 c.rect(188, my, 398, mh, "note-bg", "note-line", rx=5)
-c.text(387, my + 17, "chord memory → the sound's arpeggiator or its own → play mode", size=10.5,
+c.text(387, my + 17, "chord memory → the sound's arpeggiator, if on for the layer → play mode", size=10.5,
        fill="ink2", anchor="middle", maxw=390)
 c.arrow([(586, BY), (626, BY)], **NW)
 for i, x in enumerate((626, 672, 718)):
@@ -733,7 +733,7 @@ def render_svg(mode):
 
 
 ARIA = ("CoolSynth V3 engine architecture. Keys and MIDI feed two layers, each a whole sound: a note layer of "
-        "chord memory, the sound's arpeggiator or its own, and play mode; per voice three generator slots that can sync, ring, FM "
+        "chord memory, the sound's arpeggiator if on for the layer, and play mode; per voice three generator slots that can sync, ring, FM "
         "or AM one another, three processor slots in series and an amplifier; then six insert effects. Modulation "
         "sources and a 24-routing matrix feed the voice from below. Both layers are mixed into six master effect "
         "slots, gain, soft clipper and stereo out. Three lists give the 14 generator types, 7 processor types "

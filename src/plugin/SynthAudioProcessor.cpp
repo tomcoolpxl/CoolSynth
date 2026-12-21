@@ -161,7 +161,10 @@ namespace
     // file's note beside its gain in USER_FILES ("pA_g1_note", "pA_g1_noteBy").
     // 28 (0.27.0): each layer's envelope follower, optional on load: at its defaults when absent, read by nothing.
     // 29 (0.28.0): each source slot's End, optional on load: 100 % when absent, the sound it had.
-    inline constexpr int processorStateFormatVersion = 29;
+    // 30 (0.29.0): one arp for the sound, its Div in a new order, Offset, the note loop, a switch per layer, Custom 1 to 3;
+    // the layers' own arps and chords, Ratchet, Accent and New patterns gone. An older state's plain arp settings are
+    // carried over on load (Rate, Rotation, the note loop); what is gone is not read.
+    inline constexpr int processorStateFormatVersion = 30;
     inline constexpr int oldestLoadableStateVersion = 21; // 0.9.0's
     int stateVersionNow = processorStateFormatVersion;    // a later version's number, for tests (K1)
     inline constexpr char processorStateKindProperty[] = "kind";     // the sound's kind (D415), empty when not known
@@ -399,11 +402,9 @@ SynthAudioProcessor::SynthAudioProcessor()
         if (withId != nullptr)
             knownParameterIds.add(withId->paramID);
         slotTypeParameter.push_back(withId != nullptr && withId->paramID.endsWith(".type"));
-        // What changes what the panel shows (D380): a layer's Own arp (whose arp and chord it shows), a routing's source
-        // (which macro knobs are free)
+        // What changes what the panel shows (D380): a routing's source (which macro knobs are free)
         structureParameter.push_back(withId != nullptr
-                                     && (withId->paramID == coolsynth::parameters::ids::ownArpA || withId->paramID == coolsynth::parameters::ids::ownArpB
-                                         || isRoutingSourceId(withId->paramID, "pA.") || isRoutingSourceId(withId->paramID, "pB.")));
+                                     && (isRoutingSourceId(withId->paramID, "pA.") || isRoutingSourceId(withId->paramID, "pB.")));
         // What a change marks edited (D425): its layer's part, or the rest; the faders and the Boost nothing
         {
             namespace ids = coolsynth::parameters::ids;
@@ -452,8 +453,14 @@ SynthAudioProcessor::SynthAudioProcessor()
         handle.store(-1);
     for (auto& note : userSoundNotes)
         note.store(-1.0f);
-    soundArpValues = coolsynth::synth::bindArpPointers(parameters, coolsynth::parameters::ids::soundArp); // D380
-    soundChordValues = coolsynth::parameters::v3::bindChordPointers(parameters, {});
+    soundArpValues = coolsynth::synth::bindArpPointers(parameters); // D380; the only arp since 0.29.0
+    soundChordValues = coolsynth::parameters::v3::bindChordPointers(parameters);
+    for (int layer = 0; layer < 2; ++layer)
+        arpLayerValues[static_cast<std::size_t>(layer)] = parameters.getRawParameterValue(coolsynth::parameters::ids::arpLayerOf(layer));
+    if (auto* learn = parameters.getParameter(coolsynth::parameters::v3::soundChordParameterId("learn")))
+        chordLearnIndex = learn->getParameterIndex();
+    if (auto* type = parameters.getParameter(coolsynth::parameters::v3::soundChordParameterId("type")))
+        chordTypeIndex = type->getParameterIndex();
     for (int m = 0; m < coolsynth::synth::v3::macroCount; ++m)
     {
         macroParameters[static_cast<std::size_t>(m)] = dynamic_cast<coolsynth::parameters::v3::MacroParameter*>(
@@ -2405,12 +2412,11 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
     const auto ranged = [&](std::size_t i) { return dynamic_cast<juce::RangedAudioParameter*>(all[static_cast<int>(i)]); };
     const juce::String mine = layer == 1 ? "pB." : "pA.", other = layer == 1 ? "pA." : "pB.";
 
-    // Whose arp the new sound plays (D380): its layer A's own when its switch is on, else the sound's. Beside a kept
-    // layer the new sound's arp and chord become this layer's own, its switch on, so the kept layer plays as it did.
-    // A loaded sound's arp becomes its layer's own (D390).
-    const bool newOwnArp = after[at(ids::ownArpA)] >= 0.5f;
-    const bool arpBecomesOwn = ! takeGlobals && ! newOwnArp;
-    const bool newArpOn = after[at(newOwnArp ? ids::arpEnabled : ids::arpOfLayer(ids::soundArp, ids::arpEnabled))] >= 0.5f;
+    // The sound has one arp (0.29.0): beside a kept layer, a new sound whose arp plays its layer A brings its arp, which
+    // then plays this layer only, the kept layer playing its keys as they are; a new sound without the arp plays its
+    // keys as they are here, the arp left as it was for the kept layer. Its chord comes with it when it has one.
+    const bool newArpOn = after[at(ids::arpEnabled)] >= 0.5f && after[at(ids::arpLayerA)] >= 0.5f;
+    const bool newChord = after[at(pv3::soundChordParameterId("type"))] >= 0.5f / static_cast<float>(sv3::chordType::count);
 
     // Whose macros are which (D380): the new sound's 1 to 4 are 1 to 4 in layer A and 5 to 8 in layer B. A kept layer B
     // that reads 1 to 4 (the other half of a two-layer sound) moves to 5 to 8 first, so it goes on as it was.
@@ -2451,13 +2457,18 @@ bool SynthAudioProcessor::loadIntoLayer(int layer, const std::function<bool()>& 
         else if (takeGlobals || (id == ids::arpInternalTempoBpm && newArpOn))
             t = after[static_cast<std::size_t>(i)]; // the sound's global settings, or its tempo for its arp
     }
-    if (arpBecomesOwn)
+    if (! takeGlobals)
     {
-        for (const auto& [layerAId, layerBId] : ids::arpLayerIds)
-            target[at(ids::arpOfLayer(layer, layerAId))] = after[at(ids::arpOfLayer(ids::soundArp, layerAId))];
-        for (const auto* soundId : ids::soundChordIds)
-            target[at(mine + soundId)] = after[at(soundId)];
-        target[at(ids::ownArpOf(layer))] = 1.0f;
+        if (newArpOn)
+        {
+            for (const auto* id : ids::arpIds)
+                target[at(id)] = after[at(id)];
+            target[at(ids::arpLayerOf(1 - layer))] = 0.0f;
+        }
+        target[at(ids::arpLayerOf(layer))] = newArpOn ? 1.0f : 0.0f;
+        if (newChord)
+            for (const auto* id : ids::soundChordIds)
+                target[at(id)] = after[at(id)];
     }
     for (int k = 0; k < 4; ++k)
     {
@@ -4620,6 +4631,36 @@ bool SynthAudioProcessor::buildSanitizedParameterStateTree(const juce::ValueTree
         (void) coolsynth::presets::convertDiodeModes(valueOf, set);
     }
 
+    // 0.29.0: a state saved before it (it names no Offset) keeps its plain arp settings: Rate as the same division in
+    // Div's new order, Rotation as Offset (minus the rotation, within the loop's length), the note loop as the trigger
+    // loop, so Euclid plays as it did on the arp's own clock. Latch is Hold and Rhythm is Euclid, the same settings; a
+    // Learned chord is Custom 1, at the same place. What was removed (Ratchet, Accent, New patterns, a layer's own arp
+    // and chord) is not read. In memory only.
+    if (missingAtDefault && seenParameterIds.count(coolsynth::parameters::ids::arpOffset) == 0)
+    {
+        namespace ids = coolsynth::parameters::ids;
+        const auto valueOf = [&](const juce::String& id)
+        {
+            const auto child = sanitizedChildById.find(id);
+            return child != sanitizedChildById.end() ? juce::roundToInt(static_cast<double>(child->second.getProperty(apvtsParameterValueProperty))) : 0;
+        };
+        const auto set = [&](const juce::String& id, int value)
+        {
+            if (auto child = sanitizedChildById.find(id); child != sanitizedChildById.end())
+                child->second.setProperty(apvtsParameterValueProperty, static_cast<float>(value), nullptr);
+        };
+        int rotation = 0;
+        for (const auto& incomingChild : incomingState)
+            if (incomingChild.getProperty(apvtsParameterIdProperty).toString() == "arpEuclideanRotation")
+                rotation = juce::roundToInt(static_cast<double>(incomingChild.getProperty(apvtsParameterValueProperty)));
+        set(ids::arpRateDivision, static_cast<int>(coolsynth::parameters::arpRateFromBefore0290(valueOf(ids::arpRateDivision))));
+        const int steps = juce::jlimit(1, 16, valueOf(ids::arpEuclideanSteps));
+        set(ids::arpNoteSteps, steps);
+        set(ids::arpNotePulses, juce::jlimit(1, 16, valueOf(ids::arpEuclideanPulses)));
+        const int r = ((rotation % steps) + steps) % steps;
+        set(ids::arpOffset, r <= 8 ? -r : steps - r);
+    }
+
     // The user's own files the state names come with it (a state without them names none).
     namespace pv3 = coolsynth::parameters::v3;
     sanitizedState.removeChild(sanitizedState.getChildWithName(pv3::userFilesTag), nullptr);
@@ -4677,6 +4718,9 @@ void SynthAudioProcessor::parameterValueChanged(int parameterIndex, float newVal
             }
             return; // the setting marks the sound edited when it moves
         }
+    // Learn or the chord moved: Learn over a built-in chord turns itself off on the message thread (0.29.0). Any thread.
+    if (parameterIndex >= 0 && (parameterIndex == chordLearnIndex || parameterIndex == chordTypeIndex))
+        mappedActionBridge.triggerAsyncUpdate();
     // A slot's type: its parameters' names change; the host is told on the message thread (D228). Any thread.
     if (parameterIndex >= 0 && static_cast<std::size_t>(parameterIndex) < slotTypeParameter.size()
         && slotTypeParameter[static_cast<std::size_t>(parameterIndex)])
@@ -5155,28 +5199,37 @@ void SynthAudioProcessor::applyPendingLearnedChord()
         }
     };
 
-    for (std::size_t index = 0; index < pendingLearnedChord.size(); ++index)
-    {
-        const auto packed = pendingLearnedChord[index].exchange(0, std::memory_order_acq_rel);
-        if (packed == 0)
-            continue;
+    const auto id = [](const juce::String& field) { return pv3::soundChordParameterId(field); };
+    const int type = soundChordValues.type != nullptr ? juce::roundToInt(soundChordValues.type->load()) : 0;
 
-        // Into the chord the part plays: its own with its Own arp on, else the sound's (D380).
-        const auto part = index == 0 ? pv3::Part::a : pv3::Part::b;
-        const bool own = partParameterValues[index].ownArp->load() >= 0.5f;
-        const auto id = [&](const juce::String& field) { return own ? pv3::chordParameterId(part, field) : pv3::soundChordParameterId(field); };
-        const auto intervals = sv3::unpackLearnedChord(packed);
-        // a step of its own (WP15 E9): Ctrl+Z after it takes the chord back and Learn on again, not the knob turned
-        // while Learn waited
-        const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
-        performUndoableEdit((own ? juce::String(index == 0 ? "A" : "B") + dot : juce::String()) + "Chord" + dot + "Learned", [&]
-        {
-            for (std::size_t i = 0; i < intervals.size(); ++i)
-                set(id("n" + juce::String(static_cast<int>(i) + 1)), static_cast<float>(intervals[i]));
-            set(id("type"), static_cast<float>(sv3::chordType::learned));
-            set(id("learn"), 0.0f);
-        });
+    // The chord both layers learned at once is one chord: the first layer's (0.29.0, one chord for the sound).
+    std::uint32_t packed = 0;
+    for (auto& pending : pendingLearnedChord)
+        if (const auto p = pending.exchange(0, std::memory_order_acq_rel); p != 0 && packed == 0)
+            packed = p;
+
+    // Into the custom chord the Chord knob is on (the designer's note item 8); on a built-in chord Learn does nothing and
+    // turns itself off (a host or the MCP may have switched it on), and a chord collected meanwhile is dropped.
+    if (! sv3::chordType::isCustom(type))
+    {
+        if (auto* learn = parameters.getParameter(id("learn")); learn != nullptr && learn->getValue() >= 0.5f)
+            learn->setValueNotifyingHost(0.0f);
+        return;
     }
+    if (packed == 0)
+        return;
+
+    const int custom = type - sv3::chordType::custom1 + 1;
+    const auto intervals = sv3::unpackLearnedChord(packed);
+    // a step of its own (WP15 E9): Ctrl+Z after it takes the chord back and Learn on again, not the knob turned
+    // while Learn waited
+    const juce::String dot(juce::CharPointer_UTF8(" \xc2\xb7 "));
+    performUndoableEdit("Chord" + dot + "Custom " + juce::String(custom), [&]
+    {
+        for (std::size_t i = 0; i < intervals.size(); ++i)
+            set(id(pv3::customChordNoteField(custom, static_cast<int>(i) + 1)), static_cast<float>(intervals[i]));
+        set(id("learn"), 0.0f);
+    });
 }
 
 void SynthAudioProcessor::processBlockBypassed(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
@@ -5292,16 +5345,15 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
         }
     }
 
-    // A layer plays the sound's arp and chord, or with its Own arp on its own (D194, D380); the tempo while no host plays
-    // is the sound's (the app's own in the app, 0.9.5). The engine is handed one arp and one chord per part as before.
+    // Both layers play the sound's chord, and its arp where the layer's switch is on (0.29.0, the designer's note item
+    // 12); the tempo while no host plays is the sound's (the app's own in the app, 0.9.5). The engine is handed one arp
+    // and one chord per part as before.
     for (int layer = 0; layer < coolsynth::synth::v3::partCount; ++layer)
     {
-        const bool own = decodeBool(partParameterValues[static_cast<std::size_t>(layer)].ownArp->load());
-        const auto& a = own ? v.arps[static_cast<std::size_t>(layer)] : soundArpValues;
-        if (! own)
-            coolsynth::parameters::v3::readChord(soundChordValues, settings.parts[static_cast<std::size_t>(layer)].chord);
+        const auto& a = soundArpValues;
+        coolsynth::parameters::v3::readChord(soundChordValues, settings.parts[static_cast<std::size_t>(layer)].chord);
         auto& arp = settings.parts[static_cast<std::size_t>(layer)].arp;
-        arp.enabled = decodeBool(a.enabled->load());
+        arp.enabled = decodeBool(a.enabled->load()) && decodeBool(arpLayerValues[static_cast<std::size_t>(layer)]->load());
         arp.internalTempoBpm = internalTempo(); // the app's own tempo in the app (0.9.5), the sound's elsewhere
         arp.rate = static_cast<coolsynth::parameters::ArpRateChoice>(index(a.rateDivision));
         arp.pattern = static_cast<coolsynth::parameters::ArpPatternChoice>(index(a.pattern));
@@ -5309,16 +5361,13 @@ void SynthAudioProcessor::fillEngineSettings(coolsynth::synth::v3::EngineSetting
         arp.gateLength = a.gate->load();
         arp.swingAmount = a.swing->load();
         arp.chance = a.chance->load();
-        arp.ratchetCount = static_cast<coolsynth::parameters::ArpRatchetChoice>(index(a.ratchetCount));
-        arp.ratchetChance = a.ratchetChance->load();
-        arp.accentEvery = static_cast<coolsynth::parameters::ArpAccentEveryChoice>(index(a.accentEvery));
-        arp.accentAmount = a.accentAmount->load();
         arp.rhythm = static_cast<coolsynth::parameters::ArpRhythmChoice>(index(a.rhythm));
         arp.euclideanPulses = index(a.euclideanPulses);
         arp.euclideanSteps = index(a.euclideanSteps);
-        arp.euclideanRotation = index(a.euclideanRotation);
+        arp.notePulses = index(a.notePulses);
+        arp.noteSteps = index(a.noteSteps);
+        arp.offset = index(a.offset);
         arp.latch = decodeBool(a.latch->load()) || screenHold.load(std::memory_order_relaxed); // the screen's Hold latches a running arp (D184)
-        arp.newPatterns = decodeBool(a.newPatterns->load());
     }
 
     coolsynth::parameters::v3::readMasterEffects(masterEffectValues, settings.master);
@@ -5375,7 +5424,6 @@ coolsynth::synth::GlobalParameterPointers SynthAudioProcessor::bindParameterPoin
     coolsynth::synth::GlobalParameterPointers pointers;
     for (auto& [id, memberPtr] : coolsynth::synth::kGlobalParamPtrBindings)
         pointers.*memberPtr = state.getRawParameterValue(id);
-    pointers.arps = { coolsynth::synth::bindArpPointers(state, 0), coolsynth::synth::bindArpPointers(state, 1) }; // D194
     return pointers;
 }
 

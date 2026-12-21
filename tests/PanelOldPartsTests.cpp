@@ -872,7 +872,7 @@ public:
             else
                 expect(false, "closed.voices.mode on the Voices lane");
             auto* rate = dynamic_cast<coolsynth::controls::Knob*>(board.map().find("arp.rate"));
-            expect(rate != nullptr && rate->name == "Rate", "the Arp lane holds Rate");
+            expect(rate != nullptr && rate->name == "Div", "the Arp lane holds Div (Rate before 0.29.0)");
             if (rate == nullptr)
                 return;
             // 0.25.0: check on the first run

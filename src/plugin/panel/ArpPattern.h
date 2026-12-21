@@ -70,10 +70,10 @@ namespace coolsynth::panel::arppattern
                                     // by its walk's step count, which the screen takes from swingPhaseAt
     };
 
-    /** The settings the engine gets from the sound's arp (arp ids::soundArp) or a layer's own (0 A, 1 B), read as
-        SynthAudioProcessor hands them on, then clamped as the engine clamps them. The layer's Own arp switch decides
-        which arp a layer plays; that is the caller's to read. */
-    Settings fromParameters(juce::AudioProcessorValueTreeState& state, int arp);
+    /** The settings the engine gets from the sound's arp (0.29.0: the only one), read as SynthAudioProcessor hands them
+        on, then clamped as the engine clamps them. Ratchet and Accent stay at their off values (the engine has none
+        since 0.29.0); Rotation is -Offset modulo the trigger loop's Length. */
+    Settings fromParameters(juce::AudioProcessorValueTreeState& state);
 
     /** C E G, drawn while no notes are known (0.10.1 never knows them). */
     inline std::vector<int> exampleNotes() { return { 60, 64, 67 }; }

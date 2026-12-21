@@ -1058,7 +1058,7 @@ public:
 
     void runTest() override
     {
-        beginTest("908 with the Editor, 994 with Controls, 958 and 1044 with a second line of tiles, 385 the Editor hidden, 587 with Play (0.25.1)");
+        beginTest("908 with the Editor, 994 with Controls, 958 and 1044 with a second line of tiles, 385 the Editor hidden, 599 with Play (0.29.0; 587 before)");
         const juce::ScopedJuceInitialiser_GUI gui;
         auto synth = std::make_unique<SynthAudioProcessor>();
         synth->setCurrentProgram(presetIndex("Supersaw"));
@@ -1080,7 +1080,7 @@ public:
         expect(clickOn(*panel, "lid").startsWith("Clicked"));
         height(385, "the Editor hidden: the strip, the bar, the hint line and the keys");
         expect(clickOn(*panel, "view.play").startsWith("Clicked"));
-        height(587, "Play shown");
+        height(599, "Play shown");
         expect(clickOn(*panel, "view.play").startsWith("Clicked"));
         height(385, "Play hidden again");
         expect(clickOn(*panel, "lid").startsWith("Clicked"));

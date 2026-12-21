@@ -404,10 +404,10 @@ public:
 
     SEEING_TEST_APART void notesSoundWide()
     {
-        // 0.11.0 (WP34): the Notes card is gone; the arp's and chord's knobs are on the lid closed's Arp and Chord lanes
-        // only, so the check moved there: with layer A's Own arp off the lanes are the sound's ("Sets both layers"), their
-        // knobs the sound's settings; with it on, layer A's own. (PanelArpBoxTests walks the lanes' words in full.)
-        beginTest("E10: the arp's knobs with Own arp off are the sound's, both layers (the Play view's Arp lane, 0.25.0)");
+        // 0.11.0 (WP34): the Notes card is gone; the arp's and chord's knobs are on the Arp and Chord lanes only, so the
+        // check moved there. 0.29.0: one arp for the sound, whichever layer is in view; each layer's Arp switch (the
+        // Voices lane's) says whether it plays that layer. (PanelArpBoxTests walks the lanes' words in full.)
+        beginTest("E10: the arp's knobs are the sound's, whichever layer is in view (the Play view's Arp lane, 0.29.0)");
         const juce::ScopedJuceInitialiser_GUI gui;
         auto o = openOnLayerA();
         expect(o.panel != nullptr);
@@ -415,30 +415,24 @@ public:
             return;
         namespace ids = coolsynth::parameters::ids;
         auto& map = o.panel->board().map();
-        auto* own = o.synth->getValueTreeState().getParameter(ids::ownArpOf(0));
-        expect(own != nullptr);
-        if (own == nullptr)
-            return;
         // 0.25.0 (D604): the lanes are the Play view's (were the closed lid's)
         if (! o.synth->getViewState().playOpen)
             expect(o.panel->clickForMcp("view.play").startsWith("Clicked"), "the Play view shown");
-        o.synth->getInterfaceModel().setLoadLayer(0);
-        setValue(*own, 0.0f);
-        o.panel->frameNow();
         const auto boundId = [&map](const char* nameText)
         {
             auto* k = dynamic_cast<Knob*>(map.find(nameText));
             return k != nullptr && k->parameter() != nullptr ? k->parameter()->getParameterID() : juce::String();
         };
-        expect(lineOf(map, "lane.arp").contains("Sets both layers"), lineOf(map, "lane.arp"));
-        expectEquals(boundId("arp.rate"), juce::String(ids::arpOfLayer(ids::soundArp, ids::arpRateDivision)), "the Arp lane's Rate is the sound's");
-        expectEquals(boundId("chord.type"), pv::soundChordParameterId("type"), "the Chord lane's Chord is the sound's");
-
-        setValue(*own, 1.0f);
-        o.panel->frameNow();
-        expect(lineOf(map, "lane.arp").contains("Layer A's own arp"), lineOf(map, "lane.arp"));
-        expectEquals(boundId("arp.rate"), juce::String(ids::arpOfLayer(0, ids::arpRateDivision)), "Own arp on: the layer's own Rate");
-        setValue(*own, 0.0f);
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            o.synth->getInterfaceModel().setLoadLayer(layer);
+            o.panel->frameNow();
+            expect(lineOf(map, "lane.arp").contains("the sound's arp"), lineOf(map, "lane.arp"));
+            expectEquals(boundId("arp.rate"), juce::String(ids::arpRateDivision), "the Arp lane's Div is the sound's");
+            expectEquals(boundId("chord.type"), pv::soundChordParameterId("type"), "the Chord lane's Chord is the sound's");
+            expect(lineOf(map, "closed.voices.arp").contains("Arp for layer " + juce::String(layer == 1 ? "B" : "A")), lineOf(map, "closed.voices.arp"));
+        }
+        o.synth->getInterfaceModel().setLoadLayer(0);
         o.editor.reset();
     }
 

@@ -16,7 +16,7 @@
       plate (Layer A and B, Matrix, Copy to B) from 20; the right plate (the eye, Controls, Play, Editor, Keys) ending
       on 1260; the middle plate (the sound's name group, Save and Revert) centred between them;
     - then, each 10 under what is above it: the pinned row (76: his card, 6 of padding round places 64 high, with no
-      inset or plate round it), the Play lanes (192), the editor's lanes, as the view switch shows them; the hint line
+      inset or plate round it), the Play lanes (204 since 0.29.0, 192 before), the editor's lanes, as the view switch shows them; the hint line
       13 under the last; the keys.
 */
 namespace coolsynth::panel::topLayout
@@ -76,5 +76,6 @@ namespace coolsynth::panel::topLayout
     // what follows, each 10 under what is above it
     inline constexpr int sectionGap = 10;
     /** The pinned row: his card (his .lane's card, no margin), 6 of padding round places 64 high: 76. */
-    inline constexpr int pinnedLaneHeight = 76, playLanesHeight = 192;
+    /** 0.29.0: the Play lanes in two rows of 97 (his 85 high cards, 6 round them), 10 apart: 204 (192 before). */
+    inline constexpr int pinnedLaneHeight = 76, playLanesHeight = 204;
 }
