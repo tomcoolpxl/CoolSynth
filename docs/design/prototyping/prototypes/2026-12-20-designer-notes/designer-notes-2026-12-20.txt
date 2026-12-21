@@ -1,0 +1,113 @@
+# CoolSynth: corrections and changes from the designer, 20 December 2026
+
+Seen in the CLAP build, 0.27.0. The design reference is the board "Consolidate master stuff" as it stands on the evening of 20 December; three small boards beside it show the Chord card's Learn button and the Mods section's eye button.
+
+Items 1 to 5 and 10 are corrections to how the design was built. Items 6 to 8 and 12 need engine work. Items 9, 11 and 13 are panel changes.
+
+## 1. Arp: remove the pattern screen
+
+The dark screen with the moving dots at the left of the Arp lane is superfluous and goes. The knobs move left into its place.
+
+## 2. Scope padlock: wrong behaviour
+
+The app freezes the picture when locked. The design means something else: the lock pins which module the scope shows, and the waveform keeps moving live.
+
+- Unlocked: clicking a chain chip shows that module; clicking it again, or clicking the scope, returns to the final output.
+- Locked: the scope stays on the locked module (or the output) even when another chip is chosen, and clicking the scope does nothing. "Locked to A · Amp" stays as it is.
+
+## 3. Pinned knob on mouse-over
+
+- The numbered circle in the knob's centre must not invert; it stays dark with a light number.
+- The outline around the slot is good and stays. The darker fill behind it goes; the slot keeps its normal colour.
+
+## 4. The small × on a card's knob, on mouse-over
+
+It appears at the top right of the knob (for example Key Track on the Ladder card). Halve its distance to the right edge and to the top edge of the knob's area, so it sits tighter in that corner.
+
+## 5. Pinned slots: the × moves to the top right, on every slot
+
+- On all eight control slots the × sits in the top-right corner, with the same distance to the edges that it has today in the bottom-right corner.
+- Slots holding a macro get this × too; today they have none and can only be emptied through right-click → Clear. Their drag handle stays bottom right.
+- Emptying a macro slot stays undoable with Undo.
+- The slot's coloured tag keeps a clear gap to the ×: at least 1.5 times the ×'s distance to the slot's right edge. A tag that would come closer is shortened using the designer's short module names (list at the end).
+
+## 6. Div: thirteen divisions, in this order
+
+1, 1/2, 1/4, 1/8, 1/16, 1/32, then the triplets 1/4T, 1/8T, 1/16T, 1/32T, then the dotted values 1/4D, 1/8D, 1/16D. The default stays 1/16.
+
+- New in the engine: 1, 1/2, 1/4T, 1/32T, 1/4D, 1/8D and 1/16D.
+- The order changes too, so saved sounds and host automation of this knob need to keep pointing at the same division they had.
+
+## 7. Offset: whole steps, both directions
+
+Range −8 to +8 steps of the current Div, 0 at the knob's centre, shown as "−3", "0", "+2". Negative is earlier, positive is later. It shifts the trigger loop and the note loop together. Today the engine's Rotation runs 0 to 15 in one direction only.
+
+## 8. Chord: three custom chords and a new Learn button
+
+- "Learned" is replaced by three slots, Custom 1, Custom 2 and Custom 3, as the last three choices on the Chord knob. A sound's existing learned chord becomes Custom 1.
+- The Chord knob is the only selector. Learn records the next chord played into the custom slot the knob is on, and stays one Undo step.
+- On a built-in chord type, Learn is dimmed.
+- Learn is a small round button with a lamp, left of the Chord knob and joined to it by a thin line, labelled "Learn" underneath like a knob. The lamp blinks blue while listening and is dark otherwise.
+- The small keyboard display on the Chord card goes. Nothing on the card shows whether a custom slot is filled or empty; the designer chose to keep it simple.
+
+## 9. Lane name tags
+
+"Layer A effects" and "Layer B effects" become "Fx"; "Layer A modulation" and "Layer B modulation" become "Mods"; "Master effects" becomes "Master fx". The layer is already shown by the active Layer tab.
+
+## 10. Folding a card must not fold everything
+
+Today a folded card becomes a narrow strip with a turned name and no picture. In the design, folding hides only the knobs and the expand arrow.
+
+- The card keeps its on/off button, its upright name, its picture at full size, and the button under the picture, which reads "Open ›". Opening returns the card to its normal (non-expanded) state.
+- The dot stays, in one colour. A folded card shows one 6 px dot, in the colour of the on/off button's outline, centred inside that button, when one or more of its settings are driven from outside the card, by a macro or by a modulator. It never takes a macro's colour and is always a single dot. Nothing connected: no dot.
+
+## 11. Mods section: an eye button to hide the selected modulator's card
+
+- A square, tile-high button sits at the start of the tile row, showing an eye with a small arrow under it and no word.
+- Card shown: open eye, arrow up. Card hidden: struck-through eye, arrow down, and only the tile row remains.
+- The Matrix button stays under the card's picture.
+- A click on a tile while the card is hidden selects that modulator without reopening the card.
+
+## 12. Arp: the new design
+
+One arp for the whole sound; the per-layer "Own arp" goes. The engine keeps its own parameter names; these are the names on the panel.
+
+- Switches: Arp, Hold (today Latch), Euclid (today the Rhythm choice Straight / Euclidean).
+- Knobs, in this order: Div (Rate), Pattern, Oct (Octaves), Gate, Swing, Chance, Offset (Rotation), then the Euclid switch, then Trigger loop: Length (Steps) and Triggers (Pulses), then Note loop: Length and Triggers.
+- Two loops on one clock. The trigger loop decides when a note starts: a pulse starts a note. The note loop decides when the arp moves on: a pulse moves to the next held note in Pattern order, a non-pulse stays on the same note. Both loops run freely, so the pattern repeats after trigger length × note length when the two lengths share no factor.
+- Pitch rule. The pitch is read only at a trigger. A sounding note keeps its pitch through its release, also when the note loop moves on underneath it.
+- Euclid off: a plain arp. Every step triggers and advances; both loops and Offset are greyed.
+- New in the engine: the note loop (its Length and Triggers), and the two-way Offset of item 7.
+- Removed from the panel: Ratchet, Ratchet chance, Accent every, Accent amount, New patterns, Own arp. Ratchet chance and Accent amount default to 0 % today, so sounds that never touched them do not change. Open question for the owner: what happens to saved sounds that do use them.
+- The pattern screen goes (item 1), the divisions are those of item 6.
+
+## 13. Play: layout
+
+Chord sits to the right of Arp on the first row; the two fit within the panel's width with 49 px to spare. Voices is on the second row for now. Its final place is not decided: the designer wants to move the Voices card and will come back to it, so nothing needs building for Voices yet.
+
+Added 21 December: for now the prototype shows Voices as one row, the A/B choice first at the left, then its seven knobs side by side. The controls are the app's own; only the arrangement changed. Its final place is still not decided.
+
+## Short names for tags (item 5)
+
+| Full name | Short |
+|---|---|
+| Wavetable | Wave |
+| String | Str |
+| Sample | Smpl |
+| Ladder | Ldr |
+| Crusher | Crush |
+| Folder | Fold |
+| Saturator | Sat |
+| Formant | Form |
+| Distortion | Dist |
+| Phaser | Phsr |
+| Flanger | Flngr |
+| Chorus | Cho |
+| Vintage Chorus | V Cho |
+| Delay | Dly |
+| Reverb | Rev |
+| Compressor | Comp |
+| Stutter | Stut |
+| Source 1, 2, 3 | Src 1, 2, 3 |
+
+Unchanged: VA, Noise, FM2, FM4, Modal, Grain, Chip, SVF, Comb, Diode, Amp, LoFi, EQ, Pump, Room, Pitch, and the Macro and Default tags.
