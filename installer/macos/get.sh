@@ -61,7 +61,12 @@ main() {
     local kind
     if [[ $uninstall -eq 1 ]]; then
         for kind in $kinds; do
-            rm -rf "$(folder_of "$kind")/$(bundle_of "$kind")"
+            local folder bundle
+            folder="$(folder_of "$kind")"
+            bundle="$(bundle_of "$kind")"
+            # Never an empty piece: that would name the folder itself, or the root.
+            [[ -n "$folder" && -n "$bundle" ]] || die "nothing known to remove for $kind"
+            rm -rf "${folder:?}/${bundle:?}"
         done
         say "CoolSynth removed. Your own sounds, your settings and the recorded instruments (~/Music/CoolSynth)"
         say "are still there; delete them by hand if you want them gone."
