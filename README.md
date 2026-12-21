@@ -8,7 +8,7 @@ Two layers play at once, stacked, split or by velocity.
 
 Each layer has three sound sources, three filters or shapers and six effects, and each slot can hold any module of its type. Six master effects process both layers.
 
-It comes with 219 sounds, an arpeggiator and a chord mode. It works with any MIDI keyboard and supports the Arturia MiniLab 3's display and knobs.
+It comes with 219 sounds, an arpeggiator and a chord mode. It works with any MIDI keyboard or controller.
 
 ## Install
 

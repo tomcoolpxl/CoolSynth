@@ -42,7 +42,7 @@ The one line in Terminal downloads with `curl`, checks the files against the rel
 curl -fsSL https://github.com/tomcoolpxl/CoolSynth/releases/latest/download/install-macos.sh | bash -s -- --no-au
 ```
 
-The `.pkg` also installs the MiniLab 3 scripts and downloads the recorded instruments you tick into `~/Music/CoolSynth`. It isn't signed, so macOS blocks it the first time: double-click it, click Done in the message, then open System Settings > Privacy & Security, scroll to Security and click Open Anyway beside CoolSynth-Setup. Since macOS 15, Control-click and Open no longer gets past this; on macOS 13 and 14 it still does.
+The `.pkg` also downloads the recorded instruments you tick into `~/Music/CoolSynth`. It isn't signed, so macOS blocks it the first time: double-click it, click Done in the message, then open System Settings > Privacy & Security, scroll to Security and click Open Anyway beside CoolSynth-Setup. Since macOS 15, Control-click and Open no longer gets past this; on macOS 13 and 14 it still does.
 
 As both use the same folders, a second install replaces the first; there is never a second copy. To update, run the one line again or open the newer `.pkg`.
 
