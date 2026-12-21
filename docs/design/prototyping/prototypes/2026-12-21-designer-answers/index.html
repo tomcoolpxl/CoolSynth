@@ -11,6 +11,9 @@
      2 the Fx lane and the Master fx lane each take half of the row; ?fx=six shows six folded cards in each at 68;
      3 a greyed knob's name and value go pale with the knob (answer B): the kit already draws that, the app does not.
      5 a folded card shows its short name from the designer's list where it has one, as Reverb: Rev (page.js);
+     7 a click on an open card's picture folds the card, as a click on a folded card's picture opens it (page.js);
+     8 the Chord knob has no Off: the Chord switch alone turns the chord off;
+     9 the EG's Target has three choices, Cutoff, Pitch and C + P, and a click anywhere on it goes to the next;
      6 card names start at the left, right after the on/off button, as the app draws them (the kit's look sets short names to the right).
      Inherited from kit/panel.html as it is on main today, not from this prototype: the kit's 7 problems (the VA cards'
      values= and three Fold buttons without a part) and the long knob names on the source and envelope cards ("Source 1
@@ -256,7 +259,7 @@
         <cs-card kind="chord" name=" " nodot noclose nochoose picture="none" arrows="none" knob-x="30" knob-y="27" pitch="54" width="238" height="85">
           <cs-switch variant="pill" span="0.8889" name="Chord" state="chord" options="on|off" labels="On|Off" part="chord.on" hint="Chord: on or off; on brings back the chord last chosen"></cs-switch>
           <cs-sep width="63" line="10.5"></cs-sep>
-          <cs-knob setting="chord.type" name="Chord" value="Custom 1" part="chord.type" idle-when="chord:off"></cs-knob>
+          <cs-knob new="Chord: the chord type without the choice Off, fifteen choices from Octave to Custom 3; the Chord switch alone turns the chord off. Today chord.type has Off as its first choice and the switch moves the knob to and from it" name="Chord" choices="Octave|Fifth|Major|Minor|Sus2|Sus4|Major 7|Minor 7|Dominant 7|Major 9|Minor 9|Minor 11|Custom 1|Custom 2|Custom 3" default="Octave" value="Custom 1" part="chord.type" idle-when="chord:off"></cs-knob>
           <cs-knob setting="chord.strum" name="Strum" part="chord.strum" idle-when="chord:off"></cs-knob>
           <cs-switch variant="lamp" setting="chord.learn" name="Learn" line="19" part="chord.learn" idle-when="chord:off" idle="Learn works on Custom 1, 2 and 3 only, with Chord on"
                      hint="Learn: the next chord played goes into the custom chord the Chord knob is on; one undo step">Learn</cs-switch>
@@ -301,7 +304,7 @@
           <cs-knob setting="pA.env2.attack" value="5" part="card.A.EG.knob.1"></cs-knob>
           <cs-knob setting="pA.env2.decay" value="400" part="card.A.EG.knob.2"></cs-knob>
           <cs-knob setting="pA.voice.env2ToP1" name="EG int" value="0.2" text="+20 %" part="card.A.EG.knob.3"></cs-knob>
-          <cs-switch variant="pill" setting="pA.voice.env2Target" name="Target" options="Cutoff|Pitch|Pitch 2" value="Cutoff" style="translate:5px 0" part="card.A.EG.knob.4"></cs-switch>
+          <cs-switch variant="pill" new="Target: what the EG moves, three choices in place of today's four (pA.voice.env2Target: Cutoff, Pitch, Pitch 2, Cutoff + Pitch 2). Cutoff: the cutoff of every filter of the layer that has one. Pitch: the pitch of every source of the layer. C + P: both at once. A click anywhere on the switch or its words goes to the next choice, in this order" name="Target" data-cycle options="Cutoff|Pitch|C + P" value="Cutoff" style="translate:5px 0" part="card.A.EG.knob.4"></cs-switch>
           <cs-knob setting="pA.env2.sustain" value="0.3"></cs-knob>
           <cs-knob setting="pA.env2.release" value="400"></cs-knob>
         </cs-card>

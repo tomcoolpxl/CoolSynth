@@ -16,6 +16,8 @@ Instead of narrowing folded master effects to 49, the Fx section and the Master 
 
 This is a proposal ("maybe"), not a final decision. The Fx section becomes 258 px narrower than today: one open four-knob effect fits beside folded ones, two open ones no longer fit side by side.
 
+What happens when open effects no longer fit in the narrower section: this happens when you add a new fx (or master fx). The new one is then full width, and all the others that were already present in that section get folded.
+
 ## 4. Names of greyed-out knobs: pale, with the knob
 
 Answer B. When a knob is greyed out, its name and its value go pale together with the knob, as on the page of 20 December (screenshot 4). In 0.29.0 the names and values stay in dark ink.
@@ -23,3 +25,23 @@ Answer B. When a knob is greyed out, its name and its value go pale together wit
 ## 5. Folded cards use the short names (new)
 
 A folded card shows its short name from my list of 20 December (the one the pinned tags use) whenever it has one: Reverb becomes Rev, Chorus Cho, Phaser Phsr, Stutter Stut, Vintage Chorus V Cho. A name without a short form stays as it is, and an opened card always shows its full name.
+
+## 6. A click on an open card's picture folds the card (new)
+
+Today a click on the picture of a folded card opens it, the same as "Open ›". That is good. The other direction is missing: a click on the picture of an open card must fold it, the same as "‹ Fold".
+
+## 7. Chord: remove "Off" from the Chord knob (new)
+
+The Chord knob has a choice "Off", and the card also has the Chord on/off switch. The knob's "Off" is superfluous and goes: the knob runs from Octave to Custom 3, and the switch alone turns the chord on and off.
+
+## 8. EG Target: three choices, and one click behaviour (new)
+
+The EG's Target gets three choices in place of four, in this order:
+
+- Cutoff: the cutoff of every filter, as far as those are available.
+- Pitch: the pitch of every source in the layer.
+- C + P: both of these at the same time.
+
+"Pitch 2" and "Cut+P2" go.
+
+Clicking is inconsistent today: the names and the pill switch give different results. Instead, a click anywhere in the whole area (the pill switch and the names of the targets) goes to the next choice, in the order above, and from the last back to the first.
