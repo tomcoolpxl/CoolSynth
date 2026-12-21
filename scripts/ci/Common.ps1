@@ -512,8 +512,9 @@ function ConvertTo-CoolSynthRelativePath {
 function New-CoolSynthSoundRunsBundle {
     # What the test jobs need from the build, copied to build/sound-runs-bundle at the paths they have in the checkout:
     # the engine's and the app's test programs and the levelling tool, each with its .pdb (a crash prints names), the
-    # VST3 that "Hosted VST3" loads from the path baked in at configure time, and a manifest with the checkout's path
-    # and commit, which each test job compares with its own before it runs anything.
+    # VST3 and the CLAP that "Hosted VST3" and "Hosted CLAP" load from the paths baked in at configure time (the VST3
+    # a folder, the CLAP one file on Windows), and a manifest with the checkout's path and commit, which each test job
+    # compares with its own before it runs anything.
     param([Parameter(Mandatory)][pscustomobject]$BuildContext)
 
     $root = $BuildContext.SourceRoot
@@ -524,10 +525,12 @@ function New-CoolSynthSoundRunsBundle {
         Normalizer = Join-Path $BuildContext.BuildDirectory "CoolSynthPresetNormalizer_artefacts/$configuration/CoolSynthPresetNormalizer.exe"
     }
     $vst3 = Join-Path $BuildContext.BuildDirectory "$($BuildContext.ProjectName)_artefacts/$configuration/VST3/$($BuildContext.ProjectName).vst3"
+    $clap = Join-Path $BuildContext.BuildDirectory "$($BuildContext.ProjectName)_artefacts/$configuration/CLAP/$($BuildContext.ProjectName).clap"
     foreach ($entry in $programs.GetEnumerator()) {
         Assert-PathExists -Path $entry.Value -Description "The $($entry.Key) program"
     }
     Assert-PathExists -Path $vst3 -Description 'The VST3 bundle'
+    Assert-PathExists -Path $clap -Description 'The CLAP plugin'
 
     $commit = (& git -C $root rev-parse HEAD | Out-String).Trim()
     if ($LASTEXITCODE -ne 0 -or -not $commit) {
@@ -540,6 +543,7 @@ function New-CoolSynthSoundRunsBundle {
         Configuration = $configuration
         Programs      = [ordered]@{}
         Vst3          = ConvertTo-CoolSynthRelativePath -Root $root -Path $vst3
+        Clap          = ConvertTo-CoolSynthRelativePath -Root $root -Path $clap
     }
     foreach ($entry in $programs.GetEnumerator()) {
         $manifest.Programs[$entry.Key] = ConvertTo-CoolSynthRelativePath -Root $root -Path $entry.Value
@@ -551,7 +555,7 @@ function New-CoolSynthSoundRunsBundle {
     if (Test-Path -LiteralPath $bundle) {
         Remove-Item -LiteralPath $bundle -Recurse -Force
     }
-    $files = @($manifestPath, $vst3) + @($programs.Values)
+    $files = @($manifestPath, $vst3, $clap) + @($programs.Values)
     foreach ($program in @($programs.Values)) {
         $pdb = [System.IO.Path]::ChangeExtension($program, '.pdb')
         if (Test-Path -LiteralPath $pdb) { $files += $pdb }
@@ -574,8 +578,8 @@ function New-CoolSynthSoundRunsBundle {
 
 function Import-CoolSynthSoundRunsBundle {
     # The build job's programs, downloaded into this checkout: the same path and the same commit, or nothing runs. The
-    # programs carry the checkout's path in them (the test data, the engine's references, the VST3), so a test job on
-    # another path would read nothing there and fail in ways that say nothing about the sound.
+    # programs carry the checkout's path in them (the test data, the engine's references, the VST3, the CLAP), so a
+    # test job on another path would read nothing there and fail in ways that say nothing about the sound.
     param([Parameter(Mandatory)][pscustomobject]$BuildContext)
 
     $manifestPath = Get-CoolSynthSoundRunsManifestPath -BuildContext $BuildContext
@@ -600,6 +604,7 @@ function Import-CoolSynthSoundRunsBundle {
         $programs[$property.Name] = $path
     }
     Assert-PathExists -Path (Join-Path $BuildContext.SourceRoot $manifest.Vst3) -Description 'The VST3 bundle'
+    Assert-PathExists -Path (Join-Path $BuildContext.SourceRoot $manifest.Clap) -Description 'The CLAP plugin'
 
     [pscustomobject]@{
         Programs = $programs

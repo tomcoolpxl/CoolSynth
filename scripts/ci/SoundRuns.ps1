@@ -22,9 +22,9 @@ if ($Run -eq 'build') {
     New-Item -ItemType Directory -Path $context.LogsDirectory -Force | Out-Null
     Invoke-CoolSynthBootstrap -SourceRoot $context.SourceRoot
     Invoke-CoolSynthConfigure -BuildContext $context
-    # Only what the runs call: the engine's and the app's test programs (the app's brings the VST3 it hosts) and the
-    # levelling tool. Not the app, the CLAP or the renderer, which no run uses.
-    Invoke-CoolSynthBuild -BuildContext $context -Targets @('CoolSynthEngineTests', 'CoolSynthMidiLearnTests', 'CoolSynthPresetNormalizer')
+    # Only what the runs call: the engine's and the app's test programs, the VST3 and the CLAP the app's program hosts
+    # ("Hosted VST3", "Hosted CLAP"), and the levelling tool. Not the app or the renderer, which no run uses.
+    Invoke-CoolSynthBuild -BuildContext $context -Targets @('CoolSynthEngineTests', 'CoolSynthMidiLearnTests', 'CoolSynth_VST3', 'CoolSynth_CLAP', 'CoolSynthPresetNormalizer')
     New-CoolSynthSoundRunsBundle -BuildContext $context
 }
 else {
