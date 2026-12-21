@@ -13138,3 +13138,7 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - The lead read the Play row's picture against the designer's screenshot 3, the folded-cards picture against his screenshot 5, the README's reshot lid picture, and opened the kit's panel page in the browser (no errors, the new lanes and Play row).
 - Not checked: the new arp, the chords, the folded cards and the scope lock by hand or ear in the running app; an older DAW project opened with 0.29.0; the kit's prototype pages other than the panel page.
 - Open for the designer, parked in TODO.md and STATUS.md: his note puts the Play cards' switches level with the knobs' middle while his screenshot draws them 8 px lower (the app follows the note); six folded master effects get narrower cards than his 68; idle knob names are the app's dim ink, his screenshot draws them paler.
+
+## D638. 0.30.0 as built: host modulation in the CLAP, the host's names (2026-12-21)
+
+Stub; filled when the release is built.
