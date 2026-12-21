@@ -13125,3 +13125,16 @@ Put into 0.13.1 itself, at the user's word ("replace current linux 0.13.1 with t
   - Fix: during a host's load (not the Undo row's or an audition's own) the pins' thread tells no knob's lane, and at its end each lane counts as told at its setting's value (`hostLoadingState`). The test is unchanged.
   - Why local runs missed it: it needs the pins' 10 ms tick to fall after the first block after the load; locally the host's write came 0.1 ms after that block, on GitHub's runner later. A 30 ms pause put there for the check (in `build/fix0270-release`, a Release build, not committed) failed 2 of 3 runs as on GitHub before the fix and passed 8 of 8 after.
   - A player could hardly notice: the sound followed the write; only a DAW's reading of the lane could lag until its next point. No line in the release notes.
+
+## D637. 0.29.0 tagged: the designer's note of 20 December in one release (2026-12-21)
+
+- v0.29.0 is on 18ab314d, engine 677d132. The builders' records are D634 (the panel part) and D636 (the arp, the chords and the Play row); the owner's picks are D633 and D635.
+- The lead's calls on the arp spec's open points, each with its other option, are in D636 as built: Euclid counts from the song's start while a DAW plays (other: from each bar); Swing delays every other clock step; a step plays its note and then moves on; the note loop starts at 8 steps and 4 triggers like the trigger loop (other: the values on the designer's page); the per-layer Arp switch is a pill on the Voices card after A/B (not on the designer's page); Ratchet Run is renamed Double Run.
+- Before D635 the lead had settled to keep the 57 unused host parameters as inert, hidden places. The owner overruled that; they are deleted, 1333 host parameters became 1290.
+- Checks
+  - Engine tests 393, green. The whole app run once, alone: 405 of 407 groups, one failure, a warm-against-cold paint check under load, which now prints instead of failing by the owner's word of D629.
+  - Sound runs on 57138f16 (run 50734169101): every sound part green; "app 4 of 4" failed twice on the hosted VST3 check "Cutoff told once, as a value". The lead reran once, then treated it as a real fault. The cause was in the plugin: after a host's load a pinned lane was told its old value once more, and a host write in that instant was followed by the old value. Repaired in 18ab314d (no pinned lane is told during a host's load); the check was not changed. The fault is older than 0.29.0; it showed now by where a 10 ms tick fell.
+  - Sound runs on 18ab314d (run 50746126475): green at the first try.
+  - The lead read the Play row's picture against the designer's screenshot 3, the folded-cards picture against his screenshot 5, the README's reshot lid picture, and opened the kit's panel page in the browser (no errors, the new lanes and Play row).
+- Not checked: the new arp, the chords, the folded cards and the scope lock by hand or ear in the running app; an older DAW project opened with 0.29.0; the kit's prototype pages other than the panel page.
+- Open for the designer, parked in TODO.md and STATUS.md: his note puts the Play cards' switches level with the knobs' middle while his screenshot draws them 8 px lower (the app follows the note); six folded master effects get narrower cards than his 68; idle knob names are the app's dim ink, his screenshot draws them paler.
