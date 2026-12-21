@@ -56,3 +56,7 @@ In 0.29.0 the dot on the Amp EG picture does not follow the drawn envelope as it
 - Then it snaps back onto the line at the corner before the release.
 
 It must follow the line: up to the peak during the attack, down the curve during the decay, on the flat part while the key is held, and down the last slope on release. The EG card's picture was not checked.
+
+## 10. The on-screen keys: one octave lower (new)
+
+The on-screen keyboard (Keys) should show notes one octave lower than it does now: the same number of keys, everything moved down by an octave.
