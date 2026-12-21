@@ -107,7 +107,6 @@ Two themes are in Preferences: Ice (light, the default) and Fresh (dark).
 ## Documentation
 
 - [Interface guide](docs/interface-v3.md): every part, the computer keyboard, controllers, DAWs and the MCP server
-- [The MiniLab 3 in a DAW](docs/minilab.md)
 - [All sounds by type](docs/sound-kinds.md)
 - [Architecture](docs/architecture.md)
 - [Release notes](docs/releases) and [all releases](https://github.com/tomcoolpxl/CoolSynth/releases)
