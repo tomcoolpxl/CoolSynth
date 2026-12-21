@@ -88,6 +88,12 @@ jobs:
         shell: bash
         run: ./scripts/ci/BuildAndTestMac.sh Release --no-tests --package "${{ github.ref_name }}" --auval
 
+      # The Mac's one-line installer, under a fixed name so releases/latest/download/install-macos.sh always finds it.
+      # Copied here, not in the Windows publish job, whose checkout could turn its line endings into CRLF.
+      - name: Add the one-line installer
+        shell: bash
+        run: cp installer/macos/get.sh build/ci/packages/install-macos.sh
+
       - name: Upload diagnostics
         if: ${{ always() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -227,6 +233,7 @@ jobs:
             release-bundle/CoolSynth-macos-arm64-clap-${{ github.ref_name }}.zip
             release-bundle/CoolSynth-macos-arm64-au-${{ github.ref_name }}.zip
             release-bundle/CoolSynth-macos-arm64-sha256-${{ github.ref_name }}.txt
+            release-bundle/install-macos.sh
             release-bundle/CoolSynth-linux-x64-${{ github.ref_name }}.tar.gz
             release-bundle/CoolSynth-linux-x64-${{ github.ref_name }}.deb
             release-bundle/CoolSynth-linux-x64-${{ github.ref_name }}.rpm

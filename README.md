@@ -10,30 +10,30 @@ Each layer has three sound sources, three filters or shapers and six effects, an
 
 It comes with 219 sounds, an arpeggiator and a chord mode. It works with any MIDI keyboard and supports the Arturia MiniLab 3's display and knobs.
 
-## Download
+## Install
 
-Get the `CoolSynth-Setup` installer from the [latest release](https://github.com/tomcoolpxl/CoolSynth/releases/latest) and run it: the `.exe` for Windows, the `.pkg` for the Mac. On Linux, use the one-line installer or the `.deb` or `.rpm`.
+Everything is on the [latest release](https://github.com/tomcoolpxl/CoolSynth/releases/latest): the app, the VST3 and the CLAP, on the Mac also the Audio Unit. [Where it all goes, updating and removing it](docs/install.md).
 
-- Windows
-  - It needs 64-bit Windows 10 or 11.
-  - Windows may warn that the publisher is unknown, because the installer isn't code-signed: click More info, then Run anyway.
-  - It installs the VST3 to `C:\Program Files\Common Files\VST3`, the CLAP to `C:\Program Files\Common Files\CLAP` and adds the app to the Start menu.
-  - It can also download the sampled instruments from the [instrument library](https://huggingface.co/datasets/tomccargo/coolsynth-instruments), 1.4 GB in total.
-- Mac
-  - It needs Apple silicon and macOS 13 or later.
-  - macOS blocks it at first, because the installer isn't signed: try to open it, then click Open Anyway in System Settings > Privacy & Security.
-  - It installs the app in Applications in your home folder, and the VST3, CLAP and Audio Unit in `~/Library/Audio/Plug-Ins` (VST3, CLAP, Components). Logic Pro, GarageBand and MainStage use the Audio Unit.
-- Linux
-  - It needs a 64-bit PC with glibc 2.35 or later: Ubuntu 22.04, Debian 12, Fedora 36, Arch or newer.
-  - The one-line installer installs for your user only, with no administrator password: the app in `~/.local/bin`, the VST3 in `~/.vst3`, the CLAP in `~/.clap` and a menu entry. It checks the download's checksum first.
-    ```bash
-    curl -fsSL https://github.com/tomcoolpxl/CoolSynth/releases/latest/download/install-linux.sh | sh
-    ```
-  - Or download `install-linux.sh`, read it and run it.
-  - Without it: unpack the `.tar.gz` and run its `install.sh`; `./install.sh --uninstall` removes it again and keeps your sounds and settings.
-  - The `.deb` and `.rpm` install for every user of the computer: the app in `/usr/bin`, the plugins in `/usr/lib/vst3` and `/usr/lib/clap`.
-  - The one-line installer asks which sampled instruments to download; run `coolsynth-instruments` any time to get or remove them.
-- The release also has the VST3, the CLAP and the app as zip files for Windows and the Mac, and the Audio Unit for the Mac, a Linux archive, the full source with everything it needs to build, and checksums.
+Windows 10 or 11, 64-bit: install it with [Scoop](https://scoop.sh), for your user only.
+```pwsh
+scoop bucket add tomcoolpxl https://github.com/tomcoolpxl/scoop-bucket
+scoop install coolsynth
+```
+Or run `CoolSynth-Setup` (the `.exe`) from the latest release, which can also download the recorded instruments. Windows may say the publisher is unknown, because it isn't signed: click More info, then Run anyway.
+
+Mac with Apple silicon, macOS 13 or later: paste this in Terminal.
+```bash
+curl -fsSL https://github.com/tomcoolpxl/CoolSynth/releases/latest/download/install-macos.sh | bash
+```
+Or open `CoolSynth-Setup` (the `.pkg`), which can also download the recorded instruments. macOS blocks it once, because it isn't signed: click Open Anyway in System Settings > Privacy & Security.
+
+Linux, 64-bit with glibc 2.35 or later (Ubuntu 22.04, Debian 12, Fedora 36, Arch or newer): paste this in a terminal.
+```bash
+curl -fsSL https://github.com/tomcoolpxl/CoolSynth/releases/latest/download/install-linux.sh | sh
+```
+It installs for your user and asks which recorded instruments to download. Or install the `.deb`, the `.rpm`, the Arch `PKGBUILD` or the `.tar.gz` from the latest release.
+
+The release also has the app and the plugins as zip files for Windows and the Mac, the full source and checksums.
 
 ## Getting started
 

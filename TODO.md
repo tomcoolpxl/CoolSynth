@@ -269,6 +269,8 @@ J4. Linux, the user's computer since 2026-12-03 (D408). The findings, the build 
     instruments downloaded here and their tests; `CpuLayout::detect` and the flight log's memory reading
     (`/sys/devices/system/cpu`, `/proc/self/statm`); the wheel step; the 158 JUCE debug assertions and the leaked `ThreadPool` at the end of the main suite, against a Windows run.
 J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds are by hand only, `macos.yml` and `linux.yml` with Run CTest ticked.
+J6. winget: postponed by the owner (2026-12-21). It needs a manifest pull request to Microsoft's `winget-pkgs` per release, `wingetcreate update --submit` in `release.yml`, and a token of the owner's as a repository secret.
+J7. Homebrew is not used: a cask's download is quarantined, and casks that fail Gatekeeper (unsigned, not notarised) are disabled in Homebrew's main repository from September 2026 (https://brew.sh/2025/11/12/homebrew-5.0.0). The Mac's one line is `installer/macos/get.sh` instead.
 
 ## Sounds and effects
 

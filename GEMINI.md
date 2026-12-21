@@ -11,7 +11,8 @@ the current state.
   and publishes remote control pages that follow the panel (`src/plugin/RemoteControlPages`).
 - The Mac (J2, D234, D272): Apple silicon, macOS 13 or newer. Build with `cmake --preset macos` and
   `cmake --build --preset macos-debug` (Ninja Multi-Config in `build`, so the Windows commands below work too);
-  `scripts/ci/BuildAndTestMac.sh` is the CI build, `installer/macos/package.py` the unsigned .pkg. The rest of the
+  `scripts/ci/BuildAndTestMac.sh` is the CI build, `installer/macos/package.py` the unsigned .pkg, `installer/macos/get.sh` the one-line installer (the release's
+  `install-macos.sh`; `installers.yml` tries both one-liners by hand). The rest of the
   port (AU, NEON, the helper threads, the audio-thread watch, the MiniLab) is in TODO J2.
 - Linux (TODO J4, `docs/design/LINUX.md`): the user works on Manjaro since 2026-12-03. `cmake --preset linux` (Clang,
   Ninja Multi-Config in `build`) and `cmake --build --preset linux-debug`; the Windows commands below work too. GCC
@@ -142,7 +143,7 @@ the current state.
 - Research online how others solve a problem before proposing or coding a fix, and name the sources.
 - Text a player sees (the panel, the installer, the README, release notes) uses plain words, no internal jargon.
 - `README.md` (the owner's rules of 2026-12-13, D552). Every session that touches it, or updates docs for a release, keeps to them:
-  - Headings are the plain standard ones: Download, Getting started, Features, Interface, Documentation, License. No conversational heading.
+  - Headings are the plain standard ones: Install (the owner's word, 2026-12-21; it was Download), Getting started, Features, Interface, Documentation, License. No conversational heading.
   - What it is, in the standard words (the user, 2026-12-15): "a bi-timbral, multi-engine synthesizer", never "hybrid". The README's first line and the GitHub About text name the engines; release notes open with "a bi-timbral, multi-engine synthesizer".
   - Standard synth and DAW words, short lines. No homemade paraphrase.
   - Under Features every feature is a bullet with its details in sub-bullets.
