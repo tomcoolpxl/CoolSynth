@@ -124,15 +124,16 @@ namespace coolsynth::panel
         }
         // Compact's bars (gone in WP39): never shown; their grid kept for the bar parts' places
         constexpr float barsX = 101.0f, barsY = 6.0f, barHeight = 19.0f, barGap = 4.0f;
-        // Folded (WP39; the drawing's .slim), 58 by the card's 97 (WP40): the dot at the top left; the body 63 high from 26:
-        // the name upright at 9 to 21; no small knobs (D545); the two arrows at its right edge
-        constexpr float slimBodyTop = 26.0f, slimBodyHeight = 63.0f, smallKnobSize = 18.0f;
+        // Folded (WP39; 0.29.0, the designer's note of 20 December, item 10): 68 by the card's 97, the head, the picture
+        // and the button under it as on a normal card; no knobs, no side column (D545's 58 wide strip with its name
+        // turned went). A folded card's one dot (his 6 across) in the power dot's middle while a setting is driven
+        constexpr float smallKnobSize = 18.0f, foldedDot = 6.0f;
+        const juce::String openWords(juce::CharPointer_UTF8("Open \xe2\x80\xba")); // his "Open ›"
 
         juce::Font typeFont() { return kit::cssFont(kit::Face::labelBold, 12.0f, 0.0f); }   // .ty
         juce::Font moreFont() { return kit::cssFont(kit::Face::labelBold, 10.5f, 0.0f); }   // .more
         juce::Font barFont() { return kit::cssFont(kit::Face::labelBold, 10.5f, 0.0f); }    // .bar span
         juce::Font laneFont() { return kit::cssFont(kit::Face::labelBold, 10.0f, 0.0f); }   // a lane's label
-        juce::Font slimNameFont() { return kit::cssFont(kit::Face::labelBold, 10.0f, 0.0f); } // a very narrow card's name
         juce::Font addFont() { return kit::cssFont(kit::Face::label, 11.0f, 0.0f); }        // a wide "+" tile's words (0.25.0, D604: his Inter 500 11)
         juce::Font plusFont() { return kit::cssFont(kit::Face::label, 16.0f, 0.0f); }       // a "+" (0.25.0: his Inter 500 16)
         constexpr float offScreenOpacity = 0.4f; // a switched-off card's screen glass (the drawing's screen() with dim)
@@ -1827,6 +1828,44 @@ namespace coolsynth::panel
             return h;
         }
 
+        /** The x's glyph as the type font letters it, its baseline at 0, and its advance. */
+        const std::pair<juce::Path, float>& crossShape()
+        {
+            static const auto shape = []
+            {
+                juce::GlyphArrangement glyphs;
+                glyphs.addLineOfText(typeFont(), crossGlyph, 0.0f, 0.0f);
+                juce::Path ink;
+                glyphs.createPath(ink);
+                return std::pair<juce::Path, float> { ink, kit::shapedWidth(typeFont(), crossGlyph) };
+            }();
+            return shape;
+        }
+
+        /** The x's ink in the plate (`plateW` wide, its top left at 0, 0): 0.29.0 (the designer's note of 20 December,
+            item 4) half as far from the plate's right and top edges as WP39 lettered it (centred in its 11 at 9 from the
+            right, the font's box on the head's middle). */
+        juce::Rectangle<float> crossInk(float plateW)
+        {
+            const auto& [ink, advance] = crossShape();
+            const auto font = typeFont();
+            const float left = plateW - 20.0f + (11.0f - advance) * 0.5f;
+            const float baseline = headerMiddle - font.getHeight() * 0.5f + font.getAscent();
+            const auto before = ink.getBounds().translated(left, baseline);
+            const float right = plateW - (plateW - before.getRight()) * 0.5f, top = before.getY() * 0.5f;
+            return before.withPosition(right - before.getWidth(), top);
+        }
+
+        /** The x drawn with its ink at `inkArea`. */
+        void paintCross(juce::Graphics& g, juce::Colour colour, juce::Rectangle<float> inkArea)
+        {
+            const auto& ink = crossShape().first;
+            const auto from = ink.getBounds();
+            g.setColour(colour);
+            g.fillPath(ink, juce::AffineTransform::translation(inkArea.getX() - from.getX(), inkArea.getY() - from.getY()));
+            kit::noteDrawn("cross", inkArea);
+        }
+
         /** The side column's modulation dot (WP34): 5 across, its middle on the column's middle at 101. `tab`: the column. */
         juce::Rectangle<float> tabDotArea(juce::Rectangle<float> tab)
         {
@@ -2023,17 +2062,27 @@ namespace coolsynth::panel
                 addChildComponent(**s);
                 (*s)->addMouseListener(&watch, false);
             }
-            // Fold (WP40, D566): the designer's small button under the picture; it folds a normal card, 58 wide (0.25.0,
+            // Fold (WP40, D566): the designer's small button under the picture; it folds a normal card, 68 wide (0.29.0; 0.25.0,
             // D604: the side column's smaller arrow went, Fold is the way to fold); drawn live, the small buttons' fill, "‹ Fold" in Inter 9 semibold
-            fold->onClick = [this] { if (canShrink()) rack.stepDown(view); };
+            fold->onClick = [this]
+            {
+                // 0.29.0 (item 10): on a folded card the button reads "Open ›" and opens it to its normal size
+                if (size == effectsRow::Size::slim)
+                {
+                    rack.touchCard(view);
+                    rack.openWhole(view);
+                }
+                else if (canShrink())
+                    rack.stepDown(view);
+            };
             fold->setTitle("Fold");
             fold->look = [this](juce::Graphics& g)
             {
                 const auto& skin = rack.skin();
                 const auto box = fold->getLocalBounds().toFloat();
                 kit::drawCap(g, skin, box, false, true);
-                letter(g, kit::cssFont(kit::Face::labelBold, 9.0f, 0.0f), skin.colours.buttonInk, foldWords, 0.0f, box.getCentreY(), box.getWidth(),
-                       juce::Justification::centred);
+                letter(g, kit::cssFont(kit::Face::labelBold, 9.0f, 0.0f), skin.colours.buttonInk, size == effectsRow::Size::slim ? openWords : foldWords, 0.0f,
+                       box.getCentreY(), box.getWidth(), juce::Justification::centred);
             };
             // Keep this size (WP29): the head's menu's row; its spot only names it for the MCP, the head under it
             keep->setInterceptsMouseClicks(false, false);
@@ -2047,11 +2096,11 @@ namespace coolsynth::panel
             lamp->onClick = [this] { rack.toggleLamp(view); };
             clear->onClick = [this] { rack.clearSlot(view); };
             // the x (WP39, Q2 A): drawn live, only while the pointer is on the card or it has the focus; its room stays
+            // 0.29.0 (item 4): its ink half as far from the plate's top right corner as before
             clear->look = [this](juce::Graphics& g)
             {
                 if (crossShown)
-                    letter(g, typeFont(), rack.skin().colours.dim, crossGlyph, 1.0f, headerMiddle - 4.0f, static_cast<float>(clear->getWidth()) - 2.0f,
-                           juce::Justification::centred);
+                    paintCross(g, rack.skin().colours.dim, crossAt);
             };
             keep->onClick = [this] { rack.toggleKeep(view, fitShown); };
             // the side column (WP39, D545; 0.25.0, D604: the designer's strip, one "›"): the whole column unfolds a folded
@@ -2113,6 +2162,7 @@ namespace coolsynth::panel
         juce::StringArray hiddenPinned; // the hidden settings pinned, "Fine on knob 3" (0.11.0, WP34 bundle 4): words only
         bool shownTabbed = false; // a normal card hiding settings (WP34; WP39: its bigger arrow opens them)
         bool crossShown = false;  // the x drawn (WP39, Q2 A): the pointer on the card or the focus in it
+        juce::Rectangle<float> crossAt; // its ink in its click spot (0.29.0, item 4)
 
         /** The side column's area in the row (WP39): 14 wide at the card's right, its height; on every filled card. */
         [[nodiscard]] juce::Rectangle<float> tabArea() const { return { area.getRight() - sideTabWidth, area.getY(), sideTabWidth, area.getHeight() }; }
@@ -2218,7 +2268,7 @@ namespace coolsynth::panel
             arrowHints();
             const bool moved = colour != shownDot;
             shownDot = colour;
-            dotPart->setVisible(shownDot.has_value() && more->isVisible());
+            dotPart->setVisible(dotShown());
             return moved;
         }
 
@@ -2247,7 +2297,12 @@ namespace coolsynth::panel
             const int places = Rack::placesOf(view);
             for (int k = knobsShown; k < places; ++k)
                 if (settingAt(static_cast<std::size_t>(k)).id == id)
+                {
+                    // 0.29.0: a folded card (the designer's, no side column) leads the way by its Open
+                    if (size == effectsRow::Size::slim)
+                        return fold->isVisible() ? fold.get() : nullptr;
                     return more->isVisible() ? more.get() : nullptr;
+                }
             return nullptr;
         }
 
@@ -2464,7 +2519,7 @@ namespace coolsynth::panel
         {
             using effectsRow::Size;
             const bool keptNow = effect() && rack.kept(view);
-            // WP39: any card of the Sources, Filters and both effects lanes folds (58 wide); Amp EG, EG and Notes never
+            // WP39: any card of the Sources, Filters and both effects lanes folds (68 wide since 0.29.0); Amp EG, EG and Notes never
             const bool slimNow = fit.slim && ! fixedCard(view);
             const int n = view.empty || slimNow ? 0 : juce::jlimit(1, juce::jmax(1, Rack::placesOf(view)), fit.knobs);
             const bool changed = where != area || fit != fitShown || keptNow != shownKept || n != knobsShown;
@@ -2503,8 +2558,11 @@ namespace coolsynth::panel
                 smallKnobs[k]->setVisible(false);
             }
             placeCounts();
-            screen->setBounds(whole(screenArea + o));
-            screen->setVisible(open);
+            // 0.29.0 (item 10): the picture full size on a folded card too; where a crowded lane gives a folded card less
+            // than its 68 (five or six master effects), the picture and the button under it narrow with it, 8 each side
+            const float sideRoom = slim ? juce::jmin(screenArea.getWidth(), w - 2.0f * screenArea.getX()) : screenArea.getWidth();
+            screen->setBounds(whole(screenArea.withWidth(sideRoom) + o));
+            screen->setVisible(open || slim);
             // the side column (WP39): on every filled card, 14 wide at its right; the head and knobs in the plate before it
             shownTabbed = open && n < Rack::placesOf(view);
             const float plateW = open ? w - sideTabWidth : w;
@@ -2516,17 +2574,25 @@ namespace coolsynth::panel
                 grip->setBounds(whole(juce::Rectangle<float>(0.0f, 0.0f, plateW, headHeight) + o));
                 type->setBounds(whole(juce::Rectangle<float>(h.nameX - 2.0f, 4.0f, h.nameWidth + 4.0f, 19.0f) + o));
                 if (h.cross.has_value())
-                    clear->setBounds(whole(juce::Rectangle<float>(h.cross->getX() - 1.0f, 4.0f, h.cross->getWidth() + 2.0f, 19.0f) + o));
+                {
+                    // 0.29.0 (item 4): its click spot round the ink, at least 13 by 15, inside the plate
+                    const auto ink = crossInk(plateW);
+                    const auto spot = ink.withSizeKeepingCentre(juce::jmax(13.0f, ink.getWidth() + 6.0f), juce::jmax(15.0f, ink.getHeight() + 6.0f));
+                    clear->setBounds(whole(spot.withY(juce::jmax(0.0f, spot.getY())).withRight(juce::jmin(plateW, spot.getRight())) + o));
+                    crossAt = ink + o - clear->getPosition().toFloat();
+                }
             }
             else if (slim)
-                grip->setBounds(whole(juce::Rectangle<float>(0.0f, 0.0f, w, 24.0f) + o));
+                grip->setBounds(whole(juce::Rectangle<float>(0.0f, 0.0f, w, headHeight) + o));
             more->setBounds(whole(stripSpotArea(column))); // 0.25.0 (D604): the whole strip
             keep->setBounds(whole(juce::Rectangle<float>(0.0f, 0.0f, w, headHeight) + o));
             keep->setVisible(effect());
-            // Fold (WP40): under the picture on a normal card that can fold; none on Amp EG and EG, nor on a folded card
-            fold->setBounds(whole(foldArea + o));
-            fold->setVisible(open && ! fixedCard(view));
-            fold->setHelpText(view.where() + dot + "Fold" + dot + "click");
+            // Fold (WP40): under the picture on a normal card that can fold; none on Amp EG and EG. 0.29.0 (item 10): on a
+            // folded card it reads "Open ›"
+            fold->setBounds(whole(foldArea.withWidth(sideRoom) + o));
+            fold->setVisible((open || slim) && ! fixedCard(view));
+            fold->setTitle(slim ? "Open" : "Fold");
+            fold->setHelpText(view.where() + dot + (slim ? "Open: its knobs again" : "Fold: the picture stays") + dot + "click");
             // the power dot's click spot (WP10): its lens and 3 more each side, the head's 19 high; on a folded card 13
             // across at its top left
             std::optional<juce::Point<float>> lampAt;
@@ -2535,28 +2601,36 @@ namespace coolsynth::panel
             else if (slim)
                 lampAt = slimDotCentre();
             if (lampAt.has_value())
-                lamp->setBounds(whole((slim ? juce::Rectangle<float>(15.0f, 15.0f) : juce::Rectangle<float>(18.0f, 19.0f)).withCentre(*lampAt) + o)); // WP36: the 12 dot and 3 each side
+                lamp->setBounds(whole(juce::Rectangle<float>(18.0f, 19.0f).withCentre(*lampAt) + o)); // WP36: the 12 dot and 3 each side
             lamp->setVisible(lampParameter != nullptr && lampAt.has_value());
-            // the strip on every filled card (D545), dimmed and doing nothing where nothing is hidden
-            more->setVisible(! view.empty);
+            // the strip on every filled card (D545), dimmed and doing nothing where nothing is hidden; 0.29.0 (item 10):
+            // none on a folded card (its button opens it)
+            more->setVisible(! view.empty && ! slim);
             type->setVisible(open && view.typeId.isNotEmpty());
             clear->setVisible(open && h.cross.has_value());
             if (! clear->isVisible())
                 crossShown = false;
-            dotPart->setBounds(whole(tabDotArea(column)));
-            dotPart->setVisible(shownDot.has_value() && more->isVisible());
+            dotPart->setBounds(whole(slim ? juce::Rectangle<float>(foldedDot, foldedDot).withCentre(slimDotCentre()) + o : tabDotArea(column)));
+            dotPart->setVisible(dotShown());
             own->setVisible(false); // WP34 (q5 A): Own arp is on the tab row
             arrowHints();
             if (effect())
                 keep->setHelpText(view.where() + dot + (keptNow ? "Keep this size: on" : "Keep this size: off"));
-            setHelpText(slim ? view.where() + dot + "click: unfold" : view.where());
+            setHelpText(slim ? view.where() + dot + "folded" + dot + "click: open" : view.where());
             if (renamed && named && ! view.empty && rack.unfolded().source() != this)
                 registerKnobNames(); // a folded card has no knobs (WP39)
             return changed;
         }
 
-        /** A folded card's power dot (the drawing's: 10 across at 9, 8). */
-        [[nodiscard]] static juce::Point<float> slimDotCentre() { return { 14.0f, 13.0f }; }
+        /** A folded card's power dot: where a normal card's is (0.29.0, item 10). */
+        [[nodiscard]] static juce::Point<float> slimDotCentre() { return { dotHeadX + dotHeadSize * 0.5f, headerMiddle }; }
+
+        /** The driven dot shows (0.29.0, item 10): a folded card's in its power dot while any of its settings is moved
+            by a macro or a modulator; a normal card's on its side column while a hidden one is. */
+        [[nodiscard]] bool dotShown() const
+        {
+            return shownDot.has_value() && (size == effectsRow::Size::slim ? ! view.empty : more->isVisible());
+        }
 
         /** The Notes card's switch (D380): its state in words, for read_screen. */
         [[nodiscard]] static juce::String ownArpWords(const CardView& v) { return v.ownArp == 1 ? "Own arp: on" : "Own arp: off"; }
@@ -2618,35 +2692,35 @@ namespace coolsynth::panel
         /** The name a card letters under a knob: its short name where it has one (D383, WP29's SHORT). */
         static juce::String letteredOf(const Knob& k) { return k.lettered.isNotEmpty() ? k.lettered : k.name; }
 
-        /** A folded card (WP29's very narrow, WP39's folded): its plate; the power dot at its top left; its name upright
-            from the bottom of the box 9 to 21 across, 26 to 106 down; the side column's arrow. No slot tag, no pin. */
+        /** A folded card (0.29.0, the designer's note of 20 December, item 10): its plate, its head as a normal card's
+            (the power dot, the name read across, cut at the plate's right edge, no x), the picture full size and "Open ›"
+            under it; no knobs, no side column. One dot 6 across in the on/off button's middle, in that button's outline
+            colour, while one or more of its settings is driven by a macro or a modulator; none else. */
         void paintSlim(juce::Graphics& g) const
         {
             const auto& skin = rack.skin();
-            kit::drawPlate(g, skin, area, false);
-            kit::drawPowerDot(g, skin, slimDotCentre() + area.getPosition(), ! shownOff, rack.sectionColour(view.kind));
+            const auto& p = skin.colours;
+            juce::Graphics::ScopedSaveState s(g);
+            kit::drawPlate(g, skin, area, true);
+            const auto dotAt = slimDotCentre() + area.getPosition();
+            kit::drawPowerDot(g, skin, dotAt, ! shownOff, rack.sectionColour(view.kind));
+            const auto name = view.label.isNotEmpty() ? view.label : view.typeName;
+            const float nameX = area.getX() + dotHeadX + dotHeadSize + dotHeadGap;
             {
-                const juce::Point<float> c { area.getX() + 15.0f, area.getY() + slimBodyTop + slimBodyHeight };
-                juce::Graphics::ScopedSaveState s(g);
-                g.reduceClipRegion(whole({ area.getX() + 9.0f, area.getY() + slimBodyTop, 12.0f, slimBodyHeight }));
-                g.addTransform(juce::AffineTransform::rotation(-juce::MathConstants<float>::halfPi, c.x, c.y));
-                // 0.16.1 (the crowded chains' look): a name longer than the box ("Compressor 3") is lettered smaller to
-                // fit, down to 8; one still too long falls back to its type's name; it was cut at the box's top
-                auto font = slimNameFont();
-                auto name = view.label.isNotEmpty() ? view.label : view.typeName;
-                if (const float w = kit::shapedWidth(font, name); w > slimBodyHeight)
-                {
-                    const float size = 10.0f * slimBodyHeight / w; // slimNameFont's 10
-                    if (size >= 8.0f)
-                        font = kit::cssFont(kit::Face::labelBold, std::floor(size * 4.0f) / 4.0f, 0.0f);
-                    else
-                        name = view.typeName;
-                }
-                letter(g, font, shownOff ? skin.colours.offInk : skin.colours.ink, name, c.x, c.y);
+                juce::Graphics::ScopedSaveState clip(g);
+                g.reduceClipRegion(whole({ nameX, area.getY(), juce::jmax(0.0f, area.getRight() - nameX), headHeight }));
+                letter(g, typeFont(), nameInk(rack, view, shownOff), name, nameX, area.getY() + headerMiddle);
             }
-            // WP39 (D545): no small knobs; the side column at its right edge, its "›" unfolds (0.25.0, D604: one
-            // arrow), the dot under it
-            paintSideColumn(g, skin, tabArea(), false, false, shownDot);
+            kit::noteDrawn("folded name", { nameX, area.getY(), juce::jmax(0.0f, area.getRight() - nameX), headHeight }, name);
+            const float sideRoom = juce::jmin(screenArea.getWidth(), area.getWidth() - 2.0f * screenArea.getX());
+            kit::drawScreen(g, skin, screenArea.withWidth(sideRoom) + area.getPosition(), shownOff ? offScreenOpacity : 1.0f);
+            if (shownDot.has_value())
+            {
+                const auto d = juce::Rectangle<float>(foldedDot, foldedDot).withCentre(dotAt);
+                g.setColour(p.dotRing);
+                g.fillEllipse(d);
+                kit::noteDrawn("folded dot", d);
+            }
         }
 
         /** A card's head (WP29, headOf; WP39 without compact's arrow): the name in its section's colour (Fresh) or ink (Ice), the
@@ -2669,7 +2743,7 @@ namespace coolsynth::panel
                 kit::drawPowerDot(g, skin, *h.power + area.getPosition(), ! off, rack.sectionColour(view.kind));
             // the x: always on the opened card; a card's own is drawn live, under the pointer or with the focus (WP39)
             if (withCross && h.cross.has_value())
-                letter(g, typeFont(), p.dim, crossGlyph, x + h.cross->getX(), y + headerMiddle, h.cross->getWidth(), juce::Justification::centred);
+                paintCross(g, p.dim, crossInk(area.getWidth()) + area.getPosition()); // 0.29.0 (item 4)
         }
 
         /** A knob's body, ticks and name, where the knob component is (`o`: its parent's place in the image). */
@@ -2823,7 +2897,10 @@ namespace coolsynth::panel
             {
                 // outside its knobs (theirs are their own) and its power dot: whole again (WP06 effects row)
                 if (e.position.getDistanceFrom(slimDotCentre()) > 5.5f)
+                {
+                    rack.touchCard(view);
                     rack.openWhole(view);
+                }
             }
         }
 
@@ -2910,9 +2987,14 @@ namespace coolsynth::panel
             map.addAlias(base + ".more", base + ".grow");
             map.add(base + ".grow.dot", *dotPart, [this]
             {
+                if (size == effectsRow::Size::slim) // 0.29.0 (item 10)
+                    return shownDot.has_value() ? "dot, 6 across in the on/off button's middle, in its outline colour: a setting driven by a macro or a modulator ("
+                                                      + dotWords + "; read only)"
+                                                : juce::String("no dot (nothing drives the folded card's settings)");
                 return shownDot.has_value() ? "dot, in the ring colour of " + dotWords + " (a hidden setting modulated; read only)"
                                             : juce::String("no dot (no hidden setting modulated)");
             });
+            map.addAlias(base + ".dot", base + ".grow.dot");
             if (view.kind == mainKnobs::Kind::amp) // the Amp card's name answers as Amp EG's for one release (WP34)
                 map.addAlias("card." + view.owner + ".AMP", base);
             if (effect())
@@ -2923,11 +3005,15 @@ namespace coolsynth::panel
             if (! fixedCard(view))
             {
                 // Fold under the picture (WP40, D566); 0.25.0 (D604): ".shrink", the smaller arrow's name, answers as it
+                // 0.29.0 (item 10): on a folded card the same button reads "Open ›"; ".open" answers as it
                 map.add(base + ".fold", *fold, [this]
                 {
-                    return juce::String("button, Fold: ") + sizeWords() + (canShrink() ? juce::String(" (a click folds the card, 58 wide)") : juce::String(" (folded already)"));
+                    if (size == effectsRow::Size::slim)
+                        return "button, Open: " + sizeWords() + " (a click opens the card to its normal size)";
+                    return juce::String("button, Fold: ") + sizeWords() + (canShrink() ? juce::String(" (a click folds the card to its head, picture and Open, 68 wide)") : juce::String(" (folded already)"));
                 });
                 map.addAlias(base + ".shrink", base + ".fold");
+                map.addAlias(base + ".open", base + ".fold");
                 // the x (WP39, Q2 A): drawn while the pointer is on the card or the card has the focus; its room kept
                 map.add(base + ".clear", *clear, [this]
                 {
@@ -3145,7 +3231,8 @@ namespace coolsynth::panel
             const auto& skin = row.rack.skin();
             if (master)
             {
-                laneLabel(g, skin, "Master effects", getLocalBounds().toFloat(), row.rack.sectionColour(mainKnobs::Kind::effect), skin.colours.ink, true, true,
+                // 0.29.0 (the designer's note of 20 December, item 9): "Master fx"
+                laneLabel(g, skin, "Master fx", getLocalBounds().toFloat(), row.rack.sectionColour(mainKnobs::Kind::effect), skin.colours.ink, true, true,
                           ! row.anyOn(6, 12));
                 return;
             }
@@ -3938,7 +4025,8 @@ namespace coolsynth::panel
             float x = cardsX;
             const auto placeGroup = [&](std::size_t from, std::size_t to)
             {
-                // WP38: five or six master effects do not fit very narrow (58) in the master's 314: their very narrow
+                // 0.29.0 (item 10): five or six master effects do not fit folded (68) in the master's 324 (54 and 49 each);
+                // their picture and Open narrow with them (layOut). WP38: five or six master effects do not fit very narrow (58) in the master's 314: their very narrow
                 // cards share what is left, so none is drawn outside its lane (46 with five and the "+", 45 with six)
                 const float laneRight = from == 0 ? cardsX + leftCardsRoom : effectsRight;
                 int count = 0, slims = 0;
@@ -3984,7 +4072,9 @@ namespace coolsynth::panel
                 placeAdd(1, { x, top, masters > 0 ? plusWidth : wideAddWidth, cardHeight }, masters > 0 ? juce::String() : juce::String("+ Add a master effect"), "add.master");
             hideAdds();
         }
-        const auto words = which == 2 ? "Layer " + l + " effects" : juce::String(which == 0 ? "Sources" : "Filters");
+        // 0.29.0 (the designer's note of 20 December, item 9): the layer's effects lane "Fx", the layer shown by its tab (the
+        // hint and the readers keep "Layer A effects")
+        const auto words = which == 2 ? juce::String("Fx") : juce::String(which == 0 ? "Sources" : "Filters");
         changed = changed || words != shownLabel;
         shownLabel = words;
         if (! changed)
@@ -4140,7 +4230,8 @@ namespace coolsynth::panel
             const juce::Rectangle<float> master { rightLaneX, laneTop, rightLaneWidth, rowHeight };
             paintLane(g, master, laneCorner, tint);
             kit::noteDrawn("lane", master);
-            laneLabel(g, skin, "Master effects", { rightLaneX, laneTop, stripWidth, rowHeight }, hue, hue, false, true, ! anyOn(6, 12));
+            // 0.29.0 (the designer's note of 20 December, item 9): "Master fx"
+            laneLabel(g, skin, "Master fx", { rightLaneX, laneTop, stripWidth, rowHeight }, hue, hue, false, true, ! anyOn(6, 12));
         }
         for (auto& card : cards)
             if (card->isVisible())
@@ -5462,8 +5553,11 @@ namespace coolsynth::panel
         m.stripTop = m.filtersTop + m.filtersHeight + static_cast<float>(h::filtersToModulation);
         const float lines = viewState.modulatorLines >= 2 ? 2.0f : 1.0f;
         m.modulatorTop = m.stripTop + modPad + SourceStrip::chipHeight + (lines - 1.0f) * SourceStrip::lineStep + modPad;
-        m.modulatorHeight = viewState.modulatorRowFolded ? ModulatorRow::foldHeight : ModulatorRow::plateHeight;
-        m.laneHeight = m.modulatorTop - m.stripTop + m.modulatorHeight + modPad;
+        // 0.29.0 (the designer's note of 20 December, item 11): the card hidden by the Mods eye, only the tile row: the
+        // lane 56 (was the card's line of 24, 86)
+        const bool hidden = viewState.modulatorRowFolded;
+        m.modulatorHeight = hidden ? 0.0f : ModulatorRow::plateHeight;
+        m.laneHeight = m.modulatorTop - m.stripTop + (hidden ? 0.0f : m.modulatorHeight + modPad);
         m.effectsTop = m.stripTop + m.laneHeight + static_cast<float>(h::modulationToEffects);
         m.effectsHeight = lane; // WP39: the effects row no longer folds to a line (0.16.1: its height taken off went)
         return m;
@@ -5505,9 +5599,11 @@ namespace coolsynth::panel
         const int laneBottom = laneY + juce::roundToInt(m.laneHeight);
         const int rowX = static_cast<int>(ModulatorRow::boardX), rowRightEdge = static_cast<int>(rowRight); // WP37: 38, the strip's right
         sourceStrip->setBounds(0, laneY - 4, 1280, laneBottom + 4 - (laneY - 4));
-        modRow->setBounds(rowX, rowY, rowRightEdge - rowX, laneBottom - rowY);
+        const bool cardHidden = viewState.modulatorRowFolded; // 0.29.0 (item 11): the row 0 high, the strip's lane whole
+        modRow->setBounds(rowX, rowY, rowRightEdge - rowX, cardHidden ? 0 : laneBottom - rowY);
         sourceStrip->covered.clear();
-        sourceStrip->covered.add(modRow->getBounds().translated(0, -(laneY - 4)));
+        if (! cardHidden)
+            sourceStrip->covered.add(modRow->getBounds().translated(0, -(laneY - 4)));
         const bool laneShown = shown || onlyModulation;
         for (auto* s : std::initializer_list<Section*> { sourceStrip.get(), modRow.get() })
             s->setVisible(laneShown);
@@ -5783,10 +5879,8 @@ namespace coolsynth::panel
         synth.rememberViewState(false);
         sourceStrip->lookAgain();
         modRow->lookAgain();
-        // the row folded: the click unfolds it (WP15 E15), the effects keep their place; D397 had its settings take the
-        // effects row's place until the same chip was clicked again
-        if (viewState.modulatorRowFolded)
-            toggleModulatorRow();
+        // 0.29.0 (the designer's note of 20 December, item 11): the card hidden by the Mods eye stays hidden; a tile
+        // chooses without opening it (0.15.0 to 0.28.0 the click unfolded the row, WP15 E15)
     }
 
     void Rack::toggleModulatorRow()
@@ -6482,7 +6576,8 @@ namespace coolsynth::panel
         switch (static_cast<S>(source))
         {
             case S::env1: case S::env2: case S::env3: case S::genv: case S::follower: return p.ringEnvelope; // on a card: Ice's darker ring colours (WP29)
-            case S::lfo1: case S::lfo2: case S::glfo1: case S::glfo2: case S::step: case S::chaos: case S::drift: return p.ringLfo;
+            case S::lfo1: case S::lfo2: case S::glfo1: case S::glfo2: return p.ringLfo;
+            case S::step: case S::chaos: case S::drift: return p.ringSeq; // 0.29.0: the lime, apart from the LFOs' yellow
             default: return p.ink;
         }
     }

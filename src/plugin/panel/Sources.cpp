@@ -60,6 +60,13 @@ namespace coolsynth::panel
             return f == sources::Family::envelope ? p.envelopeArc : f == sources::Family::lfo ? p.lfo : p.ink;
         }
 
+        /** The same on the card's plate (its knobs' arcs, its power dot): 0.29.0 (D633) the step sequencer's lime
+            darkened on Ice's pale card, readable there; the rest as familyColour. */
+        juce::Colour familyColourOnPlate(const kit::Skin& skin, const sources::Source& s)
+        {
+            return seqSource(s) ? skin.colours.seqOnPlate : familyColour(skin, s);
+        }
+
         float valueOf(juce::AudioProcessorValueTreeState& state, const juce::String& id)
         {
             auto* p = state.getParameter(id);
@@ -848,6 +855,97 @@ namespace coolsynth::panel
         SourceStrip& strip;
     };
 
+    /** 0.29.0 (the designer's note of 20 December, item 11): the Mods eye button at the start of the tile row, drawn in
+        the strip's kept image (paintEye). A click hides or shows the chosen modulator's card; hidden, only the tile row
+        stays in the lane and a tile click chooses without opening the card again. It replaces the card's fold (the
+        name's click and the folded line of 24, 0.15.0 to 0.28.0). */
+    class SourceStrip::EyeButton final : public juce::Component, public Clickable
+    {
+    public:
+        explicit EyeButton(SourceStrip& s) : strip(s)
+        {
+            setMouseClickGrabsKeyboardFocus(false);
+            setMouseCursor(juce::MouseCursor::PointingHandCursor);
+            setWantsKeyboardFocus(true); // WP12: Return and Space as a click
+            setTitle("Show or hide the modulator card");
+            follow();
+        }
+
+        void click() override { strip.rack.toggleModulatorRow(); }
+        /** Its hint and description as the card's state is now. */
+        void follow()
+        {
+            const bool hidden = strip.cardHidden();
+            setHelpText(hidden ? "Show the modulator card" + dot + "click" : "Hide the modulator card: only the tiles stay" + dot + "click");
+            setDescription(hidden ? "Card hidden" : "Card shown");
+        }
+        bool keyPressed(const juce::KeyPress& key) override { return focus::isPressKey(key) && (click(), true); }
+        void mouseUp(const juce::MouseEvent& e) override
+        {
+            if (! e.mods.isPopupMenu() && e.eventComponent == this && getLocalBounds().contains(e.getPosition()))
+                click();
+        }
+        std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override
+        {
+            return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::button,
+                                                                juce::AccessibilityActions().addAction(juce::AccessibilityActionType::press, [this] { click(); }));
+        }
+
+    private:
+        SourceStrip& strip;
+    };
+
+    juce::Component& SourceStrip::eyeButton() { return *eye; }
+    bool SourceStrip::cardHidden() const { return rack.view().modulatorRowFolded; }
+
+    namespace
+    {
+        /** The eye button's face (the designer's page, item 11): his button (drawCap), in it his two pictures in the
+            button's ink, centred together 6 apart: the eye 18 by 12 (an almond of two curves 1.5 wide, the pupil 2.4
+            round; struck through from its foot left to its top right while the card is hidden) and the arrow 8 by 5
+            (up while shown, down while hidden). */
+        void paintEye(juce::Graphics& g, const kit::Skin& skin, juce::Rectangle<float> area, bool hidden)
+        {
+            const auto& p = skin.colours;
+            kit::drawCap(g, skin, area);
+            const float eyeW = 18.0f, eyeH = 12.0f, arrowW = 8.0f, arrowH = 5.0f, gap = 6.0f;
+            const float x0 = area.getCentreX() - eyeW * 0.5f, y0 = area.getCentreY() - (eyeH + gap + arrowH) * 0.5f;
+            const auto at = [x0, y0](float x, float y) { return juce::Point<float>(x0 + x, y0 + y); };
+            const juce::PathStrokeType line(1.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded);
+            g.setColour(p.buttonInk);
+            juce::Path almond;
+            almond.startNewSubPath(at(1.0f, 6.0f));
+            almond.quadraticTo(at(9.0f, -3.0f), at(17.0f, 6.0f));
+            almond.quadraticTo(at(9.0f, 15.0f), at(1.0f, 6.0f));
+            almond.closeSubPath();
+            g.strokePath(almond, juce::PathStrokeType(1.5f, juce::PathStrokeType::mitered));
+            g.fillEllipse(juce::Rectangle<float>(4.8f, 4.8f).withCentre(at(9.0f, 6.0f)));
+            if (hidden)
+            {
+                juce::Path slash;
+                slash.startNewSubPath(at(3.0f, 11.0f));
+                slash.lineTo(at(15.0f, 1.0f));
+                g.strokePath(slash, line);
+            }
+            const float ax = area.getCentreX() - arrowW * 0.5f, ay = y0 + eyeH + gap;
+            juce::Path arrow;
+            if (hidden)
+            {
+                arrow.startNewSubPath(ax + 1.0f, ay + 1.0f);
+                arrow.lineTo(ax + 4.0f, ay + 4.0f);
+                arrow.lineTo(ax + 7.0f, ay + 1.0f);
+            }
+            else
+            {
+                arrow.startNewSubPath(ax + 1.0f, ay + 4.0f);
+                arrow.lineTo(ax + 4.0f, ay + 1.0f);
+                arrow.lineTo(ax + 7.0f, ay + 4.0f);
+            }
+            g.strokePath(arrow, line);
+            kit::noteDrawn("eye", area, hidden ? "hidden" : "shown");
+        }
+    }
+
     SourceStrip::Chip* SourceStrip::chipBeside(const Chip& from, int by)
     {
         std::vector<Chip*> shownChips;
@@ -891,6 +989,8 @@ namespace coolsynth::panel
         }
         adder = std::make_unique<AddTile>(*this);
         addChildComponent(*adder);
+        eye = std::make_unique<EyeButton>(*this);
+        addChildComponent(*eye);
         shownUsed.assign(chips.size(), false);
         keptLoads = rack.processor().loadsMade();
     }
@@ -900,6 +1000,7 @@ namespace coolsynth::panel
         for (auto& chip : chips)
             rack.map().remove(*chip);
         rack.map().remove(*adder);
+        rack.map().remove(*eye);
     }
 
     bool SourceStrip::used(int i) const { return chips[static_cast<std::size_t>(i)]->used; }
@@ -910,7 +1011,8 @@ namespace coolsynth::panel
     float SourceStrip::chipWidthFor(int count)
     {
         // WP29's modLane(): the chips and the tile in the lane's room; past the 120s that fit, narrower, down to 88
-        const float chipsRoom = room - addWidth;
+        // (0.29.0: the room after the eye button)
+        const float chipsRoom = tilesRoom - addWidth;
         const auto perLine = [chipsRoom](float w) { return static_cast<int>(std::floor(chipsRoom / (w + chipGap))); };
         if (perLine(chipWidth) >= count)
             return chipWidth;
@@ -919,7 +1021,7 @@ namespace coolsynth::panel
 
     int SourceStrip::perLineFor(int count)
     {
-        return static_cast<int>(std::floor((room - addWidth) / (chipWidthFor(count) + chipGap)));
+        return static_cast<int>(std::floor((tilesRoom - addWidth) / (chipWidthFor(count) + chipGap)));
     }
 
     void SourceStrip::place(float atTop, float height)
@@ -935,8 +1037,19 @@ namespace coolsynth::panel
         const int n = shownNow.size();
         const float w = chipWidthFor(n);
         const int fit = perLineFor(n);
-        float x = chipsX, y = top + chipPad;
+        float x = tilesX, y = top + chipPad;
         int i = 0;
+        // 0.29.0 (item 11): the eye button at the row's start, the tiles after it (a second line under the tiles)
+        rack.map().remove(*eye);
+        eye->setBounds(whole({ chipsX, top + chipPad, eyeSize, eyeSize }));
+        eye->setVisible(true);
+        eye->follow();
+        rack.map().add("mods.eye", *eye, [this]
+        {
+            return cardHidden() ? juce::String("button, the Mods eye, the card hidden: the eye struck through, its arrow down; only the tiles show (a click shows the card)")
+                                : juce::String("button, the Mods eye, the card shown: the eye open, its arrow up (a click hides the card; the tiles stay)");
+        });
+        rack.map().addAlias("modrow.fold", "mods.eye"); // the old fold's name (0.15.0 to 0.28.0) reaches the eye
         for (auto& chip : chips)
         {
             rack.map().remove(*chip);
@@ -946,7 +1059,7 @@ namespace coolsynth::panel
                 continue;
             if (i == fit && n > fit) // the second line (WP29)
             {
-                x = chipsX;
+                x = tilesX;
                 y += lineStep;
             }
             chip->place({ x, y, w, chipHeight });
@@ -1136,9 +1249,9 @@ namespace coolsynth::panel
         // WP37: the layout draft's blue, the strip joined to the lane's left edge, 22 wide, the lane's full height.
         // 0.25.0 (D604): the designer's "Layer A modulation" (93 wide in Inter 600 10; the lane 158 high, 86 with the
         // modulator row folded, where "Modulation", 54, stands in for it)
-        const auto layerWords = "Layer " + juce::String(rack.layer() == 1 ? "B" : "A") + " modulation";
-        const bool fits = widthOf(kit::cssFont(kit::Face::labelBold, 10.0f, 0.0f), layerWords) + 16.0f <= laneHeight;
-        Rack::paintLaneLabel(g, skin, fits ? layerWords : juce::String("Modulation"), { laneX, top, stripWidth, laneHeight }, p.laneModulationHue, p.laneModulationHue, true);
+        // 0.29.0 (the designer's note of 20 December, item 9): "Mods", the layer shown by its tab
+        Rack::paintLaneLabel(g, skin, "Mods", { laneX, top, stripWidth, laneHeight }, p.laneModulationHue, p.laneModulationHue, true);
+        paintEye(g, skin, { chipsX, top + chipPad, eyeSize, eyeSize }, cardHidden()); // 0.29.0 (item 11)
         for (const auto& chip : chips)
         {
             if (! chip->isVisible())
@@ -1479,7 +1592,8 @@ namespace coolsynth::panel
                 g.drawRoundedRectangle(area.reduced(0.5f), 2.5f, 1.0f);
                 g.fillRect(1.0f, mid, area.getWidth() - 2.0f, 1.0f);
                 const float v = juce::jlimit(-1.0f, 1.0f, shownValue), h = std::abs(v) * 0.46f * (area.getHeight() - 2.0f);
-                g.setColour(shownPlayed ? p.lfo : p.lfo.withMultipliedAlpha(pastLengthAlpha)); // past Length: not played, pale
+                // past Length: not played, pale; 0.29.0 (D633): the step sequencer's lime on its well (was the LFOs' colour)
+                g.setColour(shownPlayed ? p.seqHue : p.seqHue.withMultipliedAlpha(pastLengthAlpha));
                 g.fillRoundedRectangle(3.0f, v >= 0.0f ? mid - h : mid, area.getWidth() - 6.0f, h, 2.0f);
                 // both lines in the screens' own ink, the same in both looks: the look's word ink is dark in Ice and did not
                 // show on the bar's dark ground (0.23.0)
@@ -2028,7 +2142,6 @@ namespace coolsynth::panel
         arrow->setTitle("Modulator row"); // WP12
         foldLine->setTitle("Modulator row");
         picture->setAccessible(false); // it only moves (WP12)
-        rack.map().add("modrow.fold", *arrow, [this] { return juce::String("fold, the modulator row ") + (folded ? "folded to its line (a click shows it)" : "shown (a click folds it)"); });
         // 0.25.0 (D604): the head's power dot, drawn in the kept image; read only, no mouse
         powerDot = std::make_unique<juce::Component>();
         powerDot->setInterceptsMouseClicks(false, false);
@@ -2291,10 +2404,7 @@ namespace coolsynth::panel
                        + (coolsynth::ui::clip::Spot::ofSource(shown != nullptr ? shown->key : juce::String(), rack.layer()).has_value()
                               ? " (a right-click opens its menu: Copy, Paste, Reset)" : juce::String());
             });
-        if (folded)
-            rack.map().add("modrow.fold", *foldLine, [] { return juce::String("fold, the modulator row folded to its line (a click shows it)"); });
-        else
-            rack.map().add("modrow.fold", *arrow, [] { return juce::String("fold, the modulator row shown (a click folds it)"); });
+        // 0.29.0 (item 11): the card has no fold of its own; the Mods eye ("mods.eye", "modrow.fold" its old name) hides it
         (void) refresh(true);
     }
 
@@ -2471,8 +2581,10 @@ namespace coolsynth::panel
         for (auto& b : steps->bars)
             rack.map().remove(*b);
         const bool open = ! folded;
-        arrow->setVisible(open);
-        foldLine->setVisible(folded);
+        // 0.29.0 (item 11): no fold on the card (the designer's card has none): the name's click and the folded line went,
+        // the Mods eye hides the card
+        arrow->setVisible(false);
+        foldLine->setVisible(false);
         foldLine->setBounds(whole({ plateX, top, plateWidth, foldHeight }));
         // 0.25.0 (D604): the name folds the row (the triangle before it went); the power dot before it, read only
         if (shown != nullptr)
@@ -2523,7 +2635,7 @@ namespace coolsynth::panel
             k.place(whole(box.withSizeKeepingCentre(56.0f, box.getHeight())));
             const Place place { settings[i], where };
             // WP37: the knobs' arcs in the source's own colour, as the layout draft draws its display (was the cards' pink)
-            rack.bindKnob(k, place, shown != nullptr ? std::optional<juce::Colour>(familyColour(rack.skin(), *shown)) : std::nullopt);
+            rack.bindKnob(k, place, shown != nullptr ? std::optional<juce::Colour>(familyColourOnPlate(rack.skin(), *shown)) : std::nullopt);
             // 0.15.0 (the designer's board): Sync, Retrigger and One shot, two stops each, are upright switches in the
             // knob's place: the pill 14 by 38, 10 into the knob's box of 52 and 3 under its dial's top; the name and the
             // value on the knob's lines
@@ -2732,7 +2844,9 @@ namespace coolsynth::panel
         // WP29: it lies over the modulation lane, from the label's right edge to the lane's: the lane's tint, its foot's
         // round corners at the section's foot (its top lies over the section's, under the chips)
         paintLane(g, { SourceStrip::laneX - boardX, -100.0f, SourceStrip::laneWidth, static_cast<float>(getHeight()) + 100.0f }, 10.0f, p.laneModulation);
-        if (folded || shown == nullptr) // WP34: no chip chosen (none shown) shows the folded line too
+        if (folded) // 0.29.0 (item 11): hidden by the eye, nothing (the section is 0 high)
+            return;
+        if (shown == nullptr) // WP34: no chip chosen (none shown) shows the folded line
         {
             // .fold: 24 high, a dashed edge, 4 round; the drawing's words
             juce::Path edge, dashed;
@@ -2762,7 +2876,7 @@ namespace coolsynth::panel
         // source moves something, then 6 after it the name in the ink (Inter 600 12; his page's #1f2a31, Fresh #e4ebef; was
         // its family's colour, WP37), the dot alone in the family's colour; the fold's triangle went
         const float head = top + headMiddle;
-        kit::drawPowerDot(g, skin, { contentX + headDotSize * 0.5f, head }, sourceMoves(), familyColour(skin, *shown));
+        kit::drawPowerDot(g, skin, { contentX + headDotSize * 0.5f, head }, sourceMoves(), familyColourOnPlate(skin, *shown));
         kit::noteDrawn("dot", juce::Rectangle<float>(headDotSize, headDotSize).withCentre({ contentX + headDotSize * 0.5f, head }));
         letter(g, whoFont(), p.ink, shown->name, contentX + headNameX, head);
         // 0.22.0 (D591): no bar without a Matrix connection or an effect route, only the "not used" words in its column,

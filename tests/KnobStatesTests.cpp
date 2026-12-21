@@ -773,8 +773,8 @@ public:
 
 /* 0.10.4 (WP33 "Pins: the hover ring, the square, the marks"), WP36: pointing at strip knob 1 with a pin lights the
    setting's knob's pin number and strip knob 1's place (no ring round a knob any more); pointing at the setting's knob
-   does the same; on layer B's tab no card part rings; a folded card rings its bigger arrow (WP39; was a compact card's
-   bar). The strip's hint names the place
+   does the same; on layer B's tab no card part rings; a folded card rings its Open (0.29.0; WP39: its bigger arrow;
+   before, a compact card's bar). The strip's hint names the place
    first and says the right-click once. A pinned and learned knob: its pin on the cap, no square; its learned mark at
    its own place, on the card in hand too. */
 class PinHoverRingTests final : public juce::UnitTest
@@ -854,15 +854,16 @@ public:
         expect(panel.clickForMcp("tab.layerA").startsWith("Clicked"));
         panel.frameNow();
 
-        // 0.12.0 (WP39): compact went (its bars with it); P1 folded by its smaller arrow hides the Cutoff: the way rings
-        // the card's bigger arrow
+        // 0.12.0 (WP39): compact went (its bars with it); P1 folded by its smaller arrow hides the Cutoff. 0.29.0 (D634):
+        // the way rings the folded card's Open (its .fold part; was the bigger arrow, which a folded card no longer shows)
         expect(panel.clickForMcp("card.A.P1.shrink").startsWith("Clicked"), "P1 folded");
         panel.frameNow();
         board.pointAtForTesting(knob1);
-        expectEquals(static_cast<int>(ringsOf("arrow").size()), 1, "folded: P1's bigger arrow rings (" + board.hoverRingsShown() + ")");
-        expect(board.hoverRingsShown().contains("card.A.P1.grow"), "named card.A.P1.grow: " + board.hoverRingsShown());
+        expectEquals(static_cast<int>(ringsOf("arrow").size()), 1, "folded: P1's Open rings (" + board.hoverRingsShown() + ")");
+        expect(board.hoverRingsShown().contains("card.A.P1.fold") && ! board.hoverRingsShown().contains("card.A.P1.grow"),
+               "named card.A.P1.fold: " + board.hoverRingsShown());
         board.pointAtForTesting(nullptr);
-        (void) panel.clickForMcp("card.A.P1.grow");
+        (void) panel.clickForMcp("card.A.P1.open");
         panel.frameNow();
 
         beginTest("The strip's hint names the place first, as a card knob does, and says the right-click once");

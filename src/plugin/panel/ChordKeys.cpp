@@ -75,7 +75,7 @@ namespace coolsynth::panel
         {
             const int semitone = i / 7 * 12 + whiteSemitones[i % 7];
             const juce::Rectangle<float> key { 2.0f + static_cast<float>(i) * kw + 0.5f, 2.0f, kw - 1.0f, h - 4.0f };
-            g.setColour(isLit(semitone) ? p.lfo : p.keyOffWell);
+            g.setColour(isLit(semitone) ? p.arp : p.keyOffWell);
             g.fillRoundedRectangle(key, 1.2f);
             if (semitone == 0 && isLit(0))
             {
@@ -91,7 +91,7 @@ namespace coolsynth::panel
                 continue;
             const int semitone = i / 7 * 12 + whiteSemitones[inOctave] + 1;
             const juce::Rectangle<float> key { 2.0f + static_cast<float>(i + 1) * kw - kw * 0.32f, 2.0f, kw * 0.64f, (h - 4.0f) * 0.6f };
-            g.setColour(isLit(semitone) ? p.lfo : p.well);
+            g.setColour(isLit(semitone) ? p.arp : p.well);
             g.fillRoundedRectangle(key, 1.0f);
             g.setColour(p.well);
             g.drawRoundedRectangle(key, 1.0f, 0.8f);

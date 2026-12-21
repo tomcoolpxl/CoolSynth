@@ -546,7 +546,8 @@ public:
             last = a;
             // 0.12.0 (WP38): six very narrow master cards do not fit at 58 in the master's 314: they share what is left,
             // (314 - 5 x 8) / 6, 45 each
-            const int slimWidth = master ? juce::jmin(58, (324 - 5 * 6) / 6) : 58; // WP40: the master's 324, 6 apart: 49
+            // 0.29.0 (D634): folded 68 (was 58); the master's six still share 49
+            const int slimWidth = master ? juce::jmin(68, (324 - 5 * 6) / 6) : 68; // WP40: the master's 324, 6 apart: 49
             if (master)
                 masterSlim += a.getWidth() == slimWidth ? 1 : 0;
             else
@@ -563,19 +564,20 @@ public:
         // (was: four of one knob and eight very narrow in the shared 1220)
         // WP40: the layer's six at one knob are 6 x 155 + 5 x 6 = 960 in its 848; one folded, 863, still too wide; two,
         // I4 and I2 (touched longest ago), 4 x 155 + 2 x 58 + 30 = 766. The master's six share its 324 at 49.
-        // 0.25.0 (D604): the same in the layer's 840 (863 still past it, 766 inside)
-        expectEquals(slim, 2, "two very narrow in the layer's lane, no more than needed (WP40)");
-        expectEquals(masterSlim, 6, "the master's six all very narrow, sharing its 324");
-        expectEquals(area("card.A.I4").getWidth(), 58, "the one touched longest ago in the layer's lane very narrow");
-        expectEquals(area("card.A.I2").getWidth(), 58, "and the next oldest (WP40)");
-        expect(area("card.A.I5").getWidth() > 58, "the layer's newest kept with its knobs");
+        // 0.25.0 (D604): the same in the layer's 840 (863 still past it, 766 inside). 0.29.0 (D634): folded 68, two
+        // folded 4 x 155 + 2 x 68 + 30 = 786, still inside
+        expectEquals(slim, 2, "two folded in the layer's lane, no more than needed (WP40)");
+        expectEquals(masterSlim, 6, "the master's six all folded, sharing its 324");
+        expectEquals(area("card.A.I4").getWidth(), 68, "the one touched longest ago in the layer's lane folded");
+        expectEquals(area("card.A.I2").getWidth(), 68, "and the next oldest (WP40)");
+        expect(area("card.A.I5").getWidth() > 68, "the layer's newest kept with its knobs");
         expect(area("add.A.effects").isEmpty() && area("add.master").isEmpty(), "both groups full: no \"+\"");
 
         // 0.12.0 (WP38): in the layer's lane, where a card opened whole can fit (the master's six stay very narrow)
         beginTest("A click on a folded card unfolds it; loading a sound makes every card normal");
         expect(panel.clickForMcp("card.A.I4").startsWith("Clicked"));
         panel.frameNow();
-        expect(area("card.A.I4").getWidth() > 58, "I4 whole now: " + area("card.A.I4").toString());
+        expect(area("card.A.I4").getWidth() > 68, "I4 whole now: " + area("card.A.I4").toString());
         view.cardSizes["A.I1"] = 2;
         synth.setCurrentProgram(juce::jmax(0, factorySound("Supersaw")));
         panel.frameNow();

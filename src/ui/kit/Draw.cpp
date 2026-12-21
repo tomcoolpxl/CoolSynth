@@ -982,18 +982,13 @@ namespace coolsynth::kit
 
     void drawKnobStill(juce::Graphics& g, const Skin& skin, juce::Point<float> c, const KnobLook& k)
     {
-        // WP36's knob (the layout draft's .nk): the dark track all the way round (270 degrees, flat ends; the switch in
-        // Prefs shows or hides it), 1 under the cap's edge so no seam shows between them; the cap's shadow and the cap
-        // from kept pictures (Ice the draft's pale cap and its layered shadows, Fresh the first version's dark .nk-disc)
+        // WP36's knob (the layout draft's .nk): the cap's shadow and the cap from kept pictures (Ice the draft's pale cap
+        // and its layered shadows, Fresh the first version's dark .nk-disc). 0.29.0 (the designer's note of 20 December,
+        // the knob rings): the dark track is no longer here, under the whole ring: drawKnobMoving draws it only where the
+        // value arc is not, so its edge no longer shows as a faint dark line along the arc
         const auto& p = skin.colours;
         const auto geo = knobGeometry(k);
         noteDrawn("dial", disc(c, geo.outer));
-        if (skin.valueMarks)
-        {
-            const float inner = geo.cap - 1.0f;
-            g.setColour(p.track);
-            g.strokePath(arcOf(c, (inner + geo.outer) * 0.5f, 0.0f, 1.0f), juce::PathStrokeType(geo.outer - inner, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
-        }
         const float scale = scaleOf(g);
         float half = 0.0f;
         drawRound(g, capShadowPicture(p.light, geo.cap, scale, half, k.raised), c, scale);
@@ -1013,6 +1008,24 @@ namespace coolsynth::kit
                 return;
             g.strokePath(arcOf(c, radius, a, b), juce::PathStrokeType(width, juce::PathStrokeType::curved, juce::PathStrokeType::butt));
         };
+        // 0.29.0 (the designer's note of 20 December, the knob rings): the dark track (270 degrees, flat ends; the switch
+        // in Prefs shows or hides it) only where the value arc is not, running 0.4 under an end of the arc that meets it
+        // (his page.js), so no faint dark line shows along the arc
+        if (skin.valueMarks)
+        {
+            g.setColour(p.track);
+            if (arc)
+            {
+                const float under = 0.4f / (geo.middle * juce::MathConstants<float>::pi * 1.5f);
+                if (lo > 0.0f)
+                    band(0.0f, juce::jmin(hi, lo + under), geo.middle, geo.width);
+                if (hi < 1.0f)
+                    band(juce::jmax(lo, hi - under), 1.0f, geo.middle, geo.width);
+            }
+            else
+                band(0.0f, 1.0f, geo.middle, geo.width);
+            noteDrawn("track", disc(c, geo.outer), arc ? juce::String(lo, 3) + " " + juce::String(hi, 3) : juce::String("whole"));
+        }
         // "Can take what you hold" (WP36, its repair): the whole ring cut into segments, the same gaps through the value
         // arc as through the empty track (cut below, after the arc); Fresh's empty track in #8a9aa6 between them, Ice's
         // keeps its own colour
@@ -1160,21 +1173,17 @@ namespace coolsynth::kit
             g.drawEllipse(at.reduced(0.5f), 1.0f);
             noteDrawn("live dot", at);
         }
-        // the pin number on the cap, over the pointer (its tip shows past it toward the value); lit: inverted
+        // the pin number on the cap, over the pointer (its tip shows past it toward the value); 0.29.0 (the designer's
+        // note of 20 December, item 3): lit (the pointer on it or on its place), it no longer inverts: dark, light digit
         if (marks.pin > 0)
         {
             // 0.13.0 (D560): the designer's number badges, the chosen tab's colours (light: dark with a white digit;
             // dark: light with a dark digit), the digit in JetBrains Mono Medium; 0.25.0: the digit his badgeInk (light white)
             const auto at = disc(c, geo.pin);
             const auto ink = p.tabOn, digit = p.badgeInk;
-            g.setColour(marks.pinLit ? digit : ink);
+            g.setColour(ink);
             g.fillEllipse(at);
-            if (marks.pinLit)
-            {
-                g.setColour(ink);
-                g.drawEllipse(at.reduced(0.5f), 1.0f);
-            }
-            wordInk(g, marks.pinLit ? ink : digit);
+            wordInk(g, digit);
             g.setFont(cssFont(Face::monoBold, geo.outer * 0.5f));
             shapedText(g, juce::String(marks.pin), at, juce::Justification::centred, false);
             noteDrawn(marks.pinLit ? "pin lit" : "pin", at, juce::String(marks.pin));

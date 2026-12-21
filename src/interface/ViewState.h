@@ -62,8 +62,9 @@ namespace coolsynth::ui
         inline constexpr double matrixGrid = 973.84;
         // Taken off, in any state: the keys folded (56 and their margin 12).
         inline constexpr double keysFolded = 68.0;
-        // Taken off, layer tabs only: the settings card folded to its line (96 becomes 24, 0.15.0).
-        inline constexpr double modulatorRowFolded = 72.0;
+        // Taken off, layer tabs only: the settings card hidden by the Mods eye, its 96 and the 6 under it (0.29.0, the
+        // designer's note of 20 December, item 11; 0.15.0 to 0.28.0 folded to its line of 24, 72).
+        inline constexpr double modulatorRowFolded = 102.0;
         // WP39 (0.12.0): compact cards went, and with them the lower Sources and Filters lanes; a lane keeps its
         // height whatever its cards' sizes (folded, normal).
 

@@ -628,7 +628,7 @@ namespace coolsynth::panel
                                              : chordSetting(i == arpSettings.size() ? "type" : "strum");
             k.steps = p != nullptr ? stopsOf(*p) : 0;
             k.bandFrom = p != nullptr ? bandFromOf(*p) : 0.0f;
-            k.band = skin().colours.lfo; // WP30: the Arp and the Chord in the LFOs' colour
+            k.band = skin().colours.arp; // WP30: the Arp and the Chord in the LFOs' colour (0.29.0: their own, the LFOs' yellow)
             k.bind(p);
             k.setTitle(k.name);
             k.setHelpText(k.hint());
@@ -698,7 +698,7 @@ namespace coolsynth::panel
     {
         // the theme's colour; another arp in view (a layer's Own arp, the layer tab last in view)
         for (auto& k : pool)
-            k->band = skin().colours.lfo;
+            k->band = skin().colours.arp;
         for (auto& k : voices)
             k->band = skin().colours.amp;
         if (arpInView(synth) != shownArp)
@@ -811,9 +811,9 @@ namespace coolsynth::panel
         // lid's lanes' grey, WP37)
         const auto voicesLabel = juce::String("Voices") + dot + "Layer " + (voicesShown == 1 ? "B" : "A");
         using Lane = std::tuple<juce::Rectangle<float>, juce::String, juce::Colour, juce::Colour, bool>;
-        for (const auto& [lane, label, tab, words, off] : { Lane { arpLane(), letteredHead(arpHeadOf(shownArp)), p.lfo, p.lfo, ! shownOn },
+        for (const auto& [lane, label, tab, words, off] : { Lane { arpLane(), letteredHead(arpHeadOf(shownArp)), p.arp, p.arp, ! shownOn },
                                                             Lane { voicesLane(), voicesLabel, p.amp, p.dim, false },
-                                                            Lane { chordLane(), letteredHead(chordHeadOf(shownArp)), p.lfo, p.lfo, ! chordOn.isLit() } })
+                                                            Lane { chordLane(), letteredHead(chordHeadOf(shownArp)), p.arp, p.arp, ! chordOn.isLit() } })
         {
             paintLane(g, lane, closedLid::corner, p.laneAmp); // WP42: the designer's 10
             kit::noteDrawn("lane", lane);

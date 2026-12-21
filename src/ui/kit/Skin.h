@@ -127,6 +127,10 @@ namespace coolsynth::kit
         // sound name's and the tempo's wells (his #1a2127); the scope's output trace
         juce::Colour plateLine, page, plusFill, plusDash, plusInk, pinnedPlace, pinnedEmptyFill, pinnedEmptyDots, badgeInk,
                      seqHue, volumeFill, nameWell, scopeTrace;
+        // 0.29.0 (the designer's note of 20 December; D633, the owner's pick: all of Mods #ffcc00): the Arp's and the
+        // Chord's own light blue (#7fd4ff, which `lfo` was before); the step sequencer's (and Chaos's and Drift's) lime
+        // on a plate (seqHue is on a well) and as a modulation's ring on a card
+        juce::Colour arp, seqOnPlate, ringSeq;
     };
 
     struct Skin

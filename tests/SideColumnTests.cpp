@@ -6,7 +6,8 @@
 // Ice first, then -fresh). Processors and editors on the heap, each check in a member function of its own (MSVC Debug
 // frames). 0.25.0 (D604): the two arrows became the designer's one strip ("›", "‹" on the opened card; .arrow and .more
 // its names); Fold under the picture folds (.shrink its second name, none on Amp EG and EG); the closed lid's Arp arrows
-// went with the closed lid (the Play view shows all fourteen).
+// went with the closed lid (the Play view shows all fourteen). 0.29.0 (D634): folded is 68 wide, its name on the head
+// line, no side column, the button under its picture "Open ›" (.open) giving the normal card; the x's ink noted "cross".
 
 #include <algorithm>
 #include <cmath>
@@ -323,34 +324,41 @@ private:
         using namespace column;
         auto& board = panel.board();
         const auto name = nameOf(panel, card);
-        beginTest(card + " folded by Fold (.shrink): 58 wide, the dot at the top, the name upright, no knob; a click on it unfolds it");
+        // 0.29.0 (D634): 68 wide, the name on the head line (was upright), the picture whole, "Open ›" under it, no side
+        // column; Open, .shrink or a click on the body gives the normal card
+        beginTest(card + " folded by Fold (.shrink): 68 wide, the dot at the top, the name on the head line, no knob; its Open opens it");
         expect(panel.clickForMcp(card + ".shrink").startsWith("Clicked"));
         panel.frameNow();
         expectEquals(sizeOf(panel, card), juce::String("folded"));
         const auto area = areaOf(board, card).toFloat();
-        expectEquals(juce::roundToInt(area.getWidth()), 58, "58 wide");
+        expectEquals(juce::roundToInt(area.getWidth()), 68, "68 wide (0.29.0; was 58)");
         expectEquals(juce::roundToInt(area.getHeight()), 97, "at the lane's card height (WP40)");
         expect(areaOf(board, card + ".knob.1").isEmpty(), "no knob");
         const auto parts = within(drawnOnBoard(board), area);
         expect(first(parts, "knob").has_value() == false, "no small knob drawn");
-        bool upright = false;
+        bool headName = false;
         for (const auto& p : parts)
-            upright = upright || (p.kind == "text" && p.text == name);
-        expect(upright, "its name " + name + " lettered");
-        const auto grow = first(parts, "bigger arrow");
-        expect(grow.has_value() && grow->text.isEmpty(), "the strip's arrow works");
-        // 0.25.0 (D604): no smaller arrow to dim; Fold is not shown on a folded card, and .shrink folds it no further
+            headName = headName || ((p.kind == "text" || p.kind == "folded name") && p.text == name && p.area.getY() < area.getY() + 26.0f);
+        expect(headName, "its name " + name + " lettered on the head line");
+        // 0.29.0: no side column, so no strip; the button under the picture reads "Open ›"
+        expect(! first(parts, "bigger arrow").has_value(), "no strip on a folded card");
+        expect(areaOf(board, card + ".grow").isEmpty(), "no .grow shown on a folded card");
         expect(! first(parts, "smaller arrow").has_value(), "no smaller arrow");
-        expect(areaOf(board, card + ".fold").isEmpty(), "no Fold on the folded card");
+        const auto open = areaOf(board, card + ".fold");
+        expect(! open.isEmpty() && area.contains(open.toFloat()), "its Open shown inside the card: " + open.toString());
+        expect(board.map().find(card + ".open") == board.map().find(card + ".fold"), ".open names it");
+        expect(cardLine(panel, card).contains("(folded)"), "read_screen: " + cardLine(panel, card));
+        if (auto* help = board.map().find(card + ".fold"))
+            expect(help->getHelpText().contains("Open"), "its Open's hint: " + help->getHelpText());
+        expect(panel.clickForMcp(card + ".shrink").startsWith("Clicked"));
+        panel.frameNow();
+        expectEquals(sizeOf(panel, card), juce::String("normal"), ".shrink on the folded card opens it to its normal size (not all settings)");
+
+        beginTest(card + " opened by its Open, then by a click on its body");
         (void) panel.clickForMcp(card + ".shrink");
         panel.frameNow();
-        expectEquals(sizeOf(panel, card), juce::String("folded"), ".shrink on the folded card changes nothing");
-        expect(cardLine(panel, card).contains("(folded)"), "read_screen: " + cardLine(panel, card));
-        if (auto* help = board.map().find(card + ".grow"))
-            expect(help->getHelpText().contains("Unfold"), "the bigger's hint: " + help->getHelpText());
-
-        beginTest(card + " unfolded by the bigger arrow, then by a click on its body");
-        expect(panel.clickForMcp(card + ".grow").startsWith("Clicked"));
+        expectEquals(sizeOf(panel, card), juce::String("folded"));
+        expect(panel.clickForMcp(card + ".open").startsWith("Clicked"));
         panel.frameNow();
         expectEquals(sizeOf(panel, card), juce::String("normal"));
         (void) panel.clickForMcp(card + ".shrink");
@@ -646,13 +654,14 @@ public:
         if (laneFolded.isEmpty())
             return;
         const auto parts = within(drawnOnBoard(panel.board()), areaOf(panel.board(), laneFolded).toFloat());
-        expectEquals(juce::roundToInt(areaOf(panel.board(), laneFolded).toFloat().getWidth()) <= 58 ? 1 : 0, 1, "58 wide or less");
-        // 0.25.0 (D604): no smaller arrow to dim; no Fold on it, its strip unfolds it
-        expect(areaOf(panel.board(), laneFolded + ".fold").isEmpty(), "no Fold on the lane-folded card");
-        const auto grow = first(parts, "bigger arrow");
-        expect(grow.has_value() && grow->text.isEmpty(), "its strip works");
+        expectEquals(juce::roundToInt(areaOf(panel.board(), laneFolded).toFloat().getWidth()) <= 68 ? 1 : 0, 1, "68 wide or less (0.29.0; was 58)");
+        // 0.29.0 (D634): no side column on a folded card; its button under the picture reads "Open ›" (was no Fold and
+        // the strip that unfolded it)
+        const auto open = areaOf(panel.board(), laneFolded + ".fold");
+        expect(! open.isEmpty() && areaOf(panel.board(), laneFolded).contains(open), "its Open on the lane-folded card: " + open.toString());
+        expect(! first(parts, "bigger arrow").has_value() && areaOf(panel.board(), laneFolded + ".grow").isEmpty(), "no strip on it");
 
-        beginTest("Keep this size: the card kept, the lane folds another; the bigger arrow on a lane-folded card unfolds it");
+        beginTest("Keep this size: the card kept, the lane folds another; Open on a lane-folded card opens it");
         juce::String kept;
         for (int i = 1; i <= 6 && kept.isEmpty(); ++i)
             if (sizeOf(panel, "card.A.I" + juce::String(i)) == "normal")
@@ -664,7 +673,7 @@ public:
             panel.frameNow();
             expect(cardLine(panel, kept).contains("size kept"), "kept: " + cardLine(panel, kept));
         }
-        expect(panel.clickForMcp(laneFolded + ".grow").startsWith("Clicked"));
+        expect(panel.clickForMcp(laneFolded + ".open").startsWith("Clicked"));
         panel.frameNow();
         expectEquals(sizeOf(panel, laneFolded), juce::String("normal"), laneFolded + " unfolded, touched last");
         expectEquals(sizeOf(panel, kept) == "normal" || cardLine(panel, kept).contains("size kept") ? 1 : 0, 1, "the kept card held: " + cardLine(panel, kept));
@@ -698,9 +707,16 @@ private:
         if (x == nullptr || ! x->isVisible())
             return false;
         for (const auto& p : paintedBy(*x))
-            if (p.kind == "text" && p.text == juce::String(juce::CharPointer_UTF8("\xc3\x97")))
+            if (isCross(p))
                 return true;
         return false;
+    }
+
+    /** The x as drawn: 0.29.0 (D634) its ink filled and noted "cross", nearer the top right (was the lettered "×"). */
+    template <typename DrawnPart>
+    static bool isCross(const DrawnPart& p)
+    {
+        return p.kind == "cross" || (p.kind == "text" && p.text == juce::String(juce::CharPointer_UTF8("\xc3\x97")));
     }
 
     void cross(column::Opened& o)
@@ -715,7 +731,7 @@ private:
         expect(! crossDrawn(panel, "card.A.G1"), "no x at rest");
         bool inStill = false;
         for (const auto& p : within(drawnOnBoard(board), areaOf(board, "card.A.G1.clear").toFloat()))
-            inStill = inStill || p.text == juce::String(juce::CharPointer_UTF8("\xc3\x97"));
+            inStill = inStill || isCross(p);
         expect(! inStill, "none in the kept picture");
         board.pointAtForTesting(board.map().find("card.A.G1.knob.2"));
         panel.frameNow();
@@ -742,12 +758,12 @@ private:
         panel.frameNow();
         expect(! crossDrawn(panel, "card.A.AMPEG"), "Amp EG: none");
         board.pointAtForTesting(nullptr);
-        (void) panel.clickForMcp("card.A.G2.grow");
+        (void) panel.clickForMcp("card.A.G2.open"); // 0.29.0: a folded card opens by its Open (was its bigger arrow)
         (void) panel.clickForMcp("card.A.G1.grow");
         panel.frameNow();
         bool opened = false;
         for (const auto& p : drawnOnBoard(board))
-            opened = opened || (p.text == juce::String(juce::CharPointer_UTF8("\xc3\x97")) && areaOf(board, "card.A.G1.opened").toFloat().contains(p.area.getCentre()));
+            opened = opened || (isCross(p) && areaOf(board, "card.A.G1.opened").toFloat().contains(p.area.getCentre()));
         expect(opened, "the opened card's x");
         (void) panel.clickForMcp("escape");
         panel.frameNow();

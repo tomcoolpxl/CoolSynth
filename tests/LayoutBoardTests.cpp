@@ -257,7 +257,7 @@ public:
 private:
     void fold()
     {
-        beginTest("Fold at 8, 74 of the card, 52 by 14; a click folds the card; none on Amp EG, EG or a folded card");
+        beginTest("Fold at 8, 74 of the card, 52 by 14; a click folds the card; none on Amp EG or EG; Open in its place on a folded card");
         auto o = board40::open(1, false);
         if (o->panel == nullptr)
             return;
@@ -275,11 +275,17 @@ private:
         expect(words.isNotEmpty(), "Fold clicks: " + words);
         panel.frameNow();
         const auto folded = board40::areaOf(board, "card.A.G1");
-        expect(folded.getWidth() == 58, "folded, 58 wide: " + board40::said(folded));
-        expect(board40::areaOf(board, "card.A.G1.fold").isEmpty(), "no Fold on the folded card");
-        (void) panel.clickForMcp("card.A.G1.grow");
+        // 0.29.0 (D634): folded 68 wide (was 58); the same button, at the same place, reads "Open ›" and opens it again
+        // (was none on a folded card, the bigger arrow unfolding it)
+        expect(folded.getWidth() == 68, "folded, 68 wide: " + board40::said(folded));
+        const auto open = board40::areaOf(board, "card.A.G1.fold");
+        expect(open.getX() == folded.getX() + 8 && open.getY() == folded.getY() + 74 && open.getWidth() == 52 && open.getHeight() == 14,
+               "Open on the folded card where Fold was: " + board40::said(open));
+        expect(spot != nullptr && spot->getTitle() == "Open", "a screen reader hears Open");
+        (void) panel.clickForMcp("card.A.G1.fold");
         panel.frameNow();
-        expect(board40::areaOf(board, "card.A.G1").getWidth() > 58, "the bigger arrow unfolds it again");
+        expect(board40::areaOf(board, "card.A.G1").getWidth() > 68, "Open opens it again");
+        expect(spot != nullptr && spot->getTitle() == "Fold", "Fold again on the normal card");
     }
 };
 
@@ -775,7 +781,7 @@ public:
 private:
     void unpinCross()
     {
-        // 0.25.0 (D604): the designer's page draws the x on every pinned place, 16 square, 3 from its right and foot
+        // 0.25.0 (D604): the designer's page draws the x on every pinned place, 16 square (0.29.0: 3 from its right and top)
         beginTest("A pinned place's x: always drawn on a pinned place; a click unpins, one undo step, the knob menu's notice");
         auto o = board40::open(1, true);
         if (o->panel == nullptr)
@@ -794,12 +800,18 @@ private:
         logMessage("place " + board40::said(place) + ", its x " + board40::said(at));
         expect(at.getWidth() == 16 && at.getHeight() == 16, "16 square: " + board40::said(at));
         expect(place.contains(at), "inside the place");
-        expect(at.getRight() == place.getRight() - 3 && at.getBottom() == place.getBottom() - 3, "3 from the place's right and foot: " + board40::said(at));
+        // 0.29.0 (the designer's note of 20 December, item 5): at the top right, 3 from the drawn place's right and top
+        // (the place 148 by 64 in macro.4's column, placeArea in the place knobs' parent's frame)
+        const auto* knob4 = board.map().find("macro.4");
+        const auto drawnPlace = knob4 == nullptr ? juce::Rectangle<int>() : board.getLocalArea(knob4->getParentComponent(), board.playStrip().placeArea(4).toNearestInt());
+        expect(at.getRight() == drawnPlace.getRight() - 3 && at.getY() == drawnPlace.getY() + 3,
+               "3 from the place's right and top: " + board40::said(at) + " in " + board40::said(drawnPlace));
         expect(board40::crossDrawn(panel, 4), "at rest: its x drawn");
         board.pointAtForTesting(board.map().find("macro.4"));
         expect(board40::crossDrawn(panel, 4), "the pointer on the place: its x still");
-        expect(! board40::crossDrawn(panel, 1) || model.knobKind(1) == board40::Kind::pin, "on a pinned place only");
-        expect(board40::readOf(panel, "macro.4.unpin").startsWith("button, x: Unpin "), board40::readOf(panel, "macro.4.unpin"));
+        expect(! board40::crossDrawn(panel, 1) || model.knobKind(1) == board40::Kind::pin || model.knobKind(1) == board40::Kind::macro,
+               "on a pinned or a macro's place only");
+        expect(board40::readOf(panel, "macro.4.unpin").startsWith("button, x at the place's top right: Unpin "), board40::readOf(panel, "macro.4.unpin"));
         board.pointAtForTesting(nullptr);
         expect(board40::crossDrawn(panel, 4), "the pointer gone: still drawn");
         if (x != nullptr)

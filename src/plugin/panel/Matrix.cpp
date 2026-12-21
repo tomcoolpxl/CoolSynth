@@ -1363,7 +1363,8 @@ namespace coolsynth::panel
         switch (static_cast<S>(source))
         {
             case S::env1: case S::env2: case S::env3: case S::genv: case S::follower: return p.envelope; // the follower 0.27.0
-            case S::lfo1: case S::lfo2: case S::glfo1: case S::glfo2: case S::step: case S::chaos: case S::drift: return p.lfo;
+            case S::lfo1: case S::lfo2: case S::glfo1: case S::glfo2: return p.lfo;
+            case S::step: case S::chaos: case S::drift: return p.seqHue; // 0.29.0: the step sequencer's lime, as its tile
             default: return p.ink;
         }
     }

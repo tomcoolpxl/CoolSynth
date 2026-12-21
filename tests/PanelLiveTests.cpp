@@ -223,7 +223,8 @@ public:
 
         // WP39: compact went; Fold folds, the strip unfolds (the " · click: ..." ending is gone). 0.25.0 (D604): the
         // smaller arrow went, ".shrink" answers as Fold (under the picture, not drawn on a folded card); one "›" strip
-        beginTest("A card's Fold and its strip say what a click does now: fold, then unfold");
+        // 0.29.0 (D634): on the folded card the same button reads "Open ›" and gives the normal card
+        beginTest("A card's Fold and its strip say what a click does now: fold, then open");
         {
             auto& map = panel->board().map();
             auto* fold = map.find("card.A.G1.fold");
@@ -239,9 +240,11 @@ public:
                 expect(grow->getHelpText().contains(dot + "All settings" + dot), grow->getHelpText());
                 expect(panel->clickForMcp("card.A.G1.fold").startsWith("Clicked"));
                 panel->frameNow();
-                expect(! fold->isVisible(), "folded: no Fold on the folded card (it folds no further)");
-                expect(grow->getHelpText().contains(dot + "Unfold"), "folded: its strip unfolds it: " + grow->getHelpText());
-                expect(panel->clickForMcp("card.A.G1.grow").startsWith("Clicked"));
+                // 0.29.0 (D634): the folded card's button reads "Open ›" and opens it; no strip on a folded card
+                expect(fold->isVisible() && fold->getTitle() == "Open" && fold->getHelpText().contains(dot + "Open"),
+                       "folded: the button opens it (it folds no further): " + fold->getHelpText());
+                expect(! grow->isVisible(), "folded: no strip on the folded card");
+                expect(panel->clickForMcp("card.A.G1.fold").startsWith("Clicked"));
                 panel->frameNow();
                 expect(fold->isVisible() && fold->getHelpText().contains(dot + "Fold") && grow->getHelpText().contains(dot + "All settings" + dot),
                        "normal again: " + fold->getHelpText());
@@ -394,7 +397,7 @@ public:
                 continue;
             auto& chip = strip.chip(i);
             const auto inBoard = board.getLocalArea(&chip, chip.getLocalBounds());
-            expectEquals(inBoard.getX(), 48 + 110 * column, "tile " + juce::String(i) + "'s place across (0.15.0: 104 wide, 6 apart; 0.25.0: from 48)");
+            expectEquals(inBoard.getX(), 98 + 110 * column, "tile " + juce::String(i) + "'s place across (0.15.0: 104 wide, 6 apart; 0.29.0: from 98, after the eye)");
             expectEquals(inBoard.getY(), editorTop + 246 + 6, "chip " + juce::String(i) + "'s line");
             expect(strip.getBounds().contains(inBoard), "inside the strip: " + inBoard.toString());
             ++column;
@@ -406,11 +409,11 @@ public:
             const float w = coolsynth::panel::widthOf(coolsynth::panel::type::cap(), nameText);
             expect(w <= coolsynth::panel::SourceStrip::chipMin - 16.0f, nameText + " fits the narrowest chip: " + juce::String(w, 1));
         }
-        // the row folded: its line of 24, the window 72 lower (0.15.0), and back
-        expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
-        expect(view.modulatorRowFolded, "folded");
-        expectEquals(board.getHeight(), whole - 72, "folded, 72 lower");
-        expectEquals(rack.modulatorRow().getHeight(), 4 + 24 + 6, "the card's line of 24, 4 over it and the lane's 6 under it");
+        // 0.29.0 (item 11): the card hidden by the Mods eye, only the tile row: the window 102 lower, and back
+        expect(panel.clickForMcp("mods.eye").startsWith("Clicked"));
+        expect(view.modulatorRowFolded, "hidden");
+        expectEquals(board.getHeight(), whole - 102, "hidden, 102 lower");
+        expectEquals(rack.modulatorRow().getHeight(), 0, "the card's section 0 high");
         expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
         expect(! view.modulatorRowFolded && board.getHeight() == whole, "shown again");
     }
@@ -737,31 +740,39 @@ public:
         expect(view.modulatorRowFolded);
         const int height = board.getHeight();
         auto& effects = rack.row(2);
-        // a chip clicked (WP15 E15): the row unfolds with its settings, the effects stay where they are; D397 put the
-        // settings in the effects' place until the same chip came again
+        // 0.29.0 (the designer's note of 20 December, item 11): a tile clicked while the card is hidden chooses its
+        // source without showing the card (0.15.0 to 0.28.0 it unfolded the row, WP15 E15); the eye shows it
         expect(panel.clickForMcp("source.lfo1").startsWith("Clicked"));
-        expect(! view.modulatorRowFolded, "the row unfolds");
+        expect(view.modulatorRowFolded, "the card stays hidden");
+        expectEquals(view.selectedModulator, juce::String("lfo1"), "LFO 1 chosen");
+        expectEquals(board.getHeight(), height, "the window keeps its height");
+        expect(panel.clickForMcp("mods.eye").startsWith("Clicked"));
+        expect(! view.modulatorRowFolded, "the eye shows the card");
         expect(effects.isVisible(), "the effects keep their place");
-        expectEquals(board.getHeight(), height + 72, "the window grows by the row");
+        expectEquals(board.getHeight(), height + 102, "the window grows by the card");
         expectEquals(boundTo("modrow.shape"), juce::String("pA.lfo1.shape"), "its knobs");
-        expect(! panel.describeForMcp().contains("in the effects' place"), "nothing in the effects' place");
-        // its fold folds it again; another chip unfolds it with that source
-        expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
-        expect(view.modulatorRowFolded, "folded again");
+        expect(panel.describeForMcp().contains("the Mods eye, the card shown"), "read_screen: the eye, the card shown");
+        // the eye hides it again; another tile chooses while it is hidden
+        expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"), "the old fold's name reaches the eye");
+        expect(view.modulatorRowFolded, "hidden again");
+        expect(panel.describeForMcp().contains("the Mods eye, the card hidden"), "read_screen: the eye, the card hidden");
         // 0.11.0 (WP34): Env 3, Env 2 has no chip now (the EG card)
         expect(chooseSource(panel, "env3").startsWith("Clicked"));
+        expect(view.modulatorRowFolded && view.selectedModulator == "env3", "Env 3 chosen, the card still hidden");
+        expect(panel.clickForMcp("mods.eye").startsWith("Clicked"));
         expect(! view.modulatorRowFolded && boundTo("modrow.attack") == "pA.env3.attack", "Env 3 in the row");
         expect(map.find("modrow.close") == nullptr, "no ×");
-        expect(panel.clickForMcp("modrow.fold").startsWith("Clicked"));
-        // with the effects lane's cards folded too (WP39: its strip folds its cards, the lane keeps its height; the row
-        // no longer folds to a line), a click unfolds the modulator row
+        expect(panel.clickForMcp("mods.eye").startsWith("Clicked"));
+        // with the effects lane's cards folded too (WP39: its strip folds its cards, the lane keeps its height)
         const int folded = board.getHeight();
         expect(panel.clickForMcp("rack.A.effects").startsWith("Clicked"));
         panel.frameNow();
         expectEquals(board.getHeight(), folded, "the effects lane keeps its height");
         expect(chooseSource(panel, "lfo2").startsWith("Clicked"));
-        expect(! view.modulatorRowFolded, "the row unfolds");
-        expectEquals(board.getHeight(), folded + 72, "the window grows by the row");
+        expect(view.modulatorRowFolded, "the card stays hidden");
+        expect(panel.clickForMcp("mods.eye").startsWith("Clicked"));
+        expect(! view.modulatorRowFolded, "the eye shows it");
+        expectEquals(board.getHeight(), folded + 102, "the window grows by the card");
         expect(panel.clickForMcp("rack.A.effects").startsWith("Clicked")); // the lane's cards unfolded again
         panel.frameNow();
         expect(! rack.laneFolded(2, false) && ! view.modulatorRowFolded);
@@ -1649,12 +1660,14 @@ public:
             expect(! card.contains("(all settings"), cardName + " not opened (WP39: \"all settings\", was \"opened\"): " + card);
             logMessage(juce::String(c.chip) + " clicked: " + cardName + " " + card + "; " + strip.scopeSays());
         }
-        // a second click on the same chip keeps it chosen and its card in view, nothing unfolds or folds
+        // 0.29.0 (the designer's note, item 2): a second click on the same chip shows the output again; its card stays in
+        // view, nothing unfolds or folds
         expect(panel.clickForMcp("chain.A.G1").startsWith("Clicked"));
         panel.frameNow();
+        expectEquals(strip.chosenStage(), juce::String("A.G1"), "clicked once: chosen");
         expect(panel.clickForMcp("chain.A.G1").startsWith("Clicked"));
         panel.frameNow();
-        expectEquals(strip.chosenStage(), juce::String("A.G1"), "clicked twice: still chosen");
+        expectEquals(strip.chosenStage(), coolsynth::panel::PlayStrip::outputCard, "clicked twice: the output again");
         expect(! valueOf(board, "card.A.G1").contains("(all settings"), "clicked twice: not opened");
         expect(panel.clickForMcp("view.editor").startsWith("Clicked"));
         panel.frameNow();
@@ -2494,7 +2507,8 @@ public:
             expectEquals(strip.scopeShown().asked, sv3::liveScopeOutput, "still the main output");
             setMaster(*synth, { "Delay", "Reverb", "", "", "", "" });
             panel->frameNow();
-            // the padlock (D604): locked, a click on the scope changes nothing and a record leaves the trace standing
+            // the padlock (D604; 0.29.0, the designer's note, item 2): locked, it pins the module: a click on the scope or
+            // on another chip leaves the scope on it, and a record still moves the trace
             expect(map.find("scope.lock") != nullptr, "the scope's padlock");
             expect(panel->clickForMcp("chain.A.P1").startsWith("Clicked"));
             lidShut();
@@ -2502,21 +2516,30 @@ public:
             panel->frameNow();
             expect(strip.scopeLocked(), "locked");
             const auto chosenBefore = strip.chosenStage();
+            const int askedBefore = strip.scopeShown().asked;
             expect(chosenBefore.isNotEmpty() && chosenBefore != PlayStrip::outputCard, "A's P1 chosen: " + chosenBefore);
             expect(panel->clickForMcp("scope").startsWith("Clicked"));
             panel->frameNow();
             expectEquals(strip.chosenStage(), chosenBefore, "locked: the scope's click chooses nothing");
+            expect(panel->clickForMcp("chain.A.G1").startsWith("Clicked"));
+            lidShut();
+            expectEquals(strip.chosenStage(), chosenBefore, "locked: another chip leaves the scope on the locked module");
+            expectEquals(strip.scopeShown().asked, askedBefore, "locked: the same stage asked");
             expect(valueOf(board, "scope").contains("Locked to A" + dot + "Ladder"), valueOf(board, "scope"));
+            expect(valueOf(board, "scope.lock").contains("locked to A" + dot + "Ladder"), valueOf(board, "scope.lock"));
+            expect(valueOf(board, "scope.lock").contains("the trace live"), valueOf(board, "scope.lock"));
+            board.showLive(sv3::LiveFrame {}, 289.9);
             const int repaintsLocked = strip.traceRepaints();
             {
                 sv3::LiveFrame f {};
                 f.scope = scopeOf(3, 1, 64, 329.63f, 120);
                 board.showLive(f, 290.0);
             }
-            expectEquals(strip.traceRepaints(), repaintsLocked, "locked: a record leaves the trace standing");
+            expect(strip.traceRepaints() > repaintsLocked, "locked: a record still moves the trace");
             expect(panel->clickForMcp("scope.lock").startsWith("Clicked"));
             panel->frameNow();
             expect(! strip.scopeLocked(), "unlocked");
+            expectEquals(strip.chosenStage(), juce::String("A.G1"), "unlocked: the chosen chip on the scope again");
             board.showLive(sv3::LiveFrame {}, 290.5);
         }
 

@@ -1357,8 +1357,9 @@ public:
                 shoot("lanes-folded");
                 // 0.25.1 (D619): the Editor alone with Keys 908 (279, its lanes 523, 38 to the hint line's foot, the keys
                 // 68, hidden 6); Controls 86 (the pinned row 76) and Play 202 more when shown
-                expectEquals(panel->designHeight(), 774 + (view.macrosOpen ? 86 : 0) + (view.playOpen ? 202 : 0),
-                             "lanes folded, the settings card and keys hidden: 908 less 72 and 62 (WP39: the lanes keep their height)");
+                // 0.29.0 (D634): the Mods lane hidden by its eye is 56 high, the Editor 102 shorter (was 72)
+                expectEquals(panel->designHeight(), 744 + (view.macrosOpen ? 86 : 0) + (view.playOpen ? 202 : 0),
+                             "lanes folded, the settings card and keys hidden: 908 less 102 and 62 (WP39: the lanes keep their height)");
                 panel->board().toggleKeys();
                 view.modulatorRowFolded = false;
                 expect(panel->clickForMcp("rack.A.effects").startsWith("Clicked"));
@@ -3341,7 +3342,8 @@ public:
         // a sample: synced to the note's pitch
         layer(0, { "VA", "Sample", "" }, { "Ladder", "", "" }, { "LoFi", "", "", "", "", "" });
         panel.frameNow();
-        clickIt("chain.A.G2");
+        // 0.29.0 (D634): G2 is still the chosen chip (only its type changed); a second click on it would show the output
+        expectEquals(strip.scopeShown().asked, 1, "A's G2 still chosen");
         lidShut();
         show(scopeOf(1, 1, 48, 130.81f, "smp", 0.3f));
         expectScope("Scope \xc2\xb7 A \xc2\xb7 Sample", "Newest voice", "C3 \xc2\xb7 130.8 Hz", synced);

@@ -493,8 +493,8 @@ private:
             }
         }
         beginTest("The heights named in ViewState: all 1196, the start 994, Controls and Keys 471, Play alone 525, none 323 (0.25.1)");
-        expectEquals(r250::stackHeight(true, true, true, true, view), 1196 + (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 72 : 0));
-        expectEquals(r250::stackHeight(true, false, true, true, view), 994 + (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 72 : 0));
+        expectEquals(r250::stackHeight(true, true, true, true, view), 1196 + (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 102 : 0)); // 0.29.0: the eye hides 102
+        expectEquals(r250::stackHeight(true, false, true, true, view), 994 + (view.modulatorLines >= 2 ? 50 : 0) - (view.modulatorRowFolded ? 102 : 0));
         expectEquals(r250::stackHeight(true, false, false, true, view), 471);
         expectEquals(r250::stackHeight(false, true, false, false, view), 525);
         expectEquals(r250::stackHeight(false, false, false, false, view), 323);

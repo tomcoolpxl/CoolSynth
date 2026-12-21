@@ -98,6 +98,7 @@ PanelEditor::PanelEditor(SynthAudioProcessor& processor)
     host.onFrame = [this] { everyFrame(); };
     host.takeKeys = [this] { coolsynth::panel::focus::moveTo(*this, coolsynth::panel::focus::How::mouse); };
     host.cancelLearn = [this] { (void) cancelLearning(); }; // pick mode starts (0.11.0, WP34 bundle 4)
+    host.clearMacro = [this](int knob) { (void) clearMacro(knob); }; // 0.29.0: a macro place's x
     panelBoard = std::make_unique<coolsynth::panel::Board>(synth, std::move(host));
     addAndMakeVisible(*panelBoard);
     // Preferences (D399) is the board's; what it opens or changes beyond the board is the editor's

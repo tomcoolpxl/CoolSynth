@@ -184,7 +184,7 @@ namespace coolsynth::panel
     {
         const auto& p = skin.colours;
         const float w = static_cast<float>(getWidth()), h = static_cast<float>(getHeight());
-        const auto hue = p.lfo;
+        const auto hue = p.arp; // 0.29.0: the Arp's own blue (the LFOs went yellow)
         // the beat lines, every 4 steps
         g.setColour(p.wellDim.withMultipliedAlpha(0.3f));
         for (int b = 0; b <= 4; ++b)

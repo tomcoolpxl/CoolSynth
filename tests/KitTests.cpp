@@ -331,7 +331,7 @@ namespace
                     { "track", C(0xff0e1317), C(0xff2b3740) }, { "cap", C(0xff525f69), C(0xffe9eff2) }, { "pointer", C(0xffe4ebef), C(0xff2b363f) },
                     { "hair", C(0xff3c4953), C(0xffb4c0c8) }, { "src", C(0xffff3d7a), C(0xffff3d7a) }, { "flt", C(0xffff8a1f), C(0xffff8a1f) },
                     { "amp", C(0xfff4f8fa), C(0xfff4f8fa) }, { "fx", C(0xff19d3a2), C(0xff19d3a2) }, { "env", C(0xff9d8cff), C(0xff9d8cff) },
-                    { "lfo", C(0xff7fd4ff), C(0xff7fd4ff) }, { "ringEnv", C(0xff9d8cff), C(0xff5b45c8) }, { "ringLfo", C(0xff7fd4ff), C(0xff0a756d) },
+                    { "lfo", C(0xffffcc00), C(0xffffcc00) }, { "ringEnv", C(0xff9d8cff), C(0xff5b45c8) }, { "ringLfo", C(0xffffcc00), C(0xff7a6200) }, // 0.29.0 (D633): Mods yellow
                     { "amber", C(0xffffb020), C(0xff8a4400) }, { "amberInk", C(0xff0d1114), C(0xffffffff) }, { "red", C(0xffff6a58), C(0xff9a1208) },
                     { "logo2", C(0xffffffff), C(0xffffffff) }, { "keysGround", C(0xff0d1114), C(0xff0d1114) }, { "keyWhite", C(0xffe9eff2), C(0xffe9eff2) },
                     { "keyBlack", C(0xff0d1114), C(0xff0d1114) }, { "range", C(0xffff8a1f), C(0xffff8a1f) }, { "thumb", C(0xffdfe7eb), C(0xffeef3f6) },

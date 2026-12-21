@@ -477,7 +477,8 @@ public:
             // is folded by the lane (WP39: was "very narrow"), and a folded card's hint says what its click does
             const bool slim = lineOf(map, card).startsWith("card, " + name + " (folded");
             expect(! slim || card.startsWith("card.M."), card + ": only a master card folded here");
-            expectEquals(helpOf(board, card), slim ? where + dot + "click: unfold" : where, "the card's hint");
+            // 0.29.0 (D634): "<where> · folded · click: open" (was "click: unfold")
+            expectEquals(helpOf(board, card), slim ? where + dot + "folded" + dot + "click: open" : where, "the card's hint");
             const auto line = lineOf(map, card);
             expect(line.startsWith("card, " + name + " ("), "read_screen's card line: " + line);
             expect(helpOf(board, card + ".type").startsWith(where + dot), "its type's hint: " + helpOf(board, card + ".type"));
@@ -618,9 +619,10 @@ public:
             expect(head.startsWith("A" + dot + "VA 2" + dot) && ! hasSlotCode(head), head);
             menu.close();
             panel.frameNow();
-            // WP39: two master effects: the lane folds one; Reverb 2 unfolded by its bigger arrow
-            if (auto* reverb = map.find("card.M.F2"); reverb != nullptr && reverb->getWidth() <= 58)
-                (void) panel.clickForMcp("card.M.F2.grow");
+            // WP39: two master effects: the lane folds one; Reverb 2 opened by its Open (0.29.0: folded 68, the bigger
+            // arrow gone from a folded card)
+            if (auto* reverb = map.find("card.M.F2"); reverb != nullptr && reverb->getWidth() <= 68)
+                expect(panel.clickForMcp("card.M.F2.open").startsWith("Clicked"), "Reverb 2's Open");
             panel.frameNow();
             expect(panel.clickForMcp("card.M.F2.knob.1.menu").startsWith("Clicked"), "Reverb 2's first knob's menu");
             panel.frameNow();
@@ -2025,9 +2027,10 @@ public:
             hovered("card.A.G2.knob.1", "names-hint-source");
             hovered("card.A.P2.knob.1", "names-hint-filter");
             hovered("card.A.I2.knob.1", "names-hint-effect");
-            // WP39: two master effects: the lane folds one; Reverb 2 unfolded by its bigger arrow
-            if (auto* reverb = board.map().find("card.M.F2"); reverb != nullptr && reverb->getWidth() <= 58)
-                (void) panel.clickForMcp("card.M.F2.grow");
+            // WP39: two master effects: the lane folds one; Reverb 2 opened by its Open (0.29.0: folded 68, no bigger
+            // arrow on a folded card)
+            if (auto* reverb = board.map().find("card.M.F2"); reverb != nullptr && reverb->getWidth() <= 68)
+                (void) panel.clickForMcp("card.M.F2.open");
             panel.frameNow();
             hovered("card.M.F2.knob.1", "names-hint-master");
 

@@ -225,11 +225,13 @@ namespace coolsynth::panel
         [[nodiscard]] juce::String scopeSays() const;
         /** The stage the scope shows, as the chip's card ("A.P1", "B.AMP", "M.F2"), outputCard for the main output (a
             click on the scope, 0.25.0); empty: nothing chosen (the newest voice after its Amp in the layer in view). */
-        [[nodiscard]] const juce::String& chosenStage() const noexcept { return chosen; }
+        [[nodiscard]] const juce::String& chosenStage() const noexcept { return lockedScope ? lockedCard : chosen; }
         /** chosenStage() while the scope's click has chosen the main output. */
         static inline const juce::String outputCard { "OUT" };
-        /** 0.25.0 (D604): the scope's padlock: locked, the trace stands as it was (no record is drawn) and "Locked to
-            A · Ladder" stands beside the padlock; the stage asked for stays. scope.lock in the map. */
+        /** 0.25.0 (D604): the scope's padlock, scope.lock in the map; 0.29.0 (the designer's note of 20 December, item 2):
+            locked, it pins the module the scope shows and the trace keeps moving live. A chip chosen while locked still
+            takes its card and its fill but not the scope; a click on the scope does nothing; "Locked to A · Ladder"
+            stands beside the padlock. Unlocked, the scope shows the chosen chip again. */
         [[nodiscard]] bool scopeLocked() const noexcept { return lockedScope; }
         void lockScope(bool locked);
 
@@ -333,6 +335,14 @@ namespace coolsynth::panel
              - (topLayout::left + topLayout::cardPad + 12.0f + 12.0f + 4.0f) - 4.0f * 20.0f) / 5.0f));
         /** A type's short name from the approved list (WP10 chunk 2, D412, D413), the type itself where it has none. */
         [[nodiscard]] static juce::String shortNameOf(const juce::String& type);
+        /** 0.29.0 (the designer's note of 20 December, item 5): a pinned place's tag as lettered, its module's short name
+            from his list where it has one ("A · Ladder" "A · Ldr", "A · Source 2" "A · Src 2"); the tag itself otherwise. */
+        [[nodiscard]] static juce::String pinTagShort(const juce::String& tag);
+        /** 0.29.0 (item 5): the x of a pinned place (a pin's or a macro's) at its top right; the most right a tag may
+            reach in its place, 1.5 times the x's distance from the place's right before the x. */
+        [[nodiscard]] static juce::Rectangle<float> placeCrossArea(float placeRight, float placeTop);
+        [[nodiscard]] static float tagRightMost(float placeRight);
+        [[nodiscard]] static float crossGlyphLeft(float placeRight); // the x's glyph box's left (its advance, centred)
 
         [[nodiscard]] const Picture& pictureShown() const noexcept { return picture; }
         [[nodiscard]] const Chain& chainShown() const noexcept { return laid; }
@@ -456,6 +466,7 @@ namespace coolsynth::panel
         std::unique_ptr<ScopeLock> scopeLock;
         bool lockedScope = false;
         juce::String lockedWords; // "A · Ladder", "Output": what the scope showed when it was locked
+        juce::String lockedCard;  // 0.29.0: the stage the lock pins (a chip's card, outputCard), as chosen is
         /** The scope's hint line (0.25.0: the head's and the line's words, gone from the drawing, are said there). */
         void showScopeHint();
 
@@ -500,6 +511,13 @@ namespace coolsynth::panel
         std::array<std::unique_ptr<PickSpot>, 8> pickSpots; // a free knob's "+" (WP34 bundle 4): a click picks, a drag pins
         class UnpinCross;
         std::array<std::unique_ptr<UnpinCross>, 8> unpinCrosses; // 0.16.1: a pinned place's x in the open Pinned bar
+        mutable std::array<juce::String, 8> tagsLettered;         // 0.29.0: each place's tag as last lettered (short names)
+        /** 0.29.0: a place's tag as lettered: a pin's by the short names, painted or not; a macro's as last painted. */
+        [[nodiscard]] juce::String letteredTag(int i, const juce::String& tag) const
+        {
+            const auto& painted = tagsLettered[static_cast<std::size_t>(i)];
+            return painted.isNotEmpty() ? painted : pinTagShort(tag);
+        }
         int litPlace = 0; // the place drawn lit (0.11.0 repair): pick mode's knob or a pointed free "+", 1 to 8; 0 none
         int markedMacro = 0; // the selected macro's place, 1 to 8; 0 none
         int armedPlace = 0;  // the armed macro's place (WP35), 1 to 8; 0 none
