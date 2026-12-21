@@ -302,10 +302,9 @@ cs-pin { display: block; position: relative; width: 150px; height: 64px; flex: n
 cs-pinned[variant="slots"] cs-pin { flex: 1; height: var(--cs-pin-height, 68px); border-radius: var(--cs-card-radius); background: var(--cs-pin-fill, var(--cs-plate)); }
 cs-pin > cs-knob { position: absolute; left: var(--cs-pin-knob-x, 0); top: var(--cs-pin-knob-y, 11px); width: var(--cs-pin-knob-size, 44px); height: var(--cs-pin-knob-size, 44px); }
 cs-pin .cs-n { position: absolute; left: 3px; top: 6px; font: var(--cs-weight-mono) 9px/1 var(--cs-font-mono); color: var(--cs-ink); }
-cs-pin .cs-handle { position: absolute; left: 52px; top: 9px; width: 15px; height: 15px; border-radius: 3px; background: var(--cs-hue); }
+cs-pin .cs-handle { position: absolute; right: 3px; bottom: 3px; width: 15px; height: 15px; border-radius: 3px; background: var(--cs-hue); }
 cs-pin .cs-handle::after { content: "\2725"; position: absolute; inset: 0; color: #ffffff; font: 700 10px/15px sans-serif; text-align: center; }
 cs-pin .cs-pname { position: absolute; left: var(--cs-pin-text-x, 52px); top: 9px; font: var(--cs-weight-label-bold) 12px/15px var(--cs-font-label); color: var(--cs-ink); white-space: nowrap; }
-cs-pin .cs-handle + .cs-pname { left: 72px; }
 cs-pin .cs-pvalue { position: absolute; left: var(--cs-pin-text-x, 52px); top: 25px; font: var(--cs-weight-mono) 10px/12px var(--cs-font-mono); color: var(--cs-ink); white-space: nowrap; }
 cs-pin .cs-tag { position: absolute; left: var(--cs-pin-text-x, 52px); top: 40px; height: 14px; padding: 0 5px; border-radius: 3px; background: var(--cs-pin-tag-fill, var(--cs-tag-hue)); color: var(--cs-pin-tag-ink, var(--cs-label-ink));
   font: var(--cs-weight-label-bold) 9px/15px var(--cs-font-label); white-space: nowrap; }
@@ -315,7 +314,9 @@ cs-pin .cs-tag.cs-dashed { background: none; color: var(--cs-ink); border: 1px d
 cs-pin .cs-tag.cs-tag-top { top: var(--cs-pin-tag-y, 9px); }
 cs-pin .cs-tag-top ~ .cs-pname { top: var(--cs-pin-name-y, 27px); }
 cs-pin .cs-tag-top ~ .cs-pvalue { top: var(--cs-pin-value-y, 43px); }
-cs-pin .cs-x { position: absolute; right: var(--cs-pin-close-right, 6px); bottom: var(--cs-pin-close-bottom, 4px); font: 14px/14px var(--cs-font-label); color: var(--cs-dim); cursor: pointer; }
+/* the × in a 16 box at the place's top right, 3 from its right and top (0.29.0) */
+cs-pin .cs-x { position: absolute; right: var(--cs-pin-close-right, 3px); top: var(--cs-pin-close-top, 3px); width: 16px; height: 16px; display: flex; align-items: center; justify-content: center;
+  font: 14px/14px var(--cs-font-label); color: var(--cs-dim); cursor: pointer; }
 cs-pin .cs-plus { position: absolute; left: var(--cs-pin-plus-x, 8px); top: var(--cs-pin-plus-y, 9px); width: var(--cs-pin-plus-size, 46px); height: var(--cs-pin-plus-size, 46px); border-radius: 50%;
   border: var(--cs-pin-plus-edge, 1.5px dashed var(--cs-dim));
   display: flex; align-items: center; justify-content: center; font: 600 18px/1 var(--cs-font-label); color: var(--cs-dim); cursor: pointer; }
@@ -378,7 +379,7 @@ cs-card .cs-title { position: absolute; left: var(--cs-card-name-x, 27px); top: 
 cs-card .cs-title i { font-style: normal; margin-left: 6px; font-size: 11px; color: var(--cs-dim); font-weight: var(--cs-weight-label); }
 cs-card[nodot] .cs-title { left: var(--cs-card-name-nodot-x, 14px); min-width: 0; }
 cs-card[off] .cs-title { color: var(--cs-off-ink); }
-cs-card .cs-x { position: absolute; right: 24px; top: 5px; font: var(--cs-weight-label) 14px/15px var(--cs-font-label); color: var(--cs-dim); visibility: hidden; cursor: pointer; }
+cs-card .cs-x { position: absolute; right: 12px; top: 2.5px; font: var(--cs-weight-label) 14px/15px var(--cs-font-label); color: var(--cs-dim); visibility: hidden; cursor: pointer; }
 cs-card:hover .cs-x { visibility: visible; }
 cs-card .cs-head-slot { position: absolute; left: 8px; right: 22px; top: 4px; height: 20px; display: flex; align-items: center; gap: 8px; }
 cs-card .cs-head-slot > cs-switch, cs-card .cs-head-slot > cs-button { height: 20px; font-size: 11px; padding: 0 9px; }
@@ -400,12 +401,14 @@ cs-card .cs-arrow.cs-glyph { font: var(--cs-arrow-weight, 400) var(--cs-arrow-si
 cs-card .cs-arrow[dim] { opacity: .28; cursor: default; }
 cs-card .cs-side-line { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--cs-hair); }
 cs-card[arrows="one"] .cs-arrow { height: 24px; }
-cs-card .cs-hidden-mod { position: absolute; right: 5px; top: 99px; width: 4px; height: 4px; border-radius: 50%; background: var(--cs-arc-modulation); }
+/* hidden-mod, folded: one 6 dot in the middle of the on/off button, in the colour of its outline */
+cs-card .cs-hidden-mod { position: absolute; left: calc(var(--cs-card-dot-x, 9px) + 3px); top: calc(var(--cs-card-dot-y, 7.5px) + 3px); width: 6px; height: 6px; border-radius: 50%;
+  background: var(--cs-dot-edge); pointer-events: none; z-index: 1; }
 cs-card .cs-sep-row { position: absolute; left: 9px; right: 20px; height: 1px; background: var(--cs-hair); }
-/* folded: 58 wide, the dot at the top, the name upright, no controls */
-cs-card[size="folded"]:not([fold="picture"]) .cs-title { left: 22px; top: 26px; width: 14px; height: 80px; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; line-height: 14px; display: flex; align-items: center; }
-cs-card[size="folded"] .cs-title i, cs-card[size="folded"] .cs-x, cs-card[size="folded"] .cs-head-slot, cs-card[size="folded"]:not([fold="picture"]) .cs-under { display: none; }
-cs-card[size="folded"]:not([fold="picture"])[off] .cs-title { opacity: .55; }
+/* folded (0.29.0): the on/off button, the name across the head line cut at the card's right edge, the picture and
+   "Open ›" under it; no controls, no arrows */
+cs-card[size="folded"] .cs-title { max-width: calc(100% - var(--cs-card-name-x, 27px)); overflow: hidden; }
+cs-card[size="folded"] .cs-title i, cs-card[size="folded"] .cs-x, cs-card[size="folded"] .cs-head-slot { display: none; }
 /* more="side": all settings in a panel beside the card, the card itself unchanged */
 cs-card .cs-more { position: absolute; top: 0; bottom: 0; left: 100%; z-index: 30; margin: 0 4px; border-radius: var(--cs-card-radius);
   background: var(--cs-more-ground, var(--cs-plate)); box-shadow: var(--cs-more-shadow, var(--cs-float-shadow)); }
@@ -444,6 +447,13 @@ cs-combine[variant="strip"][mode="+"] .cs-mode { top: 0; bottom: 0; height: auto
 
 /* ---------------------------------------------------------------------------------------------- the modulation lane */
 cs-modchips { display: flex; gap: 6px; height: var(--cs-tile-height, 48px); flex: none; }
+/* the Mods eye button (0.29.0): a square as high as the tiles; the eye open with an arrow up while the card shows, struck
+   through with the arrow down while it is hidden; hidden, only the tile row stays in the lane */
+cs-modchips > .cs-mods-eye { width: var(--cs-tile-height, 44px); height: var(--cs-tile-height, 44px); padding: 0; flex: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+cs-panel:not([modcard="hidden"]) .cs-mods-eye .cs-slash, cs-panel:not([modcard="hidden"]) .cs-mods-eye .cs-down, cs-panel[modcard="hidden"] .cs-mods-eye .cs-up { display: none; }
+cs-panel[modcard="hidden"] cs-lane[kind="modulation"] { height: auto; }
+cs-panel[modcard="hidden"] cs-lane[kind="modulation"] > cs-card, cs-panel[modcard="hidden"] cs-lane[kind="modulation"] > cs-modpanel { display: none; }
 cs-modpanel { display: block; position: relative; height: 110px; flex: none; border-radius: var(--cs-card-radius); background: var(--cs-plate); box-shadow: var(--cs-card-shadow); }
 cs-modpanel .cs-mname { position: absolute; left: 10px; top: 29px; font: var(--cs-weight-label-bold) 12px/14px var(--cs-font-label); color: var(--cs-lfo-on-plate, var(--cs-hue)); white-space: nowrap; }
 cs-modpanel .cs-mmoves { position: absolute; left: 10px; top: 52px; font: var(--cs-weight-label) 10px/12px var(--cs-font-label); color: var(--cs-ink); white-space: nowrap; }

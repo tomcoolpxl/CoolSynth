@@ -84,7 +84,7 @@ looks["panel-ice"] = {
     pinNoFont: '"CS JetBrains Mono", Consolas, monospace', pinNoWeight: 500,
     pinFill: "#c0ccd3", pinHeight: "64px", pinKnobX: "14px", pinKnobY: "4.7px", pinTextX: "69px",
     pinTagY: "9.5px", pinNameY: "26.5px", pinValueY: "39px", pinTagFill: "#141b20", pinTag: "hue",
-    pinCloseRight: "7px", pinCloseBottom: "4px",
+    pinCloseRight: "3px", pinCloseTop: "3px", // 0.29.0: the × in its 16 box at the place's top right
     pinPlusX: "12px", pinPlusY: "8px", pinPlusSize: "48px", pinPlusEdge: "2px dotted #7f909b",
 
     // the cards' parts

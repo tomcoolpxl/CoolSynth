@@ -1515,7 +1515,7 @@ J5. Since D584 a tag builds no test code on the Mac and Linux: their test builds
      - Found while building 0.12.0 (WP38), not built:
       - With two master effects the master lane (314) folds one and shows one knob of the other; the layout
         draft's master column is the same width, so a wider lane is a layout question.
-      - With five or six master effects the folded cards narrow to 46 or 45, under the folded card's 58.
+      - With five or six master effects the folded cards narrow to 54 or 49, under the designer's folded card of 68 (0.29.0, D634): their picture and Open narrow with them. Ask the designer whether the master lane should widen, or the picture stay whole and the cards overlap less.
       - The closed lid's Voices strip is the 16-wide inside label, not the open lid's joined 22 strip.
       - WP39 left dead code to remove in a quiet build: the compact bars and the folded card's small knobs (never shown); 0.22.0 took out the effects row's fold line and the combine block's compact form.
       - OneRingFitTests still measures the effects rule in the shared lane of before WP38 (1220 less the label);

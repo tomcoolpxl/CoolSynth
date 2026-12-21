@@ -93,7 +93,7 @@
 </style>
 </head>
 <body>
-<cs-panel look="panel-ice" layer="A" tab="layer" arp="off" chord="off" controls="on" play="off" editor="on" keys="on" chain="plain">
+<cs-panel look="panel-ice" layer="A" tab="layer" arp="off" chord="off" modcard="shown" controls="on" play="off" editor="on" keys="on" chain="plain">
 
   <cs-topbar tempo="110.0" voices="14/16 voices" cpu="CPU 18%" items="logo tempo history arplamp | load panic gear"></cs-topbar>
 
@@ -293,9 +293,10 @@
       </cs-lane>
     </cs-lanes>
 
-    <!-- the modulation lane: its tiles, the chosen one's settings card with its Matrix button -->
+    <!-- the modulation lane: the eye button and its tiles (the kit draws the eye: ?modcard=hidden leaves the tile row
+         alone), the chosen one's settings card with its Matrix button -->
     <cs-lanes when="editor:on tab:layer layer:A">
-      <cs-lane kind="modulation" name="Layer A modulation" part="modrow">
+      <cs-lane kind="modulation" name="Mods" part="modrow">
         <cs-modchips>
           <cs-chip kind="mod" shape="lfo" chosen part="source.lfo1">Layer LFO 1</cs-chip>
           <cs-chip kind="mod" shape="flat" part="source.velocity" hue="#f4f8fa">Velocity</cs-chip>
@@ -328,13 +329,13 @@
 
     <!-- layer A's effects and the master effects (none, or Reverb and Delay with ?chain=master) -->
     <cs-lanes when="editor:on tab:layer layer:A">
-      <cs-lane kind="effects" name="Layer A effects" part="rack.A.effects" style="width:874px; flex:none">
+      <cs-lane kind="effects" name="Fx" part="rack.A.effects" style="width:874px; flex:none">
         <cs-card type="LoFi" slot="A.I1" fold-button knobs="4" width="312" values="Wow=0.71; Bandwidth=1; Bits=16; Mix=1"></cs-card>
         <cs-card type="Reverb" slot="A.I2" fold-button off knobs="4" width="312" values="Size=0.63; Damping=0.6; Mix=0.25; Shimmer=0"
 ></cs-card>
         <cs-add part="add.A.effects"></cs-add>
       </cs-lane>
-      <cs-lane kind="master" name="Master effects" part="rack.M.effects" style="width:358px; flex:none">
+      <cs-lane kind="master" name="Master fx" part="rack.M.effects" style="width:358px; flex:none">
         <cs-add part="add.master" words="+ Add a master effect" width="272" when="chain:plain"></cs-add>
         <cs-card type="Reverb" slot="M.F1" knobs="1" width="155" values="Size=0.63" when="chain:master|full|emptyb"></cs-card>
 
@@ -348,8 +349,8 @@
         <cs-box class="mxl" part="matrix.rows" style="flex:1; height:100%; padding:12px 14px 6px; display:flex; flex-direction:column; gap:6px">
           <cs-row class="hd"><span style="width:160px">Modulator</span><span style="width:310px">Amount</span><span style="flex:1">Moves</span><span>1 of 24</span></cs-row>
           <cs-row class="gh"><b>01</b>Layer A <i>1 of 24</i><hr></cs-row>
-          <cs-row class="mr"><cs-button variant="dark" setting="pA.mod1.src" style="color:#7fd4ff"
->Layer LFO 1</cs-button><span class="tr"><i style="left:110px; width:13px; background:#7fd4ff"></i></span><cs-readout bare setting="pA.mod1.amount" value="0.12" text="+12 %" width="68"></cs-readout><span class="tg">→ VA 2 · Detune</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
+          <cs-row class="mr"><cs-button variant="dark" setting="pA.mod1.src" style="color:var(--cs-well-modulation)"
+>Layer LFO 1</cs-button><span class="tr"><i style="left:110px; width:13px; background:var(--cs-well-modulation)"></i></span><cs-readout bare setting="pA.mod1.amount" value="0.12" text="+12 %" width="68"></cs-readout><span class="tg">→ VA 2 · Detune</span><span class="vi"></span><span class="cv">Linear</span><span class="x">×</span></cs-row>
           <cs-row class="fd">▸ 6 fixed</cs-row>
           <cs-row class="gh"><b>02</b>Layer B <i>0 of 24</i><hr></cs-row>
           <cs-row class="fd">▸ 4 fixed</cs-row>
